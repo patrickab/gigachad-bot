@@ -8,7 +8,8 @@
  * - The keys are those of `notify.ts`, computed by its own functions: an answer names exactly the notice it settles
  * - A coder's question in an orchestrated wave answers the orchestrator's note that passed it on: the supervisor got no
  *   notice of the task itself
- * - Any other task of a wave that does not build answers its wave's notice (the wave's speaks for it then)
+ * - Any other task of a wave that does not build, or that the standstill of its stuck wave names, answers its wave's
+ *   notice (the wave's speaks for it then)
  */
 import { join } from "node:path";
 import type { FactoryCard } from "../base/card.ts";
@@ -22,6 +23,7 @@ import type { WaveStage } from "../answers.ts";
 import type { WaveFile } from "../wave/wave-record.ts";
 import { listWaves, findWave } from "../wave/wave-store.ts";
 import { startsTasks } from "../wave/wave-tasks.ts";
+import { shownStandstill } from "../views/cards.ts";
 import { FactoryError } from "../base/util.ts";
 
 /** What a decision answers: the notice key it settles, absent when it settles nothing open. */
@@ -43,14 +45,21 @@ async function waveKey(file: WaveFile, stages?: readonly WaveStage[]): Promise<s
   return notice !== null && notice.card.tone === "attention" ? notice.key : undefined;
 }
 
-/** The open notice that speaks for the task: its own, the orchestrator's note that passed its question on, or its wave's once that does not build. */
+/** Whether the wave's standstill notice speaks for the task: the wave is stuck and its standstill names it. */
+async function isHeldByStandstill(waveId: string, taskId: string): Promise<boolean> {
+  const { view } = await lookWave(waveId);
+  const standstill = view.stuck ? shownStandstill(view) : null;
+  return view.tasks.some((task) => task.taskId === taskId && standstill?.tasks.includes(task.key));
+}
+
+/** The open notice that speaks for the task: its own, the orchestrator's note that passed its question on, or its wave's (see the header). */
 async function taskKey(view: TaskView): Promise<string | undefined> {
   if (view.wave !== null) {
     const file = await findWave(view.wave).catch(() => undefined);
     if (file !== undefined && startsTasks(file.fold.stage) && asksOrchestrator(view, file.fold.goal !== undefined)) {
       return passedOnQuestionKey(file.declaration.id, view, file.events);
     }
-    if (file !== undefined && file.fold.stage !== "building") return waveKey(file);
+    if (file !== undefined && (file.fold.stage !== "building" || (await isHeldByStandstill(view.wave, view.id)))) return waveKey(file);
   }
   const notice = taskNotice(view, "");
   return notice !== null && notice.card.tone === "attention" ? notice.key : undefined;

@@ -79,6 +79,7 @@ Facts:
 - [`packages/agent-factory/src/wave/wave-review.ts`](wave-review.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](wave-store.ts.md)
 - [`packages/agent-factory/src/wave/wave-sync.ts`](wave-sync.ts.md)
+- [`packages/agent-factory/src/wave/wave-task-steps.ts`](wave-task-steps.ts.md)
 
 ## Imported by
 
@@ -88,11 +89,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runWave`](#interface-runWave) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-runner.ts:296-331` |
+| [`runWave`](#interface-runWave) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-runner.ts:299-334` |
 
 <a id="interface-runWave"></a>
 
-**`runWave`** · `packages/agent-factory/src/wave/wave-runner.ts:296-331` · function · ×0 files · ×0 uses
+**`runWave`** · `packages/agent-factory/src/wave/wave-runner.ts:299-334` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runWave(id: string): Promise<number>

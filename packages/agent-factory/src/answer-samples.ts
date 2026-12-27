@@ -40,6 +40,7 @@ export const ANSWER_SAMPLES: {
         "detail": null,
         "running": true,
         "interrupted": false,
+        "standstill": null,
         "stuck": false,
         "unreachable": [],
         "attention": false,
@@ -167,6 +168,7 @@ export const ANSWER_SAMPLES: {
         "detail": null,
         "running": true,
         "interrupted": false,
+        "standstill": null,
         "stuck": false,
         "unreachable": [],
         "attention": false,
@@ -242,6 +244,123 @@ export const ANSWER_SAMPLES: {
         "counts": {
           "total": 3,
           "done": 1
+        },
+        "reviews": [],
+        "gates": [],
+        "merge": null,
+        "points": null,
+        "minors": [],
+        "notes": [],
+        "updates": [],
+        "usage": {
+          "input": 10,
+          "output": 10,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "cost": 18.4
+        },
+        "time": {
+          "coding": 2460000,
+          "gates": 360000,
+          "review": 0,
+          "merge": 0,
+          "waiting": 0,
+          "total": 2700000
+        },
+        "timeouts": [],
+        "silentSince": null,
+        "actions": [
+          "waves.add",
+          "waves.cancel"
+        ]
+      },
+      {
+        "id": "5c1d7e42-0000-4000-8000-000000000000",
+        "repo": "/home/me/git/app",
+        "tag": "factory/w2",
+        "plan": null,
+        "title": "the wave mechanism",
+        "request": "Review the wave mechanism as a whole: SECRET-REQUEST",
+        "branch": "master-factory-w1",
+        "after": [],
+        "target": "master",
+        "origin": "0197c0de-5555-7666-8777-888899990000",
+        "createdAt": "2025-01-02T10:00:00.000Z",
+        "stage": "building",
+        "stages": [
+          "building"
+        ],
+        "stackedOn": [],
+        "scouts": [],
+        "reason": null,
+        "detail": null,
+        "running": true,
+        "interrupted": false,
+        "standstill": {
+          "cause": "task_blocked",
+          "tasks": [
+            "record"
+          ],
+          "since": "2025-01-02T10:20:00.000Z",
+          "reason": "task record is blocked (gates)",
+          "next": "tasks.retry, tasks.cancel, or waves.add with a task that replaces it",
+          "waiting": [
+            {
+              "id": "8e90ab13-0000-4000-8000-000000000000",
+              "tag": "factory/w3"
+            }
+          ]
+        },
+        "stuck": true,
+        "unreachable": [],
+        "attention": true,
+        "tasks": [
+          {
+            "key": "record",
+            "title": "the record",
+            "after": [],
+            "stackedOn": [],
+            "model": "big",
+            "role": "coder",
+            "taskId": "record00-1111-4222-8333-944445555666",
+            "sessionId": "0197c0de-5555-7666-8777-888899990000",
+            "state": "blocked",
+            "interrupted": false,
+            "usage": {
+              "input": 1,
+              "output": 1,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "cost": 1
+            },
+            "context": null,
+            "time": 480000,
+            "id": "record00-1111-4222-8333-944445555666",
+            "merged": null
+          },
+          {
+            "key": "docs",
+            "title": "the docs",
+            "after": [
+              "record"
+            ],
+            "stackedOn": [],
+            "model": "big",
+            "role": "coder",
+            "taskId": null,
+            "sessionId": null,
+            "state": "pending",
+            "interrupted": false,
+            "usage": null,
+            "context": null,
+            "time": 0,
+            "id": "docs0000-1111-4222-8333-944445555666",
+            "merged": null
+          }
+        ],
+        "counts": {
+          "total": 2,
+          "done": 0
         },
         "reviews": [],
         "gates": [],
@@ -5303,6 +5422,19 @@ export const ANSWER_SAMPLES: {
         }
       ],
       "leftOut": []
+    },
+    "standstills": {
+      "coveredWaves": 1,
+      "uncoveredWaves": 1,
+      "figures": [
+        {
+          "plan": "agent-factory/waves",
+          "week": "2024-12-30",
+          "cause": "task_stopped",
+          "count": 1,
+          "ms": 1200000
+        }
+      ]
     }
   },
   "workspaces.get": {

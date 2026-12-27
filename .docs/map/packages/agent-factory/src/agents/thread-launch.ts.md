@@ -32,7 +32,7 @@ Starts a factory agent as an engine thread and records its launch, for every lau
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`endLeftRun`](#interface-endLeftRun) | function | ×3 | ×3 | Takes the thread's pending messages back, so none of them starts a turn, and ends its running turn; answers their texts. | `packages/agent-factory/src/agents/thread-launch.ts:223-227` |
+| [`endLeftRun`](#interface-endLeftRun) | function | ×3 | ×4 | Takes the thread's pending messages back, so none of them starts a turn, and ends its running turn; answers their texts. | `packages/agent-factory/src/agents/thread-launch.ts:223-227` |
 | [`RATE_LIMIT_RETRIES`](#interface-RATE_LIMIT_RETRIES) | constant | ×2 | ×4 | Runs again after a rate limit; the n-th wait is `firstWaitMs * 2 ** n`: about 31 minutes in all. | `packages/agent-factory/src/agents/thread-launch.ts:35` |
 | [`attachAsCreated`](#interface-attachAsCreated) | function | ×2 | ×2 | Attaches `hooks` without `afterStep` to a thread created without it: whether a session has it is fixed for good. | `packages/agent-factory/src/agents/thread-launch.ts:246-254` |
 | [`rateLimitWaitMs`](#interface-rateLimitWaitMs) | constant | ×2 | ×2 | The wait before the rerun after the `retry`-th rate limit (0 first); `FACTORY_RATE_LIMIT_WAIT_MS` sets the first. | `packages/agent-factory/src/agents/thread-launch.ts:44` |
@@ -49,7 +49,7 @@ Starts a factory agent as an engine thread and records its launch, for every lau
 
 <a id="interface-endLeftRun"></a>
 
-**`endLeftRun`** · `packages/agent-factory/src/agents/thread-launch.ts:223-227` · function · ×3 files · ×3 uses
+**`endLeftRun`** · `packages/agent-factory/src/agents/thread-launch.ts:223-227` · function · ×3 files · ×4 uses
 
 ```ts
 export async function endLeftRun(engine: Engine, thread: SessionId): Promise<string[]>

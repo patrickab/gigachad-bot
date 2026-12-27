@@ -7,12 +7,13 @@ import { callAction } from "../core.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import { expectError, git, until } from "../base/base-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
+import { requestCancel } from "../task/tasks.ts";
 import { conflictTask } from "./wave-fixes.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import { isRetryDue } from "./wave-retry.ts";
 import { appendWaveEvent, appendWaveEvents, createWave, pokeWave, readWave } from "./wave-store.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
-import { BRANCH, caseDir, commit, declaration, eachWave, getWave, useWaveFixture, uuid, WAVE, waveCommit, waveRepo } from "./wave-test-kit.ts";
+import { BRANCH, caseDir, commit, declaration, eachWave, getWave, setState, taskId, useWaveFixture, uuid, WAVE, waveCommit, waveRepo } from "./wave-test-kit.ts";
 
 useInProcessAgents();
 const runners = useInProcessRunners();
@@ -48,6 +49,15 @@ test("a rejected wave is not retried into a merge, though a new review would app
   const wave = await getWave();
   expect([wave.stage, wave.reason, wave.actions.includes("waves.retry")]).toEqual(["blocked", "rejected", false]);
   expect(git(repo, "log", "--format=%s", "main")).toBe("init");
+});
+
+test("an interrupted task whose cancel is asked for is not run again but ends cancelled", async () => {
+  await waveRepo();
+  setState("b", "running");
+  await requestCancel(taskId(2));
+  expect(await callAction("waves.retry", { id: WAVE() })).toMatchObject({ retried: [], refused: [] });
+  await runners.ended();
+  expect((await getWave()).tasks.map((task) => task.state)).toEqual(["done", "cancelled"]);
 });
 
 /**

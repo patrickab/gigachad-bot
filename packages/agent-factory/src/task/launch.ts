@@ -25,11 +25,11 @@ import { factoryHome, repoDirName } from "../base/home.ts";
 import { loadSettings } from "../base/config.ts";
 import { resolveSettings, roleTier, taskCoderTier } from "../base/settings.ts";
 import { TASK_RUNNER_ENTRY, taskFactoryRoot } from "../base/release-roots.ts";
-import { isFinal, type StartPayload } from "./state.ts";
+import { isFinal, parseStartPayload, type StartPayload } from "./state.ts";
 import type { TaskAgents } from "../answers.ts";
 import { lockRunner, startRunner, unlockFile } from "../base/lock.ts";
 import { onPath, stopProcesses, type RunnerEnv } from "../base/spawn.ts";
-import { isHeldByPi, lockTask, removeTask, systemUser, taskLockPath, taskLogPath, tasksDir, writeTask, writeTaskStart, type ContractStamp, type TaskRecord } from "./tasks.ts";
+import { isHeldByPi, lockTask, removeTask, systemUser, taskLockPath, taskLogPath, tasksDir, taskStart, writeTask, writeTaskStart, type ContractStamp, type TaskRecord } from "./tasks.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { errorLine, errorText, FactoryError, isBusy, oneLine, outputTail, short } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
@@ -39,7 +39,7 @@ export const DEFAULT_CODER_THINKING: ThinkingLevel = "medium";
 
 const SLUG_MAX_CHARS = 40;
 const INBOX_POLL_MS = 100;
-/** How long a start, or a cancel or retry of an interrupted task, waits for its runner to write a state or end; a wave's start for its runner to look at it. */
+/** How long a start, or a retry of an interrupted task, waits for its runner to write a state or end; a wave's start for its runner to look at it. */
 export const RUNNER_START_WAIT_MS = 15_000;
 
 export type { RunnerEnv };
@@ -57,9 +57,16 @@ export async function requireTarget(repo: string, branch: string): Promise<void>
   }
 }
 
+const START_PREFIX = "/factory start ";
+
 /** The prompt that starts a task in its session; `prefix` (its contracts) and `files` go into the coder's first message only. */
 function startCommand(payload: StartPayload): string {
-  return `/factory start ${JSON.stringify(payload)}`;
+  return `${START_PREFIX}${JSON.stringify(payload)}`;
+}
+
+/** What the task's stored start command would start it with. */
+export async function storedStartPayload(record: Pick<TaskRecord, "id" | "start">): Promise<StartPayload> {
+  return parseStartPayload((await taskStart(record)).slice(START_PREFIX.length));
 }
 
 function slug(title: string): string {

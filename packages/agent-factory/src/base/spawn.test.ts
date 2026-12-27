@@ -1,11 +1,15 @@
+/**
+ * Where runners and browsers are placed, with stand-ins for the systemd commands; and the way out of a session's
+ * read-only view, with a real view and the real user manager, skipped where there is none.
+ */
 import { afterEach, describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { until } from "./base-test-kit.ts";
+import { inReadOnlyView, isReadOnlyViewTestable, REAL_SYSTEMD_PATH, until } from "./base-test-kit.ts";
 import { AGENTS_SLICE, BROWSER_SLICE, STANDING_SLICE } from "./control-group.ts";
 import { lockFile, startRunner } from "./lock.ts";
-import { browserScope, holdBrowserCpuQuota, holdFactoryCpuWeight, spawnDetached } from "./spawn.ts";
+import { browserScope, holdBrowserCpuQuota, holdFactoryCpuWeight, signalRunner, spawnDetached } from "./spawn.ts";
 
 const savedPath = process.env.PATH;
 const savedRuntimeDirectory = process.env.XDG_RUNTIME_DIR;
@@ -16,6 +20,24 @@ afterEach(() => {
   else process.env.XDG_RUNTIME_DIR = savedRuntimeDirectory;
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
+
+const isViewTestable = await isReadOnlyViewTestable();
+const SPAWN_MODULE = join(import.meta.dirname, "spawn.ts");
+const VIEW_MODULE = join(import.meta.dirname, "read-only-view.ts");
+
+/** A repository's folder in a dir of its own, and a way to run a script in a read-only view of it. */
+function readOnlyView() {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "factory-view-")));
+  dirs.push(dir);
+  const workspace = join(dir, "workspace");
+  mkdirSync(join(workspace, ".git"), { recursive: true });
+  const runScript = (source: string, env: Record<string, string | undefined> = {}, args: string[] = []) => {
+    const script = join(dir, "script.ts");
+    writeFileSync(script, source);
+    return Bun.spawn(inReadOnlyView(workspace, ["bun", script, ...args]), { env: { ...process.env, PATH: REAL_SYSTEMD_PATH, ...env }, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
+  };
+  return { dir, workspace, runScript };
+}
 
 /** Spawns a command that writes its pid, with a fake `systemd-run` first on PATH; resolves once the pid is written. */
 async function spawnWith(systemdRunBody: string): Promise<{ pid: number | undefined; ran: string }> {
@@ -117,6 +139,39 @@ describe("browsers", () => {
   });
 });
 
+describe.skipIf(!isViewTestable)("runCallOutsideView", () => {
+  /** Runs outside once, tells what it got, then lives until a SIGINT, which it answers with exit code 7. Its first run names its pid in the file `PIDS`. */
+  const CALL = `
+    import { appendFileSync } from "node:fs";
+    import { runCallOutsideView } from ${JSON.stringify(VIEW_MODULE)};
+    appendFileSync(process.env.PIDS, process.pid + "\\n");
+    const exitCode = await runCallOutsideView();
+    if (exitCode !== null) process.exit(exitCode);
+    process.on("SIGINT", () => process.exit(7));
+    const { SECRET } = process.env;
+    const passedOn = Object.keys(process.env).filter((name) => name.startsWith("FACTORY_STARTED"));
+    console.error("to stderr");
+    console.log(JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd(), stdin: await Bun.stdin.text(), SECRET, passedOn }));
+    setInterval(() => {}, 1000);`;
+
+  test("passes on arguments, folder, stdin, environment, output, an abort and the exit code", async () => {
+    const view = readOnlyView();
+    const args = ["$HOME ${HOME}", "%h  'x'"];
+    const pids = join(view.dir, "pids");
+    const environment = { PIDS: pids, SECRET: "line 1\nline $2", "BASH_FUNC_module%%": "() { :; }" };
+    const call = view.runScript(CALL, environment, args);
+    call.stdin.write("input");
+    await call.stdin.end();
+    const { value } = await call.stdout.getReader().read();
+    expect(JSON.parse(new TextDecoder().decode(value))).toEqual({ args, cwd: view.workspace, stdin: "input", SECRET: environment.SECRET, passedOn: [] });
+    const [callerPid, outsidePid] = readFileSync(pids, "utf8").split("\n").map(Number);
+    process.kill(callerPid, "SIGINT");
+    expect(await call.exited).toBe(7);
+    expect(await new Response(call.stderr).text()).toBe("to stderr\n");
+    expect(existsSync(`/proc/${outsidePid}`)).toBe(false);
+  });
+});
+
 describe("spawnDetached", () => {
   // The command writes its own pid: the runner is the pid answered, and nothing else ran it.
   test.each([
@@ -152,6 +207,42 @@ describe("spawnDetached", () => {
     await startRunner({ lock, argv: ["runner.ts"], env: { ...process.env, XDG_RUNTIME_DIR: dir }, log: join(dir, "log"), cwd: dir, isStanding });
     await until(() => existsSync(placed) && readFileSync(placed, "utf8") !== "");
     expect(readFileSync(placed, "utf8")).toContain(` --slice=${slice} `);
+  });
+
+  describe.skipIf(!isViewTestable)("in a read-only view", () => {
+    test("the runner runs outside, is the pid answered and outlives its caller", async () => {
+      const view = readOnlyView();
+      const started = join(view.dir, "started");
+      const runner = ["sh", "-c", `echo ran > '${view.workspace}/written'; echo $$ > '${started}'; exec sleep 60`, "runner-id"];
+      const caller = view.runScript(`
+        import { spawnDetached } from ${JSON.stringify(SPAWN_MODULE)};
+        console.log(await spawnDetached(${JSON.stringify(runner)}, process.env, ${JSON.stringify(join(view.dir, "log"))}, ${JSON.stringify(view.workspace)}));`);
+      const answered = Number(await new Response(caller.stdout).text());
+      expect(await caller.exited).toBe(0);
+      await until(() => existsSync(started) && readFileSync(started, "utf8") !== "");
+      try {
+        expect(readFileSync(started, "utf8")).toBe(`${answered}\n`);
+        expect(existsSync(join(view.workspace, "written"))).toBe(true);
+        expect(existsSync(`/proc/${answered}`)).toBe(true);
+      } finally {
+        signalRunner(answered, "SIGKILL");
+      }
+      await until(() => !existsSync(`/proc/${answered}`));
+    });
+
+    test("without a reachable user manager the start fails, naming the view, and starts nothing", async () => {
+      const view = readOnlyView();
+      const started = join(view.dir, "started");
+      const withoutManager = { XDG_RUNTIME_DIR: view.dir, DBUS_SESSION_BUS_ADDRESS: undefined };
+      const caller = view.runScript(
+        `
+        import { spawnDetached } from ${JSON.stringify(SPAWN_MODULE)};
+        await spawnDetached(["touch", ${JSON.stringify(started)}], process.env, ${JSON.stringify(join(view.dir, "log"))}, "/").catch((error) => console.log(error.message));`,
+        withoutManager,
+      );
+      expect(await new Response(caller.stdout).text()).toContain(`read-only view of ${view.workspace}`);
+      expect(existsSync(started)).toBe(false);
+    });
   });
 
   test("without systemd-run the command is started as it is", async () => {

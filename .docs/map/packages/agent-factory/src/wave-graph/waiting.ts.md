@@ -27,7 +27,7 @@ The pure rules of what waits and what is stuck (contracts work-graph and wave-li
 | [`Obstacle`](#interface-Obstacle) | type | ×1 | ×1 | Something that holds a node back, as `why` names it; `isStandstill`: it does not go on by itself. | `packages/agent-factory/src/wave-graph/waiting.ts:14` |
 | [`awaitedUpstream`](#interface-awaitedUpstream) | function | ×1 | ×1 | What the upstream holds back with; `nodeIds`: the waves that are nodes. | `packages/agent-factory/src/wave-graph/waiting.ts:53-60` |
 | [`judgeDependents`](#interface-judgeDependents) | function | ×1 | ×2 | The judgement of each dependent by key, those without one of their own along what they wait for. | `packages/agent-factory/src/wave-graph/waiting.ts:30-50` |
-| [`judgeHeldPlan`](#interface-judgeHeldPlan) | function | ×1 | ×1 | The judgement of a started plan that the upstreams `holding`, at least one, alone hold back; those standing still are… | `packages/agent-factory/src/wave-graph/waiting.ts:74-79` |
+| [`judgeHeldPlan`](#interface-judgeHeldPlan) | function | ×1 | ×2 | The judgement of a started plan that the upstreams `holding`, at least one, alone hold back; those standing still are… | `packages/agent-factory/src/wave-graph/waiting.ts:74-79` |
 | [`lostUpstreamText`](#interface-lostUpstreamText) | function | ×1 | ×1 | What the supervisor of `wave` is told of a lost upstream. It names the upstream wave by its id too: a second wave of… | `packages/agent-factory/src/wave-graph/waiting.ts:89-94` |
 | [`rootUpstreams`](#interface-rootUpstreams) | function | ×1 | ×1 | Of the upstreams that hold back the steps of the plan `planName`, those it waits for in the end: a wave or goal of the… | `packages/agent-factory/src/wave-graph/waiting.ts:66-71` |
 | [`waveWaitText`](#interface-waveWaitText) | function | ×1 | ×1 | Why a wave waits whose next step, its start or its merge, the upstreams `holding` hold back, as a sentence; null… | `packages/agent-factory/src/wave-graph/waiting.ts:82-86` |
@@ -83,7 +83,7 @@ The judgement of each dependent by key, those without one of their own along wha
 
 <a id="interface-judgeHeldPlan"></a>
 
-**`judgeHeldPlan`** · `packages/agent-factory/src/wave-graph/waiting.ts:74-79` · function · ×1 files · ×1 uses
+**`judgeHeldPlan`** · `packages/agent-factory/src/wave-graph/waiting.ts:74-79` · function · ×1 files · ×2 uses
 
 ```ts
 export function judgeHeldPlan(holding: readonly Upstream[]): Pick<Judgement, "state" | "why">

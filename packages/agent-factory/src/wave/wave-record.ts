@@ -4,11 +4,13 @@
  * - Invariant 8, a wave never waits silently: a `stage` event may carry `detail`, one sentence on why
  * - `WaveFold.mergeHold` opens at a `building` stage event with `built`, or with the `detail` by which a release before
  *   `built` told the hold; the next event that changes the stage or adds a task closes it
+ * - The `detail` of a wait for the gate proof (`gateProofWaitDetail`) is the only trace of that wait in a log: the
+ *   standstill figure reads it from past waves, so its wording stays
  * - A `gate` event stores the `GateStep`s of its run as `gates.ts` gives them; the fold maps them to `WaveGate`
  * - A change of `applyWaveEvent` or `WaveFold` raises `WAVE_FOLD.version` in `wave-store.ts`
  */
 import { entryText, type Landing } from "memory-store/changelog";
-import { type AgentLaunch, type DecisionAsk, type PointsSummary, type State, type TaskRole, type ThinkingLevel, type Tier, type Timeout, type WaveDeclaration, type WaveGate, type WaveMerge, type WaveReason, type WaveReview, type WaveStage, type WaveUpdate } from "../answers.ts";
+import { type AgentLaunch, type DecisionAsk, type PointsSummary, type Standstill, type StandstillCause, type State, type TaskRole, type ThinkingLevel, type Tier, type Timeout, type WaveDeclaration, type WaveGate, type WaveMerge, type WaveReason, type WaveReview, type WaveStage, type WaveUpdate } from "../answers.ts";
 import { RULES, type CentralBranch, type SyncConflict } from "../central-worktree/central.ts";
 import { gateStepPassed } from "../task/gates.ts";
 import type { GateStep } from "../answers.ts";
@@ -126,8 +128,11 @@ export type WaveEvent =
    */
   | { at: string; kind: "tasks"; tasks: WaveTaskEntry[]; dropped?: string[]; by?: "reviewer" | "plan"; points?: string[]; closing?: true }
   | { at: string; kind: "task"; key: string; taskId: string; sessionId: string }
-  /** `built`: all the wave's tasks were merged into its central branch once, so waves after it may start. */
-  | { at: string; kind: "stage"; stage: WaveStage; reason: WaveReason | null; detail?: string; built?: true }
+  /**
+   * `built`: all the wave's tasks were merged into its central branch once, so waves after it may start. `standstill`:
+   * with the stage `building`, the wave came to stand still by this cause; `detail` says its reason and what helps.
+   */
+  | { at: string; kind: "stage"; stage: WaveStage; reason: WaveReason | null; detail?: string; built?: true; standstill?: StandstillCause }
   /** A queued wave starts: its central branch is on `base`, the target's tip (off the target: a stack commit of an earlier release), it builds. */
   | { at: string; kind: "start"; base: string }
   /** `waves.retry` moved the central branch to the target's tip `base` and proved it again: `proof` absent when that tip is known green. */
@@ -173,9 +178,10 @@ export type WaveEvent =
    * A turn of the orchestrator on the wave was given `count` messages it had not been told, `contracts` contract events
    * and the handoffs of the coders who finished `handoffs` (their task keys), `syncs` messages of the central branch's syncs and the reports `stuckTests`
    * (`stuckTestKey`) of tests a coder repeats (absent: none). `messages`: the ids of the pool messages it was given;
-   * `answers`: how many `answered` events without an id the log held as it began.
+   * `answers`: how many `answered` events without an id the log held as it began. `standstill`: the `since` of the
+   * wave's standstill it was told of.
    */
-  | { at: string; kind: "told"; count: number; contracts?: number; handoffs?: string[]; syncs?: number; stuckTests?: string[]; messages?: string[]; answers?: number }
+  | { at: string; kind: "told"; count: number; contracts?: number; handoffs?: string[]; syncs?: number; stuckTests?: string[]; messages?: string[]; answers?: number; standstill?: string }
   /** A turn of the orchestrator launched on `agent`, working on `turn` (absent: launched before turns were recorded); a rate-limit rerun is the same launch. */
   | { at: string; kind: "orchestrator_launch"; agent: AgentLaunch; turn?: OrchestratorTurn }
   /** The runner launches the pending task `key` with its spec as folded now; its `task` event follows (or a `stage` event). */
@@ -198,6 +204,14 @@ export type WaveEvent =
   /** The wave's runs and task facts, recorded once it reached a final stage (`recordWaveKept`). */
   | ({ at: string; kind: "kept" } & Kept);
 
+const GATE_PROOF_WAIT_START = "its tasks start once the gate proof ";
+const GATE_PROOF_WAIT_END = " passed";
+
+/** The `detail` of a `building` stage event whose tasks wait for the gate proof `proof` of `target`. */
+export const gateProofWaitDetail = (proof: string, target: string): string => `${GATE_PROOF_WAIT_START}${proof} of ${target}${GATE_PROOF_WAIT_END}`;
+
+export const isGateProofWaitDetail = (detail: string): boolean => detail.startsWith(GATE_PROOF_WAIT_START) && detail.endsWith(GATE_PROOF_WAIT_END);
+
 /** The orchestrator's ruling turns at most on one task's blocks, and on one wave's rejections and failed suites together; then the supervisor rules. */
 const ORCHESTRATOR_RULINGS = 2;
 
@@ -205,6 +219,19 @@ const ORCHESTRATOR_RULINGS = 2;
 export function awaitsRuling(events: readonly WaveEvent[], key: string | null, since: string): boolean {
   const rulings = events.filter((event) => event.kind === "ruling" && event.key === key);
   return rulings.length < ORCHESTRATOR_RULINGS && !rulings.some((ruling) => ruling.at >= since);
+}
+
+/**
+ * Whether the wave's orchestrator is still to be told of `standstill`; false for a wave without an orchestrator. A ruling
+ * on one of its tasks since then told it already.
+ */
+export function awaitsStandstillTurn(events: readonly WaveEvent[], isOrchestrated: boolean, standstill: Pick<Standstill, "since" | "tasks">): boolean {
+  const { since, tasks } = standstill;
+  const isTold = events.some((event) => {
+    if (event.kind === "told") return event.standstill === since;
+    return event.kind === "ruling" && event.key !== null && tasks.includes(event.key) && event.at >= since;
+  });
+  return isOrchestrated && !isTold;
 }
 
 // DECISION GATE: Whether the orchestrator rules on the wave: factory, from the stage, an orchestrator, and the wave's events

@@ -20,7 +20,7 @@ function row(role: AgentType, cost: number | null, model: string | null = null):
 
 function wave(id: string, rows: WaveTableRow[], parts: Partial<InsightWave> = {}): InsightWave {
   const table: InsightWave["table"] = { wave: id, tag: `tag/${id}`, plan: "plan", at: NOW, rows, byRole: {}, flow: { coders: null, longestChain: null, idleMs: 0 }, estimated: "note" };
-  return { id, tag: `tag/${id}`, plan: "plan", began: at(0), ended: null, table, runs: [], tasks: [], titles: {}, specifications: [], mergedAt: null, queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [], ...parts };
+  return { id, tag: `tag/${id}`, plan: "plan", began: at(0), ended: null, table, runs: [], tasks: [], titles: {}, specifications: [], mergedAt: null, queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [], rests: { phases: [], questions: [], isAtRest: true }, ...parts };
 }
 
 function launch(waveId: string, minute: number, role: AgentType, release: string | null, model: string | null = null): LaunchFact {

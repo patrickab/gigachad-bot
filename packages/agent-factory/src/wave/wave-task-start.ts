@@ -21,9 +21,9 @@ import { type OlderMessage, olderMessage } from "../task/tool-outbox.ts";
 import { errorText, FactoryError, oneLine } from "../base/util.ts";
 import { waveCoderSeat } from "./coder-seat.ts";
 import { appendWaveEvent, readWave, waveDir } from "./wave-store.ts";
-import { passedReview, stackOf, startableKeys, startsTasks } from "./wave-tasks.ts";
+import { openConflict, passedReview, stackOf, startableKeys, startsTasks } from "./wave-tasks.ts";
 import { waveTaskViews } from "./wave-views.ts";
-import { conflictStart, openConflict } from "./wave-fixes.ts";
+import { conflictStart } from "./wave-fixes.ts";
 import { proofGate } from "./wave-proof-gate.ts";
 
 /**

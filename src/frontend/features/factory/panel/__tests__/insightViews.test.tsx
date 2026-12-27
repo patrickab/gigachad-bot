@@ -1,16 +1,19 @@
 // Tests of the Analytics tab's views, one file for the `Insight*` components: the charts they share, then the context, runtime,
-// blocker and specification views and the swimlanes. Each says "not recorded" (a chart "unknown") for a null figure.
+// blocker, specification and standstill views and the swimlanes. Each says "not recorded" (a chart "unknown") for a null figure.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import type {
   AgentType, ErrorLog, InsightLane, OrchestrationOverhead, ParallelismInsight, ProviderEventKind, RoleContext, RoleWaiting, RuntimeBreakdown,
   SpecificationOutcome, ToolFailures, ToolInputShare,
 } from "agent-factory/answers"
+import { CAPTURED_INSIGHTS_ALL } from "@/lib/domain/__tests__/insightsCaptured"
+import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 import { BlockerViews, ErrorLogView } from "../InsightBlockers"
 import { BarChart, DistributionChart, NOT_RECORDED, StackedBarChart, TrendChart, type ChartRow, type StackedRow } from "../InsightCharts"
 import { ContextViews } from "../InsightContext"
 import { RuntimeViews } from "../InsightRuntime"
 import { SpecificationsTable } from "../InsightSpecifications"
+import { StandstillViews } from "../InsightStandstills"
 import { InsightSwimlanes } from "../InsightSwimlanes"
 
 afterEach(cleanup)
@@ -338,6 +341,53 @@ describe("SpecificationsTable", () => {
 
     expect(oneWave.innerHTML).toBe("")
     expect(empty.innerHTML).toBe("")
+  })
+})
+
+/** The `standstills` of an `insights` answer, read the way the Analytics tab reads it. */
+function standstillsOf(answer: unknown) {
+  const parsed = parseFactoryAnswer("insights", answer)
+  if (!parsed.ok) throw new Error(parsed.problem)
+  return parsed.answer.standstills
+}
+
+describe("StandstillViews", () => {
+  it("shows the captured answer's causes with number and time under their plan and week", () => {
+    render(<StandstillViews standstills={standstillsOf(CAPTURED_INSIGHTS_ALL)} />)
+
+    const rows = within(screen.getByRole("table")).getAllByRole("row").slice(1)
+    expect(rows.map((row) => [...row.children].map((cell) => cell.textContent))).toEqual([
+      ["2024-12-30 agent-factory/waves"],
+      ["task stopped", "1", "20m 0s"],
+    ])
+    expect(screen.getByText(/^Not covered: 1 wave /)).toBeTruthy()
+  })
+
+  it("sums a week over its plans and causes, newest week first", () => {
+    const figure = { plan: "a", week: "2025-01-06", cause: "gates", count: 1, ms: 60_000 } as const
+    const figures = [{ ...figure, week: "2024-12-30", ms: 600_000 }, { ...figure, plan: "b", ms: 120_000 }, figure, { ...figure, cause: "infra" as const }]
+    render(<StandstillViews standstills={{ coveredWaves: 4, uncoveredWaves: 0, figures }} />)
+
+    expect(within(rowLine("2025-01-06")).getByText("4m 0s")).toBeTruthy()
+    expect([...rowLine("2025-01-06").querySelectorAll('[data-chart="segment"]')].map((segment) => segment.getAttribute("title")))
+      .toEqual(["gates failed: 3m 0s", "infrastructure: 1m 0s"])
+    const planWeeks = [...document.querySelectorAll('th[scope="rowgroup"]')].map((header) => header.textContent)
+    expect(planWeeks).toEqual(["2025-01-06 b", "2025-01-06 a", "2024-12-30 a"])
+  })
+
+  it("reads an answer without the section, or one covering no wave, as not recorded", () => {
+    const olderAnswer = { ...(CAPTURED_INSIGHTS_ALL as object), standstills: undefined }
+    render(<StandstillViews standstills={standstillsOf(olderAnswer)} />)
+    render(<StandstillViews standstills={{ coveredWaves: 0, uncoveredWaves: 3, figures: [] }} />)
+
+    expect(screen.getAllByText(NOT_RECORDED)).toHaveLength(2)
+    expect(screen.queryByRole("table")).toBeNull()
+  })
+
+  it("says that covered waves had no standstill", () => {
+    render(<StandstillViews standstills={{ coveredWaves: 5, uncoveredWaves: 0, figures: [] }} />)
+
+    expect(screen.getByText("No standstill recorded in 5 waves.")).toBeTruthy()
   })
 })
 

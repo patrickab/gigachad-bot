@@ -79,11 +79,11 @@ For the factory's message pools, through which agents and their supervisors writ
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`postAddress`](agents/messages.ts.md#interface-postAddress) | function | ×13 | ×30 |  | `packages/agent-factory/src/agents/messages.ts:61-72` |
-| [`AgentSession`](agents/agent-contexts.ts.md#interface-AgentSession) | type | ×12 | ×23 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:32` |
+| [`AgentSession`](agents/agent-contexts.ts.md#interface-AgentSession) | type | ×12 | ×25 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:32` |
 | [`sessionFile`](agents/agent-runs.ts.md#interface-sessionFile) | function | ×11 | ×19 | The session's file `&lt;time>_&lt;id>.jsonl` in its dir, null before it exists. | `packages/agent-factory/src/agents/agent-runs.ts:83-86` |
 | [`sumKnown`](agents/metrics.ts.md#interface-sumKnown) | function | ×11 | ×30 | The sum of the known values; null when none is known. | `packages/agent-factory/src/agents/metrics.ts:62-65` |
 | [`PendingMessage`](agents/message-host.ts.md#interface-PendingMessage) | type | ×9 | ×37 | An undelivered message with what its agent reads. | `packages/agent-factory/src/agents/message-host.ts:34` |
-| [`sessionEntries`](agents/agent-runs.ts.md#interface-sessionEntries) | function | ×9 | ×12 | The entries of the session file at `path` (none: none), only the `custom` ones of `customType` when given. A torn line… | `packages/agent-factory/src/agents/agent-runs.ts:93-98` |
+| [`sessionEntries`](agents/agent-runs.ts.md#interface-sessionEntries) | function | ×9 | ×13 | The entries of the session file at `path` (none: none), only the `custom` ones of `customType` when given. A torn line… | `packages/agent-factory/src/agents/agent-runs.ts:93-98` |
 | [`compose`](agents/context-launcher.ts.md#interface-compose) | function | ×8 | ×8 | The `role`'s system prompt and first message from `inputs`, and their parts. | `packages/agent-factory/src/agents/context-launcher.ts:149-160` |
 | [`messageData`](agents/messages.ts.md#interface-messageData) | function | ×8 | ×8 | The valid parts of a message's `data`; an invalid `ask` or `author` is left out, never an error. | `packages/agent-factory/src/agents/messages.ts:141-148` |
 | [`pendingMessages`](agents/message-client.ts.md#interface-pendingMessages) | function | ×8 | ×9 | Undelivered messages of `post`, oldest first, each with what its agent reads. | `packages/agent-factory/src/agents/message-client.ts:32-34` |
@@ -130,7 +130,7 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`openQuestions`](agents/message-client.ts.md#interface-openQuestions) | function | ×3 | ×3 | Questions to `to` that have no answer and did not go back, oldest first, delivered or not. | `packages/agent-factory/src/agents/message-client.ts:47-49` |
 | [`readDeliveryRecord`](agents/tool-server.ts.md#interface-readDeliveryRecord) | function | ×3 | ×3 | The delivery record of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:154-156` |
 | [`readSupervisorBinding`](agents/tool-server.ts.md#interface-readSupervisorBinding) | function | ×3 | ×6 | The supervisor binding of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:149-151` |
-| [`sessionThread`](agents/agent-runs.ts.md#interface-sessionThread) | function | ×3 | ×4 | The session's last engine thread, the one a run resumes; null when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:113-115` |
+| [`sessionThread`](agents/agent-runs.ts.md#interface-sessionThread) | function | ×3 | ×5 | The session's last engine thread, the one a run resumes; null when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:113-115` |
 | [`taskMap`](agents/context-map.ts.md#interface-taskMap) | function | ×3 | ×3 | The map of a task's `paths` (repository-relative files or directories; none = the root): the index of directories and… | `packages/agent-factory/src/agents/context-map.ts:101-105` |
 | [`FlowTask`](agents/wave-flow.ts.md#interface-FlowTask) | interface | ×2 | ×3 |  | `packages/agent-factory/src/agents/wave-flow.ts:14-19` |
 | [`Kept`](agents/metrics.ts.md#interface-Kept) | interface | ×2 | ×4 | A final wave's kept record: its runs and task facts, not sums, and its table. `began`: its start event, else its… | `packages/agent-factory/src/agents/metrics.ts:50-56` |
@@ -146,7 +146,7 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`callPoolTool`](agents/message-client.ts.md#interface-callPoolTool) | function | ×2 | ×2 | A call of the pool tool by an agent whose process has no tool server grant; `signal` ends the wait for the answer. | `packages/agent-factory/src/agents/message-client.ts:67-69` |
 | [`describeSubagentsOrFault`](agents/subagents.ts.md#interface-describeSubagentsOrFault) | function | ×2 | ×2 | `describeSubagents`, or which definition is faulty: for a text whose failure would take the other actions or tools with… | `packages/agent-factory/src/agents/subagents.ts:110-117` |
 | [`dropDeliveryRecord`](agents/tool-server.ts.md#interface-dropDeliveryRecord) | function | ×2 | ×5 | Ends the delivery to the session outside its own process. | `packages/agent-factory/src/agents/tool-server.ts:185-187` |
-| [`endLeftRun`](agents/thread-launch.ts.md#interface-endLeftRun) | function | ×2 | ×2 | Takes the thread's pending messages back, so none of them starts a turn, and ends its running turn; answers their texts. | `packages/agent-factory/src/agents/thread-launch.ts:223-227` |
+| [`endLeftRun`](agents/thread-launch.ts.md#interface-endLeftRun) | function | ×2 | ×3 | Takes the thread's pending messages back, so none of them starts a turn, and ends its running turn; answers their texts. | `packages/agent-factory/src/agents/thread-launch.ts:223-227` |
 | [`isMessageAsk`](agents/session-figures.ts.md#interface-isMessageAsk) | function | ×2 | ×2 | Whether a call is an `ask` of the message tool; false when its arguments are not known. | `packages/agent-factory/src/agents/session-figures.ts:96-98` |
 | [`isWaking`](agents/messages.ts.md#interface-isWaking) | function | ×2 | ×2 | Whether a message to an orchestrator wakes it: question, answer, the return of a question, or `author: "owner"`. | `packages/agent-factory/src/agents/messages.ts:164-168` |
 | [`openMessageHost`](agents/message-host.ts.md#interface-openMessageHost) | function | ×2 | ×2 |  | `packages/agent-factory/src/agents/message-host.ts:44-101` |
@@ -281,7 +281,7 @@ For the factory's message pools, through which agents and their supervisors writ
 export function postAddress(post: PostRef): PostAddress
 ```
 
-**`AgentSession`** · `packages/agent-factory/src/agents/agent-contexts.ts:32` · type · ×12 files · ×23 uses
+**`AgentSession`** · `packages/agent-factory/src/agents/agent-contexts.ts:32` · type · ×12 files · ×25 uses
 
 ```ts
 export type AgentSession
@@ -313,7 +313,7 @@ export type PendingMessage
 
 An undelivered message with what its agent reads.
 
-**`sessionEntries`** · `packages/agent-factory/src/agents/agent-runs.ts:93-98` · function · ×9 files · ×12 uses
+**`sessionEntries`** · `packages/agent-factory/src/agents/agent-runs.ts:93-98` · function · ×9 files · ×13 uses
 
 ```ts
 export async function sessionEntries(path: string | null, customType?: string): Promise<Record<string, unknown>[]>
@@ -686,7 +686,7 @@ export function readSupervisorBinding(session: string): Promise<SupervisorBindin
 
 The supervisor binding of the engine session; null when it has none.
 
-**`sessionThread`** · `packages/agent-factory/src/agents/agent-runs.ts:113-115` · function · ×3 files · ×4 uses
+**`sessionThread`** · `packages/agent-factory/src/agents/agent-runs.ts:113-115` · function · ×3 files · ×5 uses
 
 ```ts
 export async function sessionThread(session: AgentSession): Promise<SessionId | null>
@@ -812,7 +812,7 @@ export async function dropDeliveryRecord(session: string): Promise<void>
 
 Ends the delivery to the session outside its own process.
 
-**`endLeftRun`** · `packages/agent-factory/src/agents/thread-launch.ts:223-227` · function · ×2 files · ×2 uses
+**`endLeftRun`** · `packages/agent-factory/src/agents/thread-launch.ts:223-227` · function · ×2 files · ×3 uses
 
 ```ts
 export async function endLeftRun(engine: Engine, thread: SessionId): Promise<string[]>

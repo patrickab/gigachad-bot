@@ -1,6 +1,6 @@
 /** The guarantees of contract work-graph that `work-graph.ts` keeps by itself: links, parents, states, progress, actions. */
 import { describe, expect, test } from "bun:test";
-import type { BrainstormItem, WorkNode } from "../answers.ts";
+import type { BrainstormItem, Standstill, WorkNode } from "../answers.ts";
 import type { UpstreamState } from "../wave-graph/goal-links.ts";
 import type { WaveUpstream } from "../wave/wave-links.ts";
 import { initialFold } from "../wave/wave-record.ts";
@@ -113,9 +113,15 @@ describe("waves", () => {
   test.each([
     [{ stage: "blocked", reason: "gates", detail: "bun test failed" }, "bun test failed"],
     [{ stage: "building", interrupted: true }, "retry"],
-    [{ stage: "building", stuck: true }, "never start"],
   ] as const)("reads stuck with its reason: %j", (fields, why) => {
     expect(nodeOf(nodesOf({ waves: [wave("w1", fields)] }), "w1")).toMatchObject({ state: "stuck", why: expect.stringContaining(why) });
+  });
+
+  test("one that stands still is stuck with the standstill's reason, and runs while its orchestrator is still to be told", () => {
+    const standstill: Standstill = { cause: "task_stopped", tasks: ["a"], since: "2026-01-01T00:00:00.000Z", reason: "task a was stopped", next: "tasks.retry", waiting: [] };
+    const standing = (stuck: boolean) => nodeOf(nodesOf({ waves: [wave("w1", { standstill, stuck })] }), "w1");
+    expect(standing(true)).toMatchObject({ state: "stuck", why: standstill.reason });
+    expect(standing(false)).toMatchObject({ state: "running", why: null });
   });
 });
 

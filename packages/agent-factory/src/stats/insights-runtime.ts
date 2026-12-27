@@ -6,6 +6,7 @@
  * - `orchestrating` is agent span time before the wave's first coder or documenter launch (all of it when none launched)
  * - Gate and step sums are raw fact durations, not clipped: parallel gates overlap, so they stand beside the partition
  * - Scope all adds plan gates (`wave` null, `plan` of a scope wave) to `total`'s gates and steps only
+ * - `clip` and `segmentsOf`, the sweep, serve `insights-standstills.ts` too
  * - Pure: reads only its inputs (`RunFacts` of `base/run-facts.ts`, `InsightWave` of `insights.ts`)
  */
 import { RUNTIME_PARTS, type GateKind, type GateTime, type RuntimeBreakdown, type RuntimeInsight, type RuntimePart, type TimeShare } from "../answers.ts";
@@ -16,8 +17,10 @@ import type { InsightWave } from "./insights.ts";
 const PART_OF_SPAN: Record<SpanKind, RuntimePart> = { agent: "agents", slot_wait: "slotWait", review_wait: "reviewWait", answer_wait: "answerWait", landing: "landing" };
 const WORKER_ROLES: readonly string[] = ["coder", "documenter"];
 
-/** A clipped stretch of wall time claimed by `part`; ms since the epoch. */
-type Interval = { part: RuntimePart; startMs: number; endMs: number };
+/** ms since the epoch. */
+export type Window = { startMs: number; endMs: number };
+/** A stretch of time claimed by `part`. */
+export type Interval<Part extends string> = Window & { part: Part };
 
 /** The `RuntimeInsight` of `waves`; a live wave's wall time runs to `at`. */
 export function runtimeOf(waves: readonly InsightWave[], facts: RunFacts, at: string, scope: "all" | "wave"): RuntimeInsight {
@@ -37,16 +40,14 @@ export function runtimeOf(waves: readonly InsightWave[], facts: RunFacts, at: st
 }
 
 function breakdownOf(wave: InsightWave, spans: readonly RuntimeSpan[], gates: readonly GateFact[], firstWorkerMs: number, at: string): RuntimeBreakdown {
-  const beganMs = Date.parse(wave.began);
-  const endedMs = Date.parse(wave.ended ?? at);
+  const wall = { startMs: Date.parse(wave.began), endMs: Date.parse(wave.ended ?? at) };
   const intervals = [...spans.flatMap((span) => spanIntervals(span, firstWorkerMs)), ...gates.flatMap(gateIntervals)];
-  const clipped = intervals.flatMap((interval) => clip(interval, beganMs, endedMs));
-  const wallMs = endedMs - beganMs;
-  return { wallMs, parts: sharesOf(partition(clipped, wallMs), wallMs), gates: gateTimes(gates), steps: stepTimes(gates) };
+  const wallMs = wall.endMs - wall.startMs;
+  return { wallMs, parts: sharesOf(partition(intervals, wall), wallMs), gates: gateTimes(gates), steps: stepTimes(gates) };
 }
 
 /** An agent span splits at the first worker launch: before it orchestrating, after it agents. */
-function spanIntervals(span: RuntimeSpan, firstWorkerMs: number): Interval[] {
+function spanIntervals(span: RuntimeSpan, firstWorkerMs: number): Interval<RuntimePart>[] {
   const startMs = Date.parse(span.startedAt);
   const endMs = Date.parse(span.endedAt);
   if (span.kind !== "agent") return [{ part: PART_OF_SPAN[span.kind], startMs, endMs }];
@@ -56,7 +57,7 @@ function spanIntervals(span: RuntimeSpan, firstWorkerMs: number): Interval[] {
   ];
 }
 
-function gateIntervals(gate: GateFact): Interval[] {
+function gateIntervals(gate: GateFact): Interval<RuntimePart>[] {
   const startedMs = Date.parse(gate.startedAt);
   return [
     { part: "gateQueue", startMs: Date.parse(gate.queuedAt), endMs: startedMs },
@@ -64,31 +65,39 @@ function gateIntervals(gate: GateFact): Interval[] {
   ];
 }
 
-/** `interval` cut to the wall time; nothing when no time of it is left. */
-function clip(interval: Interval, beganMs: number, endedMs: number): Interval[] {
-  const startMs = Math.max(interval.startMs, beganMs);
-  const endMs = Math.min(interval.endMs, endedMs);
-  return endMs > startMs ? [{ part: interval.part, startMs, endMs }] : [];
+/** `interval` cut to `window`; nothing when no time of it is left. */
+export function clip<Part extends string>({ part, startMs, endMs }: Interval<Part>, window: Window): Interval<Part>[] {
+  const clipped = { part, startMs: Math.max(startMs, window.startMs), endMs: Math.min(endMs, window.endMs) };
+  return clipped.endMs > clipped.startMs ? [clipped] : [];
 }
 
-/** ms per part: each segment between boundaries goes to the first active part in `RUNTIME_PARTS` order. */
-function partition(intervals: readonly Interval[], wallMs: number): Record<RuntimePart, number> {
-  const ms = zeroPerPart();
-  const active = zeroPerPart();
-  const boundaries = intervals.flatMap((interval) => [
-    { atMs: interval.startMs, part: interval.part, change: 1 },
-    { atMs: interval.endMs, part: interval.part, change: -1 },
+/** `window` in the segments between the intervals' boundaries, in order, each given to the first active part in `precedence`; `part` null: none is active. */
+export function segmentsOf<Part extends string>(intervals: readonly Interval<Part>[], precedence: readonly Part[], window: Window): (Window & { part: Part | null })[] {
+  const boundaries = intervals.flatMap((interval) => clip(interval, window)).flatMap(({ part, startMs, endMs }) => [
+    { atMs: startMs, part, change: 1 },
+    { atMs: endMs, part, change: -1 },
   ]);
   boundaries.sort((first, second) => first.atMs - second.atMs);
-  let previousMs = boundaries[0]?.atMs ?? 0;
-  for (const boundary of boundaries) {
-    const leading = RUNTIME_PARTS.find((part) => active[part] > 0);
-    if (leading) ms[leading] += boundary.atMs - previousMs;
-    active[boundary.part] += boundary.change;
-    previousMs = boundary.atMs;
+  const active = new Map<Part, number>();
+  const segments: (Window & { part: Part | null })[] = [];
+  let startMs = window.startMs;
+  const closeSegment = (endMs: number) => {
+    const part = precedence.find((candidate) => (active.get(candidate) ?? 0) > 0) ?? null;
+    if (endMs > startMs) segments.push({ part, startMs, endMs });
+    startMs = endMs;
+  };
+  for (const { atMs, part, change } of boundaries) {
+    closeSegment(atMs);
+    active.set(part, (active.get(part) ?? 0) + change);
   }
-  const accountedMs = RUNTIME_PARTS.reduce((sum, part) => sum + ms[part], 0);
-  ms.unaccounted = wallMs - accountedMs;
+  closeSegment(window.endMs);
+  return segments;
+}
+
+/** ms per part, by `RUNTIME_PARTS` order where several are active. */
+function partition(intervals: readonly Interval<RuntimePart>[], wall: Window): Record<RuntimePart, number> {
+  const ms = zeroPerPart();
+  for (const { part, startMs, endMs } of segmentsOf(intervals, RUNTIME_PARTS, wall)) ms[part ?? "unaccounted"] += endMs - startMs;
   return ms;
 }
 

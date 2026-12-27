@@ -39,6 +39,7 @@ function wave(id: string, plan: string, specifications: string[], began: string,
     queued: { ms: 0, since: null },
     mergeHold: { ms: 0, since: null },
     reviews: [],
+    rests: { phases: [], questions: [], isAtRest: true },
   };
 }
 

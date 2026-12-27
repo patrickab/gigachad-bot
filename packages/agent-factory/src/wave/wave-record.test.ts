@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { awaitsWaveRuling, givenTaskCount, hasClosingMinorsTask, activeStages, orchestratedGoal, untoldContractChanges, untoldMessages, waveLanding, type WaveEvent } from "./wave-record.ts";
+import { awaitsStandstillTurn, awaitsWaveRuling, givenTaskCount, hasClosingMinorsTask, activeStages, orchestratedGoal, untoldContractChanges, untoldMessages, waveLanding, type WaveEvent } from "./wave-record.ts";
 import type { WaveStage } from "../answers.ts";
 import { appendWaveEvents, createWave, readWave } from "./wave-store.ts";
 import { declaration, read, spec } from "./wave-test-kit.ts";
@@ -236,6 +236,21 @@ describe("messages and a changed order", () => {
       [[contract("first"), told(1)], ["first"]],
     ];
     for (const [events, untold] of cases) expect(untoldContractChanges(events, "w1").map((event) => (event.kind === "contract" ? event.name : ""))).toEqual(untold);
+  });
+
+  test("awaitsStandstillTurn: until a turn was told of this standstill or ruled on one of its tasks since", () => {
+    const standstill = { since: "t2", tasks: ["a"] };
+    const told = (since?: string): WaveEvent => ({ at: "t3", kind: "told", count: 0, ...(since === undefined ? {} : { standstill: since }) });
+    const ruling = (key: string | null, at: string): WaveEvent => ({ at, kind: "ruling", key });
+    const cases: [events: WaveEvent[], isOrchestrated: boolean, expected: boolean][] = [
+      [[], true, true],
+      [[], false, false],
+      [[told("t2")], true, false],
+      [[told("t1"), told()], true, true],
+      [[ruling("a", "t2")], true, false],
+      [[ruling("a", "t1"), ruling("b", "t3"), ruling(null, "t3")], true, true],
+    ];
+    for (const [events, isOrchestrated, expected] of cases) expect(awaitsStandstillTurn(events, isOrchestrated, standstill)).toBe(expected);
   });
 
   test("awaitsWaveRuling: an orchestrated wave blocked as rejected awaits one ruling since its block", () => {

@@ -9,7 +9,8 @@ import type { WaveStage, WorkLink, WorkState } from "../answers.ts";
 import { lockFile } from "../base/lock.ts";
 import { git } from "../base/base-test-kit.ts";
 import { appendWaveEvent, createWave } from "../wave/wave-store.ts";
-import { caseDir, commit, declaration, useWaveFixture } from "../wave/wave-test-kit.ts";
+import { caseDir, commit, declaration, standStill, useWaveFixture } from "../wave/wave-test-kit.ts";
+import { lookWave } from "../wave/wave-views.ts";
 import { appendArchitectEvent, architectJob, MAX_CUT_OFF_TURNS } from "./architect.ts";
 import { lookBrainstorm, openBrainstorm, type Brainstorm } from "./brainstorm.ts";
 import { planStandings, planStoreWaves } from "./plan-standing.ts";
@@ -101,13 +102,23 @@ class World {
   }
 
   /** A wave of `store` in `stage`, serving every specification of its plan unless `specifications` says otherwise. */
-  async wave(store: string, stage: WaveStage, overrides: { tag?: string; createdAt?: string; specifications?: string[] } = {}): Promise<string> {
+  async wave(store: string, stage: WaveStage, overrides: { tag?: string; createdAt?: string; specifications?: string[]; goal?: string } = {}): Promise<string> {
     const planName = basename(store);
     const items = await this.brainstorm.logs.specification.query((item) => item.plan_name === planName);
     const id = crypto.randomUUID();
     await createWave(declaration(id, { repo: this.repo, plan: store, tag: `${planName}/w`, specifications: items.map((item) => item.id), ...overrides }));
     await appendWaveEvent(id, { kind: "stage", stage, reason: null });
     return id;
+  }
+
+  /** A started plan `p` whose wave `p/w` stands still, orchestrated with a `goal`, and whose wave `p/next` is queued behind it. */
+  async planWithStandstill(wave: { goal?: string } = {}): Promise<{ id: string; store: string; standingId: string }> {
+    const { id, store } = await this.startedPlan("p");
+    const standingId = await this.wave(store, "building", wave);
+    await standStill(standingId);
+    const next = await this.specification("p", "", ["specification-1"]);
+    await this.wave(store, "queued", { tag: "p/next", specifications: [next] });
+    return { id, store, standingId };
   }
 
   /** A started plan whose only wave of its own was cancelled, with a fix wave in `stage` for a conflict with its target. */
@@ -533,6 +544,72 @@ const CASES: Case[] = [
     async arrange(world) {
       const { id } = await world.planBehindWave("building");
       await world.brainstorm.logs.specification.purge("specification-1", "user");
+      return id;
+    },
+  },
+  {
+    name: "a wave that stands still and one queued behind it",
+    state: "stuck",
+    why: ["p/w stands still", "task b can never start"],
+    isStarted: true,
+    arrange: async (world) => (await world.planWithStandstill()).id,
+  },
+  {
+    name: "a wave that stands still beside one at work",
+    state: "running",
+    isStarted: true,
+    async arrange(world) {
+      const { id, store } = await world.planWithStandstill();
+      await world.wave(store, "building", { tag: "p/other", specifications: [] });
+      return id;
+    },
+  },
+  {
+    name: "a wave that stands still beside a goal that may get its wave",
+    state: "running",
+    isStarted: true,
+    async arrange(world) {
+      const { id } = await world.planWithStandstill();
+      await world.specification("p");
+      return id;
+    },
+  },
+  {
+    name: "a wave that stands still, its orchestrator still to be told",
+    state: "running",
+    isStarted: true,
+    arrange: async (world) => (await world.planWithStandstill({ goal: "GOAL" })).id,
+  },
+  {
+    name: "a wave that stands still, its orchestrator told",
+    state: "stuck",
+    why: ["p/w stands still"],
+    isStarted: true,
+    async arrange(world) {
+      const { id, standingId } = await world.planWithStandstill({ goal: "GOAL" });
+      const { view } = await lookWave(standingId);
+      await appendWaveEvent(standingId, { kind: "told", count: 0, standstill: view.standstill!.since });
+      return id;
+    },
+  },
+  {
+    name: "its only wave blocked",
+    state: "stuck",
+    why: ["p/w is blocked: gates"],
+    isStarted: true,
+    async arrange(world) {
+      const { id, store } = await world.startedPlan("p");
+      await appendWaveEvent(await world.wave(store, "building"), { kind: "stage", stage: "blocked", reason: "gates" });
+      return id;
+    },
+  },
+  {
+    name: "its only wave rejected, its orchestrator still to rule on it",
+    state: "running",
+    isStarted: true,
+    async arrange(world) {
+      const { id, store } = await world.startedPlan("p");
+      await appendWaveEvent(await world.wave(store, "building", { goal: "GOAL" }), { kind: "stage", stage: "blocked", reason: "rejected" });
       return id;
     },
   },

@@ -35,20 +35,65 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/stats/insights-standstills.ts`](insights-standstills.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](insights.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runtimeOf`](#interface-runtimeOf) | function | ×1 | ×1 | The `RuntimeInsight` of `waves`; a live wave's wall time runs to `at`. | `packages/agent-factory/src/stats/insights-runtime.ts:23-37` |
+| [`Interval`](#interface-Interval) | type | ×1 | ×4 | A stretch of time claimed by `part`. | `packages/agent-factory/src/stats/insights-runtime.ts:23` |
+| [`Window`](#interface-Window) | type | ×1 | ×3 | ms since the epoch. | `packages/agent-factory/src/stats/insights-runtime.ts:21` |
+| [`clip`](#interface-clip) | function | ×1 | ×1 | `interval` cut to `window`; nothing when no time of it is left. | `packages/agent-factory/src/stats/insights-runtime.ts:69-72` |
+| [`runtimeOf`](#interface-runtimeOf) | function | ×1 | ×1 | The `RuntimeInsight` of `waves`; a live wave's wall time runs to `at`. | `packages/agent-factory/src/stats/insights-runtime.ts:26-40` |
+| [`segmentsOf`](#interface-segmentsOf) | function | ×1 | ×1 | `window` in the segments between the intervals' boundaries, in order, each given to the first active part in… | `packages/agent-factory/src/stats/insights-runtime.ts:75-95` |
+
+<a id="interface-Interval"></a>
+
+**`Interval`** · `packages/agent-factory/src/stats/insights-runtime.ts:23` · type · ×1 files · ×4 uses
+
+```ts
+export type Interval<Part extends string>
+```
+
+A stretch of time claimed by `part`.
+
+<a id="interface-Window"></a>
+
+**`Window`** · `packages/agent-factory/src/stats/insights-runtime.ts:21` · type · ×1 files · ×3 uses
+
+```ts
+export type Window
+```
+
+ms since the epoch.
+
+<a id="interface-clip"></a>
+
+**`clip`** · `packages/agent-factory/src/stats/insights-runtime.ts:69-72` · function · ×1 files · ×1 uses
+
+```ts
+export function clip<Part extends string>({ part, startMs, endMs }: Interval<Part>, window: Window): Interval<Part>[]
+```
+
+`interval` cut to `window`; nothing when no time of it is left.
 
 <a id="interface-runtimeOf"></a>
 
-**`runtimeOf`** · `packages/agent-factory/src/stats/insights-runtime.ts:23-37` · function · ×1 files · ×1 uses
+**`runtimeOf`** · `packages/agent-factory/src/stats/insights-runtime.ts:26-40` · function · ×1 files · ×1 uses
 
 ```ts
 export function runtimeOf(waves: readonly InsightWave[], facts: RunFacts, at: string, scope: "all" | "wave"): RuntimeInsight
 ```
 
 The `RuntimeInsight` of `waves`; a live wave's wall time runs to `at`.
+
+<a id="interface-segmentsOf"></a>
+
+**`segmentsOf`** · `packages/agent-factory/src/stats/insights-runtime.ts:75-95` · function · ×1 files · ×1 uses
+
+```ts
+export function segmentsOf<Part extends string>(intervals: readonly Interval<Part>[], precedence: readonly Part[], window: Window): (Window & { part: Part | null })[]
+```
+
+`window` in the segments between the intervals' boundaries, in order, each given to the first active part in `precedence`; `part` null: none is active.

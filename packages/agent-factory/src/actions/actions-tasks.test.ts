@@ -730,9 +730,9 @@ describe("a wave's task named by wave and key", () => {
     const taskRunner = await runnerHolding(taskLockPath(record.id), record.sessionId, { ...process.env, FAKE_RUNNER_END: join(caseDir, "task-runner-end") });
     const startRunner = stubTaskRunners();
     try {
-      await callAction("tasks.cancel", { wave, key: "a" });
+      expect(await callAction("tasks.cancel", { wave, key: "a" })).toMatchObject({ state: "cancelled", running: false });
       await taskRunner.exited;
-      expect(sentCommands(startRunner)).toEqual([[record.id, "/factory cancel"]]);
+      expect(startRunner).not.toHaveBeenCalled();
     } finally {
       await end();
     }

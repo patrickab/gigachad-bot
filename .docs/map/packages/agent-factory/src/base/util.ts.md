@@ -243,23 +243,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](#interface-FactoryError) | class | ×118 | ×397 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
-| [`errorText`](#interface-errorText) | function | ×92 | ×214 |  | `packages/agent-factory/src/base/util.ts:53-55` |
-| [`short`](#interface-short) | function | ×47 | ×199 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
+| [`FactoryError`](#interface-FactoryError) | class | ×118 | ×398 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
+| [`errorText`](#interface-errorText) | function | ×93 | ×218 |  | `packages/agent-factory/src/base/util.ts:53-55` |
+| [`short`](#interface-short) | function | ×47 | ×202 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
 | [`ifMissing`](#interface-ifMissing) | re-export | ×36 | ×70 |  | `packages/agent-factory/src/base/util.ts:14` |
-| [`writeAtomic`](#interface-writeAtomic) | re-export | ×35 | ×45 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`writeAtomic`](#interface-writeAtomic) | re-export | ×35 | ×46 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`oneLine`](#interface-oneLine) | function | ×22 | ×41 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:105-107` |
 | [`isRecord`](#interface-isRecord) | function | ×21 | ×60 |  | `packages/agent-factory/src/base/util.ts:57-59` |
-| [`oneLine`](#interface-oneLine) | function | ×21 | ×40 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:105-107` |
-| [`isBusy`](#interface-isBusy) | re-export | ×16 | ×18 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`isBusy`](#interface-isBusy) | re-export | ×17 | ×20 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`nonEmpty`](#interface-nonEmpty) | function | ×15 | ×27 |  | `packages/agent-factory/src/base/util.ts:179-181` |
-| [`plural`](#interface-plural) | function | ×15 | ×59 |  | `packages/agent-factory/src/base/util.ts:109-111` |
+| [`plural`](#interface-plural) | function | ×15 | ×60 |  | `packages/agent-factory/src/base/util.ts:109-111` |
 | [`outputTail`](#interface-outputTail) | function | ×13 | ×24 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:69-71` |
 | [`NO_USAGE`](#interface-NO_USAGE) | constant | ×9 | ×13 |  | `packages/agent-factory/src/base/util.ts:142` |
 | [`addUsage`](#interface-addUsage) | function | ×9 | ×11 | `a` plus `b`, null when both are. | `packages/agent-factory/src/base/util.ts:145` |
 | [`dollars`](#interface-dollars) | function | ×8 | ×34 | `$2.10`; `?` for an unknown cost. | `packages/agent-factory/src/base/util.ts:133-135` |
 | [`readJsonl`](#interface-readJsonl) | function | ×7 | ×16 | `jsonLines` of the file `path`; none when it does not exist. | `packages/agent-factory/src/base/util.ts:138-140` |
 | [`byId`](#interface-byId) | function | ×6 | ×6 | The item whose id is `id` or starts with it; an empty id is `invalid`, none `not_found`, several `invalid`. | `packages/agent-factory/src/base/util.ts:168-177` |
-| [`duration`](#interface-duration) | function | ×6 | ×35 | Milliseconds as whole minutes, rounded: `41m`, `1h06m`. | `packages/agent-factory/src/base/util.ts:99-102` |
+| [`duration`](#interface-duration) | function | ×6 | ×37 | Milliseconds as whole minutes, rounded: `41m`, `1h06m`. | `packages/agent-factory/src/base/util.ts:99-102` |
 | [`fileStamp`](#interface-fileStamp) | function | ×6 | ×11 | What changes when a file is written: size and mtime; null when it is gone. | `packages/agent-factory/src/base/util.ts:17-20` |
 | [`kiloTokens`](#interface-kiloTokens) | function | ×6 | ×11 | `115k`. | `packages/agent-factory/src/base/util.ts:128-130` |
 | [`FactoryErrorCode`](#interface-FactoryErrorCode) | type | ×5 | ×4 |  | `packages/agent-factory/src/base/util.ts:26` |
@@ -280,7 +280,7 @@ Facts:
 
 <a id="interface-FactoryError"></a>
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×118 files · ×397 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×118 files · ×398 uses
 
 ```ts
 export class FactoryError extends Error
@@ -290,7 +290,7 @@ One sentence with a code (`core.ts` names them).
 
 <a id="interface-errorText"></a>
 
-**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×92 files · ×214 uses
+**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×93 files · ×218 uses
 
 ```ts
 export function errorText(error: unknown): string
@@ -298,7 +298,7 @@ export function errorText(error: unknown): string
 
 <a id="interface-short"></a>
 
-**`short`** · `packages/agent-factory/src/base/util.ts:123-125` · function · ×47 files · ×199 uses
+**`short`** · `packages/agent-factory/src/base/util.ts:123-125` · function · ×47 files · ×202 uses
 
 ```ts
 export function short(id: string | null | undefined): string
@@ -312,7 +312,17 @@ An id as the views show it: its first 8 characters.
 
 <a id="interface-writeAtomic"></a>
 
-**`writeAtomic`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×35 files · ×45 uses
+**`writeAtomic`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×35 files · ×46 uses
+
+<a id="interface-oneLine"></a>
+
+**`oneLine`** · `packages/agent-factory/src/base/util.ts:105-107` · function · ×22 files · ×41 uses
+
+```ts
+export function oneLine(text: string): string
+```
+
+One line: each newline with the whitespace around it becomes one space (git output in an error).
 
 <a id="interface-isRecord"></a>
 
@@ -322,19 +332,9 @@ An id as the views show it: its first 8 characters.
 export function isRecord(value: unknown): value is Record<string, unknown>
 ```
 
-<a id="interface-oneLine"></a>
-
-**`oneLine`** · `packages/agent-factory/src/base/util.ts:105-107` · function · ×21 files · ×40 uses
-
-```ts
-export function oneLine(text: string): string
-```
-
-One line: each newline with the whitespace around it becomes one space (git output in an error).
-
 <a id="interface-isBusy"></a>
 
-**`isBusy`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×16 files · ×18 uses
+**`isBusy`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×17 files · ×20 uses
 
 <a id="interface-nonEmpty"></a>
 
@@ -346,7 +346,7 @@ export function nonEmpty(value: unknown): string | undefined
 
 <a id="interface-plural"></a>
 
-**`plural`** · `packages/agent-factory/src/base/util.ts:109-111` · function · ×15 files · ×59 uses
+**`plural`** · `packages/agent-factory/src/base/util.ts:109-111` · function · ×15 files · ×60 uses
 
 ```ts
 export function plural(count: number, word: string): string
@@ -412,7 +412,7 @@ The item whose id is `id` or starts with it; an empty id is `invalid`, none `not
 
 <a id="interface-duration"></a>
 
-**`duration`** · `packages/agent-factory/src/base/util.ts:99-102` · function · ×6 files · ×35 uses
+**`duration`** · `packages/agent-factory/src/base/util.ts:99-102` · function · ×6 files · ×37 uses
 
 ```ts
 export function duration(ms: number): string

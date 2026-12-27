@@ -23,7 +23,7 @@ import { repoStoreName } from "memory-store/repo-map";
 import { changelogText, commitMessageFallback, isConventionalTitle, parseCommitMessage } from "./commitmsg.ts";
 import { loadTaskFiles, type TaskFiles } from "../base/config.ts";
 import { initDraft } from "../base/draft.ts";
-import { coderFirstMessage, refusesDone } from "./launch.ts";
+import { coderFirstMessage, refusesDone, storedStartPayload } from "./launch.ts";
 import { contextPart, recordContext } from "../agents/agent-contexts.ts";
 import { deliveredUses } from "../agents/context-map.ts";
 import { factParts } from "../agents/context-launcher.ts";
@@ -41,6 +41,7 @@ import {
   stackBase,
   taskBase,
   taskGit,
+  type TaskGit,
   treeDiff,
 } from "../base/git.ts";
 import { publishLanding, targetMoved } from "../central-worktree/central.ts";
@@ -52,7 +53,7 @@ import { prepareTaskBranch, rebaseWorktree } from "./prepare-branch.ts";
 import { commitAnswerDrafts, messageRoundDrafts, reviewedDrafts, runMerge, runRound, type PipelineSteps, type RoundResult } from "./pipeline.ts";
 import { CommandRunner, runCommand, type Exec } from "../base/run.ts";
 import type { DecisionAsk, MergeData, State } from "../answers.ts";
-import { applyEntry, conflictFeedback, customDraft, FEEDBACK_TYPE, isFinal, isResting, mergeFailedPrompt, parseStartPayload, RETRY_PROMPT, stateDraft, type CustomEntry, type Draft, type EntryData, type EntryType, type FeedbackDraft, type MergeIntentData, type Snapshot, type Task, type Trigger } from "./state.ts";
+import { applyEntry, conflictFeedback, customDraft, FEEDBACK_TYPE, isFinal, isResting, mergeFailedPrompt, parseStartPayload, RETRY_PROMPT, stateDraft, type CustomEntry, type Draft, type EntryData, type EntryType, type FeedbackDraft, type MergeIntentData, type Snapshot, type StartPayload, type Task, type Trigger } from "./state.ts";
 import type { ReviewData } from "../answers.ts";
 import type { TaskRecord } from "./tasks.ts";
 import { errorText, outputTail } from "../base/util.ts";
@@ -78,6 +79,8 @@ export interface TaskSession {
   starting: boolean;
   /** Set on `session_shutdown`: Pi is stale from then on and a merge still in flight must not write through it. */
   disposed: boolean;
+  /** The merge `applyReviewed` started, which no run end waits for; it never rejects. */
+  merge: Promise<void> | undefined;
   /** Runs every command of the task; `cancel` kills them. */
   readonly runner: CommandRunner;
 }
@@ -112,6 +115,12 @@ export interface OpsDeps {
   retitle(title: string): Promise<void>;
 }
 
+/** What recording a task's entries takes of its host: all there is for a task no process works. */
+export type RecordingDeps = Pick<OpsDeps, "session" | "cwd" | "appendEntry" | "taskRecord" | "wave"> & {
+  /** The ref that holds the task's work; absent: `HEAD` of `cwd`, its worktree. */
+  workRef?: string;
+};
+
 /** The commit message ask of a passed round awaiting the coder's answer: the state it passed into, the tree that passed. */
 export type CommitAsk = { passedInto: State; tree: string };
 
@@ -122,7 +131,7 @@ export async function worktreeSection(cwd: string): Promise<string> {
 }
 
 export function newTaskSession(): TaskSession {
-  return { snapshot: undefined, files: undefined, starting: false, disposed: false, runner: new CommandRunner() };
+  return { snapshot: undefined, files: undefined, starting: false, disposed: false, merge: undefined, runner: new CommandRunner() };
 }
 
 /** The feedback message of a `conflict` round that opens a run. */
@@ -131,16 +140,16 @@ export function conflictMessage(round: number, content: string): CoderMessage {
 }
 
 /** Appends an entry and keeps the snapshot in step with it. */
-export function record<K extends EntryType>(deps: OpsDeps, customType: K, data: EntryData[K]): void {
+export function record<K extends EntryType>(deps: RecordingDeps, customType: K, data: EntryData[K]): void {
   deps.appendEntry(customType, data);
   deps.session.snapshot = applyEntry(deps.session.snapshot, customType, data);
 }
 
-export function endState(deps: OpsDeps, current: Snapshot, state: State, reason: string): void {
+export function endState(deps: RecordingDeps, current: Snapshot, state: State, reason: string): void {
   record(deps, "factory-state", { state, round: current.round, reason });
 }
 
-export function recordDrafts(deps: OpsDeps, drafts: Draft[]): void {
+export function recordDrafts(deps: RecordingDeps, drafts: Draft[]): void {
   for (const draft of drafts) if (draft.type === "custom") record(deps, draft.customType, draft.data);
 }
 
@@ -171,10 +180,10 @@ export function resumeAnswered(deps: OpsDeps, current: Snapshot): void {
 }
 
 /** The rules of the current run, read once per run from the task's base. */
-export function taskFiles(deps: OpsDeps, task: Task): Promise<TaskFiles> {
-  const { session, cwd } = deps;
+export function taskFiles(deps: RecordingDeps, task: Task): Promise<TaskFiles> {
+  const { session, cwd, workRef } = deps;
   const exec = session.runner.cleanup;
-  return (session.files ??= (async () => loadTaskFiles(exec, cwd, await taskBase(exec, cwd, task)))());
+  return (session.files ??= (async () => loadTaskFiles(exec, cwd, await taskBase(exec, cwd, task, workRef)))());
 }
 
 /**
@@ -429,7 +438,7 @@ function sendFeedback(deps: OpsDeps, drafts: Draft[], triggerTurn: boolean): voi
 }
 
 /** The merge entries of a task found `merging` on resume whose merge landed after its intent was written, else undefined. */
-async function landedMerge(deps: OpsDeps, current: Snapshot): Promise<Draft[] | undefined> {
+async function landedMerge(deps: RecordingDeps, current: Snapshot): Promise<Draft[] | undefined> {
   const intent = current.mergeIntent;
   if (!intent) return undefined;
   const exec = deps.session.runner.cleanup;
@@ -456,7 +465,7 @@ function landedCommit(drafts: Draft[]): string | null {
  * render of the module map (`renderFailure`) or a hook that does not start never undoes the merge: the task ends
  * `done` all the same, its reason naming the cause.
  */
-async function withLandHook(deps: OpsDeps, current: Snapshot, drafts: Draft[], renderFailure: string | null): Promise<Draft[]> {
+async function withLandHook(deps: RecordingDeps, current: Snapshot, drafts: Draft[], renderFailure: string | null): Promise<Draft[]> {
   const commit = landedCommit(drafts);
   if (commit === null) return drafts;
   let landedDrafts = drafts;
@@ -511,6 +520,31 @@ export async function resumeTask(deps: OpsDeps, current: Snapshot): Promise<void
   endState(deps, current, "blocked", "interrupted");
 }
 
+/**
+ * Cancels a task no process works, from its log and repository alone: a merge that landed is recorded as `resumeTask`
+ * does, any other open state ends `cancelled`, a final one stays. Throws when whether the merge landed cannot be told.
+ */
+export async function cancelLeftTask(deps: RecordingDeps, taskRecord: TaskRecord): Promise<void> {
+  // Its runner ended before the task was recorded: a later retry needs the task in the log.
+  if (deps.session.snapshot === undefined) record(deps, "factory-task", await unstartedTask(deps, taskRecord));
+  const current = deps.session.snapshot!;
+  if (isFinal(current.state)) return;
+  const landed = current.state === "merging" ? await landedMerge(deps, current) : undefined;
+  if (landed) return recordDrafts(deps, await withLandHook(deps, current, landed, null));
+  endState(deps, current, "cancelled", "cancelled");
+}
+
+/** The task as its start would have recorded it. */
+async function unstartedTask({ session, cwd }: RecordingDeps, { id, start, branch }: TaskRecord): Promise<Task> {
+  const payload = await storedStartPayload({ id, start });
+  const baseSha = await git(session.runner.cleanup, cwd, ["rev-parse", "--verify", `refs/heads/${branch}^{commit}`]);
+  return startedTask(payload, { branch, mainBranch: payload.settings.branch, baseSha });
+}
+
+function startedTask({ title, request, settings, agents, baseSha, mergesIn }: StartPayload, taskGitFacts: TaskGit): Task {
+  return { title, request, settings, agents, ...taskGitFacts, baseSha: baseSha ?? taskGitFacts.baseSha, ...(mergesIn === undefined ? {} : { mergesIn }) };
+}
+
 async function guarded(body: () => Promise<OpResult>): Promise<OpResult> {
   try {
     return await body();
@@ -530,12 +564,12 @@ export function startTask(deps: OpsDeps, json: string): Promise<OpResult> {
       session.runner.reset();
       const payload = parseStartPayload(json);
       const taskGitFacts = await taskGit(session.runner.run, deps.cwd, payload.settings.branch);
-      const baseSha = payload.baseSha ?? taskGitFacts.baseSha;
-      const loaded = await loadTaskFiles(session.runner.run, deps.cwd, baseSha);
+      const started = startedTask(payload, taskGitFacts);
+      const loaded = await loadTaskFiles(session.runner.run, deps.cwd, started.baseSha);
       const mainCheckout = await mainCheckoutStatus(session.runner.run, deps.cwd);
       const coder = payload.agents.coder.model;
       if (!(await deps.setModel(coder))) return { ok: false, error: `model ${coder} is not available` };
-      const task: Task = { title: payload.title, request: payload.request, settings: payload.settings, agents: payload.agents, ...taskGitFacts, baseSha, ...(payload.mergesIn === undefined ? {} : { mergesIn: payload.mergesIn }), mainCheckoutStatus: mainCheckout };
+      const task: Task = { ...started, mainCheckoutStatus: mainCheckout };
       session.files = Promise.resolve(loaded);
       record(deps, "factory-task", task);
       record(deps, "factory-round", { round: 1, trigger: "start" });
@@ -580,7 +614,7 @@ export async function applyReviewed(deps: OpsDeps, current: Snapshot, json: stri
     recordDrafts(deps, result.entries);
     const now = deps.session.snapshot ?? current;
     if (now.state === "merging") {
-      void finishMerge(deps, now).catch(() => undefined);
+      deps.session.merge = finishMerge(deps, now).catch(() => undefined);
       return { ok: true };
     }
     if (result.continue) sendFeedback(deps, result.entries, true);

@@ -21,6 +21,7 @@ What waves hand in for the syncs of their central branches (`central-worktree/sy
 - [`packages/agent-factory/src/wave/wave-queue.ts`](wave-queue.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](wave-store.ts.md)
+- [`packages/agent-factory/src/wave/wave-tasks.ts`](wave-tasks.ts.md)
 - [`packages/agent-factory/src/wave/wave-views.ts`](wave-views.ts.md)
 
 ## Imported by
@@ -35,18 +36,18 @@ What waves hand in for the syncs of their central branches (`central-worktree/sy
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RecentWaves`](#interface-RecentWaves) | type | ×2 | ×2 | The recent waves of a repository, read once per sync run. | `packages/agent-factory/src/wave/wave-sync.ts:28` |
-| [`SyncedTips`](#interface-SyncedTips) | interface | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-sync.ts:131-135` |
-| [`conflictLabel`](#interface-conflictLabel) | function | ×1 | ×1 | What a conflict's request calls the branch its commit is of. | `packages/agent-factory/src/wave/wave-sync.ts:118-123` |
-| [`mergeSources`](#interface-mergeSources) | function | ×1 | ×1 | Merges what the wave's branch lacks of its sources into it, also while its review has begun; nothing without sources.… | `packages/agent-factory/src/wave/wave-sync.ts:63-69` |
-| [`syncSources`](#interface-syncSources) | function | ×1 | ×1 | The look of the building wave's own runner at its sources: merges them and makes a new conflict a task of the wave;… | `packages/agent-factory/src/wave/wave-sync.ts:75-78` |
-| [`syncedTips`](#interface-syncedTips) | function | ×1 | ×1 | What the sync runs that concern the wave depend on: the tips of `repositoryTarget` and of its central branch. | `packages/agent-factory/src/wave/wave-sync.ts:138-142` |
-| [`syncedWaves`](#interface-syncedWaves) | constant | ×1 | ×1 | The hooks of the waves for one sync run; `records` words what their orchestrators read of merged commits. | `packages/agent-factory/src/wave/wave-sync.ts:33-51` |
-| [`SourceSync`](#interface-SourceSync) | interface | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-sync.ts:53-57` |
+| [`RecentWaves`](#interface-RecentWaves) | type | ×2 | ×2 | The recent waves of a repository, read once per sync run. | `packages/agent-factory/src/wave/wave-sync.ts:29` |
+| [`SyncedTips`](#interface-SyncedTips) | interface | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-sync.ts:132-136` |
+| [`conflictLabel`](#interface-conflictLabel) | function | ×1 | ×1 | What a conflict's request calls the branch its commit is of. | `packages/agent-factory/src/wave/wave-sync.ts:119-124` |
+| [`mergeSources`](#interface-mergeSources) | function | ×1 | ×1 | Merges what the wave's branch lacks of its sources into it, also while its review has begun; nothing without sources.… | `packages/agent-factory/src/wave/wave-sync.ts:64-70` |
+| [`syncSources`](#interface-syncSources) | function | ×1 | ×1 | The look of the building wave's own runner at its sources: merges them and makes a new conflict a task of the wave;… | `packages/agent-factory/src/wave/wave-sync.ts:76-79` |
+| [`syncedTips`](#interface-syncedTips) | function | ×1 | ×1 | What the sync runs that concern the wave depend on: the tips of `repositoryTarget` and of its central branch. | `packages/agent-factory/src/wave/wave-sync.ts:139-143` |
+| [`syncedWaves`](#interface-syncedWaves) | constant | ×1 | ×1 | The hooks of the waves for one sync run; `records` words what their orchestrators read of merged commits. | `packages/agent-factory/src/wave/wave-sync.ts:34-52` |
+| [`SourceSync`](#interface-SourceSync) | interface | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-sync.ts:54-58` |
 
 <a id="interface-RecentWaves"></a>
 
-**`RecentWaves`** · `packages/agent-factory/src/wave/wave-sync.ts:28` · type · ×2 files · ×2 uses
+**`RecentWaves`** · `packages/agent-factory/src/wave/wave-sync.ts:29` · type · ×2 files · ×2 uses
 
 ```ts
 export type RecentWaves
@@ -56,7 +57,7 @@ The recent waves of a repository, read once per sync run.
 
 <a id="interface-SyncedTips"></a>
 
-**`SyncedTips`** · `packages/agent-factory/src/wave/wave-sync.ts:131-135` · interface · ×1 files · ×1 uses
+**`SyncedTips`** · `packages/agent-factory/src/wave/wave-sync.ts:132-136` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface SyncedTips
@@ -64,7 +65,7 @@ export interface SyncedTips
 
 <a id="interface-conflictLabel"></a>
 
-**`conflictLabel`** · `packages/agent-factory/src/wave/wave-sync.ts:118-123` · function · ×1 files · ×1 uses
+**`conflictLabel`** · `packages/agent-factory/src/wave/wave-sync.ts:119-124` · function · ×1 files · ×1 uses
 
 ```ts
 export function conflictLabel({ id: waveId, target, sources }: CentralBranch, { from }: SyncConflict): string
@@ -74,7 +75,7 @@ What a conflict's request calls the branch its commit is of.
 
 <a id="interface-mergeSources"></a>
 
-**`mergeSources`** · `packages/agent-factory/src/wave/wave-sync.ts:63-69` · function · ×1 files · ×1 uses
+**`mergeSources`** · `packages/agent-factory/src/wave/wave-sync.ts:64-70` · function · ×1 files · ×1 uses
 
 ```ts
 export async function mergeSources(fold: WaveFold, upstreams: readonly WaveUpstream[], { withTarget }: { withTarget: boolean }): Promise<SourceSync>
@@ -85,7 +86,7 @@ Throws when the branch cannot move. `withTarget`: the target's tip too, as it is
 
 <a id="interface-syncSources"></a>
 
-**`syncSources`** · `packages/agent-factory/src/wave/wave-sync.ts:75-78` · function · ×1 files · ×1 uses
+**`syncSources`** · `packages/agent-factory/src/wave/wave-sync.ts:76-79` · function · ×1 files · ×1 uses
 
 ```ts
 export async function syncSources(fold: WaveFold, upstreams: readonly WaveUpstream[], env: RunnerEnv): Promise<boolean>
@@ -96,7 +97,7 @@ answers whether it did. Throws `ProtectedConflictError` for a conflict no task m
 
 <a id="interface-syncedTips"></a>
 
-**`syncedTips`** · `packages/agent-factory/src/wave/wave-sync.ts:138-142` · function · ×1 files · ×1 uses
+**`syncedTips`** · `packages/agent-factory/src/wave/wave-sync.ts:139-143` · function · ×1 files · ×1 uses
 
 ```ts
 export async function syncedTips(fold: WaveFold, repositoryTarget: string): Promise<SyncedTips>
@@ -106,7 +107,7 @@ What the sync runs that concern the wave depend on: the tips of `repositoryTarge
 
 <a id="interface-syncedWaves"></a>
 
-**`syncedWaves`** · `packages/agent-factory/src/wave/wave-sync.ts:33-51` · constant · ×1 files · ×1 uses
+**`syncedWaves`** · `packages/agent-factory/src/wave/wave-sync.ts:34-52` · constant · ×1 files · ×1 uses
 
 ```ts
 export const syncedWaves
@@ -116,7 +117,7 @@ The hooks of the waves for one sync run; `records` words what their orchestrator
 
 <a id="interface-SourceSync"></a>
 
-**`SourceSync`** · `packages/agent-factory/src/wave/wave-sync.ts:53-57` · interface · ×0 files · ×0 uses
+**`SourceSync`** · `packages/agent-factory/src/wave/wave-sync.ts:54-58` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface SourceSync

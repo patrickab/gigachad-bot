@@ -37,9 +37,11 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/agents/thread-agent.ts`](../agents/thread-agent.ts.md)
+- [`packages/agent-factory/src/base/base-test-kit.ts`](base-test-kit.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](lock.ts.md)
 - [`packages/agent-factory/src/base/machine-sampler.ts`](machine-sampler.ts.md)
 - [`packages/agent-factory/src/base/machine-usage.ts`](machine-usage.ts.md)
+- [`packages/agent-factory/src/base/read-only-view.ts`](read-only-view.ts.md)
 - [`packages/agent-factory/src/base/spawn.ts`](spawn.ts.md)
 - [`packages/agent-factory/src/pool/agent-usage.ts`](../pool/agent-usage.ts.md)
 
@@ -49,11 +51,12 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`AGENTS_SLICE`](#interface-AGENTS_SLICE) | constant | ×4 | ×5 | Holds every runner `spawn.ts` starts, with the agents in them. | `packages/agent-factory/src/base/control-group.ts:16` |
 | [`STANDING_SLICE`](#interface-STANDING_SLICE) | constant | ×3 | ×3 | Lies inside the agents' slice and holds its standing runners, which stay up without work of their own. | `packages/agent-factory/src/base/control-group.ts:18` |
+| [`isUserManagerReachable`](#interface-isUserManagerReachable) | function | ×3 | ×3 | Whether a systemd user manager accepts connections of this process; says nothing about `systemd-run` on PATH. | `packages/agent-factory/src/base/control-group.ts:173-182` |
 | [`sliceControlGroup`](#interface-sliceControlGroup) | function | ×3 | ×6 | The group of a factory slice of this user; a unit in it is the subdirectory of the unit's name. | `packages/agent-factory/src/base/control-group.ts:66-70` |
 | [`HEAVY_SLICE`](#interface-HEAVY_SLICE) | constant | ×2 | ×5 | Holds one unit per measured command that runs now, nothing else. | `packages/agent-factory/src/base/control-group.ts:20` |
-| [`isUserManagerReachable`](#interface-isUserManagerReachable) | function | ×2 | ×2 | Whether a systemd user manager accepts connections of this process; says nothing about `systemd-run` on PATH. | `packages/agent-factory/src/base/control-group.ts:173-182` |
 | [`readCpuWeight`](#interface-readCpuWeight) | function | ×2 | ×2 | The group's share of a busy CPU next to its siblings (default 100). | `packages/agent-factory/src/base/control-group.ts:73-75` |
 | [`unitsInGroup`](#interface-unitsInGroup) | function | ×2 | ×3 | The names of the units directly inside a group, null when it does not exist. systemd removes an empty slice: with the… | `packages/agent-factory/src/base/control-group.ts:146-153` |
+| [`userRuntimeDirectory`](#interface-userRuntimeDirectory) | function | ×2 | ×3 | Where the user manager's socket lies: the `XDG_RUNTIME_DIR` of `env`, else systemd's standard place, as for a command… | `packages/agent-factory/src/base/control-group.ts:168-170` |
 | [`BROWSER_SLICE`](#interface-BROWSER_SLICE) | constant | ×1 | ×3 | Holds the scope of every agent-browser command that may start a browser; the browser lives on in it (`spawn.ts`). | `packages/agent-factory/src/base/control-group.ts:22` |
 | [`FACTORY_SLICE`](#interface-FACTORY_SLICE) | constant | ×1 | ×2 | Holds all of the above, as systemd nests a slice by the dashes of its name: its CPU weight is the whole factory's. | `packages/agent-factory/src/base/control-group.ts:24` |
 | [`StalledTime`](#interface-StalledTime) | type | ×1 | ×1 | Time since the group (or the machine) began in which at least one process waited for a core, or for memory. | `packages/agent-factory/src/base/control-group.ts:31` |
@@ -64,7 +67,6 @@ Facts:
 | [`readMemoryAvailableBytes`](#interface-readMemoryAvailableBytes) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/control-group.ts:137-140` |
 | [`stalledShare`](#interface-stalledShare) | function | ×1 | ×1 | The share (0..1) of an interval that was stalled, from the stalled time at its two ends. | `packages/agent-factory/src/base/control-group.ts:130-135` |
 | [`usageBetween`](#interface-usageBetween) | function | ×1 | ×1 | What one group used between two readings of it. | `packages/agent-factory/src/base/control-group.ts:105-113` |
-| [`userRuntimeDirectory`](#interface-userRuntimeDirectory) | function | ×1 | ×2 | Where the user manager's socket lies: the `XDG_RUNTIME_DIR` of `env`, else systemd's standard place, as for a command… | `packages/agent-factory/src/base/control-group.ts:168-170` |
 | [`ownControlGroup`](#interface-ownControlGroup) | function | ×0 | ×0 | The group of the calling process, null without cgroup v2. | `packages/agent-factory/src/base/control-group.ts:56-63` |
 
 <a id="interface-AGENTS_SLICE"></a>
@@ -87,6 +89,16 @@ export const STANDING_SLICE
 
 Lies inside the agents' slice and holds its standing runners, which stay up without work of their own.
 
+<a id="interface-isUserManagerReachable"></a>
+
+**`isUserManagerReachable`** · `packages/agent-factory/src/base/control-group.ts:173-182` · function · ×3 files · ×3 uses
+
+```ts
+export function isUserManagerReachable(runtimeDirectory = userRuntimeDirectory()): Promise<boolean>
+```
+
+Whether a systemd user manager accepts connections of this process; says nothing about `systemd-run` on PATH.
+
 <a id="interface-sliceControlGroup"></a>
 
 **`sliceControlGroup`** · `packages/agent-factory/src/base/control-group.ts:66-70` · function · ×3 files · ×6 uses
@@ -106,16 +118,6 @@ export const HEAVY_SLICE
 ```
 
 Holds one unit per measured command that runs now, nothing else.
-
-<a id="interface-isUserManagerReachable"></a>
-
-**`isUserManagerReachable`** · `packages/agent-factory/src/base/control-group.ts:173-182` · function · ×2 files · ×2 uses
-
-```ts
-export function isUserManagerReachable(runtimeDirectory = userRuntimeDirectory()): Promise<boolean>
-```
-
-Whether a systemd user manager accepts connections of this process; says nothing about `systemd-run` on PATH.
 
 <a id="interface-readCpuWeight"></a>
 
@@ -137,6 +139,17 @@ export function unitsInGroup(group: string): string[] | null
 
 The names of the units directly inside a group, null when it does not exist.
 systemd removes an empty slice: with the user manager reachable, null for a factory slice means nothing runs in it.
+
+<a id="interface-userRuntimeDirectory"></a>
+
+**`userRuntimeDirectory`** · `packages/agent-factory/src/base/control-group.ts:168-170` · function · ×2 files · ×3 uses
+
+```ts
+export function userRuntimeDirectory(env: Record<string, string | undefined> = process.env): string
+```
+
+Where the user manager's socket lies: the `XDG_RUNTIME_DIR` of `env`, else systemd's standard place, as for a command
+started with a bare environment. An empty value counts as unset, as the XDG specification has it.
 
 <a id="interface-BROWSER_SLICE"></a>
 
@@ -232,17 +245,6 @@ export function usageBetween(first: MachineUsage, last: MachineUsage): MachineUs
 
 What one group used between two readings of it.
 - A peak is known only when the group's peak rose in between, else null: never an overestimate
-
-<a id="interface-userRuntimeDirectory"></a>
-
-**`userRuntimeDirectory`** · `packages/agent-factory/src/base/control-group.ts:168-170` · function · ×1 files · ×2 uses
-
-```ts
-export function userRuntimeDirectory(env: Record<string, string | undefined> = process.env): string
-```
-
-Where the user manager's socket lies: the `XDG_RUNTIME_DIR` of `env`, else systemd's standard place, as for a command
-started with a bare environment. An empty value counts as unset, as the XDG specification has it.
 
 <a id="interface-ownControlGroup"></a>
 

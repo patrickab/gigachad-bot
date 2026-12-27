@@ -7,9 +7,12 @@
  * - `makeCurrentRelease`: a release of the case's own factory home with the package's real code, for tests of which
  *   release a start runs from
  * - `fakePiEngine`: the Pi engine of the tests that run agents as engine threads; its service is stopped by the test
+ * - `inReadOnlyView`, with `REAL_SYSTEMD_PATH`: a command in the read-only view a session of a merged workspace has; only
+ *   where `isReadOnlyViewTestable`
  * - `caseTests`: a `test` whose body runs in a scope of its own, so an id built from `caseSerial()` stays the test's
  *   even when the body outlives its timeout and the next test has started
  */
+import { isUserManagerReachable } from "./control-group.ts";
 import { factoryHome, releasesDir } from "./home.ts";
 import { ownFactoryRoot } from "./release-roots.ts";
 import { FactoryError } from "./util.ts";
@@ -32,6 +35,26 @@ for (const [name, path] of [["factory home", factoryHome()], ["memory-store root
   if (relative(tempDir, resolve(path)).startsWith("..")) {
     throw new Error(`The ${name} ${path} is outside the temp dir: run the tests from the repository root so the preload src/test-preload.ts (bunfig.toml) sets them`);
   }
+}
+
+const FAKE_SYSTEMD_DIR = join(process.env.TEST_RUN_FOLDER ?? "", "bin");
+
+/** `path` (a PATH) without the folder of the fake `systemd-run` that `test-preload.ts` puts first. */
+export const withoutFakeSystemd = (path: string): string => path.split(":").filter((dir) => dir !== FAKE_SYSTEMD_DIR).join(":");
+
+/** The PATH the tests started with, with the real `systemd-run`. */
+export const REAL_SYSTEMD_PATH = withoutFakeSystemd(process.env.PATH ?? "");
+
+/** `command` in a session's read-only view of `workspace`, mounted as harness-bridge does it (`pi/launch.ts`). */
+export function inReadOnlyView(workspace: string, command: string[]): string[] {
+  return ["bwrap", "--unshare-user", "--dev-bind", "/", "/", "--ro-bind", workspace, workspace, "--chdir", workspace, "--", ...command];
+}
+
+/** Whether this machine can mount the view and has a user manager that starts what leaves it. */
+export async function isReadOnlyViewTestable(): Promise<boolean> {
+  const areToolsInstalled = ["bwrap", "systemd-run"].every((tool) => Bun.which(tool, { PATH: REAL_SYSTEMD_PATH }) !== null);
+  if (!areToolsInstalled || !(await isUserManagerReachable())) return false;
+  return Bun.spawnSync(inReadOnlyView(tempDir, ["true"])).success;
 }
 
 const scope = new AsyncLocalStorage<number>();

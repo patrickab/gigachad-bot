@@ -16,6 +16,7 @@ Graphical charts for the Factory sidebar's Analytics tab: horizontal bars, bars 
 - [`src/frontend/features/factory/panel/InsightContext.tsx`](InsightContext.tsx.md)
 - [`src/frontend/features/factory/panel/InsightRuntime.tsx`](InsightRuntime.tsx.md)
 - [`src/frontend/features/factory/panel/InsightSpecifications.tsx`](InsightSpecifications.tsx.md)
+- [`src/frontend/features/factory/panel/InsightStandstills.tsx`](InsightStandstills.tsx.md)
 - [`src/frontend/features/factory/panel/InsightSummary.tsx`](InsightSummary.tsx.md)
 - [`src/frontend/features/factory/panel/InsightSwimlanes.tsx`](InsightSwimlanes.tsx.md)
 - [`src/frontend/features/factory/panel/WaveAnalytics.tsx`](WaveAnalytics.tsx.md)
@@ -24,14 +25,14 @@ Graphical charts for the Factory sidebar's Analytics tab: horizontal bars, bars 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NOT_RECORDED`](#interface-NOT_RECORDED) | constant | ×5 | ×8 | The word every new view shows for a null figure. | `src/frontend/features/factory/panel/InsightCharts.tsx:26` |
+| [`NOT_RECORDED`](#interface-NOT_RECORDED) | constant | ×6 | ×9 | The word every new view shows for a null figure. | `src/frontend/features/factory/panel/InsightCharts.tsx:26` |
+| [`StackedBarChart`](#interface-StackedBarChart) | function | ×4 | ×6 | Horizontal stacked bars; a row's length is its segments' sum relative to the largest row sum. A legend names the… | `src/frontend/features/factory/panel/InsightCharts.tsx:129-173` |
+| [`StackedRow`](#interface-StackedRow) | interface | ×4 | ×6 | segments null: not recorded, drawn as no bar. figure: the text right of the bar (e.g. a cache share); a null-segments… | `src/frontend/features/factory/panel/InsightCharts.tsx:23` |
 | [`formatShare`](#interface-formatShare) | constant | ×4 | ×8 | 0..1 as a whole percent, e.g. 0.42 -> "42%". | `src/frontend/features/factory/panel/InsightCharts.tsx:42` |
 | [`presentEntries`](#interface-presentEntries) | function | ×4 | ×8 | The present entries of a partial record (the answer's per-role figures), in the answer's key order. | `src/frontend/features/factory/panel/InsightCharts.tsx:37-39` |
-| [`StackedBarChart`](#interface-StackedBarChart) | function | ×3 | ×5 | Horizontal stacked bars; a row's length is its segments' sum relative to the largest row sum. A legend names the… | `src/frontend/features/factory/panel/InsightCharts.tsx:129-173` |
-| [`StackedRow`](#interface-StackedRow) | interface | ×3 | ×5 | segments null: not recorded, drawn as no bar. figure: the text right of the bar (e.g. a cache share); a null-segments… | `src/frontend/features/factory/panel/InsightCharts.tsx:23` |
 | [`formatRecorded`](#interface-formatRecorded) | function | ×3 | ×8 | `format(value)`, or NOT_RECORDED for null. | `src/frontend/features/factory/panel/InsightCharts.tsx:29-31` |
+| [`labelOf`](#interface-labelOf) | constant | ×3 | ×4 | The label for `key`; a key without one keeps its raw name. | `src/frontend/features/factory/panel/InsightCharts.tsx:34` |
 | [`DistributionChart`](#interface-DistributionChart) | function | ×2 | ×6 | Bars by default; one toggle in its title row switches this chart alone to horizontal box plots on one axis shared by… | `src/frontend/features/factory/panel/InsightCharts.tsx:66-83` |
-| [`labelOf`](#interface-labelOf) | constant | ×2 | ×3 | The label for `key`; a key without one keeps its raw name. | `src/frontend/features/factory/panel/InsightCharts.tsx:34` |
 | [`ChartPoint`](#interface-ChartPoint) | interface | ×1 | ×1 | A marked point (an outlier of the answer, above its role's threshold); `onSelect` opens its agent window. | `src/frontend/features/factory/panel/InsightCharts.tsx:14` |
 | [`ChartRow`](#interface-ChartRow) | interface | ×1 | ×4 | One row of a horizontal chart. value null: unknown, shown as the word "unknown", never as a 0 bar. | `src/frontend/features/factory/panel/InsightCharts.tsx:16` |
 | [`StackedSegment`](#interface-StackedSegment) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/InsightCharts.tsx:21` |
@@ -41,13 +42,39 @@ Graphical charts for the Factory sidebar's Analytics tab: horizontal bars, bars 
 
 <a id="interface-NOT_RECORDED"></a>
 
-**`NOT_RECORDED`** · `src/frontend/features/factory/panel/InsightCharts.tsx:26` · constant · ×5 files · ×8 uses
+**`NOT_RECORDED`** · `src/frontend/features/factory/panel/InsightCharts.tsx:26` · constant · ×6 files · ×9 uses
 
 ```tsx
 export const NOT_RECORDED
 ```
 
 The word every new view shows for a null figure.
+
+<a id="interface-StackedBarChart"></a>
+
+**`StackedBarChart`** · `src/frontend/features/factory/panel/InsightCharts.tsx:129-173` · function · ×4 files · ×6 uses
+
+```tsx
+export function StackedBarChart({ title, rows, formatValue, note }: {
+  title: string
+  rows: StackedRow[]
+  formatValue: (value: number) => string
+  note?: string
+}): ReactNode
+```
+
+Horizontal stacked bars; a row's length is its segments' sum relative to the largest row sum.
+ A legend names the segments, hover on a segment shows its label and formatted value.
+
+<a id="interface-StackedRow"></a>
+
+**`StackedRow`** · `src/frontend/features/factory/panel/InsightCharts.tsx:23` · interface · ×4 files · ×6 uses
+
+```tsx
+export interface StackedRow
+```
+
+segments null: not recorded, drawn as no bar. figure: the text right of the bar (e.g. a cache share); a null-segments row without one shows NOT_RECORDED.
 
 <a id="interface-formatShare"></a>
 
@@ -69,32 +96,6 @@ export function presentEntries<K extends string, V>(record: Partial<Record<K, V>
 
 The present entries of a partial record (the answer's per-role figures), in the answer's key order.
 
-<a id="interface-StackedBarChart"></a>
-
-**`StackedBarChart`** · `src/frontend/features/factory/panel/InsightCharts.tsx:129-173` · function · ×3 files · ×5 uses
-
-```tsx
-export function StackedBarChart({ title, rows, formatValue, note }: {
-  title: string
-  rows: StackedRow[]
-  formatValue: (value: number) => string
-  note?: string
-}): ReactNode
-```
-
-Horizontal stacked bars; a row's length is its segments' sum relative to the largest row sum.
- A legend names the segments, hover on a segment shows its label and formatted value.
-
-<a id="interface-StackedRow"></a>
-
-**`StackedRow`** · `src/frontend/features/factory/panel/InsightCharts.tsx:23` · interface · ×3 files · ×5 uses
-
-```tsx
-export interface StackedRow
-```
-
-segments null: not recorded, drawn as no bar. figure: the text right of the bar (e.g. a cache share); a null-segments row without one shows NOT_RECORDED.
-
 <a id="interface-formatRecorded"></a>
 
 **`formatRecorded`** · `src/frontend/features/factory/panel/InsightCharts.tsx:29-31` · function · ×3 files · ×8 uses
@@ -104,6 +105,16 @@ export function formatRecorded(value: number | null, format: (value: number) => 
 ```
 
 `format(value)`, or NOT_RECORDED for null.
+
+<a id="interface-labelOf"></a>
+
+**`labelOf`** · `src/frontend/features/factory/panel/InsightCharts.tsx:34` · constant · ×3 files · ×4 uses
+
+```tsx
+export const labelOf
+```
+
+The label for `key`; a key without one keeps its raw name.
 
 <a id="interface-DistributionChart"></a>
 
@@ -115,16 +126,6 @@ export function DistributionChart({ title, rows, formatValue }: ChartProps): Rea
 
 Bars by default; one toggle in its title row switches this chart alone to horizontal box plots on one axis shared by its rows,
  whiskers at min/max, outliers as points on them. A row whose distribution is null or absent shows "unknown" in box mode.
-
-<a id="interface-labelOf"></a>
-
-**`labelOf`** · `src/frontend/features/factory/panel/InsightCharts.tsx:34` · constant · ×2 files · ×3 uses
-
-```tsx
-export const labelOf
-```
-
-The label for `key`; a key without one keeps its raw name.
 
 <a id="interface-ChartPoint"></a>
 

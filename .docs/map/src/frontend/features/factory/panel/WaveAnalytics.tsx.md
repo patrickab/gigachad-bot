@@ -2,7 +2,7 @@
 
 Analytics tab of the Factory sidebar: where the factory's money and time went, for all waves or a single one
 
-A wave is one batch of tasks the agent factory builds, reviews and merges together. The tab loads the factory's computed insights for the chosen scope and lays them out as charts and tables: cost, time, per-task figures, blockers, specifications, outliers and the trend over plans. With one wave selected, its per-agent table can be opened below.
+A wave is one batch of tasks the agent factory builds, reviews and merges together. The tab loads the factory's computed insights for the chosen scope and lays them out as charts and tables: cost, time, standstills, per-task figures, blockers, specifications, outliers and the trend over plans. With one wave selected, its per-agent table can be opened below.
 
 Consumes:
 - The factory's `insights` answer, checked by the shared factory answer parser; a rejected shape is shown as a problem line
@@ -23,6 +23,7 @@ State:
 Facts:
 - The load function passed to the read hook must be stable (module level): it is an effect dependency
 - `waves.table` is not run through the answer parser, unlike `insights`
+- The answer is typed as the parser's `insights` type, not the published one: an older factory release sends no standstills
 - Reasoning tokens are part of the output tokens, so they are left out of the token stack
 - The per-task bars show the median, because the answer gives no mean
 - Specifications, trend and the chart of wall time by role appear only for all waves; swimlanes only for one wave
@@ -40,6 +41,7 @@ Facts:
 - [`src/frontend/features/factory/panel/InsightContext.tsx`](InsightContext.tsx.md)
 - [`src/frontend/features/factory/panel/InsightRuntime.tsx`](InsightRuntime.tsx.md)
 - [`src/frontend/features/factory/panel/InsightSpecifications.tsx`](InsightSpecifications.tsx.md)
+- [`src/frontend/features/factory/panel/InsightStandstills.tsx`](InsightStandstills.tsx.md)
 - [`src/frontend/features/factory/panel/InsightSummary.tsx`](InsightSummary.tsx.md)
 - [`src/frontend/features/factory/panel/InsightSwimlanes.tsx`](InsightSwimlanes.tsx.md)
 - [`src/frontend/features/factory/panel/agentWindow.ts`](agentWindow.ts.md)
@@ -58,11 +60,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WaveAnalytics`](#interface-WaveAnalytics) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/WaveAnalytics.tsx:87-117` |
+| [`WaveAnalytics`](#interface-WaveAnalytics) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/WaveAnalytics.tsx:89-119` |
 
 <a id="interface-WaveAnalytics"></a>
 
-**`WaveAnalytics`** · `src/frontend/features/factory/panel/WaveAnalytics.tsx:87-117` · function · ×1 files · ×1 uses
+**`WaveAnalytics`** · `src/frontend/features/factory/panel/WaveAnalytics.tsx:89-119` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WaveAnalytics({ waves }: { waves: Wave[] }): ReactNode
