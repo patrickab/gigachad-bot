@@ -65,7 +65,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConversationColumn`](#interface-ConversationColumn) | function | ×3 | ×3 | The column of a conversation's turns, shared by the chat and Pi: every turn a card, open or collapsed to its header… | `src/frontend/features/conversation/ConversationColumn.tsx:175-540` |
+| [`ConversationColumn`](#interface-ConversationColumn) | function | ×3 | ×3 | The column of a conversation's turns, shared by the chat and Pi: every turn a card, open or collapsed to its header… | `src/frontend/features/conversation/ConversationColumn.tsx:175-548` |
 | [`ConversationReveal`](#interface-ConversationReveal) | interface | ×3 | ×3 | A turn to mount, open and scroll to, once per `seq`. | `src/frontend/features/conversation/ConversationColumn.tsx:50-55` |
 | [`ConversationTurn`](#interface-ConversationTurn) | interface | ×3 | ×4 | One question and its answer as the column sees it. | `src/frontend/features/conversation/ConversationColumn.tsx:38-47` |
 | [`scrollToTurn`](#interface-scrollToTurn) | function | ×2 | ×2 | Scrolls the turn `key` to the top of the view, true when it is mounted. | `src/frontend/features/conversation/ConversationColumn.tsx:117-121` |
@@ -74,7 +74,7 @@ Facts:
 
 <a id="interface-ConversationColumn"></a>
 
-**`ConversationColumn`** · `src/frontend/features/conversation/ConversationColumn.tsx:175-540` · function · ×3 files · ×3 uses
+**`ConversationColumn`** · `src/frontend/features/conversation/ConversationColumn.tsx:175-548` · function · ×3 files · ×3 uses
 
 ```tsx
 export function ConversationColumn<T extends ConversationTurn>({ turns, renderPreview, previewText, renderBody, renderAfter, renderBefore, header, footer, reveal = null, onLoadEarlier, followSeq = 0, paddingBottom, onColumnChange, scrollRef: outerScrollRef, wide: heldWide, onWideChange, readOnly = false }: ConversationColumnProps<T>)
@@ -82,7 +82,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
 
 The column of a conversation's turns, shared by the chat and Pi: every turn a card, open or collapsed to its header over a preview.
 
-- The newest turn is open, a live one always; others open and collapse on click, kept by `turn.key`
+- The newest turn is open, a live one always, and stays open when a new one arrives while the reader is away from the end; others open and collapse on click, kept by `turn.key`
 - Opens at the end and follows it while the reader is there, `paddingBottom` keeps the last turn clear of the floating composer.
   Until the reader first scrolls, clicks or types in it, late layout (diagrams, plots, the composer) keeps it at the end.
   Only a new turn glides into view, a streamed frame or an opened history jumps

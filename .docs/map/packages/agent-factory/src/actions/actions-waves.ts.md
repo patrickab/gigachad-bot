@@ -66,11 +66,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WAVES`](#interface-WAVES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-waves.ts:46-228` |
+| [`WAVES`](#interface-WAVES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-waves.ts:46-232` |
 
 <a id="interface-WAVES"></a>
 
-**`WAVES`** · `packages/agent-factory/src/actions/actions-waves.ts:46-228` · constant · ×1 files · ×1 uses
+**`WAVES`** · `packages/agent-factory/src/actions/actions-waves.ts:46-232` · constant · ×1 files · ×1 uses
 
 ```ts
 export const WAVES

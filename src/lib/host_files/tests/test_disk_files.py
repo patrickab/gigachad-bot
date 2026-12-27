@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import fcntl
+from pathlib import Path
 import resource
 import stat
 import threading
@@ -154,7 +155,7 @@ def test_creating_outside_the_roots_raises_and_leaves_no_file_or_change(tmp_path
     assert scope.changes == []
 
 
-def test_the_ceiling_is_the_mounted_root_else_home_for_a_host_only_path_else_refused(tmp_path, monkeypatch):
+def test_the_ceiling_is_the_mounted_root_else_home_or_the_file_system_for_a_host_only_path(tmp_path, monkeypatch):
     home = tmp_path / "home"
     vault, elsewhere, outside = home / "vault", home / "elsewhere", tmp_path / "outside"
     for directory in (vault, elsewhere, outside):
@@ -165,8 +166,7 @@ def test_the_ceiling_is_the_mounted_root_else_home_for_a_host_only_path_else_ref
     assert roots.ceiling_of(vault / "deep" / "main.tex") == vault.resolve()
     assert roots.ceiling_of(elsewhere / "imgs" / "a.png") == home
     assert roots.ceiling_of(elsewhere) == home
-    with pytest.raises(ValueError, match="outside file roots"):
-        roots.ceiling_of(outside / "main.tex")
+    assert roots.ceiling_of(outside / "main.tex") == Path("/")
     with pytest.raises(ValueError, match="outside file roots"):
         mounted_roots(vault).ceiling_of(elsewhere / "main.tex")
 

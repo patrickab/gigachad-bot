@@ -11,12 +11,15 @@ Consumes:
 
 Provides:
 - Create, list, answer, record and overrule functions behind `/api/decisions`
+- A Postgres notification of each change to the open asks or decided entries, and a listener for them
 
 Invariants:
 - An answer or overrule is stored before it is delivered; a failed delivery keeps it and records `failed`
+- A write that changes the open asks or decided entries notifies in its own transaction, so a new write must announce itself
 
 Facts:
-- Writes send no database notification, so clients of the open asks learn of new ones only by reading again
+- Storing an ask's delivery notifies nobody: the list of open asks does not show it
+- Factory decisions change without any notification from this module
 - Listing decided entries of a session starts one factory process
 
 ## Directory

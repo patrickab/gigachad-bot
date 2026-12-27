@@ -11,6 +11,7 @@ Consumes:
 
 Provides:
 - The engine genai-host connects to, run as gigachad-bot-pi-engine.service, or by run.sh when that unit is not installed
+- GIGACHAD_PERF_INSTANCE for the service's performance records: a value already set, else `production` when GIGACHAD_ENV_FILE is set, else `dev`
 
 Invariants:
 - The completion gateway's address and token are exported before the start: the service keeps the environment of whoever started it, and its Pi processes inherit it

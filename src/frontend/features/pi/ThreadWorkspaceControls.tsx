@@ -28,12 +28,14 @@
 
 import { GitBranch } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
+import { useTabActive } from "@/contexts/TabContext"
+import { useEventListener } from "@/hooks/useEventListener"
 import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
 import { ACTION_LABELS, ACTION_REQUESTS, LANDING_FAILURES, offeredActions, useThreadWorkspaceState, workspaceJob, workspaceStatus, type WorkspaceAction } from "@/features/threads/threadWorkspace"
 import { useThreadSelector } from "@/features/threads/useThread"
 import { renameThreadWorkspace, threadWorkspaceResource, type LiveThreadState } from "@/lib/client"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
-import { cn, describeError } from "@/lib/utils"
+import { cn, describeError, isEditableTarget } from "@/lib/utils"
 import { useAgentWindow } from "@/features/factory/panel/agentWindow"
 
 type FullRun = NonNullable<ThreadWorkspace["full_run"]>
@@ -49,6 +51,10 @@ const SHORT_COMMIT_LENGTH = 7
 const LEFTOVER_LABEL = "holds work that is not merged"
 
 const FIX_TASK_LINK_CLASS = "rounded text-left break-words text-ink underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+
+/** The key of each action, heard only while the popover is open: a stray key must not start a merge. */
+const ACTION_KEYS: Record<WorkspaceAction, string> = { review: "r", merge: "m" }
+const DIFF_KEY = "d"
 
 const ACTION_BUTTON_CLASS = "h-7 whitespace-nowrap rounded-full px-2 text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-divider-strong disabled:pointer-events-none disabled:opacity-40"
 
@@ -75,6 +81,19 @@ interface ThreadWorkspaceControlsProps {
   threadId: string
   /** Show the workspace's changes. */
   onDiff: () => void
+}
+
+/** Runs the shortcut of the key pressed, unless a modifier is held or the key is typed into a text field. */
+function WorkspaceKeys({ shortcuts }: { shortcuts: Record<string, () => void> }) {
+  const isTabActive = useTabActive()
+  useEventListener("window", "keydown", (event) => {
+    const run = shortcuts[event.key.toLowerCase()]
+    if (!run || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.repeat || event.isComposing) return
+    if (isEditableTarget(event.target, { includeSelect: true })) return
+    event.preventDefault()
+    run()
+  }, { active: isTabActive })
+  return null
 }
 
 /** The thread's workspace state and actions; nothing while it has no workspace or before its first read. */
@@ -120,7 +139,14 @@ export function ThreadWorkspaceControls({ threadId, onDiff }: ThreadWorkspaceCon
     popover.close()
     onDiff()
   }
+  // Keys of the offered actions, none while an action runs: the buttons are disabled then too
+  const shortcuts: Record<string, () => void> = {}
+  if (popover.open && pendingAction === null) {
+    if (!isEnded) shortcuts[DIFF_KEY] = showDiff
+    for (const action of offeredActions(workspace)) shortcuts[ACTION_KEYS[action]] = () => void run(action)
+  }
   return <div className="flex shrink-0 items-center">
+    <WorkspaceKeys shortcuts={shortcuts} />
     <PillPopover
       popover={popover}
       triggerLabel={`Workspace ${workspace.branch}: ${status.label}${workspace.has_uncommitted_changes ? ", uncommitted changes" : workspace.has_unmerged_work ? (workspace.state === "landed" ? `, ${LEFTOVER_LABEL}` : ", not merged") : ""}`}
@@ -134,9 +160,9 @@ export function ThreadWorkspaceControls({ threadId, onDiff }: ThreadWorkspaceCon
       <WorkspaceDetails threadId={threadId} workspace={workspace} isReadOnly={isReadOnly === true} refusal={shownRefusal} onRename={rename} />
       {workspace.full_run && <FullRunDetails fullRun={workspace.full_run} onFixTaskOpened={popover.close} />}
       {(!isEnded || offeredActions(workspace).length > 0) && <div className="mt-3 flex items-center gap-1 border-t border-divider pt-2">
-        {!isEnded && <button type="button" onClick={showDiff} className={ACTION_BUTTON_CLASS}>Diff</button>}
+        {!isEnded && <button type="button" onClick={showDiff} aria-keyshortcuts={DIFF_KEY} title={`Diff (${DIFF_KEY})`} className={ACTION_BUTTON_CLASS}>Diff</button>}
         {offeredActions(workspace).map((action) => (
-          <button key={action} type="button" onClick={() => run(action)} disabled={pendingAction !== null} className={ACTION_BUTTON_CLASS}>
+          <button key={action} type="button" onClick={() => run(action)} disabled={pendingAction !== null} aria-keyshortcuts={ACTION_KEYS[action]} title={`${ACTION_LABELS[action]} (${ACTION_KEYS[action]})`} className={ACTION_BUTTON_CLASS}>
             {ACTION_LABELS[action]}
           </button>
         ))}

@@ -414,12 +414,14 @@ def test_unknown_kernelspecs_and_notebook_paths_are_not_found(world):
     assert world.client.get("/api/jupyter/kernelspecs", params={"path": str(world.home / "nowhere" / "a.ipynb")}).status_code == 404
 
 
-def test_notebooks_outside_the_file_roots_are_not_reachable(world):
+def test_notebooks_outside_the_home_directory_open_but_none_in_a_credential_store(world):
     outside = notebook(world.home.parent / "outside" / "a.ipynb")
+    secret = notebook(world.home / ".secrets" / "a.ipynb")
 
-    assert world.client.get("/api/jupyter/kernelspecs", params={"path": str(outside)}).status_code == 404
-    assert world.client.post("/api/jupyter/kernel", json={"path": str(outside), "name": "python3"}).status_code == 404
-    assert world.client.delete("/api/jupyter/kernel", params={"path": str(outside)}).status_code == 404
+    assert world.client.get("/api/jupyter/kernelspecs", params={"path": str(outside)}).status_code == 200
+    assert world.client.get("/api/jupyter/kernelspecs", params={"path": str(secret)}).status_code == 404
+    assert world.client.post("/api/jupyter/kernel", json={"path": str(secret), "name": "python3"}).status_code == 404
+    assert world.client.delete("/api/jupyter/kernel", params={"path": str(secret)}).status_code == 404
 
 
 def test_shutting_a_kernel_down_is_idempotent(world):

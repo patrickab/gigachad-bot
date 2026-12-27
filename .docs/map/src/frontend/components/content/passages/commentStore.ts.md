@@ -27,7 +27,7 @@ The comments waiting to be sent, per recipient (a composer's draft key, a docume
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`commentsFor`](#interface-commentsFor) | function | ×5 | ×6 |  | `src/frontend/components/content/passages/commentStore.ts:32-39` |
+| [`commentsFor`](#interface-commentsFor) | function | ×5 | ×7 |  | `src/frontend/components/content/passages/commentStore.ts:32-39` |
 | [`useComments`](#interface-useComments) | function | ×4 | ×4 |  | `src/frontend/components/content/passages/commentStore.ts:128-130` |
 | [`removeComment`](#interface-removeComment) | function | ×2 | ×2 |  | `src/frontend/components/content/passages/commentStore.ts:57-59` |
 | [`updateComment`](#interface-updateComment) | function | ×2 | ×5 |  | `src/frontend/components/content/passages/commentStore.ts:53-55` |
@@ -41,7 +41,7 @@ The comments waiting to be sent, per recipient (a composer's draft key, a docume
 
 <a id="interface-commentsFor"></a>
 
-**`commentsFor`** · `src/frontend/components/content/passages/commentStore.ts:32-39` · function · ×5 files · ×6 uses
+**`commentsFor`** · `src/frontend/components/content/passages/commentStore.ts:32-39` · function · ×5 files · ×7 uses
 
 ```ts
 export function commentsFor(recipient: string): readonly PassageComment[]

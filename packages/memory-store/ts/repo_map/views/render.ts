@@ -134,15 +134,12 @@ function interfaceCells(row: FileInterface): string[] {
   return [interfaceLocation(row), row.name, row.kind, oneLineSignature, row.description];
 }
 
-/** One line per row, every cell but the last padded to its column's widest cell; no trailing space. */
-function alignedLines(rows: readonly string[][]): string[] {
-  const columnWidths = rows[0]!.map((_, column) => Math.max(...rows.map((cells) => cells[column]!.length)));
-  return rows.map((cells) => cells.map((cell, column) => cell.padEnd(columnWidths[column]!)).join(COLUMN_GAP).trimEnd());
-}
+/** One line per row, not aligned: agents read these views, and the padding was up to 40 % of a long one. */
+const rowLines = (rows: readonly string[][]): string[] => rows.map((cells) => cells.join(COLUMN_GAP).trimEnd());
 
-/** The heading and the aligned rows after a blank line; nothing without rows, so such a view renders as before. */
+/** The heading and the rows after a blank line; nothing without rows, so such a view renders as before. */
 function interfaceSection(heading: string, interfaces: readonly FileInterface[] = []): string[] {
-  return interfaces.length === 0 ? [] : ["", heading, ...alignedLines(interfaces.map(interfaceCells))];
+  return interfaces.length === 0 ? [] : ["", heading, ...rowLines(interfaces.map(interfaceCells))];
 }
 
 function renderFileView(view: FileMapView): string {

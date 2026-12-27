@@ -8,7 +8,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 
 ## Boundaries
 
-- The web frontend is not part of the root bun workspace, which joins genai-host, packages/ and src/c4; it has its own npm install
+- The web frontend is not part of the root bun workspace, which joins genai-host, packages/, perf/ and src/c4; it has its own npm install
 - The root launchers (run.sh and run-*.sh) take shell helpers or service addresses from deploy/, in development too
 - Packages under packages/ are developed only here; genai-host imports the ones it uses from the workspace, not as published versions
 - Development, production and previews share the host's one Pi engine service, so a change to it reaches all of them
@@ -454,6 +454,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── commit-writer.ts              Runs a read-only agent that writes the commit message for a change no factory coder made, from its diff.
 │   │   │   │   ├── commitmsg.ts                  Defines the rules for the factory's commit messages and changelog entries: format, limits, prompts, parsing, fallback.
 │   │   │   │   ├── core-test-kit.ts              Shared test kit for the factory's process tests: temporary git repos, factory homes and helpers.
+│   │   │   │   ├── diff-pages.ts                 A diff or another long text as an agent reads it: numbered parts, each below what one tool answer may hold.
 │   │   │   │   ├── gates.ts                      Runs a repository's gate commands (checks such as tests and lint) on a worktree and decides pass, flaky or fail.
 │   │   │   │   ├── land-hook.ts                  Does what follows a landing on a target branch: pushes it upstream and runs the repository's after-landing commands.
 │   │   │   │   ├── landing-commit.ts             Builds the commit a landing puts on the target from the gated head: a branch's merge commit or its one commit, with the…
@@ -2006,7 +2007,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── pacedRuns.ts              Paces a repeated read that change notices trigger: never two at once, and a rest between them.
 │   │   │   │   │   ├── pluginLive.ts             Tells an open plugin page when its data or its files changed, and keeps the plugin's server running.
 │   │   │   │   │   ├── threadBrowser.ts          Streams the web browser an agent uses as live images and sends the user's mouse and keyboard input to it.
-│   │   │   │   │   └── threadSocket.ts           The page's one WebSocket for agent threads, carrying live events of every open thread and list changes.
+│   │   │   │   │   └── threadSocket.ts           The page's one WebSocket for agent threads, carrying live events of every open thread and change signals.
 │   │   │   │   └── urls.ts                       Builds the backend URLs the frontend uses directly: files, images, embedded pages, event streams and WebSockets.
 │   │   │   ├── clientSetup.ts                    Tells the data layer where the backend is and how to reach browser storage and page signals
 │   │   │   ├── copyText.ts                       Copying text to the clipboard from any page, used by the terminals.
@@ -2271,7 +2272,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │           ├── pyproject.toml                    ?
 │           ├── repository_index.py               Keeps the list of folders on the host where a coding session may start.
 │           ├── secret_allow_list.py              The owner's allow list of secrets genai-host's tools may use by name, without asking (contract gigachad-tool-server).
-│           ├── spare_threads.py                  Threads prepared ahead of use: a new thread takes one over instead of waiting for its worktree and its agent's process.
+│           ├── spare_threads.py                  Threads prepared ahead of use, so a new thread need not wait for its worktree and its agent's process.
 │           ├── thread_configs.py                 Each agent thread's configuration record (contract thread-config): its role name, its deviations and its agent.
 │           ├── thread_imports.py                 Serves threads imported from old Pi and OMP session files, and finds terminal sessions to adopt.
 │           ├── thread_owners.py                  Records which user owns which agent thread and which threads the user's lists show.

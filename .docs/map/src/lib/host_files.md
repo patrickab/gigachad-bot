@@ -55,7 +55,7 @@ These modules are how the app works with real files on the host's disk: the fold
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileRoots`](host_files/file_roots.py.md#interface-FileRoots) | class | ×20 | ×85 | All access to the user's file-root roots goes through this class. | `src/lib/host_files/file_roots.py:85-325` |
+| [`FileRoots`](host_files/file_roots.py.md#interface-FileRoots) | class | ×20 | ×85 | All access to the user's file-root roots goes through this class. | `src/lib/host_files/file_roots.py:85-327` |
 | [`DiskFiles`](host_files/disk_files.py.md#interface-DiskFiles) | class | ×6 | ×13 | Creates and overwrites files under the file roots and records the change. | `src/lib/host_files/disk_files.py:23-68` |
 | [`project_folder`](host_files/project_folder.py.md#interface-project_folder) | function | ×4 | ×4 | The project's linked root, else the first mount named like it, else None. | `src/lib/host_files/project_folder.py:24-28` |
 | [`FileWatcher`](host_files/file_watch.py.md#interface-FileWatcher) | class | ×2 | ×4 | Reports changed paths to *on_change* for one watch set that `replace` swaps as a whole. | `src/lib/host_files/file_watch.py:131-213` |
@@ -67,13 +67,13 @@ These modules are how the app works with real files on the host's disk: the fold
 | [`folders_shown`](host_files/file_roots.py.md#interface-folders_shown) | function | ×1 | ×1 | Which folders `FileRoots.tree` lists: the *expanded* ones, everything in the *whole* ones, and the way to both. | `src/lib/host_files/file_roots.py:67-82` |
 | [`frame_insertion`](host_files/tex_source.py.md#interface-frame_insertion) | function | ×1 | ×1 | Place the beamer *frame* in the source *lines* whose cursor is on *cursor_row*. | `src/lib/host_files/tex_source.py:61-79` |
 | [`holds_root_document`](host_files/latex.py.md#interface-holds_root_document) | function | ×1 | ×1 | Whether *folder* itself holds a root `.tex` document, so it is a LaTeX project folder. | `src/lib/host_files/latex.py:430-432` |
-| [`list_directories`](host_files/host_access.py.md#interface-list_directories) | function | ×1 | ×1 | Resolve *path* (`~` expanded) and list its subdirectory names, hidden ones included. | `src/lib/host_files/host_access.py:81-92` |
+| [`list_directories`](host_files/host_access.py.md#interface-list_directories) | function | ×1 | ×1 | Resolve *path* (`~` expanded) and list its subdirectory names, hidden ones included. | `src/lib/host_files/host_access.py:101-112` |
 | [`prepare_search`](host_files/file_search.py.md#interface-prepare_search) | function | ×1 | ×1 | Have a listing ready for the searches about to come. | `src/lib/host_files/file_search.py:70-72` |
 | [`render_theme_css`](host_files/os_theme.py.md#interface-render_theme_css) | function | ×1 | ×1 | CSS overriding the fallback scheme, or None when there is no usable palette file. | `src/lib/host_files/os_theme.py:16-28` |
 | [`search_files`](host_files/file_search.py.md#interface-search_files) | function | ×1 | ×1 | The *limit* best matches of *query* as ``{path, name}``, best first. Within *folder* only its files, by their path in… | `src/lib/host_files/file_search.py:92-108` |
 | [`walk_files`](host_files/file_walk.py.md#interface-walk_files) | function | ×1 | ×1 | Yield listed files below *base*, skipping ignored entries and not following directory symlinks. | `src/lib/host_files/file_walk.py:168-175` |
 
-**`FileRoots`** · `src/lib/host_files/file_roots.py:85-325` · class · ×20 files · ×85 uses
+**`FileRoots`** · `src/lib/host_files/file_roots.py:85-327` · class · ×20 files · ×85 uses
 
 ```python
 class FileRoots
@@ -187,7 +187,7 @@ def holds_root_document(folder: Path) -> bool
 
 Whether *folder* itself holds a root `.tex` document, so it is a LaTeX project folder.
 
-**`list_directories`** · `src/lib/host_files/host_access.py:81-92` · function · ×1 files · ×1 uses
+**`list_directories`** · `src/lib/host_files/host_access.py:101-112` · function · ×1 files · ×1 uses
 
 ```python
 def list_directories(path: str) -> tuple[Path, list[str]]
