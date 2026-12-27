@@ -2,14 +2,15 @@
 // Consumes the core's list actions through `callFactory`, the factory change notices and the views' declarations
 // (`./factoryViews.ts`), provides `factoryRead`, which `hooks/useFactoryRead.ts` binds to React.
 // - Each read starts a factory process on the host: a notice is read only while a reader is visible, once for all of them
-// - Mounted readers observe the notices even while hidden, so a reader that shows again knows whether it missed one
+// - Mounted readers observe the notices of the read's topics even while hidden, so a reader that shows again knows
+//   whether it missed one
 // - An answer equal as JSON keeps the held object and renders nothing: what follows the clock needs its own timer
 // - Each read observes the notices by itself: the stream paces per observer, so a slow read never holds back another
 // - A `waves.list` read with other `parts` is another read: an answer never stands in for one with other parts
 // - Read a resource again only through its read's `refresh`: a `load` or `invalidate` beside it escapes the pacing and the failure
 import { callFactory } from "../api"
 import type { FactoryViewRead } from "./factoryViews"
-import { observeFactoryChanges } from "../streams/factoryChanges"
+import { observeFactoryChanges, type FactoryTopic } from "../streams/factoryChanges"
 import { pacedRuns } from "../streams/pacedRuns"
 import { createResource, onResourcesReset, type Resource } from "./resource"
 import { KEEP_EQUAL } from "./resources"
@@ -79,7 +80,7 @@ const answerReaders: { [A in FactoryReadAction]?: (params: Readonly<Record<strin
 const answerReader = <A extends FactoryReadAction>(action: A, params: Readonly<Record<string, unknown>>): AnswerReader<FactoryReadAnswers[A]> =>
   answerReaders[action]?.(params) ?? { read: () => readListAnswer(action, params), same: KEEP_EQUAL.same }
 
-function createFactoryRead<T>({ read, same }: AnswerReader<T>): FactoryRead<T> {
+function createFactoryRead<T>({ read, same }: AnswerReader<T>, topics?: readonly FactoryTopic[]): FactoryRead<T> {
   let readAtMs = 0
   // Stamped before the value is stored, so listeners of a new answer already rank it
   const resource = createResource(async () => {
@@ -130,7 +131,7 @@ function createFactoryRead<T>({ read, same }: AnswerReader<T>): FactoryRead<T> {
 
   const watch = () => {
     mountedReaderCount += 1
-    stopNotices ??= observeFactoryChanges(onNotice)
+    stopNotices ??= observeFactoryChanges(onNotice, topics)
     return () => {
       mountedReaderCount -= 1
       if (mountedReaderCount > 0) return
@@ -160,11 +161,11 @@ function paramsKey(params: Readonly<Record<string, unknown>>): string {
 }
 
 /** The shared read of a view's declaration: equal action and params give the same one. */
-export function factoryRead<A extends FactoryReadAction>({ action, params }: FactoryViewRead<A>): FactoryRead<FactoryReadAnswers[A]> {
+export function factoryRead<A extends FactoryReadAction>({ action, params, topics }: FactoryViewRead<A>): FactoryRead<FactoryReadAnswers[A]> {
   const key = paramsKey(params)
   const known = reads[action].get(key)
   if (known) return known
-  const created = createFactoryRead(answerReader(action, params))
+  const created = createFactoryRead(answerReader(action, params), topics)
   reads[action].set(key, created)
   return created
 }

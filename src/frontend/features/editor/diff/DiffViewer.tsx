@@ -1,4 +1,4 @@
-// The workspace's folder diff: ./DiffSurface over a folder's polled changes, with Neovim editing and the review footer.
+// The workspace's folder diff: ./DiffSurface over a folder's live changes, with Neovim editing and the review footer.
 // - The review goes to the caller's `review` target (with an optional choice among receivers) or, without one, to the clipboard
 // - `root` is fixed per mount: callers key the viewer by it
 "use client"

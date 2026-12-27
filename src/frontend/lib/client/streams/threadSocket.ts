@@ -17,6 +17,8 @@
 // - `liveThread.ts` is the one per-thread subscriber (events, summary, `ui_parts_changed`, `tool_status_changed`,
 //   `tool_notice`); lists observe `threads_changed`
 //   and `features/threads/useThreadSecrets.ts` observes `secrets_changed` and subscribes through `observeThreadSocket`
+// - `asks_changed` and `decided_changed` (contract decision-push) name no thread: only observers see them, and the views
+//   that follow them hold the socket (`hooks/useOpenAsks.ts`)
 import { threadsSocketUrl } from "../urls"
 import type { Cursor, EngineEvent, ThreadClientFrame, ThreadId, ThreadServerFrame, ToolNotice } from "@/lib/domain/threads"
 import { createReconnectingStream, type ConnectionState, type StreamLink, type StreamTransport } from "./connection"
@@ -48,6 +50,8 @@ export interface SocketObserver {
   onSubscribed?: (threadId: ThreadId) => void
   /** The socket opened, for the first time or after a drop: whatever changed before was announced to nobody here. */
   onOpen?: () => void
+  onAsksChanged?: () => void
+  onDecidedChanged?: () => void
 }
 
 interface WatchedThread {
@@ -121,7 +125,7 @@ function retryThread(threadId: ThreadId, watched: WatchedThread) {
   watched.subscriber.onConnection(threadConnection(watched))
 }
 
-function receiveThreadFrame(frame: Exclude<ThreadServerFrame, { type: "threads_changed" | "secrets_changed" }>) {
+function receiveThreadFrame(frame: Extract<ThreadServerFrame, { threadId: ThreadId }>) {
   const watched = watchedThreads.get(frame.threadId)
   if (!watched) return
   switch (frame.type) {
@@ -150,6 +154,14 @@ function receiveThreadFrame(frame: Exclude<ThreadServerFrame, { type: "threads_c
 }
 
 function receive(frame: ThreadServerFrame) {
+  if (frame.type === "asks_changed") {
+    for (const observer of observers) observer.onAsksChanged?.()
+    return
+  }
+  if (frame.type === "decided_changed") {
+    for (const observer of observers) observer.onDecidedChanged?.()
+    return
+  }
   if (frame.type === "threads_changed") {
     for (const observer of observers) observer.onThreadsChanged?.(frame.threadIds)
     for (const threadId of frame.threadIds) watchedThreads.get(threadId)?.subscriber.onSummaryChanged()

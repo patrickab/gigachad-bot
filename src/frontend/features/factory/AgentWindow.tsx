@@ -4,6 +4,8 @@
 //   orchestrator, reviewer and architect the builders of ./factoryDetail; scout its concern and report
 // - Session ids: the agent's row `sessionIds`; a task outside a wave has no row, its own `sessionId` stands in;
 //   none: no "Open session"
+// - While its agent works, an overview is loaded again on the slow fallback: only that tells that the agent stopped, which
+//   ends the fallback reads of an open session
 // - Trap: a task's repo comes from `tasks.get` (`useTaskRepo`): its wave's siblings and the brief need it
 // - The window leads nowhere else: no route to the factory task page
 // - Works with useFactoryTasks, useTaskTimeline and useTaskSession (the transcript, `TaskSession`)
@@ -16,6 +18,7 @@ import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { callFactory, factoryRead, FACTORY_VIEWS } from "@/lib/client"
+import { RUNNING_FALLBACK_MS, useFactoryNotices } from "@/hooks/useFactoryNotices"
 import type { FactoryPlan, FactoryTask, FactoryWave, FactoryWaveDetail, FactoryWaveList } from "@/lib/domain/factory"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 import { errorMessage } from "@/lib/utils"
@@ -131,9 +134,9 @@ const TASK_AGENT_ROLES = ["coder", "documenter"] as const
 const isDetailRole = (role: string): role is DetailRole => Object.hasOwn(DETAIL_LOADERS, role)
 const isTaskRole = (role: string): boolean => (TASK_AGENT_ROLES as readonly string[]).includes(role)
 
-/** The live transcript of session `sessionId`, read again while the agent works. */
+/** The live transcript of session `sessionId`, read again on its news. */
 function SessionView({ sessionId, isActive }: { sessionId: string; isActive: boolean }) {
-  const session = useTaskSession(sessionId, "", isActive)
+  const session = useTaskSession(sessionId, isActive)
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {session.error && <ErrorText className="px-6 py-2">{session.error}</ErrorText>}
@@ -200,15 +203,23 @@ function AgentFrame({ role, subject, badge, sessions, scroller, footer, children
   )
 }
 
-/** An orchestrator, reviewer, architect or scout, loaded by its handle. */
+/** An orchestrator, reviewer, architect or scout, loaded by its handle; a failed repeat keeps what is shown. */
 function DetailAgent({ handle, role, id }: { handle: string; role: DetailRole; id: string }) {
-  const read = useRead(handle, () => DETAIL_LOADERS[role](handle, id))
-  const detail = read !== null && "value" in read ? read.value : null
+  const [detail, setDetail] = useState<AgentDetail | null>(null)
+  const [error, setError] = useState("")
+  const load = async () => {
+    try {
+      setDetail(await DETAIL_LOADERS[role](handle, id))
+      setError("")
+    } catch (cause) {
+      setError(errorMessage(cause, "Could not load the agent"))
+    }
+  }
+  useFactoryNotices(load, { topics: [], fallbackMs: detail?.isActive ? RUNNING_FALLBACK_MS : null })
   return (
     <AgentFrame role={role} subject={detail?.subject ?? id.slice(0, 8)} sessions={detail ?? NO_SESSIONS}>
-      {read === null ? <p className="text-ink-faint">Loading…</p>
-        : "error" in read ? <ErrorText>{read.error}</ErrorText>
-        : <LaTeXMarkdown content={read.value.markdown} />}
+      {error && <ErrorText>{error}</ErrorText>}
+      {detail ? <LaTeXMarkdown content={detail.markdown} /> : !error && <p className="text-ink-faint">Loading…</p>}
     </AgentFrame>
   )
 }
@@ -229,7 +240,7 @@ function isInTextField(element: EventTarget | null): boolean {
 /** The brief of `taskId`; `loadError` is why its task cannot be loaded, shown instead of loading forever. */
 function Brief({ taskId, loadError }: { taskId: string; loadError: string | null }) {
   const task = useFactoryTask(taskId)
-  const timeline = useTaskTimeline(taskId, taskRevision(task), task?.running ?? false)
+  const timeline = useTaskTimeline(taskId, task?.sessionId ?? "", task?.running ?? false)
   const { lastMessage, error: lastMessageError } = useTaskLastMessage(taskId, taskRevision(task))
   if (!task) return loadError ? <ErrorText>{loadError}</ErrorText> : <p className="text-ink-faint">Loading…</p>
   return (

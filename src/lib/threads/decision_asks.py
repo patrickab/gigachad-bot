@@ -13,27 +13,39 @@
 - Factory decisions are not stored here; their overrules are, under the entry id `factory:<key>`. A `decisions.list`
   entry is a settled notice (`card`) or, once agent-factory's `decisions.record` exists, `onBehalf: {what, alternative}`
 - No model call anywhere: answers and corrections pass on as the owner wrote them
+- Only this module writes these tables. Each write that changes the open asks or the decided entries sends a Postgres
+  NOTIFY on `DECISIONS_CHANNEL` (payload: `asks` or `decided`) in its own transaction; `decision_changes` listens and
+  `backend.thread_feed` relays it to the sockets. An ask's delivery sends none: the open asks do not show it
 """
 
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Literal, Self
+from typing import TYPE_CHECKING, Any, Literal, Self
 import uuid
 
+from psycopg import Connection
 from psycopg.types.json import Jsonb
+from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, ConfigDict, model_validator
 from pydantic.alias_generators import to_camel
 
 from lib.factory_client import factory_cli
 from lib.foundation.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 from lib.previews.preview_runtime import PreviewError
-from lib.storage.postgres_pool import get_postgres_pool
+from lib.storage.postgres_pool import get_postgres_pool, listen
 from lib.threads import engine, spare_threads, thread_owners, thread_workspaces
 
+if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
+
 Delivery = Literal["sent", "pending", "failed"]
+DecisionList = Literal["asks", "decided"]
+
+DECISIONS_CHANNEL = "decisions_changed"
 
 RECORDED_PREFIX = "recorded:"
 FACTORY_PREFIX = "factory:"
@@ -271,6 +283,21 @@ def _uuid(value: str) -> uuid.UUID:
         raise DecisionNotFound(f"no decision has id {value!r}") from exc
 
 
+# --- Change notifications ---
+
+
+def _announce_change(connection: Connection, changed: DecisionList) -> None:
+    """Tell every worker that the list changed once *connection*'s transaction commits."""
+    connection.execute("SELECT pg_notify(%s, %s)", (DECISIONS_CHANNEL, changed))
+
+
+@asynccontextmanager
+async def decision_changes(pool: ConnectionPool) -> AsyncIterator[AsyncIterator[str]]:
+    """Listen on one dedicated connection; yields the `DecisionList` of each announced change, on any worker."""
+    async with listen(pool, DECISIONS_CHANNEL) as changed_lists:
+        yield changed_lists
+
+
 # --- Delivery ---
 
 
@@ -344,6 +371,7 @@ def create_ask(request: NewAsk) -> Ask:
                 asker.task,
             ),
         ).fetchone()
+        _announce_change(connection, "asks")
     assert row is not None
     return _ask(row)
 
@@ -382,6 +410,8 @@ def _store_answer(ask_id: str, answer: AnswerRequest) -> Ask:
             """,
             (answer.option, text, ask.id),
         ).fetchone()
+        if row is not None:
+            _announce_change(connection, "asks")
     if row is None:
         raise DecisionAlreadySettled(f"ask {ask_id} is answered already")
     return _ask(row)
@@ -422,6 +452,7 @@ def record_decision(request: NewDecided) -> DecidedEntry:
             """,
             (uuid.uuid4(), request.what, request.alternative, request.decided_by, decider.session, decider.wave, decider.task),
         ).fetchone()
+        _announce_change(connection, "decided")
     assert row is not None
     return _recorded_entry((*row, None, None, None, None))
 
@@ -521,6 +552,8 @@ def _store_overrule(entry_id: str, correction: str) -> None:
             """,
             (entry_id, correction),
         ).rowcount
+        if inserted:
+            _announce_change(connection, "decided")
     if not inserted:
         raise DecisionAlreadySettled(f"entry {entry_id} is overruled already")
 
@@ -534,6 +567,7 @@ def _store_overrule_delivery(entry_id: str, outcome: DeliveryOutcome) -> Overrul
             """,
             (outcome.delivery, outcome.error, entry_id),
         ).fetchone()
+        _announce_change(connection, "decided")
     assert row is not None
     overrule = _overrule(row)
     assert overrule is not None

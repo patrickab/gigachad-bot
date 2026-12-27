@@ -21,9 +21,11 @@
   matters: it rewrites the checkout, which reloads a dev server mid-request
 - Another behaviour of its own: after a successful `tasks.remove` it stops the removed task's preview
   (`lib.previews.preview_runtime`, keyed by the result's `removed`), so a refused removal keeps the preview
-- `WS /api/factory/changes`: `{"type": "factory_changed"}` at most once per 500 ms while the factory's state changes
-  on disk (`lib.factory_client.factory_changes`, one watch shared by every socket); the board and the Pi tab's factory panel re-read
-  on it. The client sends nothing; a login without host access is refused by the router before the handshake
+- `WS /api/factory/changes`: `{"type": "factory_changed", "topics": [...]}` at most once per 500 ms while the factory's
+  state changes on disk (`lib.factory_client.factory_changes`, one watch shared by every socket). `topics` (sorted,
+  contract change-topics) name what changed; without the key everything may have. Lists re-read on every notice, views of
+  one agent, the decided list and the release state on their topics. The client sends nothing; a login without host
+  access is refused by the router before the handshake
 - `POST /api/factory/images` stores an image for a task's request or message (`lib.factory_client.factory_images`) and answers its
   absolute `{path}`, which the frontend appends to the text: the core takes text only. No png/jpg/gif/webp 400, over 20 MB 413
 - A core refusal answers `{"detail": {"code", "message", "detail"?}}` (`detail` the core's hint, e.g. `{"force": true}`)
@@ -49,7 +51,7 @@ from backend.identity import RequestIdentity, get_request_identity, host_access_
 from backend.routes.deps import get_thread_owners
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
 from lib.factory_client import factory_cli, factory_images, factory_revert
-from lib.factory_client.factory_changes import FactoryChanges
+from lib.factory_client.factory_changes import FactoryChanges, Topics
 from lib.factory_client.factory_task_code import (
     FactoryTaskRef,
     TaskCodeUnavailable,
@@ -229,14 +231,14 @@ def get_factory_changes() -> FactoryChanges:
 async def factory_changes_socket(
     websocket: WebSocket, changes: Annotated[FactoryChanges, Depends(get_factory_changes)],
 ) -> None:
-    """Send `factory_changed` per notice of *changes* until the client leaves."""
+    """Send `factory_changed` with its topics per notice of *changes* until the client leaves."""
     # Refusals accept first: a close before the handshake becomes HTTP 403, and the browser sees 1006 for every case.
     await websocket.accept()
     if not is_allowed_websocket(websocket):
         await websocket.close(code=POLICY_VIOLATION)
         return
-    notices: asyncio.Queue[None] = asyncio.Queue()
-    stop_listening = changes.listen(lambda: notices.put_nowait(None))
+    notices: asyncio.Queue[Topics] = asyncio.Queue()
+    stop_listening = changes.listen(notices.put_nowait)
     receiving = asyncio.create_task(_until_disconnect(websocket))
     try:
         while not receiving.done():
@@ -245,7 +247,9 @@ async def factory_changes_socket(
             if not notice.done():
                 notice.cancel()
                 break
-            await websocket.send_json({"type": "factory_changed"})
+            topics = notice.result()
+            named_topics = {} if topics is None else {"topics": sorted(topics)}
+            await websocket.send_json({"type": "factory_changed", **named_topics})
     except WebSocketDisconnect:
         pass
     finally:

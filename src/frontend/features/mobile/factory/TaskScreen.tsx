@@ -30,8 +30,8 @@ import { BottomSheet, EmptyNote, ICON_BUTTON, Segments, SheetRow, useShownSurfac
 type TaskPane = "session" | "brief" | "handoff" | "changes"
 
 /** The task's transcript. Mounted only once the task is known: `useTaskSession` reads the session it was mounted with. */
-function TaskSessionPane({ sessionId, revision, isRunning }: { sessionId: string; revision: string; isRunning: boolean }) {
-  const { transcript, error } = useTaskSession(sessionId, revision, isRunning)
+function TaskSessionPane({ sessionId, isRunning }: { sessionId: string; isRunning: boolean }) {
+  const { transcript, error } = useTaskSession(sessionId, isRunning)
   if (transcript) return <TranscriptItems items={transcript.items} streaming={null} isRunning={isRunning} />
   return error ? <EmptyNote>The session could not be read: {error}</EmptyNote> : <LoadingPlaceholder />
 }
@@ -39,10 +39,9 @@ function TaskSessionPane({ sessionId, revision, isRunning }: { sessionId: string
 export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
   const { error: listError, isRead, refresh } = useFactoryTasks(repo)
   const task = useFactoryTask(taskId)
-  const revision = taskRevision(task)
   const isRunning = task?.running ?? false
-  const timeline = useTaskTimeline(taskId, revision, isRunning)
-  const { lastMessage, error: lastMessageError } = useTaskLastMessage(taskId, revision)
+  const timeline = useTaskTimeline(taskId, task?.sessionId ?? "", isRunning)
+  const { lastMessage, error: lastMessageError } = useTaskLastMessage(taskId, taskRevision(task))
   const handoff = isRunning ? null : lastMessage
   const [chosen, setPane] = useState<TaskPane | null>(null)
   const [isMenuOpen, setMenuOpen] = useState(false)
@@ -91,7 +90,7 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
         <ErrorText className="px-4 py-1">{shownError}</ErrorText>
         {task?.question && <p className="mx-3 mb-2 rounded-2xl border border-divider bg-surface px-4 py-3 text-sm text-ink">{task.question}</p>}
         {!task ? (isRead && lastMessageError ? <EmptyNote>This task is no longer listed</EmptyNote> : !shownError && <LoadingPlaceholder />)
-          : pane === "session" ? <TaskSessionPane key={task.sessionId} sessionId={task.sessionId} revision={revision} isRunning={isRunning} />
+          : pane === "session" ? <TaskSessionPane key={task.sessionId} sessionId={task.sessionId} isRunning={isRunning} />
           : <div className="min-h-0 flex-1 overflow-y-auto">
             {pane === "changes" ? <DiffView files={diff.files} review={review} canSend={review.canSend} />
               : <article className="px-4 pb-6 text-sm">{pane === "brief" ? <LaTeXMarkdown content={taskBrief(task, lastMessage, timeline.entries)} /> : handoff ? <LaTeXMarkdown content={handoff} /> : <EmptyNote>No handoff</EmptyNote>}</article>}
