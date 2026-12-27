@@ -11,6 +11,9 @@
     "agents": {
       "name": "agent-definitions",
       "version": "0.1.0",
+      "dependencies": {
+        "harness-bridge": "workspace:*",
+      },
     },
     "genai-host": {
       "name": "genai-host",

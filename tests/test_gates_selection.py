@@ -232,6 +232,14 @@ def test_a_changed_agent_definition_runs_the_tests_of_the_factory_package(select
     assert "bun test" in steps["packages"]
 
 
+def test_a_changed_contract_of_the_agents_runs_the_type_check_of_the_factory_package(selected_steps) -> None:
+    steps = selected_steps("agents/contracts/index.ts", "--changed")
+
+    assert set(steps) == {"types", "packages", "openapi"}
+    assert type_checked_packages(steps["types"]) == ["packages/agent-factory"]
+    assert "bun test" in steps["packages"]
+
+
 def test_a_change_of_harness_bridge_checks_the_frontend_that_compiles_against_it(selected_steps) -> None:
     steps = selected_steps("packages/harness-bridge/src/contract.ts", "--changed", "types")
 

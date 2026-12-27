@@ -9,12 +9,15 @@
  * - A thread's finding categories are resolved once, as it starts (`findingCategories` of `memory-store/report-finding`):
  *   from the default branch's `factory.yaml` and the role's row of `ROLES`. A later write of its record keeps them, so the agent is
  *   never refused a category it was shown. A name declared in both fails the start
+ * - Its record also keeps the factory session and the contracts of its hand-over tools as they were at its start: a later
+ *   release lists and checks those
  * - Every new thread is created `hidden`, which keeps it out of the owner's session lists
  * - An engine service too old for that rejects `outdated` until it is replaced, once it runs no turn: the start waits for
  *   it without a time limit. Listing the thread instead would show it to the owner, failing would lose the run
  * - Before a later run is sent to a thread, `endLeftRun` ends what a dead launcher left on it and `attachAsCreated`
  *   attaches its hooks
  */
+import { AGENT_CONTRACTS } from "agent-definitions/contracts";
 import { EngineError, runRole, type Engine, type Role, type RoleRun, type RoleRunInput, type RunHooks, type SessionId } from "harness-bridge";
 import type { ToolGrant, ToolServer } from "harness-bridge/tools";
 import { findingCategories, type FindingCategories } from "memory-store/report-finding";
@@ -111,7 +114,13 @@ export interface ThreadStart {
  * it; null: cancelled during that wait.
  */
 export async function startThread(engine: Engine, start: ThreadStart): Promise<RoleRun<unknown> | null> {
-  const record: ThreadRecord = { ...start.record, findingCategories: await launchFindingCategories(start.record.workspace, start.agentRole) };
+  const grantedTools = start.roleFile.serverTools[TOOL_SERVER_NAME] ?? [];
+  const record: ThreadRecord = {
+    ...start.record,
+    findingCategories: await launchFindingCategories(start.record.workspace, start.agentRole),
+    session: start.session,
+    contracts: Object.values(AGENT_CONTRACTS).filter(({ name }) => grantedTools.includes(name)),
+  };
   let isWaitTold = false;
   while (true) {
     try {
@@ -195,10 +204,11 @@ export async function launchFindingCategories(workspace: string, role: AgentRole
   }
 }
 
-/** Writes the thread's record; finding categories the thread already has stay when `record` names none. */
+/** Writes the thread's record; what its start alone knows (finding categories, session, contracts) stays when `record` does not name it. */
 export async function writeThreadRecord(thread: SessionId, record: ThreadRecord): Promise<void> {
-  const categories = record.findingCategories ?? (await readThreadRecord(thread))?.findingCategories;
-  await writeAtomic(threadRecordPath(thread), JSON.stringify({ ...record, findingCategories: categories }));
+  const earlier = await readThreadRecord(thread);
+  const kept = { findingCategories: earlier?.findingCategories, session: earlier?.session, contracts: earlier?.contracts };
+  await writeAtomic(threadRecordPath(thread), JSON.stringify({ ...kept, ...record }));
 }
 
 /** Takes the thread's pending messages back, so none of them starts a turn, and ends its running turn; answers their texts. */
