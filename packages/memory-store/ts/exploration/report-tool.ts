@@ -34,7 +34,8 @@ export const DEFAULT_CATEGORIES: FindingCategories = {
 };
 
 export const FACTORY_CATEGORIES: FindingCategories = {
-  friction: "Tools, environment, instructions or protocol cost you time or made you guess.",
+  friction: "A tool, the environment, instructions or protocol failed you, cost you time or made you guess.",
+  wish: "A new tool, or an addition to an existing one, that would have made your work easier. Say what you would call and what it answers; the evidence is what you had to do instead.",
 };
 
 export const REPORT_FINDING_TOOL = "report_finding";
@@ -62,7 +63,7 @@ export function checkedCategories(declared: unknown, place: string): FindingCate
 /**
  * The categories one agent gets.
  *
- * - `repository` replaces all defaults, friction included
+ * - `repository` replaces all defaults, friction and wish included
  * - `additional`, a role's categories, adds to either and must not repeat a name
  */
 export function findingCategories(input: {

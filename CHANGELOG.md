@@ -2,6 +2,22 @@
 
 # 2026-12-27
 
+## feat(findings): let agents report wishes for tools
+
+*Interactive session*
+
+- Agents can report a **wish** as a finding: a new tool, or an addition to an existing one, that would have made their work easier
+- Wishes appear as their own group in the findings panel, with what the agent had to do instead
+- Tools that fail are now named explicitly as something to report under **friction**
+
+<details><summary>What changed</summary>
+
+- New default category `wish` for factory agents, and for all agents of this repository through `categories_findings` in `factory.yaml`
+- The explainer has a rule for wishes: it keeps one that other agents would gain from too, and closes one that an existing tool already covers
+- The performance report asks the next round to compare the new context pruning with the week before
+
+</details>
+
 ## feat: biweekly and monthly tasks, answers survive a later prune step
 
 *Interactive session*

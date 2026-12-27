@@ -17,21 +17,18 @@ Invariants:
 - A session's event subscription is opened without waiting for the session check, so the check delays no subscription
 
 Facts:
+- Which service method `createSession` calls is a precedence chain: hidden session, then MCP server with `signIn` or `isOnDemand`, then server tool list, then `afterStep`, then `toolLimit`, else the plain one; each variant exists so an older service rejects `outdated` instead of ignoring the field
+- `setAgent` chooses the same way among connector, server tool list, `toolLimit` and plain
+- A listing with `visibility`, a fork with visibility `hidden`, a read-only move and a keyed injection likewise call methods of their own
 - A handoff has no service method: it is a side question (`btw`) with a schema and, unless the caller gives one, a default request to hand off the work
 - An operation an older, still busy service lacks rejects `outdated`, raised by the client
-- A read-only move calls a service method of its own, so for a service that does not know read-only and cannot be replaced now the client rejects `outdated` instead of the session being moved writable
 - The deletion end of a session stream is made here because the service has no frame that ends one subscription without an error
 - A session check that fails for another reason than `not_found` is ignored: the event iteration reports a lost connection itself
 - The engine's own `capabilities` come from this code, not from the running service, so an older service can lack a declared one
 - Messages and side questions join their text parts with line breaks and pass images apart, so the order of text and images is lost
 - A message without text and images is refused here, before the service is asked
 - Closing the engine ends this connection's run hooks; the service and its sessions keep running
-- `createSession` and `setAgent` with an MCP server that has `signIn` or `isOnDemand` call service methods of their own, checked before every other choice, so an older service rejects `outdated` instead of reaching the server without its login
-- Otherwise a `toolLimit`, or an MCP server listing `tools`, takes a method of its own, so an older service rejects `outdated` instead of giving the agent every tool
-- The server tool list is checked before `toolLimit` and `afterStep`, since services that know those methods still ignore the list
-- A session with `afterStep` is created through a method of the step hook group, so an older, still busy service rejects `outdated` instead of creating it without the hook
 - A listing's `skip` is sent as the offset cursor the service pages by, so a running service from before the option serves it; the refusal of a bad `skip` happens here
-- An injection with a `key` calls a service method of its own, so an older service rejects `outdated` instead of ignoring the key
 
 ## Directory
 

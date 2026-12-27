@@ -7,7 +7,7 @@ It is the shared core the session features of the service build on. A turn enter
 Consumes:
 - The session catalogue, which reads summaries from the session files alone
 - The writer lock and the event log of the service
-- Archive and pin marks, laid over the catalogue's summaries
+- Archive, pin and visibility marks, laid over the catalogue's summaries
 - That Pi answers its first request only after it appended its start-up entries and ran its extensions' start hooks
 
 Provides:
@@ -32,6 +32,7 @@ Invariants:
 - The end listeners must stay synchronous, so the next queued turn starts before the session reads as idle
 - Only the release of the writer lock waits for a process's start-up, never the turn: a dialog asked during the start then belongs to the turn, and a cancelled turn ends at once
 - The record of an idle append must not be awaited in the event observer: the lock may be held by a turn start that waits for Pi's next events
+- A new hidden session is marked before its file is written, and a listing reads the marks after the catalogue's look, so it never shows as listed
 
 State:
 - Running turns, live Pi processes, each process's connector access and the service's notices, in memory

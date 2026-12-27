@@ -313,7 +313,7 @@ describe("/factory start", () => {
     expect(resumed.states()).toEqual(["running/start", "blocked/interrupted"]);
     expect(resumed.toolNames()).toEqual(expect.arrayContaining(["report_finding", "factory_message", "map_read", "map_write"]));
     const refused = await resumed.tool("report_finding", { category: "style", impact: "medium", title: "t", problem: "p", evidence: [{ file: "README.md", line: 1 }] });
-    for (const name of ["security", "data-loss", "performance", "friction"]) expect(refused.content[0].text).toContain(name);
+    for (const name of ["security", "data-loss", "performance", "friction", "wish"]) expect(refused.content[0].text).toContain(name);
     const warnings = resumed.notes.filter((note) => note.startsWith("warning:"));
     expect(warnings).toEqual([expect.stringContaining("categories_findings")]);
   });

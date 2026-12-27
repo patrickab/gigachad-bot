@@ -6,8 +6,8 @@ The Pi service lists and looks up sessions through this index, including session
 
 Consumes:
 - Pi's JSONL session files below the sessions dir (default `<agentDir>/sessions`), whose first line is a session header
-- Pi's key order in a line (type, id, parent id, timestamp, then the message role first): lines are classified by their first 256 bytes, others are parsed whole
-- The engine's turn marker, turn-handled, turn-interrupted and step-stop records, and the output request text it strips from titles
+- Pi's key order in a line (type, id, parent id, timestamp, then the message role, or a custom message's `customType` before its content): lines are classified by their first 256 bytes, others are parsed whole
+- The engine's turn marker, turn-handled, turn-interrupted, step-stop and injected-context records, pi-context-prune's prune note, and the output request text it strips from titles
 
 Provides:
 - The one mapping from a session id to its session file
@@ -27,14 +27,17 @@ State:
 - Looks are serialized, so they never interleave
 
 Facts:
+- The last-turn state is its own reading of the turn records, parallel to `resultOf` of `transcriptItems.ts`: a change of turn-end rules has to be made in both
+- Its walk of the active branch is its own too, beside `activeBranch` of `sessionFile.ts`
+- A file whose entries name no parent at all is read in file order here, while `activeBranch` of `sessionFile.ts` answers only its last entry
 - The index file lags the memory by up to the write interval (5 s); closing the catalogue writes what is pending, a crash only costs rereading the files changed since
 - A failed timed index write is logged and not retried until the next change
 - A lookup of an unknown id looks at every session file
 - Two files with the same header id count as one session: the first in path order wins, and a parent link to the other one resolves to nothing
 - `usage` entries, which Pi's cache warmer appends after a run, never move a session's updated time
-- A file whose entries name no parent at all is read in file order, a fallback of this catalogue and not Pi's behaviour
 - Running status and marks are not known here; the service adds them
 - A last assistant message that stopped for a tool use leaves the turn without an end, unless a turn-handled, turn-interrupted or step-stop record follows it
+- After a prune note the turn's assistant messages no longer count, until an injected context brings new work
 
 ## Directory
 
