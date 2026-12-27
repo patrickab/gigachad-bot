@@ -14,7 +14,7 @@ import { taskRevision, taskStatusLine, taskTone } from "@/features/factory/state
 import { taskBrief } from "@/features/factory/taskBrief"
 import { useTaskReview } from "@/features/factory/taskReview"
 import { useFactoryTask, useFactoryTasks, useTaskLastMessage } from "@/features/factory/useFactoryTasks"
-import { useTaskSession } from "@/features/factory/useTaskSession"
+import { sessionPlaceholder, useTaskSession } from "@/features/factory/useTaskSession"
 import { useTaskTimeline } from "@/features/factory/useTaskTimeline"
 import { callFactory } from "@/lib/client"
 import type { FactoryTask } from "@/lib/domain/factory"
@@ -31,9 +31,17 @@ type TaskPane = "session" | "brief" | "handoff" | "changes"
 
 /** The task's transcript. Mounted only once the task is known: `useTaskSession` reads the session it was mounted with. */
 function TaskSessionPane({ sessionId, isRunning }: { sessionId: string; isRunning: boolean }) {
-  const { transcript, error } = useTaskSession(sessionId, isRunning)
-  if (transcript) return <TranscriptItems items={transcript.items} streaming={null} isRunning={isRunning} />
-  return error ? <EmptyNote>The session could not be read: {error}</EmptyNote> : <LoadingPlaceholder />
+  const session = useTaskSession(sessionId, isRunning)
+  const { transcript, error } = session
+  const placeholder = sessionPlaceholder(session)
+  return (
+    <>
+      {transcript && <ErrorText className="px-4 py-1">{error}</ErrorText>}
+      {transcript && placeholder === null
+        ? <TranscriptItems items={transcript.items} streaming={null} isRunning={isRunning} />
+        : <div className="min-h-0 flex-1 overflow-y-auto"><EmptyNote>{placeholder}</EmptyNote></div>}
+    </>
+  )
 }
 
 export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
