@@ -16,7 +16,12 @@ import pytest
 from tests.shell import REPOSITORY, environment_with, fake_command
 
 # The TypeScript whose imports a test here asks about. Parsing the rest would take most of this file's time.
-READ_TYPESCRIPT = ("genai-host/", "packages/machine-settings/")
+READ_TYPESCRIPT = (
+    "genai-host/",
+    "packages/machine-settings/",
+    "packages/memory-store/apps/",
+    "src/frontend/lib/platform/__tests__/",
+)
 IMPORT_GRAPH_COMMAND = "packages/memory-store/ts/repo_map/cli.ts"
 EMPTY_MODULE = "export {};\n"
 

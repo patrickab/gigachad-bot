@@ -431,6 +431,9 @@ changed_paths() {
     { git diff --name-only --no-renames "$1"; git ls-files --others --exclude-standard; } | sort -u
 }
 
+EXPLORER_ZOOM=packages/memory-store/apps/repo-map-explorer/page/zoom.ts
+EXPLORER_STYLES=packages/memory-store/ts/repo_map/visualize/styles.css
+
 # Sets `reached_steps` to the steps a change of path $1 reaches. A path no rule knows reaches every step but desktop.
 set_reached_steps() {
     case "$1" in
@@ -443,6 +446,8 @@ set_reached_steps() {
         genai-host/*|pi-extensions/*) reached_steps="types genai-host" ;;
         # tests/test_gates_selection.py runs the import graph's command, tests/test_deploy_units.py reads the units.
         packages/memory-store/ts/repo_map/*.ts|packages/memory-store/ts/repo_map/deploy/*) reached_steps="packages types genai-host python" ;;
+        # The frontend's tests compare the map explorer's zoom and colours with the web app's.
+        "$EXPLORER_ZOOM"|"$EXPLORER_STYLES") reached_steps="packages types genai-host frontend" ;;
         # The Python tests read the settings through scripts/machine-settings.sh, whose own change reaches every step.
         packages/machine-settings/*) reached_steps="packages types genai-host python" ;;
         # The source of the frontend's copies, which openapi compares.
@@ -552,15 +557,15 @@ if [[ $changed_mode -eq 1 ]]; then
         steps=("${selected[@]}")
     fi
     if [[ -n $base && $affected_mode -eq 0 ]]; then
-        # vitest follows imports, not packages or config: a change to those runs every frontend test.
-        grep -qE '^src/frontend/([^/]+\.(json|ts|mjs|js)|packages/)' <<<"$paths" || frontend_all=0
+        # vitest follows imports, not packages, config or a stylesheet a test reads: a change to those runs every frontend test.
+        grep -qE "^src/frontend/([^/]+\.(json|ts|mjs|js)|packages/)|^$EXPLORER_STYLES\$" <<<"$paths" || frontend_all=0
         mapfile -t package_dirs < <(reached_package_dirs <<<"$paths")
         mapfile -t type_package_dirs < <(with_dependent_packages "${package_dirs[@]}")
         # A path of no known part (a step's "every step" rule) keeps every project and every file.
         if ! has_path_of_no_part "$paths"; then
             type_projects=()
-            # The frontend compiles against harness-bridge's contract.
-            grep -qE '^(src/frontend|packages/harness-bridge)/' <<<"$paths" && type_projects+=(frontend)
+            # The frontend compiles against harness-bridge's contract, a test of it against the map explorer's zoom.
+            grep -qE "^(src/frontend|packages/harness-bridge)/|^$EXPLORER_ZOOM\$" <<<"$paths" && type_projects+=(frontend)
             grep -qE '^(genai-host|packages)/|^perf/.*\.(ts|json)$' <<<"$paths" && type_projects+=(genai-host)
             # The extensions compile against genai-host's packages and types.
             grep -qE '^(genai-host|pi-extensions|packages)/|^perf/.*\.(ts|json)$' <<<"$paths" && type_projects+=(pi-extensions)
@@ -915,7 +920,10 @@ narrow_to_affected_tests() {
     done
 
     # Files that parse with errors are in every answer: a folder no changed file reaches drops out.
-    roots=" $(for path in "${judged[@]}"; do test_root "$path"; done | sort -u | tr '\n' ' ')"
+    roots=" $(for path in "${judged[@]}"; do
+        test_root "$path"
+        [[ $path != "$EXPLORER_ZOOM" ]] || echo src/frontend
+    done | sort -u | tr '\n' ' ')"
     while IFS= read -r file; do
         [[ $roots == *" $(test_root "$file") "* ]] || continue
         case "$file" in
