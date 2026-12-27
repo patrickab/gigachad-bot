@@ -139,7 +139,7 @@ export async function lastSessionEntry(path: string | null, customType: string):
 }
 
 /** Per session dir: factory session id -> engine session ids of its threads, oldest first. */
-const THREADS_FILE = "thread.json";
+export const THREADS_FILE = "thread.json";
 
 async function readThreads(dir: string): Promise<Record<string, SessionId[]>> {
   return JSON.parse(await ifMissing(readFile(join(dir, THREADS_FILE), "utf8"), "{}")) as Record<string, SessionId[]>;

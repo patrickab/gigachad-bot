@@ -1,7 +1,7 @@
 /**
  * A session's summary (`task-views.ts`): the handoff of the coder's report (`summarize`, contract coder-handoffs),
  * whether it leaves something open (contract handoff-open-points), and when a new process answers it from its stored copy
- * (`sessionSummary`), a thread session's by its activity marker; since when a thread coder is silent (`taskLook`);
+ * (`sessionSummary`), a thread session's by its activity marker or, without one, its rest; since when a thread coder is silent (`taskLook`);
  * which tasks the default listing holds (`currentTasks`); a thread coder's timeline (`taskTimeline`).
  */
 import { afterAll, expect, setSystemTime, test } from "bun:test";
@@ -326,6 +326,46 @@ test(
       }
     } finally {
       setSystemTime();
+      await closeEngine();
+      await pi.stop();
+    }
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
+
+test(
+  "a thread session without a marker is kept once read at rest, until a new thread or a marker, unless its task runs",
+  async () => {
+    const pi = fakePiEngine(caseDir);
+    try {
+      writeFileSync(agentConfigPath(), pi.agentsYaml());
+      const hourAgo = new Date(Date.now() - HOUR_MS);
+      const cases: { id: string; state: State | null; isKept: boolean }[] = [
+        { id: ID_1, state: null, isKept: true },
+        { id: ID_2, state: "blocked", isKept: true },
+        { id: crypto.randomUUID(), state: "running", isKept: false },
+      ];
+      for (const { id, state, isKept } of cases) {
+        const record = fakeRecord(id, caseDir);
+        const session = { dir: record.sessionDir, id: record.sessionId };
+        if (state !== null) utimesSync(writeSession(record, [TASK_ENTRY, stateEntry(state)]), hourAgo, hourAgo);
+        /** Has `thread` answer `before`, reads the session at rest, then has it answer `after`. */
+        const readAtRestBetween = async (thread: (text: string) => Promise<void>, before: string, after: string) => {
+          await thread(before);
+          utimesSync(join(session.dir, "thread.json"), hourAgo, hourAgo);
+          expect((await sessionSummary(session)).lastMessage).toBe(before);
+          await thread(after);
+        };
+        await readAtRestBetween(await answeringThread(session), "old", "unmarked");
+        const kept = isKept ? "old" : "unmarked";
+        expect([state, await answeredMessages(session)]).toEqual([state, [kept, kept]]);
+
+        const answer = await answeringThread(session);
+        await readAtRestBetween(answer, "of the new thread", "before the marker");
+        markActivity(session.id, hourAgo);
+        expect(await answeredMessages(session)).toEqual(["before the marker", "before the marker"]);
+      }
+    } finally {
       await closeEngine();
       await pi.stop();
     }
