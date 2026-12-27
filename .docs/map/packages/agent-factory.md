@@ -62,11 +62,11 @@ Work enters through the `factory` command, the library, a Pi extension or the fa
 | [`AgentLaunch`](agent-factory/src/answers.ts.md#interface-AgentLaunch) | interface | ×1 | ×2 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `packages/agent-factory/src/answers.ts:37-43` |
 | [`EntryDraft`](agent-factory/src/task/state.ts.md#interface-EntryDraft) | type | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:172` |
 | [`NewWaveEvent`](agent-factory/src/wave/wave-record.ts.md#interface-NewWaveEvent) | type | ×1 | ×3 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:233` |
-| [`PlanSpecification`](agent-factory/src/answers.ts.md#interface-PlanSpecification) | interface | ×1 | ×1 | One brainstorm specification of the plan, as stored on its record; ids `specification-&lt;n>`. | `packages/agent-factory/src/answers.ts:595-606` |
+| [`PlanSpecification`](agent-factory/src/answers.ts.md#interface-PlanSpecification) | interface | ×1 | ×1 | One brainstorm specification of the plan, as stored on its record; ids `specification-&lt;n>`. | `packages/agent-factory/src/answers.ts:597-608` |
 | [`State`](agent-factory/src/answers.ts.md#interface-State) | type | ×1 | ×1 | `waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a task… | `packages/agent-factory/src/answers.ts:23` |
 | [`TaskRecord`](agent-factory/src/task/tasks.ts.md#interface-TaskRecord) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:25-58` |
-| [`Usage`](agent-factory/src/answers.ts.md#interface-Usage) | type | ×1 | ×2 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `packages/agent-factory/src/answers.ts:206` |
-| [`WaveReview`](agent-factory/src/answers.ts.md#interface-WaveReview) | type | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:437-455` |
+| [`Usage`](agent-factory/src/answers.ts.md#interface-Usage) | type | ×1 | ×2 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `packages/agent-factory/src/answers.ts:208` |
+| [`WaveReview`](agent-factory/src/answers.ts.md#interface-WaveReview) | type | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:439-457` |
 | [`WaveTaskEntry`](agent-factory/src/wave/wave-record.ts.md#interface-WaveTaskEntry) | type | ×1 | ×1 | A task spec as the `tasks` event stores it, its body (`TaskBody`) flat on it. `key` unique in the wave,… | `packages/agent-factory/src/wave/wave-record.ts:31` |
 | [`appendPlanEvent`](agent-factory/src/plan/plan-state.ts.md#interface-appendPlanEvent) | function | ×1 | ×1 | Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the current… | `packages/agent-factory/src/plan/plan-state.ts:75-87` |
 | [`appendWaveEvents`](agent-factory/src/wave/wave-store.ts.md#interface-appendWaveEvents) | function | ×1 | ×1 | Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold… | `packages/agent-factory/src/wave/wave-store.ts:274-289` |
@@ -105,7 +105,7 @@ export type NewWaveEvent
 
 An event to append; `at` defaults to now.
 
-**`PlanSpecification`** · `packages/agent-factory/src/answers.ts:595-606` · interface · ×1 files · ×1 uses
+**`PlanSpecification`** · `packages/agent-factory/src/answers.ts:597-608` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface PlanSpecification
@@ -129,7 +129,7 @@ verdict comes as `/factory reviewed`.
 export interface TaskRecord
 ```
 
-**`Usage`** · `packages/agent-factory/src/answers.ts:206` · type · ×1 files · ×2 uses
+**`Usage`** · `packages/agent-factory/src/answers.ts:208` · type · ×1 files · ×2 uses
 
 ```ts
 export type Usage
@@ -137,7 +137,7 @@ export type Usage
 
 Tokens and cost (dollars) of model calls; `input` is uncached input tokens.
 
-**`WaveReview`** · `packages/agent-factory/src/answers.ts:437-455` · type · ×1 files · ×1 uses
+**`WaveReview`** · `packages/agent-factory/src/answers.ts:439-457` · type · ×1 files · ×1 uses
 
 ```ts
 export type WaveReview

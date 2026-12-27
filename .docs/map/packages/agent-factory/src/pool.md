@@ -67,6 +67,7 @@ A launch first queues for a folder, or takes one at once when its parent waits f
 | [`stuckTestKey`](pool/test-streaks.ts.md#interface-stuckTestKey) | function | ×3 | ×3 | The key of one report of a streak; the next report of the same streak has another. | `packages/agent-factory/src/pool/test-streaks.ts:41-44` |
 | [`withBorrowedFolder`](pool/borrowed-folder.ts.md#interface-withBorrowedFolder) | function | ×3 | ×3 | Runs `run` in a pi-slot folder of `repo` prepared at `commit`, leased as a child of `owner` for the call only. | `packages/agent-factory/src/pool/borrowed-folder.ts:36-48` |
 | [`CoreRequest`](pool/core-budget.ts.md#interface-CoreRequest) | type | ×2 | ×2 | A browser is never booked. | `packages/agent-factory/src/pool/core-budget.ts:50` |
+| [`SlotLease`](pool/pi-slots.ts.md#interface-SlotLease) | interface | ×2 | ×3 |  | `packages/agent-factory/src/pool/pi-slots.ts:53-62` |
 | [`acquireSlot`](pool/pi-slots.ts.md#interface-acquireSlot) | function | ×2 | ×2 | A lease on a slot of `repo` whose folder is at exactly `checkout`, once this owner's queue turn came; null when… | `packages/agent-factory/src/pool/pi-slots.ts:164-166` |
 | [`isWaitingForCores`](pool/core-budget.ts.md#interface-isWaitingForCores) | function | ×2 | ×2 | Whether one of `pids`, or a child of one (a runner's Pi runs the per-turn gates), waits for cores now. | `packages/agent-factory/src/pool/core-budget.ts:390-394` |
 | [`lookReadingFolders`](pool/reading-folders.ts.md#interface-lookReadingFolders) | function | ×2 | ×2 | The pool as it is, read without a lock: the shape of `lookPiSlots`. | `packages/agent-factory/src/pool/reading-folders.ts:68-70` |
@@ -75,7 +76,6 @@ A launch first queues for a folder, or takes one at once when its parent waits f
 | [`stuckTests`](pool/test-streaks.ts.md#interface-stuckTests) | function | ×2 | ×2 | The open streaks of `commands` (any tasks, any order) that reached a report, one per task and test. | `packages/agent-factory/src/pool/test-streaks.ts:17-38` |
 | [`AGENT_BROWSER`](pool/app-claims.ts.md#interface-AGENT_BROWSER) | constant | ×1 | ×1 |  | `packages/agent-factory/src/pool/app-claims.ts:30` |
 | [`RunEnd`](pool/launch-record.ts.md#interface-RunEnd) | interface | ×1 | ×3 |  | `packages/agent-factory/src/pool/launch-record.ts:25-28` |
-| [`SlotLease`](pool/pi-slots.ts.md#interface-SlotLease) | interface | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slots.ts:53-62` |
 | [`ThreadMeasurement`](pool/agent-usage.ts.md#interface-ThreadMeasurement) | interface | ×1 | ×1 |  | `packages/agent-factory/src/pool/agent-usage.ts:19-28` |
 | [`acquireReadingFolder`](pool/reading-folders.ts.md#interface-acquireReadingFolder) | function | ×1 | ×1 | A lease on a reading folder of `repo` whose files are exactly `commit`; null when `stop()` turned true while queued. A… | `packages/agent-factory/src/pool/reading-folders.ts:54-65` |
 | [`appLines`](pool/app-claims.ts.md#interface-appLines) | function | ×1 | ×2 |  | `packages/agent-factory/src/pool/app-claims.ts:65-67` |
@@ -179,6 +179,12 @@ export type CoreRequest
 
 A browser is never booked.
 
+**`SlotLease`** · `packages/agent-factory/src/pool/pi-slots.ts:53-62` · interface · ×2 files · ×3 uses
+
+```ts
+export interface SlotLease
+```
+
 **`acquireSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:164-166` · function · ×2 files · ×2 uses
 
 ```ts
@@ -240,12 +246,6 @@ export const AGENT_BROWSER
 
 ```ts
 export interface RunEnd
-```
-
-**`SlotLease`** · `packages/agent-factory/src/pool/pi-slots.ts:53-62` · interface · ×1 files · ×1 uses
-
-```ts
-export interface SlotLease
 ```
 
 **`ThreadMeasurement`** · `packages/agent-factory/src/pool/agent-usage.ts:19-28` · interface · ×1 files · ×1 uses

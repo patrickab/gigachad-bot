@@ -14,7 +14,6 @@
  *   bind: a role without a factory tool (committer) gets no grant
  * - Before a later run is sent to a thread, `endLeftRun` ends what a dead launcher left on it and `attachAsCreated`
  *   attaches its hooks
- * - The rerun after a rate limit: how often and after which wait; `rateLimitError` (`base/pi-events.ts`) recognises one
  */
 import { appendFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -33,25 +32,6 @@ import { recordAgentLaunch, recordSessionThread, type AgentCaller } from "./agen
 import { factParts } from "./context-launcher.ts";
 import { threadAgent, threadModel } from "./thread-agent.ts";
 import { readThreadRecord, threadRecordPath, TOOL_SERVER_NAME, toolServerFor, type ThreadRecord } from "./tool-server.ts";
-
-/** Runs again after a rate limit; the n-th wait is `firstWaitMs * 2 ** n`: about 31 minutes in all. */
-export const RATE_LIMIT_RETRIES = 5;
-const FIRST_RATE_LIMIT_WAIT_MS = 60_000;
-/** How often a wait looks for a cancel. */
-export const CANCEL_POLL_MS = 1000;
-
-/** The wait before the rerun after the `retry`-th rate limit (0 first); `FACTORY_RATE_LIMIT_WAIT_MS` sets the first. */
-export const rateLimitWaitMs = (retry: number): number => (Number(process.env.FACTORY_RATE_LIMIT_WAIT_MS) || FIRST_RATE_LIMIT_WAIT_MS) * 2 ** retry;
-
-/** Sleeps `ms`, ending within a second once `cancelled()`; answers whether it slept to the end. */
-export async function waitUnlessCancelled(ms: number, cancelled: () => boolean): Promise<boolean> {
-  const end = Date.now() + ms;
-  while (Date.now() < end) {
-    if (cancelled()) return false;
-    await Bun.sleep(Math.min(CANCEL_POLL_MS, end - Date.now()));
-  }
-  return !cancelled();
-}
 
 /** One launch as its records tell it. */
 export interface ThreadLaunch {

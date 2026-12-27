@@ -2,7 +2,7 @@
 
 Manual of harness-bridge: how apps run agents through it, configure roles, places and agents, and serve tools to them.
 
-The reference for anyone calling the package or changing its external API. It covers the adapter principle, role files, places (agent config layered from global, role, project, agent and thread), agents (who a thread is, as opposed to how a role runs it), the library of installed agents, skills and connectors, login kinds, changing a running session's setup, asking an agent something outside its conversation, the Pi engine with its read-only sessions and limits, the tool server and the conformance suite (the tests every engine must pass). Message pools, through which agents message each other, have a document of their own that it links to.
+The reference for anyone calling the package or changing its external API. It covers the adapter principle, role files, places (agent config layered from global, role, project, agent and thread), agents (who a thread is, as opposed to how a role runs it, and how one agent file is run alone), the library of installed agents, skills and connectors, login kinds, changing a running session's setup, asking an agent something outside its conversation, the Pi engine with its read-only sessions and limits, the tool server and the conformance suite (the tests every engine must pass). Message pools, through which agents message each other, have a document of their own that it links to.
 
 Consumes:
 - The behaviour of the package's entries, which it describes by hand
@@ -13,6 +13,7 @@ Provides:
 - The list of the package's entries, among them `harness-bridge/schema` for Pi's schema library
 - The file formats and merge rules of role files and place files, with their validation errors
 - The owner's agent file format, what each layer does when set or left out, and which problems are issues and which are `PlaceError`s
+- How an app reads one agent file and runs its agent as a role with no role file (`loadAgentFile`, `agentRole`), and what that role refuses
 - What a new agent source, layer kind or harness has to provide to the agent registry
 - What the library keeps across installs, updates and removals, and what an outside agent format must guarantee
 - The duties of a login kind, among them that no shown message holds an answer, key or token

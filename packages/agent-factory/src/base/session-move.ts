@@ -22,6 +22,9 @@ export function rewriteSessionPaths(text: string, fromDir: string, toDir: string
   return text.replace(boundedDir, () => toDir);
 }
 
+/** Leaves the session's folder pointing nowhere: what still runs in it fails instead of reaching the slot's next holder. */
+export const leaveSlot = (session: Session): Promise<void> => rm(sessionFolder(session), { force: true });
+
 /**
  * Points the session's folder at `slotDir`. Its file (null before its first run) is rewritten, atomically, only where it
  * names a slot no longer behind the folder: a header from before session folders, a resolved path in a tool's output.

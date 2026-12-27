@@ -1,11 +1,12 @@
 // @vitest-environment node
 // Tests of how a factory task's state is shown.
+import { RATE_LIMIT_WAIT_REASON } from "agent-factory/answers"
 import { describe, it, expect } from "vitest"
 import { BOARD_COLUMNS, shownState, statusTone, taskStatusLine, taskTone } from "@/features/factory/states"
 import { TASK_STATE_LABELS, type FactoryTaskState } from "@/lib/domain/factory"
 
-function task(state: FactoryTaskState | null, { running = false, interrupted = false, round = 1 }: { running?: boolean; interrupted?: boolean; round?: number } = {}) {
-  return { state, round: state === null ? null : round, running, interrupted }
+function task(state: FactoryTaskState | null, { running = false, interrupted = false, round = 1, reason = null }: { running?: boolean; interrupted?: boolean; round?: number; reason?: string | null } = {}) {
+  return { state, round: state === null ? null : round, running, interrupted, reason }
 }
 
 describe("shownState", () => {
@@ -50,6 +51,8 @@ describe("task status", () => {
     expect(taskStatusLine(task("blocked", { round: 2 }))).toBe("Blocked · round 2")
     expect(taskStatusLine(task("merging", { round: 3, interrupted: true }))).toBe("Interrupted · round 3")
     expect(taskStatusLine(task("waiting_answer", { round: 1 }))).toBe("Waiting for supervisor · round 1")
+    const reason = `${RATE_LIMIT_WAIT_REASON} until 2026-12-27 14:05 CET`
+    expect(taskStatusLine(task("running", { round: 1, reason }))).toBe(`Working · round 1 · ${reason}`)
   })
 
   it("pulses the dot only while a runner holds the task", () => {

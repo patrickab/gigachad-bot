@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { git, noted, until } from "../base/base-test-kit.ts";
+import { git, noted, playQuota, until } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, setMachine, useCoreFixture } from "../task/core-test-kit.ts";
 import type { RunEnd } from "../pool/launch-record.ts";
 import { failingTurn, fakePiPrompt, recoveredError, reply } from "../../../harness-bridge/test/support/fakePi.ts";
@@ -238,6 +238,24 @@ describe("role children in reading folders", () => {
       expect(first.cacheShare).toBe(5 / 106);
       expect(stable(second.parts).map(({ name, text }) => ({ name, text }))).toEqual([{ name: "system-prompt.md", text: "KEPT" }]);
       expect(volatile(second.parts).map(({ name, text }) => ({ name, text }))).toEqual([{ name: "message", text: "go on" }]);
+    },
+    HOST_TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "waits for the reset of its used-up limit, in one log line with the time, until it is cancelled",
+    async () => {
+      process.env.FAKE_RATE_LIMIT = "1";
+      const resetsAt = new Date(Date.now() + 3 * 3_600_000).toISOString();
+      const quota = playQuota({ reports: [{ provider: "test", limits: [{ window: "5h", usedPercent: 100, resetsAt }] }] });
+      try {
+        const logged: string[] = [];
+        const run = await withRoleSlot(slotRequest(), (slot) => runRoleChild("reviewer", roleLaunch(slot, { log: (line) => logged.push(line), cancelled: () => logged.length > 0 })));
+        expect(run).toBeNull();
+        expect(logged).toEqual([expect.stringMatching(/hit a rate limit .* resumes at \d{4}-\d\d-\d\d \d\d:\d\d/)]);
+      } finally {
+        quota.mockRestore();
+      }
     },
     HOST_TEST_TIMEOUT_MS,
   );

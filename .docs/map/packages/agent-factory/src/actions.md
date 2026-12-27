@@ -46,7 +46,7 @@ A call names an action and passes JSON to the dispatcher in `namespaces.ts`, whi
 | [`actions-planner.ts`](actions/actions-planner.ts.md)       | The planner namespace (contract planner-run): `planner.start` runs the optional planner of a repository in the… |
 | [`actions-plans.ts`](actions/actions-plans.ts.md)           | Actions to start approved plans, land a finished one, read its state and cost report, and settle its open points |
 | [`actions-release.ts`](actions/actions-release.ts.md)       | Actions to check whether the factory's own installed release is out of date and to promote a newer one |
-| [`actions-scouts.ts`](actions/actions-scouts.ts.md)         | Actions to send a read-only scout that answers a question about the code, and to read its report |
+| [`actions-scouts.ts`](actions/actions-scouts.ts.md)         | Actions to send a read-only agent (scout or explainer) that does one task, and to read its report |
 | [`actions-settings.ts`](actions/actions-settings.ts.md)     | Actions for setting the factory up: allowed models, registered repositories, branches, settings and factory.yaml |
 | [`actions-tasks.ts`](actions/actions-tasks.ts.md)           | Actions on single coding tasks: list, inspect, start, message, retry, change, cancel, remove and wait for them |
 | [`actions-test-kit.ts`](actions/actions-test-kit.ts.md)     | Test helpers that start and read tasks and waves through actions, or stand in for the process running a task |

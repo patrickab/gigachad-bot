@@ -2,13 +2,13 @@
 
 GigaChad Bot: a self-hosted personal workspace joining AI chats, coding agents and document editors in one app.
 
-The app is built for one keyboard-first power user on a personal Linux machine, who reaches it in a browser, in a Linux desktop window or on the phone. Beside the app, the repository holds the agent factory, which has coding agents build changes in the background and merges them; the factory also works on this repository itself.
+The app is built for one keyboard-first power user on a personal Linux machine, who reaches it in a browser, in a Linux desktop window or on the phone. Beside the app, the repository holds the agent factory, which has coding agents build changes in the background and merges them; the factory also works on this repository itself. The general prompt and built-in tools of each of the factory's agents lie in `agents/`, apart from the factory's own code, and `perf/` records how long the app's work takes and reports where time goes.
 
 One command, `run.sh`, starts the development stack; production runs from a git worktree of its own as system services, with the web frontend built as static files. The Pi engine, which holds the running agent threads (one agent conversation each), starts first, then genai-host, the local service for models and agent tools, then the Python backend with its database and helper services. The frontend gets its data from the backend, which stores most user data in PostgreSQL (workbench documents are files on disk) and passes chat completions and agent threads on to genai-host. The engine is a service apart from genai-host, so a restart of genai-host or the backend does not end running threads; the exception is development without the engine's systemd unit, where `run.sh` starts the engine itself and stops the one it started when the backend ends. When factory work lands on the default branch, `redeploy.sh` moves production to it and restarts the services the change affects, unless the change touches only files those services do not run, such as the frontend, docs or tests; a full deploy from the app's deploy button restarts the backend also when nothing changed.
 
 ## Boundaries
 
-- The web frontend is not part of the root bun workspace, which joins genai-host, packages/ and src/c4; it has its own npm install
+- The web frontend is not part of the root bun workspace, which joins agents, genai-host, packages/, perf and src/c4; it has its own npm install
 - The root launchers (run.sh and run-*.sh) take shell helpers or service addresses from deploy/, in development too
 - Packages under packages/ are developed only here; genai-host imports the ones it uses from the workspace, not as published versions
 - Development, production and previews share the host's one Pi engine service, so a change to it reaches all of them
@@ -20,7 +20,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 - Change which checks block an agent's change, or how a preview of the app starts: `factory`, `factory.yaml`
 - Add, remove or reorder a service of the app, or change its port, in development and production: `deploy`, `redeploy.sh`, `run-backend.sh`, `run-genai-host.sh`, `run-preview-gate.sh`, `run.sh`
 - Add a Python dependency (in the manifest of the package that imports it) or change lint, test and package import settings: `pyproject.toml`, `src/heavy_jobs`, `src/lib`
-- Change the rules coding agents follow in this repository: `.agents`, `.factory`, `AGENTS.md`
+- Change the rules coding agents follow in this repository, or what the factory's agents are told in general: `.agents`, `.factory`, `AGENTS.md`, `agents`
 
 ## Tree
 
@@ -280,7 +280,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── actions-planner.ts            The planner namespace (contract planner-run): `planner.start` runs the optional planner of a repository in the…
 │   │   │   │   ├── actions-plans.ts              Actions to start approved plans, land a finished one, read its state and cost report, and settle its open points
 │   │   │   │   ├── actions-release.ts            Actions to check whether the factory's own installed release is out of date and to promote a newer one
-│   │   │   │   ├── actions-scouts.ts             Actions to send a read-only scout that answers a question about the code, and to read its report
+│   │   │   │   ├── actions-scouts.ts             Actions to send a read-only agent (scout or explainer) that does one task, and to read its report
 │   │   │   │   ├── actions-settings.ts           Actions for setting the factory up: allowed models, registered repositories, branches, settings and factory.yaml
 │   │   │   │   ├── actions-tasks.ts              Actions on single coding tasks: list, inspect, start, message, retry, change, cancel, remove and wait for them
 │   │   │   │   ├── actions-test-kit.ts           Test helpers that start and read tasks and waves through actions, or stand in for the process running a task
@@ -313,6 +313,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── messages.ts                   The vocabulary of the factory's message pools (contracts factory-pools and pools-build), pure and without I/O.
 │   │   │   │   ├── metrics.ts                    Computes the costs, times and counts the factory shows about its agent runs, tasks, waves and plans.
 │   │   │   │   ├── prompts.ts                    Holds the factory's own prompt texts: the rules for each agent role and the scout's report format.
+│   │   │   │   ├── rate-limit-wait.ts            The wait before an agent's rerun after the provider's rate limit, for the two places that rerun one: the role children…
 │   │   │   │   ├── role-child.ts                 Runs the factory's read-only agents, such as reviewers and scouts, as threads of the agent engine.
 │   │   │   │   ├── scout-params.ts               What a scout call takes and how agents are told of it: the parameters of `scouts.start`, and the `scout` tool's name…
 │   │   │   │   ├── scout-runner.ts               Background process that carries out one scout: waits its turn, runs the agent and saves its report.
@@ -1024,7 +1025,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   ├── machine-settings.sh                       Shell entry that prints this machine's settings, such as its name and core count, for scripts and services.
 │   ├── setup-postgres.sh                         Sets up the local development database: creates its password if needed and starts PostgreSQL in Docker.
 │   └── sync-factory-answers.sh                   Writes the frontend's copies of the factory's answer types, samples, detail texts and action lists, or checks them.
-├── skills/                                       Skills shipped with the app: instructions its agents load when a task calls for them.
+├── skills/                                       Skills shipped in this repository: instructions agents load when a task calls for them.
 │   ├── analyze-factory/                          ?
 │   │   ├── SKILL.md                              ?
 │   │   └── sections/                             ?

@@ -13,7 +13,7 @@ Consumes:
 Provides:
 - A started task whose runner wrote its first state, waits for a pi-slot or is still alive after 15 s, or an undone launch with the reason
 - Message delivery at most once: a line put in the inbox goes out with this runner or the next, unless the task ended for good meanwhile, when it is taken back and refused; a line the task refuses as it goes out is lost
-- The coder's first message: file map, contracts and request
+- The first message of a task's coder or documenter: file map, contracts and request, composed for the task's role (coder when none is stored)
 - A stack commit: passed but unmerged changes put on a branch's tip without touching a worktree or ref
 - Git helpers used across the factory: branch check, target check, worktree creation
 - One error for a runner, a task's or a wave's, that did not start: the release's folder and the line of its output that states the error

@@ -6,7 +6,7 @@
  *   (`edited`); the request's `dependencies` are the folder's `.deps` links
  * - A run whose engine cannot be reached ends `failed` with that reason before anything of it is recorded
  * - A run the provider's error ended is `failed` with it (`threadEnd`); on a rate limit it runs again after a wait
- *   (`runRoleChild`)
+ *   (`rate-limit-wait.ts`), which keeps its reading folder
  * - Every run appends its agent record (`agent-runs.ts`) before it starts, a rerun included
  * - Its system prompt is a file in its session dir, written when its session starts: a resumed session keeps it
  * - A session's cwd is its folder (`session-move.ts`), pointed at the slot it runs in: a resume in another slot keeps
@@ -49,7 +49,8 @@ import { revokeThread, type ThreadRecord } from "./tool-server.ts";
 import { git, nulList, snapshotTree } from "../base/git.ts";
 import { compose, type ContextInput } from "./context-launcher.ts";
 import { loadThreadRole, rangedReadDecision } from "./thread-agent.ts";
-import { attachAsCreated, CANCEL_POLL_MS, endLeftRun, RATE_LIMIT_RETRIES, rateLimitWaitMs, recordThreadLaunch, startThread, waitUnlessCancelled, writeThreadRecord, type RecordedLaunch } from "./thread-launch.ts";
+import { CANCEL_POLL_MS, rateLimitWait, waitUnlessCancelled } from "./rate-limit-wait.ts";
+import { attachAsCreated, endLeftRun, recordThreadLaunch, startThread, writeThreadRecord, type RecordedLaunch } from "./thread-launch.ts";
 import { contextPart, type ContextPartRecord } from "./agent-contexts.ts";
 import { rateLimitError, type PiEvent } from "../base/pi-events.ts";
 import type { Assignment, RunEnd, SlotWait } from "../pool/launch-record.ts";
@@ -183,8 +184,8 @@ export async function withRoleSlot<T>(request: RoleSlotRequest, run: (slot: PiSl
 
 /**
  * A read-only role child in its reading folder. No time limit: only a cancel (an abort) ends it early.
- * - A run that ends on a rate limit runs again in the same session and slot after a growing wait; after
- *   `RATE_LIMIT_RETRIES` the last run is answered as it is
+ * - A run that ends on a rate limit runs again in the same session and slot after a wait (`rateLimitWait`); once its
+ *   retries are used up the last run is answered as it is
  * - Null: cancelled between runs
  */
 export async function runRoleChild(role: ReadOnlyRole, input: RoleLaunch): Promise<RoleRun | null> {
@@ -207,14 +208,16 @@ export async function runRoleChild(role: ReadOnlyRole, input: RoleLaunch): Promi
 
 async function runWithRetries(role: ReadOnlyRole, input: RoleLaunch, engine: Engine, earlierThread: SessionId | null): Promise<RoleRun | null> {
   let isSystemPromptWritten = false;
-  for (let retry = 0; ; retry++) {
+  let retriesUsed = 0;
+  for (;;) {
     const run = await runRoleChildOnce(role, input, engine, earlierThread);
     isSystemPromptWritten ||= run.isSystemPromptWritten;
     const error = rateLimitError(run.events);
-    if (error === null || retry === RATE_LIMIT_RETRIES) return { ...run, isSystemPromptWritten };
-    const waitMs = rateLimitWaitMs(retry);
-    input.log(`the ${role} hit a rate limit (${error}): retry ${retry + 1} of ${RATE_LIMIT_RETRIES} in ${Math.round(waitMs / 1000)}s`);
-    if (!(await waitUnlessCancelled(waitMs, input.cancelled))) return null;
+    const wait = error === null ? null : await rateLimitWait(input.agent.model, retriesUsed);
+    if (wait === null) return { ...run, isSystemPromptWritten };
+    input.log(`the ${role} hit a rate limit (${error}): ${wait.text}`);
+    if (!(await waitUnlessCancelled(wait.until, input.cancelled))) return null;
+    ({ retriesUsed } = wait);
   }
 }
 

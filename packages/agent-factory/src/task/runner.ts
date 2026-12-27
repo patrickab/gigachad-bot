@@ -6,6 +6,8 @@
  * - Commits the task's work on its branch (`commitRestingWork`) before it releases the lease; when that fails, the slot
  *   keeps the task as its holder and its next lease tries again (`releaseWithUnsavedWork`). A checkout that is not
  *   ready then either (off the branch, mid rebase or merge) has its work kept under a ref (`saveDeadTaskWork`)
+ * - A coder's longer wait for a known rate-limit reset gives the slot up too and leases one again after it
+ *   (`waitWithoutSlot`); while anything stays uncommitted, a protected file too, it keeps the slot. The process lives on: it is the wait
  * - Every run records its run facts (`recordThreadLaunch`) before the agent starts: its system parts here, the role part and
  *   first message of a start with the start itself (`ops.ts`); wave and plan from the task record
  * - A wave's task links the wave's cross-repository dependencies into its slot (`waveSlotDependencies`)
@@ -17,18 +19,19 @@ import { coderSeat } from "../wave/coder-seat.ts";
 import { contractCheck } from "../wave/contracts.ts";
 import { compose } from "../agents/context-launcher.ts";
 import { recordThreadLaunch } from "../agents/thread-launch.ts";
-import { acquireSlot, type PiSlot } from "../pool/pi-slots.ts";
+import { acquireSlot, type PiSlot, type SlotLease } from "../pool/pi-slots.ts";
 import { measureThreadAgent } from "../pool/agent-usage.ts";
 import type { Assignment, SlotWait } from "../pool/launch-record.ts";
 import { agentEngine } from "../base/engine.ts";
 import { retitleTask, taskRunWave } from "../wave/wave-update.ts";
 import { syncRecords } from "../plan/sync-facts.ts";
-import { runThreadTask } from "./thread-task.ts";
-import { lastSlotDir } from "../base/session-move.ts";
+import { runThreadTask, type ThreadTaskInput } from "./thread-task.ts";
+import { lastSlotDir, leaveSlot } from "../base/session-move.ts";
 import { readTask } from "./tasks.ts";
 import { rebuild, isResting, type StartPayload } from "./state.ts";
 import { unlockFile } from "../base/lock.ts";
 import { commitRestingWork, saveDeadTaskWork } from "./prepare-branch.ts";
+import { git } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import { errorText, FactoryError } from "../base/util.ts";
 import { olderMessage } from "./tool-outbox.ts";
@@ -92,21 +95,56 @@ export async function runTaskCommand(taskId: string, sessionDir: string, session
     const prefer = (await lastSlotDir({ dir: sessionDir, id: sessionId })) ?? undefined;
     const askedAt = new Date().toISOString();
     const dependencies = record.wave === null ? undefined : waveSlotDependencies((await readWave(record.wave)).declaration);
-    const lease = await acquireSlot({ repo: record.repo, checkout: { branch: record.branch }, dependencies, owner: { kind: "task", id: taskId }, prefer, stop: () => stopping.signal.aborted, saveDeadHolderWork: saveDeadTaskWork });
+    const isStopped = () => stopping.signal.aborted;
+    const leaseSlot = (preferredDir: string | undefined, stop: () => boolean) =>
+      acquireSlot({ repo: record.repo, checkout: { branch: record.branch }, dependencies, owner: { kind: "task", id: taskId }, prefer: preferredDir, stop, saveDeadHolderWork: saveDeadTaskWork });
+    /** Null while the coder waits without a slot. */
+    let lease = await leaseSlot(prefer, isStopped);
     if (lease === null) return 0;
+    /** The change of `lease` under way: a stop ends the task's run before a wait's own steps are done. */
+    let leaseChange: Promise<void> = Promise.resolve();
+
+    const giveUpSlot = async (held: SlotLease): Promise<void> => {
+      const isWorkCommitted = await commitTaskWork(held.slot.dir, sessionDir, sessionId);
+      if (!isWorkCommitted || (await git(runCommand, held.slot.dir, ["status", "--porcelain"])) !== "") return;
+      await leaveSlot({ dir: sessionDir, id: sessionId });
+      lease = null;
+      await held.release();
+    };
+    const takeSlotAgain = async (preferredDir: string, stop: () => boolean): Promise<void> => {
+      lease = await leaseSlot(preferredDir, stop);
+    };
+    const waitWithoutSlot: ThreadTaskInput["waitWithoutSlot"] = async (wait, isCancelled) => {
+      const held = lease!;
+      await (leaseChange = giveUpSlot(held));
+      const isOver = await wait();
+      if (!isOver || isStopped()) return null;
+      const wasGivenUp = lease === null;
+      if (wasGivenUp) await (leaseChange = takeSlotAgain(held.slot.dir, isCancelled));
+      return lease === null ? null : { slotDir: lease.slot.dir, wasGivenUp };
+    };
+
     try {
-      return await runInSlot(lease.slot, { askedAt, gotAt: new Date().toISOString() });
+      return await runInSlot(lease.slot, { askedAt, gotAt: new Date().toISOString() }, waitWithoutSlot);
     } finally {
-      const isWorkCommitted = await commitTaskWork(lease.slot.dir, sessionDir, sessionId);
-      await (isWorkCommitted ? lease.release() : lease.releaseWithUnsavedWork());
+      // Its failure is the wait's to tell.
+      await leaseChange.catch(() => undefined);
+      await endLease(lease);
     }
   } finally {
     process.off("SIGTERM", stop);
     process.off("SIGINT", stop);
   }
 
+  /** Frees the slot, its work committed or left to its next lease; null: the task holds none. */
+  async function endLease(lease: SlotLease | null): Promise<void> {
+    if (lease === null) return;
+    const isWorkCommitted = await commitTaskWork(lease.slot.dir, sessionDir, sessionId);
+    await (isWorkCommitted ? lease.release() : lease.releaseWithUnsavedWork());
+  }
+
   /** The command's run on the task's thread in the slot, until the task rests after it left its rest. */
-  async function runInSlot(slot: PiSlot, slotWait: SlotWait): Promise<number> {
+  async function runInSlot(slot: PiSlot, slotWait: SlotWait, waitWithoutSlot: ThreadTaskInput["waitWithoutSlot"]): Promise<number> {
     const startCount = (await readFactoryStates(sessionDir, sessionId)).count;
     /** Not a command: a message for the coder, not one with an older release's sender line, which goes through the pool. */
     const plain = !command.trimStart().startsWith("/") && olderMessage(command) === null;
@@ -157,6 +195,7 @@ export async function runTaskCommand(taskId: string, sessionDir: string, session
         role,
         session: contextSession,
         slotDir: slot.dir,
+        waitWithoutSlot,
         agent: coder,
         systemPrompt: composed.system,
         inboxPath,

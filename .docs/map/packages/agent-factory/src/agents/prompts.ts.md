@@ -2,26 +2,28 @@
 
 Holds the factory's own prompt texts: the rules for each agent role and the scout's report format.
 
-Coder, documenter and fast-lane rules are written here; the read-only roles' texts and the rules on links between goals are read from files in the roles folder. Which role gets which text, and in which order, is declared in the role table.
+Each role's text is its protocol: what the factory adds to the general prompt of the role's definition (`agents/<role>.md` at the repository's root), which comes before it. Coder, documenter and fast-lane rules are written here; the read-only roles' protocols, the shell rules and the rules on links between goals are read from files in the package's `protocol/` folder. Which role gets which text, and in which order, is declared in the role table.
 
 Consumes:
-- The role files, the shared shell rules and the goal-link rules in the package's `roles/` folder, read when the module loads
+- The protocol files, the shared shell rules and the goal-link rules in the package's `protocol/` folder, read when the module loads
 
 Provides:
-- The fixed instructions of every role
+- The factory's fixed instructions of every role
 - What a task agent's handoff holds, one wording for its prompt and for the stop at its output limit (`task/output-limits.ts`)
 - The scout report's section names and order, how many of them form its head, and the budget text per report length
 - The name of the coder's scratch folder, which the coder's prompt names and `task/prepare-branch.ts` creates
 
 Invariants:
-- Every section name of the scout report must stand on its own line in the scout's role file; otherwise loading this module throws
+- Every section name of the scout report must stand on its own line in `protocol/scout.md`; otherwise loading this module throws
+- A general rule of a role belongs into its definition, not here
+- No definition is read as this module loads: every Pi session loads it
 - The scout's budget comes after its questions, so its system prompt stays a shared cache prefix
 - The rule against full test suites stands once in the system prompt of each role with a shell: read-only roles get it with the shell rules, coder and documenter with the task agent rules, the fast lane in its own text
 - What task agents are told about the end of their turn must match what the factory returns them for: missing header comments only; map notes and overviews are not their work
 
 Facts:
-- A missing role file fails the import, not just that role's launch
-- The rules on what to ask and how to put a decision into `data.ask` exist twice, here for the coder's asks to its partner and in the orchestrator's role file: change both
+- A missing protocol file fails the import, not just that role's launch
+- The rule on how to put a decision into `data.ask` exists twice, here for the coder's asks to its partner and in `protocol/orchestrator.md`: change both
 - The report's MEMORY section is appended by the scout runner and never asked of the model
 - Factory agents start without Pi's context file discovery, which would give them the user's whole global prompt; the repository's `AGENTS.md` reaches them as a declared part
 

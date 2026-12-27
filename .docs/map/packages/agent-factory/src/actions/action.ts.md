@@ -11,6 +11,7 @@ Consumes:
 
 Provides:
 - Parameter, result and view types inferred from one declaration, on which the action name and result types are built
+- An action's help given as text or as a function that builds it each time it is read, not while the module loads
 - One shared description for each parameter key that several actions offered to a role describe differently, used in the merged schema of the agents' tool
 - A `repo` parameter resolved against the caller's directory: invalid when relative without one, not_found outside a git repository
 

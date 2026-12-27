@@ -99,7 +99,7 @@ Facts:
 | [`worktreeSection`](#interface-worktreeSection) | function | ×2 | ×2 | The task worktree section of the coder's context: where its work goes. | `packages/agent-factory/src/task/ops.ts:119-122` |
 | [`MessageRoute`](#interface-MessageRoute) | type | ×1 | ×2 | What a message to the task does, by its state; the host applies it in its own way: | `packages/agent-factory/src/task/ops.ts:215-221` |
 | [`STATUS_KEY`](#interface-STATUS_KEY) | constant | ×1 | ×1 | Shows what the pipeline does: set while a round, a review or a merge runs. | `packages/agent-factory/src/task/ops.ts:61` |
-| [`endState`](#interface-endState) | function | ×1 | ×2 |  | `packages/agent-factory/src/task/ops.ts:139-141` |
+| [`endState`](#interface-endState) | function | ×1 | ×4 |  | `packages/agent-factory/src/task/ops.ts:139-141` |
 | [`CoderMessage`](#interface-CoderMessage) | type | ×0 | ×0 | A feedback message to the coder, as `pi.sendMessage` and `before_agent_start` take it. | `packages/agent-factory/src/task/ops.ts:71` |
 | [`LIVENESS_KEY`](#interface-LIVENESS_KEY) | constant | ×0 | ×0 | genai-host keeps a session with this status from idle eviction. A merge sets it: it runs without an agent run. | `packages/agent-factory/src/task/ops.ts:63` |
 | [`RunOpening`](#interface-RunOpening) | type | ×0 | ×0 | What a run opens with: `conflict`, the feedback of a rebase that conflicts (the run opens with a `conflict` round), or… | `packages/agent-factory/src/task/ops.ts:68` |
@@ -315,7 +315,7 @@ Shows what the pipeline does: set while a round, a review or a merge runs.
 
 <a id="interface-endState"></a>
 
-**`endState`** · `packages/agent-factory/src/task/ops.ts:139-141` · function · ×1 files · ×2 uses
+**`endState`** · `packages/agent-factory/src/task/ops.ts:139-141` · function · ×1 files · ×4 uses
 
 ```ts
 export function endState(deps: OpsDeps, current: Snapshot, state: State, reason: string): void

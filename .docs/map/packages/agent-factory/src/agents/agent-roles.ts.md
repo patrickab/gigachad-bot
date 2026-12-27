@@ -2,23 +2,26 @@
 
 Defines for each agent role its prompt parts and its allowed tools and factory actions.
 
-This is the table behind the factory's role lists: coder, documenter, reviewer, scout, explainer, orchestrator, architect, planner and committer. Launchers read it to compose an agent's first context, and the tool filters read it to decide what a role's model may see; it is the one list of a role's factory tools, from which a thread's tool grant and limit derive. The user's own supervising Pi has a separate tool list here.
+This is the table behind the factory's role lists: coder, documenter, reviewer, scout, explainer, orchestrator, architect, planner and committer. It holds what the factory adds to each role's definition (`agents/<role>.md` at the repository's root): launchers read it to compose an agent's first context, and the tool filters read it to decide what a role's model may see. It is the one list of a role's factory tools, from which a thread's tool grant and limit derive; the user's own supervising Pi has a separate tool list here.
 
 Consumes:
 - Fixed prompt texts, and the named inputs launchers supply under the headings set here
+- The role definitions, whose tools are the built-in tools of every role but coder and documenter
 - The agent configuration: which reading tools are added and which tools stay hidden
 
 Provides:
-- The order and headings of every role's system prompt and first message
+- The order and headings of every role's system prompt after its definition, and of its first message
 - The tools and `factory` actions each role, and the supervisor, may use
 - The factory tools a role's thread is granted from the tool server: all but those that name the role's answer
+- The place where a role declares finding categories of its own, added to the repository's; no row declares any
 - The prompt cache retention of every agent, from which the cold resume scan derives the cache lifetime; engine threads are not given it
 
 Invariants:
 - A role has the `factory` tool exactly when it has at least one action
-- The system prompt of a read-only role with a shell starts with its role file's text and the shell rules, after the configured prompt files
-- Architect, orchestrator and planner get the rules of links between goals in their system prompt: their role files refer to it by heading
+- A read-only role's row puts its protocol before the shell rules in the system prompt; the configured prompt files and the definition's prompt come before both
+- Architect, orchestrator and planner get the rules of links between goals in their system prompt: their protocol texts refer to it by heading
 - Every fixed text part must be an exported constant of the prompts module: composing looks up its name and throws otherwise
+- A read-only role's other tools are read from its definition only when asked for: code at module scope must not read them, since every Pi session loads this table
 - The line that points to `map_read` stands only in contexts of roles offered that tool; the reviewer gets the map's index and views without it
 - A role's plan value names the store of the plan it works for; the planner has none
 
