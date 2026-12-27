@@ -2,6 +2,13 @@
 
 # 2026-12-27
 
+## docs(perf): add the first performance report as a baseline
+
+*Interactive session*
+
+- The first performance report lies in `perf/reports/`: how long you wait for new sessions, long sessions, the Plans view and the task board today
+- The scheduled rounds compare with it from now on, so slowdowns show up and progress can be followed over time
+
 ## feat(ui): unify floating windows and pop-ups, drop white buttons
 
 *Interactive session*

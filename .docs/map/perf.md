@@ -28,6 +28,7 @@ On top of that, one report command ranks what took the most time and another fol
 | Name                                             | Description |
 | ------------------------------------------------ | --- |
 | [`bench/`](perf/bench.md)                        | Commands that measure one user-visible wait or size each on demand, to compare commits and instances. |
+| [`reports/`](perf/reports.md)                    | ? |
 | [`README.md`](perf/README.md.md)                 | ? |
 | [`browser_report.py`](perf/browser_report.py.md) | Answer what the user felt: `uv run python -m perf.report --browser`, in about 60 lines. |
 | [`compact.py`](perf/compact.py.md)               | Turn every finished day of raw performance records into Parquet and limit how much detail is kept. |
