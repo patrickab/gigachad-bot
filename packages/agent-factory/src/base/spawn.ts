@@ -104,6 +104,9 @@ export function holdBrowserCpuQuota(env: RunnerEnv = process.env): boolean {
   return setSliceProperty(BROWSER_SLICE, `CPUQuota=${ALL_BROWSERS_CPU_QUOTA_PERCENT}%`, env);
 }
 
+/** With the session bus Chrome moves itself into a scope of its own, outside `BROWSER_SLICE` and without a quota. */
+const WITHOUT_SESSION_BUS = ["env", "-u", "DBUS_SESSION_BUS_ADDRESS"];
+
 /**
  * The command line that runs `command`, which may start a browser, in a scope of its own in `BROWSER_SLICE`; the
  * command as it is without a user manager or `systemd-run`. A browser it starts stays in the scope and keeps it alive.
@@ -117,6 +120,7 @@ export function browserScope(command: string[]): string[] {
     ...[systemdRun, "--user", "--scope", "--quiet", "--collect", "--expand-environment=no"],
     ...[`--slice=${BROWSER_SLICE}`, `--property=CPUQuota=${BROWSER_CPU_QUOTA_PERCENT}%`],
     "--",
+    ...WITHOUT_SESSION_BUS,
     ...command,
   ];
 }

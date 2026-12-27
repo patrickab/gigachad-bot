@@ -25,7 +25,6 @@ The app mounts `MemoryViewer.tsx`, which loads the window's code only while it i
 | Name                                                           | Description |
 | -------------------------------------------------------------- | --- |
 | [`EditableText.tsx`](memory/EditableText.tsx.md)               | Text in the Memory window that becomes an input on click and saves in place. |
-| [`MemoryChrome.tsx`](memory/MemoryChrome.tsx.md)               | Small shared pieces of the Memory window: its loading indicator and the header that leads back to the topic list. |
 | [`MemoryPage.tsx`](memory/MemoryPage.tsx.md)                   | An open topic in the Memory window: its description and facts, which the user edits, adds and deletes in place. |
 | [`MemoryViewer.tsx`](memory/MemoryViewer.tsx.md)               | Mounts the Memory window when it is open and loads its code only then. |
 | [`MemoryViewerContext.tsx`](memory/MemoryViewerContext.tsx.md) | Shares whether the Memory window is open, so any part of the app can open or close it. |

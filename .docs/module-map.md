@@ -110,6 +110,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── 0043_login_changes.sql                When each synced Pi login of this machine last changed (`lib/login_sync.py`): the newest wins on every host. digest: of…
 │       ├── 0044_usage_daily_host.sql             Schema step that records on which host each daily usage sum was used.
 │       ├── 0045_login_choices.sql                When the owner last switched the Claude account Pi uses (`lib/login_sync.py`), NULL when never: the latest switch…
+│       ├── 0045_scheduled_tasks.sql              Prompts the backend sends to agent threads on a schedule (lib.threads.scheduled_tasks), and their runs…
 │       ├── 0046_thread_agents.sql                The agent a thread runs as on top of its role (contract thread-agents), fixed when the thread starts: `{"id",…
 │       ├── 0047_thread_workspace_told_reading.sql  What a thread's agent was last told of reading the main checkout (contract reading-session): the workspace and how its…
 │       ├── 0048_thread_spares.sql                Threads prepared ahead of use, so that a new one starts at once. Written only by `lib/threads/spare_threads.py` and…
@@ -201,6 +202,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── process.ts                        The agent tool for long-running and interactive terminal processes in tmux, telling the agent when one ends.
 │   │   │   ├── publicFetch.ts                    `fetchPublic`: a GET that reaches the public internet only, for callers who may not read what this host can (chats).
 │   │   │   ├── runners.ts                        The `request_gpu_runner`, `request_cpu_runner` and `request_ci_runner` tools of gigachad's MCP tool server: a place for…
+│   │   │   ├── schedule.ts                       The `schedule_task`, `list_scheduled_tasks` and `delete_scheduled_task` tools of gigachad's MCP tool server: an agent…
 │   │   │   ├── secrets.ts                        The agent tools that ask the user for a secret and list the secret names a role may use, never showing values.
 │   │   │   ├── web.ts                            The agent tools for searching the web and reading a web page as Markdown.
 │   │   │   ├── widget.ts                         The agent tool that shows the user a small HTML page beside the chat, such as a chart or mock-up, and edits it.
@@ -1092,6 +1094,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── plugins.py                        HTTP and WebSocket API that lists projects' plugins, serves their pages and runs their actions.
 │   │   │   ├── projects.py                       HTTP routes for projects: list, create, rename, archive and delete them, and edit their kanban cards and chat tabs.
 │   │   │   ├── repo_map.py                       Shows the machine's repository map viewer inside the app, as a read-only proxy on the backend.
+│   │   │   ├── scheduled_tasks.py                `/api/scheduled-tasks`: the user's scheduled tasks (`lib.threads.scheduled_tasks`) for their view. Host access only.
 │   │   │   ├── schemas.py                        Request and response shapes that several backend route files share: acknowledgements, chats, file listings and canvases.
 │   │   │   ├── share_links.py                    HTTP routes for share links: owners create and revoke them, guests open the one shared file or canvas without a login.
 │   │   │   ├── sync.py                           Live stream that tells a user's open devices which of their documents and other resources changed.
@@ -1354,6 +1357,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── MenuPopover.tsx               A button with a dropdown menu that closes on an outside press or Escape and flips upward when space is short.
 │   │   │       ├── Meter.tsx                     Hairline bar filled to `percent`, in muted ink.
 │   │   │       ├── ModalBackdrop.tsx             The fading, dimmed full-window layer behind dialogs, floating windows and picker previews.
+│   │   │       ├── PageChrome.tsx                The parts a window with a list and pages below it shares: the way back and the loading sign (memory, scheduled tasks).
 │   │   │       ├── PanelToggleButton.tsx         Icon button that opens or closes a side panel, its icon and name following side and state.
 │   │   │       ├── PillPopover.tsx               A pill-shaped button that opens an animated panel above or below it; the base of the app's pickers.
 │   │   │       ├── PillTabs.tsx                  A row of pill buttons to choose one option, usable as plain toggles or as accessible tabs.
@@ -1693,7 +1697,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── useTexProject.ts              Reads which LaTeX project a file belongs to: its folder, its root document, or the files that could be the root.
 │   │   │   ├── memory/                           The Memory window: where the user reads and corrects what the assistant remembers about them, sorted by topic.
 │   │   │   │   ├── EditableText.tsx              Text in the Memory window that becomes an input on click and saves in place.
-│   │   │   │   ├── MemoryChrome.tsx              Small shared pieces of the Memory window: its loading indicator and the header that leads back to the topic list.
 │   │   │   │   ├── MemoryPage.tsx                An open topic in the Memory window: its description and facts, which the user edits, adds and deletes in place.
 │   │   │   │   ├── MemoryViewer.tsx              Mounts the Memory window when it is open and loads its code only then.
 │   │   │   │   ├── MemoryViewerContext.tsx       Shares whether the Memory window is open, so any part of the app can open or close it.
@@ -1883,6 +1886,11 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── projects/                         A project's kanban board in a floating window, with cards in Backlog, Doing and Done.
 │   │   │   │   ├── LazyProjectDashboard.ts       Loads the project board only when it is first opened, to keep it out of the start page's bundle.
 │   │   │   │   └── ProjectDashboard.tsx          A project's kanban board in a floating window: add, move and delete cards in Backlog, Doing and Done.
+│   │   │   ├── schedules/                        ?
+│   │   │   │   ├── ScheduleViewer.tsx            ?
+│   │   │   │   ├── ScheduleViewerContext.tsx     ?
+│   │   │   │   ├── ScheduleWindow.tsx            The Scheduled tasks window (sidebar's clock button): every task of the user, also those agents made, and the open task…
+│   │   │   │   └── TaskForm.tsx                  The form of one scheduled task: when it runs, where, and what the agent is told.
 │   │   │   ├── settings/                         The app's settings: models, reasoning, providers, system prompts, theme, server address and machines.
 │   │   │   │   ├── LazySettings.ts               Loads the prompt editor, model settings, store and machines window on demand, outside the start page's bundle.
 │   │   │   │   ├── MachinesWindow.tsx            Window showing the user's network of machines and the settings of each.
@@ -1894,6 +1902,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── ReasoningSelector.tsx         The control for how much a model should reason, and the rule for which effort level a model actually gets.
 │   │   │   │   ├── ServerAddress.tsx             The desktop app's server settings: the first-start prompt for the server address and the rows to change it or dev mode.
 │   │   │   │   ├── SettingsMenu.tsx              The settings menu in the sidebar: system prompt, Deep Research and web search options, display switches, host actions.
+│   │   │   │   ├── ThemeSection.tsx              The settings menu's theme section: presets, accent and surface levels, shown on the whole app while they change.
 │   │   │   │   ├── ThemeToggle.tsx               The button that switches the app between light and dark theme.
 │   │   │   │   └── useModelSettings.tsx          Holds the state of the "Manage models" view and saves its changes, with the line showing a failed save.
 │   │   │   ├── sharing/                          Public share links: the panel that creates or revokes a resource's link, and the lookup of what a link opens.
@@ -1978,6 +1987,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── useOpenAsks.ts                    Shares the list of agents' open questions between views and keeps it current while one of them is visible.
 │   │   │   ├── useOutgoing.ts                    A message a document sends to its chat, whose panel opens for it: held until the thread is read, given back when it…
 │   │   │   ├── useOutsidePress.ts                React hook that calls back when the user presses outside an element, for closing menus and popovers
+│   │   │   ├── usePaletteKey.ts                  ?
 │   │   │   ├── usePolling.ts                     React hooks that repeat a load at an interval, pausing while the page is hidden, and tell whether the page is visible
 │   │   │   ├── useRequiredContext.ts             React hook that reads a context and throws a clear message when its provider is missing
 │   │   │   ├── useResetOnChange.ts               React hooks that reset a component's state during render when a value changes or a dialog opens
@@ -2024,6 +2034,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── plugins.ts                Backend calls that list a project's plugins, load a plugin's page and run its actions.
 │   │   │   │   │   ├── projects.ts               Backend calls for projects, their kanban cards and the chats saved inside them.
 │   │   │   │   │   ├── references.ts             Attaches any app or disk file to a chat as a live reference and saves text edits back to its source.
+│   │   │   │   │   ├── schedules.ts              The user's scheduled tasks (`/api/scheduled-tasks`); typed by the backend's schema through `apiClient`.
 │   │   │   │   │   ├── shareLinks.ts             Backend calls to create, check, revoke and open share links for documents and canvases.
 │   │   │   │   │   ├── system.ts                 Backend calls for app config, user settings, provider usage, text recognition, dictation and redeploy.
 │   │   │   │   │   ├── threadWorkspace.ts        Backend calls to review, land, rename, preview and diff the code workspace of an agent thread.
@@ -2092,6 +2103,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── memoryTool.ts                 Turns an agent's memory tool call into the readable summary and change lines shown in a transcript
 │   │   │   │   ├── pairs.ts                      Groups chat messages into question and answer pairs and gives each pair a key that stays stable across edits
 │   │   │   │   ├── projects.ts                   Types of projects, their files and kanban cards, and the lookup of a file's display name within a project
+│   │   │   │   ├── schedules.ts                  Scheduled tasks as their form shows them: the choices of a person ("Weekdays at 08:00") to and from the backend's…
 │   │   │   │   ├── threads.ts                    Types of agent threads and their live events, plus the agent, model, turn and transcript rules thread views share.
 │   │   │   │   ├── types.ts                      Shared types of the chat (messages, attachments, tool calls), the model catalogue and what an agent tab shows
 │   │   │   │   ├── usageReport.ts                Types of the usage dashboard's report: cost and tokens by provider, model, day and project
@@ -2136,6 +2148,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── userSettings.ts               Registry of the settings that follow the user to every device, such as theme and default model, stored on the server.
 │   │   │   ├── storage.ts                        Safe access to browser storage that never throws, even when storage is blocked, full or missing
 │   │   │   ├── store.ts                          Minimal shared store: one value outside React that tells its subscribers when it is replaced
+│   │   │   ├── theme/                            ?
+│   │   │   │   └── customTheme.ts                The user's own theme: turns one hue, an accent strength, a tint and two surface levels per mode into the app's colors.
 │   │   │   ├── themeTransition.ts                Plays the animated colour change when the theme switches, one switch at a time for the whole page
 │   │   │   ├── toolCalls.ts                      Reads a chat's tool calls into the data each renderer shows: sources, plots, diagrams, mind maps
 │   │   │   ├── utils.ts                          Small helpers used across the interface: class names, keyboard checks, error texts, elapsed times and short counts
@@ -2241,6 +2255,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   ├── atomic_write.py                   Replaces a file on disk in one step, so readers never see half-written content.
 │       │   ├── background.py                     Periodic background work of the backend: how a job repeats, and how all jobs start and stop together.
 │       │   ├── clock.py                          Gives the current UTC time as an ISO 8601 text.
+│       │   ├── cron.py                           Five-field cron expressions (minute, hour, day of month, month, day of week) as slots on the clocks of a timezone.
 │       │   ├── file_lock.py                      Locks held across processes: production runs several backend workers, which no lock in memory excludes from each other.
 │       │   ├── git.py                            The common way to run git commands, with a timeout and one error type, and to snapshot a folder's files as a tree.
 │       │   ├── git_worktree.py                   Manages git clones and their worktrees: clone, list, create, remove, and delete branches.
@@ -2342,8 +2357,10 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │           ├── pi_pastes.py                      Stores videos pasted into an agent chat inside the session's folder so the agent can look at them
 │           ├── pyproject.toml                    ?
 │           ├── repository_index.py               Keeps the list of folders on the host where a coding session may start.
+│           ├── scheduled_tasks.py                Scheduled tasks: prompts that go to an agent thread on a cron schedule, at an interval or once.
 │           ├── secret_allow_list.py              The owner's allow list of secrets genai-host's tools may use by name, without asking (contract gigachad-tool-server).
 │           ├── spare_threads.py                  Threads prepared ahead of use, so a new thread need not wait for its worktree and its agent's process.
+│           ├── task_scheduler.py                 Runs the scheduled tasks (`lib.threads.scheduled_tasks`): starts what is due and follows each run's turn to its end.
 │           ├── thread_configs.py                 Each agent thread's configuration record (contract thread-config): its role name, its deviations and its agent.
 │           ├── thread_imports.py                 Serves threads imported from old Pi and OMP session files, and finds terminal sessions to adopt.
 │           ├── thread_owners.py                  Records which user owns which agent thread and which threads the user's lists show.

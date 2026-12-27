@@ -23,7 +23,7 @@ Facts:
 
 - [`src/frontend/components/ui/FloatingWindow.tsx`](../../components/ui/FloatingWindow.tsx.md)
 - [`src/frontend/components/ui/IconButton.tsx`](../../components/ui/IconButton.tsx.md)
-- [`src/frontend/features/memory/MemoryChrome.tsx`](MemoryChrome.tsx.md)
+- [`src/frontend/components/ui/PageChrome.tsx`](../../components/ui/PageChrome.tsx.md)
 - [`src/frontend/features/memory/MemoryPage.tsx`](MemoryPage.tsx.md)
 - [`src/frontend/features/memory/Overview.tsx`](Overview.tsx.md)
 - [`src/frontend/features/memory/useMemoryLibrary.ts`](useMemoryLibrary.ts.md)

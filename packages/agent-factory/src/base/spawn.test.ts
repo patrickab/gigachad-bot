@@ -81,13 +81,13 @@ describe("browsers", () => {
   }
   const COMMAND = ["agent-browser", "fill", "@e1", "costs $$5 ${HOME}"];
 
-  test("the scope places the command, unchanged, in the browser slice with 2 cores", () => {
+  test("the scope places the command, unchanged and without the session bus, in the browser slice with 2 cores", () => {
     const { systemdRun } = browserWorld({ hasUserManager: true, hasSystemdRun: true, quota: "400.00%" });
     const scope = browserScope(COMMAND);
     const separator = scope.indexOf("--");
     expect(scope[0]).toBe(systemdRun);
     expect(scope.slice(1, separator)).toEqual(expect.arrayContaining(["--user", "--scope", "--expand-environment=no", "--slice=factory-browsers.slice", "--property=CPUQuota=200%"]));
-    expect(scope.slice(separator + 1)).toEqual(COMMAND);
+    expect(scope.slice(separator + 1)).toEqual(["env", "-u", "DBUS_SESSION_BUS_ADDRESS", ...COMMAND]);
   });
 
   test.each([

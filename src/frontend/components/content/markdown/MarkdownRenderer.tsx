@@ -20,6 +20,7 @@ import remarkMath from "remark-math"
 import { CodeBlock, MarkmapDiagram, MermaidDiagram, type CodeBlockProps } from "@gigachad/chat-ui"
 import { lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent as ReactClipboardEvent, type ComponentProps, type CSSProperties, type MouseEvent as ReactMouseEvent, type RefObject } from "react"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
+import { usePaletteKey } from "@/hooks/usePaletteKey"
 import { useThemeName } from "@/hooks/useThemeName"
 import { rehypeSafeAddresses, rehypeSafeLinks } from "@/components/content/markdown/addresses"
 import { followAnchorLink } from "@/components/content/markdown/anchors"
@@ -48,11 +49,11 @@ function ShellCodeBlock(props: CodeBlockProps) {
 }
 
 function ShellMermaid({ code }: { code: string }) {
-  return <MermaidDiagram code={code} theme={useThemeName()} Frame={PictureFrame} />
+  return <MermaidDiagram code={code} theme={useThemeName()} paletteKey={usePaletteKey()} Frame={PictureFrame} />
 }
 
 function ShellMarkmap({ code }: { code: string }) {
-  return <MarkmapDiagram code={code} theme={useThemeName()} Frame={PictureFrame} />
+  return <MarkmapDiagram code={code} theme={useThemeName()} paletteKey={usePaletteKey()} Frame={PictureFrame} />
 }
 
 const PROSE_COMPONENTS: Components = { ...proseComponents({ code: ShellCodeBlock, mermaid: ShellMermaid, markmap: ShellMarkmap }), ...FORMULA_COMPONENTS }

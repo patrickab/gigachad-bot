@@ -62,6 +62,12 @@ const THEME_SCRIPT = `
       var glass = cached ? cached.glass === true : localStorage.getItem('glass') === 'on'
       document.documentElement.classList.toggle('light', light)
       document.documentElement.classList.toggle('glass', glass)
+      var custom = cached && cached.custom_theme && JSON.parse(localStorage.getItem('custom-theme-variables') || 'null')
+      if (custom) {
+        for (var name in custom.variables) document.documentElement.style.setProperty(name, custom.variables[name])
+        document.documentElement.toggleAttribute('data-custom-theme', true)
+        document.documentElement.toggleAttribute('data-accent', custom.accent)
+      }
     } catch(e) {
       document.documentElement.classList.toggle('light', false)
     }

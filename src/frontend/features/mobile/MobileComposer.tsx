@@ -169,7 +169,7 @@ export function MobileComposer({
             </button>
           )}
           <button type="submit" aria-label="Send" disabled={!canSend} className="flex h-11 w-11 shrink-0 items-center justify-center disabled:opacity-40">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink text-paper active:opacity-80">
+            <span className="flex h-9 w-9 items-center justify-center accent-send rounded-full bg-ink text-paper active:opacity-80">
               {outgoing ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <ArrowUp className="h-5 w-5" aria-hidden="true" />}
             </span>
           </button>

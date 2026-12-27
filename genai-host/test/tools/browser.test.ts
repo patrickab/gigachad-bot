@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { PhotonImage } from "@silvia-odwyer/photon-node";
 import { createBrowserTools } from "../../src/tools/browser";
-import { type AgentBrowser, type BrowserCommandOutput, createBrowserSessions, gpuSettings } from "../../src/tools/browserSessions";
+import { type AgentBrowser, type BrowserCommandOutput, createBrowserSessions, chromeSettings } from "../../src/tools/browserSessions";
 
 const TEST_SESSION = "browser-test-session" as SessionId;
 
@@ -406,22 +406,27 @@ describe("idle release", () => {
   });
 });
 
-describe("drawing on the GPU", () => {
+describe("Chrome settings", () => {
   let devices: string;
   beforeEach(async () => {
     devices = await mkdtemp(join(tmpdir(), "gpu-devices-"));
   });
   afterEach(() => rm(devices, { recursive: true, force: true }));
 
-  test("Chrome gets GPU arguments where a render device can be opened", async () => {
-    await writeFile(join(devices, "renderD128"), "");
-    expect(gpuSettings(devices).AGENT_BROWSER_ARGS).toContain("--use-angle=gl-egl");
+  test("Chrome always asks pages for reduced motion", async () => {
+    expect(chromeSettings(devices).AGENT_BROWSER_ARGS).toContain("--force-prefers-reduced-motion");
+    expect(chromeSettings(join(devices, "missing")).AGENT_BROWSER_ARGS).toContain("--force-prefers-reduced-motion");
   });
 
-  test("Chrome keeps its defaults without a render device", async () => {
+  test("Chrome gets GPU arguments where a render device can be opened", async () => {
+    await writeFile(join(devices, "renderD128"), "");
+    expect(chromeSettings(devices).AGENT_BROWSER_ARGS).toContain("--use-angle=gl-egl");
+  });
+
+  test("Chrome keeps its CPU defaults without a render device", async () => {
     await writeFile(join(devices, "card0"), "");
-    expect(gpuSettings(devices)).toEqual({});
-    expect(gpuSettings(join(devices, "missing"))).toEqual({});
+    expect(chromeSettings(devices).AGENT_BROWSER_ARGS).not.toContain("--use-angle=gl-egl");
+    expect(chromeSettings(join(devices, "missing")).AGENT_BROWSER_ARGS).not.toContain("--use-angle=gl-egl");
   });
 });
 

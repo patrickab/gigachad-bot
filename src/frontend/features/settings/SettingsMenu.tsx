@@ -1,4 +1,4 @@
-// The sidebar's settings popover: system prompt, Deep Research tuning, web search guidance, display switches, the
+// The sidebar's settings popover: system prompt, Deep Research tuning, web search guidance, the theme (`ThemeSection.tsx`), display switches, the
 // desktop app's server address, and the host-access actions (store, machines, redeploy).
 // - The domain filter and system instructions are read by the web search tool alone (`_web_search` in src/lib/assistant/tools.py)
 // - Rows that depend on the backend (host access, Neovim, Pi resume) show only once `SettingsContext` knows them
@@ -7,9 +7,10 @@
 
 import { useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { Blend, Waves, Check, ChevronDown, ChevronUp, ImageDown, Settings, BookOpen, Globe, Pencil, Telescope, SquareTerminal, Store, Network, Rocket, type LucideIcon } from "lucide-react"
+import { Blend, Palette, Waves, Check, ChevronDown, ChevronUp, ImageDown, Settings, BookOpen, Globe, Pencil, Telescope, SquareTerminal, Store, Network, Rocket, type LucideIcon } from "lucide-react"
 import { ParamSlider } from "./ParamSlider"
 import { DesktopModeSetting, ServerAddressSetting } from "./ServerAddress"
+import { ThemeSection } from "./ThemeSection"
 import { StyledSelect } from "@/components/ui/StyledSelect"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { Field } from "@/components/ui/Field"
@@ -86,6 +87,7 @@ export function SettingsMenu({
 }: SettingsMenuProps) {
   const [researchOpen, setResearchOpen] = useState(false)
   const [promptOpen, setPromptOpen] = useState(false)
+  const [themeOpen, setThemeOpen] = useState(false)
   const neovim = useNeovimSetting()
   const [glass, setGlass] = useUserSetting("glass")
   const hostAccess = useHostAccess()
@@ -243,6 +245,15 @@ export function SettingsMenu({
                 </div>
               </div>
             )}
+
+            <div className={SECTION_CLASS}>
+              <div className={cn(ROW_CLASS, "justify-start", ROW_LABEL_CLASS)}>
+                <Palette className="h-3.5 w-3.5" />
+                Theme
+                <ChevronToggle ariaLabel="Theme" open={themeOpen} onToggle={() => setThemeOpen((o) => !o)} />
+              </div>
+              {themeOpen && <ThemeSection />}
+            </div>
 
             <div className={cn(SECTION_CLASS, "flex flex-col")}>
               <SwitchRow icon={ImageDown} label="Downscale images" checked={config.downscaleImages} onToggle={() => onConfigChange({ downscaleImages: !config.downscaleImages })} />

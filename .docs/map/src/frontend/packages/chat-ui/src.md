@@ -274,7 +274,7 @@ Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](src/Turn.tsx.md#interf
 **`MarkmapDiagram`** · `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx:48-95` · function · ×1 files · ×1 uses
 
 ```tsx
-export function MarkmapDiagram({ code, theme, Frame }: { code: string; theme: ColorScheme; Frame: DiagramFrame })
+export function MarkmapDiagram({ code, theme, paletteKey, Frame }: { code: string; theme: ColorScheme; /** Changes when the role colors did within one theme: redraws. */ paletteKey?: string; Frame: DiagramFrame })
 ```
 
 A markmap fence as a mind map in the host's color scheme, the source as a code block when it fails. Styled by `code.css`.
@@ -286,7 +286,7 @@ Defined in [`src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx`](src/MarkmapD
 **`MermaidDiagram`** · `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:100-136` · function · ×1 files · ×1 uses
 
 ```tsx
-export function MermaidDiagram({ code, theme, Frame }: { code: string; theme: ColorScheme; Frame: DiagramFrame })
+export function MermaidDiagram({ code, theme, paletteKey, Frame }: { code: string; theme: ColorScheme; /** Changes when the role colors did within one theme: redraws. */ paletteKey?: string; Frame: DiagramFrame })
 ```
 
 A mermaid fence rendered to SVG in the host's color scheme, the source as a code block while it grows or when it fails. Styled by `code.css`.

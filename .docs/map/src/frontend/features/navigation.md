@@ -59,6 +59,7 @@ It decides what the user can open and in which tab it appears; the chats, editor
 - [`src/frontend/features/factory/`](factory.md)
 - [`src/frontend/features/memory/`](memory.md)
 - [`src/frontend/features/pi/`](pi.md)
+- [`src/frontend/features/schedules/`](schedules.md)
 - [`src/frontend/features/sign-in/`](sign-in.md)
 - [`src/frontend/features/threads/`](threads.md)
 - [`src/frontend/features/zettelkasten/`](zettelkasten.md)
