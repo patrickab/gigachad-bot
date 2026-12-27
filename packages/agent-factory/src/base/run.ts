@@ -13,6 +13,7 @@ import { type ChildProcessByStdio, spawn } from "node:child_process";
 import type { Readable, Writable } from "node:stream";
 import type { Timeout } from "../answers.ts";
 import { AGENT_VALUE } from "./agent-values.ts";
+import { withUserAgentDir } from "./home.ts";
 
 const KILL_GRACE_MS = 5000;
 /** How long the pipes of a command that has exited may still deliver output. */
@@ -44,10 +45,13 @@ export function inheritableEnv(env: Record<string, string | undefined>): Record<
   return inheritable;
 }
 
-/** The environment of a detached runner: the `inheritableEnv` of `env` without the booking it is started in. */
+/**
+ * The environment of a detached runner: the `inheritableEnv` of `env` without the booking it is started in, and with
+ * the user's agent dir (`withUserAgentDir`), as it outlives the session that starts it.
+ */
 export function runnerEnv(env: Record<string, string | undefined>): Record<string, string | undefined> {
   const { [SLOT_HELD_ENV]: _held, [TEST_JOBS_ENV]: _jobs, ...unbooked } = inheritableEnv(env);
-  return unbooked;
+  return withUserAgentDir(unbooked);
 }
 
 /** The environment of a command: the `inheritableEnv` of `base`, plus `NO_EDITOR_ENV` and `extra`. */

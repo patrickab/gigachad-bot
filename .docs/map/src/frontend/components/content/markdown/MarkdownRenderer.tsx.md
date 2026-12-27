@@ -7,10 +7,12 @@ It is what `LaTeXMarkdown` loads on first use. It wires Streamdown to the app's 
 Consumes:
 - Streamdown and the sibling modules for formulas, links, tables, blocks and copying
 - The diagram frame and the theme
+- The app's clipboard helper
 
 Provides:
 - One renderer registered with the loader as the module runs
 - Task checkboxes, table cells and blocks that edit the source when `onContentChange` is set
+- A click on a display equation copies its LaTeX; a failed copy says so under the equation for a moment
 
 Invariants:
 - Streamdown's `components` and `remarkPlugins` must stay referentially stable, or every block is parsed again
@@ -19,6 +21,7 @@ Invariants:
 Facts:
 - A text that has streamed stays in Streamdown's streaming mode, so its end keeps the mounted nodes
 - While a block is open the rendered text is held as it was
+- The copy failure notice is an element with role alert added to the equation, because screen readers do not announce a mere mark
 
 ## Directory
 

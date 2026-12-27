@@ -1,6 +1,24 @@
 # `packages/harness-bridge/src/library/library.ts`
 
-`openLibrary` (contract `agent-library`): installs, previews, updates, lists and removes agents, skills and connectors,…
+Installs, updates, lists and removes the owner's agents, skills and connectors, and is a source of all three.
+
+Consumes:
+- The library storage, the outside agent formats, and the checks of agents and connectors
+
+Provides:
+- Installed items as agents, skills and connectors, by name or by a fixed version
+
+Invariants:
+- Every install records a new version; superseded and removed ones stay, so a ref that names one keeps working
+- An installed agent names what its bundle brought by the name it got here and with `version`
+- A new agent id is one no item ever had, removed ones included
+- A preview reads the content where it lies and writes nothing
+
+Facts:
+- A taken name gets a number; connectors of one name and connection are one: a newcomer takes the existing definition, an update brings its own and the latest install is listed
+- An update keeps the item's name and, while nobody else has them, the names of what the bundle brought: a connector's login hangs on its name
+- An installed connector keeps its name even when its connection changes while a bundle still holds the old one under it
+- The same origin version installed again changes nothing; a removed item installed again is the same item
 
 ## Directory
 

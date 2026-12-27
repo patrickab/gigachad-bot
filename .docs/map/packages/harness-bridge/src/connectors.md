@@ -20,7 +20,7 @@ A connector is an MCP server defined once and named by any agent, instead of bei
 | [`connector.ts`](connectors/connector.ts.md)             | The definition of a connector (contract `connectors`): an MCP server defined once and named by agents, the check of… |
 | [`connectorAt.ts`](connectors/connectorAt.ts.md)         | Makes a ready-to-install connector from a server address alone by asking the server how it signs in. |
 | [`connectorKinds.ts`](connectors/connectorKinds.ts.md)   | Gives an agent the MCP servers of the connectors it names, and offers their logins to the sign-in flow. |
-| [`connectorLogins.ts`](connectors/connectorLogins.ts.md) | What a harness offers for the logins of connectors (contract `wave-agent-library-specification-237`): one login per… |
+| [`connectorLogins.ts`](connectors/connectorLogins.ts.md) | What a harness must offer to keep the logins of connectors. |
 | [`serverSignIn.ts`](connectors/serverSignIn.ts.md)       | Asks a remote MCP server who it is and whether a client without a login is refused. |
 
 ## Imports from

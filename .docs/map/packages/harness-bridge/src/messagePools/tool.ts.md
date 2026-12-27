@@ -1,6 +1,20 @@
 # `packages/harness-bridge/src/messagePools/tool.ts`
 
-The one tool through which agents use their pools: list, send, ask, reply, read.
+The one tool through which agents use their pools.
+
+Consumes:
+- The pool owner, the message store and the delivery's `post`
+
+Provides:
+- The actions list, send, ask, reply and read, and the listing alone for a program without a tool server
+
+Invariants:
+- The sender is the seat of the calling session: no input names it
+- No action waits for an answer
+- It writes only through `post`, and every refusal says what to do instead
+
+Facts:
+- The tool's description and texts are all an agent knows about pools
 
 ## Directory
 
