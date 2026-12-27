@@ -517,24 +517,47 @@ test("plan_complete of a closing reaches the orchestrated event, from an orchest
   expect(await lastPlanComplete()).toBe(false);
 }, 30_000);
 
-test("a closing's decisions take the place of all before as one fact, and the same ones again tell nobody", async () => {
+test("a later closing adds, changes and withdraws decisions by key and keeps every one it does not mention", async () => {
   const { id } = await orchestrateableWave("GOAL", []);
   const { plan, tag } = (await readWave(id)).fold;
   const ids = { wave: id, plan: plan as string };
   const name = waveContractName(tag);
-  // An earlier release added one fact per closing.
-  for (const text of ["- OLD-1", "- OLD-2"]) await writeWaveContract(id, ids.plan, name, { op: "add", path: "decisions", text });
-  const closingWith = (decision: string) => ({ summary: "s", plan_complete: false, decisions: [{ decision, reason: "r" }] });
+  const stored = async () => (await facts(ids.plan, `${CONTRACT_DIR}/${name}/decisions`)).map((fact) => fact.text);
   const contractChangeCount = async () => (await readWave(id)).events.filter((event) => event.kind === "contract").length;
+  const decision = (key: string, text: string) => ({ key, decision: text, reason: "r" });
+  const close = (decisions: ReturnType<typeof decision>[], withdrawn?: string[]) => recordOrchestration({ summary: "s", plan_complete: false, decisions, withdrawn }, ids);
+  // An earlier release added one fact per closing, without keys, each restating the ones before.
+  for (const text of ["- OLD-1\n  Why: r", "- OLD-1\n  Why: r\n- OLD-2\n  Why: r"]) await writeWaveContract(id, ids.plan, name, { op: "add", path: "decisions", text });
 
-  await recordOrchestration(closingWith("FIRST"), ids);
-  await recordOrchestration(closingWith("SECOND"), ids);
-  const toldAfterSecond = await contractChangeCount();
-  await recordOrchestration(closingWith("SECOND"), ids);
+  await close([decision("d2", "CHANGED-2"), decision("new-one", "NEW")]);
+  expect(await stored()).toEqual([decisionsFactText([decision("d1", "OLD-1"), decision("d2", "CHANGED-2"), decision("new-one", "NEW")])]);
 
-  const decisions = await facts(ids.plan, `${CONTRACT_DIR}/${name}/decisions`);
-  expect(decisions.map((fact) => fact.text)).toEqual([decisionsFactText(closingWith("SECOND").decisions)]);
-  expect(await contractChangeCount()).toBe(toldAfterSecond);
+  await close([], ["d1"]);
+  const kept = [decisionsFactText([decision("d2", "CHANGED-2"), decision("new-one", "NEW")])];
+  expect(await stored()).toEqual(kept);
+
+  const told = await contractChangeCount();
+  await close([]);
+  expect(await contractChangeCount()).toBe(told);
+
+  const refused: [ReturnType<typeof decision>[], string[], string][] = [
+    [[], ["d1"], "d2, new-one"],
+    [[decision("twice", "A"), decision("twice", "B")], [], "twice"],
+    [[decision("d2", "A")], ["d2"], "d2"],
+    [[decision("No Key", "A")], [], "No Key"],
+    [[], ["d2", "new-one"], "no decision"],
+  ];
+  for (const [decisions, withdrawn, named] of refused) await expect(close(decisions, withdrawn)).rejects.toThrow(named);
+  expect(await stored()).toEqual(kept);
+}, 30_000);
+
+test("a first closing without decisions is refused", async () => {
+  const { id } = await orchestrateableWave("GOAL", []);
+  const { plan, tag } = (await readWave(id)).fold;
+
+  await expect(recordOrchestration({ summary: "s", plan_complete: false, decisions: [] }, { wave: id, plan: plan as string })).rejects.toThrow("no decision");
+
+  expect(await facts(plan as string, `${CONTRACT_DIR}/${waveContractName(tag)}/decisions`)).toEqual([]);
 }, 30_000);
 
 test("an orchestrating wave without a reachable engine ends blocked with that reason", async () => {
@@ -571,7 +594,7 @@ test("a report too long for a turn is cut in its middle, and the orchestrator re
   agents.isolated();
   const { id, repo } = await orchestrateableWave("GOAL", [], undefined, undefined, undefined, undefined, undefined, { models: { huge: FAKE_PI_MODEL_ID } });
   const reportFile = join(orchestratorHome(id).dir, "report-long-task.md");
-  const closing = { summary: "READ", plan_complete: false, decisions: [{ decision: "d", reason: "r" }] };
+  const closing = { summary: "READ", plan_complete: false, decisions: [{ key: "d", decision: "d", reason: "r" }] };
   await appendWaveEvent(id, { kind: "message", text: fakePiPrompt(readFileToolCall(reportFile), reply(JSON.stringify(closing))) });
   const report = `BEGINNING ${"x".repeat(8_000)} MIDDLE ${"x".repeat(8_000)} END`;
   await reportedTask(id, repo, "long-task", report, "done");
@@ -592,7 +615,7 @@ test("an orchestrating turn as a thread ends with its closing handoff, its decis
     const handoff = {
       summary: "THREAD-SUMMARY",
       plan_complete: true,
-      decisions: [{ decision: "THREAD-DECISION", reason: "THREAD-REASON" }],
+      decisions: [{ key: "thread", decision: "THREAD-DECISION", reason: "THREAD-REASON" }],
       limits: [{ text: "OWNER-LIMIT", audience: "owner" }],
       deviations: [{ text: "INTERNAL-DEVIATION", audience: "internal" }],
     };

@@ -12,7 +12,8 @@
  *   demand), the whole facts of the contracts the wave lists with the names of its own and the store's others, what runs now
  *   (free pi-slots, the started tasks of the open waves on its target), the plan's scouts
  * - Its turn ends with `orchestration_done {summary, plan_complete, deviations, owner_changes, breaking, follow_ups, limits}`, the entries
- *   marked owner also as `owner_notes`; the wave runner (`wave-build.ts`) moves the stage
+ *   marked owner also as `owner_notes`; the wave runner (`wave-build.ts`) moves the stage. Its decisions are only the
+ *   changes to those in force (contract closing-changes), so a turn that can end with a closing is told their keys
  * - The session is one thread per wave (`runRoleChild`), resumed for every turn: the closing is its
  *   typed handoff (`ORCHESTRATION_DONE_PARAMS`), recorded by `recordOrchestration` (`orchestration_done`'s
  *   effect); a refused one goes back to the thread (`RoleLaunch.takeHandoff`). A relay turn
@@ -37,7 +38,7 @@
  * - A coder's question is one of those pool messages: any turn may be given it and answers it with `reply`, or asks its
  *   supervisor first; the wave runner notes one left open to the supervisor (`questionsLeftOpen`)
  * - A ruling (`ruleOn`) is a turn on a task blocked after its rounds or on the wave's rejection or failed suites: it rules with its tools,
- *   then ends with `orchestration_done`, restating the closing as it stands after the ruling (the plan report reads the last one)
+ *   then ends with `orchestration_done`, restating the closing's other fields as they stand after the ruling (the plan report reads the last one)
  * - Handoffs and syncs queue until another turn runs or a decision nears (`relayReason`, `wave-build.ts`; contract
  *   handoff-open-points: once the closing says `plan_complete`, a handoff that leaves nothing open brings no turn about by itself, also at
  *   the wave's end, so a wave may be reviewed with it untold). A turn on them gives the building wave a relay turn (`relayChanges`): it passes changes on to its coders and acts on handoffs and syncs (continue, or change what is pending); its closing is
@@ -80,7 +81,7 @@ import { entryText } from "memory-store/changelog";
 import { CHANGELOG_FORMAT } from "../task/commitmsg.ts";
 import { sessionSummary, type SessionSummary } from "../task/task-views.ts";
 import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
-import { contractNames, contractNote, contractsByStability, readContract } from "./contracts.ts";
+import { contractNames, contractNote, contractsByStability, readContract, readWaveDecisions } from "./contracts.ts";
 import { isActingCall, ORCHESTRATOR_TURN_LOCK, orchestratorHome, turnsSince, usageOutsideSince } from "./orchestrator-session.ts";
 import { addUsage, errorText, FactoryError, ifMissing, short } from "../base/util.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
@@ -102,7 +103,7 @@ export { ORCHESTRATOR_TURN_LOCK, orchestratorHome } from "./orchestrator-session
 /** In the orchestrator's directory: what its last orchestrating turn was told. */
 const BRIEF_FILE = "brief.md";
 
-/** The orchestrator's closing of a wave, restated in full by every `orchestration_done`. */
+/** The orchestrator's closing of a wave, restated in full by every `orchestration_done`; its decisions stand in the wave's contract. */
 export type OrchestrationClosing = {
   summary: string;
   /** The wave needs no further task as far as the orchestrator knows. */
@@ -152,6 +153,14 @@ async function waveContractLines(fold: WaveFold & { plan: string }): Promise<str
     `The wave's own contract (where orchestration_done stores your decisions): ${waveContractName(fold.tag)}`,
     `The store's other contracts: ${otherNames.join(", ") || "(none)"}`,
   ];
+}
+
+/** What a turn that can end with a closing reads of the decisions in force: their keys alone. */
+async function decisionKeysLine(fold: WaveFold & { plan: string }): Promise<string> {
+  const { decisions } = await readWaveDecisions(fold.plan, fold.tag);
+  if (decisions.length === 0) return "No decision is in force yet: a closing states all decisions of the wave, each under a key of your own.";
+  const keys = decisions.map(({ key }) => key).join(", ");
+  return `Decisions in force, by key: ${keys}. A closing states only what is new (under a new key), changed (whole, under its key) or withdrawn (its key in withdrawn); every other decision still holds.`;
 }
 
 /** The waves of the upstreams, without those cancelled. */
@@ -577,7 +586,8 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
     const run = await withRoleSlot(slotRequest, async (slot, folder) => {
       const map = await goalMap(folder, fold.goal ?? "", fold.base);
       const turnPrompt = await turn.prompt(folder, map);
-      const prompt = [...brief, ...sinceLastTurn({ ...untold, handoffs: toldReports }, poolMessages), turnPrompt.text, "", handoff.ending].join("\n");
+      const closingLines = turn.kind === "changelog" ? [] : [await decisionKeysLine(fold)];
+      const prompt = [...brief, ...sinceLastTurn({ ...untold, handoffs: toldReports }, poolMessages), turnPrompt.text, "", ...closingLines, handoff.ending].join("\n");
       const values = { [AGENT_VALUE.orchestratorPlan]: fold.plan, [AGENT_VALUE.orchestratorWave]: fold.id, [AGENT_VALUE.orchestratorWorktree]: folder };
       const systemMap = { mapIndex: map.inputs.mapIndex };
       const launch = { slot, systemMap, dir, sessionId, agentRole: "orchestrator" as const, handle: `orchestrator:${fold.id}`, caller: { kind: "wave" as const, id: fold.id }, agent, rolePrompt: undefined, prompt, promptParts: turnPrompt.parts, values, log: deps.log, cancelled: deps.cancelled, outputSchema: handoff.schema, takeHandoff, afterStep: outputNoticeHook() };
@@ -652,7 +662,7 @@ export async function ruleOn(fold: WaveFold & { plan: string }, task: { id: stri
   const howToRule = !isRejected && task === null
     ? "Read the output file the detail names and rule with waves.add of a fix task that names the failing tests. What you leave unruled goes to the supervisor."
     : "Rule with tasks.retry (another round, with your message), waves.add with replaces (a new task in place of the blocked one) or waves.add of a fix task. What you leave unruled goes to the supervisor.";
-  const closing = `Then end the turn with ${ORCHESTRATION_DONE_TOOL}, restating its closing in full for the code and the tasks as they stand after this ruling: the deviations, owner changes and breaking changes the wave's code does not contradict, and as decisions all that still hold, this ruling's included.`;
+  const closing = `Then end the turn with ${ORCHESTRATION_DONE_TOOL}, restating its other fields in full for the code and the tasks as they stand after this ruling: the deviations, owner changes and breaking changes the wave's code does not contradict. Its decisions follow the rule below, this ruling's included.`;
   const subject = task === null ? waveSubject : `Task ${task.key} (${task.id}) of wave ${fold.tag} is blocked after its rounds`;
   const prompt = [
     `${subject}; rule on it:`,

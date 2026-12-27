@@ -331,5 +331,5 @@ function closingParams(orchestration: string): Json {
   const given = (orchestration.startsWith("{") ? JSON.parse(orchestration) : { summary: orchestration }) as Record<string, Json>;
   const entry = (value: Json) => (typeof value === "string" ? { text: value, audience: "internal" } : value);
   const lists = Object.fromEntries(CLOSING_LISTS.map((name) => [name, ((given[name] ?? []) as Json[]).map(entry)]));
-  return { plan_complete: false, decisions: [{ decision: "played", reason: "played" }], ...given, ...lists };
+  return { plan_complete: false, decisions: [{ key: "played", decision: "played", reason: "played" }], ...given, ...lists };
 }
