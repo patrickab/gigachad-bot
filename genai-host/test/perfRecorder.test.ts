@@ -1,4 +1,3 @@
-// What a recording process writes. Each case runs a script in a process of its own: recording starts once per process.
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -16,7 +15,7 @@ afterEach(() => {
   rmSync(perfDir, { recursive: true });
 });
 
-/** Runs `script`, in which the recorder's functions are imported, and answers what it printed. */
+// A process per script: recording starts once per process.
 function runScript(script: string, environment: Record<string, string> = {}): string {
   const { GIGACHAD_PERF_INSTANCE: _, ...inherited } = process.env;
   const imports = 'import { currentTrace, measure, record, runWithTrace, startRecording, watchEventLoop } from "perf";';
@@ -29,7 +28,6 @@ function runScript(script: string, environment: Record<string, string> = {}): st
   }).trim();
 }
 
-/** The records of the one raw file. */
 function writtenRecords(): PerfRecord[] {
   const [day = ""] = readdirSync(join(perfDir, "raw"));
   const files = readdirSync(join(perfDir, "raw", day));
