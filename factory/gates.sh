@@ -141,7 +141,7 @@
 #   - Of src/frontend/ only these files and the packages (the generator's version) reach it
 #   - A wave task's merge compares only the one its paths can change: the API types cost seconds, as they load the backend.
 #     Such a pass never counts for the whole step (`step_scope`)
-# - The root package.json is a bun workspace of genai-host, packages/*, perf and src/c4: one bun.lock and one node_modules at the root.
+# - The root package.json is a bun workspace of agents, genai-host, packages/*, perf and src/c4: one bun.lock and one node_modules at the root.
 #   packages/<name>/ are libraries with their own package.json, README, types and tests. The `types` step runs
 #   `bun run types` and the `packages` step the tests in each package (with --changed: each one a change reaches),
 #   agent-factory's without src/scenarios/, its release's check. A run without the `types` step checks the types in the
@@ -433,6 +433,8 @@ set_reached_steps() {
         # The source of the frontend's copies, which openapi compares.
         packages/agent-factory/*) reached_steps="packages types genai-host openapi" ;;
         packages/*) reached_steps="packages types genai-host" ;;
+        # The agent definitions, which the factory's package reads.
+        agents/*) reached_steps="packages" ;;
         # tests/test_postgres_mode_end_to_end.py starts the service.
         src/c4/*) reached_steps="types c4 python" ;;
         conftest.py|tests/*.py|src/lib/*/tests/*.py) reached_steps="lint python" ;;
@@ -456,7 +458,7 @@ select_steps() {
 }
 
 # The packages the changed paths on stdin reach, all of them for a path outside the parts `select_steps` knows. perf/'s
-# TypeScript reaches the packages that depend on it.
+# TypeScript reaches the packages that depend on it, agents/ the factory's package.
 reached_package_dirs() {
     local paths dir
     paths="$(cat)"
@@ -468,6 +470,7 @@ reached_package_dirs() {
         [[ ! -d $dir ]] || printf '%s/\n' "$dir"
     done < <({
         grep -oE '^packages/[^/]+' <<<"$paths" || true
+        ! grep -q '^agents/' <<<"$paths" || echo packages/agent-factory
         ! grep -qE '^perf/.*\.(ts|json)$' <<<"$paths" || grep -l '"perf": "workspace:' packages/*/package.json | sed 's|/package.json$||'
     } | sort -u)
 }
@@ -488,7 +491,7 @@ with_dependent_packages() {
 }
 
 has_path_of_no_part() {
-    [[ -n $1 ]] && grep -qvE '^(src/frontend/|src/desktop/|src/c4/|genai-host/|pi-extensions/|packages/|perf/|(src|tests)/.*\.py$|conftest\.py$|src/lib/[^/]+/pyproject\.toml$|db/|\.docs/|docs/|explorations/|README\.md$|CHANGELOG\.md$|CONTEXT\.md$|LICENSE$|ty-baseline\.json$)' <<<"$1"
+    [[ -n $1 ]] && grep -qvE '^(agents/|src/frontend/|src/desktop/|src/c4/|genai-host/|pi-extensions/|packages/|perf/|(src|tests)/.*\.py$|conftest\.py$|src/lib/[^/]+/pyproject\.toml$|db/|\.docs/|docs/|explorations/|README\.md$|CHANGELOG\.md$|CONTEXT\.md$|LICENSE$|ty-baseline\.json$)' <<<"$1"
 }
 
 # Whether one of the changed paths $1 is a Python source of the app or of perf/, tests excepted, or the manifest of a package.

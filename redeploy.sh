@@ -25,7 +25,7 @@
 #   ui/current to it. A failed build leaves the former UI. The last five builds stay for pages still open on them.
 # - heavy-jobs: installs src/heavy_jobs/.venv, the environment of the PDF parser and deep research, in production's
 #   worktree. Restarts nothing. A failed install fails the run at its end; those jobs then name the install command.
-# - factory (packages/agent-factory, packages/merge-queue): a landed run promotes the factory release from the main checkout the landing
+# - factory (packages/agent-factory, packages/merge-queue, agents): a landed run promotes the factory release from the main checkout the landing
 #   happened in (`release.ts promote`, scenarios included; open Pi sessions keep theirs until /reload). The full
 #   deploy leaves the release: release.promote moves it.
 # - Pi engine (gigachad-bot-pi-engine.service), the engine every thread runs on: the unit runs a keeper that started

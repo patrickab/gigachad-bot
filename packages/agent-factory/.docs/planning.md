@@ -4,7 +4,7 @@ How the factory turns approved plans into landed code: what waits for what, what
 This document is the one home of these rules. Read it before you plan work with the factory, or change `src/wave-graph/`, `src/plan/`, or how waves start, sync, merge and land.
 
 - **Parameters and refusals of an action**: its own help (`factory actions <name>`)
-- **When a link is worth its cost**: [`roles/goal-links.md`](../roles/goal-links.md), which every planning agent reads
+- **When a link is worth its cost**: [`protocol/goal-links.md`](../protocol/goal-links.md), which every planning agent reads
 - **Everything beside planning** (single tasks, workspaces, gates, state on disk): [README](../README.md)
 
 ## Big picture

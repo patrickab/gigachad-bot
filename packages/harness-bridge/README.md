@@ -4,7 +4,7 @@ The only seam between gigachad-bot / agent-factory and an agent engine (the Pi e
 
 - `harness-bridge`: the engine contract (`Engine`, its types, `EngineError`), the role API (`loadRole`, `runRole`), whose role files are documented under "Role files" below, and the places API (`resolvePlace`, `completedDefinition`, `copiedAgentDirFiles`, `piAgentDir`, `PlaceError`), which layers global, role, project and thread config into one definition, documented under "Places" below
 - The skill library (`listSkills`, `readSkill`): the skills a user calls by name, read from their folder (`src/skills/skills.ts`); no session loads them, so they cost no context until one is called
-- The agents (`src/agents/`): `ownAgentSource` reads the owner's agent files, `createAgentRegistry` turns an agent of any source into layers for a thread; a further source, layer kind or harness is passed in to the registry. Documented under "Agents" below
+- The agents (`src/agents/`): `ownAgentSource` reads the owner's agent files, `loadAgentFile` and `agentRole` read one such file and run its agent as a role, `createAgentRegistry` turns an agent of any source into layers for a thread; a further source, layer kind or harness is passed in to the registry. Documented under "Agents" below
 - The library (`openLibrary`, `src/library/`): the agents, skills and connectors the owner installed, itself a source of agents and connectors. Documented under "Library" below
 - The login kinds (`LoginKind`, `loginId`, `SignInRefused`): documented under "Login kinds" below
 - The engine contract's `setAgent` and `injectContext`: documented under "Session setup and injected context" below
@@ -520,7 +520,7 @@ An agent is **who** a thread is: a name, a description, a prompt and optional la
 | --- | --- | --- |
 | Says | harness, model, worktree, harness extras, `handoff`, tools and so on | who the agent is: prompt, and optionally model, thinking, prompts, tools, skills, connectors |
 | Sets harness and worktree | yes | no |
-| Run by | `runRole`, or picked by a place (`role:`) | `resolvePlace` with `options.agent`; `runRole` takes none |
+| Run by | `runRole`, or picked by a place (`role:`) | `resolvePlace` with `options.agent`; `runRole` takes it only as a role (`agentRole`) |
 
 The agent is one more place, between project and thread: it needs a global file, role or project file (or the thread) that sets harness and model.
 
@@ -567,6 +567,23 @@ skills: [de-slop]
 ---
 Look at the diff first.
 ```
+
+### One file, run alone
+
+An application that ships its own agents reads each from a path and runs it with no role file:
+
+```ts
+import { agentRole, loadAgentFile, runRole } from "harness-bridge";
+
+const agent = loadAgentFile(path);
+const role = agentRole(agent, { path, defaults: { harness, model } });   // optional: serverTools
+await runRole(engine, role, { workspace, task });
+```
+
+- `loadAgentFile` is synchronous; it parses and checks as `ownAgentSource` does
+  - A missing, unreadable or invalid file throws `PlaceError` (`not_found`, `unreadable`, `invalid`): `path` is the file's absolute path, `issues` name every wrong field
+- `agentRole` gives a role with the agent's name, prompt and `tools`, no handoff and nothing else
+  - Refused with `PlaceError` `invalid`: no `tools` (there is no base to take them from), a tool that is not built in, and any layer beside `tools`
 
 ### Layers
 

@@ -371,7 +371,7 @@ function readFilePath(value: unknown, field: string, directory: string, issues: 
   return resolvePath(directory, value);
 }
 
-function readTools(value: unknown, issues: string[]): BuiltinTool[] {
+export function readTools(value: unknown, issues: string[]): BuiltinTool[] {
   if (!isStringArray(value)) {
     issues.push("tools: must be a list of tool names");
     return [];
