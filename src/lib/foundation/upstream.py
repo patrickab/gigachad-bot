@@ -1,6 +1,7 @@
 """Shared HTTP plumbing of the server-to-server adapters (the factory engine, C4, the Jupyter Server).
 
 - Each adapter owns its URL, headers and contract models, this module owns the request, the error mapping and the validation
+- `AnswerModel` is the base of the models generated from another service's schemas (contract generated-models)
 - Failures are one of three exceptions the routes map to HTTP: unreachable 503, unknown shape 502, refusal passed through
 """
 
@@ -12,7 +13,8 @@ import os
 import ssl
 
 import httpx
-from pydantic import TypeAdapter, ValidationError
+from pydantic import AliasGenerator, BaseModel, ConfigDict, TypeAdapter, ValidationError
+from pydantic.alias_generators import to_camel
 
 # RFC 9110 connection-specific fields, never forwarded by a proxy. httpx sets `content-length` for the request itself.
 HOP_BY_HOP_HEADERS = frozenset(
@@ -36,6 +38,18 @@ class UpstreamRequestFailed(Exception):
     def __init__(self, status: int, message: str) -> None:
         super().__init__(message)
         self.status = status
+
+
+class AnswerModel(BaseModel):
+    """An answer in camelCase that is written in snake_case: it reads both names and ignores unknown fields."""
+
+    model_config = ConfigDict(
+        # For validation alone: FastAPI writes by alias.
+        alias_generator=AliasGenerator(validation_alias=to_camel),
+        validate_by_name=True,
+        validate_by_alias=True,
+        extra="ignore",
+    )
 
 
 @cache

@@ -9539,9 +9539,7 @@ export interface components {
         };
         /**
          * WorkspaceTargets
-         * @description The branches a workspace can fork from and land on; `current` is the checkout's own, preselected.
-         *
-         *     `no_worktree` says why a session gets none: no committed `factory.yaml`, or one with `worktree: false`.
+         * @description The branches a workspace can fork from and land on; `current` is the one it takes when none is named.
          */
         WorkspaceTargets: {
             /** Current */

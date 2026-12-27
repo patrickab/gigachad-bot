@@ -33,6 +33,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from lib.factory_client import factory_changes, factory_cli
 from lib.factory_client.factory_cli import FactoryCallError
+from lib.factory_client.generated_models import WorkspaceTargets
 from lib.foundation.git import GitError, git_text
 from lib.foundation.upstream import UpstreamContractError
 
@@ -180,19 +181,6 @@ class Workspace(WorkspaceBase):
     """A workspace as the factory reports it."""
 
     conflict: RecordedConflict | None
-
-
-class WorkspaceTargets(BaseModel):
-    """The branches a workspace can fork from and land on; `current` is the checkout's own, preselected.
-
-    `no_worktree` says why a session gets none: no committed `factory.yaml`, or one with `worktree: false`.
-    """
-
-    model_config = ConfigDict(validate_by_name=True, validate_by_alias=True, serialize_by_alias=False)
-
-    current: str | None
-    branches: list[str]
-    no_worktree: Literal["unconfigured", "off"] | None = Field(default=None, validation_alias="noWorktree")
 
 
 async def list_targets(repo: Path) -> WorkspaceTargets:

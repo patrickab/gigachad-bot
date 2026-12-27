@@ -1,22 +1,25 @@
 #!/usr/bin/env bash
-# Writes the frontend's copies of what the agent factory of this checkout (packages/agent-factory) publishes, into
-# src/frontend/lib/factory-answers/: the answer types, sample answers and detail texts, which the frontend imports as
-# `agent-factory/answers`, `/answer-samples` and `/detail-text` (tsconfig paths, vitest aliases), the action schemas
-# (`factory actions --json`) in actions.json, which the frontend's params test checks calls against, and their names
-# as the type `FactoryActionName` in action-names.ts.
+# Writes what other parts of the repository read of the answers' TypeScript sources:
+# - First the files generated from the answer schemas (packages/agent-factory/scripts/generate-models.ts): the backend's
+#   Python models and the published types in packages/agent-factory/src/generated-answers.ts
+# - Then the frontend's copies of what the agent factory of this checkout (packages/agent-factory) publishes, into
+#   src/frontend/lib/factory-answers/: the answer types, sample answers and detail texts, which the frontend imports as
+#   `agent-factory/answers`, `/answer-samples` and `/detail-text` (tsconfig paths, vitest aliases), the action schemas
+#   (`factory actions --json`) in actions.json, which the frontend's params test checks calls against, and their names
+#   as the type `FactoryActionName` in action-names.ts.
 #
-#   scripts/sync-factory-answers.sh          writes the copies: commit them with the change of their source
-#   scripts/sync-factory-answers.sh --check  writes nothing in the checkout, exits 1 and names each stale copy
+#   scripts/sync-factory-answers.sh          writes the files: commit them with the change of their source
+#   scripts/sync-factory-answers.sh --check  writes nothing in the checkout, exits 1 and names each stale file
 #
 # - The `openapi` step of factory/gates.sh runs --check
-# - A copy depends on the checkout alone, never on an installed factory release: it needs only the root node_modules
+# - A file depends on the checkout alone, never on an installed factory release: it needs only the root node_modules
 # - The frontend may be older or newer than the factory it talks to (lib/domain/factoryAnswers.ts)
 set -euo pipefail
 
 root_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 package=packages/agent-factory
 copies=src/frontend/lib/factory-answers
-answer_files=(answers.ts answer-samples.ts detail-text.ts)
+answer_files=(answers.ts generated-answers.ts answer-samples.ts detail-text.ts)
 
 is_check=0
 case "$*" in
@@ -28,6 +31,14 @@ esac
 cd -- "$root_dir"
 fresh="$(mktemp -d)"
 trap 'rm -rf "$fresh"' EXIT
+status=0
+
+generator=packages/agent-factory/scripts/generate-models.ts
+if [[ $is_check -eq 0 ]]; then
+    bun "$generator"
+else
+    bun "$generator" --check || status=1
+fi
 
 for file in "${answer_files[@]}"; do
     {
@@ -44,7 +55,6 @@ bun "$package/src/cli.ts" actions --json >"$fresh/actions.json"
         "$fresh/actions.json"
 } >"$fresh/action-names.ts"
 
-status=0
 for file in "${answer_files[@]}" actions.json action-names.ts; do
     if [[ $is_check -eq 0 ]]; then
         cp -- "$fresh/$file" "$copies/$file"

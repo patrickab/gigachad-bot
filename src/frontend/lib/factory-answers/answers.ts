@@ -4,11 +4,16 @@
  * `workspaces.list`, `map.agentView`, `tasks.list`, `tasks.get`, `tasks.timeline`, `release.status`, `release.promote` and the resolved
  * settings, and every type and enumeration they reach, for clients such as gigachad-bot (contract `factory-answer-types`).
  * Their one home: the factory's modules import them from here.
- * - A closed set: it imports nothing, so a client type-checks it without Bun, node or Pi types (`answers.test.ts`)
+ * - A closed set: it imports only `generated-answers.ts`, the types that have a schema in `answer-schemas.ts`, so a client
+ *   type-checks it without Bun, node or Pi types (`answers.test.ts`)
  * - Sample answers: `agent-factory/answer-samples`
  * - Versions (contract `answer-version`): each answer carries `version` from `ANSWER_VERSIONS`; one without it counts as 1,
  *   and a removed or retyped key path raises it (`answer-shapes.json` holds the committed shapes)
  */
+import type { WorkspaceConflict } from "./generated-answers.ts";
+
+export type * from "./generated-answers.ts";
+
 /** The current version of each published answer; a break of `brainstorm.get` raises `waves.list` too, which nests it. */
 export const ANSWER_VERSIONS = { "waves.list": 1, "brainstorm.get": 1, "brainstorm.details": 2, "plans.get": 1, insights: 1, "workspaces.get": 1 } as const;
 /** A brainstorm record's item as memory-store stores it: its record's fields beside these. */
@@ -1444,15 +1449,6 @@ export interface PerTask {
   allInCost: number | null;
   time: number | null;
   throughput: number | null;
-}
-
-export interface WorkspaceConflict {
-  files: string[];
-  target: string;
-  /** The proven target commit it was found with, the same until it is resolved or grows; absent for markers alone. */
-  since?: string;
-  /** The files the factory told a running agent itself, resolved ones included; absent when none. */
-  toldFiles?: string[];
 }
 
 // Workspaces (contract `workspaces`): a long-lived worktree an outside agent works in, landed through the factory.
