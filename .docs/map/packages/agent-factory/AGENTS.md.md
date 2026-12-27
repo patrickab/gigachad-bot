@@ -14,6 +14,7 @@ Consumes:
 Provides:
 - The area directories and their one-way import order, from shared helpers up to the Pi extension and entry points
 - Which top-level modules every tier may import: src/answers.ts, which imports nothing, and src/detail-text.ts, which imports only that
+- How a new action or namespace of actions is registered, and that a large module only one action needs is imported inside that action's run, so reads in a new process stay light
 - The rule for shared code of central branches: it knows no kind, code outside src/central-worktree imports its operations from central.ts alone, and a rule all kinds share is tested in kinds.test.ts only
 - The separation of the pure link rules in src/wave-graph from src/central-worktree: neither imports the other, and wave-graph imports nothing else of the package but base/util.ts and answers.ts
 - Where the graph of waves is written, where authors' rights and the caller's identity are decided, and the one home of the prompt on links

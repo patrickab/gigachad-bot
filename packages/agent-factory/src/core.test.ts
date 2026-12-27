@@ -1,15 +1,34 @@
 /**
- * The core's own part (`core.ts`): `callAction`'s errors, over the fixture of `core-test-kit.ts`.
+ * The core's own part (`core.ts`): `callAction`'s errors and that it reaches every action of the table, over the fixture of `core-test-kit.ts`.
  * The areas' tests: `actions-tasks.test.ts`, `actions-waves.test.ts`.
  */
 import { describe, expect, test } from "bun:test";
 import { openBrainstorm } from "./plan/brainstorm.ts";
-import { callAction } from "./core.ts";
+import { loadAction } from "./actions/action-loading.ts";
+import { ACTIONS, callAction } from "./core.ts";
 import { expectError, failure } from "./base/base-test-kit.ts";
 import { caseDir, fakeRecord, ID_1, ID_2, makeRepo, useCoreFixture } from "./task/core-test-kit.ts";
 import { writeTask } from "./task/tasks.ts";
 
 useCoreFixture();
+
+describe("loadAction", () => {
+  test("loads every action of the table by its name alone, as the table's own", async () => {
+    const names = Object.keys(ACTIONS);
+    const loaded = await Promise.all(names.map(loadAction));
+    const missingNames = names.filter((name, index) => loaded[index] !== ACTIONS[name as keyof typeof ACTIONS]);
+    expect(names).toContain("tasks.list");
+    expect(missingNames).toEqual([]);
+  });
+
+  test("an unknown name is no action, in a known namespace, an unknown one and one named like an object's own members", async () => {
+    for (const name of ["tasks.fly", "tasks", "fly.list", "toString", ""]) {
+      expect(await loadAction(name)).toBeUndefined();
+      const error = await failure(callAction(name));
+      expect(error).toMatchObject({ code: "invalid", message: `unknown action "${name}"` });
+    }
+  });
+});
 
 describe("callAction", () => {
   test("invalid: an ambiguous id", async () => {

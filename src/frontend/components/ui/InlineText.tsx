@@ -15,6 +15,8 @@ interface InlineTextProps {
   renderValue?: (value: string) => ReactNode
   /** Starts in the editor, focused (a rename, an add row). */
   startEditing?: boolean
+  /** Called when a click or Enter opens the editor, for a caller that keeps what `value` belonged to; not for `startEditing`. */
+  onOpen?: () => void
   /** Shows a one-line "Reason" input under the editor; its text reaches `onSave`. */
   withReason?: boolean
   /** Saves the confirmed text: true ends editing, false keeps the editor open with the typed text. `reason`: the Reason input's text, "" without `withReason` or when left empty. */
@@ -28,7 +30,7 @@ const TEXT_CLASS = "min-w-0 rounded px-1 text-xs"
 const EDITOR_CLASS = "w-full resize-none bg-surface-elevated text-ink outline-none ring-1 ring-divider transition-[box-shadow,opacity] focus:ring-divider-strong aria-busy:opacity-60 motion-reduce:transition-none"
 
 /** Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels. */
-export function InlineText({ value, label, multiline, renderValue, startEditing, withReason, onSave, onDone, className }: InlineTextProps) {
+export function InlineText({ value, label, multiline, renderValue, startEditing, onOpen, withReason, onSave, onDone, className }: InlineTextProps) {
   const [isEditing, setIsEditing] = useState(Boolean(startEditing))
   const [draft, setDraft] = useState(value)
   // Not `value`: that can change under an open editor, and leaving it untouched must not save the older text over the newer
@@ -47,6 +49,7 @@ export function InlineText({ value, label, multiline, renderValue, startEditing,
     setOpenedValue(value)
     setReason("")
     setIsEditing(true)
+    onOpen?.()
   }
 
   const close = () => {

@@ -84,13 +84,13 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PlanStanding`](#interface-PlanStanding) | type | ×5 | ×6 | `why`: what a `stuck` plan needs or a `waiting` one waits for, else null. `after`: the live plans its goals link to. | `packages/agent-factory/src/plan/plan-standing.ts:50` |
-| [`planStoreWaves`](#interface-planStoreWaves) | function | ×5 | ×5 | The waves of every store the plan records of `look` name, whatever their age or stage, by store. | `packages/agent-factory/src/plan/plan-standing.ts:63-66` |
-| [`planStandings`](#interface-planStandings) | function | ×4 | ×4 | The standing of every plan record of `look`, by record id in brainstorm order; `wavesOfStore` holds the waves of every… | `packages/agent-factory/src/plan/plan-standing.ts:297-351` |
-| [`planStatusOf`](#interface-planStatusOf) | function | ×3 | ×3 | The status of `plan` in the relation graph, its stores each with their waves in `wavesOfStore`. | `packages/agent-factory/src/plan/plan-standing.ts:124-135` |
-| [`hasDeclarableGoal`](#interface-hasDeclarableGoal) | function | ×1 | ×1 | Whether a goal of the started plan may get the wave it lacks now: its store needs no architect turn and nothing in… | `packages/agent-factory/src/plan/plan-standing.ts:272-279` |
-| [`hasEverLanded`](#interface-hasEverLanded) | function | ×1 | ×1 | Whether the work of the plan `record` landed once, also when a later wave reopened it. | `packages/agent-factory/src/plan/plan-standing.ts:109-115` |
-| [`recordedReposOnce`](#interface-recordedReposOnce) | function | ×1 | ×1 | `recordedRepo` that asks git once per repository the records name. | `packages/agent-factory/src/plan/plan-standing.ts:82-90` |
-| [`standingLandingFailure`](#interface-standingLandingFailure) | function | ×1 | ×1 | The failed landing no later wave end made obsolete; undefined when there is none. | `packages/agent-factory/src/plan/plan-standing.ts:138-141` |
+| [`planStoreWaves`](#interface-planStoreWaves) | function | ×5 | ×5 | The waves of every store the plan records of `look` name, whatever their age or stage, by store; their events are not… | `packages/agent-factory/src/plan/plan-standing.ts:63-65` |
+| [`planStandings`](#interface-planStandings) | function | ×4 | ×4 | The standing of every plan record of `look`, by record id in brainstorm order; `wavesOfStore` holds the waves of every… | `packages/agent-factory/src/plan/plan-standing.ts:298-352` |
+| [`planStatusOf`](#interface-planStatusOf) | function | ×3 | ×3 | The status of `plan` in the relation graph, its stores each with their waves in `wavesOfStore`. | `packages/agent-factory/src/plan/plan-standing.ts:123-134` |
+| [`hasDeclarableGoal`](#interface-hasDeclarableGoal) | function | ×1 | ×1 | Whether a goal of the started plan may get the wave it lacks now: its store needs no architect turn and nothing in… | `packages/agent-factory/src/plan/plan-standing.ts:273-280` |
+| [`hasEverLanded`](#interface-hasEverLanded) | function | ×1 | ×1 | Whether the work of the plan `record` landed once, also when a later wave reopened it. | `packages/agent-factory/src/plan/plan-standing.ts:108-114` |
+| [`recordedReposOnce`](#interface-recordedReposOnce) | function | ×1 | ×1 | `recordedRepo` that asks git once per repository the records name. | `packages/agent-factory/src/plan/plan-standing.ts:81-89` |
+| [`standingLandingFailure`](#interface-standingLandingFailure) | function | ×1 | ×1 | The failed landing no later wave end made obsolete; undefined when there is none. | `packages/agent-factory/src/plan/plan-standing.ts:137-140` |
 
 <a id="interface-PlanStanding"></a>
 
@@ -104,17 +104,17 @@ export type PlanStanding
 
 <a id="interface-planStoreWaves"></a>
 
-**`planStoreWaves`** · `packages/agent-factory/src/plan/plan-standing.ts:63-66` · function · ×5 files · ×5 uses
+**`planStoreWaves`** · `packages/agent-factory/src/plan/plan-standing.ts:63-65` · function · ×5 files · ×5 uses
 
 ```ts
-export async function planStoreWaves(look: BrainstormLook): Promise<Map<string, WaveFile[]>>
+export async function planStoreWaves(look: BrainstormLook): Promise<Map<string, FoldedWave[]>>
 ```
 
-The waves of every store the plan records of `look` name, whatever their age or stage, by store.
+The waves of every store the plan records of `look` name, whatever their age or stage, by store; their events are not read.
 
 <a id="interface-planStandings"></a>
 
-**`planStandings`** · `packages/agent-factory/src/plan/plan-standing.ts:297-351` · function · ×4 files · ×4 uses
+**`planStandings`** · `packages/agent-factory/src/plan/plan-standing.ts:298-352` · function · ×4 files · ×4 uses
 
 ```ts
 export async function planStandings(brainstorm: Brainstorm, look: BrainstormLook, wavesOfStore: WavesOfStore): Promise<Map<string, PlanStanding>>
@@ -125,7 +125,7 @@ every store the records name (`planStoreWaves`).
 
 <a id="interface-planStatusOf"></a>
 
-**`planStatusOf`** · `packages/agent-factory/src/plan/plan-standing.ts:124-135` · function · ×3 files · ×3 uses
+**`planStatusOf`** · `packages/agent-factory/src/plan/plan-standing.ts:123-134` · function · ×3 files · ×3 uses
 
 ```ts
 export async function planStatusOf(brainstorm: Brainstorm, plan: PlanParts, wavesOfStore: WavesOfStore): Promise<PlanStatus>
@@ -135,7 +135,7 @@ The status of `plan` in the relation graph, its stores each with their waves in 
 
 <a id="interface-hasDeclarableGoal"></a>
 
-**`hasDeclarableGoal`** · `packages/agent-factory/src/plan/plan-standing.ts:272-279` · function · ×1 files · ×1 uses
+**`hasDeclarableGoal`** · `packages/agent-factory/src/plan/plan-standing.ts:273-280` · function · ×1 files · ×1 uses
 
 ```ts
 export async function hasDeclarableGoal(brainstorm: Brainstorm, look: BrainstormLook, record: Item, wavesOfStore: WavesOfStore): Promise<boolean>
@@ -145,7 +145,7 @@ Whether a goal of the started plan may get the wave it lacks now: its store need
 
 <a id="interface-hasEverLanded"></a>
 
-**`hasEverLanded`** · `packages/agent-factory/src/plan/plan-standing.ts:109-115` · function · ×1 files · ×1 uses
+**`hasEverLanded`** · `packages/agent-factory/src/plan/plan-standing.ts:108-114` · function · ×1 files · ×1 uses
 
 ```ts
 export async function hasEverLanded(brainstorm: Brainstorm, record: Item, specifications: readonly Item[]): Promise<boolean>
@@ -155,7 +155,7 @@ Whether the work of the plan `record` landed once, also when a later wave reopen
 
 <a id="interface-recordedReposOnce"></a>
 
-**`recordedReposOnce`** · `packages/agent-factory/src/plan/plan-standing.ts:82-90` · function · ×1 files · ×1 uses
+**`recordedReposOnce`** · `packages/agent-factory/src/plan/plan-standing.ts:81-89` · function · ×1 files · ×1 uses
 
 ```ts
 export function recordedReposOnce(brainstorm: Brainstorm): RecordedRepo
@@ -165,10 +165,10 @@ export function recordedReposOnce(brainstorm: Brainstorm): RecordedRepo
 
 <a id="interface-standingLandingFailure"></a>
 
-**`standingLandingFailure`** · `packages/agent-factory/src/plan/plan-standing.ts:138-141` · function · ×1 files · ×1 uses
+**`standingLandingFailure`** · `packages/agent-factory/src/plan/plan-standing.ts:137-140` · function · ×1 files · ×1 uses
 
 ```ts
-export function standingLandingFailure(states: readonly (PlanState | null)[], waves: WaveFile[]): PlanState["landingFailure"] | undefined
+export function standingLandingFailure(states: readonly (PlanState | null)[], waves: FoldedWave[]): PlanState["landingFailure"] | undefined
 ```
 
 The failed landing no later wave end made obsolete; undefined when there is none.

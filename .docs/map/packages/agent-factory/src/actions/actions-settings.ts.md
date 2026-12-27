@@ -46,17 +46,17 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/src/actions/namespaces.ts`](namespaces.ts.md)
+- [`packages/agent-factory/src/actions/action-loading.ts`](action-loading.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SETTINGS`](#interface-SETTINGS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-settings.ts:52-201` |
+| [`SETTINGS`](#interface-SETTINGS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-settings.ts:52-201` |
 
 <a id="interface-SETTINGS"></a>
 
-**`SETTINGS`** · `packages/agent-factory/src/actions/actions-settings.ts:52-201` · constant · ×1 files · ×1 uses
+**`SETTINGS`** · `packages/agent-factory/src/actions/actions-settings.ts:52-201` · constant · ×0 files · ×0 uses
 
 ```ts
 export const SETTINGS

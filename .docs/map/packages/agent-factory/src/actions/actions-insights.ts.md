@@ -28,17 +28,17 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/src/actions/namespaces.ts`](namespaces.ts.md)
+- [`packages/agent-factory/src/actions/action-loading.ts`](action-loading.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`INSIGHTS`](#interface-INSIGHTS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-insights.ts:7-24` |
+| [`INSIGHTS`](#interface-INSIGHTS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-insights.ts:7-24` |
 
 <a id="interface-INSIGHTS"></a>
 
-**`INSIGHTS`** · `packages/agent-factory/src/actions/actions-insights.ts:7-24` · constant · ×1 files · ×1 uses
+**`INSIGHTS`** · `packages/agent-factory/src/actions/actions-insights.ts:7-24` · constant · ×0 files · ×0 uses
 
 ```ts
 export const INSIGHTS

@@ -32,17 +32,17 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/src/actions/namespaces.ts`](namespaces.ts.md)
+- [`packages/agent-factory/src/actions/action-loading.ts`](action-loading.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`GATES`](#interface-GATES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-gates.ts:30-55` |
+| [`GATES`](#interface-GATES) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-gates.ts:30-55` |
 
 <a id="interface-GATES"></a>
 
-**`GATES`** · `packages/agent-factory/src/actions/actions-gates.ts:30-55` · constant · ×1 files · ×1 uses
+**`GATES`** · `packages/agent-factory/src/actions/actions-gates.ts:30-55` · constant · ×0 files · ×0 uses
 
 ```ts
 export const GATES

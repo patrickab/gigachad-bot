@@ -34,7 +34,7 @@ import type { RunnerEnv } from "../task/launch.ts";
 import { upstreamsHolding } from "../wave-graph/upstreams.ts";
 import { waveUpstreams } from "../wave/wave-links.ts";
 import { goalsGoneFromPlan } from "../wave/wave-queue.ts";
-import { waveFinal, type WaveFile } from "../wave/wave-record.ts";
+import { waveFinal, type FoldedWave } from "../wave/wave-record.ts";
 import { listWaves, liveWaveRunners, noteToSupervisor, pokeWave } from "../wave/wave-store.ts";
 import { architectJob, cutOffTurns } from "./architect.ts";
 import { findBrainstorm, lookBrainstorm, sessionsOf, type Brainstorm } from "./brainstorm.ts";
@@ -116,7 +116,7 @@ async function startDuePlansHere(brainstormRepo: string, { env }: DueContext): P
 }
 
 /** Pokes the queued ones of `waves` that can start: links hold them no more, goals are in the plan. One that fails keeps no other asleep. */
-async function wakeFreedWaves(waves: readonly WaveFile[], env: RunnerEnv | undefined): Promise<void> {
+async function wakeFreedWaves(waves: readonly FoldedWave[], env: RunnerEnv | undefined): Promise<void> {
   for (const { fold } of waves.filter((wave) => wave.fold.stage === "queued")) {
     try {
       const isHeld = upstreamsHolding("start", await waveUpstreams(fold)).length > 0;
@@ -128,7 +128,7 @@ async function wakeFreedWaves(waves: readonly WaveFile[], env: RunnerEnv | undef
 }
 
 /** Pokes the plan's last ended wave when a landing of one of its stores was interrupted or the finished plan was left unlanded. */
-async function wakeInterruptedLanding(plan: JudgedPlan, wavesOfStore: ReadonlyMap<string, WaveFile[]>, env: RunnerEnv | undefined): Promise<void> {
+async function wakeInterruptedLanding(plan: JudgedPlan, wavesOfStore: ReadonlyMap<string, FoldedWave[]>, env: RunnerEnv | undefined): Promise<void> {
   const stores = storesOf(plan.record);
   const waves = stores.flatMap((store) => wavesOfStore.get(store)!);
   const wave = lastEndedWave(waves);
@@ -148,11 +148,11 @@ async function isLandingInterrupted(store: string): Promise<boolean> {
 }
 
 /** Whether the plan could land, its landing did not fail since its last wave ended, and no process works on it. */
-async function isLeftUnlanded(plan: JudgedPlan, waves: WaveFile[]): Promise<boolean> {
+async function isLeftUnlanded(plan: JudgedPlan, waves: FoldedWave[]): Promise<boolean> {
   if (plan.standing.state !== "running" || !isFinished(plan, waves)) return false;
   const stores = storesOf(plan.record);
   const states = (await Promise.all(stores.map(readPlanState))).filter((state) => state !== null);
-  const hasFailed = standingLandingFailure(states, waves) !== undefined || isLandingFailureNoted(plan, waves);
+  const hasFailed = standingLandingFailure(states, waves) !== undefined || (await isLandingFailureNoted(plan, waves));
   if (hasFailed) return false;
   const areLanding = await Promise.all(stores.map((store) => lockHeld(landingLockPath(store))));
   const runners = await Promise.all(waves.map((wave) => liveWaveRunners(wave.declaration.id)));
@@ -161,7 +161,7 @@ async function isLeftUnlanded(plan: JudgedPlan, waves: WaveFile[]): Promise<bool
 }
 
 /** Whether every wave of the plan is final and every specification has a merged one. */
-function isFinished({ specificationIds }: JudgedPlan, waves: WaveFile[]): boolean {
+function isFinished({ specificationIds }: JudgedPlan, waves: FoldedWave[]): boolean {
   const mergedWaves = waves.filter((wave) => wave.fold.stage === "merged");
   const mergedIds = new Set(mergedWaves.flatMap((wave) => wave.fold.specifications ?? []));
   const isEveryWaveFinal = waves.every((wave) => waveFinal(wave.fold.stage));
@@ -172,10 +172,11 @@ function isFinished({ specificationIds }: JudgedPlan, waves: WaveFile[]): boolea
  * Whether the plan stage noted a failed landing (`landingFailureText` in `plan-stage.ts`) since the last wave ended.
  * Not every failure is recorded in the plan's log: waking the plan for such a one would repeat its note on every sweep.
  */
-function isLandingFailureNoted({ record }: JudgedPlan, waves: WaveFile[]): boolean {
+async function isLandingFailureNoted({ record }: JudgedPlan, waves: FoldedWave[]): Promise<boolean> {
   const lastEndedAt = lastEndedWave(waves)?.fold.spent.since ?? "";
   const failure = `plan ${record.plan_name}: plans.finish of `;
-  return waves.some((wave) => wave.events.some((event) => event.kind === "note" && event.at >= lastEndedAt && event.text.startsWith(failure)));
+  const wavesWithEvents = await listWaves({ ids: waves.map((wave) => wave.declaration.id) });
+  return wavesWithEvents.some((wave) => wave.events.some((event) => event.kind === "note" && event.at >= lastEndedAt && event.text.startsWith(failure)));
 }
 
 /** Whether a gate proof of one of the plans' central branches runs: its runner wakes the plan when it ends. */
@@ -191,7 +192,7 @@ async function isBeingProven(plans: readonly PlanState[]): Promise<boolean> {
  * turn, leaving no wave, or within the turn of a store without waves, no wave of the plan being open. An architect that
  * failed, or was cut off too often, makes such a plan `stuck`.
  */
-async function isDue(brainstorm: Brainstorm, look: BrainstormLook, { record, standing }: JudgedPlan, wavesOfStore: ReadonlyMap<string, WaveFile[]>): Promise<boolean> {
+async function isDue(brainstorm: Brainstorm, look: BrainstormLook, { record, standing }: JudgedPlan, wavesOfStore: ReadonlyMap<string, FoldedWave[]>): Promise<boolean> {
   if (standing.state === "ready") return true;
   // A landed plan may have no waves either, so having none is a cut-off start only while the plan runs.
   if (standing.state !== "running" || record.approved !== "yes") return false;

@@ -23,7 +23,7 @@ import type { PlanSpecification, PlanState, WaveDeclaration } from "../answers.t
 import { forkCentral, removeLeftover, RULES, syncCentral, syncMoveError, tipOf, type CentralBranch } from "../central-worktree/central.ts";
 import { requireTarget } from "../task/launch.ts";
 import { linkedOrder } from "../wave-graph/goal-links.ts";
-import { waveFinal, type WaveConflict, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
+import { waveFinal, type FoldedWave, type WaveConflict, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
 import { listWaves, planNameOf, waveMerges } from "../wave/wave-store.ts";
 import type { WavePlanSteps } from "../wave/wave-declare.ts";
 import type { RetryPlanSteps } from "../wave/wave-retry.ts";
@@ -240,12 +240,12 @@ export function planConflictOf({ goal, tasks, conflicts }: WaveFold): WaveConfli
   return conflicts.find(({ key, from }) => key === tasks[0]?.key && from?.kind === "target") ?? null;
 }
 
-export function isConflictWaveOpen({ fold }: WaveFile): boolean {
+export function isConflictWaveOpen({ fold }: FoldedWave): boolean {
   return planConflictOf(fold) !== null && !waveFinal(fold.stage);
 }
 
 /** Whether every wave of the plan's own work among `waves` was cancelled; a fix wave for a conflict with the target is none of it. */
-export function isPlanWorkCancelled(waves: readonly WaveFile[]): boolean {
+export function isPlanWorkCancelled(waves: readonly FoldedWave[]): boolean {
   return waves.every(({ fold }) => fold.stage === "cancelled" || planConflictOf(fold) !== null);
 }
 
@@ -258,19 +258,19 @@ export async function wavesOfPlan(plan: PlanState): Promise<WaveFile[]> {
 }
 
 /** The wave whose final stage came last; undefined for no wave. */
-export function lastEndedWave(waves: WaveFile[]): WaveFile | undefined {
+export function lastEndedWave<Wave extends FoldedWave>(waves: Wave[]): Wave | undefined {
   // A final wave's open span began at its final stage.
-  const endedAt = ({ fold }: WaveFile) => (waveFinal(fold.stage) ? fold.spent.since : "");
+  const endedAt = ({ fold }: FoldedWave) => (waveFinal(fold.stage) ? fold.spent.since : "");
   return waves.toSorted((first, second) => endedAt(first).localeCompare(endedAt(second))).at(-1);
 }
 
 /** The `waves` of `plan` its last landing does not cover (`lastLandingCovers`). */
-export function newlyCoveredWaves(plan: PlanState, waves: readonly WaveFile[]): WaveFile[] {
+export function newlyCoveredWaves<Wave extends FoldedWave>(plan: PlanState, waves: readonly Wave[]): Wave[] {
   return waves.filter((wave) => !lastLandingCovers(plan, wave.declaration.createdAt));
 }
 
 /** Whether `plan` landed and its landing covers all of `waves`, all of its store (a later one reopens it); false for a store without a plan. */
-export function isLandedWith(plan: PlanState | null, waves: readonly WaveFile[]): boolean {
+export function isLandedWith(plan: PlanState | null, waves: readonly FoldedWave[]): boolean {
   return plan !== null && plan.landed !== null && newlyCoveredWaves(plan, waves).length === 0;
 }
 

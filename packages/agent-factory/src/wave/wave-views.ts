@@ -18,7 +18,7 @@ import { minorFindings, type Spent } from "../task/state.ts";
 import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { addUsage, cacheHitRate, FactoryError, NO_USAGE } from "../base/util.ts";
 import { awaitsOrchestratorAnswer, openOrchestratorQuestion } from "./wave-questions.ts";
-import { awaitsStandstillTurn, waveRests, waveAttention, waveFinal, waveClosed, waveSpentUntil, activeStages, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
+import { awaitsStandstillTurn, waveRests, waveAttention, waveFinal, waveClosed, waveSpentUntil, activeStages, type FoldedWave, type WaveEvent, type WaveFold } from "./wave-record.ts";
 import { isWaveId, upstreamsHolding } from "../wave-graph/upstreams.ts";
 import { listWaves, readWave, liveWaveRunners, waveLockPath } from "./wave-store.ts";
 import { openConflict, readyForReview, stackOf, standstillOf, startsTasks, unreachableKeys, waveTaskState, type StandstillJudgement, type TaskStates } from "./wave-tasks.ts";
@@ -53,7 +53,7 @@ export async function taskView(record: TaskRecord): Promise<TaskView> {
 }
 
 /** The listed views of `records`, each wave read once however many of its tasks are listed; one of `readWaves`, which the caller read already, not again. */
-export async function listedTasks(records: readonly TaskRecord[], readWaves: readonly WaveFile[] = []): Promise<ListedTask[]> {
+export async function listedTasks(records: readonly TaskRecord[], readWaves: readonly FoldedWave[] = []): Promise<ListedTask[]> {
   const readFolds = new Map<string | null, WaveFold>(readWaves.map(({ fold }) => [fold.id, fold]));
   const waves = new Map<string | null, Promise<TaskWave>>();
   return Promise.all(records.map(async (record) => {
@@ -168,7 +168,7 @@ function conflictHoldDetail(fold: WaveFold, states: TaskStates): string | null {
 }
 
 /** The wave's standstill with the waves that wait for it; null without a judgement. `waves`: every open one. */
-async function waveStandstill(fold: WaveFold, judgement: StandstillJudgement | null, waves: readonly WaveFile[]): Promise<Standstill | null> {
+async function waveStandstill(fold: WaveFold, judgement: StandstillJudgement | null, waves: readonly FoldedWave[]): Promise<Standstill | null> {
   if (judgement === null) return null;
   const waiting = await wavesLinkedTo(fold, waves);
   return { ...judgement, waiting: waiting.map(({ id, tag }) => ({ id, tag })) };
@@ -185,7 +185,7 @@ function isInterruptionRecorded(events: readonly WaveEvent[], since: string): bo
  * runs. `known`: waves read already, every open one among them (else the open ones are read). Final ones are not needed:
  * they neither wait for this wave nor block its removal, and `waveUpstreams` reads each wave it misses there.
  */
-export async function lookWave(id: string, known?: readonly WaveFile[]): Promise<WaveLook> {
+export async function lookWave(id: string, known?: readonly FoldedWave[]): Promise<WaveLook> {
   // Liveness before the log: a runner writes its last stage before it exits, so the log read after a dead runner is its
   // last one. A copy read before, by a runner that wrote `merged` and exited since, would look interrupted.
   const runners = await liveWaveRunners(id);

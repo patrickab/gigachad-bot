@@ -21,6 +21,7 @@ Invariants:
 - Each field of a listed row equals the same field of the full listed task
 
 Facts:
+- The large `views/wave-answers.ts` is imported only for the brief of a pending task, inside that read: every listing is a process of its own
 - A refused landing of a watched workspace shows in the wait's text and card tone but not in its `attention` list: an entry there would end a wait whose tasks still run
 - A retry's message is always said from the caller's own release, not by the release that runs the retry
 - A pending task of a wave has no task record yet: cancelling one drops it from the wave, a message to one waits in its coder's pool, and of its parts only the brief can be read
@@ -66,17 +67,17 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/src/actions/namespaces.ts`](namespaces.ts.md)
+- [`packages/agent-factory/src/actions/action-loading.ts`](action-loading.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TASKS`](#interface-TASKS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-tasks.ts:143-467` |
+| [`TASKS`](#interface-TASKS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-tasks.ts:144-468` |
 
 <a id="interface-TASKS"></a>
 
-**`TASKS`** · `packages/agent-factory/src/actions/actions-tasks.ts:143-467` · constant · ×1 files · ×1 uses
+**`TASKS`** · `packages/agent-factory/src/actions/actions-tasks.ts:144-468` · constant · ×0 files · ×0 uses
 
 ```ts
 export const TASKS

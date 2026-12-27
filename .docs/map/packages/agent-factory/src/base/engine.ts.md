@@ -23,6 +23,7 @@ State:
 - The connection and the time of the last failed connect are kept in module variables for the life of the process
 
 Facts:
+- harness-bridge's Pi library is imported at the first connect, not with this module, because most commands of the CLI read without an engine: keep its static import type-only
 - An open connection keeps the process alive: a one-shot command that read a thread would answer and never exit
 - A connect that failed is not kept: the next call that is not a view's tries again and logs the failure again
 - A view reuses a failure because a hanging start costs seconds and some views read session after session
@@ -63,14 +64,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`closeEngine`](#interface-closeEngine) | function | ×6 | ×7 | Ends this process's connection, if it made one; the engine service and its threads stay. | `packages/agent-factory/src/base/engine.ts:72-77` |
-| [`agentEngine`](#interface-agentEngine) | function | ×4 | ×6 | The engine an agent runs on. | `packages/agent-factory/src/base/engine.ts:37-47` |
-| [`connectEngine`](#interface-connectEngine) | function | ×3 | ×3 | The engine of this process; null when it cannot be reached. | `packages/agent-factory/src/base/engine.ts:50-63` |
-| [`viewEngine`](#interface-viewEngine) | function | ×2 | ×2 | The engine for a view, which neither logs nor waits on a start that failed moments ago. | `packages/agent-factory/src/base/engine.ts:66-69` |
+| [`closeEngine`](#interface-closeEngine) | function | ×6 | ×7 | Ends this process's connection, if it made one; the engine service and its threads stay. | `packages/agent-factory/src/base/engine.ts:73-78` |
+| [`agentEngine`](#interface-agentEngine) | function | ×4 | ×6 | The engine an agent runs on. | `packages/agent-factory/src/base/engine.ts:38-48` |
+| [`connectEngine`](#interface-connectEngine) | function | ×3 | ×3 | The engine of this process; null when it cannot be reached. | `packages/agent-factory/src/base/engine.ts:51-64` |
+| [`viewEngine`](#interface-viewEngine) | function | ×2 | ×2 | The engine for a view, which neither logs nor waits on a start that failed moments ago. | `packages/agent-factory/src/base/engine.ts:67-70` |
 
 <a id="interface-closeEngine"></a>
 
-**`closeEngine`** · `packages/agent-factory/src/base/engine.ts:72-77` · function · ×6 files · ×7 uses
+**`closeEngine`** · `packages/agent-factory/src/base/engine.ts:73-78` · function · ×6 files · ×7 uses
 
 ```ts
 export async function closeEngine(): Promise<void>
@@ -80,7 +81,7 @@ Ends this process's connection, if it made one; the engine service and its threa
 
 <a id="interface-agentEngine"></a>
 
-**`agentEngine`** · `packages/agent-factory/src/base/engine.ts:37-47` · function · ×4 files · ×6 uses
+**`agentEngine`** · `packages/agent-factory/src/base/engine.ts:38-48` · function · ×4 files · ×6 uses
 
 ```ts
 export async function agentEngine(log: (line: string) => void): Promise<Engine>
@@ -90,7 +91,7 @@ The engine an agent runs on.
 
 <a id="interface-connectEngine"></a>
 
-**`connectEngine`** · `packages/agent-factory/src/base/engine.ts:50-63` · function · ×3 files · ×3 uses
+**`connectEngine`** · `packages/agent-factory/src/base/engine.ts:51-64` · function · ×3 files · ×3 uses
 
 ```ts
 export function connectEngine(log: (line: string) => void): Promise<Engine | null>
@@ -100,7 +101,7 @@ The engine of this process; null when it cannot be reached.
 
 <a id="interface-viewEngine"></a>
 
-**`viewEngine`** · `packages/agent-factory/src/base/engine.ts:66-69` · function · ×2 files · ×2 uses
+**`viewEngine`** · `packages/agent-factory/src/base/engine.ts:67-70` · function · ×2 files · ×2 uses
 
 ```ts
 export function viewEngine(): Promise<Engine | null>

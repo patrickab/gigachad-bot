@@ -56,18 +56,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`actionView`](#interface-actionView) | function | ×3 | ×4 | The card of `name`'s result from its view, and the agent's text of it; with a cause (`decisions.ts`) the card is a… | `packages/agent-factory/src/actions/factory-tool.ts:149-164` |
-| [`callFactoryTool`](#interface-callFactoryTool) | function | ×3 | ×3 | Runs one `factory` tool call: `result` the full view, `card` and `text` its view (`actionView`). An action the agent is… | `packages/agent-factory/src/actions/factory-tool.ts:91-103` |
-| [`factoryToolDescription`](#interface-factoryToolDescription) | function | ×1 | ×1 | The opening sentence, the blurb of each namespace offering an action (namespaces' order), how answers work. | `packages/agent-factory/src/actions/factory-tool.ts:24-33` |
-| [`factoryToolParameters`](#interface-factoryToolParameters) | function | ×1 | ×1 | `action` and every param key of `actions` once, described by `PARAM_DESCRIPTIONS` else its first action. Keys whose… | `packages/agent-factory/src/actions/factory-tool.ts:64-82` |
-| [`hasView`](#interface-hasView) | function | ×1 | ×1 | Whether an agent may call `name`: it has a view. | `packages/agent-factory/src/actions/factory-tool.ts:39-41` |
-| [`offeredActions`](#interface-offeredActions) | function | ×1 | ×1 | The actions the `factory` tool offers `role`: its callable ones, the supervisor's but the repair actions and… | `packages/agent-factory/src/actions/factory-tool.ts:53-56` |
+| [`actionView`](#interface-actionView) | function | ×2 | ×2 | The card of `name`'s result from its view, and the agent's text of it; with a cause (`decisions.ts`) the card is a… | `packages/agent-factory/src/actions/factory-tool.ts:149-164` |
+| [`callFactoryTool`](#interface-callFactoryTool) | function | ×2 | ×2 | Runs one `factory` tool call: `result` the full view, `card` and `text` its view (`actionView`). An action the agent is… | `packages/agent-factory/src/actions/factory-tool.ts:91-103` |
 | [`ToolCallOptions`](#interface-ToolCallOptions) | type | ×0 | ×0 | `wave`: the orchestrator's own wave, required for its calls. | `packages/agent-factory/src/actions/factory-tool.ts:85` |
 | [`agentActions`](#interface-agentActions) | function | ×0 | ×0 | The actions `role` may call: its declared list. A declared name that is no action fails the type check here. | `packages/agent-factory/src/actions/factory-tool.ts:47-50` |
+| [`factoryToolDescription`](#interface-factoryToolDescription) | function | ×0 | ×0 | The opening sentence, the blurb of each namespace offering an action (namespaces' order), how answers work. | `packages/agent-factory/src/actions/factory-tool.ts:24-33` |
+| [`factoryToolParameters`](#interface-factoryToolParameters) | function | ×0 | ×0 | `action` and every param key of `actions` once, described by `PARAM_DESCRIPTIONS` else its first action. Keys whose… | `packages/agent-factory/src/actions/factory-tool.ts:64-82` |
+| [`hasView`](#interface-hasView) | function | ×0 | ×0 | Whether an agent may call `name`: it has a view. | `packages/agent-factory/src/actions/factory-tool.ts:39-41` |
+| [`offeredActions`](#interface-offeredActions) | function | ×0 | ×0 | The actions the `factory` tool offers `role`: its callable ones, the supervisor's but the repair actions and… | `packages/agent-factory/src/actions/factory-tool.ts:53-56` |
 
 <a id="interface-actionView"></a>
 
-**`actionView`** · `packages/agent-factory/src/actions/factory-tool.ts:149-164` · function · ×3 files · ×4 uses
+**`actionView`** · `packages/agent-factory/src/actions/factory-tool.ts:149-164` · function · ×2 files · ×2 uses
 
 ```ts
 export function actionView(name: string, params: unknown, result: unknown, cause: Cause | null = null): { card: FactoryCard; text: string }
@@ -78,7 +78,7 @@ card is a decision, answering the notice key the cause names. A view that fails 
 
 <a id="interface-callFactoryTool"></a>
 
-**`callFactoryTool`** · `packages/agent-factory/src/actions/factory-tool.ts:91-103` · function · ×3 files · ×3 uses
+**`callFactoryTool`** · `packages/agent-factory/src/actions/factory-tool.ts:91-103` · function · ×2 files · ×2 uses
 
 ```ts
 export async function callFactoryTool(params: unknown, role: ToolRole, options: ToolCallOptions): Promise<{ text: string; result: unknown; card: FactoryCard }>
@@ -86,47 +86,6 @@ export async function callFactoryTool(params: unknown, role: ToolRole, options: 
 
 Runs one `factory` tool call: `result` the full view, `card` and `text` its view (`actionView`). An action the agent
 is not offered (a timeline, one its role does not declare) is as unknown as a made-up one.
-
-<a id="interface-factoryToolDescription"></a>
-
-**`factoryToolDescription`** · `packages/agent-factory/src/actions/factory-tool.ts:24-33` · function · ×1 files · ×1 uses
-
-```ts
-export function factoryToolDescription(actions: readonly ActionName[]): string
-```
-
-The opening sentence, the blurb of each namespace offering an action (namespaces' order), how answers work.
-
-<a id="interface-factoryToolParameters"></a>
-
-**`factoryToolParameters`** · `packages/agent-factory/src/actions/factory-tool.ts:64-82` · function · ×1 files · ×1 uses
-
-```ts
-export function factoryToolParameters(actions: readonly ActionName[]): { type: "object"; required: ["action"]; properties: Record<string, JsonSchema> }
-```
-
-`action` and every param key of `actions` once, described by `PARAM_DESCRIPTIONS` else its first action. Keys whose
-shapes differ become `anyOf` the distinct shapes, so every action's arguments pass; the core checks each call exactly.
-
-<a id="interface-hasView"></a>
-
-**`hasView`** · `packages/agent-factory/src/actions/factory-tool.ts:39-41` · function · ×1 files · ×1 uses
-
-```ts
-export function hasView(name: string): boolean
-```
-
-Whether an agent may call `name`: it has a view.
-
-<a id="interface-offeredActions"></a>
-
-**`offeredActions`** · `packages/agent-factory/src/actions/factory-tool.ts:53-56` · function · ×1 files · ×1 uses
-
-```ts
-export function offeredActions(role: ToolRole): ActionName[]
-```
-
-The actions the `factory` tool offers `role`: its callable ones, the supervisor's but the repair actions and `SUPERVISOR_UNLISTED`.
 
 <a id="interface-ToolCallOptions"></a>
 
@@ -147,3 +106,44 @@ export function agentActions(role: ToolRole): ActionName[]
 ```
 
 The actions `role` may call: its declared list. A declared name that is no action fails the type check here.
+
+<a id="interface-factoryToolDescription"></a>
+
+**`factoryToolDescription`** · `packages/agent-factory/src/actions/factory-tool.ts:24-33` · function · ×0 files · ×0 uses
+
+```ts
+export function factoryToolDescription(actions: readonly ActionName[]): string
+```
+
+The opening sentence, the blurb of each namespace offering an action (namespaces' order), how answers work.
+
+<a id="interface-factoryToolParameters"></a>
+
+**`factoryToolParameters`** · `packages/agent-factory/src/actions/factory-tool.ts:64-82` · function · ×0 files · ×0 uses
+
+```ts
+export function factoryToolParameters(actions: readonly ActionName[]): { type: "object"; required: ["action"]; properties: Record<string, JsonSchema> }
+```
+
+`action` and every param key of `actions` once, described by `PARAM_DESCRIPTIONS` else its first action. Keys whose
+shapes differ become `anyOf` the distinct shapes, so every action's arguments pass; the core checks each call exactly.
+
+<a id="interface-hasView"></a>
+
+**`hasView`** · `packages/agent-factory/src/actions/factory-tool.ts:39-41` · function · ×0 files · ×0 uses
+
+```ts
+export function hasView(name: string): boolean
+```
+
+Whether an agent may call `name`: it has a view.
+
+<a id="interface-offeredActions"></a>
+
+**`offeredActions`** · `packages/agent-factory/src/actions/factory-tool.ts:53-56` · function · ×0 files · ×0 uses
+
+```ts
+export function offeredActions(role: ToolRole): ActionName[]
+```
+
+The actions the `factory` tool offers `role`: its callable ones, the supervisor's but the repair actions and `SUPERVISOR_UNLISTED`.

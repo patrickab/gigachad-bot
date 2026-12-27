@@ -80,8 +80,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`Notice`](#interface-Notice) | type | ×11 | ×19 | `brief` is what the agent reads (the message's `content`): at most three lines, a question whole. `text` the whole… | `packages/agent-factory/src/notify/notify.ts:42` |
 | [`scoutNoticeKey`](#interface-scoutNoticeKey) | function | ×3 | ×4 | The one key of a scout's report, whoever delivers it. | `packages/agent-factory/src/notify/notify.ts:367-369` |
-| [`NamespaceNotices`](#interface-NamespaceNotices) | type | ×2 | ×2 | The notices of the namespaces' items, in the namespaces' order: handed in by the actions tier, which owns the… | `packages/agent-factory/src/notify/notify.ts:55` |
 | [`LookedItems`](#interface-LookedItems) | type | ×1 | ×1 | Items a look read, by the name of the namespace (or other reader) they are for. | `packages/agent-factory/src/notify/notify.ts:52` |
+| [`NamespaceNotices`](#interface-NamespaceNotices) | type | ×1 | ×1 | The notices of the namespaces' items, in the namespaces' order: handed in by the actions tier, which owns the… | `packages/agent-factory/src/notify/notify.ts:55` |
 | [`NoticeWave`](#interface-NoticeWave) | type | ×1 | ×4 | A wave as notifications judge it: its view and the kinds and times of its log's events. `noticedAt`: when a notice of… | `packages/agent-factory/src/notify/notify.ts:49` |
 | [`asksOrchestrator`](#interface-asksOrchestrator) | constant | ×1 | ×1 | Whether the task's open question goes to its wave's orchestrator, not to the supervisor. | `packages/agent-factory/src/notify/notify.ts:285` |
 | [`foldedNotices`](#interface-foldedNotices) | function | ×1 | ×1 | One quiet line per plan (null: no plan) for the `folded` notices: how many, the waves and tasks they concern, where the… | `packages/agent-factory/src/notify/notify.ts:480-489` |
@@ -124,16 +124,6 @@ export function scoutNoticeKey(id: string): string
 
 The one key of a scout's report, whoever delivers it.
 
-<a id="interface-NamespaceNotices"></a>
-
-**`NamespaceNotices`** · `packages/agent-factory/src/notify/notify.ts:55` · type · ×2 files · ×2 uses
-
-```ts
-export type NamespaceNotices
-```
-
-The notices of the namespaces' items, in the namespaces' order: handed in by the actions tier, which owns the namespaces.
-
 <a id="interface-LookedItems"></a>
 
 **`LookedItems`** · `packages/agent-factory/src/notify/notify.ts:52` · type · ×1 files · ×1 uses
@@ -143,6 +133,16 @@ export type LookedItems
 ```
 
 Items a look read, by the name of the namespace (or other reader) they are for.
+
+<a id="interface-NamespaceNotices"></a>
+
+**`NamespaceNotices`** · `packages/agent-factory/src/notify/notify.ts:55` · type · ×1 files · ×1 uses
+
+```ts
+export type NamespaceNotices
+```
+
+The notices of the namespaces' items, in the namespaces' order: handed in by the actions tier, which owns the namespaces.
 
 <a id="interface-NoticeWave"></a>
 

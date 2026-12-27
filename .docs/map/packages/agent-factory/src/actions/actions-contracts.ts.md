@@ -31,17 +31,17 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/src/actions/namespaces.ts`](namespaces.ts.md)
+- [`packages/agent-factory/src/actions/action-loading.ts`](action-loading.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CONTRACTS`](#interface-CONTRACTS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-contracts.ts:12-51` |
+| [`CONTRACTS`](#interface-CONTRACTS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-contracts.ts:12-51` |
 
 <a id="interface-CONTRACTS"></a>
 
-**`CONTRACTS`** · `packages/agent-factory/src/actions/actions-contracts.ts:12-51` · constant · ×1 files · ×1 uses
+**`CONTRACTS`** · `packages/agent-factory/src/actions/actions-contracts.ts:12-51` · constant · ×0 files · ×0 uses
 
 ```ts
 export const CONTRACTS

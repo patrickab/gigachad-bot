@@ -32,17 +32,17 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/src/actions/namespaces.ts`](namespaces.ts.md)
+- [`packages/agent-factory/src/actions/action-loading.ts`](action-loading.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`GRANTS`](#interface-GRANTS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-grants.ts:11-61` |
+| [`GRANTS`](#interface-GRANTS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-grants.ts:11-61` |
 
 <a id="interface-GRANTS"></a>
 
-**`GRANTS`** · `packages/agent-factory/src/actions/actions-grants.ts:11-61` · constant · ×1 files · ×1 uses
+**`GRANTS`** · `packages/agent-factory/src/actions/actions-grants.ts:11-61` · constant · ×0 files · ×0 uses
 
 ```ts
 export const GRANTS

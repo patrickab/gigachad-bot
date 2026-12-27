@@ -4,7 +4,8 @@
  * - Written only by the two launch points before the agent's first turn: `runTaskCommand` (`runner.ts`) and `runRoleChildOnce`
  *   (`role-child.ts`); a rerun or follow-up in the same session appends another record
  * - `handleRecords` is the one lookup of an agent by its handle (or a unique id prefix of it)
- * - `sessionFile` is the one finder of a session's file and `sessionEntries` its one reader, for launchers and readers alike
+ * - `sessionFile` is the one finder of a session's file, `sessionEntries` and `lastSessionEntry` (read backwards from the
+ *   end, for a caller that asks often) its readers, for launchers and readers alike
  * - `sessionThreads`, `sessionThread` and `recordSessionThread` are the one reader and writer of `<dir>/thread.json`:
  *   factory session id -> the engine session ids of its engine threads, oldest first, for read-only roles and coders alike;
  *   a one-run role's session gains a thread per run, a coder's keeps one
@@ -13,7 +14,7 @@
  * - A write reads and replaces the file under `thread.json.lock`: sessions of one dir record from several processes
  * - Light on purpose: the runner, the reviewer child and the scripts load it; no views, waves or scouts
  */
-import { appendFile, mkdir, readdir, readFile } from "node:fs/promises";
+import { appendFile, mkdir, open, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
 import type { AgentRole } from "./agent-roles.ts";
@@ -92,9 +93,49 @@ export async function sessionFile(session: AgentSession): Promise<string | null>
  */
 export async function sessionEntries(path: string | null, customType?: string): Promise<Record<string, unknown>[]> {
   const text = path === null ? "" : await ifMissing(readFile(path, "utf8"), "");
-  if (customType === undefined) return jsonLines(text);
+  return customType === undefined ? jsonLines(text) : customEntries(text, customType);
+}
+
+function customEntries(text: string, customType: string): Record<string, unknown>[] {
   const lines = text.split("\n").filter((line) => line.includes(`"${customType}"`));
   return jsonLines(lines.join("\n")).filter((entry) => entry.type === "custom" && entry.customType === customType);
+}
+
+const FIRST_READ_BYTES = 4 * 1024;
+const LARGEST_READ_BYTES = 1024 * 1024;
+
+/**
+ * The last of `sessionEntries(path, customType)`, found by reading backwards from the file's end in growing steps, so an
+ * entry near the end costs one small read however large the file is.
+ */
+export async function lastSessionEntry(path: string | null, customType: string): Promise<Record<string, unknown> | undefined> {
+  const file = path === null ? null : await ifMissing(open(path, "r"), null);
+  if (file === null) return undefined;
+  try {
+    let unreadBytes = (await file.stat()).size;
+    // The end of a line whose start is not read yet, in file order.
+    let lineEnd: Buffer[] = [];
+    for (let readBytes = FIRST_READ_BYTES; unreadBytes > 0; readBytes = Math.min(2 * readBytes, LARGEST_READ_BYTES)) {
+      const chunk = Buffer.alloc(Math.min(readBytes, unreadBytes));
+      unreadBytes -= chunk.length;
+      const { bytesRead } = await file.read(chunk, 0, chunk.length, unreadBytes);
+      if (bytesRead !== chunk.length) throw new FactoryError("failed", `${path}: read ${bytesRead} of ${chunk.length} bytes at ${unreadBytes}`);
+
+      // Lines are cut at newline bytes before decoding, so no character is split.
+      const firstNewline = unreadBytes === 0 ? -1 : chunk.indexOf("\n");
+      if (unreadBytes > 0 && firstNewline === -1) {
+        lineEnd.unshift(chunk);
+        continue;
+      }
+      const wholeLines = Buffer.concat([chunk.subarray(firstNewline + 1), ...lineEnd]);
+      const last = customEntries(wholeLines.toString("utf8"), customType).at(-1);
+      if (last !== undefined) return last;
+      lineEnd = [chunk.subarray(0, firstNewline)];
+    }
+    return undefined;
+  } finally {
+    await file.close();
+  }
 }
 
 /** Per session dir: factory session id -> engine session ids of its threads, oldest first. */

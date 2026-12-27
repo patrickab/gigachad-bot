@@ -35,6 +35,7 @@ Facts:
 - [`packages/agent-factory/scripts/compare-ways.ts`](../../scripts/compare-ways.ts.md)
 - [`packages/agent-factory/scripts/import-feedback.ts`](../../scripts/import-feedback.ts.md)
 - [`packages/agent-factory/scripts/migrate-task-starts.ts`](../../scripts/migrate-task-starts.ts.md)
+- [`packages/agent-factory/src/actions/action-loading.ts`](../actions/action-loading.ts.md)
 - [`packages/agent-factory/src/actions/action.ts`](../actions/action.ts.md)
 - [`packages/agent-factory/src/actions/actions-brainstorm.ts`](../actions/actions-brainstorm.ts.md)
 - [`packages/agent-factory/src/actions/actions-contexts.ts`](../actions/actions-contexts.ts.md)
@@ -57,7 +58,6 @@ Facts:
 - [`packages/agent-factory/src/actions/calling-agent.ts`](../actions/calling-agent.ts.md)
 - [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
 - [`packages/agent-factory/src/actions/factory-tool.ts`](../actions/factory-tool.ts.md)
-- [`packages/agent-factory/src/actions/namespaces.ts`](../actions/namespaces.ts.md)
 - [`packages/agent-factory/src/actions/notifier.ts`](../actions/notifier.ts.md)
 - [`packages/agent-factory/src/actions/spawn-subagent-tool.ts`](../actions/spawn-subagent-tool.ts.md)
 - [`packages/agent-factory/src/agent-call.ts`](../agent-call.ts.md)
@@ -244,10 +244,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](#interface-FactoryError) | class | ×118 | ×398 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
+| [`FactoryError`](#interface-FactoryError) | class | ×118 | ×399 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
 | [`errorText`](#interface-errorText) | function | ×94 | ×219 |  | `packages/agent-factory/src/base/util.ts:53-55` |
 | [`short`](#interface-short) | function | ×47 | ×202 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
-| [`ifMissing`](#interface-ifMissing) | re-export | ×36 | ×70 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`ifMissing`](#interface-ifMissing) | re-export | ×36 | ×71 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`writeAtomic`](#interface-writeAtomic) | re-export | ×35 | ×46 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`oneLine`](#interface-oneLine) | function | ×22 | ×41 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:105-107` |
 | [`isRecord`](#interface-isRecord) | function | ×21 | ×60 |  | `packages/agent-factory/src/base/util.ts:57-59` |
@@ -281,7 +281,7 @@ Facts:
 
 <a id="interface-FactoryError"></a>
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×118 files · ×398 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×118 files · ×399 uses
 
 ```ts
 export class FactoryError extends Error
@@ -309,7 +309,7 @@ An id as the views show it: its first 8 characters.
 
 <a id="interface-ifMissing"></a>
 
-**`ifMissing`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×36 files · ×70 uses
+**`ifMissing`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×36 files · ×71 uses
 
 <a id="interface-writeAtomic"></a>
 

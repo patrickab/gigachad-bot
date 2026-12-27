@@ -136,7 +136,7 @@ Facts:
 **`lastEndedWave`** · `packages/agent-factory/src/plan/plan-store.ts:261-265` · function · ×5 files · ×9 uses
 
 ```ts
-export function lastEndedWave(waves: WaveFile[]): WaveFile | undefined
+export function lastEndedWave<Wave extends FoldedWave>(waves: Wave[]): Wave | undefined
 ```
 
 The wave whose final stage came last; undefined for no wave.
@@ -271,7 +271,7 @@ lies in it; the caller holds the claim on the store.
 **`isConflictWaveOpen`** · `packages/agent-factory/src/plan/plan-store.ts:243-245` · function · ×2 files · ×2 uses
 
 ```ts
-export function isConflictWaveOpen({ fold }: WaveFile): boolean
+export function isConflictWaveOpen({ fold }: FoldedWave): boolean
 ```
 
 <a id="interface-isLandedWith"></a>
@@ -279,7 +279,7 @@ export function isConflictWaveOpen({ fold }: WaveFile): boolean
 **`isLandedWith`** · `packages/agent-factory/src/plan/plan-store.ts:273-275` · function · ×2 files · ×3 uses
 
 ```ts
-export function isLandedWith(plan: PlanState | null, waves: readonly WaveFile[]): boolean
+export function isLandedWith(plan: PlanState | null, waves: readonly FoldedWave[]): boolean
 ```
 
 Whether `plan` landed and its landing covers all of `waves`, all of its store (a later one reopens it); false for a store without a plan.
@@ -289,7 +289,7 @@ Whether `plan` landed and its landing covers all of `waves`, all of its store (a
 **`isPlanWorkCancelled`** · `packages/agent-factory/src/plan/plan-store.ts:248-250` · function · ×2 files · ×2 uses
 
 ```ts
-export function isPlanWorkCancelled(waves: readonly WaveFile[]): boolean
+export function isPlanWorkCancelled(waves: readonly FoldedWave[]): boolean
 ```
 
 Whether every wave of the plan's own work among `waves` was cancelled; a fix wave for a conflict with the target is none of it.
@@ -351,7 +351,7 @@ sync that runs meanwhile resets the plan's central worktree and loses edits made
 **`newlyCoveredWaves`** · `packages/agent-factory/src/plan/plan-store.ts:268-270` · function · ×1 files · ×2 uses
 
 ```ts
-export function newlyCoveredWaves(plan: PlanState, waves: readonly WaveFile[]): WaveFile[]
+export function newlyCoveredWaves<Wave extends FoldedWave>(plan: PlanState, waves: readonly Wave[]): Wave[]
 ```
 
 The `waves` of `plan` its last landing does not cover (`lastLandingCovers`).

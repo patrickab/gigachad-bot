@@ -9,6 +9,7 @@ Consumes:
 - The task lock, held by a task's live runner until it exits
 - The order rule of wave-tasks.ts for the tasks that waited for a cancelled pending one
 - The cancel request mark of task/tasks.ts, and the cancel without a runner of task/thread-task.ts
+- The cancel of an owner's scouts (agents/scouts.ts), for the scouts of a cancelled task
 
 Provides:
 - One lookup for all callers: a task by id or unique prefix (a pending task by the first match, not checked for others), or by wave plus the task's key or id
@@ -20,13 +21,15 @@ Provides:
 - Completion of cancels asked for and not yet recorded, for the task's runner as it ends and for each look of the wave's runner
 
 Invariants:
-- Cancelling stores its request before anything else, then stops the live runner, takes the task lock and records; the request ends only after the state is recorded
+- Cancelling stores its request before anything else, then stops the live runner, takes the task lock and records; the request ends only after the state is recorded and the task's scouts are cancelled
 - A retry of the task ends an earlier cancel's request
 - For retry and remove the state check runs once without the task lock, so a refusal names the state and not the lock, and again under it
 - Dropping a pending task hands what it waited for to the tasks waiting for it, in the same append: else they would be stranded, or lose their order with a task sharing a file
 
 Facts:
+- `task/thread-task.ts` is imported only when a cancel is recorded: it is large, and every read of the tasks reaches this file, so keep it out of the static imports
 - A cancel tries for a held task lock for 10 s, not at all while a user's Pi holds it, then fails `busy` with the request kept
+- The task's scouts are cancelled by whoever records the cancel, under the task lock: a cancel that fails `busy` leaves them until the request is completed
 - Completing several requests asks again for each, also under the lock: a retry may have ended one meanwhile, and its runner must not be stopped
 - A cancel pokes only a wave that is neither merged nor cancelled; for a task outside one, a kept request is completed by a runner of the task or by cancelling again
 - Removing a started task pokes its wave when that is neither merged nor cancelled: its runner may rest because of the task
@@ -67,9 +70,9 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/actions/action-loading.ts`](../actions/action-loading.ts.md)
 - [`packages/agent-factory/src/actions/action.ts`](../actions/action.ts.md)
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
-- [`packages/agent-factory/src/actions/namespaces.ts`](../actions/namespaces.ts.md)
 - [`packages/agent-factory/src/notify/decisions.ts`](../notify/decisions.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
 - [`packages/agent-factory/src/wave/wave-build.ts`](wave-build.ts.md)
@@ -87,32 +90,32 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`findTask`](#interface-findTask) | function | ×4 | ×8 | The task whose id is `id` or starts with it; a wave's pending task is refused. | `packages/agent-factory/src/wave/wave-task-steps.ts:67-71` |
-| [`cancelTask`](#interface-cancelTask) | function | ×3 | ×3 | Cancels a task (`tasks.cancel` after its state check) and pokes its wave; resolves once the final state is recorded:… | `packages/agent-factory/src/wave/wave-task-steps.ts:159-179` |
+| [`cancelTask`](#interface-cancelTask) | function | ×3 | ×3 | Cancels a task (`tasks.cancel` after its state check) and pokes its wave; resolves once the final state is recorded:… | `packages/agent-factory/src/wave/wave-task-steps.ts:159-178` |
 | [`findTaskOrPending`](#interface-findTaskOrPending) | function | ×3 | ×5 | The task whose id is `id` or starts with it: its record, else the first such pending task of the waves. | `packages/agent-factory/src/wave/wave-task-steps.ts:50-62` |
 | [`isPending`](#interface-isPending) | constant | ×3 | ×5 |  | `packages/agent-factory/src/wave/wave-task-steps.ts:64` |
-| [`MessageSender`](#interface-MessageSender) | type | ×2 | ×2 | Who calls `tasks.message`: the orchestrator through its `factory` tool, the owner or a supervisor through any other… | `packages/agent-factory/src/wave/wave-task-steps.ts:273` |
-| [`startLoneTask`](#interface-startLoneTask) | function | ×2 | ×2 | A task outside a wave launched on `target`, by default the branch checked out in `cwd` (`tasks.start`), once its models… | `packages/agent-factory/src/wave/wave-task-steps.ts:355-369` |
+| [`MessageSender`](#interface-MessageSender) | type | ×2 | ×2 | Who calls `tasks.message`: the orchestrator through its `factory` tool, the owner or a supervisor through any other… | `packages/agent-factory/src/wave/wave-task-steps.ts:275` |
+| [`startLoneTask`](#interface-startLoneTask) | function | ×2 | ×2 | A task outside a wave launched on `target`, by default the branch checked out in `cwd` (`tasks.start`), once its models… | `packages/agent-factory/src/wave/wave-task-steps.ts:357-371` |
 | [`TaskName`](#interface-TaskName) | interface | ×1 | ×1 | A task as an action names it: by `id`, or by `wave` and its `key` or `id` in that wave (an orchestrator's call). | `packages/agent-factory/src/wave/wave-task-steps.ts:108-112` |
-| [`cancelCheckedTask`](#interface-cancelCheckedTask) | function | ×1 | ×1 | `tasks.cancel` of a started task: its refusal, else cancelled. | `packages/agent-factory/src/wave/wave-task-steps.ts:318-321` |
+| [`cancelCheckedTask`](#interface-cancelCheckedTask) | function | ×1 | ×1 | `tasks.cancel` of a started task: its refusal, else cancelled. | `packages/agent-factory/src/wave/wave-task-steps.ts:320-323` |
 | [`cancelPendingWaveTask`](#interface-cancelPendingWaveTask) | function | ×1 | ×1 | Drops a wave's pending task in one compare-and-append: a `tasks` event with it `dropped`, and an `update` per task… | `packages/agent-factory/src/wave/wave-task-steps.ts:86-105` |
-| [`completeRequestedCancel`](#interface-completeRequestedCancel) | function | ×1 | ×1 | Completes the cancel asked for the task `id`, if one is; the caller holds the task lock and no other runner lives. | `packages/agent-factory/src/wave/wave-task-steps.ts:205-207` |
-| [`completeRequestedCancels`](#interface-completeRequestedCancels) | function | ×1 | ×1 | Completes the cancels asked for the tasks `ids`; a failed one is told to `log`, and its request stands for the next… | `packages/agent-factory/src/wave/wave-task-steps.ts:210-222` |
+| [`completeRequestedCancel`](#interface-completeRequestedCancel) | function | ×1 | ×1 | Completes the cancel asked for the task `id`, if one is; the caller holds the task lock and no other runner lives. | `packages/agent-factory/src/wave/wave-task-steps.ts:207-209` |
+| [`completeRequestedCancels`](#interface-completeRequestedCancels) | function | ×1 | ×1 | Completes the cancels asked for the tasks `ids`; a failed one is told to `log`, and its request stands for the next… | `packages/agent-factory/src/wave/wave-task-steps.ts:212-224` |
 | [`findWaveTask`](#interface-findWaveTask) | function | ×1 | ×1 | The task of `wave` whose key is `name`, else whose id is or starts with it; `not_found` when the wave has none. | `packages/agent-factory/src/wave/wave-task-steps.ts:115-120` |
-| [`hasLandedWithWave`](#interface-hasLandedWithWave) | function | ×1 | ×2 | Whether the task's commits are on the target with its wave's, though a squash or rebase left its branch with others. | `packages/agent-factory/src/wave/wave-task-steps.ts:324-326` |
-| [`messageTask`](#interface-messageTask) | function | ×1 | ×2 | `tasks.message`: the checks, then the text said to the coder, then its wave poked. `speaker` absent: the factory's own… | `packages/agent-factory/src/wave/wave-task-steps.ts:282-287` |
+| [`hasLandedWithWave`](#interface-hasLandedWithWave) | function | ×1 | ×2 | Whether the task's commits are on the target with its wave's, though a squash or rebase left its branch with others. | `packages/agent-factory/src/wave/wave-task-steps.ts:326-328` |
+| [`messageTask`](#interface-messageTask) | function | ×1 | ×2 | `tasks.message`: the checks, then the text said to the coder, then its wave poked. `speaker` absent: the factory's own… | `packages/agent-factory/src/wave/wave-task-steps.ts:284-289` |
 | [`namedTaskId`](#interface-namedTaskId) | function | ×1 | ×8 | The id of the task `name` names, exactly one way; a name its wave lacks is `not_found`. | `packages/agent-factory/src/wave/wave-task-steps.ts:123-129` |
-| [`queueMessage`](#interface-queueMessage) | function | ×1 | ×1 | `tasks.message` to a wave's pending task: said into its coder's pool, where it waits until the task starts. | `packages/agent-factory/src/wave/wave-task-steps.ts:297-309` |
-| [`removeTask`](#interface-removeTask) | function | ×1 | ×1 | `tasks.remove`: its branch and record deleted under the task lock, then its open wave poked, whose runner may rest… | `packages/agent-factory/src/wave/wave-task-steps.ts:332-349` |
-| [`retryRestingTask`](#interface-retryRestingTask) | function | ×1 | ×1 | `tasks.retry` but the poke of its wave: the checks (blocked, cancelled or interrupted, continuable), the end of an… | `packages/agent-factory/src/wave/wave-task-steps.ts:260-270` |
-| [`retryTask`](#interface-retryTask) | function | ×1 | ×1 | `tasks.retry` but its message: the checked retry, then its wave poked. | `packages/agent-factory/src/wave/wave-task-steps.ts:312-315` |
-| [`speakerOf`](#interface-speakerOf) | function | ×1 | ×2 | Who speaks in a call by `sender`: without a calling session (`origin`) that is no orchestrator's, the owner. | `packages/agent-factory/src/wave/wave-task-steps.ts:276-279` |
+| [`queueMessage`](#interface-queueMessage) | function | ×1 | ×1 | `tasks.message` to a wave's pending task: said into its coder's pool, where it waits until the task starts. | `packages/agent-factory/src/wave/wave-task-steps.ts:299-311` |
+| [`removeTask`](#interface-removeTask) | function | ×1 | ×1 | `tasks.remove`: its branch and record deleted under the task lock, then its open wave poked, whose runner may rest… | `packages/agent-factory/src/wave/wave-task-steps.ts:334-351` |
+| [`retryRestingTask`](#interface-retryRestingTask) | function | ×1 | ×1 | `tasks.retry` but the poke of its wave: the checks (blocked, cancelled or interrupted, continuable), the end of an… | `packages/agent-factory/src/wave/wave-task-steps.ts:262-272` |
+| [`retryTask`](#interface-retryTask) | function | ×1 | ×1 | `tasks.retry` but its message: the checked retry, then its wave poked. | `packages/agent-factory/src/wave/wave-task-steps.ts:314-317` |
+| [`speakerOf`](#interface-speakerOf) | function | ×1 | ×2 | Who speaks in a call by `sender`: without a calling session (`origin`) that is no orchestrator's, the owner. | `packages/agent-factory/src/wave/wave-task-steps.ts:278-281` |
 | [`withTaskLock`](#interface-withTaskLock) | function | ×1 | ×1 | Runs `act` holding the task lock; a lock `act` handed to a runner stays with it. `check` runs first without the lock (a… | `packages/agent-factory/src/wave/wave-task-steps.ts:143-153` |
 | [`PendingCancel`](#interface-PendingCancel) | interface | ×0 | ×0 | What `tasks.cancel` answers for a wave's pending task. | `packages/agent-factory/src/wave/wave-task-steps.ts:74-79` |
 | [`PendingWaveTask`](#interface-PendingWaveTask) | type | ×0 | ×0 | A wave's task that has not started: its id, its key and its wave. | `packages/agent-factory/src/wave/wave-task-steps.ts:47` |
-| [`QueuedMessage`](#interface-QueuedMessage) | interface | ×0 | ×0 | What `tasks.message` answers for a wave's pending task: its message waits until the task starts. | `packages/agent-factory/src/wave/wave-task-steps.ts:290-294` |
-| [`pokeWaveOf`](#interface-pokeWaveOf) | function | ×0 | ×0 | After a task of a wave runs again (`tasks.retry`, `tasks.message`): a runner that rested sees it run, so a stuck wave… | `packages/agent-factory/src/wave/wave-task-steps.ts:245-247` |
+| [`QueuedMessage`](#interface-QueuedMessage) | interface | ×0 | ×0 | What `tasks.message` answers for a wave's pending task: its message waits until the task starts. | `packages/agent-factory/src/wave/wave-task-steps.ts:292-296` |
+| [`pokeWaveOf`](#interface-pokeWaveOf) | function | ×0 | ×0 | After a task of a wave runs again (`tasks.retry`, `tasks.message`): a runner that rested sees it run, so a stuck wave… | `packages/agent-factory/src/wave/wave-task-steps.ts:247-249` |
 | [`requireAction`](#interface-requireAction) | function | ×0 | ×0 | Throws the task's refusal of `action`. `isWaveResuming`: its blocked wave is being retried and counts as building. | `packages/agent-factory/src/wave/wave-task-steps.ts:132-137` |
-| [`requireNoOpenWaveCentral`](#interface-requireNoOpenWaveCentral) | function | ×0 | ×0 | Refuses a task outside a wave whose target is the central branch of a wave not merged or cancelled (invariant 13): the… | `packages/agent-factory/src/wave/wave-task-steps.ts:228-238` |
+| [`requireNoOpenWaveCentral`](#interface-requireNoOpenWaveCentral) | function | ×0 | ×0 | Refuses a task outside a wave whose target is the central branch of a wave not merged or cancelled (invariant 13): the… | `packages/agent-factory/src/wave/wave-task-steps.ts:230-240` |
 
 <a id="interface-findTask"></a>
 
@@ -126,7 +129,7 @@ The task whose id is `id` or starts with it; a wave's pending task is refused.
 
 <a id="interface-cancelTask"></a>
 
-**`cancelTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:159-179` · function · ×3 files · ×3 uses
+**`cancelTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:159-178` · function · ×3 files · ×3 uses
 
 ```ts
 export async function cancelTask(record: TaskRecord, env: RunnerEnv | undefined): Promise<void>
@@ -155,7 +158,7 @@ export const isPending
 
 <a id="interface-MessageSender"></a>
 
-**`MessageSender`** · `packages/agent-factory/src/wave/wave-task-steps.ts:273` · type · ×2 files · ×2 uses
+**`MessageSender`** · `packages/agent-factory/src/wave/wave-task-steps.ts:275` · type · ×2 files · ×2 uses
 
 ```ts
 export type MessageSender
@@ -165,7 +168,7 @@ Who calls `tasks.message`: the orchestrator through its `factory` tool, the owne
 
 <a id="interface-startLoneTask"></a>
 
-**`startLoneTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:355-369` · function · ×2 files · ×2 uses
+**`startLoneTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:357-371` · function · ×2 files · ×2 uses
 
 ```ts
 export async function startLoneTask({
@@ -190,7 +193,7 @@ A task as an action names it: by `id`, or by `wave` and its `key` or `id` in tha
 
 <a id="interface-cancelCheckedTask"></a>
 
-**`cancelCheckedTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:318-321` · function · ×1 files · ×1 uses
+**`cancelCheckedTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:320-323` · function · ×1 files · ×1 uses
 
 ```ts
 export async function cancelCheckedTask(record: TaskRecord, env: RunnerEnv | undefined): Promise<void>
@@ -212,7 +215,7 @@ file keep their order. Then pokes the wave.
 
 <a id="interface-completeRequestedCancel"></a>
 
-**`completeRequestedCancel`** · `packages/agent-factory/src/wave/wave-task-steps.ts:205-207` · function · ×1 files · ×1 uses
+**`completeRequestedCancel`** · `packages/agent-factory/src/wave/wave-task-steps.ts:207-209` · function · ×1 files · ×1 uses
 
 ```ts
 export async function completeRequestedCancel(id: string): Promise<void>
@@ -222,7 +225,7 @@ Completes the cancel asked for the task `id`, if one is; the caller holds the ta
 
 <a id="interface-completeRequestedCancels"></a>
 
-**`completeRequestedCancels`** · `packages/agent-factory/src/wave/wave-task-steps.ts:210-222` · function · ×1 files · ×1 uses
+**`completeRequestedCancels`** · `packages/agent-factory/src/wave/wave-task-steps.ts:212-224` · function · ×1 files · ×1 uses
 
 ```ts
 export async function completeRequestedCancels(ids: readonly string[], log: (text: string) => void): Promise<void>
@@ -242,7 +245,7 @@ The task of `wave` whose key is `name`, else whose id is or starts with it; `not
 
 <a id="interface-hasLandedWithWave"></a>
 
-**`hasLandedWithWave`** · `packages/agent-factory/src/wave/wave-task-steps.ts:324-326` · function · ×1 files · ×2 uses
+**`hasLandedWithWave`** · `packages/agent-factory/src/wave/wave-task-steps.ts:326-328` · function · ×1 files · ×2 uses
 
 ```ts
 export function hasLandedWithWave(view: TaskView, waveStage: WaveStage | undefined): boolean
@@ -252,7 +255,7 @@ Whether the task's commits are on the target with its wave's, though a squash or
 
 <a id="interface-messageTask"></a>
 
-**`messageTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:282-287` · function · ×1 files · ×2 uses
+**`messageTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:284-289` · function · ×1 files · ×2 uses
 
 ```ts
 export async function messageTask(record: TaskRecord, text: string, env: RunnerEnv | undefined, speaker?: Speaker): Promise<void>
@@ -272,7 +275,7 @@ The id of the task `name` names, exactly one way; a name its wave lacks is `not_
 
 <a id="interface-queueMessage"></a>
 
-**`queueMessage`** · `packages/agent-factory/src/wave/wave-task-steps.ts:297-309` · function · ×1 files · ×1 uses
+**`queueMessage`** · `packages/agent-factory/src/wave/wave-task-steps.ts:299-311` · function · ×1 files · ×1 uses
 
 ```ts
 export async function queueMessage({ key, wave }: PendingWaveTask, text: string, env: RunnerEnv | undefined, speaker: Speaker): Promise<QueuedMessage>
@@ -282,7 +285,7 @@ export async function queueMessage({ key, wave }: PendingWaveTask, text: string,
 
 <a id="interface-removeTask"></a>
 
-**`removeTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:332-349` · function · ×1 files · ×1 uses
+**`removeTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:334-351` · function · ×1 files · ×1 uses
 
 ```ts
 export async function removeTask(record: TaskRecord, force: boolean): Promise<{ removed: string; dropped: string | null }>
@@ -293,7 +296,7 @@ because of the task; `dropped` what `force` dropped, or null.
 
 <a id="interface-retryRestingTask"></a>
 
-**`retryRestingTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:260-270` · function · ×1 files · ×1 uses
+**`retryRestingTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:262-272` · function · ×1 files · ×1 uses
 
 ```ts
 export async function retryRestingTask(record: TaskRecord, env?: RunnerEnv, isWaveResuming = false): Promise<void>
@@ -305,7 +308,7 @@ start, as a `FactoryError`. `waves.retry` retries its interrupted tasks through 
 
 <a id="interface-retryTask"></a>
 
-**`retryTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:312-315` · function · ×1 files · ×1 uses
+**`retryTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:314-317` · function · ×1 files · ×1 uses
 
 ```ts
 export async function retryTask(record: TaskRecord, env: RunnerEnv | undefined): Promise<void>
@@ -315,7 +318,7 @@ export async function retryTask(record: TaskRecord, env: RunnerEnv | undefined):
 
 <a id="interface-speakerOf"></a>
 
-**`speakerOf`** · `packages/agent-factory/src/wave/wave-task-steps.ts:276-279` · function · ×1 files · ×2 uses
+**`speakerOf`** · `packages/agent-factory/src/wave/wave-task-steps.ts:278-281` · function · ×1 files · ×2 uses
 
 ```ts
 export function speakerOf(sender: MessageSender, origin: string | undefined): Speaker
@@ -356,7 +359,7 @@ A wave's task that has not started: its id, its key and its wave.
 
 <a id="interface-QueuedMessage"></a>
 
-**`QueuedMessage`** · `packages/agent-factory/src/wave/wave-task-steps.ts:290-294` · interface · ×0 files · ×0 uses
+**`QueuedMessage`** · `packages/agent-factory/src/wave/wave-task-steps.ts:292-296` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface QueuedMessage
@@ -366,7 +369,7 @@ What `tasks.message` answers for a wave's pending task: its message waits until 
 
 <a id="interface-pokeWaveOf"></a>
 
-**`pokeWaveOf`** · `packages/agent-factory/src/wave/wave-task-steps.ts:245-247` · function · ×0 files · ×0 uses
+**`pokeWaveOf`** · `packages/agent-factory/src/wave/wave-task-steps.ts:247-249` · function · ×0 files · ×0 uses
 
 ```ts
 export async function pokeWaveOf(record: TaskRecord, env?: RunnerEnv): Promise<void>
@@ -388,7 +391,7 @@ Throws the task's refusal of `action`. `isWaveResuming`: its blocked wave is bei
 
 <a id="interface-requireNoOpenWaveCentral"></a>
 
-**`requireNoOpenWaveCentral`** · `packages/agent-factory/src/wave/wave-task-steps.ts:228-238` · function · ×0 files · ×0 uses
+**`requireNoOpenWaveCentral`** · `packages/agent-factory/src/wave/wave-task-steps.ts:230-240` · function · ×0 files · ×0 uses
 
 ```ts
 export async function requireNoOpenWaveCentral(repo: string, target: string): Promise<void>

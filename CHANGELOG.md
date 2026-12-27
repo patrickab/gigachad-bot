@@ -2,6 +2,96 @@
 
 # 2026-12-27
 
+## perf: brainstorm.get faster for the Plans view
+
+*Brainstorm plan perf-round-2026-12-27-1523*
+
+- The Plans view loads noticeably faster: the read it waits for takes about 455 ms instead of about 660 ms, and shows the same content
+- `/factory cancel` now also ends the task's scouts, which used to keep running until they finished by themselves
+
+<details><summary>What changed</summary>
+
+- `brainstorm.get` lists the wave links once for all plan stores, and reads plan looks and commit titles side by side
+- `planStoreWaves` and `listWavesByStore` answer waves without their events (`FoldedWave`); code that decides from events reads them with `readWave` or `listWaves`
+- The streaming benchmark's sample session changed slightly and now holds 154 nested calls, so its new figures do not compare directly with older ones
+
+</details>
+
+## perf: cut module load of each factory CLI read
+
+*Brainstorm plan perf-round-2026-12-27-1523*
+
+- The Plans view and the task board get their factory data slightly sooner: each read starts about 30 ms faster. This takes effect once a factory release with this change is promoted.
+
+<details><summary>What changed</summary>
+
+- `factory <action> - --call` loads only the called action's namespace instead of all 20. The one list of namespaces is in `src/actions/action-loading.ts`, and a new namespace or action name prefix is added there.
+- `ACTIONS` in `core.ts` is still the complete table, ready as soon as it is imported.
+- The import rule in `src/area-order.test.ts` now also allows late relative imports in `src/actions/`, `src/cli.ts`, `src/wave/coder-delivery.ts` and `src/wave/wave-task-steps.ts`, not only in `src/pi/`.
+
+</details>
+
+## perf: streaming in long sessions without whole-transcript work per frame
+
+*Brainstorm plan perf-round-2026-12-27-1523*
+
+- Nothing changes in the app: streaming in long agent sessions was measured and is fast enough, so it was not reworked.
+- A new benchmark shows what each screen update costs while an answer streams into a session of about 4,600 items.
+
+<details><summary>What changed</summary>
+
+- New benchmark `src/frontend/features/pi/__tests__/streaming.bench.tsx`. Run it from `src/frontend` with `NODE_ENV=production npx vitest bench --run features/pi/__tests__/streaming.bench.tsx`
+- `perf/README.md` explains how to run and read it. It runs without the React Compiler, so use it to compare commits, not to read absolute times
+
+</details>
+
+## perf: stop periodic re-reads of unchanged Pi sessions
+
+*Brainstorm plan perf-round-2026-12-27-1523*
+
+- Nothing changes in the app: this investigation of repeated reads of old agent sessions ended without a code change
+
+<details><summary>What changed</summary>
+
+- Cause: the app lists the factory's waves about every 11 s, and each listing reads old sessions without an activity marker in full
+- A cache rule for these sessions was built, measured and removed again, because they should drop out of the 24-hour listing by about 02:17 UTC on 2026-12-28
+
+</details>
+
+## fix: brainstorm editor must not overwrite newer text
+
+*Brainstorm plan perf-round-2026-12-27-1523*
+
+- Saving a brainstorm text in the Factory panel no longer overwrites a newer version that was written while you had it open. The save is refused, the card or document shows what changed, and your typed text stays in the editor.
+- To save after such a conflict, copy your text, press Esc, reopen the field and put your change in again.
+
+<details><summary>What changed</summary>
+
+- `BrainstormCards.tsx`: the rename, text and lines editors remember the item as it was when they opened. If the edited field's text has changed since, the save sends that older `seq`, so the factory refuses it; otherwise it sends the current one.
+- `InlineText.tsx`: new optional `onOpen`, called when a click or Enter opens the editor.
+
+</details>
+
+## perf: intercom members without reading the whole session log
+
+*Brainstorm plan perf-round-2026-12-27-1523*
+
+- Supervisor sessions that have started many separate tasks now get their intercom member list faster and with far less disk reading. What the list shows and how messages are delivered stay the same.
+
+<details><summary>What changed</summary>
+
+- `lastFactoryState` reads a task's session log backwards from its end and stops at the last recorded state, through the new `lastSessionEntry` in `packages/agent-factory/src/agents/agent-runs.ts`. Its other callers use the new read too.
+- A read that returns fewer bytes than asked for throws an error, so it is never taken for "no state".
+- `message-pools.md` now tells pool owners that one tool call asks `members` once for every seat of the caller.
+
+</details>
+
+## fix: tasks.cancel takes the task lock before cancelling scouts
+
+*Brainstorm plan perf-round-2026-12-27-1523*
+
+- Cancelling a factory task that is busy, for example because you are working on it in your own Pi, no longer stops its scouts. They keep running until the cancel really takes effect.
+
 ## feat(usage): redeem Claude limit resets and bill chats to active account
 
 *Interactive session*

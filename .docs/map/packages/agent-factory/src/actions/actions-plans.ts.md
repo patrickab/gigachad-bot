@@ -53,17 +53,17 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/src/actions/namespaces.ts`](namespaces.ts.md)
+- [`packages/agent-factory/src/actions/action-loading.ts`](action-loading.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PLANS`](#interface-PLANS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-plans.ts:75-245` |
+| [`PLANS`](#interface-PLANS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-plans.ts:75-245` |
 
 <a id="interface-PLANS"></a>
 
-**`PLANS`** · `packages/agent-factory/src/actions/actions-plans.ts:75-245` · constant · ×1 files · ×1 uses
+**`PLANS`** · `packages/agent-factory/src/actions/actions-plans.ts:75-245` · constant · ×0 files · ×0 uses
 
 ```ts
 export const PLANS

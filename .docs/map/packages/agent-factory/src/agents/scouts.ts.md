@@ -80,6 +80,7 @@ Facts:
 - [`packages/agent-factory/src/agents/scout-test-kit.ts`](scout-test-kit.ts.md)
 - [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
 - [`packages/agent-factory/src/plan/report-finding.ts`](../plan/report-finding.ts.md)
+- [`packages/agent-factory/src/task/ops.ts`](../task/ops.ts.md)
 - [`packages/agent-factory/src/task/prepare-branch.ts`](../task/prepare-branch.ts.md)
 - [`packages/agent-factory/src/task/task-views.ts`](../task/task-views.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
@@ -98,9 +99,9 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ScoutView`](#interface-ScoutView) | interface | ×7 | ×21 | A scout as clients see it, its parameters beside its other fields. `running`: its runner lives. `interrupted`: not… | `packages/agent-factory/src/agents/scouts.ts:106-121` |
+| [`cancelScouts`](#interface-cancelScouts) | function | ×4 | ×5 | Cancels every scout of `caller` that has not ended (a cancelled task or wave), except those `isKept` holds for. | `packages/agent-factory/src/agents/scouts.ts:358-363` |
 | [`readScout`](#interface-readScout) | function | ×4 | ×6 |  | `packages/agent-factory/src/agents/scouts.ts:263-267` |
 | [`ScoutDeclaration`](#interface-ScoutDeclaration) | interface | ×3 | ×4 |  | `packages/agent-factory/src/agents/scouts.ts:79-100` |
-| [`cancelScouts`](#interface-cancelScouts) | function | ×3 | ×4 | Cancels every scout of `caller` that has not ended (a cancelled task or wave), except those `isKept` holds for. | `packages/agent-factory/src/agents/scouts.ts:358-363` |
 | [`recordScoutState`](#interface-recordScoutState) | function | ×3 | ×8 | Sets the scout's state unless it is final already; a stale read is read again. | `packages/agent-factory/src/agents/scouts.ts:230-250` |
 | [`sendScout`](#interface-sendScout) | function | ×3 | ×3 | The scout for `request`: the one of its type and its repository's map working on the task (joined), else a new one.… | `packages/agent-factory/src/agents/scouts.ts:512-531` |
 | [`SCOUT_LIMIT`](#interface-SCOUT_LIMIT) | constant | ×2 | ×2 |  | `packages/agent-factory/src/agents/scouts.ts:48` |
@@ -145,6 +146,16 @@ export interface ScoutView extends Omit<ScoutDeclaration, "cwd" | "params">, Sco
 
 A scout as clients see it, its parameters beside its other fields. `running`: its runner lives. `interrupted`: not final, its runner gone.
 
+<a id="interface-cancelScouts"></a>
+
+**`cancelScouts`** · `packages/agent-factory/src/agents/scouts.ts:358-363` · function · ×4 files · ×5 uses
+
+```ts
+export async function cancelScouts(caller: AgentCaller, isKept: (declaration: ScoutDeclaration) => boolean = () => false): Promise<void>
+```
+
+Cancels every scout of `caller` that has not ended (a cancelled task or wave), except those `isKept` holds for.
+
 <a id="interface-readScout"></a>
 
 **`readScout`** · `packages/agent-factory/src/agents/scouts.ts:263-267` · function · ×4 files · ×6 uses
@@ -160,16 +171,6 @@ export async function readScout(dir: string): Promise<Scout>
 ```ts
 export interface ScoutDeclaration
 ```
-
-<a id="interface-cancelScouts"></a>
-
-**`cancelScouts`** · `packages/agent-factory/src/agents/scouts.ts:358-363` · function · ×3 files · ×4 uses
-
-```ts
-export async function cancelScouts(caller: AgentCaller, isKept: (declaration: ScoutDeclaration) => boolean = () => false): Promise<void>
-```
-
-Cancels every scout of `caller` that has not ended (a cancelled task or wave), except those `isKept` holds for.
 
 <a id="interface-recordScoutState"></a>
 

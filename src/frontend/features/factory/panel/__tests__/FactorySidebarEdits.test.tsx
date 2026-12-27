@@ -1,7 +1,7 @@
 // Tests of the Brainstorm tab's edits through the list and the document, each asserted through the `brainstorm.call` it sends:
 // rename, texts with a reason, delete, park, the plan approval controls (architect switch, Approve / Withdraw approval),
 // answering an open question in the Decide inbox, a refusal shown on its own card, document or Decide row, and a refused
-// edit staying out of the other specifications' tabs.
+// edit staying out of the other specifications' tabs, and the seq an editor saves on after a re-read under it.
 import { useRef, type ComponentProps } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
@@ -45,7 +45,7 @@ const BRAINSTORM: Brainstorm = {
   ...SAMPLE, ...REF,
   logs: {
     ...SAMPLE.logs,
-    idea: { seq: 5, items: [{ ...SAMPLE_IDEA, id: "i1", seq: 5, title: "Old", text: "", parked: "no", from: [] }] },
+    idea: { seq: 5, items: [{ ...SAMPLE_IDEA, id: "i1", seq: 5, title: "Old", text: "first", parked: "no", from: [] }] },
     question: { seq: 0, items: [] },
     decision: { seq: 0, items: [] },
     plan: { seq: 6, items: [{ ...SAMPLE_PLAN, id: "p1", seq: 6, plan_name: "p1", approved: "no", architect: "no", factory_plans: [], from: [] }] },
@@ -89,6 +89,114 @@ const typeAndEnter = (label: string, text: string) => {
   fireEvent.change(editor, { target: { value: text } })
   fireEvent.keyDown(editor, { key: "Enter" })
 }
+
+/** `BRAINSTORM` with fields of the idea and the specification overwritten, as another writer leaves them. */
+function rewritten(idea: object, specification: object): Brainstorm {
+  const { logs } = BRAINSTORM
+  return {
+    ...BRAINSTORM,
+    logs: {
+      ...logs,
+      idea: { seq: 20, items: [{ ...logs.idea.items[0], ...idea }] },
+      plan: { seq: 22, items: [{ ...logs.plan.items[0], seq: 22, approved: "yes" }] },
+      specification: { seq: 21, items: [{ ...logs.specification.items[0], ...specification }] },
+    },
+  }
+}
+
+const clickIn = (scope: ReturnType<typeof within>, button: string) => fireEvent.click(scope.getByRole("button", { name: button }))
+
+// The three ways a record's text is edited. `reopen` clicks the editor open again where `open` left it, `reread` clicks an edit without an editor, whose re-read brings `sameField` or
+// `otherField` under the open editor; `reread.done` names the button that shows the answer arrived.
+const EDITORS = [
+  {
+    way: "the rename", label: "Rename",
+    open: () => clickIn(card("Old"), "Rename"),
+    reopen: () => clickIn(card("Theirs"), "Rename"),
+    reread: { click: "Approve", done: "Withdraw approval" },
+    sameField: rewritten({ seq: 20, title: "Theirs" }, {}),
+    otherField: rewritten({ seq: 20, text: "theirs" }, {}),
+    edit: { record: "idea", id: "i1", data: { title: "mine" } },
+    openedSeq: 5, currentSeq: 20,
+  },
+  {
+    way: "a text field", label: "Text",
+    open: () => {
+      clickIn(card("Old"), "Old")
+      clickIn(documentPage("Old"), "Text")
+    },
+    reopen: () => clickIn(documentPage("Old"), "Text"),
+    reread: { click: "Park", done: "Unpark" },
+    sameField: rewritten({ seq: 20, parked: "yes", text: "theirs" }, {}),
+    otherField: rewritten({ seq: 20, parked: "yes" }, {}),
+    edit: { record: "idea", id: "i1", data: { text: "mine" } },
+    openedSeq: 5, currentSeq: 20,
+  },
+  {
+    way: "a lines field", label: "What must hold",
+    open: () => {
+      fireEvent.click(card("p1").getByRole("link", { name: "Spec" }))
+      clickIn(documentPage("p1"), "Edit What must hold")
+    },
+    reopen: () => clickIn(documentPage("p1"), "Edit What must hold"),
+    reread: { click: "Approve", done: "Withdraw approval" },
+    sameField: rewritten({}, { seq: 21, requirements: ["theirs"] }),
+    otherField: rewritten({}, { seq: 21, today: ["theirs"] }),
+    edit: { record: "specification", id: "s1", data: { requirements: ["mine"] } },
+    openedSeq: 8, currentSeq: 21,
+  },
+]
+
+/** Opens the editor, types "mine" and lets a re-read bring `newer` under it. */
+async function typeUnderReread({ open, label, reread }: (typeof EDITORS)[number], newer: Brainstorm) {
+  render(<ScrolledBrainstorm brainstormRef={REF} origin="session-1" />)
+  await screen.findByText("Old")
+  open()
+  fireEvent.change(screen.getByRole("textbox", { name: label }), { target: { value: "mine" } })
+  api.callFactory.mockImplementation(async (action: string, params: { op?: string }) => {
+    if (action === "brainstorm.get") return newer
+    if (refuseEdits && params.op === "edit") throw new api.ApiError(REFUSAL, 409, "refused")
+    return {}
+  })
+  fireEvent.click(screen.getAllByRole("button", { name: reread.click })[0])
+  await screen.findByRole("button", { name: reread.done })
+}
+
+const pressEnter = (label: string) => fireEvent.keyDown(screen.getByRole("textbox", { name: label }), { key: "Enter" })
+
+describe("FactoryBrainstorm editors open across a re-read", () => {
+  it.each(EDITORS)("sends the opening seq while $way holds a newer text", async (editor) => {
+    const { label, reopen, sameField, edit, openedSeq, currentSeq } = editor
+    await typeUnderReread(editor, sameField)
+    refuseEdits = true
+    const sentSeqs = () => sentCalls().filter(({ data }) => Object.values(data).join() === "mine").map((call) => call.based_on_seq)
+    const isIdle = () => expect(screen.getByRole("textbox", { name: label }).getAttribute("aria-busy")).toBe("false")
+
+    pressEnter(label)
+    expect((await screen.findByRole("alert")).textContent).toBe(REFUSAL)
+    await waitFor(isIdle)
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: label }).value).toBe("mine")
+    expect(sentCalls()).toContainEqual(expect.objectContaining({ ...edit, based_on_seq: openedSeq }))
+    pressEnter(label)
+    await waitFor(() => expect(sentSeqs()).toEqual([openedSeq, openedSeq]))
+    await waitFor(isIdle)
+
+    fireEvent.keyDown(screen.getByRole("textbox", { name: label }), { key: "Escape" })
+    reopen()
+    typeAndEnter(label, "mine")
+    await waitFor(() => expect(sentSeqs()).toEqual([openedSeq, openedSeq, currentSeq]))
+  })
+
+  it.each(EDITORS)("sends the current seq when only another field than $way's changed", async (editor) => {
+    const { label, otherField, edit, currentSeq } = editor
+    await typeUnderReread(editor, otherField)
+
+    pressEnter(label)
+
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: label })).toBeNull())
+    expect(sentCalls()).toContainEqual(expect.objectContaining({ ...edit, based_on_seq: currentSeq }))
+  })
+})
 
 describe("FactoryBrainstorm edits", () => {
   it("renames, edits a text with a reason, deletes, approves and renames a plan with one plan edit", async () => {

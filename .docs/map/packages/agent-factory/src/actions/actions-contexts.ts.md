@@ -33,17 +33,17 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/src/actions/namespaces.ts`](namespaces.ts.md)
+- [`packages/agent-factory/src/actions/action-loading.ts`](action-loading.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CONTEXTS`](#interface-CONTEXTS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-contexts.ts:34-57` |
+| [`CONTEXTS`](#interface-CONTEXTS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-contexts.ts:34-57` |
 
 <a id="interface-CONTEXTS"></a>
 
-**`CONTEXTS`** · `packages/agent-factory/src/actions/actions-contexts.ts:34-57` · constant · ×1 files · ×1 uses
+**`CONTEXTS`** · `packages/agent-factory/src/actions/actions-contexts.ts:34-57` · constant · ×0 files · ×0 uses
 
 ```ts
 export const CONTEXTS

@@ -88,6 +88,7 @@ const server = await createToolServer({
 
 - `seatsOf`, `members` and `standing` are asked at each use, so the owner keeps the only record of who is where. They have to agree with each other
 - They reject when the truth cannot be found out. A rejection is repeated; an empty answer or `ended` is believed, and `ended` or `unknown` sends undelivered messages back to their senders
+- One tool call asks `members` once for every seat of the caller, so an owner answers it from small reads
 - `standingChanged` makes the pools look at an address at once instead of at the next repeat; nothing depends on it
 - `isAboveViewer` decides who may be asked without a default. Only such a question may pause its asker
 

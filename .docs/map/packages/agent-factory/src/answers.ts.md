@@ -255,7 +255,7 @@ Facts:
 | [`MachineSample`](#interface-MachineSample) | type | ×4 | ×9 | The whole machine at one moment. `heavy`: the group of all measured commands; `agents`: everything else the factory… | `packages/agent-factory/src/answers.ts:1019-1029` |
 | [`MergeData`](#interface-MergeData) | interface | ×4 | ×5 |  | `packages/agent-factory/src/answers.ts:73-81` |
 | [`ReviewData`](#interface-ReviewData) | interface | ×4 | ×5 |  | `packages/agent-factory/src/answers.ts:135-147` |
-| [`StateData`](#interface-StateData) | interface | ×4 | ×7 |  | `packages/agent-factory/src/answers.ts:148-152` |
+| [`StateData`](#interface-StateData) | interface | ×4 | ×8 |  | `packages/agent-factory/src/answers.ts:148-152` |
 | [`TaskAgents`](#interface-TaskAgents) | interface | ×4 | ×3 | A task's launches, written once by `launchTask`: they do not change between rounds. | `packages/agent-factory/src/answers.ts:83-85` |
 | [`TaskTime`](#interface-TaskTime) | type | ×4 | ×11 | Where a task's time went, ms, each null when its source recorded nothing; the parts need not sum to its duration. | `packages/agent-factory/src/answers.ts:1105-1122` |
 | [`Timeout`](#interface-Timeout) | type | ×4 | ×8 | A limit a step ran into: what timed out, after how long. | `packages/agent-factory/src/answers.ts:236` |
@@ -888,7 +888,7 @@ export interface ReviewData
 
 <a id="interface-StateData"></a>
 
-**`StateData`** · `packages/agent-factory/src/answers.ts:148-152` · interface · ×4 files · ×7 uses
+**`StateData`** · `packages/agent-factory/src/answers.ts:148-152` · interface · ×4 files · ×8 uses
 
 ```ts
 export interface StateData

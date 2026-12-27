@@ -29,17 +29,17 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/src/actions/namespaces.ts`](namespaces.ts.md)
+- [`packages/agent-factory/src/actions/action-loading.ts`](action-loading.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MAP`](#interface-MAP) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-map.ts:9-31` |
+| [`MAP`](#interface-MAP) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-map.ts:9-31` |
 
 <a id="interface-MAP"></a>
 
-**`MAP`** · `packages/agent-factory/src/actions/actions-map.ts:9-31` · constant · ×1 files · ×1 uses
+**`MAP`** · `packages/agent-factory/src/actions/actions-map.ts:9-31` · constant · ×0 files · ×0 uses
 
 ```ts
 export const MAP

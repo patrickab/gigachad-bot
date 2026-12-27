@@ -28,17 +28,17 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/src/actions/namespaces.ts`](namespaces.ts.md)
+- [`packages/agent-factory/src/actions/action-loading.ts`](action-loading.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RELEASE`](#interface-RELEASE) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-release.ts:11-43` |
+| [`RELEASE`](#interface-RELEASE) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-release.ts:11-43` |
 
 <a id="interface-RELEASE"></a>
 
-**`RELEASE`** · `packages/agent-factory/src/actions/actions-release.ts:11-43` · constant · ×1 files · ×1 uses
+**`RELEASE`** · `packages/agent-factory/src/actions/actions-release.ts:11-43` · constant · ×0 files · ×0 uses
 
 ```ts
 export const RELEASE
