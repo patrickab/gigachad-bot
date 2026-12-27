@@ -28,7 +28,6 @@ import { postAddress } from "../agents/messages.ts";
 import { cancelScouts } from "../agents/scouts.ts";
 import { droppedWork, sendToRestingTask } from "../task/task-steps.ts";
 import { refusal } from "../task/task-views.ts";
-import { cancelWithoutRunner } from "../task/thread-task.ts";
 import type { TaskActionName, TaskView } from "../answers.ts";
 import { endCancelRequest, isCancelRequested, isHeldByPi, lockTask, readTask, requestCancel, taskByIdOrPrefix, taskLockPath, taskStart, tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { byId, errorText, FactoryError, isBusy, nonEmpty, short } from "../base/util.ts";
@@ -197,6 +196,8 @@ async function withoutRunner(record: TaskRecord, act: () => Promise<void>): Prom
 
 /** Records the cancel, ends the task's scouts and only then its request; the caller holds the task lock and no runner lives. */
 async function recordCancel(record: TaskRecord): Promise<void> {
+  // Loaded here: the module that runs a coder's thread is large, and every read of the tasks reaches this file.
+  const { cancelWithoutRunner } = await import("../task/thread-task.ts");
   await cancelWithoutRunner(record);
   await cancelScouts({ kind: "task", id: record.id });
   await endCancelRequest(record.id);

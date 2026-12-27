@@ -15,6 +15,8 @@
  * caller's HEAD, `borrowed-folder.ts`, for a reading agent of the factory; its agent values name the lease's owner).
  * `--help` in place of the command of either prints the usage and books nothing.
  *
+ * - `--call` loads only the called action's namespace, as a program reads through a fresh process every time: `callAction`
+ *   comes from `actions/action-loading.ts`, and the forms that need the whole table import it where they use it
  * - An action called in a session's read-only view runs outside it (`runCallOutsideView`); the commands of `slot` and `borrow`
  *   stay inside: an agent chose them
  * - A scout thread's id is only among its agent values: `nameCallingScout` puts it into the environment, where the actions look
@@ -22,14 +24,12 @@
  */
 import { join } from "node:path";
 import { agentError, factoryToolError } from "./views/agent-view.ts";
-import { agentActions } from "./actions/action.ts";
-import { ACTIONS, callAction, FactoryError } from "./core.ts";
-import { actionView, callFactoryTool, factoryToolDescription, factoryToolParameters, hasView, offeredActions } from "./actions/factory-tool.ts";
+import { callAction } from "./actions/action-loading.ts";
 import type { ToolRole } from "./agents/agent-roles.ts";
 import { saveDeadTaskWork } from "./task/prepare-branch.ts";
 import { borrowOwner, runInBorrowedFolder } from "./pool/borrowed-folder.ts";
 import { runBookedAttached, type CoreRequest } from "./pool/core-budget.ts";
-import { errorText } from "./base/util.ts";
+import { errorText, FactoryError } from "./base/util.ts";
 import { closeEngine } from "./base/engine.ts";
 import { runCallOutsideView } from "./base/read-only-view.ts";
 import { AGENT_VALUE, agentValues } from "./base/agent-values.ts";
@@ -42,7 +42,8 @@ const TOOL_FLAG = "--tool";
 const CALL_FLAG = "--call";
 const VIEW_FLAG = "--view";
 
-function helpText(): string {
+async function helpText(): Promise<string> {
+  const { ACTIONS } = await import("./core.ts");
   const lines = Object.entries(ACTIONS).map(([name, spec]) => `${name}  ${spec.summary}`);
   return [USAGE, ...lines].join("\n");
 }
@@ -85,6 +86,7 @@ function printJson(value: unknown): void {
 /** `factory <action> [<params>] --tool`: the factory tool's answer or failure as one JSON document. */
 async function toolCall(action: string, arg: string | undefined, signal: AbortSignal): Promise<number> {
   try {
+    const { callFactoryTool } = await import("./actions/factory-tool.ts");
     const params = await readParams(arg);
     const answer = await callFactoryTool({ ...(params as object), action }, (process.env[AGENT_VALUE.agentRole] ?? "supervisor") as ToolRole, {
       cwd: process.cwd(),
@@ -114,6 +116,7 @@ async function plainCall(action: string, arg: string | undefined, signal: AbortS
 /** `factory <action> [<params>] --view`: the card and text of `{params, result}` as one JSON document. */
 async function viewCall(action: string, arg: string | undefined): Promise<number> {
   try {
+    const { actionView } = await import("./actions/factory-tool.ts");
     const { params, result } = (await readParams(arg)) as { params: unknown; result: unknown };
     process.stdout.write(`${JSON.stringify(actionView(action, params, result))}\n`);
     return 0;
@@ -123,14 +126,17 @@ async function viewCall(action: string, arg: string | undefined): Promise<number
 }
 
 /** `factory --tool-spec`: the description and schema of the `factory` tool offered to the role in `AGENT_VALUE.agentRole`. */
-function toolSpec(): number {
+async function toolSpec(): Promise<number> {
+  const { factoryToolDescription, factoryToolParameters, offeredActions } = await import("./actions/factory-tool.ts");
   const offered = offeredActions((process.env[AGENT_VALUE.agentRole] ?? "supervisor") as ToolRole);
   printJson({ description: factoryToolDescription(offered), parameters: factoryToolParameters(offered) });
   return 0;
 }
 
 /** `factory actions [<name>] [--json]`. */
-function actions(name: string | undefined, json: boolean): number {
+async function actions(name: string | undefined, json: boolean): Promise<number> {
+  const { ACTIONS } = await import("./core.ts");
+  const { agentActions } = await import("./actions/action.ts");
   if (name !== undefined && !Object.hasOwn(ACTIONS, name)) return fail(new FactoryError("not_found", `no action ${name}`), json);
   if (json) printJson(name === undefined ? ACTIONS : ACTIONS[name as keyof typeof ACTIONS]);
   else process.stdout.write(`${agentActions(ACTIONS, name)}\n`);
@@ -178,7 +184,7 @@ async function commandCall(name: "slot" | "borrow", args: string[], run: (argv: 
 async function main(args: string[]): Promise<number> {
   const [first, ...rest] = args;
   if (first === "--help" || first === "-h") {
-    process.stdout.write(`${helpText()}\n`);
+    process.stdout.write(`${await helpText()}\n`);
     return 0;
   }
   if (first === "--core-path") {
@@ -191,7 +197,7 @@ async function main(args: string[]): Promise<number> {
   const json = rest.includes(JSON_FLAG);
   if (rest.includes("--help") || rest.includes("-h")) {
     if (first !== "actions") return actions(first, json);
-    process.stdout.write(`${helpText()}\n`);
+    process.stdout.write(`${await helpText()}\n`);
     return 0;
   }
   const tool = rest.includes(TOOL_FLAG);
@@ -220,6 +226,7 @@ async function main(args: string[]): Promise<number> {
   try {
     const params = await readParams(positional[0]);
     const result = await callAction(first, params, { cwd: process.cwd(), signal: abort.signal, origin: process.env[AGENT_VALUE.sessionId] });
+    const { actionView, hasView } = await import("./actions/factory-tool.ts");
     if (json || !hasView(first)) printJson(result);
     else process.stdout.write(`${actionView(first, params, result).text}\n`);
     return 0;
