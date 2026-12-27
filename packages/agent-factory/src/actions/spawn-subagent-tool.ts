@@ -91,10 +91,11 @@ function paramsOf(call: Record<string, unknown>): Record<string, unknown> | null
   return isRecord(params) ? params : null;
 }
 
-/** `call` with its `wait` set; one whose `params` are no object stays as it is. */
+/** `call` with its `wait` set; `params` or a `wait` of the wrong form stay as given, for the action to refuse. */
 function withWait(call: Record<string, unknown>, wait: boolean): Record<string, unknown> {
   const params = paramsOf(call);
-  return params === null ? call : { ...call, params: { ...params, wait } };
+  const isWrongForm = params === null || (params.wait !== undefined && typeof params.wait !== "boolean");
+  return isWrongForm ? call : { ...call, params: { ...params, wait } };
 }
 
 export function createScoutTracker(options: ScoutToolOptions): ScoutTracker {

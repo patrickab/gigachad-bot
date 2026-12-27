@@ -137,6 +137,7 @@ describe("a supervisor's scouts", () => {
     { fault: "no task", call: { type: "scout" }, named: "task" },
     { fault: "a parameter of another type", call: { type: "explainer", task: "how a works", params: { length: "brief" } }, named: "params.length" },
     { fault: "a wrong value", call: { type: "scout", task: "how a works", params: { length: "huge" } }, named: "params.length" },
+    { fault: "a wait that is no boolean", call: { type: "scout", task: "how a works", params: { wait: "true" } }, named: "params.wait" },
   ])("a call with $fault comes back as an error naming $named and starts nothing", async ({ call, named }) => {
     answerInProcess();
     type RegisteredTool = Parameters<ExtensionAPI["registerTool"]>[0];
