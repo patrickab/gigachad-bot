@@ -145,8 +145,6 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           export JAVA_HOME=$JAVA_HOME_21_X64
-          export ANDROID_KEYSTORE=$RUNNER_TEMP/release.jks
-          base64 -d <<< "$ANDROID_KEYSTORE_BASE64" > "$ANDROID_KEYSTORE"
           # The newest NDK links for the 16 KB memory pages new phones have
           export NDK_HOME=$ANDROID_NDK_LATEST_HOME
           cargo tauri android build --ci --apk --target aarch64 --config "{\"version\":\"$VERSION\"}"

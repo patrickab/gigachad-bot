@@ -10,6 +10,7 @@ Consumes:
 
 Provides:
 - Per covered wave and in total: milliseconds and share per activity, gate times by kind, step times by name
+- The sweep that cuts a time window into segments by precedence, which the standstill figure uses too
 
 Invariants:
 - The parts sum exactly to the wall time; what no interval covers is `unaccounted`

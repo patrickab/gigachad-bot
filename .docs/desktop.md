@@ -61,11 +61,9 @@ From the repository root:
 - The export step rewrites `src/frontend/next-env.d.ts`
   (`.next/dev/types` → `.next/types`); do not commit that change
 - Android, with JDK 21, the Android SDK and NDK 28 or newer (`JAVA_HOME`, `ANDROID_HOME`, `NDK_HOME`) and
-  `rustup target add aarch64-linux-android`:
+  `rustup target add aarch64-linux-android`. The signing key comes from the environment (see "Signing key"):
 
   ```sh
-  export ANDROID_KEYSTORE=~/.config/gigachad/android-release.jks
-  export ANDROID_KEYSTORE_PASSWORD=$(cat ~/.config/gigachad/android-release.password)
   (cd src/desktop && mise exec -- cargo tauri android build --apk --target aarch64)   # x86_64 for the emulator
   ```
 
@@ -188,8 +186,9 @@ The AppImage, the Windows installer's app and the APK update themselves from the
 - CI reads it from the GitHub secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (empty) on `patrickab/gigachad-bot`
 - Public key: `plugins.updater.pubkey` in `src/desktop/tauri.conf.json`; it must match the secret, or no installed app accepts an update
 
-- Android: `~/.config/gigachad/android-release.jks` with its password in `android-release.password` beside it; in CI
-  `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`. Keep a backup: with a new key every phone has to uninstall the app first
+- Android: `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`, read by `src/desktop/gen/android/app/build.gradle.kts`
+  - Kept in Bitwarden Secrets Manager; `secrets-sync` writes them to `~/.secrets`, which shells load. CI has them as GitHub secrets
+  - Never lose the key: with a new one every phone has to uninstall the app first
 
 **Recovery**
 - An update breaks the app: download the AppImage from the `desktop-latest` release by hand (or an older build you kept), `chmod +x`, replace the installed one

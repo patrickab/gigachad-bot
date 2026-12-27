@@ -13,6 +13,7 @@ Consumes:
 
 Provides:
 - One runner per wave: it holds the wave's lock while it drives and exits 0 when another process holds it
+- Each look, whatever the stage, first completes the cancels asked for the wave's tasks whose caller died; a failed one is logged and stays asked for
 - A wave blocked by gates is retried once the first passing gate proof of its repository target's or its own target's tip ended after the block
 - The upstreams are read once per look and handed to the step; a cancelled or deleted one is noted to the supervisor once and never ends the wave
 - Limits its steps ran into are recorded as timeout events in the wave's log
