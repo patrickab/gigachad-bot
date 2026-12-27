@@ -168,7 +168,7 @@ function createOverviewsPass(options: OverviewPassOptions, versionsBeforePass: R
     prepare: async (paths, deliveryDirectory) => {
       const partPaths = await writeViewParts(repositoryDir, paths, deliveryDirectory);
       const writes = paths.map((path) => (path === ROOT_DIRECTORY ? ROOT_WRITES_ENTRY : path));
-      return { concern: overviewConcern(paths, partPaths, isRewrite), writes };
+      return { task: overviewConcern(paths, partPaths, isRewrite), writes };
     },
     missedOf: (paths) => missedDirectories(repositoryDir, paths, isRewrite ? versionsBeforePass : new Map()),
   };

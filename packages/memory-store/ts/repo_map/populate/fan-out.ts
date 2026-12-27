@@ -52,7 +52,7 @@ export async function populateGroups(options: FanOutOptions): Promise<GroupOutco
     prepare: async (paths, deliveryDirectory) => {
       const pack = await writeGroupPack(repositoryDir, paths, deliveryDirectory);
       const isRewrite = paths.some((path) => replacedNoteVersions.has(path));
-      return { concern: scoutConcern(paths, pack, isRewrite) };
+      return { task: scoutConcern(paths, pack, isRewrite) };
     },
     missedOf: (paths) => missedPaths(repositoryDir, paths, replacedNoteVersions),
   };

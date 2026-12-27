@@ -219,7 +219,7 @@ async function prepareRequest(
     ...REPORT_SHAPE_RULES,
     ...FINDINGS_FORM,
   ].join("\n");
-  return { concern, length: "full" };
+  return { task: concern, length: "full" };
 }
 
 async function deliveredFactLines(factsText: string, deliveryDirectory: string): Promise<string[]> {

@@ -197,7 +197,7 @@ function recordedPass(run: WorkflowRun, jobs: readonly ExplorationJob[], refused
       const [path] = paths;
       const refusal = refusedBefore.get(path) ?? refusedEarlier.get(path) ?? null;
       const concern = await concernOf(run, jobOf(paths), refusal);
-      return { concern: concern.join("\n"), length: "full" };
+      return { task: concern.join("\n"), length: "full" };
     },
     accept: (job, report, scoutId) => acceptReport(run, job, report, scoutId),
   };

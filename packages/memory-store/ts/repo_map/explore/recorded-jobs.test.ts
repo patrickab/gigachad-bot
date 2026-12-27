@@ -164,7 +164,7 @@ function pass(exploration = EXPLORATION): RecordedPass {
     exploration,
     prepare: async (paths, _deliveryDirectory, refusedBefore) => {
       const reasons = [...refusedBefore].map(([path, reason]) => ` (${path}: ${reason})`);
-      return { concern: paths.join(",") + reasons.join("") };
+      return { task: paths.join(",") + reasons.join("") };
     },
     jobOf: (paths) => judgeJob(...paths),
     accept: async (job, report, scoutId) => {
