@@ -1,9 +1,20 @@
 /** ConversationColumn: windowing, keyboard focus, the clip under the top bar and column resizing, on jsdom without layout. */
 import { act, fireEvent, render, screen } from "@testing-library/react"
+import { MotionGlobalConfig } from "framer-motion"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { NO_TOP_BAR_FIT, TopBarFitContext } from "@/components/ui/top-bar/TopBarFit"
+import { FindBar } from "@/components/ui/FindBar"
 import { KeyScope } from "@/contexts/KeyScope"
+import { revealHit } from "@/lib/findInPage"
 import { ConversationColumn, TURN_PAGE_SIZE, type ConversationReveal, type ConversationTurn } from "../ConversationColumn"
+
+// The test setup turns motion off; a test that needs it turns it on
+const motionState = vi.hoisted(() => ({ isOn: false }))
+vi.mock("framer-motion", async (importOriginal) => {
+  const framerMotion = await importOriginal<typeof import("framer-motion")>()
+  framerMotion.MotionGlobalConfig.skipAnimations = true
+  return { ...framerMotion, useReducedMotion: () => !motionState.isOn }
+})
 
 interface TestTurn extends ConversationTurn { answer: string }
 
@@ -26,6 +37,7 @@ function Column({ turns, onLoadEarlier, reveal = null, followSeq, after, readOnl
       renderAfter={(turn) => (turn.key === after ? <hr aria-label="After" /> : null)}
       renderPreview={(turn) => (turn.answer ? <p>{turn.answer}</p> : null)}
       previewText={(turn) => turn.answer}
+      searchText={(turn) => `${turn.label}\n\n${turn.answer}`}
       renderBody={(turn, _index, collapse) => (
         <>
           <p>{turn.label}</p>
@@ -58,6 +70,31 @@ afterEach(() => {
 })
 
 describe("ConversationColumn window", () => {
+  it("stays at a hit the find bar reveals before the reader touched the column", () => {
+    const resized: (() => void)[] = []
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(callback: () => void) { resized.push(callback) }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    })
+    const { container } = render(<Column turns={turnsOf(5)} />)
+    const scroller = container.firstElementChild as HTMLElement
+    const resize = () => act(() => resized.forEach((callback) => callback()))
+    scroller.scrollTop = 0
+    resize()
+    expect(scroller.scrollTop).toBe(scroller.scrollHeight)
+
+    scroller.style.overflowY = "auto"
+    scroller.scrollBy = () => { scroller.scrollTop = 30 }
+    const hit = document.createRange()
+    hit.selectNodeContents(screen.getByText("Prompt 4"))
+    hit.getBoundingClientRect = () => new DOMRect(0, -500, 10, 20)
+    revealHit(hit)
+    resize()
+    expect(scroller.scrollTop).toBe(30)
+  })
+
   it("keeps the read window while the reader is away from the end, and loads earlier turns on request", () => {
     const { container, rerender } = render(<Column turns={turnsOf(45)} />)
     const scroller = container.firstElementChild as HTMLElement
@@ -287,5 +324,166 @@ describe("ConversationColumn turn rail", () => {
   it("stays away from a short conversation", () => {
     const { container } = render(<Column turns={turnsOf(2)} />)
     expect(container.querySelector("[data-turn-rail]")).toBeNull()
+  })
+})
+
+describe("ConversationColumn under the find bar", () => {
+  const type = (query: string) => {
+    fireEvent.keyDown(document.body, { key: "f", ctrlKey: true })
+    fireEvent.change(screen.getByRole("textbox", { name: "Find in page" }), { target: { value: query } })
+  }
+  const press = (key: string) => fireEvent.keyDown(screen.getByRole("textbox", { name: "Find in page" }), { key })
+  const position = () => screen.getByRole("status").textContent
+  const openKeys = (container: HTMLElement) => [...container.querySelectorAll("[data-expanded='true']")].map((card) => card.parentElement?.getAttribute("data-turn-key"))
+  const withNeedles = (count: number, ...at: number[]) => turnsOf(count).map((turn, index) => (at.includes(index) ? { ...turn, answer: "a big needle and a needle" } : turn))
+  beforeEach(() => {
+    vi.useFakeTimers()
+    Range.prototype.getBoundingClientRect ??= () => new DOMRect()
+    Element.prototype.scrollIntoView ??= () => {}
+  })
+
+  it("opens a collapsed turn while its hit is shown, and collapses it again", () => {
+    const { container } = render(<><Column turns={withNeedles(5, 1, 3)} /><FindBar /></>)
+    type("needle")
+    expect(position()).toBe("1 / 4")
+    expect(openKeys(container)).toEqual(["k4"])
+    act(() => { vi.advanceTimersByTime(300) })
+    expect(openKeys(container)).toEqual(["k1", "k4"])
+    press("Enter")
+    expect(position()).toBe("2 / 4")
+    expect(openKeys(container)).toEqual(["k1", "k4"])
+    press("Enter")
+    expect(position()).toBe("3 / 4")
+    expect(openKeys(container)).toEqual(["k3", "k4"])
+    press("Escape")
+    expect(openKeys(container)).toEqual(["k4"])
+  })
+
+  it("leaves a turn open that was open before, or that the reader clicked into", () => {
+    const { container } = render(<><Column turns={withNeedles(5, 1, 3)} /><FindBar /></>)
+    fireEvent.click(screen.getByRole("button", { name: "Prompt 3" }))
+    type("needle")
+    press("Enter")
+    fireEvent.pointerDown(container.querySelector("[data-turn-key='k1'] p")!)
+    press("Enter")
+    press("Enter")
+    expect(position()).toBe("3 / 4")
+    press("Escape")
+    expect(openKeys(container)).toEqual(["k1", "k3", "k4"])
+  })
+
+  it("mounts a turn far above the window for its hit", () => {
+    const { container } = render(<><Column turns={withNeedles(45, 2)} /><FindBar /></>)
+    expect(container.querySelector("[data-turn-key='k2']")).toBeNull()
+    type("big needle")
+    expect(position()).toBe("1 / 1")
+    act(() => { vi.advanceTimersByTime(300) })
+    expect(openKeys(container)).toEqual(["k2", "k44"])
+  })
+
+  it("shows the hit of a turn it opens at once, though opened cards ease in", () => {
+    // The browser's own, which jsdom lacks: text inside of anything transparent is not shown
+    Element.prototype.checkVisibility = function (this: Element) {
+      return getComputedStyle(this).opacity !== "0" && (this.parentElement?.checkVisibility() ?? true)
+    }
+    motionState.isOn = true
+    MotionGlobalConfig.skipAnimations = false
+    try {
+      render(<><Column turns={withNeedles(5, 1, 3, 4)} /><FindBar /></>)
+      type("needle")
+      press("Enter")
+      expect(position()).toMatch(/ \/ 6$/)
+      const seen = [position()]
+      for (let presses = 0; presses < 5; presses++) {
+        press("Enter")
+        seen.push(position())
+      }
+      expect(seen.map((shown) => shown?.split(" ")[0]).toSorted()).toEqual(["1", "2", "3", "4", "5", "6"])
+    } finally {
+      motionState.isOn = false
+      MotionGlobalConfig.skipAnimations = true
+      Reflect.deleteProperty(Element.prototype, "checkVisibility")
+    }
+  })
+
+  it("eases a turn in again for the reader once the bar has closed", () => {
+    motionState.isOn = true
+    MotionGlobalConfig.skipAnimations = false
+    try {
+      const { container } = render(<><Column turns={withNeedles(5, 1)} /><FindBar /></>)
+      const easing = () => container.querySelector("[data-turn-key='k1'] [style*='opacity: 0']")
+      type("needle")
+      press("Enter")
+      expect(openKeys(container)).toContain("k1")
+      expect(easing()).toBeNull()
+      press("Escape")
+      expect(openKeys(container)).not.toContain("k1")
+      fireEvent.click(screen.getByText("Prompt 1"))
+      expect(openKeys(container)).toContain("k1")
+      expect(easing()).not.toBeNull()
+    } finally {
+      motionState.isOn = false
+      MotionGlobalConfig.skipAnimations = true
+    }
+  })
+
+  it("holds the hit in view while the page around the opened turn settles, until the reader scrolls", () => {
+    const { container } = render(<><Column turns={withNeedles(5, 1)} /><FindBar /></>)
+    const scroller = container.firstElementChild as HTMLElement
+    scroller.style.overflowY = "auto"
+    const scrollBy = vi.fn()
+    scroller.scrollBy = scrollBy
+    vi.spyOn(scroller, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 400))
+    const place = vi.spyOn(Range.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 200, 10, 20))
+    type("needle")
+    press("Enter")
+    expect(scrollBy).not.toHaveBeenCalled()
+    place.mockReturnValue(new DOMRect(0, -300, 10, 20))
+    act(() => { vi.advanceTimersByTime(20) })
+    expect(scrollBy).toHaveBeenCalled()
+    fireEvent.wheel(scroller)
+    scrollBy.mockClear()
+    act(() => { vi.advanceTimersByTime(200) })
+    expect(scrollBy).not.toHaveBeenCalled()
+  })
+
+  it("steps on to the neighbours of a turn that opened without its hit", () => {
+    const turns = withNeedles(6, 2, 4)
+    // Searched as written, but shown otherwise, e.g. a formula
+    const { container } = render(
+      <>
+        <ConversationColumn
+          turns={turns}
+          renderPreview={() => null}
+          searchText={(turn) => turn.answer}
+          renderBody={(turn) => <p>{turn.key === "k2" ? "formula" : turn.answer}</p>}
+        />
+        <FindBar />
+      </>,
+    )
+    type("big needle")
+    press("Enter")
+    expect(openKeys(container)).toEqual(["k2", "k5"])
+    expect(position()).toBe("1 / 2")
+    act(() => { vi.advanceTimersByTime(300) })
+    expect(position()).toBe("1 / 2")
+    press("Enter")
+    expect(openKeys(container)).toEqual(["k4", "k5"])
+    expect(position()).toBe("2 / 2")
+    press("Enter")
+    expect(openKeys(container)).toEqual(["k2", "k5"])
+  })
+
+  it.each([{ where: "at", top: 20, scrolls: 1 }, { where: "away from", top: -500, scrolls: 0 }])("scrolls on closing only for a reader $where the opened turn", ({ top, scrolls }) => {
+    const { container } = render(<><Column turns={withNeedles(5, 1)} /><FindBar /></>)
+    type("needle")
+    press("Enter")
+    expect(openKeys(container)).toEqual(["k1", "k4"])
+    vi.spyOn(container.firstElementChild!, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 100))
+    vi.spyOn(container.querySelector("[data-turn-key='k1']")!, "getBoundingClientRect").mockReturnValue(new DOMRect(0, top, 100, 50))
+    const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {})
+    press("Escape")
+    expect(openKeys(container)).toEqual(["k4"])
+    expect(scrollIntoView).toHaveBeenCalledTimes(scrolls)
   })
 })

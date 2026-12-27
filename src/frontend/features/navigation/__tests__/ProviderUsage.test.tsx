@@ -1,4 +1,4 @@
-// The sidebar's usage section with the app shell's poll: which quota window leads a row, refreshing by hand,
+// The sidebar's usage section with the app shell's poll: a meter per limit (Anthropic's omitted five-hour one empty), refreshing by hand,
 // and the Claude accounts beside Anthropic's name.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react"
@@ -52,7 +52,7 @@ describe("ProviderUsage", () => {
     fireEvent.click(usage)
     expect(view.queryByText("ollama")).not.toBeInTheDocument()
     const mistral = view.getByRole("button", { name: "mistral" })
-    expect(mistral.parentElement).toHaveTextContent("month 5%api 100%")
+    expect(mistral.closest("div.relative")).toHaveTextContent("month5%api100%")
     expect(view.queryByText("in 15d")).not.toBeInTheDocument()
 
     expect(view.container.querySelector("[style*=width]")).not.toBeNull()
@@ -60,7 +60,7 @@ describe("ProviderUsage", () => {
     expect(view.getAllByText("in 15d")).toHaveLength(2)
   })
 
-  it("draws no meter of a weekly window while the 5-hour one is missing", async () => {
+  it("gives each limit its own meter, the 5-hour one empty while Anthropic omits it", async () => {
     api.fetchProviderUsage.mockResolvedValue({ reports: [
       { provider: "anthropic", account: null, no_limits: false, windows: [{ id: "7d", percent: 66, resets_in_minutes: 6000 }] },
     ] })
@@ -68,8 +68,9 @@ describe("ProviderUsage", () => {
 
     fireEvent.click(await view.findByText("Usage"))
     expect(view.getByText("66%")).toBeVisible()
+    expect(view.getByText("5h")).toBeVisible()
     // A meter is the only element with a set width.
-    expect(view.container.querySelector("[style*=width]")).toBeNull()
+    expect([...view.container.querySelectorAll<HTMLElement>("[style*=width]")].map((bar) => bar.style.width)).toEqual(["0%", "66%"])
   })
 
   it("opens the dashboard outside the sidebar, whose layer lies below a chat's composer", async () => {

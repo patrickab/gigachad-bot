@@ -10,5 +10,5 @@
 import type { CompletionBridge } from "completion-bridge";
 import { createPiBridge } from "completion-bridge/pi";
 
-/** Everything runs on Pi, so a completion is billed to the account Pi is switched to (OMP would keep its own). */
+/** Everything runs on Pi, so a completion is billed to the account Pi is switched to. */
 export const completionBridge: CompletionBridge = createPiBridge();

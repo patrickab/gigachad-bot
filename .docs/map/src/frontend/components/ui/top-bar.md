@@ -35,7 +35,7 @@
 | --- | --- | --- | --- | --- | --- |
 | [`InTopBar`](top-bar/TopBarSlots.tsx.md#interface-InTopBar) | function | ×8 | ×26 | Renders `children` into the `name` slot, or nothing while that slot is not mounted. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:53-56` |
 | [`TopBarSlotProvider`](top-bar/TopBarSlots.tsx.md#interface-TopBarSlotProvider) | function | ×5 | ×10 | A scope of top-bar slots: consumers below see only the slots registered inside it, so a nested provider hides the outer… | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:24-32` |
-| [`TopBarPill`](top-bar/TopBar.tsx.md#interface-TopBarPill) | function | ×4 | ×39 | Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a… | `src/frontend/components/ui/top-bar/TopBar.tsx:192-196` |
+| [`TopBarPill`](top-bar/TopBar.tsx.md#interface-TopBarPill) | function | ×4 | ×39 | Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a… | `src/frontend/components/ui/top-bar/TopBar.tsx:194-198` |
 | [`TopBarSlot`](top-bar/TopBarSlots.tsx.md#interface-TopBarSlot) | function | ×4 | ×44 | Registers the element `children` puts `ref` on as the `name` slot of the nearest provider. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:35-39` |
 | [`useTopBarFit`](top-bar/TopBarFit.tsx.md#interface-useTopBarFit) | function | ×4 | ×4 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:24-26` |
 | [`useTopBarSlot`](top-bar/TopBarSlots.tsx.md#interface-useTopBarSlot) | function | ×3 | ×9 | The element registered as the `name` slot, null while none is mounted. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:42-44` |
@@ -48,10 +48,10 @@
 | [`NO_TOP_BAR_FIT`](top-bar/TopBarFit.tsx.md#interface-NO_TOP_BAR_FIT) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:19` |
 | [`PAGE_CLASS`](top-bar/TopBarFit.tsx.md#interface-PAGE_CLASS) | constant | ×1 | ×1 | The look of a page (Neovim, the rendered file) on a barrier surface: rounded, raised, clipping what scrolls inside it. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:53` |
 | [`PAGE_GUTTER`](top-bar/TopBarFit.tsx.md#interface-PAGE_GUTTER) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:50` |
-| [`TopBar`](top-bar/TopBar.tsx.md#interface-TopBar) | function | ×1 | ×1 | Single-row app toolbar floating over the workspace, so content scrolls on underneath it. | `src/frontend/components/ui/top-bar/TopBar.tsx:162-187` |
+| [`TopBar`](top-bar/TopBar.tsx.md#interface-TopBar) | function | ×1 | ×1 | Single-row app toolbar floating over the workspace, so content scrolls on underneath it. | `src/frontend/components/ui/top-bar/TopBar.tsx:162-189` |
 | [`TopBarFit`](top-bar/TopBarFit.tsx.md#interface-TopBarFit) | interface | ×1 | ×1 | How a conversation bar fits against the chat column it floats over, measured by `TopBar` (`adaptive`): | `src/frontend/components/ui/top-bar/TopBarFit.tsx:17` |
 | [`TopBarFitContext`](top-bar/TopBarFit.tsx.md#interface-TopBarFitContext) | constant | ×1 | ×2 | The surrounding bar's fit; null outside a provider, where controls stay expanded. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:22` |
-| [`TopBarTransparent`](top-bar/TopBar.tsx.md#interface-TopBarTransparent) | function | ×1 | ×11 | Place a control straight on the content without a backing. Hidden when empty. `ref` serves as a portal slot.… | `src/frontend/components/ui/top-bar/TopBar.tsx:199-201` |
+| [`TopBarTransparent`](top-bar/TopBar.tsx.md#interface-TopBarTransparent) | function | ×1 | ×11 | Place a control straight on the content without a backing. Hidden when empty. `ref` serves as a portal slot.… | `src/frontend/components/ui/top-bar/TopBar.tsx:201-203` |
 
 **`InTopBar`** · `src/frontend/components/ui/top-bar/TopBarSlots.tsx:53-56` · function · ×8 files · ×26 uses
 
@@ -69,7 +69,7 @@ export function TopBarSlotProvider({ children }: { children: ReactNode })
 
 A scope of top-bar slots: consumers below see only the slots registered inside it, so a nested provider hides the outer ones.
 
-**`TopBarPill`** · `src/frontend/components/ui/top-bar/TopBar.tsx:192-196` · function · ×4 files · ×39 uses
+**`TopBarPill`** · `src/frontend/components/ui/top-bar/TopBar.tsx:194-198` · function · ×4 files · ×39 uses
 
 ```tsx
 export function TopBarPill({ children, ref }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; raised?: boolean })
@@ -169,15 +169,17 @@ The look of a page (Neovim, the rendered file) on a barrier surface: rounded, ra
 export const PAGE_GUTTER
 ```
 
-**`TopBar`** · `src/frontend/components/ui/top-bar/TopBar.tsx:162-187` · function · ×1 files · ×1 uses
+**`TopBar`** · `src/frontend/components/ui/top-bar/TopBar.tsx:162-189` · function · ×1 files · ×1 uses
 
 ```tsx
-export function TopBar({ left, center, right, raised = false, adaptive = false, onFit }: {
+export function TopBar({ left, center, right, raised = false, adaptive = false, isShown = true, onFit }: {
   left?: ReactNode
   center?: ReactNode
   right?: ReactNode
   raised?: boolean
   adaptive?: boolean
+  /** Whether its tab is the one on screen: that bar is the CSS anchor `--top-bar`, which the find bar hangs below. */
+  isShown?: boolean
   onFit?: (fit: TopBarFit) => void
 })
 ```
@@ -226,7 +228,7 @@ export const TopBarFitContext
 
 The surrounding bar's fit; null outside a provider, where controls stay expanded.
 
-**`TopBarTransparent`** · `src/frontend/components/ui/top-bar/TopBar.tsx:199-201` · function · ×1 files · ×11 uses
+**`TopBarTransparent`** · `src/frontend/components/ui/top-bar/TopBar.tsx:201-203` · function · ×1 files · ×11 uses
 
 ```tsx
 export function TopBarTransparent({ children, ref, fitIgnore = false }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; fitIgnore?: boolean })

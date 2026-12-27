@@ -46,11 +46,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConversationTurnCard`](#interface-ConversationTurnCard) | constant | ×2 | ×2 | One turn's card; skipped while its props hold, so a streamed frame re-renders the live turn only. Open or collapsed, it… | `src/frontend/features/conversation/ConversationTurnCard.tsx:76-118` |
+| [`ConversationTurnCard`](#interface-ConversationTurnCard) | constant | ×2 | ×2 | One turn's card; skipped while its props hold, so a streamed frame re-renders the live turn only. Open or collapsed, it… | `src/frontend/features/conversation/ConversationTurnCard.tsx:78-120` |
 
 <a id="interface-ConversationTurnCard"></a>
 
-**`ConversationTurnCard`** · `src/frontend/features/conversation/ConversationTurnCard.tsx:76-118` · constant · ×2 files · ×2 uses
+**`ConversationTurnCard`** · `src/frontend/features/conversation/ConversationTurnCard.tsx:78-120` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const ConversationTurnCard

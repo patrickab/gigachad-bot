@@ -1,7 +1,7 @@
 /** Gateway routes over the Pi bridge on pi-ai's faux provider, and over fake bridges: no real model, no Pi runtime, no network. */
 import { beforeEach, describe, expect, test } from "bun:test";
 import { createModels, type FauxProviderHandle, fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
-import { type CompletionBridge, type CompletionChunk, CompletionError, routeCompletions, type UsageBody } from "completion-bridge";
+import { type CompletionBridge, type CompletionChunk, CompletionError, type UsageBody } from "completion-bridge";
 import { createPiBridge } from "completion-bridge/pi";
 import { createGateway, type GatewayHandler } from "../src/gateway/index.ts";
 
@@ -217,34 +217,6 @@ describe("GET /usage", () => {
       const failed = await answer(fakeBridge({ usage: () => Promise.reject(error) }), "/usage");
       expect(failed.status).toBe(status);
       expect(await failed.json()).toEqual({ error: { message: "no login", status } });
-    }
-  });
-});
-
-describe("OMP gateway routing", () => {
-  test("a completion beside OMP parses its body once", async () => {
-    faux.setResponses([fauxAssistantMessage("ok")]);
-    const models = createModels();
-    models.setProvider(faux.provider);
-    const omp = fakeBridge({}); // would fail the completion if the bare id went there
-    const handler = createGateway(routeCompletions({ pi: createPiBridge({ models: async () => models }), omp }));
-    const body = JSON.stringify({ model: "claude-test", messages: [user("x".repeat(5_000_000))] });
-    let parses = 0;
-    const { parse } = JSON;
-    const { json } = Request.prototype;
-    JSON.parse = (text: string, reviver?: Parameters<typeof parse>[1]) => ((parses += Number(text === body)), parse(text, reviver));
-    Request.prototype.json = function (this: Request) {
-      parses++;
-      return json.call(this);
-    };
-    try {
-      const url = new URL("http://genai-host/v1/chat/completions");
-      const response = (await handler(new Request(url, { method: "POST", body }), url))!;
-      expect(response.status).toBe(200);
-      expect(parses).toBe(1);
-    } finally {
-      JSON.parse = parse;
-      Request.prototype.json = json;
     }
   });
 });

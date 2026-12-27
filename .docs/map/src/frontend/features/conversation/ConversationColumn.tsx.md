@@ -45,6 +45,7 @@ Facts:
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
 - [`src/frontend/hooks/useResetOnChange.ts`](../../hooks/useResetOnChange.ts.md)
+- [`src/frontend/lib/findInPage.ts`](../../lib/findInPage.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 - [`src/frontend/packages/chat-ui/src/turn.css`](../../packages/chat-ui/src/turn.css.md)
 
@@ -59,19 +60,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConversationColumn`](#interface-ConversationColumn) | function | ×3 | ×3 | The column of a conversation's turns, shared by the chat and Pi: every turn a card, open or collapsed to its header… | `src/frontend/features/conversation/ConversationColumn.tsx:175-548` |
-| [`ConversationReveal`](#interface-ConversationReveal) | interface | ×3 | ×3 | A turn to mount, open and scroll to, once per `seq`. | `src/frontend/features/conversation/ConversationColumn.tsx:50-55` |
-| [`ConversationTurn`](#interface-ConversationTurn) | interface | ×3 | ×4 | One question and its answer as the column sees it. | `src/frontend/features/conversation/ConversationColumn.tsx:38-47` |
-| [`scrollToTurn`](#interface-scrollToTurn) | function | ×2 | ×2 | Scrolls the turn `key` to the top of the view, true when it is mounted. | `src/frontend/features/conversation/ConversationColumn.tsx:117-121` |
-| [`ConversationColumnProps`](#interface-ConversationColumnProps) | interface | ×1 | ×1 |  | `src/frontend/features/conversation/ConversationColumn.tsx:57-89` |
-| [`TURN_PAGE_SIZE`](#interface-TURN_PAGE_SIZE) | constant | ×0 | ×0 | Turns mounted at first and added per "Show earlier turns": older ones create no elements (smooth streaming). | `src/frontend/features/conversation/ConversationColumn.tsx:23` |
+| [`ConversationColumn`](#interface-ConversationColumn) | function | ×3 | ×3 | The column of a conversation's turns, shared by the chat and Pi: every turn a card, open or collapsed to its header… | `src/frontend/features/conversation/ConversationColumn.tsx:181-612` |
+| [`ConversationReveal`](#interface-ConversationReveal) | interface | ×3 | ×3 | A turn to mount, open and scroll to, once per `seq`. | `src/frontend/features/conversation/ConversationColumn.tsx:52-57` |
+| [`ConversationTurn`](#interface-ConversationTurn) | interface | ×3 | ×4 | One question and its answer as the column sees it. | `src/frontend/features/conversation/ConversationColumn.tsx:40-49` |
+| [`scrollToTurn`](#interface-scrollToTurn) | function | ×2 | ×2 | Scrolls the turn `key` to the top of the view, true when it is mounted. | `src/frontend/features/conversation/ConversationColumn.tsx:121-125` |
+| [`ConversationColumnProps`](#interface-ConversationColumnProps) | interface | ×1 | ×1 |  | `src/frontend/features/conversation/ConversationColumn.tsx:59-93` |
+| [`TURN_PAGE_SIZE`](#interface-TURN_PAGE_SIZE) | constant | ×0 | ×0 | Turns mounted at first and added per "Show earlier turns": older ones create no elements (smooth streaming). | `src/frontend/features/conversation/ConversationColumn.tsx:25` |
 
 <a id="interface-ConversationColumn"></a>
 
-**`ConversationColumn`** · `src/frontend/features/conversation/ConversationColumn.tsx:175-548` · function · ×3 files · ×3 uses
+**`ConversationColumn`** · `src/frontend/features/conversation/ConversationColumn.tsx:181-612` · function · ×3 files · ×3 uses
 
 ```tsx
-export function ConversationColumn<T extends ConversationTurn>({ turns, renderPreview, previewText, renderBody, renderAfter, renderBefore, header, footer, reveal = null, onLoadEarlier, followSeq = 0, paddingBottom, onColumnChange, scrollRef: outerScrollRef, wide: heldWide, onWideChange, readOnly = false }: ConversationColumnProps<T>)
+export function ConversationColumn<T extends ConversationTurn>({ turns, renderPreview, previewText, searchText, renderBody, renderAfter, renderBefore, header, footer, reveal = null, onLoadEarlier, followSeq = 0, paddingBottom, onColumnChange, scrollRef: outerScrollRef, wide: heldWide, onWideChange, readOnly = false }: ConversationColumnProps<T>)
 ```
 
 The column of a conversation's turns, shared by the chat and Pi: every turn a card, open or collapsed to its header over a preview.
@@ -87,12 +88,14 @@ The column of a conversation's turns, shared by the chat and Pi: every turn a ca
   A key from inside a column's surface (its composer too) reaches that column only, one from elsewhere in the active tab the
   first column that takes it, a text field outside every column keeps its keys. A `readOnly` column takes none
 - `reveal` mounts and opens its turn, then scrolls to it (or where its `scroll` says) and holds the view there
+- The find bar searches collapsed and unmounted turns by their `searchText` and opens one while it shows a hit there. A turn the
+  reader clicks into meanwhile stays open
 - `TurnRail` beside it stands in for the hidden scrollbar
 - Column width (drag a card edge, shared app-wide) and wide mode (the top bar's toggle)
 
 <a id="interface-ConversationReveal"></a>
 
-**`ConversationReveal`** · `src/frontend/features/conversation/ConversationColumn.tsx:50-55` · interface · ×3 files · ×3 uses
+**`ConversationReveal`** · `src/frontend/features/conversation/ConversationColumn.tsx:52-57` · interface · ×3 files · ×3 uses
 
 ```tsx
 export interface ConversationReveal
@@ -102,7 +105,7 @@ A turn to mount, open and scroll to, once per `seq`.
 
 <a id="interface-ConversationTurn"></a>
 
-**`ConversationTurn`** · `src/frontend/features/conversation/ConversationColumn.tsx:38-47` · interface · ×3 files · ×4 uses
+**`ConversationTurn`** · `src/frontend/features/conversation/ConversationColumn.tsx:40-49` · interface · ×3 files · ×4 uses
 
 ```tsx
 export interface ConversationTurn
@@ -112,7 +115,7 @@ One question and its answer as the column sees it.
 
 <a id="interface-scrollToTurn"></a>
 
-**`scrollToTurn`** · `src/frontend/features/conversation/ConversationColumn.tsx:117-121` · function · ×2 files · ×2 uses
+**`scrollToTurn`** · `src/frontend/features/conversation/ConversationColumn.tsx:121-125` · function · ×2 files · ×2 uses
 
 ```tsx
 export function scrollToTurn(root: HTMLElement, key: string): boolean
@@ -122,7 +125,7 @@ Scrolls the turn `key` to the top of the view, true when it is mounted.
 
 <a id="interface-ConversationColumnProps"></a>
 
-**`ConversationColumnProps`** · `src/frontend/features/conversation/ConversationColumn.tsx:57-89` · interface · ×1 files · ×1 uses
+**`ConversationColumnProps`** · `src/frontend/features/conversation/ConversationColumn.tsx:59-93` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface ConversationColumnProps<T extends ConversationTurn>
@@ -130,7 +133,7 @@ export interface ConversationColumnProps<T extends ConversationTurn>
 
 <a id="interface-TURN_PAGE_SIZE"></a>
 
-**`TURN_PAGE_SIZE`** · `src/frontend/features/conversation/ConversationColumn.tsx:23` · constant · ×0 files · ×0 uses
+**`TURN_PAGE_SIZE`** · `src/frontend/features/conversation/ConversationColumn.tsx:25` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const TURN_PAGE_SIZE

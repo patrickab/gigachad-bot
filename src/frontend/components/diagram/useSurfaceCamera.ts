@@ -3,17 +3,20 @@
 // surface's handle, and the resizes and zooms of a canvas the diagram is embedded in.
 // - Cards are measured by the size their node declares, so a view can be computed before React Flow has rendered
 // - The camera moves only on request once the first view has settled: new nodes alone never move it
+// - A hit of the find bar outside the view is glided to
 // - What takes the focus out of sight is brought into view here: React Flow would misplace a nested card, and the browser's
 //   own scrolling is undone by React Flow
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react"
 import type { Edge, Node, ReactFlowInstance, Viewport } from "@xyflow/react"
 import { FALLBACK_SIZE } from "@/components/diagram/nestedNodes"
 import { useElementSize } from "@/hooks/useElementSize"
+import { useEventListener } from "@/hooks/useEventListener"
 import { useTwoFingerGesture } from "@/hooks/useTwoFingerGesture"
 import { useViewportReframe } from "@/hooks/useViewportReframe"
 import { useWheelGestures } from "@/hooks/useWheelGestures"
 import type { Point, Rect } from "@/lib/domain/edgeRouting"
 import type { ViewportSize } from "@/lib/domain/viewport"
+import { CAMERA_REVEAL_EVENT } from "@/lib/findInPage"
 
 /** The zoom range at a host scale of 1; a surface's limits are these times its `hostScale`. */
 export const MIN_ZOOM = 0.1
@@ -243,6 +246,16 @@ export function useSurfaceCamera<FlowNode extends Node, FlowEdge extends Edge>({
   }, [boxRef, zoomBy])
   const zoomIn = useCallback(() => stepZoom(ZOOM_STEP), [stepZoom])
   const zoomOut = useCallback(() => stepZoom(1 / ZOOM_STEP), [stepZoom])
+
+  useEventListener(boxRef, CAMERA_REVEAL_EVENT, (event) => {
+    if (!flow) return
+    event.preventDefault()
+    const { x: shiftX, y: shiftY } = event.detail
+    const isInView = shiftX === 0 && shiftY === 0
+    if (!isInView) takeCamera()
+    const { x, y, zoom } = flow.getViewport()
+    void flow.setViewport({ x: x + shiftX, y: y + shiftY, zoom }, { duration: isInView ? 0 : glideMs(), interpolate: "linear" })
+  })
 
   useWheelGestures(boxRef, { isEnabled: flow !== null, onPan: panBy, onZoom: zoomBy })
   useTwoFingerGesture(boxRef, {

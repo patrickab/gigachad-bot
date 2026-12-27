@@ -1,5 +1,5 @@
 // The contract every completion adapter fulfils: OpenAI's chat-completions JSON as plain values, the operations and `CompletionError`.
-// - Imports nothing: no Pi or OMP type may leak in, and HTTP (`Request`, `Response`, SSE bytes, `[DONE]`) stays with the caller.
+// - Imports nothing: no Pi type may leak in, and HTTP (`Request`, `Response`, SSE bytes, `[DONE]`) stays with the caller.
 // - Fields these types do not name still pass through an adapter that forwards; no layer strips or validates them away.
 
 /** Pi's thinking ladder: the same values as pi-ai's `ModelThinkingLevel`. */

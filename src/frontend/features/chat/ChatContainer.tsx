@@ -302,6 +302,7 @@ export function ChatContainer({
     onAttachmentClick: openPreview,
   })
   const previewText = (turn: ChatTurn) => answerText(turn.pair.assistant.content)
+  const searchText = (turn: ChatTurn) => `${turn.pair.user.content}\n\n${answerText(turn.pair.assistant.content)}`
   const renderBody = (turn: ChatTurn, _index: number, collapse: (() => void) | undefined) => (
     <ChatPairBody
       user={turn.pair.user}
@@ -329,6 +330,7 @@ export function ChatContainer({
             turns={turns}
             renderPreview={renderPreview}
             previewText={previewText}
+            searchText={searchText}
             renderBody={renderBody}
             renderAfter={renderAfter}
             reveal={columnReveal}

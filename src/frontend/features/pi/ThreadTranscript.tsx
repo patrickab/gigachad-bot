@@ -660,6 +660,7 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
         turns={shownTurns}
         renderBefore={(turn) => renderFoldRows(turn.key)}
         renderPreview={(turn) => <ThreadTurnPreview turn={turn} fileLinks={fileLinks} />}
+        searchText={(turn) => `${splitSkill(turn.prompt?.text ?? "").text}\n\n${answerText(turn.items)}`}
         renderBody={(turn, _index, collapse) => (
           <ThreadTurnBody turn={turn} streaming={turn === lastTurn ? streaming : null} fileLinks={fileLinks} openFile={openFile} onCollapse={collapse} turnActions={turnActions} laterTurnsOf={laterTurnsOf} />
         )}

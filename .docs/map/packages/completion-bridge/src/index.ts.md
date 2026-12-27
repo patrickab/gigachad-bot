@@ -18,7 +18,6 @@ Invariants:
 ## Imports
 
 - [`packages/completion-bridge/src/contract.ts`](contract.ts.md)
-- [`packages/completion-bridge/src/route.ts`](route.ts.md)
 
 ## Imported by
 
@@ -40,7 +39,6 @@ Invariants:
 | [`ThinkingLevel`](contract.ts.md#interface-ThinkingLevel) | re-export | ×1 | ×1 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:4` |
 | [`TokenUsage`](contract.ts.md#interface-TokenUsage) | re-export | ×1 | ×1 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:4` |
 | [`ToolCall`](contract.ts.md#interface-ToolCall) | re-export | ×1 | ×3 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:4` |
-| [`routeCompletions`](route.ts.md#interface-routeCompletions) | re-export | ×0 | ×0 | from packages/completion-bridge/src/route.ts | `packages/completion-bridge/src/index.ts:5` |
 
 <a id="interface-Completer"></a>
 
@@ -107,9 +105,3 @@ Defined in [`packages/completion-bridge/src/contract.ts`](contract.ts.md#interfa
 **`ToolCall`** · `packages/completion-bridge/src/index.ts:4` · re-export · ×1 files · ×3 uses
 
 Defined in [`packages/completion-bridge/src/contract.ts`](contract.ts.md#interface-ToolCall)
-
-<a id="interface-routeCompletions"></a>
-
-**`routeCompletions`** · `packages/completion-bridge/src/index.ts:5` · re-export · ×0 files · ×0 uses
-
-Defined in [`packages/completion-bridge/src/route.ts`](route.ts.md#interface-routeCompletions)
