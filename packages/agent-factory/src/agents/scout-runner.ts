@@ -10,9 +10,8 @@
  * - Its run facts carry its caller's wave (a task caller's: the task record's, null once the task is gone) and the
  *   declaration's plan
  * - `report.md` is the report plus a MEMORY section built from the written log (`writtenLog`), not from the model; the
- *   report is the thread's handoff (`SCOUT_ANSWER`)
+ *   report is the thread's handoff, in the form its type's entry gives (`SUBAGENTS`)
  */
-import { obj, str, type Static } from "harness-bridge/schema";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { compose } from "./context-launcher.ts";
@@ -30,12 +29,9 @@ import { withLock } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
 import { errorText } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
+import { SUBAGENTS, type SubagentReport } from "./subagents.ts";
 
 const POLL_MS = 1_000;
-
-export const SCOUT_ANSWER = obj({ report: str({ description: "The report: its sections in order, each name alone on its line" }) });
-const EXPLAINER_ANSWER = obj({ report: str({ description: "The whole answer the brief asks for, in its form" }) });
-const ANSWERS = { scout: SCOUT_ANSWER, explainer: EXPLAINER_ANSWER };
 
 /** A map entry as the scout reads it: a directory or file path, the root by name. */
 const mapEntryName = (path: string) => path || "(the root)";
@@ -46,13 +42,14 @@ const mapEntryName = (path: string) => path || "(the root)";
  * budget of its length; and the overviews it delivered.
  */
 export async function scoutBrief(declaration: ScoutDeclaration, root: string): Promise<ComposedPrompt & { delivered: DeliveredOverview[] }> {
-  const questions = declaration.questions.map((question, index) => `${index + 1}. ${question}`).join("\n");
-  const overviews = declaration.writes.length === 0 ? "no overview" : `only the overviews of: ${declaration.writes.map(mapEntryName).join(", ")}`;
+  const { writes, length } = declaration.params;
+  const questions = declaration.params.questions.map((question, index) => `${index + 1}. ${question}`).join("\n");
+  const overviews = writes.length === 0 ? "no overview" : `only the overviews of: ${writes.map(mapEntryName).join(", ")}`;
   const paths = (await isAtNamedCommit(root, declaration.id))
     ? `You write the notes your concern asks for and ${overviews}. Your folder holds commit ${declaration.commit}; your map tools read and write the map at it.`
     : `You write the note of every file you read, wherever it lies, and ${overviews}. Your folder holds your caller's folder as it is, with its uncommitted and new files; your map tools read and write the map at commit ${declaration.commit}, which may lack files git does not track there.`;
-  const map = await taskMap(root, declaration.writes, declaration.commit);
-  const inputs = { ...map.inputs, paths, concern: declaration.concern, questions, budget: SCOUT_REPORT_BUDGETS[declaration.length] };
+  const map = await taskMap(root, writes, declaration.commit);
+  const inputs = { ...map.inputs, paths, concern: declaration.concern, questions, budget: SCOUT_REPORT_BUDGETS[length] };
   return { ...composedPrompt(await compose(declaration.role, { root, ...inputs })), delivered: map.delivered };
 }
 
@@ -125,7 +122,7 @@ async function main(dir: string): Promise<void> {
         promptParts: brief.parts,
         facts,
         values,
-        outputSchema: ANSWERS[declaration.role],
+        outputSchema: SUBAGENTS[declaration.role].report,
         log: (text) => console.error(text),
         cancelled: () => isStopping,
       });
@@ -136,7 +133,7 @@ async function main(dir: string): Promise<void> {
     await recordScoutState(dir, "cancelled");
     return;
   }
-  const report = run.handoff === null ? "" : (run.handoff as Static<typeof SCOUT_ANSWER>).report.trim();
+  const report = run.handoff === null ? "" : (run.handoff as SubagentReport).report.trim();
   if (run.end.kind !== "settled" || report === "") {
     await recordScoutState(dir, "failed", run.end.kind !== "settled" ? (run.end.error ?? `the scout's run ended ${run.end.kind}`) : "the scout ended without a report");
     return;

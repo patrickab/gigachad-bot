@@ -107,16 +107,15 @@ async function sendUpdateScout(fold: WaveFold, change: OwnChange, pages: readonl
   const overviews = pathsOf("overview");
   const writes = await overviewsUpFrom(fold.repo, overviews, { store: await repoStoreName(fold.repo), commit: change.tip });
   const request = {
+    type: "scout" as const,
+    task: updateConcern(fold, change, notes, overviews),
+    params: { writes, length: "brief" as const },
     caller: { kind: "wave" as const, id: fold.id },
     plan: fold.plan,
     repo: fold.repo,
     waveOverrides: fold.overrides,
     dir: fold.repo,
     commit: change.tip,
-    concern: updateConcern(fold, change, notes, overviews),
-    questions: [],
-    writes,
-    length: "brief" as const,
   };
   await sendScout(request, env);
 }

@@ -145,7 +145,7 @@ const kindsOfWork: [string, (origin: string) => Promise<unknown>][] = [
     "scout",
     (origin) => {
       const caller = { kind: "session" as const, id: origin };
-      return writeScoutDeclaration(scoutDir(caller, taskId(1)), { id: taskId(1), caller, repo: caseDir, cwd: caseDir, concern: "how a works", questions: [], mapStore: "app", plan: null, writes: [], length: "normal", commit: "abc", agent: { tier: "small", model: "test/scout", thinking: null }, createdAt: CREATED_AT });
+      return writeScoutDeclaration(scoutDir(caller, taskId(1)), { id: taskId(1), caller, repo: caseDir, cwd: caseDir, concern: "how a works", params: {}, mapStore: "app", plan: null, commit: "abc", agent: { tier: "small", model: "test/scout", thinking: null }, createdAt: CREATED_AT });
     },
   ],
   [

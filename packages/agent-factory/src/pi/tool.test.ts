@@ -85,7 +85,7 @@ test("scouts.start through the command is refused when only the assignment file 
     expect(process.env[AGENT_VALUE.scoutId]).toBeUndefined();
     const packageRoot = join(import.meta.dirname, "../..");
     // `caseDir` is no git repository, so a call that is not refused starts no scout either.
-    const call = callCli(packageRoot, "scouts.start", { concern: "where is a.txt" }, { cwd: caseDir, env: { ...process.env } });
+    const call = callCli(packageRoot, "scouts.start", { type: "scout", task: "where is a.txt" }, { cwd: caseDir, env: { ...process.env } });
     await expect(call).rejects.toMatchObject({ code: "refused" });
   } finally {
     unassign();

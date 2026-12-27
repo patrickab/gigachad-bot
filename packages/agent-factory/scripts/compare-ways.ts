@@ -486,7 +486,7 @@ async function runPlan(root: string, isSetupOnly: boolean): Promise<void> {
   const sampler = sampleProcesses(trial);
   let failure: string | null = null;
   try {
-    const scout = await factory(trial, "scouts.start", { concern: SCOUT_CONCERN, wait: true });
+    const scout = await factory(trial, "scouts.start", { type: "scout", task: SCOUT_CONCERN, params: { wait: true } });
     log(`${trial.name}: scout ${scout.scout.state}`);
     await approvePlan(trial);
     await landPlan(trial, deadline);

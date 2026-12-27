@@ -40,7 +40,7 @@ import { sessionFile, sessionThread } from "./agent-runs.ts";
 import { compose } from "./context-launcher.ts";
 import { agentSessionEntries } from "./thread-transcript.ts";
 import { runRoleChild, withRoleSlot, type RoleLaunch } from "./role-child.ts";
-import { SCOUT_ANSWER } from "./scout-runner.ts";
+import { SUBAGENTS } from "./subagents.ts";
 import { threadRecordPath, toolServerPaths, type ThreadRecord } from "./tool-server.ts";
 
 useCoreFixture();
@@ -73,7 +73,7 @@ async function runScout(name: string, repo: string, prompt: string) {
     rolePrompt: undefined,
     prompt,
     values: { FACTORY_SCOUT_ID: SCOUT_ID },
-    outputSchema: SCOUT_ANSWER,
+    outputSchema: SUBAGENTS.scout.report,
     log: () => {},
     cancelled: () => false,
   });

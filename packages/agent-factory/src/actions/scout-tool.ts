@@ -1,5 +1,6 @@
 /**
- * The `scout` tool for supervisor sessions and factory agents: `scouts.start` with the caller's choice to wait.
+ * The `scout` tool for supervisor sessions and factory agents: `scouts.start` with the caller's choice to wait. It takes
+ * the call of the action, `{type, task, tier?, params?}`; a factory agent gives no `tier` and none of `CALL_PARAMS`.
  * - A coder's report is owed to it: `held` (its `agent_before_settle`) waits until every owed scout ended, so the
  *   coder's turn does not end before its scouts reported. A supervisor's report is a factory notice
  * - One report per scout: a waited call (`notices.claim`) and the notifier (`notices.pending`) claim the same key in
@@ -14,8 +15,8 @@ import { obj } from "harness-bridge/schema";
 import { present, scoutCard, scoutEndTitle } from "../views/cards.ts";
 import { FINAL_SCOUT_STATES } from "../answers.ts";
 import type { ScoutView } from "../agents/scouts.ts";
-import { isRecord, short } from "../base/util.ts";
-import { SCOUT_START_PARAMS, SCOUT_TOOL_NAME } from "../agents/scout-params.ts";
+import { FactoryError, isRecord, short } from "../base/util.ts";
+import { CALL_PARAMS, describeSubagents, SUBAGENT_START_PARAMS } from "../agents/subagents.ts";
 import { callFactoryToolChild, factoryCall, factoryView } from "./factory-call.ts";
 
 /** The custom message that carries a scout's report to a coder. */
@@ -57,7 +58,7 @@ export interface ScoutToolOptions {
 }
 
 export interface ScoutTracker {
-  /** One scout call, `{concern, questions?, writes?, length?, wait?, repo?}`: the answer as text and the full view. */
+  /** One scout call, `{type, task, tier?, params?}`: the answer as text and the full view. */
   call(params: unknown, signal: AbortSignal | undefined, ctx: ScoutContext): Promise<ScoutCallAnswer>;
   /** `call` for a caller without a session context. */
   callAs(params: unknown, signal: AbortSignal | undefined, caller: ScoutCaller): Promise<ScoutCallAnswer>;
@@ -82,6 +83,18 @@ export function scoutReportText(scout: ScoutView): string {
 /** The agent's text of a `scouts.start` answer. */
 const answerText = async (scout: ScoutView, timedOut: boolean, joined: boolean, cwd: string) => (await factoryView("scouts.start", {}, { scout, timedOut, joined }, cwd)).text;
 
+/** The `params` of a call: null when they are no object, which the action refuses. */
+function paramsOf(call: Record<string, unknown>): Record<string, unknown> | null {
+  const params = call.params ?? {};
+  return isRecord(params) ? params : null;
+}
+
+/** `call` with its `wait` set; one whose `params` are no object stays as it is. */
+function withWait(call: Record<string, unknown>, wait: boolean): Record<string, unknown> {
+  const params = paramsOf(call);
+  return params === null ? call : { ...call, params: { ...params, wait } };
+}
+
 export function createScoutTracker(options: ScoutToolOptions): ScoutTracker {
   /** The coder's scouts whose report it has not had, each with the cwd of the call that started it. */
   const owed = new Map<string, string>();
@@ -89,9 +102,10 @@ export function createScoutTracker(options: ScoutToolOptions): ScoutTracker {
 
   const callAs = async (params: unknown, signal: AbortSignal | undefined, caller: ScoutCaller): Promise<ScoutCallAnswer> => {
     const { cwd } = caller;
+    const call = isRecord(params) ? params : {};
     const coder = options.isCoder();
     const started = await callFactoryToolChild({
-      params: { ...(isRecord(params) ? params : {}), action: "scouts.start", wait: false },
+      params: { ...withWait(call, false), action: "scouts.start" },
       role: "supervisor",
       cwd,
       origin: caller.origin,
@@ -101,7 +115,7 @@ export function createScoutTracker(options: ScoutToolOptions): ScoutTracker {
     const holds = coder && (options.holds?.() ?? true);
     const later = holds ? "its report arrives as a message before your turn ends" : coder ? "read its report with scouts.get" : "its report arrives as a factory report";
     if (holds) owed.set(scout.id, cwd);
-    if (!isRecord(params) || params.wait !== true) return { text: `${await answerText(scout, false, joined, cwd)}\n${later}`, result: { scout, timedOut: false, joined } };
+    if (paramsOf(call)?.wait !== true) return { text: `${await answerText(scout, false, joined, cwd)}\n${later}`, result: { scout, timedOut: false, joined } };
     if (!coder) waiting.add(scout.id);
     let view: ScoutView;
     try {
@@ -151,14 +165,13 @@ export function createScoutTracker(options: ScoutToolOptions): ScoutTracker {
 
 /** A factory agent's scout: it always waits and explores the agent's own folder. */
 export const REVIEW_SCOUT = {
-  name: SCOUT_TOOL_NAME,
+  name: "scout",
   label: "Scout",
-  description:
-    "Send a read-only scout into the work under review: it answers a concern (and questions) from the repository's map, explores where the map is not current, writes the notes of the files it reads, may write the overviews of the directories you give it (writes) and reports RESULT (the answer) / ANSWERS (one per question), then MISSING / DECISIONS / KEY FACTS / FILES / MEMORY (the map entries it wrote or confirmed); length: brief, normal (default) or full (complete, untruncated). The call waits for the report, 15 minutes at the latest.",
+  description: `Give a read-only agent one task in your folder; the call waits for its report, 15 minutes at the latest.\n${describeSubagents(CALL_PARAMS)}`,
   promptSnippet: "Ask a read-only scout about the code and wait for its report",
-  /** The start schema without `wait`, `repo` and `tier`: a factory agent's scout runs on the scout role's tier. */
+  /** The start schema without `tier`: a factory agent's scout runs on the scout role's tier. */
   parameters() {
-    const { wait: _wait, repo: _repo, tier: _tier, ...params } = SCOUT_START_PARAMS;
+    const { tier: _tier, ...params } = SUBAGENT_START_PARAMS;
     return obj(params);
   },
 };
@@ -168,7 +181,13 @@ const LATE_REPORT = "its report did not arrive in time: go on without it";
 
 /** A factory agent's `scout` call through `tracker`: it waits, and a report that is late is given up. */
 export async function reviewScoutCall(tracker: ScoutTracker, params: unknown, signal: AbortSignal | undefined, caller: ScoutCaller): Promise<ScoutCallAnswer> {
-  const answer = await tracker.callAs({ ...(isRecord(params) ? params : {}), wait: true }, signal, caller);
+  const call = isRecord(params) ? params : {};
+  const refused = Object.keys(paramsOf(call) ?? {}).filter((name) => Object.hasOwn(CALL_PARAMS, name));
+  if (refused.length > 0) {
+    const names = refused.map((name) => `params.${name}`).join(", ");
+    throw new FactoryError("invalid", `give no ${names}: a factory agent waits for the report and sends it into its own folder`);
+  }
+  const answer = await tracker.callAs(withWait(call, true), signal, caller);
   const { scout, timedOut, joined } = answer.result;
   if (!timedOut) return answer;
   return { text: `${await answerText(scout, true, joined, caller.cwd)}\n${LATE_REPORT}`, result: answer.result };

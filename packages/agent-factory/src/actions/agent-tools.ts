@@ -159,7 +159,7 @@ async function scoutMapContext({ cwd, sessionId }: AgentToolCall): Promise<MapTo
   const { declaration } = await readScout(scoutDir);
   const { role } = declaration;
   const author = { role, id: declaration.id };
-  return { role, author, plan: declaration.plan, session: sessionId, store: mapStore, commit, cwd, scoutDir, writes: declaration.writes };
+  return { role, author, plan: declaration.plan, session: sessionId, store: mapStore, commit, cwd, scoutDir, writes: declaration.params.writes };
 }
 
 /** The task of a coder thread; null for any other agent. */

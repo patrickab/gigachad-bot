@@ -65,7 +65,7 @@ describe("a coder's scouts", () => {
   test("a held turn end that is stopped while a scout runs ends and leaves no waiting process", async () => {
     startInProcess();
     const tracker = createScoutTracker({ isCoder: () => true });
-    const { result } = await tracker.call({ concern: "how a works", writes: ["map/a/b"] }, undefined, ctx);
+    const { result } = await tracker.call({ type: "scout", task: "how a works", params: { writes: ["map/a/b"] } }, undefined, ctx);
     let isStopped = false;
     const held = tracker.held(() => isStopped);
     await until(() => waitingProcesses().length > 0);
@@ -78,14 +78,14 @@ describe("a coder's scouts", () => {
   test("a report arrives once: held until the turn end, or answered by a wait and not repeated", async () => {
     answerInProcess();
     const tracker = createScoutTracker({ isCoder: () => true });
-    const { result } = await tracker.call({ concern: "how a works", writes: ["map/a/b"] }, undefined, ctx);
+    const { result } = await tracker.call({ type: "scout", task: "how a works", params: { writes: ["map/a/b"] } }, undefined, ctx);
     const held = tracker.held(() => false);
     await reportScout(await scoutDirOf(result.scout.id), REPORT);
     const reports = await held;
     expect(reports.map((report) => report.details.scout)).toEqual([result.scout.id]);
     expect(reports[0].content).toContain("KEY FACTS");
     expect(await tracker.held(() => false)).toEqual([]);
-    const waitedCall = tracker.call({ concern: "how a works", writes: ["map/a/b"], wait: true }, undefined, ctx);
+    const waitedCall = tracker.call({ type: "scout", task: "how a works", params: { writes: ["map/a/b"], wait: true } }, undefined, ctx);
     const secondScout = async () => (await scoutDirs()).find((dir) => !dir.endsWith(result.scout.id));
     await until(async () => (await secondScout()) !== undefined);
     await reportScout((await secondScout())!, REPORT);
@@ -99,7 +99,7 @@ describe("a supervisor's scouts", () => {
   test("wait: false answers at once and owes the coder path nothing: the factory report delivers it", async () => {
     answerInProcess();
     const tracker = createScoutTracker({ isCoder: () => false });
-    const { result } = await tracker.call({ concern: "how a works", writes: ["map/a/b"] }, undefined, ctx);
+    const { result } = await tracker.call({ type: "scout", task: "how a works", params: { writes: ["map/a/b"] } }, undefined, ctx);
     expect(await tracker.held(() => false)).toEqual([]);
     await reportScout(await scoutDirOf(result.scout.id), REPORT);
     const notices = namespaceNotices({ scouts: [await scoutNow(result.scout.id)] });
@@ -110,8 +110,8 @@ describe("a supervisor's scouts", () => {
     agents.isolated();
     useFakePiModels(ctx.cwd);
     const tracker = createScoutTracker({ isCoder: () => false });
-    const concern = fakePiPrompt(reply(JSON.stringify({ report: REPORT })));
-    const { result } = await tracker.call({ concern, writes: ["map/a/b"], wait: true }, undefined, ctx);
+    const task = fakePiPrompt(reply(JSON.stringify({ report: REPORT })));
+    const { result } = await tracker.call({ type: "scout", task, params: { writes: ["map/a/b"], wait: true } }, undefined, ctx);
     expect(result).toMatchObject({ timedOut: false, scout: { state: "done" } });
     expect((await readDelivered()).has(scoutNoticeKey(result.scout.id))).toBe(true);
   });
@@ -121,9 +121,9 @@ describe("a supervisor's scouts", () => {
     { starter: "other-session", isClaimed: false },
   ])("a waited report of a scout $starter started is answered whole, its notice claimed: $isClaimed", async ({ starter, isClaimed }) => {
     answerInProcess();
-    const { scout } = await callAction("scouts.start", { concern: "how a works" }, { cwd: ctx.cwd, origin: starter });
+    const { scout } = await callAction("scouts.start", { type: "scout", task: "how a works" }, { cwd: ctx.cwd, origin: starter });
     const tracker = createScoutTracker({ isCoder: () => false });
-    const waitedCall = tracker.call({ concern: "how a works", wait: true }, undefined, ctx);
+    const waitedCall = tracker.call({ type: "scout", task: "how a works", params: { wait: true } }, undefined, ctx);
     await until(() => tracker.waiting.has(scout.id));
     await reportScout(await scoutDirOf(scout.id), REPORT);
     const { text, result } = await waitedCall;
