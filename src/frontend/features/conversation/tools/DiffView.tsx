@@ -1,6 +1,4 @@
-// What an opened tool row shows of a call: the file change it made, a file's text, a shell command, terminal output.
-// - Raw text throughout, never rendered markdown; code takes the app's syntax colours, output those of `terminalText.ts`
-// - A long text opens with one end (`Clipped`), the rest one click away; shown at its end it follows what is appended
+// What an opened tool row shows as raw text: a file change, a file, a shell command, terminal output.
 "use client"
 
 import { useHighlightedLines } from "@gigachad/chat-ui/useHighlightedHtml"
@@ -11,7 +9,6 @@ import { languageOfPath } from "./format"
 import { isDiffOutput, meaningSpans, terminalLines, type TerminalLine } from "./terminalText"
 import "./tools.css"
 
-/** Diff text a tool result carries: `details.patch` (unified) first, else `details.diff` (unified or Pi's display diff). */
 export function getResultDiff(details: unknown): string | null {
   if (!isRecord(details)) return null
   if (typeof details.patch === "string" && details.patch) return details.patch
@@ -20,12 +17,11 @@ export function getResultDiff(details: unknown): string | null {
 }
 
 const CLIPPED_LINES = 24
-/** Fewer hidden lines than this are shown: a button would take their place. */
+// Fewer hidden lines than this are shown: a button would take their place
 const MIN_HIDDEN_LINES = 4
-/** Longer code stays without colours. */
 const MAX_HIGHLIGHTED_CHARS = 200_000
 
-/** The lines `start` to `end` of a text of `total` lines: `keep` tells which end stays while it is clipped. */
+/** A long text cut to its `keep` end, the rest one click away; kept at the end it follows what is appended. */
 function Clipped({ total, keep, children }: { total: number; keep: "start" | "end"; children: (start: number, end: number) => ReactNode }) {
   const [showAll, setShowAll] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -58,7 +54,7 @@ function Clipped({ total, keep, children }: { total: number; keep: "start" | "en
   )
 }
 
-/** The markup of each line of `code` in `language`, null until it is highlighted (and for very long code). */
+/** Null until highlighted, and for very long code. */
 function useLineMarkup(code: string, language: string): string[] | null {
   const highlighted = useHighlightedLines(code, language, code.length <= MAX_HIGHLIGHTED_CHARS)
   return useMemo(() => {
@@ -82,7 +78,6 @@ function CodeLine({ kind = "context", number, text, markup }: { kind?: "context"
   )
 }
 
-/** A file's text with line numbers and syntax colours. */
 export function FileText({ text, path, firstLine = 1, keep }: { text: string; path: string | null; firstLine?: number; keep: "start" | "end" }) {
   const code = text.replace(/\n$/, "")
   const lines = useMemo(() => code.split("\n"), [code])
@@ -98,7 +93,7 @@ export function FileText({ text, path, firstLine = 1, keep }: { text: string; pa
   )
 }
 
-/** A file change, line by line: removed and added lines tinted, gaps between its parts marked. `path` names the file when the diff does not. */
+/** `path` names the file when the diff does not. */
 export function DiffView({ files, path }: { files: readonly PatchFile[]; path: string | null }) {
   return (
     <div className="pi-code pi-tool-call-scroll">
@@ -133,7 +128,6 @@ function FileDiff({ file, path }: { file: PatchFile; path: string | null }) {
   })
 }
 
-/** A shell command behind its prompt, in full. */
 export function ShellCommand({ command }: { command: string }) {
   const markup = useLineMarkup(command, "bash")
   return (
@@ -157,7 +151,6 @@ const TerminalLineView = memo(function TerminalLineView({ line, isDiff }: { line
   ))}</>
 })
 
-/** Terminal text in its colours, `start` to `end` of its lines. */
 function TerminalText({ text, start = 0, end }: { text: string; start?: number; end?: number }) {
   const lines = useMemo(() => terminalLines(text), [text])
   const isDiff = useMemo(() => isDiffOutput(text), [text])
@@ -166,7 +159,7 @@ function TerminalText({ text, start = 0, end }: { text: string; start?: number; 
   ))}</>
 }
 
-/** A tool's text output; `isError`: all of it is the error message. A long one shows its `keep` end first. */
+/** A tool's text output; `isError`: all of it is the error message. */
 export function PairedResult({ text, isEmpty, isError, keep = "end" }: { text: string; isEmpty: boolean; isError: boolean; keep?: "start" | "end" }) {
   const shown = text.trimEnd()
   if (isEmpty) return <pre className="pi-tool-call-output" data-empty="true">(no output)</pre>

@@ -81,6 +81,15 @@ export function isRecord<V = unknown>(value: unknown): value is Record<string, V
   return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
+type PropComparisons<Props> = { [Name in keyof Props]-?: (previous: Props[Name], next: Props[Name]) => boolean }
+
+/** A `memo` comparison whose type demands one for every prop, so a new prop cannot be left out. */
+export function comparePropsBy<Props extends object>(comparisons: PropComparisons<Props>): (previous: Props, next: Props) => boolean {
+  const names = Object.keys(comparisons) as (keyof Props)[]
+  const isSameProp = <Name extends keyof Props>(name: Name, previous: Props, next: Props) => comparisons[name](previous[name], next[name])
+  return (previous, next) => names.every((name) => isSameProp(name, previous, next))
+}
+
 /** Read `blob` as a `data:` URL. */
 export function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {

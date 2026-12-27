@@ -1,10 +1,6 @@
 /**
- * The turns of a conversation as ticks at the pane's right edge, in place of a scrollbar: hovering shows a turn's own card scaled down, a click goes to it.
- * - Sits beside the scroller, not in it: the scroller's clip would cut it off. The host pane must be positioned (`relative`)
- * - The card is the column's own `ConversationTurnCard`: this file only scales, clips and places it. It takes up to half the rail's height, then scrolls on its own, and stays while the pointer is on it.
- *   A click on it goes to the turn too, except on its own controls. Edits are paused in it
- * - Pointer only, ticks hidden from assistive technology: Ctrl/Cmd+Up/Down moves over the same turns by keyboard
- * - Ticks share the height, so a pointer position maps to a turn however long the conversation is
+ * A conversation's turns as ticks at the pane's right edge, in place of a scrollbar: hovering previews a turn, a click goes to it.
+ * Its host must be positioned (`relative`).
  */
 "use client"
 
@@ -16,13 +12,12 @@ import { TurnEditsPaused } from "./TurnQuestion"
 
 const MIN_TURNS = 3
 const TICK_PX = 10
-/** The turn read now is the last one that starts above this share of the view. */
+// The turn read now is the last one that starts above this share of the view
 const READING_LINE = 0.15
 const CARD_SCALE = 0.7
-/** What a click inside the card is for itself: controls, sortable headers, equations that copy. */
+// Clicks on these act inside the card; anywhere else goes to the turn
 const CARD_CONTROLS = "a, button, summary, input, th, img, .katex"
 
-/** The key of the turn being read, following the scroller. */
 function useReadTurn(scroller: RefObject<HTMLDivElement | null>, lastKey: string | undefined): string | undefined {
   const [readKey, setReadKey] = useState(lastKey)
   useEffect(() => {
@@ -56,15 +51,12 @@ export function TurnRail<T extends { key: string; label: string }>({ turns, scro
   bottom?: number
   /** The column's width, which the card's content is laid out at before scaling. */
   columnWidth: number
-  /** An open turn's card content, the column's own. */
   renderBody: (turn: T, index: number, collapse: undefined) => ReactNode
   onJump: (key: string) => void
-  /** The pointer came to the rail. */
   onEnter?: () => void
 }) {
   const readKey = useReadTurn(scroller, turns.at(-1)?.key)
-  /** `at`: the tick's place as a percentage of the rail's height. */
-  const [hovered, setHovered] = useState<{ index: number; at: number } | null>(null)
+  const [hovered, setHovered] = useState<{ index: number; railPercent: number } | null>(null)
   // Sweeping over many ticks moves the card at once, its content follows when there is time
   const cardIndex = useDeferredValue(hovered?.index)
   const shown = cardIndex === undefined ? undefined : turns[cardIndex]
@@ -81,7 +73,7 @@ export function TurnRail<T extends { key: string; label: string }>({ turns, scro
     const share = (event.clientY - rect.top) / Math.max(1, rect.height)
     const index = Math.max(0, Math.min(turns.length - 1, Math.floor(share * turns.length)))
     const y = strip.offsetTop + ((index + 0.5) / turns.length) * rect.height
-    return { index, at: (100 * y) / Math.max(1, strip.parentElement!.offsetHeight) }
+    return { index, railPercent: (100 * y) / Math.max(1, strip.parentElement!.offsetHeight) }
   }
   const jumpTo = (key: string) => {
     onJump(key)
@@ -95,6 +87,7 @@ export function TurnRail<T extends { key: string; label: string }>({ turns, scro
       onMouseEnter={onEnter}
       onMouseLeave={() => setHovered(null)}
     >
+      {/* Pointer only: the column's keys move over the same turns */}
       <div
         aria-hidden
         className="pointer-events-auto flex min-h-0 cursor-pointer flex-col"
@@ -123,7 +116,7 @@ export function TurnRail<T extends { key: string; label: string }>({ turns, scro
         // Shifted up by the tick's own share: the card stays within the rail's height and always reaches the tick, so the pointer can move onto it
         <div
           className="pointer-events-auto absolute right-full flex max-h-[50%] max-w-[70vw] pr-1"
-          style={{ top: `${hovered.at}%`, transform: `translateY(-${hovered.at}%)`, width: columnWidth * CARD_SCALE }}
+          style={{ top: `${hovered.railPercent}%`, transform: `translateY(-${hovered.railPercent}%)`, width: columnWidth * CARD_SCALE }}
         >
           <div
             key={shown.key}
