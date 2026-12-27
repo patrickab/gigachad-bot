@@ -100,7 +100,7 @@ export function ComposerSendButton({ isStreaming, busy, ready, hasFollowUp = fal
     )
   }
   return (
-    <button aria-label="Send message" title={sendTooltip(hasFollowUp)} onClick={onSend} disabled={!ready} className={composerSendButton(ready)}>
+    <button aria-label="Send message" title={sendTooltip(hasFollowUp)} onClick={onSend} disabled={!ready} className={cn(composerSendButton(ready), ready && "accent-send")}>
       <ArrowUp className="h-4 w-4" />
     </button>
   )

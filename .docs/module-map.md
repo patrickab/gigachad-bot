@@ -1894,6 +1894,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── ReasoningSelector.tsx         The control for how much a model should reason, and the rule for which effort level a model actually gets.
 │   │   │   │   ├── ServerAddress.tsx             The desktop app's server settings: the first-start prompt for the server address and the rows to change it or dev mode.
 │   │   │   │   ├── SettingsMenu.tsx              The settings menu in the sidebar: system prompt, Deep Research and web search options, display switches, host actions.
+│   │   │   │   ├── ThemeSection.tsx              The settings menu's theme section: presets, accent and surface levels, shown on the whole app while they change.
 │   │   │   │   ├── ThemeToggle.tsx               The button that switches the app between light and dark theme.
 │   │   │   │   └── useModelSettings.tsx          Holds the state of the "Manage models" view and saves its changes, with the line showing a failed save.
 │   │   │   ├── sharing/                          Public share links: the panel that creates or revokes a resource's link, and the lookup of what a link opens.
@@ -1978,6 +1979,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── useOpenAsks.ts                    Shares the list of agents' open questions between views and keeps it current while one of them is visible.
 │   │   │   ├── useOutgoing.ts                    A message a document sends to its chat, whose panel opens for it: held until the thread is read, given back when it…
 │   │   │   ├── useOutsidePress.ts                React hook that calls back when the user presses outside an element, for closing menus and popovers
+│   │   │   ├── usePaletteKey.ts                  ?
 │   │   │   ├── usePolling.ts                     React hooks that repeat a load at an interval, pausing while the page is hidden, and tell whether the page is visible
 │   │   │   ├── useRequiredContext.ts             React hook that reads a context and throws a clear message when its provider is missing
 │   │   │   ├── useResetOnChange.ts               React hooks that reset a component's state during render when a value changes or a dialog opens
@@ -2136,6 +2138,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── userSettings.ts               Registry of the settings that follow the user to every device, such as theme and default model, stored on the server.
 │   │   │   ├── storage.ts                        Safe access to browser storage that never throws, even when storage is blocked, full or missing
 │   │   │   ├── store.ts                          Minimal shared store: one value outside React that tells its subscribers when it is replaced
+│   │   │   ├── theme/                            ?
+│   │   │   │   └── customTheme.ts                The user's own theme: turns one hue, an accent strength, a tint and two surface levels per mode into the app's colors.
 │   │   │   ├── themeTransition.ts                Plays the animated colour change when the theme switches, one switch at a time for the whole page
 │   │   │   ├── toolCalls.ts                      Reads a chat's tool calls into the data each renderer shows: sources, plots, diagrams, mind maps
 │   │   │   ├── utils.ts                          Small helpers used across the interface: class names, keyboard checks, error texts, elapsed times and short counts

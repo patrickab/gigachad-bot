@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { themedPlotLayout, withAppNeutrals, type PlotTheme } from "../plotTheme"
 
 const theme: PlotTheme = {
-  isLight: false, ink: "rgb(180, 170, 160)", inkFaint: "rgb(100, 95, 90)", surfaceElevated: "rgb(30, 28, 26)", grid: "rgb(47, 44, 40)", sansFont: "Outfit",
+  isLight: false, ink: "rgb(180, 170, 160)", inkFaint: "rgb(100, 95, 90)", surfaceElevated: "rgb(30, 28, 26)", grid: "rgb(47, 44, 40)", traceLimits: [0, 1], sansFont: "Outfit",
 }
 
 describe("withAppNeutrals", () => {
@@ -38,4 +38,15 @@ it("themes sliders and buttons and keeps what they do", () => {
   const layout = themedPlotLayout({ sliders: [{ active: 3, bgcolor: "white" }], updatemenus: [{ type: "buttons" }] }, theme, null)
   expect(layout.sliders).toEqual([expect.objectContaining({ active: 3, bgcolor: theme.grid, font: { color: theme.ink } })])
   expect(layout.updatemenus).toEqual([expect.objectContaining({ type: "buttons", bgcolor: theme.surfaceElevated })])
+})
+
+describe("trace colors", () => {
+  const firstTrace = (part: Partial<PlotTheme>) => (themedPlotLayout({}, { ...theme, ...part }, null).colorway as string[])[0]
+
+  it("keep the app's own shades until a custom theme's surfaces come too close", () => {
+    expect(firstTrace({})).toBe("oklch(72% 0.11 250)")
+    expect(firstTrace({ isLight: true })).toBe("oklch(52% 0.13 250)")
+    expect(firstTrace({ traceLimits: [0.8, 1] })).toBe("oklch(80% 0.11 250)")
+    expect(firstTrace({ isLight: true, traceLimits: [0, 0.4] })).toBe("oklch(40% 0.13 250)")
+  })
 })

@@ -123,7 +123,6 @@ function Grain({ isStill }: { isStill: boolean }) {
 }
 
 function NightOcean() {
-  const theme = useThemeName()
   const [hasFrame, setHasFrame] = useState(false)
   /** Counts the canvases used up: each lost graphics context that stayed lost. */
   const [canvasKey, setCanvasKey] = useState(0)
@@ -132,8 +131,13 @@ function NightOcean() {
 
   // Before the effect below, so its first frame has the colors
   useEffect(() => {
-    colorsRef.current = { paper: toRgb(readToken("paper")), light: toRgb(readToken("ink")) }
-  }, [theme])
+    const readColors = () => { colorsRef.current = { paper: toRgb(readToken("paper")), light: toRgb(readToken("ink")) } }
+    readColors()
+    // The class switches light and dark, the style carries a custom theme: the sea follows every step of its sliders
+    const observer = new MutationObserver(readColors)
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style"] })
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
     const canvas = canvasRef.current

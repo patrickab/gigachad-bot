@@ -5370,6 +5370,27 @@ export interface components {
             /** Chat Id */
             chat_id: string;
         };
+        /**
+         * CustomTheme
+         * @description The user's own colors; the frontend derives every color from these (`src/frontend/lib/theme/customTheme.ts`).
+         */
+        CustomTheme: {
+            /** Hue */
+            hue: number;
+            /** Chroma */
+            chroma: number;
+            /** Tint */
+            tint: number;
+            dark: components["schemas"]["DarkLevels"];
+            light: components["schemas"]["LightLevels"];
+        };
+        /** DarkLevels */
+        DarkLevels: {
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+        };
         /** DecidedEntry */
         DecidedEntry: {
             /** Id */
@@ -6156,6 +6177,13 @@ export interface components {
             complete: boolean;
             /** After */
             after?: string | null;
+        };
+        /** LightLevels */
+        LightLevels: {
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
         };
         /**
          * LinkedSession
@@ -8431,6 +8459,7 @@ export interface components {
         UserSettings: {
             /** Theme */
             theme?: ("dark" | "light") | null;
+            custom_theme?: components["schemas"]["CustomTheme"] | null;
             /** Glass */
             glass?: boolean | null;
             /** Animated Background */

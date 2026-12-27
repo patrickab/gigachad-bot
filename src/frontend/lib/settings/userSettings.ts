@@ -1,7 +1,7 @@
 // Per-user settings: the one registry of settings that follow the user to every device, stored on the server (`/api/settings`).
 // - Consumes `fetchUserSettings`/`updateUserSettings`; provides `useUserSetting`, `setUserSetting`, `loadUserSettings`, `loadUserSettingsAtStart`
 // - The server keeps only what the user changed; the defaults live here, in `USER_SETTING_DEFAULTS`
-// - A copy is cached in the browser ("user-settings") so the layout's startup script applies theme and glass before the first paint
+// - A copy is cached in the browser ("user-settings") so the layout's startup script applies theme, custom theme and glass before the first paint
 // - A page follows changes made elsewhere: another tab's cache by its `storage` event (adopted without writing it back),
 //   another device's by loading when the page becomes visible. A value whose store is unanswered is never replaced
 // - Settings that belong to one device (widths, open folders) live in `deviceSettings.ts`, not here
@@ -9,6 +9,7 @@
 
 import { useSyncExternalStore } from "react"
 import { fetchUserSettings, updateUserSettings, type UserSettingsData } from "@/lib/client"
+import { applyCustomTheme, rememberCustomTheme, type CustomTheme } from "@/lib/theme/customTheme"
 import { readStorage, removeStorage, writeStorage } from "@/lib/storage"
 
 type Stored<K extends keyof UserSettingsData> = NonNullable<UserSettingsData[K]>
@@ -16,6 +17,8 @@ type Stored<K extends keyof UserSettingsData> = NonNullable<UserSettingsData[K]>
 /** Every per-user setting with the value it has for the user. */
 export interface UserSettings {
   theme: Stored<"theme">
+  /** The colors the user chose; null is the app's own look. */
+  custom_theme: CustomTheme | null
   glass: boolean
   animated_background: boolean
   /** Edit text documents in Neovim, where the platform and backend offer it. */
@@ -37,6 +40,7 @@ export type UserSettingName = keyof UserSettings
 
 export const USER_SETTING_DEFAULTS: UserSettings = {
   theme: "dark",
+  custom_theme: null,
   glass: false,
   animated_background: true,
   neovim: false,
@@ -68,6 +72,7 @@ const changedDuringLoad = new Set<keyof UserSettingsData>()
 const unansweredStores: (keyof UserSettingsData)[] = []
 let loading: Promise<void> | null = null
 let hasLoadedAtStart = false
+let isThemeShown = false
 const listeners = new Set<() => void>()
 
 const SERVER_STATE: State = { stored: {}, ready: false }
@@ -105,12 +110,19 @@ function effective<K extends UserSettingName>(stored: UserSettingsData, name: K)
   return (stored[name] ?? USER_SETTING_DEFAULTS[name]) as UserSettings[K]
 }
 
-/** Theme and glass are classes on `<html>` (globals.css); the startup script sets them first from the cache. */
+/** Theme and glass are classes on `<html>` (globals.css), a custom theme overrides palette variables there; the startup script sets them first from the cache. */
 function applyToDocument(previous: UserSettingsData | undefined, next: UserSettingsData) {
   if (typeof document === "undefined") return
   const root = document.documentElement
   if (!previous || effective(previous, "theme") !== effective(next, "theme")) root.classList.toggle("light", effective(next, "theme") === "light")
   if (!previous || effective(previous, "glass") !== effective(next, "glass")) root.classList.toggle("glass", effective(next, "glass"))
+  if (JSON.stringify(previous?.custom_theme ?? null) !== JSON.stringify(next.custom_theme ?? null)) showCustomTheme(next)
+}
+
+function showCustomTheme(stored: UserSettingsData) {
+  const theme = effective(stored, "custom_theme")
+  applyCustomTheme(theme)
+  rememberCustomTheme(theme)
 }
 
 /** `incoming`, except that the named settings keep the value held here. */
@@ -121,7 +133,11 @@ function keepingHeld(incoming: UserSettingsData, names: Iterable<keyof UserSetti
 
 /** Reads the user's settings from the server, once per call; the first call also uploads settings kept by older versions in this browser. */
 export function loadUserSettings(): Promise<void> {
-  current()
+  if (!isThemeShown) {
+    // The startup script showed the colors as an earlier version of the app may have derived them
+    isThemeShown = true
+    showCustomTheme(current().stored)
+  }
   loading ??= (async () => {
     changedDuringLoad.clear()
     // The server may answer this load from before it applies these
@@ -174,6 +190,7 @@ export function resetUserSettings() {
   legacyImport = null
   loading = null
   hasLoadedAtStart = false
+  isThemeShown = false
   changedDuringLoad.clear()
   unansweredStores.length = 0
 }

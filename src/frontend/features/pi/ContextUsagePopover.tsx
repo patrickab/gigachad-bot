@@ -15,7 +15,7 @@ import {
   type ContextBarSegment, type ContextBreakdown, type ContextDetail, type ContextPart, type ContextPartId,
 } from "./contextUsage"
 
-/** Muted, separable hues: cool for the prompt, warm for the conversation. `other` stays ink. */
+/** Muted, separable hues: cool for the prompt, warm for the conversation. `other` stays ink. A custom theme limits their lightness. */
 const HUE: Partial<Record<ContextPartId, number>> = {
   system: 250, contextFiles: 285, tools: 200,
   conversation: 115, user: 150, assistant: 115, thinking: 80, toolCalls: 50, toolResults: 25,
@@ -23,7 +23,7 @@ const HUE: Partial<Record<ContextPartId, number>> = {
 
 export function partColor(id: ContextPartId): string {
   const hue = HUE[id]
-  return hue === undefined ? "var(--ink-faint)" : `oklch(66% 0.11 ${hue})`
+  return hue === undefined ? "var(--ink-faint)" : `oklch(clamp(var(--code-min-quiet, 0), 0.66, var(--code-max-quiet, 1)) 0.11 ${hue})`
 }
 
 const BUFFER_FILL = "repeating-linear-gradient(135deg, var(--divider-strong) 0 2px, transparent 2px 5px)"

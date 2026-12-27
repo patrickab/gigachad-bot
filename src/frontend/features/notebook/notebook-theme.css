@@ -6,7 +6,7 @@
 html:root {
   /* Surfaces */
   --jp-layout-color0: var(--paper);
-  --jp-layout-color1: #090705; /* sRGB literal (paper): @jupyter/web-components parses this as a FAST design token and rejects oklch() */
+  --jp-layout-color1: var(--gc-dark-notebook-paper); /* hex: @jupyter/web-components parses this as a FAST design token and rejects oklch() */
   --jp-layout-color2: var(--surface-elevated);
   --jp-layout-color3: var(--divider-strong);
   --jp-layout-color4: var(--ink-faint);
@@ -102,32 +102,6 @@ html:root {
   --jp-elevation-z8: var(--shadow-md);
   --jp-elevation-z12: var(--shadow-lg);
 
-  /* Syntax: the user's Neovim scheme (oh-lucy-evening-custom, dark and light palettes), see the --nb-syn-* palette below.
-     Each variable carries the Neovim group the CodeMirror tag corresponds to. Plain text, identifiers and properties
-     (@variable, @property, @variable.parameter, Normal) stay the app --ink. The error color is the app --danger */
-  --jp-mirror-editor-keyword-color: var(--nb-syn-keyword);          /* t.keyword (if def return import in not and or lambda), t.bool: @keyword.*, Keyword */
-  --jp-mirror-editor-atom-color: var(--nb-syn-constant);            /* t.atom (None): @constant.builtin */
-  --jp-mirror-editor-number-color: var(--nb-syn-constant);          /* t.number: @number */
-  --jp-mirror-editor-def-color: var(--nb-syn-function);             /* definition names (def f, class C): @function */
-  --jp-mirror-editor-variable-color: var(--ink);                    /* @variable */
-  --jp-mirror-editor-variable-2-color: var(--nb-syn-constant);      /* t.self, special variables (self, cls): @variable.builtin */
-  --jp-mirror-editor-variable-3-color: var(--nb-syn-type);          /* @type */
-  --jp-mirror-editor-punctuation-color: var(--nb-syn-punctuation);  /* @punctuation.* */
-  --jp-mirror-editor-property-color: var(--ink);                    /* t.propertyName (obj.attr): @property */
-  --jp-mirror-editor-operator-color: var(--nb-syn-keyword);         /* t.operator (+ = == ->): @operator */
-  --jp-mirror-editor-comment-color: var(--nb-syn-comment);          /* @comment */
-  --jp-mirror-editor-string-color: var(--nb-syn-string);            /* @string */
-  --jp-mirror-editor-string-2-color: var(--nb-syn-string);          /* f-strings, escapes, labels: @string.special */
-  --jp-mirror-editor-meta-color: var(--nb-syn-string);              /* decorators (@cache), preprocessor: @attribute */
-  --jp-mirror-editor-builtin-color: var(--nb-syn-function);         /* t.standard(variableName) (len, print): @function.builtin */
-  --jp-mirror-editor-bracket-color: var(--nb-syn-punctuation);      /* @punctuation.bracket */
-  --jp-mirror-editor-tag-color: var(--nb-syn-keyword);              /* @tag */
-  --jp-mirror-editor-attribute-color: var(--nb-syn-attribute);      /* @tag.attribute */
-  --jp-mirror-editor-header-color: var(--nb-syn-keyword);           /* @markup.heading.1 */
-  --jp-mirror-editor-quote-color: var(--nb-syn-quote);              /* @markup.quote */
-  --jp-mirror-editor-link-color: var(--nb-syn-constant);            /* @markup.link */
-  --jp-mirror-editor-error-color: var(--danger);
-
   --jp-content-link-color: var(--ink);
   --jp-content-link-visited-color: var(--ink-muted);
   --jp-content-link-hover-color: var(--ink-muted);
@@ -156,7 +130,35 @@ html:root {
   --jp-search-unselected-match-color: var(--ink);
   --jp-cell-inprompt-font-color: var(--ink-faint);
 }
-html.light:root { --jp-scrollbar-thumb-color: 150, 146, 138; --jp-layout-color1: #f5eee0; --jp-brand-color1: #5b5851; --jp-error-color1: #c90019; }
+/* On <body>, where a custom theme limits the scheme's colors (`app/globals.css`) */
+body {
+  /* Syntax: the user's Neovim scheme (oh-lucy-evening-custom, dark and light palettes), see the --nb-syn-* palette below.
+     Each variable carries the Neovim group the CodeMirror tag corresponds to. Plain text, identifiers and properties
+     (@variable, @property, @variable.parameter, Normal) stay the app --ink. The error color is the app --danger */
+  --jp-mirror-editor-keyword-color: var(--nb-syn-keyword);          /* t.keyword (if def return import in not and or lambda), t.bool: @keyword.*, Keyword */
+  --jp-mirror-editor-atom-color: var(--nb-syn-constant);            /* t.atom (None): @constant.builtin */
+  --jp-mirror-editor-number-color: var(--nb-syn-constant);          /* t.number: @number */
+  --jp-mirror-editor-def-color: var(--nb-syn-function);             /* definition names (def f, class C): @function */
+  --jp-mirror-editor-variable-color: var(--ink);                    /* @variable */
+  --jp-mirror-editor-variable-2-color: var(--nb-syn-constant);      /* t.self, special variables (self, cls): @variable.builtin */
+  --jp-mirror-editor-variable-3-color: var(--nb-syn-type);          /* @type */
+  --jp-mirror-editor-punctuation-color: var(--nb-syn-punctuation);  /* @punctuation.* */
+  --jp-mirror-editor-property-color: var(--ink);                    /* t.propertyName (obj.attr): @property */
+  --jp-mirror-editor-operator-color: var(--nb-syn-keyword);         /* t.operator (+ = == ->): @operator */
+  --jp-mirror-editor-comment-color: var(--nb-syn-comment);          /* @comment */
+  --jp-mirror-editor-string-color: var(--nb-syn-string);            /* @string */
+  --jp-mirror-editor-string-2-color: var(--nb-syn-string);          /* f-strings, escapes, labels: @string.special */
+  --jp-mirror-editor-meta-color: var(--nb-syn-string);              /* decorators (@cache), preprocessor: @attribute */
+  --jp-mirror-editor-builtin-color: var(--nb-syn-function);         /* t.standard(variableName) (len, print): @function.builtin */
+  --jp-mirror-editor-bracket-color: var(--nb-syn-punctuation);      /* @punctuation.bracket */
+  --jp-mirror-editor-tag-color: var(--nb-syn-keyword);              /* @tag */
+  --jp-mirror-editor-attribute-color: var(--nb-syn-attribute);      /* @tag.attribute */
+  --jp-mirror-editor-header-color: var(--nb-syn-keyword);           /* @markup.heading.1 */
+  --jp-mirror-editor-quote-color: var(--nb-syn-quote);              /* @markup.quote */
+  --jp-mirror-editor-link-color: var(--nb-syn-constant);            /* @markup.link */
+  --jp-mirror-editor-error-color: var(--danger);
+}
+html.light:root { --jp-scrollbar-thumb-color: 150, 146, 138; --jp-layout-color1: var(--gc-light-notebook-paper); --jp-brand-color1: #5b5851; --jp-error-color1: #c90019; }
 
 /* Syntax palette: `--nb-syn-*` (dark `html:root`, light `html.light:root`) come from `packages/chat-ui/src/scheme.css`, generated by chezmoi from the Neovim scheme source `~/.os/assets/theme/palette.json`, imported app-wide by `app/globals.css`.
    The app defines no hue tokens for code (Shiki's andromeeda/snazzy-light in chat code blocks are other schemes) */
