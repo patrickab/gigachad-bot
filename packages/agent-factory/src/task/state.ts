@@ -4,6 +4,7 @@
  * - Provides the entry shapes the extension writes (`factory-task`, `-round`, `-gate`, `-review`, `-merge-intent`,
  *   `-merge`, `-state`, `-commit-message`, `-question`, `-message`)
  * - Provides the reducer that rebuilds a task from those entries (`rebuild`), the same one that tracks it live (`applyEntry`)
+ * - Provides whether a task rests blocked on a lost engine (`isEngineBlock`)
  * - Provides the round budget, the `/factory start` payload check and the feedback texts the coder reads
  * - Feedback texts are as short as what the coder must act on (thread coders pay per token): the recorded entries
  *   keep the full detail, and a shortened text names where to find it
@@ -27,6 +28,13 @@ export const isResting = (state: State): boolean => STATES[state].rests;
 export const isFactoryTurn = (state: State): boolean => STATES[state].factoryTurn === true;
 export const isFinal = (state: State): boolean => STATES[state].final === true;
 export type Trigger = RoundTrigger;
+
+/** Starts the reason of a task blocked because it lost the engine. */
+export const ENGINE_REASON_PREFIX = "engine: ";
+
+export function isEngineBlock(task: { state: State | null; reason: string | null; running: boolean }): boolean {
+  return task.state === "blocked" && !task.running && task.reason?.startsWith(ENGINE_REASON_PREFIX) === true;
+}
 
 export interface StartPayload extends Pick<TaskData, "request" | "title" | "settings" | "agents" | "role"> {
   /** Only in the payload, never recorded: a wave task's contracts part, before the map in the coder's first message. */

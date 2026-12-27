@@ -159,7 +159,6 @@ async function standInTaskRun({ lock, vars }: RunnerStart, args: string[]): Prom
  * The states a run of `message` records; a rejected review rests `blocked`, not `reviewing`: the stand-in fixes nothing a next round could review.
  */
 function standInStates(message: string): string[] {
-  if (message.startsWith("/factory cancel")) return ["cancelled"];
   if (message.startsWith(START)) return ["running", process.env.FAKE_PI_START_END ?? "blocked"];
   const review = message.startsWith(REVIEWED) ? (JSON.parse(message.slice(REVIEWED.length)) as { review: { approved: boolean } | null }).review : undefined;
   const isApproved = review === null || review?.approved === true;

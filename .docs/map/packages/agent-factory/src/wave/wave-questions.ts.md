@@ -50,6 +50,8 @@ Facts:
 
 - [`packages/agent-factory/src/notify/notify.ts`](../notify/notify.ts.md)
 - [`packages/agent-factory/src/plan/message-kinds.ts`](../plan/message-kinds.ts.md)
+- [`packages/agent-factory/src/plan/plan-standing.ts`](../plan/plan-standing.ts.md)
+- [`packages/agent-factory/src/stats/insights-standstills.ts`](../stats/insights-standstills.ts.md)
 - [`packages/agent-factory/src/wave/older-messages.ts`](older-messages.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/wave-build.ts`](wave-build.ts.md)
@@ -60,14 +62,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`openOrchestratorQuestion`](#interface-openOrchestratorQuestion) | function | ×4 | ×4 | The newest open own question; null: none. | `packages/agent-factory/src/wave/wave-questions.ts:56-61` |
 | [`awaitsOrchestratorAnswer`](#interface-awaitsOrchestratorAnswer) | function | ×2 | ×3 | Whether an orchestrating wave given no task (the factory's conflict tasks do not count) waits on its orchestrator's… | `packages/agent-factory/src/wave/wave-questions.ts:101-103` |
+| [`isOrchestratorQuestionOpenAt`](#interface-isOrchestratorQuestionOpenAt) | function | ×2 | ×2 | Whether the own question at `index` of `events` is open. | `packages/agent-factory/src/wave/wave-questions.ts:42-46` |
 | [`recordOrchestratorAnswer`](#interface-recordOrchestratorAnswer) | function | ×2 | ×4 | Answered or returned. null: the open question without an id. | `packages/agent-factory/src/wave/wave-questions.ts:121-137` |
 | [`untoldAnswerCount`](#interface-untoldAnswerCount) | function | ×2 | ×2 | How many answers to own questions without an id no settled turn was given. Counted, not judged by a later `told`: that… | `packages/agent-factory/src/wave/wave-questions.ts:82-86` |
 | [`CoderQuestion`](#interface-CoderQuestion) | interface | ×1 | ×3 | What the coder of a task at rest waits on. `askedAt`: when its task began to wait. | `packages/agent-factory/src/wave/wave-questions.ts:145-154` |
 | [`awaitedCoderQuestions`](#interface-awaitedCoderQuestions) | function | ×1 | ×1 | The questions the wave's coders wait on, their runners gone; `views`: its started tasks by key. | `packages/agent-factory/src/wave/wave-questions.ts:157-173` |
 | [`hasRestingQuestion`](#interface-hasRestingQuestion) | function | ×1 | ×1 | Whether an open own question has no default: nothing goes on until it is answered. | `packages/agent-factory/src/wave/wave-questions.ts:69-71` |
-| [`isOrchestratorQuestionOpenAt`](#interface-isOrchestratorQuestionOpenAt) | function | ×1 | ×1 | Whether the own question at `index` of `events` is open. | `packages/agent-factory/src/wave/wave-questions.ts:42-46` |
-| [`openOrchestratorQuestion`](#interface-openOrchestratorQuestion) | function | ×1 | ×1 | The newest open own question; null: none. | `packages/agent-factory/src/wave/wave-questions.ts:56-61` |
 | [`openOrchestratorQuestionIndex`](#interface-openOrchestratorQuestionIndex) | function | ×1 | ×1 | The index of the newest open own question; -1 when none. | `packages/agent-factory/src/wave/wave-questions.ts:51-53` |
 | [`openQuestionWithoutId`](#interface-openQuestionWithoutId) | function | ×1 | ×2 | The newest open own question without an id. | `packages/agent-factory/src/wave/wave-questions.ts:64-66` |
 | [`postOlderQuestions`](#interface-postOlderQuestions) | function | ×1 | ×1 | Posts those of `questions` asked before the pools to the orchestrator, until a turn was given them; `events`: the… | `packages/agent-factory/src/wave/wave-questions.ts:176-183` |
@@ -77,6 +79,16 @@ Facts:
 | [`toldMessageIds`](#interface-toldMessageIds) | function | ×1 | ×1 | Ids of the pool messages a settled turn was given. | `packages/agent-factory/src/wave/wave-questions.ts:205-207` |
 | [`wakesOrchestrator`](#interface-wakesOrchestrator) | function | ×1 | ×1 | Whether the pool message `message` to the orchestrator starts a turn. What came back undelivered names only its id: the… | `packages/agent-factory/src/wave/wave-questions.ts:92-95` |
 | [`OrchestratorQuestion`](#interface-OrchestratorQuestion) | type | ×0 | ×0 | `id`: of its pool message, null for one without. `default`: what the orchestrator takes unanswered, null: it waits. | `packages/agent-factory/src/wave/wave-questions.ts:33` |
+
+<a id="interface-openOrchestratorQuestion"></a>
+
+**`openOrchestratorQuestion`** · `packages/agent-factory/src/wave/wave-questions.ts:56-61` · function · ×4 files · ×4 uses
+
+```ts
+export function openOrchestratorQuestion(events: readonly WaveEvent[]): OrchestratorQuestion | null
+```
+
+The newest open own question; null: none.
 
 <a id="interface-awaitsOrchestratorAnswer"></a>
 
@@ -88,6 +100,16 @@ export function awaitsOrchestratorAnswer(fold: Pick<WaveFold, "stage" | "tasks" 
 
 Whether an orchestrating wave given no task (the factory's conflict tasks do not count) waits on its orchestrator's
 question: its runner takes no orchestrating turn and rests, and the wave is not interrupted.
+
+<a id="interface-isOrchestratorQuestionOpenAt"></a>
+
+**`isOrchestratorQuestionOpenAt`** · `packages/agent-factory/src/wave/wave-questions.ts:42-46` · function · ×2 files · ×2 uses
+
+```ts
+export function isOrchestratorQuestionOpenAt(events: readonly WaveEvent[], index: number): boolean
+```
+
+Whether the own question at `index` of `events` is open.
 
 <a id="interface-recordOrchestratorAnswer"></a>
 
@@ -142,26 +164,6 @@ export function hasRestingQuestion(events: readonly WaveEvent[]): boolean
 ```
 
 Whether an open own question has no default: nothing goes on until it is answered.
-
-<a id="interface-isOrchestratorQuestionOpenAt"></a>
-
-**`isOrchestratorQuestionOpenAt`** · `packages/agent-factory/src/wave/wave-questions.ts:42-46` · function · ×1 files · ×1 uses
-
-```ts
-export function isOrchestratorQuestionOpenAt(events: readonly WaveEvent[], index: number): boolean
-```
-
-Whether the own question at `index` of `events` is open.
-
-<a id="interface-openOrchestratorQuestion"></a>
-
-**`openOrchestratorQuestion`** · `packages/agent-factory/src/wave/wave-questions.ts:56-61` · function · ×1 files · ×1 uses
-
-```ts
-export function openOrchestratorQuestion(events: readonly WaveEvent[]): OrchestratorQuestion | null
-```
-
-The newest open own question; null: none.
 
 <a id="interface-openOrchestratorQuestionIndex"></a>
 

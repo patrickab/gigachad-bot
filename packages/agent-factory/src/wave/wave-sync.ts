@@ -18,7 +18,8 @@ import { affectedFiles, changedFiles, syncCentral, syncMessage, syncMoveError, t
 import { isFinal } from "../task/state.ts";
 import type { TaskView } from "../answers.ts";
 import type { FoldedTask, WaveFile, WaveFold } from "./wave-record.ts";
-import { conflictTask, openConflict, ProtectedConflictError } from "./wave-fixes.ts";
+import { conflictTask, ProtectedConflictError } from "./wave-fixes.ts";
+import { openConflict } from "./wave-tasks.ts";
 import { waveUpstreams, type WaveUpstream } from "./wave-links.ts";
 import { centralWithSources } from "./wave-queue.ts";
 import { appendWaveEvents, appendWaveSync, pokeWave, readWave, readWaveSyncs } from "./wave-store.ts";

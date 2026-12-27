@@ -3,11 +3,12 @@ import { describe, expect } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { callAction } from "../core.ts";
+import { lockFile } from "../base/lock.ts";
 import { agentConfigPath } from "../base/settings.ts";
 import { caseTests, commitSettings, fakePiEngine, git, until } from "../base/base-test-kit.ts";
 import { caseDir, fakeRecord, hangingThread, makeRepo, runnerHolding, setMachine, stateEntry, taskId, TASK_AGENTS, TASK_ENTRY, useCoreFixture, waveId, writeSession } from "../task/core-test-kit.ts";
 import { getWave } from "../actions/actions-test-kit.ts";
-import { orchestratorHome } from "./orchestrator.ts";
+import { ORCHESTRATOR_TURN_LOCK, orchestratorHome } from "./orchestrator.ts";
 import { lookWave, waveTaskViews } from "./wave-views.ts";
 import { sessionAgents } from "../views/tree-input.ts";
 import { recordScoutState, scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
@@ -19,7 +20,7 @@ import { taskCard, waveCard } from "../views/cards.ts";
 import { waveLockPath, waveReviewsDir, appendWaveEvent, createWave, listWaves, readWave } from "./wave-store.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
-import { addGoal, goalWave, seedAgentRecord, seedOrchestratorRecord, writeScoutSession } from "./wave-test-kit.ts";
+import { addGoal, goalWave, seedAgentRecord, seedOrchestratorRecord, sessionCall, writeJsonl, writeScoutSession } from "./wave-test-kit.ts";
 
 useCoreFixture();
 
@@ -193,6 +194,76 @@ describe("waves", () => {
 
     await appendWaveEvent(id, { kind: "stage", stage: "cancelled", reason: null });
     expect((await getWave(id)).unreachable).toEqual(["direct", "indirect"]);
+  });
+
+  const BLOCKED_AT = "2026-01-01T00:00:01.000Z";
+  /** A wave with one task without a runner, whose last state entry is `state` at `BLOCKED_AT`. */
+  const waveWithRestingTask = async (id: string, repo: string, goal?: string, state: "blocked" | "running" = "blocked") => {
+    await createWave({ id, repo, tag: "plan/w10", plan: null, title: "feat: w", request: "r", branch: "main-plan-w10", target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, ...(goal === undefined ? {} : { goal }) });
+    const record = { ...fakeRecord(taskId(1), repo), wave: id };
+    await writeTask(record);
+    await appendWaveEvent(id, { kind: "tasks", tasks: [{ key: "t", title: record.title, request: "r", after: [], id: record.id }] });
+    await appendWaveEvent(id, { kind: "task", key: "t", taskId: record.id, sessionId: record.sessionId });
+    await appendWaveEvent(id, { kind: "stage", stage: "building", reason: null });
+    writeSession(record, [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: BLOCKED_AT, data: { state, round: 1, ...(state === "blocked" ? { reason: "gates" } : {}) } }]);
+  };
+
+  for (const { name, goal } of [{ name: "without an orchestrator", goal: undefined }, { name: "whose orchestrator was told", goal: "GOAL" }]) {
+    test(`a wave ${name} whose runner and task runner died is interrupted and takes waves.retry, although it stands still`, async () => {
+      const id = waveId(7, 13);
+      await waveWithRestingTask(id, makeRepo(), goal, "running");
+      await appendWaveEvent(id, { kind: "told", count: 0, standstill: BLOCKED_AT });
+      const { view } = await lookWave(id);
+      expect([view.standstill?.cause, view.stuck, view.interrupted]).toEqual(["task_interrupted", true, true]);
+      expect(view.actions).toContain("waves.retry");
+    });
+  }
+
+  test("a wave whose runner recorded an interrupted task and rested on it stands still and is not interrupted", async () => {
+    const id = waveId(7, 14);
+    await waveWithRestingTask(id, makeRepo(), undefined, "running");
+    await appendWaveEvent(id, { kind: "stage", stage: "building", reason: null, standstill: "task_interrupted" });
+    const { view } = await lookWave(id);
+    expect([view.standstill?.cause, view.stuck, view.interrupted]).toEqual(["task_interrupted", true, false]);
+  });
+
+  for (const { name, goal, isStuckAtOnce } of [
+    { name: "with an orchestrator, once it was told", goal: "GOAL", isStuckAtOnce: false },
+    { name: "without an orchestrator, at once", goal: undefined, isStuckAtOnce: true },
+  ]) {
+    test(`a wave with a blocked last task stands still and is the supervisor's ${name}`, async () => {
+      const repo = makeRepo();
+      const [id, stacked] = [waveId(7, 10), waveId(7, 11)];
+      await waveWithRestingTask(id, repo, goal);
+      await createWave({ id: stacked, repo, tag: "plan/w11", plan: null, title: "feat: w", request: "r", branch: "main-plan-w11", target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, after: [id] });
+      const runnerEnd = join(caseDir, "runner-end");
+      const runner = await runnerHolding(waveLockPath(id), id, { ...process.env, FAKE_RUNNER_END: runnerEnd });
+
+      const { view } = await lookWave(id);
+      expect(view.standstill).toMatchObject({ cause: "task_blocked", tasks: ["t"], since: BLOCKED_AT, waiting: [{ id: stacked, tag: "plan/w11" }] });
+      expect([view.stuck, view.attention]).toEqual([isStuckAtOnce, isStuckAtOnce]);
+
+      await appendWaveEvent(id, { kind: "told", count: 0, standstill: BLOCKED_AT });
+      const { view: toldView } = await lookWave(id);
+      expect([toldView.stuck, toldView.attention]).toEqual([true, true]);
+      writeFileSync(runnerEnd, "");
+      await runner.exited;
+    });
+  }
+
+  test("a wave does not stand still while a turn of its orchestrator runs", async () => {
+    const id = waveId(7, 12);
+    await waveWithRestingTask(id, makeRepo(), "GOAL");
+    const { dir, sessionId } = orchestratorHome(id);
+    writeJsonl(join(dir, `0_${sessionId}.jsonl`), [sessionCall("2026-01-01T00:00:02.000Z", 0.1)]);
+    await seedOrchestratorRecord(id);
+    await appendWaveEvent(id, { kind: "orchestrator_launch", agent: { tier: "big", model: "x/o", thinking: null }, turn: "relaying" });
+    expect((await lookWave(id)).view.standstill).not.toBeNull();
+
+    await lockFile(join(dir, ORCHESTRATOR_TURN_LOCK), "a turn runs");
+    const { view, standstillKeys } = await lookWave(id);
+    expect(view.standstill).toBeNull();
+    expect(standstillKeys).toEqual(["t"]);
   });
 
   test("a waiting wave names the wave and the plan it waits for, or the goal that has no wave", async () => {

@@ -18,7 +18,7 @@ import { listTasks, writeTask } from "../task/tasks.ts";
 import { lookWave } from "./wave-views.ts";
 import { runWave } from "./wave-runner.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
-import { BRANCH, caseDir, commit, declaration, expectLandedAsOne, getWave, holding, waveHeldSlots, setState, taskId, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveRepo, seedAgentRecord } from "./wave-test-kit.ts";
+import { BRANCH, caseDir, commit, declaration, expectLandedAsOne, getWave, holding, keepTaskRunners, waveHeldSlots, setState, taskId, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveRepo, seedAgentRecord } from "./wave-test-kit.ts";
 import { TIERS, type WaveView } from "../answers.ts";
 import { busyUntilAborted, fakePiPrompt, reply, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import { NO_USAGE } from "../base/util.ts";
@@ -56,6 +56,7 @@ describe("the wave runner", () => {
     runners.isolated();
     // A task still runs: the runner waits for it and lives.
     await waveRepo(undefined, "running");
+    await keepTaskRunners();
     expect(await pokeWave(WAVE())).toBe(true);
     await until(async () => (await liveWaveRunners(WAVE())).length === 1);
     expect(await pokeWave(WAVE())).toBe(false);
@@ -85,6 +86,7 @@ describe("a moved repository target", () => {
     await writeTask(record);
     setState("a", "running");
     await appendWaveEvent(WAVE(), { kind: "task", key: "a", taskId: record.id, sessionId: record.sessionId });
+    await keepTaskRunners();
     return repo;
   };
 

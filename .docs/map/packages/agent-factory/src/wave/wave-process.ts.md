@@ -60,7 +60,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`log`](#interface-log) | function | ×3 | ×38 |  | `packages/agent-factory/src/wave/wave-process.ts:37-39` |
+| [`log`](#interface-log) | function | ×3 | ×39 |  | `packages/agent-factory/src/wave/wave-process.ts:37-39` |
 | [`runner`](#interface-runner) | constant | ×3 | ×25 |  | `packages/agent-factory/src/wave/wave-process.ts:27` |
 | [`stopping`](#interface-stopping) | constant | ×3 | ×8 |  | `packages/agent-factory/src/wave/wave-process.ts:29` |
 | [`Chooser`](#interface-Chooser) | type | ×2 | ×8 | Chooses a stage change from the wave's fold read under its log lock. | `packages/agent-factory/src/wave/wave-process.ts:45` |
@@ -83,7 +83,7 @@ Facts:
 
 <a id="interface-log"></a>
 
-**`log`** · `packages/agent-factory/src/wave/wave-process.ts:37-39` · function · ×3 files · ×38 uses
+**`log`** · `packages/agent-factory/src/wave/wave-process.ts:37-39` · function · ×3 files · ×39 uses
 
 ```ts
 export function log(id: string, text: string): void

@@ -205,6 +205,8 @@ export interface Setup {
   store?: StoreSeed;
   /** Answers a request that ends on a tool result (default: "done"). */
   afterTool?: Script;
+  /** The machine lacks what the scenario needs: it is skipped. */
+  isSkipped?: boolean;
 }
 
 /**
@@ -212,7 +214,7 @@ export interface Setup {
  * `SCENARIO_TIMEOUT_MS` less `CLEANUP_MARGIN_MS` after its start, so the cleanup runs before the test's timeout cuts it off.
  */
 export function scenario(name: string, script: Script, body: (c: Case) => Promise<void>, setup: Setup = {}): void {
-  test(
+  test.skipIf(setup.isSkipped ?? false)(
     name,
     async () => {
       const deadline = Date.now() + SCENARIO_TIMEOUT_MS - CLEANUP_MARGIN_MS;

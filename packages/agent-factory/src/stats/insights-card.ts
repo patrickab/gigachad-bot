@@ -26,6 +26,7 @@ import {
   type RuntimeInsight,
   type SpecificationOutcome,
   type Spread,
+  type StandstillInsight,
   type TaskTime,
   type ToolFailures,
   type ToolInputShare,
@@ -81,6 +82,7 @@ export function insightsCard(answer: Insights): FactoryCard {
     `Totals: ${totalsLine}`,
     ...(scope.kind === "wave" ? (answer.measures ?? []).flatMap(measureLines) : []),
     ...summaryLines(answer.summary ?? null),
+    ...standstillLines(answer.standstills),
     "By role:",
     ...roleLines,
     ...(outliers.length === 0 ? [] : ["Outliers:", ...outliers]),
@@ -112,6 +114,17 @@ function summaryLines(summary: InsightSummary | null): string[] {
   if (summary === null || summary.findings.length === 0) return [];
   const { from, baselineFrom, findings } = summary;
   return [`Stands out since ${from}, against ${baselineFrom} to then:`, ...findings.map(({ tone, title, detail }) => `${tone}: ${title}. ${detail}`)];
+}
+
+/** The standstills summed, then a line per plan, week and cause. */
+function standstillLines({ coveredWaves, uncoveredWaves, figures }: StandstillInsight): string[] {
+  const coverage = `${plural(coveredWaves, "wave")}${uncoveredWaves === 0 ? "" : `, unknown for ${uncoveredWaves} that predate the run facts`}`;
+  if (figures.length === 0) return [`Standstills: ${coveredWaves === 0 ? "unknown" : "none recorded"} (${coverage})`];
+  const count = figures.reduce((sum, figure) => sum + figure.count, 0);
+  const ms = figures.reduce((sum, figure) => sum + figure.ms, 0);
+  const lines = figures.slice(0, SHOWN_STANDSTILLS).map((figure) => `  ${figure.plan || "no plan"}, week of ${figure.week}, ${figure.cause}: ${figure.count}, ${duration(figure.ms)}`);
+  const hiddenCount = figures.length - lines.length;
+  return [`Standstills: ${count}, ${duration(ms)} (${coverage}), by plan, week and cause:`, ...lines, ...(hiddenCount === 0 ? [] : [`  +${hiddenCount} more`])];
 }
 
 const knownTime = (ms: number | null): string => orUnknown(ms, duration);
@@ -192,6 +205,7 @@ const PREDATES_RUN_FACTS = "unknown: its waves predate the run facts";
 /** Items shown per list of a section (tools, steps, failing tools, errors); the answer keeps all of them. */
 const SHOWN_ITEMS = 5;
 const SHOWN_ERRORS = 10;
+const SHOWN_STANDSTILLS = 10;
 
 const ratio = (value: number | null): string => (value === null ? "?" : value.toFixed(RATE_DECIMALS));
 const moreThanShown = (count: number): string[] => (count > SHOWN_ITEMS ? [`+${count - SHOWN_ITEMS} more`] : []);

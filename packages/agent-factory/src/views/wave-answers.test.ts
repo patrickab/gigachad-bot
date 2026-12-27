@@ -2,7 +2,7 @@
 import { describe, expect } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { callAction } from "../core.ts";
+import { ACTIONS, callAction } from "../core.ts";
 import { caseSerial, caseTests, expectError, RUN } from "../base/base-test-kit.ts";
 import { approvedPlanStore, caseDir, fakeRecord, makeRepo, runnerHolding, taskEntry, taskId, TASK_ENTRY, useCoreFixture, waveId, type Listing, writeSession } from "../task/core-test-kit.ts";
 import { openTestPools, registeredRepo } from "../actions/actions-test-kit.ts";
@@ -438,6 +438,19 @@ describe("waves", () => {
     await expect(list(["tree"])).rejects.toThrow();
     const others = [...WAVES_LIST_FULL_PARTS.filter((part) => part !== "tree"), "waveRows", "activeAgents", "cost"] as const;
     expect(Object.keys(await list(others)).sort()).toEqual(["version", ...others].sort());
+  });
+
+  test("the card of waves.get of a wave that stands still reads `standing still` with its reason", async () => {
+    const repo = await registeredRepo();
+    const id = `5b000000-${RUN}-4000-8000-000000000009`;
+    await createWave({ id, repo, tag: "g/w9", plan: null, title: "feat: w", request: "r", branch: "main-g9", target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    // The task `b` waits for was removed: it can never start.
+    await appendWaveEvent(id, { kind: "tasks", tasks: [{ ...taskEntry("b"), after: ["a"] }] });
+    await appendWaveEvent(id, { kind: "stage", stage: "building", reason: null });
+    const answer = await callAction("waves.get", { id });
+    const card = [ACTIONS["waves.get"].view!(answer, { id })].flat()[0];
+    expect(card.state).toBe("standing still");
+    expect(card.rows?.find((row) => row.label === "why")?.text).toBe(answer.wave.standstill!.reason);
   });
 
   test("waves.get answers the wave's contracts and each task's request and files", async () => {

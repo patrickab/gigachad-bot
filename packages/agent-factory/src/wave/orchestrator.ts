@@ -43,6 +43,8 @@
  *   handoff-open-points: once the closing says `plan_complete`, a handoff that leaves nothing open brings no turn about by itself, also at
  *   the wave's end, so a wave may be reviewed with it untold). A turn on them gives the building wave a relay turn (`relayChanges`): it passes changes on to its coders and acts on handoffs and syncs (continue, or change what is pending); its closing is
  *   recorded as an `orchestrated` event, as a ruling's is
+ * - A relay turn of a wave that stands still as it launches is told so (`standstillLines`), whatever woke it, and its `told`
+ *   event names that standstill: one such turn per standstill
  * - Once the wave's review passed it writes the wave's changelog entry and its summary for the user (`writeChangelog`, contract
  *   merge-summary): asked in one question outside its conversation (`askThread`) with the reports of the wave's reviews and the
  *   handoffs no turn was told, which stay untold as the session keeps nothing of it. Without an answer a short turn
@@ -78,7 +80,7 @@ import { waveContractName } from "./contracts.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { stuckTestKey, stuckTests, type StuckTest } from "../pool/test-streaks.ts";
 import { readCommands, recordRunFact, type OrchestratorTurnFact } from "../base/run-facts.ts";
-import { type AgentLaunch, type Tier, type Usage, type WakeReason } from "../answers.ts";
+import { type AgentLaunch, type Standstill, type Tier, type Usage, type WakeReason } from "../answers.ts";
 import { entryText } from "memory-store/changelog";
 import { CHANGELOG_FORMAT } from "../task/commitmsg.ts";
 import { sessionSummary, type SessionSummary } from "../task/task-views.ts";
@@ -553,10 +555,10 @@ async function runRecorded(fold: WaveFold & { plan: string }, { kind, reason }: 
 /**
  * One turn of the wave's orchestrator in its session, in a reading folder at the tip of the wave's central branch; `prompt` gets the session's
  * folder and the map of the goal at the wave's base; `reason`: what woke it; `subject`: what it works on, recorded in its
- * `orchestrator_launch`; `handoff`: how it ends on a thread, absent: with the closing.
+ * `orchestrator_launch`; `handoff`: how it ends on a thread, absent: with the closing; `standstill`: the one its prompt tells of.
  * Null when cut short; `PoolsUnreachableError` before it starts when only the message pools cannot be reached.
  */
-async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind: TurnKind; reason: WakeReason; subject: OrchestratorTurn; prompt: (folder: string, map: MapContext) => Promise<{ text: string; parts?: ComposedPrompt["parts"] }>; handoff?: ThreadHandoff }, deps: TurnDeps): Promise<TurnRun | null> {
+async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind: TurnKind; reason: WakeReason; subject: OrchestratorTurn; prompt: (folder: string, map: MapContext) => Promise<{ text: string; parts?: ComposedPrompt["parts"] }>; handoff?: ThreadHandoff; standstill?: Standstill | null }, deps: TurnDeps): Promise<TurnRun | null> {
   const handoff = turn.handoff ?? CLOSING_HANDOFF;
   const { dir, sessionId } = orchestratorHome(fold.id);
   await mkdir(dir, { recursive: true });
@@ -610,8 +612,10 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
     const toldPoolMessages = messageIds.length === 0 ? {} : { messages: messageIds };
     const answers = untoldAnswerCount(events);
     const toldAnswers = answers === 0 ? {} : { answers };
-    const hasTold = !isEmpty || messageIds.length > 0 || answers > 0;
-    if (isSettled && hasTold) await appendWaveEvent(fold.id, { kind: "told", count: messages.length, contracts: contractChanges.length, ...toldHandoffs, ...toldSyncs, ...toldStuckTests, ...toldPoolMessages, ...toldAnswers });
+    const standstill = turn.standstill ?? null;
+    const toldStandstill = standstill === null ? {} : { standstill: standstill.since };
+    const hasTold = !isEmpty || messageIds.length > 0 || answers > 0 || standstill !== null;
+    if (isSettled && hasTold) await appendWaveEvent(fold.id, { kind: "told", count: messages.length, contracts: contractChanges.length, ...toldHandoffs, ...toldSyncs, ...toldStuckTests, ...toldPoolMessages, ...toldAnswers, ...toldStandstill });
     if (isSettled) await confirmTold(fold.id, messageIds, deps.log);
     return { handoff: isSettled ? run.handoff : null, closing: isSettled ? recorded : null, edited: run.edited, isSettled };
   }, deps.signal);
@@ -681,26 +685,40 @@ export async function ruleOn(fold: WaveFold & { plan: string }, task: { id: stri
   return run === null ? null : { closing: run.closing };
 }
 
+/** What a relay turn reads of its wave's standstill. */
+function standstillLines({ reason, tasks, next, waiting }: Standstill): string[] {
+  const waitingWaves = waiting.map(({ id, tag }) => `${tag} (${short(id)})`).join(", ");
+  return [
+    `The wave stands still: ${reason}. Nothing of it runs or can start and nobody was asked, so no handoff will come:`,
+    `- Tasks it stands still on: ${tasks.join(", ")}`,
+    `- What helps: ${next}`,
+    `- Waves that wait for this one: ${waitingWaves || "(none)"}`,
+    "Get it going in this turn, or ask your supervisor. You are not woken for this standstill again: left as it is, it goes to your supervisor.",
+    "",
+  ];
+}
+
 /**
  * The orchestrator's turn on the messages, contract changes, coders' handoffs, central branch syncs and repeated slow tests it was not told,
  * while its wave builds, or while an orchestrating turn waits for its own question or a conflict's task:
  * `wakeUp` says what woke it (`relayTurn`); it passes each change on to the coders it affects and acts on each handoff and sync. A closing it ends with is recorded as a
- * building wave's `orchestrated` event, so the report reads the closing after the plan changed; else the orchestrating turn is still to come. True: ran to its end (told recorded);
+ * building wave's `orchestrated` event, `standstill` (why the wave stands still as the turn launches) as told, so the report reads the closing after the plan changed; else the orchestrating turn is still to come. True: ran to its end (told recorded);
  * false: its pi failed; null: cut short.
  */
-export async function relayChanges(fold: WaveFold & { plan: string }, tasks: OrchestratingSituation["tasks"], wakeUp: WakeUp, deps: TurnDeps): Promise<boolean | null> {
+export async function relayChanges(fold: WaveFold & { plan: string }, tasks: OrchestratingSituation["tasks"], wakeUp: WakeUp, deps: TurnDeps, standstill: Standstill | null = null): Promise<boolean | null> {
   const isBuilding = fold.stage === "building";
   const prompt = [
     `Wave ${fold.tag} ${isBuilding ? "builds" : "is not planned yet: that turn waits for the answer to your own open question or for the task that resolves a conflict"}; you are woken because ${wakeUp.because}. Its tasks:`,
     "",
     ...tasks.map((task) => `- ${task.key} (${task.state}): ${task.title}`),
     "",
+    ...(standstill === null ? [] : standstillLines(standstill)),
     `Answer each question above with \`reply\` of ${MESSAGE_TOOL_NAME}; one that the code and the contracts do not settle goes to your supervisor first, by your rule on a coder's question.`,
     "Pass each change above on to the coders it affects: a message with what it means for their task, tasks.update for a task whose fields change, waves.add for work the wave lacks. Tell no coder a change that does not affect its task.",
     `Act on each handoff by your rule After each coder's handoff: continue, or change what is pending.`,
     `For each sync: its running coders get it from the factory; re-brief or re-plan the pending tasks it affects (tasks.update, a message, waves.add).`,
   ].join("\n");
-  const run = await orchestratorTurn(fold, { kind: "relay", reason: wakeUp.reason, subject: "relaying", prompt: async () => ({ text: prompt }), handoff: OPTIONAL_CLOSING_HANDOFF }, deps);
+  const run = await orchestratorTurn(fold, { kind: "relay", reason: wakeUp.reason, subject: "relaying", prompt: async () => ({ text: prompt }), handoff: OPTIONAL_CLOSING_HANDOFF, standstill }, deps);
   if (run === null) return null;
   if (run.closing !== null && isBuilding) await appendWaveEvent(fold.id, { kind: "orchestrated", ...run.closing, goal: fold.goal as string });
   return run.isSettled;

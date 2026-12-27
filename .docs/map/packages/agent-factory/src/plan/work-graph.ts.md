@@ -6,7 +6,7 @@ People and agents following a brainstorm need one picture of all its work. This 
 
 Consumes:
 - The standing of every plan record, which decides a plan's state, reason and links
-- The waves in declared order with their tasks, whether a wave's gate proof runs and which slot a wave or task waits for
+- The waves in declared order with their tasks, whether a wave stands still or is stuck, whether its gate proof runs and which slot a wave or task waits for
 - The upstreams of every wave that is not final, looked up by the caller, with how far each is
 - The specification records, for the links of final waves
 
@@ -30,6 +30,7 @@ Facts:
 - Two links to the same wave show as one, with the reason of the first
 - A wave waiting for a slot reads running while one of its tasks is in state running or merging without a slot wait; a reviewing task, a reviewer or an orchestrator does not count, since they may themselves be queued for the slot
 - A merged, cancelled, interrupted, blocked or stuck wave is judged by that before any proof, slot or upstream
+- A stuck wave's reason is its standstill's; a standstill its orchestrator is still to be told of does not make the wave stuck
 - Pending tasks of a wave waiting for its proof read waiting without `waitingFor`
 - A wave belongs to the first plan record that claims its store; a wave no plan claims is left out
 - Waves and tasks offer no actions
@@ -59,14 +60,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`workGraph`](#interface-workGraph) | function | ×2 | ×2 | Every plan, then every wave by plan, then every task by wave. | `packages/agent-factory/src/plan/work-graph.ts:185-196` |
-| [`WorkTaskInput`](#interface-WorkTaskInput) | type | ×1 | ×1 | `failure`: why the task is blocked (`TaskView.failure`), null when unknown. | `packages/agent-factory/src/plan/work-graph.ts:29` |
-| [`WorkWaveInput`](#interface-WorkWaveInput) | type | ×1 | ×1 | `isBuilt`: what `WaveFold` says. `isProofRunning`: its tasks may not start yet, the gate proof of its base runs.… | `packages/agent-factory/src/plan/work-graph.ts:35` |
-| [`WorkGraphInput`](#interface-WorkGraphInput) | type | ×0 | ×0 | `standings`: of every plan record (`planStandings`). `waves`: in declared order. `upstreams`: of every wave not final… | `packages/agent-factory/src/plan/work-graph.ts:40` |
+| [`workGraph`](#interface-workGraph) | function | ×2 | ×2 | Every plan, then every wave by plan, then every task by wave. | `packages/agent-factory/src/plan/work-graph.ts:187-198` |
+| [`WorkTaskInput`](#interface-WorkTaskInput) | type | ×1 | ×1 | `failure`: why the task is blocked (`TaskView.failure`), null when unknown. | `packages/agent-factory/src/plan/work-graph.ts:31` |
+| [`WorkWaveInput`](#interface-WorkWaveInput) | type | ×1 | ×1 | `isBuilt`: what `WaveFold` says. `isProofRunning`: its tasks may not start yet, the gate proof of its base runs.… | `packages/agent-factory/src/plan/work-graph.ts:37` |
+| [`WorkGraphInput`](#interface-WorkGraphInput) | type | ×0 | ×0 | `standings`: of every plan record (`planStandings`). `waves`: in declared order. `upstreams`: of every wave not final… | `packages/agent-factory/src/plan/work-graph.ts:42` |
 
 <a id="interface-workGraph"></a>
 
-**`workGraph`** · `packages/agent-factory/src/plan/work-graph.ts:185-196` · function · ×2 files · ×2 uses
+**`workGraph`** · `packages/agent-factory/src/plan/work-graph.ts:187-198` · function · ×2 files · ×2 uses
 
 ```ts
 export function workGraph(input: WorkGraphInput): WorkGraph
@@ -76,7 +77,7 @@ Every plan, then every wave by plan, then every task by wave.
 
 <a id="interface-WorkTaskInput"></a>
 
-**`WorkTaskInput`** · `packages/agent-factory/src/plan/work-graph.ts:29` · type · ×1 files · ×1 uses
+**`WorkTaskInput`** · `packages/agent-factory/src/plan/work-graph.ts:31` · type · ×1 files · ×1 uses
 
 ```ts
 export type WorkTaskInput
@@ -86,7 +87,7 @@ export type WorkTaskInput
 
 <a id="interface-WorkWaveInput"></a>
 
-**`WorkWaveInput`** · `packages/agent-factory/src/plan/work-graph.ts:35` · type · ×1 files · ×1 uses
+**`WorkWaveInput`** · `packages/agent-factory/src/plan/work-graph.ts:37` · type · ×1 files · ×1 uses
 
 ```ts
 export type WorkWaveInput
@@ -97,7 +98,7 @@ export type WorkWaveInput
 
 <a id="interface-WorkGraphInput"></a>
 
-**`WorkGraphInput`** · `packages/agent-factory/src/plan/work-graph.ts:40` · type · ×0 files · ×0 uses
+**`WorkGraphInput`** · `packages/agent-factory/src/plan/work-graph.ts:42` · type · ×0 files · ×0 uses
 
 ```ts
 export type WorkGraphInput

@@ -72,7 +72,7 @@ A link says that one goal of a plan needs the result of another; each goal is bu
 | [`hasOtherLinksOrPlan`](wave-graph/goal-links.ts.md#interface-hasOtherLinksOrPlan) | function | ×1 | ×1 | Whether a write changed the goal's stored links or its plan; `before` undefined: it added the goal. | `packages/agent-factory/src/wave-graph/goal-links.ts:84-86` |
 | [`isLost`](wave-graph/upstreams.ts.md#interface-isLost) | constant | ×1 | ×1 | Whether the upstream was cancelled or deleted: nothing the factory does lets its dependents go on. | `packages/agent-factory/src/wave-graph/upstreams.ts:52` |
 | [`judgeDependents`](wave-graph/waiting.ts.md#interface-judgeDependents) | function | ×1 | ×2 | The judgement of each dependent by key, those without one of their own along what they wait for. | `packages/agent-factory/src/wave-graph/waiting.ts:30-50` |
-| [`judgeHeldPlan`](wave-graph/waiting.ts.md#interface-judgeHeldPlan) | function | ×1 | ×1 | The judgement of a started plan that the upstreams `holding`, at least one, alone hold back; those standing still are… | `packages/agent-factory/src/wave-graph/waiting.ts:74-79` |
+| [`judgeHeldPlan`](wave-graph/waiting.ts.md#interface-judgeHeldPlan) | function | ×1 | ×2 | The judgement of a started plan that the upstreams `holding`, at least one, alone hold back; those standing still are… | `packages/agent-factory/src/wave-graph/waiting.ts:74-79` |
 | [`linkChains`](wave-graph/goal-links.ts.md#interface-linkChains) | function | ×1 | ×2 | The goals `goalIds` wait for and those waiting for them, as `chainsAlong` reaches them. | `packages/agent-factory/src/wave-graph/goal-links.ts:143-145` |
 | [`linkFaults`](wave-graph/goal-links.ts.md#interface-linkFaults) | function | ×1 | ×1 | Every reason why the links of `changedIds` may not stand in this state of all live specification records; empty: they… | `packages/agent-factory/src/wave-graph/goal-links.ts:230-239` |
 | [`linkGoalsByLines`](wave-graph/links-of-plans.ts.md#interface-linkGoalsByLines) | function | ×1 | ×2 | Turns `lines` of `plan` one after another; a line that cannot be turned keeps none of the others from it. | `packages/agent-factory/src/wave-graph/links-of-plans.ts:51-60` |
@@ -305,7 +305,7 @@ export function judgeDependents(dependents: readonly Dependent[]): Map<string, J
 
 The judgement of each dependent by key, those without one of their own along what they wait for.
 
-**`judgeHeldPlan`** · `packages/agent-factory/src/wave-graph/waiting.ts:74-79` · function · ×1 files · ×1 uses
+**`judgeHeldPlan`** · `packages/agent-factory/src/wave-graph/waiting.ts:74-79` · function · ×1 files · ×2 uses
 
 ```ts
 export function judgeHeldPlan(holding: readonly Upstream[]): Pick<Judgement, "state" | "why">

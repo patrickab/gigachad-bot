@@ -18,7 +18,7 @@ import { sendCommand } from "./launch.ts";
 import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
 import { saveDeadTaskWork } from "./prepare-branch.ts";
 import { runTaskCommand, taskLaunch } from "./runner.ts";
-import { lockTask, taskLockPath, taskLogPath, writeTask, type TaskRecord } from "./tasks.ts";
+import { lockTask, taskLockPath, taskLogPath, writeTask, type TaskRecord, requestCancel, isCancelRequested } from "./tasks.ts";
 import { coderSeat } from "../wave/coder-seat.ts";
 import { useInProcessAgents, useInProcessPools } from "../wave/in-process-agents-test-kit.ts";
 
@@ -210,6 +210,49 @@ describe("runner with a thread coder", () => {
       await until(async () => (await stateOf(record)) === "cancelled");
       await until(() => !existsSync(taskLockPath(record.id)));
       expect(await sessionThread(sessionOf(record))).toBeNull();
+    },
+    THREAD_TEST_TIMEOUT_MS,
+  );
+
+  for (const start of ["a run's end", "the reviewer's verdict"]) {
+    test(
+      `a runner stopped for a cancel ends only once the merge started by ${start} is settled`,
+      async () => {
+        const holding = join(caseDir, "gate-holds");
+        const heldGate = ["bash", "-c", `touch '${holding}'; sleep 600`];
+        const isReviewed = start === "the reviewer's verdict";
+        // The rounds of the task at rest ran `gates`, so its merge repeats only `task_gates`.
+        const gates: [string[][], string[][]] = isReviewed ? [[heldGate], []] : [[], [heldGate]];
+        const c = await threadTask(fakePiPrompt(writeFileToolCall("b.txt", "b\n"), reply("added b")), ...gates);
+        if (isReviewed) {
+          git(c.repo, "checkout", "--quiet", c.branch);
+          writeFileSync(join(c.repo, "b.txt"), "b\n");
+          git(c.repo, "add", "-A");
+          git(c.repo, "commit", "--quiet", "-m", "feat: add b");
+          git(c.repo, "checkout", "--quiet", "main");
+          restingIn(c, "reviewing");
+        }
+        const running = isReviewed ? run(c, `/factory reviewed ${JSON.stringify({ round: 1, review: null })}`) : run(c);
+        await until(() => existsSync(holding));
+        await requestCancel(c.id);
+        process.emit("SIGTERM", "SIGTERM");
+        await running;
+        expect(await stateOf(c)).toBe("cancelled");
+      },
+      THREAD_TEST_TIMEOUT_MS,
+    );
+  }
+
+  test(
+    "a runner that ends completes the cancel its dead caller asked for",
+    async () => {
+      const record = await task();
+      restingIn(record, "blocked");
+      await requestCancel(record.id);
+      await lockTask(record.id);
+      await sendCommand(record, "/factory messages");
+      await until(() => !existsSync(taskLockPath(record.id)));
+      expect([await stateOf(record), isCancelRequested(record.id)]).toEqual(["cancelled", false]);
     },
     THREAD_TEST_TIMEOUT_MS,
   );

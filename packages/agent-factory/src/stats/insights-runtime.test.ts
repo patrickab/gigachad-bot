@@ -14,7 +14,7 @@ function at(seconds: number): string {
 
 function wave(id: string, plan: string, began: number, ended: number | null): InsightWave {
   const table = { wave: id, tag: `tag/${id}`, plan, at: at(0), rows: [], byRole: {}, flow: { coders: null, longestChain: null, idleMs: 0 }, estimated: "note" };
-  return { id, tag: `tag/${id}`, plan, began: at(began), ended: ended === null ? null : at(ended), table, runs: [], tasks: [], titles: {}, specifications: [], mergedAt: null, queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [] };
+  return { id, tag: `tag/${id}`, plan, began: at(began), ended: ended === null ? null : at(ended), table, runs: [], tasks: [], titles: {}, specifications: [], mergedAt: null, queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [], rests: { phases: [], questions: [], isAtRest: true } };
 }
 
 function span(waveId: string, kind: SpanKind, from: number, to: number): RuntimeSpan {

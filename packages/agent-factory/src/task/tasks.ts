@@ -6,6 +6,8 @@
  *   takes it for a runner. It counts only while the process it names holds the lock (`isHeldByPi`)
  * - The marker `<id>.changed` (`signalTaskChanged`, contract task-records): whoever records news in a task's log rewrites
  *   it after the entry, so a watch of `tasksDir()` hears of it without watching session files
+ * - The marker `<id>.cancel` (`requestCancel`): the task is to be cancelled and is not yet. It outlives the caller that
+ *   asked: whoever completes the cancel removes it (`wave/wave-task-steps.ts`), and so does `tasks.retry`
  * - A task's start command lies in `<id>.start` (`writeTaskStart`, before the record), so listings never parse it; an
  *   older record still holds it inline. `taskStart` reads both, `scripts/migrate-task-starts.ts` moves the old ones
  * - The task index `index/records.jsonl` (contract task-records) keeps what never changes in a record, so a reader chooses
@@ -14,7 +16,7 @@
  *   (an older release writes such lines) counts as missing, so the last line with one holds
  */
 import type { TaskRole } from "../answers.ts";
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { appendFile, mkdir, readdir, readFile, rm } from "node:fs/promises";
 import { userInfo } from "node:os";
 import { dirname, join } from "node:path";
@@ -133,6 +135,23 @@ export function signalTaskChanged(id: string): void {
   }
 }
 
+function cancelRequestPath(id: string): string {
+  return join(tasksDir(), `${id}.cancel`);
+}
+
+/** Records that the task is to be cancelled, until `endCancelRequest`. */
+export async function requestCancel(id: string): Promise<void> {
+  await writeAtomic(cancelRequestPath(id), "");
+}
+
+export function isCancelRequested(id: string): boolean {
+  return existsSync(cancelRequestPath(id));
+}
+
+export async function endCancelRequest(id: string): Promise<void> {
+  await rm(cancelRequestPath(id), { force: true });
+}
+
 export async function writeTask(record: TaskRecord): Promise<void> {
   await writeAtomic(taskPath(record.id), `${JSON.stringify(record, null, 2)}\n`);
 }
@@ -235,6 +254,7 @@ export async function removeTask(id: string): Promise<void> {
   await rm(taskLockPath(id), { force: true });
   await rm(taskChangedPath(id), { force: true });
   await rm(taskPiPath(id), { force: true });
+  await endCancelRequest(id);
 }
 
 /** Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it. */

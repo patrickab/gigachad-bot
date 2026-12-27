@@ -27,6 +27,17 @@ test("a wave's text shows its measures, an unknown figure as unknown", () => {
   expect(text).toContain("Wake-ups: unknown");
 });
 
+test("the card names plan, week, cause, count and time of the standstills, or that none is recorded", () => {
+  const sample = ANSWER_SAMPLES.insights;
+  const textOf = (standstills: typeof sample.standstills) => insightsCard({ ...sample, standstills }).text!;
+
+  const figure = { plan: "app/plan", week: "2025-03-24", cause: "task_stopped" as const, count: 2, ms: 22_200_000 };
+  const text = textOf({ coveredWaves: 5, uncoveredWaves: 3, figures: [figure] });
+  expect(text).toContain("Standstills: 2, 6h10m (5 waves, unknown for 3 that predate the run facts), by plan, week and cause:\n  app/plan, week of 2025-03-24, task_stopped: 2, 6h10m\n");
+  expect(textOf({ coveredWaves: 5, uncoveredWaves: 0, figures: [] })).toContain("Standstills: none recorded (5 waves)\n");
+  expect(textOf({ coveredWaves: 0, uncoveredWaves: 3, figures: [] })).toContain("Standstills: unknown (0 waves, unknown for 3 that predate the run facts)\n");
+});
+
 test("over all waves the text does not grow with the measures; a split puts the comparison first, an empty side unknown", () => {
   const sample = ANSWER_SAMPLES.insights;
   const textOf = (count: number) => insightsCard({ ...sample, comparison: null, measures: Array.from({ length: count }, () => UNKNOWN_MEASURES) }).text;

@@ -8,10 +8,12 @@
  * - A thread record becomes the agent values' assignment file (`ASSIGNMENT_ENV`), so `agentValue()` reads what a Pi
  *   agent reads; the record's or binding's workspace is the cwd
  * - A session with neither, or a tool outside the caller's role's tool list, answers `isError`
+ * - Started in a session's read-only view (by a tool server that itself runs in one), it runs outside it (`runCallOutsideView`)
  * - Its own entry, not `cli.ts`: no other CLI call needs the tool table and what it loads
  */
 import { readSupervisorBinding, readThreadRecord, threadRecordPath } from "./agents/tool-server.ts";
 import { closeEngine } from "./base/engine.ts";
+import { runCallOutsideView } from "./base/read-only-view.ts";
 import { errorText } from "./base/util.ts";
 import { AGENT_TOOLS, isToolOfRole, SUPERVISOR_AGENT_TOOLS, type AgentTool, type AgentToolResult } from "./actions/agent-tools.ts";
 import { ASSIGNMENT_ENV } from "./base/thread-record.ts";
@@ -46,7 +48,14 @@ async function main([tool, sessionFlag, session]: string[]): Promise<number> {
     process.stderr.write("usage: agent-call.ts <tool> --session <engine session id>\n");
     return 2;
   }
-  const result = await runAgentTool(tool, session).catch((error: unknown): AgentToolResult => ({ text: `${tool}: ${errorText(error)}`, isError: true }));
+  let result: AgentToolResult;
+  try {
+    const outsideExitCode = await runCallOutsideView();
+    if (outsideExitCode !== null) return outsideExitCode;
+    result = await runAgentTool(tool, session);
+  } catch (error) {
+    result = { text: `${tool}: ${errorText(error)}`, isError: true };
+  }
   process.stdout.write(`${JSON.stringify(result)}\n`);
   return 0;
 }

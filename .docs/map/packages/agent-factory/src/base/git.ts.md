@@ -122,7 +122,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`git`](#interface-git) | function | ×48 | ×202 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:34-41` |
+| [`git`](#interface-git) | function | ×48 | ×203 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:34-41` |
 | [`isAncestor`](#interface-isAncestor) | function | ×18 | ×33 | Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. | `packages/agent-factory/src/base/git.ts:296-300` |
 | [`primaryCheckout`](#interface-primaryCheckout) | function | ×13 | ×20 | Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). | `packages/agent-factory/src/base/git.ts:213-216` |
 | [`nulList`](#interface-nulList) | function | ×9 | ×12 |  | `packages/agent-factory/src/base/git.ts:60-62` |
@@ -154,6 +154,7 @@ Facts:
 | [`treeWithPathsOf`](#interface-treeWithPathsOf) | function | ×2 | ×2 | `tree` with `paths` as `commit` has them, deleted ones included. | `packages/agent-factory/src/base/git.ts:201-203` |
 | [`worktreeChangedPaths`](#interface-worktreeChangedPaths) | function | ×2 | ×2 | The paths that differ between `base` and the working tree of `root` (`snapshotTree`: untracked files included). | `packages/agent-factory/src/base/git.ts:448-450` |
 | [`LOCKFILES`](#interface-LOCKFILES) | constant | ×1 | ×1 | Lockfiles: their bodies are noise in a review and go last in a patch. A change to one makes a merge run… | `packages/agent-factory/src/base/git.ts:31` |
+| [`TaskGit`](#interface-TaskGit) | type | ×1 | ×1 |  | `packages/agent-factory/src/base/git.ts:210` |
 | [`addAllArgs`](#interface-addAllArgs) | function | ×1 | ×1 | `git add -A` arguments that leave out untracked nested repositories: one without a commit makes `add` fail, one with a… | `packages/agent-factory/src/base/git.ts:222-225` |
 | [`changeId`](#interface-changeId) | function | ×1 | ×1 | The patch id of `tree` against `base` (`git patch-id --stable`): the same for the same change whatever `base` is, so a… | `packages/agent-factory/src/base/git.ts:476-481` |
 | [`changedTree`](#interface-changedTree) | function | ×1 | ×2 | The tree of `source` (a commit or tree) with `change` made to it in a scratch index: no worktree, index or branch is… | `packages/agent-factory/src/base/git.ts:158-168` |
@@ -169,13 +170,12 @@ Facts:
 | [`removeUntracked`](#interface-removeUntracked) | function | ×1 | ×1 | Deletes the untracked files of `root` that are not ignored. Never `-x`: ignored files (caches, deps) stay. | `packages/agent-factory/src/base/git.ts:408-410` |
 | [`taskGit`](#interface-taskGit) | function | ×1 | ×1 | The task's git identity. Throws when `cwd` is not the root of a linked git worktree on a branch with at least one… | `packages/agent-factory/src/base/git.ts:274-285` |
 | [`FileCounts`](#interface-FileCounts) | interface | ×0 | ×0 |  | `packages/agent-factory/src/base/git.ts:483-488` |
-| [`TaskGit`](#interface-TaskGit) | type | ×0 | ×0 |  | `packages/agent-factory/src/base/git.ts:210` |
 | [`dropPackageSnapshots`](#interface-dropPackageSnapshots) | function | ×0 | ×0 | Deletes the package snapshots of the worktree `path` (btrfs subvolumes, `agent-subvol` when on PATH), for a caller that… | `packages/agent-factory/src/base/git.ts:535-537` |
 | [`treeWithFileOf`](#interface-treeWithFileOf) | function | ×0 | ×0 | `tree` with the file `path` as `source` (a commit or tree) holds it, without the file when `source` has none. | `packages/agent-factory/src/base/git.ts:171-178` |
 
 <a id="interface-git"></a>
 
-**`git`** · `packages/agent-factory/src/base/git.ts:34-41` · function · ×48 files · ×202 uses
+**`git`** · `packages/agent-factory/src/base/git.ts:34-41` · function · ×48 files · ×203 uses
 
 ```ts
 export async function git(exec: Exec, cwd: string, args: string[], env?: Record<string, string>): Promise<string>
@@ -505,6 +505,14 @@ export const LOCKFILES
 
 Lockfiles: their bodies are noise in a review and go last in a patch. A change to one makes a merge run `hooks.after_merge`.
 
+<a id="interface-TaskGit"></a>
+
+**`TaskGit`** · `packages/agent-factory/src/base/git.ts:210` · type · ×1 files · ×1 uses
+
+```ts
+export type TaskGit
+```
+
 <a id="interface-addAllArgs"></a>
 
 **`addAllArgs`** · `packages/agent-factory/src/base/git.ts:222-225` · function · ×1 files · ×1 uses
@@ -659,14 +667,6 @@ repository's main checkout: that tree is the user's.
 
 ```ts
 export interface FileCounts
-```
-
-<a id="interface-TaskGit"></a>
-
-**`TaskGit`** · `packages/agent-factory/src/base/git.ts:210` · type · ×0 files · ×0 uses
-
-```ts
-export type TaskGit
 ```
 
 <a id="interface-dropPackageSnapshots"></a>

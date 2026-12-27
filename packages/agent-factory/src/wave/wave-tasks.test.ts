@@ -3,11 +3,12 @@ import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FactoryError } from "../core.ts";
-import type { State, TaskRole } from "../answers.ts";
+import type { State, TaskRole, TaskView } from "../answers.ts";
 import type { WaveEvent } from "./wave-record.ts";
-import { allCancelled, passedReview, stackOf, strandedKeys, checkFileOverlaps, readyForReview, startableKeys, stuckKeys, unreachableKeys, validateTaskSpecs, waveTaskState } from "./wave-tasks.ts";
+import { allCancelled, passedReview, stackOf, strandedKeys, checkFileOverlaps, readyForReview, standstillOf, startableKeys, unreachableKeys, validateTaskSpecs, waveTaskState } from "./wave-tasks.ts";
 import { folded, read, spec, states } from "./wave-test-kit.ts";
 import { restoreEnv } from "../base/base-test-kit.ts";
+import { task as taskFixture } from "../views/view-fixtures.ts";
 
 const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-wave-tasks-test-")));
 const savedEnv = { ...process.env };
@@ -41,18 +42,60 @@ describe("scheduling", () => {
     expect(unreachableKeys(await fold(), states({ a: "cancelled", b: "done" }))).toEqual(["c", "d"]);
   });
 
-  test("stuckKeys: unreachable tasks once nothing can start and no started task is active", async () => {
-    // c and d wait behind the cancelled a; b still runs (or has no state yet): it may poke the wave, nothing is stuck yet.
-    expect(stuckKeys(await fold(), states({ a: "cancelled", b: "running" }))).toEqual([]);
-    expect(stuckKeys(await fold(), states({ a: "cancelled" }))).toEqual([]);
-    expect(stuckKeys(await fold(), states({ a: "cancelled", b: null }))).toEqual([]);
-    // Every started task rests: nothing will ever move the wave without the supervisor.
-    expect(stuckKeys(await fold(), states({ a: "cancelled", b: "done" }))).toEqual(["c", "d"]);
-    expect(stuckKeys(await fold(), states({ a: "cancelled", b: "blocked" }))).toEqual(["c", "d"]);
-    // A task that can still start is no stuck wave: the runner starts it.
-    const startable = await folded([spec("a"), spec("b", ["a"]), spec("c")], ["a"]);
-    expect(stuckKeys(startable, states({ a: "cancelled" }))).toEqual([]);
-    expect(stuckKeys(await fold(), states({ a: "done", b: "done" }))).toEqual([]);
+  describe("standstillOf", () => {
+    const at = (minute: number) => `2026-01-01T00:0${minute}:00.000Z`;
+    const resting = (state: State, over: Partial<TaskView> = {}) => taskFixture({ state, round: 1, running: false, at: at(1), ...over });
+    const blocked = resting("blocked", { reason: "gates", at: at(2) });
+    const working = resting("running", { running: true });
+    const passed = resting("reviewing");
+    const chain = [spec("a"), spec("b", ["a"])];
+    const pair = [spec("a"), spec("b")];
+    const passEvent = (key: string): WaveEvent => ({ at: at(1), kind: "task_pass", key, taskId: `id-${key}`, round: 1, tree: "tree", base: "abc" });
+    const conflictEvent: WaveEvent = { at: at(1), kind: "conflict", phase: "sync", key: "a", head: "h", onto: "o", files: ["f"] };
+
+    type Case = { tasks: ReturnType<typeof spec>[]; views: Record<string, TaskView>; events?: WaveEvent[]; hasOpenQuestion?: boolean };
+    /** Judges a building wave whose tasks with a view are started. */
+    const judge = async ({ tasks, views, events = [], hasOpenQuestion = false }: Case) => {
+      const started = Object.keys(views).map((key): WaveEvent => ({ at: at(0), kind: "task", key, taskId: `id-${key}`, sessionId: `s-${key}` }));
+      const fold = await read([{ at: at(0), kind: "tasks", tasks }, ...started, ...events]);
+      const taskStates = states(Object.fromEntries(Object.entries(views).map(([key, view]) => [key, view.state])));
+      return standstillOf(fold, taskStates, new Map(Object.entries(views)), hasOpenQuestion);
+    };
+
+    const standing: [string, Case, object][] = [
+      ["a blocked task as the last one", { tasks: pair, views: { a: resting("done"), b: blocked } }, { cause: "task_blocked", tasks: ["b"], since: at(2) }],
+      ["a stopped task", { tasks: pair, views: { a: resting("done"), b: resting("blocked", { reason: "stopped" }) } }, { cause: "task_stopped", tasks: ["b"] }],
+      ["an interrupted task", { tasks: pair, views: { a: resting("done"), b: resting("running", { interrupted: true }) } }, { cause: "task_interrupted", tasks: ["b"] }],
+      ["an interrupted task beside a blocked one", { tasks: pair, views: { a: blocked, b: resting("running", { interrupted: true }) } }, { cause: "task_interrupted", tasks: ["a", "b"] }],
+      ["tasks behind a cancelled one", { tasks: [...chain, spec("c", ["b"])], views: { a: resting("cancelled") } }, { cause: "tasks_unreachable", tasks: ["b", "c"], since: at(1) }],
+      ["a passed task held behind a blocked one", { tasks: chain, views: { a: blocked, b: passed }, events: [passEvent("b")] }, { cause: "task_blocked", tasks: ["a"] }],
+      ["a blocked conflict task holding back a task without predecessors", { tasks: pair, views: { a: blocked }, events: [conflictEvent] }, { cause: "task_blocked", tasks: ["a"] }],
+    ];
+    test.each(standing)("%s: stands still", async (_name, wave, expected) => {
+      expect(await judge(wave)).toMatchObject(expected);
+    });
+
+    const goingOn: [string, Case][] = [
+      ["a task at work", { tasks: pair, views: { a: blocked, b: working } }],
+      ["a blocked task whose runner lives", { tasks: [spec("a")], views: { a: { ...blocked, running: true } } }],
+      ["a task blocked on a lost engine", { tasks: pair, views: { a: resting("done"), b: resting("blocked", { reason: "engine: gone" }) } }],
+      ["a task at work beside tasks behind a cancelled one", { tasks: [...chain, spec("c")], views: { a: resting("cancelled"), c: working } }],
+      ["a task without a state yet beside tasks behind a cancelled one", { tasks: [...chain, spec("c")], views: { a: resting("cancelled"), c: { ...working, state: null } } }],
+      ["a startable task beside tasks behind a cancelled one", { tasks: [...chain, spec("c")], views: { a: resting("cancelled") } }],
+      ["a startable task", { tasks: pair, views: { a: blocked } }],
+      ["a coder's open question", { tasks: pair, views: { a: blocked, b: resting("waiting_answer") } }],
+      ["the orchestrator's open question", { tasks: [spec("a")], views: { a: blocked }, hasOpenQuestion: true }],
+      ["a due review", { tasks: pair, views: { a: blocked, b: resting("reviewing") } }],
+      ["a passed task due for its hand-over", { tasks: pair, views: { a: blocked, b: passed }, events: [passEvent("b")] }],
+      ["a task whose cancelled predecessor makes the runner cancel it", { tasks: chain, views: { a: resting("cancelled"), b: passed }, events: [passEvent("b")] }],
+      ["every task final", { tasks: pair, views: { a: resting("done"), b: resting("cancelled") } }],
+      ["every task cancelled", { tasks: pair, views: { a: resting("cancelled"), b: resting("cancelled") } }],
+      ["a conflict task at work", { tasks: pair, views: { a: working }, events: [conflictEvent] }],
+      ["a stage other than building", { tasks: [spec("a")], views: { a: blocked }, events: [{ at: at(3), kind: "stage", stage: "blocked", reason: "infra" }] }],
+    ];
+    test.each(goingOn)("%s: no standstill", async (_name, wave) => {
+      expect(await judge(wave)).toBeNull();
+    });
   });
 
   test("stackOf: not-done tasks reached through after, predecessors first, each once", async () => {

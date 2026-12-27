@@ -52,6 +52,7 @@ Facts:
 - [`packages/agent-factory/src/scenarios/scenario-kit.ts`](../scenarios/scenario-kit.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
+- [`packages/agent-factory/src/task/thread-task.ts`](../task/thread-task.ts.md)
 - [`packages/agent-factory/src/task/upstream-runner.ts`](../task/upstream-runner.ts.md)
 - [`packages/agent-factory/src/wave/in-process-agents-test-kit.ts`](../wave/in-process-agents-test-kit.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
@@ -65,7 +66,7 @@ Facts:
 | [`closeEngine`](#interface-closeEngine) | function | ×6 | ×7 | Ends this process's connection, if it made one; the engine service and its threads stay. | `packages/agent-factory/src/base/engine.ts:69-74` |
 | [`agentEngine`](#interface-agentEngine) | function | ×4 | ×6 | The engine an agent runs on. | `packages/agent-factory/src/base/engine.ts:34-44` |
 | [`connectEngine`](#interface-connectEngine) | function | ×3 | ×3 | The engine of this process; null when it cannot be reached. | `packages/agent-factory/src/base/engine.ts:47-60` |
-| [`viewEngine`](#interface-viewEngine) | function | ×1 | ×1 | The engine for a view, which neither logs nor waits on a start that failed moments ago. | `packages/agent-factory/src/base/engine.ts:63-66` |
+| [`viewEngine`](#interface-viewEngine) | function | ×2 | ×2 | The engine for a view, which neither logs nor waits on a start that failed moments ago. | `packages/agent-factory/src/base/engine.ts:63-66` |
 
 <a id="interface-closeEngine"></a>
 
@@ -99,7 +100,7 @@ The engine of this process; null when it cannot be reached.
 
 <a id="interface-viewEngine"></a>
 
-**`viewEngine`** · `packages/agent-factory/src/base/engine.ts:63-66` · function · ×1 files · ×1 uses
+**`viewEngine`** · `packages/agent-factory/src/base/engine.ts:63-66` · function · ×2 files · ×2 uses
 
 ```ts
 export function viewEngine(): Promise<Engine | null>

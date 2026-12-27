@@ -226,6 +226,7 @@ export const WAKE_REASONS = [
   "no_coder_at_work",
   "task_started_uninformed",
   "handoff_overdue",
+  "standstill", // the wave stands still (`WaveView.standstill`)
   // changelog entry
   "changelog",
 ] as const;
@@ -468,6 +469,28 @@ export type WaveMerge = { at: string; from: string; to: string; ref?: string; co
 export type WaveUpdate = { at: string; key: string | null; fields: string[] };
 /** A scout as a view row: `usage` its own calls (cost in dollars, unrounded; null: unknown), `context` the tokens its session holds now. */
 export type ScoutRow = { id: string; concern: string; state: ScoutState | "interrupted"; usage: Usage | null; context: number | null };
+/** Why a building wave stands still; the first that applies, in this order. */
+export const STANDSTILL_CAUSES = [
+  "task_interrupted", // a started task whose runner died
+  "task_stopped", // a task `blocked` because it was stopped
+  "task_blocked", // any other `blocked` task
+  "tasks_unreachable", // every started task is final and the pending ones can never start
+] as const;
+export type StandstillCause = (typeof STANDSTILL_CAUSES)[number];
+/** A building wave of which nothing runs, nothing can start and nobody was asked (`standstillOf`). */
+export type Standstill = {
+  cause: StandstillCause;
+  /** Keys of the tasks that hold the wave: every interrupted, stopped or blocked one; for `tasks_unreachable` those that can never start. */
+  tasks: string[];
+  /** ISO: when the last of its started tasks came to rest. Names the standstill: the same one keeps it, a new one has another. */
+  since: string;
+  /** One sentence for a person: which tasks hold the wave and why. */
+  reason: string;
+  /** The actions that help. */
+  next: string;
+  /** Open waves that have this one as an upstream, of any plan. */
+  waiting: { id: string; tag: string }[];
+};
 /** A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. */
 export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | "isQueued" | "base" | "contracts"> {
   /** The ids of its current upstream waves, also of other plans (`queued` until each is built: its tasks merged into its central branch), `[]` when none. An upstream without a wave stands in `detail` alone. */
@@ -482,9 +505,11 @@ export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | 
   detail: string | null;
   running: boolean;
   interrupted: boolean;
+  /** Set while it builds and stands still; null else and while a turn of its orchestrator runs; absent in the answer of a release before it. */
+  standstill?: Standstill | null;
   /**
-   * It builds with tasks that can never start while nothing else moves it (`stuckKeys`). A stuck wave rests (its runner
-   * does too); it is not interrupted. A queued wave is never stuck: behind a cancelled wave it waits.
+   * It stands still and waits for the supervisor: its orchestrator, when it has one, was told of the standstill. A stuck
+   * wave without a runner is interrupted only by the cause `task_interrupted`: `waves.retry` helps. A queued wave is never stuck: behind a cancelled wave it waits.
    */
   stuck: boolean;
   /** The keys of its pending tasks that can never start (`unreachableKeys`), whatever its stage; the wave need not be `stuck`; absent in the answer of a release before it. */
@@ -1171,6 +1196,23 @@ export type WaveComparison = {
   /** Ids of the merged waves on both sides of the split or, for a release, with no known release: counted nowhere. */
   leftOut: string[];
 };
+/** The standstills of a plan ("" without one) by one cause that began in one week; `ms`: summed. */
+export type StandstillFigure = {
+  plan: string;
+  /** Monday of the UTC week it began in, YYYY-MM-DD. */
+  week: string;
+  cause: StandstillCause | WaveReason | "unrecorded";
+  count: number;
+  ms: number;
+};
+/** How often and how long waves stood still: stretches of at least 5 minutes in which nothing of a wave ran, nobody was asked and it waited for no other wave. */
+export type StandstillInsight = {
+  coveredWaves: number;
+  /** Waves that predate the run facts: their standstills are unknown. */
+  uncoveredWaves: number;
+  /** Longest first. */
+  figures: StandstillFigure[];
+};
 /** The `insights` answer: every final wave's kept figures (`all`), or one wave's (`wave`). `lanes` only for a wave, `trend` only for all. */
 export interface Insights {
   version: number;
@@ -1214,6 +1256,7 @@ export interface Insights {
   measures?: WaveMeasures[];
   /** null without `split`; absent in the answer of a release before it. */
   comparison?: WaveComparison | null;
+  standstills: StandstillInsight;
 }
 /** Data a derivation could not know; `why`: one line. */
 export interface Unknown {

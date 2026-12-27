@@ -47,10 +47,10 @@ Which waves a wave or a plan has as upstreams, of any plan and repository, and h
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WaveUpstream`](#interface-WaveUpstream) | type | ×12 | ×32 |  | `packages/agent-factory/src/wave/wave-links.ts:31` |
+| [`WaveUpstream`](#interface-WaveUpstream) | type | ×12 | ×31 |  | `packages/agent-factory/src/wave/wave-links.ts:31` |
 | [`waveUpstreams`](#interface-waveUpstreams) | function | ×9 | ×12 | The upstreams of the wave, in stored order. `waves`: the waves a view read already; a missing one is read. | `packages/agent-factory/src/wave/wave-links.ts:184-191` |
+| [`wavesLinkedTo`](#interface-wavesLinkedTo) | function | ×5 | ×5 | The waves not final that have `fold` as an upstream, also of other plans. `waves`: every open wave the caller read. | `packages/agent-factory/src/wave/wave-links.ts:212-221` |
 | [`planUpstreams`](#interface-planUpstreams) | function | ×3 | ×3 | The upstreams of every goal the plan has in the repository of its store, each goal's own and one entry per upstream. | `packages/agent-factory/src/wave/wave-links.ts:199-209` |
-| [`wavesLinkedTo`](#interface-wavesLinkedTo) | function | ×3 | ×3 | The waves not final that have `fold` as an upstream, also of other plans. `waves`: every open wave the caller read. | `packages/agent-factory/src/wave/wave-links.ts:212-221` |
 | [`namedUpstreams`](#interface-namedUpstreams) | function | ×2 | ×4 | `waveUpstreams` without their states, which run git to judge. | `packages/agent-factory/src/wave/wave-links.ts:194-196` |
 | [`removalBlockers`](#interface-removalBlockers) | function | ×2 | ×2 | What keeps the wave from being removed, each as a person reads it; empty: it may go. `waves`: every open wave the… | `packages/agent-factory/src/wave/wave-links.ts:255-263` |
 | [`hasGoalUpstreams`](#interface-hasGoalUpstreams) | function | ×1 | ×1 | Whether a wave serving `goalIds` has upstreams, so is declared queued. | `packages/agent-factory/src/wave/wave-links.ts:103-106` |
@@ -58,7 +58,7 @@ Which waves a wave or a plan has as upstreams, of any plan and repository, and h
 
 <a id="interface-WaveUpstream"></a>
 
-**`WaveUpstream`** · `packages/agent-factory/src/wave/wave-links.ts:31` · type · ×12 files · ×32 uses
+**`WaveUpstream`** · `packages/agent-factory/src/wave/wave-links.ts:31` · type · ×12 files · ×31 uses
 
 ```ts
 export type WaveUpstream
@@ -74,6 +74,16 @@ export async function waveUpstreams(fold: WaveFold, waves?: readonly WaveFile[])
 
 The upstreams of the wave, in stored order. `waves`: the waves a view read already; a missing one is read.
 
+<a id="interface-wavesLinkedTo"></a>
+
+**`wavesLinkedTo`** · `packages/agent-factory/src/wave/wave-links.ts:212-221` · function · ×5 files · ×5 uses
+
+```ts
+export async function wavesLinkedTo(fold: WaveFold, waves: readonly WaveFile[]): Promise<WaveFold[]>
+```
+
+The waves not final that have `fold` as an upstream, also of other plans. `waves`: every open wave the caller read.
+
 <a id="interface-planUpstreams"></a>
 
 **`planUpstreams`** · `packages/agent-factory/src/wave/wave-links.ts:199-209` · function · ×3 files · ×3 uses
@@ -83,16 +93,6 @@ export async function planUpstreams(plan: PlanState): Promise<WaveUpstream[]>
 ```
 
 The upstreams of every goal the plan has in the repository of its store, each goal's own and one entry per upstream.
-
-<a id="interface-wavesLinkedTo"></a>
-
-**`wavesLinkedTo`** · `packages/agent-factory/src/wave/wave-links.ts:212-221` · function · ×3 files · ×3 uses
-
-```ts
-export async function wavesLinkedTo(fold: WaveFold, waves: readonly WaveFile[]): Promise<WaveFold[]>
-```
-
-The waves not final that have `fold` as an upstream, also of other plans. `waves`: every open wave the caller read.
 
 <a id="interface-namedUpstreams"></a>
 

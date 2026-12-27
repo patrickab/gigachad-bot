@@ -61,7 +61,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`card`](#interface-card) | function | ×23 | ×79 | The card with no undefined field, no empty list and no empty text, inside its specifications too. | `packages/agent-factory/src/base/card.ts:80-85` |
 | [`FactoryCard`](#interface-FactoryCard) | interface | ×13 | ×61 | Version 1 (contract `cards`). A renderer ignores fields it does not know. | `packages/agent-factory/src/base/card.ts:35-70` |
-| [`CardRow`](#interface-CardRow) | type | ×5 | ×15 |  | `packages/agent-factory/src/base/card.ts:12` |
+| [`CardRow`](#interface-CardRow) | type | ×5 | ×17 |  | `packages/agent-factory/src/base/card.ts:12` |
 | [`BRAINSTORM_DIFF`](#interface-BRAINSTORM_DIFF) | constant | ×2 | ×3 | The type of the session message whose card shows what changed in the session's brainstorm. | `packages/agent-factory/src/base/card.ts:8` |
 | [`CardFinding`](#interface-CardFinding) | type | ×2 | ×5 |  | `packages/agent-factory/src/base/card.ts:13` |
 | [`CardTask`](#interface-CardTask) | type | ×2 | ×3 | A wave's task; `commit` the one it landed, absent when it landed none. | `packages/agent-factory/src/base/card.ts:17` |
@@ -93,7 +93,7 @@ Version 1 (contract `cards`). A renderer ignores fields it does not know.
 
 <a id="interface-CardRow"></a>
 
-**`CardRow`** · `packages/agent-factory/src/base/card.ts:12` · type · ×5 files · ×15 uses
+**`CardRow`** · `packages/agent-factory/src/base/card.ts:12` · type · ×5 files · ×17 uses
 
 ```ts
 export type CardRow

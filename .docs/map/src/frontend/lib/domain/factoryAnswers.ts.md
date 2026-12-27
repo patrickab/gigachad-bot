@@ -53,15 +53,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`parseFactoryAnswer`](#interface-parseFactoryAnswer) | function | ×6 | ×6 | Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a… | `src/frontend/lib/domain/factoryAnswers.ts:900-905` |
-| [`FactoryAnswers`](#interface-FactoryAnswers) | interface | ×2 | ×2 | What each action's parser returns. | `src/frontend/lib/domain/factoryAnswers.ts:27-31` |
+| [`parseFactoryAnswer`](#interface-parseFactoryAnswer) | function | ×6 | ×6 | Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a… | `src/frontend/lib/domain/factoryAnswers.ts:921-926` |
+| [`FactoryAnswers`](#interface-FactoryAnswers) | interface | ×2 | ×2 | What each action's parser returns. | `src/frontend/lib/domain/factoryAnswers.ts:29-33` |
+| [`FactoryInsights`](#interface-FactoryInsights) | type | ×1 | ×5 | The `insights` answer; `standstills` is absent in the answer of a release before it, which the published type does not… | `src/frontend/lib/domain/factoryAnswers.ts:27` |
 | [`FactoryAnswerAction`](#interface-FactoryAnswerAction) | type | ×0 | ×0 |  | `src/frontend/lib/domain/factoryAnswers.ts:24-25` |
-| [`KNOWN_ANSWER_VERSIONS`](#interface-KNOWN_ANSWER_VERSIONS) | constant | ×0 | ×0 | The answer version this frontend understands, per action. | `src/frontend/lib/domain/factoryAnswers.ts:33-36` |
-| [`ParsedAnswer`](#interface-ParsedAnswer) | type | ×0 | ×0 |  | `src/frontend/lib/domain/factoryAnswers.ts:37` |
+| [`KNOWN_ANSWER_VERSIONS`](#interface-KNOWN_ANSWER_VERSIONS) | constant | ×0 | ×0 | The answer version this frontend understands, per action. | `src/frontend/lib/domain/factoryAnswers.ts:35-38` |
+| [`ParsedAnswer`](#interface-ParsedAnswer) | type | ×0 | ×0 |  | `src/frontend/lib/domain/factoryAnswers.ts:39` |
 
 <a id="interface-parseFactoryAnswer"></a>
 
-**`parseFactoryAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:900-905` · function · ×6 files · ×6 uses
+**`parseFactoryAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:921-926` · function · ×6 files · ×6 uses
 
 ```ts
 export function parseFactoryAnswer<A extends FactoryAnswerAction>(action: A, value: unknown, waveListParts?: readonly WavesListPart[]): ParsedAnswer<FactoryAnswers[A]>
@@ -71,13 +72,23 @@ Checks a factory answer against the types this frontend knows; never throws. `wa
 
 <a id="interface-FactoryAnswers"></a>
 
-**`FactoryAnswers`** · `src/frontend/lib/domain/factoryAnswers.ts:27-31` · interface · ×2 files · ×2 uses
+**`FactoryAnswers`** · `src/frontend/lib/domain/factoryAnswers.ts:29-33` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface FactoryAnswers
 ```
 
 What each action's parser returns.
+
+<a id="interface-FactoryInsights"></a>
+
+**`FactoryInsights`** · `src/frontend/lib/domain/factoryAnswers.ts:27` · type · ×1 files · ×5 uses
+
+```ts
+export type FactoryInsights
+```
+
+The `insights` answer; `standstills` is absent in the answer of a release before it, which the published type does not say.
 
 <a id="interface-FactoryAnswerAction"></a>
 
@@ -89,7 +100,7 @@ export type FactoryAnswerAction
 
 <a id="interface-KNOWN_ANSWER_VERSIONS"></a>
 
-**`KNOWN_ANSWER_VERSIONS`** · `src/frontend/lib/domain/factoryAnswers.ts:33-36` · constant · ×0 files · ×0 uses
+**`KNOWN_ANSWER_VERSIONS`** · `src/frontend/lib/domain/factoryAnswers.ts:35-38` · constant · ×0 files · ×0 uses
 
 ```ts
 export const KNOWN_ANSWER_VERSIONS: Record<FactoryAnswerAction, number>
@@ -99,7 +110,7 @@ The answer version this frontend understands, per action.
 
 <a id="interface-ParsedAnswer"></a>
 
-**`ParsedAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:37` · type · ×0 files · ×0 uses
+**`ParsedAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:39` · type · ×0 files · ×0 uses
 
 ```ts
 export type ParsedAnswer<T>

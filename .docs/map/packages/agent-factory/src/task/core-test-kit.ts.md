@@ -89,6 +89,7 @@ Facts:
 | [`fakeRecord`](#interface-fakeRecord) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/core-test-kit.ts:204-219` |
 | [`makeRepo`](#interface-makeRepo) | function | ×1 | ×1 | A repo on `main` with one commit, `factory.yaml` in it unless `withConfig` is false. | `packages/agent-factory/src/task/core-test-kit.ts:129-138` |
 | [`recordOf`](#interface-recordOf) | function | ×1 | ×1 | The record of a started task. | `packages/agent-factory/src/task/core-test-kit.ts:175-179` |
+| [`runnerHolding`](#interface-runnerHolding) | function | ×1 | ×1 | Starts a runner stand-in with `id` among its arguments and hands it the `lock`, as a poke or `sendCommand` does:… | `packages/agent-factory/src/task/core-test-kit.ts:159-164` |
 | [`scratch`](#interface-scratch) | constant | ×1 | ×1 |  | `packages/agent-factory/src/task/core-test-kit.ts:42` |
 | [`setMachine`](#interface-setMachine) | function | ×1 | ×1 | Points this process and what it starts to a machine file in `dir` that holds `settings`, with `TEST_FOLDERS` pi-slots… | `packages/agent-factory/src/task/core-test-kit.ts:52-55` |
 | [`startPlanStore`](#interface-startPlanStore) | function | ×1 | ×1 | A plan store of `repo` (its own brainstorm) as the approval creates it, without its plan record. | `packages/agent-factory/src/task/core-test-kit.ts:261-263` |
@@ -107,7 +108,6 @@ Facts:
 | [`recordById`](#interface-recordById) | constant | ×0 | ×0 |  | `packages/agent-factory/src/task/core-test-kit.ts:244-248` |
 | [`reviewGate`](#interface-reviewGate) | constant | ×0 | ×0 | The fake orchestrator's marker file: each turn holds until it exists (`FAKE_REVIEW_GATE`). | `packages/agent-factory/src/task/core-test-kit.ts:256` |
 | [`runnerEnded`](#interface-runnerEnded) | constant | ×0 | ×0 |  | `packages/agent-factory/src/task/core-test-kit.ts:166` |
-| [`runnerHolding`](#interface-runnerHolding) | function | ×0 | ×0 | Starts a runner stand-in with `id` among its arguments and hands it the `lock`, as a poke or `sendCommand` does:… | `packages/agent-factory/src/task/core-test-kit.ts:159-164` |
 | [`spec`](#interface-spec) | constant | ×0 | ×0 | A wave task as `waves.start` and `waves.add` take it. | `packages/agent-factory/src/task/core-test-kit.ts:239` |
 | [`stateOf`](#interface-stateOf) | constant | ×0 | ×0 |  | `packages/agent-factory/src/task/core-test-kit.ts:140` |
 | [`taskEntry`](#interface-taskEntry) | constant | ×0 | ×0 | A wave task as a `tasks` event stores it: `spec` with its task id. | `packages/agent-factory/src/task/core-test-kit.ts:241` |
@@ -184,6 +184,18 @@ export async function recordOf(view: TaskView): Promise<TaskRecord>
 ```
 
 The record of a started task.
+
+<a id="interface-runnerHolding"></a>
+
+**`runnerHolding`** · `packages/agent-factory/src/task/core-test-kit.ts:159-164` · function · ×1 files · ×1 uses
+
+```ts
+export async function runnerHolding(lock: string, id: string, env: Record<string, string | undefined>, script = RUNNER_STAND_IN): Promise<Bun.Subprocess>
+```
+
+Starts a runner stand-in with `id` among its arguments and hands it the `lock`, as a poke or `sendCommand` does:
+`liveWaveRunners` or `liveRunners` finds it. It ends once `$FAKE_RUNNER_END` exists, sending nothing but giving the lock
+up (a killed one leaves it behind), or runs the given `script` (`bun -e`) instead.
 
 <a id="interface-scratch"></a>
 
@@ -352,18 +364,6 @@ The fake orchestrator's marker file: each turn holds until it exists (`FAKE_REVI
 ```ts
 export const runnerEnded
 ```
-
-<a id="interface-runnerHolding"></a>
-
-**`runnerHolding`** · `packages/agent-factory/src/task/core-test-kit.ts:159-164` · function · ×0 files · ×0 uses
-
-```ts
-export async function runnerHolding(lock: string, id: string, env: Record<string, string | undefined>, script = RUNNER_STAND_IN): Promise<Bun.Subprocess>
-```
-
-Starts a runner stand-in with `id` among its arguments and hands it the `lock`, as a poke or `sendCommand` does:
-`liveWaveRunners` or `liveRunners` finds it. It ends once `$FAKE_RUNNER_END` exists, sending nothing but giving the lock
-up (a killed one leaves it behind), or runs the given `script` (`bun -e`) instead.
 
 <a id="interface-spec"></a>
 

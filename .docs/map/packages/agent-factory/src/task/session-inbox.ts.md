@@ -58,7 +58,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`lastFactoryState`](#interface-lastFactoryState) | function | ×7 | ×9 | The data of the last `factory-state` entry of the session file, `undefined` before the first. | `packages/agent-factory/src/task/session-inbox.ts:26-28` |
-| [`readFactoryStates`](#interface-readFactoryStates) | function | ×5 | ×7 | The `factory-state` entries of the session file so far: how many, and the data of the last one. | `packages/agent-factory/src/task/session-inbox.ts:15-18` |
+| [`readFactoryStates`](#interface-readFactoryStates) | function | ×5 | ×6 | The `factory-state` entries of the session file so far: how many, and the data of the last one. | `packages/agent-factory/src/task/session-inbox.ts:15-18` |
 | [`readInboxOffset`](#interface-readInboxOffset) | function | ×3 | ×4 |  | `packages/agent-factory/src/task/session-inbox.ts:35-39` |
 | [`completeLines`](#interface-completeLines) | function | ×2 | ×2 | The complete lines of the file at `path` after `offset`; a line still being written stays. | `packages/agent-factory/src/task/session-inbox.ts:54-64` |
 | [`writeInboxOffset`](#interface-writeInboxOffset) | function | ×2 | ×2 | Atomic: a reader never sees a torn offset. | `packages/agent-factory/src/task/session-inbox.ts:42-44` |
@@ -81,7 +81,7 @@ The data of the last `factory-state` entry of the session file, `undefined` befo
 
 <a id="interface-readFactoryStates"></a>
 
-**`readFactoryStates`** · `packages/agent-factory/src/task/session-inbox.ts:15-18` · function · ×5 files · ×7 uses
+**`readFactoryStates`** · `packages/agent-factory/src/task/session-inbox.ts:15-18` · function · ×5 files · ×6 uses
 
 ```ts
 export async function readFactoryStates(sessionDir: string, sessionId: string): Promise<{ count: number; last: StateData | undefined }>

@@ -2,15 +2,17 @@ import { expect, test } from "bun:test";
 import type { PoolMessage } from "harness-bridge/message-pools";
 import { card } from "../base/card.ts";
 import type { TaskView } from "../core.ts";
-import { BLOCK_GROUP_WINDOW_MS, groupBlockedTasks, isFoldable, messageNotice, orchestratorQuestionKey, pendingNotices, type Notice, type NoticeWave } from "./notify.ts";
+import { BLOCK_GROUP_WINDOW_MS, groupBlockedTasks, isFoldable, messageNotice, orchestratorQuestionKey, pendingNotices, undeliveredNotices, type Notice, type NoticeWave } from "./notify.ts";
 import { claimNotices } from "./notified.ts";
 import { namespaceNotices } from "../actions/namespaces.ts";
-import type { WaveView } from "../answers.ts";
+import type { Standstill, WaveView } from "../answers.ts";
 import { SESSION, TASK_ID, WAVE_ID, proof, task as fixtureTask, wave as fixtureWave, waveTask } from "../views/view-fixtures.ts";
 
 const task = (over: Partial<TaskView> = {}) => fixtureTask({ origin: SESSION, running: false, ...over });
 const wave = (over: Partial<WaveView> = {}, events: { kind: string }[] = [{ kind: "tasks" }, { kind: "stage" }]): NoticeWave => ({ view: fixtureWave({ running: false, ...over }), events });
 const keys = (notices: { key: string }[]) => notices.map((notice) => notice.key);
+const SINCE = "2025-01-02T10:00:00.000Z";
+const standstill = (over: Partial<Standstill> = {}): Standstill => ({ cause: "task_blocked", tasks: ["actions"], since: SINCE, reason: "task actions is blocked", next: "tasks.retry, tasks.cancel", waiting: [], ...over });
 
 test("each attention state of a task or wave is one notice to its origin, the request stays out; resting or origin-less ones say nothing", () => {
   const tasks: Partial<TaskView>[] = [{ state: "waiting_answer", question: "Which branch?" }, { state: "blocked" }, { state: "running", interrupted: true }];
@@ -23,7 +25,7 @@ test("each attention state of a task or wave is one notice to its origin, the re
     wave({ stage: "blocked", reason: "gates" }),
     wave({ stage: "merged" }),
     wave({ stage: "reviewing", interrupted: true }),
-    wave({ stuck: true, unreachable: ["b"], tasks: [waveTask("a", "cancelled"), waveTask("b", "pending", ["a"])] }),
+    wave({ stuck: true, standstill: standstill({ cause: "tasks_unreachable", tasks: ["b"] }), unreachable: ["b"], tasks: [waveTask("a", "cancelled"), waveTask("b", "pending", ["a"])] }),
     wave({ stage: "queued", tasks: [] }, [{ kind: "note", by: "upstream", taskId: null, text: "waits" } as NoticeWave["events"][number]]),
   ];
   for (const input of waves) {
@@ -36,6 +38,47 @@ test("each attention state of a task or wave is one notice to its origin, the re
     ...[wave(), wave({ stage: "reviewing", running: true }), wave({ stage: "cancelled" }), wave({ stage: "queued", tasks: [] }), wave({ stage: "merged", origin: null })].map((input) => pendingNotices([], [input])),
   ];
   expect(silent.flat()).toEqual([]);
+});
+
+const blockedEntry = waveTask("actions", "blocked");
+const blockedOfWave = task({ id: blockedEntry.taskId!, wave: WAVE_ID, state: "blocked", reason: "stopped" });
+const standing = (over: Partial<WaveView> = {}) => wave({ goal: "GOAL", stuck: true, standstill: standstill(), tasks: [blockedEntry], ...over });
+
+test("a standstill is one notice naming reason, waiting waves and action, which covers the block of its task; a new `since` is a new one", () => {
+  const waiting = { id: crypto.randomUUID(), tag: "factory/w2" };
+  const stands = standing({ standstill: standstill({ waiting: [waiting] }) });
+  const finished = wave({ id: waiting.id, tag: waiting.tag, goal: "GOAL", tasks: [waveTask("done", "done")] });
+  const notices = pendingNotices([blockedOfWave], [stands, finished]);
+  expect(keys(notices)).toEqual([`wave:${WAVE_ID}:standstill:${SINCE}`]);
+  expect(notices[0].covers).toEqual(keys(pendingNotices([blockedOfWave], [wave()])));
+  for (const part of ["standing still", "task actions is blocked", waiting.tag, "tasks.retry, tasks.cancel"]) expect(notices[0].brief).toContain(part);
+  expect(keys(pendingNotices([blockedOfWave], [stands]))).toEqual(keys(notices));
+  const later = standing({ standstill: standstill({ since: "2025-01-02T11:00:00.000Z" }) });
+  expect(keys(pendingNotices([blockedOfWave], [later]))).not.toEqual(keys(notices));
+});
+
+test("a standstill the orchestrator is still to be told of gives neither the wave's nor the task's notice", () => {
+  const cases: { name: string; input: NoticeWave }[] = [
+    { name: "its turn is due", input: standing({ stuck: false }) },
+    { name: "a turn runs", input: { ...standing({ stuck: false, standstill: null }), standstillKeys: ["actions"] } },
+  ];
+  for (const { name, input } of cases) expect(pendingNotices([blockedOfWave], [input]), name).toEqual([]);
+});
+
+test("a wave without an orchestrator gives its standstill notice at once", () => {
+  expect(keys(pendingNotices([blockedOfWave], [standing({ goal: undefined })]))).toEqual([`wave:${WAVE_ID}:standstill:${SINCE}`]);
+});
+
+test("a standstill notice is still due once after its task's block was delivered", async () => {
+  const blocked = { ...blockedOfWave, id: crypto.randomUUID() };
+  const entry = { ...blockedEntry, taskId: blocked.id };
+  const [block] = pendingNotices([blocked], [wave()]);
+  await claimNotices([block]);
+  const delivered = new Map([[block.key, {}]]);
+  const pending = undeliveredNotices(pendingNotices([blocked], [standing({ id: crypto.randomUUID(), tasks: [entry] })]), delivered);
+  expect(pending.map((notice) => notice.covers)).toEqual([[]]);
+  expect(await claimNotices(pending)).toHaveLength(1);
+  expect(await claimNotices(pending)).toEqual([]);
 });
 
 test("the same event keeps its key; a new round or a new rejection is a new key", () => {

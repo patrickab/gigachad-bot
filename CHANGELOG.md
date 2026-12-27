@@ -2,6 +2,42 @@
 
 # 2026-12-27
 
+## feat(factory): a wave that stands still says so, and its idle time is measured
+
+*Brainstorm plan factory-halts*
+
+- A wave of coding tasks that stands still now says so in `waves.get` and in its card: the reason, since when, which waves wait for it and which action helps.
+- You get one notice per standstill, and only after the wave's orchestrator had one turn to solve it. The blocked task no longer sends a notice of its own on top.
+- `plans.get` reads `stuck`, with the wave and its reason, when nothing in a plan moves on by itself.
+- `factory insights` and the factory panel (Analytics, "Details", "Standstills") show how often and how long waves stood still, per plan, week and cause.
+
+<details><summary>What changed</summary>
+
+- The notice key `wave:<id>:unreachable:<keys>` is replaced by `wave:<id>:standstill:<since>`.
+- `standstillOf` in `wave-tasks.ts` alone decides whether a building wave stands still. It replaces `stuckKeys`.
+- After the orchestrator's turn, the wave's runner rests behind a blocked task instead of looking every 10 seconds. Any new action that changes a resting task has to poke the wave.
+- Insights recognise the wait for a gate proof by the wording of its stage text, so that wording in `wave-record.ts` must stay as it is.
+
+</details>
+
+## fix(factory): actions of read-only sessions run outside their read-only view
+
+*Brainstorm plan factory-halts*
+
+- Factory actions work again in a supervisor session whose workspace was already merged: you can cancel, retry, diff, add and start work from there. The session itself stays read-only.
+- `tasks.cancel` answers success only once the task's final state is recorded, even when its worktree is gone. Otherwise it says why it failed.
+- A cancel is remembered: if the process that asked for it dies midway, the factory completes it later. `tasks.retry` of the task takes it back.
+- `waves.retry` no longer restarts a task whose cancel is still open.
+
+<details><summary>What changed</summary>
+
+- In a read-only view, `cli.ts`, `agent-call.ts` and `spawnDetached` run their work outside it as a service of the systemd user manager (`base/read-only-view.ts`). Without a reachable user manager the call fails with an error that names the cause.
+- `factory slot` and `factory borrow` stay inside the view, because they run commands the agent chose.
+- A cancel no longer starts a runner. Its request is the marker file `tasks/<id>.cancel` in the factory's home folder, completed by the task's or the wave's runner.
+- `scenarios-read-only-view.test.ts` covers all six actions under a real read-only mount. It runs only when named or through the package's `scenarios` script.
+
+</details>
+
 ## build(android): read the signing key from the environment
 
 *Interactive session*
