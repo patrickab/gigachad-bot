@@ -23,10 +23,12 @@ import type { FactoryPlan, FactoryPromotion, FactoryReleaseStatus, FactoryTaskLi
 
 export type FactoryAnswerAction =
   | "waves.list" | "brainstorm.get" | "brainstorm.details" | "plans.get" | "insights" | "release.status" | "tasks.list" | "map.agentView"
+/** The `insights` answer; `standstills` is absent in the answer of a release before it, which the published type does not say. */
+export type FactoryInsights = Omit<Insights, "standstills"> & Partial<Pick<Insights, "standstills">>
 /** What each action's parser returns. */
 export interface FactoryAnswers {
   "waves.list": FactoryWaveListParts; "brainstorm.get": Brainstorm; "brainstorm.details": BrainstormDetails
-  "plans.get": FactoryPlan; insights: Insights
+  "plans.get": FactoryPlan; insights: FactoryInsights
   "release.status": FactoryReleaseStatus; "tasks.list": FactoryTaskList; "map.agentView": MapAgentView
 }
 /** The answer version this frontend understands, per action. */
@@ -639,7 +641,7 @@ const WAVE_COMPARISON: Spec<WaveComparison> = {
 }
 
 // `version` is required here: the insights type declares it, unlike the older answers' optional one.
-const INSIGHTS: Spec<Insights> = {
+const INSIGHTS: Spec<FactoryInsights> = {
   fields: {
     version: "number",
     scope: { byKind: { all: { kind: "string" }, wave: { kind: "string", wave: "string", tag: "string", plan: "string" } } },
@@ -753,9 +755,11 @@ const INSIGHTS: Spec<Insights> = {
     measures: { optional: { array: WAVE_MEASURES } },
     comparison: { optional: { nullable: WAVE_COMPARISON } },
     standstills: {
-      fields: {
-        coveredWaves: "number", uncoveredWaves: "number",
-        figures: { array: { fields: { plan: "string", week: "string", cause: "string", count: "number", ms: "number" } } },
+      optional: {
+        fields: {
+          coveredWaves: "number", uncoveredWaves: "number",
+          figures: { array: { fields: { plan: "string", week: "string", cause: "string", count: "number", ms: "number" } } },
+        },
       },
     },
     specifications: { nullable: { array: SPECIFICATION_OUTCOME } },

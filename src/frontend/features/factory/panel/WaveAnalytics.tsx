@@ -10,6 +10,7 @@
 // - A failed call or a rejected answer is one problem line with its text
 // - "Where the time went": wall time by role for all waves, the wave's agents as swimlanes (./InsightSwimlanes) for one;
 //   the runtime breakdown and parallelism (./InsightRuntime) beside either
+// - "Standstills" (./InsightStandstills): how long waves stood still, by plan, week and cause
 // - Context cost (./InsightContext) under the money, blockers and the error log (./InsightBlockers) in their own section,
 //   specifications (./InsightSpecifications) for all waves only; the views compute nothing
 // - Per task: the answer's task box, bars at its median (the answer gives no mean)
@@ -18,11 +19,11 @@
 "use client"
 
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react"
-import type { AgentType, FiveNumbers, InsightOutlier, Insights, RoleInsight, RoleSum, WaveTable } from "agent-factory/answers"
+import type { AgentType, FiveNumbers, InsightOutlier, RoleInsight, RoleSum, WaveTable } from "agent-factory/answers"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StyledSelect } from "@/components/ui/StyledSelect"
 import { callFactory } from "@/lib/client"
-import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
+import { parseFactoryAnswer, type FactoryInsights } from "@/lib/domain/factoryAnswers"
 import { useAgentWindow, type OpenAgentWindow } from "./agentWindow"
 import {
   DistributionChart, formatShare, presentEntries, StackedBarChart, type ChartPoint, type ChartRow, type StackedRow,
@@ -31,6 +32,7 @@ import { BlockerViews, ErrorLogView } from "./InsightBlockers"
 import { ContextViews } from "./InsightContext"
 import { RuntimeViews } from "./InsightRuntime"
 import { SpecificationsTable } from "./InsightSpecifications"
+import { StandstillViews } from "./InsightStandstills"
 import { SummaryViews, type OpenWave } from "./InsightSummary"
 import { InsightSwimlanes } from "./InsightSwimlanes"
 import { formatCost, formatDuration, formatTokens } from "@/lib/domain/factory"
@@ -67,7 +69,7 @@ function useFactoryRead<T>(key: string, load: (key: string) => Promise<T>): Read
   return result.key === key ? result.read : null
 }
 
-async function loadInsights(wave: string): Promise<Insights> {
+async function loadInsights(wave: string): Promise<FactoryInsights> {
   const params = wave === ALL_WAVES ? {} : { wave }
   const parsed = parseFactoryAnswer("insights", await callFactory<unknown>("insights", params))
   if (!parsed.ok) throw new Error(parsed.problem)
@@ -116,7 +118,7 @@ export function WaveAnalytics({ waves }: { waves: Wave[] }): ReactNode {
   )
 }
 
-function Insights({ answer, onOpenWave }: { answer: Insights; onOpenWave: OpenWave }) {
+function Insights({ answer, onOpenWave }: { answer: FactoryInsights; onOpenWave: OpenWave }) {
   if (!answer.summary) return <InsightDetails answer={answer} />
   return (
     <>
@@ -128,7 +130,7 @@ function Insights({ answer, onOpenWave }: { answer: Insights; onOpenWave: OpenWa
   )
 }
 
-function InsightDetails({ answer }: { answer: Insights }) {
+function InsightDetails({ answer }: { answer: FactoryInsights }) {
   const openAgentWindow = useAgentWindow()
   const isAllWaves = answer.scope.kind === "all"
   const roles = presentEntries(answer.roles)
@@ -149,6 +151,9 @@ function InsightDetails({ answer }: { answer: Insights }) {
           ? <DistributionChart title="Wall time by role" rows={wallRows(roles, openAgentWindow)} formatValue={formatDuration} />
           : <InsightSwimlanes lanes={answer.lanes ?? []} openAgentWindow={openAgentWindow} />}
         <RuntimeViews runtime={answer.runtime.total} parallelism={answer.parallelism} isAllWaves={isAllWaves} />
+      </Section>
+      <Section title="Standstills">
+        <StandstillViews standstills={answer.standstills} />
       </Section>
       <Section title={`Per task · ${answer.totals.tasks} tasks`}>
         <DistributionChart title="Duration per task" rows={[perTaskRow(answer.taskBox.durationMs)]} formatValue={formatDuration} />
@@ -180,12 +185,12 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** The note when some waves of the scope predate the run facts (launch context, runtime, errors). */
-function FactsCoverage({ facts, waves }: { facts: Insights["facts"]; waves: number }) {
+function FactsCoverage({ facts, waves }: { facts: FactoryInsights["facts"]; waves: number }) {
   if (facts.uncovered.length === 0) return null
   return <p className={NOTE}>Launch context, runtime and error figures cover {facts.covered.length} of {waves} waves.</p>
 }
 
-function Headline({ answer }: { answer: Insights }) {
+function Headline({ answer }: { answer: FactoryInsights }) {
   const { totals, taskBox } = answer
   return (
     <section aria-label="Headline" className="flex flex-col gap-1">
