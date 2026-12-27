@@ -69,6 +69,8 @@ Facts:
 - [`src/frontend/features/pi/notifications.ts`](../../features/pi/notifications.ts.md)
 - [`src/frontend/features/plugins/snapPluginView.tsx`](../../features/plugins/snapPluginView.tsx.md)
 - [`src/frontend/features/projects/LazyProjectDashboard.ts`](../../features/projects/LazyProjectDashboard.ts.md)
+- [`src/frontend/features/schedules/ScheduleViewer.tsx`](../../features/schedules/ScheduleViewer.tsx.md)
+- [`src/frontend/features/schedules/ScheduleViewerContext.tsx`](../../features/schedules/ScheduleViewerContext.tsx.md)
 - [`src/frontend/features/workbench/snapWorkbenchView.tsx`](../../features/workbench/snapWorkbenchView.tsx.md)
 - [`src/frontend/features/zettelkasten/snapZettelkastenView.tsx`](../../features/zettelkasten/snapZettelkastenView.tsx.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
@@ -90,11 +92,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 | Keep project navigation and memory shared while each tab retains its own workspace. | `src/frontend/app/_components/AppShell.tsx:58-305` |
+| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 | Keep project navigation and memory shared while each tab retains its own workspace. | `src/frontend/app/_components/AppShell.tsx:60-310` |
 
 <a id="interface-AppShell"></a>
 
-**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:58-305` · function · ×1 files · ×1 uses
+**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:60-310` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AppShell()

@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import time
 
 from psycopg.types.json import Jsonb
+from pydantic import ValidationError
 import pytest
 
 from lib.storage.user_settings import LaunchModel, UserSettings, UserSettingsStore
@@ -56,3 +57,30 @@ def test_a_stored_value_the_schema_rejects_is_dropped_on_read(postgres_pool):
         connection.execute("UPDATE users SET settings = %s WHERE id = %s", (stored, user_id))
 
     assert UserSettingsStore(postgres_pool, user_id).load().model_dump(exclude_none=True) == {"glass": True}
+
+
+CUSTOM_THEME = {"hue": 45, "chroma": 55, "tint": 35, "dark": {"low": 0, "high": 45}, "light": {"low": 65, "high": 100}}
+
+
+def test_a_custom_theme_round_trips_and_null_restores_the_default(postgres_pool):
+    store = UserSettingsStore(postgres_pool, create_user(postgres_pool))
+
+    stored = store.update(UserSettings.model_validate({"custom_theme": CUSTOM_THEME}))
+    assert stored.model_dump(exclude_none=True) == {"custom_theme": CUSTOM_THEME}
+    assert store.update(UserSettings.model_validate({"custom_theme": None})).custom_theme is None
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"dark": {"low": 20, "high": 10}},
+        {"dark": {"low": 0, "high": 46}},
+        {"light": {"low": 64, "high": 100}},
+        {"hue": 361},
+        {"chroma": -1},
+        {"tint": 101},
+    ],
+)
+def test_a_custom_theme_outside_its_ranges_is_rejected(change):
+    with pytest.raises(ValidationError):
+        UserSettings.model_validate({"custom_theme": {**CUSTOM_THEME, **change}})

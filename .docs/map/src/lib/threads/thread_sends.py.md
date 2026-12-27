@@ -31,6 +31,7 @@ Facts:
 
 - [`src/backend/routes/threads.py`](../../backend/routes/threads.py.md)
 - [`src/backend/thread_feed.py`](../../backend/thread_feed.py.md)
+- [`src/lib/threads/task_scheduler.py`](task_scheduler.py.md)
 
 ## Interfaces
 

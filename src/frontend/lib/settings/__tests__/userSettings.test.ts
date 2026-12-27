@@ -48,6 +48,18 @@ describe("user settings", () => {
     expect(cache()).toEqual({ theme: "light", glass: true })
   })
 
+  it("shows a custom theme, keeps it for the next start and removes both with the default", async () => {
+    const custom = { hue: 45, chroma: 55, tint: 35, dark: { low: 10, high: 23 }, light: { low: 95, high: 99.5 } }
+    const root = document.documentElement
+    vi.mocked(fetchUserSettings).mockResolvedValue({ custom_theme: custom })
+    await act(() => loadUserSettings())
+    expect(root.style.getPropertyValue("--gc-dark-paper")).not.toBe("")
+    expect(JSON.parse(localStorage.getItem("custom-theme-variables") ?? "null").variables).toHaveProperty("--gc-light-paper")
+    setUserSetting("custom_theme", null)
+    expect(root.style.getPropertyValue("--gc-dark-paper")).toBe("")
+    expect(localStorage.getItem("custom-theme-variables")).toBeNull()
+  })
+
   it("keeps a change made while the load is in flight", async () => {
     let answer: (value: object) => void = () => {}
     vi.mocked(fetchUserSettings).mockReturnValue(new Promise((resolve) => { answer = resolve }))

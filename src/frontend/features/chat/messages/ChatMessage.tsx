@@ -7,7 +7,7 @@
  */
 "use client"
 
-import { motion } from "framer-motion"
+import { motion, useReducedMotion } from "framer-motion"
 import { memo, useCallback, useId, useMemo, useRef, useState } from "react"
 import { Brain } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
@@ -59,6 +59,7 @@ interface AssistantMessageContentProps {
 /** Reasoning folded to its header, mounted only while open. The header is a button: the search skips a button's text, so its label is no hit. */
 function ReasoningFold({ reasoning, isThinking, revealSeq }: { reasoning: string; isThinking: boolean; revealSeq?: number }) {
   const contentId = useId()
+  const reduceMotion = useReducedMotion()
   const [isOpen, setIsOpen] = useState(revealSeq !== undefined)
   const [seenRevealSeq, setSeenRevealSeq] = useState(revealSeq)
   if (revealSeq !== seenRevealSeq) {
@@ -76,7 +77,7 @@ function ReasoningFold({ reasoning, isThinking, revealSeq }: { reasoning: string
         className="group/reason w-full cursor-pointer select-none flex items-center gap-1.5 text-left text-[10px] text-ink-subtle hover:text-ink transition-colors"
       >
         <motion.span
-          animate={isThinking ? THINKING_PULSE : AT_REST}
+          animate={isThinking && !reduceMotion ? THINKING_PULSE : AT_REST}
           className="inline-flex"
         >
           <Brain className="h-3 w-3 text-ink-muted group-hover/reason:text-ink transition-colors" />

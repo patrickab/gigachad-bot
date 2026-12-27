@@ -28,6 +28,11 @@ const CURSOR_INK_SHARE = 0.3
 
 const mix = (base: Rgb, over: Rgb, share: number): Rgb => base.map((channel, index) => Math.round(channel + (over[index] - channel) * share)) as Rgb
 
+/** Contrast that programs' own colors keep on a custom theme's middle surfaces: they are chosen for a nearly black or white background. */
+const MIDDLE_SURFACE_CONTRAST = 3
+/** Brightness (0-255) between which a background counts as such; the app's own surfaces lie outside. */
+const MIDDLE_SURFACE = { from: 40, to: 235 }
+
 /** Terminal colors of the app theme: the background `element` sits on, and the ink on it (`inkOverride` if given). `isLight` is what Neovim gets as 'background'. */
 export function terminalTheme(element: HTMLElement, inkOverride?: Rgb) {
   let background: Rgb | null = null
@@ -35,10 +40,13 @@ export function terminalTheme(element: HTMLElement, inkOverride?: Rgb) {
   background ??= toRgb(readToken("paper")) ?? [0, 0, 0]
   const ink = inkOverride ?? toRgb(readToken("ink")) ?? [255, 255, 255]
   const [red, green, blue] = background
+  const brightness = 0.299 * red + 0.587 * green + 0.114 * blue
   return {
     // The character under the cursor block keeps the ink
     theme: { background: rgbCss(background), foreground: rgbCss(ink), cursor: rgbCss(mix(background, ink, CURSOR_INK_SHARE)), cursorAccent: rgbCss(ink) },
-    isLight: 0.299 * red + 0.587 * green + 0.114 * blue > 128,
+    isLight: brightness > 128,
+    /** For xterm's `minimumContrastRatio`; 1 leaves every color as it is. */
+    minimumContrast: brightness > MIDDLE_SURFACE.from && brightness < MIDDLE_SURFACE.to ? MIDDLE_SURFACE_CONTRAST : 1,
   }
 }
 

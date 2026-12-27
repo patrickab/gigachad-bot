@@ -55,9 +55,9 @@ export async function fetchUserSettings(signal?: AbortSignal): Promise<UserSetti
   return dataOf(apiClient.GET("/api/settings", { signal }))
 }
 
-/** Change the named settings; `null` resets one to its default. Returns the stored settings. */
+/** Change the named settings; `null` resets one to its default. Returns the stored settings. Outlives the page, for changes stored as it closes. */
 export async function updateUserSettings(changes: UserSettingsData): Promise<UserSettingsData> {
-  return dataOf(apiClient.PATCH("/api/settings", { body: changes }))
+  return dataOf(apiClient.PATCH("/api/settings", { body: changes, keepalive: true }))
 }
 
 export function createOCRStream(

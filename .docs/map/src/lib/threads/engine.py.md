@@ -29,12 +29,15 @@ Facts:
 - [`src/backend/routes/factory.py`](../../backend/routes/factory.py.md)
 - [`src/backend/routes/pi.py`](../../backend/routes/pi.py.md)
 - [`src/backend/routes/threads.py`](../../backend/routes/threads.py.md)
+- [`src/backend/routes/tool_server.py`](../../backend/routes/tool_server.py.md)
 - [`src/backend/routes/workbench.py`](../../backend/routes/workbench.py.md)
 - [`src/backend/server.py`](../../backend/server.py.md)
 - [`src/backend/thread_feed.py`](../../backend/thread_feed.py.md)
 - [`src/lib/threads/decision_asks.py`](decision_asks.py.md)
 - [`src/lib/threads/factory_sessions.py`](factory_sessions.py.md)
+- [`src/lib/threads/scheduled_tasks.py`](scheduled_tasks.py.md)
 - [`src/lib/threads/spare_threads.py`](spare_threads.py.md)
+- [`src/lib/threads/task_scheduler.py`](task_scheduler.py.md)
 - [`src/lib/threads/thread_configs.py`](thread_configs.py.md)
 - [`src/lib/threads/thread_imports.py`](thread_imports.py.md)
 - [`src/lib/threads/thread_sends.py`](thread_sends.py.md)
@@ -47,7 +50,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModelRef`](#interface-ModelRef) | class | ×1 | ×2 |  | `src/lib/threads/engine.py:132-135` |
+| [`ModelRef`](#interface-ModelRef) | class | ×2 | ×4 |  | `src/lib/threads/engine.py:132-135` |
 | [`AgentChoice`](#interface-AgentChoice) | class | ×0 | ×0 | An agent a thread can start with; `origin` tells where an installed one came from. | `src/lib/threads/engine.py:575-584` |
 | [`AgentIssue`](#interface-AgentIssue) | constant | ×0 | ×0 |  | `src/lib/threads/engine.py:571` |
 | [`BuiltinToolsCount`](#interface-BuiltinToolsCount) | class | ×0 | ×0 |  | `src/lib/threads/engine.py:275-276` |
@@ -162,7 +165,7 @@ Facts:
 
 <a id="interface-ModelRef"></a>
 
-**`ModelRef`** · `src/lib/threads/engine.py:132-135` · class · ×1 files · ×2 uses
+**`ModelRef`** · `src/lib/threads/engine.py:132-135` · class · ×2 files · ×4 uses
 
 ```python
 class ModelRef(ContractModel)

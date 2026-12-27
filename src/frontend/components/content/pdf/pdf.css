@@ -41,9 +41,9 @@
    strength, thin URL glyphs blend with the paper, so the cap sits at the URL's core and catches both:
      dark text on light paper (light theme, light-paper mode): `lighten` raises the navy to the link blue
      light text on dark paper (dark theme, inverted canvas):   `darken` lowers it to the link blue */
-.pdf-page-link { background-color: oklch(58.6% 0.094 273); mix-blend-mode: lighten; }
+.pdf-page-link { background-color: var(--pdf-link); mix-blend-mode: lighten; }
 :root:not(.light) .pdf-page-link { mix-blend-mode: darken; }
-:root:not(.light) .pdf-light-paper .pdf-page-link { mix-blend-mode: lighten; }
+:root:not(.light) .pdf-light-paper .pdf-page-link { background-color: var(--gc-light-pdf-link); mix-blend-mode: lighten; }
 
 :root:not(.light) .pdf-page-surface { background-color: #000; }
 /* react-pdf paints the page white inline. The canvas falls short of it by a subpixel, so in dark the

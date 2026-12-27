@@ -91,6 +91,7 @@ Facts:
 - [`src/backend/routes/pi.py`](pi.py.md)
 - [`src/backend/routes/plugins.py`](plugins.py.md)
 - [`src/backend/routes/projects.py`](projects.py.md)
+- [`src/backend/routes/scheduled_tasks.py`](scheduled_tasks.py.md)
 - [`src/backend/routes/share_links.py`](share_links.py.md)
 - [`src/backend/routes/terminal.py`](terminal.py.md)
 - [`src/backend/routes/thread_workspace.py`](thread_workspace.py.md)
@@ -111,21 +112,21 @@ Facts:
 | [`Configs`](#interface-Configs) | constant | ×3 | ×10 |  | `src/backend/routes/deps.py:109` |
 | [`Secrets`](#interface-Secrets) | constant | ×3 | ×8 |  | `src/backend/routes/deps.py:88` |
 | [`get_model_provider_store`](#interface-get_model_provider_store) | function | ×3 | ×3 |  | `src/backend/routes/deps.py:167-168` |
+| [`get_pool`](#interface-get_pool) | function | ×3 | ×5 | The backend's Postgres pool, for libraries that take it per call (`lib.threads.thread_workspaces`). | `src/backend/routes/deps.py:67-69` |
 | [`get_thread_imports`](#interface-get_thread_imports) | function | ×3 | ×3 |  | `src/backend/routes/deps.py:80-81` |
 | [`resolve_allowed`](#interface-resolve_allowed) | function | ×3 | ×11 | The live file-root file at *path*, 403 outside the allowed roots and 404 when no file lives there. | `src/backend/routes/deps.py:242-245` |
 | [`ExtractionPublisher`](#interface-ExtractionPublisher) | constant | ×2 | ×2 |  | `src/backend/routes/deps.py:56` |
+| [`FOREIGN_THREAD`](#interface-FOREIGN_THREAD) | constant | ×2 | ×2 |  | `src/backend/routes/deps.py:62-64` |
 | [`ToolStatus`](#interface-ToolStatus) | constant | ×2 | ×2 |  | `src/backend/routes/deps.py:102` |
 | [`UiParts`](#interface-UiParts) | constant | ×2 | ×7 |  | `src/backend/routes/deps.py:95` |
 | [`changes_thread`](#interface-changes_thread) | constant | ×2 | ×19 |  | `src/backend/routes/deps.py:128` |
 | [`get_architecture_store`](#interface-get_architecture_store) | function | ×2 | ×6 | The project's architecture: its linked file mount's ``docs/architecture`` when present, else the database copy. | `src/backend/routes/deps.py:273-279` |
 | [`get_chat_cleanup`](#interface-get_chat_cleanup) | function | ×2 | ×4 |  | `src/backend/routes/deps.py:205-209` |
 | [`get_extraction_publisher`](#interface-get_extraction_publisher) | function | ×2 | ×2 | List a finished extraction `(slug, pdf path, markdown)` in a project's files. | `src/backend/routes/deps.py:224-232` |
-| [`get_pool`](#interface-get_pool) | function | ×2 | ×3 | The backend's Postgres pool, for libraries that take it per call (`lib.threads.thread_workspaces`). | `src/backend/routes/deps.py:67-69` |
 | [`get_references`](#interface-get_references) | function | ×2 | ×3 |  | `src/backend/routes/deps.py:198-202` |
 | [`get_relocate`](#interface-get_relocate) | function | ×2 | ×4 |  | `src/backend/routes/deps.py:220-221` |
 | [`owned_thread`](#interface-owned_thread) | function | ×2 | ×2 | The path's thread id once the request's user owns it; another user's and unknown threads answer the same 404. | `src/backend/routes/deps.py:112-120` |
 | [`saved_plot`](#interface-saved_plot) | function | ×2 | ×2 | Name and figure of the saved plot *key*, a stored document or a file on disk that a project lists by its absolute path. | `src/backend/routes/deps.py:248-266` |
-| [`FOREIGN_THREAD`](#interface-FOREIGN_THREAD) | constant | ×1 | ×1 |  | `src/backend/routes/deps.py:62-64` |
 | [`get_canvas_store`](#interface-get_canvas_store) | function | ×1 | ×2 |  | `src/backend/routes/deps.py:147-148` |
 | [`get_chat_store`](#interface-get_chat_store) | function | ×1 | ×11 |  | `src/backend/routes/deps.py:143-144` |
 | [`get_model_defaults`](#interface-get_model_defaults) | function | ×1 | ×1 | The user's model defaults, read once per request (FastAPI caches a dependency within a request). | `src/backend/routes/deps.py:171-173` |
@@ -135,6 +136,7 @@ Facts:
 | [`get_share_links`](#interface-get_share_links) | function | ×1 | ×3 |  | `src/backend/routes/deps.py:151-152` |
 | [`get_user_scope`](#interface-get_user_scope) | function | ×1 | ×1 |  | `src/backend/routes/deps.py:72-73` |
 | [`get_user_settings`](#interface-get_user_settings) | function | ×1 | ×2 |  | `src/backend/routes/deps.py:131-132` |
+| [`is_foreign_thread`](../../lib/threads/own_threads.py.md#interface-is_foreign_thread) | re-export | ×1 | ×1 | from src/lib/threads/own_threads.py | `src/backend/routes/deps.py:48` |
 | [`PLOT_SUFFIX`](#interface-PLOT_SUFFIX) | constant | ×0 | ×0 |  | `src/backend/routes/deps.py:59` |
 | [`get_thread_configs`](#interface-get_thread_configs) | function | ×0 | ×0 |  | `src/backend/routes/deps.py:105-106` |
 | [`get_thread_secrets`](#interface-get_thread_secrets) | function | ×0 | ×0 |  | `src/backend/routes/deps.py:84-85` |
@@ -221,6 +223,16 @@ Secrets
 def get_model_provider_store(docs: DataStore = Depends(get_document_store)) -> ModelProviderStore
 ```
 
+<a id="interface-get_pool"></a>
+
+**`get_pool`** · `src/backend/routes/deps.py:67-69` · function · ×3 files · ×5 uses
+
+```python
+def get_pool() -> ConnectionPool
+```
+
+The backend's Postgres pool, for libraries that take it per call (`lib.threads.thread_workspaces`).
+
 <a id="interface-get_thread_imports"></a>
 
 **`get_thread_imports`** · `src/backend/routes/deps.py:80-81` · function · ×3 files · ×3 uses
@@ -245,6 +257,14 @@ The live file-root file at *path*, 403 outside the allowed roots and 404 when no
 
 ```python
 ExtractionPublisher
+```
+
+<a id="interface-FOREIGN_THREAD"></a>
+
+**`FOREIGN_THREAD`** · `src/backend/routes/deps.py:62-64` · constant · ×2 files · ×2 uses
+
+```python
+FOREIGN_THREAD
 ```
 
 <a id="interface-ToolStatus"></a>
@@ -308,16 +328,6 @@ List a finished extraction `(slug, pdf path, markdown)` in a project's files.
 
 Written as no device, so the device that queued the extraction refreshes its sidebar too.
 
-<a id="interface-get_pool"></a>
-
-**`get_pool`** · `src/backend/routes/deps.py:67-69` · function · ×2 files · ×3 uses
-
-```python
-def get_pool() -> ConnectionPool
-```
-
-The backend's Postgres pool, for libraries that take it per call (`lib.threads.thread_workspaces`).
-
 <a id="interface-get_references"></a>
 
 **`get_references`** · `src/backend/routes/deps.py:198-202` · function · ×2 files · ×3 uses
@@ -362,14 +372,6 @@ def saved_plot(key: str, docs: DataStore, roots: FileRoots) -> tuple[str, dict[s
 Name and figure of the saved plot *key*, a stored document or a file on disk that a project lists by its absolute path.
 
 400 for a document that is no plot, 403 for a file outside the allowed roots, 404 for one that is gone.
-
-<a id="interface-FOREIGN_THREAD"></a>
-
-**`FOREIGN_THREAD`** · `src/backend/routes/deps.py:62-64` · constant · ×1 files · ×1 uses
-
-```python
-FOREIGN_THREAD
-```
 
 <a id="interface-get_canvas_store"></a>
 
@@ -452,6 +454,12 @@ def get_user_scope(identity: RequestIdentity = Depends(get_request_identity)) ->
 ```python
 def get_user_settings(identity: RequestIdentity = Depends(get_request_identity)) -> UserSettingsStore
 ```
+
+<a id="interface-is_foreign_thread"></a>
+
+**`is_foreign_thread`** · `src/backend/routes/deps.py:48` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/lib/threads/own_threads.py`](../../lib/threads/own_threads.py.md#interface-is_foreign_thread)
 
 <a id="interface-PLOT_SUFFIX"></a>
 

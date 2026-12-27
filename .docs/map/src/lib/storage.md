@@ -53,7 +53,7 @@ The backend and the other packages of the backend's library reach the database t
 | [`StorageNotFoundError`](storage/data_store.py.md#interface-StorageNotFoundError) | class | ×17 | ×35 | A requested storage key does not exist. | `src/lib/storage/data_store.py:29-30` |
 | [`DataStore`](storage/data_store.py.md#interface-DataStore) | class | ×16 | ×53 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is… | `src/lib/storage/data_store.py:68-112` |
 | [`InvalidStorageKey`](storage/data_store.py.md#interface-InvalidStorageKey) | class | ×15 | ×18 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/storage/data_store.py:33-34` |
-| [`get_postgres_pool`](storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×15 | ×51 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:21-33` |
+| [`get_postgres_pool`](storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×15 | ×53 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:21-33` |
 | [`validate_key`](storage/data_store.py.md#interface-validate_key) | function | ×15 | ×20 | Normalize a logical key and reject paths outside the storage root. | `src/lib/storage/data_store.py:147-164` |
 | [`StorageConflictError`](storage/data_store.py.md#interface-StorageConflictError) | class | ×14 | ×28 | A file changed after the caller read the revision it is trying to save. | `src/lib/storage/data_store.py:25-26` |
 | [`UserScope`](storage/changes.py.md#interface-UserScope) | class | ×12 | ×37 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/storage/changes.py:29-63` |
@@ -86,8 +86,8 @@ The backend and the other packages of the backend's library reach the database t
 | [`PROJECT`](storage/storage_namespace.py.md#interface-PROJECT) | constant | ×2 | ×6 |  | `src/lib/storage/storage_namespace.py:16` |
 | [`PROJECTS_META`](storage/storage_namespace.py.md#interface-PROJECTS_META) | constant | ×2 | ×7 |  | `src/lib/storage/storage_namespace.py:34` |
 | [`PROJECT_JSON`](storage/storage_namespace.py.md#interface-PROJECT_JSON) | constant | ×2 | ×4 |  | `src/lib/storage/storage_namespace.py:31` |
-| [`UserSettings`](storage/user_settings.py.md#interface-UserSettings) | class | ×2 | ×8 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/storage/user_settings.py:39-57` |
-| [`UserSettingsStore`](storage/user_settings.py.md#interface-UserSettingsStore) | class | ×2 | ×5 | One user's settings. | `src/lib/storage/user_settings.py:73-93` |
+| [`UserSettings`](storage/user_settings.py.md#interface-UserSettings) | class | ×2 | ×8 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/storage/user_settings.py:75-94` |
+| [`UserSettingsStore`](storage/user_settings.py.md#interface-UserSettingsStore) | class | ×2 | ×5 | One user's settings. | `src/lib/storage/user_settings.py:110-130` |
 | [`WORKBENCH_CHATS`](storage/storage_namespace.py.md#interface-WORKBENCH_CHATS) | constant | ×2 | ×4 |  | `src/lib/storage/storage_namespace.py:30` |
 | [`architecture_prefix`](storage/storage_namespace.py.md#interface-architecture_prefix) | function | ×2 | ×2 | One LikeC4 workspace per project: its `.c4` sources plus `.likec4/` saved layouts. | `src/lib/storage/storage_namespace.py:90-92` |
 | [`chat_upload_prefix`](storage/storage_namespace.py.md#interface-chat_upload_prefix) | function | ×2 | ×2 | Attachment prefix for a chat, project-scoped when *slug* is given. | `src/lib/storage/storage_namespace.py:95-100` |
@@ -157,7 +157,7 @@ class InvalidStorageKey(ValueError)
 
 A caller supplied an absolute or traversal-containing storage key.
 
-**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:21-33` · function · ×15 files · ×51 uses
+**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:21-33` · function · ×15 files · ×53 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool
@@ -389,7 +389,7 @@ PROJECTS_META
 PROJECT_JSON
 ```
 
-**`UserSettings`** · `src/lib/storage/user_settings.py:39-57` · class · ×2 files · ×8 uses
+**`UserSettings`** · `src/lib/storage/user_settings.py:75-94` · class · ×2 files · ×8 uses
 
 ```python
 class UserSettings(BaseModel)
@@ -397,7 +397,7 @@ class UserSettings(BaseModel)
 
 Every per-user setting; None means unset, the frontend's default applies.
 
-**`UserSettingsStore`** · `src/lib/storage/user_settings.py:73-93` · class · ×2 files · ×5 uses
+**`UserSettingsStore`** · `src/lib/storage/user_settings.py:110-130` · class · ×2 files · ×5 uses
 
 ```python
 class UserSettingsStore

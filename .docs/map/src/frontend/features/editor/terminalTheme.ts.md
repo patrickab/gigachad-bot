@@ -40,8 +40,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`TERMINAL_FONT_SIZE`](#interface-TERMINAL_FONT_SIZE) | constant | ×2 | ×2 |  | `src/frontend/features/editor/terminalTheme.ts:10` |
 | [`NERD_FONTS`](#interface-NERD_FONTS) | constant | ×1 | ×1 | Local Nerd Fonts first, so icons from the user's config render as in a terminal. "Mono" keeps icons one cell wide. | `src/frontend/features/editor/terminalTheme.ts:12` |
-| [`shellTheme`](#interface-shellTheme) | function | ×1 | ×2 | Shell colors on the black panel background (`ShellTerminal`), with light ink in light mode too. | `src/frontend/features/editor/terminalTheme.ts:49-51` |
-| [`terminalTheme`](#interface-terminalTheme) | function | ×1 | ×2 | Terminal colors of the app theme: the background `element` sits on, and the ink on it (`inkOverride` if given).… | `src/frontend/features/editor/terminalTheme.ts:32-43` |
+| [`shellTheme`](#interface-shellTheme) | function | ×1 | ×2 | Shell colors on the black panel background (`ShellTerminal`), with light ink in light mode too. | `src/frontend/features/editor/terminalTheme.ts:57-59` |
+| [`terminalTheme`](#interface-terminalTheme) | function | ×1 | ×2 | Terminal colors of the app theme: the background `element` sits on, and the ink on it (`inkOverride` if given).… | `src/frontend/features/editor/terminalTheme.ts:37-51` |
 
 <a id="interface-TERMINAL_FONT_SIZE"></a>
 
@@ -63,7 +63,7 @@ Local Nerd Fonts first, so icons from the user's config render as in a terminal.
 
 <a id="interface-shellTheme"></a>
 
-**`shellTheme`** · `src/frontend/features/editor/terminalTheme.ts:49-51` · function · ×1 files · ×2 uses
+**`shellTheme`** · `src/frontend/features/editor/terminalTheme.ts:57-59` · function · ×1 files · ×2 uses
 
 ```ts
 export function shellTheme(element: HTMLElement)
@@ -73,7 +73,7 @@ Shell colors on the black panel background (`ShellTerminal`), with light ink in 
 
 <a id="interface-terminalTheme"></a>
 
-**`terminalTheme`** · `src/frontend/features/editor/terminalTheme.ts:32-43` · function · ×1 files · ×2 uses
+**`terminalTheme`** · `src/frontend/features/editor/terminalTheme.ts:37-51` · function · ×1 files · ×2 uses
 
 ```ts
 export function terminalTheme(element: HTMLElement, inkOverride?: Rgb)

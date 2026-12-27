@@ -42,6 +42,7 @@ Facts:
 - [`src/frontend/components/content/plotTheme.ts`](plotTheme.ts.md)
 - [`src/frontend/components/content/visualFiles.ts`](visualFiles.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
+- [`src/frontend/hooks/usePaletteKey.ts`](../../hooks/usePaletteKey.ts.md)
 - [`src/frontend/hooks/useThemeName.ts`](../../hooks/useThemeName.ts.md)
 - [`src/frontend/hooks/useTwoFingerGesture.ts`](../../hooks/useTwoFingerGesture.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
@@ -63,12 +64,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlotElement`](#interface-PlotElement) | constant | ×9 | ×11 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:94-252` |
-| [`hasFormula`](#interface-hasFormula) | function | ×0 | ×0 | Whether any text in a figure, or in a part of one, holds a `$…$` formula. | `src/frontend/components/content/PlotElement.tsx:53-57` |
+| [`PlotElement`](#interface-PlotElement) | constant | ×9 | ×11 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:95-256` |
+| [`hasFormula`](#interface-hasFormula) | function | ×0 | ×0 | Whether any text in a figure, or in a part of one, holds a `$…$` formula. | `src/frontend/components/content/PlotElement.tsx:54-58` |
 
 <a id="interface-PlotElement"></a>
 
-**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:94-252` · constant · ×9 files · ×11 uses
+**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:95-256` · constant · ×9 files · ×11 uses
 
 ```tsx
 export const PlotElement
@@ -80,7 +81,7 @@ Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults 
 
 <a id="interface-hasFormula"></a>
 
-**`hasFormula`** · `src/frontend/components/content/PlotElement.tsx:53-57` · function · ×0 files · ×0 uses
+**`hasFormula`** · `src/frontend/components/content/PlotElement.tsx:54-58` · function · ×0 files · ×0 uses
 
 ```tsx
 export function hasFormula(figurePart: unknown): boolean

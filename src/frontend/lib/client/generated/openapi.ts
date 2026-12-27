@@ -3986,6 +3986,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/scheduled-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Tasks */
+        get: operations["get_tasks_api_scheduled_tasks_get"];
+        put?: never;
+        /** Post Task */
+        post: operations["post_task_api_scheduled_tasks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scheduled-tasks/{task_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Task
+         * @description Replace what the task does. A paused task stays paused; a single run that is over starts anew with a new time.
+         */
+        put: operations["put_task_api_scheduled_tasks__task_id__put"];
+        post?: never;
+        /** Delete Task */
+        delete: operations["delete_task_api_scheduled_tasks__task_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scheduled-tasks/{task_id}/enabled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Enabled */
+        put: operations["put_enabled_api_scheduled_tasks__task_id__enabled_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scheduled-tasks/{task_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Runs */
+        get: operations["get_runs_api_scheduled_tasks__task_id__runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scheduled-tasks/{task_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Run
+         * @description Run the task now, beside its schedule.
+         */
+        post: operations["post_run_api_scheduled_tasks__task_id__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/internal/tools/threads/{thread_id}/secret-requests": {
         parameters: {
             query?: never;
@@ -4355,6 +4448,58 @@ export interface paths {
         put?: never;
         /** Post Runner */
         post: operations["post_runner_api_internal_tools_runners_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/internal/tools/threads/{thread_id}/scheduled-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Scheduled Tasks */
+        get: operations["get_scheduled_tasks_api_internal_tools_threads__thread_id__scheduled_tasks_get"];
+        put?: never;
+        /** Post Scheduled Task */
+        post: operations["post_scheduled_task_api_internal_tools_threads__thread_id__scheduled_tasks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/internal/tools/threads/{thread_id}/scheduled-tasks/{task_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Task Change */
+        post: operations["post_task_change_api_internal_tools_threads__thread_id__scheduled_tasks__task_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/internal/tools/threads/{thread_id}/scheduled-tasks/{task_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Task Deletion */
+        post: operations["post_task_deletion_api_internal_tools_threads__thread_id__scheduled_tasks__task_id__delete_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5370,6 +5515,27 @@ export interface components {
             /** Chat Id */
             chat_id: string;
         };
+        /**
+         * CustomTheme
+         * @description The user's own colors; the frontend derives every color from these (`src/frontend/lib/theme/customTheme.ts`).
+         */
+        CustomTheme: {
+            /** Hue */
+            hue: number;
+            /** Chroma */
+            chroma: number;
+            /** Tint */
+            tint: number;
+            dark: components["schemas"]["DarkLevels"];
+            light: components["schemas"]["LightLevels"];
+        };
+        /** DarkLevels */
+        DarkLevels: {
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+        };
         /** DecidedEntry */
         DecidedEntry: {
             /** Id */
@@ -5534,6 +5700,11 @@ export interface components {
             results: (components["schemas"]["EditApplied"] | components["schemas"]["EditFailed"])[];
         } & {
             [key: string]: unknown;
+        };
+        /** EnabledBody */
+        EnabledBody: {
+            /** Enabled */
+            enabled: boolean;
         };
         /**
          * EnabledTools
@@ -6156,6 +6327,13 @@ export interface components {
             complete: boolean;
             /** After */
             after?: string | null;
+        };
+        /** LightLevels */
+        LightLevels: {
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
         };
         /**
          * LinkedSession
@@ -7197,6 +7375,20 @@ export interface components {
             /** Path */
             path: string;
         };
+        /**
+         * RequestedSchedule
+         * @description A `Schedule` whose timezone, left out, is the one the task has.
+         */
+        RequestedSchedule: {
+            /** Cron */
+            cron?: string | null;
+            /** Everyminutes */
+            everyMinutes?: number | null;
+            /** Runat */
+            runAt?: string | null;
+            /** Timezone */
+            timezone?: string | null;
+        };
         /** ResolveByHandle */
         ResolveByHandle: {
             /** Threadid */
@@ -7369,6 +7561,48 @@ export interface components {
             status: string;
             /** Revision */
             revision: string;
+        };
+        /**
+         * Schedule
+         * @description Exactly one of `cron`, `every_minutes` and `run_at`; a `run_at` without an offset is a wall time of `timezone`.
+         */
+        Schedule: {
+            /** Cron */
+            cron?: string | null;
+            /** Everyminutes */
+            everyMinutes?: number | null;
+            /** Runat */
+            runAt?: string | null;
+            /** Timezone */
+            timezone: string;
+        };
+        /**
+         * ScheduledTask
+         * @description `next_run_at` is None while the task is paused and once a single run is over.
+         */
+        ScheduledTask: {
+            /** Title */
+            title: string;
+            /** Prompt */
+            prompt: string;
+            schedule: components["schemas"]["Schedule"];
+            /** Cwd */
+            cwd?: string | null;
+            /** Threadid */
+            threadId?: string | null;
+            model?: components["schemas"]["ModelRef"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Scheduletext */
+            scheduleText: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Nextrunat */
+            nextRunAt: string | null;
+            lastRun: components["schemas"]["TaskRun"] | null;
         };
         /**
          * SearchHit
@@ -7885,6 +8119,22 @@ export interface components {
             images: components["schemas"]["MessageImage"][];
         };
         /**
+         * TaskDefinition
+         * @description Either `cwd`, the folder each run starts a new thread in (on `model`, None for the default one), or `thread_id`.
+         */
+        TaskDefinition: {
+            /** Title */
+            title: string;
+            /** Prompt */
+            prompt: string;
+            schedule: components["schemas"]["Schedule"];
+            /** Cwd */
+            cwd?: string | null;
+            /** Threadid */
+            threadId?: string | null;
+            model?: components["schemas"]["ModelRef"] | null;
+        };
+        /**
          * TaskDiff
          * @description *files* are all changed files, *omitted* those of them that `diff` leaves out to stay within its size limit.
          */
@@ -7897,6 +8147,58 @@ export interface components {
             files: components["schemas"]["FileCounts"][];
             /** Omitted */
             omitted?: components["schemas"]["OmittedFile"][];
+        };
+        /**
+         * TaskRequest
+         * @description What an agent wants of a task; a field left out stays as it is, or is the default of a new task.
+         *
+         *     `target` is where runs go: the calling session, or new ones in `cwd`, by default the task's folder, for a new task
+         *     the session's repository.
+         */
+        TaskRequest: {
+            /** Title */
+            title?: string | null;
+            /** Prompt */
+            prompt?: string | null;
+            schedule?: components["schemas"]["RequestedSchedule"] | null;
+            /** Target */
+            target?: ("this_session" | "new_sessions") | null;
+            /** Cwd */
+            cwd?: string | null;
+            /** Enabled */
+            enabled?: boolean | null;
+        };
+        /**
+         * TaskRun
+         * @description `thread_id` is None until the run reached a thread.
+         */
+        TaskRun: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Dueat
+             * Format: date-time
+             */
+            dueAt: string;
+            /**
+             * Startedat
+             * Format: date-time
+             */
+            startedAt: string;
+            /** Finishedat */
+            finishedAt: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "starting" | "running" | "completed" | "interrupted" | "failed";
+            /** Threadid */
+            threadId: string | null;
+            /** Error */
+            error: string | null;
         };
         /**
          * TemplateSetEntry
@@ -8431,6 +8733,7 @@ export interface components {
         UserSettings: {
             /** Theme */
             theme?: ("dark" | "light") | null;
+            custom_theme?: components["schemas"]["CustomTheme"] | null;
             /** Glass */
             glass?: boolean | null;
             /** Animated Background */
@@ -16933,6 +17236,257 @@ export interface operations {
             };
         };
     };
+    get_tasks_api_scheduled_tasks_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledTask"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_task_api_scheduled_tasks_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskDefinition"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledTask"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_task_api_scheduled_tasks__task_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskDefinition"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledTask"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_task_api_scheduled_tasks__task_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_enabled_api_scheduled_tasks__task_id__enabled_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnabledBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledTask"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_runs_api_scheduled_tasks__task_id__runs_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskRun"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_run_api_scheduled_tasks__task_id__run_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledTask"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     post_secret_request_api_internal_tools_threads__thread_id__secret_requests_post: {
         parameters: {
             query?: never;
@@ -17612,6 +18166,146 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Runner"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_scheduled_tasks_api_internal_tools_threads__thread_id__scheduled_tasks_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledTask"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_scheduled_task_api_internal_tools_threads__thread_id__scheduled_tasks_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledTask"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_task_change_api_internal_tools_threads__thread_id__scheduled_tasks__task_id__post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                thread_id: string;
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledTask"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_task_deletion_api_internal_tools_threads__thread_id__scheduled_tasks__task_id__delete_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                thread_id: string;
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

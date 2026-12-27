@@ -75,7 +75,7 @@ Facts:
 | [`DOCUMENTS`](#interface-DOCUMENTS) | constant | ×2 | ×3 |  | `src/config.py:13` |
 | [`OLLAMA_BASE_URL`](#interface-OLLAMA_BASE_URL) | constant | ×2 | ×4 |  | `src/config.py:95` |
 | [`is_development`](#interface-is_development) | function | ×2 | ×2 | Whether this process runs as a local development checkout. | `src/config.py:43-45` |
-| [`is_preview`](#interface-is_preview) | function | ×2 | ×3 | Whether this backend runs in a preview, beside the instance that owns the real state. | `src/config.py:64-66` |
+| [`is_preview`](#interface-is_preview) | function | ×2 | ×4 | Whether this backend runs in a preview, beside the instance that owns the real state. | `src/config.py:64-66` |
 | [`is_production`](#interface-is_production) | function | ×2 | ×3 | Whether this process runs as the production deployment. | `src/config.py:38-40` |
 | [`FACTORY_SANDBOX_VARIABLE`](#interface-FACTORY_SANDBOX_VARIABLE) | constant | ×1 | ×1 |  | `src/config.py:61` |
 | [`MINERU_SERVER_URL`](#interface-MINERU_SERVER_URL) | constant | ×1 | ×2 |  | `src/config.py:99` |
@@ -163,7 +163,7 @@ Whether this process runs as a local development checkout.
 
 <a id="interface-is_preview"></a>
 
-**`is_preview`** · `src/config.py:64-66` · function · ×2 files · ×3 uses
+**`is_preview`** · `src/config.py:64-66` · function · ×2 files · ×4 uses
 
 ```python
 def is_preview() -> bool

@@ -45,7 +45,7 @@ export function mapBounds({ state: { rect } }: Markmap): Bounds {
 }
 
 /** A markmap fence as a mind map in the host's color scheme, the source as a code block when it fails. Styled by `code.css`. */
-export function MarkmapDiagram({ code, theme, Frame }: { code: string; theme: ColorScheme; Frame: DiagramFrame }) {
+export function MarkmapDiagram({ code, theme, paletteKey, Frame }: { code: string; theme: ColorScheme; /** Changes when the role colors did within one theme: redraws. */ paletteKey?: string; Frame: DiagramFrame }) {
   const svgRef = useRef<SVGSVGElement>(null)
   const mapRef = useRef<Markmap | null>(null)
   const [failed, setFailed] = useState(false)
@@ -82,7 +82,7 @@ export function MarkmapDiagram({ code, theme, Frame }: { code: string; theme: Co
       clearTimeout(timer)
       cancelled = true
     }
-  }, [code, theme, drawDelayMs])
+  }, [code, theme, paletteKey, drawDelayMs])
 
   useEffect(() => () => {
     mapRef.current?.destroy()
