@@ -2,6 +2,19 @@
 
 # 2026-12-27
 
+## fix(harness-bridge): resume from a cursor before the first event
+
+*Interactive session*
+
+- A page that connected before a session's first event now resumes where it left off instead of loading everything again
+
+<details><summary>What changed</summary>
+
+- The engine's event log no longer takes "nothing was removed yet" for "the start was removed" when it resumes from a cursor of sequence 0
+- The test in `packages/harness-bridge/test/pi/serviceCore.test.ts` that failed on every run passes again
+
+</details>
+
 ## feat: open any host file, whole diffs for agents, inbox keys
 
 *Interactive session*
