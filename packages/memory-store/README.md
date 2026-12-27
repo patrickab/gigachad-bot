@@ -248,6 +248,7 @@ A user's memory as a tree of topics, each topic an append-only log of facts, so 
 - Topic `work/people/anna` is the log `user/work/people/anna.jsonl`, its subtopics lie in the folder `user/work/people/anna/`; every ancestor of a topic is a topic
 - A log line is a fact `add`/`edit`/`remove`/`purge` of `fact-<n>` (ids unique within their topic), or an `event` that sets the topic's descriptor or `pinned` flag or records a topic move
 - Everything else under `user/` (the `.json` memories, documents, other files) is ignored, never an error
+- `user/.pending_topic_move` exists only while a topic move is under way; after a crash the next `editTopics` finishes that move first. A damaged one rejects every edit with `corrupt` until it is removed by hand
 - `inbox` is the top-level topic for facts without one; the first fact added to it creates it
 
 **Functions**
