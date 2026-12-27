@@ -448,6 +448,7 @@ Facts:
 | [`resourceFamily`](state/resource.ts.md#interface-resourceFamily) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/resource.ts | `src/frontend/lib/client/index.ts:27` |
 | [`revalidateMounts`](state/resources.ts.md#interface-revalidateMounts) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
 | [`runThreadCommand`](api/threads.ts.md#interface-runThreadCommand) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
+| [`sandboxAssetUrl`](urls.ts.md#interface-sandboxAssetUrl) | re-export | ×2 | ×3 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`searchChats`](api/chat.ts.md#interface-searchChats) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`searchSessionThreads`](state/sessionRows.ts.md#interface-searchSessionThreads) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:29` |
 | [`sessionRowList`](state/sessionRows.ts.md#interface-sessionRowList) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:29` |
@@ -676,7 +677,6 @@ Facts:
 | [`revokeShare`](api/shareLinks.ts.md#interface-revokeShare) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/shareLinks.ts | `src/frontend/lib/client/index.ts:11` |
 | [`runScheduledTask`](api/schedules.ts.md#interface-runScheduledTask) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/schedules.ts | `src/frontend/lib/client/index.ts:11` |
 | [`runThreadShell`](api/threads.ts.md#interface-runThreadShell) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
-| [`sandboxAssetUrl`](urls.ts.md#interface-sandboxAssetUrl) | re-export | ×1 | ×2 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`saveMachines`](api/system.ts.md#interface-saveMachines) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`saveModelDefaults`](api/models.ts.md#interface-saveModelDefaults) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:11` |
 | [`saveModelProviders`](api/models.ts.md#interface-saveModelProviders) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:11` |
@@ -1497,6 +1497,12 @@ Defined in [`src/frontend/lib/client/state/resources.ts`](state/resources.ts.md#
 **`runThreadCommand`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-runThreadCommand)
+
+<a id="interface-sandboxAssetUrl"></a>
+
+**`sandboxAssetUrl`** · `src/frontend/lib/client/index.ts:6` · re-export · ×2 files · ×3 uses
+
+Defined in [`src/frontend/lib/client/urls.ts`](urls.ts.md#interface-sandboxAssetUrl)
 
 <a id="interface-searchChats"></a>
 
@@ -2865,12 +2871,6 @@ Defined in [`src/frontend/lib/client/api/schedules.ts`](api/schedules.ts.md#inte
 **`runThreadShell`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-runThreadShell)
-
-<a id="interface-sandboxAssetUrl"></a>
-
-**`sandboxAssetUrl`** · `src/frontend/lib/client/index.ts:6` · re-export · ×1 files · ×2 uses
-
-Defined in [`src/frontend/lib/client/urls.ts`](urls.ts.md#interface-sandboxAssetUrl)
 
 <a id="interface-saveMachines"></a>
 

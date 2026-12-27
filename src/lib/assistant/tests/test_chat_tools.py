@@ -2,6 +2,7 @@
 
 import json
 from typing import Any
+from unittest.mock import AsyncMock
 
 import httpx
 import pytest
@@ -50,6 +51,9 @@ class Figures:
         self.stored.append(figure)
         return "sandbox/assets/f"
 
+    async def store_image(self, png: bytes) -> str:
+        return f"sandbox/assets/{png.decode()}"
+
 
 @pytest.fixture
 def server(monkeypatch: pytest.MonkeyPatch) -> ToolServer:
@@ -66,6 +70,14 @@ async def call(tools: ChatTools, name: str, **arguments: Any) -> ToolOutcome:
 
 def text(value: str) -> dict[str, str]:
     return {"type": "text", "text": value}
+
+
+SHOWN = {"content": [text("shown")], "structuredContent": {"title": "Sine", "script": "fig", "figure": FIGURE}}
+
+
+def drafted(number: int) -> dict[str, Any]:
+    image = {"type": "image", "mimeType": "image/png", "data": "cG5n"}
+    return {"content": [text("your draft"), image], "structuredContent": {"draft": number, "title": "Sine", "script": "fig"}}
 
 
 @pytest.mark.parametrize("as_event_stream", [False, True])
@@ -125,112 +137,93 @@ async def test_the_domain_setting_narrows_every_search(
     assert server.sent[0]["params"] == {"name": "web_search", "arguments": expected}
 
 
-async def test_a_draft_goes_to_a_model_that_sees_it_and_a_shown_plot_to_the_browser(server: ToolServer) -> None:
+async def test_model_and_user_get_the_draft_and_the_user_the_shown_figure(server: ToolServer) -> None:
     tools = chat()
-    server.result = {"content": [text("your draft"), {"type": "image", "mimeType": "image/png", "data": "AAAA"}]}
-    draft = await call(tools, "show_plot", show=False)
-    server.result = {"content": [text("shown")], "structuredContent": {"title": "Sine", "script": "fig", "figure": FIGURE}}
-    shown = await call(tools, "show_plot", show=True)
+    server.result = drafted(1)
+    draft = await call(tools, "show_plot", title="Sine", script="fig")
+    server.result = SHOWN
+    shown = await call(tools, "show_plot", draft=1)
 
-    assert (draft.content, draft.images, draft.detail) == ("your draft", ["data:image/png;base64,AAAA"], {})
+    assert (draft.content, draft.summary, draft.images) == ("your draft", "Draft 1", ["data:image/png;base64,cG5n"])
+    assert draft.detail == {"draft": 1, "title": "Sine", "script": "fig", "imageAsset": "sandbox/assets/png"}
     assert shown.detail == {"title": "Sine", "script": "fig", "figureAsset": "sandbox/assets/f", "isUnseen": False}
     assert tools.files.stored == [FIGURE]  # type: ignore[attr-defined]
 
 
-async def test_a_plot_its_model_keeps_changing_is_shown_after_three_drafts(server: ToolServer) -> None:
-    drafted = {"content": [text("your draft")]}
-    shown = {"content": [text("shown")], "structuredContent": {"title": "Sine", "script": "v4", "figure": FIGURE}}
-    seen: set[str] = set()
-
-    def respond(message: dict[str, Any]) -> dict[str, Any]:
-        arguments = message["params"]["arguments"]
-        is_shown = arguments["show"] and arguments["script"] in seen
-        seen.add(arguments["script"])
-        return shown if is_shown else drafted
-
-    server.respond = respond
-    tools = chat()
-    outcomes = [await call(tools, "show_plot", script=f"v{number}", show=number > 1) for number in range(1, 6)]
-
-    assert [bool(outcome.detail) for outcome in outcomes] == [False, False, False, True, False]
-
-
-async def test_a_plot_left_as_a_draft_is_shown_when_the_answer_ends(server: ToolServer, monkeypatch: pytest.MonkeyPatch) -> None:
-    shown = {"content": [text("shown")], "structuredContent": {"title": "Sine", "script": "fig", "figure": FIGURE}}
+@pytest.mark.parametrize(
+    ("calls", "is_failing", "asked"),
+    [
+        ([{"script": "a"}, {"script": "b"}], False, [2]),
+        ([{"script": "a"}, {"script": "b"}, {"draft": 1}], False, []),
+        ([{"script": "a"}], True, [1]),
+    ],
+)
+async def test_only_a_turn_that_showed_no_plot_gets_its_latest_draft(
+    server: ToolServer, monkeypatch: pytest.MonkeyPatch, calls: list[dict[str, Any]], *, is_failing: bool, asked: list[int]
+) -> None:
+    numbers = iter(range(1, 9))
+    after_answer: list[int] = []
+    has_answered = False
 
     def respond(message: dict[str, Any]) -> dict[str, Any]:
         if message["method"] == "tools/list":
             return {"tools": []}
-        return shown if message["params"]["arguments"]["show"] else {"content": [text("your draft")]}
+        arguments = message["params"]["arguments"]
+        if "script" in arguments:
+            return drafted(next(numbers))
+        if has_answered:
+            after_answer.append(arguments["draft"])
+            if is_failing:
+                raise RuntimeError("the tool server is gone")
+        return SHOWN
 
     async def turn(*, run: Any, **_: Any) -> Any:
-        await run(ToolCall("p", "show_plot", {"script": "fig", "show": False}), lambda _label: None)
+        nonlocal has_answered
+        for arguments in calls:
+            await run(ToolCall("p", "show_plot", arguments), lambda _label: None)
+        has_answered = True
         yield ("token", "As the plot shows")
 
     server.respond = respond
     monkeypatch.setattr(chat_tools, "stream_tool_turn", turn)
     events = [event async for event in chat_tools.stream_chat_with_tools(chat(), enabled=["show_plot"])]
 
-    assert [name for name, _ in events] == ["token", "tool_call", "tool_result"]
-    assert events[1][1]["id"] == events[2][1]["id"] != "p" and events[2][1]["detail"]["title"] == "Sine"
+    assert after_answer == asked
+    is_shown = bool(asked) and not is_failing
+    assert [name for name, _ in events] == ["token", *(["tool_call", "tool_result"] if is_shown else [])]
+    if is_shown:
+        assert events[1][1]["id"] == events[2][1]["id"] != "p"
 
 
-async def test_every_plot_left_as_a_draft_is_shown_and_a_failing_one_does_not_fail_the_answer(
-    server: ToolServer, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    def respond(message: dict[str, Any]) -> dict[str, Any]:
-        if message["method"] == "tools/list":
-            return {"tools": []}
-        arguments = message["params"]["arguments"]
-        if not arguments["show"]:
-            return {"content": [text("your draft")]}
-        if arguments["title"] == "Broken":
-            raise RuntimeError("the tool server is gone")
-        return {"content": [text("shown")], "structuredContent": {"title": arguments["title"], "script": "fig", "figure": FIGURE}}
-
-    async def turn(*, run: Any, **_: Any) -> Any:
-        for title, show in [("Broken", False), ("A", False), ("B", False), ("C", False), ("B", True)]:
-            await run(ToolCall(f"{title}{show}", "show_plot", {"title": title, "script": "fig", "show": show}), lambda _label: None)
-        yield ("token", "answer")
-
-    server.respond = respond
-    monkeypatch.setattr(chat_tools, "stream_tool_turn", turn)
-    events = [event async for event in chat_tools.stream_chat_with_tools(chat(), enabled=["show_plot"])]
-
-    assert [payload["detail"]["title"] for name, payload in events if name == "tool_result"] == ["A", "C"]
-
-
-async def test_a_plot_left_as_a_draft_is_shown_although_the_server_lost_the_draft(server: ToolServer) -> None:
-    drafted = {"content": [text("your draft")]}
-    shown = {"content": [text("shown")], "structuredContent": {"title": "Sine", "script": "fig", "figure": FIGURE}}
-    server.result = drafted
+async def test_only_showing_the_same_draft_again_counts(server: ToolServer) -> None:
     tools = chat()
-    await call(tools, "show_plot", title="Sine", script="fig", show=False)
-    answers = iter([drafted, shown])
-    server.respond = lambda _message: next(answers)
-
-    assert [outcome.summary async for _, outcome in tools.show_pending_plots()] == ["Sine"]
+    server.result = SHOWN
+    outcomes = [await call(tools, "show_plot", draft=draft) for draft in (1, 2, "1")]
+    assert [outcome.is_counted for outcome in outcomes] == [False, False, True]
 
 
-async def test_drafts_of_one_plot_do_not_use_up_those_of_another(server: ToolServer) -> None:
-    server.result = {"content": [text("your draft")]}
+async def test_a_plot_that_could_not_be_stored_does_not_count_as_shown(server: ToolServer, monkeypatch: pytest.MonkeyPatch) -> None:
     tools = chat()
-    for number in range(3):
-        await call(tools, "show_plot", title="A", script=f"a{number}", show=False)
-    server.sent.clear()
-    await call(tools, "show_plot", title="B", script="b", show=False)
-
-    assert [message["params"]["arguments"]["show"] for message in server.sent] == [False]
+    server.result = drafted(1)
+    await call(tools, "show_plot", script="fig")
+    server.result = SHOWN
+    with monkeypatch.context() as broken:
+        broken.setattr(tools.files, "store_figure", AsyncMock(side_effect=OSError("disk full")))
+        with pytest.raises(OSError, match="disk full"):
+            await call(tools, "show_plot", draft=1)
+    assert await tools.show_forgotten_plot() is not None
 
 
 async def test_a_model_without_sight_is_told_so_and_its_plot_is_marked(server: ToolServer) -> None:
     tools = chat(sees_images=False)
-    server.result = {"content": [text("look at it"), {"type": "image", "mimeType": "image/png", "data": "AAAA"}]}
-    draft = await call(tools, "show_plot", show=False)
-    server.result = {"content": [text("shown")], "structuredContent": {"title": "Sine", "script": "fig", "figure": FIGURE}}
+    server.result = drafted(3)
+    draft = await call(tools, "show_plot", script="fig")
+    server.result = SHOWN
 
-    assert (draft.images, draft.content) == ([], chat_tools.UNSEEN_DRAFT)
-    assert (await call(tools, "show_plot", show=True)).detail["isUnseen"] is True
+    assert draft.images == []
+    assert "draft 3" in draft.content and "`draft: 3`" in draft.content
+    assert draft.detail["imageAsset"] == "sandbox/assets/png"
+    assert (await call(tools, "show_plot", draft=3)).detail["isUnseen"] is True
 
 
 async def test_a_failed_tool_and_a_refused_message_are_told_apart(server: ToolServer) -> None:

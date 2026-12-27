@@ -2,6 +2,25 @@
 
 # 2026-12-27
 
+## feat(plots): number drafts, change them by edits and show each to users
+
+*Interactive session*
+
+- You see every draft of a plot as an image in its tool call, in chats and in agent sessions
+- One answer no longer fills up with unfinished versions of the same plot: if a model forgets to show its plot, you get only its latest draft
+- Chats on the phone now show plots, before there was only a line of text
+- Models can make small changes to a plot without writing it again, and may draft as often as they need
+
+<details><summary>What changed</summary>
+
+- `show_plot` numbers its drafts: `draft: N` shows one, `draft: N` with `edits` changes one, a `script` starts a new one
+- Failed scripts get a number too and can be repaired by an edit
+- Successful drafts no longer count towards the 12 tool calls of a chat answer, failed ones do
+- Figures leave the sandbox compressed, so that normally our own limit of 8 MB applies
+- `fig` alone is enough as a script's result, and long value lists in Plotly errors are shortened
+
+</details>
+
 ## feat: quiet focus ring, new file mount picker, browser quoting fix
 
 *Interactive session*

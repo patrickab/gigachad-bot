@@ -24,11 +24,12 @@ const SECRET_ROUTES_PREFIX = `${INTERNAL_PREFIX}/secrets/`;
 const SECRET_VALUES_PATH = /^\/tools\/secret-values\/([^/]+)$/;
 const HTTP_NO_CONTENT = 204;
 
-/** A backend answer other than success; `status` tells the cases of the contract apart. */
+/** A backend answer other than success; `status` tells the cases of the contract apart, `detail` is the backend's text without the route. */
 export class BackendError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly detail: string = message,
   ) {
     super(message);
   }
@@ -59,7 +60,10 @@ export function createBackendRequest(token: string, baseUrl: string = BACKEND_UR
       body: body === undefined ? undefined : JSON.stringify(body),
       signal,
     });
-    if (!response.ok) throw new BackendError(response.status, `backend ${method} ${path}: ${await errorMessage(response)}`);
+    if (!response.ok) {
+      const detail = await errorMessage(response);
+      throw new BackendError(response.status, `backend ${method} ${path}: ${detail}`, detail);
+    }
     return (response.status === HTTP_NO_CONTENT ? undefined : await response.json()) as Answer;
   };
 }

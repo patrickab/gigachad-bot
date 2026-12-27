@@ -40,6 +40,16 @@ describe("chat tool rows: sandbox plots", () => {
     expect(screen.getAllByText(/cannot see images/)).toHaveLength(1)
   })
 
+  it("shows a draft as its image, without drawing a plot", () => {
+    const fetch = vi.fn()
+    vi.stubGlobal("fetch", fetch)
+    const detail = { title: "Sine", script: "fig", draft: 2, imageAsset: "sandbox/assets/png" }
+    render(<ChatToolCall record={{ id: "d", name: "show_plot", arguments: { script: "fig" }, status: "done", summary: "Draft 2", detail }} />)
+
+    expect(screen.getByRole("img", { name: "Sine, draft 2" })).toHaveAttribute("src", expect.stringContaining("/assets/sandbox/assets/png"))
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
   it("renders an unknown saved tool name as a generic call", () => {
     render(<ChatToolCall record={{ id: "legacy-1", name: "legacy_tool", arguments: { topic: "archived" }, status: "done" }} />)
 

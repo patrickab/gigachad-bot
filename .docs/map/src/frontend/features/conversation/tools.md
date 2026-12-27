@@ -73,6 +73,7 @@ For each call the transcript asks the registry in `renderers.ts` whether a featu
 | [`ShellCommand`](tools/DiffView.tsx.md#interface-ShellCommand) | function | ×1 | ×1 | A shell command behind its prompt, in full. | `src/frontend/features/conversation/tools/DiffView.tsx:137-145` |
 | [`TextContent`](tools/types.ts.md#interface-TextContent) | interface | ×1 | ×1 |  | `src/frontend/features/conversation/tools/types.ts:4` |
 | [`runResultText`](tools/ToolRowFrame.tsx.md#interface-runResultText) | function | ×1 | ×3 | The text blocks of a run's result joined, null before it has one; a long one shortened (`WholeOutput` reads the rest). | `src/frontend/features/conversation/tools/ToolRowFrame.tsx:16-19` |
+| [`toolBaseName`](tools/format.ts.md#interface-toolBaseName) | function | ×1 | ×1 | The tool's own name: an MCP tool's (`mcp__&lt;server>__&lt;tool>`) without its server. | `src/frontend/features/conversation/tools/format.ts:12-14` |
 
 **`ToolRun`** · `src/frontend/features/conversation/tools/types.ts:15-23` · interface · ×4 files · ×4 uses
 
@@ -179,3 +180,11 @@ export function runResultText(run: ToolRun | undefined): string | null
 ```
 
 The text blocks of a run's result joined, null before it has one; a long one shortened (`WholeOutput` reads the rest).
+
+**`toolBaseName`** · `src/frontend/features/conversation/tools/format.ts:12-14` · function · ×1 files · ×1 uses
+
+```ts
+export function toolBaseName(name: string): string
+```
+
+The tool's own name: an MCP tool's (`mcp__<server>__<tool>`) without its server.

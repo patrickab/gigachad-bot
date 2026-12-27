@@ -33,6 +33,7 @@ Facts:
 - [`src/frontend/features/conversation/tools/RowFigures.tsx`](RowFigures.tsx.md)
 - [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](ToolCallRow.tsx.md)
 - [`src/frontend/features/conversation/tools/ToolRowFrame.tsx`](ToolRowFrame.tsx.md)
+- [`src/frontend/features/pi/ThreadTranscript.tsx`](../../pi/ThreadTranscript.tsx.md)
 
 ## Interfaces
 
@@ -53,8 +54,8 @@ Facts:
 | [`readTargetWebUrl`](#interface-readTargetWebUrl) | function | ×1 | ×1 | The page a `read` of an http(s) URL fetched, without read selectors such as `:raw` or `:10-20`. | `src/frontend/features/conversation/tools/format.ts:156-165` |
 | [`safeJson`](#interface-safeJson) | function | ×1 | ×3 | JSON text of a value, empty when it cannot be serialized. | `src/frontend/features/conversation/tools/format.ts:99-105` |
 | [`shellOutcome`](#interface-shellOutcome) | function | ×1 | ×1 | How a failed shell command ended, from the status line Pi puts last in its output; null when it says nothing. | `src/frontend/features/conversation/tools/format.ts:28-32` |
+| [`toolBaseName`](#interface-toolBaseName) | function | ×1 | ×1 | The tool's own name: an MCP tool's (`mcp__&lt;server>__&lt;tool>`) without its server. | `src/frontend/features/conversation/tools/format.ts:12-14` |
 | [`TodoSummary`](#interface-TodoSummary) | interface | ×0 | ×0 |  | `src/frontend/features/conversation/tools/format.ts:7` |
-| [`toolBaseName`](#interface-toolBaseName) | function | ×0 | ×0 | The tool's own name: an MCP tool's (`mcp__&lt;server>__&lt;tool>`) without its server. | `src/frontend/features/conversation/tools/format.ts:12-14` |
 
 <a id="interface-ToolCategory"></a>
 
@@ -204,6 +205,16 @@ export function shellOutcome(output: string): string | null
 
 How a failed shell command ended, from the status line Pi puts last in its output; null when it says nothing.
 
+<a id="interface-toolBaseName"></a>
+
+**`toolBaseName`** · `src/frontend/features/conversation/tools/format.ts:12-14` · function · ×1 files · ×1 uses
+
+```ts
+export function toolBaseName(name: string): string
+```
+
+The tool's own name: an MCP tool's (`mcp__<server>__<tool>`) without its server.
+
 <a id="interface-TodoSummary"></a>
 
 **`TodoSummary`** · `src/frontend/features/conversation/tools/format.ts:7` · interface · ×0 files · ×0 uses
@@ -211,13 +222,3 @@ How a failed shell command ended, from the status line Pi puts last in its outpu
 ```ts
 export interface TodoSummary
 ```
-
-<a id="interface-toolBaseName"></a>
-
-**`toolBaseName`** · `src/frontend/features/conversation/tools/format.ts:12-14` · function · ×0 files · ×0 uses
-
-```ts
-export function toolBaseName(name: string): string
-```
-
-The tool's own name: an MCP tool's (`mcp__<server>__<tool>`) without its server.

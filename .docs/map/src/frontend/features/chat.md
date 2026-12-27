@@ -88,6 +88,7 @@ A message starts in the shared message box, which hands text and attachments to 
 | [`ChatContainerProps`](chat/ChatContainer.tsx.md#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:75-106` |
 | [`ChatContextUsage`](chat/ContextUsage.tsx.md#interface-ChatContextUsage) | function | ×1 | ×1 | A chat's readout, `12.3k \| 1%`: the last turn's tokens against the selected model's context window, tokens only when it… | `src/frontend/features/chat/ContextUsage.tsx:13-32` |
 | [`ChatPicker`](chat/ChatPicker.tsx.md#interface-ChatPicker) | function | ×1 | ×1 | Panel over every chat of the login, opened by Alt+C in the active tab and docked under the top bar, the active tab's… | `src/frontend/features/chat/ChatPicker.tsx:68-71` |
+| [`PlotCallBody`](chat/toolRenderers.tsx.md#interface-PlotCallBody) | function | ×1 | ×1 | What a plot's call shows: its draft as an image or its figure, the script, and the error of a failed one. Nothing for… | `src/frontend/features/chat/toolRenderers.tsx:55-77` |
 | [`buildAttachedSend`](chat/attachments.ts.md#interface-buildAttachedSend) | function | ×1 | ×1 | Pure attachment-intake transform: parses unparsed non-image attachments (via injected `parse`), merges results back,… | `src/frontend/features/chat/attachments.ts:172-199` |
 | [`chatUnsaved`](chat/useChatTurns.ts.md#interface-chatUnsaved) | constant | ×1 | ×1 | What the reader is told when saving the chat to its file failed. | `src/frontend/features/chat/useChatTurns.ts:57` |
 | [`createChatStore`](chat/chatStore.ts.md#interface-createChatStore) | function | ×1 | ×1 | A chat's messages and usage, and the one assistant reply streaming into them at a time. | `src/frontend/features/chat/chatStore.ts:37-104` |
@@ -178,6 +179,14 @@ Panel over every chat of the login, opened by Alt+C in the active tab and docked
 - No query: the chats grouped by project, the group with the newest chat first, chats newest first
 - A query: chats whose title holds every word, each followed by its own content hits, then every content hit of the other chats, one row each
 - Picking a chat opens it in the active tab, picking a hit reveals its pair and paints its match (`onOpenChat`)
+
+**`PlotCallBody`** · `src/frontend/features/chat/toolRenderers.tsx:55-77` · function · ×1 files · ×1 uses
+
+```tsx
+export function PlotCallBody({ record }: { record: ToolCallRecord })
+```
+
+What a plot's call shows: its draft as an image or its figure, the script, and the error of a failed one. Nothing for other tools.
 
 **`buildAttachedSend`** · `src/frontend/features/chat/attachments.ts:172-199` · function · ×1 files · ×1 uses
 

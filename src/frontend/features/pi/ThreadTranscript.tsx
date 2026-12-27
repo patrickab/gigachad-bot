@@ -36,6 +36,7 @@ import { useTabActive, useTabId } from "@/contexts/TabContext"
 import { Brain, ChevronRight, Sparkles, type LucideIcon } from "lucide-react"
 import { PREVIEW_HEAD_CHARS, previewHead, TurnPreview, TurnSurface } from "@gigachad/chat-ui"
 import { LaTeXMarkdown, type FileLinks } from "@/components/content/LaTeXMarkdown"
+import { PlotDraft } from "@/components/content/PlotDraft"
 import { Collapse } from "@/components/ui/Collapse"
 import { MessageAttachments } from "@/features/conversation/MessageAttachments"
 import { AttachmentPreview } from "@/features/conversation/preview/AttachmentPreview"
@@ -43,6 +44,7 @@ import { ConversationColumn, type ConversationColumnProps, type ConversationReve
 import { TurnAnswer, TurnQuestion } from "@/features/conversation/TurnQuestion"
 import "@/features/conversation/tools/CodemodeTool"
 import { ProcessDetails, ProcessSummary } from "@/features/conversation/tools/ProcessDetails"
+import { toolBaseName } from "@/features/conversation/tools/format"
 import { ToolCallRow } from "@/features/conversation/tools/ToolCallRow"
 import { renderToolCall } from "@/features/conversation/tools/renderers"
 import { splitSkill, type SkillBlock } from "@/features/threads/skillText"
@@ -65,7 +67,7 @@ import "./ThreadWidgets"
 import "./SubagentMessages"
 import "./VideoPreview"
 import { isSilentShellNotice } from "./ShellNotices"
-import { isBrowserTool, piCustomText } from "@/lib/domain/threads"
+import { isBrowserTool, piCustomText, PLOT_UI_PART_TOOL } from "@/lib/domain/threads"
 import type { Attachment } from "@/lib/domain/types"
 import { useSmoothText } from "@/hooks/useSmoothText"
 import { resolveLocalFileHref } from "@/lib/fileLinks"
@@ -360,7 +362,9 @@ function renderItem(item: ThreadItem, { live, fileLinks, openFile }: ItemContext
       return (
         <Fragment key={item.itemId}>
           {renderToolCall(call, run, row)}
-          <ItemImages attachments={imageAttachments(item.result?.images ?? [], item.toolName)} />
+          {toolBaseName(item.toolName) === PLOT_UI_PART_TOOL
+            ? item.result?.images.map((image) => <PlotDraft key={image.url} url={image.url} name="plot draft" />)
+            : <ItemImages attachments={imageAttachments(item.result?.images ?? [], item.toolName)} />}
         </Fragment>
       )
     }

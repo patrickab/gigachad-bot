@@ -132,6 +132,7 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`runResultText`](conversation/tools/ToolRowFrame.tsx.md#interface-runResultText) | function | ×1 | ×3 | The text blocks of a run's result joined, null before it has one; a long one shortened (`WholeOutput` reads the rest). | `src/frontend/features/conversation/tools/ToolRowFrame.tsx:16-19` |
 | [`saveAttachmentEdit`](conversation/attachments.ts.md#interface-saveAttachmentEdit) | function | ×1 | ×1 | `attachment` with `text` as its edited text, saved to its source first when it is a reference, then holding what was… | `src/frontend/features/conversation/attachments.ts:68-72` |
 | [`stageChip`](conversation/composer/composerChips.ts.md#interface-stageChip) | function | ×1 | ×2 | Stage `chip` above the composer of `conversationKey`, after the chips already there. Returns the new chip's id. | `src/frontend/features/conversation/composer/composerChips.ts:79-83` |
+| [`toolBaseName`](conversation/tools/format.ts.md#interface-toolBaseName) | function | ×1 | ×1 | The tool's own name: an MCP tool's (`mcp__&lt;server>__&lt;tool>`) without its server. | `src/frontend/features/conversation/tools/format.ts:12-14` |
 | [`useComposerChips`](conversation/composer/composerChips.ts.md#interface-useComposerChips) | function | ×1 | ×1 | The chips of `conversationKey` and the key they live under; a null key gets a private in-memory one. | `src/frontend/features/conversation/composer/composerChips.ts:126-143` |
 
 **`ChatInputHandle`** · `src/frontend/features/conversation/composer/ChatInput.tsx:85-96` · interface · ×7 files · ×9 uses
@@ -675,6 +676,14 @@ export function stageChip(conversationKey: string, chip: { label: string; text: 
 ```
 
 Stage `chip` above the composer of `conversationKey`, after the chips already there. Returns the new chip's id.
+
+**`toolBaseName`** · `src/frontend/features/conversation/tools/format.ts:12-14` · function · ×1 files · ×1 uses
+
+```ts
+export function toolBaseName(name: string): string
+```
+
+The tool's own name: an MCP tool's (`mcp__<server>__<tool>`) without its server.
 
 **`useComposerChips`** · `src/frontend/features/conversation/composer/composerChips.ts:126-143` · function · ×1 files · ×1 uses
 

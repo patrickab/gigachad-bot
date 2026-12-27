@@ -1,7 +1,8 @@
 """Offer tools to a chat model, run the calls it makes and give it the results, until it answers.
 
 - What the tools are and how a call runs is the caller's (`lib.assistant.chat_tools`): this module knows neither
-- One answer runs at most `MAX_TOOL_CALLS` calls; the round after the last one offers no tools, so the turn always ends in text
+- One answer runs at most `MAX_TOOL_CALLS` calls, without those whose outcome says it does not count; the round after the last
+  one offers no tools, so the turn always ends in text
 - Closing or cancelling a turn closes its model stream and cancels its running tool. Every generator here is therefore read
   inside `aclosing`: a bare `async for` leaves a suspended inner generator open until it is garbage collected
 """
@@ -70,6 +71,8 @@ class ToolOutcome:
     summary: str = ""
     sources: list[Source] = field(default_factory=list)
     detail: dict[str, Any] = field(default_factory=dict)
+    # Whether the call uses up one of the answer's `MAX_TOOL_CALLS`.
+    is_counted: bool = True
     error: str | None = None
     # Data URIs only the model gets, with `content`.
     images: list[str] = field(default_factory=list)
@@ -376,7 +379,8 @@ async def stream_tool_turn(
                             continue
                         outcome = execution_event
             # A refused call counts too, else a model that keeps naming an unknown tool would never end.
-            calls_left = max(0, calls_left - 1)
+            if outcome.is_counted:
+                calls_left = max(0, calls_left - 1)
             yield ("tool_result", outcome.result_event(call))
             if not calls_left:
                 outcome = replace(outcome, content=f"{outcome.content}\n\n{_OUT_OF_CALLS}")

@@ -20,6 +20,7 @@ Copy and Save of a visual a model made: a plot, a Mermaid diagram or a mind map.
 - [`src/frontend/components/content/PlotElement.tsx`](PlotElement.tsx.md)
 - [`src/frontend/components/diagram/PictureFrame.tsx`](../diagram/PictureFrame.tsx.md)
 - [`src/frontend/features/chat/ChatPair.tsx`](../../features/chat/ChatPair.tsx.md)
+- [`src/frontend/features/mobile/chat/ChatConversation.tsx`](../../features/mobile/chat/ChatConversation.tsx.md)
 - [`src/frontend/features/mobile/thread/TranscriptList.tsx`](../../features/mobile/thread/TranscriptList.tsx.md)
 - [`src/frontend/features/pi/ThreadWidgets.tsx`](../../features/pi/ThreadWidgets.tsx.md)
 
@@ -27,7 +28,7 @@ Copy and Save of a visual a model made: a plot, a Mermaid diagram or a mind map.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`VisualOutputs`](#interface-VisualOutputs) | function | ×3 | ×6 | Marks `children` as the output of a chat or thread, whose visuals can be saved. | `src/frontend/components/content/VisualActions.tsx:31-33` |
+| [`VisualOutputs`](#interface-VisualOutputs) | function | ×4 | ×8 | Marks `children` as the output of a chat or thread, whose visuals can be saved. | `src/frontend/components/content/VisualActions.tsx:31-33` |
 | [`Visual`](#interface-Visual) | interface | ×2 | ×2 |  | `src/frontend/components/content/VisualActions.tsx:20-26` |
 | [`VisualActions`](#interface-VisualActions) | function | ×2 | ×2 |  | `src/frontend/components/content/VisualActions.tsx:44-65` |
 | [`VISUAL_BUTTON`](#interface-VISUAL_BUTTON) | constant | ×1 | ×2 |  | `src/frontend/components/content/VisualActions.tsx:18` |
@@ -36,7 +37,7 @@ Copy and Save of a visual a model made: a plot, a Mermaid diagram or a mind map.
 
 <a id="interface-VisualOutputs"></a>
 
-**`VisualOutputs`** · `src/frontend/components/content/VisualActions.tsx:31-33` · function · ×3 files · ×6 uses
+**`VisualOutputs`** · `src/frontend/components/content/VisualActions.tsx:31-33` · function · ×4 files · ×8 uses
 
 ```tsx
 export function VisualOutputs({ children }: { children: ReactNode })

@@ -496,6 +496,14 @@ describe("the phone's chat session", () => {
     expect(screen.queryByText(/could not be saved/)).toBeNull()
   })
 
+  it("shows the drafts of a saved reply's plot without opening their lines", async () => {
+    const detail = { title: "Sine", script: "fig", draft: 2, imageAsset: "sandbox/assets/png" }
+    storedMessages = [savedMessages[0], { role: "assistant", content: "Four.", tool_calls: [{ id: "p", name: "show_plot", arguments: {}, status: "done", detail }] }]
+    render(<PhoneChat />)
+
+    expect(await screen.findByRole("img", { name: "Sine, draft 2" })).toBeInTheDocument()
+  })
+
   it("shows a saved reply's reasoning in a reasoning block and only the answer as text", async () => {
     storedMessages = [savedMessages[0], { role: "assistant", content: "<thought>\nTwo pairs.\n</thought>\n\nFour." }]
     render(<PhoneChat />)

@@ -1281,6 +1281,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── LazyPdfViewer.tsx             Loads the PDF viewer and the PDF page preview on demand, in the browser only.
 │   │   │   │   ├── MissingFile.tsx               The shared "File missing" placeholder, with image and video elements that fall back to it.
 │   │   │   │   ├── PdfViewer.tsx                 The scrolling PDF viewer: zoom, page tracking, jump to a spot, and flash-free replacement by a rebuilt PDF.
+│   │   │   │   ├── PlotDraft.tsx                 The draft of a plot as the image its model got (tool `show_plot`), in the call that drew it; the whole image opens in a…
 │   │   │   │   ├── PlotElement.tsx               Shows an interactive Plotly chart from an agent, a notebook or a saved figure, with zoom, fullscreen and PNG download.
 │   │   │   │   ├── VisualActions.tsx             Copy and Save of a visual a model made: a plot, a Mermaid diagram or a mind map.
 │   │   │   │   ├── WholeOutput.tsx               The whole text of a tool output, for the opened part of a tool row (desktop and phone).

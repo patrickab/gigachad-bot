@@ -71,6 +71,9 @@ interface ToolCallDetail {
   /** Storage key of the plot's figure; chats saved before it hold the `figure` itself. */
   figureAsset?: string
   figure?: PlotFigure
+  /** Storage key of a plot draft's image, null when none could be drawn; `draft` is its number. */
+  imageAsset?: string | null
+  draft?: number
   title?: string
   /** The model that drew the plot cannot see images, so it never looked at it. */
   isUnseen?: boolean
