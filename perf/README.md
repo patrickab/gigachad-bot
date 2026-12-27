@@ -236,6 +236,7 @@ slowest = (
 - `uv run python` from the repository root. `detail` is JSON text
 - A record with `count` above 1 holds sums in `ms` and `bytes`: leave it out of percentiles
 - `scan_summary` gives the daily summaries, also of days whose records are gone
+- A sum (`bytes`, `total_ms`) is null where no record had a value. Summaries stored by older code hold 0 in `bytes` there
 
 ### Join records with the samples
 

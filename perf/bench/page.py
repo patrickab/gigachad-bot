@@ -39,7 +39,7 @@ from perf.bench.common import Backend, backend_parser, default_page_url, main_ch
 from perf.bench.open_session import SESSIONS_FOLDER
 from perf.browser_report import browser_report
 from perf.recorder import DIRECTORY_VARIABLE, data_dir
-from perf.report import INTERACTION_AREA, Selection
+from perf.report_parts import INTERACTION_AREA, Selection
 
 MOUNTS_PATH = "/api/fileroots/roots"
 DEVICES = ("desktop", "phone")

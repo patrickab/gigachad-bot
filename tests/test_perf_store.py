@@ -137,6 +137,25 @@ def test_summary_joins_stored_days_with_days_summarized_now() -> None:
     figures = summary.select("date", "name", "count", "p95", "bytes", "total_ms").rows()
     assert figures == [
         (FIRST_DAY, "stored", 100, 95.0, 1000, 5050.0),
-        (SECOND_DAY, "fresh", 4, None, 5, 0.0),
+        (SECOND_DAY, "fresh", 4, None, 5, None),
     ]
     assert store.raw_days() == [SECOND_DAY]
+
+
+def test_a_sum_without_any_value_is_null_and_a_real_zero_stays() -> None:
+    lines = raw_line("zero", FIRST_DAY, ms=0, bytes=0) + raw_line("without", FIRST_DAY)
+    write_raw(FIRST_DAY, "backend-1-a.jsonl", lines)
+
+    summary = store.scan_summary(FIRST_DAY, FIRST_DAY).collect()
+
+    assert summary.select("name", "bytes", "total_ms").rows() == [("without", None, None), ("zero", 0, 0.0)]
+
+
+def test_a_stored_total_of_records_without_a_time_is_read_as_null() -> None:
+    write_raw(FIRST_DAY, "backend-1-a.jsonl", raw_line("zero", FIRST_DAY, ms=0) + raw_line("without", FIRST_DAY))
+    older_summary = store.summarize(store.scan_records(FIRST_DAY, FIRST_DAY)).collect()
+    write_parquet(store.day_summary_path(FIRST_DAY), older_summary.with_columns(total_ms=pl.lit(0.0)))
+
+    summary = store.scan_summary(FIRST_DAY, FIRST_DAY).collect()
+
+    assert summary.select("name", "total_ms").rows() == [("without", None), ("zero", 0.0)]
