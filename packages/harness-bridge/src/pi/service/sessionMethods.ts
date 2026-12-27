@@ -1,13 +1,4 @@
-// The service module of the Pi engine's sessions and the registry of its operation groups.
-// - Registers the `SESSION_METHODS` of `../wire/operations.ts`
-// - Operation group: one module under `service/` whose default export is an `OperationGroup`: the group's declaration
-//   from `../wire/operations.ts` with the handlers of its methods. `OPERATION_GROUPS` holds one per declaration, in the
-//   order they register
-// - A group registers exactly the methods it declares (checked here): the client counts them as served
-//   (`servedMethods`), and replaces a service lacking one once it is idle (contract `pi-engine-internals`)
-// - `pi-bare` declares the union of the groups' capabilities: the built-in ones on the client, those plus a launch's
-//   extra groups in the service's `harnesses`
-// Registered by `main.ts`; the shared state behind the methods is `sessions.ts` and `turnControl.ts`.
+// Registers the methods of the Pi sessions and of every operation group with the service.
 import { SessionCatalogue } from "../catalogue";
 import { PI_BARE_HARNESS } from "../definition";
 import { copyEngineExtensions } from "../launch";
@@ -15,7 +6,6 @@ import { OPERATIONS, piBareCapabilities, SESSION_METHODS, type OperationDeclarat
 import btw from "./btw";
 import checkpoints from "./checkpoints";
 import commands from "./commands";
-import contextEdits from "./contextEdits";
 import contextUsage from "./contextUsage";
 import dialogs from "./dialogs";
 import fork from "./fork";
@@ -37,13 +27,12 @@ import sessionDeletion from "./sessionDeletion";
 import setAgent from "./setAgent";
 import stepHooks from "./stepHooks";
 import { Sessions } from "./sessions";
-import structuredOutput from "./structuredOutput";
 import toolHooks from "./toolHooks";
 import toolLimit from "./toolLimit";
 import visibility from "./visibility";
 import turnControl, { TurnControl } from "./turnControl";
 
-/** What an operation group gets inside the service: the service and the state the groups share. */
+/** What an operation group works with inside the service. */
 export type GroupContext = {
   service: ServiceApi;
   sessions: Sessions;
@@ -56,14 +45,21 @@ export type OperationGroup = OperationDeclaration & {
   register(context: GroupContext): void | Promise<void>;
 };
 
-const OPERATION_GROUPS: Readonly<Record<keyof typeof OPERATIONS, OperationGroup>> = {
+type GroupName = keyof typeof OPERATIONS;
+type GroupWithoutMethods = {
+  [Name in GroupName]: keyof (typeof OPERATIONS)[Name]["methods"] extends never ? Name : never;
+}[GroupName];
+
+/** A group without a method is listed only when it does something inside the service. */
+const OPERATION_GROUPS: Readonly<
+  Record<Exclude<GroupName, GroupWithoutMethods>, OperationGroup> & Partial<Record<GroupWithoutMethods, OperationGroup>>
+> = {
   turnControl,
   liveProgress,
   dialogs,
   commands,
   modelSwitch,
   contextUsage,
-  contextEdits,
   injectedContext,
   setAgent,
   moveSession,
@@ -76,7 +72,6 @@ const OPERATION_GROUPS: Readonly<Record<keyof typeof OPERATIONS, OperationGroup>
   checkpoints,
   fork,
   sessionDeletion,
-  structuredOutput,
   btw,
   toolHooks,
   toolLimit,
@@ -94,8 +89,7 @@ export function sessionMethods(extraGroups: readonly OperationGroup[] = []): Ser
     await copyEngineExtensions(service.stateDir);
     const catalogue = await SessionCatalogue.open(service);
     const models = new ModelList(service);
-    // A failure here reaches no one: whoever needs the models next asks again
-    models.list().catch(() => {});
+    models.list().catch((error: unknown) => console.error("The models could not be loaded at the service's start:", error));
     service.onStop(() => models.close());
     const sessions = new Sessions(service, catalogue, models);
 
@@ -110,7 +104,7 @@ export function sessionMethods(extraGroups: readonly OperationGroup[] = []): Ser
 
     const context: GroupContext = { service, sessions, turnControl: new TurnControl(service, sessions), models };
     for (const group of groups) await registerGroup(group, context);
-    // Registered last, so it takes in what the sessions and groups still change while they stop.
+    // Registered last, so it takes in what the sessions and groups still change while they stop
     service.onStop(() => catalogue.close());
   };
 }

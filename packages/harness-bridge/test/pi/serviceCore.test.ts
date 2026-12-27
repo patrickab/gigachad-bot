@@ -66,13 +66,13 @@ async function throwawayLaunch(stateDir?: string): Promise<ServiceLaunch> {
 }
 
 function connect(launch: ServiceLaunch, runningServiceOnly?: RunningServiceOnly): Promise<ServiceClient> {
-  const connection = connectService(launch, runningServiceOnly);
+  const connection = connectService(launch, { runningServiceOnly });
   openConnections.push(connection);
   return connection;
 }
 
 function connectReplacingOutdatedSources(launch: ServiceLaunch): Promise<ServiceClient> {
-  const connection = connectService(launch, undefined, true);
+  const connection = connectService(launch, { replaceOutdatedSources: true });
   openConnections.push(connection);
   return connection;
 }

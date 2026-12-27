@@ -1,16 +1,6 @@
-// The operations a Pi service answers, declared once for both sides: per operation group its service methods, each with
-// its input and output type, and the capabilities `pi-bare` has because of it.
-// - The client's call (`client.ts`) and the service's registration (`service/server.ts`) take their types from the
-//   method, so a side that was not adapted to a changed shape is a type error. Such a change raises `PROTOCOL_VERSION`
-//   (`protocol.ts`), since a running service may still answer the old shape
-// - A group's handlers are the module of the same name under `service/`, a missing one is a type error; that every
-//   declared method gets a handler is checked when the service registers the group (`service/sessionMethods.ts`)
-// - A group may declare no method: its capabilities then cover what other operations serve
-// - A method of its own exists for what an older service would ignore as an unknown field, so that one rejects
-//   `outdated` instead: `STEP_HOOK_METHODS.createSession`, `TOOL_LIMIT_METHODS`, `moveSessionReadOnly`,
-//   `injectContextOnce`, the `WithConnectors` pair of `SET_AGENT_METHODS`, `VISIBILITY_METHODS`
-// - The inputs and outputs are those of the `Engine` operation of the same name unless noted
-// Loaded into every program that connects: imports nothing of the service.
+// The operations a Pi service answers: per operation group its methods, with what each takes and answers, and the
+// capabilities Pi's harness has because of it. Unless noted a method is the `Engine` operation of the same name; what an
+// older service would ignore as an unknown field has a method of its own, which that service rejects `outdated`.
 import type {
   AgentDefinition,
   BtwResult,
@@ -54,7 +44,7 @@ import { serviceMethod, type ServiceMethod } from "./protocol";
 
 export type SessionInput = { id: SessionId };
 
-/** A page of a session's list, by the offset cursor the service pages by. */
+/** `cursor`: how many items to skip. */
 export type SessionPageInput = { id: SessionId; cursor?: Cursor; limit?: number };
 
 /** A harness as it crosses the wire: its capabilities as an array. */
@@ -70,23 +60,22 @@ export type CreateSessionInput = {
   thinking?: ThinkingLevel;
   workspace: string;
   title?: string;
-  /** The gate of a session created with `beforeTool`; absent for an ungated one. */
   toolGate?: ToolGate;
-  /** Set for a session created with `afterStep`. */
+  /** Set for a session with an `afterStep` hook. */
   hasStepHook?: boolean;
   visibility?: SessionVisibility;
 };
 
 export type ListOptions = { workspace?: string; archived?: boolean; pinned?: boolean; visibility?: SessionVisibility; cursor?: Cursor; limit?: number };
 
-/** What the sessions themselves answer, in no operation group. */
+/** What a service answers whatever its operation groups. */
 export const SESSION_METHODS = {
   harnesses: serviceMethod<null, WireHarness[]>("pi.harnesses"),
   createSession: serviceMethod<CreateSessionInput, SessionSummary>("sessions.create"),
   getSession: serviceMethod<SessionInput, SessionSummary>("sessions.get"),
   list: serviceMethod<ListOptions, Page<SessionSummary>>("sessions.list"),
   transcript: serviceMethod<SessionPageInput, Page<TranscriptItem>>("sessions.transcript"),
-  /** The position of now in the session's events, for the run hooks; no `Engine` operation offers it. */
+  /** The position of now in the session's events. */
   currentCursor: serviceMethod<SessionInput, Cursor>("sessions.currentCursor"),
 };
 
@@ -135,7 +124,6 @@ export const CONTEXT_USAGE_METHODS = {
   contextBreakdown: serviceMethod<SessionInput, ContextBreakdown>("context.breakdown"),
 };
 
-/** The `Engine` operation `injectContext`, without and with a `key`. */
 export const INJECTED_CONTEXT_METHODS = {
   injectContext: serviceMethod<SessionInput & InjectedContext, InjectResult>("context.inject"),
   injectContextOnce: serviceMethod<SessionInput & InjectedContext & { key: string }, InjectResult>("context.injectOnce"),
@@ -143,20 +131,14 @@ export const INJECTED_CONTEXT_METHODS = {
 
 export type SetAgentInput = { id: SessionId; agent: AgentDefinition };
 
-/**
- * The `WithConnectors` pair is `createSession` and `setAgent` of a definition with an `McpServer` that has `signIn` or
- * `isOnDemand`, whatever else it holds; inputs and outputs as without one.
- */
+/** The `WithConnectors` pair takes a definition with an MCP server that has `signIn` or `isOnDemand`. */
 export const SET_AGENT_METHODS = {
   setAgent: serviceMethod<SetAgentInput, void>("sessions.setAgent"),
   createSessionWithConnectors: serviceMethod<CreateSessionInput, SessionSummary>("sessions.createWithConnectors"),
   setAgentWithConnectors: serviceMethod<SetAgentInput, void>("sessions.setAgentWithConnectors"),
 };
 
-/**
- * `createSession` and `setAgent` of a definition that limits tools; inputs and outputs as without a limit. The
- * `WithServerTools` pair is for one with an MCP server listing `tools`, with or without a `toolLimit`.
- */
+/** For a definition with a `toolLimit`; the `WithServerTools` pair for one with an MCP server that lists `tools`. */
 export const TOOL_LIMIT_METHODS = {
   createSession: serviceMethod<CreateSessionInput, SessionSummary>("sessions.createWithToolLimit"),
   setAgent: serviceMethod<SetAgentInput, void>("sessions.setAgentWithToolLimit"),
@@ -166,7 +148,6 @@ export const TOOL_LIMIT_METHODS = {
 
 export type MoveSessionInput = { id: SessionId; workspace: string };
 
-/** The `Engine` operation `moveSession`, without and with `readOnly`. */
 export const MOVE_SESSION_METHODS = {
   moveSession: serviceMethod<MoveSessionInput, SessionSummary>("sessions.moveSession"),
   moveSessionReadOnly: serviceMethod<MoveSessionInput, SessionSummary>("sessions.moveSessionReadOnly"),
@@ -176,7 +157,7 @@ export const IMAGE_METHODS = {
   image: serviceMethod<{ id: ImageId }, Uint8Array>("sessions.image"),
 };
 
-/** Closes the session's Pi process when no turn runs; only tests call it. */
+/** Closes the session's Pi process when no turn runs. */
 export const LIFECYCLE_METHODS = {
   closeIdleProcess: serviceMethod<SessionInput, void>("lifecycle.closeIdleProcess"),
 };
@@ -184,7 +165,6 @@ export const LIFECYCLE_METHODS = {
 /** `after`: the version of the last answer the caller read; without it the call answers at once. */
 export type RunUsageQuery = { id: SessionId; after?: string };
 
-/** The latest usage update of a session's turns. */
 export type RunUsageReport = { turn: TurnId; run: TurnUsage; context: ContextUsage };
 
 export type RunUsagePoll = {
@@ -194,7 +174,7 @@ export type RunUsagePoll = {
   isTurnRunning: boolean;
 };
 
-/** Long-polled for the `onUsage` hook. */
+/** A long poll: answers at the next change, or unchanged after a while without one. */
 export const RUN_USAGE_METHODS = {
   next: serviceMethod<RunUsageQuery, RunUsagePoll>("runUsage.next"),
 };
@@ -204,10 +184,6 @@ export const MARK_METHODS = {
   pin: serviceMethod<{ id: SessionId; pinned: boolean }, void>("sessions.pin"),
 };
 
-/**
- * `createSession` and `fork` of a hidden session and `list` with `visibility`, whatever else they are given; inputs and
- * outputs as without it.
- */
 export const VISIBILITY_METHODS = {
   setVisibility: serviceMethod<{ id: SessionId; visibility: SessionVisibility }, void>("sessions.setVisibility"),
   createHiddenSession: serviceMethod<CreateSessionInput, SessionSummary>("sessions.createHidden"),
@@ -255,20 +231,18 @@ export const BTW_METHODS = {
 /** `deciding`: the request ids of the asks the caller is deciding now, which it is not offered again. */
 export type NextAskInput = { id: SessionId; deciding: string[] };
 
-/** A call waiting for its decision. */
 export type ToolCallAsk = { requestId: string; call: ToolCallRequest };
 
-/** What `runHooks.ts` calls for `beforeTool`; `nextCall` answers `null` when no call came within the long poll. */
+/** `nextCall` is a long poll: `null` when no call came meanwhile. */
 export const TOOL_HOOK_METHODS = {
   isGated: serviceMethod<SessionInput, boolean>("toolHooks.isGated"),
   nextCall: serviceMethod<NextAskInput, ToolCallAsk | null>("toolHooks.next"),
   decide: serviceMethod<{ requestId: string; decision: ToolDecision }, void>("toolHooks.decide"),
 };
 
-/** A step waiting for its decision. */
 export type StepAsk = { requestId: string; step: RunStep };
 
-/** What `runHooks.ts` calls for `afterStep`; `nextStep` answers `null` when no step came within the long poll. */
+/** `nextStep` is a long poll: `null` when no step came meanwhile. */
 export const STEP_HOOK_METHODS = {
   createSession: serviceMethod<CreateSessionInput, SessionSummary>("stepHooks.createSession"),
   isHooked: serviceMethod<SessionInput, boolean>("stepHooks.isHooked"),
@@ -285,13 +259,11 @@ export const RESOURCE_USAGE_METHODS = {
 };
 
 export type OperationDeclaration = {
-  /** What `pi-bare` declares because of this group. */
+  /** What Pi's harness declares because of this group. */
   capabilities: readonly Capability[];
-  /** The service methods the group answers. */
   methods: Readonly<Record<string, ServiceMethod<never, unknown>>>;
 };
 
-/** The built-in operation groups. */
 export const OPERATIONS = {
   turnControl: { capabilities: ["steer", "queue"], methods: TURN_CONTROL_METHODS },
   liveProgress: { capabilities: ["liveProgress"], methods: {} },
@@ -322,7 +294,7 @@ export const OPERATIONS = {
   stepHooks: { capabilities: ["stepHooks"], methods: STEP_HOOK_METHODS },
 } satisfies Record<string, OperationDeclaration>;
 
-/** The capabilities of `pi-bare` with the built-in groups and `extraGroups`. */
+/** What Pi's harness declares with the built-in groups and `extraGroups`. */
 export function piBareCapabilities(extraGroups: readonly OperationDeclaration[] = []): Capability[] {
   return [...new Set([...Object.values(OPERATIONS), ...extraGroups].flatMap((group) => group.capabilities))];
 }

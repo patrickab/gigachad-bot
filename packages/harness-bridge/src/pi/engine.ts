@@ -1,17 +1,4 @@
-// The `Engine` of the Pi engine, on one connection to the Pi service (`client.ts`).
-// - Every operation of specifications 139 and 140 is delegated to a service method of a fixed name: the session
-//   methods (`SESSION_METHODS`) and those of the operation groups, all declared with their input and output in `wire/operations.ts`
-// - `capabilities` is the union of the built-in operation groups' declarations (`piBareCapabilities`); every
-//   operation a group serves is called as it is, a method an older running service lacks rejects `outdated` there
-//   (`client.ts`)
-// - A listing's `skip` crosses the wire as the offset cursor the service pages by, so a running service from before
-//   the option serves it too
-// - `send` joins the text parts of the message into Pi's prompt and passes its image parts and output schema through
-// - `events` of a session scope rejects `not_found` for an unknown session at its first `next()`; the service's event
-//   log knows no sessions, so the check is a `getSession` made beside the subscription. Its iteration ends right after
-//   the session's `session.deleted`, here, since the wire has no frame that ends one
-// - Run hooks are this connection's (`runHooks.ts`): `createSession`'s `hooks`, `attachHooks`, ended by `close`;
-//   they act through this engine's own operations
+// The contract's `Engine` for Pi: passes each operation to the Pi service over one connection.
 import {
   EngineError,
   type AgentDefinition,
@@ -120,11 +107,8 @@ export class PiEngine implements Engine {
   createSession(input: CreateSessionInput & { hooks?: RunHooks }): Promise<SessionSummary> {
     const { hooks, ...session } = input;
     return this.runHooks.createHookedSession(hooks, (hookSetup) => {
-      const method =
-        session.visibility === "hidden"
-          ? VISIBILITY_METHODS.createHiddenSession
-          : createSessionMethod(session.agent, hookSetup.hasStepHook);
-      return this.connection.call(method, { ...session, ...hookSetup });
+      const setup = { ...session, ...hookSetup };
+      return this.connection.call(createSessionMethod(setup), setup);
     });
   }
 
@@ -272,8 +256,7 @@ export class PiEngine implements Engine {
   }
 
   setAgent(id: SessionId, agent: AgentDefinition): Promise<void> {
-    const method = setAgentMethod(agent);
-    return this.connection.call(method, { id, agent });
+    return this.connection.call(setAgentMethod(agent), { id, agent });
   }
 
   moveSession(id: SessionId, workspace: string, opts: { readOnly?: boolean } = {}): Promise<SessionSummary> {
@@ -288,18 +271,55 @@ export class PiEngine implements Engine {
   }
 }
 
-/** A method of its own for what an older service would ignore, so it rejects `outdated` instead. */
-function createSessionMethod(agent: AgentDefinition, hasStepHook: boolean): ServiceMethod<CreateSessionInput, SessionSummary> {
-  if (hasConnectorServer(agent)) return SET_AGENT_METHODS.createSessionWithConnectors;
-  if (hasServerToolList(agent)) return TOOL_LIMIT_METHODS.createSessionWithServerTools;
-  if (hasStepHook) return STEP_HOOK_METHODS.createSession;
-  return agent.toolLimit === undefined ? SESSION_METHODS.createSession : TOOL_LIMIT_METHODS.createSession;
+type SessionSetup = Pick<CreateSessionInput, "agent" | "hasStepHook" | "visibility">;
+
+type SetupFeature = {
+  isUsedBy(setup: SessionSetup): boolean;
+  createSession: ServiceMethod<CreateSessionInput, SessionSummary>;
+  /** Absent for a feature that is no part of the agent definition. */
+  setAgent?: ServiceMethod<SetAgentInput, void>;
+};
+
+/**
+ * What a service from before the feature would silently ignore: methods of its own make that one reject `outdated`.
+ * Newest first, and the newest one a setup uses decides its method: a service that has it knows all older ones too.
+ */
+const SETUP_FEATURES: readonly SetupFeature[] = [
+  {
+    isUsedBy: ({ visibility }) => visibility === "hidden",
+    createSession: VISIBILITY_METHODS.createHiddenSession,
+  },
+  {
+    isUsedBy: ({ agent }) => hasConnectorServer(agent),
+    createSession: SET_AGENT_METHODS.createSessionWithConnectors,
+    setAgent: SET_AGENT_METHODS.setAgentWithConnectors,
+  },
+  {
+    isUsedBy: ({ agent }) => hasServerToolList(agent),
+    createSession: TOOL_LIMIT_METHODS.createSessionWithServerTools,
+    setAgent: TOOL_LIMIT_METHODS.setAgentWithServerTools,
+  },
+  {
+    isUsedBy: ({ hasStepHook }) => hasStepHook === true,
+    createSession: STEP_HOOK_METHODS.createSession,
+  },
+  {
+    isUsedBy: ({ agent }) => agent.toolLimit !== undefined,
+    createSession: TOOL_LIMIT_METHODS.createSession,
+    setAgent: TOOL_LIMIT_METHODS.setAgent,
+  },
+];
+
+function createSessionMethod(setup: SessionSetup): ServiceMethod<CreateSessionInput, SessionSummary> {
+  return newestFeatureOf(setup)?.createSession ?? SESSION_METHODS.createSession;
 }
 
 function setAgentMethod(agent: AgentDefinition): ServiceMethod<SetAgentInput, void> {
-  if (hasConnectorServer(agent)) return SET_AGENT_METHODS.setAgentWithConnectors;
-  if (hasServerToolList(agent)) return TOOL_LIMIT_METHODS.setAgentWithServerTools;
-  return agent.toolLimit === undefined ? SET_AGENT_METHODS.setAgent : TOOL_LIMIT_METHODS.setAgent;
+  return newestFeatureOf({ agent })?.setAgent ?? SET_AGENT_METHODS.setAgent;
+}
+
+function newestFeatureOf(setup: SessionSetup): SetupFeature | undefined {
+  return SETUP_FEATURES.find((feature) => feature.isUsedBy(setup));
 }
 
 function hasConnectorServer(agent: AgentDefinition): boolean {
@@ -354,11 +374,7 @@ function endingAtDeletion(events: AsyncIterable<EngineEvent>): AsyncIterable<Eng
   };
 }
 
-/**
- * `events`, whose first `next()` rejects `not_found` when `sessionCheck` does; the check delays no event's
- * subscription. Any other failure of the check is the connection's, which the iteration reports itself (done after
- * `close`, `unavailable` for a lost connection).
- */
+/** `events`, whose first `next()` rejects `not_found` when `sessionCheck` does; `events` itself shows any other failure. */
 function afterSessionCheck(events: AsyncIterable<EngineEvent>, sessionCheck: Promise<unknown>): AsyncIterable<EngineEvent> {
   const failure = sessionCheck.then(
     () => null,

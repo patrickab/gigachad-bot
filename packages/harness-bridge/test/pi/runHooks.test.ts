@@ -6,7 +6,7 @@
 // (the service's clock is advanced, `advancedClockModule.ts`).
 // onRunEnd once per run end with its result, `continue`, and the `stop` of both hooks are the conformance kit's
 // (`src/conformance/runHooks.ts`). No process is left after the services stop.
-import { afterAll, expect, test } from "bun:test";
+import { afterAll, expect, spyOn, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
@@ -265,6 +265,85 @@ test(
 
     expect((await runEnds.untilCount(1))[0]).toMatchObject({ session, turn, finalText: "seen by the second connection" });
     expect(creatorHooks.runEnds.entries).toEqual([]);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+/** Collects what is logged as an error while the test runs. */
+function recordingErrorLog() {
+  const logged = new Recording<unknown[]>();
+  const log = spyOn(console, "error").mockImplementation((...parts: unknown[]) => logged.add(parts));
+  return { logged, [Symbol.dispose]: () => log.mockRestore() };
+}
+
+/** An `EngineError` too: a hook's own `not_found` must not pass for a session that is gone. */
+const HOOK_FAILURE = new EngineError("not_found", "the hook found nothing");
+function throwingHook(): never {
+  throw HOOK_FAILURE;
+}
+
+test.each<[string, RunHooks, TurnResult["status"], boolean]>([
+  ["beforeTool", { beforeTool: { decide: throwingHook } }, "completed", false],
+  ["afterStep", { afterStep: throwingHook }, "completed", true],
+  ["onRunEnd", { onRunEnd: throwingHook }, "completed", true],
+  ["onUsage", { onUsage: throwingHook }, "completed", true],
+])(
+  "a throwing %s counts as its neutral answer and its error is logged with the session",
+  async (hookName, hooks, status, isFileWritten) => {
+    using errorLog = recordingErrorLog();
+    const engine = await connect(sharedDirectories);
+    const session = await newSession(engine, hooks);
+    const writtenFile = join(root, `throwing-${hookName}.txt`);
+
+    const turn = await send(engine, session, writeFileToolCall(writtenFile, "text"));
+    expect((await engine.awaitTurn(turn)).status).toBe(status);
+    const isHookFailure = ([line, error]: unknown[]): boolean =>
+      String(line).includes(session) && String(line).includes(hookName) && error === HOOK_FAILURE;
+    await errorLog.logged.until(isHookFailure);
+
+    expect(existsSync(writtenFile)).toBe(isFileWritten);
+    expect((await engine.getSession(session)).status).toBe("idle");
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a follow-up action that fails is logged with the session",
+  async () => {
+    using errorLog = recordingErrorLog();
+    const refusal = new EngineError("unavailable", "the message was refused");
+    const engine = await connect(sharedDirectories);
+    engine.send = () => Promise.reject(refusal);
+    const sender = await connect(sharedDirectories);
+    const session = await newSession(engine, { onRunEnd: () => ({ action: "continue", message: "go on" }) });
+
+    await send(sender, session, fakePiPrompt(reply("one")));
+
+    await errorLog.logged.until(([line, error]) => String(line).includes(session) && error === refusal);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a hooked connection closed while a turn runs logs no error",
+  async () => {
+    using errorLog = recordingErrorLog();
+    const engine = await connect(sharedDirectories);
+    const other = await connect(sharedDirectories);
+    const asked = new Recording<string>();
+    const session = await newSession(engine, {
+      beforeTool: { decide: (call) => (asked.add(call.callId), new Promise(() => {})) },
+      onUsage: () => "continue",
+      onRunEnd: () => ({ action: "done" }),
+    });
+    const turn = await send(engine, session, writeFileToolCall(join(root, "undecided.txt"), "text"));
+    await asked.untilCount(1);
+
+    await engine.close();
+    await other.interrupt(session);
+    await other.awaitTurn(turn);
+
+    expect(errorLog.logged.entries).toEqual([]);
   },
   TURN_TIMEOUT_MS,
 );

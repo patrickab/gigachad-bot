@@ -227,7 +227,7 @@ test(
     const launch = { agentDir, stateDir, piCommand: fakePiNativeCommand() };
     const serviceEntry = join(deployedPackage, "src", "pi", "service", "main.ts");
     const service = spawn(process.execPath, [serviceEntry, JSON.stringify(launch)], { stdio: "ignore" });
-    const connection = await connectService(launch, { waitMs: TURN_TIMEOUT_MS / 2 });
+    const connection = await connectService(launch, { runningServiceOnly: { waitMs: TURN_TIMEOUT_MS / 2 } });
     openConnections.push(connection);
     expect(connection.service.pid).toBe(service.pid!);
 
