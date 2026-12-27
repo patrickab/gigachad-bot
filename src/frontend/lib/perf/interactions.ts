@@ -99,6 +99,17 @@ export function startInteraction(name: InteractionName, { key }: { key?: string 
   interaction.recordingMs += performance.now() - calledAt
 }
 
+/** Let the running `name` mark the requests from now on, in place of one started after it. */
+export function handOutTrace(name: InteractionName): void {
+  const calledAt = performance.now()
+  const interaction = runningInteractions().get(name)
+  if (!interaction) return
+  // Set again, it is the newest in the order
+  running.delete(name)
+  running.set(name, interaction)
+  interaction.recordingMs += performance.now() - calledAt
+}
+
 /** Record `step` of a running `name` after the next paint, once; call it from an effect that committed the step's content. */
 export function interactionPainted(name: InteractionName, step: Step, { key, count }: { key?: string; count?: number } = {}): void {
   const calledAt = performance.now()

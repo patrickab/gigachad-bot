@@ -1,5 +1,5 @@
 // The phone UI's shared parts (contract mobile-ui): bottom sheet, sheet rows, choice sheet and header picker, section headings,
-// segmented views and buttons.
+// segmented views and buttons, and what screens share to mark themselves in the performance records (`lib/perf`).
 // - Every control is a touch target of at least 44 px (`min-h-11`)
 // - `BottomSheet` renders into `document.body`: a screen's scrolling body never clips it. Escape, the backdrop, the close
 //   button and a pull on its header close it; focus moves in on open and back on close
@@ -10,6 +10,8 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNod
 import { createPortal } from "react-dom"
 import { ChevronDown, ChevronRight, X, type LucideIcon } from "lucide-react"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
+import { liveThread } from "@/lib/client"
+import { interactionPainted, showSurface, startInteraction, type Surface } from "@/lib/perf"
 import { cn } from "@/lib/utils"
 
 /** How far (px) a pull on the header must go to close the sheet. */
@@ -22,6 +24,27 @@ export const ICON_BUTTON = "flex h-11 w-11 shrink-0 items-center justify-center 
 export const FIELD = "w-full rounded-xl border border-divider bg-surface px-3.5 py-2.5 text-base text-ink outline-none placeholder:text-ink-faint focus:border-divider-strong"
 
 const subscribeToNothing = () => () => {}
+
+/** Report what a screen shows, with the `count` of what it lists; once `isReady` its content is painted, which ends `app_load`. */
+export function useShownSurface(surface: Surface, { count, isReady }: { count?: number; isReady: boolean }) {
+  useEffect(() => showSurface(surface, count), [surface, count])
+  useEffect(() => { if (isReady) interactionPainted("app_load", "ready", { count }) }, [isReady, count])
+}
+
+/** A file's content is painted: the end of its opening, or of the app's load. */
+export function useFilePainted(isPainted: boolean) {
+  useEffect(() => {
+    if (!isPainted) return
+    interactionPainted("open_file", "shown")
+    interactionPainted("app_load", "ready")
+  }, [isPainted])
+}
+
+/** Call at the tap on a session's row: a thread whose transcript is loaded is returned to, another one is opened. */
+export function startSessionOpening(threadId: string) {
+  const { isLoaded } = liveThread(threadId).store.get()
+  startInteraction(isLoaded ? "return_session" : "open_session", { key: threadId })
+}
 
 /**
  * Renders `children` in the browser only. The phone's screens read this device's storage (drafts, last picks) and abilities
@@ -192,15 +215,16 @@ export function HeaderPicker({ label, choices, current, onChange }: { label: str
 }
 
 /** A list row leading to another screen. */
-export function LinkRow({ href, icon: Icon, label, detail, trailing }: {
+export function LinkRow({ href, onClick, icon: Icon, label, detail, trailing }: {
   href: string
+  onClick?: () => void
   icon?: LucideIcon
   label: string
   detail?: ReactNode
   trailing?: ReactNode
 }) {
   return (
-    <Link href={href} className="flex min-h-14 items-center gap-3 px-4 py-2 active:bg-hover">
+    <Link href={href} onClick={onClick} className="flex min-h-14 items-center gap-3 px-4 py-2 active:bg-hover">
       {Icon && <Icon className="h-5 w-5 shrink-0 text-ink-subtle" aria-hidden="true" />}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm text-ink">{label}</span>

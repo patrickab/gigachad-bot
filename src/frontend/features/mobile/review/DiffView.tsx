@@ -2,9 +2,10 @@
 // sideways. A tap on a line writes a comment on it; the comments go out together as one review.
 // - The review session is the desktop's (`useReviewSession`): comments are kept per branch and shared with it
 // - A long file shows its first `LINES_SHOWN` lines until the user asks for the rest
+// - In the performance records it is the surface `diff`, sized by its files, and ends `open_diff`
 "use client"
 
-import { Fragment, memo, useMemo, useState } from "react"
+import { Fragment, memo, useEffect, useMemo, useState } from "react"
 import { ChevronRight } from "lucide-react"
 import type { BranchDiffFile } from "@/features/editor/diff/branchPatch"
 import { anchorAt, locateNote, type ReviewNote } from "@/features/editor/diff/review"
@@ -12,9 +13,10 @@ import { NO_NOTES, type Draft, type ReviewActions, type useReviewSession } from 
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ErrorText } from "@/components/ui/ErrorText"
 import type { PatchLine } from "@/lib/diff"
+import { interactionPainted } from "@/lib/perf"
 import { baseName, dirName } from "@/lib/paths"
 import { cn } from "@/lib/utils"
-import { BottomSheet, EmptyNote, FIELD, PRIMARY_BUTTON, QUIET_BUTTON } from "../ui"
+import { BottomSheet, EmptyNote, FIELD, PRIMARY_BUTTON, QUIET_BUTTON, useShownSurface } from "../ui"
 
 const LINES_SHOWN = 300
 
@@ -137,6 +139,11 @@ function CommentSheet({ draft, actions }: { draft: Draft; actions: ReviewActions
 
 /** `files` undefined while loading. `canSend` false: comments wait until their receiver takes messages. */
 export function DiffView({ files, review, canSend = true }: { files: BranchDiffFile[] | undefined; review: ReviewSession; canSend?: boolean }) {
+  const fileCount = files?.length
+  useShownSurface("diff", { count: fileCount, isReady: false })
+  useEffect(() => {
+    if (fileCount !== undefined) interactionPainted("open_diff", "shown", { count: fileCount })
+  }, [fileCount])
   if (!files) return <LoadingPlaceholder />
   if (files.length === 0) return <EmptyNote>No changes</EmptyNote>
   const added = files.reduce((total, file) => total + (file.added ?? 0), 0)

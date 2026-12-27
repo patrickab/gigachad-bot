@@ -3,6 +3,7 @@
 // - A folder's listing also holds the entries of the folders in it: tapping one shows them at once, while its own is read
 // - A folder outside the mounted tree (an agent's worktree) is asked for as a worktree of its clone; one the tree cannot show says so
 // - The host searches every file of the mounts, inside a folder only its own; focusing the field already has it list them
+// - In the performance records it is the surface `files`; a tap on a file starts `open_file`, a query `search_files`
 "use client"
 
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react"
@@ -18,12 +19,13 @@ import { isFolderNode, type FileTreeNode, type RootFile } from "@/lib/domain/fil
 import type { ProjectListItem } from "@/lib/domain/projects"
 import { opensInWorkbench, workbenchKindOf } from "@/lib/domain/workbench"
 import { baseName, dirName, isDiskPath, isInside, kindOf, PATH_COLLATOR, relativeIn, shortPath } from "@/lib/paths"
+import { cancelInteraction, interactionPainted, startInteraction } from "@/lib/perf"
 import { createStore } from "@/lib/store"
 import { errorMessage } from "@/lib/utils"
 import { isCanvasPath } from "../canvas/CanvasList"
 import { MobileScreen } from "../MobileScreen"
 import { canvasHref, diskFileHref, documentHref, fileHref, FILES_HREF, folderHref, newSessionHref, projectHref } from "../routes"
-import { EmptyNote, ICON_BUTTON, LinkRow, SectionHeading } from "../ui"
+import { EmptyNote, ICON_BUTTON, LinkRow, SectionHeading, useShownSurface } from "../ui"
 
 function iconOf(path: string): LucideIcon {
   if (isCanvasPath(path) || isArchitecturePath(path)) return Shapes
@@ -53,6 +55,11 @@ function byFolderThenName(left: FileTreeNode, right: FileTreeNode): number {
   return Number(isFolderNode(right)) - Number(isFolderNode(left)) || PATH_COLLATOR.compare(left.name, right.name)
 }
 
+/** A row that opens a file. */
+function FileRow({ path, label, detail, trailing }: { path: string; label: string; detail?: string; trailing?: ReactNode }) {
+  return <LinkRow href={openFileHref(path)} onClick={() => startInteraction("open_file", { key: path })} icon={iconOf(path)} label={label} detail={detail} trailing={trailing} />
+}
+
 function FileSearch({ folder, children }: { folder: string | null; children: ReactNode }) {
   const [query, setQuery] = useState("")
   const needle = query.trim()
@@ -62,17 +69,26 @@ function FileSearch({ folder, children }: { folder: string | null; children: Rea
   const [shown, setShown] = useState<RootFile[] | null>(null)
   const next = needle ? hits ?? shown : null
   if (next !== shown) setShown(next)
+  useEffect(() => {
+    if (hits) interactionPainted("search_files", "results", { count: hits.length })
+  }, [hits])
+  const changeQuery = (text: string) => {
+    const nextNeedle = text.trim()
+    if (!nextNeedle) cancelInteraction("search_files")
+    else if (nextNeedle !== needle) startInteraction("search_files")
+    setQuery(text)
+  }
   return <>
     <label className="sticky top-0 z-10 mx-3 my-1 flex items-center gap-2 rounded-full border border-divider bg-surface px-4">
       <Search className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />
-      <input type="search" aria-label="Search files" placeholder="Search files" value={query} onChange={(event) => setQuery(event.target.value)}
+      <input type="search" aria-label="Search files" placeholder="Search files" value={query} onChange={(event) => changeQuery(event.target.value)}
         onFocus={() => { searchRootFiles("", null).catch(() => undefined) }}
         spellCheck={false} autoCapitalize="off" className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-ink outline-none [&::-webkit-search-cancel-button]:hidden placeholder:text-ink-faint" />
     </label>
     {!needle ? children : <>
       <ErrorText className="px-4 py-2">{error}</ErrorText>
       {!shown && <LoadingPlaceholder />}
-      {shown?.map((file) => <LinkRow key={file.path} href={openFileHref(file.path)} icon={iconOf(file.path)} label={file.name} detail={shortPath(dirName(file.path))} />)}
+      {shown?.map((file) => <FileRow key={file.path} path={file.path} label={file.name} detail={shortPath(dirName(file.path))} />)}
       {hits?.length === 0 && !error && <EmptyNote>No matches</EmptyNote>}
     </>}
   </>
@@ -95,6 +111,7 @@ export function FilesHome() {
   const { value: roots, error } = useListing()
   const { value: projects } = useResourceOnMount(projectsResource)
   const listed = (projects ?? []).filter((project) => !project.archived)
+  useShownSurface("files", { count: roots && roots.length + listed.length, isReady: !!roots })
   return (
     <MobileScreen title="Files">
       <FileSearch folder={null}>
@@ -145,6 +162,7 @@ function FolderEntries({ path, roots, error }: { path: string; roots: readonly F
   const root = roots?.find((candidate) => isInside(path, candidate.path))
   const folder = roots && findNode(roots, path)
   const entries = folder?.children?.toSorted(byFolderThenName)
+  useShownSurface("files", { count: entries?.length, isReady: !!entries })
   return (
     <MobileScreen title={baseName(path)} back={FILES_HREF} actions={
       <Link href={newSessionHref({ kind: "agent", repo: root?.path ?? path })} aria-label="New session here" className={ICON_BUTTON}><Bot className="h-5 w-5" aria-hidden="true" /></Link>
@@ -156,7 +174,7 @@ function FolderEntries({ path, roots, error }: { path: string; roots: readonly F
       {entries && <FileSearch folder={path}>
         {entries.map((entry) => isFolderNode(entry)
           ? <LinkRow key={entry.path} href={folderHref(entry.path)} icon={Folder} label={entry.name} />
-          : <LinkRow key={entry.path} href={openFileHref(entry.path)} icon={iconOf(entry.path)} label={entry.name} trailing={null} />)}
+          : <FileRow key={entry.path} path={entry.path} label={entry.name} trailing={null} />)}
         {entries.length === 0 && <EmptyNote>Empty folder</EmptyNote>}
       </FileSearch>}
     </MobileScreen>
@@ -167,6 +185,7 @@ export function ProjectScreen({ slug }: { slug: string }) {
   const { value: projects } = useResourceOnMount(projectsResource)
   const project: ProjectListItem | undefined = projects?.find((candidate) => candidate.slug === slug)
   const { value: documents, error } = useResourceOnMount(projectDocumentsResource(slug))
+  useShownSurface("files", { count: documents?.length, isReady: !!documents })
   return (
     <MobileScreen title={project?.name ?? slug} back={FILES_HREF} actions={project?.folder && (
       <Link href={newSessionHref({ kind: "agent", repo: project.folder })} aria-label="New session here" className={ICON_BUTTON}><Bot className="h-5 w-5" aria-hidden="true" /></Link>
@@ -180,9 +199,9 @@ export function ProjectScreen({ slug }: { slug: string }) {
           <SectionHeading>{name}</SectionHeading>
           {document.children.toSorted(byFolderThenName).map((node) => isFolderNode(node)
             ? <LinkRow key={node.path} href={folderHref(node.path)} icon={Folder} label={node.name} />
-            : <LinkRow key={node.path} href={openFileHref(node.path)} icon={iconOf(node.path)} label={node.name} />)}
+            : <FileRow key={node.path} path={node.path} label={node.name} />)}
         </section>
-        return <LinkRow key={document.path} href={openFileHref(document.path)} icon={iconOf(document.path)} label={name} detail={isDiskPath(document.path) ? shortPath(dirName(document.path)) : undefined} />
+        return <FileRow key={document.path} path={document.path} label={name} detail={isDiskPath(document.path) ? shortPath(dirName(document.path)) : undefined} />
       })}
       {documents?.length === 0 && <EmptyNote>No documents</EmptyNote>}
     </MobileScreen>

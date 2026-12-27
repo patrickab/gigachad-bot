@@ -11,7 +11,7 @@ import { isRecording, turnRecordingOn } from "./recording"
 import { observeRequests } from "./requestTimings"
 import { startSending } from "./sending"
 
-export { cancelInteraction, interactionPainted, startInteraction } from "./interactions"
+export { cancelInteraction, handOutTrace, interactionPainted, startInteraction } from "./interactions"
 export type { InteractionName, PickerKind, SearchKind, Step } from "./interactions"
 export { setStreaming, showSurface } from "./view"
 export type { Surface } from "./view"

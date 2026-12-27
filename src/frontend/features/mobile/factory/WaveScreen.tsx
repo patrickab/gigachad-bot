@@ -19,7 +19,7 @@ import { describeError } from "@/lib/utils"
 import { MobileComposer } from "../MobileComposer"
 import { MobileScreen } from "../MobileScreen"
 import { FACTORY_HREF, taskHref } from "../routes"
-import { BottomSheet, EmptyNote, ICON_BUTTON, SectionHeading, SheetRow } from "../ui"
+import { BottomSheet, EmptyNote, ICON_BUTTON, SectionHeading, SheetRow, useShownSurface } from "../ui"
 import { waveTone } from "./FactoryRows"
 
 function WaveTaskRow({ repo, task }: { repo: string; task: FactoryWaveTask }) {
@@ -43,6 +43,7 @@ export function WaveScreen({ repo, waveId }: { repo: string; waveId: string }) {
   const [isMenuOpen, setMenuOpen] = useState(false)
   const [confirmsCancel, setConfirmsCancel] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  useShownSurface("task", { count: wave?.tasks.length, isReady: !!wave })
   const closeMenu = () => { setMenuOpen(false); setConfirmsCancel(false) }
   const run = async (command: "retry" | "cancel") => {
     closeMenu()

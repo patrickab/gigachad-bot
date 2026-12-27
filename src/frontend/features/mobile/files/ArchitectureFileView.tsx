@@ -14,6 +14,7 @@ import { architectureSlug, architectureSource, defaultArchitectureEntry } from "
 import { errorMessage } from "@/lib/utils"
 import { useElementSize } from "@/hooks/useElementSize"
 import { useLoaded } from "@/hooks/useLoaded"
+import { useFilePainted } from "../ui"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { clampScale, connectionPath, fitCamera, MAX_SCALE, MIN_SCALE, type Camera, type Point } from "./architectureGeometry"
 import { ViewControlButton, ViewControls } from "./ViewControls"
@@ -29,6 +30,7 @@ function viewForSource(workspace: ArchitectureWorkspace, source: string): Archit
 /** An architecture window's saved view, read-only, at full size. */
 export function ArchitectureFileView({ path }: { path: string }) {
   const { value: workspace, error } = useLoaded(architectureSlug(path), readArchitecture)
+  useFilePainted(!!workspace)
   if (error) return <Notice text={errorMessage(error, "Could not load the architecture")} />
   if (!workspace) return <LoadingPlaceholder />
   const view = viewForSource(workspace, architectureSource(path))

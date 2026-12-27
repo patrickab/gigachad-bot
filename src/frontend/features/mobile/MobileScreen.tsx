@@ -7,6 +7,7 @@
 //   unread: the thread socket opens only once it grants host access
 // - Back returns to the phone screen before this one when there is one (`screenTrail`), so a file opened from a session leads
 //   back to it; a screen opened by its address goes to `back`
+// - A tap on the nav's Factory link from another screen starts `open_board`, which the factory home ends
 // - Touch targets stay at least 44 px (`h-11`/`min-w-11`); safe-area insets pad the header top and the bottom edge
 "use client"
 
@@ -16,7 +17,7 @@ import { useEffect, type MouseEvent, type ReactNode } from "react"
 import { ChevronDown, ChevronLeft, Factory, FlaskConical, Folder, MessageSquare, Plus, type LucideIcon } from "lucide-react"
 import { configureClient, loadBackendConfigAtStart } from "@/lib/client"
 import { browserClientPlatform } from "@/lib/clientSetup"
-import { startPageRecording } from "@/lib/perf"
+import { startInteraction, startPageRecording } from "@/lib/perf"
 import { loadUserSettingsAtStart } from "@/lib/settings/userSettings"
 import { ConnectionStatus } from "@/components/ui/ConnectionStatus"
 import { cn } from "@/lib/utils"
@@ -103,6 +104,7 @@ function ChannelLink({ channel: { label, href, icon: Icon, alsoAt } }: { channel
   return (
     <Link
       href={href}
+      onClick={() => { if (href === FACTORY_HREF && !isCurrent) startInteraction("open_board") }}
       aria-current={isCurrent ? "page" : undefined}
       className={cn("flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px]", isCurrent ? "text-ink" : "text-ink-faint active:text-ink-subtle")}
     >

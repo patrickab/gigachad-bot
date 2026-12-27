@@ -185,6 +185,23 @@ it("gives the creation of a session the trace of `new_session` and the message a
   expect(later).toMatchObject({ page: "background;desktop;other;-" })
 })
 
+it("marks the message of a new session with the trace of `send` once it is handed out, before the session is ready", async () => {
+  await startRecording()
+  perf.startInteraction("send")
+  perf.startInteraction("new_session")
+  const creation = await requestMarks()
+  perf.handOutTrace("send")
+  const message = await requestMarks()
+  perf.interactionPainted("new_session", "ready")
+  perf.interactionPainted("send", "first_output")
+  await paint()
+
+  const traces = new Map((await sentRecords()).map(({ name, trace }) => [name, trace]))
+
+  expect(creation.trace).toBe(traces.get("new_session.ready"))
+  expect(message.trace).toBe(traces.get("send.first_output"))
+})
+
 it("measures how long requests were under way until the paint: overlaps once, other traffic not", async () => {
   await startRecording()
   const start = performance.now()
