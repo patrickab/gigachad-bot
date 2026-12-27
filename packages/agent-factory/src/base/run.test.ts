@@ -1,8 +1,8 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CommandRunner, commandEnv, runCommand } from "./run.ts";
+import { CommandRunner, commandEnv, runCommand, runnerEnv } from "./run.ts";
 import { until, restoreEnv } from "./base-test-kit.ts";
 
 const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-run-test-")));
@@ -24,6 +24,27 @@ test("a command started inside a booked command sees the booking, so it does not
   Object.assign(process.env, { FACTORY_SLOT_HELD: "1", FACTORY_TEST_JOBS: "4" });
   const result = await runCommand(["sh", "-c", 'echo "$FACTORY_SLOT_HELD $FACTORY_TEST_JOBS"'], { cwd: "/", maxStdoutChars: 1000 });
   expect(result.stdout.trim()).toBe("1 4");
+});
+
+test("a runner started by a launched session keeps the user's agent dir once the launch folder is removed", () => {
+  const userAgentDir = join(scratch, "user-agent");
+  const launchDir = join(scratch, "launch");
+  const sessionAgentDir = join(launchDir, "agent");
+  mkdirSync(join(userAgentDir, "factory"), { recursive: true });
+  mkdirSync(sessionAgentDir, { recursive: true });
+  symlinkSync(join(userAgentDir, "factory"), join(sessionAgentDir, "factory"));
+  const env = runnerEnv({ PI_CODING_AGENT_DIR: sessionAgentDir });
+  rmSync(launchDir, { recursive: true });
+  expect(env.PI_CODING_AGENT_DIR).toBe(userAgentDir);
+});
+
+test.each([
+  ["a plain factory folder", true],
+  ["no factory folder yet", false],
+])("a runner keeps an agent dir of its own with %s", (_, hasFactory) => {
+  const agentDir = mkdtempSync(join(scratch, "own-agent-"));
+  if (hasFactory) mkdirSync(join(agentDir, "factory"));
+  expect(runnerEnv({ PI_CODING_AGENT_DIR: agentDir }).PI_CODING_AGENT_DIR).toBe(agentDir);
 });
 
 test.each([

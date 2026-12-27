@@ -1,6 +1,22 @@
 # `packages/harness-bridge/src/agents/registry.ts`
 
-`createAgentRegistry` (contract `agent-definition`): the one part that knows several agent sources, layer kinds and…
+The registry of agents: lists those of all sources and resolves one into the settings it adds to a thread.
+
+It is the one part that knows several sources, layer kinds and harnesses, so a new one is passed in and nothing here changes.
+
+Consumes:
+- Agent sources, layer kinds and what harness adapters say about their harness
+
+Provides:
+- The list of all agents and one agent as thread layers with its issues
+
+Invariants:
+- Only the registry splits an `AgentId`: the text before the first `:` names the source
+- A layer that has no effect or names something unavailable is an issue, in listing and resolving
+
+Facts:
+- Nothing is cached: everything is read anew at each call
+- Listing logs and leaves out what is broken, resolving rejects with `PlaceError`
 
 ## Directory
 

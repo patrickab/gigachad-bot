@@ -16,7 +16,7 @@ A login kind is one sort of thing with logins, such as Pi's model providers. It 
 
 | Name                               | Description |
 | ---------------------------------- | --- |
-| [`logins.ts`](logins/logins.ts.md) | Login kinds (contract `sign-in`): how one sign-in flow reaches everything that needs a login, whichever service it is… |
+| [`logins.ts`](logins/logins.ts.md) | The types by which one sign-in flow reaches everything that needs a login. |
 
 ## Imported by
 

@@ -5,7 +5,7 @@
  *   `connectPi` reaches the engine service of its state dir and starts it detached when none runs. Without the key it
  *   uses the service already running at `connectPi`'s default place, which it never starts nor replaces
  * - Without a configured `agentDir` the agent dir is the one holding the factory home: a harness-bridge session, whose
- *   runners inherit its private `PI_CODING_AGENT_DIR`, links only `factory` to the user's
+ *   processes have its private `PI_CODING_AGENT_DIR`, links only `factory` to the user's
  * - Connected once per process and reused; unreachable answers null. Null is not kept: a later call tries again, so a
  *   process outlives an engine that was down
  * - Views use `viewEngine`, which answers null for a while after a failed connect: a hanging start costs seconds, and
