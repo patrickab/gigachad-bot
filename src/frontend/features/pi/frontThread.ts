@@ -1,6 +1,5 @@
-// The agent thread in front, for the overviews of the left sidebar, which lie outside of every tab: whose repository and work they show.
-// - The agent tab publishes it while it is active, also a chat not started yet; another kind of tab leaves the last thread in place, so an overview stays readable
-// - `insert` and `openFile` act in that thread's tab: its composer and its file panel
+// The agent thread in front, for the left sidebar's overviews, which lie outside every tab.
+// Another kind of tab leaves the last thread in place, so an overview stays readable.
 "use client"
 
 import { useCallback, useContext, useEffect } from "react"
@@ -22,7 +21,7 @@ export interface FrontThread {
 
 export const frontThread = createStore<FrontThread | null>(null)
 
-/** Publishes its thread while the tab around it is active. Rendered inside the tab's file panel. `insert` must be stable. */
+/** Publishes its thread while the tab around it is active. Render inside the tab's file panel; `insert` must be stable. */
 export function PublishFrontThread({ threadId, repo, insert }: Omit<FrontThread, "openFile">): null {
   const isActive = useTabActive()
   const tabId = useTabId()

@@ -1,5 +1,4 @@
-// The project dropdown of an empty chat's composer and the new-thread launcher's: picks the folder a Pi thread starts in, and lists each
-// folder's newest sessions (threads, `features/threads/threadSessions`) to open on hover.
+// The project dropdown of a new session's composer: picks the folder it starts in, and opens a folder's newest sessions on hover.
 "use client"
 
 import { useCallback, useRef, useState } from "react"
@@ -17,30 +16,25 @@ import { PATH_COLLATOR, baseName, isInside, trimSlash } from "@/lib/paths"
 import { cn, compactElapsed } from "@/lib/utils"
 import { COMPOSER_PICKER_PANEL_CLASS, COMPOSER_PICKER_TRIGGER_CLASS } from "./HostPicker"
 
-/** A directory a Pi session can be asked to start in, with the newest session that ran in it or below it. */
 export interface PiStartDirectory {
   path: string
   label: string
+  /** The newest session that ran in it or below it. */
   latest: SessionRow | null
 }
 
 type Entry = { kind: "none" } | { kind: "unused"; count: number } | { kind: "folder"; directory: PiStartDirectory }
 
 const NO_FOLDER_KEY = "none"
-/** Sessions the side menu of a hovered row lists, newest first. */
 const HOVER_SESSION_LIMIT = 8
-/** Time the side menu stays after the pointer leaves, enough to cross the gap into it. */
+// Time to cross the gap into the side menu
 const HOVER_CLOSE_MS = 150
 
 function latestTime(directory: PiStartDirectory): number {
   return directory.latest ? Date.parse(directory.latest.updatedAt) : 0
 }
 
-/**
- * Directories a Pi session can start in: every checkout under `~/git` and every file mount, the most recently used first, the rest by name.
- *
- * - A checkout counts as used when a session ran in it, below it or in one of its worktrees, a mount when a session ran in it or below it
- */
+/** Every checkout and file mount, the most recently used first, the rest by name. A session in a checkout's worktree counts for the checkout. */
 export function piStartDirectories(repositories: readonly PiRepository[], mounts: readonly string[], sessions: readonly SessionRow[]): PiStartDirectory[] {
   const labels = new Map<string, string>()
   for (const mount of mounts) labels.set(trimSlash(mount), baseName(trimSlash(mount)))
@@ -59,14 +53,7 @@ export function piStartDirectories(repositories: readonly PiRepository[], mounts
     .sort((left, right) => latestTime(right) - latestTime(left) || PATH_COLLATOR.compare(left.label, right.label))
 }
 
-/**
- * Dropdown that picks the directory a Pi session starts in, `None` is a plain chat.
- *
- * - Lists the checkouts under `~/git` (`/api/pi/repos`) and the file mounts, the most recently used first by their coding sessions, searched with a fuzzy finder
- * - A row shows how long ago its newest session ran, hovering it lists its newest sessions beside the list, a click on one opens its thread (importing a file first)
- * - Picks any listed folder, the caller refuses one Pi cannot start in (a mount outside `~/git`)
- * - Hidden without host access, Pi needs it
- */
+/** `None` is a plain chat. Offers any listed folder, also one no agent can start in; hidden without host access. */
 export function PiWorkspacePicker({ folder, onChange, onOpenThread }: {
   folder: string | null
   onChange: (folder: string | null) => void
@@ -79,7 +66,6 @@ export function PiWorkspacePicker({ folder, onChange, onOpenThread }: {
   const [mountsFailed, setMountsFailed] = useState(false)
   const [query, setQuery] = useState("")
   const [showUnused, setShowUnused] = useState(false)
-  // The row whose sessions the side menu lists, and its offset from the panel's top
   const [hovered, setHoveredRow] = useState<{ path: string; top: number } | null>(null)
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const keepHover = () => clearTimeout(closeTimer.current)
@@ -99,7 +85,7 @@ export function PiWorkspacePicker({ folder, onChange, onOpenThread }: {
     const rowBox = (row.parentElement ?? row).getBoundingClientRect()
     setHoveredRow({ path, top: rowBox.top - panel.getBoundingClientRect().top })
   }
-  // Rows age from the latest opening, set when its mount read settles
+  // Rows age from the latest opening
   const [now, setNow] = useState(Date.now)
 
   // Read on every opening, so a mount added meanwhile shows
@@ -118,7 +104,6 @@ export function PiWorkspacePicker({ folder, onChange, onOpenThread }: {
   const searching = trimmedQuery.length > 0
   const directories = piStartDirectories(repositories, mounts, sessions)
   const folders = searching ? rankByScore(directories, (directory) => fuzzyPathScore(directory.path, trimmedQuery)) : directories
-  // Never-used folders sit behind a chevron row, a search shows them all
   const used = searching ? folders : folders.filter((directory) => directory.latest)
   const unused = searching ? [] : folders.filter((directory) => !directory.latest)
   const asEntries = (list: PiStartDirectory[]): Entry[] => list.map((directory) => ({ kind: "folder", directory }))

@@ -1,4 +1,3 @@
-// Component tests of `PiSessionPicker` against a faked backend API (`@/lib/client/api`); no socket ever opens.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { TabContext, type Tab } from "@/contexts/TabContext"
@@ -79,7 +78,6 @@ const tabShowing = (threadId: string): Tab => ({ ...TAB, workspaceItem: { kind: 
 
 const threadItemOf = (threadId: string, cwd = "/git/proj") => ({ kind: "pi", path: cwd.split("/").at(-1), projectSlug: null, pi: { threadId, repo: cwd } })
 
-/** Delete arms the highlighted row, `a` archives it. */
 async function archiveHighlighted() {
   fireEvent.keyDown(searchBox(), { key: "Delete" })
   await act(async () => { fireEvent.keyDown(searchBox(), { key: "a" }) })
@@ -91,7 +89,6 @@ async function restoreFromArchive(name: RegExp) {
   await act(async () => { fireEvent.click(screen.getByRole("option", { name })) })
 }
 
-/** Open the picker when picking a session closed it. */
 async function openPicker() {
   if (screen.queryByRole("dialog", { name: "Agents" })) return
   await act(async () => { fireEvent.keyDown(window, { key: "a", altKey: true }) })

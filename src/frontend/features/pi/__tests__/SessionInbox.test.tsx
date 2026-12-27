@@ -1,4 +1,3 @@
-// Component tests of `SessionInbox` against a faked backend API (`@/lib/client/api`); no socket ever opens.
 import { afterEach, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { TabContext, type Tab } from "@/contexts/TabContext"

@@ -1,4 +1,4 @@
-// The factory of the front thread's repository as an overview in the left sidebar, and its plans, ideas, waves, analytics and agent docs as content beside the tab.
+// Registers the factory's views: the overview in the left sidebar, and its entries, analytics and agent docs beside the tab.
 "use client"
 
 import dynamic from "next/dynamic"
@@ -21,7 +21,7 @@ function ItemContent({ id, path }: { id: string; path: string }) {
     onSelectTab={(tab) => navigateView(id, { path: itemPath(item, { documentId: item.itemId, tab }) })} onShowDecision={(decisionId) => openSidebarTool(factoryView, decisionId)} />
 }
 
-/** A plan, idea, wave or task, whose `path` is `itemPath`. */
+/** `path` is `itemPath`. */
 export const factoryItemView = defineSnapView({
   kind: "factory-item",
   noun: "plan",
@@ -31,7 +31,7 @@ export const factoryItemView = defineSnapView({
   showsFile: false,
 })
 
-/** What the waves cost and where they waited; `path` is the thread whose waves can be picked, "" for none. */
+/** `path` is the thread whose waves can be picked, "" for none. */
 export const factoryAnalyticsView = defineSnapView({
   kind: "factory-analytics",
   noun: "factory analytics",
@@ -41,7 +41,7 @@ export const factoryAnalyticsView = defineSnapView({
   showsFile: false,
 })
 
-/** What an agent loads of the map of the repository `path`. */
+/** What an agent loads of the map of the repository at `path`. */
 export const factoryDocsView = defineSnapView({
   kind: "factory-docs",
   noun: "agent docs",

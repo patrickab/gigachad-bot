@@ -1,10 +1,5 @@
-// The agent in a composer's row (contract thread-agents): picked before a thread starts (`AgentPicker`), named once it runs (`ThreadAgentLabel`).
-// - `Coding` stands for no agent: no entry of the backend's list, always offered first, also while the list is unread or failed
-// - The list is read again on every mount, as the owner edits agents outside the app. An agent's issues never block a pick
-// - An issue that a sign-in settles offers it beside its text; the issues are read again after it
-// - `ThreadAgentLabel` reads only the thread's summary, so a streamed delta does not re-render it. The issues of the running
-//   thread are read when its popover opens; a deleted or invalid agent answers with the reason instead, the name stays
-// - Used by `PiTab.tsx`; look and shape shared with `HostPicker.tsx`
+// The agent in a composer's row: picked before a thread starts, named once it runs, with its issues.
+// `Coding` stands for no agent and is always offered.
 "use client"
 
 import { Check } from "lucide-react"
@@ -20,12 +15,12 @@ import { cn, describeError } from "@/lib/utils"
 import { COMPOSER_PICKER_PANEL_CLASS, COMPOSER_PICKER_TRIGGER_CLASS } from "./HostPicker"
 
 interface AgentPickerProps {
-  /** Null: no agent, shown as `Coding`. */
+  /** Null: no agent. */
   agent: AgentChoice | null
   onChange: (agent: AgentChoice | null) => void
 }
 
-/** Dropdown that picks the agent a new thread starts with; hidden without host access, which agents need. */
+/** Hidden without host access, which agents need. */
 export function AgentPicker(props: AgentPickerProps) {
   return useHostAccess() ? <AgentList {...props} /> : null
 }
@@ -34,6 +29,7 @@ const CODING_KEY = ""
 const agentKey = (agent: AgentChoice | null) => agent?.id ?? CODING_KEY
 
 function AgentList({ agent: picked, onChange }: AgentPickerProps) {
+  // Read on every mount: the owner edits agents outside the app
   const { value: agents, error, retry: readAgentsAgain } = useResourceOnMount(agentsResource)
   const name = picked?.name ?? CODING_AGENT_NAME
   const groups: PickerGroup<AgentChoice | null>[] = [{ key: "agents", items: [null, ...agents ?? []] }]
@@ -82,7 +78,7 @@ function AgentIssues({ issues, onSignInChanged, className }: { issues: AgentIssu
 const selectAgentName = ({ summary }: LiveThreadState) => summary && threadAgentName(summary)
 const selectHasAgent = ({ summary }: LiveThreadState) => Boolean(summary?.agent)
 
-/** Names the agent of a thread: `Coding` as plain text, a chosen one opens its present issues; nothing for a thread that has neither. */
+/** `Coding` as plain text, a chosen agent opens its issues; nothing while the thread has no name for either. */
 export function ThreadAgentLabel({ threadId }: { threadId: ThreadId }) {
   const name = useThreadSelector(threadId, selectAgentName)
   const hasAgent = useThreadSelector(threadId, selectHasAgent)
@@ -102,7 +98,7 @@ export function ThreadAgentLabel({ threadId }: { threadId: ThreadId }) {
   </PillPopover>
 }
 
-/** The issues the thread's agent has now, or why the agent can no longer be read; mounted per opening, so each reads again. */
+/** Read anew on every opening; shows why a deleted or invalid agent cannot be read. */
 function PresentIssues({ threadId }: { threadId: ThreadId }) {
   const { configuration, error, readAgain } = useThreadConfiguration(threadId)
   if (error) return <p role="alert" className="break-words text-xs text-danger">{describeError(error)}</p>

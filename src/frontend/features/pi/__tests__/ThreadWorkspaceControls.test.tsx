@@ -1,7 +1,3 @@
-// Tests of a thread's workspace controls in the composer row (ThreadWorkspaceControls) over the workspace's states, with the API faked:
-// the steps each state and pending follow-up shows, the findings of a review linked to their fixes, the sessions a pending merge
-// waits for, trying a failed merge again, where the session is by its live summary's `isReadOnly`,
-// the rename of the branch, and the full run after a merge with its fix task.
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { ApiError, threadWorkspaceResource } from "@/lib/client"

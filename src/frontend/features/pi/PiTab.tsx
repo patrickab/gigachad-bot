@@ -1,24 +1,6 @@
-// A Pi tab: one agent thread (`ThreadView` in tab layout, data through features/threads), or the new-thread launcher over the engine's
-// harness catalog, or a placeholder for a tab still naming a pre-thread Pi session (`LegacySessionTab`).
-// - The tab's controls render into the tab bar's slots (`PiTopBar`): harness, thinking, model, context use; cost and cached share sit
-//   in the composer's row (`ThreadComposerUsage`), with the factory agents' cost in brackets
-// - `ThreadTab` plugs the thread parts (contract thread-tab-parts) into `ThreadView`: shell, turn actions, /btw,
-//   factory agents and cost, browser and preview panels (each with its tab in the file panel), workspace controls, context
-//   breakdown, search focus. Re-render trap: a streamed delta must re-render
-//   neither the top bar nor the composer, so hooks that read the transcript's items sit in `ThreadTabView` over a memoized
-//   `ThreadView`, or in their own component (cost readout); `ThreadTab` itself reads no items
-// - Publishes its thread as the front one (`frontThread.ts`) for the sidebar's overviews: Fix in the findings appends its message to the thread's composer; an insertion of the tab's owner waits meanwhile
-// - A thread a turn action opens (fork, edit before the first turn) and the thread a pre-switch tab's session became replace the tab's view
-// - A folder picked in an empty chat opens the launcher at once, with the chat's draft; the launcher hands it back the same way (`onFolder`)
-// - The first message of a thread the launcher created is kept here across the switch to the thread and sent once it is read
-// - A first message that fails is put into the composer the user is left with, text and images: the launcher's when no thread
-//   was created, else the created thread's (`ThreadView`)
-// - The performance record `new_session` runs from the launcher's send until `ThreadView` has the thread ready for the first message
-// - The launcher holds no model default of its own: it shows the backend's default for its repo (`GET /api/threads/defaults`) and
-//   creates a thread without a model unless one was picked (the chat's or most recently used model counts as picked), so the thread
-//   follows later default changes (contract thread-config)
-// - The most recently used model never goes over one set by the project or the picked agent: a message sent before the defaults
-//   were read waits for them, and does not start a thread when they cannot be read
+// A Pi tab in one of three states: an agent thread, the new-thread launcher, or a tab naming only a Pi session (saved before agent threads).
+// A streamed delta must re-render neither the top bar nor the composer: hooks that read the transcript's items sit in
+// `ThreadTabView` or in their own component, `ThreadTab` reads none.
 "use client"
 
 import { GitBranch } from "lucide-react"
@@ -55,7 +37,7 @@ import { setUserSetting, useUserSetting } from "@/lib/settings/userSettings"
 import { threadModelControls, ThreadView, type ThreadHeaderProps, type ThreadViewProps } from "./ThreadView"
 import { useThreadBrowser } from "./useThreadBrowser"
 import { useThreadContextBreakdown } from "./useThreadContextBreakdown"
-import { useThreadWork, type ThreadWork } from "./useThreadWork"
+import { useThreadWork } from "./useThreadWork"
 import { PublishFrontThread } from "./frontThread"
 import { findingsView } from "./findings/snapFindingsView"
 import { toggleToolByKey } from "@/components/ui/snap-view/sidebarTools"
@@ -75,13 +57,12 @@ export const UPLOAD_RUNNING = "A file is still uploading: pick the folder again 
 export interface CarriedDraft {
   /** Images only. */
   attachments: Attachment[]
-  /** The model picked in the chat, as its catalog names it; the launcher starts on the Pi model it maps to. */
+  /** The model picked in the chat, as its catalog names it. */
   model?: string | null
   /** The chat's thinking level, applies only with `model`. */
   thinking?: string
   /** The model picked in the launcher of another folder; goes before `model`. */
   launchModel?: ModelRef | null
-  /** The agent picked in the launcher of another folder. */
   agent?: AgentChoice | null
 }
 
@@ -91,18 +72,13 @@ export interface LaunchHarness {
   choice: HarnessChoice | null
   /** The picked harness's thinking and model controls; null on Pi, which starts on the chat's own model and thinking. */
   controls: PiModelControls | null
-  /** The picked harness's model; null on Pi. */
+  /** Null on Pi. */
   modelRef: ModelRef | null
 }
 
-/** The empty chat's harness choice: Pi by default, on the chat's own model; another harness brings its own model list. */
-
 /**
- * The harness and model a new thread starts on, picked in the model dropdown's Manage models.
- *
- * The pick is the user's `launch_model` setting: every launcher on every device shares it, and it stays until another harness is picked. Pi is the default.
- * A kept harness the engine no longer offers falls back to Pi; a kept Claude harness choice starts on Pi's listed `anthropic/<slug>`
- * (`choiceOnServedHarness`), the setting itself stays until the user picks.
+ * The harness and model a new thread starts on, from the user's `launch_model` setting.
+ * Pi without one, or when its harness is no longer offered.
  */
 export function useLaunchHarness(): LaunchHarness {
   const { harnesses } = useHarnessCatalog()
@@ -125,7 +101,6 @@ export function useLaunchHarness(): LaunchHarness {
   return { choice, controls: threadModelControls(harnesses, picked, setPicked).controls, modelRef: picked }
 }
 
-/** The composer key of the launcher in `repo`. */
 export function newThreadSessionKey(repo: string): string {
   return `new:${repo}`
 }
@@ -136,12 +111,8 @@ const NO_NOTICES: Notice[] = []
 const NO_SLOTS: PiTopBarSlots = { thinking: null, model: null, usage: null }
 
 /**
- * A Pi tab: one agent thread in `view.repo`, laid out like a chat, with its controls in the tab's top bar `slots` where a chat has its own.
- *
- * - A tab with a thread shows it (`ThreadTab`); one still naming a Pi session from before agent threads shows `LegacySessionTab`
- * - A tab without either is the new-thread launcher (`NewThreadTab`); its first send creates the thread, reports it through
- *   `onViewChange` and is sent once the thread is read
- * - `carried` goes into the launcher once, then `onCarriedTaken`; `onFolder` takes a folder picked there (null: back to the chat), with the images to carry
+ * The thread of `view`, its Pi session, or else the new-thread launcher, with the controls in the tab's top bar `slots`.
+ * `carried` goes into the launcher once, then `onCarriedTaken`; `onFolder` takes a folder picked there (null: back to the chat).
  */
 export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, carried = null, onCarriedTaken, onFolder, onOpenThread }: {
   view: PiView
@@ -186,26 +157,15 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, carrie
 
 const selectCwd = (state: LiveThreadState) => state.summary?.cwd ?? null
 
-/** A thread view's header with the factory's active agents, which the top bar's readout counts. */
-function withFactoryHeader(header: ThreadHeaderProps, { activeAgents }: Pick<ThreadWork, "activeAgents">): ThreadHeaderProps {
-  const activeCount = activeAgents?.length ?? 0
-  const stats = activeCount > 0 ? { ...header.controls.stats, subActive: activeCount } : header.controls.stats
-  return { ...header, activeAgents, controls: { ...header.controls, stats } }
-}
-
 const MemoizedThreadView = memo(ThreadView)
 
-/** The thread view with the parts that read the transcript's items: the memoized view re-renders only when they change. */
 function ThreadTabView({ threadId, ...props }: Omit<ThreadViewProps, "contextBreakdown" | "search">) {
   const contextBreakdown = useThreadContextBreakdown(threadId)
   const search = useThreadSearch(threadId)
   return <MemoizedThreadView threadId={threadId} contextBreakdown={contextBreakdown} search={search} {...props} />
 }
 
-/**
- * A Pi tab's thread with every part of the Pi tab: its controls in the tab's top bar, its agent, the repo, its state and its workspace's controls
- * left in the composer's row, cost and cache share right; /btw, browser, preview and workspace diff panels beside it. `openThread` puts a thread a turn action opened in its place.
- */
+/** A thread with the Pi tab's top bar, composer row and side panels. `openThread` puts a thread a turn action opened in its place. */
 export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = null, onFirstSubmitted, openThread, insertion, onInserted, ...fileChat }: {
   threadId: string
   repo: string
@@ -225,6 +185,7 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
   const workspace = useThreadWorkspace(threadId)
   const preview = useThreadPreview(threadId)
   const browser = useThreadBrowser(threadId, preview.pageButton)
+  // A Fix from the findings takes the composer first, the owner's `insertion` waits meanwhile
   const [fixInsertion, setFixInsertion] = useState<PiInsertion | null>(null)
   const insertFix = useCallback((text: string) => setFixInsertion({ id: Date.now(), text }), [])
   const repositories = usePiRepositories()
@@ -236,7 +197,7 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
         cwd={cwd ?? repo}
         files={{ repo }}
         layout="tab"
-        renderHeader={(header) => <PiTopBar slots={slots} header={withFactoryHeader(header, factory)} modelProps={modelProps} />}
+        renderHeader={(header) => <PiTopBar slots={slots} header={{ ...header, activeAgents: factory.activeAgents }} modelProps={modelProps} />}
         composerLeading={(header) => <span className="flex min-w-0 items-center"><ThreadAgentLabel threadId={threadId} /><PiRepoLabel repo={piSessionFolder({ cwd: repo }, repositories)} tone={header.tone} />{workspace.controls}<WorktreeNote threadId={threadId} cwd={cwd} />{preview.button}</span>}
         composerTrailing={() => <ThreadComposerUsage threadId={threadId} subCost={factory.cost} />}
         firstSubmit={firstSubmit}
@@ -253,7 +214,6 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
   )
 }
 
-
 /** The model of a chat where Pi offers it, at the chat's thinking; null leaves it to the backend's default. */
 function chatModelRef(harnesses: Harness[], chat: Pick<CarriedDraft, "model" | "thinking">): ModelRef | null {
   const pi = selectableHarnesses(harnesses).find((candidate) => candidate.id === PI_HARNESS)
@@ -264,7 +224,6 @@ function chatModelRef(harnesses: Harness[], chat: Pick<CarriedDraft, "model" | "
   return modelRefFor(pi, pi.models[controlModels.indexOf(picked)], chat.thinking || null)
 }
 
-/** The branch a new thread's workspace starts from and merges back into. */
 function BranchSelector({ branches, selected, onSelect }: { branches: string[]; selected: string | null; onSelect: (branch: string) => void }) {
   return (
     <CommandPicker
@@ -286,13 +245,8 @@ function BranchSelector({ branches, selected, onSelect }: { branches: string[]; 
 }
 
 /**
- * A Pi tab without a thread: the chat's empty state (greeting over the lifted composer) and the harness, model and thinking level to
- * start on, from the engine's harness catalog, and where its thread gets a workspace of its own the branch it starts from. Its draft is kept per repo, a failed start shows with the composer's notices.
- *
- * The composer's row picks the agent, the folder, the branch and the host; another host opens its own gigachad (`HostPicker`).
- *
- * The selector shows the pick, else the harness kept in `launch_model`, else the model brought from the chat, else the backend's default for `repo` and the agent when the project or the agent sets the model,
- * else the most recently used model, else the backend's default; only a pick or the chat's model is sent.
+ * A Pi tab without a thread: the composer whose first message creates one.
+ * Without a pick, a chat model or a most recently used one, no model is sent, so the thread follows later default changes.
  */
 function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTaken, onFolder, onOpenThread, onStarted }: {
   repo: string
@@ -322,12 +276,11 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
   const [error, setError] = useState<string | null>(null)
   const [insertion, setInsertion] = useState<PiInsertion | null>(() => carried && { id: Date.now(), text: "", attachments: carried.attachments })
   const insertText = useCallback((text: string) => setInsertion({ id: Date.now(), text }), [])
-  // Without a pick a new thread starts on the user's most recently used model, where Pi offers it, unless the project or the agent sets one
   const [lastModel] = useUserSetting("last_model")
   const markActivity = useMarkTabActivity()
   const pickedModel = picked ?? launchHarness.modelRef ?? (carried?.model ? chatModelRef(harnesses, carried) : null)
   const lastUsedModel = carried?.model ? null : chatModelRef(harnesses, { model: lastModel })
-  /** The model to send, given the defaults: none where they set one of their own. */
+  // The most recently used model never goes over one the project or the agent sets
   const ownModelFor = (defaults: ThreadDefaults) => pickedModel ?? (isModelSetByPlace(defaults) ? null : lastUsedModel)
   // Until the defaults are read the last used model shows, but not for an agent, which may set its own
   const modelBeforeDefaults = pickedModel ?? (agent ? null : lastUsedModel)

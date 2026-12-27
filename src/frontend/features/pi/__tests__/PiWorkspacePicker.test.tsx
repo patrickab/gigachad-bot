@@ -47,7 +47,6 @@ afterEach(() => {
   resetResources()
 })
 
-/** The picker opened by its trigger, once its file mounts are read. */
 async function openPicker(folder: string | null = null, onChange = vi.fn(), onOpenThread = vi.fn()) {
   render(<PiWorkspacePicker folder={folder} onChange={onChange} onOpenThread={onOpenThread} />)
   await act(async () => fireEvent.click(screen.getByRole("button", { name: `Project: ${folder === null ? "none" : folder.split("/").at(-1)}` })))

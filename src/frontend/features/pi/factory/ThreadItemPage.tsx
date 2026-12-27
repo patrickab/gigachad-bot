@@ -1,5 +1,5 @@
-// A factory entry's page (`FactoryItemPage`) as its thread sees it: changes run as the thread's session, and selected text is asked about in a fork of
-// the thread or commented on above its composer.
+// A factory entry's page as its thread sees it: changes run as the thread's session, and selected text is asked about
+// in a fork of the thread or commented on above its composer.
 "use client"
 
 import { useMemo } from "react"

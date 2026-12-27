@@ -1,6 +1,4 @@
-// Tests of the Pi tab on agent threads: the new-thread launcher over the harness catalog with a chat's draft, a thread's composer and
-// readouts, the thread parts it plugs into `ThreadView`, and a tab still naming a pre-thread Pi session. The backend's thread routes
-// and socket are faked (`fakeThreadBackend`), factory calls per test through `answerRoutes`; `ThreadView` is the real one, spied.
+// Tests of the Pi tab's three states, with the backend faked and the real `ThreadView`, spied.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"
 import { useState } from "react"
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
@@ -90,12 +88,10 @@ function OwnedPiTab({ draft }: { draft: CarriedDraft }) {
   return <PiTab view={view} onViewChange={setView} {...TAB_PROPS} carried={carried} onCarriedTaken={() => setCarried(null)} />
 }
 
-/** The props the tab last rendered `ThreadView` with. */
 function threadViewProps(): ThreadViewProps {
   return vi.mocked(ThreadView).mock.lastCall![0]
 }
 
-/** Pick `folder` in the launcher's folder picker. */
 const pickFolder = (folder: string) => act(() => vi.mocked(PiWorkspacePicker).mock.lastCall![0].onChange(folder))
 
 type Route = (path: string, body: unknown) => Response | Promise<Response> | null
