@@ -1,11 +1,10 @@
-// Conformance suite: one turn runs end to end on a fresh session, and the session summary reads as the contract says.
-// A completed turn's `usage` is the same in `awaitTurn` and `turn.ended`: token counts where the subject's harness
-// reports them (`subject.reportsTurnUsage`), `null` otherwise. `sessionUsage` equals the added `awaitTurn` usages and
-// leaves the running turn out. Uses the `Engine` contract only.
+// Conformance suite: one turn runs end to end on a fresh session, with its summary and usage figures.
 import { describe, expect, test } from "bun:test";
-import type { AgentDefinition, EngineEvent, SessionId, TurnId, TurnResult, TurnUsage } from "harness-bridge";
+import type { SessionId, TurnResult, TurnUsage } from "harness-bridge";
 
 import {
+  createSubjectSession,
+  endedResultOf,
   isAssistantItemAdded,
   readEvents,
   rejectionOf,
@@ -16,7 +15,6 @@ import {
 
 const TURN_TIMEOUT_MS = 60_000;
 const UNKNOWN_SESSION = "no-such-session" as SessionId;
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 
 export function registerTurnSuite(subject: ConformanceSubject): void {
   describe(`${subject.name}: turns`, () => {
@@ -26,12 +24,7 @@ export function registerTurnSuite(subject: ConformanceSubject): void {
       "a text message on a new session completes, and the session is idle afterwards",
       async () => {
         const workspace = await subject.workspace();
-        const created = await engine().createSession({
-          agent: EMPTY_AGENT,
-          harness: subject.harness,
-          model: subject.model,
-          workspace,
-        });
+        const created = await createSubjectSession(engine(), subject, { workspace });
         expect(created).toMatchObject({ harness: subject.harness, model: subject.model, workspace });
 
         const turn = await engine().send(created.id, { message: [{ type: "text", text: "Say hello." }] });
@@ -60,16 +53,11 @@ export function registerTurnSuite(subject: ConformanceSubject): void {
     test(
       "a completed turn carries the same usage in awaitTurn and turn.ended, token counts where the harness reports them",
       async () => {
-        const session = await engine().createSession({
-          agent: EMPTY_AGENT,
-          harness: subject.harness,
-          model: subject.model,
-          workspace: await subject.workspace(),
-        });
+        const session = await createSubjectSession(engine(), subject);
         const events = engine().events({ session: session.id })[Symbol.asyncIterator]();
         try {
           const turn = await engine().send(session.id, { message: [{ type: "text", text: "Say hello." }] });
-          const endedResult = await turnEndedResult(events, turn);
+          const endedResult = await endedResultOf(events, turn);
           const awaitedResult = await engine().awaitTurn(turn);
 
           expect(awaitedResult.status).toBe("completed");
@@ -88,9 +76,7 @@ export function registerTurnSuite(subject: ConformanceSubject): void {
     );
 
     async function newSession(): Promise<SessionId> {
-      const workspace = await subject.workspace();
-      const session = await engine().createSession({ agent: EMPTY_AGENT, harness: subject.harness, model: subject.model, workspace });
-      return session.id;
+      return (await createSubjectSession(engine(), subject)).id;
     }
 
     async function endedTurn(session: SessionId, text: string): Promise<TurnResult> {
@@ -145,7 +131,7 @@ export function registerTurnSuite(subject: ConformanceSubject): void {
   });
 }
 
-/** The usages of the completed `results` added up; `costUsd` null when none reported a cost. */
+/** The usage of the completed `results` added up; `costUsd` is null when none reported a cost. */
 function summedUsage(results: TurnResult[]): TurnUsage {
   const usages = results.flatMap((result) => (result.status === "completed" && result.usage !== null ? [result.usage] : []));
   const sumOf = (count: (usage: TurnUsage) => number) => usages.reduce((sum, usage) => sum + count(usage), 0);
@@ -157,16 +143,6 @@ function summedUsage(results: TurnResult[]): TurnUsage {
     cacheWriteTokens: sumOf((usage) => usage.cacheWriteTokens),
     costUsd: hasCost ? sumOf((usage) => usage.costUsd ?? 0) : null,
   };
-}
-
-/** The result `turn.ended` carries for `turn`. */
-async function turnEndedResult(events: AsyncIterator<EngineEvent>, turn: TurnId): Promise<TurnResult> {
-  while (true) {
-    const step = await events.next();
-    if (step.done) throw new Error(`The events ended before turn ${turn} did`);
-    const event = step.value;
-    if (event.type === "turn.ended" && event.turn === turn) return event.result;
-  }
 }
 
 function expectSaneUsage(usage: TurnUsage | null): void {

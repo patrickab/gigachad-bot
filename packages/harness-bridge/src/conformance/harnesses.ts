@@ -1,5 +1,4 @@
-// Conformance suite: the engine lists the subject's harness with the subject's model, and no listed harness declares
-// a capability the engine lacks.
+// Conformance suite of `harnesses()`: the subject's harness and model are listed, with no capability the engine lacks.
 import { describe, expect, test } from "bun:test";
 
 import { useEngine, type ConformanceSubject } from "./subject";

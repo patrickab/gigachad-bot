@@ -1,10 +1,6 @@
-// Conformance suite: a capability the subject's harness does not declare (as `harnesses()` lists it) makes every
-// operation it gates reject `unsupported` with that capability on a session of that harness.
-// The table below names, for each `Capability`, the calls it gates; a declared capability is left to its group's
-// suite. The calls run on one session of the subject, created for this suite.
+// Conformance suite: every operation behind a capability the harness does not declare rejects `unsupported`.
 import { beforeAll, describe, expect, test } from "bun:test";
 import {
-  type AgentDefinition,
   type Capability,
   type CheckpointId,
   type Engine,
@@ -15,9 +11,16 @@ import {
   type UserContent,
 } from "harness-bridge";
 
-import { CONNECT_TIMEOUT_MS, rejectionOf, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import {
+  CONNECT_TIMEOUT_MS,
+  createSubjectSession,
+  EMPTY_AGENT,
+  rejectionOf,
+  useEngine,
+  useHarnessCapabilities,
+  type ConformanceSubject,
+} from "./subject";
 
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TEXT_MESSAGE: UserContent[] = [{ type: "text", text: "Capability check." }];
 const IMAGE_MESSAGE: UserContent[] = [{ type: "image", mimeType: "image/png", data: new Uint8Array([0]) }];
 const UNKNOWN_CHECKPOINT = "unknown-checkpoint" as CheckpointId;
@@ -32,17 +35,12 @@ const INJECTED_CONTEXT: InjectedContext = {
   react: true,
 };
 
-/** What a gated call runs on. */
 type GatedCallContext = { engine: Engine; session: SessionId; subject: ConformanceSubject; workspace: string };
 type GatedCall = (context: GatedCallContext) => Promise<unknown>;
 
 /**
- * Every operation a capability gates; `statusItems`, `contextFold` and `contextPrune` gate transcript item kinds and
- * `liveProgress` event kinds, no operation.
- * `idleContext` gates one case of `injectContext`.
- * `fileRestore` gates the file-restoring case of `rewind` and `removeTurn` (checked by their suites, so the
- * `checkpoints` rewind here restores no files).
- * `pendingMessages` is gated by `steer` and `queue` together, so it is in no list.
+ * An empty list is a capability that gates no whole operation: it gates item or event kinds, or one case of an operation
+ * that its own suite checks (`fileRestore`, `idleContext`).
  */
 const CALLS_GATED_BY: Record<Capability, GatedCall[]> = {
   steer: [({ engine, session }) => engine.send(session, { message: TEXT_MESSAGE, delivery: "steer" })],
@@ -139,12 +137,7 @@ export function registerCapabilitySuite(subject: ConformanceSubject): void {
 
     beforeAll(async () => {
       const workspace = await subject.workspace();
-      const session = await engine().createSession({
-        agent: EMPTY_AGENT,
-        harness: subject.harness,
-        model: subject.model,
-        workspace,
-      });
+      const session = await createSubjectSession(engine(), subject, { workspace });
       context = { engine: engine(), session: session.id, subject, workspace };
     }, CONNECT_TIMEOUT_MS);
 

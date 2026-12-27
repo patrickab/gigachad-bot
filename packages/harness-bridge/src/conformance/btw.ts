@@ -1,15 +1,11 @@
-// Conformance suite: `handoff` gives a value of its schema, and `btw` answers with text or a typed value and its usage, and leaves the session as it was, idle or
-// running. Each runs only when the subject's harness declares it. Each answer is shaped by the subject's `reply`
-// scenario. Uses the `Engine` contract only.
+// Conformance suite of `btw` and `handoff`: each answers with text or a typed value and leaves the session as it was.
 import { describe, expect, test } from "bun:test";
-import type { AgentDefinition, JsonSchema, SessionId } from "harness-bridge";
+import type { JsonSchema, SessionId } from "harness-bridge";
 
-import { useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import { createSubjectSession, textMessage, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TITLE_SCHEMA: JsonSchema = { type: "object", properties: { title: { type: "string" } }, required: ["title"] };
-const textMessage = (text: string) => [{ type: "text" as const, text }];
 
 export function registerBtwSuite(subject: ConformanceSubject): void {
   describe(`${subject.name}: btw`, () => {
@@ -18,12 +14,7 @@ export function registerBtwSuite(subject: ConformanceSubject): void {
     const isBtwDeclared = () => harnessCapabilities().has("btw");
 
     const sessionWithOneTurn = async (): Promise<SessionId> => {
-      const { id } = await engine().createSession({
-        agent: EMPTY_AGENT,
-        harness: subject.harness,
-        model: subject.model,
-        workspace: await subject.workspace(),
-      });
+      const { id } = await createSubjectSession(engine(), subject);
       await engine().awaitTurn(await engine().send(id, { message: textMessage(subject.scenarios.reply("done")) }));
       return id;
     };

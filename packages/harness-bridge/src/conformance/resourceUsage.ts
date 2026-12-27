@@ -1,10 +1,17 @@
-// Conformance suite: resource usage (`resourceUsage`) on a harness with the capability; `capabilities.ts` checks the
-// refusal without it. Uses the `Engine` contract only. Where the machine cannot tell a session's CPU time apart (the
-// figure is null) the counting itself is not checked.
+// Conformance suite: `resourceUsage` counts a session's own processes. Counting goes unchecked on a machine that cannot
+// tell a session's CPU time apart (the figure is null).
 import { describe, expect, test } from "bun:test";
 import type { ResourceUsage, SessionId } from "harness-bridge";
 
-import { pause, rejectionOf, textMessage, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import {
+  createSubjectSession,
+  pause,
+  rejectionOf,
+  textMessage,
+  useEngine,
+  useHarnessCapabilities,
+  type ConformanceSubject,
+} from "./subject";
 
 const UNKNOWN_SESSION = "unknown-session" as SessionId;
 const CHILD_CPU_MS = 1000;
@@ -17,10 +24,7 @@ export function registerResourceUsageSuite(subject: ConformanceSubject): void {
     const harnessCapabilities = useHarnessCapabilities(subject, engine);
 
     async function newSession(): Promise<SessionId> {
-      const agent = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
-      const workspace = await subject.workspace();
-      const session = await engine().createSession({ agent, harness: subject.harness, model: subject.model, workspace });
-      return session.id;
+      return (await createSubjectSession(engine(), subject)).id;
     }
 
     async function startTurn(session: SessionId, message: string): Promise<void> {
