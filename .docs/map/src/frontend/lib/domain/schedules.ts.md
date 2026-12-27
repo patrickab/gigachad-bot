@@ -20,14 +20,15 @@ Scheduled tasks as their form shows them: the choices of a person ("Weekdays at 
 | [`TaskDefinition`](#interface-TaskDefinition) | type | ×2 | ×3 |  | `src/frontend/lib/domain/schedules.ts:8` |
 | [`TaskRun`](#interface-TaskRun) | type | ×2 | ×3 |  | `src/frontend/lib/domain/schedules.ts:9` |
 | [`Frequency`](#interface-Frequency) | type | ×1 | ×2 |  | `src/frontend/lib/domain/schedules.ts:12` |
-| [`ScheduleDraft`](#interface-ScheduleDraft) | interface | ×1 | ×3 | What the form holds; only the fields of its `frequency` count. | `src/frontend/lib/domain/schedules.ts:15-27` |
-| [`browserTimezone`](#interface-browserTimezone) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/schedules.ts:34` |
-| [`dayAndTime`](#interface-dayAndTime) | function | ×1 | ×3 | `Today 08:00`, `Tomorrow 08:00`, `Mon 08:00` within six days, else `12 May 08:00`, on this browser's clocks. | `src/frontend/lib/domain/schedules.ts:81-91` |
-| [`draftOf`](#interface-draftOf) | function | ×1 | ×1 |  | `src/frontend/lib/domain/schedules.ts:47-63` |
-| [`newScheduleDraft`](#interface-newScheduleDraft) | function | ×1 | ×1 |  | `src/frontend/lib/domain/schedules.ts:41-45` |
-| [`scheduleOf`](#interface-scheduleOf) | function | ×1 | ×1 | The schedule a draft stands for, null while a field it needs is empty. | `src/frontend/lib/domain/schedules.ts:66-78` |
+| [`MONTH_DAYS`](#interface-MONTH_DAYS) | constant | ×1 | ×1 | The days every month has: cron skips the months without a 29th, 30th or 31st. | `src/frontend/lib/domain/schedules.ts:39` |
+| [`ScheduleDraft`](#interface-ScheduleDraft) | interface | ×1 | ×3 | What the form holds; only the fields of its `frequency` count. | `src/frontend/lib/domain/schedules.ts:15-29` |
+| [`browserTimezone`](#interface-browserTimezone) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/schedules.ts:43` |
+| [`dayAndTime`](#interface-dayAndTime) | function | ×1 | ×3 | `Today 08:00`, `Tomorrow 08:00`, `Mon 08:00` within six days, else `12 May 08:00`, on this browser's clocks. | `src/frontend/lib/domain/schedules.ts:93-103` |
+| [`draftOf`](#interface-draftOf) | function | ×1 | ×1 |  | `src/frontend/lib/domain/schedules.ts:56-74` |
+| [`newScheduleDraft`](#interface-newScheduleDraft) | function | ×1 | ×1 |  | `src/frontend/lib/domain/schedules.ts:50-54` |
+| [`scheduleOf`](#interface-scheduleOf) | function | ×1 | ×1 | The schedule a draft stands for, null while a field it needs is empty. | `src/frontend/lib/domain/schedules.ts:77-90` |
 | [`Schedule`](#interface-Schedule) | type | ×0 | ×0 |  | `src/frontend/lib/domain/schedules.ts:10` |
-| [`wallTime`](#interface-wallTime) | function | ×0 | ×0 | The time `iso` as `YYYY-MM-DDTHH:mm` on the clocks of `timezone`. | `src/frontend/lib/domain/schedules.ts:37-39` |
+| [`wallTime`](#interface-wallTime) | function | ×0 | ×0 | The time `iso` as `YYYY-MM-DDTHH:mm` on the clocks of `timezone`. | `src/frontend/lib/domain/schedules.ts:46-48` |
 
 <a id="interface-ScheduledTask"></a>
 
@@ -61,9 +62,19 @@ export type TaskRun
 export type Frequency
 ```
 
+<a id="interface-MONTH_DAYS"></a>
+
+**`MONTH_DAYS`** · `src/frontend/lib/domain/schedules.ts:39` · constant · ×1 files · ×1 uses
+
+```ts
+export const MONTH_DAYS
+```
+
+The days every month has: cron skips the months without a 29th, 30th or 31st.
+
 <a id="interface-ScheduleDraft"></a>
 
-**`ScheduleDraft`** · `src/frontend/lib/domain/schedules.ts:15-27` · interface · ×1 files · ×3 uses
+**`ScheduleDraft`** · `src/frontend/lib/domain/schedules.ts:15-29` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface ScheduleDraft
@@ -73,7 +84,7 @@ What the form holds; only the fields of its `frequency` count.
 
 <a id="interface-browserTimezone"></a>
 
-**`browserTimezone`** · `src/frontend/lib/domain/schedules.ts:34` · constant · ×1 files · ×1 uses
+**`browserTimezone`** · `src/frontend/lib/domain/schedules.ts:43` · constant · ×1 files · ×1 uses
 
 ```ts
 export const browserTimezone
@@ -81,7 +92,7 @@ export const browserTimezone
 
 <a id="interface-dayAndTime"></a>
 
-**`dayAndTime`** · `src/frontend/lib/domain/schedules.ts:81-91` · function · ×1 files · ×3 uses
+**`dayAndTime`** · `src/frontend/lib/domain/schedules.ts:93-103` · function · ×1 files · ×3 uses
 
 ```ts
 export function dayAndTime(iso: string, now: number): string
@@ -91,7 +102,7 @@ export function dayAndTime(iso: string, now: number): string
 
 <a id="interface-draftOf"></a>
 
-**`draftOf`** · `src/frontend/lib/domain/schedules.ts:47-63` · function · ×1 files · ×1 uses
+**`draftOf`** · `src/frontend/lib/domain/schedules.ts:56-74` · function · ×1 files · ×1 uses
 
 ```ts
 export function draftOf(schedule: Schedule, now: number): ScheduleDraft
@@ -99,7 +110,7 @@ export function draftOf(schedule: Schedule, now: number): ScheduleDraft
 
 <a id="interface-newScheduleDraft"></a>
 
-**`newScheduleDraft`** · `src/frontend/lib/domain/schedules.ts:41-45` · function · ×1 files · ×1 uses
+**`newScheduleDraft`** · `src/frontend/lib/domain/schedules.ts:50-54` · function · ×1 files · ×1 uses
 
 ```ts
 export function newScheduleDraft(now: number): ScheduleDraft
@@ -107,7 +118,7 @@ export function newScheduleDraft(now: number): ScheduleDraft
 
 <a id="interface-scheduleOf"></a>
 
-**`scheduleOf`** · `src/frontend/lib/domain/schedules.ts:66-78` · function · ×1 files · ×1 uses
+**`scheduleOf`** · `src/frontend/lib/domain/schedules.ts:77-90` · function · ×1 files · ×1 uses
 
 ```ts
 export function scheduleOf(draft: ScheduleDraft): Schedule | null
@@ -125,7 +136,7 @@ export type Schedule
 
 <a id="interface-wallTime"></a>
 
-**`wallTime`** · `src/frontend/lib/domain/schedules.ts:37-39` · function · ×0 files · ×0 uses
+**`wallTime`** · `src/frontend/lib/domain/schedules.ts:46-48` · function · ×0 files · ×0 uses
 
 ```ts
 export function wallTime(iso: string | number, timezone: string): string

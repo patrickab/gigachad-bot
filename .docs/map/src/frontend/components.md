@@ -104,7 +104,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`FloatingWindow`](components/ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×17 | ×36 | Modal overlay with a panel centered in the app window. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:175-177` |
 | [`LoadFailure`](components/ui/DocumentLoadState.tsx.md#interface-LoadFailure) | function | ×11 | ×13 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:8-20` |
 | [`StatusTone`](components/ui/StatusDot.tsx.md#interface-StatusTone) | type | ×11 | ×14 |  | `src/frontend/components/ui/StatusDot.tsx:6` |
-| [`StyledSelect`](components/ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×11 | ×18 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:27-77` |
+| [`StyledSelect`](components/ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×11 | ×19 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:27-77` |
 | [`FileLinks`](components/content/markdown/loadRenderer.ts.md#interface-FileLinks) | re-export | ×9 | ×17 | from src/frontend/components/content/markdown/loadRenderer.ts | `src/frontend/components/content/LaTeXMarkdown.tsx:10` |
 | [`FileLinks`](components/content/markdown/loadRenderer.ts.md#interface-FileLinks) | interface | ×9 | ×17 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/markdown/loadRenderer.ts:7-11` |
 | [`PlotElement`](components/content/PlotElement.tsx.md#interface-PlotElement) | constant | ×9 | ×11 | Renders a figure a plot tool produced. Theme values remain defaults the model can override; dimensions and hover… | `src/frontend/components/content/PlotElement.tsx:95-256` |
@@ -130,7 +130,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`openViews`](components/ui/snap-view/openViews.ts.md#interface-openViews) | constant | ×5 | ×7 |  | `src/frontend/components/ui/snap-view/openViews.ts:48` |
 | [`CommentTray`](components/content/passages/CommentTray.tsx.md#interface-CommentTray) | function | ×4 | ×4 |  | `src/frontend/components/content/passages/CommentTray.tsx:15-53` |
 | [`ElevatedContainer`](components/ui/ElevatedContainer.tsx.md#interface-ElevatedContainer) | function | ×4 | ×12 | A surface whose background climbs one `ELEVATION_LADDER` rung per nesting level. | `src/frontend/components/ui/ElevatedContainer.tsx:24-45` |
-| [`Field`](components/ui/Field.tsx.md#interface-Field) | function | ×4 | ×32 | Labelled form control: a small caption above `children`. | `src/frontend/components/ui/Field.tsx:11-19` |
+| [`Field`](components/ui/Field.tsx.md#interface-Field) | function | ×4 | ×34 | Labelled form control: a small caption above `children`. | `src/frontend/components/ui/Field.tsx:11-19` |
 | [`FileTree`](components/ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×4 | ×6 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:199-467` |
 | [`FloatingPicker`](components/ui/CommandPicker.tsx.md#interface-FloatingPicker) | function | ×4 | ×4 | Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See… | `src/frontend/components/ui/CommandPicker.tsx:537-546` |
 | [`HtmlFrame`](components/content/HtmlFrame.tsx.md#interface-HtmlFrame) | function | ×4 | ×4 |  | `src/frontend/components/content/HtmlFrame.tsx:95-136` |
@@ -406,7 +406,7 @@ Load error with a Retry button.
 export type StatusTone
 ```
 
-**`StyledSelect`** · `src/frontend/components/ui/StyledSelect.tsx:27-77` · function · ×11 files · ×18 uses
+**`StyledSelect`** · `src/frontend/components/ui/StyledSelect.tsx:27-77` · function · ×11 files · ×19 uses
 
 ```tsx
 export function StyledSelect({ options, value, onChange, ariaLabel = "Select option", variant = "box", className, disabled = false, quiet = false }: StyledSelectProps)
@@ -710,7 +710,7 @@ export function ElevatedContainer({ hoverLift = false, className, children, ref,
 
 A surface whose background climbs one `ELEVATION_LADDER` rung per nesting level.
 
-**`Field`** · `src/frontend/components/ui/Field.tsx:11-19` · function · ×4 files · ×32 uses
+**`Field`** · `src/frontend/components/ui/Field.tsx:11-19` · function · ×4 files · ×34 uses
 
 ```tsx
 export function Field({ label, children, compact = false }: { label: string; children: ReactNode; compact?: boolean })

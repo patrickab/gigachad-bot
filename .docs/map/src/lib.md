@@ -131,13 +131,13 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`PromptStore`](lib/model_access/prompt_store.py.md#interface-PromptStore) | class | ×2 | ×3 | Reads, resolves, and manages stored prompt definitions. The library is read on first use. | `src/lib/model_access/prompt_store.py:77-183` |
 | [`SandboxFiles`](lib/assistant/sandbox_files.py.md#interface-SandboxFiles) | class | ×2 | ×4 |  | `src/lib/assistant/sandbox_files.py:29-83` |
 | [`SandboxRunner`](lib/assistant/agent_sandbox_adapter.py.md#interface-SandboxRunner) | class | ×2 | ×3 |  | `src/lib/assistant/agent_sandbox_adapter.py:15-16` |
-| [`ScheduledTask`](lib/threads/scheduled_tasks.py.md#interface-ScheduledTask) | class | ×2 | ×8 | `next_run_at` is None while the task is paused and once a single run is over. | `src/lib/threads/scheduled_tasks.py:98-105` |
-| [`ScheduledTasks`](lib/threads/scheduled_tasks.py.md#interface-ScheduledTasks) | class | ×2 | ×5 | One user's scheduled tasks. | `src/lib/threads/scheduled_tasks.py:209-343` |
+| [`ScheduledTask`](lib/threads/scheduled_tasks.py.md#interface-ScheduledTask) | class | ×2 | ×8 | `next_run_at` is None while the task is paused and once a single run is over. | `src/lib/threads/scheduled_tasks.py:103-110` |
+| [`ScheduledTasks`](lib/threads/scheduled_tasks.py.md#interface-ScheduledTasks) | class | ×2 | ×5 | One user's scheduled tasks. | `src/lib/threads/scheduled_tasks.py:239-374` |
 | [`SecretReferenceRefused`](lib/threads/thread_secrets.py.md#interface-SecretReferenceRefused) | class | ×2 | ×2 | A reference that cannot be used: malformed, of another scheme, or not resolvable now. | `src/lib/threads/thread_secrets.py:61-62` |
 | [`SecretRequestNotFound`](lib/threads/thread_secrets.py.md#interface-SecretRequestNotFound) | class | ×2 | ×2 | No such request for the thread, or it is not in the state the operation needs. | `src/lib/threads/thread_secrets.py:53-54` |
 | [`ShareLinks`](lib/content/share_links.py.md#interface-ShareLinks) | class | ×2 | ×5 | The owner's side: create, inspect and revoke the links of their own resources. | `src/lib/content/share_links.py:96-131` |
 | [`TaskCodeUnavailable`](lib/factory_client/factory_task_code.py.md#interface-TaskCodeUnavailable) | class | ×2 | ×3 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_client/factory_task_code.py:45-46` |
-| [`TaskDefinition`](lib/threads/scheduled_tasks.py.md#interface-TaskDefinition) | class | ×2 | ×5 | Either `cwd`, the folder each run starts a new thread in (on `model`, None for the default one), or `thread_id`. | `src/lib/threads/scheduled_tasks.py:75-83` |
+| [`TaskDefinition`](lib/threads/scheduled_tasks.py.md#interface-TaskDefinition) | class | ×2 | ×5 | Either `cwd`, the folder each run starts a new thread in (on `model`, None for the default one), or `thread_id`. | `src/lib/threads/scheduled_tasks.py:80-88` |
 | [`TaskDiff`](lib/factory_client/factory_task_code.py.md#interface-TaskDiff) | class | ×2 | ×2 | *files* are all changed files, *omitted* those of them that `diff` leaves out to stay within its size limit. | `src/lib/factory_client/factory_task_code.py:69-77` |
 | [`ThreadSecrets`](lib/threads/thread_secrets.py.md#interface-ThreadSecrets) | class | ×2 | ×4 | The secret requests of every thread; callers check thread ownership themselves (`lib.threads.thread_owners`). | `src/lib/threads/thread_secrets.py:85-234` |
 | [`ThreadToolStatus`](lib/threads/thread_tool_status.py.md#interface-ThreadToolStatus) | class | ×2 | ×5 | Every thread's tool-server status lines and notices; callers check thread ownership themselves. | `src/lib/threads/thread_tool_status.py:61-110` |
@@ -249,7 +249,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`Runner`](lib/machine_sync/machines.py.md#interface-Runner) | class | ×1 | ×1 | A reserved place on a machine: the session to run the job in. | `src/lib/machine_sync/machines.py:192-200` |
 | [`RunnerRequest`](lib/machine_sync/machines.py.md#interface-RunnerRequest) | class | ×1 | ×1 | What a task needs. | `src/lib/machine_sync/machines.py:170-180` |
 | [`SYS_OCR_TEXT_EXTRACTION`](lib/assistant/non_user_prompts.py.md#interface-SYS_OCR_TEXT_EXTRACTION) | constant | ×1 | ×1 |  | `src/lib/assistant/non_user_prompts.py:8-28` |
-| [`Schedule`](lib/threads/scheduled_tasks.py.md#interface-Schedule) | class | ×1 | ×2 | Exactly one of `cron`, `every_minutes` and `run_at`; a `run_at` without an offset is a wall time of `timezone`. | `src/lib/threads/scheduled_tasks.py:66-72` |
+| [`Schedule`](lib/threads/scheduled_tasks.py.md#interface-Schedule) | class | ×1 | ×2 | Exactly one of `cron`, `every_minutes` and `run_at`; a `run_at` without an offset is a wall time of `timezone`. | `src/lib/threads/scheduled_tasks.py:67-77` |
 | [`SecretHandleUnusable`](lib/threads/thread_secrets.py.md#interface-SecretHandleUnusable) | class | ×1 | ×1 | The thread's request holds no reference to fetch: still open, declined, or answered with a value. | `src/lib/threads/thread_secrets.py:57-58` |
 | [`SecretNameUnknown`](lib/threads/secret_allow_list.py.md#interface-SecretNameUnknown) | class | ×1 | ×1 | The name is not on the allow list. | `src/lib/threads/secret_allow_list.py:31-32` |
 | [`SecretRequest`](lib/threads/thread_secrets.py.md#interface-SecretRequest) | class | ×1 | ×1 |  | `src/lib/threads/thread_secrets.py:70-74` |
@@ -266,10 +266,10 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`StoreItemPage`](lib/model_access/genai_host.py.md#interface-StoreItemPage) | class | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:413-416` |
 | [`THUMBNAIL_MIME`](lib/model_access/completions.py.md#interface-THUMBNAIL_MIME) | constant | ×1 | ×1 |  | `src/lib/model_access/completions.py:201` |
 | [`TITLE_MAX_LENGTH`](lib/threads/scheduled_tasks.py.md#interface-TITLE_MAX_LENGTH) | constant | ×1 | ×1 |  | `src/lib/threads/scheduled_tasks.py:38` |
-| [`TaskNotFound`](lib/threads/scheduled_tasks.py.md#interface-TaskNotFound) | class | ×1 | ×1 | The user has no such task. | `src/lib/threads/scheduled_tasks.py:58-59` |
-| [`TaskRefused`](lib/threads/scheduled_tasks.py.md#interface-TaskRefused) | class | ×1 | ×1 | The task cannot be as asked; the message says why. | `src/lib/threads/scheduled_tasks.py:54-55` |
-| [`TaskRun`](lib/threads/scheduled_tasks.py.md#interface-TaskRun) | class | ×1 | ×1 | `thread_id` is None until the run reached a thread. | `src/lib/threads/scheduled_tasks.py:86-95` |
-| [`TaskRunning`](lib/threads/scheduled_tasks.py.md#interface-TaskRunning) | class | ×1 | ×1 | The task's last run has not ended yet. | `src/lib/threads/scheduled_tasks.py:62-63` |
+| [`TaskNotFound`](lib/threads/scheduled_tasks.py.md#interface-TaskNotFound) | class | ×1 | ×1 | The user has no such task. | `src/lib/threads/scheduled_tasks.py:59-60` |
+| [`TaskRefused`](lib/threads/scheduled_tasks.py.md#interface-TaskRefused) | class | ×1 | ×1 | The task cannot be as asked; the message says why. | `src/lib/threads/scheduled_tasks.py:55-56` |
+| [`TaskRun`](lib/threads/scheduled_tasks.py.md#interface-TaskRun) | class | ×1 | ×1 | `thread_id` is None until the run reached a thread. | `src/lib/threads/scheduled_tasks.py:91-100` |
+| [`TaskRunning`](lib/threads/scheduled_tasks.py.md#interface-TaskRunning) | class | ×1 | ×1 | The task's last run has not ended yet. | `src/lib/threads/scheduled_tasks.py:63-64` |
 | [`ThreadConfig`](lib/threads/thread_configs.py.md#interface-ThreadConfig) | class | ×1 | ×3 | A thread's role (file `roles/&lt;role>.role.md`), its agent and its deviations. | `src/lib/threads/thread_configs.py:98-101` |
 | [`ThreadConfigs`](lib/threads/thread_configs.py.md#interface-ThreadConfigs) | class | ×1 | ×3 | The configuration record of every thread; callers check thread ownership themselves. | `src/lib/threads/thread_configs.py:104-174` |
 | [`ThreadWorkspace`](lib/threads/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×1 | ×3 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/threads/thread_workspaces.py:242-257` |
@@ -836,7 +836,7 @@ class SandboxFiles
 class SandboxRunner(Protocol)
 ```
 
-**`ScheduledTask`** · `src/lib/threads/scheduled_tasks.py:98-105` · class · ×2 files · ×8 uses
+**`ScheduledTask`** · `src/lib/threads/scheduled_tasks.py:103-110` · class · ×2 files · ×8 uses
 
 ```python
 class ScheduledTask(TaskDefinition)
@@ -844,7 +844,7 @@ class ScheduledTask(TaskDefinition)
 
 `next_run_at` is None while the task is paused and once a single run is over.
 
-**`ScheduledTasks`** · `src/lib/threads/scheduled_tasks.py:209-343` · class · ×2 files · ×5 uses
+**`ScheduledTasks`** · `src/lib/threads/scheduled_tasks.py:239-374` · class · ×2 files · ×5 uses
 
 ```python
 class ScheduledTasks
@@ -884,7 +884,7 @@ class TaskCodeUnavailable(LookupError)
 
 The task's code or its base cannot be found any more (or yet).
 
-**`TaskDefinition`** · `src/lib/threads/scheduled_tasks.py:75-83` · class · ×2 files · ×5 uses
+**`TaskDefinition`** · `src/lib/threads/scheduled_tasks.py:80-88` · class · ×2 files · ×5 uses
 
 ```python
 class TaskDefinition(ContractModel)
@@ -1751,13 +1751,15 @@ What a task needs.
 SYS_OCR_TEXT_EXTRACTION
 ```
 
-**`Schedule`** · `src/lib/threads/scheduled_tasks.py:66-72` · class · ×1 files · ×2 uses
+**`Schedule`** · `src/lib/threads/scheduled_tasks.py:67-77` · class · ×1 files · ×2 uses
 
 ```python
 class Schedule(ContractModel)
 ```
 
 Exactly one of `cron`, `every_minutes` and `run_at`; a `run_at` without an offset is a wall time of `timezone`.
+
+`biweekly` skips every other week of a `cron` that names one weekday and time.
 
 **`SecretHandleUnusable`** · `src/lib/threads/thread_secrets.py:57-58` · class · ×1 files · ×1 uses
 
@@ -1890,7 +1892,7 @@ THUMBNAIL_MIME
 TITLE_MAX_LENGTH
 ```
 
-**`TaskNotFound`** · `src/lib/threads/scheduled_tasks.py:58-59` · class · ×1 files · ×1 uses
+**`TaskNotFound`** · `src/lib/threads/scheduled_tasks.py:59-60` · class · ×1 files · ×1 uses
 
 ```python
 class TaskNotFound(LookupError)
@@ -1898,7 +1900,7 @@ class TaskNotFound(LookupError)
 
 The user has no such task.
 
-**`TaskRefused`** · `src/lib/threads/scheduled_tasks.py:54-55` · class · ×1 files · ×1 uses
+**`TaskRefused`** · `src/lib/threads/scheduled_tasks.py:55-56` · class · ×1 files · ×1 uses
 
 ```python
 class TaskRefused(ValueError)
@@ -1906,7 +1908,7 @@ class TaskRefused(ValueError)
 
 The task cannot be as asked; the message says why.
 
-**`TaskRun`** · `src/lib/threads/scheduled_tasks.py:86-95` · class · ×1 files · ×1 uses
+**`TaskRun`** · `src/lib/threads/scheduled_tasks.py:91-100` · class · ×1 files · ×1 uses
 
 ```python
 class TaskRun(ContractModel)
@@ -1914,7 +1916,7 @@ class TaskRun(ContractModel)
 
 `thread_id` is None until the run reached a thread.
 
-**`TaskRunning`** · `src/lib/threads/scheduled_tasks.py:62-63` · class · ×1 files · ×1 uses
+**`TaskRunning`** · `src/lib/threads/scheduled_tasks.py:63-64` · class · ×1 files · ×1 uses
 
 ```python
 class TaskRunning(Exception)

@@ -90,7 +90,7 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 A prompt that runs without you, once or again and again: a nightly test run, a weekly dependency check, a reminder to a thread.
 
 - **Create**: click the clock icon in the sidebar, or tell a coding thread "run the tests every weekday at 8". Agents schedule only when you ask, and see all your tasks.
-- **When**: once, at an interval, daily, on weekdays, weekly or as a cron expression. Runs of a task are at least 5 minutes apart.
+- **When**: once, at an interval, daily, on weekdays, weekly, biweekly (from the next chosen weekday on), monthly or as a cron expression. Runs of a task are at least 5 minutes apart.
 - **Where**: a new thread in a folder for each run, which gets its own workspace in a repository the factory knows, or one existing thread, which remembers the earlier runs.
 - **Manage**: the window shows the next run and the last ones. Pause, edit, delete or run a task now, and open a run's thread from it.
 - **Missed runs**: when the machine was off or the last run took too long, one late run replaces all that were missed.

@@ -9,7 +9,7 @@ import { piSessionRepository, usePiRepositories } from "@/features/threads/sessi
 import { useHarnessCatalog } from "@/features/threads/threadLists"
 import { useSessionRows } from "@/features/threads/threadSessions"
 import { createScheduledTask, replaceScheduledTask, type ModelRef } from "@/lib/client"
-import { browserTimezone, draftOf, newScheduleDraft, scheduleOf, type Frequency, type ScheduleDraft, type ScheduledTask, type TaskDefinition } from "@/lib/domain/schedules"
+import { browserTimezone, draftOf, MONTH_DAYS, newScheduleDraft, scheduleOf, type Frequency, type ScheduleDraft, type ScheduledTask, type TaskDefinition } from "@/lib/domain/schedules"
 import { INHERITED_MODEL, modelRefFor, selectableHarnesses } from "@/lib/domain/threads"
 import { baseName } from "@/lib/paths"
 
@@ -21,10 +21,13 @@ const FREQUENCIES: { value: Frequency; label: string }[] = [
   { value: "daily", label: "Every day" },
   { value: "weekdays", label: "Weekdays" },
   { value: "weekly", label: "Every week" },
+  { value: "biweekly", label: "Biweekly" },
+  { value: "monthly", label: "Monthly" },
   { value: "cron", label: "Cron" },
 ]
 const UNITS = [{ value: "minutes", label: "Minutes" }, { value: "hours", label: "Hours" }, { value: "days", label: "Days" }]
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((label, day) => ({ value: String(day), label }))
+const MONTH_DAY_OPTIONS = MONTH_DAYS.map((day) => ({ value: day, label: day }))
 const NEW_SESSIONS = "new"
 /** Sessions offered to continue, the newest ones. */
 const SESSIONS_OFFERED = 40
@@ -105,7 +108,8 @@ export function TaskForm({ task, onSave }: { task?: ScheduledTask; onSave: (save
 
 function ScheduleFields({ draft, onChange }: { draft: ScheduleDraft; onChange: (part: Partial<ScheduleDraft>) => void }) {
   const { frequency } = draft
-  const hasTime = frequency === "daily" || frequency === "weekdays" || frequency === "weekly"
+  const hasDay = frequency === "weekly" || frequency === "biweekly"
+  const hasTime = frequency === "daily" || frequency === "weekdays" || frequency === "monthly" || hasDay
   const zone = draft.timezone === browserTimezone() ? "" : ` (${draft.timezone})`
   return (
     <div className="grid grid-cols-3 gap-3">
@@ -123,8 +127,11 @@ function ScheduleFields({ draft, onChange }: { draft: ScheduleDraft; onChange: (
           <StyledSelect ariaLabel="Unit" options={UNITS} value={draft.unit} onChange={(value) => onChange({ unit: value as ScheduleDraft["unit"] })} />
         </Field>
       </>}
-      {frequency === "weekly" && <Field label="Day">
+      {hasDay && <Field label="Day">
         <StyledSelect ariaLabel="Day" options={WEEKDAYS} value={draft.weekday} onChange={(weekday) => onChange({ weekday })} />
+      </Field>}
+      {frequency === "monthly" && <Field label="Day of the month">
+        <StyledSelect ariaLabel="Day of the month" options={MONTH_DAY_OPTIONS} value={draft.monthDay} onChange={(monthDay) => onChange({ monthDay })} />
       </Field>}
       {hasTime && <Field label={`Time${zone}`}>
         <input type="time" aria-label="Time" value={draft.time} onChange={(event) => onChange({ time: event.target.value })} className={INPUT_CLASS} />

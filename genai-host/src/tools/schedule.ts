@@ -11,7 +11,7 @@ import type { ToolFactory } from "./deps.ts";
 type TaskRequest = {
   title?: string;
   prompt?: string;
-  schedule?: { cron?: string; everyMinutes?: number; runAt?: string; timezone?: string };
+  schedule?: { cron?: string; biweekly?: boolean; everyMinutes?: number; runAt?: string; timezone?: string };
   target?: "this_session" | "new_sessions";
   cwd?: string;
   enabled?: boolean;
@@ -63,6 +63,7 @@ export const scheduleTools: ToolFactory = ({ requestBackend }) => {
             "conversation: name goal, paths and what to report.",
         },
         cron: { type: "string", description: "Five fields, e.g. `0 8 * * 1-5`" },
+        biweekly: { type: "boolean", description: "With a `cron` of one weekday and time like `0 9 * * 1`, the day a digit from 0 (Sunday) to 6: only every other week, from the next such day on. Repeat it when you change the `cron`" },
         every_minutes: { type: "integer", minimum: 5 },
         run_at: { type: "string", description: "A single run: ISO time, e.g. 2030-05-01T08:00, local to `timezone` without an offset" },
         timezone: { type: "string", description: `IANA name, default the task's, for a new task ${HOST_TIMEZONE}` },
@@ -82,12 +83,15 @@ export const scheduleTools: ToolFactory = ({ requestBackend }) => {
       const everyMinutes = typeof input.every_minutes === "number" ? input.every_minutes : undefined;
       const [cron, runAt, timezone, target] = [text("cron"), text("run_at"), text("timezone"), text("target")];
       if (runAt !== undefined && Number.isNaN(Date.parse(runAt))) return { text: "`run_at` must be an ISO time like 2030-05-01T08:00.", isError: true };
+      const biweekly = input.biweekly === true;
       const hasSchedule = cron !== undefined || everyMinutes !== undefined || runAt !== undefined;
+      const isBiweeklyAlone = input.biweekly !== undefined && !hasSchedule;
+      if (isBiweeklyAlone || (biweekly && cron === undefined)) return { text: "`biweekly` needs the `cron` it belongs to.", isError: true };
       if (timezone !== undefined && !hasSchedule) return { text: "`timezone` needs the schedule it belongs to.", isError: true };
       const request: TaskRequest = {
         title: text("title"),
         prompt: text("prompt"),
-        schedule: hasSchedule ? { cron, everyMinutes, runAt, timezone: timezone ?? (id === undefined ? HOST_TIMEZONE : undefined) } : undefined,
+        schedule: hasSchedule ? { cron, biweekly: biweekly || undefined, everyMinutes, runAt, timezone: timezone ?? (id === undefined ? HOST_TIMEZONE : undefined) } : undefined,
         target: target === "this_session" || target === "new_sessions" ? target : undefined,
         cwd: text("folder"),
         enabled: typeof input.enabled === "boolean" ? input.enabled : undefined,

@@ -40,7 +40,11 @@ test("a change passes on only what it names", async () => {
   const { callTool } = await start({ [`POST ${TASKS}/task-1`]: (body) => (requests.push(JSON.parse(JSON.stringify(body))), TASK) });
   await callTool("schedule_task", { id: "task-1", enabled: false });
   await callTool("schedule_task", { id: "task-1", cron: "0 9 * * *" });
-  expect(requests).toEqual([{ enabled: false }, { schedule: { cron: "0 9 * * *" } }]);
+  await callTool("schedule_task", { id: "task-1", cron: "0 9 * * 1", biweekly: true });
+  expect(requests).toEqual([{ enabled: false }, { schedule: { cron: "0 9 * * *" } }, { schedule: { cron: "0 9 * * 1", biweekly: true } }]);
+  for (const biweekly of [true, false]) {
+    expect(await callTool("schedule_task", { id: "task-1", biweekly })).toMatchObject({ isError: true, text: expect.stringContaining("cron") });
+  }
 });
 
 test("an unreadable time never reaches the backend, and a refusal of the backend is the tool's error", async () => {

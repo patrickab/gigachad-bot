@@ -69,11 +69,11 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | [`FollowUpPending`](threads/workspace_follow_up_store.py.md#interface-FollowUpPending) | class | ×2 | ×3 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/threads/workspace_follow_up_store.py:63-67` |
 | [`NoThreadWorkspace`](threads/thread_workspaces.py.md#interface-NoThreadWorkspace) | class | ×2 | ×5 | The thread works in no workspace. | `src/lib/threads/thread_workspaces.py:140-141` |
 | [`NoticeLevel`](threads/thread_tool_status.py.md#interface-NoticeLevel) | constant | ×2 | ×2 |  | `src/lib/threads/thread_tool_status.py:38` |
-| [`ScheduledTask`](threads/scheduled_tasks.py.md#interface-ScheduledTask) | class | ×2 | ×8 | `next_run_at` is None while the task is paused and once a single run is over. | `src/lib/threads/scheduled_tasks.py:98-105` |
-| [`ScheduledTasks`](threads/scheduled_tasks.py.md#interface-ScheduledTasks) | class | ×2 | ×5 | One user's scheduled tasks. | `src/lib/threads/scheduled_tasks.py:209-343` |
+| [`ScheduledTask`](threads/scheduled_tasks.py.md#interface-ScheduledTask) | class | ×2 | ×8 | `next_run_at` is None while the task is paused and once a single run is over. | `src/lib/threads/scheduled_tasks.py:103-110` |
+| [`ScheduledTasks`](threads/scheduled_tasks.py.md#interface-ScheduledTasks) | class | ×2 | ×5 | One user's scheduled tasks. | `src/lib/threads/scheduled_tasks.py:239-374` |
 | [`SecretReferenceRefused`](threads/thread_secrets.py.md#interface-SecretReferenceRefused) | class | ×2 | ×2 | A reference that cannot be used: malformed, of another scheme, or not resolvable now. | `src/lib/threads/thread_secrets.py:61-62` |
 | [`SecretRequestNotFound`](threads/thread_secrets.py.md#interface-SecretRequestNotFound) | class | ×2 | ×2 | No such request for the thread, or it is not in the state the operation needs. | `src/lib/threads/thread_secrets.py:53-54` |
-| [`TaskDefinition`](threads/scheduled_tasks.py.md#interface-TaskDefinition) | class | ×2 | ×5 | Either `cwd`, the folder each run starts a new thread in (on `model`, None for the default one), or `thread_id`. | `src/lib/threads/scheduled_tasks.py:75-83` |
+| [`TaskDefinition`](threads/scheduled_tasks.py.md#interface-TaskDefinition) | class | ×2 | ×5 | Either `cwd`, the folder each run starts a new thread in (on `model`, None for the default one), or `thread_id`. | `src/lib/threads/scheduled_tasks.py:80-88` |
 | [`ThreadSecrets`](threads/thread_secrets.py.md#interface-ThreadSecrets) | class | ×2 | ×4 | The secret requests of every thread; callers check thread ownership themselves (`lib.threads.thread_owners`). | `src/lib/threads/thread_secrets.py:85-234` |
 | [`ThreadToolStatus`](threads/thread_tool_status.py.md#interface-ThreadToolStatus) | class | ×2 | ×5 | Every thread's tool-server status lines and notices; callers check thread ownership themselves. | `src/lib/threads/thread_tool_status.py:61-110` |
 | [`ThreadUiParts`](threads/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×2 | ×4 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.threads.thread_owners`). | `src/lib/threads/thread_ui_parts.py:72-182` |
@@ -105,17 +105,17 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | [`ROLE_NAME_PATTERN`](threads/thread_configs.py.md#interface-ROLE_NAME_PATTERN) | constant | ×1 | ×1 |  | `src/lib/threads/thread_configs.py:32` |
 | [`ReviewLimitReached`](threads/thread_workspaces.py.md#interface-ReviewLimitReached) | class | ×1 | ×1 | The agent had its `MAX_REVIEWS` reviews since the user last had a say. | `src/lib/threads/thread_workspaces.py:190-196` |
 | [`RoleName`](threads/thread_configs.py.md#interface-RoleName) | constant | ×1 | ×1 |  | `src/lib/threads/thread_configs.py:33` |
-| [`Schedule`](threads/scheduled_tasks.py.md#interface-Schedule) | class | ×1 | ×2 | Exactly one of `cron`, `every_minutes` and `run_at`; a `run_at` without an offset is a wall time of `timezone`. | `src/lib/threads/scheduled_tasks.py:66-72` |
+| [`Schedule`](threads/scheduled_tasks.py.md#interface-Schedule) | class | ×1 | ×2 | Exactly one of `cron`, `every_minutes` and `run_at`; a `run_at` without an offset is a wall time of `timezone`. | `src/lib/threads/scheduled_tasks.py:67-77` |
 | [`SecretHandleUnusable`](threads/thread_secrets.py.md#interface-SecretHandleUnusable) | class | ×1 | ×1 | The thread's request holds no reference to fetch: still open, declined, or answered with a value. | `src/lib/threads/thread_secrets.py:57-58` |
 | [`SecretNameUnknown`](threads/secret_allow_list.py.md#interface-SecretNameUnknown) | class | ×1 | ×1 | The name is not on the allow list. | `src/lib/threads/secret_allow_list.py:31-32` |
 | [`SecretRequest`](threads/thread_secrets.py.md#interface-SecretRequest) | class | ×1 | ×1 |  | `src/lib/threads/thread_secrets.py:70-74` |
 | [`SessionsAtWork`](threads/thread_workspaces.py.md#interface-SessionsAtWork) | class | ×1 | ×1 | Sessions work in the worktree that was to be released; the message names them. | `src/lib/threads/thread_workspaces.py:182-187` |
 | [`StatusLine`](threads/thread_tool_status.py.md#interface-StatusLine) | class | ×1 | ×1 |  | `src/lib/threads/thread_tool_status.py:42-46` |
 | [`TITLE_MAX_LENGTH`](threads/scheduled_tasks.py.md#interface-TITLE_MAX_LENGTH) | constant | ×1 | ×1 |  | `src/lib/threads/scheduled_tasks.py:38` |
-| [`TaskNotFound`](threads/scheduled_tasks.py.md#interface-TaskNotFound) | class | ×1 | ×1 | The user has no such task. | `src/lib/threads/scheduled_tasks.py:58-59` |
-| [`TaskRefused`](threads/scheduled_tasks.py.md#interface-TaskRefused) | class | ×1 | ×1 | The task cannot be as asked; the message says why. | `src/lib/threads/scheduled_tasks.py:54-55` |
-| [`TaskRun`](threads/scheduled_tasks.py.md#interface-TaskRun) | class | ×1 | ×1 | `thread_id` is None until the run reached a thread. | `src/lib/threads/scheduled_tasks.py:86-95` |
-| [`TaskRunning`](threads/scheduled_tasks.py.md#interface-TaskRunning) | class | ×1 | ×1 | The task's last run has not ended yet. | `src/lib/threads/scheduled_tasks.py:62-63` |
+| [`TaskNotFound`](threads/scheduled_tasks.py.md#interface-TaskNotFound) | class | ×1 | ×1 | The user has no such task. | `src/lib/threads/scheduled_tasks.py:59-60` |
+| [`TaskRefused`](threads/scheduled_tasks.py.md#interface-TaskRefused) | class | ×1 | ×1 | The task cannot be as asked; the message says why. | `src/lib/threads/scheduled_tasks.py:55-56` |
+| [`TaskRun`](threads/scheduled_tasks.py.md#interface-TaskRun) | class | ×1 | ×1 | `thread_id` is None until the run reached a thread. | `src/lib/threads/scheduled_tasks.py:91-100` |
+| [`TaskRunning`](threads/scheduled_tasks.py.md#interface-TaskRunning) | class | ×1 | ×1 | The task's last run has not ended yet. | `src/lib/threads/scheduled_tasks.py:63-64` |
 | [`ThreadConfig`](threads/thread_configs.py.md#interface-ThreadConfig) | class | ×1 | ×3 | A thread's role (file `roles/&lt;role>.role.md`), its agent and its deviations. | `src/lib/threads/thread_configs.py:98-101` |
 | [`ThreadConfigs`](threads/thread_configs.py.md#interface-ThreadConfigs) | class | ×1 | ×3 | The configuration record of every thread; callers check thread ownership themselves. | `src/lib/threads/thread_configs.py:104-174` |
 | [`ThreadWorkspace`](threads/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×1 | ×3 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/threads/thread_workspaces.py:242-257` |
@@ -185,7 +185,7 @@ The thread works in no workspace.
 NoticeLevel
 ```
 
-**`ScheduledTask`** · `src/lib/threads/scheduled_tasks.py:98-105` · class · ×2 files · ×8 uses
+**`ScheduledTask`** · `src/lib/threads/scheduled_tasks.py:103-110` · class · ×2 files · ×8 uses
 
 ```python
 class ScheduledTask(TaskDefinition)
@@ -193,7 +193,7 @@ class ScheduledTask(TaskDefinition)
 
 `next_run_at` is None while the task is paused and once a single run is over.
 
-**`ScheduledTasks`** · `src/lib/threads/scheduled_tasks.py:209-343` · class · ×2 files · ×5 uses
+**`ScheduledTasks`** · `src/lib/threads/scheduled_tasks.py:239-374` · class · ×2 files · ×5 uses
 
 ```python
 class ScheduledTasks
@@ -217,7 +217,7 @@ class SecretRequestNotFound(LookupError)
 
 No such request for the thread, or it is not in the state the operation needs.
 
-**`TaskDefinition`** · `src/lib/threads/scheduled_tasks.py:75-83` · class · ×2 files · ×5 uses
+**`TaskDefinition`** · `src/lib/threads/scheduled_tasks.py:80-88` · class · ×2 files · ×5 uses
 
 ```python
 class TaskDefinition(ContractModel)
@@ -454,13 +454,15 @@ The agent had its `MAX_REVIEWS` reviews since the user last had a say.
 RoleName
 ```
 
-**`Schedule`** · `src/lib/threads/scheduled_tasks.py:66-72` · class · ×1 files · ×2 uses
+**`Schedule`** · `src/lib/threads/scheduled_tasks.py:67-77` · class · ×1 files · ×2 uses
 
 ```python
 class Schedule(ContractModel)
 ```
 
 Exactly one of `cron`, `every_minutes` and `run_at`; a `run_at` without an offset is a wall time of `timezone`.
+
+`biweekly` skips every other week of a `cron` that names one weekday and time.
 
 **`SecretHandleUnusable`** · `src/lib/threads/thread_secrets.py:57-58` · class · ×1 files · ×1 uses
 
@@ -504,7 +506,7 @@ class StatusLine
 TITLE_MAX_LENGTH
 ```
 
-**`TaskNotFound`** · `src/lib/threads/scheduled_tasks.py:58-59` · class · ×1 files · ×1 uses
+**`TaskNotFound`** · `src/lib/threads/scheduled_tasks.py:59-60` · class · ×1 files · ×1 uses
 
 ```python
 class TaskNotFound(LookupError)
@@ -512,7 +514,7 @@ class TaskNotFound(LookupError)
 
 The user has no such task.
 
-**`TaskRefused`** · `src/lib/threads/scheduled_tasks.py:54-55` · class · ×1 files · ×1 uses
+**`TaskRefused`** · `src/lib/threads/scheduled_tasks.py:55-56` · class · ×1 files · ×1 uses
 
 ```python
 class TaskRefused(ValueError)
@@ -520,7 +522,7 @@ class TaskRefused(ValueError)
 
 The task cannot be as asked; the message says why.
 
-**`TaskRun`** · `src/lib/threads/scheduled_tasks.py:86-95` · class · ×1 files · ×1 uses
+**`TaskRun`** · `src/lib/threads/scheduled_tasks.py:91-100` · class · ×1 files · ×1 uses
 
 ```python
 class TaskRun(ContractModel)
@@ -528,7 +530,7 @@ class TaskRun(ContractModel)
 
 `thread_id` is None until the run reached a thread.
 
-**`TaskRunning`** · `src/lib/threads/scheduled_tasks.py:62-63` · class · ×1 files · ×1 uses
+**`TaskRunning`** · `src/lib/threads/scheduled_tasks.py:63-64` · class · ×1 files · ×1 uses
 
 ```python
 class TaskRunning(Exception)

@@ -463,7 +463,8 @@ export class LiveSession {
   private async takeExit(): Promise<void> {
     for (const listener of this.exitListeners) await listener();
     const turn = this.activeTurn;
-    if (!turn?.isEndedByStop) return this.endTurn(TURN_LEFT_WITHOUT_END);
+    // A turn may have its answer already, e.g. while Pi was pruning after it: the session file reads it so too.
+    if (!turn?.isEndedByStop) return this.endTurn(this.resultOf(turn) ?? TURN_LEFT_WITHOUT_END);
     const record = { type: "custom", customType: TURN_INTERRUPTED_TYPE, data: { turn: turn.key } };
     try {
       await appendToSessionFile(this.sessionFiles, this.file, [record]);
@@ -673,8 +674,7 @@ export class LiveSession {
     const turn = this.activeTurn;
     if (turn === null) return;
     if (!(await this.isPiIdle())) return;
-    const result = this.conversation.turns().find((candidate) => candidate.key === turn.key)?.result;
-    await this.endTurn(result ?? resultWithoutEnd);
+    await this.endTurn(this.resultOf(turn) ?? resultWithoutEnd);
   }
 
   /** Whether Pi runs and holds nothing; a process that is gone continues nothing, so it counts as idle. */
@@ -687,6 +687,11 @@ export class LiveSession {
       if (this.piProcess.isRunning) throw error;
       return true;
     }
+  }
+
+  /** The turn's result as its messages tell it; `undefined` while they give it no end. */
+  private resultOf(turn: ActiveTurn | null): TurnResult | undefined {
+    return this.conversation.turns().find((candidate) => candidate.key === turn?.key)?.result;
   }
 
   private async endTurn(result: TurnResult): Promise<void> {

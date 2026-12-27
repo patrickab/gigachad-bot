@@ -27,7 +27,8 @@
 //   ends it (`error` -> failed, `toolUse` -> still without an end, any other stop reason -> ended); a turn-handled
 //   record (`harness-bridge.turn-handled`, a turn whose message Pi handled without a run) ends it too, as does a
 //   step-stop record (`harness-bridge.step-stop`, a turn stopped after a step) and a turn-interrupted record
-//   (`harness-bridge.turn-interrupted`)
+//   (`harness-bridge.turn-interrupted`). After a prune note (`context-prune-note`) the turn's assistant messages no
+//   longer count, until an injected context (`harness-bridge.injected-context`) brings new work
 // - Speed: lines are classified by their first bytes, since Pi writes `type` (and for messages the role) first; only
 //   small lines and the last assistant message are parsed. A line of an unexpected shape is parsed whole
 // - Never writes below the sessions directory; knows no process and no socket (`status` and marks are the service's,
@@ -48,7 +49,7 @@ import {
   type FileStats,
 } from "./files";
 import { splitOutputRequest } from "./structuredOutput";
-import { STEP_STOP_TYPE, TURN_HANDLED_TYPE, TURN_INTERRUPTED_TYPE, TURN_MARKER_TYPE } from "./transcriptItems";
+import { INJECTED_CONTEXT_TYPE, PRUNE_NOTE_TYPE, STEP_STOP_TYPE, TURN_HANDLED_TYPE, TURN_INTERRUPTED_TYPE, TURN_MARKER_TYPE } from "./transcriptItems";
 import { defaultSessionsDir, isInside } from "./wire/paths";
 import { isPlainObject, parsedJson } from "../values";
 
@@ -92,6 +93,8 @@ type ScanState = {
   thinking: ThinkingLevel | null;
   lastEntryAt: string | null;
   lastTurn: LastTurnState | null;
+  /** A prune note followed the last turn's answer: the step after it does not reopen the turn. */
+  isAnswerNoted: boolean;
   /** The id of the file's last entry, the leaf; `null` before the first entry. */
   leafId: string | null;
   /** Whether any entry names a parent; a file whose entries name none is read in file order. */
@@ -111,7 +114,7 @@ type SessionRecord = FileRecord & { scan: ScanState };
 
 type PersistedIndex = { version: number; sessionsDirectory: string; records: FileRecord[] };
 
-const INDEX_VERSION = 7;
+const INDEX_VERSION = 8;
 const INDEX_FILE_NAME = "catalogue-index.json";
 /** How long a change waits for the index write that takes it in, with every other change until then. */
 export const INDEX_WRITE_INTERVAL_MS = 5000;
@@ -131,6 +134,8 @@ const UPKEEP_ENTRY_TYPES: ReadonlySet<unknown> = new Set(["usage", "session_info
 
 const ENTRY_TYPE_PATTERN = /^\{"type":"([a-z_]+)"/;
 const MESSAGE_ROLE_PATTERN = /^\{"type":"message","id":"[^"]*","parentId":(?:"[^"]*"|null),"timestamp":"[^"]*","message":\{"role":"([A-Za-z]+)"/;
+/** Pi writes `customType` before the content, so the prefix holds it however long the message is. */
+const CUSTOM_MESSAGE_TYPE_PATTERN = /^\{"type":"custom_message",(?:"(?:id|parentId|timestamp)":(?:"[^"]*"|null),)*"customType":"([^"]+)"/;
 const ENTRY_LINK_PATTERN = /^\{"type":"[a-z_]+","id":"([^"]*)","parentId":(?:"([^"]*)"|null)/;
 const ENTRY_TIMESTAMP_PATTERN = /^\{"type":"[a-z_]+","id":"[^"]*","parentId":(?:"[^"]*"|null),"timestamp":"([^"]+)"/;
 
@@ -205,6 +210,7 @@ function scanWholeFile(bytes: Uint8Array): ScanResult {
     thinking: null,
     lastEntryAt: null,
     lastTurn: null,
+    isAnswerNoted: false,
     leafId: null,
     isLinked: false,
   };
@@ -318,6 +324,7 @@ class LineScanner {
     const type = ENTRY_TYPE_PATTERN.exec(prefix)?.[1];
     const role = type === "message" ? MESSAGE_ROLE_PATTERN.exec(prefix)?.[1] : undefined;
     if (role !== undefined) return this.applyMessage(role, line, null);
+    if (type === "custom_message") return this.applyCustomMessage(CUSTOM_MESSAGE_TYPE_PATTERN.exec(prefix)?.[1]);
 
     const isSmallCustomEntry = type === "custom" && line.end - line.start <= SMALL_LINE_BYTES;
     const isOfKnownIrrelevantShape =
@@ -348,10 +355,15 @@ class LineScanner {
     if (entry.type === "custom" && isTurnEndRecord) this.endTurn();
   }
 
+  private applyCustomMessage(customType: string | undefined): void {
+    if (customType === PRUNE_NOTE_TYPE) this.state.isAnswerNoted = true;
+    if (customType === INJECTED_CONTEXT_TYPE) this.state.isAnswerNoted = false;
+  }
+
   /** `message`: the parsed message when the line was parsed already. */
   private applyMessage(role: string, line: Line, message: JsonObject | null): void {
     if (role === "assistant") {
-      this.lastAssistantLine = line;
+      if (!this.state.isAnswerNoted) this.lastAssistantLine = line;
       return;
     }
     if (role !== "user") return;
@@ -363,6 +375,7 @@ class LineScanner {
 
   private startTurn(): void {
     this.state.lastTurn = "unended";
+    this.state.isAnswerNoted = false;
     this.lastAssistantLine = null;
   }
 

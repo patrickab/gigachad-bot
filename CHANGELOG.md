@@ -2,6 +2,23 @@
 
 # 2026-12-27
 
+## feat: biweekly and monthly tasks, answers survive a later prune step
+
+*Interactive session*
+
+- Scheduled tasks can repeat **Biweekly**: pick a weekday and a time, the first run is the next such day
+- Scheduled tasks can repeat **Monthly**: pick a day from 1 to 28 and a time
+- Agents can set up biweekly tasks too: just ask for "every other Monday at 9"
+- An answer stays an answer when the agent tidies up its context right after it
+
+<details><summary>What changed</summary>
+
+- `scheduled_tasks` has a new column `biweekly`, valid with a cron of one weekday and time
+- harness-bridge recognises the note `context-prune-note` of pi-context-prune, in the transcript and in the session list, whose index is rebuilt once
+- Context injected after that note, e.g. a finished background process, lets the turn's end follow its messages again
+
+</details>
+
 ## feat(plots): number drafts, change them by edits and show each to users
 
 *Interactive session*

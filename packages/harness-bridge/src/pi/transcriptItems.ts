@@ -30,8 +30,10 @@
 //   handled the turn's message without a run) ends a turn without an assistant message `TURN_HANDLED_WITHOUT_RUN`.
 //   A turn-interrupted record (`TURN_INTERRUPTED_TYPE`, appended by the service) ends its turn `interrupted`.
 //   A step-stop record (`STEP_STOP_TYPE`: `RunHooks.afterStep` answered `stop`) ends its turn completed, a turn with a
-//   schema `output_missing`. The aborted answer Pi writes after it was no request to a model: it counts nowhere (no
+//   schema `output_missing` unless a prune note followed its answer. The aborted answer Pi writes after it was no request to a model: it counts nowhere (no
 //   item, position, model request or usage)
+//   A prune note (`PRUNE_NOTE_TYPE`: pi-context-prune asks for one more step, only to prune) keeps its turn ended by the
+//   answer before it, whatever that step does, unless the user steers it or the agent answers an injected context after it
 // - Structured output (`structuredOutput.ts`): a user message carrying an output request gives its turn that schema
 //   and a user item without the request; a completed turn with a schema answers the output read from its last
 //   non-blank assistant text, or fails `output_invalid` / `output_missing`
@@ -95,6 +97,8 @@ export const STEER_MARK_TYPE = "harness-bridge.steer";
 export const INJECTED_CONTEXT_TYPE = "harness-bridge.injected-context";
 export const TURN_HANDLED_TYPE = "harness-bridge.turn-handled";
 export const STEP_STOP_TYPE = "harness-bridge.step-stop";
+/** The custom message pi-context-prune adds after a turn's answer, before the step that prunes. */
+export const PRUNE_NOTE_TYPE = "context-prune-note";
 /** The record the service appends for a turn whose Pi it ended because the turn did not stop. */
 export const TURN_INTERRUPTED_TYPE = "harness-bridge.turn-interrupted";
 
@@ -129,6 +133,8 @@ type TurnState = {
   messageCount: number;
   /** The last assistant message, while nothing after it says the turn goes on. */
   lastAssistant: PiAssistantMessage | undefined;
+  /** The answer a prune note followed: it ends the turn. */
+  notedAnswer: PiAssistantMessage | undefined;
   /** Pi handled the turn's message without a run (a turn-handled record). */
   isHandledWithoutRun: boolean;
   isEndedInterrupted: boolean;
@@ -310,6 +316,7 @@ export class Conversation {
       isStarted: false,
       messageCount: 0,
       lastAssistant: undefined,
+      notedAnswer: undefined,
       isHandledWithoutRun: false,
       isEndedInterrupted: false,
       isStoppedAfterStep: false,
@@ -424,7 +431,10 @@ export class Conversation {
 
     switch (message.role) {
       case "user":
-        if (placement.kind === "steers") turn.lastAssistant = undefined;
+        if (placement.kind === "steers") {
+          turn.lastAssistant = undefined;
+          turn.notedAnswer = undefined;
+        }
         turn.outputSchema = outputSchemaOf(message.content) ?? turn.outputSchema;
         this.#keepImages(messageItemId(placement.key, placement.position), message.content);
         return;
@@ -435,11 +445,17 @@ export class Conversation {
         return;
       case "assistant":
         turn.lastAssistant = message;
-        turn.finalAssistantText = nonBlankTextOf(message) ?? turn.finalAssistantText;
+        if (turn.notedAnswer === undefined) turn.finalAssistantText = nonBlankTextOf(message) ?? turn.finalAssistantText;
         addUsage(turn.usage, message.usage);
         if (isContextCounting(message)) this.#contextTokens = contextTokensOf(message.usage);
         return;
       case "custom":
+        if (message.customType === PRUNE_NOTE_TYPE) turn.notedAnswer ??= turn.lastAssistant;
+        if (injectionOf(message) !== undefined && turn.notedAnswer !== undefined && !turn.isStoppedAfterStep) {
+          // New work: the answer still ends the turn until the agent reacts, then its last message does again.
+          turn.lastAssistant = turn.notedAnswer;
+          turn.notedAnswer = undefined;
+        }
         if (isFoldRecord(message.customType)) {
           const header = { id: messageItemId(placement.key, placement.position), turn: turn.id, at };
           this.#foldRecords.push(contextEditRecordOf(message, header));
@@ -493,12 +509,13 @@ function isSteerMark(entry: PiEntry): boolean {
 }
 
 function resultOf(turn: TurnState): TurnResult | undefined {
-  const end = turn.lastAssistant;
+  const end = turn.notedAnswer ?? turn.lastAssistant;
   if (turn.isEndedInterrupted) return { status: "interrupted" };
   if (turn.isStoppedAfterStep) {
     const usage = { ...turn.usage };
     if (turn.outputSchema === undefined) return { status: "completed", usage };
-    return structuredResultOf(turn.id, turn.outputSchema, undefined, usage);
+    const answerText = turn.notedAnswer === undefined ? undefined : turn.finalAssistantText;
+    return structuredResultOf(turn.id, turn.outputSchema, answerText, usage);
   }
   if (end === undefined) return turn.isHandledWithoutRun ? TURN_HANDLED_WITHOUT_RUN : undefined;
   switch (end.stopReason) {
