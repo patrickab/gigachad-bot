@@ -44,6 +44,7 @@ Facts:
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
+- [`src/frontend/lib/perf/requestHeaders.ts`](../../lib/perf/requestHeaders.ts.md)
 - [`src/frontend/lib/settings/deviceSettings.ts`](../../lib/settings/deviceSettings.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -56,12 +57,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProviderUsage`](#interface-ProviderUsage) | function | ×1 | ×1 | Subscription usage with muted meters per limit, expandable for reset times and the Claude accounts. | `src/frontend/features/navigation/ProviderUsage.tsx:122-173` |
-| [`ProviderUsagePoll`](#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:115-119` |
+| [`ProviderUsage`](#interface-ProviderUsage) | function | ×1 | ×1 | Subscription usage with muted meters per limit, expandable for reset times and the Claude accounts. | `src/frontend/features/navigation/ProviderUsage.tsx:129-181` |
+| [`ProviderUsagePoll`](#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:121-126` |
 
 <a id="interface-ProviderUsage"></a>
 
-**`ProviderUsage`** · `src/frontend/features/navigation/ProviderUsage.tsx:122-173` · function · ×1 files · ×1 uses
+**`ProviderUsage`** · `src/frontend/features/navigation/ProviderUsage.tsx:129-181` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ProviderUsage()
@@ -71,7 +72,7 @@ Subscription usage with muted meters per limit, expandable for reset times and t
 
 <a id="interface-ProviderUsagePoll"></a>
 
-**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:115-119` · function · ×1 files · ×1 uses
+**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:121-126` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ProviderUsagePoll()

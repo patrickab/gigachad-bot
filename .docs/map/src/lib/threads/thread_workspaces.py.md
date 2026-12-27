@@ -11,6 +11,7 @@ Consumes:
 Provides:
 - Opening a workspace with its preview and context file, and releasing one no thread got
 - The place of a turn: the worktree, or the main checkout read-only while the work merges or after it landed
+- Refusing a repeated keyed message: for a thread with a workspace nothing changes before the continuation lock is held and the thread is found not to hold the key
 - Asking for, pausing, holding and starting a merge or review
 
 State:
@@ -21,6 +22,7 @@ Facts:
 - A sync runs only when the workspace is behind its target or holds a conflict
 - Locks are taken in the order continuation, folder
 - Releasing for a delete or archive retries while the factory answers busy
+- A keyed message drops the planned turn only after the repeat check, so a repeat leaves that turn alone
 
 ## Directory
 

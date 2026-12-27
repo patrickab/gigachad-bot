@@ -9,7 +9,8 @@ Consumes:
 - The device's stored sidebar width
 
 Provides:
-- Calls completion once at most, also on key repeat or click plus shortcut, with the text as it is at that moment, which is partial while the stream still runs
+- Calls completion once at most, also on key repeat or click plus shortcut, with the text as it is at that moment, which is partial while the stream still runs or after it failed
+- A failed recognition or an unreadable pasted image shown above the text, never inside it
 
 Invariants:
 - The caller must unmount the panel on completion: confirming does not stop a running stream, unmounting does
@@ -20,7 +21,7 @@ State:
 Facts:
 - Clearing the image (Alt+R) aborts its stream, and only then does pasting an image start a new run
 - Edits made while the text still streams are overwritten by the next token
-- The confirm shortcut also works with no text yet, while the confirm button is disabled then
+- Neither the button nor the shortcut confirms while the text is empty or only whitespace
 
 ## Directory
 
