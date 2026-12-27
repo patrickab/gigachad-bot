@@ -12,7 +12,7 @@ import { callAction } from "../core.ts";
 import { actionView } from "./factory-tool.ts";
 import { ACTIONS } from "./namespaces.ts";
 import { commitSettings, expectError, failure, git, RUN, until } from "../base/base-test-kit.ts";
-import { caseDir, fakeRecord, ID_1, ID_2, makeRepo, recordOf, runnerEnded, runnerHolding, setMachine, stateOf, TASK_ENTRY, useCoreFixture, waveId, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
+import { caseDir, fakeRecord, ID_1, ID_2, makeRepo, recordOf, runnerEnded, runnerHolding, setMachine, stateEntry, stateOf, TASK_ENTRY, useCoreFixture, waveId, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { sentCommands, stubTaskRunners, registeredRepo } from "./actions-test-kit.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
 import { summarize } from "../task/task-views.ts";
@@ -318,6 +318,66 @@ describe("task actions", () => {
       { path: "a.txt", added: 1, removed: 0 },
     ]);
     expect(diff.diff).toContain("+more");
+  }, 30_000);
+
+  test("tasks.diff: a merged task's change stays readable once its branch and target are gone", async () => {
+    const repo = makeRepo();
+    const record = await writeRestingTask(repo, "done");
+    commitOnBranch(repo, record.branch, "a.txt", "a\nmore\n");
+    const merged = git(repo, "rev-parse", record.branch);
+    writeSession(record, [
+      { type: "session", version: 3, id: record.sessionId, cwd: repo },
+      { ...TASK_ENTRY, data: { ...TASK_ENTRY.data, branch: record.branch, mainBranch: "a-wave-branch-that-is-gone" } },
+      { type: "custom", customType: "factory-merge", timestamp: "2026-01-01T00:00:01.000Z", data: { round: 1, ok: true, commit: merged } },
+      stateEntry("done"),
+    ]);
+    git(repo, "branch", "-D", record.branch);
+    const { files } = (await callAction("tasks.diff", { id: record.id })) as { files: object[] };
+    expect(files).toEqual([{ path: "a.txt", added: 1, removed: 0 }]);
+  }, 30_000);
+
+  test("tasks.diff: a merged task that runs again shows its new work, not the landed commit", async () => {
+    const repo = makeRepo();
+    const record = await writeRestingTask(repo, "done");
+    commitOnBranch(repo, record.branch, "a.txt", "a\nlanded\n");
+    const merged = git(repo, "rev-parse", record.branch);
+    git(repo, "merge", "--quiet", "--ff-only", record.branch);
+    commitOnBranch(repo, record.branch, "follow-up.txt", "new\n");
+    writeSession(record, [
+      { type: "session", version: 3, id: record.sessionId, cwd: repo },
+      { ...TASK_ENTRY, data: { ...TASK_ENTRY.data, branch: record.branch } },
+      { type: "custom", customType: "factory-merge", timestamp: "2026-01-01T00:00:01.000Z", data: { round: 1, ok: true, commit: merged } },
+      stateEntry("done"),
+      { type: "custom", customType: "factory-round", timestamp: "2026-01-01T00:00:02.000Z", data: { round: 2 } },
+      stateEntry("running"),
+    ]);
+    const { files } = (await callAction("tasks.diff", { id: record.id })) as { files: object[] };
+    expect(files).toEqual([{ path: "follow-up.txt", added: 1, removed: 0 }]);
+  }, 30_000);
+
+  test("tasks.get: a long file list comes in pages that hold every file; a page of messages needs its round", async () => {
+    const repo = makeRepo();
+    const record = await writeRestingTask(repo);
+    const names = Array.from({ length: 700 }, (_, index) => `a-file-with-a-long-enough-name-${index}-ä.txt`);
+    git(repo, "checkout", "--quiet", record.branch);
+    for (const name of names) writeFileSync(join(repo, name), "x\n");
+    git(repo, "add", "-A");
+    git(repo, "commit", "--quiet", "-m", "many");
+    git(repo, "checkout", "--quiet", "main");
+    const page = async (page: number) => ((await callAction("tasks.get", { id: record.id, part: "files", page })) as { text: string }).text;
+    const first = await page(1);
+    const count = Number(/\[Part 1 of (\d+)\..*with the same call and `page`/.exec(first)![1]);
+    const pages = [first];
+    for (let number = 2; number <= count; number++) pages.push(await page(number));
+    expect(pages.filter((text) => Buffer.byteLength(text) > 18_000)).toEqual([]);
+    expect(names.filter((name) => !pages.join("\n").includes(name))).toEqual([]);
+    await expectError(callAction("tasks.get", { id: record.id, part: "messages", page: 2 }), "invalid");
+
+    const diff = (await callAction("tasks.diff", { id: record.id, paths: [names[0]!] })) as { page: string };
+    expect(diff.page).toContain("+x");
+    const { text } = await callFactoryTool({ action: "tasks.diff", id: record.id }, "coder", {});
+    expect(Buffer.byteLength(text)).toBeLessThanOrEqual(18_000);
+    expect(text).toContain("600 files: tasks.get with part: files lists all");
   }, 30_000);
 
   test("retry from blocked sends /factory retry", async () => {

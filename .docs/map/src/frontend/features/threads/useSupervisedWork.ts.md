@@ -29,11 +29,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSupervisedWork`](#interface-useSupervisedWork) | function | ×1 | ×1 | Finds the factory work under way of a session, undefined without any; kept current while the page is visible and `rows`… | `src/frontend/features/threads/useSupervisedWork.ts:30-39` |
+| [`heldSupervisedWork`](#interface-heldSupervisedWork) | function | ×1 | ×1 | Finds the factory work of a session in the last answer read; reads nothing itself. | `src/frontend/features/threads/useSupervisedWork.ts:37-39` |
+| [`useSupervisedWork`](#interface-useSupervisedWork) | function | ×1 | ×1 | Finds the factory work under way of a session, undefined without any; kept current while the page is visible and `rows`… | `src/frontend/features/threads/useSupervisedWork.ts:42-48` |
+
+<a id="interface-heldSupervisedWork"></a>
+
+**`heldSupervisedWork`** · `src/frontend/features/threads/useSupervisedWork.ts:37-39` · function · ×1 files · ×1 uses
+
+```ts
+export function heldSupervisedWork(): (row: SessionRow) => FactoryWork | undefined
+```
+
+Finds the factory work of a session in the last answer read; reads nothing itself.
 
 <a id="interface-useSupervisedWork"></a>
 
-**`useSupervisedWork`** · `src/frontend/features/threads/useSupervisedWork.ts:30-39` · function · ×1 files · ×1 uses
+**`useSupervisedWork`** · `src/frontend/features/threads/useSupervisedWork.ts:42-48` · function · ×1 files · ×1 uses
 
 ```ts
 export function useSupervisedWork(rows: readonly SessionRow[]): (row: SessionRow) => FactoryWork | undefined

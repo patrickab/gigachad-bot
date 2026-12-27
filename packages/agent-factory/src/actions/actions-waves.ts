@@ -98,7 +98,11 @@ export const WAVES = namespace({
       params: { id: WAVE_ID },
       mutates: false,
       run: (params) => waveDetail(params.id),
-      view: (result) => waveCard(result.wave, `wave ${result.wave.tag}`),
+      view: (result) => {
+        const built = waveCard(result.wave, `wave ${result.wave.tag}`);
+        const taskIds = new Map(result.wave.tasks.map((task) => [task.key, short(task.id)]));
+        return { ...built, tasks: built.tasks?.map((task) => ({ ...task, id: taskIds.get(task.key) })) };
+      },
     }),
     "waves.table": action({
       summary: "Show a wave's table: one row per agent with its tokens, tools, time, cost and role figures, the sums by role and the wave's flow",

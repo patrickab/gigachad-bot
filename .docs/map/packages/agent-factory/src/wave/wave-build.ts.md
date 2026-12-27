@@ -41,6 +41,7 @@ Facts:
 - A goal changed during a turn keeps the wave orchestrating instead of letting it build on the old goal
 - An orchestrating turn that changed files in its folder blocks the wave, even when it ended with a closing
 - The event that begins the wait for unmerged waves, or else the review, says that the wave is built; a wave on a stack commit of an earlier release never says so, so what comes after it waits for its merge
+- A wave held back writes the built event again only when no merge hold is open or a stage detail hides the wait, so a second hold after an added task is counted
 - No coder's question is noted while the orchestrator has an open question of its own asked after it, whatever that one is about
 
 ## Directory

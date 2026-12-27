@@ -23,6 +23,7 @@ const WITHOUT_FILE: MachineSettings = {
   appCompressBelowMb: 12000,
   appStopBelowMb: 5000,
   warmPreviews: 2,
+  perfDetailDays: 90,
 };
 const SOURCES_WITHOUT_FILE: ReturnType<typeof machineSettingSources> = {
   name: "hardware",
@@ -37,6 +38,7 @@ const SOURCES_WITHOUT_FILE: ReturnType<typeof machineSettingSources> = {
   appCompressBelowMb: "default",
   appStopBelowMb: "default",
   warmPreviews: "default",
+  perfDetailDays: "default",
 };
 
 let directory: string;
@@ -96,6 +98,7 @@ test("a full file sets every entry", () => {
     appCompressBelowMb: 11,
     appStopBelowMb: 12,
     warmPreviews: 0,
+    perfDetailDays: 1,
   };
   writeFileSync(machineFile, Bun.YAML.stringify(settings));
   expect(machineSettings()).toEqual(settings);

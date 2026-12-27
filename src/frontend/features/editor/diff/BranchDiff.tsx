@@ -11,8 +11,8 @@ import { DiffSurface, type DiffReview } from "./DiffSurface"
 export type BranchDiffReview = DiffReview
 
 /** A branch's changes. `files` come parsed by `parseBranchDiff` (undefined while the first read runs), `root` names the branch. */
-export function BranchDiff({ files, root, review, renderAsk }: {
-  files: BranchDiffFile[] | undefined; root: string; review: BranchDiffReview; renderAsk?: (props: AskProps) => ReactNode
+export function BranchDiff({ files, root, review, renderAsk, onClose }: {
+  files: BranchDiffFile[] | undefined; root: string; review: BranchDiffReview; renderAsk?: (props: AskProps) => ReactNode; onClose?: () => void
 }) {
-  return <DiffSurface files={files} root={root} review={review} renderAsk={renderAsk} />
+  return <DiffSurface files={files} root={root} review={review} renderAsk={renderAsk} onClose={onClose} />
 }

@@ -63,7 +63,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryRead`](#interface-factoryRead) | function | ×4 | ×4 | The shared read of a view's declaration: equal action and params give the same one. | `src/frontend/lib/client/state/factoryReads.ts:163-170` |
+| [`factoryRead`](#interface-factoryRead) | function | ×5 | ×5 | The shared read of a view's declaration: equal action and params give the same one. | `src/frontend/lib/client/state/factoryReads.ts:163-170` |
 | [`FactoryReadAction`](#interface-FactoryReadAction) | type | ×2 | ×4 |  | `src/frontend/lib/client/state/factoryReads.ts:31` |
 | [`subscribeFactoryReads`](#interface-subscribeFactoryReads) | function | ×2 | ×4 | Run `listener` when the value or failure of any factory read changed. | `src/frontend/lib/client/state/factoryReads.ts:184-187` |
 | [`FactoryReadAnswers`](#interface-FactoryReadAnswers) | interface | ×1 | ×1 | The factory reads views share, by action, with the answer each gives. | `src/frontend/lib/client/state/factoryReads.ts:23-29` |
@@ -73,7 +73,7 @@ Facts:
 
 <a id="interface-factoryRead"></a>
 
-**`factoryRead`** · `src/frontend/lib/client/state/factoryReads.ts:163-170` · function · ×4 files · ×4 uses
+**`factoryRead`** · `src/frontend/lib/client/state/factoryReads.ts:163-170` · function · ×5 files · ×5 uses
 
 ```ts
 export function factoryRead<A extends FactoryReadAction>({ action, params }: FactoryViewRead<A>): FactoryRead<FactoryReadAnswers[A]>

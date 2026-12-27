@@ -1,6 +1,8 @@
 // The wire between a Pi service and its clients: one JSON frame per line over the service's unix socket.
 // - A client calls a method by name (`call`) and gets its `result` or `failure`; it opens an event stream (`subscribe`)
 //   that sends `event` frames until it is ended (`unsubscribe`), fails once (`failure`) or the connection closes
+// - A `call` may carry the caller's performance trace (`perf`), under which the service records what it does for it; a
+//   service from before this field ignores it
 // - A failure carries every field of `EngineError`, so the client rebuilds it whole
 // - `Uint8Array` values survive the wire as tagged base64 objects; a `Set` or `Map` is refused, since JSON would turn it
 //   into `{}` silently
@@ -67,7 +69,7 @@ export type EncodedEngineError = {
 };
 
 export type ClientFrame =
-  | { kind: "call"; id: number; method: string; input: unknown }
+  | { kind: "call"; id: number; method: string; input: unknown; trace?: string }
   | { kind: "subscribe"; id: number; scope: EventScope; from?: Cursor }
   | { kind: "unsubscribe"; id: number };
 

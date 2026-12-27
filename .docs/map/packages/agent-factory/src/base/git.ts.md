@@ -121,14 +121,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`git`](#interface-git) | function | ×47 | ×197 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:34-41` |
+| [`git`](#interface-git) | function | ×47 | ×198 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:34-41` |
 | [`isAncestor`](#interface-isAncestor) | function | ×18 | ×31 | Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. | `packages/agent-factory/src/base/git.ts:296-300` |
 | [`primaryCheckout`](#interface-primaryCheckout) | function | ×13 | ×20 | Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). | `packages/agent-factory/src/base/git.ts:213-216` |
 | [`nulList`](#interface-nulList) | function | ×9 | ×13 |  | `packages/agent-factory/src/base/git.ts:60-62` |
 | [`checkedOutBranch`](#interface-checkedOutBranch) | function | ×7 | ×7 | The short name of the branch checked out in `cwd`: a linked worktree answers its own. | `packages/agent-factory/src/base/git.ts:53-58` |
 | [`snapshotCommit`](#interface-snapshotCommit) | function | ×7 | ×8 | The working tree of `root` (`snapshotTree`) as a commit on HEAD; no branch, index or file is touched. | `packages/agent-factory/src/base/git.ts:263-267` |
+| [`snapshotTree`](#interface-snapshotTree) | function | ×7 | ×10 | Tree id of the working tree of `root` as it is now: tracked and untracked files, ignored ones left out; under… | `packages/agent-factory/src/base/git.ts:242-260` |
 | [`mergeTrees`](#interface-mergeTrees) | function | ×6 | ×11 | `git merge-tree --write-tree` of `theirs` onto `ours` from `base` (commits or trees): the tree and the conflicting… | `packages/agent-factory/src/base/git.ts:134-141` |
-| [`snapshotTree`](#interface-snapshotTree) | function | ×6 | ×9 | Tree id of the working tree of `root` as it is now: tracked and untracked files, ignored ones left out; under… | `packages/agent-factory/src/base/git.ts:242-260` |
 | [`taskBase`](#interface-taskBase) | function | ×6 | ×11 | The commit the task's own change sits on: its stack commit, else the merge base of HEAD and its target branch. What is… | `packages/agent-factory/src/base/git.ts:361-368` |
 | [`treeDiff`](#interface-treeDiff) | function | ×6 | ×7 | The tree `tree` (`snapshotTree`: untracked files included) against `base`. `LOCKFILES` go last in the patch. | `packages/agent-factory/src/base/git.ts:428-440` |
 | [`TaskDiff`](#interface-TaskDiff) | interface | ×5 | ×10 |  | `packages/agent-factory/src/base/git.ts:418-425` |
@@ -174,7 +174,7 @@ Facts:
 
 <a id="interface-git"></a>
 
-**`git`** · `packages/agent-factory/src/base/git.ts:34-41` · function · ×47 files · ×197 uses
+**`git`** · `packages/agent-factory/src/base/git.ts:34-41` · function · ×47 files · ×198 uses
 
 ```ts
 export async function git(exec: Exec, cwd: string, args: string[], env?: Record<string, string>): Promise<string>
@@ -230,6 +230,17 @@ export async function snapshotCommit(exec: Exec, root: string, message: string, 
 
 The working tree of `root` (`snapshotTree`) as a commit on HEAD; no branch, index or file is touched.
 
+<a id="interface-snapshotTree"></a>
+
+**`snapshotTree`** · `packages/agent-factory/src/base/git.ts:242-260` · function · ×7 files · ×10 uses
+
+```ts
+export async function snapshotTree(exec: Exec, root: string, { trackedOnly = false } = {}): Promise<string>
+```
+
+Tree id of the working tree of `root` as it is now: tracked and untracked files, ignored ones left out; under
+`trackedOnly` exactly the files of its index, one deleted only on disk as staged. Staged in a scratch copy of its index: the checkout's own index stays as it is.
+
 <a id="interface-mergeTrees"></a>
 
 **`mergeTrees`** · `packages/agent-factory/src/base/git.ts:134-141` · function · ×6 files · ×11 uses
@@ -240,17 +251,6 @@ export async function mergeTrees(exec: Exec, cwd: string, base: string | null, o
 
 `git merge-tree --write-tree` of `theirs` onto `ours` from `base` (commits or trees): the tree and the conflicting
 paths. A `base` of null is every merge base git finds. `prefersOurs` takes `ours` where lines conflict.
-
-<a id="interface-snapshotTree"></a>
-
-**`snapshotTree`** · `packages/agent-factory/src/base/git.ts:242-260` · function · ×6 files · ×9 uses
-
-```ts
-export async function snapshotTree(exec: Exec, root: string, { trackedOnly = false } = {}): Promise<string>
-```
-
-Tree id of the working tree of `root` as it is now: tracked and untracked files, ignored ones left out; under
-`trackedOnly` exactly the files of its index, one deleted only on disk as staged. Staged in a scratch copy of its index: the checkout's own index stays as it is.
 
 <a id="interface-taskBase"></a>
 

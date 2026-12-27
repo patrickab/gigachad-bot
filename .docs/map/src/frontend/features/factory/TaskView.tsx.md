@@ -5,9 +5,8 @@ Desktop screen of one factory task: session, brief, handoff, changes and preview
 Where a user follows and steers one background coding task: reads what the agent does, comments on its diff, retries or cancels it. It ties the separate readers of the task (list, last message, timeline, diff, session) together. The phone has a screen of its own over the same readers.
 
 Consumes:
-- The task from its repository's shared task list; until that list holds it the pane shows a loading text and the agent panel is missing
-- The coder's last message from `tasks.get`, because a listed task does not carry it
-- The task's revision text from `states.ts`, whose change triggers the re-reads
+- The task's row from its repository's shared task list, which shows title, state and commands at once; a task in no list is its detail
+- The task's detail from `tasks.get` (branch, session id, last message), read again when the row's revision text from `states.ts` changes
 - The diff and the pending review comments from `useTaskReview`
 - Factory commands `tasks.retry` and `tasks.cancel`
 
@@ -16,7 +15,7 @@ Provides:
 
 Invariants:
 - Retry, Cancel and messaging follow only the actions the factory lists for the task, never the state
-- The screen must be keyed by task: the timeline reader keeps the id it was mounted with
+- The screen must be keyed by task: the timeline hook keeps the entries of the id it was mounted with
 - The handoff and the brief's final message are the factory's `lastMessage`, not the last coder entry of the timeline, which can be a commit message the coder was asked for
 - The diff is read only while the Changes or Handoff pane is shown or review comments are pending
 - The session is read only while the Session pane is shown, and its error is shown only then
@@ -25,8 +24,8 @@ State:
 - Chosen pane, open agent panel and the cancel question live in the component
 
 Facts:
-- A screen restored before the task list was read has no session id yet; the session is read once the list holds the task
-- Timeline and last message are read whichever pane is shown
+- The session and the question about a selected passage wait for the detail: a row has neither session id nor branch
+- Timeline and session follow the session's change notices, not the task's row; timeline and last message are read whichever pane is shown
 - The handoff pane exists only while no runner holds the task and the coder has said something; otherwise the session shows instead
 - The header has room for one error at a time, the command's first
 

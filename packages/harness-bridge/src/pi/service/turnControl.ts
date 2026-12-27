@@ -5,6 +5,8 @@
 //   back or changed, until the moment the agent takes it. The list is `pendingMessages`, in send order
 // - Follow-up (`queue`): gets its turn key when it is queued; when the turn before it ends (`Sessions.onTurnEnded`) the
 //   oldest one starts as a turn of its own, behind its own turn marker. On an idle session it starts at once, as `send`
+// - A held message keeps the performance trace of its `send`: the turn it starts is recorded under it, not under that of
+//   the turn before
 // - Held messages whose turn cannot start (the session is open in another Pi) are not held again: their turn ends
 //   failed, and an error notice per message keeps its text in the thread
 // - Steer: Pi reads steers at one point, between the end of a step (one model answer and its tool calls) and the next
@@ -48,6 +50,7 @@
 // The operation group of turn control, listed in `sessionMethods.ts`, which creates the one `TurnControl` every group
 // gets; builds on `sessions.ts` (turns, live sessions) and `liveSession.ts` (Pi events, prompts).
 import { EngineError, type PendingMessage, type SessionId, type StepDecision, type TurnId, type TurnResult, type TurnUsage, type UserContent } from "harness-bridge";
+import { currentTrace, runWithTrace } from "perf";
 
 import { decodeTurnId, encodeTurnId, newTurnKey } from "../ids";
 import { STEER_OPENING_TITLE, STEP_STOP_ANSWER } from "../piExtension";
@@ -72,6 +75,8 @@ type HeldMessage = {
   /** The key of the turn it starts if it starts one: a follow-up always, a steer when its turn ended without it. */
   key: string;
   result: ReturnType<typeof Promise.withResolvers<TurnResult>>;
+  /** The performance trace of the call that sent it. */
+  trace: string | undefined;
 };
 
 /** One session's unread messages in send order; `handedOver`: the steers Pi got as one prompt and has not read. */
@@ -228,7 +233,13 @@ export class TurnControl {
   }
 
   private hold(id: SessionId, delivery: PendingMessage["delivery"], prompt: TurnPrompt): HeldMessage {
-    const message = { key: newTurnKey(), prompt, pending: newPending(delivery, prompt), result: Promise.withResolvers<TurnResult>() };
+    const message = {
+      key: newTurnKey(),
+      prompt,
+      pending: newPending(delivery, prompt),
+      result: Promise.withResolvers<TurnResult>(),
+      trace: currentTrace(),
+    };
     this.pendingOf(id).held.push(message);
     this.announcePending(id);
     return message;
@@ -352,7 +363,7 @@ export class TurnControl {
     // A follow-up steered into the turn that ended now has a turn after all.
     const turn = encodeTurnId(id, first.key);
     this.resultsWithoutTurn.delete(turn);
-    const started = this.sessions.runTurn(id, first.key, mergedPrompt(starting));
+    const started = runWithTrace(first.trace, () => this.sessions.runTurn(id, first.key, mergedPrompt(starting)));
     const running = this.sessions.runningTurnOf(id);
     if (running?.key === first.key) void running.result.then(first.result.resolve);
     started.catch((error: unknown) => {

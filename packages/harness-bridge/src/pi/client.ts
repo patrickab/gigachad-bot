@@ -31,6 +31,7 @@
 // - An iteration its consumer left (`return`) is done at once: events that arrived before are dropped, while one that
 //   ends otherwise still yields them first
 // - A frame that is no JSON closes the connection, as a lost connection does
+// - A call carries the caller's performance trace (`currentTrace` of `perf`), if it has one
 // - Failures arrive as the service's `EngineError`, rebuilt whole; a lost connection rejects its calls and open
 //   iterations `unavailable`, while `close` ends the iterations as done
 // - Every program that connects loads this file and what it imports, so it imports nothing of `service/`: it only names
@@ -42,6 +43,7 @@ import { createConnection, type Socket } from "node:net";
 import { fileURLToPath } from "node:url";
 
 import { EngineError, type Cursor, type EngineEvent } from "harness-bridge";
+import { currentTrace } from "perf";
 
 import { loadExtraModules } from "./extraModules";
 import { servedMethods } from "./wire/operations";
@@ -386,7 +388,7 @@ export class ServiceConnection {
     const id = this.nextRequestId++;
     return new Promise((resolve, reject) => {
       this.pendingCalls.set(id, { resolve: resolve as (output: unknown) => void, reject });
-      this.sendOrFail({ kind: "call", id, method, input }, id);
+      this.sendOrFail({ kind: "call", id, method, input, trace: currentTrace() }, id);
     });
   }
 

@@ -198,8 +198,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`TaskView`](#interface-TaskView) | interface | ×23 | ×67 | A task as every client sees it. `running`: a live runner holds the task. | `packages/agent-factory/src/answers.ts:232-308` |
 | [`State`](#interface-State) | type | ×21 | ×45 | `waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a task… | `packages/agent-factory/src/answers.ts:23` |
-| [`TaskView`](#interface-TaskView) | interface | ×21 | ×65 | A task as every client sees it. `running`: a live runner holds the task. | `packages/agent-factory/src/answers.ts:232-308` |
 | [`WaveView`](#interface-WaveView) | interface | ×21 | ×64 | A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. | `packages/agent-factory/src/answers.ts:429-484` |
 | [`WaveStage`](#interface-WaveStage) | type | ×20 | ×43 |  | `packages/agent-factory/src/answers.ts:350` |
 | [`PlanState`](#interface-PlanState) | interface | ×16 | ×70 |  | `packages/agent-factory/src/answers.ts:501-521` |
@@ -276,7 +276,7 @@ Facts:
 | [`TestSelection`](#interface-TestSelection) | type | ×3 | ×5 | What a gate step said it ran: `selected` of `total` test files, or every test for `all`, the reason. | `packages/agent-factory/src/answers.ts:93` |
 | [`ThinkingLevel`](#interface-ThinkingLevel) | type | ×3 | ×4 |  | `packages/agent-factory/src/answers.ts:359` |
 | [`TimelineEntry`](#interface-TimelineEntry) | type | ×3 | ×7 | One entry of `tasks.timeline`, discriminated on `kind`. | `packages/agent-factory/src/answers.ts:176` |
-| [`TimelineKind`](#interface-TimelineKind) | type | ×3 | ×3 |  | `packages/agent-factory/src/answers.ts:174` |
+| [`TimelineKind`](#interface-TimelineKind) | type | ×3 | ×4 |  | `packages/agent-factory/src/answers.ts:174` |
 | [`TreeRow`](#interface-TreeRow) | interface | ×3 | ×33 |  | `packages/agent-factory/src/answers.ts:1199-1232` |
 | [`UsageSum`](#interface-UsageSum) | type | ×3 | ×3 | `MachineUsage` of several launches or commands: CPU fields summed over the known, peaks the highest known, each null… | `packages/agent-factory/src/answers.ts:984` |
 | [`WaveMerge`](#interface-WaveMerge) | type | ×3 | ×4 | The commit range that reached the target: `to`, the wave's merge commit on the target, with `ref`, the ref that keeps… | `packages/agent-factory/src/answers.ts:423` |
@@ -406,6 +406,16 @@ Facts:
 | [`WorkKind`](#interface-WorkKind) | type | ×0 | ×0 |  | `packages/agent-factory/src/answers.ts:602` |
 | [`WorkspaceConflict`](#interface-WorkspaceConflict) | interface | ×0 | ×0 |  | `packages/agent-factory/src/answers.ts:1275-1282` |
 
+<a id="interface-TaskView"></a>
+
+**`TaskView`** · `packages/agent-factory/src/answers.ts:232-308` · interface · ×23 files · ×67 uses
+
+```ts
+export interface TaskView
+```
+
+A task as every client sees it. `running`: a live runner holds the task.
+
 <a id="interface-State"></a>
 
 **`State`** · `packages/agent-factory/src/answers.ts:23` · type · ×21 files · ×45 uses
@@ -417,16 +427,6 @@ export type State
 `waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a
 task of a wave passed its gates and waits for the wave's reviewer (`review-each.ts`), whose
 verdict comes as `/factory reviewed`.
-
-<a id="interface-TaskView"></a>
-
-**`TaskView`** · `packages/agent-factory/src/answers.ts:232-308` · interface · ×21 files · ×65 uses
-
-```ts
-export interface TaskView
-```
-
-A task as every client sees it. `running`: a live runner holds the task.
 
 <a id="interface-WaveView"></a>
 
@@ -1147,7 +1147,7 @@ One entry of `tasks.timeline`, discriminated on `kind`.
 
 <a id="interface-TimelineKind"></a>
 
-**`TimelineKind`** · `packages/agent-factory/src/answers.ts:174` · type · ×3 files · ×3 uses
+**`TimelineKind`** · `packages/agent-factory/src/answers.ts:174` · type · ×3 files · ×4 uses
 
 ```ts
 export type TimelineKind

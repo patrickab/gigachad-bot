@@ -124,7 +124,7 @@ A new setting goes into exactly one registry:
 | File access | Policy |
 | --- | --- |
 | Everyone | The user's mounted roots and the worktrees of a mounted clone, always through `lib/host_files/file_roots.py` |
-| Host access | Also the service user's home, except credential stores, env files and the app's own secret files (`lib/host_files/host_access.py`) |
+| Host access | Also the rest of the file system, except credential stores, env files, the app's own secret files and system runtime folders (`lib/host_files/host_access.py`) |
 | Mounted root | Readable in full, credentials included. That is why mounting is a host action |
 | Listings | Honor layered `.gitignore`, hide LaTeX build output, never follow directory symlinks |
 | Text | Non-UTF-8 is refused (415) instead of overwritten with loss |

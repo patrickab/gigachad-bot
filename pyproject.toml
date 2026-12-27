@@ -136,7 +136,7 @@ runtime-evaluated-base-classes = ["pydantic.BaseModel"]
 
 [tool.ruff.lint.isort]
 force-sort-within-sections = true
-known-first-party = ["config", "lib", "backend"]
+known-first-party = ["config", "lib", "backend", "perf"]
 section-order = ["future", "standard-library", "third-party", "first-party", "local-folder"]
 
 # Test files relax annotation/unused-arg rules — pytest fixtures don't need
@@ -167,7 +167,8 @@ filterwarnings = [
 baseline = "ty-baseline.json"
 
 [tool.ty.environment]
-root = ["src"]
+# The repository's root holds `perf`.
+root = ["src", "."]
 python-version = "3.12"
 
 [tool.ty.rules]
@@ -202,7 +203,7 @@ interface = [
   "lib.foundation.addresses", "lib.foundation.async_utils", "lib.foundation.atomic_write", "lib.foundation.background",
   "lib.foundation.clock", "lib.foundation.file_lock", "lib.foundation.git", "lib.foundation.git_worktree",
   "lib.foundation.heavy_jobs", "lib.foundation.json_io", "lib.foundation.llm_json", "lib.foundation.machine_settings", "lib.foundation.mime",
-  "lib.foundation.naming", "lib.foundation.process_owner", "lib.foundation.text_merge", "lib.foundation.ttl_cache",
+  "lib.foundation.naming", "lib.foundation.perf", "lib.foundation.process_owner", "lib.foundation.text_merge", "lib.foundation.ttl_cache",
   "lib.foundation.upstream",
 ]
 may_import = []

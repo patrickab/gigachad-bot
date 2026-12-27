@@ -6,6 +6,8 @@
   dict, a blocking text call, and the message and image helpers the callers build requests with
 - Closing or cancelling a stream closes its request at once, also before the first chunk, and the gateway then stops the
   model. Read streams inside `aclosing`: leaving a bare `async for` early keeps the request open
+- Each completion is recorded as `model.completion` under its gateway model id, until its last part, counts as model time
+  of the enclosing action and carries its trace to the gateway (contract perf-records)
 - A model the gateway does not serve raises `ModelNotServed` naming the stored selector
 """
 
@@ -22,6 +24,7 @@ from typing import TYPE_CHECKING, Any
 import filetype
 from PIL import Image, ImageOps
 
+from lib.foundation import perf
 from lib.model_access import genai_host
 from lib.model_access.pi_models import GatewayUnavailable, gateway_model_id
 
@@ -86,11 +89,15 @@ async def stream(
     offered: dict[str, Any] = {"tools": tools, "tool_choice": "auto"} if tools else {}
     client = await asyncio.to_thread(_current_async_client)
     request: dict[str, Any] = {"messages": messages, "stream_options": {"include_usage": True}, **offered, **kwargs}
-    with _gateway_errors(model):
-        response = await client.chat.completions.create(model=gateway_model_id(model), stream=True, **request)
-    async with response:
-        async for chunk in response:
-            yield chunk
+    model_id = gateway_model_id(model)
+    with perf.model_wait("model.completion", model_id):
+        with _gateway_errors(model):
+            response = await client.chat.completions.create(
+                model=model_id, stream=True, extra_headers=genai_host.trace_headers(), **request
+            )
+        async with response:
+            async for chunk in response:
+                yield chunk
 
 
 async def stream_text(model: str, messages: list[dict[str, Any]], **kwargs: object) -> AsyncGenerator[str | Usage, None]:
@@ -128,7 +135,11 @@ def text(model: str, messages: list[dict[str, Any]], **kwargs: object) -> str:
     client = _client(genai_host.gateway_url(), genai_host.token())
     with _gateway_errors(model):
         request: dict[str, Any] = {"messages": messages, **kwargs}
-        completion = client.chat.completions.create(model=gateway_model_id(model), **request)
+        model_id = gateway_model_id(model)
+        with perf.model_wait("model.completion", model_id):
+            completion = client.chat.completions.create(
+                model=model_id, extra_headers=genai_host.trace_headers(), **request
+            )
     return completion.choices[0].message.content or ""
 
 

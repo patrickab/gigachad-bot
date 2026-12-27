@@ -205,7 +205,10 @@ export class EventLog {
     const isFromThisLog = cursor.log === this.logId && cursor.sequence <= this.lastSequence;
     // A cursor of now misses nothing, also when the newest record is a removed one
     const isBeforeRemoval =
-      cursor.scope === "session" && cursor.sequence <= this.removedSequence && cursor.sequence < this.lastSequence;
+      cursor.scope === "session" &&
+      this.removedSequence > 0 &&
+      cursor.sequence <= this.removedSequence &&
+      cursor.sequence < this.lastSequence;
     if (!isFromThisLog || isBeforeRemoval) {
       throw new EngineError("cursor_expired", `Cursor ${from} is no longer in the event log`);
     }

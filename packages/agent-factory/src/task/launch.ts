@@ -68,7 +68,7 @@ function slug(title: string): string {
 }
 
 /** The path of the worktree that has `branch` checked out, if any. */
-async function worktreeOfBranch(repo: string, branch: string): Promise<string | undefined> {
+export async function worktreeOfBranch(repo: string, branch: string): Promise<string | undefined> {
   const result = await runCommand(["git", "worktree", "list", "--porcelain"], { cwd: repo, maxStdoutChars: 1_000_000 });
   if (result.exitCode !== 0) return undefined;
   for (const block of result.stdout.split("\n\n")) {

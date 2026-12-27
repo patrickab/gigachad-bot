@@ -1,4 +1,4 @@
-"""What logins with host access reach outside the file roots: the home directory minus credential stores.
+"""What logins with host access reach outside the file roots: all but credential stores and system runtime folders.
 
 They can already run commands as the host user, so the guard is about not handing out secrets through the file APIs,
 not about confinement.
@@ -14,16 +14,22 @@ from config import pi_agent_dir
 # Credential stores host access never opens outside the roots.
 _SECRET_DIRECTORIES = frozenset({
     ".ssh", ".gnupg", ".secrets", ".aws", ".azure", ".kube", ".docker", ".password-store", ".pki", ".mozilla",
+    ".thunderbird",
 })
 # Credential stores below `~/.config` and `~/.local/share`, matched as `(parent, child)` directory pairs.
 _SECRET_SUBDIRECTORIES = frozenset({
-    *((".config", name) for name in ("gh", "gcloud", "google-chrome", "chromium", "BraveSoftware", "op", "rclone")),
+    *((".config", name) for name in ("gh", "gcloud", "google-chrome", "chromium", "BraveSoftware", "op", "rclone", "Bitwarden CLI")),
     ("share", "keyrings"),
 })
 _SECRET_NAMES = frozenset({
     "secrets.env", ".netrc", ".git-credentials", ".pgpass", ".npmrc", ".pypirc",
+    ".credentials.json", ".claude.json",
     ".bash_history", ".zsh_history", ".psql_history", ".python_history",
 })
+_KEY_SUFFIXES = (".pem", ".key", ".kdbx")
+# Kernel and service runtime folders; `/var/run` resolves to `/run`.
+_SYSTEM_DIRECTORIES = (Path("/proc"), Path("/sys"), Path("/dev"), Path("/run"))
+_REMOVABLE_MEDIA = Path("/run/media")
 _OMP_SECRET_NAMES = ("agent.db", "models.yml")
 # `web-search.json` holds the search providers' API keys.
 _PI_SECRET_NAMES = frozenset({"auth.json", "auth.json.lock", "web-search.json"})
@@ -44,6 +50,12 @@ def is_secret_path(path: Path) -> bool:
         return True
     if name in _SECRET_NAMES or name == ".env" or name.startswith(".env."):
         return True
+    if name.endswith(_KEY_SUFFIXES):
+        return True
+    # Command-line tools keep their logins in hidden folders or files: `~/.codex/auth.json`, `~/.bws-token`
+    is_hidden = any(part.startswith(".") for part in path.parts)
+    if is_hidden and (name == "auth.json" or name.endswith("token")):
+        return True
     # `env.<suffix>`: backups the owner keeps beside the environment file
     is_environment_file = name == "env" or name.startswith("env.")
     if is_environment_file and path.parent.name == "gigachad-bot":
@@ -55,9 +67,17 @@ def is_secret_path(path: Path) -> bool:
     return ".omp" in path.parts and name.startswith(_OMP_SECRET_NAMES)
 
 
+def _is_system_path(path: Path) -> bool:
+    """Whether the resolved *path* is runtime state of the kernel or a service: process environments, devices, sockets."""
+    return any(map(path.is_relative_to, _SYSTEM_DIRECTORIES)) and not path.is_relative_to(_REMOVABLE_MEDIA)
+
+
 def host_readable(target: Path) -> bool:
-    """Whether host access may open the resolved *target* outside the roots: under the home directory and no credential store."""
-    return target.is_relative_to(Path.home().resolve()) and not is_secret_path(target)
+    """Whether host access may open the resolved *target* outside the roots: anything but credential stores and system runtime folders.
+
+    What the host user may not read or write, the operating system refuses.
+    """
+    return not is_secret_path(target) and not _is_system_path(target)
 
 
 def _is_gitdir_pointer(git_file: Path) -> bool:

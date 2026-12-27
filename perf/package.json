@@ -1,0 +1,14 @@
+{
+  "name": "perf",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./recorder.ts"
+  },
+  "scripts": {
+    "types": "../node_modules/typescript-7/bin/tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  }
+}

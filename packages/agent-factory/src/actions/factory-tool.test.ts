@@ -49,18 +49,19 @@ test("offeredActions(\"supervisor\") leaves out the repair actions, which stay c
   expect(offered.filter((name) => ACTIONS[name].repair === true)).toEqual([]);
   expect(offered).toEqual(expect.arrayContaining(["waves.list", "waves.get", "waves.start", "plans.get", "plans.report", "contracts.apply", "waves.table", "insights", "graph.get", "graph.goal", "graph.apply"]));
   expect(offered).not.toContain("plans.finish");
+  expect(offered).not.toContain("workspaces.land");
   const call = callFactoryTool({ action: "plans.finish", plan: "/no/such/plan" }, "supervisor", {});
   await expect(call).rejects.toMatchObject({ code: "not_found" });
 });
 
 const OFFERED_BY_ROLE: Record<string, ActionName[]> = {
-  coder: ["help", "tasks.list", "tasks.get", "tasks.diff", "waves.get"],
-  documenter: ["help", "tasks.list", "tasks.get", "tasks.diff", "waves.get"],
-  reviewer: ["waves.table", "insights"],
+  coder: ["tasks.get", "tasks.diff", "waves.get"],
+  documenter: ["tasks.get", "tasks.diff", "waves.get"],
+  reviewer: [],
   scout: [],
-  orchestrator: ["waves.add", "tasks.update", "tasks.retry", "tasks.cancel", "tasks.message", "waves.table", "insights", "graph.get", "graph.goal", "graph.apply"],
-  architect: ["graph.get", "graph.goal", "graph.apply"],
-  planner: ["graph.get", "graph.goal", "graph.apply"],
+  orchestrator: ["waves.add", "tasks.update", "tasks.retry", "tasks.cancel", "tasks.message", "tasks.get", "tasks.diff", "waves.get", "graph.get", "graph.goal", "graph.apply"],
+  architect: ["tasks.get", "tasks.diff", "waves.get", "waves.list", "graph.get", "graph.goal", "graph.apply"],
+  planner: ["tasks.get", "tasks.diff", "waves.get", "waves.list", "graph.get", "graph.goal", "graph.apply"],
   committer: [],
   explainer: [],
 };
@@ -118,6 +119,12 @@ test("an orchestrator's tasks.retry acts on its own wave's task by key, and its 
     expect(waiting.map(({ message }) => [message.text, messageData(message).author])).toEqual([["try the other way", undefined]]);
     expect(await readDecisions(origin)).toHaveLength(1);
     expect(await readDecisions("orchestrator-session")).toEqual([]);
+
+    const asOrchestrator = async (call: object) => (await callFactoryTool(call, "orchestrator", { wave: ownWave })).text;
+    expect(await asOrchestrator({ action: "waves.get" })).toContain(`a  ${record.id.slice(0, 8)}  `);
+    expect(await asOrchestrator({ action: "tasks.get", key: "a" })).toContain("part: brief | messages | checks | files");
+    expect(await asOrchestrator({ action: "tasks.get", id: record.id, part: "brief" })).toContain("brief of task");
+    expect(await asOrchestrator({ action: "waves.get", id: otherWave })).toContain("plan/o2");
   } finally {
     writeFileSync(runnerEnd, "");
     await waveRunner.exited;
