@@ -287,6 +287,23 @@ describe("useThreadPreview", () => {
     expect(screen.getByRole("tab", { name: "Preview" })).toHaveAttribute("aria-selected", "true")
   })
 
+  it("opens with its key and hides with it again, which stops nothing", async () => {
+    answer({ workspace: OPEN_WORKSPACE, preview: preview({ state: "stopped", url: null }) })
+    renderThreadTab()
+    api.selectThreadPreview.mockResolvedValue({ workspace: OPEN_WORKSPACE, preview: preview() })
+    await screen.findByRole("button", { name: "Open preview" })
+    fireEvent.keyDown(document.body, { key: "p" })
+    const frame = await screen.findByTitle("Workspace preview")
+
+    fireEvent.keyDown(document.body, { key: "p" })
+    expect(await screen.findByRole("button", { name: "Open file panel" })).toBeInTheDocument()
+    fireEvent.keyDown(document.body, { key: "p" })
+    expect(await screen.findByRole("button", { name: "Close file panel" })).toBeInTheDocument()
+    expect(screen.getByTitle("Workspace preview")).toBe(frame)
+    expect(api.stopThreadPreview).not.toHaveBeenCalled()
+    expect(api.selectThreadPreview).toHaveBeenCalledTimes(1)
+  })
+
   it("shows why the preview could not be opened", async () => {
     answer({ workspace: OPEN_WORKSPACE, preview: preview({ state: "stopped", url: null }) })
     renderThreadTab()

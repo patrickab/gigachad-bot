@@ -4,7 +4,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import "@/components/content/markdown/MarkdownRenderer" // drawn at once, not loaded on use
 import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
 import type { FindingDetails, FindingHead, FindingSection, FindingsPanel } from "@/lib/client"
-import { FindingsView } from "../useThreadFindings"
+import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
+import { FindingsView, useThreadFindings } from "../useThreadFindings"
 
 const client = vi.hoisted(() => ({ readFindingsPanel: vi.fn(), readFindingDetails: vi.fn(), fetchPiRepositories: vi.fn(async () => [{ name: "shop", path: "/git/shop" }]) }))
 const panelTab = vi.hoisted(() => ({ isShown: true, openFile: vi.fn() }))
@@ -15,6 +16,8 @@ vi.mock("@/features/editor/FilePanel", async (importOriginal) => ({
   usePanelTabShown: (id: string) => id === "findings" && panelTab.isShown,
   useOpenFile: () => panelTab.openFile,
 }))
+
+vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({ ...await importOriginal<object>(), useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 
 const OWN_IDS = ["harness-1", "thread-1"]
 const REPORTED = "shop/explorations/reported"
@@ -245,4 +248,17 @@ it("reads nothing while hidden, and at once when shown", async () => {
   panelTab.isShown = true
   rerender(<FindingsView repo="/git/shop" ownIds={OWN_IDS} onFix={vi.fn()} />)
   expect(await screen.findByText(/No findings yet/)).toBeInTheDocument()
+})
+
+it("opens and closes with the key `i`", async () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
+  client.readFindingsPanel.mockResolvedValue(panelOf())
+  const onFix = vi.fn()
+  const Findings = () => useThreadFindings("thread-1", "/git/shop", onFix)
+  render(<FilePanelProvider><main><Findings /></main><FilePanelSlot /></FilePanelProvider>, { wrapper: UndoDeleteProvider })
+  expect(screen.queryByText(/No findings yet/)).toBeNull()
+  fireEvent.keyDown(document.body, { key: "i" })
+  expect(await screen.findByText(/No findings yet/)).toBeInTheDocument()
+  fireEvent.keyDown(document.body, { key: "i" })
+  expect(screen.queryByText(/No findings yet/)).toBeNull()
 })

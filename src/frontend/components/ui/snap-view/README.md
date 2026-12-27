@@ -17,6 +17,7 @@ openSnapView(plotView, { path, projectSlug })
 
 - The app must import the definition at its start (`AppShell`), or a reload does not find the kind again
 - `render` fills its box and loads heavy code with `next/dynamic`
+- Closed or taken out of the side panel, a view leaves the panel as it was before the view came to its front
 - Moving between window, sidebar and side panel never remounts the content: an embedded page keeps its state. This relies on `Element.moveBefore`; a browser without it reloads embedded pages. "Open as tab" renders the tab's own surface anew
 - The content lies outside every tab: `useTabId()` is null there, and `useTab()` throws
 - `path` identifies the view within its kind and project. Set `showsFile: false` when it is no file

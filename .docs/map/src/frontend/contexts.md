@@ -87,7 +87,7 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | [`useTab`](contexts/TabContext.tsx.md#interface-useTab) | function | ×15 | ×17 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:153-157` |
 | [`useUndoDelete`](contexts/UndoDeleteContext.tsx.md#interface-useUndoDelete) | function | ×14 | ×14 | The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`. | `src/frontend/contexts/UndoDeleteContext.tsx:108-110` |
 | [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×13 | ×12 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:68-70` |
-| [`useIsOwnKeyTarget`](contexts/KeyScope.tsx.md#interface-useIsOwnKeyTarget) | function | ×10 | ×10 | Tells whether a press on `target` belongs to the box around the calling component, or to the app outside every box. | `src/frontend/contexts/KeyScope.tsx:42-45` |
+| [`useIsOwnKeyTarget`](contexts/KeyScope.tsx.md#interface-useIsOwnKeyTarget) | function | ×11 | ×11 | Tells whether a press on `target` belongs to the box around the calling component, or to the app outside every box. | `src/frontend/contexts/KeyScope.tsx:42-45` |
 | [`threadItem`](contexts/TabContext.tsx.md#interface-threadItem) | function | ×9 | ×9 | The Pi tab item that shows the existing thread `summary`, in its folder. | `src/frontend/contexts/TabContext.tsx:64-66` |
 | [`useDisplayName`](contexts/ProjectContext.tsx.md#interface-useDisplayName) | function | ×9 | ×9 | `(slug, path)` to the display name project `slug` gives its file `path`; none outside a ProjectProvider. | `src/frontend/contexts/ProjectContext.tsx:33-36` |
 | [`useNeovimSetting`](contexts/SettingsContext.tsx.md#interface-useNeovimSetting) | function | ×9 | ×9 | Neovim editor setting, unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:63-65` |
@@ -170,7 +170,7 @@ export function useHostAccess(): boolean
 
 Whether this login has host access, false outside a `SettingsProvider`.
 
-**`useIsOwnKeyTarget`** · `src/frontend/contexts/KeyScope.tsx:42-45` · function · ×10 files · ×10 uses
+**`useIsOwnKeyTarget`** · `src/frontend/contexts/KeyScope.tsx:42-45` · function · ×11 files · ×11 uses
 
 ```tsx
 export function useIsOwnKeyTarget(): (target: EventTarget | null) => boolean

@@ -34,7 +34,7 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }),
 }))
 vi.mock("@/features/editor/FilePanel", () => ({
-  usePanelTabShown: () => false, useRememberPanelView: () => () => () => {}, useFreePanelFront: () => () => {},
+  usePanelTabShown: () => false, usePanelView: () => ({ isShown: false, open: () => {}, close: () => {}, toggle: () => {} }), useFreePanelFront: () => () => {},
   useOpenFile: () => () => {}, useRevealPanelTab: () => () => {},
   PanelLauncher: ({ label }: { label: string }) => <button type="button">{`Panel: ${label}`}</button>,
 }))

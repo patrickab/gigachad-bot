@@ -2019,6 +2019,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── useOutgoing.ts                    Holds a message a document sends to its chat until the chat's thread can take it, or gives it back.
 │   │   │   ├── useOutsidePress.ts                React hook that calls back when the user presses outside an element, for closing menus and popovers
 │   │   │   ├── usePaletteKey.ts                  ?
+│   │   │   ├── usePlainKeys.ts                   Shortcuts of a single key without a modifier, one set of rules for all of them.
 │   │   │   ├── usePolling.ts                     React hooks that repeat a load at an interval, pausing while the page is hidden, and tell whether the page is visible
 │   │   │   ├── usePreviewModels.ts               The models of a preview (contract preview-model-pin): its calls run on one cheap model until somebody picks another in…
 │   │   │   ├── useRequiredContext.ts             React hook that reads a context and throws a clear message when its provider is missing

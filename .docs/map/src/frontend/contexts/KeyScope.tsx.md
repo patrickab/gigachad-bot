@@ -22,13 +22,14 @@ A box beside what the user works in (a canvas window over the app) whose keys ar
 - [`src/frontend/features/factory/AgentWindow.tsx`](../features/factory/AgentWindow.tsx.md)
 - [`src/frontend/features/pi/searchFocus.ts`](../features/pi/searchFocus.ts.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../hooks/useEscapeLayer.ts.md)
+- [`src/frontend/hooks/usePlainKeys.ts`](../hooks/usePlainKeys.ts.md)
 - [`src/frontend/hooks/useUndoRedoKeys.ts`](../hooks/useUndoRedoKeys.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useIsOwnKeyTarget`](#interface-useIsOwnKeyTarget) | function | ×10 | ×10 | Tells whether a press on `target` belongs to the box around the calling component, or to the app outside every box. | `src/frontend/contexts/KeyScope.tsx:42-45` |
+| [`useIsOwnKeyTarget`](#interface-useIsOwnKeyTarget) | function | ×11 | ×11 | Tells whether a press on `target` belongs to the box around the calling component, or to the app outside every box. | `src/frontend/contexts/KeyScope.tsx:42-45` |
 | [`keyScopeOf`](#interface-keyScopeOf) | function | ×3 | ×3 | The box a press on `target` belongs to, null for the app itself. | `src/frontend/contexts/KeyScope.tsx:34-39` |
 | [`useKeyScope`](#interface-useKeyScope) | constant | ×2 | ×2 | The box around a component, null for the app itself. | `src/frontend/contexts/KeyScope.tsx:14` |
 | [`KeyScope`](#interface-KeyScope) | function | ×1 | ×4 | The box itself; `name` lets a `KeyScopeHandle` refer to it. Without `isBox` its keys belong to what is around it, for… | `src/frontend/contexts/KeyScope.tsx:60-86` |
@@ -36,7 +37,7 @@ A box beside what the user works in (a canvas window over the app) whose keys ar
 
 <a id="interface-useIsOwnKeyTarget"></a>
 
-**`useIsOwnKeyTarget`** · `src/frontend/contexts/KeyScope.tsx:42-45` · function · ×10 files · ×10 uses
+**`useIsOwnKeyTarget`** · `src/frontend/contexts/KeyScope.tsx:42-45` · function · ×11 files · ×11 uses
 
 ```tsx
 export function useIsOwnKeyTarget(): (target: EventTarget | null) => boolean

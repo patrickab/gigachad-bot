@@ -45,6 +45,7 @@ Facts:
 - [`src/frontend/features/pi/findings/FindingSections.tsx`](findings/FindingSections.tsx.md)
 - [`src/frontend/features/pi/useThreadWork.ts`](useThreadWork.ts.md)
 - [`src/frontend/features/threads/sessionCheckouts.ts`](../threads/sessionCheckouts.ts.md)
+- [`src/frontend/hooks/usePlainKeys.ts`](../../hooks/usePlainKeys.ts.md)
 - [`src/frontend/hooks/usePolling.ts`](../../hooks/usePolling.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/settings/deviceSettings.ts`](../../lib/settings/deviceSettings.ts.md)
@@ -58,22 +59,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadFindings`](#interface-useThreadFindings) | function | ×1 | ×1 | The Findings panel of thread `threadId`, whose folder is `repo`, closed until its tab is clicked. Pass a stable `onFix`. | `src/frontend/features/pi/useThreadFindings.tsx:141-154` |
-| [`FindingsView`](#interface-FindingsView) | function | ×0 | ×0 | The findings of repository `repo`: those seen by the sessions `ownIds`, or all, as the switch says; `onFix` takes the… | `src/frontend/features/pi/useThreadFindings.tsx:49-111` |
+| [`useThreadFindings`](#interface-useThreadFindings) | function | ×1 | ×1 | The Findings panel of thread `threadId`, whose folder is `repo`, closed until its tab is clicked or `i` is pressed,… | `src/frontend/features/pi/useThreadFindings.tsx:142-155` |
+| [`FindingsView`](#interface-FindingsView) | function | ×0 | ×0 | The findings of repository `repo`: those seen by the sessions `ownIds`, or all, as the switch says; `onFix` takes the… | `src/frontend/features/pi/useThreadFindings.tsx:50-112` |
 
 <a id="interface-useThreadFindings"></a>
 
-**`useThreadFindings`** · `src/frontend/features/pi/useThreadFindings.tsx:141-154` · function · ×1 files · ×1 uses
+**`useThreadFindings`** · `src/frontend/features/pi/useThreadFindings.tsx:142-155` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useThreadFindings(threadId: string, repo: string, onFix: (message: string) => void): ReactNode
 ```
 
-The Findings panel of thread `threadId`, whose folder is `repo`, closed until its tab is clicked. Pass a stable `onFix`.
+The Findings panel of thread `threadId`, whose folder is `repo`, closed until its tab is clicked or `i` is pressed, which also closes it (`f` belongs to the click hints). Pass a stable `onFix`.
 
 <a id="interface-FindingsView"></a>
 
-**`FindingsView`** · `src/frontend/features/pi/useThreadFindings.tsx:49-111` · function · ×0 files · ×0 uses
+**`FindingsView`** · `src/frontend/features/pi/useThreadFindings.tsx:50-112` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FindingsView({ repo, ownIds, onFix }: { repo: string; ownIds: readonly string[]; onFix: (message: string) => void })
