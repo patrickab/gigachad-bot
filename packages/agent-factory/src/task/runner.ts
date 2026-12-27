@@ -6,6 +6,7 @@
  * - Commits the task's work on its branch (`commitRestingWork`) before it releases the lease; when that fails, the slot
  *   keeps the task as its holder and its next lease tries again (`releaseWithUnsavedWork`). A checkout that is not
  *   ready then either (off the branch, mid rebase or merge) has its work kept under a ref (`saveDeadTaskWork`)
+ * - As it ends it completes a cancel asked for meanwhile (`completeRequestedCancel`), whose caller may have died
  * - Every run records its run facts (`recordThreadLaunch`) before the agent starts: its system parts here, the role part and
  *   first message of a start with the start itself (`ops.ts`); wave and plan from the task record
  * - A wave's task links the wave's cross-repository dependencies into its slot (`waveSlotDependencies`)
@@ -15,6 +16,7 @@ import { TASK_ROLES, type TaskRole } from "../answers.ts";
 import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
 import { coderSeat } from "../wave/coder-seat.ts";
 import { contractCheck } from "../wave/contracts.ts";
+import { completeRequestedCancel } from "../wave/wave-task-steps.ts";
 import { compose } from "../agents/context-launcher.ts";
 import { recordThreadLaunch } from "../agents/thread-launch.ts";
 import { acquireSlot, type PiSlot } from "../pool/pi-slots.ts";
@@ -204,6 +206,7 @@ if (import.meta.main) {
       return 1;
     })
     .then(async (code) => {
+      await completeRequestedCancel(taskId).catch((error: unknown) => console.error(`runner: completing the task's cancel: ${errorText(error)}`));
       await pokeTaskWave(sessionDir, sessionId).catch((error: unknown) => console.error(`runner: poking the task's wave: ${errorText(error)}`));
       // The task lock handed to this runner, unless it names another holder by now.
       const lock = process.env[AGENT_VALUE.taskLock];

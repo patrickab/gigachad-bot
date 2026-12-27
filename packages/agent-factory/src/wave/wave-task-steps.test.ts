@@ -1,9 +1,10 @@
 /**
  * The steps of a wave's task (`wave-task-steps.ts`): named by key or id, the order kept when it is cancelled pending, its
- * removal once its wave merged, and what `tasks.message` leaves in the pools and starts. Task runners are stood in for.
+ * removal once its wave merged, what a cancel of a started task records without any runner, and what `tasks.message` leaves
+ * in the pools and starts. Task runners are stood in for.
  */
 import { afterEach, expect, mock, spyOn } from "bun:test";
-import { writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { MessageId, PostAddress } from "harness-bridge/message-pools";
 import { openTestPools, orchestratedWave, sentCommands, stubTaskRunners } from "../actions/actions-test-kit.ts";
@@ -17,12 +18,12 @@ import { handLockFile, unlockFile } from "../base/lock.ts";
 import { callAction } from "../core.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
 import { caseTests, git, until } from "../base/base-test-kit.ts";
-import { caseDir, fakeRecord, makeRepo, runnerHolding, stateEntry, TASK_ENTRY, taskEntry, taskId, useCoreFixture, waveId, writeRestingTask, writeSession } from "../task/core-test-kit.ts";
-import { tasksDir, writeTask, type TaskRecord } from "../task/tasks.ts";
+import { caseDir, fakeRecord, makeRepo, runnerHolding, stateEntry, stateOf, TASK_ENTRY, taskEntry, taskId, useCoreFixture, waveId, writeRestingTask, writeSession } from "../task/core-test-kit.ts";
+import { isCancelRequested, requestCancel, tasksDir, writeTask, type TaskRecord } from "../task/tasks.ts";
 import { deliverToCoderPost } from "./coder-delivery.ts";
 import { coderSeat } from "./coder-seat.ts";
 import type { WaveTaskEntry } from "./wave-record.ts";
-import { findTask } from "./wave-task-steps.ts";
+import { completeRequestedCancels, findTask } from "./wave-task-steps.ts";
 import { appendWaveEvent, createWave, liveWaveRunners, readWave, waveLockPath } from "./wave-store.ts";
 import * as waveStore from "./wave-store.ts";
 import { useInProcessPools } from "./in-process-agents-test-kit.ts";
@@ -119,6 +120,82 @@ test("a done task of a wave merged as a squash is removed without force and drop
   } finally {
     await release();
   }
+});
+
+/** No new runner of a task starts. */
+const failRunnerStarts = () =>
+  spyOn(lock, "startRunner").mockImplementation(async (runner) => {
+    await unlockFile(runner.lock);
+    throw new Error("no bun");
+  });
+
+/** A task whose runner died in the middle of its merge, right after it noted `commit` as what `main` moves to. */
+async function mergingTask(repo: string, commit: string): Promise<TaskRecord> {
+  const record = await writeRestingTask(repo, "merging");
+  const before = git(repo, "rev-parse", "main");
+  writeSession(record, [TASK_ENTRY, stateEntry("merging"), { type: "custom", customType: "factory-merge-intent", timestamp: "2026-01-01T00:00:02.000Z", data: { commit, before } }]);
+  return record;
+}
+
+/** A blocked task whose worktree git still lists, though its folder is gone. */
+async function taskWithMissingWorktree(repo: string): Promise<TaskRecord> {
+  const record = await writeRestingTask(repo);
+  const worktree = join(caseDir, "worktree");
+  git(repo, "worktree", "add", "--quiet", worktree, record.branch);
+  rmSync(worktree, { recursive: true });
+  return record;
+}
+
+/** A blocked task without any worktree. */
+async function taskWithoutWorktree(repo: string): Promise<TaskRecord> {
+  const record = await taskWithMissingWorktree(repo);
+  git(repo, "worktree", "prune");
+  return record;
+}
+
+/** A task whose runner ended before it recorded anything. */
+async function unrecordedTask(repo: string): Promise<TaskRecord> {
+  const record = await writeRestingTask(repo);
+  rmSync(record.sessionDir, { recursive: true });
+  return record;
+}
+
+const cancelledTasks: [name: string, write: (repo: string) => Promise<TaskRecord>][] = [
+  ["a blocked task whose worktree is gone", taskWithoutWorktree],
+  ["a blocked task whose worktree is registered but missing", taskWithMissingWorktree],
+  ["an interrupted task", (repo) => writeRestingTask(repo, "running")],
+  ["a task whose runner never recorded anything", unrecordedTask],
+  ["a merging task whose merge did not land", async (repo) => mergingTask(repo, git(repo, "commit-tree", "main^{tree}", "-p", "main", "-m", "not landed"))],
+];
+for (const [name, write] of cancelledTasks) {
+  test(`${name} ends cancelled although no runner starts`, async () => {
+    failRunnerStarts();
+    const record = await write(makeRepo());
+    expect(await callAction("tasks.cancel", { id: record.id })).toMatchObject({ state: "cancelled", interrupted: false });
+    expect(isCancelRequested(record.id)).toBe(false);
+  });
+}
+
+test("cancelling an interrupted merging task whose merge landed ends it done", async () => {
+  const repo = makeRepo();
+  const record = await mergingTask(repo, git(repo, "rev-parse", "main"));
+  await callAction("tasks.cancel", { id: record.id });
+  expect(await stateOf(record)).toBe("done");
+});
+
+test("a cancel throws and stays asked for while it cannot be told whether the merge landed", async () => {
+  const record = await mergingTask(makeRepo(), "f".repeat(40));
+  await expect(callAction("tasks.cancel", { id: record.id })).rejects.toThrow("merge-base");
+  expect([await stateOf(record), isCancelRequested(record.id)]).toEqual(["merging", true]);
+});
+
+test("a retried task is not cancelled by the earlier request", async () => {
+  stubTaskRunners();
+  const record = await writeRestingTask(makeRepo());
+  await requestCancel(record.id);
+  await callAction("tasks.retry", { id: record.id });
+  await completeRequestedCancels([record.id], console.error);
+  expect(await stateOf(record)).toBe("blocked");
 });
 
 /** What waits at `post`: each text with who the factory says wrote it. */

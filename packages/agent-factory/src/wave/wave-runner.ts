@@ -5,6 +5,7 @@
  *   stage (`step`: `build` for orchestrating and building, `review`, `merge`)
  * - Resumable from the log: a stopping runner records no stage change, the next one runs that step again from its start
  * - A review that has its tip starts the wave's map update beside it (`wave-map-update.ts`); a failure is only logged
+ * - Each look, whatever the stage, first completes the cancels asked for its tasks whose caller died (`completeRequestedCancels`)
  * - Never rests while a background job (an orchestrator turn, a task review, the start of the map update) runs, and awaits them before it ends
  * - A ruling that only the unreachable message pools hold back is noted to the supervisor once per block, whose notice
  *   waits for that ruling; the stage's detail cannot say it, as a new stage event would start the block anew
@@ -24,6 +25,7 @@ import { existsSync } from "node:fs";
 import { standingChanged } from "../agents/message-client.ts";
 import { postAddress } from "../agents/messages.ts";
 import { waveUpstreams, type WaveUpstream } from "./wave-links.ts";
+import { completeRequestedCancels } from "./wave-task-steps.ts";
 import { noteLostUpstreams, pokeLinkedWaves, startQueuedWave } from "./wave-queue.ts";
 import { recordTimeoutsIn } from "../base/run.ts";
 import { errorText, FactoryError, fileStamp, isBusy } from "../base/util.ts";
@@ -123,6 +125,7 @@ interface Reported {
 async function step(id: string, reported: Reported): Promise<Next> {
   const wave = await readWave(id);
   const { fold, events } = wave;
+  await completeRequestedCancels(fold.tasks.map((task) => task.id), (text) => log(id, text));
   const upstreams = waveFinal(fold.stage) ? [] : await waveUpstreams(fold);
   await noteLostUpstreams(wave, upstreams);
   if (fold.stage === "queued") return (await startQueuedWave(fold, upstreams, WAVE_RETRY_STEPS.isPlanLanding, stopped.signal)) ? "again" : "rest";

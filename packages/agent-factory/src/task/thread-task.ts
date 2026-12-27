@@ -62,6 +62,9 @@
  *   plus one entry per step of the active run, made of the step itself: its events arrive too late. A telling is a
  *   `custom_message` in the log, so a later runner sees it
  * - The thread's runs reach `onEvent` while they go on (`ThreadFollower`), which also records their run facts
+ * - A runner stopped for a requested cancel kills its round's or merge's commands and waits for what they record: whoever
+ *   completes the cancel then finds the outcome of a merge, and nothing is recorded after it
+ * - `cancelWithoutRunner` cancels a task no runner works through the same log and signal, with neither slot nor thread
  * - The runner's measurement follows the thread before a run is sent to it and reads it at each run end
  */
 import { appendFileSync } from "node:fs";
@@ -80,6 +83,7 @@ import { messageData } from "../agents/messages.ts";
 import { loadThreadRole, rangedReadDecision } from "../agents/thread-agent.ts";
 import type { ThreadRecord } from "../agents/tool-server.ts";
 import { rateLimitError, type PiEvent } from "../base/pi-events.ts";
+import { viewEngine } from "../base/engine.ts";
 import { recordTimeoutsIn } from "../base/run.ts";
 import { moveSession, sessionFolder } from "../base/session-move.ts";
 import { ownFactoryRoot } from "../base/release-roots.ts";
@@ -90,6 +94,7 @@ import { type CoderHost, openCoderInbox, PoolsUnreachableError, recordAnswerWait
 import { coderFirstMessage, DONE_REFUSAL, MERGING_REFUSAL } from "./launch.ts";
 import {
   askSupervisor,
+  cancelLeftTask,
   conflictMessage,
   endRound,
   endState,
@@ -107,13 +112,14 @@ import {
   type CommitAsk,
   type OpResult,
   type OpsDeps,
+  type RecordingDeps,
 } from "./ops.ts";
 import { completeLines, inboxLineText, readFactoryStates, readInboxOffset, writeInboxOffset } from "./session-inbox.ts";
 import { messageRoundDrafts } from "./pipeline.ts";
 import { createScratchFolder } from "./prepare-branch.ts";
 import { boundaryDrafts, isOutputStopped, OUTPUT_LIMIT_REASON, OUTPUT_STOP_REFUSAL, type SessionEntry, stepEntry } from "./output-limits.ts";
 import { COMMIT_ASK_TYPE, isResting, rebuild, type Draft, type Snapshot } from "./state.ts";
-import { readTask, signalTaskChanged, taskChangedPath } from "./tasks.ts";
+import { isCancelRequested, readTask, signalTaskChanged, taskChangedPath, type TaskRecord } from "./tasks.ts";
 import { askTurnRefusal, hasUndrainedAsk, olderMessage, type OlderMessage } from "./tool-outbox.ts";
 import type { SyncRecords } from "../central-worktree/central.ts";
 import { boundarySync, syncDraft, worktreeRefusal } from "./worktree-sync.ts";
@@ -147,6 +153,9 @@ function isEngineLoss(failure: unknown): boolean {
 
 /** The reason of a task blocked because it lost the engine, or the message pools without which its coder cannot ask. */
 export const engineReason = (message: string): string => `${ENGINE_REASON_PREFIX}${oneLine(message)}`;
+
+/** How long a cancel waits for the engine to end a turn a dead runner left: the task is cancelled either way. */
+const LEFT_TURN_LIMIT_MS = 2000;
 
 const FACTORY_COMMAND = "/factory ";
 /** Asks a runner to do what the coder's waiting messages ask for, which it does after every command. */
@@ -270,7 +279,7 @@ export async function runThreadTask(input: ThreadTaskInput, argument: string): P
     await fetchMessages();
     if (!task.isRunActive()) break;
   }
-  if (input.signal.aborted) await task.interrupt();
+  if (input.signal.aborted) await task.stop();
   await task.close();
   return 0;
 }
@@ -295,7 +304,8 @@ interface ThreadTask {
   takeOverMessage(message: OlderMessage): Promise<void>;
   /** A run of the thread is active or about to start. */
   isRunActive(): boolean;
-  interrupt(): Promise<void>;
+  /** Interrupts the active run; for a requested cancel also ends the round's steps or merge at work. */
+  stop(): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -324,6 +334,8 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
   const outgoing: string[] = [];
   let isRunActive = false;
   let isInRunEnd = false;
+  /** Settles once the steps of the last run end are through. */
+  let runEnd: Promise<void> | undefined;
   /** A step ended the turn: messages wait for its run end. */
   let isTurnStopped = false;
   /** It ended for a question that was open then. */
@@ -413,6 +425,8 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     },
     onRunEnd: async (run) => {
       isInRunEnd = true;
+      const steps = Promise.withResolvers<void>();
+      runEnd = steps.promise;
       let decision = RUN_DONE;
       try {
         decision = await runEnded(run);
@@ -421,6 +435,7 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
       } finally {
         isInRunEnd = false;
         isRunActive = decision.action === "continue";
+        steps.resolve();
       }
       return decision;
     },
@@ -752,6 +767,14 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     await engine.interrupt(thread).catch((error: unknown) => console.error(`runner: interrupting the coder's thread: ${errorText(error)}`));
   }
 
+  async function stop(): Promise<void> {
+    // Any other stop leaves the task as it is: the next runner finds it interrupted.
+    const isCancel = isCancelRequested(input.taskId);
+    if (isCancel) taskSession.runner.cancel();
+    await interrupt();
+    if (isCancel) await Promise.all([runEnd, taskSession.merge]);
+  }
+
   /** A message for the coder, as the factory Pi extension's `input` and `before_agent_start` take it. */
   async function message(text: string): Promise<OpResult> {
     const atRest = taskSession.snapshot;
@@ -854,7 +877,7 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     },
     takeOverMessage: (message) => inbox.takeOverMessage(message),
     isRunActive: () => isRunActive || isInRunEnd,
-    interrupt,
+    stop,
     close: async () => (await follower)?.close(),
   };
 }
@@ -876,6 +899,43 @@ async function attachedThread(engine: Engine, session: AgentSession, hooks: RunH
     if (!(error instanceof EngineError && error.code === "not_found")) throw error;
     return { thread: null, unsent: [] };
   }
+}
+
+/**
+ * Ends the task `cancelled` in its log, or `done` when its merge landed (`cancelLeftTask`), then the turn a dead runner left
+ * on its thread. The caller holds the task's lock and no runner of it lives.
+ */
+export async function cancelWithoutRunner(taskRecord: TaskRecord): Promise<void> {
+  const { id, repo, branch, sessionDir, sessionId, wave, plan } = taskRecord;
+  const session: AgentSession = { dir: sessionDir, id: sessionId };
+  const log = await openTaskLog(session, repo);
+  const deps: RecordingDeps = {
+    session: { ...newTaskSession(), snapshot: rebuild(await sessionEntries(log.path)) },
+    cwd: repo,
+    workRef: `refs/heads/${branch}`,
+    appendEntry: (customType, data) => {
+      log.append({ type: "custom", customType, data });
+      signalTaskChanged(id);
+    },
+    taskRecord: async () => taskRecord,
+    // Nothing merges here: only whether the task has a wave counts.
+    wave: async () => (wave === null ? null : { id: wave, mergeRefusal: null, testFiles: [], key: null, plan }),
+  };
+  await cancelLeftTask(deps, taskRecord);
+  await endLeftTurn(session);
+}
+
+/** Ends the turn left on the session's thread, as far as the engine answers within `LEFT_TURN_LIMIT_MS`. */
+async function endLeftTurn(session: AgentSession): Promise<void> {
+  const thread = await sessionThread(session);
+  if (thread === null) return;
+  const endTurn = async () => {
+    const engine = await viewEngine();
+    if (engine !== null) await endLeftRun(engine, thread);
+  };
+  // Unreferenced: the limit must not keep a finished action's process alive.
+  const limit = new Promise<void>((resolve) => void setTimeout(resolve, LEFT_TURN_LIMIT_MS).unref());
+  await Promise.race([endTurn().catch((error: unknown) => console.error(`factory: ending the turn left on thread ${thread}: ${errorText(error)}`)), limit]);
 }
 
 /** The task log: the session file with Pi's header (cwd: the workspace), created when missing; entries chained by id as Pi's. */

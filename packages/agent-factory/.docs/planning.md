@@ -355,7 +355,7 @@ For the orchestrator:
 A task worked in a user's own Pi, not by a runner (`src/pi/task-session.ts`):
 
 - The Pi holds the task's lock while it runs, merges or waits for an answer. Any other rest, the session's end, or a run that does not start within 30 seconds releases it
-- While it holds the lock, messages reach the coder in that Pi and no runner starts. `tasks.cancel` answers `busy`, as does `tasks.retry`, which for a task waiting for an answer is refused as always. The way out is `/factory cancel` in the Pi, or closing it
+- While it holds the lock, messages reach the coder in that Pi and no runner starts. `tasks.cancel` answers `busy`, as does `tasks.retry`, which for a task waiting for an answer is refused as always. The way out is `/factory cancel` in the Pi, or closing it: the cancel stays asked for, and the runner of an open wave completes it once the Pi lets go. A task outside one is cancelled again by hand
 - An answer typed into the paused Pi counts as the owner's
 - If the task went on in another process since the session was opened, the Pi refuses typed messages and asks to open the session again
 - An `ask` without `default` beside other tool calls pauses the task at the run's end. While the question is open, the tool calls of the next step are refused
