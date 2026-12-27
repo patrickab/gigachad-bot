@@ -2,6 +2,7 @@
 
 - Consumes the day summaries of `perf/store.py`, so months are read without their single records
 - Provides one line per day or week as text, with the formats of `perf/report.py`
+- Without `--instance` previews and agents' browsers are left out, as in the report
 - A summary holds one percentile per day, instance and commit. Several of them are averaged, weighted by their count:
   close to the real percentile, not equal to it
 - `count`, `bytes` and `total` are sums over a period; `bytes-per-event` does not grow with how often something happened
@@ -24,6 +25,8 @@ from perf.report import (
     format_count,
     format_ms,
     format_table,
+    instance_text,
+    is_of_instance,
     no_records_text,
 )
 
@@ -70,11 +73,8 @@ class Step:
 
 def main(arguments: Sequence[str] | None = None) -> None:
     options = _parse_arguments(arguments)
-    is_asked = (pl.col("area") == options.area) & (pl.col("name") == options.name)
-    subject = f"{options.area} {options.name}"
-    if options.instance is not None:
-        is_asked &= pl.col("instance") == options.instance
-        subject += f", instance {options.instance}"
+    is_asked = (pl.col("area") == options.area) & (pl.col("name") == options.name) & is_of_instance(options.instance)
+    subject = f"{options.area} {options.name}, {instance_text(options.instance)}"
 
     summaries = store.scan_summary(options.start, options.end).filter(is_asked).collect()
     if summaries.is_empty():

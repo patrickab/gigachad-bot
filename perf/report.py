@@ -2,7 +2,10 @@
 
 - Consumes the records of `perf/store.py`, and the machine samples of the agent factory's sampler
   (`packages/agent-factory/src/base/machine-sampler.ts`), one about every 10 s while the factory runs
-- Provides the report as text, and to `perf/follow.py` its number formats and its table
+- Provides the report as text, and to `perf/follow.py` and `perf/browser_report.py` its selection, number formats and table
+- `--browser` and the table of the longest waits come from `perf/browser_report.py`, which imports this module: it is imported
+  only where it is used
+- Without `--instance` previews and agents' browsers are left out: they are not what the user waited for
 - Records with a `count` above 1 hold sums: they count that often and take no part in percentiles
 - Bytes are compared per event: their sum grows with how often something happened
 - Model time and benchmarks have tables of their own: only the rest is time the app itself can save
@@ -26,7 +29,12 @@ DEFAULT_DAYS = 7
 # Detail days are kept for 90 days by default: an older commit has no records left to compare with.
 COMMIT_LOOKBACK_DAYS = 90
 
-MAIN_TABLE_ROWS = 8
+INTERACTION_AREA = "browser.interaction"
+# Who recorded something: the instances of the app, and `agent` for the browsers that agents drive.
+INSTANCES = (*get_args(Instance), "agent")
+INSTANCES_LEFT_OUT = ("preview", "agent")
+
+MAIN_TABLE_ROWS = 6
 SIDE_TABLE_ROWS = 3
 TRACE_ROWS = 35
 
@@ -42,11 +50,12 @@ SAMPLE_SCHEMA = pl.Schema({"at": pl.Datetime("ms", "UTC"), "is_loaded": pl.Boole
 
 @dataclass(frozen=True)
 class Selection:
-    """Which records are asked for; None: all."""
+    """Which records are asked for; None: all, for `instance` all but `INSTANCES_LEFT_OUT` unless `is_every_instance`."""
 
     area: str | None = None
     name: str | None = None
     instance: str | None = None
+    is_every_instance: bool = False
 
     def matches(self) -> pl.Expr:
         """An area includes the areas below it (`model` -> `model.request`), a name every name that contains it."""
@@ -55,13 +64,16 @@ class Selection:
             condition &= (pl.col("area") == self.area) | pl.col("area").str.starts_with(f"{self.area}.")
         if self.name is not None:
             condition &= pl.col("name").str.contains(self.name, literal=True)
-        if self.instance is not None:
-            condition &= pl.col("instance") == self.instance
+        if self.instance is not None or not self.is_every_instance:
+            condition &= is_of_instance(self.instance)
         return condition
 
     def __str__(self) -> str:
-        parts = {"area": self.area, "name": self.name, "instance": self.instance}
-        return ", ".join(f"{part} {value}" for part, value in parts.items() if value is not None) or "everything"
+        parts = {"area": self.area, "name": self.name}
+        texts = [f"{part} {value}" for part, value in parts.items() if value is not None] or ["everything"]
+        if self.instance is not None or not self.is_every_instance:
+            texts.append(instance_text(self.instance))
+        return ", ".join(texts)
 
 
 @dataclass(frozen=True)
@@ -75,22 +87,20 @@ class Baseline:
 
 def main(arguments: Sequence[str] | None = None) -> None:
     options = _parse_arguments(arguments)
-    selection = Selection(options.area, options.name, options.instance)
+    selection = Selection(options.area, options.name, options.instance, is_every_instance=options.trace is not None)
     if options.trace is not None:
         print(trace_report(options.start, options.end, selection, options.trace))
+    elif options.browser:
+        from perf.browser_report import browser_report
+
+        print(browser_report(options.start, options.end, selection, options.against_commit))
     else:
         print(bottleneck_report(options.start, options.end, selection, options.against_commit))
 
 
 def bottleneck_report(start: date, end: date, selection: Selection, against_commit: str | None = None) -> str:
     """Rank what took the most time from `start` to `end`, both included, and compare it with earlier records."""
-    records = store.scan_records(start, end).filter(selection.matches())
-    if against_commit is None:
-        baseline = _earlier_period(start, end, selection)
-    else:
-        baseline = _commit_baseline(against_commit, start, end, selection)
-        records = records.filter(~_is_of_commit(against_commit))
-
+    records, baseline = select_records(start, end, selection, against_commit)
     samples = read_machine_samples(start, end)
     figures = compare(measure_groups(records, samples), measure_groups(baseline.records, samples.clear()))
     if figures.is_empty():
@@ -98,12 +108,27 @@ def bottleneck_report(start: date, end: date, selection: Selection, against_comm
 
     header = [
         f"Performance {start} to {end} (UTC), {selection}: {figures['events'].sum():,} events",
-        _baseline_line(baseline),
+        baseline_line(baseline),
         *_machine_lines(samples),
-        _broken_lines_line(start, end),
+        broken_lines_line(start, end),
         "Areas nest: a request includes the git, factory and engine calls it waited for.",
     ]
-    return "\n\n".join(["\n".join(header), *_bottleneck_tables(figures, baseline, has_samples=not samples.is_empty())])
+    is_browser = pl.col("area").str.starts_with("browser.")
+    is_browser_asked = (selection.area or "").startswith("browser")
+    is_in_other_tables = pl.col("area") != INTERACTION_AREA if is_browser_asked else ~is_browser
+    tables = [
+        *_longest_waits(figures.filter(pl.col("area") == INTERACTION_AREA), records, start, end),
+        *_bottleneck_tables(figures.filter(is_in_other_tables), baseline, has_samples=not samples.is_empty()),
+    ]
+    return "\n\n".join(["\n".join(header), *tables])
+
+
+def select_records(start: date, end: date, selection: Selection, against_commit: str | None = None) -> tuple[pl.LazyFrame, Baseline]:
+    """Return the asked records from `start` to `end` and the earlier ones, or those of a commit, to compare them with."""
+    records = store.scan_records(start, end).filter(selection.matches())
+    if against_commit is None:
+        return records, _earlier_period(start, end, selection)
+    return records.filter(~_is_of_commit(against_commit)), _commit_baseline(against_commit, start, end, selection)
 
 
 def trace_report(start: date, end: date, selection: Selection, trace: str) -> str:
@@ -122,9 +147,9 @@ def trace_report(start: date, end: date, selection: Selection, trace: str) -> st
 
     omission = ", the longest" if len(shown_records) < len(records) else ""
     header = [
-        f"Trace {trace}, from {first_start:%Y-%m-%d %H:%M:%S} UTC: {_shown_of(shown_records, records)} records{omission}",
+        f"Trace {trace}, from {first_start:%Y-%m-%d %H:%M:%S} UTC: {shown_of(shown_records, records)} records{omission}",
         *_machine_lines(read_machine_samples(start, end)),
-        _broken_lines_line(start, end),
+        broken_lines_line(start, end),
     ]
     rows = [
         [
@@ -199,6 +224,17 @@ def rank_by_p95(figures: pl.DataFrame) -> pl.DataFrame:
     return figures.drop_nulls("p95").sort(has_enough_events, "p95", descending=True)
 
 
+def is_of_instance(instance: str | None) -> pl.Expr:
+    """Tell the records of an instance; None: of all but previews and agents' browsers."""
+    if instance is not None:
+        return pl.col("instance") == instance
+    return ~pl.col("instance").is_in(INSTANCES_LEFT_OUT).fill_null(False)
+
+
+def instance_text(instance: str | None) -> str:
+    return f"instance {instance}" if instance is not None else f"without instances {' and '.join(INSTANCES_LEFT_OUT)}"
+
+
 def no_records_text(start: date, end: date, subject: str) -> str:
     return f"No performance records of {subject} from {start} to {end} (UTC) in {data_dir()}."
 
@@ -250,7 +286,7 @@ def add_range_arguments(parser: argparse.ArgumentParser, default_days: int) -> N
     today = datetime.now(UTC).date()
     parser.add_argument("--from", dest="start", type=date.fromisoformat, help=f"first UTC day, default {default_days} days up to --to")
     parser.add_argument("--to", dest="end", type=date.fromisoformat, default=today, help="last UTC day, default today")
-    parser.add_argument("--instance", choices=get_args(Instance), help="default all")
+    parser.add_argument("--instance", choices=INSTANCES, help=f"default all but {' and '.join(INSTANCES_LEFT_OUT)}")
 
 
 def complete_range(parser: argparse.ArgumentParser, options: argparse.Namespace, default_days: int) -> None:
@@ -266,9 +302,12 @@ def _parse_arguments(arguments: Sequence[str] | None) -> argparse.Namespace:
     parser.add_argument("--area", help="an area with those below it, e.g. http.request (shows the share of 304) or model")
     parser.add_argument("--name", help="a part of the name, e.g. of a route")
     choice = parser.add_mutually_exclusive_group()
-    choice.add_argument("--trace", help="show the records of one action, of all processes, in order")
+    choice.add_argument("--trace", help="show the records of one action, of all processes and instances, in order")
     choice.add_argument("--against-commit", metavar="COMMIT", help="compare with this commit's records, not with the period before")
+    parser.add_argument("--browser", action="store_true", help="what the user felt: split waits, traffic, smoothness, memory")
     options = parser.parse_args(arguments)
+    if options.browser and (options.area is not None or options.trace is not None):
+        parser.error("--browser has its own areas: give it neither --area nor --trace")
     complete_range(parser, options, DEFAULT_DAYS)
     return options
 
@@ -291,7 +330,7 @@ def _is_of_commit(commit: str) -> pl.Expr:
     return pl.col("commit").str.starts_with(commit[:COMMIT_LENGTH])
 
 
-def _baseline_line(baseline: Baseline) -> str:
+def baseline_line(baseline: Baseline) -> str:
     extent = baseline.records.select(pl.col("count").sum().alias("events"), pl.col("date").n_unique().alias("days")).collect()
     events, days = extent.row(0)
     if not events:
@@ -310,8 +349,17 @@ def _machine_lines(samples: pl.DataFrame) -> list[str]:
     ]
 
 
-def _broken_lines_line(start: date, end: date) -> str:
+def broken_lines_line(start: date, end: date) -> str:
     return f"Broken raw lines skipped: {store.count_broken_lines(start, end):,} (known only for days not compacted yet)"
+
+
+def _longest_waits(interactions: pl.DataFrame, records: pl.LazyFrame, start: date, end: date) -> list[str]:
+    """Render the interactions the user waited for longest, nothing when none was recorded."""
+    if interactions.is_empty():
+        return []
+    from perf.browser_report import interaction_table
+
+    return [interaction_table("The user's longest waits", interactions, records, start, end, SIDE_TABLE_ROWS)]
 
 
 def _bottleneck_tables(figures: pl.DataFrame, baseline: Baseline, *, has_samples: bool) -> list[str]:
@@ -324,7 +372,7 @@ def _bottleneck_tables(figures: pl.DataFrame, baseline: Baseline, *, has_samples
         shown_figures = ranked_figures.head(row_limit)
         columns = _table_columns(shown_figures, baseline, has_samples=has_samples)
         rows = [[cell(figure) for cell in columns.values()] for figure in shown_figures.iter_rows(named=True)]
-        titled_columns = [f"{title} ({_shown_of(shown_figures, ranked_figures)})", *list(columns)[1:]]
+        titled_columns = [f"{title} ({shown_of(shown_figures, ranked_figures)})", *list(columns)[1:]]
         return "\n".join(format_table(titled_columns, rows, left_aligned={0, 1, len(columns) - 1}))
 
     tables: list[str] = []
@@ -400,7 +448,7 @@ def _process_name(source: str) -> str:
     return source.rsplit("-", 2)[0]
 
 
-def _shown_of(shown: pl.DataFrame, found: pl.DataFrame) -> str:
+def shown_of(shown: pl.DataFrame, found: pl.DataFrame) -> str:
     return f"{len(shown)}" if len(shown) == len(found) else f"{len(shown)} of {len(found)}"
 
 
