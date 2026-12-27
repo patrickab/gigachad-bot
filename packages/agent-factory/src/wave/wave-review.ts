@@ -489,9 +489,6 @@ export async function merge(fold: WaveFold, upstreams: readonly WaveUpstream[], 
       return suiteFailed(fold, result.run, gate);
     case "dirty":
       return choice("blocked", "dirty", await dirtyDetail(root), gate);
-    // Does not occur: a central branch's landing checks no notes.
-    case "stale_notes":
-      return choice("blocked", "infra", `the merge found stale notes: ${result.files.join(", ")}`, gate);
     case "conflict_markers":
       return choice("blocked", "conflict", `the wave's change holds conflict markers in ${result.files.join(", ")}: resolve them on ${fold.branch} and waves.retry`, gate);
     case "failed":

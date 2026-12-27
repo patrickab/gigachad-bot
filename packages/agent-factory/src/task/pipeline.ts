@@ -92,8 +92,8 @@ export function messageRoundDrafts(round: number): Draft[] {
 
 /**
  * A problem found in the snapshot's round: the next coder round, its feedback and `running` (a round in progress is
- * `running` already), or the feedback and `blocked`: `max_rounds: <trigger>` when the run used up its `maxRounds`
- * `conflict: ...` after `CONFLICT_TASKS` conflict rounds in a row. Conflict and map rounds are not charged against
+ * `running` already), or the feedback and `blocked`: `max_rounds: <trigger>` when the run used up its `maxRounds`,
+ * or `conflict: ...` after `CONFLICT_TASKS` conflict rounds in a row. Conflict and map rounds are not charged against
  * `maxRounds`; a map round needs no limit of its own, as `runRound` opens one per task.
  */
 function nextRound(snapshot: Snapshot, trigger: Trigger, text: string): RoundResult {
@@ -129,10 +129,8 @@ export async function runMerge(snapshot: Snapshot, config: FactoryConfig, steps:
     case "conflict_markers":
       if (steps.cancelled()) return [...drafts, stateDraft("cancelled", round, "cancelled")];
       return problem("conflict", conflictMarkersFeedback(round, result.files));
-    // A task's merge asks for no stale-note check, so `stale_notes` cannot reach a task.
-    case "stale_notes":
     case "dirty":
-      return [...drafts, stateDraft("blocked", round, result.kind)];
+      return [...drafts, stateDraft("blocked", round, "dirty")];
     case "merged": {
       const { merge } = result;
       drafts.push(customDraft("factory-merge", merge));

@@ -7,8 +7,8 @@
  * - A path that is no file of the module tree (deleted, a test file, ignored) is never headerless
  * - A stale overview counts only for reasons on a path of the change or a directory holding one
  * - A directory with no overview or absent at the commit is no gap
- * - Stale notes (`staleNotes`, also asked by a `merge.ts` landing with `refusesStaleNotes`): only files of the module
- *   tree that have content count, repo-map's `noteStates` decides each state
+ * - Stale notes (`staleNotes`): only files of the module tree that have content count, repo-map's `noteStates` decides
+ *   each state
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
