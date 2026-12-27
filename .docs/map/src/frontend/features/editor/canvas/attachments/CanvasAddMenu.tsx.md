@@ -6,11 +6,13 @@ It lists the documents of the open project, or the loose notes without one, from
 
 Consumes:
 - The shared document list, loaded while the menu is open
-- The data layer's document rename and delete, which announce the affected files
+- The data layer's document delete, which announces the affected files
+- The canvas's document rename, its open state for the menu, and the failure of a menu action
 - The app-wide undo for deletions, which delays the real delete
 
 Provides:
 - Tells the canvas about a deleted file, so its windows disappear
+- A failed menu action shown at the top of the open menu, dismissible
 
 Invariants:
 - The canvas being edited is left out of the list, so a canvas cannot embed itself
@@ -21,6 +23,7 @@ Facts:
 - Images, PDFs, existing canvases and architecture need a project; without one the menu explains how to get an architecture
 - A deleted document's row hides at once, but file and windows go only when the undo window has passed
 - Blur commits a rename, so Escape sets a cancel flag before it blurs the input
+- The menu's popover is opened without its own Escape handling, so that Escape leaves a rename first
 - Placing something closes the menu, renaming and deleting keep it open
 - Its delete buttons carry the same `Delete <name>` label as the sidebar's
 

@@ -7,6 +7,7 @@ File roots are host folders the backend makes available. In an empty chat the pi
 Consumes:
 - Whether file roots are configured, and their file listing
 - The caller's way to open an item in a tab
+- The caller's setter for the composer's notice
 
 Provides:
 - Picker state and the file listing
@@ -14,7 +15,8 @@ Provides:
 Facts:
 - Files are listed only when the picker opens, since listing walks every root; startup needs only whether roots exist
 - In a started chat the file joins the next message, never one already sent
-- A failed listing is swallowed: the previous files stay
+- A failed listing or attach is told as the composer's notice
+- A failed listing keeps the previous files; without an earlier listing the picker closes, else it would load forever
 
 ## Directory
 

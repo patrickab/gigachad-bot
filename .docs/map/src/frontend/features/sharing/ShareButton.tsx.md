@@ -7,10 +7,11 @@ Consumes:
 
 Provides:
 - A new link is copied to the clipboard as soon as it is created
+- The copy button shows whether the last copy succeeded
 
 Facts:
 - A link's address can be shown only right after creating it, since the backend keeps just a hash of the secret; for an existing link the panel offers a new one instead
-- The clipboard copy is best effort: the address stays selectable in the panel when it fails
+- A failed copy shows for a moment with the advice to select the link, which stays selectable in the panel
 
 ## Directory
 

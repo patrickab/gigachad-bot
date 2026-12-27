@@ -8,7 +8,6 @@
 
 import asyncio
 from contextlib import AbstractContextManager
-import re
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path
@@ -147,7 +146,7 @@ class ClaudeAccountChoice(BaseModel):
 
 
 class ClaudeApiKey(ClaudeAccountChoice):
-    key: SecretStr = Field(description="An Anthropic API key, `sk-ant-api...`")
+    key: SecretStr = Field(description="An Anthropic API key")
     monthly_usd: float = Field(gt=0, le=100_000)
     renewal_day: int = Field(ge=1, le=31)
 
@@ -304,8 +303,6 @@ def get_claude_api_keys() -> list[claude_api_keys.ApiCredit]:
 @router.post("/claude-api-keys", status_code=204, dependencies=[_ACCOUNTS_ACCESS])
 def save_claude_api_key(body: ClaudeApiKey) -> None:
     """Store an account's API key, whose credits are used once every subscription is used up."""
-    if re.fullmatch(claude_api_keys.KEY_PATTERN, body.key.get_secret_value()) is None:
-        raise HTTPException(status_code=422, detail="This is no Anthropic API key: they start with sk-ant-api")
     claude_api_keys.save_key(get_postgres_pool(), body.account, body.key, body.monthly_usd, body.renewal_day)
 
 

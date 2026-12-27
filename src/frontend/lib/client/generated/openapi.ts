@@ -5714,7 +5714,7 @@ export interface components {
             /**
              * Key
              * Format: password
-             * @description An Anthropic API key, `sk-ant-api...`
+             * @description An Anthropic API key
              */
             key: string;
             /** Monthly Usd */

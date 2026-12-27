@@ -2,13 +2,14 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { useState, type ReactNode } from "react"
+import { useState, useSyncExternalStore, type ReactNode } from "react"
 import { BarChart3, RefreshCw, UserRound, Zap } from "lucide-react"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { Meter } from "@/components/ui/Meter"
 import { cn } from "@/lib/utils"
 import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { usePolling } from "@/hooks/usePolling"
+import { isUnwatched } from "@/lib/perf/requestHeaders"
 import { useResource } from "@/hooks/useResource"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { claudeApiKeysResource, providerUsageResource, refreshProviderUsage, type ApiCredit } from "@/lib/client"
@@ -111,10 +112,16 @@ function ClaudeRow({ report }: { report: ProviderUsageReport }) {
   </AccountRow>
 }
 
+const subscribeNothing = () => () => {}
+
+/** Off in previews and agents' browsers: Anthropic refuses usage lookups that come too often. */
+const useIsUsageShown = () => useSyncExternalStore(subscribeNothing, () => !isUnwatched(), () => true)
+
 /** Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it once. */
 export function ProviderUsagePoll() {
   const { collapsed } = useSidebar()
-  usePolling(() => providerUsageResource.load(), { intervalMs: REFRESH_INTERVAL_MS, active: !collapsed, runWhileHidden: true })
+  const isShown = useIsUsageShown()
+  usePolling(() => providerUsageResource.load(), { intervalMs: REFRESH_INTERVAL_MS, active: isShown && !collapsed, runWhileHidden: true })
   return null
 }
 
@@ -126,6 +133,7 @@ export function ProviderUsage() {
   const [loading, setLoading] = useState(false)
   const [open, setOpen] = useDeviceSetting(DEVICE_SETTINGS.providerUsageOpen)
   const hostAccess = useHostAccess()
+  const isShown = useIsUsageShown()
   const reported = usage?.reports
   const lacksClaude = hostAccess && reported != null && !reported.some((report) => report.provider === "anthropic")
   const reports = lacksClaude ? [...reported, NO_CLAUDE_LOGIN] : reported
@@ -137,7 +145,7 @@ export function ProviderUsage() {
     setLoading(false)
   }
 
-  if (!failed && reports?.length === 0) return null
+  if (!isShown || (!failed && reports?.length === 0)) return null
 
   return <section aria-label="Provider usage" className="motion-fade-in group/usage mx-2 shrink-0 border-t border-divider/50 py-1">
     <div className="relative flex h-6 items-center px-2">
