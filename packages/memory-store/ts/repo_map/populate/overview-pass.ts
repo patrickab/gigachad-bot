@@ -1,15 +1,6 @@
 /**
- * The overviews pass: writes directory overviews through scouts, depth by depth from the deepest directory up to the root.
- *
- * - Consumes ../scouting/directory-views.ts (view texts, sizes, groups), `runScoutJobs` of ../scouting/scout-rounds.ts
- *   (factory calls, check, one retry), `writeParts` of ../scouting/pack.ts and repo-map's `readDirectories` (overview state)
- * - Provides `writeOverviews` (the pass) and `predictOverviewGroups` (its estimate for --dry-run), used by populate
- * - Invariants:
- *   - A depth starts only after every scout of the depth below ended or ran over the engine's time limit; its candidates and view texts are read then,
- *     so a parent made stale by a child written below is a candidate and its view shows the child's new overview
- *   - A scout may write exactly its group's directories (`writes`, the root sent as ".")
- *   - A group's parts go to `<workDirectory>/overviews-<group index>`, its retry's to `-retry`, read anew there
- *   - Under rewrite a directory counts as written only when its overview has another version than before the pass
+ * The overviews pass of `repo-map populate`: has scouts write directory overviews, depth by depth from the deepest
+ * directory up to the root.
  */
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -41,7 +32,7 @@ export interface OverviewPassOptions {
   factoryCommand: string;
 }
 
-/** One scout's directories: all of one depth, sorted by path. index: 1-based over the whole pass in run order. */
+/** One scout's directories, all of one depth, sorted by path; `index` is 1-based over the whole pass in run order. */
 export interface OverviewGroup {
   index: number;
   depth: number;
@@ -49,7 +40,7 @@ export interface OverviewGroup {
   tokens: number;
 }
 
-/** written: the group's directories with a structured, current overview after the pass (under isRewrite: also a new version); missed: the others. */
+/** `written`: the directories with a structured, current overview after the pass, under rewrite a new one; `missed`: the others. */
 export interface OverviewGroupOutcome {
   group: OverviewGroup;
   written: string[];
@@ -57,7 +48,6 @@ export interface OverviewGroupOutcome {
   scoutRuns: ScoutRun[];
 }
 
-/** Whether the directory has no overview, a free-prose one (no summary), or a stale one. */
 export function needsOverview(directory: DirectoryView): boolean {
   const { overview } = directory;
   if (overview === null) return true;
@@ -75,17 +65,14 @@ function ancestorsOf(directoryPath: string): string[] {
   return ancestors;
 }
 
-/**
- * Pure: the directories a run will ask for, predicted from one snapshot, sorted by path.
- * Every directory that needs an overview and every ancestor of one (a written child makes its parent stale);
- * with isRewrite every directory.
- */
+/** The sorted directories a run is expected to ask for, with `isRewrite` all of them. */
 export function predictedOverviewCandidates(directories: readonly DirectoryView[], isRewrite: boolean): string[] {
   const directoryPaths = new Set(directories.map((directory) => directory.path));
   const candidates = new Set<string>();
   for (const directory of directories) {
     if (!isRewrite && !needsOverview(directory)) continue;
     candidates.add(directory.path);
+    // A written child makes its parent stale
     for (const ancestor of ancestorsOf(directory.path)) {
       if (directoryPaths.has(ancestor)) candidates.add(ancestor);
     }
@@ -93,15 +80,16 @@ export function predictedOverviewCandidates(directories: readonly DirectoryView[
   return [...candidates].sort();
 }
 
-/** Runs the pass, deepest depth first; outcomes in run order. */
+/** Outcomes in run order. */
 export async function writeOverviews(options: OverviewPassOptions): Promise<OverviewGroupOutcome[]> {
   const { repositoryDir, targetTokens, isRewrite, scope } = options;
   const { directories } = await readDirectories(repositoryDir);
-  const versionsBeforePass = overviewVersions(directories);
+  const versionsBeforePass = overviewVersionsByPath(directories);
   const overviewsPass = createOverviewsPass(options, versionsBeforePass);
 
   const outcomes: OverviewGroupOutcome[] = [];
   for (const depth of depthsDeepestFirst(directories)) {
+    // Read per depth: a parent made stale by a child written below is a candidate, and its view shows the new overview
     const candidates = await candidatesAtDepth(repositoryDir, depth, isRewrite, scope);
     if (candidates.length === 0) continue;
     const viewTexts = await readDirectoryViewTexts(repositoryDir, candidates);
@@ -116,7 +104,7 @@ export async function writeOverviews(options: OverviewPassOptions): Promise<Over
   return outcomes;
 }
 
-/** The groups a run would start, estimated from the map as it is now (for --dry-run); deepest depth first. */
+/** The groups a run would start, estimated from the map as it is now; deepest depth first. */
 export async function predictOverviewGroups(
   repositoryDir: string,
   targetTokens: number,
@@ -135,8 +123,7 @@ export async function predictOverviewGroups(
   return groups;
 }
 
-/** The whole text a scout gets. */
-function overviewConcern(directories: readonly string[], partPaths: readonly string[], isRewrite: boolean): string {
+function overviewsTask(directories: readonly string[], partPaths: readonly string[], isRewrite: boolean): string {
   const rewriteRules = isRewrite ? ["- Every overview is written anew from its view, never confirmed, even a current one"] : [];
   return [
     `Write one structured repo-map directory overview for each of these ${directories.length} directories:`,
@@ -155,7 +142,6 @@ function overviewConcern(directories: readonly string[], partPaths: readonly str
   ].join("\n");
 }
 
-/** The root named unmistakably; every other directory as its path. */
 function directoryLabel(directory: string): string {
   return directory === ROOT_DIRECTORY ? `${ROOT_WRITES_ENTRY} (the repository root)` : directory;
 }
@@ -168,13 +154,13 @@ function createOverviewsPass(options: OverviewPassOptions, versionsBeforePass: R
     prepare: async (paths, deliveryDirectory) => {
       const partPaths = await writeViewParts(repositoryDir, paths, deliveryDirectory);
       const writes = paths.map((path) => (path === ROOT_DIRECTORY ? ROOT_WRITES_ENTRY : path));
-      return { task: overviewConcern(paths, partPaths, isRewrite), writes };
+      return { task: overviewsTask(paths, partPaths, isRewrite), writes };
     },
     missedOf: (paths) => missedDirectories(repositoryDir, paths, isRewrite ? versionsBeforePass : new Map()),
   };
 }
 
-/** Writes the view texts of `directories`, joined in path order, as part files into `deliveryDirectory` (created); their paths in reading order. */
+/** Writes the views of `directories` as part files into `deliveryDirectory` and answers their paths in reading order. */
 async function writeViewParts(repositoryDir: string, directories: readonly string[], deliveryDirectory: string): Promise<string[]> {
   const viewTexts = await readDirectoryViewTexts(repositoryDir, directories);
   const sortedDirectories = [...directories].sort();
@@ -183,10 +169,7 @@ async function writeViewParts(repositoryDir: string, directories: readonly strin
   return writeParts(deliveryDirectory, "part", joinedViews);
 }
 
-/**
- * Those of `paths` that still need an overview, are no directory of the map, or still have the version that had
- * to be replaced; in the given order.
- */
+/** Those of `paths` that still need an overview or keep the version to replace, in the given order. */
 async function missedDirectories(
   repositoryDir: string,
   paths: readonly string[],
@@ -202,7 +185,6 @@ async function missedDirectories(
   });
 }
 
-/** The directories of `depth` a run asks for now, sorted by path. */
 async function candidatesAtDepth(
   repositoryDir: string,
   depth: number,
@@ -224,7 +206,6 @@ function viewTextOf(viewTexts: ReadonlyMap<string, string>, path: string): strin
   return viewText;
 }
 
-/** The groups of one depth's candidates, sized by their view texts; indices from `firstIndex` on. */
 function groupsOfDepth(
   depth: number,
   candidates: readonly string[],
@@ -241,14 +222,12 @@ function groupsOfDepth(
   }));
 }
 
-/** Every depth from the deepest directory's down to 0. */
 function depthsDeepestFirst(directories: readonly DirectoryView[]): number[] {
   if (directories.length === 0) return [];
   const deepestDepth = Math.max(...directories.map((directory) => depthOf(directory.path)));
   return Array.from({ length: deepestDepth + 1 }, (_, offset) => deepestDepth - offset);
 }
 
-/** Directory path -> its overview's version, for the directories that have one. */
-function overviewVersions(directories: readonly DirectoryView[]): Map<string, string> {
+function overviewVersionsByPath(directories: readonly DirectoryView[]): Map<string, string> {
   return new Map(directories.flatMap((directory) => (directory.overview === null ? [] : [[directory.path, directory.overview.version]])));
 }

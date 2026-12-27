@@ -1,23 +1,19 @@
 /**
- * Shapes shared by the check of a map's pages: records, verdicts and the check pass (no behaviour).
- *
- * - A page is one stored file note or one stored directory overview; its path is repository-relative, "" the root overview
- * - The record shapes are stored as JSON in the map's store, so changing one changes what earlier records mean
- * - Consumes the scout run of ts/scouting/types.ts and the finding of the exploration plugin (types only)
- * - Provides the shapes to the other modules of ts/checks and to the report of `repo-map populate`
+ * The shapes of the check of a map's pages: records, verdicts, options and outcomes. A page is one stored file note or
+ * directory overview; its path is repository-relative, "" the root overview.
  */
 import type { FindingProposal } from "memory-store/exploration";
 import type { ScoutRun } from "../scouting/types.ts";
 
 export type PageKind = "note" | "overview";
 
-/** A page as it stood at one moment: its text and the source it describes. */
+/** A page's text and the source it describes, as of one moment. */
 export interface PageState {
   kind: PageKind;
   path: string;
-  /** Of the text alone: a confirmation keeps it, any changed word changes it. */
+  /** Of the text alone: a confirmation keeps it. */
   textDigest: string;
-  /** A note: the file's content hash. An overview: of path and content hash of every file of the map below the directory. */
+  /** A note: of the file's content. An overview: of every file of the map below the directory. */
   sourceDigest: string;
 }
 
@@ -53,7 +49,7 @@ export interface StartedCheck {
   scoutId: string;
   /** As they were before the job's first scout. */
   pages: PageState[];
-  /** The memory_store path of the exploration its findings go to, whichever run collects the scout; null: it was asked for none. */
+  /** The memory_store path of the exploration its findings go to; null: it was asked for none. */
   exploration: string | null;
 }
 
@@ -65,7 +61,6 @@ export interface SettledCheck {
 }
 
 export interface PageVerdict {
-  /** As in PageState: "" is the root overview. */
   path: string;
   isCorrected: boolean;
   errors: Omit<Correction, "kind" | "path">[];
@@ -76,7 +71,7 @@ export interface PageVerdict {
 export interface Verdicts {
   pages: PageVerdict[];
   wrongDocumentation: WrongDocumentation[];
-  /** What an exploring scout found about the code; null when the block has no such list. */
+  /** null when the block has no such list. */
   findings: FindingProposal[] | null;
 }
 
@@ -86,27 +81,27 @@ export interface UncheckedPage {
   reason: string;
 }
 
-/** What one job, or one collected scout of an earlier run, settled. */
+/** The result of one job, or of one collected scout of an earlier run. */
 export interface CheckGroupOutcome {
   kind: PageKind;
   /** 1-based over the whole check. */
   index: number;
   checked: string[];
-  /** Still unchecked at the end of the run: a page of a collected scout that a later job took over is told in that job's group only. */
+  /** A page of a collected scout that a later job took over is listed in that job's group only. */
   unchecked: UncheckedPage[];
   corrections: Correction[];
   wrongDocumentation: WrongDocumentation[];
-  /** Findings added to the exploration, without those it held already. */
+  /** Findings newly added to the exploration. */
   findingCount: number;
   scoutRuns: ScoutRun[];
 }
 
 export interface CheckOutcome {
-  /** One group per collected earlier scout, then per started job; last, when there are any, the held pages (`heldPaths`) as one group without scouts, all unchecked. */
+  /** Per collected earlier scout, then per started job, then the held pages as one group without scouts. */
   groups: CheckGroupOutcome[];
-  /** Skipped: checked before against unchanged text and source; not the pages of a collected scout, which its group holds. */
+  /** Checked before with unchanged text and source, apart from the pages of a collected scout. */
   alreadyChecked: string[];
-  /** In scope, but no scout can check it: no note or overview, skipped by Repomix, too large. */
+  /** In scope, but no scout can check them. */
   uncheckable: UncheckedPage[];
 }
 
@@ -117,15 +112,15 @@ export interface CheckPassOptions {
   targetTokens: number;
   /** Files and directories, each with everything below. */
   scope: readonly string[];
-  /** Exactly these pages, a directory without what lies below it, "" = root; empty = use `scope`. */
+  /** Exactly these pages, a directory without what lies below it; empty: use `scope`. */
   pages: readonly string[];
-  /** Of the kind checked, "" = root: pages whose writing scout may still run. They get no scout and stay unchecked. Default none. */
+  /** Pages whose writing scout may still run: they get no scout and stay unchecked. */
   heldPaths?: readonly string[];
-  /** The memory_store path of the started exploration the scouts report findings into; null: they are asked for none. */
+  /** The memory_store path of the started exploration to report findings into; null: none are asked for. */
   exploration: string | null;
 }
 
-/** What a check would do, for a dry run. */
+/** What a check would do. */
 export interface CheckPlan {
   kind: PageKind;
   groups: string[][];
