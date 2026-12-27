@@ -1,10 +1,5 @@
-// The tool server's tokens (contract `tool-server`, "Tokens"): issued tokens (one per thread, bound to its session)
-// and fixed tokens (from the consumer's configuration, bound to no session), each resolving to a role and its tools.
-// - Bound issued tokens persist in the optional `statePath` JSON file (mode 0600), rewritten after every bind and
-//   revoke; writes are serialized so the file always holds the latest state
-// - Issued tokens are kept in the order they were last bound, in memory and in the file: a session's last one is its
-//   latest grant, also after a restart
-// - An unbound issued token resolves to nothing: the HTTP layer (./toolServer.ts) answers 401 for it
+// The tool server's tokens: issued ones, which resolve once they are bound to a session and survive a restart with a
+// state file, and fixed ones from the consumer's configuration. Each stands for a role and its tools.
 import { randomBytes } from "node:crypto";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { EngineError, type SessionId } from "../contract";
@@ -49,6 +44,7 @@ export class TokenStore {
   async bind(token: string, session: SessionId): Promise<void> {
     const issued = this.issued.get(token);
     if (issued === undefined) throw new EngineError("invalid_input", "Cannot bind a revoked tool server token");
+    // Deleted first, so that the token bound last stands last.
     this.issued.delete(token);
     this.issued.set(token, { ...issued, session });
     await this.persist();
@@ -60,7 +56,7 @@ export class TokenStore {
     if (wasBound) await this.persist();
   }
 
-  /** The tokens dropped. */
+  /** Answers the tokens dropped. */
   async revokeSession(session: SessionId): Promise<string[]> {
     const tokensOfSession = [...this.issued].filter(([, issued]) => issued.session === session).map(([token]) => token);
     if (tokensOfSession.length === 0) return [];
@@ -81,7 +77,6 @@ export class TokenStore {
     return this.latestBound(session) !== undefined;
   }
 
-  /** The token last bound to `session`. */
   latestBound(session: SessionId): StoredToken | undefined {
     return this.boundTokens().findLast((bound) => bound.session === session);
   }

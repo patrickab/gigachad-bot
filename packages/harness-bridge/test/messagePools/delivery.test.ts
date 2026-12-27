@@ -1,5 +1,3 @@
-// The delivery of the message pools on a real store: order, repeats, returns, posts and the owner's reactions.
-// The engine is a fake that keeps the contract of a keyed `injectContext`; `crash` stands for the end of the process.
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -20,6 +18,7 @@ const SHORT_RETRY_MS = 5;
 /** Longer than any test: what happens did not need a repeat. */
 const NO_RETRY_MS = 3_600_000;
 
+/** Holds each injected key once per session, as the real one. */
 class InjectingEngine extends FakeEngine {
   readonly calls: { session: SessionId; key: string }[] = [];
   readonly conversations = new Map<SessionId, string[]>();
@@ -129,7 +128,6 @@ function message(text: string, to: Address = WORKER): MessageDraft {
   return { kind: "message", pool: "crew", from: ASKER, to, text };
 }
 
-/** Bounded by the time limit of the test. */
 async function until(isReached: () => boolean): Promise<void> {
   while (!isReached()) await Bun.sleep(1);
 }

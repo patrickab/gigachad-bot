@@ -1,20 +1,5 @@
-// Creates the tool server (contract `tool-server`): one loopback HTTP server that is the MCP server of every thread.
-// - Every request authenticates with its bearer token (./tokenStore.ts) before anything else; a missing, unbound or
-//   revoked one is 401
-// - `/mcp` is answered by the SDK in ./mcp.ts (GET and DELETE are 405: the server is stateless and pushes nothing);
-//   `GET /sessions/<id>/events` streams a fixed-token client's wake lines, status lines and notices (./sessionEvents.ts)
-// - `wake` of a session with a bound issued token: `injectContext` where the session's harness declares it (kept through
-//   an interrupt, never a user message), else a `steer` send of the text; any other session's stream gets the line, of a
-//   `WakeContext` its summary. The choice reads the harness's capabilities, never its name
-// - A wake that asks for no reaction still asks for one where the harness lacks `idleContext`: an idle session would
-//   refuse it
-// - A status line or notice (from a tool's context or the server) goes to `onThreadItem` with this server as origin,
-//   for any session; for a session without a bound issued token also to its event stream as `thread-item`
-// - With `messagePools` it carries their messages to sessions and decides nothing about them (contract
-//   `outside-session-messages`): their delivery (../messagePools/sessionDelivery.ts) starts once the server listens,
-//   hears of every opened stream and confirmation, offers `message` events, and stops on `close`
-// - No idle or request timeout: a tool call may block as long as its tool waits, and progress keeps its client waiting (./mcp.ts)
-// - `close` aborts the `signal` of running calls and ends open streams; bound tokens stay in `statePath`
+// The tool server: one loopback HTTP server that is the MCP server of every thread and streams wakes, status lines,
+// notices and pool messages to clients the engine does not run. A request without a valid bearer token answers 401.
 import { EngineError, type Capability, type Engine, type McpServer, type Notice, type SessionId } from "../contract";
 import { sessionDeliveryOf } from "../messagePools/sessionDelivery";
 import { CallOrders } from "./callOrder";
@@ -37,7 +22,6 @@ export async function createToolServer(options: ToolServerOptions): Promise<Runn
   const delivery = options.messagePools && sessionDeliveryOf(options.messagePools);
   const closing = new AbortController();
   const toolNames = new Set(options.tools.map((tool) => tool.name));
-  /** This server as the origin of its status lines and notices and the source of its injected wakes. */
   const origin = { kind: "toolServer", server: options.name } as const;
 
   async function wake(session: SessionId, wake: string | WakeContext): Promise<void> {
@@ -49,6 +33,7 @@ export async function createToolServer(options: ToolServerOptions): Promise<Runn
     }
     const capabilities = await capabilitiesOf(options.engine, session);
     if (capabilities.has("injectContext")) {
+      // Without `idleContext` an idle session refuses context that asks for no reaction.
       const mustReact = react || !capabilities.has("idleContext");
       await options.engine.injectContext(session, { text, summary, outcome: "info", source: origin, react: mustReact });
       return;
@@ -137,6 +122,7 @@ export async function createToolServer(options: ToolServerOptions): Promise<Runn
     return new Response(null, { status: 204 });
   }
 
+  // No idle timeout: a tool call may block as long as its tool waits.
   const httpServer = Bun.serve({ hostname: LOOPBACK_HOST, port: options.port ?? 0, idleTimeout: 0, fetch: handle });
   const url = `http://${LOOPBACK_HOST}:${httpServer.port}`;
   let closed: Promise<void> | undefined;
@@ -215,7 +201,7 @@ function assertValidOptions({ name, tools, fixedTokens = [] }: ToolServerOptions
   }
 }
 
-/** The capabilities of `session`'s harness; a harness the engine does not list declares none. */
+/** Of the harness that runs `session`; none when the engine does not list it. */
 async function capabilitiesOf(engine: Engine, session: SessionId): Promise<ReadonlySet<Capability>> {
   const { harness } = await engine.getSession(session);
   const harnesses = await engine.harnesses();

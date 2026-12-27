@@ -52,9 +52,13 @@ export async function openMessageHost(options: {
   arrived?: (message: PoolMessage) => void;
 }): Promise<MessageHost> {
   const { kinds, engine, stateDir, arrived } = options;
-  const pools = await openMessagePools({ owner: joinedOwner(kinds, arrived), engine, statePath: join(stateDir, MESSAGE_STORE_FILE) });
-  const poolTool = pools.tool({ name: MESSAGE_TOOL_NAME });
-  const tool: Tool = { ...poolTool, call: (input, context) => poolTool.call(withoutAuthor(input), context) };
+  const pools = await openMessagePools({
+    owner: joinedOwner(kinds, arrived),
+    engine,
+    statePath: join(stateDir, MESSAGE_STORE_FILE),
+    toolName: MESSAGE_TOOL_NAME,
+  });
+  const tool: Tool = { ...pools.tool, call: (input, context) => pools.tool.call(withoutAuthor(input), context) };
 
   async function pendingMessages(post: PostAddress): Promise<PendingMessage[]> {
     const messages = await pools.pending(post);

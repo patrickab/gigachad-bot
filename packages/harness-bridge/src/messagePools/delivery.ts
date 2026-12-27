@@ -1,11 +1,5 @@
 // Moves the stored messages of the message pools: to sessions, back to their senders, and to the owner's reaction.
-// - A message leaves its inbox only once its recipient holds it, so a crash anywhere leads to a repeat, never a loss;
-//   the injection's key and the client's message id make the repeat harmless
-// - Each address has one attempt at a time, independent of every other address
-// - Anything that failed is found again in the store by a repeating look, not remembered here
-// - Every await can span `close`: `ensureOpen` stands between it and the next call or write
-// Consumes: the store (`store.ts`), the owner of the pools, `Engine.injectContext` with a key, and the tool server's
-// `SessionTransport`. Provides: `Delivery`, on which the tool and `openMessagePools` build.
+// What failed is repeated, and a message leaves its inbox only once its recipient holds it.
 import { type Engine, EngineError, type SessionId } from "../contract";
 import type { SessionDelivery, SessionTransport } from "./sessionDelivery";
 import { type MessageDraft, type MessageStore, type Question, StoredMessageError, UnknownMessageError } from "./store";
@@ -19,15 +13,10 @@ export interface Delivery extends SessionDelivery {
    * already only waits for that call and answers the stored message.
    */
   post(draft: MessageDraft): Promise<PoolMessage>;
-  /** Questions to `address` that have no answer and did not go back, oldest first, delivered or not. */
   openQuestions(address: Address): Promise<Question[]>;
-  /** Every post that has undelivered messages now. */
   pendingPosts(): Promise<PostAddress[]>;
-  /** Undelivered messages of a post, oldest first. Rejects when the owner cannot tell the post's standing. */
   pending(post: PostAddress): Promise<PoolMessage[]>;
-  /** Records messages of `post` as delivered. Idempotent; an id that is none of this post's rejects and records nothing. */
   confirmPost(post: PostAddress, ids: readonly MessageId[]): Promise<void>;
-  /** The undelivered messages of `address` are looked at now. */
   standingChanged(address: Address): void;
   /** Ends all calls and writes without waiting for calls under way; idempotent. The store stays open. */
   close(): Promise<void>;
@@ -38,21 +27,20 @@ export function createDelivery(options: {
   engine: Engine;
   store: MessageStore;
   agentText(message: PoolMessage): Promise<{ text: string; summary: string }>;
-  /** Longest time until a failed attempt or reaction is repeated; default at most 60 s. */
   retryIntervalMs?: number;
 }): Delivery {
   const { owner, engine, store, agentText, retryIntervalMs = DEFAULT_RETRY_INTERVAL_MS } = options;
 
   let isClosed = false;
   let isStarted = false;
-  /** Set between `start` and `stop`: only then sessions are reached. */
+  /** Undefined while sessions cannot be reached. */
   let transport: SessionTransport | undefined;
 
   const addressesUnderWay = new Set<Address>();
   const addressesToRepeat = new Set<Address>();
 
   let lastFirstCall: Promise<unknown> = Promise.resolve();
-  /** First calls that have not ended; each answers false when the pools closed before its turn. */
+  /** First reaction calls that have not ended; each answers false when the pools closed before its turn. */
   const firstCalls = new Map<MessageId, Promise<boolean>>();
   let isRepeatingReactions = false;
 
@@ -60,7 +48,7 @@ export function createDelivery(options: {
     if (isClosed) throw new EngineError("unavailable", "The message pools are closed, this call stored nothing");
   }
 
-  /** Runs `access`, a single step on the store; what the store's file refuses reads as `unavailable`. */
+  /** Runs `access`, a single step on the store; throws `unavailable` when the pools are closed or the store's file fails. */
   function onOpenStore<Result>(access: () => Result): Result {
     ensureOpen();
     try {
@@ -110,11 +98,8 @@ export function createDelivery(options: {
     }
   }
 
-  /** Answers whether the reaction was called. */
-  async function reactThenDeliver(message: PoolMessage): Promise<boolean> {
-    const wasCalled = await callFirstReaction(message);
-    void lookAt(message.to);
-    return wasCalled;
+  function startReactionThenDelivery(message: PoolMessage): void {
+    void callFirstReaction(message).then(() => attemptDelivery(message.to));
   }
 
   // Returns
@@ -126,14 +111,10 @@ export function createDelivery(options: {
       return;
     }
     const returned = store.returnToSender(message.id, inCharge);
-    // Not awaited: `pending` gets here from within a reaction, which would wait for itself.
-    if (returned !== undefined) void reactThenDeliver(returned);
+    if (returned !== undefined) startReactionThenDelivery(returned);
   }
 
-  /**
-   * Sends back what `address` can no longer receive and answers the rest, oldest first. Messages stored meanwhile are
-   * left out, as nobody asked for their standing.
-   */
+  /** Sends back what `address` can no longer receive and answers the rest, oldest first, without messages stored meanwhile. */
   async function deliverableMessages(address: Address): Promise<PoolMessage[]> {
     const inbox = onOpenStore(() => store.undelivered(address));
     const pools = new Set(inbox.map((message) => message.pool));
@@ -181,7 +162,7 @@ export function createDelivery(options: {
   }
 
   /** Never rejects. With an attempt under way, one more follows it. */
-  async function lookAt(address: Address): Promise<void> {
+  async function attemptDelivery(address: Address): Promise<void> {
     addressesToRepeat.add(address);
     if (addressesUnderWay.has(address)) return;
 
@@ -196,13 +177,13 @@ export function createDelivery(options: {
     addressesUnderWay.delete(address);
   }
 
-  function lookAtAllAddresses(): void {
-    for (const address of store.addressesWithUndelivered()) void lookAt(address);
+  function attemptAllDeliveries(): void {
+    for (const address of store.addressesWithUndelivered()) void attemptDelivery(address);
   }
 
   async function repeatWhatFailed(): Promise<void> {
     try {
-      lookAtAllAddresses();
+      attemptAllDeliveries();
       await repeatFailedReactions();
     } catch (error) {
       console.error("The message store could not be read, which is repeated:", error);
@@ -214,12 +195,9 @@ export function createDelivery(options: {
 
   return {
     async post(draft) {
-      const { message, isNew } = onOpenStore(() => {
-        // Before `append`, which refuses to repeat an answer because its question is closed.
-        const stored = draft.id === undefined ? undefined : store.find(draft.id);
-        return { message: stored ?? store.append(draft), isNew: stored === undefined };
-      });
-      const wasReactionCalled = isNew ? await reactThenDeliver(message) : await (firstCalls.get(message.id) ?? true);
+      const { message, isNew } = onOpenStore(() => store.append(draft));
+      if (isNew) startReactionThenDelivery(message);
+      const wasReactionCalled = await (firstCalls.get(message.id) ?? true);
       if (!wasReactionCalled) {
         throw new StoredMessageError(`The message pools closed; message ${message.id} is stored and delivered later`);
       }
@@ -244,7 +222,7 @@ export function createDelivery(options: {
     },
 
     standingChanged(address) {
-      void lookAt(address);
+      void attemptDelivery(address);
     },
 
     start(sessionTransport) {
@@ -252,11 +230,11 @@ export function createDelivery(options: {
       isStarted = true;
       if (isClosed) return;
       transport = sessionTransport;
-      lookAtAllAddresses();
+      attemptAllDeliveries();
     },
 
     streamOpened(session) {
-      void lookAt(session);
+      void attemptDelivery(session);
     },
 
     confirm(session, id) {
@@ -268,7 +246,7 @@ export function createDelivery(options: {
         if (error instanceof UnknownMessageError) return "unknown";
         throw error;
       }
-      void lookAt(session);
+      void attemptDelivery(session);
       return "recorded";
     },
 

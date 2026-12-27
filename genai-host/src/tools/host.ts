@@ -46,7 +46,7 @@ import { chatTokens, handleChatTools } from "./chatTools.ts";
 import { canUseUserScope } from "./childEnv.ts";
 import type { PublishedUiPart, SecretStore, ToolDeps, ToolFactory } from "./deps.ts";
 import { TOOL_FACTORIES } from "./index.ts";
-import { INTERCOM_TOOL_NAME, knownSession, openIntercom } from "./intercom.ts";
+import { knownSession, openIntercom } from "./intercom.ts";
 import { toolsStateDir } from "./process.ts";
 
 export const TOOL_SERVER_NAME = "gigachad";
@@ -156,7 +156,7 @@ export async function startToolHost({
     requestBackend: withoutSecretRoutes(requestBackend),
   };
   const intercom = await openIntercom(engine, dirname(statePath));
-  const tools: Tool[] = [...factories.flatMap((factory) => factory(deps)), intercom.tool({ name: INTERCOM_TOOL_NAME })];
+  const tools: Tool[] = [...factories.flatMap((factory) => factory(deps)), intercom.tool];
   // The zettelkasten belongs to threads started in the app's composer (role `coding`), never to a terminal session.
   const terminalTools = tools.map(({ name }) => name).filter((name) => !name.startsWith("zettelkasten_"));
   const chats = chatTokens(new Set(tools.map(({ name }) => name)));
