@@ -9,7 +9,6 @@ The analysis asks `index.ts` for the unit of a path by its last extension, runs 
 ## Boundaries
 
 - A language unit parses no source code, reads no file and does not touch the parser library: the generic analysis does that; the TypeScript unit does parse the config text it is given
-- A language's new needs extend the shared contract only by an additive optional field
 
 ## Where to change
 
@@ -46,25 +45,25 @@ The analysis asks `index.ts` for the unit of a path by its last extension, runs 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LanguageUnit`](languages/unit.ts.md#interface-LanguageUnit) | interface | ×4 | ×12 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:83-109` |
-| [`unitFor`](languages/index.ts.md#interface-unitFor) | function | ×3 | ×5 | The unit reading `path`, by its last extension; null for a language repo-map does not know. | `packages/memory-store/ts/repo_map/analysis/languages/index.ts:25-27` |
-| [`directoriesAbove`](languages/unit.ts.md#interface-directoriesAbove) | function | ×2 | ×2 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:78-81` |
+| [`LanguageUnit`](languages/unit.ts.md#interface-LanguageUnit) | interface | ×4 | ×12 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:11-33` |
+| [`unitFor`](languages/index.ts.md#interface-unitFor) | function | ×3 | ×5 | By the last extension of `path`; null for an unknown language. | `packages/memory-store/ts/repo_map/analysis/languages/index.ts:20-22` |
+| [`directoriesAbove`](languages/unit.ts.md#interface-directoriesAbove) | function | ×2 | ×2 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:6-9` |
 
-**`LanguageUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:83-109` · interface · ×4 files · ×12 uses
+**`LanguageUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:11-33` · interface · ×4 files · ×12 uses
 
 ```ts
 export interface LanguageUnit
 ```
 
-**`unitFor`** · `packages/memory-store/ts/repo_map/analysis/languages/index.ts:25-27` · function · ×3 files · ×5 uses
+**`unitFor`** · `packages/memory-store/ts/repo_map/analysis/languages/index.ts:20-22` · function · ×3 files · ×5 uses
 
 ```ts
 export function unitFor(path: string): LanguageUnit | null
 ```
 
-The unit reading `path`, by its last extension; null for a language repo-map does not know.
+By the last extension of `path`; null for an unknown language.
 
-**`directoriesAbove`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:78-81` · function · ×2 files · ×2 uses
+**`directoriesAbove`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:6-9` · function · ×2 files · ×2 uses
 
 ```ts
 export function directoriesAbove(path: string): string[]

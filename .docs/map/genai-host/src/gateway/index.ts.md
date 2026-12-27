@@ -2,14 +2,14 @@
 
 Serves genai-host's OpenAI-style HTTP routes for chat completions and the model list, plus provider quota.
 
-Clients that speak the OpenAI chat API reach the models through these routes. The file only translates between HTTP and the completion bridge, which runs the completion and knows catalogue and quota.
+Clients that speak the OpenAI chat API reach the models through these routes. The file only translates between HTTP and the completion bridge, which runs the completion and knows catalogue and quota; in a preview it also takes the models a user picked.
 
 Consumes:
-- A completion bridge that answers either one whole completion or a stream of chunks
-- The preview model pin: while set, it replaces the model of every chat completion
+- A completion bridge that answers either one whole completion or a stream of chunks, and reads and resets quota
+- The preview model pin: while set, it decides which model a chat completion runs on
 
 Provides:
-- GET /v1/models, POST /v1/chat/completions (JSON or server-sent events) and GET /usage (`refresh=1` asks for fresh quota); no answer for any other route
+- GET /v1/models, POST /v1/chat/completions (JSON or server-sent events), GET /usage (`refresh=1` asks for fresh quota), POST /usage/reset, and in a preview GET and POST /preview/models; no answer for any other route
 - A factory that takes any bridge, so tests run without real models
 
 Invariants:
@@ -18,9 +18,10 @@ Invariants:
 - The signal given to the bridge aborts both when the client disconnects and when the response body is cancelled
 
 Facts:
+- The body is parsed as JSON but not validated, so what happens to a field the bridge's adapter does not read is the adapter's matter
 - Cancelling the response does not end the chunk iterator itself: the bridge has to stop on the abort signal
-- On the completion routes an upstream's own error body is passed through unchanged, and only without one is an OpenAI-style error built; /usage answers its own {message, status} error and drops such a body
-- An error of unknown status answers 500 on the completion routes but 502 on /usage
+- On the completion routes an upstream's own error body is passed through unchanged, and only without one is an OpenAI-style error built; the usage routes answer their own {message, status} error and drop such a body
+- An error of unknown status answers 500 on the completion routes but 502 on the usage routes
 
 ## Directory
 

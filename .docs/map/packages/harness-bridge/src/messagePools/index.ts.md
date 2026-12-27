@@ -1,6 +1,24 @@
 # `packages/harness-bridge/src/messagePools/index.ts`
 
-Package entry `harness-bridge/message-pools`: agents that share a pool message each other.
+Entry of the message pools: opens them over one store so that agents can message each other.
+Entry: Agent-to-agent messaging
+
+Consumes:
+- The engine and the consumer's pool owner
+- A file path for the message store
+
+Provides:
+- `harness-bridge/message-pools`: opening the pools and the pool tool's listing
+
+Invariants:
+- Delivery is closed before the store
+
+State:
+- The message store file, pruned of old delivered messages at opening and daily
+
+Facts:
+- The pools' tool must be created with `tool()` before a message can be turned into agent text, since the text names the tool; until then delivery to sessions fails and is repeated
+- `tool()` may be called once
 
 ## Directory
 

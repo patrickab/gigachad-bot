@@ -1,6 +1,16 @@
 # `packages/agent-factory/src/agents/messages.ts`
 
-The vocabulary of the factory's message pools (contracts factory-pools and pools-build), pure and without I/O.
+Defines the names of the factory's message pools and addresses, and reads the factory's data of a pool message.
+
+Consumes:
+- The rules of a structured ask
+
+Provides:
+- Building and parsing of pool and post names
+- The valid `ask` and `author` of a message's data, and whether a message wakes an orchestrator
+
+Facts:
+- An invalid structured ask is left out without an error: the message reads as plain text and its sender is not told
 
 ## Directory
 

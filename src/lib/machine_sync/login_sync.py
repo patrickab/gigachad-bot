@@ -1,7 +1,7 @@
 """Pi's logins, the same on every host of the network: the newest login of a provider wins.
 
 - Consumes Pi's `auth.json`, the table `login_changes`, the hosts of `lib.machine_sync.machines` and genai-host's login renewal;
-  provides `newer_than` for `POST /api/machines/logins`, the background job `sync_forever(pool)`,
+  provides `newer_than` for `POST /api/machines/logins`, the background job `sync_forever`,
   `signing_out` for `POST /api/logins/sign-out`, and the reading and writing of
   `auth.json` for `lib.machine_sync.claude_accounts`, whose parked logins are shared but never renewed
 - Claude logins travel and are merged as one unit (`_merged_claude`): the latest switch decides which account is active, and
@@ -616,12 +616,29 @@ async def _renew(pool: ConnectionPool) -> bool:
     return is_done
 
 
+class RenewalTurn:
+    """Whether this host is the one of the network that may renew logins now; `sync_forever` keeps it current."""
+
+    def __init__(self) -> None:
+        self._confirmed_at = -math.inf
+
+    def note(self, is_own: bool) -> None:
+        self._confirmed_at = time.time() if is_own else -math.inf
+
+    def is_own(self) -> bool:
+        # On the wall clock: after a sleep the turn has to be confirmed again
+        return time.time() - self._confirmed_at <= _SLEPT_SECONDS
+
+
 class _Sync:
     """The looks of one job, with what each remembers for the next."""
 
-    def __init__(self, client: httpx.AsyncClient, pool: ConnectionPool) -> None:
+    def __init__(self, client: httpx.AsyncClient, pool: ConnectionPool, turn: RenewalTurn) -> None:
         self._client = client
         self._pool = pool
+        self._turn = turn
+        self._has_met_others = False
+        self._lone_looks = 0
         self._renew_at = 0.0
         self._own_address: str | None = None
         self._others: list[str] = []
@@ -648,7 +665,12 @@ class _Sync:
         # Also while the tailnet is down: a change is dated when it happens, not when the hosts meet again
         held = await asyncio.to_thread(holdings, self._pool)
         own_address, others = self._own_address, self._others
+        self._has_met_others |= bool(others)
+        # Without a tailnet the others are unknown, which may last only until it is up
+        is_lone = not others and (own_address is not None or not self._has_met_others)
+        self._lone_looks = self._lone_looks + 1 if is_lone else 0
         if own_address is None or not others:
+            self._turn.note(self._lone_looks >= _SILENT_LOOKS)
             return
         if time.time() - self._looked_at > _SLEPT_SECONDS:
             self._silent_looks.clear()
@@ -661,12 +683,13 @@ class _Sync:
         )
         is_level = not has_slept and all(looks >= _SILENT_LOOKS for looks in self._silent_looks.values())
         is_first = own_address <= min(answering, default=own_address)
+        self._turn.note(is_level and is_first)
         if is_level and is_first and time.monotonic() >= self._renew_at:
             is_renewed = await _renew(self._pool)
             self._renew_at = 0.0 if is_renewed else time.monotonic() + _RENEW_RETRY_SECONDS
 
 
-async def sync_forever(pool: ConnectionPool) -> None:
-    """Keep the logins in step with the other hosts. Production only: they are its peers."""
+async def sync_forever(pool: ConnectionPool, turn: RenewalTurn) -> None:
+    """Keep the logins in step with the other hosts, and *turn* current. Production only: they are its peers."""
     async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
-        await background.repeat(_Sync(client, pool).look_quietly, LOOK_SECONDS, "The logins could not be synced")
+        await background.repeat(_Sync(client, pool, turn).look_quietly, LOOK_SECONDS, "The logins could not be synced")

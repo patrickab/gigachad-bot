@@ -2,36 +2,26 @@
 
 Types of everything the agent factory answers, plus the shared figure formats and state words of its views
 
-The agent factory runs coding agents on tasks, grouped into waves and plans; the frontend calls its actions through one route of the backend. This file gives its actions, answers and settings the names all factory views use. The formatters and state words live here because the agent tab's code may import only the panel of the factory feature, yet must show costs, times, tokens and states as the factory screens do.
+The frontend calls the factory's actions through one route of the backend; this file gives actions, answers and settings the names all factory views use. The formatters and state words live here because the agent tab's code may import only the panel of the factory feature.
 
 Consumes:
-- The factory release's published types (committed copy in `lib/factory-answers`) for tasks, timeline entries, settings, release status, waves, plans and their enumerations
-- The generated union of action names in `lib/factory-answers/action-names`
+- The factory release's published types and action names (committed copies in `lib/factory-answers`)
 - The generated API schema for the backend's task preview route
 
 Provides:
-- `Factory*` aliases of the published types, with the timeline values only an older factory stored added
-- A listed task as its row (`FactoryTask`), all the answer parser checks, apart from the whole one of `tasks.get` (`FactoryTaskDetail`)
-- A wave's row with the fields the board needs and an older factory lacks (`FactoryBoardWave`)
+- `Factory*` aliases of the published types, with values only an older factory stored added
 - The one cost, duration and token format of the factory views; an unknown number shows as `?`
-- The words for each task state, and their lower-case form for compact views
-- The label of a wave's stage, with interruption and block reason
+- The words for each task state and the label of a wave's stage
 
 Invariants:
-- Shapes the release publishes are aliases of it, never copies; a value only an older factory sends is added and named as such
-- Only types are imported from the factory package, so the bundle carries nothing of the release
-- A null or absent cost, time or token count means unknown and must never be shown as 0
-- Branch, session and last message are typed only on the answer of `tasks.get`: a row lacks them
+- Shapes the release publishes are aliases, never copies
+- Only types are imported from the factory package
+- A null or absent cost, time or token count means unknown and is never shown as 0
 
 Facts:
-- Answers the release does not publish (settings and config answers, repo and model lists, task start and removal, wave detail and wave message) are hand-written: no type check catches their drift
-- Older factories stored the `hooks` round trigger and gate phase and the `timeout` review status
+- Shapes written by hand here, such as the wave detail of `waves.get` and the wave message answer, have no type check against the factory
 - `FACTORY_REPO` is a fixed absolute path on the owner's machine
-- A rejected wave has the stage `blocked` with the reason `rejected`
-- A client offers exactly the actions a task lists in `actions`; the core decides what is allowed now
-- An answer without `version` counts as version 1
-- Costs below one cent show four decimals, others two
-- Durations round to whole seconds below a minute, then read like `12m 34s` or `1h 5m`
+- A wave's stage label shows the block reason code but not the wave's `detail` sentence
 
 ## Directory
 

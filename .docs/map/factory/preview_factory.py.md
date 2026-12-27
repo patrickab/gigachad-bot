@@ -1,6 +1,22 @@
 # `factory/preview_factory.py`
 
-The `factory` command inside a preview that shows the owner's real plans or a sample plan: it changes only what was fed.
+Stand-in for the factory command inside a preview, so that it can change only the data fed into that preview.
+
+A preview shows the owner's real plans or a sample plan. This script is copied into the preview's data folder and found first on PATH by its backend and genai-host, where it allows read actions, runs a few writing actions against a copy and refuses the rest.
+
+Consumes:
+- `stand_in.json` beside it, written by `install_stand_in` in src/lib/previews/preview_plans.py
+- The factory CLI's action catalogue, which marks what changes nothing
+
+Provides:
+- Refusals in the factory CLI's own shape: a JSON error for `--call`/`--tool`, else a line on stderr
+
+Invariants:
+- It runs outside the app's virtualenv: standard library only
+- Writing actions run with a factory home that knows nothing and a PATH holding only git, so no runner can start
+
+Facts:
+- A failed call whose output holds ` was written, but the plan ` is answered as success with `started: null`; the text comes from packages/agent-factory/src/plan/plan-approval.ts, so a rewording there breaks this
 
 ## Directory
 

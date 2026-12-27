@@ -1,8 +1,3 @@
-"""Host processes never outlive the backend that started them, nor inherit what only it may have: real processes, real kills.
-
-The Jupyter Server and its kernels are covered in `tests/test_jupyter.py`.
-"""
-
 import asyncio
 import json
 import os
@@ -20,7 +15,7 @@ from lib.host_programs.plugins import Plugin, PluginHost
 from lib.host_programs.pty_process import PtyProcess
 from tests.support.processes import SRC, backend_process_fixture, is_running, reaper_lock_fixture, requires_proc, still_running  # noqa: F401
 
-# Every test here orphans marked processes or sweeps the machine: one at a time across test suites.
+# These tests orphan processes and sweep the machine: one at a time across test suites
 pytestmark = [requires_proc, pytest.mark.usefixtures("reaper_lock")]
 
 _NO_MARK = {name: value for name, value in os.environ.items() if name != OWNER_VARIABLE}
@@ -28,7 +23,6 @@ _NO_MARK = {name: value for name, value in os.environ.items() if name != OWNER_V
 
 @pytest.fixture
 def sleepers():
-    """`sleep(env)` starts a `sleep` child of the test with *env*, every one is killed at teardown."""
     started: list[subprocess.Popen] = []
 
     def sleep(env: dict[str, str]) -> int:

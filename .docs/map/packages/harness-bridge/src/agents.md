@@ -20,8 +20,8 @@ An application that ships its own agents can skip the registry: one agent file i
 | Name                                               | Description |
 | -------------------------------------------------- | --- |
 | [`agentRole.ts`](agents/agentRole.ts.md)           | `agentRole`: makes a `Role` that runs one agent with no base role below it, for `runRole`. |
-| [`layerKinds.ts`](agents/layerKinds.ts.md)         | The built-in kinds of agent layer (contract `agent-definition`): model, thinking, prompts, tools and skills, and… |
-| [`ownAgentSource.ts`](agents/ownAgentSource.ts.md) | The owner's file format of an agent (contract `agent-definition`): `ownAgentSource` reads the owner's agents, one… |
+| [`layerKinds.ts`](agents/layerKinds.ts.md)         | Checks an agent's definition and turns its model, thinking, prompts, tools and skills into thread settings. |
+| [`ownAgentSource.ts`](agents/ownAgentSource.ts.md) | Reads the owner's agent files, one markdown file per agent, and offers them as a source of agents. |
 | [`registry.ts`](agents/registry.ts.md)             | `createAgentRegistry` (contract `agent-definition`): the one part that knows several agent sources, layer kinds and… |
 | [`types.ts`](agents/types.ts.md)                   | Public types of contract `agent-definition`: an agent's data, where agents come from, the kinds of layer an agent may… |
 

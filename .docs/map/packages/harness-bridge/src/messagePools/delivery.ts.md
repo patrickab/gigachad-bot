@@ -1,6 +1,29 @@
 # `packages/harness-bridge/src/messagePools/delivery.ts`
 
-Moves the stored messages of the message pools: to sessions, back to their senders, and to the owner's reaction.
+Delivers stored agent-to-agent messages, returns undeliverable ones and runs the owner's reactions.
+
+Message pools let agents message each other. This is the part that moves a stored message on: into a session, back to its sender when the recipient ended, and past the owner's reaction, repeating what failed.
+
+Consumes:
+- The message store
+- The pool owner's standing of an address and its reaction to stored messages
+- Keyed context injection of the engine and the tool server's session transport
+
+Provides:
+- At-least-once delivery, made harmless to repeat by the message id as key
+- One delivery attempt at a time per address
+
+Invariants:
+- A message leaves its inbox only once its recipient holds it
+- First reactions are called one after another in the order stored
+- A send-back inside a reaction is not awaited, else it would wait for itself
+
+State:
+- Attempts under way and first reaction calls in memory; everything to repeat is found again in the store
+
+Facts:
+- `post` looks a given id up before appending, since appending an answer to a closed question is refused
+- Failures are retried by a timer, at most every 60 s by default
 
 ## Directory
 

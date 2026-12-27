@@ -1,18 +1,21 @@
 # `src/lib/factory_client/factory_supervisors.py`
 
-Finds which sessions started a factory wave, which the app marks as supervisors.
+Finds which sessions started a factory wave or have a factory scout or explainer working for them
 
 Consumes:
 - The first line of each wave log under the factory home
+- The lock files of session subagents under `scouts/`, checked against `/proc`
 
 Provides:
 - The set of supervisor session ids
+- The set of session ids a subagent works for now
 
 State:
 - The origin per wave log, read once per process
 
 Facts:
-- Each call still globs all wave folders
+- Each call globs all wave folders; asking the factory CLI instead takes over a minute
+- A lock holds only while a process with its pid and start time lives
 
 ## Directory
 

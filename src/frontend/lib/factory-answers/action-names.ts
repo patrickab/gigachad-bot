@@ -7,7 +7,6 @@ export type FactoryActionName =
   | "repos.add"
   | "branches.list"
   | "settings.get"
-  | "settings.set"
   | "config.get"
   | "config.form"
   | "config.save"

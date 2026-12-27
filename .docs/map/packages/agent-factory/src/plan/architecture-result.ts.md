@@ -1,6 +1,15 @@
 # `packages/agent-factory/src/plan/architecture-result.ts`
 
-What `architect_done` takes and does: the architect's answer format, and `recordArchitecture`, which the architect's…
+Defines the answer a plan's architect ends with and checks it: its decisions and each specification's contracts.
+
+Consumes:
+- The plan store's contracts, to check every contract name in the answer
+
+Provides:
+- A refusal (`invalid`) for a blank decision or reason and for a contract the store lacks; the architect's runner sends it back to the thread
+
+Facts:
+- The specification ids in the answer are not checked here against the plan's specifications
 
 ## Directory
 

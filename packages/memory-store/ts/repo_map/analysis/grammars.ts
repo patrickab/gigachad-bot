@@ -1,12 +1,7 @@
 /**
- * The tree-sitter runtime and its grammars: the only code that imports web-tree-sitter and locates @vscode/tree-sitter-wasm.
+ * Loads the tree-sitter runtime and grammars, parses text and compiles queries.
  *
- * - Lazy: importing this module loads no WebAssembly; the runtime and a grammar load at their first use, once per process
- * - Grammars are found by module resolution from this file, so they load when repo-map is a dependency of another project
- * - A grammar that cannot be loaded is an install defect: RepoMapError "grammar_unavailable"
- * - Callers own the tree `parse` gives: free it with `delete()`
- * - This module owns every query `sharedQuery` gives: each is compiled once per process and grammar and lives as long
- *   as the process; callers never free one. Compiling is most of a file's extraction time, so it is never per file
+ * Importing it loads no WebAssembly: the runtime and each grammar load at first use.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -24,12 +19,10 @@ let runtimeReady: Promise<void> | null = null;
 const languagesByGrammar = new Map<string, Promise<Language>>();
 const queriesByLanguage = new Map<Language, Map<string, Query>>();
 
-/** The installed versions of the runtime and grammar packages, as a cache key needs them. */
 export function packageVersions(): { runtime: string; grammars: string } {
   return { runtime: installedVersion(RUNTIME_PACKAGE), grammars: installedVersion(GRAMMAR_PACKAGE) };
 }
 
-/** The grammar `tree-sitter-<grammar>.wasm`, loaded once per process. */
 export function loadGrammar(grammar: string): Promise<Language> {
   let language = languagesByGrammar.get(grammar);
   if (language === undefined) {
@@ -40,10 +33,9 @@ export function loadGrammar(grammar: string): Promise<Language> {
 }
 
 /**
- * The syntax tree of `text`, or null when the runtime gives none.
+ * The syntax tree of `text`, or null when the runtime gives none. The caller frees it with `delete()`.
  *
- * `parseableText` is what the grammar reads in place of `text`, equally long so that positions hold for both; the nodes
- * of the tree still give the text of `text`.
+ * The grammar reads `parseableText`, which must be equally long; the nodes still give the text of `text`.
  */
 export function parse(language: Language, text: string, parseableText = text): Tree | null {
   if (parseableText.length !== text.length) {
@@ -62,7 +54,7 @@ export function parse(language: Language, text: string, parseableText = text): T
   }
 }
 
-/** The query `source` compiled against `language`, compiled at its first use and shared by every later caller. */
+/** Compiled once and shared by every caller: never free it. */
 export function sharedQuery(language: Language, source: string): Query {
   let queriesBySource = queriesByLanguage.get(language);
   if (queriesBySource === undefined) {
@@ -93,7 +85,6 @@ async function loadLanguage(grammar: string): Promise<Language> {
   }
 }
 
-/** The version of an installed package, from the package.json of the directory module resolution finds it in. */
 function installedVersion(packageName: string): string {
   const lookupDirectories = requireFromHere.resolve.paths(packageName) ?? [];
   const manifestPath = lookupDirectories.map((directory) => join(directory, packageName, "package.json")).find(existsSync);

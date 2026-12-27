@@ -1,24 +1,4 @@
-"""Jupyter notebooks on the host: a private Jupyter Server, kernelspecs, one kernel per notebook, and the proxy to reach it.
-
-`JupyterHost` runs in one process, the Jupyter service (`backend.jupyter_service`), which is the only client of the server, so
-everything that knows Jupyter lives here. Backend workers reach it through `lib.host_programs.jupyter_service`.
-
-- **Server**: `python -m jupyter_server` from the app venv on a free loopback port, started on first use, stopped with the service
-  (also when the service is killed, kernels with it, see `_BOOTSTRAP`, and marked for `lib.foundation.process_owner.reap_orphans`) and
-  started again after it died. The token exists only in the service's and the server's memory (never in its environment, its
-  argv or a file its kernels could read), requests the browser sends through the proxy get it injected. Its kernelspecs and log
-  live in `jupyter_home()` (private to the user), its runtime files in a temporary folder, and config files are ignored. Kernels
-  nobody is connected to are culled after `_KERNEL_CULL_IDLE_SECONDS`, so a reload reattaches by path and a closed browser frees them.
-- **Kernelspecs**: what Jupyter discovers, plus one generated spec per `.venv` in the notebook's folder or an ancestor up to `$HOME`
-  (`venv-<hash of the venv>`, written below `jupyter_home()`). A venv without `ipykernel` (looked for as a file, listing never runs
-  a venv's python) is listed and gets it on first use.
-- **Kernels**: one per notebook path, keyed by the resolved path (`notebook_path`), its working directory is the notebook's folder.
-  The map from path to kernel follows renames (`move_kernel`) and ends with deletes (`shutdown_kernels_under`), the documents
-  routes call both. The browser starts kernels only here, never through the proxy.
-- **Proxy**: the browser reaches the server through `/api/jupyter/server/`, restricted to `is_proxied_path` and `allows_method`
-  (sessions only bind a kernel of this host, `check_session`) and spoken by `open_http` and `open_websocket`, so it never sees the
-  token, cookies or the server's port.
-"""
+"""Jupyter notebooks on the host: a private Jupyter Server, its kernelspecs, one kernel per notebook and the browser's proxy to it."""
 
 from __future__ import annotations
 
@@ -60,6 +40,7 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Iterable, Sequence
 
     from websockets.asyncio.client import ClientConnection
+    from websockets.typing import Subprotocol
 
 log = logging.getLogger(__name__)
 
@@ -71,16 +52,13 @@ _SERVER_STOP_SECONDS = 10
 _REQUEST_SECONDS = 10
 _IPYKERNEL_INSTALL_SECONDS = 180
 _LOG_TAIL_BYTES = 2000
-# A kernel without a connected browser tab and without activity this long is shut down, checked every interval.
+# Idle kernels without a connected browser tab are shut down; until then a reload reattaches
 _KERNEL_CULL_IDLE_SECONDS = 2 * 60 * 60
 _KERNEL_CULL_INTERVAL_SECONDS = 60
 
-# Runs in the server process, which ends with the backend even when that dies without stopping it (`kill -9`, reload): a thread
-# watches the parent, stops the server like SIGTERM does (kernels end) and exits once the grace period is over. Kernels get SIGKILL
-# whenever the server ends (Linux parent-death signal): ipykernel's own parent check misses a server that died while it started.
-# A kernel starts with SIGINT ignored: the server interrupts a kernel before it shuts it down, and a SIGINT that lands while
-# the kernel still imports its native modules crashes it (SIGSEGV in their init). ipykernel handles SIGINT itself once it runs.
-# The token arrives on stdin: not in argv or the environment (every kernel inherits that, and `/proc/<pid>/environ` stays readable).
+# Ends the server with its parent even after `kill -9`, and kernels with the server (ipykernel misses one dying during its start).
+# SIGINT is ignored until ipykernel handles it: one landing during its native imports segfaults the kernel.
+# The token arrives on stdin because kernels inherit the environment, and `/proc/<pid>/environ` and argv are readable.
 _BOOTSTRAP = """
 import os, signal, sys, tempfile, threading, time
 parent, grace = int(sys.argv[1]), float(sys.argv[2])
@@ -112,13 +90,12 @@ config.IdentityProvider.token = token
 ServerApp.launch_instance(sys.argv[3:], config=config)
 """
 
-# What the browser may reach upstream: kernels, kernelspecs and their logos, sessions, events and the status calls of the client.
+# Security boundary: all the browser may reach upstream
 _PROXIED_PATH = re.compile(
     r"api/(?:kernels|kernelspecs|sessions|events)(?:/[^/]+)*|api/(?:status|me)|kernelspecs/[^/]+/[^/]+",
 )
 _READ_METHODS = frozenset({"GET", "HEAD"})
-# What the browser may change: a kernel's signals and end, and the sessions that bind a notebook's kernel (`check_session`).
-# Starting a kernel is `POST /api/jupyter/kernel`, never `POST api/kernels`.
+# Security boundary: all the browser may change. It must not start kernels (no `POST api/kernels`)
 _WRITE_PATHS = (
     (re.compile(r"api/kernels/[^/]+"), frozenset({"DELETE"})),
     (re.compile(r"api/kernels/[^/]+/(?:restart|interrupt)"), frozenset({"POST"})),
@@ -127,7 +104,7 @@ _WRITE_PATHS = (
 )
 _SESSION_KEYS = frozenset({"id", "path", "name", "type", "kernel"})
 _SESSION_KERNEL_KEYS = frozenset({"id", "name"})
-# Credentials of the browser's own session: the proxy replaces them with the server's token.
+# The browser's own credentials must not reach the server
 _DROPPED_QUERY = frozenset({"token", "_xsrf"})
 _DROPPED_REQUEST_HEADERS = frozenset({
     "host", "origin", "referer", "cookie", "authorization", "x-xsrftoken", "content-length", "accept-encoding",
@@ -200,13 +177,13 @@ class _Server:
 
 
 def jupyter_home() -> Path:
-    """Where the server keeps its files, `GIGACHAD_JUPYTER_HOME` or below `~/.local/share/gigachad-bot`."""
+    """The server's folder, `GIGACHAD_JUPYTER_HOME` or below `~/.local/share/gigachad-bot`."""
     override = os.environ.get("GIGACHAD_JUPYTER_HOME")
     return Path(override) if override else Path.home() / ".local" / "share" / "gigachad-bot" / "jupyter"
 
 
 def notebook_path(path: str) -> Path:
-    """*path* as the key of a notebook: absolute with symlinks resolved, a 404 `UpstreamRequestFailed` for anything else."""
+    """Resolve *path*, a 404 `UpstreamRequestFailed` unless it is an absolute `.ipynb` path."""
     if not os.path.isabs(path):
         raise UpstreamRequestFailed(404, f"Not an absolute notebook path: {path}")
     resolved = Path(path).resolve()
@@ -216,7 +193,7 @@ def notebook_path(path: str) -> Path:
 
 
 def is_proxied_path(path: str) -> bool:
-    """Whether the upstream *path* (below the server's base URL, decoded) is one the browser may reach."""
+    """Whether the browser may reach the decoded upstream *path* below the server's base URL."""
     if any(character in path for character in "%\\\x00") or any(segment in {"", ".", ".."} for segment in path.split("/")):
         return False
     return _PROXIED_PATH.fullmatch(path) is not None
@@ -228,21 +205,21 @@ def _upstream_target(path: str, query: Iterable[tuple[str, str]]) -> str:
 
 
 def allows_method(method: str, path: str) -> bool:
-    """Whether the browser may send *method* to the proxied upstream *path*: reads anywhere, changes only where listed."""
+    """Whether the browser may send *method* to a proxied *path*: reads anywhere, changes only where listed."""
     return method in _READ_METHODS or any(method in methods and pattern.fullmatch(path) for pattern, methods in _WRITE_PATHS)
 
 
 def browser_request_headers(headers: Iterable[tuple[str, str]]) -> list[tuple[str, str]]:
-    """The browser's request *headers* that go on upstream: without hop-by-hop fields and the browser's own credentials."""
+    """Drop hop-by-hop fields and the browser's credentials from its request *headers*."""
     return forwardable_headers(headers, _DROPPED_REQUEST_HEADERS)
 
 
 def drops_response_header(name: str) -> bool:
-    """Whether the server's response header *name* (lowercase) stays with the proxy: cookies and CORS fields, not its CSP."""
+    """Whether the proxy withholds the server's response header *name* (lowercase) from the browser."""
     return name == "set-cookie" or name.startswith("access-control-")
 
 
-def _shorten(directory: Path) -> str:
+def _short_hash(directory: Path) -> str:
     return hashlib.sha256(str(directory).encode()).hexdigest()[:8]
 
 
@@ -258,7 +235,7 @@ def _find_venvs(notebook: Path) -> list[_Venv]:
         if (directory / "bin" / "python").exists():
             directory = directory.resolve()
             spec = KernelSpecInfo(
-                name=f"{_VENV_PREFIX}{_shorten(directory)}",
+                name=f"{_VENV_PREFIX}{_short_hash(directory)}",
                 display_name=f"{folder.name}/.venv",
                 language="python",
                 needs_ipykernel=False,
@@ -268,12 +245,12 @@ def _find_venvs(notebook: Path) -> list[_Venv]:
 
 
 def _has_ipykernel(venv: Path) -> bool:
-    """Whether the venv at *venv* has `ipykernel`, looked up as a file: the venv's python is not run to find out."""
+    # Looked up as a file: listing kernelspecs must not run a venv's python
     return next(venv.glob("lib*/python*/site-packages/ipykernel/__init__.py"), None) is not None
 
 
 def _notebook_kernelspec(notebook: Path) -> str | None:
-    """`metadata.kernelspec.name` of the notebook on disk, None when unreadable or missing."""
+    """The kernelspec name saved in the notebook, None when unreadable or missing."""
     try:
         name = json.loads(notebook.read_text(encoding="utf-8"))["metadata"]["kernelspec"]["name"]
     except (OSError, ValueError, KeyError, TypeError):
@@ -282,7 +259,7 @@ def _notebook_kernelspec(notebook: Path) -> str | None:
 
 
 class JupyterHost:
-    """The server process and the kernels it runs for notebooks, safe to call from any thread."""
+    """The Jupyter Server and the kernels of the notebooks, safe to call from any thread."""
 
     def __init__(self, home: Path | None = None) -> None:
         self._home = home
@@ -297,10 +274,8 @@ class JupyterHost:
     def home(self) -> Path:
         return self._home or jupyter_home()
 
-    # --- server -----------------------------------------------------------------------------------------------------------
-
     def ensure_running(self) -> _Server:
-        """The running server, started (or started again after it died, without the kernels it took along) when needed."""
+        """The running server, started when there is none; a dead one's kernels are forgotten."""
         with self._server_lock:
             if self._server is not None and self._server.process.poll() is None:
                 return self._server
@@ -386,7 +361,7 @@ class JupyterHost:
             except (OSError, ValueError, KeyError):
                 time.sleep(0.1)
                 continue
-            # The info file holds the token and the kernels run as this user with this runtime folder: it is read once and gone.
+            # The info file holds the token, and kernels could read it
             for leftover in runtime.glob(f"jpserver-{process.pid}*"):
                 leftover.unlink(missing_ok=True)
             return port
@@ -416,20 +391,16 @@ class JupyterHost:
                 process.wait()
 
     def stop(self) -> None:
-        """Stop the server and with it every kernel."""
+        """Stop the server and every kernel."""
         with self._server_lock:
             self._drop_server()
 
     async def aclose(self) -> None:
-        """Close the proxy's HTTP client."""
         client, self._async_client = self._async_client, None
         if client is not None:
             await client.aclose()
 
-    # --- upstream calls ---------------------------------------------------------------------------------------------------
-
     def _call(self, method: str, path: str, **kwargs: object) -> httpx.Response:
-        """A request to the running server, `UpstreamUnavailable` when it cannot be reached."""
         server = self.ensure_running()
         with unreachable("Jupyter server"):
             return server.client.request(method, f"{BASE_URL}{path}", **kwargs)
@@ -443,8 +414,6 @@ class JupyterHost:
         if response.status_code != 200:
             raise UpstreamContractError(f"Jupyter server answered {response.status_code} to the kernelspec list")
         return self._parse(_UpstreamSpecs, response)
-
-    # --- kernelspecs ------------------------------------------------------------------------------------------------------
 
     def _write_venv_spec(self, venv: _Venv) -> None:
         directory = self.home / "data" / "kernels" / venv.spec.name
@@ -471,7 +440,7 @@ class JupyterHost:
         return venvs, specs
 
     def kernelspecs(self, path: str) -> KernelSpecList:
-        """The kernelspecs to pick from for the notebook at *path*, with the one it opens with."""
+        """The kernelspecs for the notebook at *path*, including its folders' `.venv`s, and its default."""
         notebook = notebook_path(path)
         if not notebook.parent.is_dir():
             raise UpstreamRequestFailed(404, f"Folder not found: {notebook.parent}")
@@ -488,8 +457,6 @@ class JupyterHost:
         chosen = _notebook_kernelspec(notebook)
         default = chosen if chosen in names else venv_specs[0].name if venv_specs else app_default
         return KernelSpecList(default=default, specs=[*venv_specs, *specs])
-
-    # --- kernels ----------------------------------------------------------------------------------------------------------
 
     def _notebook_lock(self, key: str) -> threading.Lock:
         with self._state_lock:
@@ -527,8 +494,10 @@ class JupyterHost:
             raise UpstreamRequestFailed(502, f"{installing} failed: {result.stderr.strip()[-_LOG_TAIL_BYTES:]}")
 
     def start_kernel(self, path: str, name: str, directory: str) -> KernelRef:
-        """The kernel of the notebook at *path* running kernelspec *name*: the running one, or a new one in the absolute
-        *directory* replacing another."""
+        """Return the notebook's running kernel of kernelspec *name*, else start one in *directory*, replacing any other.
+
+        Installs `ipykernel` into a `.venv` that lacks it.
+        """
         notebook = notebook_path(path)
         listed = self.kernelspecs(str(notebook))
         if name not in {spec.name for spec in listed.specs}:
@@ -559,11 +528,11 @@ class JupyterHost:
             return kernel
 
     def shutdown_kernel(self, path: str) -> None:
-        """Shut down the kernel of the notebook at *path*, nothing when it has none."""
+        """Shut down the notebook's kernel, if it has one."""
         self.shutdown_kernels_under(str(notebook_path(path)))
 
     def shutdown_kernels_under(self, path: str) -> None:
-        """Shut down the kernels of the notebook at *path* or below the folder *path*."""
+        """Shut down the kernels of the notebook at *path*, or of all notebooks below that folder."""
         for kernel in self._take_kernels(path):
             self._shutdown_upstream(kernel)
 
@@ -574,7 +543,7 @@ class JupyterHost:
             return [self._kernels.pop(key) for key in keys]
 
     def move_kernel(self, old: str, new: str) -> None:
-        """Keep the kernel of the notebook *old* under its new path *new*."""
+        """Keep a renamed notebook's kernel under its new path."""
         source, target = str(Path(old).resolve()), str(Path(new).resolve())
         with self._state_lock:
             if source in self._kernels:
@@ -582,8 +551,6 @@ class JupyterHost:
 
     def check_session(self, method: str, body: bytes) -> None:
         """Refuse a browser's session request that would start a kernel or bind one this host did not start."""
-        # A session only ties a kernel this host started to the library's session path: its body names that kernel by id
-        # and nothing else.
         try:
             model = json.loads(body)
         except ValueError as exc:
@@ -600,14 +567,12 @@ class JupyterHost:
             raise UpstreamRequestFailed(403, "A session may only use the kernel this host started for a notebook")
 
     def _runs_kernel(self, kernel: object) -> bool:
-        """Whether *kernel* (a session request's `kernel` field) is `{"id": <kernel of a notebook>}`."""
+        """Whether a session's `kernel` field names a notebook's kernel by id."""
         if not isinstance(kernel, dict) or not kernel.keys() <= _SESSION_KERNEL_KEYS:
             return False
         kernel_id = kernel.get("id")
         with self._state_lock:
             return isinstance(kernel_id, str) and any(known.kernel_id == kernel_id for known in self._kernels.values())
-
-    # --- proxy ------------------------------------------------------------------------------------------------------------
 
     async def open_http(
         self,
@@ -617,8 +582,7 @@ class JupyterHost:
         headers: Iterable[tuple[str, str]],
         body: AsyncIterator[bytes] | None,
     ) -> httpx.Response:
-        """Send the browser's request to upstream *path* and return the streaming response, the caller closes it,
-        `UpstreamUnavailable` when the server cannot be reached."""
+        """Send the browser's request to upstream *path*; the caller closes the streaming response."""
         server = await asyncio.to_thread(self.ensure_running)
         if self._async_client is None:
             self._async_client = httpx.AsyncClient(trust_env=False, timeout=httpx.Timeout(_REQUEST_SECONDS, read=None))
@@ -632,7 +596,7 @@ class JupyterHost:
             return await self._async_client.send(request, stream=True)
 
     async def open_websocket(self, path: str, query: Iterable[tuple[str, str]], subprotocols: Sequence[str]) -> ClientConnection:
-        """Connect to the upstream WebSocket *path*, raises `UpstreamUnavailable` when the server refuses or cannot be reached."""
+        """Connect to the upstream WebSocket *path*, `UpstreamUnavailable` when it refuses or cannot be reached."""
         from websockets.asyncio.client import connect
         from websockets.exceptions import WebSocketException
 
@@ -642,7 +606,7 @@ class JupyterHost:
             return await connect(
                 url,
                 additional_headers=server.headers,
-                subprotocols=[*subprotocols] or None,  # type: ignore[list-item]
+                subprotocols=websocket_subprotocols(subprotocols),
                 max_size=None,
                 compression=None,
                 ping_interval=None,
@@ -652,12 +616,19 @@ class JupyterHost:
             raise UpstreamUnavailable(f"Jupyter server refused the connection: {exc}") from exc
 
 
+def websocket_subprotocols(names: Sequence[str]) -> list[Subprotocol] | None:
+    """*names* as a WebSocket client takes them, None for none."""
+    from websockets.typing import Subprotocol
+
+    return [Subprotocol(name) for name in names] or None
+
+
 _host: JupyterHost | None = None
 _host_lock = threading.Lock()
 
 
 def host() -> JupyterHost:
-    """The process-wide `JupyterHost`, used only by the Jupyter service (`backend.jupyter_service`)."""
+    """The process-wide `JupyterHost`, stopped at exit."""
     global _host
     with _host_lock:
         if _host is None:
@@ -667,7 +638,7 @@ def host() -> JupyterHost:
 
 
 async def shutdown() -> None:
-    """Stop the server (and the kernels) and close the proxy client, for the end of the Jupyter service."""
+    """Stop the server with its kernels and close the proxy's client."""
     with _host_lock:
         current = _host
     if current is not None:

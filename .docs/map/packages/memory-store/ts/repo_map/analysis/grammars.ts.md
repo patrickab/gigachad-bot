@@ -43,75 +43,70 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Language`](#interface-Language) | re-export | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/analysis/grammars.ts:17` |
-| [`Node`](#interface-Node) | re-export | ×1 | ×15 |  | `packages/memory-store/ts/repo_map/analysis/grammars.ts:17` |
-| [`QueryMatch`](#interface-QueryMatch) | re-export | ×1 | ×9 |  | `packages/memory-store/ts/repo_map/analysis/grammars.ts:17` |
-| [`Tree`](#interface-Tree) | re-export | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/analysis/grammars.ts:17` |
-| [`loadGrammar`](#interface-loadGrammar) | function | ×1 | ×1 | The grammar `tree-sitter-&lt;grammar>.wasm`, loaded once per process. | `packages/memory-store/ts/repo_map/analysis/grammars.ts:33-40` |
-| [`packageVersions`](#interface-packageVersions) | function | ×1 | ×1 | The installed versions of the runtime and grammar packages, as a cache key needs them. | `packages/memory-store/ts/repo_map/analysis/grammars.ts:28-30` |
-| [`parse`](#interface-parse) | function | ×1 | ×2 | The syntax tree of `text`, or null when the runtime gives none. | `packages/memory-store/ts/repo_map/analysis/grammars.ts:48-63` |
-| [`sharedQuery`](#interface-sharedQuery) | function | ×1 | ×1 | The query `source` compiled against `language`, compiled at its first use and shared by every later caller. | `packages/memory-store/ts/repo_map/analysis/grammars.ts:66-78` |
-| [`Query`](#interface-Query) | re-export | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/analysis/grammars.ts:17` |
+| [`Language`](#interface-Language) | re-export | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/analysis/grammars.ts:12` |
+| [`Node`](#interface-Node) | re-export | ×1 | ×15 |  | `packages/memory-store/ts/repo_map/analysis/grammars.ts:12` |
+| [`QueryMatch`](#interface-QueryMatch) | re-export | ×1 | ×9 |  | `packages/memory-store/ts/repo_map/analysis/grammars.ts:12` |
+| [`Tree`](#interface-Tree) | re-export | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/analysis/grammars.ts:12` |
+| [`loadGrammar`](#interface-loadGrammar) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/grammars.ts:26-33` |
+| [`packageVersions`](#interface-packageVersions) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/grammars.ts:22-24` |
+| [`parse`](#interface-parse) | function | ×1 | ×2 | The syntax tree of `text`, or null when the runtime gives none. The caller frees it with `delete()`. | `packages/memory-store/ts/repo_map/analysis/grammars.ts:40-55` |
+| [`sharedQuery`](#interface-sharedQuery) | function | ×1 | ×1 | Compiled once and shared by every caller: never free it. | `packages/memory-store/ts/repo_map/analysis/grammars.ts:58-70` |
+| [`Query`](#interface-Query) | re-export | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/analysis/grammars.ts:12` |
 
 <a id="interface-Language"></a>
 
-**`Language`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:17` · re-export · ×1 files · ×2 uses
+**`Language`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:12` · re-export · ×1 files · ×2 uses
 
 <a id="interface-Node"></a>
 
-**`Node`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:17` · re-export · ×1 files · ×15 uses
+**`Node`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:12` · re-export · ×1 files · ×15 uses
 
 <a id="interface-QueryMatch"></a>
 
-**`QueryMatch`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:17` · re-export · ×1 files · ×9 uses
+**`QueryMatch`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:12` · re-export · ×1 files · ×9 uses
 
 <a id="interface-Tree"></a>
 
-**`Tree`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:17` · re-export · ×1 files · ×2 uses
+**`Tree`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:12` · re-export · ×1 files · ×2 uses
 
 <a id="interface-loadGrammar"></a>
 
-**`loadGrammar`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:33-40` · function · ×1 files · ×1 uses
+**`loadGrammar`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:26-33` · function · ×1 files · ×1 uses
 
 ```ts
 export function loadGrammar(grammar: string): Promise<Language>
 ```
 
-The grammar `tree-sitter-<grammar>.wasm`, loaded once per process.
-
 <a id="interface-packageVersions"></a>
 
-**`packageVersions`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:28-30` · function · ×1 files · ×1 uses
+**`packageVersions`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:22-24` · function · ×1 files · ×1 uses
 
 ```ts
 export function packageVersions(): { runtime: string; grammars: string }
 ```
 
-The installed versions of the runtime and grammar packages, as a cache key needs them.
-
 <a id="interface-parse"></a>
 
-**`parse`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:48-63` · function · ×1 files · ×2 uses
+**`parse`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:40-55` · function · ×1 files · ×2 uses
 
 ```ts
 export function parse(language: Language, text: string, parseableText = text): Tree | null
 ```
 
-The syntax tree of `text`, or null when the runtime gives none.
+The syntax tree of `text`, or null when the runtime gives none. The caller frees it with `delete()`.
 
-`parseableText` is what the grammar reads in place of `text`, equally long so that positions hold for both; the nodes
-of the tree still give the text of `text`.
+The grammar reads `parseableText`, which must be equally long; the nodes still give the text of `text`.
 
 <a id="interface-sharedQuery"></a>
 
-**`sharedQuery`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:66-78` · function · ×1 files · ×1 uses
+**`sharedQuery`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:58-70` · function · ×1 files · ×1 uses
 
 ```ts
 export function sharedQuery(language: Language, source: string): Query
 ```
 
-The query `source` compiled against `language`, compiled at its first use and shared by every later caller.
+Compiled once and shared by every caller: never free it.
 
 <a id="interface-Query"></a>
 
-**`Query`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:17` · re-export · ×0 files · ×0 uses
+**`Query`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:12` · re-export · ×0 files · ×0 uses

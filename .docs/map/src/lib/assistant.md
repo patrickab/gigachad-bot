@@ -12,7 +12,6 @@ This is for chats with a language model, as opposed to agent threads, which run 
 
 | Name                                                                | Description |
 | ------------------------------------------------------------------- | --- |
-| [`legacy/`](assistant/legacy.md)                                    | ? |
 | [`__init__.py`](assistant/__init__.py.md)                           | ? |
 | [`agent_sandbox_adapter.py`](assistant/agent_sandbox_adapter.py.md) | Lets async backend code run Python scripts in the blocking native sandbox. |
 | [`chat_cleanup.py`](assistant/chat_cleanup.py.md)                   | Release what deleted chats leave behind once a store deletion committed: uploads, derived data, sandbox state. |
@@ -24,11 +23,10 @@ This is for chats with a language model, as opposed to agent threads, which run 
 | [`plots.py`](assistant/plots.py.md)                                 | Runs a model-written Python script in a sandbox and returns the Plotly figure it makes. |
 | [`pyproject.toml`](assistant/pyproject.toml.md)                     | ? |
 | [`sandbox_files.py`](assistant/sandbox_files.py.md)                 | Stores the figures and draft images of a chat's plots and deletes those nothing uses any more. |
-| [`toolcalling.py`](assistant/toolcalling.py.md)                     | Runs a chat turn in which the model may call at most one tool and then answers with its result. |
+| [`toolcalling.py`](assistant/toolcalling.py.md)                     | Runs a chat turn in which the model may call tools, gets their results and finally answers in text. |
 
 ## Imports from
 
-- [`src/`](../../src.md)
 - [`src/lib/content/`](content.md)
 - [`src/lib/foundation/`](foundation.md)
 - [`src/lib/model_access/`](model_access.md)

@@ -15,7 +15,7 @@ updates:
     reviewers:
       - "patrickab"
 
-  # The environment of PDF parsing and deep research, with a lock of its own
+  # The environment of PDF parsing, with a lock of its own
   - package-ecosystem: "uv"
     directory: "/src/heavy_jobs"
     schedule:

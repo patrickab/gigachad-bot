@@ -1,12 +1,7 @@
 /**
- * The per-file pass: text + language unit -> extraction. The only code that holds a syntax tree.
+ * Extracts one file's definitions and imports, as written, from its text and language unit.
  *
- * - An extraction depends on the text and the unit alone and is JSON-serialisable (what a parse cache may store)
- * - The pass's tree is freed before it returns, also when it throws; its queries are shared ones that ./grammars.ts owns
- * - The generic reading of the unit's captures is described in ./languages/unit.ts; no language name appears here
- * - Local export lists are joined here: a listed import binding becomes a hand-on of its import, a listed local
- *   definition is offered under the listed name; unlisted local definitions are dropped
- * - `Definition.exported` is the unit's `isExported` over the offered name, the file's listed exports and the kind, else true
+ * The result depends on those two alone and is JSON-serialisable, so it can be cached.
  */
 import type { Definition, ParseOutcome } from "./types.ts";
 import type { InterfaceKind } from "../notes/types.ts";
@@ -16,13 +11,13 @@ import type { LanguageUnit } from "./languages/unit.ts";
 export interface ExtractedName {
   name: string;
   local: string;
-  /** 1-based line of the name in the statement. */
+  /** 1-based. */
   line: number;
-  /** References to `local` outside import statements and export lists, shadowing locals left out. */
+  /** Uses of `local`, not counting shadowed ones. */
   useCount: number;
 }
 
-/** A name an import's module is handed on as; `name` null = the whole module (`export *`, a namespace binding). */
+/** A re-exported name; `name` null = the whole module (`export *`, a namespace binding). */
 export interface HandedOnName {
   name: string | null;
   exportedName: string | null;
@@ -32,27 +27,27 @@ export interface HandedOnName {
 /** One import statement as written, before resolution. */
 export interface ExtractedImport {
   specifier: string;
-  /** 1-based line of the statement. */
+  /** 1-based. */
   line: number;
   names: ExtractedName[];
-  /** The local bound to the whole module, null for none. */
+  /** The local bound to the whole module. */
   binding: string | null;
-  /** True: the statement hands its names on (`export ... from`); its names are no uses. */
+  /** The statement re-exports its names without using them (`export ... from`). */
   handsOn: boolean;
   handedOn: HandedOnName[];
-  /** With property `import.tracksMembers` and a binding: each member reached through the binding -> how often. */
+  /** How often each member is reached through `binding`; only where the unit counts this. */
   memberUses?: Record<string, number>;
 }
 
 export interface Extraction {
   outcome: Exclude<ParseOutcome, "no-grammar">;
-  /** In file order; resolution sorts and deduplicates. */
+  /** In file order. */
   definitions: Definition[];
   /** In file order. */
   imports: ExtractedImport[];
 }
 
-const FAILED_EXTRACTION: Extraction = { outcome: "failed", definitions: [], imports: [] };
+export const FAILED_EXTRACTION: Extraction = { outcome: "failed", definitions: [], imports: [] };
 const KINDS_WITHOUT_SIGNATURE: ReadonlySet<InterfaceKind> = new Set(["re-export", "unknown"]);
 
 interface RawDefinition {
@@ -63,7 +58,6 @@ interface RawDefinition {
 interface LocalExport {
   local: string;
   exportedName: string;
-  /** Line of the listed name and of the statement. */
   line: number;
   statementLine: number;
 }
@@ -87,10 +81,10 @@ export async function extract(content: string, unit: LanguageUnit): Promise<Extr
     );
     const usedLocals = new Set(imports.filter((extracted) => !extracted.handsOn).flatMap((extracted) => extracted.names.map((name) => name.local)));
     const memberBindings = new Set(imports.flatMap((extracted) => (tracksMembers(extracted) ? [extracted.binding!] : [])));
-    const [useCounts, memberCounts] = runQuery(language, tree, queries.locals, (matches) => {
-      const scopes = localScopes(matches);
-      return [[referenceCounts(scopes, usedLocals), memberUseCounts(matches, scopes, memberBindings)] as const];
-    })[0] ?? [new Map<string, number>(), new Map<string, Map<string, number>>()];
+    const localMatches = runQuery(language, tree, queries.locals, (matches) => matches);
+    const scopes = localScopes(localMatches);
+    const useCounts = referenceCounts(scopes, usedLocals);
+    const memberCounts = memberUseCounts(localMatches, scopes, memberBindings);
     for (const extracted of imports) for (const name of extracted.names) name.useCount = useCounts.get(name.local) ?? 0;
     for (const extracted of imports) {
       if (tracksMembers(extracted)) extracted.memberUses = Object.fromEntries(memberCounts.get(extracted.binding!) ?? []);
@@ -108,7 +102,7 @@ export async function extract(content: string, unit: LanguageUnit): Promise<Extr
   }
 }
 
-/** The tree of `content`; when it has errors and the unit's `parseableText` parses without any, the tree of that. */
+/** Parses `content`, falling back to the unit's `parseableText` if only that parses without errors. */
 function parseWithUnit(language: Language, content: string, unit: LanguageUnit): Tree | null {
   const tree = parse(language, content);
   if (tree === null || !tree.rootNode.hasError) return tree;
@@ -155,7 +149,6 @@ function definitionOf(
   };
 }
 
-/** The matches of one statement node form one import, its names in match order without repeats. */
 function importsOf(matches: QueryMatch[], unit: LanguageUnit): ExtractedImport[] {
   const importsByStatement = new Map<number, ExtractedImport>();
   const statementsHandingOnBindings = new Set<ExtractedImport>();
@@ -187,7 +180,6 @@ function importsOf(matches: QueryMatch[], unit: LanguageUnit): ExtractedImport[]
   return imports;
 }
 
-/** The text of `@import.source`; with `importPathSeparator`, the texts of all its captures joined in source order. */
 function importSourceText(match: QueryMatch, unit: LanguageUnit): string {
   const separator = unit.importPathSeparator;
   if (separator === undefined) return requiredCapture(match, "import.source").text;
@@ -199,7 +191,6 @@ function importSourceText(match: QueryMatch, unit: LanguageUnit): string {
     .join(separator);
 }
 
-/** The statement counts the members reached through its binding (property `import.tracksMembers`, a binding). */
 function tracksMembers(extracted: ExtractedImport): boolean {
   return extracted.memberUses !== undefined && extracted.binding !== null;
 }
@@ -219,7 +210,7 @@ function localExportOf(match: QueryMatch): LocalExport {
   };
 }
 
-/** The exported definitions plus each listed name: handed on when an import binds it, else its local definition, else unknown. */
+/** The definitions other files can name, with local export lists applied. */
 function offeredDefinitions(rawDefinitions: RawDefinition[], localExports: LocalExport[], imports: ExtractedImport[]): Definition[] {
   const offered = rawDefinitions.filter((raw) => raw.isExported).map((raw) => raw.definition);
   for (const listed of localExports) {
@@ -234,7 +225,7 @@ function offeredDefinitions(rawDefinitions: RawDefinition[], localExports: Local
   return offered;
 }
 
-/** Adds the listed name to the hand-ons of the import binding it; false when no import binds it. */
+/** Adds the listed name to the re-exports of the import binding it; false when no import binds it. */
 function handOnListedImport(listed: LocalExport, imports: ExtractedImport[]): boolean {
   for (const extracted of imports) {
     if (extracted.handsOn) continue;
@@ -255,11 +246,10 @@ function unknownDefinition(name: string, line: number): Definition {
   return { name, kind: "unknown", exported: true, startLine: line, endLine: line, signature: "", documentation: "" };
 }
 
-/** The locals query read once: which references count, given the declared locals, scopes and ignored nodes. */
 interface LocalScopes {
   nodesOf(captureName: string): Node[];
   definitionIds: ReadonlySet<number>;
-  /** A reference to `name` inside an ignored node or a scope declaring `name` counts for nothing. */
+  /** False inside an ignored node or a scope declaring `name`. */
   isCounted(node: Node, name: string): boolean;
 }
 
@@ -288,7 +278,6 @@ function localScopes(matches: QueryMatch[]): LocalScopes {
   return { nodesOf, definitionIds, isCounted };
 }
 
-/** Per name of `names`: its references outside ignored nodes and not shadowed by a local of an enclosing scope. */
 function referenceCounts(scopes: LocalScopes, names: ReadonlySet<string>): Map<string, number> {
   const counts = new Map<string, number>();
   for (const reference of scopes.nodesOf("local.reference")) {
@@ -299,7 +288,6 @@ function referenceCounts(scopes: LocalScopes, names: ReadonlySet<string>): Map<s
   return counts;
 }
 
-/** Per binding of `bindings`: each member reached through it (`@local.member.*`) -> how often, shadowed uses left out. */
 function memberUseCounts(matches: QueryMatch[], scopes: LocalScopes, bindings: ReadonlySet<string>): Map<string, Map<string, number>> {
   const counts = new Map<string, Map<string, number>>();
   for (const match of matches) {
@@ -321,7 +309,6 @@ function ancestors(node: Node): Node[] {
   return found;
 }
 
-/** The unit's documentation of the comments starting their line that end directly above `startRow`, each above the next. */
 function documentationAbove(startRow: number, comments: readonly Node[], content: string, unit: LanguageUnit): string {
   if (unit.documentation === undefined) return "";
   const lineStartingComments = comments.filter((comment) => isFirstOnItsLine(comment, content));
@@ -335,7 +322,7 @@ function documentationAbove(startRow: number, comments: readonly Node[], content
   return unit.documentation(commentTexts);
 }
 
-/** The row of the node's last character; a Rust `///` comment includes its line break and so ends on the next row. */
+// A Rust `///` comment includes its line break and so ends on the next row
 function lastRowOf(node: Node): number {
   const { row, column } = node.endPosition;
   return column === 0 && row > node.startPosition.row ? row - 1 : row;
@@ -346,7 +333,6 @@ function isFirstOnItsLine(node: Node, content: string): boolean {
   return content.slice(lineStart, node.startIndex).trim() === "";
 }
 
-/** The text up to the body, trailing whitespace of each line and of the whole removed, a trailing `;` too. */
 function signatureText(text: string): string {
   return text
     .split("\n")

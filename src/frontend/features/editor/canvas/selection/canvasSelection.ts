@@ -7,7 +7,8 @@ import { inkPoint, pointInPolygon, pointsBounds, type StrokeData } from "@/lib/d
 export interface SelBox { x: number; y: number; w: number; h: number }
 export type Poly = [number, number][]
 
-const LASSO_COVERAGE = 0.6 // fraction of a stroke's points that must fall inside the lasso to select it
+const LASSO_COVERAGE = 0.6 // share of a stroke's length that must fall inside the lasso to select it
+const COVERAGE_SAMPLES = 64 // how finely a stroke's length is measured
 const SELECTION_MIN = 24 // canvas units — selection box can be squeezed no smaller
 
 export function polyBounds(poly: Poly): SelBox | null {
@@ -40,16 +41,29 @@ export function scaleStroke(stroke: StrokeData, points: number[][], from: SelBox
   return { ...stroke, points: points.map((p) => { const [x, y, pressure] = remap(p, from, to); return inkPoint(x!, y!, pressure!) }) }
 }
 
-// Ids of the strokes a finished lasso loop mostly covers — full enclosure meant a stroke
-// poking one pixel out was silently missed.
-// ponytail: coverage is measured on the raw sample points, so a 2-point straightened
-// line still effectively needs both ends inside; resample if that ever bites.
-export function strokesInLasso(strokes: StrokeData[], lasso: Poly): Set<string> {
-  const picked = new Set<string>()
-  for (const s of strokes) {
-    if (s.points.length === 0) continue
-    const inside = s.points.reduce((n, p) => n + (pointInPolygon(p[0]!, p[1]!, lasso) ? 1 : 0), 0)
-    if (inside / s.points.length > LASSO_COVERAGE) picked.add(s.id)
+/** The share of the stroke's drawn length that lies inside `lasso`, from 0 to 1. */
+function coveredShare(points: number[][], lasso: Poly): number {
+  const segments = points.slice(1).map((end, index) => {
+    const start = points[index]!
+    return { start, end, length: Math.hypot(end[0]! - start[0]!, end[1]! - start[1]!) }
+  })
+  const totalLength = segments.reduce((sum, { length }) => sum + length, 0)
+  if (totalLength === 0) return points[0] && pointInPolygon(points[0][0]!, points[0][1]!, lasso) ? 1 : 0
+
+  let coveredLength = 0
+  for (const { start, end, length } of segments) {
+    const pieceCount = Math.ceil((length / totalLength) * COVERAGE_SAMPLES)
+    for (let piece = 0; piece < pieceCount; piece++) {
+      const progress = (piece + 0.5) / pieceCount
+      const x = start[0]! + (end[0]! - start[0]!) * progress
+      const y = start[1]! + (end[1]! - start[1]!) * progress
+      if (pointInPolygon(x, y, lasso)) coveredLength += length / pieceCount
+    }
   }
-  return picked
+  return coveredLength / totalLength
+}
+
+/** Ids of the strokes that lie mostly inside `lasso`. */
+export function strokesInLasso(strokes: StrokeData[], lasso: Poly): Set<string> {
+  return new Set(strokes.filter(({ points }) => coveredShare(points, lasso) > LASSO_COVERAGE).map(({ id }) => id))
 }

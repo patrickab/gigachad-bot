@@ -215,6 +215,7 @@ class Loop:
 
     def __init__(self, host: Host, monkeypatch: pytest.MonkeyPatch, own: str | None) -> None:
         self.host, self.looks, self.slept, self.renewed_at = host, 0, 0.0, []
+        self.turn = login_sync.RenewalTurn()
         self.answers = lambda: True
         self.pauses = lambda: False
         self._patch = monkeypatch
@@ -249,7 +250,7 @@ class Loop:
 
             self._patch.setattr(background, "asyncio", SimpleNamespace(**vars(asyncio) | {"sleep": pause}))
             jobs = background.BackgroundJobs()
-            jobs.start("login-sync", login_sync.sync_forever(pool))
+            jobs.start("login-sync", login_sync.sync_forever(pool, self.turn))
             await asyncio.wait_for(done.wait(), 30)
             await jobs.stop()
 
@@ -271,6 +272,24 @@ def test_the_first_answering_host_renews_and_a_silent_one_counts_as_off_after_a_
     loop.run(looks=20)
 
     assert loop.renewed_at == renewed_at
+
+
+@pytest.mark.parametrize(
+    ("own", "looks", "is_own"),
+    [("a.net", 1, True), ("c.net", 20, False), (None, login_sync._SILENT_LOOKS - 1, False), (None, login_sync._SILENT_LOOKS, True)],
+)
+def test_the_renewal_turn_is_the_first_hosts_or_a_lone_ones_after_a_minute(
+    hosts, monkeypatch, own: str | None, looks: int, is_own: bool
+) -> None:
+    one, _ = hosts
+    one.write(anthropic=_oauth("a"))
+    loop = Loop(one, monkeypatch, own)
+
+    loop.run(looks)
+
+    assert loop.turn.is_own() is is_own
+    loop.slept = 8 * 3600
+    assert not loop.turn.is_own()
 
 
 @pytest.mark.parametrize("sleeps_while", ["asking", "pausing"])

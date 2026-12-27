@@ -1,6 +1,15 @@
 # `src/heavy_jobs/parse_pdf.py`
 
-Parse one PDF with MinerU: takes the arguments of `mineru-kit parse`.
+Parses one PDF with MinerU in the heavy jobs' own Python environment.
+
+Consumes:
+- The arguments of `mineru-kit parse`
+
+Provides:
+- MinerU's parse run, ending the process with its exit code
+
+Facts:
+- It exits without the C library's exit handlers, because the graphics driver may still compile shaders in its own threads and crashed on the freed memory after a complete parse
 
 ## Directory
 

@@ -57,37 +57,37 @@ A caller hands `index.ts` a batch of file contents. The pool looks each file up 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`languageOf`](analysis/index.ts.md#interface-languageOf) | function | ×4 | ×5 |  | `packages/memory-store/ts/repo_map/analysis/index.ts:22-24` |
-| [`FileAnalysis`](analysis/types.ts.md#interface-FileAnalysis) | re-export | ×2 | ×9 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:20` |
-| [`FileAnalysis`](analysis/types.ts.md#interface-FileAnalysis) | interface | ×2 | ×9 |  | `packages/memory-store/ts/repo_map/analysis/types.ts:83-96` |
-| [`directoriesAbove`](analysis/languages/unit.ts.md#interface-directoriesAbove) | function | ×2 | ×2 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:78-81` |
-| [`LanguageId`](analysis/types.ts.md#interface-LanguageId) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:20` |
-| [`LanguageId`](analysis/types.ts.md#interface-LanguageId) | type | ×1 | ×1 | Id of a language unit, e.g. "typescript", "tsx", "javascript", "jsx", "python", "rust". | `packages/memory-store/ts/repo_map/analysis/types.ts:10` |
-| [`NameUse`](analysis/types.ts.md#interface-NameUse) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:20` |
-| [`NameUse`](analysis/types.ts.md#interface-NameUse) | interface | ×1 | ×1 | How often the file references the local binding of a name an import statement takes. | `packages/memory-store/ts/repo_map/analysis/types.ts:77-81` |
-| [`ParseOutcome`](analysis/types.ts.md#interface-ParseOutcome) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:20` |
-| [`ParseOutcome`](analysis/types.ts.md#interface-ParseOutcome) | type | ×1 | ×1 | How the file's text parsed. "errors": a tree with error or missing nodes, still used; "failed": no tree. | `packages/memory-store/ts/repo_map/analysis/types.ts:25` |
-| [`analyseFiles`](analysis/index.ts.md#interface-analyseFiles) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/index.ts:28-42` |
-| [`configPathsFor`](analysis/resolve.ts.md#interface-configPathsFor) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/resolve.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:26` |
-| [`configPathsFor`](analysis/resolve.ts.md#interface-configPathsFor) | function | ×1 | ×1 | The config files whose content the import resolution of `path` needs. | `packages/memory-store/ts/repo_map/analysis/resolve.ts:26-28` |
+| [`languageOf`](analysis/index.ts.md#interface-languageOf) | function | ×4 | ×5 |  | `packages/memory-store/ts/repo_map/analysis/index.ts:14-16` |
+| [`FileAnalysis`](analysis/types.ts.md#interface-FileAnalysis) | re-export | ×2 | ×9 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
+| [`FileAnalysis`](analysis/types.ts.md#interface-FileAnalysis) | interface | ×2 | ×9 |  | `packages/memory-store/ts/repo_map/analysis/types.ts:73-84` |
+| [`directoriesAbove`](analysis/languages/unit.ts.md#interface-directoriesAbove) | function | ×2 | ×2 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:6-9` |
+| [`LanguageId`](analysis/types.ts.md#interface-LanguageId) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
+| [`LanguageId`](analysis/types.ts.md#interface-LanguageId) | type | ×1 | ×1 | e.g. "typescript", "tsx", "python". | `packages/memory-store/ts/repo_map/analysis/types.ts:5` |
+| [`NameUse`](analysis/types.ts.md#interface-NameUse) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
+| [`NameUse`](analysis/types.ts.md#interface-NameUse) | interface | ×1 | ×1 | How often the file references a name it imports. | `packages/memory-store/ts/repo_map/analysis/types.ts:67-71` |
+| [`ParseOutcome`](analysis/types.ts.md#interface-ParseOutcome) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
+| [`ParseOutcome`](analysis/types.ts.md#interface-ParseOutcome) | type | ×1 | ×1 | "errors": the tree has error or missing nodes but is still used; "failed": no tree. | `packages/memory-store/ts/repo_map/analysis/types.ts:18` |
+| [`analyseFiles`](analysis/index.ts.md#interface-analyseFiles) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/index.ts:20-34` |
+| [`configPathsFor`](analysis/resolve.ts.md#interface-configPathsFor) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/resolve.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:18` |
+| [`configPathsFor`](analysis/resolve.ts.md#interface-configPathsFor) | function | ×1 | ×1 | The config files whose content the import resolution of `path` needs. | `packages/memory-store/ts/repo_map/analysis/resolve.ts:13-15` |
 
-**`languageOf`** · `packages/memory-store/ts/repo_map/analysis/index.ts:22-24` · function · ×4 files · ×5 uses
+**`languageOf`** · `packages/memory-store/ts/repo_map/analysis/index.ts:14-16` · function · ×4 files · ×5 uses
 
 ```ts
 export function languageOf(path: string): LanguageSupport
 ```
 
-**`FileAnalysis`** · `packages/memory-store/ts/repo_map/analysis/index.ts:20` · re-export · ×2 files · ×9 uses
+**`FileAnalysis`** · `packages/memory-store/ts/repo_map/analysis/index.ts:12` · re-export · ×2 files · ×9 uses
 
 Defined in [`packages/memory-store/ts/repo_map/analysis/types.ts`](analysis/types.ts.md#interface-FileAnalysis)
 
-**`FileAnalysis`** · `packages/memory-store/ts/repo_map/analysis/types.ts:83-96` · interface · ×2 files · ×9 uses
+**`FileAnalysis`** · `packages/memory-store/ts/repo_map/analysis/types.ts:73-84` · interface · ×2 files · ×9 uses
 
 ```ts
 export interface FileAnalysis
 ```
 
-**`directoriesAbove`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:78-81` · function · ×2 files · ×2 uses
+**`directoriesAbove`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:6-9` · function · ×2 files · ×2 uses
 
 ```ts
 export function directoriesAbove(path: string): string[]
@@ -95,53 +95,53 @@ export function directoriesAbove(path: string): string[]
 
 `a/b/c.py` -> `.`, `a`, `a/b`.
 
-**`LanguageId`** · `packages/memory-store/ts/repo_map/analysis/index.ts:20` · re-export · ×1 files · ×1 uses
+**`LanguageId`** · `packages/memory-store/ts/repo_map/analysis/index.ts:12` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/memory-store/ts/repo_map/analysis/types.ts`](analysis/types.ts.md#interface-LanguageId)
 
-**`LanguageId`** · `packages/memory-store/ts/repo_map/analysis/types.ts:10` · type · ×1 files · ×1 uses
+**`LanguageId`** · `packages/memory-store/ts/repo_map/analysis/types.ts:5` · type · ×1 files · ×1 uses
 
 ```ts
 export type LanguageId
 ```
 
-Id of a language unit, e.g. "typescript", "tsx", "javascript", "jsx", "python", "rust".
+e.g. "typescript", "tsx", "python".
 
-**`NameUse`** · `packages/memory-store/ts/repo_map/analysis/index.ts:20` · re-export · ×1 files · ×1 uses
+**`NameUse`** · `packages/memory-store/ts/repo_map/analysis/index.ts:12` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/memory-store/ts/repo_map/analysis/types.ts`](analysis/types.ts.md#interface-NameUse)
 
-**`NameUse`** · `packages/memory-store/ts/repo_map/analysis/types.ts:77-81` · interface · ×1 files · ×1 uses
+**`NameUse`** · `packages/memory-store/ts/repo_map/analysis/types.ts:67-71` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface NameUse
 ```
 
-How often the file references the local binding of a name an import statement takes.
+How often the file references a name it imports.
 
-**`ParseOutcome`** · `packages/memory-store/ts/repo_map/analysis/index.ts:20` · re-export · ×1 files · ×1 uses
+**`ParseOutcome`** · `packages/memory-store/ts/repo_map/analysis/index.ts:12` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/memory-store/ts/repo_map/analysis/types.ts`](analysis/types.ts.md#interface-ParseOutcome)
 
-**`ParseOutcome`** · `packages/memory-store/ts/repo_map/analysis/types.ts:25` · type · ×1 files · ×1 uses
+**`ParseOutcome`** · `packages/memory-store/ts/repo_map/analysis/types.ts:18` · type · ×1 files · ×1 uses
 
 ```ts
 export type ParseOutcome
 ```
 
-How the file's text parsed. "errors": a tree with error or missing nodes, still used; "failed": no tree.
+"errors": the tree has error or missing nodes but is still used; "failed": no tree.
 
-**`analyseFiles`** · `packages/memory-store/ts/repo_map/analysis/index.ts:28-42` · function · ×1 files · ×1 uses
+**`analyseFiles`** · `packages/memory-store/ts/repo_map/analysis/index.ts:20-34` · function · ×1 files · ×1 uses
 
 ```ts
 export async function analyseFiles(inputs: readonly AnalysisInput[], context: AnalysisContext): Promise<Map<string, FileAnalysis>>
 ```
 
-**`configPathsFor`** · `packages/memory-store/ts/repo_map/analysis/index.ts:26` · re-export · ×1 files · ×1 uses
+**`configPathsFor`** · `packages/memory-store/ts/repo_map/analysis/index.ts:18` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/memory-store/ts/repo_map/analysis/resolve.ts`](analysis/resolve.ts.md#interface-configPathsFor)
 
-**`configPathsFor`** · `packages/memory-store/ts/repo_map/analysis/resolve.ts:26-28` · function · ×1 files · ×1 uses
+**`configPathsFor`** · `packages/memory-store/ts/repo_map/analysis/resolve.ts:13-15` · function · ×1 files · ×1 uses
 
 ```ts
 export function configPathsFor(path: string, files: ReadonlySet<string>): string[]

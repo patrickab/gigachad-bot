@@ -1,28 +1,28 @@
 # `src/lib/factory_client/factory_workspaces.py`
 
-The backend's typed calls for the factory's workspaces: open, read, sync, review, land and release.
+The backend's typed calls for the factory's workspaces: open, read, sync, review, land and release
 
 A read is answered from memory while the content of the workspace's record file and its branch tips are unchanged, so that it does not start a factory process each time.
 
 Consumes:
 - The factory command through `factory_cli`
-- The record file `<factory home>/workspaces/<id>.json` and the branch and target tips, to tell whether a remembered answer holds
+- The record file of a workspace and the branch and target tips
+- The gate progress file the factory rewrites during a landing or full run
 
 Provides:
-- Workspaces and their sync conflicts as typed values; an unknown answer shape is an error
+- Workspaces, sync conflicts and gate progress as typed models in snake_case; an unknown answer shape is an error
 - `get_workspace` answers from memory while its sources are unchanged; a job under way is still asked for every 30 s
 
 Invariants:
-- A read takes the sources before the factory call; an open takes them afterwards and keeps the answer only if record and tips agree with it
-- `RECORDED_FIELDS` names what the factory's `WorkspaceView` copies unchanged from the record file
-- `UNANSWERED_FIELDS` may name only record fields that reach no `WorkspaceView`: a change of them alone does not ask the factory again
+- A read takes the sources before the factory call; an open takes them afterwards and keeps the answer only if record and tips agree
+- `UNANSWERED_FIELDS` may name only record fields that reach no `WorkspaceView`
 
 State:
-- Remembered answers live in the process's memory, at most 256, the longest unused dropped first
+- Remembered answers in process memory, at most 256
 
 Facts:
-- The record is compared by content, not file identity: the agent process of a new thread rewrites it to set `announcesTurns` right after the open
-- A record changed and then restored during one factory call is not noticed; a remembered job state is asked for again after `JOB_CHECK_SECONDS`
+- Review findings are typed as a list of strings here, so a structured finding from the factory would fail validation
+- These pydantic models are hand-written, not generated from the factory's answer types
 
 ## Directory
 

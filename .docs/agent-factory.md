@@ -595,7 +595,7 @@ look build the work tree, not in print, JSON and RPC sessions nor for engine thr
 
 Per repo in the `settings` section of its `factory.yaml`, committed on the default branch, overridable per task or wave:
 `maxRounds`, `models`, `roles`; `settings.get` answers `{stored, resolved, defaults, source}` (`source` null without a
-`factory.yaml` there), `settings.set` always refuses. `preview` (boolean) is kept there for gigachad only.
+`factory.yaml` there). `preview` (boolean) is kept there for gigachad only.
 A task keeps the settings it started with; a wave resolves its settings once at `waves.start`.
 
 - **Tiers and roles**: `models` names a `provider/model` per tier (`cheap`, `mini`, `small`, `big`, `huge`; `cheap` runs no agent, only gigachad's small one-shot chores); `roles` names the tier of

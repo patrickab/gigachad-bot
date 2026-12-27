@@ -84,7 +84,7 @@ test("approval declares every goal's wave at once, those with links queued, but 
 
   const start = await startApprovedPlan(repo, "p", {});
 
-  expect(start).toEqual({ declared: [free, behindFree, behindPlanWithoutWave, inOther].map((id) => `p/${id}`), updated: [], waiting: [behindOther], waitsFor: null });
+  expect(start).toEqual({ declared: [free, behindFree, behindPlanWithoutWave, inOther].map((id) => `p/${id}`), updated: [], waiting: [behindOther] });
   const stages = (await listWaves({})).map(({ fold }) => [fold.specifications![0], fold.stage, fold.after]);
   expect(Object.fromEntries(stages.map(([id, stage]) => [id, stage]))).toEqual({ [free]: "orchestrating", [behindFree]: "queued", [behindPlanWithoutWave]: "queued", [inOther]: "orchestrating" });
   expect(stages.flatMap(([, , after]) => after)).toEqual([]);
@@ -201,7 +201,7 @@ test("a specification an existing wave was given by waves.update gets no wave of
   const { id: given } = await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: b", today: [], requirements: ["REQ b"], constraints: [] }, "user");
   await callAction("waves.update", { id: wave.declaration.id, specifications: [...wave.fold.specifications!, given] });
 
-  expect(await startApprovedPlan(repo, "p", {})).toEqual({ declared: [], updated: [], waiting: [], waitsFor: null });
+  expect(await startApprovedPlan(repo, "p", {})).toEqual({ declared: [], updated: [], waiting: [] });
   const waves = await listWaves({ repo });
   expect(waves.map(({ fold }) => fold.goal)).toEqual([wave.fold.goal]);
 }, 30_000);
@@ -379,7 +379,7 @@ test("a wave whose declaration was cut off before its runner started gets one by
   await createWave(declaration(waveId, { repo, plan: store, tag: "p/specification-1", title: specification.title, goal, specifications: [specification.id], branch, target: "p", base: git(repo, "rev-parse", "p") }));
   expect(existsSync(waveLogPath(waveId))).toBe(false);
 
-  expect(await startApprovedPlan(repo, "p", {})).toEqual({ declared: [], updated: [], waiting: [], waitsFor: null });
+  expect(await startApprovedPlan(repo, "p", {})).toEqual({ declared: [], updated: [], waiting: [] });
   // A runner's output file is there from its start, however soon the runner ends.
   expect(existsSync(waveLogPath(waveId))).toBe(true);
 }, 30_000);

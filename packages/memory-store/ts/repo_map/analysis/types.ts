@@ -1,15 +1,9 @@
-/**
- * The shapes of repo-map's source analysis (contract repo-map-source-analysis): what ts/analysis/index.ts answers per file.
- *
- * - Internal to repo-map: not exported from the package entry
- * - Every shape is plain data; no tree-sitter object ever reaches a consumer
- */
+/** The types of repo-map's source analysis: what it reports about each file. Plain data only. */
 import type { InterfaceKind } from "../notes/types.ts";
 
-/** Id of a language unit, e.g. "typescript", "tsx", "javascript", "jsx", "python", "rust". */
+/** e.g. "typescript", "tsx", "python". */
 export type LanguageId = string;
 
-/** What repo-map can do with a file, decided by its path alone. */
 export type LanguageSupport =
   | { language: null; grammar: false; importResolution: false }
   | {
@@ -17,55 +11,51 @@ export type LanguageSupport =
       grammar: true;
       /** false: definitions only, no edges, no cross-file counts. */
       importResolution: boolean;
-      /** The markdown code-fence tag of the language's signatures. */
       codeFence: string;
     };
 
-/** How the file's text parsed. "errors": a tree with error or missing nodes, still used; "failed": no tree. */
+/** "errors": the tree has error or missing nodes but is still used; "failed": no tree. */
 export type ParseOutcome = "ok" | "errors" | "failed" | "no-grammar";
 
 export interface ImportedName {
-  /** The name as the imported module exports it; "default" for a default import. */
+  /** As the imported module exports it; "default" for a default import. */
   name: string;
-  /** The local binding (the alias, else the name). */
   local: string;
 }
 
 /** One import statement's reach into one module. */
 export interface ImportRecord {
-  /** The module as written (specifier, package path, include path). */
+  /** The module as written. */
   specifier: string;
-  /** 1-based line of the statement. */
+  /** 1-based. */
   line: number;
-  /** The file of `AnalysisContext.files` the specifier maps to; [] for none, an external module or the importing file itself. */
+  /** Empty for no match, an external module or the importing file itself. */
   resolved: string[];
-  /** The names the statement takes; [] when it names nothing (whole module, namespace, side effect, include, package). */
+  /** Empty when the statement names nothing, e.g. a namespace or side-effect import. */
   names: ImportedName[];
-  /** True when the statement names nothing of this module. */
+  /** The statement takes the module as a whole. */
   wholeModule: boolean;
-  /** Where the unit tracks it: each member the file reaches through the module's binding -> how often. */
+  /** How often each member is reached through the module's binding; only for languages that count this. */
   memberUses?: Record<string, number>;
-  /** True: the statement puts the module's exported names in scope without a binding. Absent: false. */
-  open?: boolean;
 }
 
-/** A top-level definition another file can name (members of a type are none). */
+/** A top-level definition another file can name. */
 export interface Definition {
   name: string;
   kind: InterfaceKind;
-  /** By the language's rule; false: importable although the rule marks it private, or not offered to other files. */
+  /** false: private by the language's rule (though importable) or not offered to other files. */
   exported: boolean;
-  /** 1-based, of the export or definition keyword, never of a comment or decorator. */
+  /** 1-based line of the export or definition keyword, not of a comment or decorator. */
   startLine: number;
-  /** 1-based, >= startLine; the definition's last line, its body included. */
+  /** The last line, body included. */
   endLine: number;
-  /** The definition up to its body or value; "" when the language gives none and for kinds "re-export" and "unknown". */
+  /** The definition up to its body or value; may be "". */
   signature: string;
-  /** The whole doc comment or docstring, markers stripped, line breaks kept; "" when none. */
+  /** Markers stripped, line breaks kept; "" when none. */
   documentation: string;
 }
 
-/** A name a file hands on from a resolved file; `name` null = the whole module, `exportedName` null = a star. */
+/** A name a file re-exports from another; `name` null = the whole module, `exportedName` null = a star. */
 export interface ReExport {
   path: string;
   name: string | null;
@@ -73,7 +63,7 @@ export interface ReExport {
   line: number;
 }
 
-/** How often the file references the local binding of a name an import statement takes. */
+/** How often the file references a name it imports. */
 export interface NameUse {
   path: string;
   name: string;
@@ -84,15 +74,13 @@ export interface FileAnalysis {
   path: string;
   support: LanguageSupport;
   outcome: ParseOutcome;
-  /** Sorted by line; resolved and unresolved alike. */
+  /** Sorted by line. */
   imports: ImportRecord[];
-  /** Sorted by startLine then name; the first definition of a name decides; a name absent is unknown to the file. */
+  /** Sorted by startLine then name; one per name. */
   definitions: Definition[];
   reExports: ReExport[];
-  /** One per name of an import record that resolves to exactly one file. */
+  /** Only for imports that resolve to exactly one file. */
   nameUses: NameUse[];
-  /** Present exactly when the file has an `open` import. */
-  openReferences?: Record<string, number>;
 }
 
 export interface AnalysisInput {
@@ -101,10 +89,10 @@ export interface AnalysisInput {
 }
 
 export interface AnalysisContext {
-  /** The files imports may resolve to (repository-relative POSIX). */
+  /** The files imports may resolve to, as repository-relative POSIX paths. */
   files: ReadonlySet<string>;
-  /** Path -> content of every config file `configPathsFor` named for the inputs; a missing one = absent config. */
+  /** Path -> content of each config file `configPathsFor` named; a missing one counts as absent. */
   configs: ReadonlyMap<string, string>;
-  /** The store directory of resolveStore (ts/store.ts); null = no cache. */
+  /** null = no cache. */
   storeDirectory: string | null;
 }

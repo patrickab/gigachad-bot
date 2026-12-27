@@ -1,6 +1,16 @@
 # `packages/agent-factory/src/plan/planner.ts`
 
-The optional planner of a repository (contract planner-run): a read-only child (`runRoleChild`, role `planner`) that…
+Runs a repository's planner, the read-only agent that reduces the links between open plans, and records its runs.
+
+Consumes:
+- The read-only role child, which returns the planner's answer as schema-checked JSON
+
+Provides:
+- A run's summary, proposals and goal conflicts; a run without a valid answer fails
+- One planner run at a time per repository
+
+Facts:
+- A missing or invalid answer gets no correction turn from this module: no `takeHandoff` is set
 
 ## Directory
 

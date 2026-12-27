@@ -204,7 +204,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useIsBackendDown`](hooks/useConnectionState.ts.md#interface-useIsBackendDown) | function | ×1 | ×1 | Whether the backend itself is down, not just one stream. | `src/frontend/hooks/useConnectionState.ts:21-46` |
 | [`useRefusedOutgoing`](hooks/useOutgoing.ts.md#interface-useRefusedOutgoing) | function | ×1 | ×2 | Gives `outgoing` back when the chat it waits for `hasFailed` to open. | `src/frontend/hooks/useOutgoing.ts:22-24` |
 | [`useSmoothText`](hooks/useSmoothText.ts.md#interface-useSmoothText) | function | ×1 | ×1 | `text` growing steadily while it streams in, instead of jumping with every update; whole as soon as it has caught up. | `src/frontend/hooks/useSmoothText.ts:18-32` |
-| [`useSpeechInput`](hooks/useSpeechInput.ts.md#interface-useSpeechInput) | function | ×1 | ×1 | Dictate into `text` through the backend's voxtype. | `src/frontend/hooks/useSpeechInput.ts:133-257` |
+| [`useSpeechInput`](hooks/useSpeechInput.ts.md#interface-useSpeechInput) | function | ×1 | ×1 | Dictate into `text` through the backend's voxtype. | `src/frontend/hooks/useSpeechInput.ts:165-291` |
 | [`useWheelGestures`](hooks/useWheelGestures.ts.md#interface-useWheelGestures) | function | ×1 | ×1 | Pans with a trackpad's two fingers, zooms at the pointer with its pinch, ctrl+wheel or a mouse wheel. The callbacks… | `src/frontend/hooks/useWheelGestures.ts:41-84` |
 
 **`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:62-64` · function · ×37 files · ×39 uses
@@ -801,7 +801,7 @@ export function useSmoothText(text: string): string
 
 A text first seen shows whole, so does one that changed other than by growing, and every one under reduced motion.
 
-**`useSpeechInput`** · `src/frontend/hooks/useSpeechInput.ts:133-257` · function · ×1 files · ×1 uses
+**`useSpeechInput`** · `src/frontend/hooks/useSpeechInput.ts:165-291` · function · ×1 files · ×1 uses
 
 ```ts
 export function useSpeechInput(text: string, setText: (text: string) => void, onResult?: () => void)

@@ -32,13 +32,6 @@ async function expectRefusal(promise: Promise<unknown>, code: RepoMapError["code
   expect((error as RepoMapError).message).toContain(file);
 }
 
-/** Leave `.repo-map/` in the checkout at `topLevel` as an earlier `repo-map init` did: marker file and logs. */
-function leaveInRepositoryStore(topLevel: string): void {
-  writeRepositoryFile(topLevel, ".repo-map/.gitignore", "*\n!*.jsonl\n");
-  writeRepositoryFile(topLevel, ".repo-map/notes/a.txt.jsonl", "{}\n");
-  writeRepositoryFile(topLevel, ".repo-map/overviews/.root.jsonl", "{}\n");
-}
-
 /** Every file under `directory` with its content, to show that a call changed nothing. */
 function contentsUnder(directory: string): Record<string, string> {
   const paths = readdirSync(directory, { recursive: true }).map(String).sort();
@@ -133,14 +126,12 @@ describe("resolveStore", () => {
     expect(statSync(join(root, STORE)).isFile()).toBe(true);
   });
 
-  test("answers the store under the given or default root for a checkout holding a left-over .repo-map/, and leaves it byte for byte", async () => {
+  test("answers the store under the given or default root from anywhere in a checkout or its worktree, and changes no file of theirs", async () => {
     const repositoryDir = createRepository();
     writeRepositoryFile(repositoryDir, "sub/a.txt", "a\n");
     commitAll(repositoryDir, "first");
     const worktree = join(createTemporaryDirectory(), "linked-tree");
     git(repositoryDir, "worktree", "add", "-q", worktree);
-    leaveInRepositoryStore(repositoryDir);
-    leaveInRepositoryStore(worktree);
     const checkoutsBefore = [contentsUnder(repositoryDir), contentsUnder(worktree)];
     const root = createTemporaryDirectory();
     const defaultRoot = createTemporaryDirectory();

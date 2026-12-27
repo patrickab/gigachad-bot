@@ -1,7 +1,3 @@
-/**
- * Tests of the analysis entry: language support per path, grammar loading, query compilation and the outcome
- * of files without a grammar. Language-specific extraction and syntax errors are tested by the fixture suites.
- */
 import { expect, test } from "bun:test";
 import { loadGrammar, parse, sharedQuery } from "./grammars.ts";
 import { analyseFiles, languageOf } from "./index.ts";

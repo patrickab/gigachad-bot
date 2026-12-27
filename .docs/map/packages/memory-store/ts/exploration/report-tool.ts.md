@@ -1,6 +1,13 @@
 # `packages/memory-store/ts/exploration/report-tool.ts`
 
-The tool `report_finding`, with which an agent reports what it noticed while working: the categories it gets, the…
+Defines the `report_finding` tool: its categories, parameter schema and the checks of a call's arguments.
+
+Consumes:
+- A repository's own finding categories
+
+Provides:
+- A checked report: category, impact, title, problem and at least one evidence entry, a repository-relative file with line or a command
+- An `invalid` error naming what is missing or allowed, for the agent to correct its call
 
 ## Directory
 

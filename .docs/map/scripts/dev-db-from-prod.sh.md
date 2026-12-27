@@ -8,17 +8,16 @@ Consumes:
 - The user service `gigachad-bot-dev`, stopped during the restore and started again on exit
 
 Provides:
-- A development database with production's data
+- A development database with production's data, without the pending work that would act on real threads
 
 Invariants:
 - Production is only read, through `pg_dump`
-- Pending workspace follow-ups and worktree requests are cleared in the copy once the restore succeeded, else the dev backend would act on them and wake the real threads; after a failed restore they are not cleared, and the service is started all the same
-- Each pending column is cleared by a statement of its own, so one that production's schema still lacks does not keep the other from being cleared
+- After a successful restore the copy loses its pending workspace follow-ups and worktree requests, its spare threads and thread start places, and its scheduled tasks are paused, else the dev backend would repeat production's work
+- A table or column that production's schema still lacks is skipped; each pending column is cleared by a statement of its own
 
 Facts:
-- A new `thread_workspaces` column that makes the backend wake a thread must be added to the cleared ones
-- The development database is dropped without asking or backup
-- The database is dropped before the dump starts, so a failed copy leaves an empty or partial dev database
+- A new table or column that makes the backend act on its own on copied rows must be added to the cleanup
+- The development database is dropped without asking or backup, before the dump starts: a failed copy leaves an empty or partial database, nothing is cleared and the service is started all the same
 
 ## Directory
 

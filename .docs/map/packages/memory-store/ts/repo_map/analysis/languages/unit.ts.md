@@ -2,20 +2,19 @@
 
 The contract a programming language must fulfil so that source analysis can read its files.
 
-Each supported language is a unit: tree-sitter queries plus a few small pure functions. Its header is the reference for the capture and property names those queries may use, which the generic extraction interprets. Read it first when adding a language or changing a query.
+Each supported language is a unit: tree-sitter queries plus a few small pure functions. The doc comments on the query shape are the reference for the capture and property names those queries may use, which the generic extraction interprets. Read them first when adding a language or changing a query.
 
 Provides:
-- The shape of a language unit and the meaning of every query capture and property
+- The shape of a language unit and the meaning of its query captures and properties
 - The optional stand-in text by which a unit makes valid forms readable that its grammar reports as errors
 - The list of directories above a path, a helper other parts of repo-map share
 
 Invariants:
 - A unit parses no source code (the TypeScript unit does parse the config text it is given), reads no file and does not touch the parser library
-- A unit's version is bumped whenever its queries or functions change what an extraction holds, since it is part of the cache key
-- New needs of a language extend the shape by an additive optional field
+- A unit's version is bumped whenever its queries or functions change what an extraction holds, since cached extractions are keyed by it
 
 Facts:
-- A query pattern with a `#set!` property must be wrapped whole in parentheses, else the property attaches to the wrong pattern
+- A query pattern with a `#set!` property must be wrapped whole in parentheses together with its predicates
 - Leaving out import resolution makes a language definitions-only: no dependency edges and no cross-file counts
 
 ## Directory
@@ -44,14 +43,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LanguageUnit`](#interface-LanguageUnit) | interface | ×8 | ×17 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:83-109` |
-| [`ImportResolution`](#interface-ImportResolution) | interface | ×3 | ×3 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:120-134` |
-| [`directoriesAbove`](#interface-directoriesAbove) | function | ×3 | ×3 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:78-81` |
-| [`UnitQueries`](#interface-UnitQueries) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:111-118` |
+| [`LanguageUnit`](#interface-LanguageUnit) | interface | ×8 | ×17 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:11-33` |
+| [`ImportResolution`](#interface-ImportResolution) | interface | ×3 | ×3 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:77-84` |
+| [`directoriesAbove`](#interface-directoriesAbove) | function | ×3 | ×3 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:6-9` |
+| [`UnitQueries`](#interface-UnitQueries) | interface | ×1 | ×1 | The tree-sitter queries of a unit. | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:41-75` |
 
 <a id="interface-LanguageUnit"></a>
 
-**`LanguageUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:83-109` · interface · ×8 files · ×17 uses
+**`LanguageUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:11-33` · interface · ×8 files · ×17 uses
 
 ```ts
 export interface LanguageUnit
@@ -59,7 +58,7 @@ export interface LanguageUnit
 
 <a id="interface-ImportResolution"></a>
 
-**`ImportResolution`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:120-134` · interface · ×3 files · ×3 uses
+**`ImportResolution`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:77-84` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface ImportResolution
@@ -67,7 +66,7 @@ export interface ImportResolution
 
 <a id="interface-directoriesAbove"></a>
 
-**`directoriesAbove`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:78-81` · function · ×3 files · ×3 uses
+**`directoriesAbove`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:6-9` · function · ×3 files · ×3 uses
 
 ```ts
 export function directoriesAbove(path: string): string[]
@@ -77,8 +76,13 @@ export function directoriesAbove(path: string): string[]
 
 <a id="interface-UnitQueries"></a>
 
-**`UnitQueries`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:111-118` · interface · ×1 files · ×1 uses
+**`UnitQueries`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:41-75` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface UnitQueries
 ```
+
+The tree-sitter queries of a unit.
+
+- Set properties with `(#set! <key> "<value>")`, the pattern and its predicates wrapped in parentheses
+- Captures starting with `_` are free for predicates

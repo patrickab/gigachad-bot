@@ -1,6 +1,19 @@
 # `packages/harness-bridge/src/messagePools/sessionDelivery.ts`
 
-The seam between the message pools and the tool server (`src/tools`), over which messages reach sessions. Consumes:…
+Defines how the message pools and the tool server work together to get messages into sessions.
+
+Consumes:
+- A transport the tool server implements
+
+Provides:
+- The delivery interface the pools implement and the tool server calls
+- A lookup from a pools object to its delivery
+
+Invariants:
+- Only pools made by `openMessagePools` have a delivery; others are refused `invalid_input`
+
+State:
+- A module-level weak map from pools to their delivery, so the public pools type does not show it
 
 ## Directory
 

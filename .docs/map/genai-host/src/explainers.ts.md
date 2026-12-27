@@ -1,6 +1,13 @@
 # `genai-host/src/explainers.ts`
 
-The finding explainer as genai-host reaches it (contracts finding-explainer, findings-explainer): agent-factory runs…
+Lets genai-host wake the agent factory's finding explainer or request a clean-up of a repository's findings.
+
+Consumes:
+- The agent factory's command line actions `explainers.wake` and `explainers.cleanUp`
+
+Provides:
+- Waking that only logs a failure, so a stored finding report never fails because of it
+- A clean-up start that rejects when it did not start
 
 ## Directory
 

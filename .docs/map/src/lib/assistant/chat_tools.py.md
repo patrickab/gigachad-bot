@@ -3,12 +3,17 @@
 Offers the plain chat gigachad's tools for one turn and adds source citations and plot handling.
 
 Consumes:
-- genai-host's `POST /tools/chat`, which decides what a chat may call
+- genai-host's `POST /tools/chat`, which decides what a chat may call and supplies each tool's description and JSON schema
 - The tool loop in toolcalling and the plot files store
 
 Provides:
 - A streamed turn with the enabled tools
+- Web results labelled for citation; other tools' texts and images passed to the model as they are
 - A draft plot the model never showed is shown after the answer; a failure there is only logged
+
+Facts:
+- The tool server's answer is one JSON document or one server-sent event; `structuredContent` carries what plots and search sources need
+- A plot draft does not count against the call limit
 
 ## Directory
 

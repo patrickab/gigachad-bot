@@ -55,7 +55,7 @@ import { revokeThread, type ThreadRecord } from "./tool-server.ts";
 import { git, nulList, snapshotTree } from "../base/git.ts";
 import { compose, type ContextInput } from "./context-launcher.ts";
 import { loadThreadRole, rangedReadDecision } from "./thread-agent.ts";
-import { CANCEL_POLL_MS, forgetWait, noteWait, rateLimitWait, waitUnlessCancelled } from "./rate-limit-wait.ts";
+import { CANCEL_POLL_MS, forgetWait, noteWait, rateLimitWait, waitForQuota } from "./rate-limit-wait.ts";
 import { attachAsCreated, endLeftRun, recordThreadLaunch, startThread, writeThreadRecord, type RecordedLaunch } from "./thread-launch.ts";
 import { contextPart, type ContextPartRecord } from "./agent-contexts.ts";
 import { rateLimitError, type PiEvent } from "../base/pi-events.ts";
@@ -230,10 +230,13 @@ async function runWithRetries(role: ReadOnlyRole, input: RoleLaunch, engine: Eng
     if (wait === null || (wait.isForReset && input.skipsResetWait)) return { ...run, isSystemPromptWritten };
     input.log(`the ${role} hit a rate limit (${error}): ${wait.text}`);
     await noteWait(session, wait.until);
-    if (!(await waitUnlessCancelled(wait.until, input.cancelled))) {
+    const hasWaited = await waitForQuota(wait, input.agent.model, input.cancelled);
+    if (!hasWaited) {
       await forgetWait(session);
       return null;
     }
+    // Quota came back early: the wait ended now, else the agent would seem silent since before it.
+    if (Date.now() < wait.until.getTime()) await noteWait(session, new Date());
     ({ retriesUsed } = wait);
   }
 }

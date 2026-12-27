@@ -1,4 +1,3 @@
-/** Batches of the queue through `merge`, on real temporary repositories with stubbed commands as the merge gates. */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -18,7 +17,6 @@ afterEach(() => repository.remove());
 const requests = (...names: string[]): Request[] => names.map((name) => merges.request(name, { [`${name}.txt`]: name }));
 const kinds = (results: Result[]) => results.map((result) => result.kind);
 
-/** `request` sharing runs as `overrides` says. */
 function sharing(request: Request, overrides: Partial<Sharing>): Request {
   return { ...request, checks: { run: request.checks!.run, sharing: merges.sharing(overrides) } };
 }
@@ -84,7 +82,7 @@ describe("a batch", () => {
   });
 
   test("whose verdict cannot be written lands the tester, the others run alone", async () => {
-    // A folder where the verdict's file goes.
+    // A folder in the verdict file's place makes the write fail.
     mkdirSync(join(repository.queueDir(), "batch.json"), { recursive: true });
 
     expect(kinds(await merges.runQueued(requests("one", "two")))).toEqual(["landed", "landed"]);
@@ -112,7 +110,7 @@ describe("a batch", () => {
 
   test("does not cover files that changed since, but for the unchecked ones", async () => {
     const moved = join(repository.folder, "moved");
-    // A commit past the queue, during the first run.
+    // Commits to main past the queue, during the first run only.
     merges.commands = [["sh", "-c", `test -f ${moved} || { touch ${moved} && cd ${repository.primary} && echo m > moved.txt && git add moved.txt && git commit -qm moved; }`]];
 
     expect(kinds(await merges.runQueued(requests("one", "two")))).toEqual(["landed", "landed"]);

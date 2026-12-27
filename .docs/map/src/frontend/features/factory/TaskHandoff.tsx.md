@@ -6,12 +6,13 @@ What a user can read about a task once no runner holds it: what the agent said l
 
 Consumes:
 - The message text its owner passes, which the task screen takes from the factory's `lastMessage`
-- The task's parsed diff files
+- The task's parsed diff files and what they are compared with
 
 Provides:
-- The closing message as markdown, with the changed files and their line totals below
+- The closing message as markdown, the changed files with line totals, and the task's tokens and cost
 
 Facts:
+- The whole message is rendered; nothing splits out its handoff or open points
 - Clicking a file opens the diff as a whole, not at that file
 
 ## Directory

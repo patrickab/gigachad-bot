@@ -18,13 +18,13 @@ The agent factory, which has coding agents build changes in the background, is a
 | -------------------------------------------------------------------------- | --- |
 | [`__init__.py`](factory_client/__init__.py.md)                             | ? |
 | [`factory_agent_sessions.py`](factory_client/factory_agent_sessions.py.md) | Where the factory records an agent's session: its own file and the engine threads it ran as. |
-| [`factory_changes.py`](factory_client/factory_changes.py.md)               | Watches the agent factory's state on disk and tells listeners what changed, so the interface need not poll. |
+| [`factory_changes.py`](factory_client/factory_changes.py.md)               | Watches the agent factory's state on disk and tells listeners what changed, so the interface need not poll |
 | [`factory_cli.py`](factory_client/factory_cli.py.md)                       | Runs the agent factory's actions for the backend, one `factory` command process per call. |
 | [`factory_images.py`](factory_client/factory_images.py.md)                 | Stores images attached to a factory task or message where the coding agent can open them. |
 | [`factory_revert.py`](factory_client/factory_revert.py.md)                 | Reverts a merged factory task's commit in its repository, so deleting the task also removes its code. |
-| [`factory_supervisors.py`](factory_client/factory_supervisors.py.md)       | Finds which sessions started a factory wave, which the app marks as supervisors. |
+| [`factory_supervisors.py`](factory_client/factory_supervisors.py.md)       | Finds which sessions started a factory wave or have a factory scout or explainer working for them |
 | [`factory_task_code.py`](factory_client/factory_task_code.py.md)           | Finds a factory task's current code and computes its diff or exports it, without touching the task's worktree. |
-| [`factory_workspaces.py`](factory_client/factory_workspaces.py.md)         | The backend's typed calls for the factory's workspaces: open, read, sync, review, land and release. |
+| [`factory_workspaces.py`](factory_client/factory_workspaces.py.md)         | The backend's typed calls for the factory's workspaces: open, read, sync, review, land and release |
 | [`mounted_repositories.py`](factory_client/mounted_repositories.py.md)     | Registers the git repositories the user mounted with the factory, so that their setup form and board work at once. |
 | [`plan_starts.py`](factory_client/plan_starts.py.md)                       | Background sweep that lets the factory resume missed work: due plans and finding explainers. |
 | [`pyproject.toml`](factory_client/pyproject.toml.md)                       | ? |

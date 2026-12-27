@@ -10,4 +10,4 @@
 
 | Name                             | Description |
 | -------------------------------- | --- |
-| [`index.ts`](schema/index.ts.md) | Entry `harness-bridge/schema`: Pi's schema library (builders, types, `compile`), for consumers that may not name a Pi… |
+| [`index.ts`](schema/index.ts.md) | Passes Pi's schema library on to packages whose code is to name no Pi package. |

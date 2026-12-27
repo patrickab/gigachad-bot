@@ -443,10 +443,9 @@ async function updateSpecificationGoals({ specifications, goalTitles }: Approved
 
 /**
  * What a start of an approved plan did: the tags of the waves `declared` and of those whose goal changed (`updated`),
- * the specifications still without a wave (`waiting`). `waitsFor`: always null, since a plan waits for no other; kept
- * for callers of an earlier release, which read anything else as a plan that did not start.
+ * the specifications still without a wave (`waiting`).
  */
-type PlanStart = { declared: string[]; updated: string[]; waiting: string[]; waitsFor: null };
+type PlanStart = { declared: string[]; updated: string[]; waiting: string[] };
 
 /**
  * Starts the approved plan `planName` of `brainstormRepo`'s brainstorm in the current release: its plan stores, the
@@ -463,9 +462,9 @@ async function startPlanHere(brainstormRepo: string, planName: string, context: 
   const lock = join(factoryHome(), "locks", `approval-${basename(brainstormRepo)}-${planName}`);
   return withLock(lock, `the plan ${planName} is being started`, Infinity, async () => {
     const brainstorm = findBrainstorm(brainstormRepo);
-    if (brainstorm === null) return { declared: [], updated: [], waiting: [], waitsFor: null };
+    if (brainstorm === null) return { declared: [], updated: [], waiting: [] };
     const approved = await claimPlanStart(brainstorm, planName);
-    if (approved === null) return { declared: [], updated: [], waiting: [], waitsFor: null };
+    if (approved === null) return { declared: [], updated: [], waiting: [] };
     await createMissingStores(approved, planName, context.origin);
     await pokeUntouchedWaves(planName, approved.specifications, context.env);
     const architected = await architectedStores(planName, approved.specifications, context.origin);
@@ -477,7 +476,7 @@ async function startPlanHere(brainstormRepo: string, planName: string, context: 
     const repos = new Set(approved.specifications.map((specification) => specification.repo));
     const isEveryStoreArchitected = architected.size === repos.size;
     if (waiting.length > 0 && isEveryStoreArchitected) await noteStuckPlan(planName, approved.specifications, waiting, upstreams);
-    return { declared, updated, waiting: waiting.map((specification) => specification.id), waitsFor: null };
+    return { declared, updated, waiting: waiting.map((specification) => specification.id) };
   });
 }
 

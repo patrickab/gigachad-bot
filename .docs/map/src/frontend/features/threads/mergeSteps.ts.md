@@ -1,6 +1,19 @@
 # `src/frontend/features/threads/mergeSteps.ts`
 
-The way of a workspace's work into its target as a chain of steps, for desktop and phone: Review, Fix, as many rounds…
+Turns a workspace's record into the steps to its target: review and fix rounds, merge and full run
+
+Consumes:
+- The backend's thread workspace: review rounds, landing, follow-up, gate progress and full run
+- Whether the session's agent works, which tells a fix under way
+
+Provides:
+- Steps with state and a few words of outcome, including finding counts by severity
+- Why a merge stands still until the user acts
+
+Facts:
+- No steps before the first review or merge
+- Findings without a severity count as other findings
+- The fix attempt limit of 2 is repeated here by hand
 
 ## Directory
 

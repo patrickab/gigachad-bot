@@ -1,8 +1,3 @@
-/**
- * Tests of the parse cache (./cache.ts) through `analyseFiles`: hits, damaged and foreign caches, kills part-way on
- * one thread and on parse workers, and the bound. A kill is a child process that SIGKILLs itself as it is about to
- * write a given cache entry, found by counting the JSON texts of extractions it writes.
- */
 import { afterEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -43,7 +38,6 @@ function entryPath(store: string, content = CONTENT): string {
   return cacheEntryPath(store, content, UNIT);
 }
 
-/** Rename the definition `run` in the cached entry, so a hit shows in the result. */
 function markEntry(store: string, content = CONTENT): void {
   const file = entryPath(store, content);
   writeFileSync(file, readFileSync(file, "utf8").replaceAll('"name":"run"', '"name":"fromCache"'));
@@ -98,10 +92,7 @@ test("a store directory that cannot be written fails nothing", async () => {
   expect(existsSync(`${storeThatIsAFile}/${CACHE_DIRECTORY}`)).toBe(false);
 });
 
-/**
- * Run `analyseFiles` on `inputs` in a child process that kills itself with SIGKILL as it is about to write its
- * `writeCount`-th cache entry, so exactly `writeCount - 1` entries are written before the kill.
- */
+// The child SIGKILLs itself as it is about to write cache entry number `writeCount`
 function analyseUntilKilled(store: string, inputs: readonly AnalysisInput[], writeCount: number, workersSetting: string): void {
   const killedBeforeWrite = `
     import { analyseFiles } from ${JSON.stringify(join(import.meta.dir, "index.ts"))};
@@ -156,7 +147,6 @@ test("a parallel analysis killed part-way keeps the extractions whose results we
   expect(inputs.every((input) => existsSync(entryPath(store, input.content)))).toBe(true);
 });
 
-/** `count` inputs whose cache entries all lie in one shard. */
 function inputsOfOneShard(store: string, count: number): AnalysisInput[] {
   const inputsByShard = new Map<string, AnalysisInput[]>();
   for (let index = 0; ; index += 1) {

@@ -375,7 +375,7 @@ export function missingTestsFeedback(round: number, files: string[]): string {
 }
 
 export function missingHeadersFeedback(round: number, files: string[]): string {
-  return `Round ${round}: add a header comment (what the file does, traps, invariants) to each, then stop:\n${pathList(files)}`;
+  return `Round ${round}: add a header comment (1-3 sentences: what the file is for and how it behaves) to each, then stop:\n${pathList(files)}`;
 }
 
 /**

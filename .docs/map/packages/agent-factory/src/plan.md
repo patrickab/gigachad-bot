@@ -31,7 +31,7 @@ A plan groups specifications that are built as waves (batches of tasks built and
 | ---------------------------------------------------------- | --- |
 | [`architect-runner.ts`](plan/architect-runner.ts.md)       | Background process that runs one architect turn for a plan, then lets the plan's waiting waves start. |
 | [`architect.ts`](plan/architect.ts.md)                     | Runs a plan's architect, the read-only agent that links its goals and writes contracts between them, and logs its turns. |
-| [`architecture-result.ts`](plan/architecture-result.ts.md) | What `architect_done` takes and does: the architect's answer format, and `recordArchitecture`, which the architect's… |
+| [`architecture-result.ts`](plan/architecture-result.ts.md) | Defines the answer a plan's architect ends with and checks it: its decisions and each specification's contracts. |
 | [`brainstorm-graph.ts`](plan/brainstorm-graph.ts.md)       | Computes how ideas, questions, decisions, plans, waves, tasks and agents relate, with status and cost per item. |
 | [`brainstorm.ts`](plan/brainstorm.ts.md)                   | Stores a repository's brainstorm: its ideas, questions, decisions, plans, specifications and points. |
 | [`coder-kind.ts`](plan/coder-kind.ts.md)                   | Who is in the message pools of the coders (contract coder-pools): a task's coder, a documenter included, and its… |
@@ -55,8 +55,8 @@ A plan groups specifications that are built as waves (batches of tasks built and
 | [`plan-supervisors.ts`](plan/plan-supervisors.ts.md)       | Which session supervises a plan, a wave or a private message pool, which plans are live, and what a session is for the… |
 | [`plan-views.ts`](plan/plan-views.ts.md)                   | Describes a plan's own agents, its architect and scouts, for display: status, turns, time and cost. |
 | [`planner-runner.ts`](plan/planner-runner.ts.md)           | `bun planner-runner.ts &lt;primary checkout>`: the planner's detached runner, the main of its job (`plannerJob`,… |
-| [`planner.ts`](plan/planner.ts.md)                         | The optional planner of a repository (contract planner-run): a read-only child (`runRoleChild`, role `planner`) that… |
-| [`report-finding.ts`](plan/report-finding.ts.md)           | The factory's side of the tool `report_finding`: which categories an agent has and where its report comes from. The… |
+| [`planner.ts`](plan/planner.ts.md)                         | Runs a repository's planner, the read-only agent that reduces the links between open plans, and records its runs. |
+| [`report-finding.ts`](plan/report-finding.ts.md)           | Stores what factory agents report through the `report_finding` tool, stamped with their task, wave, plan and commit. |
 | [`sync-facts.ts`](plan/sync-facts.ts.md)                   | Tells branch and worktree syncs what only plan and wave records know: open plan branches, landings, conflict tasks. |
 | [`work-graph.ts`](plan/work-graph.ts.md)                   | Builds the graph of a brainstorm's plans, waves and tasks: the state of each, what it waits for and its progress |
 
@@ -128,7 +128,7 @@ A plan groups specifications that are built as waves (batches of tasks built and
 | [`reportFindingTool`](plan/report-finding.ts.md#interface-reportFindingTool) | function | ×2 | ×3 | The tool as an agent with `categories` is shown it. | `packages/agent-factory/src/plan/report-finding.ts:48-57` |
 | [`sessionBrainstormLook`](plan/brainstorm.ts.md#interface-sessionBrainstormLook) | function | ×2 | ×2 | The brainstorm of the session's mark; null for an ordinary session or a brainstorm without store (never creates one). | `packages/agent-factory/src/plan/brainstorm.ts:540-545` |
 | [`sessionPlanViews`](plan/plan-views.ts.md#interface-sessionPlanViews) | function | ×2 | ×2 | The plans whose architect had a turn of the Pi session `origin`, chosen by their logs: no other plan's sessions are… | `packages/agent-factory/src/plan/plan-views.ts:94-101` |
-| [`startApprovedPlan`](plan/plan-approval.ts.md#interface-startApprovedPlan) | function | ×2 | ×3 | Starts the approved plan `planName` of `brainstormRepo`'s brainstorm in the current release: its plan stores, the waves… | `packages/agent-factory/src/plan/plan-approval.ts:456-459` |
+| [`startApprovedPlan`](plan/plan-approval.ts.md#interface-startApprovedPlan) | function | ×2 | ×3 | Starts the approved plan `planName` of `brainstormRepo`'s brainstorm in the current release: its plan stores, the waves… | `packages/agent-factory/src/plan/plan-approval.ts:455-458` |
 | [`supervisorOf`](plan/plan-supervisors.ts.md#interface-supervisorOf) | constant | ×2 | ×2 | The session that supervises the plan: the one the factory starts it as. | `packages/agent-factory/src/plan/plan-supervisors.ts:94` |
 | [`workGraph`](plan/work-graph.ts.md#interface-workGraph) | function | ×2 | ×2 | Every plan, then every wave by plan, then every task by wave. | `packages/agent-factory/src/plan/work-graph.ts:187-198` |
 | [`BrainstormRoleName`](plan/brainstorm.ts.md#interface-BrainstormRoleName) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/brainstorm.ts:228` |
@@ -153,7 +153,7 @@ A plan groups specifications that are built as waves (batches of tasks built and
 | [`WorkTaskInput`](plan/work-graph.ts.md#interface-WorkTaskInput) | type | ×1 | ×1 | `failure`: why the task is blocked (`TaskView.failure`), null when unknown. | `packages/agent-factory/src/plan/work-graph.ts:31` |
 | [`WorkWaveInput`](plan/work-graph.ts.md#interface-WorkWaveInput) | type | ×1 | ×1 | `isBuilt`: what `WaveFold` says. `isProofRunning`: its tasks may not start yet, the gate proof of its base runs.… | `packages/agent-factory/src/plan/work-graph.ts:37` |
 | [`applyGraph`](plan/graph-apply.ts.md#interface-applyGraph) | function | ×1 | ×1 | Writes the batch and lets the factory act on it; `context.env` is the environment of the runners that starts. | `packages/agent-factory/src/plan/graph-apply.ts:57-67` |
-| [`approvalPlanName`](plan/plan-approval.ts.md#interface-approvalPlanName) | function | ×1 | ×1 | The plan name a written plan or specification item belongs to; undefined for any other record or a purge. | `packages/agent-factory/src/plan/plan-approval.ts:514-517` |
+| [`approvalPlanName`](plan/plan-approval.ts.md#interface-approvalPlanName) | function | ×1 | ×1 | The plan name a written plan or specification item belongs to; undefined for any other record or a purge. | `packages/agent-factory/src/plan/plan-approval.ts:513-516` |
 | [`approvingBrainstorm`](plan/brainstorm.ts.md#interface-approvingBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo` as the session `origin` writes it, an approval storing `approvalTarget`'s branch with the plan. | `packages/agent-factory/src/plan/brainstorm.ts:427-429` |
 | [`architectNoticePlans`](plan/plan-views.ts.md#interface-architectNoticePlans) | function | ×1 | ×1 | Those of `plans` whose architect's latest turn is of the Pi session `origin`. | `packages/agent-factory/src/plan/plan-views.ts:89-91` |
 | [`architectsDir`](plan/architect.ts.md#interface-architectsDir) | constant | ×1 | ×1 |  | `packages/agent-factory/src/plan/architect.ts:53` |
@@ -446,7 +446,7 @@ export async function sessionPlanViews(origin: string): Promise<PlanView[]>
 
 The plans whose architect had a turn of the Pi session `origin`, chosen by their logs: no other plan's sessions are read.
 
-**`startApprovedPlan`** · `packages/agent-factory/src/plan/plan-approval.ts:456-459` · function · ×2 files · ×3 uses
+**`startApprovedPlan`** · `packages/agent-factory/src/plan/plan-approval.ts:455-458` · function · ×2 files · ×3 uses
 
 ```ts
 export async function startApprovedPlan(brainstormRepo: string, planName: string, context: { origin?: string; env?: RunnerEnv }): Promise<PlanStart>
@@ -621,7 +621,7 @@ export async function applyGraph(repo: string, batch: GraphBatch, author: GraphA
 
 Writes the batch and lets the factory act on it; `context.env` is the environment of the runners that starts.
 
-**`approvalPlanName`** · `packages/agent-factory/src/plan/plan-approval.ts:514-517` · function · ×1 files · ×1 uses
+**`approvalPlanName`** · `packages/agent-factory/src/plan/plan-approval.ts:513-516` · function · ×1 files · ×1 uses
 
 ```ts
 export function approvalPlanName(record: string, item: Item | null): string | undefined

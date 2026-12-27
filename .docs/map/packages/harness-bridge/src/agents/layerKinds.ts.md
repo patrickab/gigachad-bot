@@ -1,6 +1,24 @@
 # `packages/harness-bridge/src/agents/layerKinds.ts`
 
-The built-in kinds of agent layer (contract `agent-definition`): model, thinking, prompts, tools and skills, and…
+Checks an agent's definition and turns its model, thinking, prompts, tools and skills into thread settings.
+
+An agent is made of optional layers. Each kind here validates its own value and says what it changes in a thread; the registry applies them, and agent sources use the same check when reading agents.
+
+Consumes:
+- The owner's prompt files, by default under `~/.os/chezmoi/dot_agents/prompts`
+- What a harness adapter says about its built-in tools and global instruction files
+- The tool servers' tool names
+
+Provides:
+- The built-in layer kinds and one check of an agent that collects every problem
+
+Invariants:
+- A kind never sees the base role: it replaces by hiding everything and listing its own values
+- A missing prompt rejects; a missing skill, model alias or unknown tool is an issue
+
+Facts:
+- A tool name is taken as built-in first, then as a tool server's, then as `<connector>/<tool>`
+- Code that only checks values builds the kinds with an empty harness list
 
 ## Directory
 

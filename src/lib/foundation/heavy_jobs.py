@@ -1,4 +1,4 @@
-"""Runs the programs of `src/heavy_jobs/` (PDF parsing, deep research) as processes in the environment made for them.
+"""Runs the programs of `src/heavy_jobs/` (PDF parsing) as processes in the environment made for them.
 
 - The program comes from this checkout, the environment from this checkout when it has one, else from the main checkout:
   worktrees of tasks, sessions and previews never get one
@@ -19,14 +19,10 @@ from pathlib import Path
 import signal
 import subprocess
 import threading
-from typing import TYPE_CHECKING
 
 from config import is_production
 from lib.foundation.git import remembered_main_checkout
 from lib.foundation.process_owner import owned_environment
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping
 
 log = logging.getLogger(__name__)
 
@@ -53,7 +49,6 @@ class HeavyJobFailedError(RuntimeError):
 
     def __init__(self, program: str, status: int | None, output: str) -> None:
         super().__init__(f"{program} failed with status {status}: {output[-_OUTPUT_TAIL_LENGTH:]}")
-        self.output = output
 
 
 def _kill(group: int) -> None:
@@ -117,7 +112,7 @@ def heavy_jobs_python(check_timeout_seconds: float | None = None) -> Path:
     install_folder = CHECKOUT if is_production() else environment_checkout
     problem = "outdated" if environment.exists() else "missing"
     raise HeavyJobsEnvironmentError(
-        f"The environment of PDF parsing and deep research is {problem}. Run in {install_folder}: {INSTALL_COMMAND}"
+        f"The environment of PDF parsing is {problem}. Run in {install_folder}: {INSTALL_COMMAND}"
     )
 
 
@@ -136,23 +131,18 @@ async def run_heavy_job(
     program: str,
     *arguments: str,
     result: Path,
-    standard_input: str = "",
-    variables: Mapping[str, str] | None = None,
     timeout_seconds: float | None = None,
 ) -> None:
-    """Run *program* of `src/heavy_jobs/`, which writes the file *result*; raises `HeavyJobFailedError` when it does not.
-
-    *variables* reach this process alone, on top of the backend's environment.
-    """
+    """Run *program* of `src/heavy_jobs/`, which writes the file *result*; raises `HeavyJobFailedError` when it does not."""
     _raise_when_cancelled(program)
     python = await asyncio.to_thread(heavy_jobs_python)
     # Unbuffered: the output of a failed program then ends with its error.
-    environment = {**os.environ, "PYTHONUNBUFFERED": "1", **(variables or {})}
+    environment = {**os.environ, "PYTHONUNBUFFERED": "1"}
     process = await asyncio.create_subprocess_exec(
         str(python),
         str(CHECKOUT / PROJECT / program),
         *arguments,
-        stdin=asyncio.subprocess.PIPE,
+        stdin=asyncio.subprocess.DEVNULL,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.STDOUT,
         env=owned_environment(environment),
@@ -164,7 +154,7 @@ async def run_heavy_job(
             _kill(process.pid)
     try:
         async with asyncio.timeout(timeout_seconds):
-            output, _ = await process.communicate(standard_input.encode())
+            output, _ = await process.communicate()
     finally:
         with _active_jobs_lock:
             _active_jobs.discard(process.pid)

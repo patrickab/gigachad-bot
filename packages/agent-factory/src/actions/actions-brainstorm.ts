@@ -120,7 +120,7 @@ export const BRAINSTORM = namespace({
         "  - A link removed from a wave that has merged into its plan takes no code back: what it took from the other plan's wave lands with its own plan; `notes` and a note to the wave's supervisor say so",
         "  - A newly declared wave gets one quiet plan note naming the specifications of its plan and repository that have a wave but no path of links to or from its own (direct or through others): their waves may change the same code side by side, and a link in `after` orders them",
         "- After a write the waves of edited specifications get the new goal and title (`waves.update`); a started wave's orchestrator takes it as a goal change",
-        "- Answers `{item, started, notes}`: the item after the op (`null` after purge); `started`: `{declared: wave tags, updated: tags of waves whose goal changed, waiting: specification ids}` after a plan or specification write; null after any other write; its `waitsFor` is always null. `notes`: one sentence per removed link whose code still lands with the plan",
+        "- Answers `{item, started, notes}`: the item after the op (`null` after purge); `started`: `{declared: wave tags, updated: tags of waves whose goal changed, waiting: specification ids}` after a plan or specification write; null after any other write. `notes`: one sentence per removed link whose code still lands with the plan",
         "- Refused:",
         "  - an unknown record or op, `edit`/`purge` without `id`, `edit` without `based_on_seq`, a field the record does not have",
         "  - a field value of the wrong format (e.g. one string for a lines field): the message names the field and one valid call",

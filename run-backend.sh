@@ -177,9 +177,9 @@ fi
 # factory CLI (src/lib/factory_client/factory_cli.py), whose runners inherit this PATH: it needs ~/.local/bin/factory, bun (linuxbrew)
 # and pi (mise), as genai-host's unit gives them.
 export PATH="$root_dir/.venv/bin:$HOME/.local/share/mise/shims:$HOME/.local/bin:/home/linuxbrew/.linuxbrew/bin:$PATH"
-# The environment of PDF parsing and deep research. In the background and never stopped here: its first install downloads
+# The environment of PDF parsing. In the background and never stopped here: its first install downloads
 # for minutes, and without it only those jobs fail.
-install_heavy_jobs_deps "$root_dir" || printf 'warning: the environment of PDF parsing and deep research was not installed: run in %s: uv sync --locked --project src/heavy_jobs\n' "$root_dir" >&2 &
+install_heavy_jobs_deps "$root_dir" || printf 'warning: the environment of PDF parsing was not installed: run in %s: uv sync --locked --project src/heavy_jobs\n' "$root_dir" >&2 &
 # The host serves the UI at its own tailnet address (src/backend/ui.py): that page is as trusted as the listed ones.
 if [[ "$profile" == production && -n "${GIGACHAD_CORS_ORIGINS:-}" ]]; then
     tailnet_origin="$(machine_origin)"

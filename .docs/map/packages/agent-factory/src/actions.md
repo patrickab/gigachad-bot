@@ -30,7 +30,7 @@ A call names an action and passes JSON to the dispatcher in `action-loading.ts`,
 
 | Name                                                          | Description |
 | ------------------------------------------------------------- | --- |
-| [`action-loading.ts`](actions/action-loading.ts.md)           | The one list of the namespace modules (`action.ts`), each loaded only when needed, and `callAction`, which loads the… |
+| [`action-loading.ts`](actions/action-loading.ts.md)           | Loads a factory action by name and runs it with its parameters checked against the action's schema. |
 | [`action.ts`](actions/action.ts.md)                           | Defines what a factory action is, plus the parameter schemas, helpers and help text all actions share |
 | [`actions-brainstorm.ts`](actions/actions-brainstorm.ts.md)   | Actions to read, edit and open a repository's brainstorm: its ideas, questions, decisions, plans and specifications |
 | [`actions-contexts.ts`](actions/actions-contexts.ts.md)       | Action that shows what an agent was given at each launch: its first context, part by part, and its cache share |
@@ -53,7 +53,7 @@ A call names an action and passes JSON to the dispatcher in `action-loading.ts`,
 | [`actions-test-kit.ts`](actions/actions-test-kit.ts.md)       | Test helpers that start and read tasks and waves through actions, or stand in for the process running a task |
 | [`actions-waves.ts`](actions/actions-waves.ts.md)             | Actions on waves, groups of tasks built on one branch: declare, extend, inspect, retry, change, message, cancel |
 | [`actions-workspaces.ts`](actions/actions-workspaces.ts.md)   | Actions on workspaces, long-lived worktrees outside agents work in: open, sync, review, land, rename, release |
-| [`agent-tools.ts`](actions/agent-tools.ts.md)                 | The agent tool table: every factory tool an engine thread may get, Pi-free, by name. The tool server… |
+| [`agent-tools.ts`](actions/agent-tools.ts.md)                 | The table of factory tools an agent thread can call, with each tool's parameter schema and what it does. |
 | [`brainstorm-session.ts`](actions/brainstorm-session.ts.md)   | The repository's brainstorm inside a factory session: a Pi session that holds no task and whose origin (session id) is… |
 | [`calling-agent.ts`](actions/calling-agent.ts.md)             | Who calls a graph action and which brainstorm the call is about (contract graph-agents), from the agent values or the… |
 | [`factory-call.ts`](actions/factory-call.ts.md)               | The calls behind the `factory` tool, Pi-free: every core action for an agent, one tool call per action.… |

@@ -1,11 +1,3 @@
-/**
- * Tests of the parse worker pool (./pool.ts) through `analyseFiles` and `extractAll`: same answers as the calling
- * thread, the small-call rule, failures in workers, the setting and the workers' lifetime. Faults come from the
- * fixture worker entry ./fixtures/faulty-worker.ts; a spy on the host's `Worker` counts the workers started.
- *
- * Every worker is a real thread. The parity test and the one of files failing in a worker also parse in them; the others
- * send files the fixture answers unparsed, since a worker spends over a second of CPU on compiling grammars.
- */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -52,7 +44,6 @@ function temporaryStore(): string {
   return directory;
 }
 
-/** `count` files of TypeScript, TSX, JavaScript and Python in turn, each importing the one before it of its language. */
 function mixedInputs(count: number): AnalysisInput[] {
   const languageFiles = [
     (index: number) => ({ path: `src/m${index}.ts`, content: `import { m${index - 4} } from "./m${index - 4}";\nexport const m${index}: number = ${index};\n` }),
@@ -63,12 +54,11 @@ function mixedInputs(count: number): AnalysisInput[] {
   return Array.from({ length: count }, (_, index) => languageFiles[index % languageFiles.length]!(index));
 }
 
-/** `count` files of TypeScript alone: enough where a case is about the workers, as each worker compiles every grammar it meets. */
+// One language, as each worker compiles every grammar it meets
 function typeScriptInputs(count: number): AnalysisInput[] {
   return Array.from({ length: count }, (_, index) => ({ path: `src/m${index}.ts`, content: `export const m${index}: number = ${index};\n` }));
 }
 
-/** `count` files the fixture worker answers without a parse. */
 function unparsedInputs(count: number): AnalysisInput[] {
   return typeScriptInputs(count).map((input) => ({ ...input, path: `unparsed/${input.path}` }));
 }
@@ -96,7 +86,7 @@ async function extractOnCallingThread(inputs: readonly AnalysisInput[]): Promise
   }
 }
 
-/** `ordinaryInputs` with the fault files placed among them, so a worker holds others while a fault strikes. */
+// Faults sit among ordinary files, so a worker holds others while one strikes
 function inputsWithFaults(ordinaryInputs: AnalysisInput[], ...faultPaths: string[]): AnalysisInput[] {
   const inputs = [...ordinaryInputs];
   faultPaths.forEach((path, index) => inputs.splice(10 + index * 7, 0, { path, content: `export const fault${index} = ${index};\n` }));

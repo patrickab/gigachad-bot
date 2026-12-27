@@ -2,9 +2,9 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { playQuota } from "../base/base-test-kit.ts";
+import { playQuota, until } from "../base/base-test-kit.ts";
 import { useCoreFixture } from "../task/core-test-kit.ts";
-import { GENAI_HOST_URLS, RATE_LIMIT_RETRIES, rateLimitWait, waitUnlessCancelled } from "./rate-limit-wait.ts";
+import { GENAI_HOST_URLS, RATE_LIMIT_RETRIES, rateLimitWait, waitForQuota, waitUnlessCancelled } from "./rate-limit-wait.ts";
 
 useCoreFixture();
 
@@ -73,6 +73,21 @@ describe("rateLimitWait", () => {
   test("a reset a moment ahead still waits a minute", async () => {
     fetched = playQuota(quota(usedUp("5h", 1 / 3600)));
     expect(await waitMinutes()).toEqual({ minutes: 1, isForReset: true, retriesUsed: 0 });
+  });
+
+  test("a wait for a reset ends once another account has quota", async () => {
+    process.env.FACTORY_RATE_LIMIT_WAIT_MS = "10";
+    fetched = playQuota(quota(usedUp("7d", 50)));
+    const wait = (await rateLimitWait(MODEL, 0))!;
+    let hasEnded = false;
+    const sleep = waitForQuota(wait, MODEL, () => false).then((hasWaited) => ((hasEnded = true), hasWaited));
+    const readsBefore = fetched.mock.calls.length;
+    await until(() => fetched!.mock.calls.length >= readsBefore + 2);
+    expect(hasEnded).toBe(false);
+
+    fetched.mockRestore();
+    fetched = playQuota(quota({ window: "7d", usedPercent: 4, resetsAt: inHours(90) }));
+    expect(await sleep).toBe(true);
   });
 
   test("a cancel ends the wait", async () => {

@@ -30,15 +30,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RemoteJupyterHost`](#interface-RemoteJupyterHost) | class | ×1 | ×6 | `JupyterHost` in the Jupyter service, safe to call from any thread. | `src/lib/host_programs/jupyter_service.py:63-162` |
-| [`SOCKET_VARIABLE`](#interface-SOCKET_VARIABLE) | constant | ×0 | ×0 |  | `src/lib/host_programs/jupyter_service.py:39` |
-| [`aclose`](#interface-aclose) | function | ×0 | ×0 | Close the worker's clients to the service. | `src/lib/host_programs/jupyter_service.py:183-188` |
-| [`host`](#interface-host) | function | ×0 | ×0 | The worker's way to the Jupyter service (tests put an in-process `JupyterHost` in its place). | `src/lib/host_programs/jupyter_service.py:174-180` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/host_programs/jupyter_service.py:37` |
+| [`RemoteJupyterHost`](#interface-RemoteJupyterHost) | class | ×1 | ×6 | `JupyterHost` in the Jupyter service, safe to call from any thread. | `src/lib/host_programs/jupyter_service.py:56-157` |
+| [`SOCKET_VARIABLE`](#interface-SOCKET_VARIABLE) | constant | ×0 | ×0 |  | `src/lib/host_programs/jupyter_service.py:32` |
+| [`aclose`](#interface-aclose) | function | ×0 | ×0 |  | `src/lib/host_programs/jupyter_service.py:177-181` |
+| [`host`](#interface-host) | function | ×0 | ×0 |  | `src/lib/host_programs/jupyter_service.py:169-174` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/host_programs/jupyter_service.py:30` |
 
 <a id="interface-RemoteJupyterHost"></a>
 
-**`RemoteJupyterHost`** · `src/lib/host_programs/jupyter_service.py:63-162` · class · ×1 files · ×6 uses
+**`RemoteJupyterHost`** · `src/lib/host_programs/jupyter_service.py:56-157` · class · ×1 files · ×6 uses
 
 ```python
 class RemoteJupyterHost
@@ -46,9 +46,11 @@ class RemoteJupyterHost
 
 `JupyterHost` in the Jupyter service, safe to call from any thread.
 
+`move_kernel` and `shutdown_kernels_under` only log a warning when the service does not answer.
+
 <a id="interface-SOCKET_VARIABLE"></a>
 
-**`SOCKET_VARIABLE`** · `src/lib/host_programs/jupyter_service.py:39` · constant · ×0 files · ×0 uses
+**`SOCKET_VARIABLE`** · `src/lib/host_programs/jupyter_service.py:32` · constant · ×0 files · ×0 uses
 
 ```python
 SOCKET_VARIABLE
@@ -56,27 +58,23 @@ SOCKET_VARIABLE
 
 <a id="interface-aclose"></a>
 
-**`aclose`** · `src/lib/host_programs/jupyter_service.py:183-188` · function · ×0 files · ×0 uses
+**`aclose`** · `src/lib/host_programs/jupyter_service.py:177-181` · function · ×0 files · ×0 uses
 
 ```python
 async def aclose() -> None
 ```
 
-Close the worker's clients to the service.
-
 <a id="interface-host"></a>
 
-**`host`** · `src/lib/host_programs/jupyter_service.py:174-180` · function · ×0 files · ×0 uses
+**`host`** · `src/lib/host_programs/jupyter_service.py:169-174` · function · ×0 files · ×0 uses
 
 ```python
 def host() -> RemoteJupyterHost | JupyterHost
 ```
 
-The worker's way to the Jupyter service (tests put an in-process `JupyterHost` in its place).
-
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/host_programs/jupyter_service.py:37` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/host_programs/jupyter_service.py:30` · constant · ×0 files · ×0 uses
 
 ```python
 log

@@ -2,8 +2,7 @@
  * Where a repository's repo-map store lives, and the checked read every reader of a store log goes through.
  *
  * - `resolveStore`: the store under the memory-store root (`options.root` or memory-store's default), named
- *   `options.store` or the primary checkout's directory name; no file of the checkout is looked at, so a
- *   `.repo-map/` left by an earlier `repo-map init` is never read as a store
+ *   `options.store` or the primary checkout's directory name; no file of the checkout is looked at
  *   - Leaves the checkout record `.repo-map-checkout.json` (primary checkout's path) in the store directory, creating
  *     that directory when missing: the only thing a read creates. Never rewrites an unchanged record; every failure
  *     of recording is ignored, so it never changes the answer

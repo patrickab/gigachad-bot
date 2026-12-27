@@ -201,7 +201,7 @@ Use the Arch package; the universal installer may not recognize Omarchy.
 - **Never use `run.sh` in production**: it installs dev dependencies, starts reload mode and a development frontend.
 - Services do not resync Python on restart.
 - PDFs are parsed locally, the first extraction downloads MinerU's models (about 2 GB) to `~/.mineru`. Leave `MINERU_SERVER_URL` unset unless you intend remote OCR.
-- MinerU (PDF parsing) and GPT-Researcher (deep research, parked) have an environment of their own, `src/heavy_jobs/.venv` (about 1.4 GB), with its own `pyproject.toml` and `uv.lock`, so their pins never hold the app's back.
+- MinerU (PDF parsing) has an environment of its own, `src/heavy_jobs/.venv` (about 1.4 GB), with its own `pyproject.toml` and `uv.lock`, so its pins never hold the app's back.
   - Install or repair it in the root of the main or production checkout: `uv sync --locked --project src/heavy_jobs`. Both checkouts have their own; task, session and preview worktrees get none.
   - Every backend start runs this in the background, a deploy when `src/heavy_jobs/` changed (a full deploy always). A failed install is reported and stops neither.
   - A missing or outdated environment shows where the job is used: a chat's PDF and the open PDF view report an error that names the install command. After installing, the next attempt works without a restart.

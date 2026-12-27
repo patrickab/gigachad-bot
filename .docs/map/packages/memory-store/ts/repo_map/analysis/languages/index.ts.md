@@ -35,22 +35,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`unitFor`](#interface-unitFor) | function | ×3 | ×5 | The unit reading `path`, by its last extension; null for a language repo-map does not know. | `packages/memory-store/ts/repo_map/analysis/languages/index.ts:25-27` |
-| [`LANGUAGE_UNITS`](#interface-LANGUAGE_UNITS) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/analysis/languages/index.ts:13-20` |
+| [`unitFor`](#interface-unitFor) | function | ×3 | ×5 | By the last extension of `path`; null for an unknown language. | `packages/memory-store/ts/repo_map/analysis/languages/index.ts:20-22` |
+| [`LANGUAGE_UNITS`](#interface-LANGUAGE_UNITS) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/analysis/languages/index.ts:8-15` |
 
 <a id="interface-unitFor"></a>
 
-**`unitFor`** · `packages/memory-store/ts/repo_map/analysis/languages/index.ts:25-27` · function · ×3 files · ×5 uses
+**`unitFor`** · `packages/memory-store/ts/repo_map/analysis/languages/index.ts:20-22` · function · ×3 files · ×5 uses
 
 ```ts
 export function unitFor(path: string): LanguageUnit | null
 ```
 
-The unit reading `path`, by its last extension; null for a language repo-map does not know.
+By the last extension of `path`; null for an unknown language.
 
 <a id="interface-LANGUAGE_UNITS"></a>
 
-**`LANGUAGE_UNITS`** · `packages/memory-store/ts/repo_map/analysis/languages/index.ts:13-20` · constant · ×0 files · ×0 uses
+**`LANGUAGE_UNITS`** · `packages/memory-store/ts/repo_map/analysis/languages/index.ts:8-15` · constant · ×0 files · ×0 uses
 
 ```ts
 export const LANGUAGE_UNITS: readonly LanguageUnit[]

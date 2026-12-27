@@ -26,12 +26,12 @@ A pass measures its files with Repomix and splits them into groups near a token 
 | Name                                                   | Description |
 | ------------------------------------------------------ | --- |
 | [`directory-views.ts`](scouting/directory-views.ts.md) | What a scout that writes or checks overviews is shown of a directory: its view text, the text's estimated tokens and… |
-| [`job-log.ts`](scouting/job-log.ts.md)                 | The log of scouting jobs in the map's store: one item per scout, open until its settlement is filled in. |
+| [`job-log.ts`](scouting/job-log.ts.md)                 | The append-only log of agent jobs in a map's store, each open until its result is filled in. |
 | [`measure.ts`](scouting/measure.ts.md)                 | Measure: how many Repomix tokens each of the given files is, and whether a path lies in a run's scope. |
 | [`pack.ts`](scouting/pack.ts.md)                       | Packs a group's files for a scout: a header of each file's repo-map content hash, then Repomix's xml pack, delivered as… |
-| [`report-block.ts`](scouting/report-block.ts.md)       | The JSON block a scout ends its report with: the rules that ask for it, and the readers of the block and its values. |
+| [`report-block.ts`](scouting/report-block.ts.md)       | Reads the JSON block a map scout ends its report with and checks the values in it. |
 | [`report-lines.ts`](scouting/report-lines.ts.md)       | The lines every scouting pass words alike in the listing of a dry run and in the report of a run (pure). |
-| [`scout-rounds.ts`](scouting/scout-rounds.ts.md)       | The scout engine: starts scouts through the factory command, waits for each to end, checks every job through its pass… |
+| [`scout-rounds.ts`](scouting/scout-rounds.ts.md)       | Starts the factory's scouts for a pass, waits for them, checks what each did and retries missed work once. |
 | [`split.ts`](scouting/split.ts.md)                     | Pure split of measured files into scout groups near a token target. |
 | [`types.ts`](scouting/types.ts.md)                     | Shapes the scouting modules and their callers pass around (types only, no behaviour). |
 

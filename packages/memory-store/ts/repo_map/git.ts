@@ -3,10 +3,7 @@
  *
  * - Every helper reads only and throws on a failing git call
  * - Commit-based helpers speak in paths relative to the repository root
- * - `trackedFiles` and `trackedFilesAt` never answer a path inside `.repo-map/` of the top-level, a directory an earlier
- *   `repo-map init` may have left behind, so its files never show in the map; `trackedFiles` is only called
- *   with the top-level, so its paths are top-level-relative
- * - Neither answers a submodule: git tracks it as a commit of another repository, not as a file
+ * - `trackedFiles` and `trackedFilesAt` answer no submodule: git tracks it as a commit of another repository, not as a file
  * - Reading at a commit (ignoredFilesAt, fileContentsAt, fileBytesAt) never writes the repository's index, working tree or refs,
  *   and starts a number of git processes that does not depend on the number of paths
  * - changedPathsSince compares a commit with the working tree (not the index) and adds the untracked files git does not ignore
@@ -16,9 +13,6 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
-
-/** The top-level directory an earlier `repo-map init` left a store in; kept out of every file set. */
-const LEFT_OVER_STORE_DIRECTORY = ".repo-map";
 
 /** Stands before the paths of each commit in the output of `git log`. */
 const COMMIT_MARKER = "\x01";
@@ -71,19 +65,14 @@ export async function repositoryRoot(directory: string): Promise<string> {
   return output.trim();
 }
 
-const isInLeftOverStoreDirectory = (path: string): boolean => path.startsWith(`${LEFT_OVER_STORE_DIRECTORY}/`);
-
-/** Answer the top-level-relative `paths` without those inside the left-over `.repo-map/`. */
-const withoutLeftOverStoreFiles = (paths: string[]): string[] => paths.filter((path) => !isInLeftOverStoreDirectory(path));
-
 /** The paths of `git ls-files --stage` or `git ls-tree` entries (`<mode> ...<TAB><path>`) that are no submodule. */
 function filePathsOf(entries: string[]): string[] {
   return entries.filter((entry) => !entry.startsWith(`${SUBMODULE_MODE} `)).map((entry) => entry.slice(entry.indexOf("\t") + 1));
 }
 
-/** Tracked files of the index, relative to `repositoryDir`, without submodules and left-over store files. */
+/** Tracked files of the index, relative to `repositoryDir`, without submodules. */
 export async function trackedFiles(repositoryDir: string): Promise<string[]> {
-  return withoutLeftOverStoreFiles(filePathsOf(splitNul(await runGit(repositoryDir, ["ls-files", "-z", "--stage"]))));
+  return filePathsOf(splitNul(await runGit(repositoryDir, ["ls-files", "-z", "--stage"])));
 }
 
 /** Tracked paths of the index matching the gitignore patterns of `ignoreFiles` (absolute; must exist); a later file overrules an earlier one. */
@@ -93,9 +82,9 @@ export async function ignoredTrackedFiles(repositoryDir: string, ignoreFiles: st
   return splitNul(await runGit(repositoryDir, ["ls-files", "-z", "-c", "-i", ...excludeArguments], { env }));
 }
 
-/** File paths of the tree of `commit`, relative to the repository root, without submodules and left-over store files. */
+/** File paths of the tree of `commit`, relative to the repository root, without submodules. */
 export async function trackedFilesAt(repositoryDir: string, commit: string): Promise<string[]> {
-  return withoutLeftOverStoreFiles(filePathsOf(splitNul(await runGit(repositoryDir, ["ls-tree", "-r", "--full-tree", "-z", commit]))));
+  return filePathsOf(splitNul(await runGit(repositoryDir, ["ls-tree", "-r", "--full-tree", "-z", commit])));
 }
 
 /**

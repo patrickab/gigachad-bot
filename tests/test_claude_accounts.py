@@ -8,6 +8,7 @@ import math
 import random
 from typing import TYPE_CHECKING
 
+import anyio
 from fastapi.testclient import TestClient
 import httpx
 import pytest
@@ -16,7 +17,7 @@ from backend.identity import HOST_CAPABILITY
 from backend.server import app
 from lib.machine_sync import claude_accounts, login_sync
 from lib.machine_sync.login_sync import holdings, newer_than, take_over
-from lib.model_access import genai_host
+from lib.model_access import genai_host, provider_usage
 from tests.support.database import database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
@@ -497,3 +498,137 @@ def test_no_order_of_events_on_three_hosts_loses_a_login(hosts: Hosts, tmp_path:
     assert {name: found.get(name) for name in newest if name not in removed} == {
         name: token for name, token in newest.items() if name not in removed
     }, "\n".join(map(str, events))
+
+
+class Quota:
+    """genai-host's usage of the login in use: used up until the time `ends` names for it. Its cache keeps the last answer."""
+
+    def __init__(self, setup: Setup) -> None:
+        self.setup = setup
+        self.ends: dict[str, datetime] = {}
+        self.label: str | None = None
+        self.cached: dict | None = None
+
+    def fetch(self, refresh: bool) -> dict:
+        if refresh or self.cached is None:
+            end = self.ends.get(self.setup.read()["anthropic"].removeprefix("access-"))
+            limit = {"window": "7d", "usedPercent": 100 if end else 40, "resetsAt": end.isoformat() if end else None}
+            self.cached = {"reports": [{"provider": "anthropic", "limits": [limit | ({"label": self.label} if self.label else {})]}]}
+        return self.cached
+
+
+@pytest.fixture
+def quota(setup: Setup, monkeypatch: pytest.MonkeyPatch) -> Quota:
+    made = Quota(setup)
+    monkeypatch.setattr(provider_usage, "_fetch", made.fetch)
+    return made
+
+
+def _own_turn() -> login_sync.RenewalTurn:
+    turn = login_sync.RenewalTurn()
+    turn.note(is_own=True)
+    return turn
+
+
+def _look(watch: claude_accounts.LimitWatch, quota: Quota) -> str:
+    """The login Pi uses after a look, whose first read is up to date."""
+    quota.cached = None
+    anyio.run(anyio.to_thread.run_sync, watch.look)
+    return quota.setup.read()["anthropic"]
+
+
+def test_a_used_up_account_is_left_for_one_with_room(setup: Setup, quota: Quota, postgres_pool: ConnectionPool) -> None:
+    setup.write(**{"anthropic": _login("a"), "anthropic@b": _login("b"), "anthropic@c": _login("c", timedelta(hours=-9))})
+    setup.ended = {"c"}
+    watch = claude_accounts.LimitWatch(postgres_pool, _own_turn())
+    now = datetime.now(UTC)
+    assert _look(watch, quota) == "access-a"
+
+    quota.ends = {"a": now + timedelta(days=3)}
+    assert _look(watch, quota) == "access-b"
+
+    # Every other account is used up or refused
+    quota.ends["b"] = now + timedelta(days=5)
+    assert _look(watch, quota) == "access-b"
+
+    watch._rests_until["a"] = now  # its reset has come
+    del quota.ends["a"]
+    assert _look(watch, quota) == "access-a"
+
+
+def test_a_used_up_account_the_owner_chose_is_kept_for_a_while(setup: Setup, quota: Quota, postgres_pool: ConnectionPool) -> None:
+    setup.write(**{"anthropic": _login("a"), "anthropic@b": _login("b")})
+    watch = claude_accounts.LimitWatch(postgres_pool, _own_turn())
+    quota.ends = {"a": datetime.now(UTC) + timedelta(days=3)}
+    assert _look(watch, quota) == "access-b"
+
+    assert setup.post("switch", account="a") == 204
+    assert _look(watch, quota) == "access-a"
+    assert _look(watch, quota) == "access-a"
+
+    watch._owners_choice_until = datetime.now(UTC)
+    assert _look(watch, quota) == "access-b"
+
+
+def test_an_account_whose_limit_was_reset_early_is_used_again(setup: Setup, quota: Quota, postgres_pool: ConnectionPool) -> None:
+    setup.write(**{"anthropic": _login("a"), "anthropic@b": _login("b")})
+    watch = claude_accounts.LimitWatch(postgres_pool, _own_turn())
+    now = datetime.now(UTC)
+    quota.ends = {"a": now + timedelta(days=3)}
+    assert _look(watch, quota) == "access-b"
+
+    assert setup.post("switch", account="a") == 204
+    quota.ends = {}
+    assert _look(watch, quota) == "access-a"
+    assert setup.post("switch", account="b") == 204
+    assert _look(watch, quota) == "access-b"
+
+    watch._owners_choice_until = None
+    quota.ends = {"b": now + timedelta(days=5)}
+    assert _look(watch, quota) == "access-a"
+
+
+def test_a_stale_report_and_a_limit_of_one_model_switch_nothing(setup: Setup, quota: Quota, postgres_pool: ConnectionPool) -> None:
+    setup.write(**{"anthropic": _login("a"), "anthropic@b": _login("b")})
+    watch = claude_accounts.LimitWatch(postgres_pool, _own_turn())
+    quota.ends = {"a": datetime.now(UTC) + timedelta(days=3)}
+    quota.fetch(refresh=True)
+    quota.ends = {}
+    anyio.run(anyio.to_thread.run_sync, watch.look)
+    assert setup.read()["anthropic"] == "access-a"
+
+    quota.ends = {"a": datetime.now(UTC) + timedelta(days=3)}
+    quota.label = "Fable"
+    assert _look(watch, quota) == "access-a"
+
+
+def test_of_two_hosts_only_the_one_whose_turn_it_is_leaves_a_used_up_account(
+    hosts: Hosts, quota: Quota, postgres_pool: ConnectionPool
+) -> None:
+    quota.ends = {"a": datetime.now(UTC) + timedelta(days=3)}
+    waiting = claude_accounts.LimitWatch(postgres_pool, login_sync.RenewalTurn())
+    acting = claude_accounts.LimitWatch(postgres_pool, _own_turn())
+
+    assert hosts.on("there", _look, waiting, quota) == "access-a"
+    assert hosts.on("here", _look, acting, quota) == "access-b"
+    assert hosts.meet()["anthropic"] == "access-b"
+
+
+def test_a_switch_that_failed_is_tried_again_at_the_next_look_and_then_ever_later(
+    setup: Setup, quota: Quota, postgres_pool: ConnectionPool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    setup.write(**{"anthropic": _login("a"), "anthropic@b": _login("b", timedelta(hours=-9))})
+    quota.ends = {"a": datetime.now(UTC) + timedelta(days=3)}
+    watch = claude_accounts.LimitWatch(postgres_pool, _own_turn())
+    setup.ended = {"b"}
+    pauses = []
+    for _ in range(8):
+        watch._rests_until.pop("b", None)
+        assert _look(watch, quota) == "access-a"
+        pauses.append(round((watch._rests_until["b"] - datetime.now(UTC)).total_seconds() / 60))
+    assert pauses == [1, 2, 4, 8, 16, 32, 60, 60]
+
+    watch._rests_until.pop("b")
+    setup.ended = set()
+    assert _look(watch, quota) == "access-b+"
+    assert not watch._failed_switches

@@ -47,15 +47,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Extraction`](#interface-Extraction) | interface | ×3 | ×18 |  | `packages/memory-store/ts/repo_map/analysis/extract.ts:47-53` |
-| [`extract`](#interface-extract) | function | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/analysis/extract.ts:71-109` |
-| [`ExtractedImport`](#interface-ExtractedImport) | interface | ×1 | ×6 | One import statement as written, before resolution. | `packages/memory-store/ts/repo_map/analysis/extract.ts:33-45` |
-| [`ExtractedName`](#interface-ExtractedName) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/analysis/extract.ts:16-23` |
-| [`HandedOnName`](#interface-HandedOnName) | interface | ×0 | ×0 | A name an import's module is handed on as; `name` null = the whole module (`export *`, a namespace binding). | `packages/memory-store/ts/repo_map/analysis/extract.ts:26-30` |
+| [`Extraction`](#interface-Extraction) | interface | ×3 | ×17 |  | `packages/memory-store/ts/repo_map/analysis/extract.ts:42-48` |
+| [`extract`](#interface-extract) | function | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/analysis/extract.ts:65-103` |
+| [`ExtractedImport`](#interface-ExtractedImport) | interface | ×1 | ×6 | One import statement as written, before resolution. | `packages/memory-store/ts/repo_map/analysis/extract.ts:28-40` |
+| [`FAILED_EXTRACTION`](#interface-FAILED_EXTRACTION) | constant | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/analysis/extract.ts:50` |
+| [`ExtractedName`](#interface-ExtractedName) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/analysis/extract.ts:11-18` |
+| [`HandedOnName`](#interface-HandedOnName) | interface | ×0 | ×0 | A re-exported name; `name` null = the whole module (`export *`, a namespace binding). | `packages/memory-store/ts/repo_map/analysis/extract.ts:21-25` |
 
 <a id="interface-Extraction"></a>
 
-**`Extraction`** · `packages/memory-store/ts/repo_map/analysis/extract.ts:47-53` · interface · ×3 files · ×18 uses
+**`Extraction`** · `packages/memory-store/ts/repo_map/analysis/extract.ts:42-48` · interface · ×3 files · ×17 uses
 
 ```ts
 export interface Extraction
@@ -63,7 +64,7 @@ export interface Extraction
 
 <a id="interface-extract"></a>
 
-**`extract`** · `packages/memory-store/ts/repo_map/analysis/extract.ts:71-109` · function · ×2 files · ×2 uses
+**`extract`** · `packages/memory-store/ts/repo_map/analysis/extract.ts:65-103` · function · ×2 files · ×2 uses
 
 ```ts
 export async function extract(content: string, unit: LanguageUnit): Promise<Extraction>
@@ -71,7 +72,7 @@ export async function extract(content: string, unit: LanguageUnit): Promise<Extr
 
 <a id="interface-ExtractedImport"></a>
 
-**`ExtractedImport`** · `packages/memory-store/ts/repo_map/analysis/extract.ts:33-45` · interface · ×1 files · ×6 uses
+**`ExtractedImport`** · `packages/memory-store/ts/repo_map/analysis/extract.ts:28-40` · interface · ×1 files · ×6 uses
 
 ```ts
 export interface ExtractedImport
@@ -79,9 +80,17 @@ export interface ExtractedImport
 
 One import statement as written, before resolution.
 
+<a id="interface-FAILED_EXTRACTION"></a>
+
+**`FAILED_EXTRACTION`** · `packages/memory-store/ts/repo_map/analysis/extract.ts:50` · constant · ×1 files · ×2 uses
+
+```ts
+export const FAILED_EXTRACTION: Extraction
+```
+
 <a id="interface-ExtractedName"></a>
 
-**`ExtractedName`** · `packages/memory-store/ts/repo_map/analysis/extract.ts:16-23` · interface · ×0 files · ×0 uses
+**`ExtractedName`** · `packages/memory-store/ts/repo_map/analysis/extract.ts:11-18` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ExtractedName
@@ -89,10 +98,10 @@ export interface ExtractedName
 
 <a id="interface-HandedOnName"></a>
 
-**`HandedOnName`** · `packages/memory-store/ts/repo_map/analysis/extract.ts:26-30` · interface · ×0 files · ×0 uses
+**`HandedOnName`** · `packages/memory-store/ts/repo_map/analysis/extract.ts:21-25` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface HandedOnName
 ```
 
-A name an import's module is handed on as; `name` null = the whole module (`export *`, a namespace binding).
+A re-exported name; `name` null = the whole module (`export *`, a namespace binding).

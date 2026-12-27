@@ -2,26 +2,26 @@
 
 Decides which state a factory task shows, its colour and its column on the board
 
-One place that turns the factory's recorded state into what the factory screens of desktop and phone show, so board, task screen and timeline agree. The words for each shown state come from the factory domain file, which the agent tab's factory views use too.
+One place that turns the factory's recorded state into what the factory screens of desktop and phone show, so board, task screen and timeline agree.
 
 Consumes:
-- The factory's task record: its state, round, usage, whether it was interrupted and whether a runner holds it
+- The factory's task record: state, round, reason, usage, whether it was interrupted and whether a runner holds it
 - The shared words for each shown state, which also tell a known state from an unknown one
+- The factory's published prefix of a rate-limit reason
 
 Provides:
-- Shown states beyond the factory's own: starting (no state yet), interrupted, and unknown for a state this frontend does not know
+- Shown states beyond the factory's own: starting, interrupted, and unknown for a state this frontend does not know
 - The board columns and which states wait on the user or supervisor
-- A one-line status of state and round
-- A revision text of a task's row (state, round, time, runner, output) and of a wave's (stage, runner, attention, tasks' states, last review or merge, output): a detail is read again when its row's text changes
+- A one-line status of state and round, plus the reason while a running task waits for a rate limit
+- A revision text of a task's or wave's row: details are read again when it changes
 
 Invariants:
-- Every shown state belongs to exactly one board column, or its tasks vanish from the board or show twice
-- Interrupted wins over every state, also over none: a task whose runner died before its first state must not show as starting
+- Every shown state belongs to exactly one board column
+- Interrupted wins over every state, also over none
 
 Facts:
-- Which commands a task accepts is not decided here: that comes from the factory with the task
-- Old tasks can still store a state the factory has dropped, hence the unknown state in Working
-- A task's dot pulses only while a runner holds the task, even in an active state
+- The rate-limit wait is recognised by the prefix of the free-text `reason`; no typed field says it
+- A task's dot pulses only while a runner holds the task
 
 ## Directory
 

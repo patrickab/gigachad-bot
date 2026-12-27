@@ -78,7 +78,7 @@ import { TURN_LEFT_WITHOUT_END } from "harness-bridge/pi";
 import { RATE_LIMIT_WAIT_REASON, type AgentLaunch, type NoteData, type State, type TaskRole } from "../answers.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
 import { sessionEntries, sessionFile, sessionThread } from "../agents/agent-runs.ts";
-import { rateLimitWait, timeText, waitUnlessCancelled } from "../agents/rate-limit-wait.ts";
+import { rateLimitWait, waitForQuota, timeText } from "../agents/rate-limit-wait.ts";
 import { attachAsCreated, endLeftRun, startThread, takeBackPending, writeThreadRecord } from "../agents/thread-launch.ts";
 import { agentSessionEntries, askThread, bareToolName, modelRequests, SERVER_TOOL_PREFIX, ThreadFollower, transcriptItems } from "../agents/thread-transcript.ts";
 import { MESSAGE_TOOL_NAME } from "../agents/message-host.ts";
@@ -727,7 +727,7 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
       console.error(`runner: the coder hit a rate limit (${rateLimit}): ${wait.text}`);
       endState(deps, current, "running", `${RATE_LIMIT_WAIT_REASON} until ${timeText(wait.until)}`);
       const isLongWait = wait.isForReset && wait.until.getTime() - Date.now() >= MIN_WAIT_WITHOUT_SLOT_MS;
-      const sleep = () => waitUnlessCancelled(wait.until, isStopping);
+      const sleep = () => waitForQuota(wait, input.agent.model, isStopping);
       const message = isLongWait ? await sleepWithoutSlot(sleep) : (await sleep()) ? RATE_LIMIT_RERUN_MESSAGE : null;
       if (message === null) return "cancelled";
       endState(deps, current, "running", "rate_limit");

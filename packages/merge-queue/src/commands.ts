@@ -1,7 +1,4 @@
-/**
- * The commands the package runs through its caller, which decides how they are spawned and cancelled.
- * The types are structural: the factory's `Exec` and `CommandResult` are assignable as they are.
- */
+/** Command running as provided by the caller, who decides how commands are spawned and cancelled. */
 export interface CommandResult {
   /** Null when a signal ended the command or it could not start. */
   exitCode: number | null;
@@ -27,10 +24,9 @@ export function isSuccess(result: CommandResult): boolean {
   return result.exitCode === 0 && !result.killed;
 }
 
-/** The most output a git command of the package may answer. */
 export const MAX_STDOUT_CHARS = 100_000;
 
-/** The trimmed output of a git command that must pass. */
+/** Runs git and returns its trimmed output; throws when the command fails. */
 export async function git(exec: Exec, cwd: string, args: string[]): Promise<string> {
   const result = await exec(["git", ...args], { cwd, maxStdoutChars: MAX_STDOUT_CHARS });
   if (!isSuccess(result)) throw new Error(`git ${args.join(" ")} in ${cwd}: ${result.output.trim() || "killed"}`);

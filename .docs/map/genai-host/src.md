@@ -33,7 +33,7 @@ At start, `server.ts` loads two access tokens, opens the tool server on a port o
 | [`tools/`](src/tools.md)                          | The tools gigachad gives its agents (browser, terminal, web search, secrets, memory and more) and the server for them. |
 | [`zettelkasten/`](src/zettelkasten.md)            | ? |
 | [`auth.ts`](src/auth.ts.md)                       | Access control of genai-host: creates its two bearer tokens and checks every request to its main port against them. |
-| [`explainers.ts`](src/explainers.ts.md)           | The finding explainer as genai-host reaches it (contracts finding-explainer, findings-explainer): agent-factory runs… |
+| [`explainers.ts`](src/explainers.ts.md)           | Lets genai-host wake the agent factory's finding explainer or request a clean-up of a repository's findings. |
 | [`explorations.ts`](src/explorations.ts.md)       | HTTP routes of the app's Findings panel, answered from memory-store's exploration library. |
 | [`factoryCli.ts`](src/factoryCli.ts.md)           | Runs one agent-factory action through its command line, for the callers in genai-host. |
 | [`json.ts`](src/json.ts.md)                       | Shared helpers of genai-host for checking JSON values and keeping small state files safely on disk. |

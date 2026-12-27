@@ -1,4 +1,3 @@
-/** `moveBranch` and `replaceHead` on real temporary repositories. */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { moveBranch, replaceHead, type MoveResult } from "../src/index.ts";
 import { commands, git, Repository } from "./repository-kit.ts";
@@ -6,23 +5,21 @@ import { commands, git, Repository } from "./repository-kit.ts";
 const LINES = "1\n2\n3\n4\n5\n";
 
 let repository: Repository;
-/** A branch with one commit on top of `main`, changing `lines.txt` and adding `new.txt`. */
-let landing: string;
+let landingCommit: string;
 let before: string;
 
 beforeEach(() => {
   repository = new Repository({ "lines.txt": LINES, "notes.txt": "notes\n" });
   const feature = repository.addWorktree("feature");
-  landing = repository.commit(feature, { "lines.txt": "landed\n2\n3\n4\n5\n", "new.txt": "new\n" });
+  landingCommit = repository.commit(feature, { "lines.txt": "landed\n2\n3\n4\n5\n", "new.txt": "new\n" });
   before = git(repository.primary, "rev-parse", "main");
 });
 
 afterEach(() => repository.remove());
 
 const move = (branch: string, tip: string): Promise<MoveResult> =>
-  moveBranch({ ...commands, cwd: repository.primary, branch, commit: landing, before: tip, name: "feature" });
+  moveBranch({ ...commands, cwd: repository.primary, branch, commit: landingCommit, before: tip, name: "feature" });
 
-/** Everything a move that did not happen must leave as it was. */
 const state = (checkout: string) => ({
   head: git(checkout, "rev-parse", "HEAD"),
   status: git(checkout, "status", "--porcelain"),
@@ -30,7 +27,6 @@ const state = (checkout: string) => ({
   lines: repository.read(checkout, "lines.txt"),
 });
 
-/** The checkout of a new branch `target` at `main`, per place the branch can be checked out. */
 const TARGETS = {
   primary: () => {
     git(repository.primary, "switch", "--quiet", "-c", "target");
@@ -46,7 +42,7 @@ describe("moveBranch", () => {
 
     expect(await move("target", before)).toEqual({ kind: "moved", before, checkedOutIn: place });
 
-    expect(git(checkout, "rev-parse", "HEAD", "target")).toBe(`${landing}\n${landing}`);
+    expect(git(checkout, "rev-parse", "HEAD", "target")).toBe(`${landingCommit}\n${landingCommit}`);
     expect(repository.read(checkout, "lines.txt")).toBe("landed\n2\n3\n4\nuncommitted\n");
     expect(repository.read(checkout, "notes.txt")).toBe("uncommitted\n");
     expect(repository.read(checkout, "new.txt")).toBe("new\n");
@@ -58,7 +54,7 @@ describe("moveBranch", () => {
 
     expect(await move("target", before)).toEqual({ kind: "moved", before, checkedOutIn: "none" });
 
-    expect(git(repository.primary, "rev-parse", "target")).toBe(landing);
+    expect(git(repository.primary, "rev-parse", "target")).toBe(landingCommit);
     expect(git(repository.primary, "rev-parse", "main")).toBe(before);
   });
 
@@ -96,14 +92,14 @@ describe("moveBranch", () => {
 });
 
 describe("replaceHead", () => {
-  const replace = (from: string) => replaceHead({ ...commands, cwd: repository.primary, from, to: landing });
+  const replace = (from: string) => replaceHead({ ...commands, cwd: repository.primary, from, to: landingCommit });
 
   test("replaces HEAD from the named commit, keeping uncommitted changes", async () => {
     repository.write(repository.primary, { "notes.txt": "uncommitted\n" });
 
     expect(await replace(before)).toEqual({ kind: "replaced" });
 
-    expect(git(repository.primary, "rev-parse", "HEAD")).toBe(landing);
+    expect(git(repository.primary, "rev-parse", "HEAD")).toBe(landingCommit);
     expect(repository.read(repository.primary, "new.txt")).toBe("new\n");
     expect(git(repository.primary, "status", "--porcelain")).toBe("M notes.txt");
   });

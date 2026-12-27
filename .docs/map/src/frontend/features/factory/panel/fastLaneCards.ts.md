@@ -1,6 +1,21 @@
 # `src/frontend/features/factory/panel/fastLaneCards.ts`
 
-The Plans tab's cards of fast-lane tasks: tasks started outside a plan's wave (`tasks.start`), from the parsed…
+Turns factory tasks started outside a plan into cards of the Plans tab's Building and Landed sections
+
+Consumes:
+- The listed tasks of a repository and the ids already shown as task lines of idea or plan cards
+
+Provides:
+- Cards with state words, status dot, cost and a one-agent plan tree, so they render like plan cards
+
+Invariants:
+- Only tasks without a wave get a card
+
+Facts:
+- Done tasks with a merge are Landed, all others Building
+- Finished tasks show for 7 days after their last change; active ones always
+- An interrupted task gets the blocked dot and never counts as finished
+- The agent's name is the launch model's last path segment, else the task's role
 
 ## Directory
 

@@ -7,7 +7,7 @@ import pytest
 
 from lib.content import mineru
 from lib.foundation import heavy_jobs
-from tests.support.processes import heavy_jobs_libraries_fixture  # noqa: F401
+from tests.support.processes import heavy_jobs_libraries_fixture, still_running  # noqa: F401
 
 # argv: parse <pdf> --output <zip> ...
 WRITES_RESULT = """
@@ -82,3 +82,26 @@ async def test_cancelling_stops_a_running_parse(tmp_path: Path, mineru_kit: Path
             await parse
         with pytest.raises(RuntimeError, match="cancelled"):
             await mineru.parse_pdf(tmp_path / "paper.pdf", tmp_path / "out")
+
+
+async def test_cancelling_the_caller_ends_the_parse_and_its_children(tmp_path: Path, mineru_kit: Path):
+    pids = tmp_path / "pids"
+    mineru_kit.write_text(f"""
+import os, pathlib, subprocess, time
+def main():
+    child = subprocess.Popen(["sleep", "60"])
+    unfinished = pathlib.Path({str(tmp_path / "pids.part")!r})
+    unfinished.write_text(f"{{os.getpid()}} {{child.pid}}")
+    unfinished.rename({str(pids)!r})
+    time.sleep(60)
+""")
+    parse = asyncio.create_task(mineru.parse_pdf(tmp_path / "paper.pdf", tmp_path / "out"))
+    async with asyncio.timeout(20):
+        while not pids.exists():
+            await asyncio.sleep(0.02)
+
+    parse.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await parse
+
+    assert still_running([int(pid) for pid in pids.read_text().split()], seconds=5) == []

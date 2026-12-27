@@ -1,8 +1,4 @@
-/**
- * Real temporary git repositories for this package's tests, the `Commands` that run in them, and merges of their
- * branches as a caller of `merge` would build them, with stubbed commands as checks.
- * The repository has its own identity and ignores the user's signing: what runs in it needs no environment of its own.
- */
+/** Test support: temporary git repositories and merges of their branches, with stubbed commands as checks. */
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -25,10 +21,8 @@ export function git(cwd: string, ...args: string[]): string {
 
 export class Repository {
   readonly folder = realpathSync(mkdtempSync(join(tmpdir(), "merge-queue-")));
-  /** The primary checkout, on `main`. */
   readonly primary = join(this.folder, "repository");
 
-  /** One commit on `main` holding `files`. */
   constructor(files: Record<string, string>) {
     git(this.folder, "init", "--quiet", "-b", "main", this.primary);
     git(this.primary, "config", "user.name", "test");
@@ -37,14 +31,13 @@ export class Repository {
     this.commit(this.primary, files);
   }
 
-  /** A worktree on the new branch `branch`, started at `main`. */
+  /** Adds a worktree on a new branch off `main` and returns its folder. */
   addWorktree(branch: string): string {
     const path = join(this.folder, branch);
     git(this.primary, "worktree", "add", "--quiet", "-b", branch, path, "main");
     return path;
   }
 
-  /** Writes `files` into `checkout` and commits them; answers the commit. */
   commit(checkout: string, files: Record<string, string>): string {
     this.write(checkout, files);
     git(checkout, "add", "-A");
@@ -81,12 +74,10 @@ export class Repository {
 export type Request = Extract<MergeRequest<string, CheckRun>, { skipsQueue?: false }>;
 export type Result = QueueResult<string, CheckRun>;
 
-/** Waits until `check` holds; the test's timeout ends a wait that never does. */
 export async function until(check: () => boolean | Promise<boolean>): Promise<void> {
   while (!(await check())) await Bun.sleep(10);
 }
 
-/** Runs `argvs` in `cwd` up to the first that fails, as a caller's full list of checks. */
 async function runCommands(argvs: string[][], cwd: string): Promise<CheckRun> {
   for (const argv of argvs) {
     const result = await exec(argv, { cwd });
@@ -95,16 +86,14 @@ async function runCommands(argvs: string[][], cwd: string): Promise<CheckRun> {
   return { failing: null };
 }
 
-/** The merges of one repository, and what their checks saw. */
 export class Merges {
   /** The files each check run saw, one entry per run. */
   readonly runs: string[] = [];
-  /** Three commands standing for a full list of merge gates: the last refuses a tree with `bad.txt`. */
+  /** Stand-ins for merge gates: the last refuses a tree with `bad.txt`. */
   commands: string[][] = [["true"], ["git", "diff", "--quiet", "HEAD"], ["test", "!", "-f", "bad.txt"]];
 
   constructor(readonly repository: Repository) {}
 
-  /** Runs the checks of `subject`: a batch's stack in a worktree of its own. */
   async runChecks(cwd: string, subject: CheckSubject): Promise<CheckRun> {
     let folder = cwd;
     if (subject.kind === "batch") {
@@ -124,7 +113,7 @@ export class Merges {
     return { key: "gates", size: 4, drops: [], isUnchecked: () => false, stack, ...overrides };
   }
 
-  /** A merge of a new branch `name`, one commit holding `files`, into `target`; a conflicting rebase stops it. */
+  /** A merge into `target` of a new branch `name` with one commit of `files`; a conflicting rebase stops it. */
   request(name: string, files: Record<string, string>, target = "main"): Request {
     const { repository } = this;
     const cwd = repository.addWorktree(name);
@@ -170,7 +159,7 @@ export class Merges {
   }
 }
 
-/** `request` with its waits in the queue lasting until `ahead` ended, not the poll interval. */
+/** Makes each queue wait of `request` last until `ahead` ended instead of the poll interval. */
 function waitingFor(request: Request, ahead: Promise<unknown>): Request {
   const waiting: Exec = async (argv, options) => {
     if (argv[0] !== "sleep") return request.exec(argv, options);

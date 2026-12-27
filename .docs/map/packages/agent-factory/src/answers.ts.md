@@ -1,6 +1,6 @@
 # `packages/agent-factory/src/answers.ts`
 
-Defines the data types of the factory's published answers: tasks, waves, plans, brainstorms, insights, releases.
+Defines the data types of the factory's published answers: tasks, waves, plans, brainstorms, insights, releases
 
 Clients such as gigachad-bot read these answers and need their types without pulling in the factory's code. The factory's own modules import the same definitions from here, so both sides share one vocabulary for tasks, waves (groups of tasks landed together), plans, agents and their costs. It also holds the rule for task and wave titles, so a client can check a title before it sends it.
 
@@ -8,34 +8,26 @@ Provides:
 - One type definition per published answer, shared by the factory's modules and outside clients, the task view, timeline, release status and resolved settings among them
 - The data of each kind of timeline entry, which is also what the factory's task session entries of that kind hold
 - The version number of the versioned answers, by which a client recognises a break
-- The closed lists of states, task actions, roles, model tiers and event kinds, several as runtime constants
-- The closed lists of why a wave's orchestrator was woken and of how much of a change a review judged
+- The closed lists of states, actions, roles, model tiers, event kinds, wake reasons and review scopes, several as runtime constants
 - The names of the parts a wave listing can be asked for
 - The one pattern of a conventional commit subject, which the factory requires of a task or wave title
-- The list of brainstorm item fields a slim answer leaves out, as a runtime constant
 
 Invariants:
 - It imports nothing, so a client type-checks it without Bun, node or Pi types
 - A removed or retyped key path of an answer raises its version; answer-shapes.json holds the committed shapes
 - A break of brainstorm.get raises waves.list too, which nests it
-- In the insights answer an unknown cost or wall time is null, not 0; a role's token and call counts read 0 when its agents have no session figures
+- In the insights answer an unknown cost or wall time is null, not 0
 
 Facts:
 - The frontend's parser tables in lib/domain/factoryAnswers.ts must name every key of the types they check: a new field fails the frontend's type check until added there
-- A review's `scope` is absent in records written before scopes were, which means unknown
-- answers.test.ts checks real task, timeline, settings and release answers against these types, unpublished fields included
-- The timeline's data is read from the session log unchecked, so entries an older factory wrote can lack fields or hold values the types no longer list
-- The short parts of waves.list have no sample and no committed shape of their own
-- The title pattern sets no length limit
-- The answer of workspaces.get carries no `version` field although it is versioned; workspaces.list carries that version
-- The answer of map.agentView has no version, although the header comment says each answer carries one
-- An answer without a version counts as version 1
-- A workspace's `landed` state is not its last change when the repository has `merge_gates`: the full gates on the landed commit move on after it
-- A wave's parts of time can exceed its total because parallel tasks sum; the `parts` of a wave's runtime breakdown in insights count every instant once
+- A workspace review's findings are plain strings, unlike the typed findings of task and wave reviews
+- The timeline's data is read from the session log unchecked, so entries an older factory wrote can lack fields
+- The task view has no field for the coder's handoff or the structured ask: only the last message and the question as text
+- The wave and orchestrator views have no field for the orchestrator's closing (summary, deviations, owner changes, limits)
+- The answer of workspaces.get carries no `version` field although it is versioned; an answer without a version counts as version 1
+- A wave's parts of time can exceed its total because parallel tasks sum
 - `Usage.input` is uncached input only; cache reads and writes are counted beside it
-- A work graph node carries `waitingFor` only for a waiting wave or task that waits for no `after` link
-- A slim `brainstorm.get` answer carries the version of the whole one; `brainstorm.details` has its own
-- The `summary`, `measures` and `comparison` of the insights answer are absent in the answer of an older release; `comparison` is null without a split
+- The `summary`, `measures` and `comparison` of the insights answer are absent in the answer of an older release
 
 ## Directory
 

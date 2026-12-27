@@ -162,7 +162,7 @@ sync_python_deps() {
     uv --directory "$root" sync --locked "$@"
 }
 
-# Installs the environment of the programs that need MinerU or GPT-Researcher (src/heavy_jobs/.venv) of the checkout
+# Installs the environment of the programs that need MinerU (src/heavy_jobs/.venv) of the checkout
 # <root>. A current one is kept; uv itself keeps two installs from running at once.
 install_heavy_jobs_deps() {
     (cd -- "$1" && uv sync --locked --project src/heavy_jobs)

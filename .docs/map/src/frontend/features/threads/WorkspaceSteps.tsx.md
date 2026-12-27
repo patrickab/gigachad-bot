@@ -1,6 +1,20 @@
 # `src/frontend/features/threads/WorkspaceSteps.tsx`
 
-A workspace's way into its target as a chain of steps (./mergeSteps), for desktop and phone: one line per step, opened…
+Draws a workspace's review, fix, merge and full-run steps as an expandable chain, on desktop and phone
+
+Consumes:
+- The steps built from the thread workspace
+- A retry callback for a failed merge and an optional opener for the full run's fix task
+
+Provides:
+- One line per step; opening it shows findings, fix outcomes or gate details
+
+State:
+- Which steps the user toggled and which finding is pointed at
+
+Facts:
+- A failed step starts open, all others closed
+- A finding shows the short problem and implication when written, else the start of its text
 
 ## Directory
 

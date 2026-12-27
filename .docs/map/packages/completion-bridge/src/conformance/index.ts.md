@@ -3,7 +3,7 @@
 Shared test suite that every chat-completion adapter must pass, run against a scripted fake provider.
 Entry: Package entry `completion-bridge/conformance`: the suite an adapter's tests run
 
-It keeps the adapters interchangeable: each adapter's own tests call it with a stub of its provider. It covers text, streaming, usage, tool calls, images, reasoning, refusals, broken streams and cancelling.
+It keeps adapters interchangeable: an adapter's own tests call it with a stub of its provider. It covers text, streaming, usage, tool calls, images, reasoning, refusals, broken streams and cancelling.
 
 Consumes:
 - A conformance subject: the adapter over a stubbed provider that plays scripted steps and records the calls it received
@@ -17,9 +17,7 @@ Invariants:
 
 Facts:
 - Text may arrive in any number of chunks with other chunks between, so tests compare joined text
-- The suite expects a refusal to reject with the provider's status for streams too, which the real OMP gateway does not do: it answers 200 before it asks the provider (README)
-- The refusal test passes for OMP because its stub answers a refused stream with the HTTP status itself, unlike the real gateway
-- No step scripts an answer cut by the token limit or a stream that ends without a finish reason
+- The package holds one adapter, the Pi one, which runs this suite
 
 ## Directory
 

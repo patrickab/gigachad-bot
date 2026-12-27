@@ -1154,6 +1154,93 @@ async def test_renamed_frame_gives_a_notebook_text_the_virtual_name_of_the_renam
 
 
 @requires_nvim
+async def test_a_renamed_notebook_text_saves_with_w_although_a_file_exists_at_its_new_name(neovim_home, tmp_path):
+    saved: asyncio.Queue[str] = asyncio.Queue()
+
+    async def save(path: str, text: str, base: str) -> str:
+        await saved.put(path)
+        return text
+
+    notebook, name = _notebook(tmp_path)
+    new_name = notebook.with_name("report.ipynb.py")
+    new_name.write_text("not the notebook")
+    async with _notebook_text(neovim_home, name, save) as session:
+        await session.rename(str(name), str(new_name), new_name)
+        session.write_input(b":w\r")
+        assert await asyncio.wait_for(saved.get(), 10) == str(new_name)
+
+    assert new_name.read_text() == "not the notebook"
+
+
+@requires_nvim
+async def test_a_notebook_text_still_saves_after_a_rename_whose_marking_write_failed(neovim_home, tmp_path):
+    saved: asyncio.Queue[str] = asyncio.Queue()
+
+    async def save(path: str, text: str, base: str) -> str:
+        await saved.put(path)
+        return text
+
+    notebook, name = _notebook(tmp_path)
+    new_name = notebook.with_name("report.ipynb.py")
+    async with _notebook_text(neovim_home, name, save) as session:
+        await session._rpc.request("nvim_command", "set nowrite")
+        await session.rename(str(name), str(new_name), new_name)
+        await session._rpc.request("nvim_command", "set write")
+        session.write_input(b":w!\r")
+        assert await asyncio.wait_for(saved.get(), 10) == str(new_name)
+
+
+@requires_nvim
+async def test_a_rename_during_a_save_writes_no_notebook_text_to_the_disk(neovim_home, tmp_path):
+    saved: asyncio.Queue[str] = asyncio.Queue()
+
+    async def save(path: str, text: str, base: str) -> str:
+        await saved.put(path)
+        return text
+
+    notebook, name = _notebook(tmp_path)
+    new_name = notebook.with_name("report.ipynb.py")
+    new_name.write_text("not the notebook")
+    async with _notebook_text(neovim_home, name, save) as session:
+        sync = session._documents[str(name)].sync
+
+        async def is_rename_waiting() -> bool:
+            return len(sync._waiters or ()) == 1
+
+        async def is_save_waiting() -> bool:
+            return len(sync._waiters or ()) == 2
+
+        async with sync:
+            rename = asyncio.create_task(session.rename(str(name), str(new_name), new_name))
+            await _until(is_rename_waiting)
+            session.write_input(b":w\r")
+            await _until(is_save_waiting)  # behind the rename, so Neovim is inside BufWriteCmd
+        await rename
+        assert await asyncio.wait_for(saved.get(), 10) == str(new_name)
+
+    assert new_name.read_text() == "not the notebook"
+
+
+@requires_nvim
+async def test_a_rename_inside_another_autocommand_writes_no_notebook_text_to_the_disk(neovim_home, tmp_path):
+    notebook, name = _notebook(tmp_path)
+    new_name = notebook.with_name("report.ipynb.py")
+    new_name.write_text("not the notebook")
+    async with _notebook_text(neovim_home, name) as session:
+        wait = "lua vim.g.is_waiting = 1; vim.wait(10000, function() return vim.g.is_renamed end); vim.g.is_waiting = 0"
+        await session._rpc.request("nvim_command", f"let g:is_waiting = 0 | autocmd User Wait {wait}")
+        session.write_input(b":doautocmd User Wait\r")
+        await _evaluates_to(session, "g:is_waiting", 1)
+        await session.rename(str(name), str(new_name), new_name)
+        await _evaluates_to(session, "g:is_waiting", 1)  # the rename ran inside the autocommand
+        await session._rpc.request("nvim_command", "let g:is_renamed = 1")
+        await _evaluates_to(session, "g:is_waiting", 0)
+        await _evaluates_to(session, "&buftype", "")
+
+    assert new_name.read_text() == "not the notebook"
+
+
+@requires_nvim
 async def test_ctrl_enter_saves_then_runs_the_cell_at_the_cursor_and_a_failed_save_runs_nothing(neovim_home, tmp_path, monkeypatch):
     notebook, name = _notebook(tmp_path)
     async with _browsing(monkeypatch, notebook, path=str(name), filename=name.name, content=NOTEBOOK_TEXT, notebook=True) as browser:

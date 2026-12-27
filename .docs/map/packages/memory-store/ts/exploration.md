@@ -21,11 +21,11 @@ An explainer is a read-only agent that checks findings in the code, rates them a
 | Name                                              | Description |
 | ------------------------------------------------- | --- |
 | [`cli.ts`](exploration/cli.ts.md)                 | The `memory-store exploration` command: record problems in a repository, have them checked, settle and report them. |
-| [`explainer.ts`](exploration/explainer.ts.md)     | The log's side of the explainer, a read-only agent that checks findings in the code, rates them and explains them to a… |
+| [`explainer.ts`](exploration/explainer.ts.md)     | Words the request to the explainer agent, reads its answer and decides what that does to the findings. |
 | [`index.ts`](exploration/index.ts.md)             | Library through which many agents record, check and resolve problems found in one repository, and get a report of them. |
 | [`panel.ts`](exploration/panel.ts.md)             | Decides what the Findings panel shows of a repository's recorded problems, and dismisses findings. |
 | [`records.ts`](exploration/records.ts.md)         | Defines what an exploration and a finding consist of, and the rules a finding, its verdict and resolution must keep. |
-| [`report-tool.ts`](exploration/report-tool.ts.md) | The tool `report_finding`, with which an agent reports what it noticed while working: the categories it gets, the… |
+| [`report-tool.ts`](exploration/report-tool.ts.md) | Defines the `report_finding` tool: its categories, parameter schema and the checks of a call's arguments. |
 | [`report.ts`](exploration/report.ts.md)           | Renders the findings of a repository search as a Markdown report and as a short overview to decide from. |
 | [`reported.ts`](exploration/reported.ts.md)       | The rules for findings that agents report while working on something else, kept in one log per repository: what a… |
 

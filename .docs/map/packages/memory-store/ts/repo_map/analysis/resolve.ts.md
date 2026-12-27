@@ -40,13 +40,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`configPathsFor`](#interface-configPathsFor) | function | ×2 | ×1 | The config files whose content the import resolution of `path` needs. | `packages/memory-store/ts/repo_map/analysis/resolve.ts:26-28` |
-| [`resolveExtraction`](#interface-resolveExtraction) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/resolve.ts:30-50` |
-| [`supportOf`](#interface-supportOf) | function | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/analysis/resolve.ts:20-23` |
+| [`configPathsFor`](#interface-configPathsFor) | function | ×2 | ×1 | The config files whose content the import resolution of `path` needs. | `packages/memory-store/ts/repo_map/analysis/resolve.ts:13-15` |
+| [`resolveExtraction`](#interface-resolveExtraction) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/resolve.ts:17-37` |
+| [`supportOf`](#interface-supportOf) | function | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/analysis/resolve.ts:7-10` |
 
 <a id="interface-configPathsFor"></a>
 
-**`configPathsFor`** · `packages/memory-store/ts/repo_map/analysis/resolve.ts:26-28` · function · ×2 files · ×1 uses
+**`configPathsFor`** · `packages/memory-store/ts/repo_map/analysis/resolve.ts:13-15` · function · ×2 files · ×1 uses
 
 ```ts
 export function configPathsFor(path: string, files: ReadonlySet<string>): string[]
@@ -56,7 +56,7 @@ The config files whose content the import resolution of `path` needs.
 
 <a id="interface-resolveExtraction"></a>
 
-**`resolveExtraction`** · `packages/memory-store/ts/repo_map/analysis/resolve.ts:30-50` · function · ×1 files · ×1 uses
+**`resolveExtraction`** · `packages/memory-store/ts/repo_map/analysis/resolve.ts:17-37` · function · ×1 files · ×1 uses
 
 ```ts
 export function resolveExtraction(path: string, unit: LanguageUnit, extraction: Extraction, context: AnalysisContext): FileAnalysis
@@ -64,7 +64,7 @@ export function resolveExtraction(path: string, unit: LanguageUnit, extraction: 
 
 <a id="interface-supportOf"></a>
 
-**`supportOf`** · `packages/memory-store/ts/repo_map/analysis/resolve.ts:20-23` · function · ×1 files · ×2 uses
+**`supportOf`** · `packages/memory-store/ts/repo_map/analysis/resolve.ts:7-10` · function · ×1 files · ×2 uses
 
 ```ts
 export function supportOf(unit: LanguageUnit | null): LanguageSupport

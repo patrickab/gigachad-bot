@@ -5,18 +5,20 @@ Lets chat completions call a small set of the app's agent tools without an agent
 genai-host's chat tools route passes one MCP message on to its own tool server with a token only this process knows.
 
 Consumes:
-- The URL of the tool server and the chat's name in the Harness-Bridge-Session header
+- The URL of the tool server, the chat's name in the `Harness-Bridge-Session` header and the `Gigachad-Host-Access` header
 
 Provides:
 - The handler of POST /tools/chat
-- A fixed token that grants the chat tools alone, under the role chat
+- Two fixed tokens under the role chat: the tools for every chat, and on top the user-memory tools for a login with host access
 
 Invariants:
-- A listed tool must reach neither the host, a thread, the user's memory nor the host's own services, because a chat's login may lack host access
+- A tool every chat may use must not reach the host's own services or data
 
 Facts:
-- The granted tools are show_plot, web_search and web_fetch; a new server tool stays unknown to chats until listed here
-- tests/test_prompt_store.py holds its own copy of the tool list
+- Every chat gets show_plot, web_search and web_fetch; with host access also memory_tree, memory_read, memory_remember and memory_edit
+- A new server tool stays unknown to chats until listed here
+- The tool list and each tool's schema reach the backend as the tool server's own MCP listing
+- tests/test_prompt_store.py holds its own copy of part of the tool list
 
 ## Directory
 

@@ -1,6 +1,26 @@
 # `packages/harness-bridge/src/tools/callOrder.ts`
 
-The order of the calls of tools marked `inOrder` (./types.ts), per caller: bearer token and session. A harness sends…
+Runs a thread's calls of order-sensitive tools one after another, although they arrive in any order.
+
+A harness sends the calls of one model turn at once. The order is rebuilt from the JSON-RPC request ids, which Pi's client numbers consecutively.
+
+Consumes:
+- Every posted message with a request id, per bearer token and session
+
+Provides:
+- A turn per marked call that says when it may run
+
+Invariants:
+- `initialize` restarts a caller's count
+- Revoking a token ends its waiting calls
+
+State:
+- Arrived ids and marked calls in memory per token and session
+
+Facts:
+- A missing id is given up after 2 s and an earlier call is waited for at most 60 s, after which calls can overlap
+- It relies on Pi's numbering, which a Pi upgrade could change
+- Ids that are no integers keep the order of arrival
 
 ## Directory
 

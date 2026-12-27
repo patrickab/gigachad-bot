@@ -1,13 +1,7 @@
 /**
- * A merge in the queue of its target branch: waits for its turn, then prepares, checks (`batch.ts`), seals and moves the
- * target (`move.ts`). What each step does to the branch is the caller's, through the callbacks of `MergeRequest`.
- * - The queue is a one-slot pool (`memory-store/slot-pool`) per target under the git common dir,
- *   `factory-merge-pool/targets/<target>`: older factory releases queue in the same folder
- * - The turn is held from the first `prepare` until `landed` resolved; a process that dies frees it
- * - The commit that lands is the sealed one, never the merged branch's newest: that branch may be a target itself and
- *   move meanwhile. One that moved during its checks is prepared and checked again, in one of the same
- *   `MERGE_ATTEMPTS`; a commit that arrives after the last look stays on the branch
- * - `skipsQueue` moves the target without a turn: a merge at its checks finds the target moved and brings it in again
+ * Merges a branch into its target: waits for its turn in the target's queue, then prepares, checks, seals and lands it.
+ * The turn lasts until `landed` resolves, and a process that dies frees it.
+ * A commit that reaches the merged branch after the last look is not landed.
  */
 import { join } from "node:path";
 import { pool, type Pool } from "memory-store/slot-pool";
@@ -15,11 +9,9 @@ import { isTestedInBatch, testBatch, type Candidate, type CheckRun, type Checks,
 import { git, gitCommonDir, type Commands } from "./commands.ts";
 import { MERGE_ATTEMPTS, moveBranch, type CheckedOutIn, type MoveResult } from "./move.ts";
 
-/** How often a queued merge looks whether its turn came, and calls `whileWaiting`. */
 const QUEUE_POLL_MS = 2_000;
-/** The queues' folder under the git common dir; `targets` keeps them apart from the one queue older releases have in it. */
+// Older factory releases queue here too; `targets` keeps these queues apart from their single one.
 const QUEUES_DIR = join("factory-merge-pool", "targets");
-/** A queue's one slot. */
 const TURN_SLOT = 1;
 
 export type MergeRequest<Stop, Run extends CheckRun> = Commands & {
@@ -31,23 +23,22 @@ export type MergeRequest<Stop, Run extends CheckRun> = Commands & {
   stop: () => boolean;
   status: (text: string) => void;
 
-  /** Called after each wait for the turn, about every 2 s: brings a moved target in; a `Stop` leaves the queue. */
+  /** Called about every 2 s while queued, to bring a moved target in; a `Stop` leaves the queue. */
   whileWaiting: () => Promise<Stop | null>;
-  /** Each attempt (from 1): brings the target in and judges the branch. A `Stop` ends the merge. */
+  /** Called per attempt (from 1) to bring the target in and judge the branch; a `Stop` ends the merge. */
   prepare: (attempt: number) => Promise<{ kind: "ready"; candidate: Candidate } | { kind: "stopped"; stop: Stop }>;
-  /** Told of each run that counts for this merge: its own, or the passed batch it ran. Before the run is judged. */
+  /** Told of each check run this merge made, its own or a passed batch, before the run is judged. */
   checked: (run: Run) => void;
-  /** After the checks passed or were skipped: the commit that lands for the candidate. A `Stop` ends the merge. */
+  /** Returns the commit that lands for a checked candidate; a `Stop` ends the merge. */
   seal: (candidate: Candidate) => Promise<{ kind: "sealed"; commit: string } | { kind: "stopped"; stop: Stop }>;
   /** After `seal`: brings in what other hosts landed on the target. */
   refreshTarget?: () => Promise<void>;
-  /** Right before each try to move the target, which waits for it. A throw prevents the move. */
+  /** Awaited before each try to move the target; a throw prevents the move. */
   beforeMove: (move: { commit: string; before: string }) => void | Promise<void>;
-  /** After the move, still in the turn: what no other merge into this target may overtake. */
+  /** Runs after the move, before any other queued merge into this target gets its turn. */
   landed: (landing: Landed) => Promise<void>;
 } & (
   | { checks: Checks<Run> | null; skipsQueue?: false }
-  /** Only a merge without checks may go without a turn. */
   | { checks: null; skipsQueue: true }
 );
 
@@ -64,12 +55,10 @@ export type QueueResult<Stop, Run extends CheckRun> =
   | { kind: "checks_failed"; run: Run }
   /** `stop` turned true, or a wait was killed, before the turn came. */
   | { kind: "cancelled" }
-  /** The merged branch moved during the checks of every attempt; `head`: the last commit checked. */
+  /** The merged branch moved during every attempt; `head` is the last commit checked. */
   | { kind: "branch_moved"; head: string }
-  /** The move of the last attempt, never `moved`. */
   | Exclude<MoveResult, { kind: "moved" }>;
 
-/** A merge's place in the queue of its target. */
 interface Place {
   queue: Pool<QueuedMerge>;
   self: QueuedMerge;
@@ -92,15 +81,14 @@ async function placeInQueue<Stop, Run extends CheckRun>(request: MergeRequest<St
   // Encoded: a branch name's slashes would nest one target's queue in another's.
   const dir = join(gitDir, QUEUES_DIR, encodeURIComponent(request.target));
   const sharing = request.checks?.sharing;
-  // The id is unique per merge: two merges of one process queue as two takers.
+  // A new id per merge: two merges of one process queue separately.
   const self: QueuedMerge = { id: crypto.randomUUID(), branch: request.branch, gates: sharing?.key ?? null, dropped: sharing?.drops ?? [] };
   return { queue: pool<QueuedMerge>({ dir, size: 1, pollMs: QUEUE_POLL_MS }), self };
 }
 
-/** Takes the queue's slot; null once it is held, else why the merge left the queue. */
+/** Returns null once the turn is held, else why the merge left the queue. */
 async function waitForTurn<Stop, Run extends CheckRun>(request: MergeRequest<Stop, Run>, { queue, self }: Place): Promise<QueueResult<Stop, Run> | null> {
   let left: QueueResult<Stop, Run> = { kind: "cancelled" };
-  /** Between looks: reports the place, sleeps and lets the caller follow the target; true leaves the queue. */
   const wait = async (): Promise<boolean> => {
     const waiters = await queue.look();
     const waitersAhead = waiters.findIndex((waiter) => waiter.owner.id === self.id);
@@ -123,7 +111,7 @@ async function takeTurn<Stop, Run extends CheckRun>(request: MergeRequest<Stop, 
   }
 }
 
-/** One attempt to land; null when a branch moved under it and another attempt is left. */
+/** Returns null when a branch moved under the attempt and another one is left. */
 async function attemptMerge<Stop, Run extends CheckRun>(
   request: MergeRequest<Stop, Run>,
   place: Place | null,
@@ -131,7 +119,7 @@ async function attemptMerge<Stop, Run extends CheckRun>(
 ): Promise<QueueResult<Stop, Run> | null> {
   const { exec, cwd, target } = request;
   const isLastAttempt = attempt === MERGE_ATTEMPTS;
-  // `cleanup`: a cancel during the checks must still end in their result, not in a killed git command.
+  // `cleanup`: after a cancel during the checks, their result must still come out.
   const hasLeftHead = async (head: string): Promise<boolean> => (await git(request.cleanup, cwd, ["rev-parse", "HEAD"])) !== head;
 
   const prepared = await request.prepare(attempt);
@@ -139,16 +127,14 @@ async function attemptMerge<Stop, Run extends CheckRun>(
   const { candidate } = prepared;
   const run = await runChecks(request, place, candidate);
   if (run !== null) request.checked(run);
-  // The checks of a branch that moved under them ran on no commit's tree: neither their pass nor their failure counts.
+  // If the branch moved during the checks, neither their pass nor their failure counts.
   if (await hasLeftHead(candidate.head)) return isLastAttempt ? { kind: "branch_moved", head: candidate.head } : null;
   if (run !== null && run.failing !== null) return { kind: "checks_failed", run };
 
   const sealed = await request.seal(candidate);
   if (sealed.kind === "stopped") return sealed;
   const { commit } = sealed;
-  // Checked too while attempts are left; after this look, or in the last attempt, it stays on the branch.
   if (!isLastAttempt && (await hasLeftHead(candidate.head))) return null;
-  // Another host's landing during the checks: this one is tested again on top of it. The last attempt fails at the move.
   await request.refreshTarget?.();
   if (!isLastAttempt && (await isTargetAhead(request, commit))) return null;
 
@@ -163,7 +149,7 @@ async function attemptMerge<Stop, Run extends CheckRun>(
   return { kind: "landed", ...landing };
 }
 
-/** The run that judges the candidate; null when none is needed. */
+/** Returns null when the candidate needs no run of its own. */
 async function runChecks<Stop, Run extends CheckRun>(request: MergeRequest<Stop, Run>, place: Place | null, candidate: Candidate): Promise<Run | null> {
   const { checks, exec, cwd, status } = request;
   if (checks === null || candidate.isProven) return null;
@@ -179,7 +165,6 @@ async function runChecks<Stop, Run extends CheckRun>(request: MergeRequest<Stop,
   return run({ kind: "alone", candidate });
 }
 
-/** Whether `refs/heads/<target>` holds commits that `commit` does not. */
 async function isTargetAhead({ exec, cwd, target }: Commands & { cwd: string; target: string }, commit: string): Promise<boolean> {
   const result = await exec(["git", "merge-base", "--is-ancestor", `refs/heads/${target}`, commit], { cwd });
   const isAnswered = !result.killed && (result.exitCode === 0 || result.exitCode === 1);

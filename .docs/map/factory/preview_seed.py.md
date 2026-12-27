@@ -1,6 +1,23 @@
 # `factory/preview_seed.py`
 
-Fills a claimed app before its processes start, so that a UI check finds one example of each kind of content.
+Fills a claimed app with sample content before it starts, so that a UI check finds one example of each kind.
+
+An `on_claim` step of factory.yaml: it creates a git repository, a document, stored agent threads, a sample factory plan and a links.json with deep links to each.
+
+Consumes:
+- The preview's GIGACHAD_DATABASE_URL, GIGACHAD_BASE_DIR, GIGACHAD_DEV_USER, GIGACHAD_ENGINE_DIR and MEMORY_STORE_ROOT
+- The files in factory/preview_samples/
+- preview_sample_plan.add_sample_plan
+
+Provides:
+- `links.json` in the data folder, the `?open=` links that src/frontend/app/_components/deepLink.ts reads
+
+Invariants:
+- It calls no model and no network, as it runs at every claim
+- It writes only into the preview's database, data folder and engine folder; threads are owned with `ThreadOwners.adopt`, because `register` appends to the owner's record
+
+Facts:
+- Session files are written by hand in Pi's format, as packages/harness-bridge/src/pi/sessionFile.ts reads it
 
 ## Directory
 

@@ -1,7 +1,4 @@
-/**
- * The queue's files, which older factory releases working in the same repository read and write: their names and shapes
- * are written out here literally.
- */
+// Older factory releases read and write the queue's files: names and shapes are literal here on purpose.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -29,7 +26,6 @@ const request = (name: string): Request => merges.request(name, { [`${name}.txt`
 const readJson = (...path: string[]) => JSON.parse(readFileSync(join(queueDir, ...path), "utf8"));
 const waiting = () => readdirSync(join(queueDir, "waiting"));
 
-/** A marker as an older release writes it, of a merge waiting in this process. */
 async function writeOlderMarker(id: string, branch: string, gates: string): Promise<string> {
   const name = `${process.pid}-${await procStart(process.pid)}-${process.ppid}-${crypto.randomUUID()}`;
   mkdirSync(join(queueDir, "waiting"), { recursive: true });

@@ -3,19 +3,20 @@
 Backend settings from the environment: storage folders, allowed browser origins, deployment mode and model keys.
 
 Consumes:
-- `GIGACHAD_*` variables, `XDG_STATE_HOME`, `OLLAMA_BASE_URL` and `MINERU_SERVER_URL`
+- `GIGACHAD_*` variables, `XDG_STATE_HOME`, `PI_CODING_AGENT_DIR`, `MEMORY_STORE_ROOT`, `FACTORY_SANDBOX_ENV`, `OLLAMA_BASE_URL` and `MINERU_SERVER_URL`
 
 Provides:
-- Storage roots for documents and workbench files, and the state directory
-- Whether the process runs as production, development or a task preview
+- Storage roots for documents and workbench files, the state directory, Pi's agent folder and the memory store folder
+- Whether the process runs as production, development or a preview
 
 Invariants:
-- The allowed-origins list holds only the owner's entries; the desktop app's origin is trusted separately and never listed
-- No production model may be named here: helper models come from `model-defaults.yaml`, chats use the user's last model
+- The allowed-origins list holds only the owner's entries; the app's Tauri origins are trusted separately and never listed
+- No production model is to be named here: helper models come from `model-defaults.yaml`, chats use the user's last model
 
 Facts:
+- The test model named here also seeds the model defaults of a store that has none yet (`lib/model_access/model_provider_store.py`), production included
 - The origin list defaults to `*`, which production counts as unsafe
-- Folders, origins and service URLs are read once at import; mode checks and the state directory are read on every call
+- Folders under the storage root, origins and service URLs are read once at import; mode checks, the state directory and the Pi and memory folders are read on every call
 - A preview is recognised by the variable `FACTORY_SANDBOX_ENV` being set, whatever its value
 - Without `MINERU_SERVER_URL` the backend parses PDFs locally, one process per PDF
 
@@ -34,7 +35,6 @@ Facts:
 - [`src/backend/server.py`](backend/server.py.md)
 - [`src/backend/ui.py`](backend/ui.py.md)
 - [`src/backend/websocket_origin.py`](backend/websocket_origin.py.md)
-- [`src/lib/assistant/legacy/deep_research.py`](lib/assistant/legacy/deep_research.py.md)
 - [`src/lib/content/attachment_materialize.py`](lib/content/attachment_materialize.py.md)
 - [`src/lib/content/document_library.py`](lib/content/document_library.py.md)
 - [`src/lib/content/document_service.py`](lib/content/document_service.py.md)
@@ -78,12 +78,12 @@ Facts:
 | [`CORS_ORIGINS`](#interface-CORS_ORIGINS) | constant | ×3 | ×7 |  | `src/config.py:20` |
 | [`memory_store_root`](#interface-memory_store_root) | function | ×3 | ×3 | The memory store's folder, `MEMORY_STORE_ROOT` or `~/.pi/memory_store`, resolved on every call. | `src/config.py:33-35` |
 | [`DOCUMENTS`](#interface-DOCUMENTS) | constant | ×2 | ×3 |  | `src/config.py:13` |
-| [`OLLAMA_BASE_URL`](#interface-OLLAMA_BASE_URL) | constant | ×2 | ×4 |  | `src/config.py:95` |
 | [`is_development`](#interface-is_development) | function | ×2 | ×2 | Whether this process runs as a local development checkout. | `src/config.py:43-45` |
 | [`is_production`](#interface-is_production) | function | ×2 | ×3 | Whether this process runs as the production deployment. | `src/config.py:38-40` |
 | [`FACTORY_SANDBOX_VARIABLE`](#interface-FACTORY_SANDBOX_VARIABLE) | constant | ×1 | ×1 |  | `src/config.py:61` |
 | [`MINERU_SERVER_URL`](#interface-MINERU_SERVER_URL) | constant | ×1 | ×2 |  | `src/config.py:99` |
 | [`MODEL_DEFAULT_KEYS`](#interface-MODEL_DEFAULT_KEYS) | constant | ×1 | ×1 |  | `src/config.py:91` |
+| [`OLLAMA_BASE_URL`](#interface-OLLAMA_BASE_URL) | constant | ×1 | ×2 |  | `src/config.py:95` |
 | [`TEMPLATES`](#interface-TEMPLATES) | constant | ×1 | ×1 |  | `src/config.py:17` |
 | [`TEST_MODEL`](#interface-TEST_MODEL) | constant | ×1 | ×1 |  | `src/config.py:93` |
 | [`WORKBENCH`](#interface-WORKBENCH) | constant | ×1 | ×1 |  | `src/config.py:15` |
@@ -157,14 +157,6 @@ The memory store's folder, `MEMORY_STORE_ROOT` or `~/.pi/memory_store`, resolved
 DOCUMENTS
 ```
 
-<a id="interface-OLLAMA_BASE_URL"></a>
-
-**`OLLAMA_BASE_URL`** · `src/config.py:95` · constant · ×2 files · ×4 uses
-
-```python
-OLLAMA_BASE_URL
-```
-
 <a id="interface-is_development"></a>
 
 **`is_development`** · `src/config.py:43-45` · function · ×2 files · ×2 uses
@@ -207,6 +199,14 @@ MINERU_SERVER_URL
 
 ```python
 MODEL_DEFAULT_KEYS
+```
+
+<a id="interface-OLLAMA_BASE_URL"></a>
+
+**`OLLAMA_BASE_URL`** · `src/config.py:95` · constant · ×1 files · ×2 uses
+
+```python
+OLLAMA_BASE_URL
 ```
 
 <a id="interface-TEMPLATES"></a>

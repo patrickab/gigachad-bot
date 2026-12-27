@@ -1,12 +1,4 @@
-"""The backend workers' way to the one `lib.host_programs.plugins.PluginHost`, which `backend.plugin_service` runs.
-
-- Every worker shares its servers and open pages over the Unix socket `GIGACHAD_PLUGINS_SOCKET`: a change one worker's call
-  makes reaches the page another worker serves, and a plugin has one process
-- `RemotePluginHost` has the methods of `PluginHost` the routes call and raises the same exceptions, `UpstreamUnavailable`
-  when the service does not answer
-- Without the variable the host runs in this process, right only for a backend with a single worker (previews, tests).
-  `run-backend.sh` always sets it
-"""
+"""A backend worker's access to the plugin host all workers share, over the plugin service's Unix socket."""
 
 from __future__ import annotations
 
@@ -35,7 +27,7 @@ _CONNECT_SECONDS = 10.0
 
 
 class RemotePluginHost:
-    """`PluginHost` in the plugin service. Lives on the event loop."""
+    """`PluginHost` in the plugin service; `UpstreamUnavailable` when it does not answer. Lives on the event loop."""
 
     def __init__(self, socket: str) -> None:
         self._socket = socket
@@ -54,7 +46,7 @@ class RemotePluginHost:
 
     @contextlib.asynccontextmanager
     async def page(self, plugin: Plugin, project: Path | None, listener: Listener) -> AsyncIterator[asyncio.Future[None]]:
-        """As `PluginHost.page`; the future is done once the service is gone."""
+        """Like `PluginHost.page`; the future is done once the service is gone."""
         from websockets.asyncio.client import unix_connect
         from websockets.exceptions import WebSocketException
 
@@ -78,7 +70,7 @@ class RemotePluginHost:
                 await asyncio.gather(forwarding, return_exceptions=True)
 
     async def close(self) -> None:
-        """Close this worker's connections; the service keeps the plugins running."""
+        """Close the connections; the plugins keep running."""
         await self._client.aclose()
 
     async def _post(self, path: str, plugin: Plugin, project: Path | None, **body: object) -> Any:  # noqa: ANN401 - an action's JSON
@@ -101,7 +93,8 @@ _remote: RemotePluginHost | None = None
 
 
 def host() -> RemotePluginHost | PluginHost:
-    """The host this worker's routes use. Call on the event loop."""
+    """The plugin service's host, or this process's own without `GIGACHAD_PLUGINS_SOCKET`. Call on the event loop."""
+    # The own host is only right for a backend with a single worker
     global _remote
     if socket := os.environ.get(SOCKET_VARIABLE):
         _remote = _remote or RemotePluginHost(socket)
@@ -110,7 +103,7 @@ def host() -> RemotePluginHost | PluginHost:
 
 
 async def aclose() -> None:
-    """For the end of the worker: close its connections, or its own host with the plugins it runs."""
+    """Close the connections to the service, or this process's own host with its plugins."""
     global _remote
     current, _remote = _remote or plugins.host, None
     await current.close()

@@ -32,8 +32,8 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`PendingMessages.tsx`](threads/PendingMessages.tsx.md)     | The list of messages an agent has not read yet, shown above the message box, each to edit, remove or send now. |
 | [`SecretRequestCard.tsx`](threads/SecretRequestCard.tsx.md) | The card in which a user answers or declines an agent's request for a secret such as a password or token. |
 | [`WorkspaceProgress.tsx`](threads/WorkspaceProgress.tsx.md) | How far the gates of a workspace's merge or full run are, for desktop and phone: the share and time left, a circle that… |
-| [`WorkspaceSteps.tsx`](threads/WorkspaceSteps.tsx.md)       | A workspace's way into its target as a chain of steps (./mergeSteps), for desktop and phone: one line per step, opened… |
-| [`mergeSteps.ts`](threads/mergeSteps.ts.md)                 | The way of a workspace's work into its target as a chain of steps, for desktop and phone: Review, Fix, as many rounds… |
+| [`WorkspaceSteps.tsx`](threads/WorkspaceSteps.tsx.md)       | Draws a workspace's review, fix, merge and full-run steps as an expandable chain, on desktop and phone |
+| [`mergeSteps.ts`](threads/mergeSteps.ts.md)                 | Turns a workspace's record into the steps to its target: review and fix rounds, merge and full run |
 | [`renderers.ts`](threads/renderers.ts.md)                   | The registry through which features add their own rendering for special items in an agent thread's transcript. |
 | [`sessionCheckouts.ts`](threads/sessionCheckouts.ts.md)     | Decides which checkout, folder and worktree an agent session is shown under, on desktop and phone. |
 | [`skillText.ts`](threads/skillText.ts.md)                   | Recognises the skill text a sent message starts with and shows it as the short `/skill:` call the user typed. |

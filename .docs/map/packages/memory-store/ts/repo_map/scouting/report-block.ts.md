@@ -1,6 +1,15 @@
 # `packages/memory-store/ts/repo_map/scouting/report-block.ts`
 
-The JSON block a scout ends its report with: the rules that ask for it, and the readers of the block and its values.
+Reads the JSON block a map scout ends its report with and checks the values in it.
+
+The check, workflow and decoupling passes get structured results from scouts this way.
+
+Consumes:
+- A scout's report as text
+
+Provides:
+- The rules that ask a scout for the block
+- The parsed last fenced `json` block, and value readers that throw an error naming the place, so a retry can be told the fault
 
 ## Directory
 

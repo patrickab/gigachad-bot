@@ -31,7 +31,7 @@ Resolution starts from a working folder plus the thread's own deviations and, if
 | [`layerFile.ts`](places/layerFile.ts.md)       | Reads and validates place files and role files, including the base roles a role file includes. |
 | [`merge.ts`](places/merge.ts.md)               | Merges the layered agent settings into one agent definition and records which layer set each value. |
 | [`piAgentDir.ts`](places/piAgentDir.ts.md)     | Finds the user's Pi agent folder, where Pi keeps its settings, extensions and prompts. |
-| [`piExtras.ts`](places/piExtras.ts.md)         | Completes a place's Pi extras: turns what place and role files write into what the Pi engine takes. The one home of… |
+| [`piExtras.ts`](places/piExtras.ts.md)         | Turns the Pi settings written in place and role files into what the Pi engine accepts. |
 | [`projectFile.ts`](places/projectFile.ts.md)   | Finds the project's agent settings file for a folder and reads it as committed on the default branch. |
 | [`resolvePlace.ts`](places/resolvePlace.ts.md) | Works out the full agent setup for a folder from the global, role, project, agent and per-thread settings. |
 | [`types.ts`](places/types.ts.md)               | Public types of layered agent settings: a thread's deviations, the resolved result, its origins and errors. |

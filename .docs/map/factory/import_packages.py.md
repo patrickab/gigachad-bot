@@ -1,6 +1,17 @@
 # `factory/import_packages.py`
 
-The import-linter contract type `packages`: checks src/lib against the list of its packages in pyproject.toml.
+Custom import rule that checks the Python library's packages only import what their declared list allows.
+
+Consumes:
+- The package list in pyproject.toml under import-linter's configuration
+- The modules as files below src/lib, and import-linter's import graph
+
+Provides:
+- The contract type `packages`: unlisted modules, unread folders, cycles in may_import, non-interface imports and forbidden package imports each become one problem line starting with `- `
+
+Facts:
+- It is run by `check_python_imports` in factory/gates.sh, whose summary finds its problems by the leading `- `
+- `lib` importing `backend` is checked by another contract, not here
 
 ## Directory
 

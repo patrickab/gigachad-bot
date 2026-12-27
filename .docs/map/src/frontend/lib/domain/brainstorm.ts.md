@@ -2,32 +2,26 @@
 
 Types of a factory brainstorm (ideas, questions, decisions, plans) and the rules for which card fields can be edited
 
-A brainstorm is the agent factory's record of ideas, questions, decisions, plans and specifications before work starts, linked as a graph. The factory publishes its items loosely typed; this file narrows them to the fields the frontend reads and holds what is the app's own: the editable card fields, the plan's store name and the message type of a change notice.
+A brainstorm is the agent factory's record of ideas, questions, decisions, plans and specifications before work starts, linked as a graph. The factory publishes its items loosely typed; this file narrows them to the fields the frontend reads and holds the app's own editable card fields.
 
 Consumes:
-- The factory release's published answer types, taken from the committed copy in `lib/factory-answers`
-- The hand-written shape of the plan, wave and task graph (`work`), until a release publishes it
+- The factory release's published answer types, among them the work graph
 
 Provides:
 - The record fields that the factory answer parser checks brainstorm items against
 - The one table of what a card edits: its title field and its text fields
-- The narrowed answer that holds what hangs under ended plans and the long texts, for a reader of slim answers
 
 Invariants:
-- Only types are imported from the factory package, so the bundle carries nothing of the release
-- `from` (parent item ids) links records; only links between specifications order plans
-- Every record name must be listed here: one the factory adds fails the type check until it is named
+- Only types are imported from the factory package
+- Every record name must be listed: one the factory adds fails the type check until named
 
 Facts:
-- All record fields are optional on an item because older items lack newer fields: readers must default them
-- `work` is absent from an older factory's answer: readers need a fallback
-- A plan's `after` is a leftover of older factories; a specification's `after` is not typed here: links, reasons and fulfilment are read from `work`
-- Narrowing an answer is a plain cast without a check; the factory answer parser is what verifies a value
-- An absent cache token count means unknown (older factory), not zero
-- Points and feedback are reported back by a plan's stores: they are shown, never edited
-- A specification with an empty `repo` belongs to the brainstorm's own repository
-- `planStore` has no caller in the app, only its own test: the sidebar's `planStore` is an unrelated callback parameter
-- `settledPlans` and `unloadedTextIds` are absent from a whole answer; `unloadedTextIds` is the reader's own and never part of an answer
+- All record fields are optional on an item because older items lack newer fields
+- A question has title and text but no field for answer options
+- Narrowing an answer is a plain cast; the factory answer parser is what verifies a value
+- `work` and a plan's `after` are absent from an older factory's answer
+- An absent cache token count means unknown, not zero
+- Points and feedback are shown, never edited
 
 ## Directory
 

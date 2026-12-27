@@ -1,17 +1,15 @@
 
--- Runs inside the embedded Neovim and ties its saves, yanks, clipboard and keys to the app, over the RPC channel of
--- `lib.host_programs.neovim_rpc`, which loads this file. `lib.host_programs.neovim_session` runs it with its `options`.
--- It is one chunk that reads its argument from `...`, not a module to `require`.
+-- Ties the embedded Neovim's saves, yanks, clipboard and keys to the app over an RPC channel.
+-- One chunk that reads its options from `...`, not a module to `require`.
 local options = ...
 local channel, own_clipboard = options.channel, options.own_clipboard
 local base_path = options.base_path
 if base_path == vim.NIL then base_path = nil end
--- A message longer than the command line would stop Neovim at a hit-enter or "more" prompt, and a stopped Neovim answers no request
--- (an LSP client quitting is such a message). Set after the user's config, the messages wait and go away by themselves
+-- Neovim answers no request while it waits at a hit-enter or "more" prompt (a long LSP message is enough).
+-- Set here, after the user's config
 vim.o.more = false
 pcall(function() vim.o.messagesopt = "wait:2000,history:500" end)
 
--- Buffers of the documents by id, and back
 local tracked = {}
 local ids = {}
 local current_id = nil
@@ -22,8 +20,7 @@ local function buffer_of(id)
   return buffer
 end
 
--- Virtual names of the notebook texts' buffers, the name each one keeps, and the autocmd refusing `:r` of it. `:r` fires no
--- autocmd of the buffer it reads into, so reads are refused by name, from any buffer.
+-- `:r` fires no autocmd of the buffer it reads into, so it is refused by name, from any buffer
 local virtual_names = {}
 local read_refusals = {}
 
@@ -80,7 +77,7 @@ local function highlight_remote_edit(buffer, first, count)
   end, REMOTE_EDIT_HIGHLIGHT_MS)
 end
 
--- Rewrites only the changed line ranges, bottom-up, so cursor, view and marks stay on their text.
+-- Only changed ranges, bottom-up, so cursor, view and marks stay on their text
 local function apply_text(buffer, text)
   local new_lines = stored_lines(buffer, text)
   local old_lines = vim.api.nvim_buf_get_lines(buffer, 0, -1, false)
@@ -95,8 +92,6 @@ local function apply_text(buffer, text)
   end
 end
 
--- Reports the unsaved text of Markdown documents to the caller, which renders it: at most every `REPORT_MS` while it changes, and
--- once without a text when the buffer agrees with the stored file again.
 local REPORT_MS = 100
 local watched, report_waits, reported = {}, {}, {}
 
@@ -120,13 +115,12 @@ local function report_soon(buffer)
   end, REPORT_MS)
 end
 
--- Follows the changes of the loaded `buffer` when it holds a Markdown document. `:e!` detaches it, so it is attached again.
 local function watch_text(buffer)
   if ids[buffer] == nil or watched[buffer] or not is_markdown(ids[buffer]) or not vim.api.nvim_buf_is_loaded(buffer) then return end
   watched[buffer] = vim.api.nvim_buf_attach(buffer, false, {
     on_lines = function() report_soon(buffer) end,
     on_reload = function() report_soon(buffer) end,
-    on_detach = function()
+    on_detach = function() -- `:e!` detaches, so attach again
       watched[buffer] = nil
       vim.schedule(function()
         watch_text(buffer)
@@ -136,14 +130,12 @@ local function watch_text(buffer)
   })
 end
 
--- The text `:w` would store, whether it has unsaved edits, and the change tick `gigachad_set_text` checks.
 function _G.gigachad_buffer_state(id)
   local buffer = buffer_of(id)
   return { text = buffer_text(buffer), modified = vim.bo[buffer].modified, tick = vim.api.nvim_buf_get_changedtick(buffer) }
 end
 
--- Shows `text` as one undo step, false without a change when the buffer moved past `tick`.
--- `dirty` says whether the text has unsaved edits; without it the buffer keeps its state (unmodified: the text is on disk).
+-- False without a change when the buffer moved past `tick`. `dirty` sets the modified flag, nil keeps it.
 function _G.gigachad_set_text(id, text, tick, dirty)
   local buffer = buffer_of(id)
   if tick ~= vim.api.nvim_buf_get_changedtick(buffer) then return false end
@@ -155,27 +147,36 @@ function _G.gigachad_set_text(id, text, tick, dirty)
   return true
 end
 
--- Wipes the buffers other than `keep` named `name`.
 local function wipe_named(name, keep)
   for _, other in ipairs(vim.api.nvim_list_bufs()) do
     if other ~= keep and vim.api.nvim_buf_get_name(other) == name then vim.api.nvim_buf_delete(other, { force = true }) end
   end
 end
 
--- Names `buffer` `new_path`, keeping its modified flag. A buffer left under that name by an earlier rename would refuse it (E95),
--- the unloaded one Neovim leaves under the old name goes too, so `:e #` reads no file there.
+-- Set while a write only marks a renamed buffer as edited: BufWriteCmd then saves nothing.
+local is_marking_edited = false
+
 local function rename_buffer(buffer, new_path)
   local modified = vim.bo[buffer].modified
   local old_path = vim.api.nvim_buf_get_name(buffer)
   if old_path == new_path then return end
-  wipe_named(new_path, buffer)
+  wipe_named(new_path, buffer) -- a buffer left under the name would refuse it (E95)
   vim.api.nvim_buf_set_name(buffer, new_path)
-  wipe_named(old_path, buffer)
+  wipe_named(old_path, buffer) -- Neovim leaves one under the old name, `:e #` would read a file there
+  if virtual_names[buffer] ~= nil then
+    -- Until written once, a renamed buffer refuses a plain `:w` when a file exists at its name (E13)
+    is_marking_edited = true
+    -- Inside an autocommand that is not `nested` BufWriteCmd does not run: `acwrite` then fails instead of writing the disk
+    local buftype = vim.bo[buffer].buftype
+    vim.bo[buffer].buftype = "acwrite"
+    local is_marked, failure = pcall(vim.api.nvim_buf_call, buffer, function() vim.cmd("silent write!") end)
+    vim.bo[buffer].buftype = buftype
+    is_marking_edited = false
+    if not is_marked then vim.notify("Renamed buffer may need :w! to save: " .. tostring(failure), vim.log.levels.WARN) end
+  end
   vim.bo[buffer].modified = modified
 end
 
--- Sends the event of a keymap pressed in `buffer`: from visual mode with the id and the selected lines (leaving visual mode),
--- else with the id and the cursor line.
 local function notify_keymap(buffer, keymap)
   local id = ids[buffer]
   if id == nil then return end
@@ -192,7 +193,6 @@ end
 
 local mapped = {} -- per buffer, the indexes of the keymaps installed in it
 
--- Installs the keymaps whose `suffix` (if any) ends `buffer`'s id and removes the ones a rename made stop applying.
 local function install_keymaps(buffer)
   mapped[buffer] = mapped[buffer] or {}
   for index, keymap in ipairs(options.keymaps) do
@@ -207,7 +207,6 @@ local function install_keymaps(buffer)
   end
 end
 
--- Renames the buffer for a file that was renamed, `:w` and the saved message follow the new name.
 function _G.gigachad_rename(id, new_id, new_path)
   local buffer = buffer_of(id)
   -- Reported under the new id again, when that is a Markdown document too
@@ -224,7 +223,7 @@ function _G.gigachad_rename(id, new_id, new_path)
   report_soon(buffer)
 end
 
--- The window the documents show in: the current one, else the first window showing a document.
+-- The current window if it shows a document, else the first one that does
 local function work_window()
   local current = vim.api.nvim_get_current_win()
   if ids[vim.api.nvim_win_get_buf(current)] ~= nil then return current end
@@ -234,7 +233,6 @@ local function work_window()
   return current
 end
 
--- Makes the work window show the document, which stays loaded behind other documents.
 local function display(id)
   local buffer = tracked[id]
   local window = work_window()
@@ -245,7 +243,6 @@ local function display(id)
   watch_text(buffer)
 end
 
--- Inserts the lines of `text` below the cursor of the shown document, the cursor lands on the first one.
 function _G.gigachad_insert_lines(text)
   local window = work_window()
   local lines = vim.split(text, "\n", { plain = true })
@@ -255,8 +252,6 @@ function _G.gigachad_insert_lines(text)
   vim.api.nvim_win_set_cursor(window, { row + 1, 0 })
 end
 
--- The lines of the shown document, its 1-based cursor row, its buffer and its change tick, which `gigachad_insert_at` and
--- `gigachad_set_line` check.
 function _G.gigachad_cursor_state()
   local window = work_window()
   local buffer = vim.api.nvim_win_get_buf(window)
@@ -268,41 +263,33 @@ function _G.gigachad_cursor_state()
   }
 end
 
--- Whether the work window still shows `buffer` at change tick `tick`; the handle is compared first, so a wiped buffer's
--- tick is never read.
-local function unchanged(window, buffer, tick)
+-- The handle is compared first, so a wiped buffer's tick is never read
+local function is_unchanged(window, buffer, tick)
   return vim.api.nvim_win_get_buf(window) == buffer and vim.api.nvim_buf_get_changedtick(buffer) == tick
 end
 
--- Inserts `lines` below line `row` (0: above the first) of the shown document and puts the cursor on line `cursor_row`,
--- false without a change when the work window no longer shows `buffer` or it moved past `tick`.
+-- Inserts below line `row`, 0 for above the first. False without a change when the buffer is not shown or moved past `tick`.
 function _G.gigachad_insert_at(row, lines, cursor_row, buffer, tick)
   local window = work_window()
-  if not unchanged(window, buffer, tick) then return false end
+  if not is_unchanged(window, buffer, tick) then return false end
   vim.api.nvim_buf_set_lines(buffer, row, row, false, lines)
   vim.api.nvim_win_set_cursor(window, { cursor_row, 0 })
   return true
 end
 
--- Replaces line `row` of the shown document with `text`, false without a change when the work window no longer shows
--- `buffer` or it moved past `tick`.
 function _G.gigachad_set_line(row, text, buffer, tick)
-  if not unchanged(work_window(), buffer, tick) then return false end
+  if not is_unchanged(work_window(), buffer, tick) then return false end
   vim.api.nvim_buf_set_lines(buffer, row - 1, row, false, { text })
   return true
 end
 
--- Shows `text` as an error message.
 function _G.gigachad_show_error(text)
   vim.api.nvim_echo({ { text, "ErrorMsg" } }, true, {})
 end
 
--- The view while a passage out of sight is shown, see `gigachad_show_passage`
 local peek = nil
 local peek_keys = vim.api.nvim_create_namespace("gigachad_passage_keys")
 
--- Moves the cursor of the shown document to `line` (clamped to the buffer) and 0-based byte `column` (clamped to the line,
--- 0 without one), centred like `zz`.
 function _G.gigachad_goto_line(line, column)
   -- A real jump: the view from before a peek must not come back
   peek = nil
@@ -315,10 +302,6 @@ function _G.gigachad_goto_line(line, column)
   vim.api.nvim_win_call(window, function() vim.cmd("normal! zz") end)
 end
 
--- Shows a passage of the document like a visual selection, without selecting: the cursor stays where the user has it.
--- The view moves only in normal mode and only when the passage is out of sight. A window cannot show lines without its
--- cursor, so the cursor goes along until the passage is cleared or a key is pressed: both put it back first.
--- `first` and `last` are { 0-based row, 0-based byte column }, `last` exclusive; nil clears. False when the text is not there.
 local passage_namespace = vim.api.nvim_create_namespace("gigachad_passage")
 
 local function end_peek()
@@ -335,6 +318,7 @@ local function end_peek()
   end)
 end
 
+-- A window cannot show lines without its cursor, so the cursor goes along until a key press or a clear puts it back
 local function peek_at(window, buffer, row)
   if vim.api.nvim_get_mode().mode ~= "n" then return end
   vim.api.nvim_win_call(window, function()
@@ -347,6 +331,8 @@ local function peek_at(window, buffer, row)
   end)
 end
 
+-- Highlights without selecting. `first` and `last` are { 0-based row, 0-based byte column }, `last` exclusive; nil clears.
+-- False when the text is not there.
 function _G.gigachad_show_passage(id, first, last)
   for buffer in pairs(ids) do
     if vim.api.nvim_buf_is_valid(buffer) then vim.api.nvim_buf_clear_namespace(buffer, passage_namespace, 0, -1) end
@@ -365,11 +351,9 @@ end
 -- Set by a `:w` the caller stored, so `<C-CR>` runs a cell only after a save that went through
 local saved = false
 
--- `# %%`, alone or followed by whitespace and a title or kind
 local function is_marker(line) return line == "# %%" or line:match("^# %%%%%s") ~= nil end
 
--- 0-based rows of a notebook text that are IPython, not Python: line magics (`%time f()`), shell escapes (`!pip`), assigned ones
--- (`files = !ls`) and every line of a cell from a cell magic (`%%bash`) on
+-- 0-based rows that are IPython, not Python: line magics, shell escapes (also assigned, `files = !ls`) and cell magic cells
 local function ipython_rows(buffer)
   local rows, in_cell_magic = {}, false
   for row, line in ipairs(vim.api.nvim_buf_get_lines(buffer, 0, -1, false)) do
@@ -383,7 +367,7 @@ local function ipython_rows(buffer)
   return rows
 end
 
--- Diagnostics starting on a notebook text's IPython rows are dropped: there an LSP or linter only reports Python syntax errors
+-- On IPython rows an LSP or linter only reports Python syntax errors
 local set_diagnostics = vim.diagnostic.set
 vim.diagnostic.set = function(namespace, bufnr, diagnostics, opts)
   local buffer = (bufnr == nil or bufnr == 0) and vim.api.nvim_get_current_buf() or bufnr
@@ -394,8 +378,6 @@ vim.diagnostic.set = function(namespace, bufnr, diagnostics, opts)
   return set_diagnostics(namespace, bufnr, diagnostics, opts)
 end
 
--- Saves the notebook text (`:w`), then tells the caller to run the cell at the cursor. With `advance` the cursor moves on to the
--- first line of the next cell, a new cell is appended after the last one.
 local function run_cell(buffer, advance)
   saved = false
   local ok, failure = pcall(vim.cmd.write)
@@ -419,9 +401,8 @@ local function run_cell(buffer, advance)
   vim.api.nvim_win_set_cursor(window, { vim.api.nvim_buf_line_count(buffer), 0 })
 end
 
--- A notebook's text under the virtual name `name`: never read from (`:r` of it is refused) or written to it, no swap or undo
--- file. A rename the caller did not ask for (`:sav`, `:file`) is undone once the command finished. The empty `buftype` stays,
--- else `vim.fs.root` would ignore the name and the LSP would find no project.
+-- Nothing is read from or written to `name`. The `buftype` stays empty, else `vim.fs.root` would ignore the name and the
+-- LSP would find no project.
 local function virtualize(buffer, name)
   set_virtual_name(buffer, name)
   vim.bo[buffer].swapfile = false
@@ -445,6 +426,7 @@ local function virtualize(buffer, name)
     buffer = buffer,
     callback = function() vim.api.nvim_echo({ { "The notebook is only written whole, with :w" } }, true, {}) end,
   })
+  -- Undoes a rename the caller did not ask for (`:sav`, `:file`)
   vim.api.nvim_create_autocmd("BufFilePost", {
     buffer = buffer,
     callback = function()
@@ -458,8 +440,7 @@ local function virtualize(buffer, name)
   end
 end
 
--- `save` answers { text = stored text, merged = whether edits made elsewhere changed the buffer's text }. A `virtual` buffer is a
--- notebook's text named `name`, the others are private copies.
+-- A `virtual` buffer is a notebook's text, the others are private copies
 local function track(name, id, virtual)
   if tracked[id] ~= nil then untrack(id) end
   local buffer = vim.fn.bufadd(name)
@@ -468,7 +449,9 @@ local function track(name, id, virtual)
   ids[buffer] = id
   vim.api.nvim_create_autocmd("BufWriteCmd", {
     buffer = buffer,
+    nested = true, -- a rename may arrive while `save` is awaited
     callback = function()
+      if is_marking_edited then return end
       local text = buffer_text(buffer)
       local ok, stored = pcall(vim.rpcrequest, channel, "save", ids[buffer], text)
       if not ok then error("Save failed: " .. tostring(stored), 0) end
@@ -485,7 +468,6 @@ local function track(name, id, virtual)
   if virtual then virtualize(buffer, name) end
 end
 
--- Saves the document like `:w` when it has unsaved edits. Answers why it could not, nil once it is stored.
 function _G.gigachad_write(id)
   local buffer = buffer_of(id)
   if not vim.bo[buffer].modified then return nil end
@@ -494,13 +476,12 @@ function _G.gigachad_write(id)
   return nil
 end
 
--- Opens a private copy as a new document and shows it.
 function _G.gigachad_open(private_path, id)
   track(private_path, id)
   display(id)
 end
 
--- Shows an open document, false when its buffer is gone (unloaded or deleted) and the document has to be opened again.
+-- False when the buffer was unloaded or deleted and the document has to be opened again
 function _G.gigachad_show(id)
   local buffer = tracked[id]
   if buffer == nil then return false end

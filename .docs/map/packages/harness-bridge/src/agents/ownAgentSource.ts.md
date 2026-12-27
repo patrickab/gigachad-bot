@@ -1,6 +1,21 @@
 # `packages/harness-bridge/src/agents/ownAgentSource.ts`
 
-The owner's file format of an agent (contract `agent-definition`): `ownAgentSource` reads the owner's agents, one…
+Reads the owner's agent files, one markdown file per agent, and offers them as a source of agents.
+
+Consumes:
+- Agent files, by default under `~/.os/chezmoi/dot_agents/agents`
+- The owner's skill library for skills agents name
+- The check of an agent and the frontmatter split
+
+Provides:
+- An agent source with id `own` without versions
+- A synchronous read of one agent file from any path
+
+Facts:
+- Everything is read anew at every call
+- Listing logs and leaves out a broken file; reading that agent rejects with all its problems
+- Short forms of model, skills and connectors are expanded, and a key without a value counts as absent
+- File names must be lower case letters, digits and `-`, else the file is ignored
 
 ## Directory
 
