@@ -122,10 +122,10 @@
 #   - A change of a package's tests reaches lint and python alone, one of its pyproject.toml also types and openapi
 # - lint checks Python files changed against the merge base with origin/master (the tree predates ruff's rules) and
 #   the frontend with eslint
-# - Python of src/lib and src/backend but its tests, configured in pyproject.toml: `types` checks it with ty against the
+# - Python of src/lib, src/backend and perf/ but its tests, configured in pyproject.toml: `types` checks it with ty against the
 #   known errors in ty-baseline.json, and its import rules with import-linter (`backend` imports `lib`, never the reverse; no cycles;
 #   factory/import_packages.py defines the rule type for a list of packages). Both check all of it, and with
-#   --changed or --affected only when the change holds a Python file of src/ that is no test, a package's pyproject.toml, a path
+#   --changed or --affected only when the change holds a Python file of src/ or perf/ that is no test, a package's pyproject.toml, a path
 #   no rule knows (the root's pyproject.toml is one) or, for ty alone, the baseline
 # - desktop builds the app as .docs/desktop.md does: the static export (`npm run build`), then
 #   `cargo tauri build --bundles deb` with the toolchain of src/desktop/mise.toml. Only
@@ -138,7 +138,7 @@
 #   - the copies of the factory's answers (src/frontend/lib/factory-answers/) with packages/agent-factory
 #     (scripts/sync-factory-answers.sh --check)
 #   - Of src/frontend/ only these files and the packages (the generator's version) reach it
-# - The root package.json is a bun workspace of genai-host, packages/* and src/c4: one bun.lock and one node_modules at the root.
+# - The root package.json is a bun workspace of genai-host, packages/*, perf and src/c4: one bun.lock and one node_modules at the root.
 #   packages/<name>/ are libraries with their own package.json, README, types and tests. The `types` step runs
 #   `bun run types` and the `packages` step the tests in each package (with --changed: each one a change reaches),
 #   agent-factory's without src/scenarios/, its release's check. A run without the `types` step checks the types in the
@@ -411,6 +411,8 @@ set_reached_steps() {
         src/c4/*) reached_steps="types c4 python" ;;
         conftest.py|tests/*.py|src/lib/*/tests/*.py) reached_steps="lint python" ;;
         src/*.py|src/lib/*/pyproject.toml) reached_steps="lint types python openapi" ;;
+        # Its recorders run in the backend and, in TypeScript, in genai-host and harness-bridge's Pi service.
+        perf/*) reached_steps="lint types python packages genai-host" ;;
         db/*) reached_steps="python" ;;
         "$TY_BASELINE") reached_steps="types" ;;
         *) reached_steps="${all_steps[*]}" ;;
@@ -427,7 +429,8 @@ select_steps() {
     printf '%s\n' "$wanted"
 }
 
-# The packages the changed paths on stdin reach, all of them for a path outside the parts `select_steps` knows.
+# The packages the changed paths on stdin reach, all of them for a path outside the parts `select_steps` knows. perf/'s
+# TypeScript reaches the packages that depend on it.
 reached_package_dirs() {
     local paths dir
     paths="$(cat)"
@@ -437,7 +440,10 @@ reached_package_dirs() {
     fi
     while IFS= read -r dir; do
         [[ ! -d $dir ]] || printf '%s/\n' "$dir"
-    done < <(grep -oE '^packages/[^/]+' <<<"$paths" | sort -u)
+    done < <({
+        grep -oE '^packages/[^/]+' <<<"$paths" || true
+        ! grep -qE '^perf/.*\.(ts|json)$' <<<"$paths" || grep -l '"perf": "workspace:' packages/*/package.json | sed 's|/package.json$||'
+    } | sort -u)
 }
 
 # The package folders $@ and every package that depends on one of them (`workspace:` in its package.json), through others too.
@@ -456,12 +462,12 @@ with_dependent_packages() {
 }
 
 has_path_of_no_part() {
-    [[ -n $1 ]] && grep -qvE '^(src/frontend/|src/desktop/|src/c4/|genai-host/|pi-extensions/|packages/|(src|tests)/.*\.py$|conftest\.py$|src/lib/[^/]+/pyproject\.toml$|db/|\.docs/|docs/|explorations/|README\.md$|CHANGELOG\.md$|CONTEXT\.md$|LICENSE$|ty-baseline\.json$)' <<<"$1"
+    [[ -n $1 ]] && grep -qvE '^(src/frontend/|src/desktop/|src/c4/|genai-host/|pi-extensions/|packages/|perf/|(src|tests)/.*\.py$|conftest\.py$|src/lib/[^/]+/pyproject\.toml$|db/|\.docs/|docs/|explorations/|README\.md$|CHANGELOG\.md$|CONTEXT\.md$|LICENSE$|ty-baseline\.json$)' <<<"$1"
 }
 
-# Whether one of the changed paths $1 is a Python source of the app, tests excepted, or the manifest of a package.
+# Whether one of the changed paths $1 is a Python source of the app or of perf/, tests excepted, or the manifest of a package.
 has_python_source() {
-    grep -qP '^src/(?!lib/[^/]+/tests/).*\.py$|^src/lib/[^/]+/pyproject\.toml$' <<<"$1"
+    grep -qP '^(src/(?!lib/[^/]+/tests/)|perf/).*\.py$|^src/lib/[^/]+/pyproject\.toml$' <<<"$1"
 }
 
 # Whether one of the changed paths $1 beside ty's baseline reaches a step.
@@ -511,9 +517,9 @@ if [[ $changed_mode -eq 1 ]]; then
             type_projects=()
             # The frontend compiles against harness-bridge's contract.
             grep -qE '^(src/frontend|packages/harness-bridge)/' <<<"$paths" && type_projects+=(frontend)
-            grep -qE '^(genai-host|packages)/' <<<"$paths" && type_projects+=(genai-host)
+            grep -qE '^(genai-host|packages)/|^perf/.*\.(ts|json)$' <<<"$paths" && type_projects+=(genai-host)
             # The extensions compile against genai-host's packages and types.
-            grep -qE '^(genai-host|pi-extensions|packages)/' <<<"$paths" && type_projects+=(pi-extensions)
+            grep -qE '^(genai-host|pi-extensions|packages)/|^perf/.*\.(ts|json)$' <<<"$paths" && type_projects+=(pi-extensions)
             grep -q '^src/c4/' <<<"$paths" && type_projects+=(c4)
             if [[ $frontend_all -eq 0 ]]; then
                 eslint_files=()
@@ -973,8 +979,8 @@ step_types() {
     # First, so that many TypeScript errors push no Python error out of the summary, and ty before the import rules: only its
     # errors have a limit there (MAX_PYTHON_TYPE_ERRORS).
     if [[ $checks_python_types -eq 1 ]]; then
-        run "$python" -m ty check --python "$python" --output-format concise --exclude 'src/lib/*/tests/' src/lib src/backend || status=1
-        checked+=(src/lib src/backend)
+        run "$python" -m ty check --python "$python" --output-format concise --exclude 'src/lib/*/tests/' src/lib src/backend perf || status=1
+        checked+=(src/lib src/backend perf)
     fi
     if [[ $checks_python_imports -eq 1 ]]; then
         check_python_imports || status=1

@@ -10,7 +10,8 @@
 - Processes take loopback ports `PREVIEW_PORTS`, each in its own process group and session. They get
   `INHERITED_ENVIRONMENT` plus `POOL_ENVIRONMENT` and the config's `env`, nothing else of the backend's, and
   `FACTORY_SANDBOX_ENV` naming that `env`, so their calls to the real factory pass none of it on to its runners. They
-  also get the primary checkout in `GIGACHAD_MAIN_CHECKOUT`, for the heavy jobs' environment (`lib.foundation.heavy_jobs`)
+  also get the primary checkout in `GIGACHAD_MAIN_CHECKOUT`, for the heavy jobs' environment (`lib.foundation.heavy_jobs`),
+  and `GIGACHAD_PERF_INSTANCE=preview`, the instance their performance records carry (`lib.foundation.perf`)
 - Placeholders in `argv`, `ready_url`, `env` and `url`: `{port.<process name or extra port>}`, `{repo_path}` (the
   primary repository checkout, for its shared packages), `{database_url}` (with `database: true`), `{data_dir}`,
   `{user}` (the login name the backend runs under) and, in live previews and app slots only, `{worktree_path}`
@@ -70,8 +71,8 @@ PREVIEW_DATABASE_VARIABLE = "GIGACHAD_PREVIEW_DATABASE_URL"
 # The names of all previews' databases start with it, so that nothing else on the server is taken for one.
 DATABASE_PREFIX = "gigachad_preview_"
 LOOPBACK = "127.0.0.1"
-# The last two move folders the host shares with its previews: Pi's agent folder and gigachad's state folder.
-INHERITED_ENVIRONMENT = ("PATH", "HOME", "USER", "LANG", "PI_CODING_AGENT_DIR", "XDG_STATE_HOME")
+# The last three move folders the host shares with its previews: Pi's agent folder, gigachad's state folder, performance records.
+INHERITED_ENVIRONMENT = ("PATH", "HOME", "USER", "LANG", "PI_CODING_AGENT_DIR", "XDG_STATE_HOME", "GIGACHAD_PERF_DIR")
 # Warm previews share the development server's connections, so each one's pool stays small.
 POOL_ENVIRONMENT = {"GIGACHAD_PG_POOL_MIN_SIZE": "1", "GIGACHAD_PG_POOL_MAX_SIZE": "3"}
 # Below a preview's data folder: the `factory` command `lib.previews.preview_plans` puts before the real one.
@@ -397,6 +398,7 @@ def process_environment(config: PreviewConfig, values: dict[str, str]) -> dict[s
         environment[MAIN_CHECKOUT_VARIABLE] = values["repo_path"]
     environment.update({name: fill_placeholders(value, values) for name, value in config.env.items()})
     environment[FACTORY_SANDBOX_VARIABLE] = ",".join(config.env)
+    environment["GIGACHAD_PERF_INSTANCE"] = "preview"  # as which instance the preview writes performance records
     return environment
 
 

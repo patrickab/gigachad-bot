@@ -57,7 +57,7 @@ def imported_distributions(module_files: list[Path]) -> set[str]:
         top, _, below = name.partition(".")
         if top == "lib":
             distributions.add(member_distribution(below.partition(".")[0]))
-        elif top not in {"config", "backend"} and top not in sys.stdlib_module_names:
+        elif top not in {"config", "backend", "perf"} and top not in sys.stdlib_module_names:
             distributions.add(normalized(DISTRIBUTION_OF_IMPORT.get(top, top)))
     return distributions
 

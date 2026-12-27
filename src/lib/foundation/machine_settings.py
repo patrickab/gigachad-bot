@@ -40,6 +40,7 @@ class MachineSettings:
     app_compress_below_mb: int
     app_stop_below_mb: int
     warm_previews: int
+    perf_detail_days: int
 
 
 def machine_settings() -> MachineSettings:

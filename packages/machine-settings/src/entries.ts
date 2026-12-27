@@ -80,6 +80,7 @@ export const ENTRIES = {
   appCompressBelowMb: withDefault(integerFrom(0), 12000),
   appStopBelowMb: withDefault(integerFrom(0), 5000),
   warmPreviews: withDefault(integerFrom(0), 2),
+  perfDetailDays: withDefault(integerFrom(1), 90),
 };
 
 type ValueOf<Declared> = Declared extends Entry<infer Value, infer WithoutIt> ? Value | WithoutIt : never;
