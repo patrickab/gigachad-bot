@@ -10,25 +10,16 @@
  * - The agent tool table (`agent-tools.ts`) builds a factory agent's `scout` from `REVIEW_SCOUT` and
  *   `reviewScoutCall`; a supervisor's Pi session registers its own (`pi/scout-tool.ts`)
  */
+import { obj } from "harness-bridge/schema";
 import { present, scoutCard, scoutEndTitle } from "../views/cards.ts";
 import { FINAL_SCOUT_STATES } from "../answers.ts";
 import type { ScoutView } from "../agents/scouts.ts";
 import { isRecord, short } from "../base/util.ts";
-import { callFactoryToolChild, cliJsonSync, factoryCall, factoryView } from "./factory-call.ts";
-import { agentChildEnv } from "../base/agent-values.ts";
+import { SCOUT_START_PARAMS, SCOUT_TOOL_NAME } from "../agents/scout-params.ts";
+import { callFactoryToolChild, factoryCall, factoryView } from "./factory-call.ts";
 
-export const SCOUT_TOOL_NAME = "scout";
 /** The custom message that carries a scout's report to a coder. */
 export const SCOUT_REPORT_TYPE = "factory-scout";
-
-export const SCOUT_TOOL_DESCRIPTION = [
-  "Send a read-only scout into your working directory: it answers a concern (and questions) from the repository's map, explores where the map is not current, writes the notes of the files it reads, may write the overviews of the directories you give it (writes) and reports RESULT (the answer) / ANSWERS (one per question), then MISSING / DECISIONS / KEY FACTS / FILES / MEMORY (the map entries it wrote or confirmed).",
-  "- length: brief, normal (default) or full (complete, untruncated); a supervisor's factory report carries RESULT and ANSWERS and names the report file for the rest",
-  "- wait: true returns the report, after 15 minutes at the latest with what it wrote so far; wait: false returns its id at once and the report follows: to a coder as a message before its turn ends, to a supervisor as a factory report",
-  "- At most four of yours run at once, more queue",
-  "- A concern a scout of the same repository is working on is joined, whoever started it: you get that scout's report",
-  "- tier: mini for lookups (where a key, a label, a style value or a docs line lives); small (default) when the answer needs judgement",
-].join("\n");
 
 const STOP_CHECK_MS = 200;
 
@@ -158,11 +149,6 @@ export function createScoutTracker(options: ScoutToolOptions): ScoutTracker {
   };
 }
 
-type StartSchema = { properties: Record<string, Record<string, unknown>> };
-
-/** The `scouts.start` action's own schema (closed, its required keys), read from the checkout's CLI. */
-export const scoutStartSchema = () => cliJsonSync<{ params: StartSchema }>(["actions", "scouts.start", "--json"], agentChildEnv()).params;
-
 /** A factory agent's scout: it always waits and explores the agent's own folder. */
 export const REVIEW_SCOUT = {
   name: SCOUT_TOOL_NAME,
@@ -171,10 +157,9 @@ export const REVIEW_SCOUT = {
     "Send a read-only scout into the work under review: it answers a concern (and questions) from the repository's map, explores where the map is not current, writes the notes of the files it reads, may write the overviews of the directories you give it (writes) and reports RESULT (the answer) / ANSWERS (one per question), then MISSING / DECISIONS / KEY FACTS / FILES / MEMORY (the map entries it wrote or confirmed); length: brief, normal (default) or full (complete, untruncated). The call waits for the report, 15 minutes at the latest.",
   promptSnippet: "Ask a read-only scout about the code and wait for its report",
   /** The start schema without `wait`, `repo` and `tier`: a factory agent's scout runs on the scout role's tier. */
-  parameters(): StartSchema {
-    const startSchema = scoutStartSchema();
-    const { wait: _wait, repo: _repo, tier: _tier, ...properties } = startSchema.properties;
-    return { ...startSchema, properties };
+  parameters() {
+    const { wait: _wait, repo: _repo, tier: _tier, ...params } = SCOUT_START_PARAMS;
+    return obj(params);
   },
 };
 

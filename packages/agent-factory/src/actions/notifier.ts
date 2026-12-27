@@ -35,11 +35,10 @@ import { mkdirSync, watch, type FSWatcher } from "node:fs";
 import { factoryCall, onFactoryCallEnd } from "./factory-call.ts";
 import type { ActionResult } from "./namespaces.ts";
 import type { ClaimedNotice } from "../notify/notice-look.ts";
-import { messageMark, messageMarksDir } from "../notify/supervisor-inbox.ts";
 import { tasksDir } from "../task/tasks.ts";
 import type { TreeInput, TreeWave } from "../views/view-rows.ts";
 import { fileStamp } from "../base/util.ts";
-import { wavePath } from "../wave/wave-store.ts";
+import { messageMark, messageMarksDir, wavePath } from "../base/home.ts";
 
 export interface NotifierOptions {
   /** This Pi session's id: notices of this origin only, and of the origin-less plan waves of `repo`. */
