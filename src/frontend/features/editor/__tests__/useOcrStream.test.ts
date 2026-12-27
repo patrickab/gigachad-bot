@@ -19,6 +19,8 @@ function fakeStream() {
     abort,
     token: (data: string) => controller.enqueue({ event: "token", data }),
     done: () => controller.enqueue({ event: "done", data: "" }),
+    errorEvent: (data: string) => controller.enqueue({ event: "error", data }),
+    close: () => controller.close(),
     fail: (message: string) => controller.error(new TypeError(message)),
   }
 }
@@ -117,26 +119,33 @@ it("updates nothing after an unmount", async () => {
   expect(shown).toEqual(shownBefore)
 })
 
-it("tells in the text that the connection failed", async () => {
+it.each<{ failure: string; breakStream: (stream: ReturnType<typeof fakeStream>) => void; error: unknown }>([
+  { failure: "an error event", breakStream: (stream) => stream.errorEvent("model gone"), error: "model gone" },
+  { failure: "a lost connection", breakStream: (stream) => stream.fail("connection lost"), error: "connection lost" },
+  { failure: "an end without done", breakStream: (stream) => stream.close(), error: expect.any(String) },
+])("gives $failure apart from the text recognised so far, until a new image", async ({ breakStream, error }) => {
   const stream = fakeStream()
-  const { result } = renderOcr()
+  const { result, rerender } = renderOcr()
   stream.token("x^2")
-  await passTime(PAST_THE_INTERVAL_MS)
-  stream.fail("connection lost")
-  await passTime(PAST_THE_INTERVAL_MS)
-  expect(result.current.streaming).toBe(false)
-  expect(result.current.output).toContain("x^2")
-  expect(result.current.output).toContain("connection lost")
+  await passTime(0)
+  stream.token(" + 1")
+  breakStream(stream)
+  await passTime(0)
+  expect(result.current).toMatchObject({ output: "x^2 + 1", streaming: false, error })
+
+  fakeStream()
+  rerender({ image: "second" })
+  expect(result.current).toMatchObject({ streaming: true, error: null })
 })
 
-it("keeps an abort out of the text", async () => {
+it("shows no error for an abort", async () => {
   const stream = fakeStream()
   const { result } = renderOcr()
   stream.token("x^2")
   await passTime(PAST_THE_INTERVAL_MS)
   stream.abort()
   await passTime(PAST_THE_INTERVAL_MS)
-  expect(result.current).toMatchObject({ output: "x^2", streaming: false })
+  expect(result.current).toMatchObject({ output: "x^2", streaming: false, error: null })
 })
 
 it("leaves a model's reasoning out of the text, also while its tags arrive in pieces", async () => {

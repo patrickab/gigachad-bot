@@ -1,14 +1,16 @@
 // Full-screen drawing pad of the composer: pen and eraser strokes, confirmed as an uploaded image attachment.
+// - A failed confirm says why in the dialog and keeps the strokes, so it can be repeated
 "use client"
 
 import { useCallback, useRef, useState } from "react"
 import { Check, Undo2, Trash2, Pencil } from "lucide-react"
 import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
 import { useTabActive } from "@/contexts/TabContext"
-import { cn, isModKey } from "@/lib/utils"
+import { cn, errorMessage, isModKey } from "@/lib/utils"
 import { type StrokeData, STROKE_OPTIONS as BASE_STROKE_OPTIONS, penPressure, strokeOutlinePath } from "@/lib/drawing"
 import { renderStrokesToJpeg } from "@/lib/canvasExport"
 import { uploadFile as apiUploadFile } from "@/lib/client"
+import { ErrorText } from "@/components/ui/ErrorText"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { useEventListener } from "@/hooks/useEventListener"
 import { usePaletteKey } from "@/hooks/usePaletteKey"
@@ -39,7 +41,8 @@ function eraseNear(strokes: StrokeData[], x: number, y: number, radius: number):
 
 interface DrawingCanvasProps {
   chatId: string
-  onConfirm: (attachment: Attachment) => void
+  /** Takes the uploaded drawing. A rejection is shown in the dialog. */
+  onConfirm: (attachment: Attachment) => void | Promise<void>
   onClose: () => void
   slug?: string | null
 }
@@ -49,6 +52,7 @@ export function DrawingCanvas({ chatId, onConfirm, onClose, slug = null }: Drawi
   const [pointer, setPointer] = useState<PointerState | null>(null)
   const [strokeWidth, setStrokeWidth] = useState<"thin" | "thick">("thin")
   const [isExporting, setIsExporting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   // Both re-read the palette tokens below
   useThemeName()
   usePaletteKey()
@@ -130,6 +134,7 @@ export function DrawingCanvas({ chatId, onConfirm, onClose, slug = null }: Drawi
   const handleConfirm = useCallback(async () => {
     if (strokes.length === 0) return
     setIsExporting(true)
+    setError(null)
     try {
       const svg = svgRef.current
       if (!svg) return
@@ -140,9 +145,9 @@ export function DrawingCanvas({ chatId, onConfirm, onClose, slug = null }: Drawi
       const timestamp = Date.now()
       const file = new File([blob], `drawing-${timestamp}.jpg`, { type: "image/jpeg" })
       const att = await apiUploadFile(chatId, file, slug)
-      onConfirm(att)
-    } catch {
-      // No error UI. The dialog stays open with strokes intact so the user can retry.
+      await onConfirm(att)
+    } catch (cause) {
+      setError(`Could not save the drawing: ${errorMessage(cause, "unknown reason")}`)
     } finally {
       setIsExporting(false)
     }
@@ -215,6 +220,8 @@ export function DrawingCanvas({ chatId, onConfirm, onClose, slug = null }: Drawi
             <path d={currentStrokeOutline} fill={color} />
           )}
         </svg>
+        {/* Over the drawing: beside it, it would shrink the area the export takes */}
+        <ErrorText className="pointer-events-none absolute inset-x-0 bottom-0 break-words bg-surface px-4 py-2">{error}</ErrorText>
       </div>
     </FloatingWindow>
   )
