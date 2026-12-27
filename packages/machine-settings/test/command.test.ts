@@ -1,4 +1,4 @@
-// scripts/machine-settings.sh as shell and Python callers run it: a clean environment, another working directory.
+// scripts/machine-settings.sh run with a clean environment from another working directory.
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -40,7 +40,6 @@ afterEach(() => {
   else process.env.GIGACHAD_MACHINE_FILE = originalMachineFile;
 });
 
-/** Runs the script in the test's own directory with only PATH, HOME and GIGACHAD_MACHINE_FILE set. */
 function runScript(...args: string[]): ScriptRun {
   return runScriptWith({ GIGACHAD_MACHINE_FILE: machineFile }, args);
 }
@@ -84,7 +83,15 @@ test.each([
   expect(runScript("get", entry)).toEqual({ exitCode: 0, stdout, stderr: "" });
 });
 
-test.each([[[]], [["--json"]], [["get", "name"]]])("a refused file exits 2 with the message on stderr: %j", (args) => {
+test.each([
+  ["appStopBelowMb: 0\ncores: 1000000\n", "false\n"],
+  ["appStopBelowMb: 1000000000\n", "true\n"],
+])("scarce answers for the machine file %j", (content, stdout) => {
+  writeFileSync(machineFile, content);
+  expect(runScript("scarce")).toEqual({ exitCode: 0, stdout, stderr: "" });
+});
+
+test.each([[[]], [["--json"]], [["get", "name"]], [["scarce"]]])("a refused file exits 2 with the message on stderr: %j", (args) => {
   writeFileSync(machineFile, "name: workstation\ncores: 0\n");
   const { exitCode, stdout, stderr } = runScript(...args);
   expect({ exitCode, stdout }).toEqual({ exitCode: 2, stdout: "" });
