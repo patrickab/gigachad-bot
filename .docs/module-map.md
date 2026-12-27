@@ -125,7 +125,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── 0046_thread_agents.sql                The agent a thread runs as on top of its role (contract thread-agents), fixed when the thread starts: `{"id",…
 │       ├── 0047_thread_workspace_told_reading.sql  What a thread's agent was last told of reading the main checkout (contract reading-session): the workspace and how its…
 │       ├── 0048_thread_spares.sql                Threads prepared ahead of use, so that a new one starts at once. Written only by `lib/threads/spare_threads.py` and…
-│       └── 0049_thread_spare_start.sql           What a ready spare's process was started with (`lib/threads/spare_threads.py`): a claim compares it with now.
+│       ├── 0049_thread_spare_start.sql           What a ready spare's process was started with (`lib/threads/spare_threads.py`): a claim compares it with now.
+│       └── 0050_scheduled_tasks_biweekly.sql     A weekly cron schedule that skips every other week (`lib/threads/scheduled_tasks.py`), which cron itself cannot say.
 ├── deploy/                                       Runs the app in production: its system services, their launch scripts and access over the private network.
 │   ├── addresses.json                            The one list of local addresses and ports of the app's services, for development, production and shared ones.
 │   ├── gigachad-bot-catch-up.service             One-shot systemd service that deploys on this host what other hosts landed.

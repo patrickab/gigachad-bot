@@ -43,6 +43,7 @@ _CRON_OCCURRENCES_CHECKED = 100
 _MINUTES_PER_DAY = 24 * 60
 # A clock time on every day, on weekdays or on one weekday, which has plain words.
 _CLOCK_CRON = re.compile(r"(\d{1,2}) (\d{1,2}) \* \* (\*|1-5|[0-6])")
+_MONTH_CRON = re.compile(r"(\d{1,2}) (\d{1,2}) (\d{1,2}) \* \*")
 _CLOCK_DAYS = {
     "*": "Every day", "1-5": "Weekdays", "0": "Sundays", "1": "Mondays", "2": "Tuesdays", "3": "Wednesdays",
     "4": "Thursdays", "5": "Fridays", "6": "Saturdays",
@@ -64,9 +65,13 @@ class TaskRunning(Exception):
 
 
 class Schedule(ContractModel):
-    """Exactly one of `cron`, `every_minutes` and `run_at`; a `run_at` without an offset is a wall time of `timezone`."""
+    """Exactly one of `cron`, `every_minutes` and `run_at`; a `run_at` without an offset is a wall time of `timezone`.
+
+    `biweekly` skips every other week of a `cron` that names one weekday and time.
+    """
 
     cron: str | None = None
+    biweekly: bool = False
     every_minutes: int | None = None
     run_at: datetime | None = None
     timezone: str
@@ -117,13 +122,20 @@ class ClaimedRun:
 
 
 def next_run(schedule: Schedule, after: datetime, anchor: datetime) -> datetime | None:
-    """The first slot later than *after*, None when there is none; an interval counts from *anchor*."""
+    """The first slot later than *after*, None when there is none; an interval and every other week count from *anchor*."""
     if schedule.run_at is not None:
         return schedule.run_at if schedule.run_at > after else None
     if schedule.every_minutes is not None:
         interval = timedelta(minutes=schedule.every_minutes)
         return anchor + ((after - anchor) // interval + 1) * interval
-    return next(_cron_slots(schedule, after), None)
+    slots = _cron_slots(schedule, after)
+    if schedule.biweekly:
+        zone = ZoneInfo(schedule.timezone)
+        first_day = anchor.astimezone(zone).date()
+        # By date, not by hours: a week with a clock change is an hour shorter or longer. Rounded to whole weeks: that
+        # change can push a slot past midnight.
+        return next((slot for slot in slots if ((slot.astimezone(zone).date() - first_day).days + 3) // 7 % 2 == 0), None)
+    return next(slots, None)
 
 
 def _cron_slots(schedule: Schedule, after: datetime) -> Iterator[datetime]:
@@ -136,7 +148,12 @@ def schedule_text(schedule: Schedule) -> str:
         return "Once"
     if schedule.every_minutes is None:
         clock = _CLOCK_CRON.fullmatch(schedule.cron or "")
-        return f"{_CLOCK_DAYS[clock[3]]} at {clock[2]:0>2}:{clock[1]:0>2}" if clock else schedule.cron or ""
+        if month := _MONTH_CRON.fullmatch(schedule.cron or ""):
+            return f"Monthly on day {month[3]} at {month[2]:0>2}:{month[1]:0>2}"
+        if clock is None:
+            return schedule.cron or ""
+        days = f"Every other {_CLOCK_DAYS[clock[3]].removesuffix('s')}" if schedule.biweekly else _CLOCK_DAYS[clock[3]]
+        return f"{days} at {clock[2]:0>2}:{clock[1]:0>2}"
     for size, unit in ((_MINUTES_PER_DAY, "day"), (60, "hour"), (1, "minute")):
         count, rest = divmod(schedule.every_minutes, size)
         if rest == 0:
@@ -148,6 +165,14 @@ def _checked_schedule(schedule: Schedule) -> Schedule:
     """*schedule* with an absolute `run_at`; `TaskRefused` when it can never run as meant."""
     if sum(value is not None for value in (schedule.cron, schedule.every_minutes, schedule.run_at)) != 1:
         raise TaskRefused("Give exactly one of a cron expression, an interval and a single time")
+    if schedule.biweekly:
+        clock = _CLOCK_CRON.fullmatch(schedule.cron or "")
+        if clock is None or not clock[3].isdigit():
+            raise TaskRefused(
+                "Every other week needs a cron expression of one weekday and time like 0 9 * * 1, the day a digit from 0 (Sunday) to 6"
+            )
+        # As the form writes it, so that saving the form unchanged is no new schedule, which would start anew.
+        schedule = schedule.model_copy(update={"cron": f"{int(clock[1])} {int(clock[2])} * * {clock[3]}"})
     try:
         zone = ZoneInfo(schedule.timezone)
     # A name with a path in it is a ValueError, a folder of the zone database an OSError.
@@ -171,7 +196,8 @@ def _checked_schedule(schedule: Schedule) -> Schedule:
 
 
 _TASK_COLUMNS = (
-    "task.id, task.user_id, task.title, task.prompt, task.cron, task.every_minutes, task.run_at, task.timezone, task.cwd,"
+    "task.id, task.user_id, task.title, task.prompt, task.cron, task.biweekly,"
+    " task.every_minutes, task.run_at, task.timezone, task.cwd,"
     " task.thread_id, task.model, task.enabled, task.next_run_at"
 )
 _RUN_COLUMNS = "id, due_at, started_at, finished_at, status, thread_id, error"
@@ -184,7 +210,10 @@ def _definition(row: _Row) -> TaskDefinition:
     return TaskDefinition(
         title=row["title"],
         prompt=row["prompt"],
-        schedule=Schedule(cron=row["cron"], every_minutes=row["every_minutes"], run_at=row["run_at"], timezone=row["timezone"]),
+        schedule=Schedule(
+            cron=row["cron"], biweekly=row["biweekly"], every_minutes=row["every_minutes"], run_at=row["run_at"],
+            timezone=row["timezone"],
+        ),
         cwd=row["cwd"],
         thread_id=row["thread_id"],
         model=None if row["model"] is None else ModelRef.model_validate(row["model"]),
@@ -197,6 +226,7 @@ def _columns(definition: TaskDefinition) -> _Row:
         "title": definition.title,
         "prompt": definition.prompt,
         "cron": definition.schedule.cron,
+        "biweekly": definition.schedule.biweekly,
         "every_minutes": definition.schedule.every_minutes,
         "run_at": definition.schedule.run_at,
         "timezone": definition.schedule.timezone,
@@ -245,8 +275,9 @@ class ScheduledTasks:
             if count is not None and count[0] >= MAX_TASKS_PER_USER:
                 raise TaskRefused(f"There are {MAX_TASKS_PER_USER} scheduled tasks already: delete one first")
             row = connection.execute(
-                "INSERT INTO scheduled_tasks (user_id, title, prompt, cron, every_minutes, run_at, timezone, cwd, thread_id,"
-                " model, enabled, next_run_at) VALUES (%(user_id)s, %(title)s, %(prompt)s, %(cron)s, %(every_minutes)s, %(run_at)s,"
+                "INSERT INTO scheduled_tasks (user_id, title, prompt, cron, biweekly, every_minutes, run_at, timezone, cwd,"
+                " thread_id, model, enabled, next_run_at)"
+                " VALUES (%(user_id)s, %(title)s, %(prompt)s, %(cron)s, %(biweekly)s, %(every_minutes)s, %(run_at)s,"
                 " %(timezone)s, %(cwd)s, %(thread_id)s, %(model)s, %(enabled)s, %(next_run_at)s) RETURNING id",
                 columns,
             ).fetchone()
@@ -265,7 +296,7 @@ class ScheduledTasks:
                 enabled = current.enabled or is_over
                 columns |= {"enabled": enabled, "next_run_at": _first_run(definition.schedule, now) if enabled else None}
             connection.execute(
-                "UPDATE scheduled_tasks SET title = %(title)s, prompt = %(prompt)s, cron = %(cron)s,"
+                "UPDATE scheduled_tasks SET title = %(title)s, prompt = %(prompt)s, cron = %(cron)s, biweekly = %(biweekly)s,"
                 " every_minutes = %(every_minutes)s, run_at = %(run_at)s, timezone = %(timezone)s, cwd = %(cwd)s,"
                 " thread_id = %(thread_id)s, model = %(model)s, enabled = %(enabled)s, next_run_at = %(next_run_at)s"
                 " WHERE id = %(id)s",
@@ -356,7 +387,8 @@ def _task(row: _Row) -> ScheduledTask:
 
 
 def _first_run(schedule: Schedule, now: datetime) -> datetime:
-    first = next_run(schedule, now, now)
+    # Every other week starts with the next slot, this week or next.
+    first = next_run(schedule.model_copy(update={"biweekly": False}), now, now)
     if first is None:
         raise TaskRefused("The time is in the past" if schedule.run_at else "The schedule never comes due")
     return first
@@ -412,8 +444,9 @@ def return_claim(pool: ConnectionPool, run: ClaimedRun) -> None:
         connection.execute("DELETE FROM scheduled_task_runs WHERE id = %s", (run.id,))
         connection.execute(
             "UPDATE scheduled_tasks SET next_run_at = %s, enabled = true WHERE id = %s AND (enabled OR run_at IS NOT NULL)"
-            " AND cron IS NOT DISTINCT FROM %s AND every_minutes IS NOT DISTINCT FROM %s AND run_at IS NOT DISTINCT FROM %s",
-            (run.due_at, run.task_id, schedule.cron, schedule.every_minutes, schedule.run_at),
+            " AND cron IS NOT DISTINCT FROM %s AND biweekly = %s AND every_minutes IS NOT DISTINCT FROM %s"
+            " AND run_at IS NOT DISTINCT FROM %s",
+            (run.due_at, run.task_id, schedule.cron, schedule.biweekly, schedule.every_minutes, schedule.run_at),
         )
 
 

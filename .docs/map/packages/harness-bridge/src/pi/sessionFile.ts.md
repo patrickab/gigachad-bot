@@ -54,7 +54,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`PiEntry`](#interface-PiEntry) | type | ×9 | ×37 |  | `packages/harness-bridge/src/pi/sessionFile.ts:120` |
 | [`activeBranch`](#interface-activeBranch) | function | ×5 | ×6 | The entries from the root to the leaf (the last entry), following `parentId`; `[]` for no entries. | `packages/harness-bridge/src/pi/sessionFile.ts:138-148` |
-| [`PiAssistantMessage`](#interface-PiAssistantMessage) | type | ×3 | ×12 |  | `packages/harness-bridge/src/pi/sessionFile.ts:42-52` |
+| [`PiAssistantMessage`](#interface-PiAssistantMessage) | type | ×3 | ×13 |  | `packages/harness-bridge/src/pi/sessionFile.ts:42-52` |
 | [`PiImageBlock`](#interface-PiImageBlock) | type | ×3 | ×9 | `data`: base64. | `packages/harness-bridge/src/pi/sessionFile.ts:25` |
 | [`PiSessionHeader`](#interface-PiSessionHeader) | type | ×3 | ×6 |  | `packages/harness-bridge/src/pi/sessionFile.ts:12-21` |
 | [`parseEntries`](#interface-parseEntries) | function | ×3 | ×4 | The entries on the lines of a part of a session file, in file order. | `packages/harness-bridge/src/pi/sessionFile.ts:133-135` |
@@ -97,7 +97,7 @@ The entries from the root to the leaf (the last entry), following `parentId`; `[
 
 <a id="interface-PiAssistantMessage"></a>
 
-**`PiAssistantMessage`** · `packages/harness-bridge/src/pi/sessionFile.ts:42-52` · type · ×3 files · ×12 uses
+**`PiAssistantMessage`** · `packages/harness-bridge/src/pi/sessionFile.ts:42-52` · type · ×3 files · ×13 uses
 
 ```ts
 export type PiAssistantMessage

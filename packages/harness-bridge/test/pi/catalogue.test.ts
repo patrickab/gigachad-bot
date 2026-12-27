@@ -181,6 +181,32 @@ test("a turn stopped after a step reads as ended without the aborted answer", as
   expect(listed.get("stopped")?.lastTurn).toBe("ended");
 });
 
+/** The custom message pi-context-prune stores before the step that prunes after an answer. */
+function pruneNote(minute: number): Line {
+  return entry("custom_message", minute, { customType: "context-prune-note", content: "prune", display: false, details: { count: 15 } });
+}
+
+test("context injected after a prune note, however long, lets the turn's end follow its messages again", async () => {
+  const injected = entry("custom_message", 5, { customType: "harness-bridge.injected-context", content: "x".repeat(5000), display: true });
+  const file = lines(header("reopened"), user(1, "hi"), assistant(2, "stop"), pruneNote(3), assistant(4, "toolUse"), injected, assistant(6, "error"));
+  await writeSession("--work-reopened--/s.jsonl", file);
+  expect(byId(await (await openCatalogue()).list()).get("reopened")?.lastTurn).toBe("failed");
+});
+
+test("a prune after the answer keeps the turn ended, also when read on from there; the next prompt opens a new one", async () => {
+  const start = [header("pruned"), user(1, "hi"), assistant(2, "stop"), pruneNote(3)];
+  const path = await writeSession("--work-pruned--/s.jsonl", lines(...start));
+  const catalogue = await openCatalogue();
+  const lastTurn = async () => byId(await catalogue.list()).get("pruned")?.lastTurn;
+  expect(await lastTurn()).toBe("ended");
+
+  await appendFile(path, lines(assistant(4, "toolUse")));
+  expect(await lastTurn()).toBe("ended");
+
+  await appendFile(path, lines(user(5, "more"), assistant(6, "toolUse")));
+  expect(await lastTurn()).toBe("unended");
+});
+
 test("a blank latest session_info name clears the name: the title is the first user message's", async () => {
   await writeSession(
     "--work-cleared--/a.jsonl",

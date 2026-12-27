@@ -151,6 +151,54 @@ def test_interval_keeps_its_rhythm_after_missed_slots():
 
 
 @pytest.mark.parametrize(
+    ("cron", "text"), [("5 9 3 * *", "Monthly on day 3 at 09:05"), ("0 9 3,17 * *", "0 9 3,17 * *"), ("0 9 * * 1", "Mondays at 09:00")]
+)
+def test_schedule_in_words(cron, text):
+    assert scheduled_tasks.schedule_text(Schedule(cron=cron, timezone="UTC")) == text
+
+
+def test_every_other_week_keeps_its_weeks_and_wall_time():
+    schedule = Schedule(cron="0 9 * * 0", biweekly=True, timezone="Europe/Berlin")
+    due_at = datetime(2030, 3, 24, 8, tzinfo=UTC)
+    # The clocks change on March 31, in the week between.
+    assert next_run(schedule, due_at, due_at) == datetime(2030, 4, 7, 7, tzinfo=UTC)
+    missed_two = datetime(2030, 4, 22, 12, tzinfo=UTC)
+    assert next_run(schedule, missed_two, due_at) == datetime(2030, 5, 5, 7, tzinfo=UTC)
+
+
+def test_every_other_week_keeps_its_weeks_when_a_clock_change_moves_a_run_past_midnight():
+    zone = ZoneInfo("America/Nuuk")
+    schedule = Schedule(cron="30 23 * * 6", biweekly=True, timezone=zone.key)
+    days, slot = [], datetime(2030, 3, 16, 23, 30, tzinfo=zone)
+    for _ in range(2):
+        slot = next_run(schedule, slot, slot)
+        days.append(slot.astimezone(zone).date().isoformat())
+    assert days == ["2030-03-31", "2030-04-13"]
+
+
+def test_every_other_week_starts_with_the_next_such_day_and_then_skips_one(postgres_pool, tasks, definition):
+    weekday = datetime.now(UTC).isoweekday() % 7
+    # Midnight of today's weekday has passed, so the first run is a whole week ahead.
+    schedule = Schedule(cron=f"0 0 * * {weekday}", timezone="UTC")
+    weekly = tasks.create(definition.model_copy(update={"schedule": schedule}))
+    biweekly = tasks.create(definition.model_copy(update={"schedule": schedule.model_copy(update={"biweekly": True})}))
+    assert biweekly.schedule.biweekly and biweekly.schedule_text.startswith("Every other ")
+    assert biweekly.next_run_at == weekly.next_run_at
+    padded_schedule = biweekly.schedule.model_copy(update={"cron": f"00 00 * * {weekday}"})
+    padded = tasks.create(definition.model_copy(update={"schedule": padded_schedule}))
+    assert padded.schedule == biweekly.schedule
+    tasks.delete(padded.id)
+    tasks.delete(weekly.id)
+    due_at = weekly.next_run_at - timedelta(days=7)
+    with postgres_pool.connection() as connection:
+        connection.execute("UPDATE scheduled_tasks SET next_run_at = %s WHERE id = %s", (due_at, biweekly.id))
+    claimed = scheduled_tasks.claim_due(postgres_pool)
+    assert tasks.get(biweekly.id).next_run_at == due_at + timedelta(days=14)
+    scheduled_tasks.return_claim(postgres_pool, claimed)
+    assert tasks.get(biweekly.id).next_run_at == due_at
+
+
+@pytest.mark.parametrize(
     ("schedule", "message"),
     [
         ({"cron": "* * * * *"}, "at least 5 minutes apart"),
@@ -161,6 +209,8 @@ def test_interval_keeps_its_rhythm_after_missed_slots():
         ({"run_at": datetime(2001, 1, 1)}, "in the past"),
         ({"cron": "0 8 * * *", "every_minutes": 60}, "exactly one"),
         ({}, "exactly one"),
+        ({"cron": "0 8 * * 1-5", "biweekly": True}, "one weekday and time"),
+        ({"every_minutes": 60, "biweekly": True}, "one weekday and time"),
         ({"cron": "0 8 * * *", "timezone": "Mars/Base"}, "Unknown timezone"),
         ({"cron": "0 8 * * *", "timezone": "Europe"}, "Unknown timezone"),
     ],
@@ -390,6 +440,8 @@ def test_agent_schedules_for_its_user(postgres_pool, user, tasks, tmp_path, fake
         assert (repeated["title"], repeated["cwd"]) == ("c", str(tmp_path))
         moved = client.post(f"{path}/{paused['id']}", json={"schedule": {"cron": "0 9 * * 1"}}).json()["schedule"]
         assert (moved["cron"], moved["timezone"]) == ("0 9 * * 1", "Europe/Berlin")
+        biweekly = {"schedule": {"cron": "0 9 * * 1", "biweekly": True}}
+        assert client.post(f"{path}/{paused['id']}", json=biweekly).json()["scheduleText"] == "Every other Monday at 09:00"
         assert client.post(f"{path}/{paused['id']}/delete").status_code == 204
         too_long = {"title": "a" * 201}
         assert client.post(path, json={"prompt": "b", "schedule": schedule} | too_long).status_code == 422

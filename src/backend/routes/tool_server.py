@@ -482,6 +482,7 @@ class RequestedSchedule(ContractModel):
     """A `Schedule` whose timezone, left out, is the one the task has."""
 
     cron: str | None = None
+    biweekly: bool = False
     every_minutes: int | None = None
     run_at: datetime | None = None
     timezone: str | None = None

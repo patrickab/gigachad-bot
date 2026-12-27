@@ -44,6 +44,17 @@ import {
 } from "../support/fakePi";
 import { startQuietService } from "../support/quietService";
 
+/** A Pi extension that ends its process instead of writing `agent_settled`, as when Pi dies while pruning after its answer. */
+const EXIT_BEFORE_SETTLE_EXTENSION = `
+export default function exitBeforeSettle() {
+  const send = fakePiWire.send;
+  fakePiWire.send = (line) => {
+    if (line.includes('"type":"agent_settled"')) process.exit(1);
+    send(line);
+  };
+}
+`;
+
 const execFileAsync = promisify(execFile);
 type DialogRequested = Extract<EngineEvent, { type: "dialog.requested" }>;
 /** The service's marks file in its state dir (`src/pi/marks.ts`); every session summary it announces reads it. */
@@ -292,6 +303,20 @@ test("the last records of a Pi process that exits at once are taken before its t
   expect(result.status).toBe("completed");
   const { items } = await engine.transcript(exiting.id);
   expect(items.at(-1)).toMatchObject({ type: "assistant", text: LONG_ANSWER, turn });
+});
+
+test("a turn whose Pi process exits after the answer, before it settled, ends by that answer for events and file alike", async () => {
+  const extension = join(root, "exitBeforeSettle.mjs");
+  await writeFile(extension, EXIT_BEFORE_SETTLE_EXTENSION);
+  const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
+  const exiting = await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace });
+  const events = engine.events({ session: exiting.id })[Symbol.asyncIterator]();
+
+  const turn = await engine.send(exiting.id, { message: [{ type: "text", text: fakePiPrompt("answer", reply(FINAL_ANSWER)) }] });
+  const streamed = await collect(events, isTurnEnded);
+
+  expect(streamed.find(isTurnEnded)).toMatchObject({ turn, result: { status: "completed" } });
+  expect((await engine.awaitTurn(turn)).status).toBe("completed");
 });
 
 test("a request of a Pi process gone before its entry was read is still announced and counted", async () => {

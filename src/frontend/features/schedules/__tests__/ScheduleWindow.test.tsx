@@ -13,7 +13,7 @@ vi.mock("@/features/threads/threadLists", () => ({ useHarnessCatalog: () => ({ h
 vi.mock("@/features/threads/threadSessions", () => ({ useSessionRows: () => ({ rows: [] }) }))
 
 const TASK: ScheduledTask = {
-  id: "task-1", title: "Report", prompt: "Report.", schedule: { cron: "0 8 * * *", timezone: "Europe/Berlin" }, cwd: "/git/app",
+  id: "task-1", title: "Report", prompt: "Report.", schedule: { cron: "0 8 * * *", biweekly: false, timezone: "Europe/Berlin" }, cwd: "/git/app",
   threadId: null, model: null, scheduleText: "Every day at 08:00", enabled: true, nextRunAt: "2030-01-01T07:00:00Z",
   lastRun: { id: "run-1", dueAt: "2029-12-31T07:00:00Z", startedAt: "2029-12-31T07:00:00Z", finishedAt: "2029-12-31T07:01:00Z", status: "failed", threadId: "thread-1", error: "no worktree free" },
 }
@@ -93,8 +93,8 @@ it("resumes a single run paused before its time, and offers no switch once it is
   cleanup()
   const single = { ...TASK, enabled: false, nextRunAt: null, lastRun: null }
   api.fetchScheduledTasks.mockResolvedValue([
-    { ...single, id: "ahead", title: "Ahead", schedule: { runAt: "2999-01-01T07:00:00Z", timezone: "Europe/Berlin" } },
-    { ...single, id: "past", title: "Past", schedule: { runAt: "2001-01-01T07:00:00Z", timezone: "Europe/Berlin" } },
+    { ...single, id: "ahead", title: "Ahead", schedule: { runAt: "2999-01-01T07:00:00Z", biweekly: false, timezone: "Europe/Berlin" } },
+    { ...single, id: "past", title: "Past", schedule: { runAt: "2001-01-01T07:00:00Z", biweekly: false, timezone: "Europe/Berlin" } },
   ])
   render(<ScheduleWindow onClose={onClose} onOpenItem={onOpenItem} />)
   fireEvent.click(await screen.findByRole("switch", { name: "Ahead enabled" }))

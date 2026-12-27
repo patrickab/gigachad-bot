@@ -92,7 +92,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LiveSession`](#interface-LiveSession) | class | ×14 | ×57 |  | `packages/harness-bridge/src/pi/service/liveSession.ts:193-724` |
+| [`LiveSession`](#interface-LiveSession) | class | ×14 | ×57 |  | `packages/harness-bridge/src/pi/service/liveSession.ts:193-729` |
 | [`TurnPrompt`](#interface-TurnPrompt) | type | ×3 | ×14 | What a user message gives Pi: its text and its images. | `packages/harness-bridge/src/pi/service/liveSession.ts:127` |
 | [`PromptDisposition`](#interface-PromptDisposition) | type | ×1 | ×2 | What Pi did with a prompt (`data.disposition` of its response): `handled` started no run. | `packages/harness-bridge/src/pi/service/liveSession.ts:124` |
 | [`TurnListener`](#interface-TurnListener) | type | ×1 | ×2 | What the owner of a running turn hears of it. | `packages/harness-bridge/src/pi/service/liveSession.ts:136-145` |
@@ -104,7 +104,7 @@ Facts:
 
 <a id="interface-LiveSession"></a>
 
-**`LiveSession`** · `packages/harness-bridge/src/pi/service/liveSession.ts:193-724` · class · ×14 files · ×57 uses
+**`LiveSession`** · `packages/harness-bridge/src/pi/service/liveSession.ts:193-729` · class · ×14 files · ×57 uses
 
 ```ts
 export class LiveSession

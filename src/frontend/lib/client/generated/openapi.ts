@@ -7408,6 +7408,11 @@ export interface components {
         RequestedSchedule: {
             /** Cron */
             cron?: string | null;
+            /**
+             * Biweekly
+             * @default false
+             */
+            biweekly: boolean;
             /** Everyminutes */
             everyMinutes?: number | null;
             /** Runat */
@@ -7591,10 +7596,17 @@ export interface components {
         /**
          * Schedule
          * @description Exactly one of `cron`, `every_minutes` and `run_at`; a `run_at` without an offset is a wall time of `timezone`.
+         *
+         *     `biweekly` skips every other week of a `cron` that names one weekday and time.
          */
         Schedule: {
             /** Cron */
             cron?: string | null;
+            /**
+             * Biweekly
+             * @default false
+             */
+            biweekly: boolean;
             /** Everyminutes */
             everyMinutes?: number | null;
             /** Runat */
