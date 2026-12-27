@@ -49,7 +49,8 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 - Pick a model of any provider Pi is logged in to, or a local Ollama model. The last one used becomes the default.
 - Branch from any message and merge a branch back. Editing a question removes the later turns and asks again.
 - Attach uploads, mounted files, documents, drawings and diagrams, and switch attachments off without deleting them.
-- Tools are enabled per chat: web search, deep research, diagrams, mind maps, plots and a sandboxed workspace agent. An unavailable service says so and is never replaced silently.
+- Tools are enabled per chat: web search, reading web pages and interactive plots, the same tools agents have. A reply may use several of them. An unavailable service says so.
+- Diagrams and mind maps need no tool: the model writes them into its reply. `$latex-ocr` with an attached image extracts its text and LaTeX.
 - Renaming a project or file updates every reference. Open tabs follow a file rename on all devices, a project rename only on the device that made it. A name in use is refused.
 - Deleting something also deletes what was derived from it, once nothing else uses it. There is a short undo. Mounted files and text extracted from PDFs are never deleted.
 - Dictate into a composer: the host transcribes the recording.

@@ -99,11 +99,11 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`MobileScreen`](features/mobile/MobileScreen.tsx.md#interface-MobileScreen) | function | ×9 | ×22 | One phone page: header, a self-scrolling body, and the channel nav when it has no back link. | `src/frontend/features/mobile/MobileScreen.tsx:55-99` |
-| [`ChatReveal`](features/chat/ChatContainer.tsx.md#interface-ChatReveal) | interface | ×4 | ×4 | Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires… | `src/frontend/features/chat/ChatContainer.tsx:43-48` |
+| [`ChatReveal`](features/chat/ChatContainer.tsx.md#interface-ChatReveal) | interface | ×4 | ×4 | Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires… | `src/frontend/features/chat/ChatContainer.tsx:44-49` |
 | [`CANVASES_HREF`](features/mobile/routes.ts.md#interface-CANVASES_HREF) | constant | ×3 | ×4 |  | `src/frontend/features/mobile/routes.ts:9` |
 | [`EmptyNote`](features/mobile/ui.tsx.md#interface-EmptyNote) | function | ×3 | ×6 |  | `src/frontend/features/mobile/ui.tsx:250-252` |
 | [`SESSIONS_HREF`](features/mobile/routes.ts.md#interface-SESSIONS_HREF) | constant | ×3 | ×4 |  | `src/frontend/features/mobile/routes.ts:8` |
-| [`ChatRevealHit`](features/chat/ChatContainer.tsx.md#interface-ChatRevealHit) | interface | ×2 | ×2 | A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. | `src/frontend/features/chat/ChatContainer.tsx:33-37` |
+| [`ChatRevealHit`](features/chat/ChatContainer.tsx.md#interface-ChatRevealHit) | interface | ×2 | ×2 | A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. | `src/frontend/features/chat/ChatContainer.tsx:34-38` |
 | [`ChatStore`](features/chat/chatStore.ts.md#interface-ChatStore) | interface | ×2 | ×2 |  | `src/frontend/features/chat/chatStore.ts:13-26` |
 | [`FACTORY_HREF`](features/mobile/routes.ts.md#interface-FACTORY_HREF) | constant | ×2 | ×2 |  | `src/frontend/features/mobile/routes.ts:12` |
 | [`WORKBENCH_HREF`](features/mobile/routes.ts.md#interface-WORKBENCH_HREF) | constant | ×2 | ×2 |  | `src/frontend/features/mobile/routes.ts:10` |
@@ -126,8 +126,8 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`CanvasList`](features/mobile/canvas/CanvasList.tsx.md#interface-CanvasList) | function | ×1 | ×1 | Every global and project canvas, grouped by project. | `src/frontend/features/mobile/canvas/CanvasList.tsx:31-44` |
 | [`CanvasViewer`](features/mobile/canvas/CanvasViewer.tsx.md#interface-CanvasViewer) | function | ×1 | ×1 | One canvas, read-only, fitted to the screen on first show. | `src/frontend/features/mobile/canvas/CanvasViewer.tsx:51-129` |
 | [`CarriedDraft`](features/pi/PiTab.tsx.md#interface-CarriedDraft) | interface | ×1 | ×2 | What an empty composer's folder pick brings into the launcher; its text and chips move through the draft's store. | `src/frontend/features/pi/PiTab.tsx:68-79` |
-| [`ChatContainer`](features/chat/ChatContainer.tsx.md#interface-ChatContainer) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:145-381` |
-| [`ChatContainerProps`](features/chat/ChatContainer.tsx.md#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:74-105` |
+| [`ChatContainer`](features/chat/ChatContainer.tsx.md#interface-ChatContainer) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:146-385` |
+| [`ChatContainerProps`](features/chat/ChatContainer.tsx.md#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:75-106` |
 | [`ChatContextUsage`](features/chat/ContextUsage.tsx.md#interface-ChatContextUsage) | function | ×1 | ×1 | A chat's readout, `12.3k \| 1%`: the last turn's tokens against the selected model's context window, tokens only when it… | `src/frontend/features/chat/ContextUsage.tsx:13-32` |
 | [`ChatConversation`](features/mobile/chat/ChatConversation.tsx.md#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:149-198` |
 | [`ChatInputHandle`](features/conversation/composer/ChatInput.tsx.md#interface-ChatInputHandle) | interface | ×1 | ×1 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:85-96` |
@@ -188,7 +188,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`ServerAddressGate`](features/settings/ServerAddress.tsx.md#interface-ServerAddressGate) | function | ×1 | ×2 | The phone UI, or the prompt while the app has no server address; for the browser only, the prerender knows no platform. | `src/frontend/features/settings/ServerAddress.tsx:60-62` |
 | [`ServerAddressPrompt`](features/settings/ServerAddress.tsx.md#interface-ServerAddressPrompt) | function | ×1 | ×1 | Full-window prompt for the server address, shown by the desktop app before it reaches any backend. | `src/frontend/features/settings/ServerAddress.tsx:65-78` |
 | [`SessionsScreen`](features/mobile/sessions/SessionsScreen.tsx.md#interface-SessionsScreen) | function | ×1 | ×1 | Agent sessions and chats under their groups, newest first in each, searchable across both and narrowed by kind and… | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:143-209` |
-| [`SettingsMenu`](features/settings/SettingsMenu.tsx.md#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:77-314` |
+| [`SettingsMenu`](features/settings/SettingsMenu.tsx.md#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:67-239` |
 | [`ShareButton`](features/sharing/ShareButton.tsx.md#interface-ShareButton) | function | ×1 | ×1 | Opens the share panel of one resource: create, copy, replace or revoke its link. `className` matches the trigger to its… | `src/frontend/features/sharing/ShareButton.tsx:20-26` |
 | [`ShellTerminals`](features/editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:213-255` |
 | [`Sidebar`](features/navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:37-64` |
@@ -205,7 +205,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`WorkbenchList`](features/mobile/workbench/WorkbenchList.tsx.md#interface-WorkbenchList) | function | ×1 | ×1 | Every active project's workbench documents and the LaTeX in its folder, grouped by project. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:61-84` |
 | [`appendComposerDraft`](features/conversation/composer/useComposerDraft.ts.md#interface-appendComposerDraft) | function | ×1 | ×1 | Put `text` behind the draft of `draftKey`. | `src/frontend/features/conversation/composer/useComposerDraft.ts:54-57` |
 | [`canvasName`](features/mobile/canvas/CanvasList.tsx.md#interface-canvasName) | function | ×1 | ×1 | A canvas's name as listed: its display name without the `.canvas` extension. | `src/frontend/features/mobile/canvas/CanvasList.tsx:25-28` |
-| [`chatUnsaved`](features/chat/useChatTurns.ts.md#interface-chatUnsaved) | constant | ×1 | ×1 | What the reader is told when saving the chat to its file failed. | `src/frontend/features/chat/useChatTurns.ts:63` |
+| [`chatUnsaved`](features/chat/useChatTurns.ts.md#interface-chatUnsaved) | constant | ×1 | ×1 | What the reader is told when saving the chat to its file failed. | `src/frontend/features/chat/useChatTurns.ts:57` |
 | [`createChatStore`](features/chat/chatStore.ts.md#interface-createChatStore) | function | ×1 | ×1 | A chat's messages and usage, and the one assistant reply streaming into them at a time. | `src/frontend/features/chat/chatStore.ts:37-104` |
 | [`diagramView`](features/editor/snapViews.tsx.md#interface-diagramView) | constant | ×1 | ×1 |  | `src/frontend/features/editor/snapViews.tsx:50-57` |
 | [`documentView`](features/editor/snapViews.tsx.md#interface-documentView) | constant | ×1 | ×1 | A document as its tab shows it: Markdown and text to edit, PDFs with their ink, images. | `src/frontend/features/editor/snapViews.tsx:62-73` |
@@ -232,8 +232,8 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`useChatConfig`](features/chat/useChatConfig.ts.md#interface-useChatConfig) | function | ×1 | ×1 | The model and prompt config every tab shares. | `src/frontend/features/chat/useChatConfig.ts:22-26` |
 | [`useChatPersistence`](features/chat/useChatPersistence.ts.md#interface-useChatPersistence) | function | ×1 | ×1 | Save a tab's chat: explicit save-as, quick save, and autosaves once it has a history file. | `src/frontend/features/chat/useChatPersistence.ts:49-181` |
 | [`useChatSession`](features/mobile/chat/useChatSession.ts.md#interface-useChatSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/useChatSession.ts:82-206` |
-| [`useChatTurns`](features/chat/useChatTurns.ts.md#interface-useChatTurns) | function | ×1 | ×1 | Send and edit chat turns: attachment intake, autosave, pair edit, and undoable attachment removal. | `src/frontend/features/chat/useChatTurns.ts:76-285` |
-| [`useEnabledTools`](features/chat/useEnabledTools.ts.md#interface-useEnabledTools) | function | ×1 | ×1 | The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in front's. | `src/frontend/features/chat/useEnabledTools.ts:49-65` |
+| [`useChatTurns`](features/chat/useChatTurns.ts.md#interface-useChatTurns) | function | ×1 | ×1 | Send and edit chat turns: attachment intake, autosave, pair edit, and undoable attachment removal. | `src/frontend/features/chat/useChatTurns.ts:70-279` |
+| [`useEnabledTools`](features/chat/useEnabledTools.ts.md#interface-useEnabledTools) | function | ×1 | ×1 | The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in front's. | `src/frontend/features/chat/useEnabledTools.ts:60-75` |
 | [`useFilePainted`](features/mobile/ui.tsx.md#interface-useFilePainted) | function | ×1 | ×1 | A file's content is painted: the end of its opening, or of the app's load. A failed load drops the opening. | `src/frontend/features/mobile/ui.tsx:35-44` |
 | [`useFilePicker`](features/chat/useFilePicker.ts.md#interface-useFilePicker) | function | ×1 | ×1 | Own the mounted-file picker: the root file listing, opening in an empty chat, and staging on the composer otherwise. | `src/frontend/features/chat/useFilePicker.ts:19-56` |
 | [`useFreePanelFront`](features/editor/FilePanel.tsx.md#interface-useFreePanelFront) | function | ×1 | ×1 | Expand the panel and take the front from its pinned tab, for a click that opens something there: a `bare` `FilePanel`,… | `src/frontend/features/editor/FilePanel.tsx:143-145` |
@@ -243,7 +243,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`usePreparedWorkbench`](features/workbench/usePreparedWorkbench.ts.md#interface-usePreparedWorkbench) | function | ×1 | ×1 | Get the workbench item at `path` ready before it mounts: a stored document moves to disk, its new path goes to… | `src/frontend/features/workbench/usePreparedWorkbench.ts:39-76` |
 | [`useProjectDocuments`](features/chat/useProjectDocuments.ts.md#interface-useProjectDocuments) | function | ×1 | ×1 | Own the document picker: project and global lists, selection into chat attachments, and the Alt+X shortcut. | `src/frontend/features/chat/useProjectDocuments.ts:22-111` |
 | [`useReasoningLevels`](features/settings/ReasoningSelector.tsx.md#interface-useReasoningLevels) | function | ×1 | ×1 | Reasoning levels `model` accepts, `[]` when it can't reason, undefined while loading. | `src/frontend/features/settings/ReasoningSelector.tsx:32-34` |
-| [`useSeedEnabledTools`](features/chat/useEnabledTools.ts.md#interface-useSeedEnabledTools) | function | ×1 | ×1 | Keep in the enclosing tab the tools its chat starts with, once the saved choice is known. | `src/frontend/features/chat/useEnabledTools.ts:39-46` |
+| [`useSeedEnabledTools`](features/chat/useEnabledTools.ts.md#interface-useSeedEnabledTools) | function | ×1 | ×1 | Keep in the enclosing tab the tools its chat starts with, once the saved choice is known. | `src/frontend/features/chat/useEnabledTools.ts:50-57` |
 | [`useSharedResource`](features/sharing/useSharedResource.ts.md#interface-useSharedResource) | function | ×1 | ×1 | `resource` is undefined while loading or after a failed load, null for a link that opens nothing. | `src/frontend/features/sharing/useSharedResource.ts:9-13` |
 
 **`MobileScreen`** · `src/frontend/features/mobile/MobileScreen.tsx:55-99` · function · ×9 files · ×22 uses
@@ -254,7 +254,7 @@ export function MobileScreen({ title, subtitle, onTitle, back, actions, children
 
 One phone page: header, a self-scrolling body, and the channel nav when it has no back link.
 
-**`ChatReveal`** · `src/frontend/features/chat/ChatContainer.tsx:43-48` · interface · ×4 files · ×4 uses
+**`ChatReveal`** · `src/frontend/features/chat/ChatContainer.tsx:44-49` · interface · ×4 files · ×4 uses
 
 ```tsx
 export interface ChatReveal
@@ -281,7 +281,7 @@ export function EmptyNote({ children }: { children: ReactNode })
 export const SESSIONS_HREF
 ```
 
-**`ChatRevealHit`** · `src/frontend/features/chat/ChatContainer.tsx:33-37` · interface · ×2 files · ×2 uses
+**`ChatRevealHit`** · `src/frontend/features/chat/ChatContainer.tsx:34-38` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface ChatRevealHit
@@ -455,7 +455,7 @@ export interface CarriedDraft
 
 What an empty composer's folder pick brings into the launcher; its text and chips move through the draft's store.
 
-**`ChatContainer`** · `src/frontend/features/chat/ChatContainer.tsx:145-381` · function · ×1 files · ×1 uses
+**`ChatContainer`** · `src/frontend/features/chat/ChatContainer.tsx:146-385` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatContainer({
@@ -482,7 +482,7 @@ export function ChatContainer({
 }: ChatContainerProps)
 ```
 
-**`ChatContainerProps`** · `src/frontend/features/chat/ChatContainer.tsx:74-105` · interface · ×1 files · ×1 uses
+**`ChatContainerProps`** · `src/frontend/features/chat/ChatContainer.tsx:75-106` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface ChatContainerProps
@@ -980,7 +980,7 @@ export function SessionsScreen()
 
 Agent sessions and chats under their groups, newest first in each, searchable across both and narrowed by kind and project.
 
-**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:77-314` · function · ×1 files · ×1 uses
+**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:67-239` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SettingsMenu({
@@ -990,8 +990,6 @@ export function SettingsMenu({
   onEditPrompts,
   onOpenStore,
   onOpenMachines,
-  models,
-  researchEnabled,
   searchEnabled,
 }: SettingsMenuProps)
 ```
@@ -1116,7 +1114,7 @@ export function canvasName(nameOrPath: string): string
 
 A canvas's name as listed: its display name without the `.canvas` extension.
 
-**`chatUnsaved`** · `src/frontend/features/chat/useChatTurns.ts:63` · constant · ×1 files · ×1 uses
+**`chatUnsaved`** · `src/frontend/features/chat/useChatTurns.ts:57` · constant · ×1 files · ×1 uses
 
 ```ts
 export const chatUnsaved
@@ -1346,7 +1344,7 @@ Save a tab's chat: explicit save-as, quick save, and autosaves once it has a his
 export function useChatSession(historyFile: string): ChatSession
 ```
 
-**`useChatTurns`** · `src/frontend/features/chat/useChatTurns.ts:76-285` · function · ×1 files · ×1 uses
+**`useChatTurns`** · `src/frontend/features/chat/useChatTurns.ts:70-279` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatTurns({
@@ -1380,7 +1378,7 @@ Send and edit chat turns: attachment intake, autosave, pair edit, and undoable a
 - `turnError`: why the last edit left its pair in place or the last autosave failed, null once a later edit or a send
   goes through. The tab reports a failed branch or save there too (`setTurnError`)
 
-**`useEnabledTools`** · `src/frontend/features/chat/useEnabledTools.ts:49-65` · function · ×1 files · ×1 uses
+**`useEnabledTools`** · `src/frontend/features/chat/useEnabledTools.ts:60-75` · function · ×1 files · ×1 uses
 
 ```ts
 export function useEnabledTools(): EnabledToolsState
@@ -1496,7 +1494,7 @@ export function useReasoningLevels(model: string): string[] | undefined
 
 Reasoning levels `model` accepts, `[]` when it can't reason, undefined while loading.
 
-**`useSeedEnabledTools`** · `src/frontend/features/chat/useEnabledTools.ts:39-46` · function · ×1 files · ×1 uses
+**`useSeedEnabledTools`** · `src/frontend/features/chat/useEnabledTools.ts:50-57` · function · ×1 files · ×1 uses
 
 ```ts
 export function useSeedEnabledTools(): void

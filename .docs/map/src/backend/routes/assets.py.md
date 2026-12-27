@@ -29,7 +29,7 @@ Facts:
 - [`src/backend/identity.py`](../identity.py.md)
 - [`src/backend/routes/deps.py`](deps.py.md)
 - [`src/backend/routes/fileviewer.py`](fileviewer.py.md)
-- [`src/lib/assistant/sandbox_service.py`](../../lib/assistant/sandbox_service.py.md)
+- [`src/lib/assistant/sandbox_files.py`](../../lib/assistant/sandbox_files.py.md)
 - [`src/lib/content/attachment_materialize.py`](../../lib/content/attachment_materialize.py.md)
 - [`src/lib/storage/asset_store.py`](../../lib/storage/asset_store.py.md)
 - [`src/lib/storage/data_store.py`](../../lib/storage/data_store.py.md)

@@ -2,6 +2,7 @@
 
 - The only module that knows genai-host (D6): its URL, its shared bearer token and its HTTP plumbing (`send_request`, `_request`)
 - Provides `send_request`: one authenticated request to any route, which `lib.threads.engine` reuses for the engine's routes
+  and `lib.assistant.chat_tools` for the chat's tools
 - Consumes the token file genai-host creates on start
 - Provides `request_headers` for every HTTP request to genai-host, also made elsewhere: the bearer token and the current
   trace in `X-Trace-Id` (contract perf-records)
@@ -230,11 +231,12 @@ async def send_request(
     *,
     json: object = None,
     params: Mapping[str, str | int | list[str]] | None = None,
+    headers: Mapping[str, str] | None = None,
     timeout: float = TIMEOUT_SECONDS,
 ) -> httpx.Response:
     """One authenticated request, `GenaiHostRejected` for an error status. A failure and a slow answer are logged with
     the call, its duration and the exception type."""
-    headers = request_headers()
+    headers = {**(headers or {}), **request_headers()}
     started = time.monotonic()
     try:
         _client.transport = _transport

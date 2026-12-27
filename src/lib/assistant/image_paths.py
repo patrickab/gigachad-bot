@@ -1,4 +1,4 @@
-"""Turn the images a chat request names into payloads for the model and the sandbox agent.
+"""Turn the images a chat request names into payloads for the model.
 
 - A name with a `/` is the storage key of an upload of any chat of the user: names like `img-01.png` repeat in every chat,
   and a branched, merged or moved chat shows uploads that lie elsewhere
@@ -9,10 +9,7 @@
 
 from __future__ import annotations
 
-from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
-
-from agent_sandbox import PromptImage
 
 from lib.model_access.completions import downscale_img
 from lib.storage.asset_store import Asset, AssetStore
@@ -55,27 +52,6 @@ def _chat_uploads(assets: AssetStore, chat_id: str, slug: str | None, images: li
         if asset.logical_path not in seen:
             seen.add(asset.logical_path)
             yield asset
-
-
-def _free_filename(filename: str, taken: set[str]) -> str:
-    """*filename*, or the first free `stem (N).suffix` (N from 2) when it is in *taken*."""
-    path = PurePosixPath(filename)
-    candidate, number = filename, 2
-    while candidate in taken:
-        candidate = f"{path.stem} ({number}){path.suffix}"
-        number += 1
-    return candidate
-
-
-def resolve_sandbox_prompt_images(chat_id: str, slug: str | None, images: list[str], assets: AssetStore) -> tuple[PromptImage, ...]:
-    """Read the named image uploads for the workspace agent, which refuses two images of one filename."""
-    prompt_images: dict[str, PromptImage] = {}
-    for asset in _chat_uploads(assets, chat_id, slug, images):
-        if asset.content is None or asset.kind != "upload" or not asset.mime.startswith("image/"):
-            continue
-        filename = _free_filename(PurePosixPath(asset.logical_path).name, set(prompt_images))
-        prompt_images[filename] = PromptImage(filename, asset.content)
-    return tuple(prompt_images.values())
 
 
 def resolve_chat_image_paths(

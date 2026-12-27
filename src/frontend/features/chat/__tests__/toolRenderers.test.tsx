@@ -30,6 +30,16 @@ describe("chat tool rows: sandbox plots", () => {
     expect(fetch).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("/api/assets/sandbox/assets/abc"), expect.anything())
   })
 
+  it("says under a plot when its model could not look at it", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ data: ["stored"] })))
+    const shown = (id: string, isUnseen: boolean): ToolCallRecord =>
+      ({ id, name: "show_plot", arguments: {}, status: "done", detail: { title: "Sine", script: "fig", figureAsset: "sandbox/assets/abc", isUnseen } })
+    render(<><ChatToolCall record={shown("a", true)} /><ChatToolCall record={shown("b", false)} /></>)
+
+    expect(await screen.findAllByText('figure {"data":["stored"]}')).toHaveLength(2)
+    expect(screen.getAllByText(/cannot see images/)).toHaveLength(1)
+  })
+
   it("renders an unknown saved tool name as a generic call", () => {
     render(<ChatToolCall record={{ id: "legacy-1", name: "legacy_tool", arguments: { topic: "archived" }, status: "done" }} />)
 

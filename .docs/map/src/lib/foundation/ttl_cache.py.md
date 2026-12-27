@@ -28,11 +28,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TtlCache`](#interface-TtlCache) | class | ×2 | ×4 | Holds the last computed value until it is *seconds* old. A raising compute stores nothing. | `src/lib/foundation/ttl_cache.py:12-33` |
+| [`TtlCache`](#interface-TtlCache) | class | ×2 | ×5 | Holds the last computed value until it is *seconds* old. A raising compute stores nothing. | `src/lib/foundation/ttl_cache.py:12-33` |
 
 <a id="interface-TtlCache"></a>
 
-**`TtlCache`** · `src/lib/foundation/ttl_cache.py:12-33` · class · ×2 files · ×4 uses
+**`TtlCache`** · `src/lib/foundation/ttl_cache.py:12-33` · class · ×2 files · ×5 uses
 
 ```python
 class TtlCache[T]

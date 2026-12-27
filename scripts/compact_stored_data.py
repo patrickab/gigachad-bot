@@ -1,7 +1,7 @@
 """Shrinks what older versions stored: `compact_stored_data.py [--apply --backup <fresh dump>]`, once per database.
 
 - Canvas ink to the precision new ink has (`inkPoint` in `src/frontend/lib/drawing.ts`)
-- Plot figures out of the chats that hold them into sandbox files, as new plots are stored (`sandbox_plot.py`)
+- Plot figures out of the chats that hold them into sandbox files, as new plots are stored (`sandbox_files.py`)
 - Reads the database of `GIGACHAD_DATABASE_URL`. Without `--apply` it only reports what it would save
 - Run it only once the version that reads `figureAsset` is live: an older frontend shows none of the moved plots
 - Safe beside a running backend and to run again: each document is locked, changed and recorded on its own, and keeps its
@@ -23,7 +23,7 @@ from psycopg_pool import ConnectionPool
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from lib.assistant.sandbox_service import PLOTLY_MEDIA_TYPE
+from lib.assistant.sandbox_files import PLOTLY_MEDIA_TYPE
 from lib.content.canvas_store import InvalidCanvasSnapshot, canonical_snapshot, is_canvas_key
 from lib.content.chat_store import _is_chat_key, _tree_meta
 from lib.content.references import canvas_meta

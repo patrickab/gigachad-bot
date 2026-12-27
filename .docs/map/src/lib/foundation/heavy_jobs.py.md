@@ -15,7 +15,7 @@ Runs the programs of `src/heavy_jobs/` (PDF parsing, deep research) as processes
 ## Imported by
 
 - [`src/backend/server.py`](../../backend/server.py.md)
-- [`src/lib/assistant/research.py`](../assistant/research.py.md)
+- [`src/lib/assistant/legacy/deep_research.py`](../assistant/legacy/deep_research.py.md)
 - [`src/lib/content/attachments.py`](../content/attachments.py.md)
 - [`src/lib/content/extract_queue.py`](../content/extract_queue.py.md)
 - [`src/lib/content/mineru.py`](../content/mineru.py.md)

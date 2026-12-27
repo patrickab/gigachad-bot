@@ -27,12 +27,13 @@ Facts:
 
 - [`factory/preview_seed.py`](../factory/preview_seed.py.md)
 - [`src/backend/identity.py`](backend/identity.py.md)
+- [`src/backend/routes/chat.py`](backend/routes/chat.py.md)
 - [`src/backend/routes/pi.py`](backend/routes/pi.py.md)
 - [`src/backend/routes/workbench.py`](backend/routes/workbench.py.md)
 - [`src/backend/server.py`](backend/server.py.md)
 - [`src/backend/ui.py`](backend/ui.py.md)
 - [`src/backend/websocket_origin.py`](backend/websocket_origin.py.md)
-- [`src/lib/assistant/research.py`](lib/assistant/research.py.md)
+- [`src/lib/assistant/legacy/deep_research.py`](lib/assistant/legacy/deep_research.py.md)
 - [`src/lib/content/attachment_materialize.py`](lib/content/attachment_materialize.py.md)
 - [`src/lib/content/document_library.py`](lib/content/document_library.py.md)
 - [`src/lib/content/document_service.py`](lib/content/document_service.py.md)
@@ -80,6 +81,7 @@ Facts:
 | [`FACTORY_SANDBOX_VARIABLE`](#interface-FACTORY_SANDBOX_VARIABLE) | constant | ×1 | ×1 |  | `src/config.py:61` |
 | [`MINERU_SERVER_URL`](#interface-MINERU_SERVER_URL) | constant | ×1 | ×2 |  | `src/config.py:99` |
 | [`MODEL_DEFAULT_KEYS`](#interface-MODEL_DEFAULT_KEYS) | constant | ×1 | ×1 |  | `src/config.py:91` |
+| [`TEMPLATES`](#interface-TEMPLATES) | constant | ×1 | ×1 |  | `src/config.py:17` |
 | [`TEST_MODEL`](#interface-TEST_MODEL) | constant | ×1 | ×1 |  | `src/config.py:93` |
 | [`WORKBENCH`](#interface-WORKBENCH) | constant | ×1 | ×1 |  | `src/config.py:15` |
 | [`allowed_logins`](#interface-allowed_logins) | function | ×1 | ×1 | The Tailscale logins without host access that may use the app, in lower case; empty when unset. | `src/config.py:53-56` |
@@ -87,7 +89,6 @@ Facts:
 | [`own_threads_file`](#interface-own_threads_file) | function | ×1 | ×1 | The JSON list of the threads a preview may change, written by genai-host; None when threads are not restricted. | `src/config.py:69-72` |
 | [`session_owner_login`](#interface-session_owner_login) | function | ×1 | ×1 | The `users.tailscale_login` whose user the session sweep adopts for; None when unset or empty. | `src/config.py:48-50` |
 | [`REMOTE_ROOT`](#interface-REMOTE_ROOT) | constant | ×0 | ×0 |  | `src/config.py:12` |
-| [`TEMPLATES`](#interface-TEMPLATES) | constant | ×0 | ×0 |  | `src/config.py:17` |
 
 <a id="interface-pi_agent_dir"></a>
 
@@ -205,6 +206,14 @@ MINERU_SERVER_URL
 MODEL_DEFAULT_KEYS
 ```
 
+<a id="interface-TEMPLATES"></a>
+
+**`TEMPLATES`** · `src/config.py:17` · constant · ×1 files · ×1 uses
+
+```python
+TEMPLATES
+```
+
 <a id="interface-TEST_MODEL"></a>
 
 **`TEST_MODEL`** · `src/config.py:93` · constant · ×1 files · ×1 uses
@@ -267,12 +276,4 @@ The `users.tailscale_login` whose user the session sweep adopts for; None when u
 
 ```python
 REMOTE_ROOT
-```
-
-<a id="interface-TEMPLATES"></a>
-
-**`TEMPLATES`** · `src/config.py:17` · constant · ×0 files · ×0 uses
-
-```python
-TEMPLATES
 ```

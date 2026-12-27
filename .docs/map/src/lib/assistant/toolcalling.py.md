@@ -43,112 +43,49 @@ Facts:
 
 ## Imported by
 
-- [`src/lib/assistant/sandbox_plot.py`](sandbox_plot.py.md)
-- [`src/lib/assistant/tools.py`](tools.py.md)
-- [`src/lib/assistant/web_search.py`](web_search.py.md)
+- [`src/lib/assistant/chat_tools.py`](chat_tools.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolOutcome`](#interface-ToolOutcome) | class | ×2 | ×19 | Keep model-visible content separate from browser-only metadata. | `src/lib/assistant/toolcalling.py:53-73` |
-| [`Source`](#interface-Source) | class | ×1 | ×4 | One cited web source; `content` is the evidence text the model sees, never the browser. | `src/lib/assistant/toolcalling.py:34-40` |
-| [`Stage`](#interface-Stage) | unknown | ×1 | ×7 |  | `src/lib/assistant/toolcalling.py` |
-| [`ToolCatalog`](#interface-ToolCatalog) | class | ×1 | ×2 | Offer and execute a closed set of tool definitions. | `src/lib/assistant/toolcalling.py:162-231` |
-| [`ToolDefinition`](#interface-ToolDefinition) | class | ×1 | ×7 |  | `src/lib/assistant/toolcalling.py:122-135` |
-| [`sandbox_unavailable`](#interface-sandbox_unavailable) | function | ×1 | ×2 | Report that a sandbox-backed tool has no sandbox service configured. | `src/lib/assistant/toolcalling.py:76-78` |
-| [`stream_tool_turn`](#interface-stream_tool_turn) | function | ×1 | ×1 | Offer tools once, dispatch at most one call, then force an answer. | `src/lib/assistant/toolcalling.py:371-434` |
-| [`StageTimeline`](#interface-StageTimeline) | class | ×0 | ×0 | Record a tool's stages, closing the running one whenever the next begins or the tool ends. | `src/lib/assistant/toolcalling.py:88-114` |
-| [`ToolCall`](#interface-ToolCall) | class | ×0 | ×0 | One tool call requested by the model, native or recovered from text. | `src/lib/assistant/toolcalling.py:44-49` |
-| [`ToolProgress`](#interface-ToolProgress) | class | ×0 | ×0 | A snapshot of a tool's stage timeline, safe to send over SSE. | `src/lib/assistant/toolcalling.py:82-85` |
-
-<a id="interface-ToolOutcome"></a>
-
-**`ToolOutcome`** · `src/lib/assistant/toolcalling.py:53-73` · class · ×2 files · ×19 uses
-
-```python
-class ToolOutcome
-```
-
-Keep model-visible content separate from browser-only metadata.
+| [`Source`](#interface-Source) | class | ×1 | ×1 | One cited web source. | `src/lib/assistant/toolcalling.py:32-37` |
+| [`Stage`](#interface-Stage) | unknown | ×1 | ×1 |  | `src/lib/assistant/toolcalling.py` |
+| [`Tool`](#interface-Tool) | class | ×1 | ×2 | A tool as the model is offered it. | `src/lib/assistant/toolcalling.py:41-53` |
+| [`ToolCall`](#interface-ToolCall) | class | ×1 | ×4 | One tool call requested by the model, native or recovered from text. | `src/lib/assistant/toolcalling.py:57-62` |
+| [`ToolOutcome`](#interface-ToolOutcome) | class | ×1 | ×9 | Keep model-visible content separate from browser-only metadata. | `src/lib/assistant/toolcalling.py:66-94` |
+| [`stream_tool_turn`](#interface-stream_tool_turn) | function | ×1 | ×1 | Stream rounds of the model and the calls it makes, up to the round that calls nothing. | `src/lib/assistant/toolcalling.py:325-386` |
+| [`MAX_TOOL_CALLS`](#interface-MAX_TOOL_CALLS) | constant | ×0 | ×0 |  | `src/lib/assistant/toolcalling.py:23` |
+| [`StageTimeline`](#interface-StageTimeline) | class | ×0 | ×0 | Record a tool's stages, closing the running one whenever the next begins or the tool ends. | `src/lib/assistant/toolcalling.py:107-133` |
+| [`ToolProgress`](#interface-ToolProgress) | class | ×0 | ×0 | A snapshot of a tool's stage timeline, safe to send over SSE. | `src/lib/assistant/toolcalling.py:101-104` |
 
 <a id="interface-Source"></a>
 
-**`Source`** · `src/lib/assistant/toolcalling.py:34-40` · class · ×1 files · ×4 uses
+**`Source`** · `src/lib/assistant/toolcalling.py:32-37` · class · ×1 files · ×1 uses
 
 ```python
 class Source(TypedDict)
 ```
 
-One cited web source; `content` is the evidence text the model sees, never the browser.
+One cited web source.
 
 <a id="interface-Stage"></a>
 
-**`Stage`** · `src/lib/assistant/toolcalling.py` · unknown · ×1 files · ×7 uses
+**`Stage`** · `src/lib/assistant/toolcalling.py` · unknown · ×1 files · ×1 uses
 
-<a id="interface-ToolCatalog"></a>
+<a id="interface-Tool"></a>
 
-**`ToolCatalog`** · `src/lib/assistant/toolcalling.py:162-231` · class · ×1 files · ×2 uses
-
-```python
-class ToolCatalog[ContextT]
-```
-
-Offer and execute a closed set of tool definitions.
-
-<a id="interface-ToolDefinition"></a>
-
-**`ToolDefinition`** · `src/lib/assistant/toolcalling.py:122-135` · class · ×1 files · ×7 uses
+**`Tool`** · `src/lib/assistant/toolcalling.py:41-53` · class · ×1 files · ×2 uses
 
 ```python
-class ToolDefinition[ContextT]
+class Tool
 ```
 
-<a id="interface-sandbox_unavailable"></a>
-
-**`sandbox_unavailable`** · `src/lib/assistant/toolcalling.py:76-78` · function · ×1 files · ×2 uses
-
-```python
-def sandbox_unavailable(tool: str) -> ToolOutcome
-```
-
-Report that a sandbox-backed tool has no sandbox service configured.
-
-<a id="interface-stream_tool_turn"></a>
-
-**`stream_tool_turn`** · `src/lib/assistant/toolcalling.py:371-434` · function · ×1 files · ×1 uses
-
-```python
-async def stream_tool_turn[ContextT](
-    *,
-    model: str,
-    user_msg: str,
-    history: list[dict[str, Any]],
-    system_prompt: str,
-    img: completions.ImageInput | list[completions.ImageInput] | tuple[completions.ImageInput, ...] | None = None,
-    enabled: list[str],
-    catalog: ToolCatalog[ContextT],
-    context_for_call: Callable[[str], ContextT],
-    guidance: str,
-    **kwargs: Any,  # noqa: ANN401 - completion options pass through to the provider
-) -> AsyncGenerator[tuple[str, Any], None]
-```
-
-Offer tools once, dispatch at most one call, then force an answer.
-
-<a id="interface-StageTimeline"></a>
-
-**`StageTimeline`** · `src/lib/assistant/toolcalling.py:88-114` · class · ×0 files · ×0 uses
-
-```python
-class StageTimeline
-```
-
-Record a tool's stages, closing the running one whenever the next begins or the tool ends.
+A tool as the model is offered it.
 
 <a id="interface-ToolCall"></a>
 
-**`ToolCall`** · `src/lib/assistant/toolcalling.py:44-49` · class · ×0 files · ×0 uses
+**`ToolCall`** · `src/lib/assistant/toolcalling.py:57-62` · class · ×1 files · ×4 uses
 
 ```python
 class ToolCall
@@ -156,9 +93,58 @@ class ToolCall
 
 One tool call requested by the model, native or recovered from text.
 
+<a id="interface-ToolOutcome"></a>
+
+**`ToolOutcome`** · `src/lib/assistant/toolcalling.py:66-94` · class · ×1 files · ×9 uses
+
+```python
+class ToolOutcome
+```
+
+Keep model-visible content separate from browser-only metadata.
+
+<a id="interface-stream_tool_turn"></a>
+
+**`stream_tool_turn`** · `src/lib/assistant/toolcalling.py:325-386` · function · ×1 files · ×1 uses
+
+```python
+async def stream_tool_turn(
+    *,
+    model: str,
+    user_msg: str,
+    history: list[dict[str, Any]],
+    system_prompt: str,
+    img: completions.ImageInput | list[completions.ImageInput] | tuple[completions.ImageInput, ...] | None = None,
+    tools: Sequence[Tool],
+    run: RunTool,
+    guidance: str,
+    **kwargs: Any,  # noqa: ANN401 - completion options pass through to the provider
+) -> AsyncGenerator[tuple[str, Any], None]
+```
+
+Stream rounds of the model and the calls it makes, up to the round that calls nothing.
+
+<a id="interface-MAX_TOOL_CALLS"></a>
+
+**`MAX_TOOL_CALLS`** · `src/lib/assistant/toolcalling.py:23` · constant · ×0 files · ×0 uses
+
+```python
+MAX_TOOL_CALLS
+```
+
+<a id="interface-StageTimeline"></a>
+
+**`StageTimeline`** · `src/lib/assistant/toolcalling.py:107-133` · class · ×0 files · ×0 uses
+
+```python
+class StageTimeline
+```
+
+Record a tool's stages, closing the running one whenever the next begins or the tool ends.
+
 <a id="interface-ToolProgress"></a>
 
-**`ToolProgress`** · `src/lib/assistant/toolcalling.py:82-85` · class · ×0 files · ×0 uses
+**`ToolProgress`** · `src/lib/assistant/toolcalling.py:101-104` · class · ×0 files · ×0 uses
 
 ```python
 class ToolProgress

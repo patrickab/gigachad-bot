@@ -145,7 +145,7 @@ export function useChatSession(historyFile: string): ChatSession {
       await catchUp()
       const prior = conversation()
       return buildAttachedSend(
-        { text, attachments, priorMessages: prior, chatId, slug: projectSlug, baseParams: { model, messages: buildHistory(prior) } }, parseFiles,
+        { text, attachments, priorMessages: prior, chatId, slug: projectSlug, baseParams: { model, messages: buildHistory(prior), draws_diagrams: true } }, parseFiles,
       )
     }
     isPreparingRef.current = true

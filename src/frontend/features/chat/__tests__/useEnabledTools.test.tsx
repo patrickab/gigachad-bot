@@ -24,17 +24,17 @@ afterEach(() => {
 })
 
 /** A tab holding its chat's config, as the tab manager does. */
-function TestTab({ children }: { children: ReactNode }) {
-  const [config, setConfig] = useState<TabConfig>(DEFAULT_TAB_CONFIG)
+function TestTab({ children, tools = null }: { children: ReactNode; tools?: string[] | null }) {
+  const [config, setConfig] = useState<TabConfig>({ ...DEFAULT_TAB_CONFIG, tools: tools as TabConfig["tools"] })
   const [updateConfig] = useState(() => (update: Partial<TabConfig>) => setConfig((current) => ({ ...current, ...update })))
   return <TabContext.Provider value={{ tab: { config }, updateConfig } as TabContextValue}>{children}</TabContext.Provider>
 }
 
-function renderTools() {
+function renderTools(tools?: string[]) {
   return renderHook(() => {
     useSeedEnabledTools()
     return useEnabledTools()
-  }, { wrapper: TestTab })
+  }, { wrapper: ({ children }) => <TestTab tools={tools}>{children}</TestTab> })
 }
 
 describe("useEnabledTools", () => {
@@ -42,25 +42,44 @@ describe("useEnabledTools", () => {
     const { result } = renderTools()
 
     expect(result.current.enabledTools).toEqual(TOOLS.filter((tool) => tool.defaultEnabled).map((tool) => tool.name))
-    expect(result.current.enabledTools).not.toContain("workspace_agent")
 
-    act(() => result.current.toggleTool("sandbox_plot"))
+    act(() => result.current.toggleTool("show_plot"))
 
-    expect(result.current.enabledTools).not.toContain("sandbox_plot")
-    expect(result.current.enabledTools).toContain("web_search")
+    expect(result.current.enabledTools).toEqual(["web_search", "web_fetch"])
 
-    act(() => result.current.toggleTool("workspace_agent"))
+    act(() => result.current.toggleTool("show_plot"))
 
-    expect(result.current.enabledTools).toContain("workspace_agent")
+    expect(result.current.enabledTools).toContain("show_plot")
+  })
+
+  it.each([
+    { enabled: ["web_search", "sandbox_plot"], starts: ["web_search", "web_fetch", "show_plot"] },
+    { enabled: ["web_search"], starts: ["web_search", "web_fetch"] },
+    { enabled: ["sandbox_plot", "mindmap"], starts: ["show_plot"] },
+  ])("takes over the choice $enabled saved before plots and searches were the agents' tools", ({ enabled, starts }) => {
+    const known = ["deep_research", "web_search", "sandbox_plot", "diagram", "mindmap", "latex_ocr", "workspace_agent"]
+    localStorage.setItem("user-settings", JSON.stringify({ enabled_tools: { enabled, known } }))
+
+    expect(renderTools().result.current.enabledTools).toEqual(starts)
+  })
+
+  it("starts a tab an older build left open with the user's choice, and leaves any other tab's tools", () => {
+    const old = renderTools(["deep_research", "web_search", "sandbox_plot", "diagram"])
+    expect(old.result.current.enabledTools).toEqual(["web_search", "web_fetch", "show_plot"])
+    act(() => old.result.current.toggleTool("web_search"))
+    expect(old.result.current.enabledTools).toEqual(["web_fetch", "show_plot"])
+
+    expect(renderTools(["web_search"]).result.current.enabledTools).toEqual(["web_search"])
+    expect(renderTools([]).result.current.enabledTools).toEqual([])
   })
 
   it("enables a new default tool in a list saved before it existed, once", () => {
-    const known = TOOLS.map((tool) => tool.name).filter((name) => name !== "sandbox_plot")
+    const known = TOOLS.map((tool) => tool.name).filter((name) => name !== "show_plot")
     localStorage.setItem("user-settings", JSON.stringify({ enabled_tools: { enabled: ["web_search"], known } }))
 
     const before = renderTools()
-    expect(before.result.current.enabledTools).toEqual(["web_search", "sandbox_plot"])
-    act(() => before.result.current.toggleTool("sandbox_plot"))
+    expect(before.result.current.enabledTools).toEqual(["web_search", "show_plot"])
+    act(() => before.result.current.toggleTool("show_plot"))
     expect(before.result.current.enabledTools).toEqual(["web_search"])
     before.unmount()
 
@@ -86,10 +105,10 @@ describe("useEnabledTools", () => {
     const tabs = (names: string[]) => <>{names.map((name) => <TestTab key={name}><Chat name={name} /></TestTab>)}</>
     const { rerender } = render(tabs(["a", "b"]))
 
-    act(() => seen.a.toggleTool("deep_research"))
+    act(() => seen.a.toggleTool("web_search"))
 
-    expect(seen.a.researchEnabled).toBe(false)
-    expect(seen.b.researchEnabled).toBe(true)
+    expect(seen.a.searchEnabled).toBe(false)
+    expect(seen.b.searchEnabled).toBe(true)
 
     rerender(tabs(["a", "b", "new"]))
     expect(seen.new.enabledTools).toEqual(seen.a.enabledTools)

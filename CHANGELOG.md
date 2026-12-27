@@ -2,6 +2,26 @@
 
 # 2026-12-27
 
+## feat(chat): give the plain chat the agents' plot, search and page tools
+
+*Interactive session*
+
+- Chats now use the same tools as agents: interactive plots, web search and reading web pages, several of them in one answer
+- The model checks a draft of its plot before you see it, if it can see images; otherwise a note under the plot says so
+- Diagrams and mind maps no longer need a tool: just ask for one
+- Type `$latex-ocr` and attach an image to get its text and LaTeX
+- The workspace agent is gone and deep research is parked; older chats still show their results
+
+<details><summary>What changed</summary>
+
+- Chats list and call their tools through genai-host's `POST /tools/chat`; the separate Python tool definitions are removed
+- At most 12 tool calls per answer; a plot is shown after three drafts at the latest
+- `show_plot` answers a version it has not drafted yet with its draft instead of a refusal
+- If you had switched off plots or web search, their successors stay off
+- Deep research lives in `src/lib/assistant/legacy/`, its settings are removed
+
+</details>
+
 ## perf(browser): keep agents' browsers still and within their CPU limit
 
 *Interactive session*

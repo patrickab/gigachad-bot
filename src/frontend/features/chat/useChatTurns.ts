@@ -42,16 +42,10 @@ function baseRequest(config: TabConfig, reasoningEffort: string, prompts: Record
     reasoning_effort: reasoningEffort === "none" ? null : reasoningEffort,
     downscale_images: config.downscaleImages,
     tools: enabledTools,
+    draws_diagrams: true,
     tool_options: {
       search_system_instructions: config.searchSystemInstructions ?? "",
       search_domain: config.searchDomain ?? "",
-      research_fast_model: config.researchFastModel ?? "",
-      research_smart_model: config.researchSmartModel ?? "",
-      research_strategic_model: config.researchStrategicModel ?? "",
-      research_depth: config.researchDepth,
-      research_breadth: config.researchBreadth,
-      research_reasoning: config.researchReasoning === "none" ? null : config.researchReasoning,
-      research_report_type: config.researchReportType,
     },
   }
 }

@@ -8,7 +8,7 @@ Release what deleted chats leave behind once a store deletion committed: uploads
 
 ## Imports
 
-- [`src/lib/assistant/sandbox_service.py`](sandbox_service.py.md)
+- [`src/lib/assistant/sandbox_files.py`](sandbox_files.py.md)
 - [`src/lib/content/references.py`](../content/references.py.md)
 
 ## Imported by

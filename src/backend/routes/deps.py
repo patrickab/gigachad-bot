@@ -10,7 +10,6 @@
 from collections.abc import Callable
 from dataclasses import replace
 from functools import partial
-import hashlib
 import json
 from pathlib import Path, PurePosixPath
 from typing import Annotated, Any
@@ -23,7 +22,7 @@ from backend.http_plumbing import http_errors
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
 from lib.assistant.agent_sandbox_adapter import AgentSandboxRunnerAdapter, SandboxRunner
 from lib.assistant.chat_cleanup import ChatCleanup
-from lib.assistant.sandbox_service import SandboxRuntimeState, SandboxService
+from lib.assistant.sandbox_files import SandboxFiles
 from lib.content import document_service
 from lib.content.architecture_workspace import ArchitectureStore
 from lib.content.canvas_store import CanvasMutationStore
@@ -36,7 +35,6 @@ from lib.content.share_links import ShareLinks
 from lib.host_files.disk_files import DiskFiles
 from lib.host_files.file_roots import FileRoots
 from lib.host_files.file_roots_repository import PostgresFileRootRepository
-from lib.model_access import pi_models
 from lib.model_access.model_provider_store import ModelProviderStore
 from lib.model_access.prompt_store import PromptStore, seed_prompts
 from lib.storage.asset_store import AssetStore
@@ -153,8 +151,6 @@ def get_share_links(scope: UserScope = Depends(get_user_scope)) -> ShareLinks:
 
 
 _sandbox_runner: SandboxRunner | None = None
-# Slot locks outlive a request.
-_sandbox_runtime = SandboxRuntimeState()
 
 
 def get_sandbox_runner() -> SandboxRunner:
@@ -173,26 +169,8 @@ def get_model_defaults(models: ModelProviderStore = Depends(get_model_provider_s
     return models.load_defaults()
 
 
-def get_sandbox_service(
-    identity: RequestIdentity = Depends(get_request_identity),
-    docs: DataStore = Depends(get_document_store),
-    assets: AssetStore = Depends(get_asset_store),
-    defaults: dict[str, str] = Depends(get_model_defaults),
-    settings: UserSettingsStore = Depends(get_user_settings),
-) -> SandboxService:
-    # Per-user sandbox slot namespace without exposing the user id.
-    slot_prefix = hashlib.sha256(str(identity.user_id).encode("utf-8")).hexdigest()[:16]
-    return SandboxService(
-        data_store=docs,
-        asset_store=assets,
-        runner=get_sandbox_runner(),
-        runtime_state=_sandbox_runtime,
-        # The sandbox's Pi reaches the gateway directly, so it runs the selector's gateway id: the user's most recently
-        # used model, the small model until the user has used one.
-        model=pi_models.gateway_model_id(settings.load().last_model or defaults["small_model"]),
-        profile="gigachad",
-        slot_prefix=slot_prefix,
-    )
+def get_sandbox_files(docs: DataStore = Depends(get_document_store), assets: AssetStore = Depends(get_asset_store)) -> SandboxFiles:
+    return SandboxFiles(docs, assets)
 
 
 def get_references(
@@ -204,7 +182,7 @@ def get_references(
 
 def get_chat_cleanup(
     references: References = Depends(get_references),
-    sandbox: SandboxService = Depends(get_sandbox_service),
+    sandbox: SandboxFiles = Depends(get_sandbox_files),
 ) -> ChatCleanup:
     return ChatCleanup(references, sandbox)
 

@@ -19,9 +19,7 @@ Chat completions through genai-host's OpenAI-compatible gateway, the one path ev
 - [`src/backend/routes/ocr.py`](../../backend/routes/ocr.py.md)
 - [`src/backend/routes/threads.py`](../../backend/routes/threads.py.md)
 - [`src/lib/assistant/image_paths.py`](../assistant/image_paths.py.md)
-- [`src/lib/assistant/sandbox_plot.py`](../assistant/sandbox_plot.py.md)
 - [`src/lib/assistant/toolcalling.py`](../assistant/toolcalling.py.md)
-- [`src/lib/assistant/tools.py`](../assistant/tools.py.md)
 
 ## Interfaces
 

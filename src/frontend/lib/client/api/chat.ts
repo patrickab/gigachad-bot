@@ -10,26 +10,22 @@ import type { ChatRequest, Message, PlotFigure, Usage } from "@/lib/domain/types
 
 type Schemas = components["schemas"]
 
-/** Tools and tool options are sent only when at least one tool is offered. */
-export function createChatStream(req: ChatRequest): SSEStreamResult {
-  const body: Record<string, unknown> = {
-    model: req.model,
-    chat_id: req.chat_id,
-    user_msg: req.user_msg,
-    system_prompt: req.system_prompt ?? "",
-    downscale_images: req.downscale_images,
-    img_paths: req.img_paths ?? [],
-    messages: req.messages ?? [],
-    project_slug: req.project_slug ?? null,
-  }
+/** Every field goes out as it is, so a new one needs no change here. Tool options are sent only when a tool is offered. */
+export function createChatStream({ tools, tool_options, reasoning_effort, ...fields }: ChatRequest): SSEStreamResult {
+  const body: Record<string, unknown> = { ...fields }
 
-  if (req.tools?.length) {
-    body.tools = req.tools
-    body.tool_options = req.tool_options ?? {}
+  if (tools?.length) {
+    body.tools = tools
+    body.tool_options = tool_options ?? {}
   }
-  if (req.reasoning_effort) body.reasoning_effort = req.reasoning_effort
+  if (reasoning_effort) body.reasoning_effort = reasoning_effort
 
   return sseStream("/chat", body)
+}
+
+/** The skills a plain chat calls by opening a message with `$<name>`. */
+export function fetchChatSkills(): Promise<Schemas["ChatSkillEntry"][]> {
+  return dataOf(apiClient.GET("/api/chat/skills"))
 }
 
 /** The figure of a plot stored as the sandbox file `assetPath`, which never changes. */
