@@ -13,7 +13,7 @@ from watchfiles._rust_notify import WatchfilesRustInternalError
 
 from lib.foundation.git import GitError
 from lib.host_files import checkout_watch
-from lib.host_files.checkout_watch import CheckoutWatcher
+from lib.host_files.checkout_watch import CheckoutReport, CheckoutWatcher
 
 # Longer than the debounce, git's answers and the shortened rest on a busy host: a silence this long means nothing more comes
 QUIET_SECONDS = 0.6
@@ -43,27 +43,35 @@ def checkout(tmp_path) -> Path:
     return path
 
 
+Reports = asyncio.Queue[tuple[str, CheckoutReport]]
+
+
+def reporting_watcher() -> tuple[CheckoutWatcher, Reports]:
+    reports: Reports = asyncio.Queue()
+    return CheckoutWatcher(lambda path, report: reports.put((path, report))), reports
+
+
 @contextlib.asynccontextmanager
-async def watched(*checkouts: Path) -> AsyncIterator[tuple[CheckoutWatcher, asyncio.Queue[str]]]:
+async def watched(*checkouts: Path) -> AsyncIterator[tuple[CheckoutWatcher, Reports]]:
     """A watcher whose watches run: each has reported its checkout once."""
-    reports: asyncio.Queue[str] = asyncio.Queue()
-    watcher = CheckoutWatcher(reports.put)
+    watcher, reports = reporting_watcher()
     try:
         watcher.replace(checkouts)
         first = {await asyncio.wait_for(reports.get(), 10) for _ in checkouts}
-        assert first == {str(checkout) for checkout in checkouts}
+        assert first == {(str(checkout), CheckoutReport.CHANGED) for checkout in checkouts}
         yield watcher, reports
     finally:
         await watcher.close()
 
 
-async def reports_after(reports: asyncio.Queue[str], change: Callable[[], object]) -> list[str]:
+async def reports_after(reports: Reports, change: Callable[[], object]) -> list[CheckoutReport]:
     """What is reported for *change*, until nothing more comes."""
     change()
     reported = []
     with contextlib.suppress(TimeoutError):
         while True:
-            reported.append(await asyncio.wait_for(reports.get(), QUIET_SECONDS))
+            _path, report = await asyncio.wait_for(reports.get(), QUIET_SECONDS)
+            reported.append(report)
     return reported
 
 
@@ -77,7 +85,7 @@ async def test_every_change_of_the_git_state_is_reported(checkout):
         "branch switch": lambda: git(checkout, "switch", "-c", "other"),
     }
     async with watched(checkout) as (_watcher, reports):
-        unreported = [name for name, change in changes.items() if not await reports_after(reports, change)]
+        unreported = [name for name, change in changes.items() if CheckoutReport.CHANGED not in await reports_after(reports, change)]
     assert unreported == []
 
 
@@ -88,12 +96,27 @@ async def test_folders_made_later_are_followed(checkout):
         assert await reports_after(reports, lambda: (checkout / "new" / "deep" / "a.txt").rename(checkout / "new" / "deep" / "b.txt"))
 
 
-async def test_ignored_files_and_further_saves_of_a_changed_file_report_nothing(checkout):
+async def test_ignored_files_report_nothing(checkout):
     (checkout / "src" / "a.txt").write_text("changed")
     async with watched(checkout) as (_watcher, reports):
         assert await reports_after(reports, lambda: (checkout / "server.log").write_text("line")) == []
         assert await reports_after(reports, lambda: (checkout / "node_modules" / "dependency" / "x.js").write_text("x")) == []
-        assert await reports_after(reports, lambda: (checkout / "src" / "a.txt").write_text("changed again")) == []
+
+
+@pytest.mark.parametrize("name", [b"a.txt", b"untracked.txt", b'with "quotes" and spaces', b"caf\xe9"])
+async def test_a_further_save_of_a_changed_file_is_reported_as_saved(checkout, name):
+    # Watched below the repository's top, beside a renamed and a deleted file
+    source = checkout / "src"
+    for tracked in ("old.txt", "gone.txt"):
+        (source / tracked).write_text(tracked)
+    git(checkout, "add", ".")
+    git(checkout, "commit", "-m", "second")
+    git(checkout, "mv", "src/old.txt", "src/renamed.txt")
+    (source / "gone.txt").unlink()
+    changed = source / os.fsdecode(name)
+    changed.write_text("changed")
+    async with watched(source) as (_watcher, reports):
+        assert await reports_after(reports, lambda: changed.write_text("changed again")) == [CheckoutReport.SAVED]
 
 
 def test_ignored_folders_are_not_watched(checkout):
@@ -177,12 +200,12 @@ async def test_a_folder_made_while_the_watch_starts_is_followed(checkout, monkey
         assert await reports_after(reports, lambda: (late / "a.txt").write_text("a"))
 
 
-async def test_a_checkout_with_too_many_folders_is_not_watched(checkout, monkeypatch, caplog):
+async def test_a_checkout_with_too_many_folders_is_told_once_as_unwatched(checkout, monkeypatch, caplog):
     monkeypatch.setattr(checkout_watch, "MAX_FOLDERS", 3)
-    reports: asyncio.Queue[str] = asyncio.Queue()
-    watcher = CheckoutWatcher(reports.put)
+    watcher, reports = reporting_watcher()
     watcher.replace([checkout])
-    assert await reports_after(reports, lambda: None) == []
+    assert await reports_after(reports, lambda: None) == [CheckoutReport.UNWATCHED]
+    assert await reports_after(reports, lambda: (watcher.replace([checkout]), (checkout / "new.txt").write_text("a"))) == []
     await watcher.close()
     assert "more than 3 folders" in caplog.text
 

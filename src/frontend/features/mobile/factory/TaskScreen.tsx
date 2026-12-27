@@ -11,7 +11,7 @@ import "@/components/content/markdown/MarkdownRenderer"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
-import { taskRevision, taskStatusLine, taskTone } from "@/features/factory/states"
+import { taskStatusLine, taskTone } from "@/features/factory/states"
 import { taskBrief } from "@/features/factory/taskBrief"
 import { useTaskReview } from "@/features/factory/taskReview"
 import { useFactoryTasks, useOpenedTask } from "@/features/factory/useFactoryTasks"
@@ -29,8 +29,8 @@ import { BottomSheet, EmptyNote, ICON_BUTTON, Segments, SheetRow } from "../ui"
 type TaskPane = "session" | "brief" | "handoff" | "changes"
 
 /** The task's transcript. Mounted only once the task's detail is known: `useTaskSession` reads the session it was mounted with. */
-function TaskSessionPane({ sessionId, revision, isRunning }: { sessionId: string; revision: string; isRunning: boolean }) {
-  const { transcript, error } = useTaskSession(sessionId, revision, isRunning)
+function TaskSessionPane({ sessionId, isRunning }: { sessionId: string; isRunning: boolean }) {
+  const { transcript, error } = useTaskSession(sessionId, isRunning)
   if (transcript) return <TranscriptItems items={transcript.items} streaming={null} isRunning={isRunning} />
   return error ? <EmptyNote>The session could not be read: {error}</EmptyNote> : <LoadingPlaceholder />
 }
@@ -38,9 +38,8 @@ function TaskSessionPane({ sessionId, revision, isRunning }: { sessionId: string
 export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
   const { error: listError, isRead, refresh } = useFactoryTasks(repo)
   const { task, detail, error: detailError } = useOpenedTask(taskId)
-  const revision = taskRevision(task)
   const isRunning = task?.running ?? false
-  const timeline = useTaskTimeline(taskId, revision, isRunning)
+  const timeline = useTaskTimeline(taskId, detail?.sessionId ?? "", isRunning)
   const lastMessage = detail?.lastMessage ?? null
   const handoff = isRunning ? null : lastMessage
   const [chosen, setPane] = useState<TaskPane | null>(null)
@@ -84,7 +83,7 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
         <ErrorText className="px-4 py-1">{shownError}</ErrorText>
         {task?.question && <p className="mx-3 mb-2 rounded-2xl border border-divider bg-surface px-4 py-3 text-sm text-ink">{task.question}</p>}
         {!task ? (isRead && detailError ? <EmptyNote>This task is no longer listed</EmptyNote> : !shownError && <LoadingPlaceholder />)
-          : pane === "session" ? (detail ? <TaskSessionPane key={detail.sessionId} sessionId={detail.sessionId} revision={revision} isRunning={isRunning} /> : !detailError && <LoadingPlaceholder />)
+          : pane === "session" ? (detail ? <TaskSessionPane key={detail.sessionId} sessionId={detail.sessionId} isRunning={isRunning} /> : !detailError && <LoadingPlaceholder />)
           : <div className="min-h-0 flex-1 overflow-y-auto">
             {pane === "changes" ? <DiffView files={diff.files} review={review} canSend={review.canSend} />
               : <article className="px-4 pb-6 text-sm">{pane === "brief" ? <LaTeXMarkdown content={taskBrief(task, lastMessage, timeline.entries)} /> : handoff ? <LaTeXMarkdown content={handoff} /> : <EmptyNote>No handoff</EmptyNote>}</article>}

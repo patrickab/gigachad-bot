@@ -202,4 +202,46 @@ describe("watchCheckouts", () => {
     FakeSocket.instances.at(-1)!.open()
     expect([marks, tree, other, file].map((heard) => heard.mock.calls.length)).toEqual([1, 2, 1, 0])
   })
+
+  it("tells of a further save only the registrations with `onSaved`", () => {
+    const [sidebar, view, saved, file] = [vi.fn(), vi.fn(), vi.fn(), vi.fn()]
+    listen(() => true, file)
+    cleanups.push(watchCheckouts(["/repo"], sidebar), watchCheckouts(["/repo"], view, { onSaved: saved }))
+
+    connect().receive({ type: "checkout_saved", path: "/repo" })
+
+    expect(saved.mock.calls).toEqual([["/repo"]])
+    expect([sidebar, view, file].map((heard) => heard.mock.calls.length)).toEqual([0, 0, 0])
+  })
+
+  it("tells present and later registrations of an unwatched checkout, and forgets it on a reconnect", () => {
+    const [present, later, afterReconnect] = [vi.fn(), vi.fn(), vi.fn()]
+    const follow = (onUnwatched: (path: string) => void) => cleanups.push(watchCheckouts(["/huge"], () => {}, { onUnwatched }))
+    follow(present)
+    const socket = connect()
+    socket.receive({ type: "checkout_unwatched", path: "/huge" })
+    expect(present.mock.calls).toEqual([["/huge"]])
+
+    follow(later)
+    expect(later.mock.calls).toEqual([["/huge"]])
+    expect(present).toHaveBeenCalledTimes(1)
+
+    socket.drop()
+    vi.runOnlyPendingTimers()
+    FakeSocket.instances.at(-1)!.open()
+    follow(afterReconnect)
+    expect(afterReconnect).not.toHaveBeenCalled()
+  })
+
+  it("forgets an unwatched checkout that left the watch set, since the server looks at it anew", () => {
+    const returning = vi.fn()
+    cleanups.push(watchCheckouts(["/repo"], () => {}))
+    const leave = watchCheckouts(["/huge"], () => {})
+    connect().receive({ type: "checkout_unwatched", path: "/huge" })
+    leave()
+    vi.advanceTimersByTime(SETTLED_MS)
+
+    cleanups.push(watchCheckouts(["/huge"], () => {}, { onUnwatched: returning }))
+    expect(returning).not.toHaveBeenCalled()
+  })
 })

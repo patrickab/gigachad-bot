@@ -1,8 +1,10 @@
 // What each view reads of the factory (contract factory-read-client): per read the action, the params built from the
-// view's scope and the rest. A view that reads something else or something new declares it here.
+// view's scope, the rest and the notice topics. A view that reads something else or something new declares it here.
 // - `factoryRead` (`./factoryReads.ts`) and `hooks/useFactoryRead.ts` take a read of this table only: the type refuses others
-// - Views of equal action and params share one read; its rest is then the least one of the visible views
+// - Views of equal action and params share one read; its rest is then the least one of the visible views, and they must
+//   declare equal topics: the first declaration's are followed
 import type { WavesListPart } from "agent-factory/answers"
+import type { FactoryTopic } from "../streams/factoryChanges"
 import type { FactoryReadAction } from "./factoryReads"
 
 /** The least time between the end of a read a factory notice caused and the next one: a running factory notices all the time. */
@@ -24,11 +26,18 @@ export interface FactoryViewRead<A extends FactoryReadAction = FactoryReadAction
   readonly action: A
   readonly params: Readonly<Record<string, unknown>>
   readonly restMs: number
+  /** The notice topics that outdate the answer; absent, every notice does. */
+  readonly topics?: readonly FactoryTopic[]
   readonly [IS_DECLARED]: true
 }
 
-function declareRead<A extends FactoryReadAction>(action: A, params: Record<string, unknown>, restMs = LEAST_REST_MS): FactoryViewRead<A> {
-  return { action, params, restMs } as FactoryViewRead<A>
+function declareRead<A extends FactoryReadAction>(
+  action: A,
+  params: Record<string, unknown>,
+  restMs = LEAST_REST_MS,
+  topics?: readonly FactoryTopic[],
+): FactoryViewRead<A> {
+  return { action, params, restMs, topics } as FactoryViewRead<A>
 }
 
 export const FACTORY_VIEWS = {
@@ -55,7 +64,9 @@ export const FACTORY_VIEWS = {
     waves: () => declareRead("waves.list", { parts: WAVE_ROW_PARTS }),
   },
   releaseIndicator: {
-    status: (repo: string) => declareRead("release.status", { repo }, RELEASE_REST_MS),
+    /** `isPromoting` drops the rest, so the promotion's end shows on its notice. */
+    status: (repo: string, isPromoting = false) =>
+      declareRead("release.status", { repo }, isPromoting ? 0 : RELEASE_REST_MS, ["release"]),
   },
   /** An agent's window, read on opening: the whole history of its `scope`, e.g. `{ id: waveId }`. */
   agentWindow: {

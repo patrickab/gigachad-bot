@@ -23,6 +23,8 @@
   the thread on every worker: while any socket is open, the process holds one Postgres LISTEN each
   (`ThreadSecrets.changes`, `ThreadUiParts.changes`, `ThreadToolStatus.changes` and `.notices`), like the one for
   `thread_changes` ready before the first socket handles a frame
+- `asks_changed` and `decided_changed` (contract decision-push), without content, reach every socket on every worker:
+  the open asks or the decided entries changed (`lib.threads.decision_asks.decision_changes`, one LISTEN for both)
 - Postgres repeats nothing sent while a LISTEN was down: once it stands again, this process's sockets are closed
   (1012), and the browser reconnects and reads again. A `tool_notice` sent meanwhile is lost: none is stored
 """
@@ -44,6 +46,7 @@ from starlette import status
 from lib.foundation.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 from lib.model_access.genai_host import ContractModel
 from lib.threads import engine, thread_sends
+from lib.threads.decision_asks import decision_changes
 from lib.threads.thread_imports import ThreadImports
 from lib.threads.thread_owners import ThreadNotOwned, ThreadOwners, thread_changes
 from lib.threads.thread_secrets import ThreadSecrets
@@ -176,10 +179,10 @@ _connections_by_user: dict[UUID, set[_ThreadConnection]] = {}
 
 
 class _ChangeRelay[Payload]:
-    """The process's one LISTEN for one kind of thread change, held while any thread socket is open.
+    """The process's one LISTEN for one kind of change, held while any thread socket is open.
 
-    - Each payload becomes a frame to the sockets subscribed to its thread, through *frame_of*: `(thread id, frame)`;
-      a None frame leaves only the summary change to tell
+    - Each payload becomes a frame through *frame_of*: `(thread id, frame)` for the sockets subscribed to that thread,
+      `(None, frame)` for every socket; a None frame leaves only the summary change to tell
     - *changes_summary*: the change shows in the thread's summary, so its owner's other sockets hear `threads_changed` too
     """
 
@@ -187,7 +190,7 @@ class _ChangeRelay[Payload]:
         self,
         frame_type: str,
         changes: Callable[[ConnectionPool], AbstractAsyncContextManager[AsyncIterator[Payload]]],
-        frame_of: Callable[[Payload], tuple[str, Frame | None]],
+        frame_of: Callable[[Payload], tuple[str | None, Frame | None]],
         *,
         changes_summary: bool = False,
     ) -> None:
@@ -227,7 +230,7 @@ class _ChangeRelay[Payload]:
                         thread_id, frame = self._frame_of(payload)
                         if frame is not None:
                             self._announce(thread_id, frame)
-                        if self._changes_summary:
+                        if self._changes_summary and thread_id is not None:
                             await _announce_to_owner(pool, thread_id)
             except Exception:
                 # Like `backend.sync`'s listener: a lost LISTEN is retried, sockets keep working meanwhile.
@@ -236,11 +239,11 @@ class _ChangeRelay[Payload]:
             has_tried.set()
             await asyncio.sleep(CHANGES_LISTEN_RETRY_SECONDS)
 
-    def _announce(self, thread_id: str, frame: Frame) -> None:
-        """Tell this process's sockets subscribed to the thread."""
+    def _announce(self, thread_id: str | None, frame: Frame) -> None:
+        """Tell this process's sockets subscribed to the thread, or all of them without one."""
         for connections in _connections_by_user.values():
             for connection in connections:
-                if thread_id in connection.subscriptions:
+                if thread_id is None or thread_id in connection.subscriptions:
                     connection.post(frame)
 
 
@@ -257,6 +260,11 @@ def _changed_frame(frame_type: str) -> Callable[[str], tuple[str, Frame]]:
 
 def _summary_change_only(thread_id: str) -> tuple[str, None]:
     return thread_id, None
+
+
+def _decision_frame(changed_list: str) -> tuple[None, Frame]:
+    """A changed list of decisions as its `{type: <list>_changed}` frame to every socket."""
+    return None, {"type": f"{changed_list}_changed"}
 
 
 class NoticeView(ContractModel):
@@ -284,6 +292,7 @@ _change_relays = (
     _ChangeRelay("ui_parts_changed", lambda pool: ThreadUiParts(pool).changes(), _changed_frame("ui_parts_changed")),
     _ChangeRelay("tool_status_changed", lambda pool: ThreadToolStatus(pool).changes(), _changed_frame("tool_status_changed")),
     _ChangeRelay("tool_notice", lambda pool: ThreadToolStatus(pool).notices(), _tool_notice_frame),
+    _ChangeRelay("decisions_changed", decision_changes, _decision_frame),
 )
 
 
