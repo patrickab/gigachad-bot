@@ -45,6 +45,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 
 ## Imported by
 
+- [`src/frontend/app/`](app.md)
 - [`src/frontend/app/_components/`](app/_components.md)
 - [`src/frontend/app/m/canvas/`](app/m/canvas.md)
 - [`src/frontend/app/share/`](app/share.md)
@@ -142,7 +143,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`SessionCard`](components/ui/SessionCard.tsx.md#interface-SessionCard) | function | ×4 | ×4 |  | `src/frontend/components/ui/SessionCard.tsx:24-48` |
 | [`SidePanel`](components/ui/SidePanel.tsx.md#interface-SidePanel) | function | ×4 | ×8 | A sidebar card floating at the `side` edge of the window, the app's one sidebar shape. | `src/frontend/components/ui/SidePanel.tsx:134-185` |
 | [`Switch`](components/ui/Switch.tsx.md#interface-Switch) | function | ×4 | ×4 | An on/off switch. Off: a recessed track (paper under surface-elevated). On: a filled ink track with a paper knob,… | `src/frontend/components/ui/Switch.tsx:9-25` |
-| [`TopBarPill`](components/ui/top-bar/TopBar.tsx.md#interface-TopBarPill) | function | ×4 | ×39 | Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a… | `src/frontend/components/ui/top-bar/TopBar.tsx:192-196` |
+| [`TopBarPill`](components/ui/top-bar/TopBar.tsx.md#interface-TopBarPill) | function | ×4 | ×39 | Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a… | `src/frontend/components/ui/top-bar/TopBar.tsx:194-198` |
 | [`TopBarSlot`](components/ui/top-bar/TopBarSlots.tsx.md#interface-TopBarSlot) | function | ×4 | ×44 | Registers the element `children` puts `ref` on as the `name` slot of the nearest provider. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:35-39` |
 | [`VisualOutputs`](components/content/VisualActions.tsx.md#interface-VisualOutputs) | function | ×4 | ×8 | Marks `children` as the output of a chat or thread, whose visuals can be saved. | `src/frontend/components/content/VisualActions.tsx:31-33` |
 | [`commentsFor`](components/content/passages/commentStore.ts.md#interface-commentsFor) | function | ×4 | ×6 |  | `src/frontend/components/content/passages/commentStore.ts:32-39` |
@@ -258,11 +259,12 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`FRAME_RADIUS_PX`](components/ui/snap-view/frame.ts.md#interface-FRAME_RADIUS_PX) | constant | ×1 | ×1 | Corner radius in px. | `src/frontend/components/ui/snap-view/frame.ts:5` |
 | [`FRAME_RESIZE_TICKS`](components/ui/snap-view/frame.ts.md#interface-FRAME_RESIZE_TICKS) | constant | ×1 | ×1 | Corner ticks, in a 16 px box at the bottom right. | `src/frontend/components/ui/snap-view/frame.ts:3` |
 | [`FileTreeCreateChoice`](components/ui/file-tree/FileTree.tsx.md#interface-FileTreeCreateChoice) | interface | ×1 | ×1 | A second input of a create form, e.g. the branch a new worktree starts from. | `src/frontend/components/ui/file-tree/FileTree.tsx:21-29` |
+| [`FindBar`](components/ui/FindBar.tsx.md#interface-FindBar) | function | ×1 | ×1 | Mount once per page. Enter and Shift+Enter step through the hits, Escape closes. | `src/frontend/components/ui/FindBar.tsx:52-307` |
 | [`InSnapBar`](components/ui/snap-view/SnapContent.tsx.md#interface-InSnapBar) | function | ×1 | ×2 | Renders `children` into the bar of the frame view `id` lies in, nothing while it has none. | `src/frontend/components/ui/snap-view/SnapContent.tsx:139-142` |
 | [`LazyPdfPages`](components/content/LazyPdfViewer.tsx.md#interface-LazyPdfPages) | constant | ×1 | ×1 |  | `src/frontend/components/content/LazyPdfViewer.tsx:15-18` |
 | [`LineRange`](components/content/passages/passage.ts.md#interface-LineRange) | interface | ×1 | ×1 | 1-based and inclusive. | `src/frontend/components/content/passages/passage.ts:27` |
-| [`MAX_ZOOM`](components/diagram/useSurfaceCamera.ts.md#interface-MAX_ZOOM) | constant | ×1 | ×1 |  | `src/frontend/components/diagram/useSurfaceCamera.ts:20` |
-| [`MIN_ZOOM`](components/diagram/useSurfaceCamera.ts.md#interface-MIN_ZOOM) | constant | ×1 | ×1 | The zoom range at a host scale of 1; a surface's limits are these times its `hostScale`. | `src/frontend/components/diagram/useSurfaceCamera.ts:19` |
+| [`MAX_ZOOM`](components/diagram/useSurfaceCamera.ts.md#interface-MAX_ZOOM) | constant | ×1 | ×1 |  | `src/frontend/components/diagram/useSurfaceCamera.ts:23` |
+| [`MIN_ZOOM`](components/diagram/useSurfaceCamera.ts.md#interface-MIN_ZOOM) | constant | ×1 | ×1 | The zoom range at a host scale of 1; a surface's limits are these times its `hostScale`. | `src/frontend/components/diagram/useSurfaceCamera.ts:22` |
 | [`NO_TOP_BAR_FIT`](components/ui/top-bar/TopBarFit.tsx.md#interface-NO_TOP_BAR_FIT) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:19` |
 | [`NestableCard`](components/diagram/nestedNodes.ts.md#interface-NestableCard) | interface | ×1 | ×2 |  | `src/frontend/components/diagram/nestedNodes.ts:11-19` |
 | [`Outline`](components/content/markdown/Outline.tsx.md#interface-Outline) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/Outline.tsx:30-57` |
@@ -291,10 +293,10 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`SnapWindows`](components/ui/snap-view/SnapWindows.tsx.md#interface-SnapWindows) | function | ×1 | ×1 | Every floating view. `activeTabId` is the tab whose side panel takes a dropped one, `onDockInSidebar` also opens the… | `src/frontend/components/ui/snap-view/SnapWindows.tsx:206-248` |
 | [`SourcePlace`](components/content/passages/sourceLines.ts.md#interface-SourcePlace) | interface | ×1 | ×1 |  | `src/frontend/components/content/passages/sourceLines.ts:8` |
 | [`TREE_META_TEXT`](components/ui/TreeGuides.tsx.md#interface-TREE_META_TEXT) | constant | ×1 | ×1 | The meta columns' text: small, monospace, tabular. | `src/frontend/components/ui/TreeGuides.tsx:27` |
-| [`TopBar`](components/ui/top-bar/TopBar.tsx.md#interface-TopBar) | function | ×1 | ×1 | Single-row app toolbar floating over the workspace, so content scrolls on underneath it. | `src/frontend/components/ui/top-bar/TopBar.tsx:162-187` |
+| [`TopBar`](components/ui/top-bar/TopBar.tsx.md#interface-TopBar) | function | ×1 | ×1 | Single-row app toolbar floating over the workspace, so content scrolls on underneath it. | `src/frontend/components/ui/top-bar/TopBar.tsx:162-189` |
 | [`TopBarFit`](components/ui/top-bar/TopBarFit.tsx.md#interface-TopBarFit) | interface | ×1 | ×1 | How a conversation bar fits against the chat column it floats over, measured by `TopBar` (`adaptive`): | `src/frontend/components/ui/top-bar/TopBarFit.tsx:17` |
 | [`TopBarFitContext`](components/ui/top-bar/TopBarFit.tsx.md#interface-TopBarFitContext) | constant | ×1 | ×2 | The surrounding bar's fit; null outside a provider, where controls stay expanded. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:22` |
-| [`TopBarTransparent`](components/ui/top-bar/TopBar.tsx.md#interface-TopBarTransparent) | function | ×1 | ×11 | Place a control straight on the content without a backing. Hidden when empty. `ref` serves as a portal slot.… | `src/frontend/components/ui/top-bar/TopBar.tsx:199-201` |
+| [`TopBarTransparent`](components/ui/top-bar/TopBar.tsx.md#interface-TopBarTransparent) | function | ×1 | ×11 | Place a control straight on the content without a backing. Hidden when empty. `ref` serves as a portal slot.… | `src/frontend/components/ui/top-bar/TopBar.tsx:201-203` |
 | [`TreeActionButton`](components/ui/file-tree/FileTree.tsx.md#interface-TreeActionButton) | function | ×1 | ×5 | A sidebar row's small icon action: faint ink, brighter on hover, red on hover when `danger`. | `src/frontend/components/ui/file-tree/FileTree.tsx:138-150` |
 | [`TreeContinuingGuides`](components/ui/TreeGuides.tsx.md#interface-TreeContinuingGuides) | function | ×1 | ×1 | The guides of the levels above that run on, over the full height of the enclosing `relative` box. | `src/frontend/components/ui/TreeGuides.tsx:48-50` |
 | [`WorktreesIcon`](components/ui/WorktreesIcon.tsx.md#interface-WorktreesIcon) | function | ×1 | ×1 | Hierarchy glyph: one node branching into three, drawn like lucide icons. | `src/frontend/components/ui/WorktreesIcon.tsx:2-16` |
@@ -834,7 +836,7 @@ export function Switch({ label, checked, onToggle, disabled = false }: { label: 
 An on/off switch. Off: a recessed track (paper under surface-elevated). On: a filled ink track with a paper knob,
 readable in both themes.
 
-**`TopBarPill`** · `src/frontend/components/ui/top-bar/TopBar.tsx:192-196` · function · ×4 files · ×39 uses
+**`TopBarPill`** · `src/frontend/components/ui/top-bar/TopBar.tsx:194-198` · function · ×4 files · ×39 uses
 
 ```tsx
 export function TopBarPill({ children, ref }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; raised?: boolean })
@@ -1845,6 +1847,14 @@ export interface FileTreeCreateChoice
 
 A second input of a create form, e.g. the branch a new worktree starts from.
 
+**`FindBar`** · `src/frontend/components/ui/FindBar.tsx:52-307` · function · ×1 files · ×1 uses
+
+```tsx
+export function FindBar()
+```
+
+Mount once per page. Enter and Shift+Enter step through the hits, Escape closes.
+
 **`InSnapBar`** · `src/frontend/components/ui/snap-view/SnapContent.tsx:139-142` · function · ×1 files · ×2 uses
 
 ```tsx
@@ -1867,13 +1877,13 @@ export interface LineRange
 
 1-based and inclusive.
 
-**`MAX_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:20` · constant · ×1 files · ×1 uses
+**`MAX_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:23` · constant · ×1 files · ×1 uses
 
 ```ts
 export const MAX_ZOOM
 ```
 
-**`MIN_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:19` · constant · ×1 files · ×1 uses
+**`MIN_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:22` · constant · ×1 files · ×1 uses
 
 ```ts
 export const MIN_ZOOM
@@ -2143,15 +2153,17 @@ export const TREE_META_TEXT
 
 The meta columns' text: small, monospace, tabular.
 
-**`TopBar`** · `src/frontend/components/ui/top-bar/TopBar.tsx:162-187` · function · ×1 files · ×1 uses
+**`TopBar`** · `src/frontend/components/ui/top-bar/TopBar.tsx:162-189` · function · ×1 files · ×1 uses
 
 ```tsx
-export function TopBar({ left, center, right, raised = false, adaptive = false, onFit }: {
+export function TopBar({ left, center, right, raised = false, adaptive = false, isShown = true, onFit }: {
   left?: ReactNode
   center?: ReactNode
   right?: ReactNode
   raised?: boolean
   adaptive?: boolean
+  /** Whether its tab is the one on screen: that bar is the CSS anchor `--top-bar`, which the find bar hangs below. */
+  isShown?: boolean
   onFit?: (fit: TopBarFit) => void
 })
 ```
@@ -2200,7 +2212,7 @@ export const TopBarFitContext
 
 The surrounding bar's fit; null outside a provider, where controls stay expanded.
 
-**`TopBarTransparent`** · `src/frontend/components/ui/top-bar/TopBar.tsx:199-201` · function · ×1 files · ×11 uses
+**`TopBarTransparent`** · `src/frontend/components/ui/top-bar/TopBar.tsx:201-203` · function · ×1 files · ×11 uses
 
 ```tsx
 export function TopBarTransparent({ children, ref, fitIgnore = false }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; fitIgnore?: boolean })

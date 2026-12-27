@@ -48,6 +48,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`download.ts`](lib/download.ts.md)               | Saves a generated file such as a PDF or Markdown to the user's device, in browser and desktop app |
 | [`drawing.ts`](lib/drawing.ts.md)                 | Freehand ink shared by every canvas: stroke data, outlines, bounds, colours and stored precision |
 | [`fileLinks.ts`](lib/fileLinks.ts.md)             | Recognises local file paths in agent answers and turns them into links that open the file |
+| [`findInPage.ts`](lib/findInPage.ts.md)           | Finds text in what the page shows, for the find bar (components/ui/FindBar). |
 | [`fuzzy.ts`](lib/fuzzy.ts.md)                     | Fuzzy matching and ranking for the file pickers: scores how well a name or path fits typed letters |
 | [`hostHandoff.ts`](lib/hostHandoff.ts.md)         | The hand-over of a composer from one host's gigachad to another's, when the user switches hosts in it. |
 | [`latexBuildQueue.ts`](lib/latexBuildQueue.ts.md) | Queue that runs LaTeX builds one at a time and merges requests made meanwhile into one more build |
@@ -149,8 +150,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`interactionPainted`](lib/perf/interactions.ts.md#interface-interactionPainted) | re-export | ×26 | ×43 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:17` |
 | [`interactionPainted`](lib/perf/interactions.ts.md#interface-interactionPainted) | function | ×26 | ×43 | Record `step` of a running `name` after the next paint, once; call it from an effect that committed the step's content. | `src/frontend/lib/perf/interactions.ts:114-123` |
 | [`Attachment`](lib/domain/types.ts.md#interface-Attachment) | interface | ×22 | ×93 |  | `src/frontend/lib/domain/types.ts:19-38` |
-| [`Point`](lib/domain/edgeBend.ts.md#interface-Point) | interface | ×22 | ×74 |  | `src/frontend/lib/domain/edgeBend.ts:5` |
-| [`Point`](lib/domain/edgeBend.ts.md#interface-Point) | re-export | ×21 | ×70 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
+| [`Point`](lib/domain/edgeBend.ts.md#interface-Point) | interface | ×22 | ×75 |  | `src/frontend/lib/domain/edgeBend.ts:5` |
+| [`Point`](lib/domain/edgeBend.ts.md#interface-Point) | re-export | ×21 | ×71 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`startInteraction`](lib/perf/interactions.ts.md#interface-startInteraction) | re-export | ×21 | ×30 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:17` |
 | [`startInteraction`](lib/perf/interactions.ts.md#interface-startInteraction) | function | ×21 | ×30 | Start `name` at the press being handled, else now, in place of a running one; `key` tells two targets apart. | `src/frontend/lib/perf/interactions.ts:91-100` |
 | [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | function | ×20 | ×33 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:20-30` |
@@ -198,13 +199,13 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`ThreadSummary`](lib/domain/threads.ts.md#interface-ThreadSummary) | re-export | ×8 | ×14 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:31` |
 | [`WorkGraph`](lib/factory-answers/answers.ts.md#interface-WorkGraph) | type | ×8 | ×14 |  | `src/frontend/lib/factory-answers/answers.ts:711` |
 | [`isDiskPath`](lib/paths.ts.md#interface-isDiskPath) | constant | ×8 | ×12 | Disk paths are absolute, a stored key like `project/notes.md` is not and gets its change events from the sync feed. | `src/frontend/lib/paths.ts:61` |
+| [`isTerminalKeyEvent`](lib/utils.ts.md#interface-isTerminalKeyEvent) | function | ×8 | ×8 | True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. | `src/frontend/lib/utils.ts:24-26` |
 | [`EdgeStyle`](lib/domain/edgeRouting.ts.md#interface-EdgeStyle) | type | ×7 | ×9 | How connections are drawn: a preference of the window or canvas hosting the graph. | `src/frontend/lib/domain/edgeRouting.ts:15` |
 | [`ModelRef`](lib/domain/threads.ts.md#interface-ModelRef) | re-export | ×7 | ×17 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:31` |
 | [`TakenBackMessage`](lib/domain/threads.ts.md#interface-TakenBackMessage) | re-export | ×7 | ×8 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:31` |
 | [`TakenBackMessage`](lib/domain/threads.ts.md#interface-TakenBackMessage) | type | ×7 | ×8 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:89` |
 | [`Transcript`](lib/client/state/threadTypes.ts.md#interface-Transcript) | interface | ×7 | ×12 |  | `src/frontend/lib/client/state/threadTypes.ts:17-24` |
 | [`formatTokens`](lib/domain/factory.ts.md#interface-formatTokens) | function | ×7 | ×15 | `950`, `48.2k`, `3.1M`. | `src/frontend/lib/domain/factory.ts:269-274` |
-| [`isTerminalKeyEvent`](lib/utils.ts.md#interface-isTerminalKeyEvent) | function | ×7 | ×7 | True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. | `src/frontend/lib/utils.ts:24-26` |
 | [`projectDocumentsResource`](lib/client/state/resources.ts.md#interface-projectDocumentsResource) | re-export | ×7 | ×7 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
 | [`projectDocumentsResource`](lib/client/state/resources.ts.md#interface-projectDocumentsResource) | constant | ×7 | ×7 | The files each project lists, by project slug, none for a project that no longer exists. | `src/frontend/lib/client/state/resources.ts:125-133` |
 | [`relativeIn`](lib/paths.ts.md#interface-relativeIn) | function | ×7 | ×8 | `path` relative to the directory `base` when below it, else unchanged. | `src/frontend/lib/paths.ts:78-81` |
@@ -295,7 +296,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`Usage`](lib/domain/types.ts.md#interface-Usage) | type | ×4 | ×13 | `Usage` and `Message` are type aliases, not interfaces: only those fit the schema's loose dicts of a saved chat | `src/frontend/lib/domain/types.ts:13-17` |
 | [`ZettelkastenEntry`](lib/client/api/zettelkasten.ts.md#interface-ZettelkastenEntry) | type | ×4 | ×13 | A note as the list shows it; `name` identifies it and is what `[[name]]` links to. | `src/frontend/lib/client/api/zettelkasten.ts:6` |
 | [`ZettelkastenEntry`](lib/client/api/zettelkasten.ts.md#interface-ZettelkastenEntry) | re-export | ×4 | ×13 | from src/frontend/lib/client/api/zettelkasten.ts | `src/frontend/lib/client/index.ts:11` |
-| [`answerText`](lib/answerSegments.ts.md#interface-answerText) | function | ×4 | ×5 | The answer without its reasoning. While it streams, the beginning of a tag at its end is left out too. | `src/frontend/lib/answerSegments.ts:77-79` |
+| [`answerText`](lib/answerSegments.ts.md#interface-answerText) | function | ×4 | ×6 | The answer without its reasoning. While it streams, the beginning of a tag at its end is left out too. | `src/frontend/lib/answerSegments.ts:77-79` |
 | [`appPath`](lib/paths.ts.md#interface-appPath) | function | ×4 | ×7 | `path` (with its leading slash) of this app under the base path it is served at. | `src/frontend/lib/paths.ts:31-33` |
 | [`attachReference`](lib/client/api/references.ts.md#interface-attachReference) | function | ×4 | ×5 | Attach any document as a live reference, re-read on every send. | `src/frontend/lib/client/api/references.ts:26-32` |
 | [`attachReference`](lib/client/api/references.ts.md#interface-attachReference) | re-export | ×4 | ×5 | from src/frontend/lib/client/api/references.ts | `src/frontend/lib/client/index.ts:12` |
@@ -447,6 +448,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`BrowserPage`](lib/client/streams/threadBrowser.ts.md#interface-BrowserPage) | interface | ×2 | ×3 | A page the agent has open in its browser; the stream shows the active one. | `src/frontend/lib/client/streams/threadBrowser.ts:42-47` |
 | [`BrowserStatus`](lib/client/streams/threadBrowser.ts.md#interface-BrowserStatus) | re-export | ×2 | ×4 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:20` |
 | [`BrowserStatus`](lib/client/streams/threadBrowser.ts.md#interface-BrowserStatus) | interface | ×2 | ×4 | Who controls the browser, as genai-host reports it on open and on every change. | `src/frontend/lib/client/streams/threadBrowser.ts:21-31` |
+| [`CAMERA_REVEAL_EVENT`](lib/findInPage.ts.md#interface-CAMERA_REVEAL_EVENT) | constant | ×2 | ×2 | Sent by `revealHit` to whatever clips a hit without scrolling, which may be a surface with a camera of its own. Such a… | `src/frontend/lib/findInPage.ts:18` |
 | [`CANVAS_COLLECTIONS`](lib/domain/canvasDocument.ts.md#interface-CANVAS_COLLECTIONS) | constant | ×2 | ×2 | The document's id-keyed entity arrays. Order is the order mutations are derived in. | `src/frontend/lib/domain/canvasDocument.ts:90` |
 | [`CODING_AGENT_NAME`](lib/domain/threads.ts.md#interface-CODING_AGENT_NAME) | constant | ×2 | ×4 | The name clients show where no agent was chosen. | `src/frontend/lib/domain/threads.ts:112` |
 | [`COMMIT_TITLE_RE`](lib/factory-answers/answers.ts.md#interface-COMMIT_TITLE_RE) | constant | ×2 | ×2 | A conventional commit subject: the form the title of a task or wave must have. | `src/frontend/lib/factory-answers/answers.ts:190` |
@@ -784,11 +786,14 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`FindingSection`](lib/client/api/findings.ts.md#interface-FindingSection) | type | ×1 | ×2 |  | `src/frontend/lib/client/api/findings.ts:9` |
 | [`FindingSection`](lib/client/api/findings.ts.md#interface-FindingSection) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
 | [`FiveNumbers`](lib/factory-answers/answers.ts.md#interface-FiveNumbers) | type | ×1 | ×1 | Five-number summary of `n` known values; quartiles interpolated linearly between closest ranks (numpy's default). | `src/frontend/lib/factory-answers/answers.ts:875` |
+| [`FoldedHit`](lib/findInPage.ts.md#interface-FoldedHit) | interface | ×1 | ×3 | The `ordinal`-th hit in the text of a folded turn. | `src/frontend/lib/findInPage.ts:42-49` |
+| [`FoldingColumn`](lib/findInPage.ts.md#interface-FoldingColumn) | interface | ×1 | ×1 | A column of turns, each in an element with its key as `data-turn-key`. | `src/frontend/lib/findInPage.ts:34-39` |
 | [`Frequency`](lib/domain/schedules.ts.md#interface-Frequency) | type | ×1 | ×2 |  | `src/frontend/lib/domain/schedules.ts:12` |
 | [`GateKind`](lib/factory-answers/answers.ts.md#interface-GateKind) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:900` |
 | [`GateTime`](lib/factory-answers/answers.ts.md#interface-GateTime) | type | ×1 | ×1 | Summed over gate facts; parallel gates overlap, so not part of the partition. `failed`: runs a check failed, not those… | `src/frontend/lib/factory-answers/answers.ts:923` |
 | [`GraphNodeKind`](lib/factory-answers/answers.ts.md#interface-GraphNodeKind) | type | ×1 | ×3 |  | `src/frontend/lib/factory-answers/answers.ts:650` |
 | [`GraphSpan`](lib/factory-answers/answers.ts.md#interface-GraphSpan) | type | ×1 | ×2 | ISO times; `end` null while it runs or does not rest, never earlier than `start`. | `src/frontend/lib/factory-answers/answers.ts:655` |
+| [`Hit`](lib/findInPage.ts.md#interface-Hit) | type | ×1 | ×10 |  | `src/frontend/lib/findInPage.ts:51` |
 | [`InsightFinding`](lib/factory-answers/answers.ts.md#interface-InsightFinding) | type | ×1 | ×2 | One notable fact of the recent waves in words, with the comparison behind it. `worse`/`better`: against the baseline;… | `src/frontend/lib/factory-answers/answers.ts:1127` |
 | [`InsightLane`](lib/factory-answers/answers.ts.md#interface-InsightLane) | type | ×1 | ×6 | One run of a wave on its timeline: ms since the wave began; `endMs` null when its time at work is unknown. | `src/frontend/lib/factory-answers/answers.ts:982` |
 | [`InsightOutlier`](lib/factory-answers/answers.ts.md#interface-InsightOutlier) | type | ×1 | ×4 | An agent row strictly above its role's `threshold` (Q3 + 1.5 × IQR within the scope); `agent`: its `&lt;type>:&lt;id>`… | `src/frontend/lib/factory-answers/answers.ts:879` |
@@ -810,6 +815,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`LiveNotice`](lib/client/state/liveThread.ts.md#interface-LiveNotice) | interface | ×1 | ×1 | A notice shown live, as a toast: from the harness or a tool server. | `src/frontend/lib/client/state/liveThread.ts:58-63` |
 | [`LiveThread`](lib/client/state/liveThread.ts.md#interface-LiveThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:26` |
 | [`LiveThread`](lib/client/state/liveThread.ts.md#interface-LiveThread) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/liveThread.ts:78-88` |
+| [`MAX_HITS`](lib/findInPage.ts.md#interface-MAX_HITS) | constant | ×1 | ×2 | More hits than anyone steps through; a one-letter query on a long page stays fast. | `src/frontend/lib/findInPage.ts:9` |
 | [`MEMORY_MCP_PREFIX`](lib/domain/memoryTool.ts.md#interface-MEMORY_MCP_PREFIX) | constant | ×1 | ×1 | How Pi names the memory MCP server's tools: `mcp__&lt;server>__&lt;tool>`. | `src/frontend/lib/domain/memoryTool.ts:10` |
 | [`MONTH_DAYS`](lib/domain/schedules.ts.md#interface-MONTH_DAYS) | constant | ×1 | ×1 | The days every month has: cron skips the months without a 29th, 30th or 31st. | `src/frontend/lib/domain/schedules.ts:39` |
 | [`Machine`](lib/client/api/system.ts.md#interface-Machine) | type | ×1 | ×12 |  | `src/frontend/lib/client/api/system.ts:93` |
@@ -847,6 +853,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`ProviderEventKind`](lib/factory-answers/answers.ts.md#interface-ProviderEventKind) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:902` |
 | [`ProviderUsageReport`](lib/domain/types.ts.md#interface-ProviderUsageReport) | type | ×1 | ×4 |  | `src/frontend/lib/domain/types.ts:191` |
 | [`RATE_LIMIT_WAIT_REASON`](lib/factory-answers/answers.ts.md#interface-RATE_LIMIT_WAIT_REASON) | constant | ×1 | ×1 | Starts the reason of a `running` task whose coder waits for the provider's rate limit; the time it goes on follows. | `src/frontend/lib/factory-answers/answers.ts:155` |
+| [`REVEAL_EVENT`](lib/findInPage.ts.md#interface-REVEAL_EVENT) | constant | ×1 | ×1 | Sent to a scroll container right before `revealHit` moves it for the reader: one that follows its end stops doing so. | `src/frontend/lib/findInPage.ts:12` |
 | [`RUNTIME_PARTS`](lib/factory-answers/answers.ts.md#interface-RUNTIME_PARTS) | constant | ×1 | ×1 | A wave's wall time split so that every instant counts in exactly one part, in this precedence; parts sum to `wallMs`. | `src/frontend/lib/factory-answers/answers.ts:920` |
 | [`RemoveTurnOptions`](lib/client/api/threads.ts.md#interface-RemoveTurnOptions) | interface | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:220-225` |
 | [`RemoveTurnOptions`](lib/client/api/threads.ts.md#interface-RemoveTurnOptions) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
@@ -1110,10 +1117,12 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`fetchWorkbenchChats`](lib/client/api/workbench.ts.md#interface-fetchWorkbenchChats) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fileRootPaths`](lib/client/api/fileroots.ts.md#interface-fileRootPaths) | function | ×1 | ×1 | The absolute paths of the mounts that exist, without listing their files. | `src/frontend/lib/client/api/fileroots.ts:26-29` |
 | [`fileRootPaths`](lib/client/api/fileroots.ts.md#interface-fileRootPaths) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
+| [`findInPage`](lib/findInPage.ts.md#interface-findInPage) | function | ×1 | ×4 | The shown places of `query` in document order: the `MAX_HITS` around the text on screen when there are more. | `src/frontend/lib/findInPage.ts:116-193` |
 | [`findSlideEnd`](lib/client/api/latex.ts.md#interface-findSlideEnd) | function | ×1 | ×1 | The source line after the slide on 1-based *page* of the PDF the root at absolute *root* built, where Neovim's cursor… | `src/frontend/lib/client/api/latex.ts:30-32` |
 | [`findSlideEnd`](lib/client/api/latex.ts.md#interface-findSlideEnd) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
 | [`findSynctexView`](lib/client/api/latex.ts.md#interface-findSynctexView) | function | ×1 | ×1 | The PDF spot SyncTeX finds for 1-based *line* of the source *file* (absolute) in the PDF the root at absolute *root*… | `src/frontend/lib/client/api/latex.ts:25-27` |
 | [`findSynctexView`](lib/client/api/latex.ts.md#interface-findSynctexView) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
+| [`firstHitInView`](lib/findInPage.ts.md#interface-firstHitInView) | function | ×1 | ×2 | Where a new search starts: the first hit on screen, in the content, else in a collapsed card, else in a sidebar. | `src/frontend/lib/findInPage.ts:204-206` |
 | [`forgetProjectDocuments`](lib/client/state/resources.ts.md#interface-forgetProjectDocuments) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
 | [`forgetProjectDocuments`](lib/client/state/resources.ts.md#interface-forgetProjectDocuments) | function | ×1 | ×2 | Empty project `slug`'s documents and read all documents again, once the project was deleted or renamed away. | `src/frontend/lib/client/state/resources.ts:183-186` |
 | [`forkListedThread`](lib/client/state/threadLists.ts.md#interface-forkListedThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/threadLists.ts | `src/frontend/lib/client/index.ts:30` |
@@ -1143,8 +1152,10 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`isBackendReachable`](lib/client/api/system.ts.md#interface-isBackendReachable) | function | ×1 | ×1 | Whether the backend answers requests right now; never rejects. | `src/frontend/lib/client/api/system.ts:50-57` |
 | [`isBackendReachable`](lib/client/api/system.ts.md#interface-isBackendReachable) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`isClearOfCards`](lib/domain/edgeRouting.ts.md#interface-isClearOfCards) | function | ×1 | ×1 | Whether no segment of a right-angled route runs through a card. | `src/frontend/lib/domain/edgeRouting.ts:151-160` |
+| [`isFolded`](lib/findInPage.ts.md#interface-isFolded) | constant | ×1 | ×12 |  | `src/frontend/lib/findInPage.ts:53` |
 | [`isLeadOwed`](lib/workbenchLead.ts.md#interface-isLeadOwed) | function | ×1 | ×1 | Whether the shown thread still has to be told its file: it holds no user message, or the file moved. | `src/frontend/lib/workbenchLead.ts:62-64` |
 | [`isSameConversation`](lib/chatTurn.ts.md#interface-isSameConversation) | function | ×1 | ×2 | Whether both hold the same turns, by role and content. | `src/frontend/lib/chatTurn.ts:210-212` |
+| [`isShown`](lib/findInPage.ts.md#interface-isShown) | function | ×1 | ×1 |  | `src/frontend/lib/findInPage.ts:74-76` |
 | [`isThreadSocketOpen`](lib/client/streams/threadSocket.ts.md#interface-isThreadSocketOpen) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/threadSocket.ts | `src/frontend/lib/client/index.ts:21` |
 | [`isThreadSocketOpen`](lib/client/streams/threadSocket.ts.md#interface-isThreadSocketOpen) | function | ×1 | ×1 | Whether `threads_changed` frames arrive now: a change made while the socket is not open is announced to nobody here. | `src/frontend/lib/client/streams/threadSocket.ts:229-231` |
 | [`keepLocalFile`](lib/client/api/uploads.ts.md#interface-keepLocalFile) | function | ×1 | ×1 | Show and read the attachment at `url` from `file` from now on. | `src/frontend/lib/client/api/uploads.ts:43-52` |
@@ -1260,6 +1271,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`refreshProjectDocuments`](lib/client/state/resources.ts.md#interface-refreshProjectDocuments) | function | ×1 | ×6 | Read project `scope`'s documents again (the loose notes for ""), with all documents, after a file was added to it. | `src/frontend/lib/client/state/resources.ts:170-172` |
 | [`refreshShownFactoryReads`](lib/client/state/factoryReads.ts.md#interface-refreshShownFactoryReads) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/factoryReads.ts | `src/frontend/lib/client/index.ts:23` |
 | [`refreshShownFactoryReads`](lib/client/state/factoryReads.ts.md#interface-refreshShownFactoryReads) | function | ×1 | ×1 | Read `action` again for every view showing it, without the rest after a notice: for a change the user just made. | `src/frontend/lib/client/state/factoryReads.ts:216-218` |
+| [`registerFoldingColumn`](lib/findInPage.ts.md#interface-registerFoldingColumn) | function | ×1 | ×1 | Has the folded turns of `element` searched; returns the end of it. | `src/frontend/lib/findInPage.ts:64-67` |
 | [`relativeName`](lib/pathTree.ts.md#interface-relativeName) | function | ×1 | ×2 | Display label of *childPath* relative to its parent directory *parentPath*. | `src/frontend/lib/pathTree.ts:62-67` |
 | [`relativeTo`](lib/paths.ts.md#interface-relativeTo) | function | ×1 | ×1 | `path` relative to the directory `folder`: `chapters/intro.tex`, or `../main.tex` when it lies above or beside the… | `src/frontend/lib/paths.ts:84-91` |
 | [`releaseObjectUrl`](lib/client/api/uploads.ts.md#interface-releaseObjectUrl) | function | ×1 | ×1 | Drop the `blob:` URL of `file`, unless the file is kept for its attachment (`keepLocalFile`). | `src/frontend/lib/client/api/uploads.ts:35-40` |
@@ -1305,6 +1317,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`revalidateCheckout`](lib/client/state/resources.ts.md#interface-revalidateCheckout) | function | ×1 | ×1 | Read every loaded mount tree again and the worktrees of `mount` alone, whose shown `checkout` changed: each list costs… | `src/frontend/lib/client/state/resources.ts:209-212` |
 | [`revalidateOnActivation`](lib/client/state/resources.ts.md#interface-revalidateOnActivation) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
 | [`revalidateOnActivation`](lib/client/state/resources.ts.md#interface-revalidateOnActivation) | function | ×1 | ×1 | Read again what changes without a change event, once a tab comes to the front. Tabs calling it in one task share one… | `src/frontend/lib/client/state/resources.ts:201-206` |
+| [`revealHit`](lib/findInPage.ts.md#interface-revealHit) | function | ×1 | ×1 | Center `hit` in every scroll container and camera surface around it that does not show it. What lies above `clearTop`… | `src/frontend/lib/findInPage.ts:257-288` |
 | [`reviewThreadWorkspace`](lib/client/api/threadWorkspace.ts.md#interface-reviewThreadWorkspace) | function | ×1 | ×1 | Start the review of the thread's workspace. | `src/frontend/lib/client/api/threadWorkspace.ts:19-21` |
 | [`reviewThreadWorkspace`](lib/client/api/threadWorkspace.ts.md#interface-reviewThreadWorkspace) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:11` |
 | [`reviewsText`](lib/factory-answers/detail-text.ts.md#interface-reviewsText) | function | ×1 | ×1 | A wave's task reviews, then its own passes, each in the given order. | `src/frontend/lib/factory-answers/detail-text.ts:43-48` |
@@ -1411,6 +1424,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`topicTree`](lib/client/api/memory.ts.md#interface-topicTree) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/memory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`transcribeDictation`](lib/client/api/system.ts.md#interface-transcribeDictation) | function | ×1 | ×2 | Transcribe a 16 kHz mono WAV recording with the backend host's voxtype; empty for silence. | `src/frontend/lib/client/api/system.ts:82-86` |
 | [`transcribeDictation`](lib/client/api/system.ts.md#interface-transcribeDictation) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
+| [`turnKeyOf`](lib/findInPage.ts.md#interface-turnKeyOf) | function | ×1 | ×3 | The key of the turn `hit` is in, undefined outside of every column. | `src/frontend/lib/findInPage.ts:56-58` |
 | [`watchFiles`](lib/client/streams/fileWatch.ts.md#interface-watchFiles) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/fileWatch.ts | `src/frontend/lib/client/index.ts:17` |
 | [`watchFiles`](lib/client/streams/fileWatch.ts.md#interface-watchFiles) | function | ×1 | ×1 | Follow the disk changes of absolute files and folders until the returned function is called. | `src/frontend/lib/client/streams/fileWatch.ts:177-191` |
 | [`watchPlugin`](lib/client/streams/pluginLive.ts.md#interface-watchPlugin) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/pluginLive.ts | `src/frontend/lib/client/index.ts:19` |
@@ -1497,13 +1511,13 @@ Record `step` of a running `name` after the next paint, once; call it from an ef
 export interface Attachment
 ```
 
-**`Point`** · `src/frontend/lib/domain/edgeBend.ts:5` · interface · ×22 files · ×74 uses
+**`Point`** · `src/frontend/lib/domain/edgeBend.ts:5` · interface · ×22 files · ×75 uses
 
 ```ts
 export interface Point
 ```
 
-**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×21 files · ×70 uses
+**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×21 files · ×71 uses
 
 Defined in [`src/frontend/lib/domain/edgeBend.ts`](lib/domain/edgeBend.ts.md#interface-Point)
 
@@ -1834,6 +1848,14 @@ export const isDiskPath
 
 Disk paths are absolute, a stored key like `project/notes.md` is not and gets its change events from the sync feed.
 
+**`isTerminalKeyEvent`** · `src/frontend/lib/utils.ts:24-26` · function · ×8 files · ×8 uses
+
+```ts
+export function isTerminalKeyEvent(event: Event): boolean
+```
+
+True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused.
+
 **`EdgeStyle`** · `src/frontend/lib/domain/edgeRouting.ts:15` · type · ×7 files · ×9 uses
 
 ```ts
@@ -1871,14 +1893,6 @@ export function formatTokens(count: MaybeKnown): string
 ```
 
 `950`, `48.2k`, `3.1M`.
-
-**`isTerminalKeyEvent`** · `src/frontend/lib/utils.ts:24-26` · function · ×7 files · ×7 uses
-
-```ts
-export function isTerminalKeyEvent(event: Event): boolean
-```
-
-True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused.
 
 **`projectDocumentsResource`** · `src/frontend/lib/client/index.ts:28` · re-export · ×7 files · ×7 uses
 
@@ -2493,7 +2507,7 @@ A note as the list shows it; `name` identifies it and is what `[[name]]` links t
 
 Defined in [`src/frontend/lib/client/api/zettelkasten.ts`](lib/client/api/zettelkasten.ts.md#interface-ZettelkastenEntry)
 
-**`answerText`** · `src/frontend/lib/answerSegments.ts:77-79` · function · ×4 files · ×5 uses
+**`answerText`** · `src/frontend/lib/answerSegments.ts:77-79` · function · ×4 files · ×6 uses
 
 ```ts
 export function answerText(content: string, isStreaming = false): string
@@ -3531,6 +3545,15 @@ export interface BrowserStatus
 ```
 
 Who controls the browser, as genai-host reports it on open and on every change.
+
+**`CAMERA_REVEAL_EVENT`** · `src/frontend/lib/findInPage.ts:18` · constant · ×2 files · ×2 uses
+
+```ts
+export const CAMERA_REVEAL_EVENT
+```
+
+Sent by `revealHit` to whatever clips a hit without scrolling, which may be a surface with a camera of its own.
+Such a surface calls `preventDefault` and glides by `detail`, in screen px; zero, for a hit in view, ends a glide to a former hit.
 
 **`CANVAS_COLLECTIONS`** · `src/frontend/lib/domain/canvasDocument.ts:90` · constant · ×2 files · ×2 uses
 
@@ -5808,6 +5831,22 @@ export type FiveNumbers
 
 Five-number summary of `n` known values; quartiles interpolated linearly between closest ranks (numpy's default).
 
+**`FoldedHit`** · `src/frontend/lib/findInPage.ts:42-49` · interface · ×1 files · ×3 uses
+
+```ts
+export interface FoldedHit
+```
+
+The `ordinal`-th hit in the text of a folded turn.
+
+**`FoldingColumn`** · `src/frontend/lib/findInPage.ts:34-39` · interface · ×1 files · ×1 uses
+
+```ts
+export interface FoldingColumn
+```
+
+A column of turns, each in an element with its key as `data-turn-key`.
+
 **`Frequency`** · `src/frontend/lib/domain/schedules.ts:12` · type · ×1 files · ×2 uses
 
 ```ts
@@ -5841,6 +5880,12 @@ export type GraphSpan
 ```
 
 ISO times; `end` null while it runs or does not rest, never earlier than `start`.
+
+**`Hit`** · `src/frontend/lib/findInPage.ts:51` · type · ×1 files · ×10 uses
+
+```ts
+export type Hit
+```
 
 **`InsightFinding`** · `src/frontend/lib/factory-answers/answers.ts:1127` · type · ×1 files · ×2 uses
 
@@ -5981,6 +6026,14 @@ Defined in [`src/frontend/lib/client/state/liveThread.ts`](lib/client/state/live
 ```ts
 export interface LiveThread
 ```
+
+**`MAX_HITS`** · `src/frontend/lib/findInPage.ts:9` · constant · ×1 files · ×2 uses
+
+```ts
+export const MAX_HITS
+```
+
+More hits than anyone steps through; a one-letter query on a long page stays fast.
 
 **`MEMORY_MCP_PREFIX`** · `src/frontend/lib/domain/memoryTool.ts:10` · constant · ×1 files · ×1 uses
 
@@ -6214,6 +6267,14 @@ export const RATE_LIMIT_WAIT_REASON
 ```
 
 Starts the reason of a `running` task whose coder waits for the provider's rate limit; the time it goes on follows.
+
+**`REVEAL_EVENT`** · `src/frontend/lib/findInPage.ts:12` · constant · ×1 files · ×1 uses
+
+```ts
+export const REVEAL_EVENT
+```
+
+Sent to a scroll container right before `revealHit` moves it for the reader: one that follows its end stops doing so.
 
 **`RUNTIME_PARTS`** · `src/frontend/lib/factory-answers/answers.ts:920` · constant · ×1 files · ×1 uses
 
@@ -7811,6 +7872,14 @@ The absolute paths of the mounts that exist, without listing their files.
 
 Defined in [`src/frontend/lib/client/api/fileroots.ts`](lib/client/api/fileroots.ts.md#interface-fileRootPaths)
 
+**`findInPage`** · `src/frontend/lib/findInPage.ts:116-193` · function · ×1 files · ×4 uses
+
+```ts
+export function findInPage(query: string, root: Element = searchRoot()): Hit[]
+```
+
+The shown places of `query` in document order: the `MAX_HITS` around the text on screen when there are more.
+
 **`findSlideEnd`** · `src/frontend/lib/client/api/latex.ts:30-32` · function · ×1 files · ×1 uses
 
 ```ts
@@ -7834,6 +7903,14 @@ The PDF spot SyncTeX finds for 1-based *line* of the source *file* (absolute) in
 **`findSynctexView`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/latex.ts`](lib/client/api/latex.ts.md#interface-findSynctexView)
+
+**`firstHitInView`** · `src/frontend/lib/findInPage.ts:204-206` · function · ×1 files · ×2 uses
+
+```ts
+export function firstHitInView(hits: readonly Hit[]): number
+```
+
+Where a new search starts: the first hit on screen, in the content, else in a collapsed card, else in a sidebar.
 
 **`forgetProjectDocuments`** · `src/frontend/lib/client/index.ts:28` · re-export · ×1 files · ×2 uses
 
@@ -8022,6 +8099,12 @@ export function isClearOfCards(route: readonly Point[], cards: readonly Rect[]):
 
 Whether no segment of a right-angled route runs through a card.
 
+**`isFolded`** · `src/frontend/lib/findInPage.ts:53` · constant · ×1 files · ×12 uses
+
+```ts
+export const isFolded
+```
+
 **`isLeadOwed`** · `src/frontend/lib/workbenchLead.ts:62-64` · function · ×1 files · ×1 uses
 
 ```ts
@@ -8037,6 +8120,12 @@ export function isSameConversation(left: Message[], right: Message[]): boolean
 ```
 
 Whether both hold the same turns, by role and content.
+
+**`isShown`** · `src/frontend/lib/findInPage.ts:74-76` · function · ×1 files · ×1 uses
+
+```ts
+export function isShown(element: Element): boolean
+```
 
 **`isThreadSocketOpen`** · `src/frontend/lib/client/index.ts:21` · re-export · ×1 files · ×1 uses
 
@@ -8749,6 +8838,14 @@ export function refreshShownFactoryReads(action: FactoryReadAction): void
 
 Read `action` again for every view showing it, without the rest after a notice: for a change the user just made.
 
+**`registerFoldingColumn`** · `src/frontend/lib/findInPage.ts:64-67` · function · ×1 files · ×1 uses
+
+```ts
+export function registerFoldingColumn(element: Element, column: FoldingColumn): () => void
+```
+
+Has the folded turns of `element` searched; returns the end of it.
+
 **`relativeName`** · `src/frontend/lib/pathTree.ts:62-67` · function · ×1 files · ×2 uses
 
 ```ts
@@ -9041,6 +9138,16 @@ Read again what changes without a change event, once a tab comes to the front. T
 - Every project's architecture, whose `.c4` files an agent or a git checkout can change on disk; one no longer shown is forgotten
 - The plugins of every project
 - Every value whose latest re-read failed
+
+**`revealHit`** · `src/frontend/lib/findInPage.ts:257-288` · function · ×1 files · ×1 uses
+
+```ts
+export function revealHit(hit: Range, clearTop = 0): void
+```
+
+Center `hit` in every scroll container and camera surface around it that does not show it.
+What lies above `clearTop` in the window is covered, by the find bar, and counts as not shown.
+Scrolling is instant, so quick steps never race; a camera glides, and a next reveal takes over from where it is.
 
 **`reviewThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:19-21` · function · ×1 files · ×1 uses
 
@@ -9690,6 +9797,14 @@ Transcribe a 16 kHz mono WAV recording with the backend host's voxtype; empty fo
 **`transcribeDictation`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/api/system.ts`](lib/client/api/system.ts.md#interface-transcribeDictation)
+
+**`turnKeyOf`** · `src/frontend/lib/findInPage.ts:56-58` · function · ×1 files · ×3 uses
+
+```ts
+export function turnKeyOf(hit: Hit): string | undefined
+```
+
+The key of the turn `hit` is in, undefined outside of every column.
 
 **`watchFiles`** · `src/frontend/lib/client/index.ts:17` · re-export · ×1 files · ×1 uses
 

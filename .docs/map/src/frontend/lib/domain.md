@@ -119,8 +119,8 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Attachment`](domain/types.ts.md#interface-Attachment) | interface | ×25 | ×97 |  | `src/frontend/lib/domain/types.ts:19-38` |
-| [`Point`](domain/edgeBend.ts.md#interface-Point) | interface | ×22 | ×74 |  | `src/frontend/lib/domain/edgeBend.ts:5` |
-| [`Point`](domain/edgeBend.ts.md#interface-Point) | re-export | ×21 | ×70 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
+| [`Point`](domain/edgeBend.ts.md#interface-Point) | interface | ×22 | ×75 |  | `src/frontend/lib/domain/edgeBend.ts:5` |
+| [`Point`](domain/edgeBend.ts.md#interface-Point) | re-export | ×21 | ×71 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | type | ×19 | ×57 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `harnessSessionId` is the… | `src/frontend/lib/domain/threads.ts:236` |
 | [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | type | ×17 | ×95 | The engine-neutral transcript item every agent view renders (contract thread-view). | `src/frontend/lib/domain/threads.ts:199-222` |
 | [`formatCost`](domain/factory.ts.md#interface-formatCost) | function | ×16 | ×25 | `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two. | `src/frontend/lib/domain/factory.ts:264-266` |
@@ -467,13 +467,13 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 export interface Attachment
 ```
 
-**`Point`** · `src/frontend/lib/domain/edgeBend.ts:5` · interface · ×22 files · ×74 uses
+**`Point`** · `src/frontend/lib/domain/edgeBend.ts:5` · interface · ×22 files · ×75 uses
 
 ```ts
 export interface Point
 ```
 
-**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×21 files · ×70 uses
+**`Point`** · `src/frontend/lib/domain/edgeRouting.ts:12` · re-export · ×21 files · ×71 uses
 
 Defined in [`src/frontend/lib/domain/edgeBend.ts`](domain/edgeBend.ts.md#interface-Point)
 

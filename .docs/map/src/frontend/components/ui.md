@@ -52,6 +52,7 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`ErrorBoundary.tsx`](ui/ErrorBoundary.tsx.md)         | Catches a crash while drawing a part of the app and shows a message with a reload button in its place. |
 | [`ErrorText.tsx`](ui/ErrorText.tsx.md)                 | Small red line for an error message, announced to screen readers; nothing when there is no error. |
 | [`Field.tsx`](ui/Field.tsx.md)                         | A form control with a small caption above it, in a regular and a compact spacing. |
+| [`FindBar.tsx`](ui/FindBar.tsx.md)                     | The app's find bar on Ctrl+F (Cmd+F), in place of the browser's: which the desktop app does not have. |
 | [`FloatingWindow.tsx`](ui/FloatingWindow.tsx.md)       | A large modal window floating over the app, and the animated panel that gives floating windows their look. |
 | [`IconButton.tsx`](ui/IconButton.tsx.md)               | The app's small square icon-only button with hover, focus and disabled looks. |
 | [`InlineConfirm.tsx`](ui/InlineConfirm.tsx.md)         | One-line yes/no question shown in place of a dialog, e.g. before deleting a row. |
@@ -93,6 +94,7 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 
 ## Imported by
 
+- [`src/frontend/app/`](../app.md)
 - [`src/frontend/app/_components/`](../app/_components.md)
 - [`src/frontend/app/m/canvas/`](../app/m/canvas.md)
 - [`src/frontend/app/share/`](../app/share.md)
@@ -183,7 +185,7 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`SEPARATOR`](ui/ToolbarButtons.tsx.md#interface-SEPARATOR) | constant | ×4 | ×9 |  | `src/frontend/components/ui/ToolbarButtons.tsx:8` |
 | [`SessionCard`](ui/SessionCard.tsx.md#interface-SessionCard) | function | ×4 | ×4 |  | `src/frontend/components/ui/SessionCard.tsx:24-48` |
 | [`Switch`](ui/Switch.tsx.md#interface-Switch) | function | ×4 | ×4 | An on/off switch. Off: a recessed track (paper under surface-elevated). On: a filled ink track with a paper knob,… | `src/frontend/components/ui/Switch.tsx:9-25` |
-| [`TopBarPill`](ui/top-bar/TopBar.tsx.md#interface-TopBarPill) | function | ×4 | ×39 | Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a… | `src/frontend/components/ui/top-bar/TopBar.tsx:192-196` |
+| [`TopBarPill`](ui/top-bar/TopBar.tsx.md#interface-TopBarPill) | function | ×4 | ×39 | Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a… | `src/frontend/components/ui/top-bar/TopBar.tsx:194-198` |
 | [`TopBarSlot`](ui/top-bar/TopBarSlots.tsx.md#interface-TopBarSlot) | function | ×4 | ×44 | Registers the element `children` puts `ref` on as the `name` slot of the nearest provider. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:35-39` |
 | [`defineSnapView`](ui/snap-view/defineSnapView.ts.md#interface-defineSnapView) | function | ×4 | ×7 |  | `src/frontend/components/ui/snap-view/defineSnapView.ts:28-31` |
 | [`useReportPreview`](ui/CommandPicker.tsx.md#interface-useReportPreview) | function | ×4 | ×4 | Tell the picker around a preview that loads by itself that the preview shows its content. | `src/frontend/components/ui/CommandPicker.tsx:106-109` |
@@ -262,6 +264,7 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`FRAME_RADIUS_PX`](ui/snap-view/frame.ts.md#interface-FRAME_RADIUS_PX) | constant | ×1 | ×1 | Corner radius in px. | `src/frontend/components/ui/snap-view/frame.ts:5` |
 | [`FRAME_RESIZE_TICKS`](ui/snap-view/frame.ts.md#interface-FRAME_RESIZE_TICKS) | constant | ×1 | ×1 | Corner ticks, in a 16 px box at the bottom right. | `src/frontend/components/ui/snap-view/frame.ts:3` |
 | [`FileTreeCreateChoice`](ui/file-tree/FileTree.tsx.md#interface-FileTreeCreateChoice) | interface | ×1 | ×1 | A second input of a create form, e.g. the branch a new worktree starts from. | `src/frontend/components/ui/file-tree/FileTree.tsx:21-29` |
+| [`FindBar`](ui/FindBar.tsx.md#interface-FindBar) | function | ×1 | ×1 | Mount once per page. Enter and Shift+Enter step through the hits, Escape closes. | `src/frontend/components/ui/FindBar.tsx:52-307` |
 | [`InSnapBar`](ui/snap-view/SnapContent.tsx.md#interface-InSnapBar) | function | ×1 | ×2 | Renders `children` into the bar of the frame view `id` lies in, nothing while it has none. | `src/frontend/components/ui/snap-view/SnapContent.tsx:139-142` |
 | [`MARKDOWN_DRAFT`](ui/composerEditor/markdownDraft.ts.md#interface-MARKDOWN_DRAFT) | constant | ×1 | ×1 |  | `src/frontend/components/ui/composerEditor/markdownDraft.ts:35-45` |
 | [`NO_TOP_BAR_FIT`](ui/top-bar/TopBarFit.tsx.md#interface-NO_TOP_BAR_FIT) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:19` |
@@ -283,10 +286,10 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`SnapParams`](ui/snap-view/openViews.ts.md#interface-SnapParams) | interface | ×1 | ×2 | What a view shows; one kind shows the same `path` of the same project only once. | `src/frontend/components/ui/snap-view/openViews.ts:13-18` |
 | [`SnapWindows`](ui/snap-view/SnapWindows.tsx.md#interface-SnapWindows) | function | ×1 | ×1 | Every floating view. `activeTabId` is the tab whose side panel takes a dropped one, `onDockInSidebar` also opens the… | `src/frontend/components/ui/snap-view/SnapWindows.tsx:206-248` |
 | [`TREE_META_TEXT`](ui/TreeGuides.tsx.md#interface-TREE_META_TEXT) | constant | ×1 | ×1 | The meta columns' text: small, monospace, tabular. | `src/frontend/components/ui/TreeGuides.tsx:27` |
-| [`TopBar`](ui/top-bar/TopBar.tsx.md#interface-TopBar) | function | ×1 | ×1 | Single-row app toolbar floating over the workspace, so content scrolls on underneath it. | `src/frontend/components/ui/top-bar/TopBar.tsx:162-187` |
+| [`TopBar`](ui/top-bar/TopBar.tsx.md#interface-TopBar) | function | ×1 | ×1 | Single-row app toolbar floating over the workspace, so content scrolls on underneath it. | `src/frontend/components/ui/top-bar/TopBar.tsx:162-189` |
 | [`TopBarFit`](ui/top-bar/TopBarFit.tsx.md#interface-TopBarFit) | interface | ×1 | ×1 | How a conversation bar fits against the chat column it floats over, measured by `TopBar` (`adaptive`): | `src/frontend/components/ui/top-bar/TopBarFit.tsx:17` |
 | [`TopBarFitContext`](ui/top-bar/TopBarFit.tsx.md#interface-TopBarFitContext) | constant | ×1 | ×2 | The surrounding bar's fit; null outside a provider, where controls stay expanded. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:22` |
-| [`TopBarTransparent`](ui/top-bar/TopBar.tsx.md#interface-TopBarTransparent) | function | ×1 | ×11 | Place a control straight on the content without a backing. Hidden when empty. `ref` serves as a portal slot.… | `src/frontend/components/ui/top-bar/TopBar.tsx:199-201` |
+| [`TopBarTransparent`](ui/top-bar/TopBar.tsx.md#interface-TopBarTransparent) | function | ×1 | ×11 | Place a control straight on the content without a backing. Hidden when empty. `ref` serves as a portal slot.… | `src/frontend/components/ui/top-bar/TopBar.tsx:201-203` |
 | [`TreeActionButton`](ui/file-tree/FileTree.tsx.md#interface-TreeActionButton) | function | ×1 | ×5 | A sidebar row's small icon action: faint ink, brighter on hover, red on hover when `danger`. | `src/frontend/components/ui/file-tree/FileTree.tsx:138-150` |
 | [`TreeContinuingGuides`](ui/TreeGuides.tsx.md#interface-TreeContinuingGuides) | function | ×1 | ×1 | The guides of the levels above that run on, over the full height of the enclosing `relative` box. | `src/frontend/components/ui/TreeGuides.tsx:48-50` |
 | [`WorktreesIcon`](ui/WorktreesIcon.tsx.md#interface-WorktreesIcon) | function | ×1 | ×1 | Hierarchy glyph: one node branching into three, drawn like lucide icons. | `src/frontend/components/ui/WorktreesIcon.tsx:2-16` |
@@ -717,7 +720,7 @@ export function Switch({ label, checked, onToggle, disabled = false }: { label: 
 An on/off switch. Off: a recessed track (paper under surface-elevated). On: a filled ink track with a paper knob,
 readable in both themes.
 
-**`TopBarPill`** · `src/frontend/components/ui/top-bar/TopBar.tsx:192-196` · function · ×4 files · ×39 uses
+**`TopBarPill`** · `src/frontend/components/ui/top-bar/TopBar.tsx:194-198` · function · ×4 files · ×39 uses
 
 ```tsx
 export function TopBarPill({ children, ref }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; raised?: boolean })
@@ -1432,6 +1435,14 @@ export interface FileTreeCreateChoice
 
 A second input of a create form, e.g. the branch a new worktree starts from.
 
+**`FindBar`** · `src/frontend/components/ui/FindBar.tsx:52-307` · function · ×1 files · ×1 uses
+
+```tsx
+export function FindBar()
+```
+
+Mount once per page. Enter and Shift+Enter step through the hits, Escape closes.
+
 **`InSnapBar`** · `src/frontend/components/ui/snap-view/SnapContent.tsx:139-142` · function · ×1 files · ×2 uses
 
 ```tsx
@@ -1614,15 +1625,17 @@ export const TREE_META_TEXT
 
 The meta columns' text: small, monospace, tabular.
 
-**`TopBar`** · `src/frontend/components/ui/top-bar/TopBar.tsx:162-187` · function · ×1 files · ×1 uses
+**`TopBar`** · `src/frontend/components/ui/top-bar/TopBar.tsx:162-189` · function · ×1 files · ×1 uses
 
 ```tsx
-export function TopBar({ left, center, right, raised = false, adaptive = false, onFit }: {
+export function TopBar({ left, center, right, raised = false, adaptive = false, isShown = true, onFit }: {
   left?: ReactNode
   center?: ReactNode
   right?: ReactNode
   raised?: boolean
   adaptive?: boolean
+  /** Whether its tab is the one on screen: that bar is the CSS anchor `--top-bar`, which the find bar hangs below. */
+  isShown?: boolean
   onFit?: (fit: TopBarFit) => void
 })
 ```
@@ -1671,7 +1684,7 @@ export const TopBarFitContext
 
 The surrounding bar's fit; null outside a provider, where controls stay expanded.
 
-**`TopBarTransparent`** · `src/frontend/components/ui/top-bar/TopBar.tsx:199-201` · function · ×1 files · ×11 uses
+**`TopBarTransparent`** · `src/frontend/components/ui/top-bar/TopBar.tsx:201-203` · function · ×1 files · ×11 uses
 
 ```tsx
 export function TopBarTransparent({ children, ref, fitIgnore = false }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; fitIgnore?: boolean })

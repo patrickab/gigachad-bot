@@ -2,6 +2,23 @@
 
 # 2026-12-27
 
+## feat(ui): find bar on Ctrl+F searches everything the page shows
+
+*Interactive session*
+
+- **Ctrl+F** opens a find bar below the top bar that searches everything the page shows, with a hit counter. Enter and Shift+Enter step through the hits, Esc closes it
+- In chats and code sessions it also searches **collapsed cards** and older turns: the card of a hit opens while you look at it and collapses again afterwards
+- On a canvas or diagram the view **glides to the hit**
+- It works inside notebooks too, in place of JupyterLab's own search. Terminals and Neovim keep their Ctrl+F
+
+<details><summary>What changed</summary>
+
+- Hits are painted with the CSS Custom Highlight API, so the page itself stays untouched
+- Not found: tool output and reasoning in collapsed cards, turns behind a folded context row, text an editor has not drawn yet, embedded pages
+- With more than 1000 hits, the bar keeps those around the text on screen
+
+</details>
+
 ## perf: brainstorm.get faster for the Plans view
 
 *Brainstorm plan perf-round-2026-12-27-1523*

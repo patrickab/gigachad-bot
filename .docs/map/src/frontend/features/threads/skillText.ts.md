@@ -35,7 +35,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`typedPrompt`](#interface-typedPrompt) | function | ×3 | ×5 | A prompt as the user typed it: a skill it loaded as its call. | `src/frontend/features/threads/skillText.ts:20-23` |
-| [`splitSkill`](#interface-splitSkill) | function | ×2 | ×3 | A prompt's text split into the skill block it opens with, if any, and the text after it. | `src/frontend/features/threads/skillText.ts:14-17` |
+| [`splitSkill`](#interface-splitSkill) | function | ×2 | ×4 | A prompt's text split into the skill block it opens with, if any, and the text after it. | `src/frontend/features/threads/skillText.ts:14-17` |
 | [`SkillBlock`](#interface-SkillBlock) | interface | ×1 | ×1 | A skill file a prompt loaded, as the harness expanded it at the prompt's start. | `src/frontend/features/threads/skillText.ts:4-9` |
 
 <a id="interface-typedPrompt"></a>
@@ -50,7 +50,7 @@ A prompt as the user typed it: a skill it loaded as its call.
 
 <a id="interface-splitSkill"></a>
 
-**`splitSkill`** · `src/frontend/features/threads/skillText.ts:14-17` · function · ×2 files · ×3 uses
+**`splitSkill`** · `src/frontend/features/threads/skillText.ts:14-17` · function · ×2 files · ×4 uses
 
 ```ts
 export function splitSkill(text: string): { skill?: SkillBlock; text: string }

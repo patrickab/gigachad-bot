@@ -26,6 +26,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/app/_components/AppEntry.tsx`](_components/AppEntry.tsx.md)
+- [`src/frontend/components/ui/FindBar.tsx`](../components/ui/FindBar.tsx.md)
 - [`src/frontend/features/mobile/PhoneOffer.tsx`](../features/mobile/PhoneOffer.tsx.md)
 - [`src/frontend/lib/client/index.ts`](../lib/client/index.ts.md)
 - [`src/frontend/lib/clientSetup.ts`](../lib/clientSetup.ts.md)
@@ -35,11 +36,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/page.tsx:17-24` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/page.tsx:19-27` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/app/page.tsx:17-24` · function · ×0 files · ×0 uses
+**`default`** · `src/frontend/app/page.tsx:19-27` · function · ×0 files · ×0 uses
 
 ```tsx
 export default function Home()

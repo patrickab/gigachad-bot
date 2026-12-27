@@ -72,7 +72,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`ChatReveal`](#interface-ChatReveal) | interface | ×4 | ×4 | Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires… | `src/frontend/features/chat/ChatContainer.tsx:44-49` |
 | [`ChatRevealHit`](#interface-ChatRevealHit) | interface | ×3 | ×3 | A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. | `src/frontend/features/chat/ChatContainer.tsx:34-38` |
-| [`ChatContainer`](#interface-ChatContainer) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:146-385` |
+| [`ChatContainer`](#interface-ChatContainer) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:146-387` |
 | [`ChatContainerProps`](#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:75-106` |
 | [`AttachmentActions`](#interface-AttachmentActions) | interface | ×0 | ×0 | What the chat does with its attachments: composer chips and the previews of message attachments. | `src/frontend/features/chat/ChatContainer.tsx:67-73` |
 
@@ -99,7 +99,7 @@ A search hit in a pair: the `ordinal`-th match of `query` in its question or ans
 
 <a id="interface-ChatContainer"></a>
 
-**`ChatContainer`** · `src/frontend/features/chat/ChatContainer.tsx:146-385` · function · ×1 files · ×1 uses
+**`ChatContainer`** · `src/frontend/features/chat/ChatContainer.tsx:146-387` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatContainer({
