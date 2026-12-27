@@ -77,9 +77,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`apiClient`](#interface-apiClient) | constant | ×26 | ×224 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:150` |
+| [`apiClient`](#interface-apiClient) | constant | ×26 | ×225 | The layer's one HTTP client, typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:150` |
 | [`ApiError`](#interface-ApiError) | class | ×24 | ×33 | Carries the HTTP status so callers can tell a stale-revision rejection from a real failure, and the `code` and `detail`… | `src/frontend/lib/client/http/request.ts:21-26` |
-| [`dataOf`](#interface-dataOf) | function | ×24 | ×206 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:162-164` |
+| [`dataOf`](#interface-dataOf) | function | ×24 | ×207 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:162-164` |
 | [`fileForm`](#interface-fileForm) | function | ×6 | ×6 |  | `src/frontend/lib/client/http/request.ts:220-225` |
 | [`currentConnectionPool`](#interface-currentConnectionPool) | function | ×4 | ×3 |  | `src/frontend/lib/client/http/request.ts:56-58` |
 | [`leaveConnectionPool`](#interface-leaveConnectionPool) | function | ×4 | ×3 | Send later requests over a fresh connection, once per stuck pool however many callers report it. | `src/frontend/lib/client/http/request.ts:61-63` |
@@ -92,7 +92,7 @@ Facts:
 
 <a id="interface-apiClient"></a>
 
-**`apiClient`** · `src/frontend/lib/client/http/request.ts:150` · constant · ×26 files · ×224 uses
+**`apiClient`** · `src/frontend/lib/client/http/request.ts:150` · constant · ×26 files · ×225 uses
 
 ```ts
 export const apiClient
@@ -113,7 +113,7 @@ Carries the HTTP status so callers can tell a stale-revision rejection from a re
 
 <a id="interface-dataOf"></a>
 
-**`dataOf`** · `src/frontend/lib/client/http/request.ts:162-164` · function · ×24 files · ×206 uses
+**`dataOf`** · `src/frontend/lib/client/http/request.ts:162-164` · function · ×24 files · ×207 uses
 
 ```ts
 export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T>

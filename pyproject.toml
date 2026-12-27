@@ -50,7 +50,7 @@ dev = [
     "ty==1.5.0",
     "import-linter==2.18",
 ]
-# Packages the sandbox plot tool offers its scripts (`lib/assistant/sandbox_plot.py` lists them in its prompt). A default group,
+# Packages the sandbox plot tool offers its scripts (`genai-host/src/tools/plot.ts` lists them in its prompt). A default group,
 # so every `uv sync` and `uv run` keeps polars.
 sandbox-plot = [
     "numpy>=2.0.0",
@@ -258,11 +258,11 @@ uses_config = true
 # The plain chat's tools and their sandbox.
 [tool.importlinter.contracts.packages.assistant]
 interface = [
-  "lib.assistant.agent_sandbox_adapter", "lib.assistant.chat_cleanup", "lib.assistant.image_paths", "lib.assistant.non_user_prompts",
-  "lib.assistant.plot_image",
-  "lib.assistant.plots", "lib.assistant.sandbox_service", "lib.assistant.tool_context", "lib.assistant.tools",
+  "lib.assistant.agent_sandbox_adapter", "lib.assistant.chat_cleanup", "lib.assistant.chat_skills", "lib.assistant.chat_tools",
+  "lib.assistant.image_paths", "lib.assistant.non_user_prompts", "lib.assistant.plot_image", "lib.assistant.plots",
+  "lib.assistant.sandbox_files",
 ]
-internal = ["lib.assistant.research", "lib.assistant.sandbox_plot", "lib.assistant.toolcalling", "lib.assistant.web_search"]
+internal = ["lib.assistant.legacy", "lib.assistant.legacy.deep_research", "lib.assistant.toolcalling"]
 may_import = ["foundation", "storage", "content", "model_access"]
 uses_config = true
 

@@ -28,6 +28,7 @@ import { keyPairs, pairMessages, type Pair } from "@/lib/domain/pairs"
 import { cancelInteraction, interactionPainted, startInteraction } from "@/lib/perf"
 import { ComposerDock, useComposerDock } from "@/features/conversation/ComposerDock"
 import { ToolsMenu } from "./ToolsMenu"
+import { useChatSkills } from "./useChatSkills"
 
 /** A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. */
 export interface ChatRevealHit {
@@ -164,6 +165,7 @@ export function ChatContainer({
   composerLeading,
   composerNotice,
 }: ChatContainerProps) {
+  const skills = useChatSkills()
   // While the saved chat or the first answer is on its way
   const isEmpty = messages.length === 0 && !historyLoading
   useEffect(() => { if (!isEmpty) loadMarkdownRenderer() }, [isEmpty])
@@ -365,6 +367,8 @@ export function ChatContainer({
             attachMenuItems={attachMenuItems}
             leading={composerLeading}
             trailing={toolsMenu}
+            complete={skills.complete}
+            commandNames={skills.commandNames}
             hint={composerNotice}
           />
         </ComposerDock>
