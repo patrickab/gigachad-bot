@@ -1,6 +1,19 @@
 # `packages/harness-bridge/src/connectors/connectorLogins.ts`
 
-What a harness offers for the logins of connectors (contract `wave-agent-library-specification-237`): one login per…
+What a harness must offer to keep the logins of connectors.
+
+Consumes:
+- The connector definition and the sign-in interaction of `logins/`
+
+Provides:
+- The contract of a login store, implemented by the harness adapter
+
+Invariants:
+- One login per connector name and connection
+- A stored login is replaced only once the new one is complete
+
+Facts:
+- Reading a login's state uses no network; `expired` means it cannot be renewed without the owner
 
 ## Directory
 

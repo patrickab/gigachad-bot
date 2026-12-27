@@ -12,15 +12,16 @@ Consumes:
 - The app's undoable deletion
 
 Provides:
-- Send, resolving to whether the answer completed
-- Edit of a question, which replaces it and every later turn
+- Send, resolving to whether the answer completed and rejecting when the attachments cannot be read
+- Edit of a question, which replaces it and every later turn and tells whether its text, and attachments, belong back in the composer
 - Switching, removing and editing attachments of sent messages
-- The reason the last edit was not carried out or the last autosave failed, which the tab also sets when a branch or another save fails; a send that is not refused clears it
+- The reason the last edit was not carried out, the last question was not sent or the last autosave failed, which the tab also sets when a branch or another save fails; a send that is not refused clears it
 
 Invariants:
 - Nothing is sent while the chat's saved history is missing, or the reply would be saved over it; this is checked again after the attachments were read, as the tab can have moved to another chat meanwhile
 - An edit saves the shortened history first and touches the chat only when that succeeded
 - A stopped or failed answer is saved with its question, because the draft is already cleared
+- A question whose attachments cannot be read leaves the chat again unsaved and nothing goes to the model, so the composer must take it back
 - Removing an attachment changes the message at once; its upload is deleted after the undo window
 - An undo must not land in another chat loaded into the tab meanwhile
 
@@ -29,9 +30,9 @@ Facts:
 - With attachments whose text is extracted, the question shows before the model's request: that request can miss the trace of `send`, as an earlier request of the same send took it
 - A send refused for a missing history, or because the tab left the chat while attachments were read, resolves to false without a message to the user
 - An edit refused because another device continued the chat shows that reason; any other failed save of an edit shows a general one
+- An edit whose attachments cannot be read has already dropped and saved away the old question and later turns; it answers `unread`
 - Reads finish later than they start, so results are patched into the chat as it is then, not as it was
 - A question's attachments are all switched active again on send, also when an edit sends them again
-- When extracting text fails, the answer slot shows the failure, the pair is saved and nothing is sent to the model
 - Removing an attachment does not save the chat: the stored message keeps it until the next save
 
 ## Directory
