@@ -42,6 +42,7 @@ Run from a checkout or release. All days are UTC.
 1. **Rank**: `uv run python -m perf.report --instance production`
    - The last 7 days, by total time and by p95, each against the period before (`--from`, `--to`)
    - `--against-commit <commit>` compares with that commit's records instead, without a change of totals: the periods differ in length
+   - `+-bytes` compares bytes per event, so a figure measured or sent more often does not count as grown
    - The `load` column marks a p95 that is at least 1.5 times the p95 without the events under load: it comes from the machine, not the code
    - The machine counts as loaded from a `cpuStalledShare` of 0.3 in the agent factory's samples, which exist only while the factory runs; an event without a sample counts as not loaded
 2. **Narrow**: add `--area` (includes the areas below it) and `--name` (part of a name)
@@ -73,7 +74,7 @@ uv run python -m perf.follow --area http.request --name "GET /api/threads/{threa
 ```
 
 - `--area` and `--name` exactly as the report prints them
-- `--figure` `p50|p95|p99|count|bytes|total` (default `p95`), `--by day|week`, `--from`, `--to` (default the last 30 days)
+- `--figure` `p50|p95|p99|count|bytes|total|bytes-per-event` (default `p95`), `--by day|week`, `--from`, `--to` (default the last 30 days)
 - A line marked `JUMP` (a change by a factor of 1.3) names the new commits behind it, or says there is none. Sums of partly covered days or weeks are not marked
 - It reads the summaries, so it reaches beyond `perfDetailDays`. Percentiles of several commits or instances are an average weighted by count, close to the real one: give `--instance` for a clean series
 

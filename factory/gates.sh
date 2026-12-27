@@ -411,8 +411,8 @@ set_reached_steps() {
         src/c4/*) reached_steps="types c4 python" ;;
         conftest.py|tests/*.py|src/lib/*/tests/*.py) reached_steps="lint python" ;;
         src/*.py|src/lib/*/pyproject.toml) reached_steps="lint types python openapi" ;;
-        # Its recorders run in the backend and, in TypeScript, in genai-host.
-        perf/*) reached_steps="lint types python genai-host" ;;
+        # Its recorders run in the backend and, in TypeScript, in genai-host and harness-bridge's Pi service.
+        perf/*) reached_steps="lint types python packages genai-host" ;;
         db/*) reached_steps="python" ;;
         "$TY_BASELINE") reached_steps="types" ;;
         *) reached_steps="${all_steps[*]}" ;;
@@ -429,7 +429,8 @@ select_steps() {
     printf '%s\n' "$wanted"
 }
 
-# The packages the changed paths on stdin reach, all of them for a path outside the parts `select_steps` knows.
+# The packages the changed paths on stdin reach, all of them for a path outside the parts `select_steps` knows. perf/'s
+# TypeScript reaches the packages that depend on it.
 reached_package_dirs() {
     local paths dir
     paths="$(cat)"
@@ -439,7 +440,10 @@ reached_package_dirs() {
     fi
     while IFS= read -r dir; do
         [[ ! -d $dir ]] || printf '%s/\n' "$dir"
-    done < <(grep -oE '^packages/[^/]+' <<<"$paths" | sort -u)
+    done < <({
+        grep -oE '^packages/[^/]+' <<<"$paths" || true
+        ! grep -qE '^perf/.*\.(ts|json)$' <<<"$paths" || grep -l '"perf": "workspace:' packages/*/package.json | sed 's|/package.json$||'
+    } | sort -u)
 }
 
 # The package folders $@ and every package that depends on one of them (`workspace:` in its package.json), through others too.

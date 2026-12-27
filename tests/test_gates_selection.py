@@ -154,7 +154,7 @@ def test_a_changed_module_of_a_package_runs_its_tests_and_those_of_its_users(pyt
         ("src/lib/sample_base/pyproject.toml", {"lint", "types", "python", "openapi"}),
         (PACKAGE_TEST, {"lint", "python"}),
         ("conftest.py", {"lint", "python"}),
-        ("perf/recorder.py", {"lint", "types", "python", "genai-host"}),
+        ("perf/recorder.py", {"lint", "types", "python", "packages", "genai-host"}),
     ],
     ids=["manifest", "test", "root conftest", "performance recorder"],
 )
@@ -316,6 +316,14 @@ def test_a_change_to_the_diagram_service_checks_its_types_and_runs_its_tests_and
     assert "node --test" in steps["c4"]
     assert "-m pytest" in steps["python"]
     assert not {"frontend", "genai-host"} & set(steps)
+
+
+@pytest.mark.parametrize("mode", ["--changed", "--affected"])
+def test_a_change_of_the_typescript_recorder_checks_the_packages_that_depend_on_it(selected_steps, mode) -> None:
+    steps = selected_steps("perf/recorder.ts", mode)
+
+    assert "test/pi/perfRecords.test.ts" in steps["packages"]
+    assert "packages/harness-bridge" in type_checked_packages(steps["types"])
 
 
 def test_a_change_of_no_known_part_checks_every_package(selected_steps) -> None:

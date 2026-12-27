@@ -4,6 +4,7 @@
   (`packages/agent-factory/src/base/machine-sampler.ts`), one about every 10 s while the factory runs
 - Provides the report as text, and to `perf/follow.py` its number formats and its table
 - Records with a `count` above 1 hold sums: they count that often and take no part in percentiles
+- Bytes are compared per event: their sum grows with how often something happened
 - Model time and benchmarks have tables of their own: only the rest is time the app itself can save
 """
 
@@ -178,12 +179,13 @@ def measure_groups(records: pl.LazyFrame, samples: pl.DataFrame) -> pl.DataFrame
         unloaded_ms.len().alias("unloaded_events"),
         (not_modified_events / pl.col("count").sum()).alias("not_modified_share"),
     )
-    return figures.with_columns(_is_slow_under_load()).collect()
+    bytes_per_event = (pl.col("bytes") / pl.col("events")).alias("bytes_per_event")
+    return figures.with_columns(_is_slow_under_load(), bytes_per_event).collect()
 
 
 def compare(figures: pl.DataFrame, earlier_figures: pl.DataFrame) -> pl.DataFrame:
     """Add to each group its earlier figures as `earlier_<figure>`, null for a group that is new."""
-    earlier = earlier_figures.select(*GROUP_KEYS, pl.col("total_ms", "p50", "p95").name.prefix("earlier_"))
+    earlier = earlier_figures.select(*GROUP_KEYS, pl.col("total_ms", "p50", "p95", "bytes_per_event").name.prefix("earlier_"))
     return figures.join(earlier, on=GROUP_KEYS, how="left")
 
 
@@ -361,6 +363,7 @@ def _table_columns(figures: pl.DataFrame, baseline: Baseline, *, has_samples: bo
         "p95": lambda figure: format_ms(figure["p95"]),
         "+-p95": lambda figure: format_change(figure["p95"], figure["earlier_p95"]),
         "bytes": lambda figure: format_bytes(figure["bytes"]),
+        "+-bytes": lambda figure: format_change(figure["bytes_per_event"], figure["earlier_bytes_per_event"]),
     }
     if are_all_routes:
         columns["304"] = lambda figure: f"{figure['not_modified_share']:.0%}"
