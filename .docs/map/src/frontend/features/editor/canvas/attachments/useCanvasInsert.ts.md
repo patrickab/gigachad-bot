@@ -6,6 +6,7 @@ Consumes:
 - The camera's view center, where new content is placed
 - Default sizes per attachment kind from the domain
 - The binary document API, which stores pasted images in the project
+- The canvas's failure reporting
 
 Provides:
 - Every insertion is one undo step
@@ -20,7 +21,7 @@ Facts:
 - A PDF, document or canvas file already on the canvas is not added again; architecture windows and images may repeat
 - A new page goes to the right of the last page, not to the view's center
 - A canvas file window stores only its placement and path, a new inline canvas stores its contents in the parent document
-- Pasting without a project does nothing, and upload errors are silent
+- Pasting without a project does nothing; a pasted image that cannot be stored is told on the canvas
 
 ## Directory
 

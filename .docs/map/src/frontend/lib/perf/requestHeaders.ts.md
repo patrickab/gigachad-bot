@@ -16,6 +16,8 @@ The two headers that mark every request of the data layer for the performance re
 
 ## Imported by
 
+- [`src/frontend/features/ambient/AmbientBackdrop.tsx`](../../features/ambient/AmbientBackdrop.tsx.md)
+- [`src/frontend/features/navigation/ProviderUsage.tsx`](../../features/navigation/ProviderUsage.tsx.md)
 - [`src/frontend/lib/clientSetup.ts`](../clientSetup.ts.md)
 - [`src/frontend/lib/perf/sending.ts`](sending.ts.md)
 - [`src/frontend/lib/perf/streamMessages.ts`](streamMessages.ts.md)
@@ -24,10 +26,21 @@ The two headers that mark every request of the data layer for the performance re
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`isUnwatched`](#interface-isUnwatched) | constant | ×2 | ×2 | A preview (the only app served under a base path) or a browser an agent drives. | `src/frontend/lib/perf/requestHeaders.ts:15` |
 | [`Cause`](#interface-Cause) | type | ×1 | ×1 |  | `src/frontend/lib/perf/requestHeaders.ts:10` |
-| [`currentCause`](#interface-currentCause) | function | ×1 | ×1 | Whether what the page does now counts as caused by the user: a rule of time, no proof. | `src/frontend/lib/perf/requestHeaders.ts:15-17` |
+| [`currentCause`](#interface-currentCause) | function | ×1 | ×1 | Whether what the page does now counts as caused by the user: a rule of time, no proof. | `src/frontend/lib/perf/requestHeaders.ts:18-20` |
 | [`isAgentBrowser`](#interface-isAgentBrowser) | constant | ×1 | ×1 |  | `src/frontend/lib/perf/requestHeaders.ts:12` |
-| [`requestHeaders`](#interface-requestHeaders) | function | ×1 | ×1 | The headers of a request that starts now, with the trace of the newest running interaction or a fresh one. | `src/frontend/lib/perf/requestHeaders.ts:20-33` |
+| [`requestHeaders`](#interface-requestHeaders) | function | ×1 | ×1 | The headers of a request that starts now, with the trace of the newest running interaction or a fresh one. | `src/frontend/lib/perf/requestHeaders.ts:23-36` |
+
+<a id="interface-isUnwatched"></a>
+
+**`isUnwatched`** · `src/frontend/lib/perf/requestHeaders.ts:15` · constant · ×2 files · ×2 uses
+
+```ts
+export const isUnwatched
+```
+
+A preview (the only app served under a base path) or a browser an agent drives.
 
 <a id="interface-Cause"></a>
 
@@ -39,7 +52,7 @@ export type Cause
 
 <a id="interface-currentCause"></a>
 
-**`currentCause`** · `src/frontend/lib/perf/requestHeaders.ts:15-17` · function · ×1 files · ×1 uses
+**`currentCause`** · `src/frontend/lib/perf/requestHeaders.ts:18-20` · function · ×1 files · ×1 uses
 
 ```ts
 export function currentCause(): Cause
@@ -57,7 +70,7 @@ export const isAgentBrowser
 
 <a id="interface-requestHeaders"></a>
 
-**`requestHeaders`** · `src/frontend/lib/perf/requestHeaders.ts:20-33` · function · ×1 files · ×1 uses
+**`requestHeaders`** · `src/frontend/lib/perf/requestHeaders.ts:23-36` · function · ×1 files · ×1 uses
 
 ```ts
 export function requestHeaders(): Record<string, string>

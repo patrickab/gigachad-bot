@@ -8,10 +8,12 @@ Consumes:
 - Zoom, last settled zoom and pan of the canvas, to position itself over the SVG
 - The attachment kind's traits, which say whether its height is free or follows the content
 - A function that renders a nested canvas, passed in to avoid an import cycle with the editor
+- The failure of this window's own action, such as a refused rename
 
 Provides:
 - A marker attribute on the window body that camera and screenshot code use to recognise attachment content
 - The canvas's pen settings for writing on a PDF with a stylus
+- The window's failed action shown under its title, dismissible
 
 Invariants:
 - Fullscreen only restyles the wrapper: remounting the body would lose the state of the editor inside
@@ -27,6 +29,7 @@ Facts:
 - Interactive windows use their real screen size without a transform, so pointer coordinates stay exact
 - PDF layout width is capped because the viewer renders no wider than 900 px
 - During screenshot mode the window ignores the pointer, so a capture can be dragged across it
+- A fixed-height body shrinks to make room for the failure line
 
 ## Directory
 
