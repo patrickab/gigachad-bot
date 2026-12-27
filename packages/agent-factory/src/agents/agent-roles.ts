@@ -3,11 +3,13 @@
  * - `compose` (`context-launcher.ts`) renders a row's context parts after the role's configured fragment files
  *   (`agentConfig().prompts`/`fastPrompts`)
  * - A row's key order is `AGENT_ROLES`' order
- * - A read-only role's system prompt starts with its role file's text (`roles/`, read by `prompts.ts`) and then the
- *   read-only shell rules. An engine thread gets the whole composed prompt and these rows' tools (`thread-agent.ts`):
- *   a row is the one list of a role's tools, on Pi and on a thread
- * - Imports only `node:`, `prompts.ts`, `settings.ts` (the agent configuration) and types: the scout
- *   runner and the coder's pi load it
+ * - A row's `system` is what follows the role's definition (`agents/<role>.md`, `agent-definitions.ts`), which `compose`
+ *   puts before it: the role's protocol, then the read-only shell rules. An engine thread gets the whole composed
+ *   prompt and these rows' tools (`thread-agent.ts`): a row is the one list of a role's tools, on Pi and on a thread
+ * - A read-only role's built-in tools are its definition's. Its `otherTools` is a getter: a definition is read when
+ *   its role's tools are asked for, never while a module loads, so no code of module scope may read `otherTools`
+ * - Imports only `node:`, `prompts.ts`, `agent-definitions.ts`, `settings.ts` (the agent configuration) and types: the
+ *   scout runner and the coder's pi load it
  * - Tool names are literals: the modules registering them import the launchers, which import this module
  * - Which extensions load and which of their tools readers see or nobody sees is configuration (`agentConfig`), not code
  */
@@ -30,6 +32,7 @@ import {
   PROMPT_SCOUT,
   SCOUT_BRIEF_INSTRUCTION,
 } from "./prompts.ts";
+import { agentDefinition } from "./agent-definitions.ts";
 import { agentConfig } from "../base/settings.ts";
 import { AGENT_VALUE, type AgentValueName } from "../base/agent-values.ts";
 
@@ -46,7 +49,8 @@ export interface RoleTools {
 }
 
 /**
- * - `fastSystem`: the system prompt of a fast-lane task, for the roles a task runs as
+ * - `system`: the system prompt after the role's definition
+ * - `fastSystem`: the whole system prompt of a fast-lane task, for the roles a task runs as
  * - `firstMessages`: the first message per context role: the role's own, plus a message kind where it differs
  * - `planValue`: the agent value naming the role's plan store; without one, a coder kind's plan is its task's
  */
@@ -68,7 +72,6 @@ const WRITER_INSTRUCTIONS: ContextPart = { input: "writerInstructions", heading:
 const TASK_FIRST: readonly ContextPart[] = [MAP_INDEX, TASK_MAP_VIEWS, MAP_READ_LINE, { input: "contracts" }, { input: "request", heading: "## Your task" }, CODER_REQUEST_LINE];
 const REVIEWER_SYSTEM: readonly ContextPart[] = [PROMPT_REVIEWER, PROMPT_READ_ONLY_SHELL, ROLE_PROMPT, REPOSITORY_RULES];
 
-const READING_AND_BASH_TOOLS = ["read", "grep", "find", "ls", "bash"];
 // pi-context-prune's tools: only the long-lived orchestrator prunes its context; the other roles' sessions are short
 export const PRUNING_TOOLS = ["context_prune", "context_fold", "context_tree_query"];
 // What a role looks up about any wave and its tasks
@@ -79,32 +82,58 @@ const EDITING_TOOLS = {
   factoryTools: ["factory", "report_finding", "map_read", "map_write", "factory_message", "app", "browser"],
   otherTools: "every-loaded",
 } satisfies RoleTools;
-const SCOUT_TOOLS = { actions: [], factoryTools: ["git", "map_read", "map_write", "report_finding"], otherTools: READING_AND_BASH_TOOLS } satisfies RoleTools;
+const SCOUT_TOOLS = {
+  actions: [],
+  factoryTools: ["git", "map_read", "map_write", "report_finding"],
+  get otherTools(): string[] {
+    return agentDefinition("scout").layers.tools;
+  },
+} satisfies RoleTools;
 // No report_finding and no map_write: what it finds is its report
-const EXPLAINER_TOOLS = { actions: [], factoryTools: ["git", "map_read"], otherTools: READING_AND_BASH_TOOLS } satisfies RoleTools;
+const EXPLAINER_TOOLS = {
+  actions: [],
+  factoryTools: ["git", "map_read"],
+  get otherTools(): string[] {
+    return agentDefinition("explainer").layers.tools;
+  },
+} satisfies RoleTools;
 // It reads every wave; its other task and wave actions act on its own wave only (`factory-tool.ts`)
 const ORCHESTRATOR_TOOLS = {
   actions: ["waves.add", "tasks.update", "tasks.retry", "tasks.cancel", "tasks.message", ...TASK_READS, "graph.get", "graph.goal", "graph.apply"] as const,
   factoryTools: ["factory", "scout", "report_finding", "contract_write", "map_read", "factory_message", "app", "browser", "orchestration_done"],
-  otherTools: [...READING_AND_BASH_TOOLS, ...PRUNING_TOOLS],
+  get otherTools(): string[] {
+    return [...agentDefinition("orchestrator").layers.tools, ...PRUNING_TOOLS];
+  },
 } satisfies RoleTools;
 // The diff is in its prompt: it only reads, and has no shell
-const COMMITTER_TOOLS = { actions: [], factoryTools: [], otherTools: ["read", "grep", "find", "ls"] } satisfies RoleTools;
+const COMMITTER_TOOLS = {
+  actions: [],
+  factoryTools: [],
+  get otherTools(): string[] {
+    return agentDefinition("committer").layers.tools;
+  },
+} satisfies RoleTools;
 // No factory_message: an architect has no seat in a message pool
 const ARCHITECT_TOOLS = {
   actions: [...TASK_READS, "waves.list", "graph.get", "graph.goal", "graph.apply"] as const,
   factoryTools: ["factory", "map_read", "contract_write", "report_finding", "architect_done"],
-  otherTools: READING_AND_BASH_TOOLS,
+  get otherTools(): string[] {
+    return agentDefinition("architect").layers.tools;
+  },
 } satisfies RoleTools;
 const PLANNER_TOOLS = {
   actions: [...TASK_READS, "waves.list", "graph.get", "graph.goal", "graph.apply"] as const,
   factoryTools: ["factory", "map_read", "factory_message", "planner_done"],
-  otherTools: READING_AND_BASH_TOOLS,
+  get otherTools(): string[] {
+    return agentDefinition("planner").layers.tools;
+  },
 } satisfies RoleTools;
 const REVIEWER_TOOLS = {
   actions: [],
   factoryTools: ["read_diff", "app", "browser", "report_finding", "notify_supervisor", "submit_verdict"],
-  otherTools: READING_AND_BASH_TOOLS,
+  get otherTools(): string[] {
+    return agentDefinition("reviewer").layers.tools;
+  },
 } satisfies RoleTools;
 
 export const ROLES = {

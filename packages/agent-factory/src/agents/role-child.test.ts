@@ -214,7 +214,7 @@ describe("role children in reading folders", () => {
     expect(await launchedCategories()).toEqual({ correctness: "A result is wrong." });
   });
 
-  /** A reviewer thread whose role file declares `additional` categories, which none of the factory's does. */
+  /** A reviewer thread whose role declares `additional` categories, which none of the factory's does. */
   const startWithRoleCategories = async (additional: Record<string, string>) =>
     startThread(await agentEngine(() => {}), {
       roleFile: { ...(await loadThreadRole("reviewer")), categoriesFindingsAdditional: additional },

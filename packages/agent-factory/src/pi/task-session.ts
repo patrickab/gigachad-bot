@@ -106,7 +106,6 @@ import { coderSeat } from "../wave/coder-seat.ts";
 import { contractCheck } from "../wave/contracts.ts";
 import { noteUndelivered, retitleTask, taskRunWave } from "../wave/wave-update.ts";
 import { reportAgentFinding, reportFindingTool, taskWork } from "../plan/report-finding.ts";
-import { loadThreadRole } from "../agents/thread-agent.ts";
 import { launchFindingCategories } from "../agents/thread-launch.ts";
 import { taskMapContext } from "../actions/map-tools.ts";
 import { registerMapTools } from "./map-tools.ts";
@@ -148,11 +147,6 @@ async function ownTask(sessionId: string): Promise<TaskRecord | undefined> {
 export async function sessionWave(sessionId: string): ReturnType<typeof taskRunWave> {
   const record = await ownTask(sessionId);
   return record === undefined ? null : taskRunWave(record);
-}
-
-/** What a task's Pi session in the checkout `cwd` may report a finding as; coder and documenter share the role file. */
-async function sessionFindingCategories(cwd: string): Promise<FindingCategories> {
-  return launchFindingCategories(cwd, await loadThreadRole("coder"));
 }
 
 /** The text of the last assistant message of a session branch, empty when there is none. */
@@ -525,7 +519,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     const heldElsewhere = verb === "init" ? null : await holdTask(ctx);
     if (heldElsewhere !== null) return { ok: false, error: heldElsewhere };
     // Before the start, whose message begins the first turn.
-    const categories = isStart ? await sessionFindingCategories(ops.cwd) : undefined;
+    const categories = isStart ? await launchFindingCategories(ops.cwd) : undefined;
     const result = await runTaskVerb(ops, args);
     if (categories !== undefined) {
       registerTools(categories);
@@ -556,7 +550,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       resumedTaskId = session.snapshot ? (await sessionRecord(ctx))?.id : undefined;
       if (session.snapshot && !taskTools) {
         // An existing task must start and be resumed even from a folder that is no checkout any more.
-        const categories = await sessionFindingCategories(ctx.cwd).catch((error) => {
+        const categories = await launchFindingCategories(ctx.cwd).catch((error) => {
           ctx.ui.notify(`factory: report_finding has the default categories: ${errorText(error)}`, "warning");
           return findingCategories({ isFactoryAgent: true });
         });

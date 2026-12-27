@@ -6,7 +6,7 @@
  * - The scout runs as its declaration's role: the role table picks its tools and the parts of its brief
  * - Its main runs through `runJob` (`base/job.ts`): a thrown error records `failed`, the snapshot ref is deleted, then the job module gives the lock up
  * - The brief is the first message itself; `prompt.md` keeps it for the record; the scout's fixed prompt is its system
- *   prompt (its role file, `roles/scout.role.md`)
+ *   prompt (its definition and protocol, `compose`)
  * - Its run facts carry its caller's wave (a task caller's: the task record's, null once the task is gone) and the
  *   declaration's plan
  * - `report.md` is the report plus a MEMORY section built from the written log (`writtenLog`), not from the model; the

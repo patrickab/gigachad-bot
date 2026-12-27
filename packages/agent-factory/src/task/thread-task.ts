@@ -2,11 +2,11 @@
  * A task's coder or documenter as an engine thread (contract thread-coders): the task flow the factory Pi extension runs for
  * a Pi coder (`pi/task-session.ts`), run by the task runner (`runner.ts`) over harness-bridge run hooks, on the same
  * operations (`ops.ts`).
- * - The thread starts from `roles/coder.role.md` (`loadThreadRole`, `runRole`) on the tier's harness, with the task's model and thinking (`threadModel`),
+ * - The thread starts from its role's definition (`loadThreadRole`, `runRole`) on the tier's harness, with the task's model and thinking (`threadModel`),
  *   the definition made the factory's (`thread-agent.ts`): its system prompt is the factory's, the repository's coder
  *   prompt and the worktree section, its first message the task alone. One thread per task session (`thread.json`), kept for every later run; a later runner attaches its hooks
  * - The slot gets the coder's scratch folder (`createScratchFolder`) before any run
- * - No place file applies. A message to an existing thread is never resolved again. A role file error fails the start
+ * - No place file applies. A message to an existing thread is never resolved again. A faulty definition fails the start
  *   like the engine's: the task blocks
  * - Workspace: the session's folder pointed at the leased slot, so the thread's path holds in any slot
  * - A passed round's commit message is asked outside the conversation (`askThread`), so no later round pays for it; the
@@ -584,7 +584,7 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
 
   /** The new thread; null: a cancel or stop ended its wait for a newer engine service. */
   async function startCoderThread(message: string): Promise<SessionId | null> {
-    const roleFile = await loadThreadRole(input.role);
+    const roleFile = loadThreadRole(input.role);
     const files = await taskFiles(deps, taskSession.snapshot!.task);
     const systemPrompt = [input.systemPrompt, files.prompts.coder ?? "", await worktreeSection(workspace)].filter((text) => text !== "").join("\n\n");
     const restated = hasRunBefore ? [(await coderFirstMessage(taskSession.snapshot!.task, workspace)).text] : [];

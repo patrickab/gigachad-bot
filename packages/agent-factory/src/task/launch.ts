@@ -111,7 +111,7 @@ export async function createWorktree(exec: Exec, repo: string, name: string, bas
  */
 export async function coderFirstMessage(payload: StartPayload, cwd: string): Promise<{ text: string; parts: ContextPartRecord[]; delivered: DeliveredOverview[] }> {
   const map = await taskMap(cwd, payload.files ?? []);
-  const composed = await compose("coder", { root: cwd, lane: payload.settings.lane, ...map.inputs, contracts: payload.prefix, request: payload.request });
+  const composed = await compose(payload.role ?? "coder", { root: cwd, lane: payload.settings.lane, ...map.inputs, contracts: payload.prefix, request: payload.request });
   return { text: composed.first, parts: composed.parts.filter((part) => !part.stable), delivered: map.delivered };
 }
 

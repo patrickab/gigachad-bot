@@ -1,10 +1,10 @@
 /**
  * The run of every read-only role child (reviewer, orchestrator, architect, planner, scout, committer): an agent that reads its folder,
  * never changes it. A run is its events, how it ended and its typed handoff.
- * - A run is a thread of the role's file (`roles/<role>.role.md`, `runRole`) in a reading folder (`withRoleSlot`), bare
+ * - A run is a thread of the role's definition (`loadThreadRole`, `runRole`) in a reading folder (`withRoleSlot`), bare
  *   and at a detached checkout, never in a pi-slot. A folder it changed is put back and the run reports what it changed
  *   (`edited`); the request's `dependencies` are the folder's `.deps` links
- * - A run whose engine cannot be reached ends `failed` with that reason before anything of it is recorded
+ * - A run whose engine cannot be reached or whose role has a faulty definition ends `failed` with that reason before anything of it is recorded
  * - A run the provider's error ended is `failed` with it (`threadEnd`); on a rate limit it runs again after a wait
  *   (`runRoleChild`)
  * - A first run whose engine service is too old for it waits for a newer one (`startThread`); a cancel meanwhile ends it
@@ -18,8 +18,8 @@
  *   goes with the first run in a lease only (`slotWaits`, keyed by the leased slot object)
  * A run's thread:
  * - Workspace: the session's folder when it points at the slot, else the slot folder; never the resolved path
- * - First run of a session: `runRole` on the tier's harness and model (`threadModel`) with the prompt alone, the role file's
- *   server tools and definition the factory's (`startThread`, `thread-launch.ts`). A later run (a rate-limit rerun, the orchestrator's next turns) sends
+ * - First run of a session: `runRole` on the tier's harness and model (`threadModel`) with the prompt alone, the role's
+ *   server tools and the thread's definition the factory's (`startThread`, `thread-launch.ts`). A later run (a rate-limit rerun, the orchestrator's next turns) sends
  *   its prompt to the last thread, never resolved again; a deleted thread starts a new one
  * - Its one run hook ranges an unranged `read` (`rangedReadDecision`). It is fixed when the thread is created and
  *   attached again before a later run is sent; a thread of an earlier release was created without it and runs on so.
@@ -29,8 +29,8 @@
  * - A handoff `RoleLaunch.takeHandoff` refuses goes back to the thread as the next turn, at most
  *   `MAX_HANDOFF_CORRECTIONS` times; the run then ends with the last refusal (`RoleRun.refusal`)
  * - No place file applies, the user's or the repository's: they are for the user's threads. The `factory` tool grant
- *   is `ROLES`' (`loadThreadRole`, `startThread`). A `RoleError` ends the run `failed`, naming the file and its issues
- * - The turn's output schema is `RoleLaunch.outputSchema`, which role files do not hold. A turn that ends without a valid
+ *   is `ROLES`' (`loadThreadRole`, `startThread`)
+ * - The turn's output schema is `RoleLaunch.outputSchema`, which definitions do not hold. A turn that ends without a valid
  *   answer is asked for it outside the conversation (`awaitHandoff`), its cost kept with the session (`recordAskedUsage`)
  * - Its thread record (`tool-server.ts`) is written before each run: in the grant's bind on a new thread. It names the
  *   release that launched the run
@@ -45,7 +45,7 @@
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Schema } from "harness-bridge/schema";
-import { awaitHandoff, EngineError, RoleError, type Engine, type Json, type Awaitable, type JsonSchema, type Role, type RunHooks, type SessionId, type TurnId, type TurnResult, type TurnUsage } from "harness-bridge";
+import { awaitHandoff, EngineError, PlaceError, type Engine, type Json, type Awaitable, type JsonSchema, type Role, type RunHooks, type SessionId, type TurnId, type TurnResult, type TurnUsage } from "harness-bridge";
 import { agentEngine } from "../base/engine.ts";
 import { revokeThread, type ThreadRecord } from "./tool-server.ts";
 import { git, nulList, snapshotTree } from "../base/git.ts";
@@ -192,9 +192,11 @@ export async function withRoleSlot<T>(request: RoleSlotRequest, run: (slot: PiSl
 export async function runRoleChild(role: ReadOnlyRole, input: RoleLaunch): Promise<RoleRun | null> {
   let engine: Engine;
   try {
+    // A faulty definition shows here, before anything of the run is recorded: it is read once per process.
+    loadThreadRole(role);
     engine = await agentEngine(input.log);
   } catch (error) {
-    if (!(error instanceof FactoryError)) throw error;
+    if (!(error instanceof FactoryError || error instanceof PlaceError)) throw error;
     input.log(`the ${role} did not start: ${error.message}`);
     return { events: [], end: { kind: "failed", error: error.message }, durationMs: 0, edited: [], isSystemPromptWritten: false, handoff: null };
   }
@@ -305,10 +307,10 @@ type StartedTurn = { thread: SessionId; ended: Promise<{ turn: TurnId; result: T
 
 /**
  * One turn of the session's thread: resumed when `thread.json` names a live one other than `earlierThread`, else
- * started from the role's file; a start cancelled while it waits for a newer engine service ends `cancelled`. A start the engine or the tool server refuses ends `failed`.
+ * started from the role's definition; a start cancelled while it waits for a newer engine service ends `cancelled`. A start the engine or the tool server refuses ends `failed`.
  */
 async function runThread(engine: Engine, role: ReadOnlyRole, input: RoleLaunch, assignment: Assignment, { events, deliver }: EventSink, earlierThread: SessionId | null): Promise<RunOutcome> {
-  const roleFile = await loadThreadRole(role);
+  const roleFile = loadThreadRole(role);
   // A TypeScript schema is plain JSON Schema; only its static type carries no index signature.
   const outputSchema = (input.outputSchema ?? null) as JsonSchema | null;
   const workspace = await threadWorkspace(input);
@@ -336,7 +338,7 @@ async function runThread(engine: Engine, role: ReadOnlyRole, input: RoleLaunch, 
       }
       started = thread === null ? await startFirstTurn(engine, { ...roleFile, handoffSchema: outputSchema, hasHandoff: outputSchema !== null }, input, record, hooks) : await resumeThread(engine, thread, input, outputSchema, record);
     } catch (error) {
-      const isStartRefused = error instanceof EngineError || error instanceof FactoryError || error instanceof RoleError;
+      const isStartRefused = error instanceof EngineError || error instanceof FactoryError;
       if (!isStartRefused) throw error;
       return { events, end: { kind: "failed", error: error.message }, handoff: null };
     }
