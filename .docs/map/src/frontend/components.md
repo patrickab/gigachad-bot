@@ -1691,7 +1691,7 @@ A button of the bar, drawn like the delete button of an image on the canvas.
 export const COMPOSER_CARD_CLASS
 ```
 
-The composer's card around its draft and action row. It floats over the turns on a color level of its own (`--composer`), with a hairline and a strong shadow.
+The composer's card around its draft and action row. It floats over the turns on a color level of its own (`--composer`), with a hairline and a soft shadow.
 
 **`COMPOSER_ICON_BUTTON`** · `src/frontend/components/ui/Composer.tsx:11` · re-export · ×1 files · ×1 uses
 

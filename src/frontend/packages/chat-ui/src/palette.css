@@ -56,21 +56,22 @@
   /* --- Light --- */
   --gc-light-ink: oklch(30% 0.012 85);
   --gc-light-ink-muted: oklch(46% 0.012 85);
-  --gc-light-ink-subtle: oklch(58% 0.010 85);
-  --gc-light-ink-faint: oklch(72% 0.008 85);
-  --gc-light-paper: oklch(96.5% 0.007 85);
-  --gc-light-surface: oklch(98.5% 0.004 85);
-  --gc-light-surface-elevated: oklch(99.8% 0.0025 85);
+  --gc-light-ink-subtle: oklch(55.5% 0.010 85);
+  --gc-light-ink-faint: oklch(69.5% 0.008 85);
+  /* White is the ceiling, so the background's depth and warmth set how far the levels stand apart */
+  --gc-light-paper: oklch(94.8% 0.008 85);
+  --gc-light-surface: oklch(97.6% 0.005 85);
+  --gc-light-surface-elevated: oklch(100% 0 85);
   --gc-light-danger: oklch(52% 0.22 25);
-  --gc-light-warning: oklch(58% 0.14 80);
+  --gc-light-warning: oklch(56% 0.14 80);
   --gc-light-working: oklch(50% 0.15 250);
   --gc-light-diff-added: oklch(43% 0.13 150);
   --gc-light-diff-removed: oklch(48% 0.19 25);
   --gc-light-git-modified: oklch(76% 0.12 80);
   --gc-light-pdf-link: oklch(58.6% 0.094 273);
-  --gc-light-overlay: oklch(96% 0.015 85);
+  --gc-light-overlay: oklch(94.3% 0.015 85);
   --gc-light-chart-grid: rgb(225, 223, 218);
-  --gc-light-notebook-paper: #f5eee0;
+  --gc-light-notebook-paper: #f0ede8;
   /* Stronger on light surfaces */
   --gc-light-divider: color-mix(in oklab, var(--gc-light-ink) 24%, transparent);
   --gc-light-divider-strong: color-mix(in oklab, var(--gc-light-ink) 42%, transparent);

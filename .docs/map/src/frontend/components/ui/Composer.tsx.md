@@ -86,7 +86,7 @@ Message card: growing draft editor over an action row with dictation and send/st
 export const COMPOSER_CARD_CLASS
 ```
 
-The composer's card around its draft and action row. It floats over the turns on a color level of its own (`--composer`), with a hairline and a strong shadow.
+The composer's card around its draft and action row. It floats over the turns on a color level of its own (`--composer`), with a hairline and a soft shadow.
 
 <a id="interface-COMPOSER_ICON_BUTTON"></a>
 

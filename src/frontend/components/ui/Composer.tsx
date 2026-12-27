@@ -15,8 +15,8 @@ const SEND_BUTTON = "ml-1.5 flex h-8 w-8 items-center justify-center rounded-ful
 const SEND_READY = "border-divider bg-hover-strong text-ink hover:border-divider-strong active:scale-[0.96]"
 const SEND_IDLE = "border-divider/50 text-ink-faint"
 
-/** The composer's card around its draft and action row. It floats over the turns on a color level of its own (`--composer`), with a hairline and a strong shadow. */
-export const COMPOSER_CARD_CLASS = "relative z-20 rounded-3xl border border-divider bg-composer px-4 pb-2.5 pt-3.5 shadow-[var(--shadow-composer)]"
+/** The composer's card around its draft and action row. It floats over the turns on a color level of its own (`--composer`), with a hairline and a soft shadow. */
+export const COMPOSER_CARD_CLASS = "relative z-20 rounded-3xl border border-composer-line bg-composer px-4 pb-2.5 pt-3.5 shadow-[var(--shadow-composer)]"
 
 /** Class of the composer's send/stop circle, raised when `ready`. */
 function composerSendButton(ready: boolean): string {

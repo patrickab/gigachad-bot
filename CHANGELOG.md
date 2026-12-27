@@ -2,6 +2,23 @@
 
 # 2026-12-27
 
+## feat(ui): widen light theme levels and soften the composer's edge
+
+*Interactive session*
+
+- The light theme is less bright, and background, sidebar, cards and menus are easier to tell apart
+- The composer's shadow is much softer in both themes
+- The composer's outline in light theme is a quiet hairline instead of a dark line
+
+<details><summary>What changed</summary>
+
+- Light surface levels are now 94.8%, 97.6% and 100% lightness (before: 96.5%, 98.5%, 99.8%), also in the custom theme defaults and the code map viewer
+- The faintest greys and the warning color are slightly darker in light theme to stay readable
+- PDFs shown on light paper in dark mode get slightly darker paper
+- The composer has its own line color, `--composer-line`
+
+</details>
+
 ## feat(plots): report-ready colors, clearer errors and tolerant edits
 
 *Interactive session*
