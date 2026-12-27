@@ -11,15 +11,16 @@
 "use client"
 
 import { ListChecks } from "lucide-react"
-import { useMemo, useState, type ReactNode } from "react"
+import { useCallback, useMemo, useState, type ReactNode } from "react"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
 import { ROW_SWITCH_CLASSES, ViewSwitch } from "@/components/ui/ViewSwitch"
 import { useTabActive } from "@/contexts/TabContext"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
-import { PanelLauncher, PinnedPanel, usePanelTabShown } from "@/features/editor/FilePanel"
+import { PanelLauncher, PinnedPanel, usePanelTabShown, usePanelView } from "@/features/editor/FilePanel"
 import { piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
+import { usePlainKeys } from "@/hooks/usePlainKeys"
 import { usePolling } from "@/hooks/usePolling"
 import { readFindingsPanel, type FindingsPanel, type PanelSection } from "@/lib/client"
 import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
@@ -137,18 +138,18 @@ function FindingsSections({ panel, isFallback, openSections, onOpenSections, onC
   )
 }
 
-/** The Findings panel of thread `threadId`, whose folder is `repo`, closed until its tab is clicked. Pass a stable `onFix`. */
+/** The Findings panel of thread `threadId`, whose folder is `repo`, closed until its tab is clicked or `i` is pressed, which also closes it (`f` belongs to the click hints). Pass a stable `onFix`. */
 export function useThreadFindings(threadId: string, repo: string, onFix: (message: string) => void): ReactNode {
   const ownIds = useThreadSessionIds(threadId)
   const [isOpen, setOpen] = useState(false)
-  // Counts the clicks: each one reveals the tab, also while the panel is open behind another
-  const [openCount, setOpenCount] = useState(0)
+  const { open, close, toggle } = usePanelView(FINDINGS_TAB_ID, useCallback(() => setOpen(true), []), useCallback(() => setOpen(false), []))
+  usePlainKeys({ i: toggle })
   return useMemo(() => <>
-    <PanelLauncher id={FINDINGS_TAB_ID} label="Findings" icon={ListChecks} order={FINDINGS_LAUNCHER_ORDER} onOpen={() => { setOpen(true); setOpenCount((count) => count + 1) }} />
+    <PanelLauncher id={FINDINGS_TAB_ID} label="Findings" icon={ListChecks} order={FINDINGS_LAUNCHER_ORDER} onOpen={open} />
     {isOpen && (
-      <PinnedPanel id={FINDINGS_TAB_ID} label="Findings" icon={ListChecks} order={FINDINGS_TAB_ORDER} onClose={() => setOpen(false)} revealKey={String(openCount)}>
+      <PinnedPanel id={FINDINGS_TAB_ID} label="Findings" icon={ListChecks} order={FINDINGS_TAB_ORDER} onClose={close}>
         <FindingsView repo={repo} ownIds={ownIds} onFix={onFix} />
       </PinnedPanel>
     )}
-  </>, [isOpen, openCount, repo, ownIds, onFix])
+  </>, [isOpen, open, close, repo, ownIds, onFix])
 }

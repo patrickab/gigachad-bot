@@ -10,8 +10,9 @@ import { Eye } from "lucide-react"
 import { useCallback, useMemo, useState, type ReactNode } from "react"
 import { useTabActive } from "@/contexts/TabContext"
 import { IconButton } from "@/components/ui/IconButton"
-import { PanelLauncher, useFreePanelFront } from "@/features/editor/FilePanel"
+import { PanelLauncher, useFreePanelFront, usePanelView } from "@/features/editor/FilePanel"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
+import { usePlainKeys } from "@/hooks/usePlainKeys"
 import type { WorkspacePreview } from "@/lib/domain/threads"
 import { PANEL_BUTTON_CLASS } from "./BrowserPanel"
 import { PreviewAppView } from "./PreviewAppView"
@@ -56,13 +57,15 @@ function ThreadPreviewTab({ threadId, control }: { threadId: string; control: Pr
   )
 }
 
-/** The preview's tab in the file panel, for a thread that has one. A click starts it while it is closed. */
+/** The preview's tab in the file panel, for a thread that has one. A click or the key `p` starts it while it is closed; the key also hides it, and it runs on. */
 function PreviewLauncher({ threadId, control }: { threadId: string; control: PreviewControl }) {
   const { preview } = useWorkspacePreview(threadId, false)
-  if (!preview) return null
   const startClosed = () => {
-    if (!isPanelOpen(preview, control)) control.start()
+    if (preview && !isPanelOpen(preview, control)) control.start()
   }
+  const { toggle } = usePanelView(PREVIEW_TAB_ID, startClosed)
+  usePlainKeys({ p: preview ? toggle : undefined })
+  if (!preview) return null
   return <PanelLauncher id={PREVIEW_TAB_ID} label="Preview" icon={Eye} order={PREVIEW_LAUNCHER_ORDER} onOpen={startClosed} />
 }
 

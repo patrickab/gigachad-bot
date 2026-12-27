@@ -137,9 +137,9 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`DocumentPicker`](features/editor/DocumentPicker.tsx.md#interface-DocumentPicker) | function | ×1 | ×1 | Searchable document list scoped to the project or all documents. Left arrow toggles scope. | `src/frontend/features/editor/DocumentPicker.tsx:23-73` |
 | [`DocumentScreen`](features/mobile/workbench/DocumentScreen.tsx.md#interface-DocumentScreen) | function | ×1 | ×1 | One workbench document by its listed path (stored key or disk path). | `src/frontend/features/mobile/workbench/DocumentScreen.tsx:48-117` |
 | [`FactoryHome`](features/mobile/factory/FactoryHome.tsx.md#interface-FactoryHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/FactoryHome.tsx:67-76` |
-| [`FilePanelProvider`](features/editor/FilePanel.tsx.md#interface-FilePanelProvider) | function | ×1 | ×2 | Own one tab's right file panel, which shares the width with the chat. | `src/frontend/features/editor/FilePanel.tsx:174-278` |
-| [`FilePanelSlot`](features/editor/FilePanel.tsx.md#interface-FilePanelSlot) | function | ×1 | ×1 | The panel itself, placed right after the tab's main surface: the right `SidePanel`. | `src/frontend/features/editor/FilePanel.tsx:288-333` |
-| [`FilePanelToggle`](features/editor/FilePanel.tsx.md#interface-FilePanelToggle) | function | ×1 | ×1 | Top bar toggle opening the collapsed or empty file panel. Expanded, the panel's own corner holds the toggle. | `src/frontend/features/editor/FilePanel.tsx:336-340` |
+| [`FilePanelProvider`](features/editor/FilePanel.tsx.md#interface-FilePanelProvider) | function | ×1 | ×2 | Own one tab's right file panel, which shares the width with the chat. | `src/frontend/features/editor/FilePanel.tsx:209-382` |
+| [`FilePanelSlot`](features/editor/FilePanel.tsx.md#interface-FilePanelSlot) | function | ×1 | ×1 | The panel itself, placed right after the tab's main surface: the right `SidePanel`. | `src/frontend/features/editor/FilePanel.tsx:392-437` |
+| [`FilePanelToggle`](features/editor/FilePanel.tsx.md#interface-FilePanelToggle) | function | ×1 | ×1 | Top bar toggle opening the collapsed or empty file panel. Expanded, the panel's own corner holds the toggle. | `src/frontend/features/editor/FilePanel.tsx:440-444` |
 | [`FileViewer`](features/editor/FileViewer.tsx.md#interface-FileViewer) | function | ×1 | ×1 | File picker with fuzzy search, directory drill-down (ArrowRight in, ArrowLeft up) and the highlighted file previewed in… | `src/frontend/features/editor/FileViewer.tsx:105-196` |
 | [`FilesHome`](features/mobile/files/FileBrowser.tsx.md#interface-FilesHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:111-129` |
 | [`FolderScreen`](features/mobile/files/FileBrowser.tsx.md#interface-FolderScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:146-154` |
@@ -190,7 +190,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`SessionsScreen`](features/mobile/sessions/SessionsScreen.tsx.md#interface-SessionsScreen) | function | ×1 | ×1 | Agent sessions and chats under their groups, newest first in each, searchable across both and narrowed by kind and… | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:143-209` |
 | [`SettingsMenu`](features/settings/SettingsMenu.tsx.md#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:67-239` |
 | [`ShareButton`](features/sharing/ShareButton.tsx.md#interface-ShareButton) | function | ×1 | ×1 | Opens the share panel of one resource: create, copy, replace or revoke its link. `className` matches the trigger to its… | `src/frontend/features/sharing/ShareButton.tsx:20-26` |
-| [`ShellTerminals`](features/editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:213-255` |
+| [`ShellTerminals`](features/editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:206-248` |
 | [`Sidebar`](features/navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:37-64` |
 | [`SidebarProvider`](features/navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device.… | `src/frontend/features/navigation/SidebarContext.tsx:23-41` |
 | [`TabManager`](features/navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:203-498` |
@@ -236,7 +236,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`useEnabledTools`](features/chat/useEnabledTools.ts.md#interface-useEnabledTools) | function | ×1 | ×1 | The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in front's. | `src/frontend/features/chat/useEnabledTools.ts:60-75` |
 | [`useFilePainted`](features/mobile/ui.tsx.md#interface-useFilePainted) | function | ×1 | ×1 | A file's content is painted: the end of its opening, or of the app's load. A failed load drops the opening. | `src/frontend/features/mobile/ui.tsx:35-44` |
 | [`useFilePicker`](features/chat/useFilePicker.ts.md#interface-useFilePicker) | function | ×1 | ×1 | Own the mounted-file picker: the root file listing, opening in an empty chat, and staging on the composer otherwise. | `src/frontend/features/chat/useFilePicker.ts:19-56` |
-| [`useFreePanelFront`](features/editor/FilePanel.tsx.md#interface-useFreePanelFront) | function | ×1 | ×1 | Expand the panel and take the front from its pinned tab, for a click that opens something there: a `bare` `FilePanel`,… | `src/frontend/features/editor/FilePanel.tsx:145-147` |
+| [`useFreePanelFront`](features/editor/FilePanel.tsx.md#interface-useFreePanelFront) | function | ×1 | ×1 | Expand the panel and take the front from its pinned tab, for a click that opens something there: a `bare` `FilePanel`,… | `src/frontend/features/editor/FilePanel.tsx:153-155` |
 | [`useHarnessModelPicking`](features/pi/PiTopBar.tsx.md#interface-useHarnessModelPicking) | function | ×1 | ×1 | What a model dropdown picks from and selects for a harness session (`controls`): its pick list, selection and, for a… | `src/frontend/features/pi/PiTopBar.tsx:147-170` |
 | [`useKernelShutdown`](features/notebook/useKernelShutdown.ts.md#interface-useKernelShutdown) | function | ×1 | ×1 | Shut the kernel of a notebook down when its last tab lets go of it: the tab closed, the file was deleted or the tab… | `src/frontend/features/notebook/useKernelShutdown.ts:14-18` |
 | [`useLaunchHarness`](features/pi/PiTab.tsx.md#interface-useLaunchHarness) | function | ×1 | ×1 | The harness and model a new thread starts on, picked in the model dropdown's Manage models. | `src/frontend/features/pi/PiTab.tsx:104-123` |
@@ -562,7 +562,7 @@ One workbench document by its listed path (stored key or disk path).
 export function FactoryHome()
 ```
 
-**`FilePanelProvider`** · `src/frontend/features/editor/FilePanel.tsx:174-278` · function · ×1 files · ×2 uses
+**`FilePanelProvider`** · `src/frontend/features/editor/FilePanel.tsx:209-382` · function · ×1 files · ×2 uses
 
 ```tsx
 export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWorkbench?: (path: string) => void; children: ReactNode })
@@ -575,7 +575,7 @@ Own one tab's right file panel, which shares the width with the chat.
 - `openFile` shows a file root path, e.g. a file link in a Pi answer. With Neovim a text file opened while one is shown becomes another buffer of its session
 - Collapsing hides the panel and keeps its content (Neovim keeps running), opening something expands it
 
-**`FilePanelSlot`** · `src/frontend/features/editor/FilePanel.tsx:288-333` · function · ×1 files · ×1 uses
+**`FilePanelSlot`** · `src/frontend/features/editor/FilePanel.tsx:392-437` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FilePanelSlot()
@@ -588,7 +588,7 @@ The panel itself, placed right after the tab's main surface: the right `SidePane
 - The owner's slot comes before the pinned tabs': while a pinned tab shows, only the owner's header stays in it
 - Without an owner the header is the slot's own, so a button in it keeps the focus while the tabs change
 
-**`FilePanelToggle`** · `src/frontend/features/editor/FilePanel.tsx:336-340` · function · ×1 files · ×1 uses
+**`FilePanelToggle`** · `src/frontend/features/editor/FilePanel.tsx:440-444` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FilePanelToggle()
@@ -1002,7 +1002,7 @@ export function ShareButton({ target, className }: { target: ShareTarget; classN
 
 Opens the share panel of one resource: create, copy, replace or revoke its link. `className` matches the trigger to its neighbors.
 
-**`ShellTerminals`** · `src/frontend/features/editor/ShellTerminal.tsx:213-255` · function · ×1 files · ×1 uses
+**`ShellTerminals`** · `src/frontend/features/editor/ShellTerminal.tsx:206-248` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ShellTerminals({ activeTabId, tabIds }: { activeTabId: string | null; tabIds: readonly string[] })
@@ -1407,7 +1407,7 @@ export function useFilePicker({ hasMessages, chatInputRef, track, onOpenItem }: 
 
 Own the mounted-file picker: the root file listing, opening in an empty chat, and staging on the composer otherwise.
 
-**`useFreePanelFront`** · `src/frontend/features/editor/FilePanel.tsx:145-147` · function · ×1 files · ×1 uses
+**`useFreePanelFront`** · `src/frontend/features/editor/FilePanel.tsx:153-155` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useFreePanelFront(): () => void

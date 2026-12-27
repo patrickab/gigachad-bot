@@ -16,8 +16,9 @@ import {
   type ThreadBrowserSession,
 } from "@/lib/client"
 import { isBrowserTool } from "@/lib/domain/threads"
-import { PanelLauncher, usePanelTabShown } from "@/features/editor/FilePanel"
+import { PanelLauncher, usePanelTabShown, usePanelView } from "@/features/editor/FilePanel"
 import { useThreadSelector } from "@/features/threads/useThread"
+import { usePlainKeys } from "@/hooks/usePlainKeys"
 import { BROWSER_TAB_ID, BrowserTab } from "./BrowserPanel"
 
 export interface DeviceSize {
@@ -164,17 +165,20 @@ function ThreadBrowserTab({ threadId, opener, setOpener, pageButton }: { threadI
   return <OpenBrowserTab threadId={threadId} isActing={isActing} opener={opener} onClose={close} pageButton={pageButton} />
 }
 
-/** The browser's tab in the file panel, there once the thread called the browser tool. */
+/** The browser's tab in the file panel and its key `b`, there once the thread called the browser tool. The key only hides the browser. */
 function BrowserLauncher({ threadId, onOpen }: { threadId: string; onOpen: () => void }) {
   const hasBrowserCall = useThreadSelector(threadId, selectHasBrowserCall)
+  const { toggle } = usePanelView(BROWSER_TAB_ID, onOpen)
+  usePlainKeys({ b: hasBrowserCall ? toggle : undefined })
   return hasBrowserCall ? <PanelLauncher id={BROWSER_TAB_ID} label="Browser" icon={Globe} order={BROWSER_LAUNCHER_ORDER} onOpen={onOpen} /> : null
 }
 
 /** The thread's browser for the file panel: its tab while open and its button. */
 export function useThreadBrowser(threadId: string, pageButton?: PageButton): ReactNode {
   const [opener, setOpener] = useState<Opener>(null)
+  const openForUser = useCallback(() => setOpener((current) => current ?? "user"), [])
   return useMemo(() => <>
-    <BrowserLauncher threadId={threadId} onOpen={() => setOpener((current) => current ?? "user")} />
+    <BrowserLauncher threadId={threadId} onOpen={openForUser} />
     <ThreadBrowserTab threadId={threadId} opener={opener} setOpener={setOpener} pageButton={pageButton} />
-  </>, [threadId, opener, pageButton])
+  </>, [threadId, opener, openForUser, pageButton])
 }

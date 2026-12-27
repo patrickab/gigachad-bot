@@ -29,14 +29,13 @@
 
 import { GitBranch } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
-import { useTabActive } from "@/contexts/TabContext"
-import { useEventListener } from "@/hooks/useEventListener"
+import { usePlainKeys } from "@/hooks/usePlainKeys"
 import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
 import { ACTION_LABELS, ACTION_REQUESTS, LANDING_FAILURES, offeredActions, useThreadWorkspaceState, workspaceJob, workspaceStatus, type WorkspaceAction } from "@/features/threads/threadWorkspace"
 import { useThreadSelector } from "@/features/threads/useThread"
 import { renameThreadWorkspace, threadWorkspaceResource, type LiveThreadState } from "@/lib/client"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
-import { cn, describeError, isEditableTarget } from "@/lib/utils"
+import { cn, describeError } from "@/lib/utils"
 import { useAgentWindow } from "@/features/factory/panel/agentWindow"
 
 type FullRun = NonNullable<ThreadWorkspace["full_run"]>
@@ -86,21 +85,9 @@ interface ThreadWorkspaceControlsProps {
   onToggleDiff: () => void
 }
 
-/** A dialog or picker on display; those of background tabs stay mounted below a `hidden` element. */
-function isDialogOpen(): boolean {
-  return Array.from(document.querySelectorAll('[aria-modal="true"], [data-floating-picker]')).some((dialog) => !dialog.closest("[hidden]"))
-}
-
-/** Runs the shortcut of the key pressed, unless a modifier is held, the key is typed into a text field or a modal dialog is open. */
+/** Listens for `shortcuts` while mounted. */
 function WorkspaceKeys({ shortcuts }: { shortcuts: Record<string, () => void> }) {
-  const isTabActive = useTabActive()
-  useEventListener("window", "keydown", (event) => {
-    const run = shortcuts[event.key.toLowerCase()]
-    if (!run || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.repeat || event.isComposing) return
-    if (isEditableTarget(event.target, { includeSelect: true }) || isDialogOpen()) return
-    event.preventDefault()
-    run()
-  }, { active: isTabActive })
+  usePlainKeys(shortcuts)
   return null
 }
 

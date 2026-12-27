@@ -42,12 +42,11 @@ Facts:
 - [`src/frontend/contexts/tabWorkingDirectory.ts`](../../contexts/tabWorkingDirectory.ts.md)
 - [`src/frontend/features/editor/terminalSlot.ts`](terminalSlot.ts.md)
 - [`src/frontend/features/editor/terminalTheme.ts`](terminalTheme.ts.md)
-- [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
+- [`src/frontend/hooks/usePlainKeys.ts`](../../hooks/usePlainKeys.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/copyText.ts`](../../lib/copyText.ts.md)
 - [`src/frontend/lib/platform/index.ts`](../../lib/platform/index.ts.md)
 - [`src/frontend/lib/retryImport.ts`](../../lib/retryImport.ts.md)
-- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -58,12 +57,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ShellTerminals`](#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:213-255` |
-| [`openAgentTerminal`](#interface-openAgentTerminal) | function | ×1 | ×1 | Open the active tab's terminal on the running processes of agent thread `threadId`. | `src/frontend/features/editor/ShellTerminal.tsx:24-26` |
+| [`ShellTerminals`](#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:206-248` |
+| [`openAgentTerminal`](#interface-openAgentTerminal) | function | ×1 | ×1 | Open the active tab's terminal on the running processes of agent thread `threadId`. | `src/frontend/features/editor/ShellTerminal.tsx:23-25` |
 
 <a id="interface-ShellTerminals"></a>
 
-**`ShellTerminals`** · `src/frontend/features/editor/ShellTerminal.tsx:213-255` · function · ×1 files · ×1 uses
+**`ShellTerminals`** · `src/frontend/features/editor/ShellTerminal.tsx:206-248` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ShellTerminals({ activeTabId, tabIds }: { activeTabId: string | null; tabIds: readonly string[] })
@@ -80,7 +79,7 @@ Floating login shells on the backend host, one per tab, for logins with host acc
 
 <a id="interface-openAgentTerminal"></a>
 
-**`openAgentTerminal`** · `src/frontend/features/editor/ShellTerminal.tsx:24-26` · function · ×1 files · ×1 uses
+**`openAgentTerminal`** · `src/frontend/features/editor/ShellTerminal.tsx:23-25` · function · ×1 files · ×1 uses
 
 ```tsx
 export function openAgentTerminal(threadId: string)

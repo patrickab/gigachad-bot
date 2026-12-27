@@ -100,7 +100,6 @@ Facts:
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../features/pi/ThreadTranscript.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../features/pi/ThreadView.tsx.md)
 - [`src/frontend/features/pi/ThreadWidgets.tsx`](../features/pi/ThreadWidgets.tsx.md)
-- [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](../features/pi/ThreadWorkspaceControls.tsx.md)
 - [`src/frontend/features/pi/searchFocus.ts`](../features/pi/searchFocus.ts.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/pi/useThreadFindings.tsx`](../features/pi/useThreadFindings.tsx.md)
@@ -113,6 +112,7 @@ Facts:
 - [`src/frontend/hooks/useFactoryNotices.ts`](../hooks/useFactoryNotices.ts.md)
 - [`src/frontend/hooks/useFactoryRead.ts`](../hooks/useFactoryRead.ts.md)
 - [`src/frontend/hooks/useOpenAsks.ts`](../hooks/useOpenAsks.ts.md)
+- [`src/frontend/hooks/usePlainKeys.ts`](../hooks/usePlainKeys.ts.md)
 
 ## Interfaces
 

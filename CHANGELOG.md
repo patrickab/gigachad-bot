@@ -2,6 +2,21 @@
 
 # 2026-12-27
 
+## feat(frontend): toggle panel views by key and restore on close
+
+*Interactive session*
+
+- Closing a view in a session's side panel now brings back what was there before: the earlier tab, or the closed panel. This holds for the key, the tab's X, the left sidebar's close button and views you snapped into the panel
+- New keys in a session, with the cursor outside the message field: `i` findings, `b` the agent's browser, `p` preview. `d` stays the diff. Press again to go back
+- `b` and `p` only hide: the browser stays available to the agent and the preview keeps running. The preview's X still stops it
+
+<details><summary>What changed</summary>
+
+- `usePanelView` opens, closes and toggles a tab of the side panel; the panel itself remembers what each tab covered
+- `usePlainKeys` holds the rules of all single-key shortcuts; `t` for the terminal follows them too, so it no longer reacts inside a canvas window or behind a dialog
+
+</details>
+
 ## feat(factory): setup form for factory.yaml and a toggle key for the diff
 
 *Interactive session*

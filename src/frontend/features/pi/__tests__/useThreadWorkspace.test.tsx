@@ -16,7 +16,10 @@ const fakes = vi.hoisted(() => ({ freePanelFront: vi.fn(), running: false }))
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<object>(), ...api }))
 vi.mock("@/features/editor/FilePanel", () => ({
-  useRememberPanelView: () => () => () => {}, useFreePanelFront: () => fakes.freePanelFront,
+  usePanelView: (_id: string, show: () => void, unmount: () => void) => {
+    const open = () => { fakes.freePanelFront(); show() }
+    return { isShown: false, open, close: unmount, toggle: open }
+  },
   usePanelTabShown: () => false,
   PinnedPanel: ({ label, children }: { label: string; children: ReactNode }) => <section aria-label={label}>{children}</section>,
 }))

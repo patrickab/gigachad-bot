@@ -6,6 +6,8 @@
 //   empty too; the launcher names the tab
 // - A pinned tab with `isHeld` (a docked canvas) keeps the front against what opens by itself; a click that opens something calls
 //   `useFreePanelFront` first
+// - A pinned tab brought to the front remembers what it covered (tab in front, collapsed). Once it goes while in front, however it was
+//   closed, that is put back; behind another tab it goes without a trace. `usePanelView` opens, hides and toggles a tab on the same terms
 // - Collapsing or switching tabs only hides: the content stays mounted (Neovim keeps running) and goes on loading unless it asks
 //   `usePanelTabShown`, which knows nothing of a hidden app tab or page
 // - The slot must directly follow the tab's main surface: the panel measures its previous sibling for the width the two share
@@ -81,6 +83,12 @@ interface ShownFile {
   sessionKey: string
 }
 
+/** How the panel stands: what a tab that comes to the front covers. */
+interface PanelStand {
+  front: { tab: PanelTab; isHeld: boolean } | null
+  collapsed: boolean
+}
+
 interface FilePanelContextValue {
   slot: HTMLElement | null
   setSlot: (slot: HTMLElement | null) => void
@@ -102,11 +110,11 @@ interface FilePanelContextValue {
   showTab: (tab: PanelTab) => void
   /** Show pinned tab `id` and expand the panel; over a held tab only another held one shows. */
   revealTab: (id: string, isHeld?: boolean) => void
-  /** Forget that `id` held the front, once it is gone. */
-  forgetHeld: (id: string) => void
+  /** Put back what `id` covered, once it is gone; behind another tab only forget it. */
+  leaveTab: (id: string) => void
+  /** Put back what `id` covers and keep it as a tab; alone in the panel it is collapsed. */
+  hideTab: (id: string) => void
   freeFront: () => void
-  /** Remember the tab in front and whether the panel is collapsed; the returned function puts both back. */
-  rememberView: () => () => void
   /** Id of the shown tab's content, the tabs point at it. */
   panelId: string
   openFile: (path: string, line?: number) => void
@@ -146,15 +154,42 @@ export function useFreePanelFront(): () => void {
   return useFilePanelContext().freeFront
 }
 
-/** Remembers how the panel stands (tab in front, collapsed) before something opens in it; the function it answers puts that back. A tab closed meanwhile is not opened again. */
-export function useRememberPanelView(): () => () => void {
-  return useFilePanelContext().rememberView
+export interface PanelView {
+  /** It is in front and the panel is not collapsed. */
+  isShown: boolean
+  /** Open it by a click or key of the user, also over a held tab. */
+  open: () => void
+  /** Leave it, the panel then stands as before it came to the front. */
+  close: () => void
+  /** Close it while it is shown, else open it: covered by another tab it comes to the front. */
+  toggle: () => void
+}
+
+/** Pinned tab `id` as a view to open and leave again: `show` mounts its `PinnedPanel`, `unmount` takes it away. Without `unmount` closing only hides the tab, for one whose content goes on. */
+export function usePanelView(id: string, show: () => void, unmount?: () => void): PanelView {
+  const { freeFront, revealTab, hideTab } = useFilePanelContext()
+  const isShown = usePanelTabShown(id)
+  return useMemo(() => {
+    const open = () => {
+      freeFront()
+      show()
+      revealTab(id)
+    }
+    const close = unmount ?? (() => hideTab(id))
+    return { isShown, open, close, toggle: isShown ? close : open }
+  }, [id, isShown, show, unmount, freeFront, revealTab, hideTab])
 }
 
 /** Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content asks here before it loads. */
 export function usePanelTabShown(id: string): boolean {
   const { shownTab, collapsed } = useFilePanelContext()
   return shownTab === id && !collapsed
+}
+
+/** The tab that shows: `front` while it is pinned, else what the owner shows, else the first pinned one. */
+function shownTabOf(front: PanelStand["front"], pinnedTabs: readonly PinnedTab[], ownerId: string | null): PanelTab {
+  if (front !== null && pinnedTabs.some((tab) => tab.id === front.tab)) return front.tab
+  return ownerId !== null ? OWNER_TAB : pinnedTabs[0]?.id ?? OWNER_TAB
 }
 
 /** Image and PDF show as such, every other file as text. */
@@ -179,7 +214,7 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
   const [ownerWidth, setOwnerWidth] = useState<number | null>(null)
   const [pinnedTabs, setPinnedTabs] = useState<PinnedTab[]>([])
   // The pinned tab picked last, null after an owner claims the panel or a file opens. Held it stays until the user opens something else
-  const [front, setFront] = useState<{ tab: PanelTab; isHeld: boolean } | null>(null)
+  const [front, setFront] = useState<PanelStand["front"]>(null)
   const [file, setFile] = useState<ShownFile | null>(null)
   // A new object per open: opening the shown file at a line moves its cursor again
   const [fileLine, setFileLine] = useState<{ line: number } | null>(null)
@@ -189,10 +224,46 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
   const [isOpenedByUser, setOpenedByUser] = useState(false)
   const ownerRef = useRef<{ id: string; close: () => void } | null>(null)
   const panelId = useId()
+  // What is on display, for the callbacks below, which keep their identity. Those that run several times before a render, as tabs
+  // come and go together, write what they changed into it
+  const isEmpty = ownerId === null && pinnedTabs.length === 0 && !(isOpenedByUser && launchers.length > 0)
+  const standRef = useRef({ front, collapsed, pinnedTabs, ownerId, isEmpty })
+  useLayoutEffect(() => { standRef.current = { front, collapsed, pinnedTabs, ownerId, isEmpty } })
+  /** Per pinned tab what it covered when it came to the front. */
+  const coveredRef = useRef(new Map<string, PanelStand>())
+  /** What was on display before `freeFront`, until something takes the front. */
+  const freedRef = useRef<typeof standRef.current | null>(null)
+
+  /** Take out what `id` covered. The views that cover `id` take it over, so none of them leads back to `id` or in a circle. */
+  const uncover = useCallback((id: string): PanelStand | null => {
+    const covered = coveredRef.current.get(id) ?? null
+    coveredRef.current.delete(id)
+    for (const [coverId, stand] of coveredRef.current) {
+      if (stand.front?.tab !== id) continue
+      coveredRef.current.set(coverId, { front: covered?.front ?? null, collapsed: stand.collapsed || covered?.collapsed === true })
+    }
+    return covered
+  }, [])
+  /** Remember what `id` covers as it comes to the front; one already in front keeps what it covered. */
+  const cover = useCallback((id: string) => {
+    const { front, collapsed, pinnedTabs, ownerId, isEmpty } = freedRef.current ?? standRef.current
+    freedRef.current = null
+    const shownTab = shownTabOf(front, pinnedTabs, ownerId)
+    if (front?.tab === id || shownTab === id) {
+      if (collapsed) coveredRef.current.set(id, { front: coveredRef.current.get(id)?.front ?? null, collapsed })
+      return
+    }
+    uncover(id)
+    // The tab on display, also when none was picked: which one shows by itself changes with the tabs in the row
+    const picked = front?.tab === shownTab ? front : { tab: shownTab, isHeld: false }
+    // An empty panel is shut without being collapsed
+    coveredRef.current.set(id, { front: shownTab === OWNER_TAB ? null : picked, collapsed: collapsed || isEmpty })
+  }, [uncover])
 
   const claim = useCallback((id: string, close: () => void, width: number | null, opensItself: boolean) => {
     const previous = ownerRef.current
     ownerRef.current = { id, close }
+    freedRef.current = null
     setOwnerId(id)
     setOwnerWidth(width)
     setCollapsed(false)
@@ -209,20 +280,53 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
     setFile(null)
   }, [])
   const showBuffer = useCallback((path: string) => setFile((shown) => shown && { ...shown, path }), [])
-  const showTab = useCallback((tab: PanelTab) => setFront(tab === OWNER_TAB ? null : { tab, isHeld: pinnedTabs.some(({ id, isHeld }) => id === tab && isHeld) }), [pinnedTabs])
+  const showTab = useCallback((tab: PanelTab) => {
+    // Picked by the user it covers what is on display now
+    freedRef.current = null
+    if (tab !== OWNER_TAB) cover(tab)
+    setFront(tab === OWNER_TAB ? null : { tab, isHeld: pinnedTabs.some(({ id, isHeld }) => id === tab && isHeld) })
+  }, [pinnedTabs, cover])
   const revealTab = useCallback((id: string, isHeld = false) => {
+    const isBlocked = !isHeld && freedRef.current === null && standRef.current.front?.isHeld === true
+    if (!isBlocked) {
+      cover(id)
+      standRef.current = { ...standRef.current, front: { tab: id, isHeld }, collapsed: false }
+    }
     setFront((current) => current?.isHeld && !isHeld ? current : { tab: id, isHeld })
     setCollapsed(false)
-  }, [])
-  const forgetHeld = useCallback((id: string) => setFront((current) => current?.isHeld && current.tab === id ? null : current), [])
+  }, [cover])
+  const leaveTab = useCallback((id: string) => {
+    const { front, collapsed, pinnedTabs, ownerId } = standRef.current
+    // Gone before it ever showed, as in React's strict mode, it is about to come back
+    if (pinnedTabs.some((tab) => tab.id === id)) {
+      const covered = uncover(id)
+      const left = { ...standRef.current, pinnedTabs: pinnedTabs.filter((tab) => tab.id !== id) }
+      if (covered && !collapsed && shownTabOf(front, pinnedTabs, ownerId) === id) {
+        left.front = covered.front
+        // Left empty it is shut anyway, and what appears next still opens it
+        left.collapsed = covered.collapsed && (ownerId !== null || left.pinnedTabs.length > 0)
+        setFront(left.front)
+        setCollapsed(left.collapsed)
+      }
+      standRef.current = left
+    }
+    setFront((current) => current?.isHeld && current.tab === id ? null : current)
+  }, [uncover])
+  const hideTab = useCallback((id: string) => {
+    const { pinnedTabs, ownerId } = standRef.current
+    const covered = uncover(id)
+    const next = shownTabOf(covered?.front ?? null, pinnedTabs.filter((tab) => tab.id !== id), ownerId)
+    if (next === OWNER_TAB) setFront(null)
+    else setFront(covered?.front?.tab === next ? covered.front : { tab: next, isHeld: false })
+    // Without anything to go back to the panel shuts: another tab may be one the user hid before
+    const isAlone = next === OWNER_TAB && ownerId === null
+    setCollapsed(isAlone || (covered?.collapsed ?? ownerId === null))
+  }, [uncover])
   const freeFront = useCallback(() => {
+    freedRef.current = standRef.current
     setFront(null)
     setCollapsed(false)
   }, [])
-  const rememberView = useCallback(() => () => {
-    setFront(front)
-    setCollapsed(collapsed)
-  }, [front, collapsed])
   const pin = useCallback((tab: PinnedTab) => {
     const others = (tabs: PinnedTab[]) => tabs.filter((pinned) => pinned.id !== tab.id)
     setPinnedTabs((tabs) => [...others(tabs), tab].sort((first, second) => first.order - second.order))
@@ -240,6 +344,7 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
   const openFile = useCallback((path: string, line?: number) => {
     // The file the panel already holds is not drawn again, so nothing would end its interaction
     if (path !== filePathRef.current) startInteraction("open_file", { key: path })
+    freedRef.current = null
     setFile((shown) => {
       const joinsSession = shown !== null && isNeovimEnabled && isTextPath(shown.path) && isTextPath(path)
       return { path, sessionKey: joinsSession ? shown.sessionKey : path }
@@ -249,14 +354,13 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
     setFront(null)
   }, [isNeovimEnabled])
 
-  const shownTab = front !== null && pinnedTabs.some((tab) => tab.id === front.tab) ? front.tab
-    : ownerId !== null ? OWNER_TAB
-      : pinnedTabs[0]?.id ?? OWNER_TAB
+  const shownTab = shownTabOf(front, pinnedTabs, ownerId)
   const hasContent = ownerId !== null || pinnedTabs.length > 0
   const isAvailable = hasContent || launchers.length > 0
   const shown = hasContent || (isOpenedByUser && isAvailable)
   const isExpanded = shown && !collapsed
   const toggleExpanded = useCallback(() => {
+    freedRef.current = null
     // A file still loading in the panel would otherwise record the time it is shut
     if (isExpanded && filePathRef.current !== null) cancelInteraction("open_file")
     // Shut while empty it is not collapsed: what appears next, e.g. the agent's browser, still opens it
@@ -266,8 +370,8 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
     setOpenedByUser(!isExpanded)
   }, [isExpanded, hasContent])
   const value = useMemo(
-    () => ({ slot, setSlot, pinnedSlot, setPinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, panelId, openFile, onOpenInWorkbench, collapsed, shown, isAvailable, toggleExpanded, launchers, addLauncher, forgetHeld, freeFront, rememberView }),
-    [slot, pinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, panelId, openFile, onOpenInWorkbench, collapsed, shown, isAvailable, toggleExpanded, launchers, addLauncher, forgetHeld, freeFront, rememberView],
+    () => ({ slot, setSlot, pinnedSlot, setPinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, panelId, openFile, onOpenInWorkbench, collapsed, shown, isAvailable, toggleExpanded, launchers, addLauncher, leaveTab, hideTab, freeFront }),
+    [slot, pinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, panelId, openFile, onOpenInWorkbench, collapsed, shown, isAvailable, toggleExpanded, launchers, addLauncher, leaveTab, hideTab, freeFront],
   )
   return (
     <FilePanelContext.Provider value={value}>
@@ -462,6 +566,7 @@ export function FilePanel({ label, onClose, actions, width, bare = false, childr
  * - Opening a file switches to the file's tab, the pinned tabs stay one click away
  * - A new non-null `revealKey` (the newest `/btw` question) shows this tab and expands the panel
  * - `isHeld` keeps it in front of what opens by itself, once revealed, picked or pressed. The others also mount again with an old `revealKey`, so a click outside the panel that opens one calls `useFreePanelFront`
+ * - Unmounted while in front it puts back what it covered
  * - `detach` lets the user take the content out, by the header's button or by dragging the tab
  */
 export function PinnedPanel({ id, label, icon, order, isActive = false, onClose, isHeld = false, detach, revealKey = null, children }: {
@@ -476,7 +581,7 @@ export function PinnedPanel({ id, label, icon, order, isActive = false, onClose,
   revealKey?: string | null
   children: ReactNode
 }) {
-  const { pinnedSlot, pin, revealTab, forgetHeld, showTab, shownTab } = useFilePanelContext()
+  const { pinnedSlot, pin, revealTab, leaveTab, showTab, shownTab } = useFilePanelContext()
   // The tab keeps one function each, the latest `onClose` and `detach` run
   const handlers = useRef({ onClose, detach })
   useLayoutEffect(() => { handlers.current = { onClose, detach } })
@@ -493,7 +598,7 @@ export function PinnedPanel({ id, label, icon, order, isActive = false, onClose,
   useEffect(() => {
     if (revealKey !== null) revealTab(id, isHeld)
   }, [id, revealKey, isHeld, revealTab])
-  useEffect(() => isHeld ? () => forgetHeld(id) : undefined, [id, isHeld, forgetHeld])
+  useEffect(() => () => leaveTab(id), [id, leaveTab])
 
   const isShown = shownTab === id
   if (!pinnedSlot) return null

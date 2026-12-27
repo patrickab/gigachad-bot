@@ -25,6 +25,7 @@ Clean, calm UI that lets the user focus on the content (chat, document, canvas).
 - **Sidebars**: every sidebar is a `SidePanel` with a `SidePanelScroll` for its scrolling content. No hand-rolled `<aside>` panels.
   - One surface; sections are parted by the thin line (`SIDEBAR_LINE_CLASS`), which also cuts scrolling content. No fades.
   - What the right sidebar can open is a tab in its row, there before it is opened (`PanelLauncher`).
+  - Closing a pinned tab there, by any button or key, leaves the sidebar as it was before the tab came to the front; a file opened from a link does not (`PinnedPanel` does it; open and toggle through `usePanelView`). A view that also fills the left sidebar closes on both sides at once.
   - A view with a navigation of its own (the diff's changed files) takes over the left sidebar while it shows (`components/ui/SidebarTakeover.tsx`), instead of a second list beside it. An arrow leads back to the app's navigation, and the user's open or shut sidebar returns with it.
 - **Accessible**: icon-only buttons have an `aria-label`. Keyboard focus is always visible.
 
@@ -32,6 +33,7 @@ Clean, calm UI that lets the user focus on the content (chat, document, canvas).
 
 - Prefer intuitive, minimal UI over explanatory hints for every input or keybinding. Do not add routine helper text or instructional placeholders.
 - Use consistent keybindings: Enter confirms, Esc cancels or closes, Shift+Enter inserts a newline in multiline inputs. The composer's markdown draft is the exception: Enter and Shift+Enter insert a newline, Ctrl+Enter sends. A block opened in rendered markdown is another: Enter continues the list or adds a line, Ctrl+Enter or leaving it saves; where the file is saved while typing, Esc closes it and keeps the text.
+- A shortcut of a single key without a modifier goes through `usePlainKeys`. Taken: `f` click hints, `t` terminal; in a session `d` diff, `i` findings, `b` the agent's browser, `p` preview, and `r`, `m` while the workspace popover is open.
 - Keep accessible labels and meaningful errors, they are not instructional hints.
 - No hover tooltips, except on rendered markdown and the composer's send button (it names the send keys).
 - While the backend is unreachable, the composer refuses sends and new uploads and says so in a status line above the draft. One failing live stream does not block it. The sidebar foot and the mobile header show the state of the live streams.

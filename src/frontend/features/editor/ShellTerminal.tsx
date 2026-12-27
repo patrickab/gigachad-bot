@@ -7,13 +7,12 @@ import { useCallback, useEffect, useEffectEvent, useState } from "react"
 import "@xterm/xterm/css/xterm.css"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { useHostAccess } from "@/contexts/SettingsContext"
-import { useEventListener } from "@/hooks/useEventListener"
+import { usePlainKeys } from "@/hooks/usePlainKeys"
 import { tabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { terminalSessionUrl } from "@/lib/client"
 import { copyText } from "@/lib/copyText"
 import { platform } from "@/lib/platform"
 import { retryImport } from "@/lib/retryImport"
-import { isEditableTarget } from "@/lib/utils"
 import { TERMINAL_FONT_SIZE, shellTheme } from "./terminalTheme"
 import { POLICY_VIOLATION, openWhenVisible, useTerminalSlot, type TerminalHandle } from "./terminalSlot"
 
@@ -30,12 +29,6 @@ const DOUBLE_ESCAPE_MS = 400
 
 /** Processed output is reported in steps of this size, well below the backend's limit of 1 MB on its way. */
 const PROCESSED_REPORT_BYTES = 128 * 1024
-
-/** A bare `t` typed outside text fields (composers, inputs, terminals) that nothing else took. */
-function isOpenTerminalKey(event: KeyboardEvent): boolean {
-  const hasModifier = event.ctrlKey || event.metaKey || event.altKey
-  return event.key === "t" && !hasModifier && !event.repeat && !event.isComposing && !event.defaultPrevented && !isEditableTarget(event.target, { includeSelect: true })
-}
 
 /** A bare Esc, the key that leaves the terminal. */
 function isLeaveKey(event: KeyboardEvent): boolean {
@@ -224,10 +217,10 @@ export function ShellTerminals({ activeTabId, tabIds }: { activeTabId: string | 
     })
   }, [tabIds])
 
-  useEventListener("document", "keydown", (event) => {
-    if (!isTerminalOffered || activeTabId === null || !isOpenTerminalKey(event)) return
-    event.preventDefault()
-    update(activeTabId, (shell) => ({ key: shell?.key ?? 0, visible: true, threadId: shell?.threadId ?? null }))
+  usePlainKeys({
+    t: isTerminalOffered && activeTabId !== null
+      ? () => update(activeTabId, (shell) => ({ key: shell?.key ?? 0, visible: true, threadId: shell?.threadId ?? null }))
+      : undefined,
   })
 
   useEffect(() => {

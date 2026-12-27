@@ -52,6 +52,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useOutgoing.ts`](hooks/useOutgoing.ts.md)                 | Holds a message a document sends to its chat until the chat's thread can take it, or gives it back. |
 | [`useOutsidePress.ts`](hooks/useOutsidePress.ts.md)         | React hook that calls back when the user presses outside an element, for closing menus and popovers |
 | [`usePaletteKey.ts`](hooks/usePaletteKey.ts.md)             | ? |
+| [`usePlainKeys.ts`](hooks/usePlainKeys.ts.md)               | Shortcuts of a single key without a modifier, one set of rules for all of them. |
 | [`usePolling.ts`](hooks/usePolling.ts.md)                   | React hooks that repeat a load at an interval, pausing while the page is hidden, and tell whether the page is visible |
 | [`usePreviewModels.ts`](hooks/usePreviewModels.ts.md)       | The models of a preview (contract preview-model-pin): its calls run on one cheap model until somebody picks another in… |
 | [`useRequiredContext.ts`](hooks/useRequiredContext.ts.md)   | React hook that reads a context and throws a clear message when its provider is missing |
@@ -141,8 +142,8 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×39 | ×73 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
 | [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×37 | ×39 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:62-64` |
+| [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×37 | ×71 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
 | [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×31 | ×33 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
 | [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×19 | ×31 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:51-70` |
 | [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×18 | ×21 | Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function… | `src/frontend/hooks/useAsyncAction.ts:7-31` |
@@ -160,6 +161,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useFollowFiles`](hooks/useFollowFiles.ts.md#interface-useFollowFiles) | function | ×5 | ×5 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it. | `src/frontend/hooks/useFollowFiles.ts:17-35` |
 | [`usePageVisible`](hooks/usePolling.ts.md#interface-usePageVisible) | function | ×5 | ×5 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
 | [`usePaletteKey`](hooks/usePaletteKey.ts.md#interface-usePaletteKey) | function | ×5 | ×6 | Changes when a custom theme came to rest (`lib/theme/customTheme.ts`): for code that reads role colors itself and… | `src/frontend/hooks/usePaletteKey.ts:12-14` |
+| [`usePlainKeys`](hooks/usePlainKeys.ts.md#interface-usePlainKeys) | function | ×5 | ×5 | Run the entry of the lower-case key pressed. An undefined entry leaves its key alone: use it where there is nothing to… | `src/frontend/hooks/usePlainKeys.ts:17-27` |
 | [`usePreviewModels`](hooks/usePreviewModels.ts.md#interface-usePreviewModels) | function | ×5 | ×5 | How a model menu shows and picks models; outside a preview both are the plain selection. | `src/frontend/hooks/usePreviewModels.ts:22-38` |
 | [`useResetOnOpen`](hooks/useResetOnChange.ts.md#interface-useResetOnOpen) | function | ×5 | ×5 | Call `reset()` during render each time `open` turns true. | `src/frontend/hooks/useResetOnChange.ts:15-17` |
 | [`useRootFileDocument`](hooks/useRootFileDocument.ts.md#interface-useRootFileDocument) | function | ×5 | ×5 | Load, edit and save one file the backend serves, as `codec` reads its text. | `src/frontend/hooks/useRootFileDocument.ts:65-236` |
@@ -205,14 +207,6 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useSpeechInput`](hooks/useSpeechInput.ts.md#interface-useSpeechInput) | function | ×1 | ×1 | Dictate into `text` through the backend's voxtype. | `src/frontend/hooks/useSpeechInput.ts:133-257` |
 | [`useWheelGestures`](hooks/useWheelGestures.ts.md#interface-useWheelGestures) | function | ×1 | ×1 | Pans with a trackpad's two fingers, zooms at the pointer with its pinch, ctrl+wheel or a mouse wheel. The callbacks… | `src/frontend/hooks/useWheelGestures.ts:41-84` |
 
-**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×39 files · ×73 uses
-
-```ts
-export function useEventListener<K extends keyof WindowEventMap>(target: "window", type: K, handler: (event: WindowEventMap[K]) => void, options?: ListenerOptions): void
-```
-
-Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A ref target subscribes to the element mounted when the effect runs.
-
 **`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:62-64` · function · ×37 files · ×39 uses
 
 ```ts
@@ -222,6 +216,14 @@ export function useEscapeLayer(onEscape: () => void, active = true)
 Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and nothing underneath sees the key.
 
 - A modal registers when it opens, an inline form inside it registers when editing starts, so the form closes first
+
+**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:8` · function · ×37 files · ×71 uses
+
+```ts
+export function useEventListener<K extends keyof WindowEventMap>(target: "window", type: K, handler: (event: WindowEventMap[K]) => void, options?: ListenerOptions): void
+```
+
+Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A ref target subscribes to the element mounted when the effect runs.
 
 **`useLoaded`** · `src/frontend/hooks/useLoaded.ts:8-14` · function · ×31 files · ×33 uses
 
@@ -386,6 +388,14 @@ export function usePaletteKey(): string
 ```
 
 Changes when a custom theme came to rest (`lib/theme/customTheme.ts`): for code that reads role colors itself and redraws expensively.
+
+**`usePlainKeys`** · `src/frontend/hooks/usePlainKeys.ts:17-27` · function · ×5 files · ×5 uses
+
+```ts
+export function usePlainKeys(shortcuts: Record<string, (() => void) | undefined>): void
+```
+
+Run the entry of the lower-case key pressed. An undefined entry leaves its key alone: use it where there is nothing to act on.
 
 **`usePreviewModels`** · `src/frontend/hooks/usePreviewModels.ts:22-38` · function · ×5 files · ×5 uses
 

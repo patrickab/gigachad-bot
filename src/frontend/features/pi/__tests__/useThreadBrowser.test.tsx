@@ -143,3 +143,19 @@ it("opens with a running browser call after the user opened and closed the empty
   // The top bar's toggle is only there while the panel is shut
   expect(screen.queryByRole("button", { name: "Open file panel" })).not.toBeInTheDocument()
 })
+
+it("shows and hides with its key, which leaves the browser open, and has none before the first browser call", () => {
+  fake.thread = { summary: { status: "idle" }, thread: { transcript: { items: [] } } }
+  render(tab())
+  fireEvent.keyDown(document.body, { key: "b" })
+  expect(panel()).not.toBeInTheDocument()
+
+  setBrowserCall(false)
+  fireEvent.keyDown(document.body, { key: "b" })
+  expect(panel()).toBeInTheDocument()
+  expect(fake.openStreams).toBe(1)
+  fireEvent.keyDown(document.body, { key: "b" })
+  expect(fake.openStreams).toBe(0)
+  expect(screen.getByRole("region", { name: "Browser", hidden: true })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "Open file panel" })).toBeInTheDocument()
+})

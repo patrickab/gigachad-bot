@@ -34,13 +34,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PREVIEW_TAB_ID`](#interface-PREVIEW_TAB_ID) | constant | ×1 | ×1 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:16` |
+| [`PREVIEW_TAB_ID`](#interface-PREVIEW_TAB_ID) | constant | ×1 | ×2 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:16` |
 | [`PreviewTab`](#interface-PreviewTab) | function | ×1 | ×1 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:37-43` |
 | [`ThreadPreviewPanel`](#interface-ThreadPreviewPanel) | function | ×0 | ×0 | The panel: the preview's address and "open as app" above its body; a note instead while it is shown as the app. | `src/frontend/features/pi/ThreadPreviewPanel.tsx:22-35` |
 
 <a id="interface-PREVIEW_TAB_ID"></a>
 
-**`PREVIEW_TAB_ID`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:16` · constant · ×1 files · ×1 uses
+**`PREVIEW_TAB_ID`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:16` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const PREVIEW_TAB_ID
