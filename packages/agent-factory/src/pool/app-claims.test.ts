@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { AGENT_TOOLS } from "../actions/agent-tools.ts";
 import { type Exec, runCommand } from "../base/run.ts";
 import { appLines, appSlotsOf, inFolderTurn, releaseApps, serveApp, visitedApp } from "./app-claims.ts";
 
@@ -42,6 +43,16 @@ test("a claim passes on the links the pool answers", async () => {
   const links = [{ name: "Markdown document", url: "http://127.0.0.1:1/?open=abc" }];
   await declare(`echo '${JSON.stringify({ url: "http://127.0.0.1:1/", restarted: [], seconds: 2, links })}'`);
   expect((await serveApp(exec, root, "claim", "main")).links).toEqual(links);
+});
+
+test.each([
+  { pool: "with links", links: [{ name: "Markdown document", url: "http://127.0.0.1:1/?open=abc" }], lines: "\n- Markdown document: http://127.0.0.1:1/?open=abc" },
+  { pool: "older than links", links: undefined, lines: "" },
+])("the app tool lists the sample links below the app's URL: pool $pool", async ({ links, lines }) => {
+  await declare(`echo '${JSON.stringify({ url: "http://127.0.0.1:1/", restarted: [], seconds: 2, links })}'`);
+  const appTool = AGENT_TOOLS.find((tool) => tool.name === "app")!;
+  const answer = await appTool.execute({ action: "claim" }, { cwd: root, sessionId: "claimant", signal: neverAborted });
+  expect(answer).toEqual({ text: `main serves your current files at http://127.0.0.1:1/ (2 s)${lines}`, isError: false });
 });
 
 test("a claimed app is the browser's until its folder is freed", async () => {
