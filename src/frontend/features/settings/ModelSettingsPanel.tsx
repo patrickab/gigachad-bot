@@ -6,7 +6,7 @@
 import { ArrowLeft, Check, ChevronDown, ChevronRight, Plus, Search, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { ModelSettingsError, type ModelSettings } from "./useModelSettings"
-import { displayName, PI_MODEL_SOURCE, PI_PROVIDER_LABEL } from "@/lib/models"
+import { displayName, PI_MODEL_SOURCE, PI_PROVIDER_LABEL, selectorIdOf } from "@/lib/models"
 import type { ModelDefaults, ModelProvider, ModelsResponse, PiCatalog } from "@/lib/domain/types"
 import type { Login } from "@/lib/client"
 import { cn } from "@/lib/utils"
@@ -17,6 +17,7 @@ import { loginsResource } from "@/features/sign-in/loginsResource"
 import { LoginStateDot, SignInControl } from "@/features/sign-in/SignInControl"
 import { SignInDialog } from "@/features/sign-in/SignInDialog"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
+import { usePreviewModels } from "@/hooks/usePreviewModels"
 import { useResourceOnMount } from "@/hooks/useResource"
 
 /** Provider/model admin view of the model dropdown: providers, Pi picks and default models. */
@@ -32,7 +33,7 @@ export function ModelSettingsPanel({ settings, models, choices }: { settings: Mo
     </div>
     {settings.settingsTab === "providers"
       ? <ProviderSettings providers={models.providers} piCatalog={settings.piCatalog} onChange={settings.persist} onLoginsChanged={() => void settings.refreshPiCatalog()} />
-      : <DefaultModels defaults={settings.draftDefaults ?? models.defaults} choices={choices} onChange={settings.updateDefaults} />}
+      : <DefaultModels defaults={settings.draftDefaults ?? models.defaults} models={models} choices={choices} onChange={settings.updateDefaults} />}
     <ModelSettingsError error={settings.error} />
   </>
 }
@@ -214,8 +215,27 @@ function ProviderSettings({ providers, piCatalog, onChange, onLoginsChanged }: {
   </div>
 }
 
-function DefaultModels({ defaults, choices, onChange }: { defaults: ModelDefaults; choices: string[]; onChange: (next: ModelDefaults) => void }) {
+function DefaultModels({ defaults, models, choices, onChange }: { defaults: ModelDefaults; models: ModelsResponse; choices: string[]; onChange: (next: ModelDefaults) => void }) {
+  const preview = usePreviewModels()
   const labels: Record<keyof ModelDefaults, string> = { small_model: "Small / fast", vision_model: "Vision / OCR" }
-  const options = choices.map((model) => ({ value: model, label: model }))
-  return <div className="space-y-2 p-2">{(Object.keys(labels) as (keyof ModelDefaults)[]).map((key) => <label key={key} className="block"><span className="mb-1 block px-1 text-[10px] text-ink-subtle">{labels[key]}</span><StyledSelect ariaLabel={`${labels[key]} model`} value={defaults[key]} options={options} onChange={(model) => void onChange({ ...defaults, [key]: model })} /></label>)}</div>
+  // What runs, which in a preview may differ from the saved model
+  const shown = (stored: string) => {
+    const running = stored && preview.runs(stored)
+    return running === stored ? stored : selectorIdOf(models, running)
+  }
+  const pick = (key: keyof ModelDefaults, model: string) => {
+    // Drafted at once: closing the panel saves, maybe before the preview has answered
+    onChange({ ...defaults, [key]: model })
+    preview.pick(model, () => {})
+  }
+  return <div className="space-y-2 p-2">
+    {(Object.keys(labels) as (keyof ModelDefaults)[]).map((key) => {
+      const value = shown(defaults[key])
+      const options = (value && !choices.includes(value) && value !== defaults[key] ? [value, ...choices] : choices).map((model) => ({ value: model, label: model }))
+      return <label key={key} className="block">
+        <span className="mb-1 block px-1 text-[10px] text-ink-subtle">{labels[key]}</span>
+        <StyledSelect ariaLabel={`${labels[key]} model`} value={value} options={options} onChange={(model) => pick(key, model)} />
+      </label>
+    })}
+  </div>
 }

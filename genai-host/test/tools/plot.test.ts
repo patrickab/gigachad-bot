@@ -26,7 +26,7 @@ beforeEach(async () => {
   await writeFile(join(root, "outside.plot.json"), JSON.stringify(FIGURE));
   shown = [];
   draw = () => FIGURE;
-  image = () => ({ data: "aW1hZ2U=" });
+  image = () => ({ data: "aW1hZ2U=", notes: [] });
   const deps = fakeToolDeps({
     sessionWorkspace: async () => join(root, "work"),
     publishUiPart: async (part: PublishedUiPart) => void shown.push(part),
@@ -48,6 +48,14 @@ test("a draft answers its image and number, and is shown by that number alone, w
   const result = await server.callTool("show_plot", { draft: 1 });
   expect(result.isError).toBe(false);
   expect(shown.map((part) => part.content)).toEqual([{ title: "Sine", script: "print(1)", figure: FIGURE }]);
+});
+
+test("a draft names what is hard to read in its drawing", async () => {
+  image = () => ({ data: "aW1hZ2U=", notes: ['"Sine" overlaps "x".', '"cos" is cut off at the edge.'] });
+  const draft = await server.callTool("show_plot", { title: "Sine", script: "a" });
+
+  expect(JSON.stringify(draft)).toContain('is cut off at the edge.');
+  expect(draft.images).toEqual(["aW1hZ2U="]);
 });
 
 test("an earlier draft can be shown, under another title and with its number as text", async () => {
@@ -142,13 +150,14 @@ test("a chat gets the shown figure as the result, publishes no part and passes n
   }));
   const context = { session: "chat-7", role: "chat", signal: new AbortController().signal } as unknown as ToolContext;
   const plot = { title: "Sine", script: "print(1)" };
+  image = () => ({ data: "aW1hZ2U=", notes: ['"cos" is cut off at the edge.'] });
 
   const file = await tool!.call({ title: "Run", file: "run.plot.json" }, context);
   const draft = await tool!.call(plot, context);
   const result = await tool!.call({ draft: 1 }, context);
 
   expect(file.isError).toBe(true);
-  expect(draft.structured).toEqual({ ...plot, draft: 1, note: "" });
+  expect(draft.structured).toEqual({ ...plot, draft: 1, note: expect.stringContaining('"cos" is cut off') });
   expect(result.structured).toEqual({ ...plot, figure: FIGURE });
   expect(shown).toEqual([]);
 });
@@ -262,7 +271,7 @@ test("a script whose figure is too large becomes a draft that can be edited but 
   draw = () => ({ data: [{ text: "x".repeat(17 * 1024 * 1024) }], layout: {} });
   const large = await server.callTool("show_plot", { title: "Big", script: "points = 9" });
   expect(large.isError).toBe(true);
-  expect(JSON.stringify(large)).toContain("Draw fewer points.");
+  expect(JSON.stringify(large)).toContain("has 17 MB, at most 16 MB can be shown.");
   expect((await server.callTool("show_plot", { draft: 1 })).isError).toBe(true);
 
   draw = () => FIGURE;

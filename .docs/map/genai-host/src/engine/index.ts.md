@@ -73,9 +73,9 @@ Facts:
 | [`EVENTS_PATH`](#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:150` |
 | [`EngineBridge`](#interface-EngineBridge) | type | ×1 | ×1 |  | `genai-host/src/engine/index.ts:165-184` |
 | [`EngineSocketData`](#interface-EngineSocketData) | type | ×1 | ×5 | The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its… | `genai-host/src/engine/index.ts:159-161` |
-| [`createEngineBridge`](#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:258-602` |
+| [`createEngineBridge`](#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:258-606` |
 | [`listenAddress`](#interface-listenAddress) | function | ×1 | ×1 | Where this genai-host listens: its server binds it, and an engine of its own calls its gateway there. | `genai-host/src/engine/index.ts:203-209` |
-| [`warnWhenSlow`](#interface-warnWhenSlow) | function | ×1 | ×1 | Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `performance.now()` time. | `genai-host/src/engine/index.ts:605-608` |
+| [`warnWhenSlow`](#interface-warnWhenSlow) | function | ×1 | ×1 | Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `performance.now()` time. | `genai-host/src/engine/index.ts:609-612` |
 | [`EngineBridgeOptions`](#interface-EngineBridgeOptions) | interface | ×0 | ×0 | A bridge over `connect`, called lazily on first use and again after it failed; roles are read from `rolesDirectory`;… | `genai-host/src/engine/index.ts:241-256` |
 
 <a id="interface-CALL_PATH"></a>
@@ -115,7 +115,7 @@ engine iteration, `drained` goes on with a relay that waits for the reader.
 
 <a id="interface-createEngineBridge"></a>
 
-**`createEngineBridge`** · `genai-host/src/engine/index.ts:258-602` · function · ×1 files · ×2 uses
+**`createEngineBridge`** · `genai-host/src/engine/index.ts:258-606` · function · ×1 files · ×2 uses
 
 ```ts
 export function createEngineBridge({
@@ -124,7 +124,7 @@ export function createEngineBridge({
   connect = engineDirectory ? () => connectOwnEngine(engineDirectory, perfInstance) : connectPiThreads,
   rolesDirectory = ROLES_DIRECTORY,
   globalPlaceFile,
-  pinnedModel = PREVIEW_MODEL,
+  previewPin: givenPin = PREVIEW_PIN,
   factoryGrants = createFactoryGrants(),
   configVersions = configVersionStore(),
   ownThreadsFile = process.env.GIGACHAD_OWN_THREADS_FILE,
@@ -148,7 +148,7 @@ Where this genai-host listens: its server binds it, and an engine of its own cal
 
 <a id="interface-warnWhenSlow"></a>
 
-**`warnWhenSlow`** · `genai-host/src/engine/index.ts:605-608` · function · ×1 files · ×1 uses
+**`warnWhenSlow`** · `genai-host/src/engine/index.ts:609-612` · function · ×1 files · ×1 uses
 
 ```ts
 export function warnWhenSlow(label: string, started: number, outcome: string | number): void
@@ -166,7 +166,7 @@ export interface EngineBridgeOptions
 
 A bridge over `connect`, called lazily on first use and again after it failed;
 roles are read from `rolesDirectory`; `globalPlaceFile` is the global place file (undefined: harness-bridge's default, null: none);
-`pinnedModel` replaces the model of every thread start and model change, with a thinking level it has;
+`previewPin` decides the model of every thread start and model change, with a thinking level it has (default: this genai-host's, null: none);
 `factoryGrants` holds agent-factory's grants; `configVersions` each thread's last applied config version
 (default: in memory); `ownThreadsFile` lists the only threads that may be changed (unset or empty: every thread may);
 `engineDirectory` holds an engine of this genai-host's own (unset or empty: the machine's shared one), which the default `connect` reaches;

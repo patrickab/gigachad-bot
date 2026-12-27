@@ -61,7 +61,7 @@ A sent message starts a turn, steers the running one or is queued as a follow-up
 | [`AssistantMessage`](thread/transcriptParts.tsx.md#interface-AssistantMessage) | function | ×1 | ×2 | The agent's reply as markdown; `streaming` while it is still being written. | `src/frontend/features/mobile/thread/transcriptParts.tsx:73-79` |
 | [`ReasoningBlock`](thread/transcriptParts.tsx.md#interface-ReasoningBlock) | function | ×1 | ×1 | Reasoning, folded to one "Thinking" row. | `src/frontend/features/mobile/thread/transcriptParts.tsx:112-118` |
 | [`ThreadConversation`](thread/ThreadConversation.tsx.md#interface-ThreadConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:159-232` |
-| [`ThreadModelPicker`](thread/ThreadModelPicker.tsx.md#interface-ThreadModelPicker) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadModelPicker.tsx:15-39` |
+| [`ThreadModelPicker`](thread/ThreadModelPicker.tsx.md#interface-ThreadModelPicker) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadModelPicker.tsx:16-45` |
 | [`ThreadScreen`](thread/ThreadScreen.tsx.md#interface-ThreadScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadScreen.tsx:59-125` |
 | [`ToolCallRow`](thread/transcriptParts.tsx.md#interface-ToolCallRow) | function | ×1 | ×1 | One tool call as a single row; a tap opens its input (a codemode call's script), output and the calls it made. | `src/frontend/features/mobile/thread/transcriptParts.tsx:179-196` |
 | [`TranscriptItems`](thread/TranscriptList.tsx.md#interface-TranscriptItems) | function | ×1 | ×1 | The scrolling items themselves, also for a transcript that is only read (a factory agent's session). | `src/frontend/features/mobile/thread/TranscriptList.tsx:59-198` |
@@ -89,10 +89,10 @@ Reasoning, folded to one "Thinking" row.
 export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConversationProps)
 ```
 
-**`ThreadModelPicker`** · `src/frontend/features/mobile/thread/ThreadModelPicker.tsx:15-39` · function · ×1 files · ×1 uses
+**`ThreadModelPicker`** · `src/frontend/features/mobile/thread/ThreadModelPicker.tsx:16-45` · function · ×1 files · ×1 uses
 
 ```tsx
-export function ThreadModelPicker({ current, onChange }: { current: ModelRef | null; onChange: (model: ModelRef) => void })
+export function ThreadModelPicker({ current: stored, onChange }: { current: ModelRef | null; onChange: (model: ModelRef) => void })
 ```
 
 **`ThreadScreen`** · `src/frontend/features/mobile/thread/ThreadScreen.tsx:59-125` · function · ×1 files · ×1 uses

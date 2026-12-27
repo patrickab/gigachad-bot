@@ -5,12 +5,13 @@
 import { useState, type FormEvent } from "react"
 import { Field } from "@/components/ui/Field"
 import { StyledSelect } from "@/components/ui/StyledSelect"
+import { usePreviewModels } from "@/hooks/usePreviewModels"
 import { piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { useHarnessCatalog } from "@/features/threads/threadLists"
 import { useSessionRows } from "@/features/threads/threadSessions"
 import { createScheduledTask, replaceScheduledTask, type ModelRef } from "@/lib/client"
 import { browserTimezone, draftOf, MONTH_DAYS, newScheduleDraft, scheduleOf, type Frequency, type ScheduleDraft, type ScheduledTask, type TaskDefinition } from "@/lib/domain/schedules"
-import { INHERITED_MODEL, modelRefFor, selectableHarnesses } from "@/lib/domain/threads"
+import { INHERITED_MODEL, modelRefFor, PI_HARNESS, selectableHarnesses } from "@/lib/domain/threads"
 import { baseName } from "@/lib/paths"
 
 const INPUT_CLASS = "w-full min-w-0 rounded-lg border border-divider px-2.5 py-2 text-xs text-ink outline-none shadow-[var(--inner-highlight)] focus:border-divider-strong"
@@ -49,6 +50,7 @@ export function TaskForm({ task, onSave }: { task?: ScheduledTask; onSave: (save
   const repositories = usePiRepositories()
   const { rows } = useSessionRows()
   const { harnesses } = useHarnessCatalog()
+  const preview = usePreviewModels()
 
   const recentFolders = rows.flatMap((row) => piSessionRepository(row, repositories)?.path ?? [])
   const folders = [...new Set([...(task?.cwd ? [task.cwd] : []), ...recentFolders, ...repositories.map((repository) => repository.path)])]
@@ -61,7 +63,15 @@ export function TaskForm({ task, onSave }: { task?: ScheduledTask; onSave: (save
 
   const models = selectableHarnesses(harnesses).flatMap((harness) =>
     harness.models.filter((offer) => offer.id !== INHERITED_MODEL).map((offer) => ({ ref: modelRefFor(harness, offer, null), label: offer.label })))
-  if (model && !models.some((offer) => modelKey(offer.ref) === modelKey(model))) models.push({ ref: model, label: model.model })
+  // What runs, which in a preview may differ from the saved model
+  const shown = model?.harness === PI_HARNESS ? { ...model, model: preview.runs(model.model) } : model
+  if (shown && !models.some((offer) => modelKey(offer.ref) === modelKey(shown))) models.push({ ref: shown, label: shown.model })
+  const pickModel = (key: string) => {
+    const picked = models.find((offer) => modelKey(offer.ref) === key)?.ref ?? null
+    // Set at once: the task may be saved before the preview has answered
+    setModel(picked)
+    if (picked?.harness === PI_HARNESS) preview.pick(picked.model, () => {})
+  }
 
   const schedule = scheduleOf(draft)
   const isNewSessions = target === NEW_SESSIONS
@@ -89,9 +99,9 @@ export function TaskForm({ task, onSave }: { task?: ScheduledTask; onSave: (save
             <StyledSelect ariaLabel="Folder" options={folderOptions} value={folder} onChange={setFolder} />
           </Field>
           <Field label="Model">
-            <StyledSelect ariaLabel="Model" value={model ? modelKey(model) : DEFAULT_MODEL}
+            <StyledSelect ariaLabel="Model" value={shown ? modelKey(shown) : DEFAULT_MODEL}
               options={[{ value: DEFAULT_MODEL, label: "Default" }, ...models.map((offer) => ({ value: modelKey(offer.ref), label: offer.label }))]}
-              onChange={(key) => setModel(models.find((offer) => modelKey(offer.ref) === key)?.ref ?? null)} />
+              onChange={pickModel} />
           </Field>
         </>}
       </div>

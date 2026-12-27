@@ -741,6 +741,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/preview-models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Preview Models
+         * @description What a preview's model calls run on whatever model they name, null outside a preview.
+         */
+        get: operations["get_preview_models_api_preview_models_get"];
+        put?: never;
+        /**
+         * Pick Preview Model
+         * @description Let the preview run the selector the user just picked in a model menu. Requests, chats and roles naming it do not count.
+         */
+        post: operations["pick_preview_model_api_preview_models_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/provider-usage": {
         parameters: {
             query?: never;
@@ -7007,6 +7031,11 @@ export interface components {
             /** Models */
             models: components["schemas"]["PiModel"][];
         };
+        /** PickedModel */
+        PickedModel: {
+            /** Model */
+            model: string;
+        };
         /** PinBody */
         PinBody: {
             /** Pinned */
@@ -7040,6 +7069,8 @@ export interface components {
         PlotImage: {
             /** Data */
             data: string;
+            /** Notes */
+            notes: string[];
         };
         /** PlotImageRequest */
         PlotImageRequest: {
@@ -7144,6 +7175,16 @@ export interface components {
             url?: string | null;
             /** Error */
             error?: string | null;
+        };
+        /**
+         * PreviewModels
+         * @description What a preview's model calls run on, as gateway ids: `model`, and the `picked` ones where they are asked for.
+         */
+        PreviewModels: {
+            /** Model */
+            model: string;
+            /** Picked */
+            picked: string[];
         };
         /**
          * PreviewOpenBody
@@ -10697,6 +10738,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_preview_models_api_preview_models_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewModels"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pick_preview_model_api_preview_models_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickedModel"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewModels"];
                 };
             };
             /** @description Validation Error */

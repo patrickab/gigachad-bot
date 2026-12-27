@@ -81,7 +81,7 @@ Facts:
 | [`DEFAULT_REQUEST_TIMEOUT_SECONDS`](#interface-DEFAULT_REQUEST_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/backend/routes/tool_server.py:91` |
 | [`NO_WORKTREE_NEEDED`](#interface-NO_WORKTREE_NEEDED) | constant | ×0 | ×0 |  | `src/backend/routes/tool_server.py:98` |
 | [`NoticeItem`](#interface-NoticeItem) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:180-185` |
-| [`PlotImage`](#interface-PlotImage) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:462-464` |
+| [`PlotImage`](#interface-PlotImage) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:462-466` |
 | [`PlotImageRequest`](#interface-PlotImageRequest) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:458-459` |
 | [`PlotScript`](#interface-PlotScript) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:447-448` |
 | [`PluginAction`](#interface-PluginAction) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:373-376` |
@@ -89,7 +89,7 @@ Facts:
 | [`PluginCallResult`](#interface-PluginCallResult) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:399-400` |
 | [`PreviewOpenBody`](#interface-PreviewOpenBody) | class | ×0 | ×0 | The address the agent's browser is about to open. | `src/backend/routes/tool_server.py:294-297` |
 | [`PreviewOpened`](#interface-PreviewOpened) | class | ×0 | ×0 | Why the preview at the address does not answer; None when it does or the address is none of a preview. | `src/backend/routes/tool_server.py:300-303` |
-| [`RequestedSchedule`](#interface-RequestedSchedule) | class | ×0 | ×0 | A `Schedule` whose timezone, left out, is the one the task has. | `src/backend/routes/tool_server.py:481-491` |
+| [`RequestedSchedule`](#interface-RequestedSchedule) | class | ×0 | ×0 | A `Schedule` whose timezone, left out, is the one the task has. | `src/backend/routes/tool_server.py:483-493` |
 | [`ResolveByHandle`](#interface-ResolveByHandle) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:135-139` |
 | [`ResolveByName`](#interface-ResolveByName) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:129-132` |
 | [`ResolvedSecret`](#interface-ResolvedSecret) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:142-143` |
@@ -98,7 +98,7 @@ Facts:
 | [`SecretRequestBody`](#interface-SecretRequestBody) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:114-117` |
 | [`StartedReview`](#interface-StartedReview) | class | ×0 | ×0 | The review's number since the user last had a say, and how many the agent may start. | `src/backend/routes/tool_server.py:254-258` |
 | [`StatusItem`](#interface-StatusItem) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:160-164` |
-| [`TaskRequest`](#interface-TaskRequest) | class | ×0 | ×0 | What an agent wants of a task; a field left out stays as it is, or is the default of a new task. | `src/backend/routes/tool_server.py:494-506` |
+| [`TaskRequest`](#interface-TaskRequest) | class | ×0 | ×0 | What an agent wants of a task; a field left out stays as it is, or is the default of a new task. | `src/backend/routes/tool_server.py:496-508` |
 | [`ThreadItemBody`](#interface-ThreadItemBody) | class | ×0 | ×0 | harness-bridge's `ThreadItemPart` but its `session` (the path names the thread). | `src/backend/routes/tool_server.py:188-192` |
 | [`ToolServerOrigin`](#interface-ToolServerOrigin) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:155-157` |
 | [`UNAUTHORIZED`](#interface-UNAUTHORIZED) | constant | ×0 | ×0 |  | `src/backend/routes/tool_server.py:92` |
@@ -113,21 +113,21 @@ Facts:
 | [`WorktreeRequestBody`](#interface-WorktreeRequestBody) | class | ×0 | ×0 | What the user wants changed, as the plan the agent goes on with. | `src/backend/routes/tool_server.py:318-321` |
 | [`get_plugin_actions`](#interface-get_plugin_actions) | function | ×0 | ×0 | The same with each plugin's actions, which starts their servers. | `src/backend/routes/tool_server.py:421-433` |
 | [`get_plugins`](#interface-get_plugins) | function | ×0 | ×0 | The plugins a thread in *workspace* can use; runs none of their code. | `src/backend/routes/tool_server.py:413-417` |
-| [`get_scheduled_tasks`](#interface-get_scheduled_tasks) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:536-537` |
+| [`get_scheduled_tasks`](#interface-get_scheduled_tasks) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:538-539` |
 | [`get_secret_names`](#interface-get_secret_names) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:351-353` |
 | [`get_thread_config`](#interface-get_thread_config) | function | ×0 | ×0 | The thread's role, deviations and agent, null without one; 404 when it has no record. | `src/backend/routes/tool_server.py:332-337` |
 | [`get_widget`](#interface-get_widget) | function | ×0 | ×0 | The widget's newest version, which an edit changes; 404 when the thread has no such widget. | `src/backend/routes/tool_server.py:221-226` |
-| [`post_claude_account`](#interface-post_claude_account) | function | ×0 | ×0 | Add the subscription of `{login}`, a credential as in `auth.json`; Pi keeps the one it uses. | `src/backend/routes/tool_server.py:580-585` |
+| [`post_claude_account`](#interface-post_claude_account) | function | ×0 | ×0 | Add the subscription of `{login}`, a credential as in `auth.json`; Pi keeps the one it uses. | `src/backend/routes/tool_server.py:582-587` |
 | [`post_open_preview`](#interface-post_open_preview) | function | ×0 | ×0 | Start the thread's app preview when the address is its own, and answer once it is reachable. | `src/backend/routes/tool_server.py:307-315` |
 | [`post_plot`](#interface-post_plot) | function | ×0 | ×0 | The Plotly figure the script draws. | `src/backend/routes/tool_server.py:452-455` |
-| [`post_plot_image`](#interface-post_plot_image) | function | ×0 | ×0 | The figure as the image its agent checks it by. 422: Plotly fails on it, 503: no image can be drawn here. | `src/backend/routes/tool_server.py:468-472` |
+| [`post_plot_image`](#interface-post_plot_image) | function | ×0 | ×0 | The figure as the image its agent checks it by. 422: Plotly fails on it, 503: no image can be drawn here. | `src/backend/routes/tool_server.py:470-474` |
 | [`post_plugin_call`](#interface-post_plugin_call) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:437-444` |
 | [`post_resolve`](#interface-post_resolve) | function | ×0 | ×0 | The value of an allow-listed name, or of an answered request's handle of that thread. | `src/backend/routes/tool_server.py:357-370` |
-| [`post_runner`](#interface-post_runner) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:476-478` |
-| [`post_scheduled_task`](#interface-post_scheduled_task) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:541-549` |
+| [`post_runner`](#interface-post_runner) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:478-480` |
+| [`post_scheduled_task`](#interface-post_scheduled_task) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:543-551` |
 | [`post_secret_request`](#interface-post_secret_request) | function | ×0 | ×0 | Open a request in the thread's secrets card and answer once it settles or times out (then declined). | `src/backend/routes/tool_server.py:196-201` |
-| [`post_task_change`](#interface-post_task_change) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:553-569` |
-| [`post_task_deletion`](#interface-post_task_deletion) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:573-576` |
+| [`post_task_change`](#interface-post_task_change) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:555-571` |
+| [`post_task_deletion`](#interface-post_task_deletion) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:575-578` |
 | [`post_thread_config`](#interface-post_thread_config) | function | ×0 | ×0 | Create the record of a thread that has none (adoption); 409 when it has one, which stays unchanged. | `src/backend/routes/tool_server.py:341-347` |
 | [`post_thread_item`](#interface-post_thread_item) | function | ×0 | ×0 | Set or clear a tool server's status line, or relay its notice; subscribed sockets hear of either. | `src/backend/routes/tool_server.py:230-239` |
 | [`post_ui_part`](#interface-post_ui_part) | function | ×0 | ×0 | Store a tool call's output for people in the thread; its subscribed sockets hear `ui_parts_changed`. | `src/backend/routes/tool_server.py:205-209` |
@@ -173,7 +173,7 @@ class NoticeItem(ContractModel)
 
 <a id="interface-PlotImage"></a>
 
-**`PlotImage`** · `src/backend/routes/tool_server.py:462-464` · class · ×0 files · ×0 uses
+**`PlotImage`** · `src/backend/routes/tool_server.py:462-466` · class · ×0 files · ×0 uses
 
 ```python
 class PlotImage(ContractModel)
@@ -241,7 +241,7 @@ Why the preview at the address does not answer; None when it does or the address
 
 <a id="interface-RequestedSchedule"></a>
 
-**`RequestedSchedule`** · `src/backend/routes/tool_server.py:481-491` · class · ×0 files · ×0 uses
+**`RequestedSchedule`** · `src/backend/routes/tool_server.py:483-493` · class · ×0 files · ×0 uses
 
 ```python
 class RequestedSchedule(ContractModel)
@@ -317,7 +317,7 @@ class StatusItem(ContractModel)
 
 <a id="interface-TaskRequest"></a>
 
-**`TaskRequest`** · `src/backend/routes/tool_server.py:494-506` · class · ×0 files · ×0 uses
+**`TaskRequest`** · `src/backend/routes/tool_server.py:496-508` · class · ×0 files · ×0 uses
 
 ```python
 class TaskRequest(ContractModel)
@@ -456,7 +456,7 @@ The plugins a thread in *workspace* can use; runs none of their code.
 
 <a id="interface-get_scheduled_tasks"></a>
 
-**`get_scheduled_tasks`** · `src/backend/routes/tool_server.py:536-537` · function · ×0 files · ×0 uses
+**`get_scheduled_tasks`** · `src/backend/routes/tool_server.py:538-539` · function · ×0 files · ×0 uses
 
 ```python
 async def get_scheduled_tasks(thread_id: str) -> list[ScheduledTask]
@@ -492,7 +492,7 @@ The widget's newest version, which an edit changes; 404 when the thread has no s
 
 <a id="interface-post_claude_account"></a>
 
-**`post_claude_account`** · `src/backend/routes/tool_server.py:580-585` · function · ×0 files · ×0 uses
+**`post_claude_account`** · `src/backend/routes/tool_server.py:582-587` · function · ×0 files · ×0 uses
 
 ```python
 def post_claude_account(body: Annotated[object, Body()] = None) -> None
@@ -522,7 +522,7 @@ The Plotly figure the script draws.
 
 <a id="interface-post_plot_image"></a>
 
-**`post_plot_image`** · `src/backend/routes/tool_server.py:468-472` · function · ×0 files · ×0 uses
+**`post_plot_image`** · `src/backend/routes/tool_server.py:470-474` · function · ×0 files · ×0 uses
 
 ```python
 async def post_plot_image(body: PlotImageRequest) -> PlotImage
@@ -550,7 +550,7 @@ The value of an allow-listed name, or of an answered request's handle of that th
 
 <a id="interface-post_runner"></a>
 
-**`post_runner`** · `src/backend/routes/tool_server.py:476-478` · function · ×0 files · ×0 uses
+**`post_runner`** · `src/backend/routes/tool_server.py:478-480` · function · ×0 files · ×0 uses
 
 ```python
 async def post_runner(body: RunnerRequest) -> Runner
@@ -558,7 +558,7 @@ async def post_runner(body: RunnerRequest) -> Runner
 
 <a id="interface-post_scheduled_task"></a>
 
-**`post_scheduled_task`** · `src/backend/routes/tool_server.py:541-549` · function · ×0 files · ×0 uses
+**`post_scheduled_task`** · `src/backend/routes/tool_server.py:543-551` · function · ×0 files · ×0 uses
 
 ```python
 async def post_scheduled_task(thread_id: str, body: TaskRequest) -> ScheduledTask
@@ -576,7 +576,7 @@ Open a request in the thread's secrets card and answer once it settles or times 
 
 <a id="interface-post_task_change"></a>
 
-**`post_task_change`** · `src/backend/routes/tool_server.py:553-569` · function · ×0 files · ×0 uses
+**`post_task_change`** · `src/backend/routes/tool_server.py:555-571` · function · ×0 files · ×0 uses
 
 ```python
 async def post_task_change(thread_id: str, task_id: uuid.UUID, body: TaskRequest) -> ScheduledTask
@@ -584,7 +584,7 @@ async def post_task_change(thread_id: str, task_id: uuid.UUID, body: TaskRequest
 
 <a id="interface-post_task_deletion"></a>
 
-**`post_task_deletion`** · `src/backend/routes/tool_server.py:573-576` · function · ×0 files · ×0 uses
+**`post_task_deletion`** · `src/backend/routes/tool_server.py:575-578` · function · ×0 files · ×0 uses
 
 ```python
 async def post_task_deletion(thread_id: str, task_id: uuid.UUID) -> None

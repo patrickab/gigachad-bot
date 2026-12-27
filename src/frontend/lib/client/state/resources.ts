@@ -8,7 +8,7 @@
 
 import { createResource, HUNG_REQUEST_MS, refresh, resourceFamily, revalidateStale, type Resource } from "./resource"
 import {
-  fetchAgents, fetchBackendConfig, fetchBranchMeta, fetchClaudeAccounts, fetchHosts, fetchModels, fetchPiCatalog, fetchPrompts, fetchProviderUsage, fetchReasoningLevels, fetchWorktrees, fileRootTree, fileRootsEnabled, listAllDocuments,
+  fetchAgents, fetchBackendConfig, fetchBranchMeta, fetchClaudeAccounts, fetchHosts, fetchModels, fetchPiCatalog, fetchPreviewModels, fetchPrompts, fetchProviderUsage, fetchReasoningLevels, fetchWorktrees, fileRootTree, fileRootsEnabled, listAllDocuments,
   listChatHistories, listNotes, listPlugins, listProjectDocuments, listProjects, loadTemplateSets, readArchitecture,
   type ClaudeAccounts, type ShownFolders,
 } from "../api"
@@ -29,6 +29,9 @@ export const KEEP_EQUAL = { same: (current: unknown, next: unknown) => JSON.stri
 
 /** The backend's config for this login: default models, host access, Neovim, the animated background. */
 export const backendConfigResource = createResource((signal) => fetchBackendConfig(signal))
+
+/** What a preview's model calls run on, null outside a preview. */
+export const previewModelsResource = createResource((signal) => fetchPreviewModels(signal))
 
 const CONFIG_RETRY_MS = 2_000
 
