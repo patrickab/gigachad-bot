@@ -17,6 +17,7 @@
  * - A review the runner's stop cut short records nothing
  * - A review that failed is recorded but judged nothing (`judgedReviews`): the next one reads the change since the last
  *   verdict, the whole change without one, and no later prompt names the failed one
+ * - Every review records its `scope`: what diff the reviewer got (`ReviewScope`)
  * - Each run is in a reading folder at the reviewed commit (detached) with the wave's `.deps` links, released
  *   after the run
  * - A task review starts no preview and records no UI checks; the final review (the fit pass) of a wave whose change
@@ -43,7 +44,7 @@ import { gatesSection, runReviewer, VERDICT_ENDING, type ReviewerRun } from "../
 import type { Exec } from "../base/run.ts";
 import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
 import { recordRunFact } from "../base/run-facts.ts";
-import type { Finding, UiCheck } from "../answers.ts";
+import type { Finding, ReviewScope, UiCheck } from "../answers.ts";
 import { approvedFrom, type Task, followUpMessages, rejectingLines } from "../task/state.ts";
 import type { GateData, ReviewData, ReviewStatus, StateData } from "../answers.ts";
 import { tasksWithIds, taskLogPath, type TaskRecord } from "../task/tasks.ts";
@@ -205,10 +206,11 @@ async function reviewTask(fold: WaveFold, key: string, record: TaskRecord, round
   if (approved !== undefined) {
     deps.log(`task ${key} round ${round}: its change is the one approved in round ${approved.round}`);
     const { contracts, sessionId, agent, status, findings } = approved;
-    return { kind: "task_review", key, taskId: record.id, round, tree, base, change, contracts, sessionId, agent, verdict: "approved", status, findings, usage: NO_USAGE, wallMs: 0 };
+    return { kind: "task_review", key, taskId: record.id, round, scope: "unchanged", tree, base, change, contracts, sessionId, agent, verdict: "approved", status, findings, usage: NO_USAGE, wallMs: 0 };
   }
   const previous = reviews.at(-1);
   const since = previous !== undefined && previous.base === base ? previous : null;
+  const scope: ReviewScope = since === null ? "whole" : since.verdict === "approved" ? "since_approval" : "since_rejection";
   const diff = await treeDiff(exec, fold.repo, since?.tree ?? base, tree);
   // A finding's `unchanged` claim is checked against the task's whole change, not the incremental diff.
   const changed = since === null ? diff.paths : (await git(exec, fold.repo, ["diff", "--name-only", base, tree])).split("\n").filter((path) => path !== "");
@@ -236,7 +238,7 @@ async function reviewTask(fold: WaveFold, key: string, record: TaskRecord, round
   const run = await runWaveReviewer(fold, prompt, { diff, changed, diffName: `${key}-round-${round}`, commit, base }, record.id, deps);
   if (run === null) return null;
   const { sessionId, agent, verdict, status, findings, usage, wallMs, error } = run;
-  return { kind: "task_review", key, taskId: record.id, round, tree, base, change, contracts: contracts.hash, sessionId, agent, verdict, status, findings, usage, wallMs, ...(error === undefined ? {} : { error }) };
+  return { kind: "task_review", key, taskId: record.id, round, scope, tree, base, change, contracts: contracts.hash, sessionId, agent, verdict, status, findings, usage, wallMs, ...(error === undefined ? {} : { error }) };
 }
 
 /** The UI checks of `tasks`: each `ui` test, named with its task key and file. */

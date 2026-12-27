@@ -279,6 +279,15 @@ describe("the wave runner", () => {
     expect(git(repo, "log", "--format=%s", "main")).toBe("init");
   }, 30_000);
 
+  test("the final review records, in its event and its folded review, that its diff was the whole change", async () => {
+    standInFinalReview();
+    await waveRepo();
+    await runWave(WAVE());
+    const { events, fold } = await readWave(WAVE());
+    const recorded = events.flatMap((event) => (event.kind === "review" ? [event.scope] : []));
+    expect([recorded, fold.reviews.map((review) => review.scope)]).toEqual([["whole"], ["whole"]]);
+  }, 30_000);
+
   const withoutVerdict: [string, () => void][] = [
     ["whose reviewer never answers", () => Object.assign(process.env, { FAKE_RATE_LIMIT: "99", FACTORY_RATE_LIMIT_WAIT_MS: "1" })],
     ["whose reviewer edited its folder", () => standInFinalReview({ verdict: "failed", status: "failed", edited: ["edit.txt"] })],

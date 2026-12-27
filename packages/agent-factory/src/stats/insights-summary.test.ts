@@ -33,7 +33,7 @@ function made(waves: Made[], failures: ToolFailure[] = []) {
     }
     const rows = [...keys.map((key) => row("coder", `coder:${id}-${key}`, cost, "p/one", failed)), row("orchestrator", `orchestrator:${id}`, orchestrator, model, 0), ...(scout === undefined ? [] : [row("scout", `scout:${id}`, scout, "p/one", 0)])];
     return {
-      id, tag: `tag/${id}`, plan: "plan", began, ended: began, runs: [], titles: {}, specifications: [],
+      id, tag: `tag/${id}`, plan: "plan", began, ended: began, runs: [], titles: {}, specifications: [], mergedAt: null, queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [],
       table: { wave: id, tag: `tag/${id}`, plan: "plan", at: began, rows, byRole: {}, flow: { coders: null, longestChain: null, idleMs: 0 }, estimated: "note" },
       tasks: keys.map((key) => ({ key, id: `${id}-${key}`, state: "done", time: null })),
     };

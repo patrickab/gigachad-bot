@@ -274,11 +274,13 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 - `samples/<UTC day>.jsonl`: samples of the machine: time stalled for a core or memory, available memory, agents and heavy commands running
 - A figure that could not be measured is null, never 0
 
-**Statistics**: `insights {wave?, from?, to?}` answers from them:
+**Statistics**: `insights {wave?, from?, to?, split?}` answers from them:
 - `machine`, per machine in the window `from`/`to` (default: the wave's time, else the last 7 days): usage per command, role, task and wave, stalled shares, pressure over time, the sampler's own CPU
   - A gate step that ran only a change's own tests is a command of its own, `FACTORY_OWN_TESTS=1 <command>`, here and in the plan report
 - `summary`, over all waves only: what stands out in the last 7 days against the 28 before, in words, by the fixed rules of `src/stats/insights-summary.ts`; it states comparisons, never causes
 - `taskTimes`, per task of the scope: time queued, in the model, tools, tests and review, its rounds, CPU time and cost of the discarded ones
+- `measures`, per wave of the scope: time from its orchestrator's start to its merge, with and without waiting for earlier waves, its releases and coder models, cost, wake-ups by reason and reviews by scope
+- `comparison`, only with `split` (a time or a factory release) and over all waves: these figures of the merged waves before and after it, per set of coder models; waves on both sides are left out
 
 `defaults.yaml`'s `agents` sets the extensions every agent's Pi loads and per role the extension tools, hidden tools and prompt fragments; `<home>/agents.yaml` replaces each key it sets whole.
 

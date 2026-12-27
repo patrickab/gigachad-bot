@@ -30,7 +30,7 @@
  */
 import type { PendingMessage } from "../agents/message-host.ts";
 import { parsePost } from "../agents/messages.ts";
-import { PoolsUnreachableError, reachPools, relayChanges, ruleOn, runOrchestrator, waitingPoolMessages, writeChangelog, untoldItems, type UntoldItems, type OrchestratingSituation, type TurnDeps } from "./orchestrator.ts";
+import { PoolsUnreachableError, reachPools, relayChanges, ruleOn, runOrchestrator, waitingPoolMessages, writeChangelog, untoldItems, type UntoldItems, type OrchestratingSituation, type TurnDeps, type WakeUp } from "./orchestrator.ts";
 import { waveTaskViews } from "./wave-views.ts";
 import { upstreamsHolding, upstreamText } from "../wave-graph/upstreams.ts";
 import type { WaveUpstream } from "./wave-links.ts";
@@ -40,7 +40,7 @@ import { proofGate } from "./wave-proof-gate.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { cancelledConflictDetail, openConflict, ProtectedConflictError, undoConflictBranch } from "./wave-fixes.ts";
 import { dueReviews, handOverVerdicts } from "./review-each.ts";
-import type { Finding, WaveReason, WaveStage } from "../answers.ts";
+import type { Finding, WakeReason, WaveReason, WaveStage } from "../answers.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
 import { awaitedCoderQuestions, awaitsOrchestratorAnswer, type CoderQuestion, hasRestingQuestion, postOlderQuestions, questionsLeftOpen, untoldAnswerCount, wakesOrchestrator } from "./wave-questions.ts";
 import { awaitsRuling, givenTaskCount, isRoundsBlock, orchestratedGoal, waveFinal, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
@@ -217,7 +217,7 @@ async function reviewWhenUpstreamsMerged(fold: WaveFold, upstreams: readonly Wav
     return "again";
   }
   // A detail left from before would hide the wait, which the wave's view words itself.
-  const isNews = (now: WaveFold) => now.detail !== null || (built.built === true && !now.isBuilt);
+  const isNews = (now: WaveFold) => now.detail !== null || (built.built === true && now.mergeHold.since === null);
   const written = await appendWaveEvents(fold.id, (now) => (isUnchanged(now) && isNews(now) ? [{ kind: "stage", stage: "building", reason: null, ...built }] : null));
   if (written === null) return "wait";
   log(fold.id, `its tasks are done; it waits for ${holding.map(upstreamText).join("; ")}`);
@@ -364,9 +364,18 @@ async function orchestrate(fold: WaveFold, surroundingsOf: SurroundingsOf, deps:
   await moveStage(fold, "orchestrating", choose);
 }
 
-/** The goal the orchestrator's last finished turn was given, the wave's tasks with their states and what runs on its target. */
+/** What wakes the orchestrator for an orchestrating turn; `before`: the goal its last finished one was given, null before one. */
+function orchestratingReason(fold: WaveFold, events: readonly WaveEvent[], before: string | null): WakeReason {
+  if (before !== null && before !== fold.goal) return "goal_changed";
+  const hasOrchestrated = events.some((event) => event.kind === "orchestrator_launch" && event.turn === "orchestrating");
+  return before === null && !hasOrchestrated ? "started" : "orchestrated_again";
+}
+
+/** What woke the orchestrator, the goal its last finished turn was given, the wave's tasks with their states and what runs on its target. */
 async function orchestratingSituation(fold: WaveFold): Promise<OrchestratingSituation> {
-  const before = orchestratedGoal(await readWave(fold.id));
+  const wave = await readWave(fold.id);
+  const before = orchestratedGoal(wave);
+  const reason = orchestratingReason(fold, wave.events, before);
   const { states } = await waveTaskViews(fold);
   const tasks = fold.tasks.map((task) => ({ key: task.key, title: task.title, state: waveTaskState(task, states) }));
   const openWaves = (await listWaves({ repo: fold.repo, scope: "open" })).filter((wave) => wave.fold.target === fold.target && !waveFinal(wave.fold.stage));
@@ -378,7 +387,7 @@ async function orchestratingSituation(fold: WaveFold): Promise<OrchestratingSitu
       return withStates.filter((task) => task.state !== "done" && task.state !== "cancelled");
     }),
   );
-  return { before, tasks, running: running.flat() };
+  return { reason, before, tasks, running: running.flat() };
 }
 
 /** The longest a handoff waits for a turn: a coder at work may need what it says. */
@@ -396,29 +405,29 @@ const HANDOFF_HOLD_MS = 10 * 60_000;
  *   reporting a handoff let the task start before any turn
  * - A handoff waits `HANDOFF_HOLD_MS` at most, a sync as long as it takes
  */
-export function relayReason(fold: Pick<WaveFold, "tasks">, states: TaskStates, events: readonly WaveEvent[], untold: UntoldItems, now = Date.now()): string | null {
-  const wakingReason = loggedWordReason(events, untold);
-  if (wakingReason !== null) return wakingReason;
+export function relayReason(fold: Pick<WaveFold, "tasks">, states: TaskStates, events: readonly WaveEvent[], untold: UntoldItems, now = Date.now()): WakeUp | null {
+  const loggedWord = loggedWordReason(events, untold);
+  if (loggedWord !== null) return loggedWord;
   if (untold.isEmpty) return null;
-  if (untold.contractChanges.length > 0) return "a contract the wave lists changed";
-  if (untold.stuckTests.length > 0) return "a coder runs the same slow test again and again without a pass";
+  if (untold.contractChanges.length > 0) return { reason: "contract_changed", because: "a contract the wave lists changed" };
+  if (untold.stuckTests.length > 0) return { reason: "test_stuck", because: "a coder runs the same slow test again and again without a pass" };
   const told = events.flatMap((event) => (event.kind === "told" ? (event.handoffs ?? []) : []));
   const handedOff = new Set([...told, ...untold.handoffs.map(({ key }) => key)]);
   const working = new Set(fold.tasks.filter((task) => !handedOff.has(task.key) && !["done", "cancelled"].includes(waveTaskState(task, states))).map((task) => task.key));
   const next = fold.tasks.filter((task) => !task.started && working.has(task.key) && !task.after.some((key) => working.has(key)));
-  if (next.length > 0) return `every task that ${next.map((task) => task.key).join(", ")} waits for has handed off`;
+  if (next.length > 0) return { reason: "handoffs_before_task", because: `every task that ${next.map((task) => task.key).join(", ")} waits for has handed off` };
   const atWork = fold.tasks.filter((task) => task.started && working.has(task.key));
-  if (atWork.length === 0) return "no coder is at work";
+  if (atWork.length === 0) return { reason: "no_coder_at_work", because: "no coder is at work" };
   const uninformed = atWork.filter((task) => task.after.some((key) => untold.handoffs.some((handoff) => handoff.key === key)));
-  if (uninformed.length > 0) return `${uninformed.map((task) => task.key).join(", ")} started before you read a handoff it waited for`;
+  if (uninformed.length > 0) return { reason: "task_started_uninformed", because: `${uninformed.map((task) => task.key).join(", ")} started before you read a handoff it waited for` };
   const isOverdue = untold.handoffs.some(({ at }) => now - Date.parse(at) >= HANDOFF_HOLD_MS);
-  return isOverdue ? "a handoff has waited for you long enough" : null;
+  return isOverdue ? { reason: "handoff_overdue", because: "a handoff has waited for you long enough" } : null;
 }
 
 /** The reason to wake the orchestrator for what somebody told it through the wave's log, null without any. */
-function loggedWordReason(events: readonly WaveEvent[], { messages }: UntoldItems): string | null {
-  if (messages.length > 0) return "the supervisor wrote to you";
-  return untoldAnswerCount(events) > 0 ? "your question was answered" : null;
+function loggedWordReason(events: readonly WaveEvent[], { messages }: UntoldItems): WakeUp | null {
+  if (messages.length > 0) return { reason: "supervisor_message", because: "the supervisor wrote to you" };
+  return untoldAnswerCount(events) > 0 ? { reason: "question_answered", because: "your question was answered" } : null;
 }
 
 /** Whether the `inbox` holds a word of a coder, not one of the orchestrator's own that came back. */
@@ -430,9 +439,10 @@ function isAboutToMoveOn(fold: WaveFold, states: TaskStates, events: readonly Wa
 }
 
 /** The reason to wake the orchestrator for what waits in its `inbox`, null without any. */
-function inboxReason(fold: WaveFold, states: TaskStates, events: readonly WaveEvent[], inbox: readonly PendingMessage[]): string | null {
-  if (inbox.some(({ message }) => wakesOrchestrator(message, events))) return "a message came for you";
-  return hasCoderMessage(inbox) && isAboutToMoveOn(fold, states, events) ? "a coder's message waits for you and no coder is at work" : null;
+function inboxReason(fold: WaveFold, states: TaskStates, events: readonly WaveEvent[], inbox: readonly PendingMessage[]): WakeUp | null {
+  if (inbox.some(({ message }) => wakesOrchestrator(message, events))) return { reason: "pool_message", because: "a message came for you" };
+  const isCoderMessageDue = hasCoderMessage(inbox) && isAboutToMoveOn(fold, states, events);
+  return isCoderMessageDue ? { reason: "coder_message", because: "a coder's message waits for you and no coder is at work" } : null;
 }
 
 /**
@@ -446,12 +456,12 @@ async function relayTurn(fold: WaveFold, states: TaskStates, events: readonly Wa
   if (plan === null) return null;
   const untold = await untoldItems(fold, events);
   const logReason = isBuilding ? relayReason(fold, states, events, untold) : loggedWordReason(events, untold);
-  const reason = inboxReason(fold, states, events, inbox) ?? logReason;
-  if (reason === null) return null;
+  const wakeUp = inboxReason(fold, states, events, inbox) ?? logReason;
+  if (wakeUp === null) return null;
   const tasks = fold.tasks.map((task) => ({ key: task.key, title: task.title, state: waveTaskState(task, states) }));
   return async () => {
     const failures: string[] = [];
-    const relayed = await relayChanges({ ...fold, plan }, tasks, reason, { ...deps, turnFailed: (error) => failures.push(error) });
+    const relayed = await relayChanges({ ...fold, plan }, tasks, wakeUp, { ...deps, turnFailed: (error) => failures.push(error) });
     const why = failures.length === 0 ? "" : `: ${oneLine(failures[0])}`;
     if (relayed === false) await moveStage(fold, stage, choice("blocked", "infra", `the orchestrator's turn passing on messages, contract changes and handoffs failed${why}; waves.retry runs it again`));
     return true;

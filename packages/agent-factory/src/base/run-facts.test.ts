@@ -77,8 +77,20 @@ test("a slot_wait span keeps its folders; a span line without the field reads as
   expect((await readRunFacts({ wave: WAVE })).spans).toStrictEqual([{ ...readingSpan, machine }, { ...span, machine }]);
 });
 
+test("a recorded orchestrator turn is read back for its wave and over all waves", async () => {
+  const turn = {
+    at: "2026-01-01T00:00:00Z", endedAt: "2026-01-01T00:01:00Z", wave: WAVE, plan: PLAN, session: SESSION,
+    reason: "task_blocked" as const, outcome: "settled" as const, usage: { input: 1, output: 2, cacheRead: 3, cacheWrite: 4, cost: 0.5 }, acted: true,
+  };
+  await recordRunFact({ fact: "orchestrator_turn", ...turn });
+
+  const recorded = [{ ...turn, machine: machineName() }];
+  expect((await readRunFacts({ wave: WAVE })).orchestratorTurns).toStrictEqual(recorded);
+  expect((await readRunFacts("all")).orchestratorTurns).toStrictEqual(recorded);
+});
+
 test("an empty store answers empty lists", async () => {
-  const empty = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], commands: [], agentReadings: [], machineSamples: [] };
+  const empty = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], orchestratorTurns: [], commands: [], agentReadings: [], machineSamples: [] };
   expect(await readRunFacts("all")).toEqual(empty);
   expect(await readRunFacts({ wave: WAVE })).toEqual(empty);
 });

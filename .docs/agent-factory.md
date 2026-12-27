@@ -104,14 +104,14 @@ fails and its summary goes back to the coder.
 | List in `factory.yaml` | When | Here |
 |---|---|---|
 | `gates` | after every coder turn of a wave's task; at the merge of a task outside a wave; on a session's central worktree, uncommitted, before it lands, where its verdict blocks nothing | `gates.sh --changed --reuse --fix lint types`: repairs the changed files, then checks them |
-| `task_gates` | what blocks a merge: a session's landing, a wave's task into the wave's central branch, a task outside a wave (after `gates`) | `gates.sh --affected --reuse`: type checks, openapi and only the affected tests; for a wave's task (`FACTORY_OWN_TESTS=1`) nothing but the test files it changed |
+| `task_gates` | what blocks a merge: a session's landing, a wave's task into the wave's central branch, a task outside a wave (after `gates`) | `gates.sh --affected --reuse`: type checks, openapi and only the affected tests; for a wave's task (`FACTORY_OWN_TESTS=1`) only the test files it changed and the comparisons its paths can break (below) |
 | `merge_gates` | the one full run: once per wave after its review approved (again at its merge only when the target moved; not for a wave that changes no file of a target tip known green); in the background [after a session landed](#workspace-threads) | `gates.sh --reuse`, then `gates.sh --changed --reuse desktop` |
 
 ```mermaid
 flowchart LR
   T[coder turn] --> G[gates<br/>lint, types]
   G -- fail --> T
-  G -- pass --> Q[merge into the wave's central branch<br/>its own tests]
+  G -- pass --> Q[merge into the wave's central branch<br/>its own tests, generated files, manifests]
   Q -- fail --> T
   Q --> A{all tasks done,<br/>upstreams merged?}
   A -- yes --> RV[review<br/>with the target merged in]
@@ -137,6 +137,14 @@ flowchart LR
   - `--affected`: the tests come from repo-map's import graph, joined by those that load code by path or by package name.
     A path the graph cannot judge (configuration, SQL, fixtures, shell scripts, `conftest.py`, a deleted file) runs its
     steps in full, and in doubt a test runs: a change in `packages/agent-factory` still runs nearly its whole suite.
+  - A wave task's merge also checks what would else fail only when the wave lands, each only for the paths that can break it:
+
+    | Check | Paths |
+    |---|---|
+    | API types against the backend's schema | the app's Python sources, the generated types, the frontend's `package.json` and lockfile |
+    | Copies of the factory's answers | TypeScript sources of `packages/`, `bun.lock`, the copies and their script |
+    | `tests/test_package_manifests.py` | the app's Python sources, the root's and each Python package's `pyproject.toml` |
+
   - `--reuse`: a step is skipped when it passed in the last 7 days on the same inputs: the files whose change reaches it,
     submodule files, the machine's programs and the installed Python packages. A run narrowed to some tests never counts
     as a pass of the whole step, nor does one whose tests skipped for a missing database or missing C4 packages.

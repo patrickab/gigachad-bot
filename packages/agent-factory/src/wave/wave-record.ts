@@ -2,6 +2,8 @@
  * A wave's record: its declaration types, its events and the fold from them to its state, with the stage table and the
  * pure readers of events. Pure: no I/O, no process; `wave-store.ts` keeps the log and folds it through `applyWaveEvent`.
  * - Invariant 8, a wave never waits silently: a `stage` event may carry `detail`, one sentence on why
+ * - `WaveFold.mergeHold` opens at a `building` stage event with `built`; the next event that changes the stage or adds a
+ *   task closes it
  * - A `gate` event stores the `GateStep`s of its run as `gates.ts` gives them; the fold maps them to `WaveGate`
  * - A change of `applyWaveEvent` or `WaveFold` raises `WAVE_FOLD.version` in `wave-store.ts`
  */
@@ -265,6 +267,11 @@ export interface WaveFold extends WaveDeclaration {
    * back to building keeps it. Set by a `built` event or the stage `merged` alone.
    */
   isBuilt: boolean;
+  /**
+   * How long its tasks were done while an upstream held its merge back: `ms` sums the closed holds, `since` is the start
+   * of the open one, else null.
+   */
+  mergeHold: { ms: number; since: string | null };
   /** Only when `stage` is `blocked`. */
   reason: WaveReason | null;
   /** Why the wave is at its stage, when the last `stage` event says (invariant 8); null otherwise. */
@@ -336,7 +343,7 @@ export function initialFold(declaration: WaveDeclaration): WaveFold {
   const after = declared.after ?? [];
   const queued = isQueued || after.length > 0;
   const stage: WaveStage = queued ? "queued" : firstStage(declaration);
-  return { ...declared, after: [...after], started: !queued, stage, isBuilt: false, reason: null, detail: null, tasks: [], reviews: [], gates: [], merge: null, points: null, updates: [], conflicts: [], taskReviews: [], taskPasses: [], fixes: 0, minorsTasks: [], orchestration: null, reviewBegan: false, gatedCommit: null, spent: { since: declaration.createdAt, ms: {} }, timeouts: [] };
+  return { ...declared, after: [...after], started: !queued, stage, isBuilt: false, mergeHold: { ms: 0, since: null }, reason: null, detail: null, tasks: [], reviews: [], gates: [], merge: null, points: null, updates: [], conflicts: [], taskReviews: [], taskPasses: [], fixes: 0, minorsTasks: [], orchestration: null, reviewBegan: false, gatedCommit: null, spent: { since: declaration.createdAt, ms: {} }, timeouts: [] };
 }
 
 /** The stage a wave starts in: `orchestrating` when declared with a goal. */
@@ -359,6 +366,12 @@ function waveGate(event: Extract<WaveEvent, { kind: "gate" }>): WaveGate {
   };
 }
 
+/** Ends the wave's open merge hold at `at`, if there is one, and counts it. */
+function closeMergeHold(fold: WaveFold, at: string): void {
+  const { ms, since } = fold.mergeHold;
+  if (since !== null) fold.mergeHold = { ms: ms + Date.parse(at) - Date.parse(since), since: null };
+}
+
 /** Applies one event to `fold` in place. */
 export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, event: WaveEvent): void {
   switch (event.kind) {
@@ -375,6 +388,7 @@ export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, eve
         fold.tasks.push({ key, title, ...body, after: [...after], ...(model === undefined ? {} : { model }), ...(role === undefined ? {} : { role }), ...(files === undefined ? {} : { files }), ...(review === undefined ? {} : { review }), started: false, sessionId: null, id });
         added.push(key);
       }
+      if (added.length > 0) closeMergeHold(fold, event.at);
       if (event.by === "reviewer") fold.fixes += event.tasks.length;
       if (event.by === "plan") for (const key of added) fold.minorsTasks.push({ key, points: [...(event.points ?? [])], closing: event.closing === true });
       break;
@@ -401,6 +415,8 @@ export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, eve
       fold.stage = event.stage;
       // Not at `reviewing`: a runner of an earlier release gets there without `built` and lands its wave squashed.
       fold.isBuilt ||= event.built === true || event.stage === "merged";
+      if (event.stage !== "building") closeMergeHold(fold, event.at);
+      else if (event.built === true) fold.mergeHold.since ??= event.at;
       fold.reason = event.stage === "blocked" ? event.reason : null;
       fold.detail = event.detail ?? null;
       if (event.stage === "building" || event.stage === "orchestrating") fold.reviewBegan = false;
@@ -600,6 +616,7 @@ function foldUpdate(fold: WaveFold, event: Extract<WaveEvent, { kind: "update" }
     if (event.after !== undefined) {
       fields.push("after");
       fold.spent = closeSpan(fold.spent, fold.stage, event.at);
+      closeMergeHold(fold, event.at);
       fold.after = [...event.after];
       fold.started = false;
       fold.stage = "queued";

@@ -2,12 +2,14 @@
  * The card of the `insights` answer (`insights.ts`, action `actions/actions-insights.ts`): totals and roles, then a
  * block of text per section of the answer. Pure; built on `base/card.ts` with the row helpers of `views/cards.ts`.
  * - The text lists only the first items of a long section; the answer keeps all of them
+ * - A wave's measures show for one wave alone: over all waves the text must not grow by a line per wave for them
  * - An unknown figure reads as unknown or `?`, never as 0
  */
 import {
   CONTEXT_PART_KINDS,
   RUNTIME_PARTS,
   type CommandInsight,
+  type ComparedGroup,
   type ErrorLog,
   type FiveNumbers,
   type FolderWaits,
@@ -29,6 +31,8 @@ import {
   type ToolInputShare,
   type ToolProbes,
   type UsageSum,
+  type WaveComparison,
+  type WaveMeasures,
 } from "../answers.ts";
 import { CHARS_PER_TOKEN } from "../agents/agent-contexts.ts";
 import { card, type FactoryCard } from "../base/card.ts";
@@ -73,7 +77,9 @@ export function insightsCard(answer: Insights): FactoryCard {
   );
   const totalsLine = `${plural(answer.waves, "wave")}, ${plural(totals.tasks, "task")}, ${dollars(totals.cost)}, wall ${knownDuration(totals.wallMs)}, cache ${share(totals.cacheShare)}`;
   const sections = [
+    ...comparisonLines(answer.comparison ?? null),
     `Totals: ${totalsLine}`,
+    ...(scope.kind === "wave" ? (answer.measures ?? []).flatMap(measureLines) : []),
     ...summaryLines(answer.summary ?? null),
     "By role:",
     ...roleLines,
@@ -107,6 +113,80 @@ function summaryLines(summary: InsightSummary | null): string[] {
   const { from, baselineFrom, findings } = summary;
   return [`Stands out since ${from}, against ${baselineFrom} to then:`, ...findings.map(({ tone, title, detail }) => `${tone}: ${title}. ${detail}`)];
 }
+
+const knownTime = (ms: number | null): string => orUnknown(ms, duration);
+const knownCost = (cost: number | null): string => orUnknown(cost, dollars);
+const modelsText = (models: readonly string[]): string => (models.length === 0 ? "unknown" : models.join(", "));
+
+type WakeUp = NonNullable<WaveMeasures["wakeUps"]>[number];
+type ReviewSum = WaveMeasures["reviews"][number];
+const wakeUpText = ({ count, acted, cost }: WakeUp): string => `${count} (${acted} acted) ${knownCost(cost)}`;
+const reviewText = ({ count, cost, ms }: ReviewSum): string => `${count} ${knownCost(cost)} ${duration(ms)}`;
+
+/** What the wave took and cost, its wake-ups by reason and its reviews by scope. */
+function measureLines({ release, releases, coderModels, startToMergeMs, workMs, queuedMs, mergeHoldMs, cost, orchestratorCost, reviewCost, wakeUps, reviews }: WaveMeasures): string[] {
+  const laterReleases = releases.filter((used) => used !== release).map(short);
+  const releaseText = `${orUnknown(release, short)}${laterReleases.length === 0 ? "" : `, then ${laterReleases.join(", ")}`}`;
+  const wakeUpTexts = orUnknown(wakeUps, (byReason) => byReason.map((wakeUp) => `${wakeUp.reason} ${wakeUpText(wakeUp)}`).join(", "));
+  const reviewTexts = reviews.map((review) => `${review.scope} ${reviewText(review)}`);
+  return [
+    `Start to merge: ${knownTime(startToMergeMs)}, without waiting for earlier waves ${knownTime(workMs)}; waited ${duration(queuedMs)} to start, ${duration(mergeHoldMs)} to merge`,
+    `Cost: ${knownCost(cost)}, orchestrator ${knownCost(orchestratorCost)}, reviews ${knownCost(reviewCost)}; release ${releaseText}; coder models ${modelsText(coderModels)}`,
+    `Wake-ups: ${wakeUpTexts}`,
+    `Reviews by scope: ${reviewTexts.length === 0 ? "none" : reviewTexts.join(", ")}`,
+  ];
+}
+
+const COMPARED_FIGURES: readonly { name: string; boxOf: (group: ComparedGroup) => FiveNumbers | null; shown: (value: number) => string }[] = [
+  { name: "start to merge", boxOf: (group) => group.startToMergeMs, shown: duration },
+  { name: "without waiting for earlier waves", boxOf: (group) => group.workMs, shown: duration },
+  { name: "waited to start", boxOf: (group) => group.queuedMs, shown: duration },
+  { name: "waited to merge", boxOf: (group) => group.mergeHoldMs, shown: duration },
+  { name: "cost", boxOf: (group) => group.cost, shown: dollars },
+  { name: "orchestrator cost", boxOf: (group) => group.orchestratorCost, shown: dollars },
+  { name: "review cost", boxOf: (group) => group.reviewCost, shown: dollars },
+];
+
+/** The groups of both sides, `before -> after` per figure. */
+function comparisonLines(comparison: WaveComparison | null): string[] {
+  if (comparison === null) return [];
+  const { split, before, after, leftOut } = comparison;
+  const groupKey = ({ coderModels }: ComparedGroup): string => (coderModels === null ? "All waves" : `Coder models ${modelsText(coderModels)}`);
+  const keys = new Set([...before, ...after].map(groupKey));
+  const groupLines = [...keys].flatMap((key) => {
+    const sides = [before, after].map((groups) => groups.find((group) => groupKey(group) === key));
+    return [`${key}: ${sideBySide(sides, (group) => plural(group.waves, "wave"), "0 waves")}`, ...groupFigureLines(sides).map((line) => `  ${line}`)];
+  });
+  const splitText = split.release === null ? split.at : `release ${short(split.release)}, first used ${split.at}`;
+  const leftOutText = [...leftOut.slice(0, SHOWN_ITEMS).map(short), ...moreThanShown(leftOut.length)].join(", ");
+  return [
+    `Merged waves before -> after ${splitText} (median, quartiles, n waves with the figure):`,
+    ...groupLines,
+    ...(leftOut.length === 0 ? [] : [`Left out, on both sides or without a known start or release: ${plural(leftOut.length, "wave")} (${leftOutText})`]),
+  ];
+}
+
+type ComparedSides = readonly (ComparedGroup | undefined)[];
+
+/** `absent`: the text of a side without such a group. */
+function sideBySide(sides: ComparedSides, shown: (group: ComparedGroup) => string, absent: string): string {
+  return sides.map((group) => (group === undefined ? absent : shown(group))).join(" -> ");
+}
+
+function groupFigureLines(sides: ComparedSides): string[] {
+  const boxText = (box: FiveNumbers, shown: (value: number) => string) => `${shown(box.median)} (${shown(box.q1)} to ${shown(box.q3)}, n ${box.n})`;
+  const figureLines = COMPARED_FIGURES.map(({ name, boxOf, shown }) => `${name}: ${sideBySide(sides, (group) => orUnknown(boxOf(group), (box) => boxText(box, shown)), "unknown")}`);
+  const reasons = new Set(sides.flatMap((group) => group?.wakeUps?.byReason.map(({ reason }) => reason) ?? []));
+  const scopes = new Set(sides.flatMap((group) => group?.reviews.map(({ scope }) => scope) ?? []));
+  return [
+    ...figureLines,
+    `waves with recorded wake-ups: ${sideBySide(sides, ({ wakeUps }) => String(wakeUps?.waves ?? 0), "0")}`,
+    ...[...reasons].map((reason) => `  ${reason}: ${sideBySide(sides, ({ wakeUps }) => orUnknown(wakeUps, ({ byReason }) => entryText(byReason.find((wakeUp) => wakeUp.reason === reason), wakeUpText)), "unknown")}`),
+    ...[...scopes].map((scope) => `reviews ${scope}: ${sideBySide(sides, ({ reviews }) => entryText(reviews.find((review) => review.scope === scope), reviewText), "none")}`),
+  ];
+}
+
+const entryText = <Entry>(entry: Entry | undefined, shown: (entry: Entry) => string): string => (entry === undefined ? "none" : shown(entry));
 
 const PREDATES_RUN_FACTS = "unknown: its waves predate the run facts";
 /** Items shown per list of a section (tools, steps, failing tools, errors); the answer keeps all of them. */

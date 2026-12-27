@@ -324,7 +324,7 @@ async function runOrchestratorTurns() {
   const closing = (summary: string) => ({ done: "answered", closing: { summary, decisions: [{ decision: "CORRECTED-DECISION", reason: "R" }] } });
   const relay = async (prompt: string) => {
     await appendWaveEvent(id, { kind: "message", text: prompt });
-    return relayChanges(await wave(), [], "a message", deps);
+    return relayChanges(await wave(), [], { reason: "supervisor_message", because: "a message" }, deps);
   };
   const corrected = fakePiPrompt(
     toolCall({ name: "bash", input: { command: `true ${SPEND_MARKER}` }, output: "" }),
