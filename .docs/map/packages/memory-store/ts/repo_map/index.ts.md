@@ -147,6 +147,7 @@ Facts:
 | [`renderOverview`](views/render.ts.md#interface-renderOverview) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/views/render.ts | `packages/memory-store/ts/repo_map/index.ts:15` |
 | [`renderRepositoryIndex`](views/render.ts.md#interface-renderRepositoryIndex) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/views/render.ts | `packages/memory-store/ts/repo_map/index.ts:15` |
 | [`repositoryIndexOf`](views/views.ts.md#interface-repositoryIndexOf) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/views/views.ts | `packages/memory-store/ts/repo_map/index.ts:14` |
+| [`subtreeIndexOf`](views/views.ts.md#interface-subtreeIndexOf) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/views/views.ts | `packages/memory-store/ts/repo_map/index.ts:14` |
 | [`writeNotes`](notes/write.ts.md#interface-writeNotes) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/notes/write.ts | `packages/memory-store/ts/repo_map/index.ts:4` |
 
 <a id="interface-KnownRepository"></a>
@@ -616,6 +617,12 @@ Defined in [`packages/memory-store/ts/repo_map/views/render.ts`](views/render.ts
 **`repositoryIndexOf`** · `packages/memory-store/ts/repo_map/index.ts:14` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/repo_map/views/views.ts`](views/views.ts.md#interface-repositoryIndexOf)
+
+<a id="interface-subtreeIndexOf"></a>
+
+**`subtreeIndexOf`** · `packages/memory-store/ts/repo_map/index.ts:14` · re-export · ×0 files · ×0 uses
+
+Defined in [`packages/memory-store/ts/repo_map/views/views.ts`](views/views.ts.md#interface-subtreeIndexOf)
 
 <a id="interface-writeNotes"></a>
 

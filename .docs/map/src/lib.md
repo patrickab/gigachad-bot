@@ -260,7 +260,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`UsageUnavailable`](lib/model_access/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×1 | genai-host did not answer, or answered something unreadable, and no provider has a recent report. | `src/lib/model_access/provider_usage.py:34-35` |
 | [`UserSettings`](lib/storage/user_settings.py.md#interface-UserSettings) | class | ×1 | ×5 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/storage/user_settings.py:39-57` |
 | [`View`](lib/content/share_links.py.md#interface-View) | constant | ×1 | ×1 |  | `src/lib/content/share_links.py:35` |
-| [`WorkspacePreview`](lib/previews/workspace_preview.py.md#interface-WorkspacePreview) | class | ×1 | ×2 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/previews/workspace_preview.py:92-103` |
+| [`WorkspacePreview`](lib/previews/workspace_preview.py.md#interface-WorkspacePreview) | class | ×1 | ×2 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/previews/workspace_preview.py:93-104` |
 | [`WorkspaceTargets`](lib/factory_client/factory_workspaces.py.md#interface-WorkspaceTargets) | class | ×1 | ×1 | The branches a workspace can fork from and land on; `current` is the checkout's own, preselected. | `src/lib/factory_client/factory_workspaces.py:136-140` |
 | [`_is_chat_key`](lib/content/chat_store.py.md#interface-_is_chat_key) | function | ×1 | ×1 | Whether the file at storage *key* is a chat. | `src/lib/content/chat_store.py:619-621` |
 | [`_tree_meta`](lib/content/chat_store.py.md#interface-_tree_meta) | function | ×1 | ×1 | Tree fields, title and what the messages of a parsed chat use, stored beside it. None when *raw* is no chat. | `src/lib/content/chat_store.py:708-728` |
@@ -1867,7 +1867,7 @@ Every per-user setting; None means unset, the frontend's default applies.
 View
 ```
 
-**`WorkspacePreview`** · `src/lib/previews/workspace_preview.py:92-103` · class · ×1 files · ×2 uses
+**`WorkspacePreview`** · `src/lib/previews/workspace_preview.py:93-104` · class · ×1 files · ×2 uses
 
 ```python
 class WorkspacePreview(BaseModel)

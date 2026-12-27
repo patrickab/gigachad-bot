@@ -25,6 +25,7 @@ Facts:
 - [`src/frontend/components/ui/IconButton.tsx`](../../components/ui/IconButton.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
+- [`src/frontend/features/pi/BrowserPanel.tsx`](BrowserPanel.tsx.md)
 - [`src/frontend/features/pi/PreviewAppView.tsx`](PreviewAppView.tsx.md)
 - [`src/frontend/features/pi/PreviewBody.tsx`](PreviewBody.tsx.md)
 - [`src/frontend/features/pi/ThreadPreviewPanel.tsx`](ThreadPreviewPanel.tsx.md)
@@ -39,12 +40,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadPreview`](#interface-useThreadPreview) | function | ×1 | ×1 | The thread's preview; both parts show nothing for a thread without one. | `src/frontend/features/pi/useThreadPreview.tsx:82-91` |
-| [`ThreadPreview`](#interface-ThreadPreview) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useThreadPreview.tsx:74-79` |
+| [`useThreadPreview`](#interface-useThreadPreview) | function | ×1 | ×1 | The thread's preview; both parts show nothing for a thread without one. | `src/frontend/features/pi/useThreadPreview.tsx:100-110` |
+| [`ThreadPreview`](#interface-ThreadPreview) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useThreadPreview.tsx:90-97` |
 
 <a id="interface-useThreadPreview"></a>
 
-**`useThreadPreview`** · `src/frontend/features/pi/useThreadPreview.tsx:82-91` · function · ×1 files · ×1 uses
+**`useThreadPreview`** · `src/frontend/features/pi/useThreadPreview.tsx:100-110` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useThreadPreview(threadId: string): ThreadPreview
@@ -54,7 +55,7 @@ The thread's preview; both parts show nothing for a thread without one.
 
 <a id="interface-ThreadPreview"></a>
 
-**`ThreadPreview`** · `src/frontend/features/pi/useThreadPreview.tsx:74-79` · interface · ×0 files · ×0 uses
+**`ThreadPreview`** · `src/frontend/features/pi/useThreadPreview.tsx:90-97` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface ThreadPreview

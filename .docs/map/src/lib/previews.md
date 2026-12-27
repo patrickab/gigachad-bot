@@ -40,7 +40,7 @@ Changes made by agents have to be tried in a running app without touching the us
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PreviewError`](previews/preview_runtime.py.md#interface-PreviewError) | class | ×6 | ×6 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/previews/preview_runtime.py:101-102` |
-| [`WorkspacePreview`](previews/workspace_preview.py.md#interface-WorkspacePreview) | class | ×2 | ×3 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/previews/workspace_preview.py:92-103` |
+| [`WorkspacePreview`](previews/workspace_preview.py.md#interface-WorkspacePreview) | class | ×2 | ×3 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/previews/workspace_preview.py:93-104` |
 | [`COPY_ACTIONS`](previews/preview_plans.py.md#interface-COPY_ACTIONS) | constant | ×1 | ×1 |  | `src/lib/previews/preview_plans.py:55` |
 | [`FedFolders`](previews/preview_plans.py.md#interface-FedFolders) | class | ×1 | ×2 | Where a preview with the data folder *data_dir* and the memory stores *stores* keeps what it is fed. | `src/lib/previews/preview_plans.py:74-104` |
 | [`NoFreePreviewPort`](previews/preview_runtime.py.md#interface-NoFreePreviewPort) | class | ×1 | ×1 | Every port of `PREVIEW_PORTS` is held or listened on. | `src/lib/previews/preview_runtime.py:105-106` |
@@ -62,7 +62,7 @@ class PreviewError(RuntimeError)
 
 A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why.
 
-**`WorkspacePreview`** · `src/lib/previews/workspace_preview.py:92-103` · class · ×2 files · ×3 uses
+**`WorkspacePreview`** · `src/lib/previews/workspace_preview.py:93-104` · class · ×2 files · ×3 uses
 
 ```python
 class WorkspacePreview(BaseModel)

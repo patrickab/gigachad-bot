@@ -14,13 +14,11 @@ import { fakePiNativeCommand } from "../../../harness-bridge/test/support/fakePi
 import { stopService } from "../../../harness-bridge/src/pi/client.ts";
 import { callMcpTool, initializeMcp, listMcpTools, type McpHttpEntry } from "../../../harness-bridge/test/support/mcpClient.ts";
 import { connectEngine } from "../base/engine.ts";
-import { lockHeld } from "../base/lock.ts";
 import { agentConfigPath } from "../base/settings.ts";
 import { ownFactoryRoot } from "../base/release-roots.ts";
 import { releasesDir } from "../base/home.ts";
-import { stopProcesses } from "../base/spawn.ts";
 import { fakePiEngine, until, type FakePiEngine } from "../base/base-test-kit.ts";
-import { TASK_ENTRY, writeSession } from "../task/core-test-kit.ts";
+import { stopToolServer, TASK_ENTRY, writeSession } from "../task/core-test-kit.ts";
 import { writeTask, type TaskRecord } from "../task/tasks.ts";
 import { openQuestions, pendingMessages, pendingPosts, pointClientAt, postMessage, type PoolQuestion } from "./message-client.ts";
 import { openMessageHost } from "./message-host.ts";
@@ -53,12 +51,6 @@ async function boundEntry(role: string, tools: string[], session: string): Promi
   const entry = { url, headers };
   await initializeMcp(entry);
   return entry;
-}
-
-async function stopToolServer(): Promise<void> {
-  const { lock } = toolServerPaths();
-  const pid = Number((await readFile(lock, "utf8").catch(() => "")).split(" ")[0]);
-  await stopProcesses(async () => ((await lockHeld(lock)) ? [pid] : []), "the tool server");
 }
 
 const serverPid = async () => (await readFile(toolServerPaths().lock, "utf8")).split(" ")[0]!;
@@ -448,3 +440,17 @@ test(
   },
   WAKE_TIMEOUT_MS + 30_000,
 );
+
+test("stopping the tool server passes over a lock whose server is gone", async () => {
+  await stopToolServer();
+  const ended = Bun.spawn(["true"]);
+  await ended.exited;
+  const { lock } = toolServerPaths();
+  await mkdir(join(lock, ".."), { recursive: true });
+  await writeFile(lock, `${ended.pid} 1\n`);
+  try {
+    await stopToolServer();
+  } finally {
+    await rm(lock, { force: true });
+  }
+}, 15_000);

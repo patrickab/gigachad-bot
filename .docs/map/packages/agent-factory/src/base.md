@@ -121,12 +121,12 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`recordRunFact`](base/run-facts.ts.md#interface-recordRunFact) | function | ×13 | ×16 | Appends one fact; never throws: a failed write is a tool failure of the factory and the caller goes on. | `packages/agent-factory/src/base/run-facts.ts:277-283` |
 | [`resolveSettings`](base/settings.ts.md#interface-resolveSettings) | function | ×13 | ×15 | Each key: the last layer that sets it, else the table's default. `models` and `roles` merge per name over… | `packages/agent-factory/src/base/settings.ts:240-251` |
 | [`primaryCheckout`](base/git.ts.md#interface-primaryCheckout) | function | ×12 | ×18 | Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). | `packages/agent-factory/src/base/git.ts:213-216` |
+| [`lockHeld`](base/lock.ts.md#interface-lockHeld) | re-export | ×11 | ×14 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`memoryStoreRoot`](base/store.ts.md#interface-memoryStoreRoot) | function | ×11 | ×16 | Where memory-store keeps its stores: `MEMORY_STORE_ROOT`, else `~/.pi/memory_store`. | `packages/agent-factory/src/base/store.ts:19-21` |
 | [`outputTail`](base/util.ts.md#interface-outputTail) | function | ×11 | ×16 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:69-71` |
 | [`FactoryConfig`](base/config.ts.md#interface-FactoryConfig) | interface | ×10 | ×20 |  | `packages/agent-factory/src/base/config.ts:31-75` |
 | [`RunFacts`](base/run-facts.ts.md#interface-RunFacts) | type | ×10 | ×18 |  | `packages/agent-factory/src/base/run-facts.ts:101-118` |
 | [`currentFactoryRoot`](base/release-roots.ts.md#interface-currentFactoryRoot) | function | ×10 | ×14 | The factory root of the current release, also when its folder is gone (the start then fails naming it); without a… | `packages/agent-factory/src/base/release-roots.ts:59-64` |
-| [`lockHeld`](base/lock.ts.md#interface-lockHeld) | re-export | ×10 | ×13 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`JobKind`](base/job.ts.md#interface-JobKind) | interface | ×9 | ×9 | A kind of detached job; its own module (proofs, land hooks, scouts, architect) owns its paths and its record. | `packages/agent-factory/src/base/job.ts:16-31` |
 | [`NO_USAGE`](base/util.ts.md#interface-NO_USAGE) | constant | ×9 | ×13 |  | `packages/agent-factory/src/base/util.ts:142` |
 | [`addUsage`](base/util.ts.md#interface-addUsage) | function | ×9 | ×11 | `a` plus `b`, null when both are. | `packages/agent-factory/src/base/util.ts:145` |
@@ -514,6 +514,8 @@ export async function primaryCheckout(exec: Exec, cwd: string): Promise<{ primar
 
 Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives).
 
+**`lockHeld`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×11 files · ×14 uses
+
 **`memoryStoreRoot`** · `packages/agent-factory/src/base/store.ts:19-21` · function · ×11 files · ×16 uses
 
 ```ts
@@ -549,8 +551,6 @@ export async function currentFactoryRoot(): Promise<string>
 ```
 
 The factory root of the current release, also when its folder is gone (the start then fails naming it); without a `current` link the running code's.
-
-**`lockHeld`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×10 files · ×13 uses
 
 **`JobKind`** · `packages/agent-factory/src/base/job.ts:16-31` · interface · ×9 files · ×9 uses
 

@@ -153,7 +153,7 @@ ${PROMPT_NO_FULL_SUITES}
 - Do not commit, and run no tests or gates`;
 
 /** The line every role's map parts carry. */
-export const MAP_READ_LINE = "\`map_read\` gives more of the map, by directory or by file, at three detail levels: summary, description and full.";
+export const MAP_READ_LINE = "\`map_read\` gives more of the map, by directory or by file, at three detail levels: summary, description and full; one directory in \`directories\` with \`files: true\` lists every file below it.";
 
 /** The line every coder's first message ends with. */
 export const CODER_REQUEST_LINE = "This request names what to read; read no other documentation. Ignore diagnostics about lines you did not change.";

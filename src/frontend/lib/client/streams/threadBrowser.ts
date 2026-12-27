@@ -146,6 +146,7 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
   let isStartDue = false
   /** The drawn frame of the current socket whose ack waits for the app to be visible. */
   let heldAckSeq: number | undefined
+  let pages: BrowserPage[] = []
 
   function sendStart(): void {
     if (!isStartDue || !isOpen) return
@@ -195,7 +196,13 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
       if (isControlChanged) sendFrameRate()
       listener.onStatus(status)
     } else if (message?.type === "tabs") {
-      listener.onPages(parsePages(message))
+      pages = parsePages(message)
+      listener.onPages(pages)
+    } else if (message?.type === "url" && typeof message.url === "string") {
+      // agent-browser sends `tabs` only after its own commands; any other navigation of the active page comes as this alone
+      const { url } = message
+      pages = pages.map((page) => (page.isActive ? { ...page, url } : page))
+      listener.onPages(pages)
     }
   }
 
@@ -204,6 +211,7 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
     isOpen = false
     isHeldByYou = false
     heldAckSeq = undefined
+    pages = []
     listener.onStatus(null)
     const closeReason = reason || null
     if (FINAL_CLOSE_CODES.has(code)) {

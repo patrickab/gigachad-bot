@@ -50,7 +50,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`SCOUT_MEMORY_SECTION`](#interface-SCOUT_MEMORY_SECTION) | constant | ×2 | ×2 | The report's last section, appended by the scout runner from its written log, never asked of the model. | `packages/agent-factory/src/agents/prompts.ts:170` |
 | [`CODER_REQUEST_LINE`](#interface-CODER_REQUEST_LINE) | constant | ×1 | ×1 | The line every coder's first message ends with. | `packages/agent-factory/src/agents/prompts.ts:159` |
-| [`MAP_READ_LINE`](#interface-MAP_READ_LINE) | constant | ×1 | ×5 | The line every role's map parts carry. | `packages/agent-factory/src/agents/prompts.ts:156` |
+| [`MAP_READ_LINE`](#interface-MAP_READ_LINE) | constant | ×1 | ×6 | The line every role's map parts carry. | `packages/agent-factory/src/agents/prompts.ts:156` |
 | [`PROMPT_ARCHITECT`](#interface-PROMPT_ARCHITECT) | constant | ×1 | ×1 | The architect (src/plan/architect.ts; owner decision 2026-12-01: tier big, thinking medium, its inputs injected into… | `packages/agent-factory/src/agents/prompts.ts:125` |
 | [`PROMPT_CODER`](#interface-PROMPT_CODER) | constant | ×1 | ×1 |  | `packages/agent-factory/src/agents/prompts.ts:86-99` |
 | [`PROMPT_CODER_TIERS`](#interface-PROMPT_CODER_TIERS) | constant | ×1 | ×1 | Which tier a coder gets: the one wording, for the orchestrator's prompt and for the `model` field of a wave's task. It… | `packages/agent-factory/src/agents/prompts.ts:114-115` |
@@ -96,7 +96,7 @@ The line every coder's first message ends with.
 
 <a id="interface-MAP_READ_LINE"></a>
 
-**`MAP_READ_LINE`** · `packages/agent-factory/src/agents/prompts.ts:156` · constant · ×1 files · ×5 uses
+**`MAP_READ_LINE`** · `packages/agent-factory/src/agents/prompts.ts:156` · constant · ×1 files · ×6 uses
 
 ```ts
 export const MAP_READ_LINE

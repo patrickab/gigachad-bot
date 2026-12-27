@@ -2,6 +2,7 @@
  * The map tools of every agent over the `repo-map` package: `map_read` and `map_write`.
  * - `map_read`: without a path the repository index (`files: true` adds each directory's files); a list of `directories`
  *   or of `files` answers their views at the context's commit (default detail: full for one path, description for several);
+ *   one directory with `files` true or false answers the index of its subtree, with or without files;
  *   an unknown path is answered as unknown in its entry and fails nothing else; a long answer comes in parts (`diff-pages.ts`)
  * - A supervisor session gets `map_read` only (`SUPERVISOR_MAP_READ`): its cwd's checkout at HEAD, nothing logged
  * - `map_write`: a structured overview (or its confirm), a file note, a batch of notes or a confirm of notes; notes are
@@ -29,6 +30,7 @@ import {
   renderMapViews,
   renderOverview,
   renderRepositoryIndex,
+  subtreeIndexOf,
   headCommit,
   repoStoreName,
   writeNote,
@@ -91,7 +93,7 @@ const READ_PARAMS = obj({
   directories: opt(arr(str(), { description: `Directories (${DIRECTORY_HINT}): their views`, minItems: 1 })),
   files: opt(
     union([arr(str(), { minItems: 1 }), bool()], {
-      description: `A list of files (${FILE_HINT}): their views, a file's full view holds the content hash a note write passes back; \`true\` without \`directories\`: the index with each directory's files`,
+      description: `A list of files (${FILE_HINT}): their views, a file's full view holds the content hash a note write passes back; \`true\` without \`directories\`: the index with each directory's files; \`true\` or \`false\` with one directory: the index of everything below it, with or without files`,
     }),
   ),
   detail: opt(oneOf(MAP_DETAILS, { description: "Views: summary, description or full; default full for one path, description for several" })),
@@ -161,10 +163,15 @@ async function readMap(params: ReadParams, location: MapLocation, reader: MapAge
   const { store, cwd, commit } = location;
   const { directories, files, detail, part = 1 } = params;
   const fileList = Array.isArray(files) ? files : undefined;
-  if (directories !== undefined && files !== undefined) return toolError("map_read: give `directories` or `files`, not both");
-  if (directories === undefined && fileList === undefined) {
-    if (detail !== undefined) return toolError("map_read: `detail` needs `directories` or `files`");
-    return toolText(textPage(renderRepositoryIndex(await readRepositoryIndex(cwd, { store, commit, files: files === true })), part));
+  if (directories !== undefined && fileList !== undefined) return toolError("map_read: give `directories` or `files`, not both");
+  const isIndexRead = fileList === undefined && (directories === undefined || files !== undefined);
+  if (isIndexRead) {
+    if (detail !== undefined) return toolError("map_read: `detail` needs `directories` or a list of `files`, the index has none");
+    if (directories !== undefined && directories.length > 1) return toolError("map_read: `files` true or false takes one directory");
+    const index = await readRepositoryIndex(cwd, { store, commit, files: files === true });
+    const subtree = subtreeIndexOf(index, directoryPath(directories?.[0] ?? ""));
+    const text = "kind" in subtree ? renderMapViews([subtree]) : renderRepositoryIndex(subtree);
+    return toolText(textPage(text, part));
   }
   const paths = directories?.map(directoryPath) ?? fileList!;
   const viewDetail = detail ?? (paths.length === 1 ? "full" : "description");
@@ -297,6 +304,7 @@ const MAP_READ: MapToolDefinition<ReadParams> = {
   label: "Map read",
   description: `Read the repository's map.
 - Without params: the repository index, every directory with its summary; \`files: true\` adds each directory's files
+- One directory in \`directories\` with \`files\` true or false: everything nested below it, as an index of directories with or without their files
 - \`directories\` or \`files\` (a list, never both): their views at \`detail\` summary, description or full; default full for one path, description for several
   - A directory's full view: its overview with version and stale reasons, its own files with their states, direct subdirectories, entry points and imports
   - A file's full view: its note with the content hash a note write passes back
