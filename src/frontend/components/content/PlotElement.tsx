@@ -20,7 +20,7 @@ import { chartHeightFor, readPlotTheme, subplotRowsFor, themedPlotLayout, withAp
 
 // Plotly touches `window` and is sizable (a few hundred KB minified even with the
 // "dist-min" bundle), so it must load lazily, client-only, and only for chats that
-// actually call the `sandbox_plot` tool, never in the server bundle or an idle chat's payload.
+// actually show a plot, never in the server bundle or an idle chat's payload.
 async function loadPlot() {
   const [{ default: createPlotlyComponent }, { default: Plotly }] = await Promise.all([
     import("react-plotly.js/factory"),
@@ -89,7 +89,7 @@ const sizeUpdate = (host: HTMLElement, width: number, height: number, fill: bool
   return next.width > 0 && !isUnchanged ? next : current
 }
 
-/** Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can
+/** Renders a figure a plot tool produced. Theme values remain defaults the model can
  *  override; dimensions and hover behavior are controlled by the chat host. Memoized: canvas
  *  pan/zoom re-renders its host every frame while the figure stays the same object. */
 export const PlotElement = memo(function PlotElement({ figure, fill = false, name }: PlotElementProps) {

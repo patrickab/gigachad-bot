@@ -90,3 +90,16 @@ def test_thinking_levels_are_pis_ladder_and_unknown_reads_as_none(tmp_path, monk
     assert pi_models.thinking_levels("anthropic/claude-opus-4-5") == ["off", "minimal", "low", "medium", "high"]
     assert pi_models.thinking_levels("anthropic/claude-3-haiku") == []
     assert pi_models.thinking_levels("anthropic/unlisted") is None
+
+
+def test_a_model_list_that_could_not_be_read_hides_no_image_and_is_read_again(tmp_path, monkeypatch):
+    _start_genai_host(tmp_path)
+    answers = [httpx.Response(503), httpx.Response(200, json={"object": "list", "data": ENTRIES})]
+    requests = _serve(monkeypatch, lambda _request: answers.pop(0))
+
+    assert pi_models.sees_images("anthropic/claude-opus-4-5")
+
+    assert pi_models.sees_images("litellm_proxy/anthropic/claude-opus-4-5")
+    assert not pi_models.sees_images("anthropic/claude-3-haiku")
+    assert not pi_models.sees_images("anthropic/not-served")
+    assert len(requests) == 2

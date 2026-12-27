@@ -64,7 +64,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlotElement`](#interface-PlotElement) | constant | ×9 | ×11 | Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can override; dimensions and… | `src/frontend/components/content/PlotElement.tsx:95-256` |
+| [`PlotElement`](#interface-PlotElement) | constant | ×9 | ×11 | Renders a figure a plot tool produced. Theme values remain defaults the model can override; dimensions and hover… | `src/frontend/components/content/PlotElement.tsx:95-256` |
 | [`hasFormula`](#interface-hasFormula) | function | ×0 | ×0 | Whether any text in a figure, or in a part of one, holds a `$…$` formula. | `src/frontend/components/content/PlotElement.tsx:54-58` |
 
 <a id="interface-PlotElement"></a>
@@ -75,7 +75,7 @@ Facts:
 export const PlotElement
 ```
 
-Renders a figure the `sandbox_plot` tool produced. Theme values remain defaults the model can
+Renders a figure a plot tool produced. Theme values remain defaults the model can
  override; dimensions and hover behavior are controlled by the chat host. Memoized: canvas
  pan/zoom re-renders its host every frame while the figure stays the same object.
 

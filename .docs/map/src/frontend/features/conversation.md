@@ -73,6 +73,7 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | --- | --- | --- | --- | --- | --- |
 | [`ChatInputHandle`](conversation/composer/ChatInput.tsx.md#interface-ChatInputHandle) | interface | ×7 | ×9 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:85-96` |
 | [`ToolRun`](conversation/tools/types.ts.md#interface-ToolRun) | interface | ×4 | ×4 | Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events. | `src/frontend/features/conversation/tools/types.ts:15-23` |
+| [`CompleteDraft`](conversation/composer/CompletionMenu.tsx.md#interface-CompleteDraft) | type | ×3 | ×4 | Suggestions for `text` with the caret at `caret`, empty for none. | `src/frontend/features/conversation/composer/CompletionMenu.tsx:29` |
 | [`ComposerDock`](conversation/ComposerDock.tsx.md#interface-ComposerDock) | function | ×3 | ×6 | The composer `children` floating at the bottom of `dock`'s column, with the greeting above it while lifted. The dock… | `src/frontend/features/conversation/ComposerDock.tsx:68-87` |
 | [`ConversationColumn`](conversation/ConversationColumn.tsx.md#interface-ConversationColumn) | function | ×3 | ×3 | The column of a conversation's turns, shared by the chat and Pi: every turn a card, open or collapsed to its header… | `src/frontend/features/conversation/ConversationColumn.tsx:175-548` |
 | [`ConversationReveal`](conversation/ConversationColumn.tsx.md#interface-ConversationReveal) | interface | ×3 | ×3 | A turn to mount, open and scroll to, once per `seq`. | `src/frontend/features/conversation/ConversationColumn.tsx:50-55` |
@@ -85,7 +86,6 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`AttachMenuItem`](conversation/composer/ChatInput.tsx.md#interface-AttachMenuItem) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:79-83` |
 | [`AttachmentPreview`](conversation/preview/AttachmentPreview.tsx.md#interface-AttachmentPreview) | function | ×2 | ×2 | Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel. | `src/frontend/features/conversation/preview/AttachmentPreview.tsx:97-105` |
 | [`ChatInput`](conversation/composer/ChatInput.tsx.md#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:98-357` |
-| [`CompleteDraft`](conversation/composer/CompletionMenu.tsx.md#interface-CompleteDraft) | type | ×2 | ×2 | Suggestions for `text` with the caret at `caret`, empty for none. | `src/frontend/features/conversation/composer/CompletionMenu.tsx:29` |
 | [`ImageContent`](conversation/tools/types.ts.md#interface-ImageContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:5` |
 | [`PairedResult`](conversation/tools/DiffView.tsx.md#interface-PairedResult) | function | ×2 | ×3 | A tool's text output; `isError`: all of it is the error message. A long one shows its `keep` end first. | `src/frontend/features/conversation/tools/DiffView.tsx:170-182` |
 | [`REPLY`](conversation/answerPassage.ts.md#interface-REPLY) | constant | ×2 | ×2 | Every answer of a conversation is one document: the agent wrote them and finds the quote. | `src/frontend/features/conversation/answerPassage.ts:7` |
@@ -147,6 +147,14 @@ export interface ToolRun
 ```
 
 Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events.
+
+**`CompleteDraft`** · `src/frontend/features/conversation/composer/CompletionMenu.tsx:29` · type · ×3 files · ×4 uses
+
+```tsx
+export type CompleteDraft
+```
+
+Suggestions for `text` with the caret at `caret`, empty for none.
 
 **`ComposerDock`** · `src/frontend/features/conversation/ComposerDock.tsx:68-87` · function · ×3 files · ×6 uses
 
@@ -263,14 +271,6 @@ Show `attachment`, nothing while it is null: an image in a floating window, anyt
 ```tsx
 export const ChatInput
 ```
-
-**`CompleteDraft`** · `src/frontend/features/conversation/composer/CompletionMenu.tsx:29` · type · ×2 files · ×2 uses
-
-```tsx
-export type CompleteDraft
-```
-
-Suggestions for `text` with the caret at `caret`, empty for none.
 
 **`ImageContent`** · `src/frontend/features/conversation/tools/types.ts:5` · interface · ×2 files · ×2 uses
 

@@ -9,7 +9,7 @@ Holders of references, read from `documents.meta` so no body is scanned per dele
 - chat uploads are held by every chat whose messages show them: a branch copies its parent's messages, a merge the branch's.
   They are compared by chat ID and file name (`upload_id`), as URLs keep the project slug and server of upload time.
   While a stored chat cannot be read, or shows an attachment of that name without telling where it lies, an upload stays
-- sandbox files are held by every chat whose messages show them, and by sandbox records: `SandboxService` deletes them
+- sandbox files are held by every chat whose messages show them, and by sandbox records: `SandboxFiles` deletes them
 
 Derived data, deleted once unused: library PDFs `PDFs/<name>`, PDF annotation canvases `pdf-annotation/<sha256>.canvas`
 (their mutation log and share rows follow by foreign key) and project documents `project/<slug>/document/...`. MinerU

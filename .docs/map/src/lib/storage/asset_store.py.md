@@ -26,7 +26,7 @@ PostgreSQL storage for binary application state (uploads, PDFs, drawings).
 - [`src/backend/routes/fileviewer.py`](../../backend/routes/fileviewer.py.md)
 - [`src/backend/routes/workbench.py`](../../backend/routes/workbench.py.md)
 - [`src/lib/assistant/image_paths.py`](../assistant/image_paths.py.md)
-- [`src/lib/assistant/sandbox_service.py`](../assistant/sandbox_service.py.md)
+- [`src/lib/assistant/sandbox_files.py`](../assistant/sandbox_files.py.md)
 - [`src/lib/content/attachment_materialize.py`](../content/attachment_materialize.py.md)
 - [`src/lib/content/attachments.py`](../content/attachments.py.md)
 - [`src/lib/content/document_service.py`](../content/document_service.py.md)
@@ -38,13 +38,13 @@ PostgreSQL storage for binary application state (uploads, PDFs, drawings).
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AssetStore`](#interface-AssetStore) | class | ×17 | ×62 | A binary asset store permanently scoped to one authenticated user. | `src/lib/storage/asset_store.py:51-186` |
+| [`AssetStore`](#interface-AssetStore) | class | ×17 | ×61 | A binary asset store permanently scoped to one authenticated user. | `src/lib/storage/asset_store.py:51-186` |
 | [`Asset`](#interface-Asset) | class | ×5 | ×11 |  | `src/lib/storage/asset_store.py:40-48` |
 | [`ASSET_KINDS`](#interface-ASSET_KINDS) | constant | ×0 | ×0 |  | `src/lib/storage/asset_store.py:27` |
 
 <a id="interface-AssetStore"></a>
 
-**`AssetStore`** · `src/lib/storage/asset_store.py:51-186` · class · ×17 files · ×62 uses
+**`AssetStore`** · `src/lib/storage/asset_store.py:51-186` · class · ×17 files · ×61 uses
 
 ```python
 class AssetStore

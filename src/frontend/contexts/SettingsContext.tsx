@@ -16,13 +16,6 @@ export interface TabConfig {
   selectedPrompt: string | null
   reasoningEffort: string
   downscaleImages: boolean
-  researchFastModel: string
-  researchSmartModel: string
-  researchStrategicModel: string
-  researchDepth: number
-  researchBreadth: number
-  researchReasoning: string
-  researchReportType: string
   searchSystemInstructions: string
   searchDomain: string
   /** The tools the tab's chat may call, null until the user settings are loaded. */
@@ -36,13 +29,6 @@ export const DEFAULT_TAB_CONFIG: TabConfig = {
   selectedPrompt: null,
   reasoningEffort: "medium",
   downscaleImages: true,
-  researchFastModel: "",
-  researchSmartModel: "",
-  researchStrategicModel: "",
-  researchDepth: 2,
-  researchBreadth: 4,
-  researchReasoning: "medium",
-  researchReportType: "deep",
   searchSystemInstructions: "",
   searchDomain: "",
   tools: null,

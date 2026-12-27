@@ -1,4 +1,4 @@
-"""Draw a Plotly figure from a Python script an agent wrote, in the disposable sandbox.
+"""Draw a Plotly figure from a Python script an agent or a chat's model wrote, in the disposable sandbox.
 
 - Consumes a `SandboxRunner` (`lib.assistant.agent_sandbox_adapter`); no workspace, no secrets, no model call
 - Provides the figure as JSON, or `PlotFailed` with the text its author repairs the script from
@@ -12,10 +12,10 @@ import json
 from typing import Any
 
 from lib.assistant.agent_sandbox_adapter import SandboxRunner, SandboxScriptError
-from lib.assistant.sandbox_service import SCRIPT_TIMEOUT_SECONDS
 
 _PROFILE = "gigachad"
 _MAX_ERROR_CHARS = 2000
+_TIMEOUT_SECONDS = 60.0
 
 # Runs in the sandbox. Prints the figure the script printed, else the one it left in `fig`, else {"error": ...}.
 # Plotly lists every valid property (27,000 characters for a layout) between the wrong name and its suggestion: that list goes.
@@ -71,7 +71,7 @@ async def draw(runner: SandboxRunner, script: str) -> dict[str, Any]:
     """The Plotly figure *script* prints with `print(fig.to_json())` or leaves in `fig`."""
     wrapped = _WRAPPER.replace("__SCRIPT__", repr(script))
     try:
-        output = await runner.run_script(wrapped, profile=_PROFILE, interpreter="venv", timeout=SCRIPT_TIMEOUT_SECONDS)
+        output = await runner.run_script(wrapped, profile=_PROFILE, interpreter="venv", timeout=_TIMEOUT_SECONDS)
     except SandboxScriptError as error:
         raise PlotFailed(str(error)[-_MAX_ERROR_CHARS:]) from error
     try:

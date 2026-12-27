@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/chat/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Chat Skills
+         * @description The skills a message calls by opening with `$<name>`.
+         */
+        get: operations["get_chat_skills_api_chat_skills_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/chat": {
         parameters: {
             query?: never;
@@ -5296,16 +5316,15 @@ export interface components {
             /**
              * @default {
              *       "search_system_instructions": "",
-             *       "search_domain": "",
-             *       "research_fast_model": "",
-             *       "research_smart_model": "",
-             *       "research_strategic_model": "",
-             *       "research_depth": 2,
-             *       "research_breadth": 4,
-             *       "research_report_type": "deep"
+             *       "search_domain": ""
              *     }
              */
             tool_options: components["schemas"]["ToolOptions"];
+            /**
+             * Draws Diagrams
+             * @default false
+             */
+            draws_diagrams: boolean;
         };
         /** ChatSearchHit */
         ChatSearchHit: {
@@ -5338,6 +5357,13 @@ export interface components {
         ChatSearchResponse: {
             /** Hits */
             hits: components["schemas"]["ChatSearchHit"][];
+        };
+        /** ChatSkillEntry */
+        ChatSkillEntry: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
         };
         /**
          * ChatSnapshot
@@ -8473,7 +8499,7 @@ export interface components {
         };
         /**
          * ToolOptions
-         * @description Hold the per-request settings the browser already owns.
+         * @description The per-request settings the browser owns.
          */
         ToolOptions: {
             /**
@@ -8486,38 +8512,6 @@ export interface components {
              * @default
              */
             search_domain: string;
-            /**
-             * Research Fast Model
-             * @default
-             */
-            research_fast_model: string;
-            /**
-             * Research Smart Model
-             * @default
-             */
-            research_smart_model: string;
-            /**
-             * Research Strategic Model
-             * @default
-             */
-            research_strategic_model: string;
-            /**
-             * Research Depth
-             * @default 2
-             */
-            research_depth: number;
-            /**
-             * Research Breadth
-             * @default 4
-             */
-            research_breadth: number;
-            /** Research Reasoning */
-            research_reasoning?: string | null;
-            /**
-             * Research Report Type
-             * @default deep
-             */
-            research_report_type: string;
         };
         /** ToolOutputAnswer */
         ToolOutputAnswer: {
@@ -9183,6 +9177,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    get_chat_skills_api_chat_skills_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatSkillEntry"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

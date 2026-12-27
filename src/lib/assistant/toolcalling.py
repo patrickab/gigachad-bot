@@ -1,15 +1,17 @@
-"""Offer, parse, dispatch, and answer with at most one tool call per turn.
+"""Offer tools to a chat model, run the calls it makes and give it the results, until it answers.
 
-Closing or cancelling a turn closes its model stream and cancels its running tool. Every generator here is therefore read
-inside `aclosing`: a bare `async for` leaves a suspended inner generator open until it is garbage collected.
+- What the tools are and how a call runs is the caller's (`lib.assistant.chat_tools`): this module knows neither
+- One answer runs at most `MAX_TOOL_CALLS` calls; the round after the last one offers no tools, so the turn always ends in text
+- Closing or cancelling a turn closes its model stream and cancels its running tool. Every generator here is therefore read
+  inside `aclosing`: a bare `async for` leaves a suspended inner generator open until it is garbage collected
 """
 
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncGenerator, Awaitable, Callable, Iterable
+from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
 from contextlib import aclosing
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 import json
 import time
 from typing import Any, TypedDict
@@ -18,26 +20,37 @@ from uuid import uuid4
 from lib.foundation.llm_json import extract_json_from_llm
 from lib.model_access import completions
 
-__all__ = [
-    "Source",
-    "Stage",
-    "ToolCatalog",
-    "ToolDefinition",
-    "ToolOutcome",
-    "sandbox_unavailable",
-    "stream_tool_turn",
-]
+MAX_TOOL_CALLS = 12
+# Without it a model that wanted another call ends its answer empty.
+_OUT_OF_CALLS = "No more tool calls are possible in this answer. Answer now with what you have."
+# Info strings of a fenced block that may hold a tool call written as text.
+_CALL_FENCES = ("", "json", "tool_call", "tool_code")
 
 type Stage = Callable[[str], None]
 
 
 class Source(TypedDict):
-    """One cited web source; `content` is the evidence text the model sees, never the browser."""
+    """One cited web source."""
 
     label: str
     url: str
     title: str
-    content: str
+
+
+@dataclass(frozen=True)
+class Tool:
+    """A tool as the model is offered it."""
+
+    name: str
+    description: str
+    parameters: dict[str, Any]
+
+    @property
+    def spec(self) -> dict[str, Any]:
+        return {
+            "type": "function",
+            "function": {"name": self.name, "description": self.description, "parameters": self.parameters},
+        }
 
 
 @dataclass(frozen=True)
@@ -58,24 +71,30 @@ class ToolOutcome:
     sources: list[Source] = field(default_factory=list)
     detail: dict[str, Any] = field(default_factory=dict)
     error: str | None = None
-    sandbox: dict[str, Any] | None = None
+    # Data URIs only the model gets, with `content`.
+    images: list[str] = field(default_factory=list)
 
     def result_event(self, call: ToolCall) -> dict[str, Any]:
-        """The browser's `tool_result` payload: everything except model content and source evidence."""
+        """The browser's `tool_result` payload: everything except what only the model gets."""
         return {
             "id": call.id,
             "name": call.name,
             "summary": self.summary,
-            "sources": [{key: value for key, value in source.items() if key != "content"} for source in self.sources],
+            "sources": self.sources,
             "detail": self.detail,
             "error": self.error,
-            "sandbox": self.sandbox,
         }
 
+    def message(self, call: ToolCall) -> dict[str, Any]:
+        """The model's tool message."""
+        content: str | list[dict[str, Any]] = self.content
+        if self.images:
+            pictures = [{"type": "image_url", "image_url": {"url": image}} for image in self.images]
+            content = [{"type": "text", "text": self.content}, *pictures]
+        return {"role": "tool", "tool_call_id": call.id, "content": content}
 
-def sandbox_unavailable(tool: str) -> ToolOutcome:
-    """Report that a sandbox-backed tool has no sandbox service configured."""
-    return ToolOutcome(content=f"The {tool} tool is not configured.", summary="Unavailable", error="sandbox_service_unavailable")
+
+type RunTool = Callable[[ToolCall, Stage], Awaitable[ToolOutcome]]
 
 
 @dataclass(frozen=True)
@@ -114,121 +133,30 @@ class StageTimeline:
         return self._snapshot()
 
 
-def _no_stage(_label: str) -> None:
-    """Discard stage reports when no timeline listens."""
+async def _outcome(run: RunTool, call: ToolCall, stage: Stage) -> ToolOutcome:
+    """A failing tool becomes its result, so the stream goes on."""
+    try:
+        return await run(call, stage)
+    except Exception as exc:  # noqa: BLE001
+        message = str(exc) or exc.__class__.__name__
+        return ToolOutcome(content=f"The {call.name} tool failed: {message}", summary="Failed", error=message)
 
 
-@dataclass(frozen=True)
-class ToolDefinition[ContextT]:
-    name: str
-    description: str
-    parameters: dict[str, Any]
-    run: Callable[[dict[str, Any], ContextT, Stage], Awaitable[ToolOutcome]]
-    # False when the tool result is the whole reply, so no answer round follows.
-    answers: bool = True
-
-    @property
-    def spec(self) -> dict[str, Any]:
-        return {
-            "type": "function",
-            "function": {"name": self.name, "description": self.description, "parameters": self.parameters},
-        }
-
-
-def _argument_error(parameters: dict[str, Any], args: dict[str, Any]) -> tuple[str, str] | None:
-    """Check a call against its declared schema: required, unknown, string type, declared length."""
-    properties: dict[str, Any] = parameters.get("properties") or {}
-    missing = [key for key in parameters.get("required", ()) if not str(args.get(key, "")).strip()]
-    if missing:
-        detail = ", ".join(f"`{key}`" for key in missing)
-        return f"Tool call rejected: {detail} required.", f"Missing argument: {detail}."
-    unknown = [key for key in args if key not in properties] if parameters.get("additionalProperties") is False else []
-    if unknown:
-        detail = ", ".join(f"`{key}`" for key in unknown)
-        return f"Tool call rejected: {detail} not accepted.", f"Unknown argument: {detail}."
-    for key, value in args.items():
-        schema = properties.get(key)
-        if not isinstance(schema, dict) or schema.get("type") != "string":
-            continue
-        if not isinstance(value, str):
-            return f"Tool call rejected: `{key}` must be text.", f"Invalid argument: `{key}` must be a string."
-        limit = schema.get("maxLength")
-        # Handlers see stripped strings, so the limit applies to what they will actually receive.
-        if isinstance(limit, int) and len(value.strip()) > limit:
-            return f"Tool call rejected: `{key}` is longer than {limit} characters.", f"Argument too long: `{key}`."
-    return None
-
-
-class ToolCatalog[ContextT]:
-    """Offer and execute a closed set of tool definitions."""
-
-    def __init__(self, definitions: Iterable[ToolDefinition[ContextT]]) -> None:
-        self.definitions = tuple(definitions)
-        self._by_name = {definition.name: definition for definition in self.definitions}
-
-    def get(self, name: str) -> ToolDefinition[ContextT] | None:
-        return self._by_name.get(name)
-
-    def specs(self, names: list[str]) -> list[dict[str, Any]]:
-        """Drop unknown names so callers cannot widen the offered tool surface."""
-        return [self._by_name[name].spec for name in dict.fromkeys(names) if name in self._by_name]
-
-    async def execute(
-        self,
-        name: str,
-        args: dict[str, Any],
-        context: ContextT,
-        *,
-        enabled: Iterable[str] | None = None,
-        stage: Stage = _no_stage,
-    ) -> ToolOutcome:
-        """Contain gating, validation and handler failures so the stream can continue."""
-        definition = self._by_name.get(name)
-        if definition is None:
-            message = f"Unknown tool `{name}`."
-            return ToolOutcome(content=message, summary="Unknown tool", error=message)
-        # `enabled` is the turn's offered set; registration alone must never authorise execution.
-        if enabled is not None and name not in set(enabled):
-            message = f"Tool `{name}` was not enabled for this turn."
-            return ToolOutcome(content=message, summary="Not enabled", error=message)
-
-        rejection = _argument_error(definition.parameters, args)
-        if rejection is not None:
-            content, error = rejection
-            return ToolOutcome(content=content, summary="Rejected", error=error)
-        clean_args = {key: value.strip() if isinstance(value, str) else value for key, value in args.items()}
-
-        try:
-            return await definition.run(clean_args, context, stage)
-        except Exception as exc:  # noqa: BLE001
-            message = str(exc) or exc.__class__.__name__
-            return ToolOutcome(content=f"The {name} tool failed: {message}", summary="Failed", error=message)
-
-    async def execute_with_progress(
-        self, name: str, args: dict[str, Any], context: ContextT, *, enabled: Iterable[str] | None = None
-    ) -> AsyncGenerator[ToolProgress | ToolOutcome, None]:
-        """Execute a tool, yielding a timeline snapshot per reported stage, then the outcome. Closing it cancels the tool."""
-        timeline = StageTimeline()
-        # None marks the end of the tool task.
-        progress: asyncio.Queue[ToolProgress | None] = asyncio.Queue()
-
-        def stage(label: str) -> None:
-            progress.put_nowait(timeline.begin(label))
-
-        stage("Preparing")
-        task = asyncio.create_task(self.execute(name, args, context, enabled=enabled, stage=stage))
-        task.add_done_callback(lambda _task: progress.put_nowait(None))
-        try:
-            while (snapshot := await progress.get()) is not None:
-                yield snapshot
-            outcome = await task
-        finally:
-            task.cancel()  # without effect on a finished tool
-        yield timeline.finish(error=bool(outcome.error))
-        yield outcome
-
-    def __contains__(self, name: object) -> bool:
-        return name in self._by_name
+async def _run_with_progress(run: RunTool, call: ToolCall) -> AsyncGenerator[ToolProgress | ToolOutcome, None]:
+    """Run a call, yielding a timeline snapshot per reported stage, then the outcome. Closing it cancels the tool."""
+    timeline = StageTimeline()
+    # None marks the end of the tool task.
+    progress: asyncio.Queue[ToolProgress | None] = asyncio.Queue()
+    task = asyncio.create_task(_outcome(run, call, lambda label: progress.put_nowait(timeline.begin(label))))
+    task.add_done_callback(lambda _task: progress.put_nowait(None))
+    try:
+        while (snapshot := await progress.get()) is not None:
+            yield snapshot
+        outcome = await task
+    finally:
+        task.cancel()  # without effect on a finished tool
+    yield timeline.finish(error=bool(outcome.error))
+    yield outcome
 
 
 def _accumulate_tool_calls(pending: dict[int, dict[str, Any]], deltas: list[Any]) -> None:
@@ -269,8 +197,21 @@ def _accumulate_thinking_blocks(blocks: list[dict[str, Any]], deltas: list[Any])
             blocks[-1]["signature"] = signature
 
 
-def _tool_call_from_text(text: str, catalog: ToolCatalog[Any]) -> ToolCall | None:
-    """Parse a text-mode tool call, accepting only names registered in *catalog*."""
+def _may_be_call(text: str) -> bool:
+    """Whether *text*, the beginning of a reply, may still turn out to be a tool call written as text."""
+    text = text.lstrip()
+    if text.startswith("["):
+        # A list of calls opens with an object, a source label or a link does not.
+        first = text[1:].lstrip()
+        return not first or first.startswith("{")
+    if not text.startswith("`"):
+        return not text or text.startswith("{")
+    fence, line_end, _ = text.partition("\n")
+    return not line_end or fence.strip("`").strip() in _CALL_FENCES
+
+
+def _tool_call_from_text(text: str, names: set[str]) -> ToolCall | None:
+    """Parse a tool call written as text, accepting only *names*."""
     try:
         payload = extract_json_from_llm(text)
     except ValueError:
@@ -279,7 +220,7 @@ def _tool_call_from_text(text: str, catalog: ToolCatalog[Any]) -> ToolCall | Non
         payload = payload["function"]
     # Models without native tool calling emit `{"name": ..., "arguments": ...}` or variants as text.
     name = payload.get("name") or payload.get("tool") or payload.get("tool_name")
-    if not isinstance(name, str) or name not in catalog:
+    if not isinstance(name, str) or name not in names:
         return None
     args = payload.get("arguments")
     if args is None:
@@ -292,35 +233,52 @@ def _tool_call_from_text(text: str, catalog: ToolCatalog[Any]) -> ToolCall | Non
     return ToolCall(f"text_{name}_{uuid4().hex[:8]}", name, args if isinstance(args, dict) else {})
 
 
+def _arguments(raw: str) -> dict[str, Any]:
+    try:
+        arguments = json.loads(raw or "{}")
+    except json.JSONDecodeError:
+        return {}
+    return arguments if isinstance(arguments, dict) else {}
+
+
 @dataclass
 class _Round:
     text: str = ""
-    call: ToolCall | None = None
+    calls: list[ToolCall] = field(default_factory=list)
     thinking_blocks: list[dict[str, Any]] = field(default_factory=list)
-    usage: dict[str, int] = field(default_factory=lambda: {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0})
+
+    def message(self) -> dict[str, Any]:
+        """The round as the assistant message its tool results follow."""
+        message: dict[str, Any] = {
+            "role": "assistant",
+            "content": self.text or None,
+            "tool_calls": [
+                {"id": call.id, "type": "function", "function": {"name": call.name, "arguments": json.dumps(call.arguments)}}
+                for call in self.calls
+            ],
+        }
+        # Only signed (or redacted) blocks are valid input, an unsigned fragment would be rejected.
+        if signed := [block for block in self.thinking_blocks if block.get("signature") or block.get("data")]:
+            message["thinking_blocks"] = signed
+        return message
 
 
 async def _run_round(
-    *,
-    model: str,
-    messages: list[dict[str, Any]],
-    specs: list[dict[str, Any]] | None,
-    catalog: ToolCatalog[Any],
-    kwargs: dict[str, Any],
-    out: _Round,
+    *, model: str, messages: list[dict[str, Any]], tools: Sequence[Tool], usage: dict[str, int], kwargs: dict[str, Any], out: _Round
 ) -> AsyncGenerator[tuple[str, Any], None]:
-    """Stream one completion, yielding `token` events and filling *out* with text, call and usage."""
+    """Stream one completion, yielding `token` events and filling *usage* and *out*."""
     pending: dict[int, dict[str, Any]] = {}
     in_reasoning = False
-    # Buffer leading text only when tools are offered, to detect text-mode calls before streaming.
-    held: str | None = "" if specs else None
+    # Leading text is held back only when tools are offered, to find a call written as text before it is shown.
+    held: str | None = "" if tools else None
 
+    specs = [tool.spec for tool in tools] or None
     async with aclosing(completions.stream(model, messages, tools=specs, **kwargs)) as chunks:
         async for chunk in chunks:
-            usage = getattr(chunk, "usage", None)
-            if usage is not None:
-                for key in out.usage:
-                    out.usage[key] += getattr(usage, key, 0) or 0
+            chunk_usage = getattr(chunk, "usage", None)
+            if chunk_usage is not None:
+                for key in usage:
+                    usage[key] = getattr(chunk_usage, key, 0) or 0
                 continue
             choices = getattr(chunk, "choices", None)
             if not choices:
@@ -341,8 +299,7 @@ async def _run_round(
                     yield ("token", delta.content)
                 else:
                     held += delta.content
-                    # Text opening with JSON or a fence may be a text-mode tool call, so keep buffering.
-                    if not held.lstrip().startswith(("{", "[", "`")):
+                    if not _may_be_call(held):
                         yield ("token", held)
                         held = None
             if getattr(delta, "tool_calls", None):
@@ -353,82 +310,77 @@ async def _run_round(
     if in_reasoning:
         yield ("token", "\n</thought>")
 
-    # Only the first named call runs, matching the one-call-per-turn contract.
-    native = next((call for call in (pending[index] for index in sorted(pending)) if call["name"]), None)
-    if native:
-        try:
-            args = json.loads(native["arguments"] or "{}")
-        except json.JSONDecodeError:
-            args = {}
-        out.call = ToolCall(native["id"] or f"call_{uuid4().hex[:8]}", native["name"], args if isinstance(args, dict) else {})
-    # No native call: the held text may be a JSON tool call emitted as plain content.
+    out.calls = [
+        ToolCall(call["id"] or f"call_{uuid4().hex[:8]}", call["name"], _arguments(call["arguments"]))
+        for _, call in sorted(pending.items())
+        if call["name"]
+    ]
+    if held and not out.calls and (written := _tool_call_from_text(held, {tool.name for tool in tools})):
+        out.calls = [written]
+        out.text = ""
     elif held:
-        out.call = _tool_call_from_text(held, catalog)
-        if out.call is None:
-            yield ("token", held)
+        yield ("token", held)
 
 
-async def stream_tool_turn[ContextT](
+async def stream_tool_turn(
     *,
     model: str,
     user_msg: str,
     history: list[dict[str, Any]],
     system_prompt: str,
     img: completions.ImageInput | list[completions.ImageInput] | tuple[completions.ImageInput, ...] | None = None,
-    enabled: list[str],
-    catalog: ToolCatalog[ContextT],
-    context_for_call: Callable[[str], ContextT],
+    tools: Sequence[Tool],
+    run: RunTool,
     guidance: str,
     **kwargs: Any,  # noqa: ANN401 - completion options pass through to the provider
 ) -> AsyncGenerator[tuple[str, Any], None]:
-    """Offer tools once, dispatch at most one call, then force an answer."""
-    specs = catalog.specs(enabled)
-    prompt = "\n\n".join(filter(None, [system_prompt, guidance])) if specs else system_prompt
+    """Stream rounds of the model and the calls it makes, up to the round that calls nothing."""
+    prompt = "\n\n".join(filter(None, [system_prompt, guidance])) if tools else system_prompt
     messages = completions.build_messages(user_msg, history, prompt, img)
+    offered = {tool.name for tool in tools}
+    # The last round's, not the sum: each round sends the whole history again, and the chat shows how full the context is.
+    usage = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
+    calls_left = MAX_TOOL_CALLS if tools else 0
+    has_text = False
 
-    first = _Round()
-    async with aclosing(
-        _run_round(model=model, messages=messages, specs=specs or None, catalog=catalog, kwargs=kwargs, out=first)
-    ) as events:
-        async for event in events:
-            yield event
-    usage_total = dict(first.usage)
+    while True:
+        current = _Round()
+        round_events = _run_round(
+            model=model, messages=messages, tools=tools if calls_left else (), usage=usage, kwargs=kwargs, out=current
+        )
+        is_first_token = True
+        async with aclosing(round_events) as events:
+            async for event in events:
+                if is_first_token and has_text:
+                    yield ("token", "\n\n")
+                is_first_token = False
+                yield event
+        has_text = has_text or not is_first_token
+        if not current.calls or not calls_left:
+            break
 
-    if first.call:
-        call = first.call
-        assistant: dict[str, Any] = {
-            "role": "assistant",
-            "content": None,
-            "tool_calls": [
-                {"id": call.id, "type": "function", "function": {"name": call.name, "arguments": json.dumps(call.arguments)}}
-            ],
-        }
-        # Only signed (or redacted) blocks are valid input, an unsigned fragment would be rejected.
-        if signed := [block for block in first.thinking_blocks if block.get("signature") or block.get("data")]:
-            assistant["thinking_blocks"] = signed
-        messages.append(assistant)
-        yield ("tool_call", asdict(call))
-        async with aclosing(
-            catalog.execute_with_progress(call.name, call.arguments, context_for_call(call.id), enabled=enabled)
-        ) as execution_events:
-            async for execution_event in execution_events:
-                if isinstance(execution_event, ToolProgress):
-                    yield ("tool_progress", {"id": call.id, "stages": execution_event.stages})
-                    continue
-                outcome = execution_event
-        yield ("tool_result", outcome.result_event(call))
-        definition = catalog.get(call.name)
-        if definition is None or definition.answers:
-            messages.append({"role": "tool", "tool_call_id": call.id, "content": outcome.content})
+        messages.append(current.message())
+        for call in current.calls:
+            yield ("tool_call", asdict(call))
+            if call.name not in offered:
+                refusal = f"Tool `{call.name}` was not enabled for this turn."
+                outcome = ToolOutcome(content=refusal, summary="Not enabled", error=refusal)
+            elif not calls_left:
+                refusal = f"The limit of {MAX_TOOL_CALLS} tool calls per answer is reached."
+                outcome = ToolOutcome(content=refusal, summary="Limit reached", error=refusal)
+            else:
+                async with aclosing(_run_with_progress(run, call)) as execution_events:
+                    async for execution_event in execution_events:
+                        if isinstance(execution_event, ToolProgress):
+                            yield ("tool_progress", {"id": call.id, "stages": execution_event.stages})
+                            continue
+                        outcome = execution_event
+            # A refused call counts too, else a model that keeps naming an unknown tool would never end.
+            calls_left = max(0, calls_left - 1)
+            yield ("tool_result", outcome.result_event(call))
+            if not calls_left:
+                outcome = replace(outcome, content=f"{outcome.content}\n\n{_OUT_OF_CALLS}")
+            messages.append(outcome.message(call))
 
-            answer = _Round()
-            async with aclosing(
-                _run_round(model=model, messages=messages, specs=None, catalog=catalog, kwargs=kwargs, out=answer)
-            ) as events:
-                async for event in events:
-                    yield event
-            for key, value in answer.usage.items():
-                usage_total[key] += value
-
-    if any(usage_total.values()):
-        yield ("usage", usage_total)
+    if any(usage.values()):
+        yield ("usage", usage)

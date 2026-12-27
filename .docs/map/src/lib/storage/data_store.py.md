@@ -45,7 +45,7 @@ Facts:
 - [`src/backend/routes/workbench.py`](../../backend/routes/workbench.py.md)
 - [`src/backend/server.py`](../../backend/server.py.md)
 - [`src/lib/assistant/image_paths.py`](../assistant/image_paths.py.md)
-- [`src/lib/assistant/sandbox_service.py`](../assistant/sandbox_service.py.md)
+- [`src/lib/assistant/sandbox_files.py`](../assistant/sandbox_files.py.md)
 - [`src/lib/content/architecture_service.py`](../content/architecture_service.py.md)
 - [`src/lib/content/architecture_workspace.py`](../content/architecture_workspace.py.md)
 - [`src/lib/content/attachment_materialize.py`](../content/attachment_materialize.py.md)
@@ -72,7 +72,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StorageNotFoundError`](#interface-StorageNotFoundError) | class | ×20 | ×41 | A requested storage key does not exist. | `src/lib/storage/data_store.py:29-30` |
+| [`StorageNotFoundError`](#interface-StorageNotFoundError) | class | ×20 | ×37 | A requested storage key does not exist. | `src/lib/storage/data_store.py:29-30` |
 | [`validate_key`](#interface-validate_key) | function | ×18 | ×44 | Normalize a logical key and reject paths outside the storage root. | `src/lib/storage/data_store.py:147-164` |
 | [`DataStore`](#interface-DataStore) | class | ×17 | ×54 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is… | `src/lib/storage/data_store.py:68-112` |
 | [`InvalidStorageKey`](#interface-InvalidStorageKey) | class | ×16 | ×19 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/storage/data_store.py:33-34` |
@@ -92,7 +92,7 @@ Facts:
 
 <a id="interface-StorageNotFoundError"></a>
 
-**`StorageNotFoundError`** · `src/lib/storage/data_store.py:29-30` · class · ×20 files · ×41 uses
+**`StorageNotFoundError`** · `src/lib/storage/data_store.py:29-30` · class · ×20 files · ×37 uses
 
 ```python
 class StorageNotFoundError(StorageError, FileNotFoundError)
