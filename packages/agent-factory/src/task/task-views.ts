@@ -7,8 +7,8 @@
  * - A session's summary is parsed again only when its file changed; a finished task's, and any session's at rest, is
  *   cached on disk (`cachedSummary`). A session with engine threads grows without its file changing: its summary is
  *   reused, from disk too, while its activity marker (contract thread-activity) stands still, and for at most
- *   `UNCONFIRMED_READ_MS` while it may work, as a killed runner writes no marker. Without a marker its summary is reused
- *   once its task is finished, or once it was read at rest (file and thread record unchanged) while it cannot work
+ *   `UNCONFIRMED_READ_MS` while it may work, as a killed runner writes no marker. Without a marker only its finished
+ *   summary is reused
  * - An agent's silence counts from its `lastActivity`: a thread's work never touches its session's file, and what the
  *   factory writes for it there or sends into its running turn is no sign of life
  * - The timeline of a thread's session merges its task log with its threads' messages. A later read can bring an entry
@@ -18,7 +18,7 @@ import { TASK_ACTIONS, type GraphSpan, type RoundData, type State, type StateDat
 import { readFile, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { DONE_REFUSAL, liveRunners, MERGING_REFUSAL, refusesDone } from "./launch.ts";
-import { agentSessionIds, agentSessions, readAgentRecords, sessionFile, sessionThreads, THREADS_FILE, type AgentCaller } from "../agents/agent-runs.ts";
+import { agentSessionIds, agentSessions, readAgentRecords, sessionFile, sessionThreads, type AgentCaller } from "../agents/agent-runs.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
 import { agentSessionEntries, readSessionEntries, threadActivityPath } from "../agents/thread-transcript.ts";
 import { factoryHome } from "../base/home.ts";
@@ -172,8 +172,6 @@ type SessionStamp = {
   size: number | null;
   mtimeMs: number | null;
   markedAtMs: number | null;
-  /** Of the thread record of a thread session without a marker, else null. */
-  threadsAtMs: number | null;
   threads: string[];
   readAtMs: number;
 };
@@ -204,37 +202,31 @@ async function stampSession(session: AgentSession, sessionPath: string | null, t
   const readAtMs = Date.now();
   const file = sessionPath === null ? null : await stat(sessionPath).catch(() => null);
   const marker = await stat(threadActivityPath(session.id)).catch(() => null);
-  // Without a marker and often without a file, only the thread record shows that a run just started.
-  const isUnmarkedThreadSession = threads.length > 0 && marker === null;
-  const threadRecord = isUnmarkedThreadSession ? await stat(join(session.dir, THREADS_FILE)).catch(() => null) : null;
-  return { size: file?.size ?? null, mtimeMs: file?.mtimeMs ?? null, markedAtMs: marker?.mtimeMs ?? null, threadsAtMs: threadRecord?.mtimeMs ?? null, threads, readAtMs };
+  return { size: file?.size ?? null, mtimeMs: file?.mtimeMs ?? null, markedAtMs: marker?.mtimeMs ?? null, threads, readAtMs };
 }
 
 const isSameSession = (a: SessionStamp, b: SessionStamp): boolean =>
   a.size === b.size && a.mtimeMs === b.mtimeMs && a.markedAtMs === b.markedAtMs && a.threads.join() === b.threads.join();
 
 /** Whether the session had been still for `AT_REST_MS` when it was read. */
-const wasReadAtRest = ({ mtimeMs, markedAtMs, threadsAtMs, readAtMs }: SessionStamp): boolean =>
-  readAtMs - Math.max(mtimeMs ?? 0, markedAtMs ?? 0, threadsAtMs ?? 0) >= AT_REST_MS;
-
-const mayStillWork = ({ snapshot }: SessionSummary): boolean => snapshot !== undefined && !isResting(snapshot.state);
-
-/** Whether a thread session's summary holds however old it is, while its stamp stays the same. */
-const isKeptAtRest = (summary: StampedSummary): boolean => !mayStillWork(summary) && wasReadAtRest(summary);
+const wasReadAtRest = ({ mtimeMs, markedAtMs, readAtMs }: SessionStamp): boolean => readAtMs - Math.max(mtimeMs ?? 0, markedAtMs ?? 0) >= AT_REST_MS;
 
 /** Whether `summary` still answers for its session, which reads `now`. */
 function isReusable(summary: StampedSummary, now: SessionStamp): boolean {
   if (!isSameSession(summary, now)) return false;
   const isThreadSession = now.threads.length > 0;
-  if (!isThreadSession || isFinalSummary(summary) || isKeptAtRest(summary)) return true;
-  return now.markedAtMs !== null && now.readAtMs - summary.readAtMs < UNCONFIRMED_READ_MS;
+  if (!isThreadSession || isFinalSummary(summary)) return true;
+  if (now.markedAtMs === null) return false;
+  const isWorking = summary.snapshot !== undefined && !isResting(summary.snapshot.state);
+  const isKept = !isWorking && wasReadAtRest(summary);
+  return isKept || now.readAtMs - summary.readAtMs < UNCONFIRMED_READ_MS;
 }
 
 /**
  * What `summarizeEntries` makes of the session's entries (none: of an empty list), run again only when the session
  * changed: its file, its threads or its activity marker; a thread session's also after a while (`isReusable`).
  * - On disk too, so that a new process does not read every session ever run: that of a finished task (`done`,
- *   `cancelled`), of a file at rest and of a thread session with a marker or kept at rest, in
+ *   `cancelled`), of a file at rest and of a thread session with a marker, in
  *   `cache/sessions/<file name, without one the session id><cacheSuffix>`, one suffix per `summarizeEntries`
  * - Never kept when the engine was unreachable: the threads' messages are missing in it
  * - `summarizeEntries`' result must survive JSON; a changed shape raises `SNAPSHOT_VERSION`
@@ -262,7 +254,7 @@ export async function cachedSummary<Summary extends SessionSummary>(session: Age
   if (!isComplete) return summary;
   const stored = { ...summary, ...stamp };
   rememberSummary(cachePath, stored);
-  const isWorthStoring = isThreadSession ? stamp.markedAtMs !== null || isKeptAtRest(stored) : wasReadAtRest(stamp);
+  const isWorthStoring = isThreadSession ? stamp.markedAtMs !== null : wasReadAtRest(stamp);
   if (isFinalSummary(summary) || isWorthStoring) {
     // Only a cache: on a failure the next listing reads the session again.
     await writeAtomic(cachePath, JSON.stringify({ ...stored, version: SNAPSHOT_VERSION })).catch(() => undefined);
