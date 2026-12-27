@@ -12,6 +12,7 @@
  * - Imports nothing above wave/: the answers joining plans, the brainstorm and the tree live in `src/views/`
  */
 import { FINAL_SCOUT_STATES, type AgentRow, type AgentRun, type ListedTask, type MinorFinding, type ScoutRow, type Standstill, type State, type TaskView, type Unknown, type Usage, type WaveDeclaration, type WaveView } from "../answers.ts";
+import { notedWaitEnd } from "../agents/rate-limit-wait.ts";
 import { lastActivity, readScouts, refusal, scoutLastFacts, sessionSummary, taskLastFacts, taskLook, type ScoutRead, type SessionSummary, type TaskLook, type TaskWave } from "../task/task-views.ts";
 import { minorFindings, type Spent } from "../task/state.ts";
 import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
@@ -383,12 +384,13 @@ function isReviewerLaunched(fold: WaveFold, tasks: TaskView[]): boolean {
   return fold.stage === "reviewing" || (fold.stage === "building" && tasks.some((task) => isAwaitingReviewer(fold, task)));
 }
 
-/** `WaveView.silentSince` of a wave whose runner lives: the newest activity in any reviewer session; `tasks`: its tasks' views. */
+/** `WaveView.silentSince` of a wave whose runner lives: the newest activity in any reviewer session, null while one waits for a rate limit (`notedWaitEnd`); `tasks`: its tasks' views. */
 async function reviewerSilentSince(fold: WaveFold, tasks: TaskView[], reviewerReads: readonly ReviewerSessionRead[]): Promise<string | null> {
   const reviewing = tasks.flatMap((task) => (isAwaitingReviewer(fold, task) && task.at !== null ? [Date.parse(task.at)] : []));
   const began = fold.stage === "reviewing" ? Date.parse(fold.spent.since) : fold.stage === "building" && reviewing.length > 0 ? Math.min(...reviewing) : null;
   if (began === null) return null;
-  const activities = await Promise.all(reviewerReads.map(({ session, summary }) => lastActivity(session, summary.threadActivityAt)));
+  const activities = await Promise.all(reviewerReads.flatMap(({ session, summary }) => [lastActivity(session, summary.threadActivityAt), notedWaitEnd(session)]));
   const newest = Math.max(...activities.filter((activity) => activity !== null));
-  return newest > began ? new Date(newest).toISOString() : null;
+  const isWaiting = newest > Date.now();
+  return newest > began && !isWaiting ? new Date(newest).toISOString() : null;
 }

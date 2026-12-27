@@ -54,8 +54,10 @@
  * - A start that waits for a newer engine service (`startThread`) counts as an active run, during which commands and
  *   messages are still taken. A cancel or stop ends it, and the task rests as after a run that was aborted
  * - A turn a lost runner left running is interrupted before the hooks are attached: no work of it counts, and no cancel
- * - A run end first carries the round on: a rate-limited run runs again after a growing wait (`agents/thread-launch.ts`). A new run's
- *   message also carries a sync (Pi's `before_agent_start`)
+ * - A run end first carries the round on: a rate-limited run runs again after a wait (`agents/rate-limit-wait.ts`), which
+ *   the task's `running` state names as its reason. A longer wait for a known reset gives the pi-slot up (`waitWithoutSlot`):
+ *   the session's folder points nowhere meanwhile, and may point at another slot after it
+ * - A new run's message also carries a sync (Pi's `before_agent_start`)
  * - The wait for the task's rest reads the log for its state only on the task's signal, a new inbox line, a run's start or
  *   end, and every `CHECK_INTERVAL_MS` in case one was missed
  * - The output limits count the finished runs from the session's entries (`agentSessionEntries`), read once per run,
@@ -73,10 +75,11 @@ import { join } from "node:path";
 import { EngineError, type Engine, type RunEnd, type RunEndDecision, type RunHooks, type RunStep, type SessionId, type StepDecision, type ToolCallRequest, type ToolDecision, type TurnId, type TurnResult } from "harness-bridge";
 import type { PoolMessage } from "harness-bridge/message-pools";
 import { TURN_LEFT_WITHOUT_END } from "harness-bridge/pi";
-import type { AgentLaunch, NoteData, State, TaskRole } from "../answers.ts";
+import { RATE_LIMIT_WAIT_REASON, type AgentLaunch, type NoteData, type State, type TaskRole } from "../answers.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
 import { sessionEntries, sessionFile, sessionThread } from "../agents/agent-runs.ts";
-import { attachAsCreated, endLeftRun, RATE_LIMIT_RETRIES, rateLimitWaitMs, startThread, takeBackPending, waitUnlessCancelled, writeThreadRecord } from "../agents/thread-launch.ts";
+import { rateLimitWait, timeText, waitUnlessCancelled } from "../agents/rate-limit-wait.ts";
+import { attachAsCreated, endLeftRun, startThread, takeBackPending, writeThreadRecord } from "../agents/thread-launch.ts";
 import { agentSessionEntries, askThread, bareToolName, modelRequests, SERVER_TOOL_PREFIX, ThreadFollower, transcriptItems } from "../agents/thread-transcript.ts";
 import { MESSAGE_TOOL_NAME } from "../agents/message-host.ts";
 import { messageData } from "../agents/messages.ts";
@@ -157,6 +160,9 @@ const MESSAGE_TOOL = `${SERVER_TOOL_PREFIX}${MESSAGE_TOOL_NAME}`;
 const ASK_TOOL = `${SERVER_TOOL_PREFIX}factory_ask_supervisor`;
 const RUN_DONE: RunEndDecision = { action: "done" };
 const RATE_LIMIT_RERUN_MESSAGE = "Your last run ended on the provider's rate limit. Continue where you left off.";
+const SLOT_GIVEN_UP_NOTICE = "Your worktree's folder was given up meanwhile: your changes are committed on your branch, files git ignores and `.factory-scratch` may be gone, and an app you claimed is released.";
+/** A shorter wait keeps the pi-slot: leasing and preparing a folder again is not worth it. */
+const MIN_WAIT_WITHOUT_SLOT_MS = 10 * 60_000;
 
 type FactoryMessage = { customType: string; content: string; display: boolean };
 
@@ -168,6 +174,11 @@ export interface ThreadTaskInput {
   session: AgentSession;
   /** The leased pi-slot's checkout the task works in. */
   slotDir: string;
+  /**
+   * Runs `wait` with the pi-slot given up, unless some of the task's work cannot be committed; answers the checkout the
+   * task goes on in, null when `wait` answered false or `isCancelled()` turned true while it queued for a slot.
+   */
+  waitWithoutSlot: (wait: () => Promise<boolean>, isCancelled: () => boolean) => Promise<{ slotDir: string; wasGivenUp: boolean } | null>;
   agent: AgentLaunch;
   /** The factory's composed system prompt. */
   systemPrompt: string;
@@ -308,8 +319,11 @@ interface ThreadTask {
  */
 async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Promise<ThreadTask> {
   const { engine, session } = input;
-  await moveSession(session, await sessionFile(session), input.slotDir);
-  await createScratchFolder(input.slotDir);
+  const enterSlot = async (slotDir: string): Promise<void> => {
+    await moveSession(session, await sessionFile(session), slotDir);
+    await createScratchFolder(slotDir);
+  };
+  await enterSlot(input.slotDir);
   const workspace = sessionFolder(session);
   const log = await openTaskLog(session, workspace);
   const taskRecord = await readTask(input.taskId);
@@ -345,7 +359,7 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
   let commitAsk: CommitAsk | undefined;
   /** The round the output stop was told in. */
   let stoppedRound: number | null = null;
-  let rateLimitReruns = 0;
+  let rateLimitRetriesUsed = 0;
   /** What the output limits count while the run `turn` is active; `countedTokens`: its output already in `entries`. */
   let activeRun: { turn: TurnId; entries: SessionEntry[]; countedTokens: number } | undefined;
 
@@ -701,13 +715,18 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
    */
   async function carryOn(current: Snapshot, run: RunEnd, events: PiEvent[]): Promise<"continue" | "cancelled" | null> {
     const rateLimit = rateLimitError(events);
-    if (rateLimit === null) rateLimitReruns = 0;
-    else if (rateLimitReruns < RATE_LIMIT_RETRIES) {
-      const waitMs = rateLimitWaitMs(rateLimitReruns);
-      rateLimitReruns += 1;
-      console.error(`runner: the coder hit a rate limit (${rateLimit}): rerun ${rateLimitReruns} of ${RATE_LIMIT_RETRIES} in ${Math.round(waitMs / 1000)}s`);
-      if (!(await waitUnlessCancelled(waitMs, isStopping))) return "cancelled";
-      deliver(RATE_LIMIT_RERUN_MESSAGE);
+    if (rateLimit === null) rateLimitRetriesUsed = 0;
+    const wait = rateLimit === null ? null : await rateLimitWait(input.agent.model, rateLimitRetriesUsed);
+    if (wait !== null) {
+      rateLimitRetriesUsed = wait.retriesUsed;
+      console.error(`runner: the coder hit a rate limit (${rateLimit}): ${wait.text}`);
+      endState(deps, current, "running", `${RATE_LIMIT_WAIT_REASON} until ${timeText(wait.until)}`);
+      const isLongWait = wait.isForReset && wait.until.getTime() - Date.now() >= MIN_WAIT_WITHOUT_SLOT_MS;
+      const sleep = () => waitUnlessCancelled(wait.until, isStopping);
+      const message = isLongWait ? await sleepWithoutSlot(sleep) : (await sleep()) ? RATE_LIMIT_RERUN_MESSAGE : null;
+      if (message === null) return "cancelled";
+      endState(deps, current, "running", "rate_limit");
+      deliver(message);
       return "continue";
     }
     if (run.result.status !== "completed") return null;
@@ -716,6 +735,15 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     if (notice === null) return null;
     outgoing.push(notice);
     return "continue";
+  }
+
+  /** `sleep` with the pi-slot given up; answers what the coder is told as it goes on, null when it was cancelled. */
+  async function sleepWithoutSlot(sleep: () => Promise<boolean>): Promise<string | null> {
+    const resumed = await input.waitWithoutSlot(sleep, isStopping);
+    if (resumed === null || isStopping()) return null;
+    if (!resumed.wasGivenUp) return RATE_LIMIT_RERUN_MESSAGE;
+    await enterSlot(resumed.slotDir);
+    return `${RATE_LIMIT_RERUN_MESSAGE} ${SLOT_GIVEN_UP_NOTICE}`;
   }
 
   /** The round's entries in the log; its feedback and commit message ask go to the coder. */

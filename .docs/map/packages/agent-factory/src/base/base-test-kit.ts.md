@@ -35,21 +35,22 @@ The helpers any layer's tests share: it imports base/ alone, so a test that need
 | [`until`](#interface-until) | function | ×3 | ×4 |  | `packages/agent-factory/src/base/base-test-kit.ts:131-137` |
 | [`caseDigits`](#interface-caseDigits) | constant | ×2 | ×4 | `n` as the last group of an id: 12 digits. | `packages/agent-factory/src/base/base-test-kit.ts:67` |
 | [`caseSerial`](#interface-caseSerial) | constant | ×2 | ×7 | The running test's serial, 1 and up; 0 outside a `caseTests` body. | `packages/agent-factory/src/base/base-test-kit.ts:64` |
-| [`copyRepoTemplate`](#interface-copyRepoTemplate) | function | ×2 | ×2 | Makes `repo` as `build` does, which gets an empty repo with `main` unborn. The process's first call per `key` builds,… | `packages/agent-factory/src/base/base-test-kit.ts:192-206` |
-| [`FakePiEngine`](#interface-FakePiEngine) | type | ×1 | ×1 | A Pi engine on harness-bridge's fake native Pi, its agent and state dirs under a test's own dir. | `packages/agent-factory/src/base/base-test-kit.ts:220-227` |
-| [`RUN`](#interface-RUN) | constant | ×1 | ×4 | Part of every fixed id and session id of the tests: a concurrent test run (another worktree) never matches these… | `packages/agent-factory/src/base/base-test-kit.ts:154` |
+| [`copyRepoTemplate`](#interface-copyRepoTemplate) | function | ×2 | ×2 | Makes `repo` as `build` does, which gets an empty repo with `main` unborn. The process's first call per `key` builds,… | `packages/agent-factory/src/base/base-test-kit.ts:206-220` |
+| [`FakePiEngine`](#interface-FakePiEngine) | type | ×1 | ×1 | A Pi engine on harness-bridge's fake native Pi, its agent and state dirs under a test's own dir. | `packages/agent-factory/src/base/base-test-kit.ts:234-241` |
+| [`RUN`](#interface-RUN) | constant | ×1 | ×4 | Part of every fixed id and session id of the tests: a concurrent test run (another worktree) never matches these… | `packages/agent-factory/src/base/base-test-kit.ts:168` |
 | [`caseTests`](#interface-caseTests) | function | ×1 | ×2 | A `test` whose body (after `setup`, when given) runs in a scope of its own. | `packages/agent-factory/src/base/base-test-kit.ts:70-81` |
-| [`commitSettings`](#interface-commitSettings) | function | ×1 | ×1 | Commits `settings` as the whole `settings` section of `factory.yaml` on `repo`'s checked-out `main`, where the factory… | `packages/agent-factory/src/base/base-test-kit.ts:209-217` |
-| [`fakePiEngine`](#interface-fakePiEngine) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/base-test-kit.ts:229-239` |
-| [`noted`](#interface-noted) | function | ×1 | ×3 | What the played agents and stand-in runners of this test noted of `kind` (`$FAKE_PI_LOG`), oldest first. | `packages/agent-factory/src/base/base-test-kit.ts:157-164` |
+| [`commitSettings`](#interface-commitSettings) | function | ×1 | ×1 | Commits `settings` as the whole `settings` section of `factory.yaml` on `repo`'s checked-out `main`, where the factory… | `packages/agent-factory/src/base/base-test-kit.ts:223-231` |
+| [`fakePiEngine`](#interface-fakePiEngine) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/base-test-kit.ts:243-253` |
+| [`noted`](#interface-noted) | function | ×1 | ×3 | What the played agents and stand-in runners of this test noted of `kind` (`$FAKE_PI_LOG`), oldest first. | `packages/agent-factory/src/base/base-test-kit.ts:171-178` |
 | [`REAL_SYSTEMD_PATH`](#interface-REAL_SYSTEMD_PATH) | constant | ×0 | ×0 | The PATH the tests started with, with the real `systemd-run`. | `packages/agent-factory/src/base/base-test-kit.ts:46` |
-| [`assignAgentValues`](#interface-assignAgentValues) | function | ×0 | ×0 | Gives a pi extension in this process `values` as its agent values (an assignment file); returns the undo. | `packages/agent-factory/src/base/base-test-kit.ts:170-182` |
-| [`expectError`](#interface-expectError) | function | ×0 | ×0 |  | `packages/agent-factory/src/base/base-test-kit.ts:149-151` |
-| [`failure`](#interface-failure) | function | ×0 | ×0 | The `FactoryError` `promise` rejects with. | `packages/agent-factory/src/base/base-test-kit.ts:140-147` |
+| [`assignAgentValues`](#interface-assignAgentValues) | function | ×0 | ×0 | Gives a pi extension in this process `values` as its agent values (an assignment file); returns the undo. | `packages/agent-factory/src/base/base-test-kit.ts:184-196` |
+| [`expectError`](#interface-expectError) | function | ×0 | ×0 |  | `packages/agent-factory/src/base/base-test-kit.ts:163-165` |
+| [`failure`](#interface-failure) | function | ×0 | ×0 | The `FactoryError` `promise` rejects with. | `packages/agent-factory/src/base/base-test-kit.ts:154-161` |
 | [`inReadOnlyView`](#interface-inReadOnlyView) | function | ×0 | ×0 | `command` in a session's read-only view of `workspace`, mounted as harness-bridge does it (`pi/launch.ts`). | `packages/agent-factory/src/base/base-test-kit.ts:49-51` |
 | [`isReadOnlyViewTestable`](#interface-isReadOnlyViewTestable) | function | ×0 | ×0 | Whether this machine can mount the view and has a user manager that starts what leaves it. | `packages/agent-factory/src/base/base-test-kit.ts:54-58` |
-| [`makeCurrentRelease`](#interface-makeCurrentRelease) | function | ×0 | ×0 | Makes the release `commit` (40 hex) in the case's factory home and points `current` at it; answers its factory root.… | `packages/agent-factory/src/base/base-test-kit.ts:249-260` |
-| [`prompts`](#interface-prompts) | constant | ×0 | ×0 | The prompts the stand-in task runners got, oldest first. | `packages/agent-factory/src/base/base-test-kit.ts:167` |
+| [`makeCurrentRelease`](#interface-makeCurrentRelease) | function | ×0 | ×0 | Makes the release `commit` (40 hex) in the case's factory home and points `current` at it; answers its factory root.… | `packages/agent-factory/src/base/base-test-kit.ts:263-274` |
+| [`playQuota`](#interface-playQuota) | function | ×0 | ×0 | Stands in for genai-host's `GET /usage`: answers `answer`, or fails with it; other requests go through. The caller… | `packages/agent-factory/src/base/base-test-kit.ts:140-151` |
+| [`prompts`](#interface-prompts) | constant | ×0 | ×0 | The prompts the stand-in task runners got, oldest first. | `packages/agent-factory/src/base/base-test-kit.ts:181` |
 | [`withoutFakeSystemd`](#interface-withoutFakeSystemd) | constant | ×0 | ×0 | `path` (a PATH) without the folder of the fake `systemd-run` that `test-preload.ts` puts first. | `packages/agent-factory/src/base/base-test-kit.ts:43` |
 
 <a id="interface-git"></a>
@@ -120,7 +121,7 @@ The running test's serial, 1 and up; 0 outside a `caseTests` body.
 
 <a id="interface-copyRepoTemplate"></a>
 
-**`copyRepoTemplate`** · `packages/agent-factory/src/base/base-test-kit.ts:192-206` · function · ×2 files · ×2 uses
+**`copyRepoTemplate`** · `packages/agent-factory/src/base/base-test-kit.ts:206-220` · function · ×2 files · ×2 uses
 
 ```ts
 export function copyRepoTemplate(repo: string, key: string, build: (template: string) => void): void
@@ -132,7 +133,7 @@ path behind: the copy lies elsewhere.
 
 <a id="interface-FakePiEngine"></a>
 
-**`FakePiEngine`** · `packages/agent-factory/src/base/base-test-kit.ts:220-227` · type · ×1 files · ×1 uses
+**`FakePiEngine`** · `packages/agent-factory/src/base/base-test-kit.ts:234-241` · type · ×1 files · ×1 uses
 
 ```ts
 export type FakePiEngine
@@ -142,7 +143,7 @@ A Pi engine on harness-bridge's fake native Pi, its agent and state dirs under a
 
 <a id="interface-RUN"></a>
 
-**`RUN`** · `packages/agent-factory/src/base/base-test-kit.ts:154` · constant · ×1 files · ×4 uses
+**`RUN`** · `packages/agent-factory/src/base/base-test-kit.ts:168` · constant · ×1 files · ×4 uses
 
 ```ts
 export const RUN
@@ -162,7 +163,7 @@ A `test` whose body (after `setup`, when given) runs in a scope of its own.
 
 <a id="interface-commitSettings"></a>
 
-**`commitSettings`** · `packages/agent-factory/src/base/base-test-kit.ts:209-217` · function · ×1 files · ×1 uses
+**`commitSettings`** · `packages/agent-factory/src/base/base-test-kit.ts:223-231` · function · ×1 files · ×1 uses
 
 ```ts
 export function commitSettings(repo: string, settings: StoredSettings): void
@@ -172,7 +173,7 @@ Commits `settings` as the whole `settings` section of `factory.yaml` on `repo`'s
 
 <a id="interface-fakePiEngine"></a>
 
-**`fakePiEngine`** · `packages/agent-factory/src/base/base-test-kit.ts:229-239` · function · ×1 files · ×1 uses
+**`fakePiEngine`** · `packages/agent-factory/src/base/base-test-kit.ts:243-253` · function · ×1 files · ×1 uses
 
 ```ts
 export function fakePiEngine(dir: string): FakePiEngine
@@ -180,7 +181,7 @@ export function fakePiEngine(dir: string): FakePiEngine
 
 <a id="interface-noted"></a>
 
-**`noted`** · `packages/agent-factory/src/base/base-test-kit.ts:157-164` · function · ×1 files · ×3 uses
+**`noted`** · `packages/agent-factory/src/base/base-test-kit.ts:171-178` · function · ×1 files · ×3 uses
 
 ```ts
 export function noted<T = unknown>(kind: string): T[]
@@ -200,7 +201,7 @@ The PATH the tests started with, with the real `systemd-run`.
 
 <a id="interface-assignAgentValues"></a>
 
-**`assignAgentValues`** · `packages/agent-factory/src/base/base-test-kit.ts:170-182` · function · ×0 files · ×0 uses
+**`assignAgentValues`** · `packages/agent-factory/src/base/base-test-kit.ts:184-196` · function · ×0 files · ×0 uses
 
 ```ts
 export function assignAgentValues(values: Record<string, string>): () => void
@@ -210,7 +211,7 @@ Gives a pi extension in this process `values` as its agent values (an assignment
 
 <a id="interface-expectError"></a>
 
-**`expectError`** · `packages/agent-factory/src/base/base-test-kit.ts:149-151` · function · ×0 files · ×0 uses
+**`expectError`** · `packages/agent-factory/src/base/base-test-kit.ts:163-165` · function · ×0 files · ×0 uses
 
 ```ts
 export async function expectError(promise: Promise<unknown>, code: FactoryError["code"]): Promise<void>
@@ -218,7 +219,7 @@ export async function expectError(promise: Promise<unknown>, code: FactoryError[
 
 <a id="interface-failure"></a>
 
-**`failure`** · `packages/agent-factory/src/base/base-test-kit.ts:140-147` · function · ×0 files · ×0 uses
+**`failure`** · `packages/agent-factory/src/base/base-test-kit.ts:154-161` · function · ×0 files · ×0 uses
 
 ```ts
 export async function failure(promise: Promise<unknown>): Promise<FactoryError>
@@ -248,7 +249,7 @@ Whether this machine can mount the view and has a user manager that starts what 
 
 <a id="interface-makeCurrentRelease"></a>
 
-**`makeCurrentRelease`** · `packages/agent-factory/src/base/base-test-kit.ts:249-260` · function · ×0 files · ×0 uses
+**`makeCurrentRelease`** · `packages/agent-factory/src/base/base-test-kit.ts:263-274` · function · ×0 files · ×0 uses
 
 ```ts
 export function makeCurrentRelease(commit: string): string
@@ -258,9 +259,19 @@ Makes the release `commit` (40 hex) in the case's factory home and points `curre
 Its package and the agents' definitions are copies, free to be broken by a test; the packages it depends on are the
 checkout's own.
 
+<a id="interface-playQuota"></a>
+
+**`playQuota`** · `packages/agent-factory/src/base/base-test-kit.ts:140-151` · function · ×0 files · ×0 uses
+
+```ts
+export function playQuota(answer: object | Error)
+```
+
+Stands in for genai-host's `GET /usage`: answers `answer`, or fails with it; other requests go through. The caller restores it.
+
 <a id="interface-prompts"></a>
 
-**`prompts`** · `packages/agent-factory/src/base/base-test-kit.ts:167` · constant · ×0 files · ×0 uses
+**`prompts`** · `packages/agent-factory/src/base/base-test-kit.ts:181` · constant · ×0 files · ×0 uses
 
 ```ts
 export const prompts

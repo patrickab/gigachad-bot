@@ -6,6 +6,7 @@
  * - Its answer is the thread's handoff `COMMIT_ANSWER`
  * - An answer without a valid commit message gives the caller's fallback title, with the answer's changelog section when
  *   it has one (`commitAnswerMessage`)
+ * - A used-up rate limit is not waited out (`skipsResetWait`): a landing would stay blocked until the reset
  * - No message for a failed, cancelled, rate-limited or editing run: the caller falls back (`commitMessageFallback`)
  * - It runs as a read-only role child (`agents/role-child.ts`) in the caller's slot, which must be at a detached
  *   checkout of the change; agent record, rate-limit rerun and thread revoke are there
@@ -74,6 +75,7 @@ export async function writeCommitMessage(input: CommitWriterLaunch): Promise<Com
     promptParts: prompt.parts,
     outputSchema: COMMIT_ANSWER,
     log: input.log,
+    skipsResetWait: true,
     cancelled: input.cancelled,
   });
   if (run === null) return { message: null, agent, usage: NO_USAGE };

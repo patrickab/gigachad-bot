@@ -324,6 +324,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── messages.ts                   The vocabulary of the factory's message pools (contracts factory-pools and pools-build), pure and without I/O.
 │   │   │   │   ├── metrics.ts                    Computes the costs, times and counts the factory shows about its agent runs, tasks, waves and plans.
 │   │   │   │   ├── prompts.ts                    Holds the factory's own prompt texts: the rules for each agent role and the scout's report format.
+│   │   │   │   ├── rate-limit-wait.ts            The wait before an agent's rerun after the provider's rate limit, for the two places that rerun one: the role children…
 │   │   │   │   ├── role-child.ts                 Runs the factory's read-only agents, such as reviewers and scouts, as threads of the agent engine.
 │   │   │   │   ├── scout-runner.ts               Background process that carries out one scout: waits its turn, runs the agent and saves its report.
 │   │   │   │   ├── scout-test-kit.ts             Test helper that fakes scouts, the factory's read-only exploring agents, without starting a real agent

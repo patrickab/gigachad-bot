@@ -10,6 +10,8 @@
  *   takes 2 s alone passes 5 s, and a timed-out body runs on into the next test of its file
  * - A folder of the run's own as `TMPDIR`, removed with all that runners and pi hosts left running, also when the run
  *   was killed (`machine-settings/test-run-folder`)
+ * - No genai-host (`GENAI_HOST_TOKEN_FILE` names a file that does not exist): a played rate limit never reads the
+ *   developer's real quota
  * - No machine sampler (`FACTORY_MACHINE_SAMPLER`): every runner a test starts would start one beside it
  * - No automatic git maintenance (`GIT_CONFIG_COUNT`): each commit, merge and rebase would start a process for it
  * - Pi's library and a few others load at the first call of one of their functions (`pi/test-preload.ts`), here and in every bun process a
@@ -54,6 +56,7 @@ chmodSync(fakeSystemdRun, 0o755);
 // `=` keeps it one argument: bun takes `--preload <path> test` for the package script `test` and starts itself for ever.
 process.env.BUN_OPTIONS = `--preload=${join(import.meta.dirname, "pi", "test-preload.ts")}`;
 process.env.BUN_RUNTIME_TRANSPILER_CACHE_PATH ??= join(homedir(), ".bun", "install", "cache", "@t@");
+process.env.GENAI_HOST_TOKEN_FILE = join(runFolder, "genai-host.token");
 process.env.FACTORY_MACHINE_SAMPLER = "off";
 process.env.FACTORY_SLOT_HELD = "1";
 delete process.env.FACTORY_TEST_JOBS;

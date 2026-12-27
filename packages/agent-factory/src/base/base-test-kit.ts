@@ -18,7 +18,7 @@ import { ownFactoryRoot } from "./release-roots.ts";
 import { FactoryError } from "./util.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomBytes } from "node:crypto";
-import { expect, test as bunTest } from "bun:test";
+import { expect, spyOn, test as bunTest } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -134,6 +134,20 @@ export async function until(check: () => boolean | Promise<boolean>, timeoutMs =
     if (Date.now() > deadline) throw new Error("timed out waiting");
     await Bun.sleep(20);
   }
+}
+
+/** Stands in for genai-host's `GET /usage`: answers `answer`, or fails with it; other requests go through. The caller restores it. */
+export function playQuota(answer: object | Error) {
+  const tokenPath = join(mkdtempSync(join(tmpdir(), "quota-")), "genai-host.token");
+  writeFileSync(tokenPath, "token");
+  process.env.GENAI_HOST_TOKEN_FILE = tokenPath;
+  const realFetch = globalThis.fetch;
+  const play = async (...[input, init]: Parameters<typeof fetch>): Promise<Response> => {
+    if (!String(input).endsWith("/usage")) return realFetch(input, init);
+    if (answer instanceof Error) throw answer;
+    return Response.json(answer);
+  };
+  return spyOn(globalThis, "fetch").mockImplementation(play as typeof fetch);
 }
 
 /** The `FactoryError` `promise` rejects with. */

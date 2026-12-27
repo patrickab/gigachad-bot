@@ -1,7 +1,7 @@
 /**
  * The events of an agent's run in Pi's shapes, and what they say of the run's answers.
  * - An engine thread's events come in these shapes too (`agents/thread-transcript.ts`)
- * - The rate limit is recognised here, below its readers: the rerun of a run (`agents/thread-launch.ts`) and the
+ * - The rate limit is recognised here, below its readers: the rerun of a run (`agents/rate-limit-wait.ts`) and the
  *   provider events of a launch (`pool/launch-record.ts`) must agree on it
  */
 

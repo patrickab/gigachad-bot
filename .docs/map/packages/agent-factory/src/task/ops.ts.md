@@ -103,7 +103,7 @@ Facts:
 | [`RecordingDeps`](#interface-RecordingDeps) | type | ×1 | ×1 | What recording a task's entries takes of its host: all there is for a task no process works. | `packages/agent-factory/src/task/ops.ts:119-122` |
 | [`STATUS_KEY`](#interface-STATUS_KEY) | constant | ×1 | ×1 | Shows what the pipeline does: set while a round, a review or a merge runs. | `packages/agent-factory/src/task/ops.ts:62` |
 | [`cancelLeftTask`](#interface-cancelLeftTask) | function | ×1 | ×1 | Cancels a task no process works, from its log and repository alone: a merge that landed is recorded as `resumeTask`… | `packages/agent-factory/src/task/ops.ts:527-535` |
-| [`endState`](#interface-endState) | function | ×1 | ×2 |  | `packages/agent-factory/src/task/ops.ts:148-150` |
+| [`endState`](#interface-endState) | function | ×1 | ×4 |  | `packages/agent-factory/src/task/ops.ts:148-150` |
 | [`CoderMessage`](#interface-CoderMessage) | type | ×0 | ×0 | A feedback message to the coder, as `pi.sendMessage` and `before_agent_start` take it. | `packages/agent-factory/src/task/ops.ts:72` |
 | [`LIVENESS_KEY`](#interface-LIVENESS_KEY) | constant | ×0 | ×0 | genai-host keeps a session with this status from idle eviction. A merge sets it: it runs without an agent run. | `packages/agent-factory/src/task/ops.ts:64` |
 | [`RunOpening`](#interface-RunOpening) | type | ×0 | ×0 | What a run opens with: `conflict`, the feedback of a rebase that conflicts (the run opens with a `conflict` round), or… | `packages/agent-factory/src/task/ops.ts:69` |
@@ -340,7 +340,7 @@ does, any other open state ends `cancelled`, a final one stays. Throws when whet
 
 <a id="interface-endState"></a>
 
-**`endState`** · `packages/agent-factory/src/task/ops.ts:148-150` · function · ×1 files · ×2 uses
+**`endState`** · `packages/agent-factory/src/task/ops.ts:148-150` · function · ×1 files · ×4 uses
 
 ```ts
 export function endState(deps: RecordingDeps, current: Snapshot, state: State, reason: string): void

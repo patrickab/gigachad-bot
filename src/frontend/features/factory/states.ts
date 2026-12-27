@@ -4,6 +4,7 @@
 // from the core (`FactoryTask.actions`).
 // - A state this frontend does not know (one the factory dropped, still stored on an old task) shows as `unknown`:
 //   a neutral label and tone, in the Working column
+import { RATE_LIMIT_WAIT_REASON } from "agent-factory/answers"
 import type { StatusTone } from "@/components/ui/StatusDot"
 import { TASK_STATE_LABELS, type FactoryBoardWave, type FactoryShownState, type FactoryTask, type FactoryTaskState } from "@/lib/domain/factory"
 
@@ -44,11 +45,13 @@ export const BOARD_COLUMNS: readonly BoardColumn[] = [
 /** States of a finished task: its diff no longer moves. */
 export const FINISHED_STATES: readonly FactoryShownState[] = ["done", "cancelled"]
 
-/** One-line status of a task: the shown state, and the round once the first one started. */
-export function taskStatusLine(task: Pick<FactoryTask, "state" | "interrupted" | "round">): string {
+/** One-line status of a task: the shown state, the round once the first one started, and until when it waits for a rate limit. */
+export function taskStatusLine(task: Pick<FactoryTask, "state" | "interrupted" | "round"> & Partial<Pick<FactoryTask, "reason">>): string {
   const label = TASK_STATE_LABELS[shownState(task)]
   const round = task.round ?? 0
-  return round > 0 ? `${label} · round ${round}` : label
+  const line = round > 0 ? `${label} · round ${round}` : label
+  const isWaitingForRateLimit = shownState(task) === "running" && task.reason?.startsWith(RATE_LIMIT_WAIT_REASON)
+  return isWaitingForRateLimit ? `${line} · ${task.reason}` : line
 }
 
 /** Visual weight of a state: what is running, what is reviewed or merged, what waits on the user, what failed. */
