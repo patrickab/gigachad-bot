@@ -3,6 +3,7 @@
  * - `compose` (`context-launcher.ts`) renders a row's context parts after the role's configured fragment files
  *   (`agentConfig().prompts`/`fastPrompts`)
  * - A row's key order is `AGENT_ROLES`' order
+ * - A row's `findingCategories` are its role's own, beside the repository's: the factory owns how its agents report
  * - A row's `system` is what follows the role's definition (`agents/<role>.md`, `agent-definitions.ts`), which `compose`
  *   puts before it: the role's protocol, then the read-only shell rules. An engine thread gets the whole composed
  *   prompt and these rows' tools (`thread-agent.ts`): a row is the one list of a role's tools, on Pi and on a thread
@@ -14,6 +15,7 @@
  * - Which extensions load and which of their tools readers see or nobody sees is configuration (`agentConfig`), not code
  */
 import { join } from "node:path";
+import type { FindingCategories } from "memory-store/report-finding";
 import type { ContextPart } from "./context-launcher.ts";
 import {
   CODER_REQUEST_LINE,
@@ -53,6 +55,7 @@ export interface RoleTools {
  * - `fastSystem`: the whole system prompt of a fast-lane task, for the roles a task runs as
  * - `firstMessages`: the first message per context role: the role's own, plus a message kind where it differs
  * - `planValue`: the agent value naming the role's plan store; without one, a coder kind's plan is its task's
+ * - `findingCategories`: what only this role may report a finding as; a name the repository declares too fails the launch
  */
 export interface RoleRow {
   system: readonly ContextPart[];
@@ -60,6 +63,7 @@ export interface RoleRow {
   firstMessages: Readonly<Record<string, readonly ContextPart[]>>;
   tools: RoleTools;
   planValue?: AgentValueName;
+  findingCategories?: FindingCategories;
 }
 
 const REPOSITORY_RULES: ContextPart = { file: ["AGENTS.md", "CLAUDE.md"], heading: "## The repository's rules ({file})" };

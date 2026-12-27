@@ -247,6 +247,9 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     return taskRecord;
   };
 
+  const sessionCategories = async (ctx: ExtensionContext): Promise<FindingCategories> =>
+    launchFindingCategories(ctx.cwd, (await sessionRecord(ctx))?.role ?? "coder");
+
   const deps = (ctx: ExtensionContext): OpsDeps => ({
     session,
     cwd: ctx.cwd,
@@ -519,7 +522,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     const heldElsewhere = verb === "init" ? null : await holdTask(ctx);
     if (heldElsewhere !== null) return { ok: false, error: heldElsewhere };
     // Before the start, whose message begins the first turn.
-    const categories = isStart ? await launchFindingCategories(ops.cwd) : undefined;
+    const categories = isStart ? await sessionCategories(ctx) : undefined;
     const result = await runTaskVerb(ops, args);
     if (categories !== undefined) {
       registerTools(categories);
@@ -550,7 +553,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       resumedTaskId = session.snapshot ? (await sessionRecord(ctx))?.id : undefined;
       if (session.snapshot && !taskTools) {
         // An existing task must start and be resumed even from a folder that is no checkout any more.
-        const categories = await launchFindingCategories(ctx.cwd).catch((error) => {
+        const categories = await sessionCategories(ctx).catch((error) => {
           ctx.ui.notify(`factory: report_finding has the default categories: ${errorText(error)}`, "warning");
           return findingCategories({ isFactoryAgent: true });
         });

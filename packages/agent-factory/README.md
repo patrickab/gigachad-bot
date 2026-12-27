@@ -178,7 +178,7 @@ The repository's contract with the factory, read from a target-branch commit, `s
 | `push` | push a landed target upstream, on the same landings as `after_land` (default `true`) |
 | `render_map` | landings commit the rendered map, a wave's and a workspace's only on the default branch (default `true`) |
 | `changelog` | landings add to `CHANGELOG.md` (default `false`) |
-| `categories_findings` | what agents may report as a finding, name to one sentence; replaces the defaults `security`, `data-loss`, `performance`, `friction`. A role file's `categories_findings_additional` adds to either; a name in both fails the agent's launch |
+| `categories_findings` | what agents may report as a finding, name to one sentence; replaces the defaults `security`, `data-loss`, `performance`, `friction`. A role's own categories, `findingCategories` of its row in `ROLES` (`src/agents/agent-roles.ts`), add to either; a name in both fails the agent's launch |
 | `review_preview`, `preview` | the app the final review checks live if a `user_visible` path changed (`start`, `stop`: argv; `user_visible`: globs; `ready_timeout_s`, default 300), run in a pi-slot borrowed at the reviewed commit; clients only |
 | `app_slots` | argv of the pool running the `preview.apps` that coder, reviewer and orchestrator claim with the `app` tool, run in the main checkout; agents see name and `description` (`src/pool/app-claims.ts`) |
 | `settings` | repo settings (`maxRounds`, `models`, `roles`, ...) under start overrides |

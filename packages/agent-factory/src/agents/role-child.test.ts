@@ -1,5 +1,5 @@
 /** A read-only role child (`role-child.ts`): its folder, rerun, context and run facts, with the thread agents of `in-process-agents-test-kit.ts` and the fake Pi engine. */
-import { beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { EngineError } from "harness-bridge";
@@ -20,6 +20,7 @@ import { DEFAULT_CATEGORIES, FACTORY_CATEGORIES } from "memory-store/report-find
 import { readThreadRecord } from "./tool-server.ts";
 import { loadThreadRole } from "./thread-agent.ts";
 import { startThread } from "./thread-launch.ts";
+import { ROLES, type RoleRow } from "./agent-roles.ts";
 import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 
 const agents = useInProcessAgents();
@@ -214,10 +215,14 @@ describe("role children in reading folders", () => {
     expect(await launchedCategories()).toEqual({ correctness: "A result is wrong." });
   });
 
-  /** A reviewer thread whose role declares `additional` categories, which none of the factory's does. */
-  const startWithRoleCategories = async (additional: Record<string, string>) =>
-    startThread(await agentEngine(() => {}), {
-      roleFile: { ...(await loadThreadRole("reviewer")), categoriesFindingsAdditional: additional },
+  const reviewerRow: RoleRow = ROLES.reviewer;
+  afterEach(() => delete reviewerRow.findingCategories);
+
+  /** A reviewer thread whose row of `ROLES` declares `categories`, which none of the factory's does. */
+  const startWithRoleCategories = async (categories: Record<string, string>) => {
+    reviewerRow.findingCategories = categories;
+    return startThread(await agentEngine(() => {}), {
+      roleFile: await loadThreadRole("reviewer"),
       agentRole: "reviewer",
       agent: REVIEWER,
       systemPrompt: "",
@@ -229,6 +234,7 @@ describe("role children in reading folders", () => {
       onEngineWait: () => {},
       cancelled: () => false,
     });
+  };
 
   test("the thread record holds the repository's categories with its role's", async () => {
     commitCategories();

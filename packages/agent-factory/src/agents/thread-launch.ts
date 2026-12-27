@@ -7,7 +7,7 @@
  * - `startThread` starts a new thread from a role with its first turn. The thread record (`tool-server.ts`) is
  *   written as the tool grant is bound, before that turn; `recordSessionThread` adds the thread to the factory session's
  * - A thread's finding categories are resolved once, as it starts (`findingCategories` of `memory-store/report-finding`):
- *   from the default branch's `factory.yaml` and the role. A later write of its record keeps them, so the agent is
+ *   from the default branch's `factory.yaml` and the role's row of `ROLES`. A later write of its record keeps them, so the agent is
  *   never refused a category it was shown. A name declared in both fails the start
  * - Every new thread is created `hidden`, which keeps it out of the owner's session lists
  * - An engine service too old for that rejects `outdated` until it is replaced, once it runs no turn: the start waits for
@@ -25,7 +25,7 @@ import { isAssistantEnd, type PiEvent } from "../base/pi-events.ts";
 import { cacheHitRate, errorText, FactoryError, piUsage, writeAtomic } from "../base/util.ts";
 import { recordLaunch, type Assignment, type SlotWait } from "../pool/launch-record.ts";
 import { recordContext, type AgentSession, type ContextPartRecord } from "./agent-contexts.ts";
-import type { AgentRole } from "./agent-roles.ts";
+import { ROLES, type AgentRole, type RoleRow } from "./agent-roles.ts";
 import { recordAgentLaunch, recordSessionThread, type AgentCaller } from "./agent-runs.ts";
 import { factParts } from "./context-launcher.ts";
 import { threadAgent, threadModel } from "./thread-agent.ts";
@@ -129,7 +129,7 @@ export interface ThreadStart {
  * it; null: cancelled during that wait.
  */
 export async function startThread(engine: Engine, start: ThreadStart): Promise<RoleRun<unknown> | null> {
-  const record: ThreadRecord = { ...start.record, findingCategories: await launchFindingCategories(start.record.workspace, start.roleFile.categoriesFindingsAdditional) };
+  const record: ThreadRecord = { ...start.record, findingCategories: await launchFindingCategories(start.record.workspace, start.agentRole) };
   let isWaitTold = false;
   while (true) {
     try {
@@ -202,9 +202,10 @@ async function recordingToolServer(grant: { role: string; tools: readonly string
   return { server: recording, revokeUnsettled };
 }
 
-/** The finding categories of a factory agent working in the checkout `workspace`, with those its role adds. */
-export async function launchFindingCategories(workspace: string, additional?: Role["categoriesFindingsAdditional"]): Promise<FindingCategories> {
+/** The finding categories of a factory agent of `role` working in the checkout `workspace`. */
+export async function launchFindingCategories(workspace: string, role: AgentRole): Promise<FindingCategories> {
   const repository = await committedFindingCategories(workspace);
+  const { findingCategories: additional }: RoleRow = ROLES[role];
   try {
     return findingCategories({ repository, additional, isFactoryAgent: true });
   } catch (error) {
