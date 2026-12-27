@@ -4,7 +4,11 @@
  * - A run is a thread of the role's definition (`loadThreadRole`, `runRole`) in a reading folder (`withRoleSlot`), bare
  *   and at a detached checkout, never in a pi-slot. A folder it changed is put back and the run reports what it changed
  *   (`edited`); the request's `dependencies` are the folder's `.deps` links
- * - A run whose engine cannot be reached or whose role has a faulty definition ends `failed` with that reason before anything of it is recorded
+ * - A run whose engine cannot be reached ends `failed` with that reason before anything of it is recorded
+ * - A faulty definition shows in one of two ways. What `agentDefinition` refuses (an unreadable or invalid file, a wrong
+ *   name, no tools) already throws a `PlaceError` from `compose`, which the callers run for the first message: a run
+ *   ends `failed` for it only when its caller did not compose first. What only `agentRole` refuses (an unknown tool,
+ *   a layer beside tools) passes `compose` and ends the run `failed`, unrecorded too
  * - A run the provider's error ended is `failed` with it (`threadEnd`); on a rate limit it runs again after a wait
  *   (`runRoleChild`)
  * - A first run whose engine service is too old for it waits for a newer one (`startThread`); a cancel meanwhile ends it

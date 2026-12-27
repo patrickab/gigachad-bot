@@ -6,8 +6,11 @@
  *   the definition made the factory's (`thread-agent.ts`): its system prompt is the factory's, the repository's coder
  *   prompt and the worktree section, its first message the task alone. One thread per task session (`thread.json`), kept for every later run; a later runner attaches its hooks
  * - The slot gets the coder's scratch folder (`createScratchFolder`) before any run
- * - No place file applies. A message to an existing thread is never resolved again. A faulty definition fails the start
- *   like the engine's: the task blocks
+ * - No place file applies. A message to an existing thread is never resolved again
+ * - A faulty definition that `loadThreadRole` meets here blocks the task (`agent_error`). In the standard lane
+ *   `runner.ts` composes first: what `agentDefinition` refuses ends the runner before this module runs, so a task start
+ *   is refused, its runner not having started. In the fast lane `compose` reads no definition; what only `agentRole`
+ *   refuses (an unknown tool, a layer beside tools) passes it in both lanes
  * - Workspace: the session's folder pointed at the leased slot, so the thread's path holds in any slot
  * - A passed round's commit message is asked outside the conversation (`askThread`), so no later round pays for it; the
  *   ask runs as a turn of the thread only when that gives no answer
