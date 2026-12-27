@@ -40,7 +40,7 @@ function ColorPicker({ color, onChange, presets = PRESET_COLORS }: {
       onClick={() => pick(c)}
       className={cn(
         "w-5 h-5 rounded-full border-2 transition-all",
-        color === c ? "border-ink scale-110" : "border-transparent hover:border-ink-faint"
+        color === c ? "border-transparent scale-125" : "border-transparent hover:scale-110"
       )}
       style={{ backgroundColor: inkColor(c) }}
     />

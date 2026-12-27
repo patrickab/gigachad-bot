@@ -62,8 +62,6 @@ vi.mock("@/contexts/ProjectContext", async () => {
     useDisplayName: () => (slug: string | null, path: string) => displayName(projects, slug, path),
   }
 })
-vi.mock("@/features/schedules/ScheduleViewerContext", () => ({ useScheduleViewer: () => ({ setOpen: vi.fn() }) }))
-vi.mock("@/features/memory/MemoryViewerContext", () => ({ useMemoryViewer: () => ({ openMemoryViewer: vi.fn() }) }))
 
 /** Another device's change event for `key`. */
 const emit = (key: string, operation: ChangeEvent["operation"]) => act(() => {

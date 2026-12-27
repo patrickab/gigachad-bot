@@ -22,33 +22,44 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/memory/Overview.tsx`](Overview.tsx.md)
+- [`src/frontend/features/memory/MemoryLibrary.tsx`](MemoryLibrary.tsx.md)
+- [`src/frontend/features/memory/snapMemoryView.tsx`](snapMemoryView.tsx.md)
 - [`src/frontend/features/memory/useMemoryLibrary.ts`](useMemoryLibrary.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factCountLabel`](#interface-factCountLabel) | function | ×1 | ×1 | "1 fact", "3 facts". | `src/frontend/features/memory/memoryUtils.ts:42-44` |
-| [`newestFirst`](#interface-newestFirst) | function | ×1 | ×2 | Facts newest change first; ties keep their order. | `src/frontend/features/memory/memoryUtils.ts:37-39` |
-| [`topicName`](#interface-topicName) | function | ×1 | ×1 | A topic's last path segment: its name under its parent. | `src/frontend/features/memory/memoryUtils.ts:16-18` |
-| [`topicRows`](#interface-topicRows) | function | ×1 | ×1 | The tree as rows, each topic followed by its subtopics. | `src/frontend/features/memory/memoryUtils.ts:11-13` |
-| [`withTopic`](#interface-withTopic) | function | ×1 | ×1 | The tree with a new empty topic at `path`, under its parent when the tree holds it, else at the top level. | `src/frontend/features/memory/memoryUtils.ts:21-34` |
-| [`TopicRow`](#interface-TopicRow) | interface | ×0 | ×0 | A topic of the tree as one row of the overview: `depth` 0 for a top-level topic. | `src/frontend/features/memory/memoryUtils.ts:5-8` |
+| [`topicTitle`](#interface-topicTitle) | function | ×2 | ×4 | A topic's path as a title, below `parent` without it: "coding_preferences/web_ui" is "Coding preferences / Web ui". | `src/frontend/features/memory/memoryUtils.ts:36-42` |
+| [`matchingTopics`](#interface-matchingTopics) | function | ×1 | ×1 | The tree with only the topics whose path or descriptor holds `query`, and those above them. | `src/frontend/features/memory/memoryUtils.ts:25-33` |
+| [`newestFirst`](#interface-newestFirst) | function | ×1 | ×2 | Facts newest change first; ties keep their order. | `src/frontend/features/memory/memoryUtils.ts:61-63` |
+| [`topicSections`](#interface-topicSections) | function | ×1 | ×1 | The tree as sections: the single topics first, then every topic that has subtopics, with itself and all of them. | `src/frontend/features/memory/memoryUtils.ts:16-22` |
+| [`withTopic`](#interface-withTopic) | function | ×1 | ×1 | The tree with a new empty topic at `path`, under its parent when the tree holds it, else at the top level. | `src/frontend/features/memory/memoryUtils.ts:45-58` |
+| [`TopicSection`](#interface-TopicSection) | interface | ×0 | ×0 | Topics listed together: under the top-level topic `name`, or "" for those without subtopics. | `src/frontend/features/memory/memoryUtils.ts:5-8` |
 
-<a id="interface-factCountLabel"></a>
+<a id="interface-topicTitle"></a>
 
-**`factCountLabel`** · `src/frontend/features/memory/memoryUtils.ts:42-44` · function · ×1 files · ×1 uses
+**`topicTitle`** · `src/frontend/features/memory/memoryUtils.ts:36-42` · function · ×2 files · ×4 uses
 
 ```ts
-export function factCountLabel(count: number): string
+export function topicTitle(path: string, parent = ""): string
 ```
 
-"1 fact", "3 facts".
+A topic's path as a title, below `parent` without it: "coding_preferences/web_ui" is "Coding preferences / Web ui".
+
+<a id="interface-matchingTopics"></a>
+
+**`matchingTopics`** · `src/frontend/features/memory/memoryUtils.ts:25-33` · function · ×1 files · ×1 uses
+
+```ts
+export function matchingTopics(nodes: readonly TopicNode[], query: string): TopicNode[]
+```
+
+The tree with only the topics whose path or descriptor holds `query`, and those above them.
 
 <a id="interface-newestFirst"></a>
 
-**`newestFirst`** · `src/frontend/features/memory/memoryUtils.ts:37-39` · function · ×1 files · ×2 uses
+**`newestFirst`** · `src/frontend/features/memory/memoryUtils.ts:61-63` · function · ×1 files · ×2 uses
 
 ```ts
 export function newestFirst(facts: readonly TopicFact[]): TopicFact[]
@@ -56,29 +67,19 @@ export function newestFirst(facts: readonly TopicFact[]): TopicFact[]
 
 Facts newest change first; ties keep their order.
 
-<a id="interface-topicName"></a>
+<a id="interface-topicSections"></a>
 
-**`topicName`** · `src/frontend/features/memory/memoryUtils.ts:16-18` · function · ×1 files · ×1 uses
-
-```ts
-export function topicName(path: string): string
-```
-
-A topic's last path segment: its name under its parent.
-
-<a id="interface-topicRows"></a>
-
-**`topicRows`** · `src/frontend/features/memory/memoryUtils.ts:11-13` · function · ×1 files · ×1 uses
+**`topicSections`** · `src/frontend/features/memory/memoryUtils.ts:16-22` · function · ×1 files · ×1 uses
 
 ```ts
-export function topicRows(nodes: readonly TopicNode[], depth = 0): TopicRow[]
+export function topicSections(nodes: readonly TopicNode[]): TopicSection[]
 ```
 
-The tree as rows, each topic followed by its subtopics.
+The tree as sections: the single topics first, then every topic that has subtopics, with itself and all of them.
 
 <a id="interface-withTopic"></a>
 
-**`withTopic`** · `src/frontend/features/memory/memoryUtils.ts:21-34` · function · ×1 files · ×1 uses
+**`withTopic`** · `src/frontend/features/memory/memoryUtils.ts:45-58` · function · ×1 files · ×1 uses
 
 ```ts
 export function withTopic(nodes: readonly TopicNode[], path: string, descriptor: string): TopicNode[]
@@ -86,12 +87,12 @@ export function withTopic(nodes: readonly TopicNode[], path: string, descriptor:
 
 The tree with a new empty topic at `path`, under its parent when the tree holds it, else at the top level.
 
-<a id="interface-TopicRow"></a>
+<a id="interface-TopicSection"></a>
 
-**`TopicRow`** · `src/frontend/features/memory/memoryUtils.ts:5-8` · interface · ×0 files · ×0 uses
+**`TopicSection`** · `src/frontend/features/memory/memoryUtils.ts:5-8` · interface · ×0 files · ×0 uses
 
 ```ts
-export interface TopicRow
+export interface TopicSection
 ```
 
-A topic of the tree as one row of the overview: `depth` 0 for a top-level topic.
+Topics listed together: under the top-level topic `name`, or "" for those without subtopics.

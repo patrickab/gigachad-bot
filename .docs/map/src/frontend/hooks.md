@@ -42,6 +42,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useFactoryNotices.ts`](hooks/useFactoryNotices.ts.md)     | Re-runs a view's own read when the agent factory reports a change of its topics, only while visible. |
 | [`useFactoryRead.ts`](hooks/useFactoryRead.ts.md)           | React hook through which a view reads a list of the agent factory and keeps it current while visible |
 | [`useFollowFiles.ts`](hooks/useFollowFiles.ts.md)           | React hook that reports changes to a set of files and folders, whoever made them, except moves of stored documents |
+| [`useIsMounted.ts`](hooks/useIsMounted.ts.md)               | ? |
 | [`useLatestRequest.ts`](hooks/useLatestRequest.ts.md)       | React hook that lets only the newest of several overlapping requests deliver its answer |
 | [`useLatexBuild.ts`](hooks/useLatexBuild.ts.md)             | React hook that builds a LaTeX project's PDF on demand and whenever a file in its folder changes |
 | [`useLoadWhile.ts`](hooks/useLoadWhile.ts.md)               | React hook that loads data each time a condition turns true and drops answers that arrive too late |
@@ -126,6 +127,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 - [`src/frontend/features/navigation/`](features/navigation.md)
 - [`src/frontend/features/notebook/`](features/notebook.md)
 - [`src/frontend/features/pi/`](features/pi.md)
+- [`src/frontend/features/pi/factory/`](features/pi/factory.md)
 - [`src/frontend/features/pi/findings/`](features/pi/findings.md)
 - [`src/frontend/features/projects/`](features/projects.md)
 - [`src/frontend/features/schedules/`](features/schedules.md)
@@ -144,19 +146,19 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | --- | --- | --- | --- | --- | --- |
 | [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×37 | ×39 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:62-64` |
 | [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×37 | ×71 | Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A… | `src/frontend/hooks/useEventListener.ts:8` |
-| [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×31 | ×33 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
-| [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×19 | ×21 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
+| [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×30 | ×32 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
+| [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×25 | ×40 | `select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds,… | `src/frontend/hooks/useStore.ts:7-10` |
+| [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×20 | ×23 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
+| [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×19 | ×22 | Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function… | `src/frontend/hooks/useAsyncAction.ts:7-31` |
 | [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×19 | ×31 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:51-70` |
-| [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×18 | ×21 | Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function… | `src/frontend/hooks/useAsyncAction.ts:7-31` |
 | [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×18 | ×21 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:46-48` |
-| [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×15 | ×20 | `select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds,… | `src/frontend/hooks/useStore.ts:7-10` |
+| [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×14 | ×15 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-67` |
 | [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×14 | ×18 | Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect. | `src/frontend/hooks/useResetOnChange.ts:6-12` |
-| [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×12 | ×13 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-67` |
 | [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×10 | ×12 | Active theme from the `&lt;html>` class, re-rendering only when it flips. | `src/frontend/hooks/useThemeName.ts:14-16` |
 | [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×9 | ×10 | Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`;… | `src/frontend/hooks/useElementSize.ts:15-33` |
 | [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×8 | ×11 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:12-25` |
-| [`useRequiredContext`](hooks/useRequiredContext.ts.md#interface-useRequiredContext) | function | ×8 | ×9 | Value of `context`, throwing `message` when used outside its provider. | `src/frontend/hooks/useRequiredContext.ts:6-10` |
-| [`useFactoryRead`](hooks/useFactoryRead.ts.md#interface-useFactoryRead) | function | ×7 | ×10 | The answer of a view's declared read (null reads nothing), kept current while the reader is visible: page visible, app… | `src/frontend/hooks/useFactoryRead.ts:25-42` |
+| [`useFactoryRead`](hooks/useFactoryRead.ts.md#interface-useFactoryRead) | function | ×7 | ×10 | The answer of a view's declared read (null reads nothing), kept current while the reader is visible: page visible, app… | `src/frontend/hooks/useFactoryRead.ts:29-46` |
+| [`useRequiredContext`](hooks/useRequiredContext.ts.md#interface-useRequiredContext) | function | ×6 | ×7 | Value of `context`, throwing `message` when used outside its provider. | `src/frontend/hooks/useRequiredContext.ts:6-10` |
 | [`OutgoingText`](hooks/useOutgoing.ts.md#interface-OutgoingText) | interface | ×5 | ×6 | A message a document sends in its chat's thread, once that is read (`ThreadView`). | `src/frontend/hooks/useOutgoing.ts:7-13` |
 | [`useFollowFiles`](hooks/useFollowFiles.ts.md#interface-useFollowFiles) | function | ×5 | ×5 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it. | `src/frontend/hooks/useFollowFiles.ts:17-35` |
 | [`usePageVisible`](hooks/usePolling.ts.md#interface-usePageVisible) | function | ×5 | ×5 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
@@ -177,8 +179,10 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`isRefusedOverStored`](hooks/useRootFileDocument.ts.md#interface-isRefusedOverStored) | function | ×3 | ×3 | Whether a write failed because the store holds text it cannot merge with the written one. | `src/frontend/hooks/useRootFileDocument.ts:43-45` |
 | [`useDocumentChat`](hooks/useDocumentChat.ts.md#interface-useDocumentChat) | function | ×3 | ×3 | The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the file's active one, else a new one. | `src/frontend/hooks/useDocumentChat.ts:87-171` |
 | [`useEscapeWithin`](hooks/useEscapeLayer.ts.md#interface-useEscapeWithin) | function | ×3 | ×4 | Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, and leave it to the key handlers in the… | `src/frontend/hooks/useEscapeLayer.ts:72-74` |
-| [`useFactoryNotices`](hooks/useFactoryNotices.ts.md#interface-useFactoryNotices) | function | ×3 | ×3 | Run `read` once when the reader becomes visible (page visible, app tab in front, `isShown`), then after each notice of… | `src/frontend/hooks/useFactoryNotices.ts:31-72` |
+| [`useFactoryNotices`](hooks/useFactoryNotices.ts.md#interface-useFactoryNotices) | function | ×3 | ×3 | Run `read` once when the reader becomes visible (page visible, app tab or view in front, `isShown`), then after each… | `src/frontend/hooks/useFactoryNotices.ts:31-72` |
+| [`useIsMounted`](hooks/useIsMounted.ts.md#interface-useIsMounted) | function | ×3 | ×3 | Whether the component is still there, for what an answer that comes later may touch. | `src/frontend/hooks/useIsMounted.ts:4-11` |
 | [`useLatestRequest`](hooks/useLatestRequest.ts.md#interface-useLatestRequest) | function | ×3 | ×5 | Only the latest of a series of requests may act: `run(request, onResult, onFailure?)` drops the answer of a request a… | `src/frontend/hooks/useLatestRequest.ts:11-32` |
+| [`useOpenAsks`](hooks/useOpenAsks.ts.md#interface-useOpenAsks) | function | ×3 | ×3 | The open asks, oldest first; call `markAnswered` once an answer was stored. | `src/frontend/hooks/useOpenAsks.ts:38-52` |
 | [`useResourceState`](hooks/useResource.ts.md#interface-useResourceState) | function | ×3 | ×3 | `resource`'s value, undefined until loaded, and why its first read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:39-43` |
 | [`useStoredJson`](hooks/useStoredJson.ts.md#interface-useStoredJson) | function | ×3 | ×4 | JSON value under `key` in `localStorage`, kept in sync across components and tabs. | `src/frontend/hooks/useStoredJson.ts:24-31` |
 | [`useStoredString`](hooks/useStoredString.ts.md#interface-useStoredString) | function | ×3 | ×4 | The `localStorage` string under `key` (null when missing or `key` is null), kept in sync across components and tabs.… | `src/frontend/hooks/useStoredString.ts:26-32` |
@@ -187,7 +191,6 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`DocumentCodec`](hooks/useRootFileDocument.ts.md#interface-DocumentCodec) | interface | ×2 | ×2 | Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it. | `src/frontend/hooks/useRootFileDocument.ts:16-19` |
 | [`useCameraGestures`](hooks/useCameraGestures.ts.md#interface-useCameraGestures) | function | ×2 | ×2 |  | `src/frontend/hooks/useCameraGestures.ts:39-185` |
 | [`useLatexBuild`](hooks/useLatexBuild.ts.md#interface-useLatexBuild) | function | ×2 | ×2 | Build the project's `root` `.tex` on demand, and again whenever a file in its `folder` changes. | `src/frontend/hooks/useLatexBuild.ts:47-74` |
-| [`useOpenAsks`](hooks/useOpenAsks.ts.md#interface-useOpenAsks) | function | ×2 | ×2 | The open asks, oldest first; call `markAnswered` once an answer was stored. | `src/frontend/hooks/useOpenAsks.ts:38-52` |
 | [`useOutgoing`](hooks/useOutgoing.ts.md#interface-useOutgoing) | function | ×2 | ×2 | `isOpen` is whether the chat shows. One closed before it could send, or that failed to open for the reason `failure`,… | `src/frontend/hooks/useOutgoing.ts:27-50` |
 | [`useSelectionAction`](hooks/useSelectionAction.ts.md#interface-useSelectionAction) | function | ×2 | ×2 | The text selection inside `containerRef` as `read` interprets it, for a floating action such as `PassageActions`. | `src/frontend/hooks/useSelectionAction.ts:19-57` |
 | [`useTopLayer`](hooks/useTopLayer.ts.md#interface-useTopLayer) | function | ×2 | ×2 | Keep the menu, the second child of `wrapper` after its trigger, above everything while `open`. Call it after whatever… | `src/frontend/hooks/useTopLayer.ts:11-49` |
@@ -206,6 +209,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useSmoothText`](hooks/useSmoothText.ts.md#interface-useSmoothText) | function | ×1 | ×1 | `text` growing steadily while it streams in, instead of jumping with every update; whole as soon as it has caught up. | `src/frontend/hooks/useSmoothText.ts:18-32` |
 | [`useSpeechInput`](hooks/useSpeechInput.ts.md#interface-useSpeechInput) | function | ×1 | ×1 | Dictate into `text` through the backend's voxtype. | `src/frontend/hooks/useSpeechInput.ts:165-291` |
 | [`useWheelGestures`](hooks/useWheelGestures.ts.md#interface-useWheelGestures) | function | ×1 | ×1 | Pans with a trackpad's two fingers, zooms at the pointer with its pinch, ctrl+wheel or a mouse wheel. The callbacks… | `src/frontend/hooks/useWheelGestures.ts:41-84` |
+| [`writeStoredString`](hooks/useStoredString.ts.md#interface-writeStoredString) | function | ×1 | ×1 | Store `value` under `key` (null removes it) and notify every `useStoredString` reader in this tab. | `src/frontend/hooks/useStoredString.ts:19-23` |
 
 **`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:62-64` · function · ×37 files · ×39 uses
 
@@ -225,7 +229,7 @@ export function useEventListener<K extends keyof WindowEventMap>(target: "window
 
 Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A ref target subscribes to the element mounted when the effect runs.
 
-**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:8-14` · function · ×31 files · ×33 uses
+**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:8-14` · function · ×30 files · ×32 uses
 
 ```ts
 export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): { value: T | undefined; error: unknown }
@@ -234,7 +238,15 @@ export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): { 
 What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and for a null key.
  `error` is the failure of the current read, else null. A result for an earlier key or load is dropped. Pass a stable `load`.
 
-**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×19 files · ×21 uses
+**`useStore`** · `src/frontend/hooks/useStore.ts:7-10` · function · ×25 files · ×40 uses
+
+```ts
+export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, select: (value: T) => S = (value) => value as unknown as S): S
+```
+
+`select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds, never a new object.
+
+**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×20 files · ×23 uses
 
 ```ts
 export function useNowMs(intervalMs = 60_000, active = true): number
@@ -242,15 +254,7 @@ export function useNowMs(intervalMs = 60_000, active = true): number
 
 Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch).
 
-**`useResourceOnMount`** · `src/frontend/hooks/useResource.ts:51-70` · function · ×19 files · ×31 uses
-
-```ts
-export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undefined; error: string | null; retry: () => void }
-```
-
-`resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds, `retry` loads again.
-
-**`useAsyncAction`** · `src/frontend/hooks/useAsyncAction.ts:7-31` · function · ×18 files · ×21 uses
+**`useAsyncAction`** · `src/frontend/hooks/useAsyncAction.ts:7-31` · function · ×19 files · ×22 uses
 
 ```ts
 export function useAsyncAction<A extends unknown[]>(action: (...args: A) => Promise<unknown>, fallback: string | ((...args: A) => string)): {
@@ -263,6 +267,14 @@ export function useAsyncAction<A extends unknown[]>(action: (...args: A) => Prom
 
 Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function `fallback` builds the message from the call's arguments.
 
+**`useResourceOnMount`** · `src/frontend/hooks/useResource.ts:51-70` · function · ×19 files · ×31 uses
+
+```ts
+export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undefined; error: string | null; retry: () => void }
+```
+
+`resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds, `retry` loads again.
+
 **`useResource`** · `src/frontend/hooks/useResource.ts:46-48` · function · ×18 files · ×21 uses
 
 ```ts
@@ -271,23 +283,7 @@ export function useResource<T>(label: string | null, resource: Resource<T>, enab
 
 `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded.
 
-**`useStore`** · `src/frontend/hooks/useStore.ts:7-10` · function · ×15 files · ×20 uses
-
-```ts
-export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, select: (value: T) => S = (value) => value as unknown as S): S
-```
-
-`select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds, never a new object.
-
-**`useResetOnChange`** · `src/frontend/hooks/useResetOnChange.ts:6-12` · function · ×14 files · ×18 uses
-
-```ts
-export function useResetOnChange<T>(value: T, reset: (value: T) => void): void
-```
-
-Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect.
-
-**`usePolling`** · `src/frontend/hooks/usePolling.ts:39-67` · function · ×12 files · ×13 uses
+**`usePolling`** · `src/frontend/hooks/usePolling.ts:39-67` · function · ×14 files · ×15 uses
 
 ```ts
 export function usePolling(load: (signal: AbortSignal) => Promise<unknown> | void, { intervalMs, active = true, refreshOnFocus = false, runWhileHidden = false, restartKey }: PollingOptions): void
@@ -298,6 +294,14 @@ Run `load` at once and then every `intervalMs` while polling, never twice at the
 - Each start (activation, `intervalMs` or `restartKey` change, the page showing again) begins with a run and a fresh in-flight guard
 - `load` gets a signal that aborts when that polling run stops, so a late result can be dropped
 - The latest `load` is always called, so it may be an inline closure
+
+**`useResetOnChange`** · `src/frontend/hooks/useResetOnChange.ts:6-12` · function · ×14 files · ×18 uses
+
+```ts
+export function useResetOnChange<T>(value: T, reset: (value: T) => void): void
+```
+
+Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect.
 
 **`useThemeName`** · `src/frontend/hooks/useThemeName.ts:14-16` · function · ×10 files · ×12 uses
 
@@ -329,28 +333,28 @@ Run `load` each time `active` turns true (or `load` changes while active) and ha
 - Pass a stable `load` (a module function or a `useCallback` over its inputs); `onValue` and `onError` may be inline
 - Without `onError` a failure is ignored
 
-**`useRequiredContext`** · `src/frontend/hooks/useRequiredContext.ts:6-10` · function · ×8 files · ×9 uses
+**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:29-46` · function · ×7 files · ×10 uses
+
+```ts
+export function useFactoryRead<A extends FactoryReadAction>(
+  declared: FactoryViewRead<A> | null,
+  { isShown = true }: FactoryReadOptions = {},
+): { answer: FactoryReadAnswers[A] | undefined; error: string | null; errorCode: string | null; refresh: () => Promise<void> }
+```
+
+The answer of a view's declared read (null reads nothing), kept current while the reader is visible: page visible, app
+tab or view in front, `isShown`.
+
+- A failed read keeps the last `answer` and sets `error`, with the factory's own word for it in `errorCode`; the next good one clears both
+- `refresh` settles once a read begun after the call ended, and never rejects
+
+**`useRequiredContext`** · `src/frontend/hooks/useRequiredContext.ts:6-10` · function · ×6 files · ×7 uses
 
 ```ts
 export function useRequiredContext<T>(context: Context<T | null>, message: string): T
 ```
 
 Value of `context`, throwing `message` when used outside its provider.
-
-**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:25-42` · function · ×7 files · ×10 uses
-
-```ts
-export function useFactoryRead<A extends FactoryReadAction>(
-  declared: FactoryViewRead<A> | null,
-  { isShown = true }: FactoryReadOptions = {},
-): { answer: FactoryReadAnswers[A] | undefined; error: string | null; refresh: () => Promise<void> }
-```
-
-The answer of a view's declared read (null reads nothing), kept current while the reader is visible: page visible, app
-tab in front, `isShown`.
-
-- A failed read keeps the last `answer` and sets `error`, the next good one clears it
-- `refresh` settles once a read begun after the call ended, and never rejects
 
 **`OutgoingText`** · `src/frontend/hooks/useOutgoing.ts:7-13` · interface · ×5 files · ×6 uses
 
@@ -547,12 +551,20 @@ export function useFactoryNotices(
 ): void
 ```
 
-Run `read` once when the reader becomes visible (page visible, app tab in front, `isShown`), then after each notice of
+Run `read` once when the reader becomes visible (page visible, app tab or view in front, `isShown`), then after each notice of
 its topics, never twice at the same time.
 
 - `read` must return its promise: the next run waits for it
 - Other topics cause one run, an equal list in a new array or another `fallbackMs` none
 - The latest `read` is always called, so it may be an inline closure
+
+**`useIsMounted`** · `src/frontend/hooks/useIsMounted.ts:4-11` · function · ×3 files · ×3 uses
+
+```ts
+export function useIsMounted(): RefObject<boolean>
+```
+
+Whether the component is still there, for what an answer that comes later may touch.
 
 **`useLatestRequest`** · `src/frontend/hooks/useLatestRequest.ts:11-32` · function · ×3 files · ×5 uses
 
@@ -564,6 +576,17 @@ Only the latest of a series of requests may act: `run(request, onResult, onFailu
 
 - `onResult` gets the answer, `onFailure` the failure of the latest request, neither runs for an overtaken one
 - `run` resolves whether `onResult` ran. Without `onFailure` it rejects with the request's failure, overtaken or not
+
+**`useOpenAsks`** · `src/frontend/hooks/useOpenAsks.ts:38-52` · function · ×3 files · ×3 uses
+
+```ts
+export function useOpenAsks({ isShown = true }: { isShown?: boolean } = {}): {
+  asks: readonly Ask[]
+  markAnswered: (askId: string) => void
+}
+```
+
+The open asks, oldest first; call `markAnswered` once an answer was stored.
 
 **`useResourceState`** · `src/frontend/hooks/useResource.ts:39-43` · function · ×3 files · ×3 uses
 
@@ -639,17 +662,6 @@ Build the project's `root` `.tex` on demand, and again whenever a file in its `f
 - A failed build keeps the last good PDF, an error reply is a result with `ok: false`, a failed request a `failure`
 - Another `root` starts clean: the old PDF is gone and an answer of an old build is dropped
 - A change of any file in the `folder` (an open buffer, a `.bib`, an image, an edit of the agent, a shell or another device) triggers a build, build output does not
-
-**`useOpenAsks`** · `src/frontend/hooks/useOpenAsks.ts:38-52` · function · ×2 files · ×2 uses
-
-```ts
-export function useOpenAsks({ isShown = true }: { isShown?: boolean } = {}): {
-  asks: readonly Ask[]
-  markAnswered: (askId: string) => void
-}
-```
-
-The open asks, oldest first; call `markAnswered` once an answer was stored.
 
 **`useOutgoing`** · `src/frontend/hooks/useOutgoing.ts:27-50` · function · ×2 files · ×2 uses
 
@@ -828,3 +840,11 @@ export function useWheelGestures(boxRef: RefObject<HTMLElement | null>, { isEnab
 ```
 
 Pans with a trackpad's two fingers, zooms at the pointer with its pinch, ctrl+wheel or a mouse wheel. The callbacks must be stable: a new one starts a new gesture.
+
+**`writeStoredString`** · `src/frontend/hooks/useStoredString.ts:19-23` · function · ×1 files · ×1 uses
+
+```ts
+export function writeStoredString(key: string, value: string | null): void
+```
+
+Store `value` under `key` (null removes it) and notify every `useStoredString` reader in this tab.

@@ -101,7 +101,7 @@ function followDrags(canvas: SVGGElement, places: ReadonlyMap<string, Point>, pa
   }
 }
 
-export function NoteGraph({ notes, onOpen }: { notes: readonly ZettelkastenEntry[]; onOpen: (name: string) => void }) {
+export function NoteGraph({ notes, onOpen }: { notes: readonly ZettelkastenEntry[]; onOpen: (name: string, title?: string) => void }) {
   const svg = useRef<SVGSVGElement>(null)
   const canvas = useRef<SVGGElement>(null)
   const [focused, setFocused] = useState<string | null>(null)
@@ -139,11 +139,11 @@ export function NoteGraph({ notes, onOpen }: { notes: readonly ZettelkastenEntry
           const isFocused = focused === name
           return (
             <g key={name} data-note={name} role="button" tabIndex={0} aria-label={title} transform={placeOf(places.get(name)!)}
-              onClick={() => onOpen(name)}
+              onClick={() => onOpen(name, title)}
               onKeyDown={(event) => {
                 if (event.key !== "Enter" && event.key !== " ") return
                 event.preventDefault()
-                onOpen(name)
+                onOpen(name, title)
               }}
               onPointerEnter={() => setFocused(name)} onPointerLeave={() => setFocused(null)}
               onFocus={() => setFocused(name)} onBlur={() => setFocused(null)}

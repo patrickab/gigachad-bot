@@ -58,8 +58,8 @@ Except for the agent browser's stream, each one supplies how to open its connect
 | --- | --- | --- | --- | --- | --- |
 | [`ConnectionState`](streams/connection.ts.md#interface-ConnectionState) | type | ×5 | ×7 |  | `src/frontend/lib/client/streams/connection.ts:12` |
 | [`syncCursorReady`](streams/changes.ts.md#interface-syncCursorReady) | function | ×5 | ×5 | Resolve once the change feed knows the head it starts from, opening the feed if needed. | `src/frontend/lib/client/streams/changes.ts:109-115` |
+| [`FactoryTopic`](streams/factoryChanges.ts.md#interface-FactoryTopic) | type | ×4 | ×6 | What a notice says changed; a wave goes by the first 8 characters of its id, a task and a session by the whole id. | `src/frontend/lib/client/streams/factoryChanges.ts:25-33` |
 | [`observeThreadSocket`](streams/threadSocket.ts.md#interface-observeThreadSocket) | function | ×4 | ×4 | Watch the socket's traffic. With `hold` the socket also stays connected while no thread is subscribed. Returns the… | `src/frontend/lib/client/streams/threadSocket.ts:253-263` |
-| [`FactoryTopic`](streams/factoryChanges.ts.md#interface-FactoryTopic) | type | ×3 | ×5 | What a notice says changed; a wave goes by the first 8 characters of its id, a task and a session by the whole id. | `src/frontend/lib/client/streams/factoryChanges.ts:25-33` |
 | [`observeFactoryChanges`](streams/factoryChanges.ts.md#interface-observeFactoryChanges) | function | ×3 | ×3 | Run `listener` after factory change notices and after each reopen following a drop, one run at a time. Returns the… | `src/frontend/lib/client/streams/factoryChanges.ts:88-101` |
 | [`pacedRuns`](streams/pacedRuns.ts.md#interface-pacedRuns) | function | ×3 | ×3 | `run` paced by `restMs`, the least time between the end of a run and the next one, asked anew for each wait. | `src/frontend/lib/client/streams/pacedRuns.ts:16-52` |
 | [`subscribeToChanges`](streams/changes.ts.md#interface-subscribeToChanges) | function | ×3 | ×5 | Subscribe to this user's change feed, to other devices' changes only unless `ownDevice`. Returns an unsubscribe… | `src/frontend/lib/client/streams/changes.ts:118-128` |
@@ -100,6 +100,14 @@ Resolve once the change feed knows the head it starts from, opening the feed if 
 - Await it before reading state that change events refresh: every change after the read then arrives as an event
 - Resolves at once without EventSource (tests, server rendering), and after a failed or slow first connection
 
+**`FactoryTopic`** · `src/frontend/lib/client/streams/factoryChanges.ts:25-33` · type · ×4 files · ×6 uses
+
+```ts
+export type FactoryTopic
+```
+
+What a notice says changed; a wave goes by the first 8 characters of its id, a task and a session by the whole id.
+
 **`observeThreadSocket`** · `src/frontend/lib/client/streams/threadSocket.ts:253-263` · function · ×4 files · ×4 uses
 
 ```ts
@@ -107,14 +115,6 @@ export function observeThreadSocket(observer: SocketObserver, { hold = false }: 
 ```
 
 Watch the socket's traffic. With `hold` the socket also stays connected while no thread is subscribed. Returns the unobserve.
-
-**`FactoryTopic`** · `src/frontend/lib/client/streams/factoryChanges.ts:25-33` · type · ×3 files · ×5 uses
-
-```ts
-export type FactoryTopic
-```
-
-What a notice says changed; a wave goes by the first 8 characters of its id, a task and a session by the whole id.
 
 **`observeFactoryChanges`** · `src/frontend/lib/client/streams/factoryChanges.ts:88-101` · function · ×3 files · ×3 uses
 

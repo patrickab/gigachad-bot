@@ -66,6 +66,7 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 - [`src/frontend/features/mobile/thread/`](mobile/thread.md)
 - [`src/frontend/features/navigation/`](navigation.md)
 - [`src/frontend/features/pi/`](pi.md)
+- [`src/frontend/features/pi/findings/`](pi/findings.md)
 - [`src/frontend/features/schedules/`](schedules.md)
 
 ## Interfaces
@@ -73,8 +74,8 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useThreadSelector`](threads/useThread.ts.md#interface-useThreadSelector) | function | ×16 | ×63 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:107-112` |
-| [`usePiRepositories`](threads/sessionCheckouts.ts.md#interface-usePiRepositories) | function | ×11 | ×12 | The checkouts under `~/git`, empty until read. | `src/frontend/features/threads/sessionCheckouts.ts:21-23` |
-| [`piSessionRepository`](threads/sessionCheckouts.ts.md#interface-piSessionRepository) | function | ×10 | ×10 | The checkout a session ran in: the deepest one holding its cwd, or whose worktree holds it (`~` never shadows… | `src/frontend/features/threads/sessionCheckouts.ts:31-39` |
+| [`usePiRepositories`](threads/sessionCheckouts.ts.md#interface-usePiRepositories) | function | ×11 | ×13 | The checkouts under `~/git`, empty until read. | `src/frontend/features/threads/sessionCheckouts.ts:21-23` |
+| [`piSessionRepository`](threads/sessionCheckouts.ts.md#interface-piSessionRepository) | function | ×10 | ×11 | The checkout a session ran in: the deepest one holding its cwd, or whose worktree holds it (`~` never shadows… | `src/frontend/features/threads/sessionCheckouts.ts:31-39` |
 | [`useSessionRows`](threads/threadSessions.ts.md#interface-useSessionRows) | function | ×10 | ×12 | The rows of `filter`, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:21-25` |
 | [`useThreadWorkspaceState`](threads/threadWorkspace.ts.md#interface-useThreadWorkspaceState) | function | ×7 | ×8 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:16-20` |
 | [`useSessionStatuses`](threads/threadSessions.ts.md#interface-useSessionStatuses) | function | ×6 | ×6 | The dot of every row in `rows`, keyed by row key, with the subagents at work read again while the page is visible. | `src/frontend/features/threads/threadSessions.ts:103-108` |
@@ -145,7 +146,7 @@ Hold `threadId` live while mounted and read what `select` picks of its state; re
 
 `select` must answer the same value for an unchanged state: a field of it, or a primitive derived from it, never a new object.
 
-**`usePiRepositories`** · `src/frontend/features/threads/sessionCheckouts.ts:21-23` · function · ×11 files · ×12 uses
+**`usePiRepositories`** · `src/frontend/features/threads/sessionCheckouts.ts:21-23` · function · ×11 files · ×13 uses
 
 ```ts
 export function usePiRepositories(): PiRepository[]
@@ -153,7 +154,7 @@ export function usePiRepositories(): PiRepository[]
 
 The checkouts under `~/git`, empty until read.
 
-**`piSessionRepository`** · `src/frontend/features/threads/sessionCheckouts.ts:31-39` · function · ×10 files · ×10 uses
+**`piSessionRepository`** · `src/frontend/features/threads/sessionCheckouts.ts:31-39` · function · ×10 files · ×11 uses
 
 ```ts
 export function piSessionRepository(session: { cwd: string }, repositories: readonly PiRepository[]): PiRepository | undefined

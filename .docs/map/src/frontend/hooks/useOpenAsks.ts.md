@@ -35,6 +35,7 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](../features/factory/panel/FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](../features/factory/panel/FactorySidebar.tsx.md)
 - [`src/frontend/features/mobile/sessions/OpenAsks.tsx`](../features/mobile/sessions/OpenAsks.tsx.md)
 
@@ -42,11 +43,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useOpenAsks`](#interface-useOpenAsks) | function | ×2 | ×2 | The open asks, oldest first; call `markAnswered` once an answer was stored. | `src/frontend/hooks/useOpenAsks.ts:38-52` |
+| [`useOpenAsks`](#interface-useOpenAsks) | function | ×3 | ×3 | The open asks, oldest first; call `markAnswered` once an answer was stored. | `src/frontend/hooks/useOpenAsks.ts:38-52` |
 
 <a id="interface-useOpenAsks"></a>
 
-**`useOpenAsks`** · `src/frontend/hooks/useOpenAsks.ts:38-52` · function · ×2 files · ×2 uses
+**`useOpenAsks`** · `src/frontend/hooks/useOpenAsks.ts:38-52` · function · ×3 files · ×3 uses
 
 ```ts
 export function useOpenAsks({ isShown = true }: { isShown?: boolean } = {}): {

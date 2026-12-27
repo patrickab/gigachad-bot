@@ -18,24 +18,24 @@ The findings of a repository's explorations through the backend relay `/api/pi/f
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FindingRef`](#interface-FindingRef) | type | ×3 | ×24 |  | `src/frontend/lib/client/api/findings.ts:10` |
+| [`FindingRef`](#interface-FindingRef) | type | ×3 | ×21 |  | `src/frontend/lib/client/api/findings.ts:10` |
 | [`FindingsPanel`](#interface-FindingsPanel) | type | ×3 | ×11 |  | `src/frontend/lib/client/api/findings.ts:8` |
-| [`FindingHead`](#interface-FindingHead) | type | ×2 | ×9 |  | `src/frontend/lib/client/api/findings.ts:11` |
-| [`PanelSection`](#interface-PanelSection) | type | ×2 | ×6 | A collapsed section, filled only when asked for. | `src/frontend/lib/client/api/findings.ts:17` |
+| [`FindingHead`](#interface-FindingHead) | type | ×2 | ×17 |  | `src/frontend/lib/client/api/findings.ts:11` |
 | [`Explanation`](#interface-Explanation) | type | ×1 | ×1 |  | `src/frontend/lib/client/api/findings.ts:13` |
-| [`FindingDetails`](#interface-FindingDetails) | type | ×1 | ×1 |  | `src/frontend/lib/client/api/findings.ts:12` |
-| [`FindingSection`](#interface-FindingSection) | type | ×1 | ×2 |  | `src/frontend/lib/client/api/findings.ts:9` |
-| [`Level`](#interface-Level) | type | ×1 | ×1 |  | `src/frontend/lib/client/api/findings.ts:15` |
+| [`FindingDetails`](#interface-FindingDetails) | type | ×1 | ×3 |  | `src/frontend/lib/client/api/findings.ts:12` |
+| [`PanelSection`](#interface-PanelSection) | type | ×1 | ×1 | A collapsed section, filled only when asked for. | `src/frontend/lib/client/api/findings.ts:17` |
 | [`dismissFindings`](#interface-dismissFindings) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/findings.ts:36-38` |
 | [`readFindingDetails`](#interface-readFindingDetails) | function | ×1 | ×1 | The details of `findings` in the order asked. | `src/frontend/lib/client/api/findings.ts:30-34` |
 | [`readFindingsPanel`](#interface-readFindingsPanel) | function | ×1 | ×1 | With `sessions` narrowed to the findings these agent sessions saw; `open` names the collapsed sections to fill. | `src/frontend/lib/client/api/findings.ts:20-27` |
 | [`reopenFindings`](#interface-reopenFindings) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/findings.ts:40-42` |
 | [`startFindingsCleanUp`](#interface-startFindingsCleanUp) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/findings.ts:44-46` |
 | [`ExplanationState`](#interface-ExplanationState) | type | ×0 | ×0 |  | `src/frontend/lib/client/api/findings.ts:14` |
+| [`FindingSection`](#interface-FindingSection) | type | ×0 | ×0 |  | `src/frontend/lib/client/api/findings.ts:9` |
+| [`Level`](#interface-Level) | type | ×0 | ×0 |  | `src/frontend/lib/client/api/findings.ts:15` |
 
 <a id="interface-FindingRef"></a>
 
-**`FindingRef`** · `src/frontend/lib/client/api/findings.ts:10` · type · ×3 files · ×24 uses
+**`FindingRef`** · `src/frontend/lib/client/api/findings.ts:10` · type · ×3 files · ×21 uses
 
 ```ts
 export type FindingRef
@@ -51,21 +51,11 @@ export type FindingsPanel
 
 <a id="interface-FindingHead"></a>
 
-**`FindingHead`** · `src/frontend/lib/client/api/findings.ts:11` · type · ×2 files · ×9 uses
+**`FindingHead`** · `src/frontend/lib/client/api/findings.ts:11` · type · ×2 files · ×17 uses
 
 ```ts
 export type FindingHead
 ```
-
-<a id="interface-PanelSection"></a>
-
-**`PanelSection`** · `src/frontend/lib/client/api/findings.ts:17` · type · ×2 files · ×6 uses
-
-```ts
-export type PanelSection
-```
-
-A collapsed section, filled only when asked for.
 
 <a id="interface-Explanation"></a>
 
@@ -77,27 +67,21 @@ export type Explanation
 
 <a id="interface-FindingDetails"></a>
 
-**`FindingDetails`** · `src/frontend/lib/client/api/findings.ts:12` · type · ×1 files · ×1 uses
+**`FindingDetails`** · `src/frontend/lib/client/api/findings.ts:12` · type · ×1 files · ×3 uses
 
 ```ts
 export type FindingDetails
 ```
 
-<a id="interface-FindingSection"></a>
+<a id="interface-PanelSection"></a>
 
-**`FindingSection`** · `src/frontend/lib/client/api/findings.ts:9` · type · ×1 files · ×2 uses
-
-```ts
-export type FindingSection
-```
-
-<a id="interface-Level"></a>
-
-**`Level`** · `src/frontend/lib/client/api/findings.ts:15` · type · ×1 files · ×1 uses
+**`PanelSection`** · `src/frontend/lib/client/api/findings.ts:17` · type · ×1 files · ×1 uses
 
 ```ts
-export type Level
+export type PanelSection
 ```
+
+A collapsed section, filled only when asked for.
 
 <a id="interface-dismissFindings"></a>
 
@@ -152,4 +136,20 @@ export async function startFindingsCleanUp(repo: string): Promise<void>
 
 ```ts
 export type ExplanationState
+```
+
+<a id="interface-FindingSection"></a>
+
+**`FindingSection`** · `src/frontend/lib/client/api/findings.ts:9` · type · ×0 files · ×0 uses
+
+```ts
+export type FindingSection
+```
+
+<a id="interface-Level"></a>
+
+**`Level`** · `src/frontend/lib/client/api/findings.ts:15` · type · ×0 files · ×0 uses
+
+```ts
+export type Level
 ```

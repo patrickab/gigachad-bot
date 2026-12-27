@@ -39,13 +39,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useDetachDrag`](#interface-useDetachDrag) | function | ×4 | ×5 | The press handler of a handle that takes a view out of its place; `onDetach` opens its window at the given place once… | `src/frontend/components/ui/snap-view/detachDrag.ts:79-124` |
+| [`useDetachDrag`](#interface-useDetachDrag) | function | ×4 | ×6 | The press handler of a handle that takes a view out of its place; `onDetach` opens its window at the given place once… | `src/frontend/components/ui/snap-view/detachDrag.ts:79-124` |
 | [`freeDrag`](#interface-freeDrag) | constant | ×1 | ×3 |  | `src/frontend/components/ui/snap-view/detachDrag.ts:29` |
 | [`FreeDrag`](#interface-FreeDrag) | interface | ×0 | ×0 | A view that popped free and is still held. | `src/frontend/components/ui/snap-view/detachDrag.ts:18-27` |
 
 <a id="interface-useDetachDrag"></a>
 
-**`useDetachDrag`** · `src/frontend/components/ui/snap-view/detachDrag.ts:79-124` · function · ×4 files · ×5 uses
+**`useDetachDrag`** · `src/frontend/components/ui/snap-view/detachDrag.ts:79-124` · function · ×4 files · ×6 uses
 
 ```ts
 export function useDetachDrag({ subject, id }: { subject: string; id?: string }, onDetach: (rect: SnapRect) => string | null | Promise<string | null>): (event: ReactPointerEvent<HTMLElement>) => void

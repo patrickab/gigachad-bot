@@ -16,9 +16,9 @@ Shortcuts of a single key without a modifier, one set of rules for all of them.
 ## Imported by
 
 - [`src/frontend/features/editor/ShellTerminal.tsx`](../features/editor/ShellTerminal.tsx.md)
+- [`src/frontend/features/pi/PiTab.tsx`](../features/pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](../features/pi/ThreadWorkspaceControls.tsx.md)
 - [`src/frontend/features/pi/useThreadBrowser.tsx`](../features/pi/useThreadBrowser.tsx.md)
-- [`src/frontend/features/pi/useThreadFindings.tsx`](../features/pi/useThreadFindings.tsx.md)
 - [`src/frontend/features/pi/useThreadPreview.tsx`](../features/pi/useThreadPreview.tsx.md)
 
 ## Interfaces

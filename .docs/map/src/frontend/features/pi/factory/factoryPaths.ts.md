@@ -1,0 +1,61 @@
+# `src/frontend/features/pi/factory/factoryPaths.ts`
+
+The `path` of a factory entry's page: which record or node, of which repository, and the thread it is changed and…
+
+## Directory
+
+- [`src/frontend/features/pi/factory/`](../factory.md)
+
+## Imports
+
+- [`src/frontend/features/factory/panel/brainstormDocument.ts`](../../factory/panel/brainstormDocument.ts.md)
+- [`src/frontend/lib/domain/brainstorm.ts`](../../../lib/domain/brainstorm.ts.md)
+
+## Imported by
+
+- [`src/frontend/features/pi/factory/FactoryOverview.tsx`](FactoryOverview.tsx.md)
+- [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](ThreadItemPage.tsx.md)
+- [`src/frontend/features/pi/factory/snapFactoryView.tsx`](snapFactoryView.tsx.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`itemPath`](#interface-itemPath) | constant | ×3 | ×4 |  | `src/frontend/features/pi/factory/factoryPaths.ts:14-15` |
+| [`parseItemPath`](#interface-parseItemPath) | function | ×2 | ×2 |  | `src/frontend/features/pi/factory/factoryPaths.ts:20-23` |
+| [`FactoryItem`](#interface-FactoryItem) | interface | ×1 | ×1 |  | `src/frontend/features/pi/factory/factoryPaths.ts:6-12` |
+| [`itemKey`](#interface-itemKey) | constant | ×1 | ×1 | What stays the same while the page of an entry shows another part of its document. | `src/frontend/features/pi/factory/factoryPaths.ts:18` |
+
+<a id="interface-itemPath"></a>
+
+**`itemPath`** · `src/frontend/features/pi/factory/factoryPaths.ts:14-15` · constant · ×3 files · ×4 uses
+
+```ts
+export const itemPath
+```
+
+<a id="interface-parseItemPath"></a>
+
+**`parseItemPath`** · `src/frontend/features/pi/factory/factoryPaths.ts:20-23` · function · ×2 files · ×2 uses
+
+```ts
+export function parseItemPath(path: string): FactoryItem
+```
+
+<a id="interface-FactoryItem"></a>
+
+**`FactoryItem`** · `src/frontend/features/pi/factory/factoryPaths.ts:6-12` · interface · ×1 files · ×1 uses
+
+```ts
+export interface FactoryItem
+```
+
+<a id="interface-itemKey"></a>
+
+**`itemKey`** · `src/frontend/features/pi/factory/factoryPaths.ts:18` · constant · ×1 files · ×1 uses
+
+```ts
+export const itemKey
+```
+
+What stays the same while the page of an entry shows another part of its document.

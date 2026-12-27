@@ -25,7 +25,7 @@ function surfaceToName(item: WorkspaceItem | null, isEmptyChat: boolean): Surfac
     case "document": return "document"
     case "workbench": return "workbench"
     case "plugin": return "plugin"
-    case "changelog": return "other"
+    case "changelog": case "view": return "other"
     case "factory": return parseFactoryPath(item.path).taskId ? "task" : null
     case "diff": return null
   }

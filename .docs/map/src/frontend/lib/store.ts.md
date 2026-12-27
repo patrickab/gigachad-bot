@@ -18,13 +18,19 @@ Facts:
 
 - [`src/frontend/components/ui/SidebarTakeover.tsx`](../components/ui/SidebarTakeover.tsx.md)
 - [`src/frontend/components/ui/snap-view/SnapContent.tsx`](../components/ui/snap-view/SnapContent.tsx.md)
+- [`src/frontend/components/ui/snap-view/content.ts`](../components/ui/snap-view/content.ts.md)
 - [`src/frontend/components/ui/snap-view/detachDrag.ts`](../components/ui/snap-view/detachDrag.ts.md)
 - [`src/frontend/components/ui/snap-view/openViews.ts`](../components/ui/snap-view/openViews.ts.md)
 - [`src/frontend/features/chat/chatStore.ts`](../features/chat/chatStore.ts.md)
 - [`src/frontend/features/factory/panel/useBrainstorm.ts`](../features/factory/panel/useBrainstorm.ts.md)
+- [`src/frontend/features/memory/useMemoryLibrary.ts`](../features/memory/useMemoryLibrary.ts.md)
 - [`src/frontend/features/mobile/files/FileBrowser.tsx`](../features/mobile/files/FileBrowser.tsx.md)
+- [`src/frontend/features/pi/frontThread.ts`](../features/pi/frontThread.ts.md)
+- [`src/frontend/features/schedules/ScheduledTasks.tsx`](../features/schedules/ScheduledTasks.tsx.md)
+- [`src/frontend/features/schedules/TaskForm.tsx`](../features/schedules/TaskForm.tsx.md)
 - [`src/frontend/features/store/libraryItems.ts`](../features/store/libraryItems.ts.md)
 - [`src/frontend/features/threads/useThreadFollowUps.ts`](../features/threads/useThreadFollowUps.ts.md)
+- [`src/frontend/features/zettelkasten/useZettelkasten.ts`](../features/zettelkasten/useZettelkasten.ts.md)
 - [`src/frontend/hooks/useStore.ts`](../hooks/useStore.ts.md)
 - [`src/frontend/lib/client/state/liveThread.ts`](client/state/liveThread.ts.md)
 - [`src/frontend/lib/workbenchLead.ts`](workbenchLead.ts.md)
@@ -33,12 +39,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createStore`](#interface-createStore) | function | ×11 | ×13 |  | `src/frontend/lib/store.ts:8-22` |
+| [`createStore`](#interface-createStore) | function | ×17 | ×21 |  | `src/frontend/lib/store.ts:8-22` |
 | [`Store`](#interface-Store) | interface | ×4 | ×4 | One value with listeners: `set` replaces it and calls every subscriber before it returns. | `src/frontend/lib/store.ts:2-6` |
 
 <a id="interface-createStore"></a>
 
-**`createStore`** · `src/frontend/lib/store.ts:8-22` · function · ×11 files · ×13 uses
+**`createStore`** · `src/frontend/lib/store.ts:8-22` · function · ×17 files · ×21 uses
 
 ```ts
 export function createStore<T>(initial: T): Store<T>

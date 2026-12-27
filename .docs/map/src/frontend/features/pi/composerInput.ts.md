@@ -44,9 +44,9 @@ Facts:
 - [`src/frontend/features/pi/PiComposer.tsx`](PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](PiTab.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](ThreadView.tsx.md)
+- [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](factory/ThreadItemPage.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](usePiSidebar.tsx.md)
 - [`src/frontend/features/pi/useSkillCommands.ts`](useSkillCommands.ts.md)
-- [`src/frontend/features/pi/useThreadFactory.tsx`](useThreadFactory.tsx.md)
 
 ## Interfaces
 

@@ -91,7 +91,6 @@ class UserSettings(BaseModel):
     enabled_tools: EnabledTools | None = None
     diff_layout: Literal["unified", "split", "auto"] | None = None
     plan_tree_view: Literal["figures", "timeline"] | None = None
-    factory_panel_tab: Literal["plans", "analytics", "docs"] | None = None
 
 
 def _valid_settings(stored: dict[str, Any]) -> dict[str, Any]:

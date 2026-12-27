@@ -15,11 +15,11 @@ import { parseHistoryFile } from "@/lib/domain/historyFile"
 import { opensInWorkbench } from "@/lib/domain/workbench"
 
 /** Top-level workspace mode of a tab. */
-export type AppSurface = "chat" | "canvas" | "document" | "pi" | "workbench" | "factory" | "plugin"
+export type AppSurface = "chat" | "canvas" | "document" | "pi" | "workbench" | "factory" | "plugin" | "view"
 
 export interface WorkspaceItem {
-  kind: "canvas" | "architecture" | "document" | "diff" | "changelog" | "pi" | "workbench" | "factory" | "plugin"
-  /** A `diff` item holds the mounted directory it compares against HEAD, a `changelog` item the mounted directory whose merges it lists, a `pi` item its repo name, a `workbench` item its file, a `factory` item `<repo>` for its board or `<repo>/<task id>`, a `plugin` item its plugin's name in `projectSlug`. */
+  kind: "canvas" | "architecture" | "document" | "diff" | "changelog" | "pi" | "workbench" | "factory" | "plugin" | "view"
+  /** A `diff` item holds the mounted directory it compares against HEAD, a `changelog` item the mounted directory whose merges it lists, a `pi` item its repo name, a `workbench` item its file, a `factory` item `<repo>` for its board or `<repo>/<task id>`, a `plugin` item its plugin's name in `projectSlug`, a `view` item the path of its `view`. */
   path: string
   projectSlug: string | null
   /** The path a `workbench` item was opened under, kept when the file is renamed so its editor session goes on. */
@@ -34,6 +34,14 @@ export interface WorkspaceItem {
   pi?: PiView
   /** The title of a `plugin` item's plugin when it was opened. */
   pluginTitle?: string
+  /** The kind (`defineSnapView`) a `view` item shows: any view without a surface of its own, e.g. a note or a finding. */
+  view?: string
+  /** The `path` of a `view` item is a file's, which the tab follows when it is moved or deleted. */
+  isFileView?: boolean
+  /** The name a `view` item was opened with. */
+  viewTitle?: string
+  /** The name the view gives itself once it was shown, for the lists of tabs. */
+  viewName?: string
 }
 
 /** Surface that shows each kind of item. */
@@ -47,6 +55,7 @@ const SURFACE_OF: Record<WorkspaceItem["kind"], AppSurface> = {
   workbench: "workbench",
   factory: "factory",
   plugin: "plugin",
+  view: "view",
 }
 
 /** A Pi tab item of `pi` in `repo`, named by the repo's last path segment. */
@@ -161,10 +170,22 @@ export function useTabActive(): boolean {
   return useTabValue()?.isActive ?? true
 }
 
+/** Whether a view's content, which lies outside every tab, can be seen (`SnapContentLayer`); true for everything else. */
+export const ContentShownContext = createContext(true)
+
+/** Whether what the caller reads can be seen: its tab is in front, or the view it lies in shows. */
+export function useIsInFront(): boolean {
+  const isContentShown = useContext(ContentShownContext)
+  return useTabActive() && isContentShown
+}
+
 /** Id of the enclosing tab, for the app's chrome the tab in front, null outside both. */
 export function useTabId(): string | null {
   return useTabValue()?.tab.id ?? null
 }
+
+/** Brings tab `id` to the front. Null outside a `TabManager`. */
+export const ShowTabContext = createContext<((id: string) => void) | null>(null)
 
 /** Records that the user worked in tab `id` now: what orders the tab picker. Null outside a `TabManager`. */
 export const TabActivityContext = createContext<((id: string) => void) | null>(null)

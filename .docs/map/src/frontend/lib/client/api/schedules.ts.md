@@ -21,7 +21,7 @@ The user's scheduled tasks (`/api/scheduled-tasks`); typed by the backend's sche
 | --- | --- | --- | --- | --- | --- |
 | [`createScheduledTask`](#interface-createScheduledTask) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/schedules.ts:11-13` |
 | [`deleteScheduledTask`](#interface-deleteScheduledTask) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/schedules.ts:27-29` |
-| [`enableScheduledTask`](#interface-enableScheduledTask) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/schedules.ts:19-21` |
+| [`enableScheduledTask`](#interface-enableScheduledTask) | function | ×1 | ×2 |  | `src/frontend/lib/client/api/schedules.ts:19-21` |
 | [`fetchScheduledTasks`](#interface-fetchScheduledTasks) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/schedules.ts:7-9` |
 | [`fetchTaskRuns`](#interface-fetchTaskRuns) | function | ×1 | ×1 | The task's last runs, newest first. | `src/frontend/lib/client/api/schedules.ts:32-34` |
 | [`replaceScheduledTask`](#interface-replaceScheduledTask) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/schedules.ts:15-17` |
@@ -45,7 +45,7 @@ export async function deleteScheduledTask(taskId: string): Promise<void>
 
 <a id="interface-enableScheduledTask"></a>
 
-**`enableScheduledTask`** · `src/frontend/lib/client/api/schedules.ts:19-21` · function · ×1 files · ×1 uses
+**`enableScheduledTask`** · `src/frontend/lib/client/api/schedules.ts:19-21` · function · ×1 files · ×2 uses
 
 ```ts
 export function enableScheduledTask(taskId: string, enabled: boolean): Promise<ScheduledTask>

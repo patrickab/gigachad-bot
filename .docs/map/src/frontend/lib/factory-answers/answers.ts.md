@@ -33,10 +33,11 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/factory/AgentWindow.tsx`](../../features/factory/AgentWindow.tsx.md)
+- [`src/frontend/features/factory/AgentPage.tsx`](../../features/factory/AgentPage.tsx.md)
 - [`src/frontend/features/factory/NewTaskDialog.tsx`](../../features/factory/NewTaskDialog.tsx.md)
 - [`src/frontend/features/factory/panel/AgentLine.tsx`](../../features/factory/panel/AgentLine.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryDocs.tsx`](../../features/factory/panel/FactoryDocs.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](../../features/factory/panel/FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](../../features/factory/panel/FactorySidebar.tsx.md)
 - [`src/frontend/features/factory/panel/InsightBlockers.tsx`](../../features/factory/panel/InsightBlockers.tsx.md)
 - [`src/frontend/features/factory/panel/InsightContext.tsx`](../../features/factory/panel/InsightContext.tsx.md)
@@ -50,6 +51,7 @@ Facts:
 - [`src/frontend/features/factory/panel/WaveAnalytics.tsx`](../../features/factory/panel/WaveAnalytics.tsx.md)
 - [`src/frontend/features/factory/panel/brainstormOverview.ts`](../../features/factory/panel/brainstormOverview.ts.md)
 - [`src/frontend/features/factory/panel/decideInbox.ts`](../../features/factory/panel/decideInbox.ts.md)
+- [`src/frontend/features/factory/panel/decisionsByNodeId.ts`](../../features/factory/panel/decisionsByNodeId.ts.md)
 - [`src/frontend/features/factory/panel/mapAgentView.ts`](../../features/factory/panel/mapAgentView.ts.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraph.tsx`](../../features/factory/panel/planGraph/PlanGraph.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx`](../../features/factory/panel/planGraph/PlanGraphCard.tsx.md)
@@ -75,7 +77,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`AgentType`](#interface-AgentType) | type | ×10 | ×24 |  | `src/frontend/lib/factory-answers/answers.ts:715` |
 | [`WorkGraph`](#interface-WorkGraph) | type | ×10 | ×16 |  | `src/frontend/lib/factory-answers/answers.ts:711` |
-| [`WorkNode`](#interface-WorkNode) | type | ×6 | ×49 |  | `src/frontend/lib/factory-answers/answers.ts:690-710` |
+| [`WorkNode`](#interface-WorkNode) | type | ×7 | ×48 |  | `src/frontend/lib/factory-answers/answers.ts:690-710` |
 | [`BrainstormSettledPlan`](#interface-BrainstormSettledPlan) | type | ×5 | ×6 | An ended plan as its closed row shows it. | `src/frontend/lib/factory-answers/answers.ts:1312-1323` |
 | [`Tier`](#interface-Tier) | type | ×4 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:196` |
 | [`AgentRow`](#interface-AgentRow) | interface | ×3 | ×7 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `src/frontend/lib/factory-answers/answers.ts:1270-1286` |
@@ -111,7 +113,6 @@ Facts:
 | [`WaveReview`](#interface-WaveReview) | type | ×2 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:441-459` |
 | [`WaveView`](#interface-WaveView) | interface | ×2 | ×3 | A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. | `src/frontend/lib/factory-answers/answers.ts:497-554` |
 | [`WavesListAnswer`](#interface-WavesListAnswer) | type | ×2 | ×2 | The answer of `waves.list`. | `src/frontend/lib/factory-answers/answers.ts:1344` |
-| [`WorkAction`](#interface-WorkAction) | type | ×2 | ×3 | What the owner may do to the node now through `brainstorm.call`. `edit_links`: only in answers of older releases, no… | `src/frontend/lib/factory-answers/answers.ts:689` |
 | [`WorkKind`](#interface-WorkKind) | type | ×2 | ×3 |  | `src/frontend/lib/factory-answers/answers.ts:672` |
 | [`AgentLaunch`](#interface-AgentLaunch) | interface | ×1 | ×1 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `src/frontend/lib/factory-answers/answers.ts:38-44` |
 | [`ArchitectView`](#interface-ArchitectView) | interface | ×1 | ×1 | The plan's architect: its turns' sessions, cost in dollars. `usage` null: a turn that ran wrote no session file; `time`… | `src/frontend/lib/factory-answers/answers.ts:609-619` |
@@ -183,6 +184,7 @@ Facts:
 | [`WaveTable`](#interface-WaveTable) | interface | ×1 | ×3 |  | `src/frontend/lib/factory-answers/answers.ts:836-848` |
 | [`WaveTableRow`](#interface-WaveTableRow) | interface | ×1 | ×5 | One agent of a wave. | `src/frontend/lib/factory-answers/answers.ts:799-819` |
 | [`WavesListParts`](#interface-WavesListParts) | type | ×1 | ×1 | Every part a `waves.list` call can name in `parts`: those of the full answer and three short ones. | `src/frontend/lib/factory-answers/answers.ts:1356` |
+| [`WorkAction`](#interface-WorkAction) | type | ×1 | ×2 | What the owner may do to the node now through `brainstorm.call`. `edit_links`: only in answers of older releases, no… | `src/frontend/lib/factory-answers/answers.ts:689` |
 | [`WorkLink`](#interface-WorkLink) | type | ×1 | ×1 | `fulfilled`: the dependency no longer holds the node back; for a wave, no longer its next step (its start, then its… | `src/frontend/lib/factory-answers/answers.ts:687` |
 | [`WorkState`](#interface-WorkState) | type | ×1 | ×6 | draft: a plan the owner has not approved. parked: such a plan set aside by the owner. waiting: starts by itself once… | `src/frontend/lib/factory-answers/answers.ts:682` |
 | [`WorkspaceView`](#interface-WorkspaceView) | type | ×1 | ×1 | The answer of `workspaces.get`, versioned as `workspaces.get` in `ANSWER_VERSIONS` though it carries no `version`. | `src/frontend/lib/factory-answers/answers.ts:1465-1519` |
@@ -322,7 +324,7 @@ export type WorkGraph
 
 <a id="interface-WorkNode"></a>
 
-**`WorkNode`** · `src/frontend/lib/factory-answers/answers.ts:690-710` · type · ×6 files · ×49 uses
+**`WorkNode`** · `src/frontend/lib/factory-answers/answers.ts:690-710` · type · ×7 files · ×48 uses
 
 ```ts
 export type WorkNode
@@ -665,16 +667,6 @@ The answer of `waves.list`.
 - `brainstormRef`: the brainstorm of the session `origin`; null without a brainstorm session's `origin`
 - `brainstorm`: what `brainstormRef` names, in full; null with it, and in a `brief` answer
 - `workspaces`: the open workspaces of the listing's repository, every open one without a repository
-
-<a id="interface-WorkAction"></a>
-
-**`WorkAction`** · `src/frontend/lib/factory-answers/answers.ts:689` · type · ×2 files · ×3 uses
-
-```ts
-export type WorkAction
-```
-
-What the owner may do to the node now through `brainstorm.call`. `edit_links`: only in answers of older releases, no node offers it.
 
 <a id="interface-WorkKind"></a>
 
@@ -1347,6 +1339,16 @@ export type WavesListParts
 
 Every part a `waves.list` call can name in `parts`: those of the full answer and three short ones.
 - `waveRows`: `waves` as rows; `activeAgents`: the active ones of `agents.rows`; `cost`: `tree.header.cost`
+
+<a id="interface-WorkAction"></a>
+
+**`WorkAction`** · `src/frontend/lib/factory-answers/answers.ts:689` · type · ×1 files · ×2 uses
+
+```ts
+export type WorkAction
+```
+
+What the owner may do to the node now through `brainstorm.call`. `edit_links`: only in answers of older releases, no node offers it.
 
 <a id="interface-WorkLink"></a>
 

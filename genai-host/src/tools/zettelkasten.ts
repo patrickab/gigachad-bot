@@ -5,7 +5,7 @@
 // - `zettelkasten_write` writes new notes only and answers at once: the calling thread's model writes the note beside its conversation
 //   (`deps.askAside`), so neither the chat nor the agent's context holds its text and the agent works on meanwhile
 // - The cheap model tags a new note and sorts it into a folder (`zettelkasten/sortNote.ts`), unless the user named one
-// - The thread shows a status line while it is written, then a UI-only part `{name, title}` that opens the note; a
+// - The thread shows a status line while it is written, then a UI-only part `{name, title, summary}` that opens the note; a
 //   failure is an error notice, and the agent is told too, since it already said the note is on its way
 // - A genai-host that restarts meanwhile loses the note. The notes being written stand in a state file, so the next start
 //   clears their status lines, which the backend keeps, and tells the user and the agent (`reportLostNotes`)
@@ -49,7 +49,7 @@ async function write(deps: ToolDeps, { session, role, topic, focus, folder }: Wr
   if (text === undefined) throw new Error("the answer was no note");
   const name = await saveNote(text, await sortNote(text, folder, deps.askCheapModel));
   return deps
-    .publishUiPart({ session, role, tool: WRITE_TOOL, at: new Date().toISOString(), content: { name, title: text.title } })
+    .publishUiPart({ session, role, tool: WRITE_TOOL, at: new Date().toISOString(), content: { name, title: text.title, summary: text.summary } })
     .then(() => "", (error) => `was written as ${name}, but its link could not be shown (${reasonOf(error)})`);
 }
 

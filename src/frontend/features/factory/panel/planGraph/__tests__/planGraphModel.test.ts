@@ -4,7 +4,7 @@ import type { WorkGraph, WorkLink, WorkNode } from "agent-factory/answers"
 import type { BrainstormGraphNode } from "@/lib/domain/brainstorm"
 import type { DecisionItem } from "../../decideInbox"
 import {
-  cardSummary, chainOf, figuresOf, type GraphView, nodeFacts, type NodeFacts, nodeLook, offeredActions, planCounts, relationsOf, shortTitle, stateLook, visibleGraph, waitLabel,
+  cardSummary, chainOf, figuresOf, type GraphView, nodeFacts, type NodeFacts, nodeLook, planCounts, relationsOf, shortTitle, stateLook, visibleGraph, waitLabel,
 } from "../planGraphModel"
 
 const link = (id: string, fulfilled = false, reason: string | null = null): WorkLink => ({ id, reason, fulfilled })
@@ -208,9 +208,6 @@ describe("links across plans", () => {
   })
 })
 
-it("offers no editing of links, also when an earlier release names it", () => {
-  expect(offeredActions({ ...plan("draft", "draft"), actions: ["approve", "edit_links", "park"] })).toEqual(["approve", "park"])
-})
 
 describe("relationsOf", () => {
   it("lists direct links both ways with their reasons", () => {

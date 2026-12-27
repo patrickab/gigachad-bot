@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/findings/fixMessage.ts`
 
-The message that asks the agent to fix findings of the Findings panel, for the user to add how and to send.
+The message that asks the agent to fix findings of the findings overview, for the user to add how and to send.
 
 ## Directory
 

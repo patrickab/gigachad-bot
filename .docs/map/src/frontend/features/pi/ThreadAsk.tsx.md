@@ -19,7 +19,7 @@ A question about a passage, answered at the passage: by a hidden thread of its o
 
 - [`src/frontend/features/factory/TaskView.tsx`](../factory/TaskView.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](ThreadView.tsx.md)
-- [`src/frontend/features/pi/useThreadFactory.tsx`](useThreadFactory.tsx.md)
+- [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](factory/ThreadItemPage.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](../workbench/Workbench.tsx.md)
 
 ## Interfaces

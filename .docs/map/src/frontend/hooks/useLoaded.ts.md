@@ -49,7 +49,6 @@ Facts:
 - [`src/frontend/features/pi/ThreadPlot.tsx`](../features/pi/ThreadPlot.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../features/pi/ThreadView.tsx.md)
 - [`src/frontend/features/pi/WorktreeNote.tsx`](../features/pi/WorktreeNote.tsx.md)
-- [`src/frontend/features/pi/findings/Finding.tsx`](../features/pi/findings/Finding.tsx.md)
 - [`src/frontend/features/pi/useSkillCommands.ts`](../features/pi/useSkillCommands.ts.md)
 - [`src/frontend/features/sharing/useSharedResource.ts`](../features/sharing/useSharedResource.ts.md)
 - [`src/frontend/features/threads/useThread.ts`](../features/threads/useThread.ts.md)
@@ -60,11 +59,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useLoaded`](#interface-useLoaded) | function | ×31 | ×33 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
+| [`useLoaded`](#interface-useLoaded) | function | ×30 | ×32 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
 
 <a id="interface-useLoaded"></a>
 
-**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:8-14` · function · ×31 files · ×33 uses
+**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:8-14` · function · ×30 files · ×32 uses
 
 ```ts
 export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): { value: T | undefined; error: unknown }

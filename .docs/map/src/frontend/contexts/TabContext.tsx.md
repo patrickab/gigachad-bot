@@ -58,6 +58,8 @@ Facts:
 - [`src/frontend/components/diagram/DiagramSurface.tsx`](../components/diagram/DiagramSurface.tsx.md)
 - [`src/frontend/components/ui/CommandPicker.tsx`](../components/ui/CommandPicker.tsx.md)
 - [`src/frontend/components/ui/FloatingWindow.tsx`](../components/ui/FloatingWindow.tsx.md)
+- [`src/frontend/components/ui/snap-view/SnapContent.tsx`](../components/ui/snap-view/SnapContent.tsx.md)
+- [`src/frontend/components/ui/snap-view/TabView.tsx`](../components/ui/snap-view/TabView.tsx.md)
 - [`src/frontend/components/ui/snap-view/defineSnapView.ts`](../components/ui/snap-view/defineSnapView.ts.md)
 - [`src/frontend/contexts/tabWorkingDirectory.ts`](tabWorkingDirectory.ts.md)
 - [`src/frontend/features/chat/ChatContainer.tsx`](../features/chat/ChatContainer.tsx.md)
@@ -101,12 +103,11 @@ Facts:
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../features/pi/ThreadTranscript.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../features/pi/ThreadView.tsx.md)
 - [`src/frontend/features/pi/ThreadWidgets.tsx`](../features/pi/ThreadWidgets.tsx.md)
+- [`src/frontend/features/pi/frontThread.ts`](../features/pi/frontThread.ts.md)
 - [`src/frontend/features/pi/searchFocus.ts`](../features/pi/searchFocus.ts.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
-- [`src/frontend/features/pi/useThreadFindings.tsx`](../features/pi/useThreadFindings.tsx.md)
 - [`src/frontend/features/pi/useThreadPreview.tsx`](../features/pi/useThreadPreview.tsx.md)
-- [`src/frontend/features/schedules/ScheduleViewer.tsx`](../features/schedules/ScheduleViewer.tsx.md)
-- [`src/frontend/features/schedules/ScheduleWindow.tsx`](../features/schedules/ScheduleWindow.tsx.md)
+- [`src/frontend/features/schedules/ScheduledTasks.tsx`](../features/schedules/ScheduledTasks.tsx.md)
 - [`src/frontend/features/threads/threadWorkspace.ts`](../features/threads/threadWorkspace.ts.md)
 - [`src/frontend/features/workbench/snapWorkbenchView.tsx`](../features/workbench/snapWorkbenchView.tsx.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../hooks/useEscapeLayer.ts.md)
@@ -119,34 +120,37 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTabActive`](#interface-useTabActive) | function | ×31 | ×33 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:160-162` |
-| [`WorkspaceItem`](#interface-WorkspaceItem) | interface | ×25 | ×46 |  | `src/frontend/contexts/TabContext.tsx:20-37` |
-| [`useTab`](#interface-useTab) | function | ×16 | ×18 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:153-157` |
-| [`threadItem`](#interface-threadItem) | function | ×9 | ×9 | The Pi tab item that shows the existing thread `summary`, in its folder. | `src/frontend/contexts/TabContext.tsx:64-66` |
-| [`fileItem`](#interface-fileItem) | function | ×6 | ×5 | The item that shows the file `path`: in the workbench when it is available and the file is one of its kinds, else in… | `src/frontend/contexts/TabContext.tsx:69-71` |
-| [`piThreadOf`](#interface-piThreadOf) | function | ×6 | ×15 | The agent thread the tab shows, null on any other surface or before its first message. | `src/frontend/contexts/TabContext.tsx:107-109` |
-| [`shownItem`](#interface-shownItem) | function | ×6 | ×12 | The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). | `src/frontend/contexts/TabContext.tsx:90-92` |
-| [`useTabId`](#interface-useTabId) | function | ×6 | ×7 | Id of the enclosing tab, for the app's chrome the tab in front, null outside both. | `src/frontend/contexts/TabContext.tsx:165-167` |
-| [`Tab`](#interface-Tab) | interface | ×5 | ×57 |  | `src/frontend/contexts/TabContext.tsx:73-87` |
-| [`itemOf`](#interface-itemOf) | function | ×4 | ×7 | The tab's shown item when it is of `kind`, else null. | `src/frontend/contexts/TabContext.tsx:101-104` |
-| [`useMarkTabActivity`](#interface-useMarkTabActivity) | function | ×4 | ×4 | Marks the enclosing tab as worked in, for the tab picker's order. | `src/frontend/contexts/TabContext.tsx:178-182` |
-| [`TabContext`](#interface-TabContext) | constant | ×3 | ×5 |  | `src/frontend/contexts/TabContext.tsx:141` |
-| [`newPiItem`](#interface-newPiItem) | function | ×3 | ×3 | A new agent thread in `directory`: any folder, its absolute path is the tab's `repo`. | `src/frontend/contexts/TabContext.tsx:58-61` |
-| [`showingItem`](#interface-showingItem) | function | ×3 | ×12 | Tab fields that show `item` on its surface, in its project. | `src/frontend/contexts/TabContext.tsx:112-114` |
-| [`useTabShown`](#interface-useTabShown) | function | ×3 | ×3 | Whether the enclosing tab is on screen: in front or previewed by the tab picker; true outside a tab. | `src/frontend/contexts/TabContext.tsx:188-192` |
-| [`useTabValue`](#interface-useTabValue) | function | ×3 | ×3 | The enclosing tab, else in the app's chrome the tab in front: a tab never reads the chrome's context, so it never… | `src/frontend/contexts/TabContext.tsx:148-150` |
-| [`TabContextValue`](#interface-TabContextValue) | interface | ×2 | ×3 |  | `src/frontend/contexts/TabContext.tsx:135-139` |
-| [`chatProjectOf`](#interface-chatProjectOf) | function | ×2 | ×3 | The project of the tab's chat: a saved chat's is the one its file is in. | `src/frontend/contexts/TabContext.tsx:117-119` |
-| [`tabSurface`](#interface-tabSurface) | function | ×2 | ×2 | The surface the tab shows: its shown item's, else "chat". | `src/frontend/contexts/TabContext.tsx:95-98` |
+| [`useTabActive`](#interface-useTabActive) | function | ×29 | ×31 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:169-171` |
+| [`WorkspaceItem`](#interface-WorkspaceItem) | interface | ×25 | ×52 |  | `src/frontend/contexts/TabContext.tsx:20-45` |
+| [`useTab`](#interface-useTab) | function | ×17 | ×19 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:162-166` |
+| [`threadItem`](#interface-threadItem) | function | ×9 | ×9 | The Pi tab item that shows the existing thread `summary`, in its folder. | `src/frontend/contexts/TabContext.tsx:73-75` |
+| [`useTabId`](#interface-useTabId) | function | ×7 | ×8 | Id of the enclosing tab, for the app's chrome the tab in front, null outside both. | `src/frontend/contexts/TabContext.tsx:183-185` |
+| [`fileItem`](#interface-fileItem) | function | ×6 | ×5 | The item that shows the file `path`: in the workbench when it is available and the file is one of its kinds, else in… | `src/frontend/contexts/TabContext.tsx:78-80` |
+| [`piThreadOf`](#interface-piThreadOf) | function | ×6 | ×15 | The agent thread the tab shows, null on any other surface or before its first message. | `src/frontend/contexts/TabContext.tsx:116-118` |
+| [`shownItem`](#interface-shownItem) | function | ×6 | ×12 | The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). | `src/frontend/contexts/TabContext.tsx:99-101` |
+| [`Tab`](#interface-Tab) | interface | ×5 | ×57 |  | `src/frontend/contexts/TabContext.tsx:82-96` |
+| [`itemOf`](#interface-itemOf) | function | ×4 | ×7 | The tab's shown item when it is of `kind`, else null. | `src/frontend/contexts/TabContext.tsx:110-113` |
+| [`useMarkTabActivity`](#interface-useMarkTabActivity) | function | ×4 | ×4 | Marks the enclosing tab as worked in, for the tab picker's order. | `src/frontend/contexts/TabContext.tsx:199-203` |
+| [`TabContext`](#interface-TabContext) | constant | ×3 | ×5 |  | `src/frontend/contexts/TabContext.tsx:150` |
+| [`newPiItem`](#interface-newPiItem) | function | ×3 | ×3 | A new agent thread in `directory`: any folder, its absolute path is the tab's `repo`. | `src/frontend/contexts/TabContext.tsx:67-70` |
+| [`showingItem`](#interface-showingItem) | function | ×3 | ×12 | Tab fields that show `item` on its surface, in its project. | `src/frontend/contexts/TabContext.tsx:121-123` |
+| [`useTabShown`](#interface-useTabShown) | function | ×3 | ×3 | Whether the enclosing tab is on screen: in front or previewed by the tab picker; true outside a tab. | `src/frontend/contexts/TabContext.tsx:209-213` |
+| [`useTabValue`](#interface-useTabValue) | function | ×3 | ×3 | The enclosing tab, else in the app's chrome the tab in front: a tab never reads the chrome's context, so it never… | `src/frontend/contexts/TabContext.tsx:157-159` |
+| [`ShowTabContext`](#interface-ShowTabContext) | constant | ×2 | ×3 | Brings tab `id` to the front. Null outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:188` |
+| [`TabContextValue`](#interface-TabContextValue) | interface | ×2 | ×3 |  | `src/frontend/contexts/TabContext.tsx:144-148` |
+| [`chatProjectOf`](#interface-chatProjectOf) | function | ×2 | ×3 | The project of the tab's chat: a saved chat's is the one its file is in. | `src/frontend/contexts/TabContext.tsx:126-128` |
+| [`tabSurface`](#interface-tabSurface) | function | ×2 | ×2 | The surface the tab shows: its shown item's, else "chat". | `src/frontend/contexts/TabContext.tsx:104-107` |
+| [`useIsInFront`](#interface-useIsInFront) | function | ×2 | ×2 | Whether what the caller reads can be seen: its tab is in front, or the view it lies in shows. | `src/frontend/contexts/TabContext.tsx:177-180` |
 | [`AppSurface`](#interface-AppSurface) | type | ×1 | ×1 | Top-level workspace mode of a tab. | `src/frontend/contexts/TabContext.tsx:18` |
-| [`ChromeTabContext`](#interface-ChromeTabContext) | constant | ×1 | ×2 | Its own context: React schedules every consumer under an outer provider of the same context, so one shared with the… | `src/frontend/contexts/TabContext.tsx:145` |
-| [`TabActions`](#interface-TabActions) | interface | ×1 | ×1 | Actions bound to one tab; each is stable for the tab's lifetime. | `src/frontend/contexts/TabContext.tsx:122-133` |
-| [`TabActivityContext`](#interface-TabActivityContext) | constant | ×1 | ×2 | Records that the user worked in tab `id` now: what orders the tab picker. Null outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:170` |
-| [`TabPeekContext`](#interface-TabPeekContext) | constant | ×1 | ×2 | Id of the tab the tab picker previews, null while it previews none. | `src/frontend/contexts/TabContext.tsx:185` |
+| [`ChromeTabContext`](#interface-ChromeTabContext) | constant | ×1 | ×2 | Its own context: React schedules every consumer under an outer provider of the same context, so one shared with the… | `src/frontend/contexts/TabContext.tsx:154` |
+| [`ContentShownContext`](#interface-ContentShownContext) | constant | ×1 | ×2 | Whether a view's content, which lies outside every tab, can be seen (`SnapContentLayer`); true for everything else. | `src/frontend/contexts/TabContext.tsx:174` |
+| [`TabActions`](#interface-TabActions) | interface | ×1 | ×1 | Actions bound to one tab; each is stable for the tab's lifetime. | `src/frontend/contexts/TabContext.tsx:131-142` |
+| [`TabActivityContext`](#interface-TabActivityContext) | constant | ×1 | ×2 | Records that the user worked in tab `id` now: what orders the tab picker. Null outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:191` |
+| [`TabPeekContext`](#interface-TabPeekContext) | constant | ×1 | ×2 | Id of the tab the tab picker previews, null while it previews none. | `src/frontend/contexts/TabContext.tsx:206` |
 
 <a id="interface-useTabActive"></a>
 
-**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:160-162` · function · ×31 files · ×33 uses
+**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:169-171` · function · ×29 files · ×31 uses
 
 ```tsx
 export function useTabActive(): boolean
@@ -156,7 +160,7 @@ Whether the enclosing tab is frontmost; true outside a tab.
 
 <a id="interface-WorkspaceItem"></a>
 
-**`WorkspaceItem`** · `src/frontend/contexts/TabContext.tsx:20-37` · interface · ×25 files · ×46 uses
+**`WorkspaceItem`** · `src/frontend/contexts/TabContext.tsx:20-45` · interface · ×25 files · ×52 uses
 
 ```tsx
 export interface WorkspaceItem
@@ -164,7 +168,7 @@ export interface WorkspaceItem
 
 <a id="interface-useTab"></a>
 
-**`useTab`** · `src/frontend/contexts/TabContext.tsx:153-157` · function · ×16 files · ×18 uses
+**`useTab`** · `src/frontend/contexts/TabContext.tsx:162-166` · function · ×17 files · ×19 uses
 
 ```tsx
 export function useTab(): TabContextValue
@@ -174,7 +178,7 @@ The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabMa
 
 <a id="interface-threadItem"></a>
 
-**`threadItem`** · `src/frontend/contexts/TabContext.tsx:64-66` · function · ×9 files · ×9 uses
+**`threadItem`** · `src/frontend/contexts/TabContext.tsx:73-75` · function · ×9 files · ×9 uses
 
 ```tsx
 export function threadItem(summary: Pick<ThreadSummary, "cwd" | "threadId">, projectSlug: string | null): WorkspaceItem
@@ -182,9 +186,19 @@ export function threadItem(summary: Pick<ThreadSummary, "cwd" | "threadId">, pro
 
 The Pi tab item that shows the existing thread `summary`, in its folder.
 
+<a id="interface-useTabId"></a>
+
+**`useTabId`** · `src/frontend/contexts/TabContext.tsx:183-185` · function · ×7 files · ×8 uses
+
+```tsx
+export function useTabId(): string | null
+```
+
+Id of the enclosing tab, for the app's chrome the tab in front, null outside both.
+
 <a id="interface-fileItem"></a>
 
-**`fileItem`** · `src/frontend/contexts/TabContext.tsx:69-71` · function · ×6 files · ×5 uses
+**`fileItem`** · `src/frontend/contexts/TabContext.tsx:78-80` · function · ×6 files · ×5 uses
 
 ```tsx
 export function fileItem(path: string, projectSlug: string | null, workbench: boolean): WorkspaceItem
@@ -194,7 +208,7 @@ The item that shows the file `path`: in the workbench when it is available and t
 
 <a id="interface-piThreadOf"></a>
 
-**`piThreadOf`** · `src/frontend/contexts/TabContext.tsx:107-109` · function · ×6 files · ×15 uses
+**`piThreadOf`** · `src/frontend/contexts/TabContext.tsx:116-118` · function · ×6 files · ×15 uses
 
 ```tsx
 export function piThreadOf(tab: Tab): string | null
@@ -204,7 +218,7 @@ The agent thread the tab shows, null on any other surface or before its first me
 
 <a id="interface-shownItem"></a>
 
-**`shownItem`** · `src/frontend/contexts/TabContext.tsx:90-92` · function · ×6 files · ×12 uses
+**`shownItem`** · `src/frontend/contexts/TabContext.tsx:99-101` · function · ×6 files · ×12 uses
 
 ```tsx
 export function shownItem(tab: Tab): WorkspaceItem | null
@@ -212,19 +226,9 @@ export function shownItem(tab: Tab): WorkspaceItem | null
 
 The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat).
 
-<a id="interface-useTabId"></a>
-
-**`useTabId`** · `src/frontend/contexts/TabContext.tsx:165-167` · function · ×6 files · ×7 uses
-
-```tsx
-export function useTabId(): string | null
-```
-
-Id of the enclosing tab, for the app's chrome the tab in front, null outside both.
-
 <a id="interface-Tab"></a>
 
-**`Tab`** · `src/frontend/contexts/TabContext.tsx:73-87` · interface · ×5 files · ×57 uses
+**`Tab`** · `src/frontend/contexts/TabContext.tsx:82-96` · interface · ×5 files · ×57 uses
 
 ```tsx
 export interface Tab
@@ -232,7 +236,7 @@ export interface Tab
 
 <a id="interface-itemOf"></a>
 
-**`itemOf`** · `src/frontend/contexts/TabContext.tsx:101-104` · function · ×4 files · ×7 uses
+**`itemOf`** · `src/frontend/contexts/TabContext.tsx:110-113` · function · ×4 files · ×7 uses
 
 ```tsx
 export function itemOf<K extends WorkspaceItem["kind"]>(tab: Tab, kind: K): (WorkspaceItem & { kind: K }) | null
@@ -242,7 +246,7 @@ The tab's shown item when it is of `kind`, else null.
 
 <a id="interface-useMarkTabActivity"></a>
 
-**`useMarkTabActivity`** · `src/frontend/contexts/TabContext.tsx:178-182` · function · ×4 files · ×4 uses
+**`useMarkTabActivity`** · `src/frontend/contexts/TabContext.tsx:199-203` · function · ×4 files · ×4 uses
 
 ```tsx
 export function useMarkTabActivity(): () => void
@@ -255,7 +259,7 @@ Marks the enclosing tab as worked in, for the tab picker's order.
 
 <a id="interface-TabContext"></a>
 
-**`TabContext`** · `src/frontend/contexts/TabContext.tsx:141` · constant · ×3 files · ×5 uses
+**`TabContext`** · `src/frontend/contexts/TabContext.tsx:150` · constant · ×3 files · ×5 uses
 
 ```tsx
 export const TabContext
@@ -263,7 +267,7 @@ export const TabContext
 
 <a id="interface-newPiItem"></a>
 
-**`newPiItem`** · `src/frontend/contexts/TabContext.tsx:58-61` · function · ×3 files · ×3 uses
+**`newPiItem`** · `src/frontend/contexts/TabContext.tsx:67-70` · function · ×3 files · ×3 uses
 
 ```tsx
 export function newPiItem(directory: string, projectSlug: string | null): WorkspaceItem
@@ -273,7 +277,7 @@ A new agent thread in `directory`: any folder, its absolute path is the tab's `r
 
 <a id="interface-showingItem"></a>
 
-**`showingItem`** · `src/frontend/contexts/TabContext.tsx:112-114` · function · ×3 files · ×12 uses
+**`showingItem`** · `src/frontend/contexts/TabContext.tsx:121-123` · function · ×3 files · ×12 uses
 
 ```tsx
 export function showingItem(item: WorkspaceItem): Pick<Tab, "workspaceItem" | "projectSlug" | "itemHidden">
@@ -283,7 +287,7 @@ Tab fields that show `item` on its surface, in its project.
 
 <a id="interface-useTabShown"></a>
 
-**`useTabShown`** · `src/frontend/contexts/TabContext.tsx:188-192` · function · ×3 files · ×3 uses
+**`useTabShown`** · `src/frontend/contexts/TabContext.tsx:209-213` · function · ×3 files · ×3 uses
 
 ```tsx
 export function useTabShown(): boolean
@@ -293,7 +297,7 @@ Whether the enclosing tab is on screen: in front or previewed by the tab picker;
 
 <a id="interface-useTabValue"></a>
 
-**`useTabValue`** · `src/frontend/contexts/TabContext.tsx:148-150` · function · ×3 files · ×3 uses
+**`useTabValue`** · `src/frontend/contexts/TabContext.tsx:157-159` · function · ×3 files · ×3 uses
 
 ```tsx
 export function useTabValue(): TabContextValue | null
@@ -301,9 +305,19 @@ export function useTabValue(): TabContextValue | null
 
 The enclosing tab, else in the app's chrome the tab in front: a tab never reads the chrome's context, so it never subscribes to it.
 
+<a id="interface-ShowTabContext"></a>
+
+**`ShowTabContext`** · `src/frontend/contexts/TabContext.tsx:188` · constant · ×2 files · ×3 uses
+
+```tsx
+export const ShowTabContext
+```
+
+Brings tab `id` to the front. Null outside a `TabManager`.
+
 <a id="interface-TabContextValue"></a>
 
-**`TabContextValue`** · `src/frontend/contexts/TabContext.tsx:135-139` · interface · ×2 files · ×3 uses
+**`TabContextValue`** · `src/frontend/contexts/TabContext.tsx:144-148` · interface · ×2 files · ×3 uses
 
 ```tsx
 export interface TabContextValue extends TabActions
@@ -311,7 +325,7 @@ export interface TabContextValue extends TabActions
 
 <a id="interface-chatProjectOf"></a>
 
-**`chatProjectOf`** · `src/frontend/contexts/TabContext.tsx:117-119` · function · ×2 files · ×3 uses
+**`chatProjectOf`** · `src/frontend/contexts/TabContext.tsx:126-128` · function · ×2 files · ×3 uses
 
 ```tsx
 export function chatProjectOf(tab: Tab): string | null
@@ -321,13 +335,23 @@ The project of the tab's chat: a saved chat's is the one its file is in.
 
 <a id="interface-tabSurface"></a>
 
-**`tabSurface`** · `src/frontend/contexts/TabContext.tsx:95-98` · function · ×2 files · ×2 uses
+**`tabSurface`** · `src/frontend/contexts/TabContext.tsx:104-107` · function · ×2 files · ×2 uses
 
 ```tsx
 export function tabSurface(tab: Tab): AppSurface
 ```
 
 The surface the tab shows: its shown item's, else "chat".
+
+<a id="interface-useIsInFront"></a>
+
+**`useIsInFront`** · `src/frontend/contexts/TabContext.tsx:177-180` · function · ×2 files · ×2 uses
+
+```tsx
+export function useIsInFront(): boolean
+```
+
+Whether what the caller reads can be seen: its tab is in front, or the view it lies in shows.
 
 <a id="interface-AppSurface"></a>
 
@@ -341,7 +365,7 @@ Top-level workspace mode of a tab.
 
 <a id="interface-ChromeTabContext"></a>
 
-**`ChromeTabContext`** · `src/frontend/contexts/TabContext.tsx:145` · constant · ×1 files · ×2 uses
+**`ChromeTabContext`** · `src/frontend/contexts/TabContext.tsx:154` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const ChromeTabContext
@@ -349,9 +373,19 @@ export const ChromeTabContext
 
 Its own context: React schedules every consumer under an outer provider of the same context, so one shared with the tabs would re-render every tab on a switch
 
+<a id="interface-ContentShownContext"></a>
+
+**`ContentShownContext`** · `src/frontend/contexts/TabContext.tsx:174` · constant · ×1 files · ×2 uses
+
+```tsx
+export const ContentShownContext
+```
+
+Whether a view's content, which lies outside every tab, can be seen (`SnapContentLayer`); true for everything else.
+
 <a id="interface-TabActions"></a>
 
-**`TabActions`** · `src/frontend/contexts/TabContext.tsx:122-133` · interface · ×1 files · ×1 uses
+**`TabActions`** · `src/frontend/contexts/TabContext.tsx:131-142` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface TabActions
@@ -361,7 +395,7 @@ Actions bound to one tab; each is stable for the tab's lifetime.
 
 <a id="interface-TabActivityContext"></a>
 
-**`TabActivityContext`** · `src/frontend/contexts/TabContext.tsx:170` · constant · ×1 files · ×2 uses
+**`TabActivityContext`** · `src/frontend/contexts/TabContext.tsx:191` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const TabActivityContext
@@ -371,7 +405,7 @@ Records that the user worked in tab `id` now: what orders the tab picker. Null o
 
 <a id="interface-TabPeekContext"></a>
 
-**`TabPeekContext`** · `src/frontend/contexts/TabContext.tsx:185` · constant · ×1 files · ×2 uses
+**`TabPeekContext`** · `src/frontend/contexts/TabContext.tsx:206` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const TabPeekContext

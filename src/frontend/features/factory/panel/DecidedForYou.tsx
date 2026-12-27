@@ -1,4 +1,4 @@
-// The factory sidebar's "Decided for you" list: decisions taken on the owner's behalf (contract decision-asks-api,
+// The factory overview's "Decided for you" list: decisions taken on the owner's behalf (contract decision-asks-api,
 // `GET /api/decisions/decided?origin=`), newest first as the backend sends them, each overrulable once.
 // - `useDecidedForYou` reads on `refresh` and, while `isShown`, its app tab is in front and the page is visible, at once,
 //   on a factory notice of `decisions` (contract change-topics), on the thread socket's `decided_changed` (contract

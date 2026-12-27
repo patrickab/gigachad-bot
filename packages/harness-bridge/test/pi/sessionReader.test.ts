@@ -2,6 +2,7 @@
 // files written here in Pi's format, read through the stored path, and the same messages fed through the live path.
 // Folds and prunes, and a codemode result's `nestedCalls` record, are checked against the items (and turn usage) they
 // must give.
+import { crc32, deflateSync } from "node:zlib";
 import { afterAll, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -9,6 +10,7 @@ import { join } from "node:path";
 import type { HarnessId, Json, SessionId, TranscriptItem } from "harness-bridge";
 
 import { encodeTurnId } from "../../src/pi/ids";
+import registerHarnessBridge from "../../src/pi/piExtension";
 import { activeBranch, parseSessionFile, type PiEntry, type PiMessage } from "../../src/pi/sessionFile";
 import {
   Conversation,
@@ -543,4 +545,87 @@ test("a turn's usage adds a tool result's usage once to its assistant messages'"
     { status: "completed", usage: { inputTokens: 228, outputTokens: 34, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0.875 } },
   ]);
   expect(conversation.contextTokens()).toBe(2);
+});
+
+/** The extension's `tool_result` handler. */
+function toolResultHandler() {
+  type Handler = (event: unknown, context: unknown) => Promise<{ details: { nestedImages?: Json[] } & Fields } | undefined>;
+  const handlers = new Map<string, Handler>();
+  const api = { registerCommand: () => {}, on: (event: string, handler: Handler) => handlers.set(event, handler) };
+  registerHarnessBridge(api as unknown as Parameters<typeof registerHarnessBridge>[0]);
+  return (event: unknown) => handlers.get("tool_result")!(event, {});
+}
+
+test("a large image counts as returned in the size Pi hands to the script, and is kept in that size", async () => {
+  const image = (width: number) => {
+    const rows = deflateSync(Buffer.alloc((width + 1) * 10));
+    const chunk = (type: string, data: Buffer) => {
+      const body = Buffer.concat([Buffer.from(type), data]);
+      const length = Buffer.alloc(4);
+      length.writeUInt32BE(data.length);
+      const sum = Buffer.alloc(4);
+      sum.writeUInt32BE(crc32(body));
+      return Buffer.concat([length, body, sum]);
+    };
+    const head = Buffer.alloc(13);
+    head.writeUInt32BE(width, 0);
+    head.writeUInt32BE(10, 4);
+    head[8] = 8;
+    const png = [Buffer.from("\x89PNG\r\n\x1a\n", "latin1"), chunk("IHDR", head), chunk("IDAT", rows), chunk("IEND", Buffer.alloc(0))];
+    return { type: "image", mimeType: "image/png", data: Buffer.concat(png).toString("base64") };
+  };
+  const original = image(2400);
+  const { resizeImage } = await import("@earendil-works/pi-coding-agent");
+  const { data, mimeType, wasResized } = (await resizeImage(Buffer.from(original.data, "base64"), original.mimeType))!;
+  expect(wasResized).toBe(true);
+  const resized = { type: "image", mimeType, data };
+
+  const finishCall = toolResultHandler();
+  await finishCall({ toolCallId: "a/1", parentToolCallId: "a", content: [original] });
+  expect(await finishCall({ toolCallId: "a", content: [resized] })).toBeUndefined();
+  await finishCall({ toolCallId: "b/1", parentToolCallId: "b", content: [original] });
+  expect((await finishCall({ toolCallId: "b", content: [] }))?.details.nestedImages).toEqual([resized]);
+});
+
+test("images of a script's calls reach its result's item once, the model only what the script returned", async () => {
+  const finishCall = toolResultHandler();
+  const imageOf = (bytes: string) => ({ type: "image", mimeType: "image/png", data: Buffer.from(bytes).toString("base64") });
+  const finish = (toolCallId: string, content: Json, parentToolCallId?: string) =>
+    finishCall({ toolCallId, parentToolCallId, content, details: { patch: "p" } });
+
+  expect(await finish("script/1", [imageOf("returned")], "script")).toBeUndefined();
+  await finish("script/2/1", [imageOf("deep")], "script/2");
+  await finish("script/2", [text("no image")], "script");
+  await finish("script/3", [imageOf("deep")], "script");
+  const content = [text("Script completed"), imageOf("returned")];
+  const { details } = (await finish("script", content))!;
+  expect(await finish("later", content)).toBeUndefined();
+
+  const writer = new PiSessionWriter();
+  writer.marker("script-turn");
+  writer.user("look");
+  writer.assistant([{ type: "toolCall", id: "script", name: "codemode", arguments: {} }], "toolUse");
+  writer.message({ role: "toolResult", toolCallId: "script", toolName: "codemode", content, isError: false, details });
+  const conversation = await read(writer);
+  const result = conversation.items.find((item) => item.type === "tool_result")!;
+  const images = "images" in result ? (result.images ?? []) : [];
+  expect(images.map(({ id }) => Buffer.from(conversation.image(id)).toString())).toEqual(["returned", "deep"]);
+  expect("diff" in result && result.diff).toBe("p");
+});
+
+test("a script with more images than are kept says how many are missing", async () => {
+  const finishCall = toolResultHandler();
+  const imageOf = (index: number) => ({ type: "image", mimeType: "image/png", data: Buffer.from(`shot ${index}`).toString("base64") });
+  for (let index = 0; index < 23; index += 1) await finishCall({ toolCallId: `s/${index}`, parentToolCallId: "s", content: [imageOf(index)] });
+  await finishCall({ toolCallId: "s/again", parentToolCallId: "s", content: [imageOf(22)] });
+  const { details } = (await finishCall({ toolCallId: "s", content: [] }))!;
+  expect(details.nestedImages).toHaveLength(20);
+
+  const writer = new PiSessionWriter();
+  writer.marker("script-turn");
+  writer.user("look");
+  writer.assistant([{ type: "toolCall", id: "s", name: "codemode", arguments: {} }], "toolUse");
+  writer.message({ role: "toolResult", toolCallId: "s", toolName: "codemode", content: [text("done")], isError: false, details });
+  const result = (await read(writer)).items.find((item) => item.type === "tool_result")!;
+  expect("output" in result && result.output).toBe("done\n[3 earlier images of this script not kept, only the latest are shown]");
 });

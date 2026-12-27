@@ -1,4 +1,4 @@
-// Graphical charts for the Factory sidebar's Analytics tab: horizontal bars, bars switchable to box plots, stacked bars and a small trend.
+// Graphical charts for the factory's analytics page: horizontal bars, bars switchable to box plots, stacked bars and a small trend.
 // - Knows nothing of the factory's insights answer: the Analytics views map it onto rows and points (contracts insights-ui, insights-metrics-ui)
 // - A null value is unknown: it reads "unknown" ("not recorded" in the stacked chart and the newer views) and never draws as a 0 bar or a 0 point
 // - Stacked segments are told apart by ink tone, assigned per segment key in order of first appearance; twelve tones, repeating beyond twelve keys
@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
 
 /** What a box plot draws; the factory's `FiveNumbers` is assignable to it. */
 export interface BoxSummary { min: number; q1: number; median: number; q3: number; max: number }
-/** A marked point (an outlier of the answer, above its role's threshold); `onSelect` opens its agent window. */
+/** A marked point (an outlier of the answer, above its role's threshold); `onSelect` opens its agent page. */
 export interface ChartPoint { key: string; label: string; value: number; onSelect?: () => void }
 /** One row of a horizontal chart. value null: unknown, shown as the word "unknown", never as a 0 bar. */
 export interface ChartRow { key: string; label: string; value: number | null; distribution?: BoxSummary | null; outliers?: ChartPoint[] }

@@ -21,7 +21,7 @@
 // - A text field an old item lacks edits as empty
 // - A plan that is not loaded shows its figures; opening its tree loads it (./UnloadedPlan)
 // - An idea's agents show as AgentLine rows below its lines, a document task line's in place of a link; a plan's agents are rows of its
-//   PlanTree. Rows open the agent's floating window by handle (contract agent-window); nothing here opens the factory task page.
+//   PlanTree. Rows open the agent's page by handle (contract agent-window); nothing here opens the factory task page.
 //   Without a window host (`useAgentWindow` null) AgentLine rows do not show and tree rows are inert
 // Consumes the cards of ./brainstormOverview, EDITABLE_FIELDS of lib/domain/brainstorm.ts, the edits of `useBrainstorm`, ./agentWindow.
 "use client"
@@ -30,9 +30,9 @@ import { useState, type KeyboardEvent, type ReactNode } from "react"
 import { Archive, ArchiveRestore, Pencil, Trash2, X } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { ElevatedContainer } from "@/components/ui/ElevatedContainer"
 import { TreeActionButton } from "@/components/ui/file-tree/FileTree"
 import { InlineText } from "@/components/ui/InlineText"
+import { StatusCard, StatusCardHead, type RowAction } from "@/components/ui/ListRow"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
 import { Switch } from "@/components/ui/Switch"
 import {
@@ -47,7 +47,7 @@ import type { FastLaneCard } from "./fastLaneCards"
 import type {
   AgentEntry, IdeaCard, OverviewCard, OverviewDot, PlanCard, QuestionLine, SpecificationLine, TaskLine,
 } from "./brainstormOverview"
-import { ConventionalTitle, PlanTree, TreeViewSwitch } from "./PlanTree"
+import { ConventionalTitle, PlanTree, useTreeViewAction } from "./PlanTree"
 import { formatCost } from "@/lib/domain/factory"
 import { UnloadedPlan } from "./UnloadedPlan"
 import type { BrainstormData } from "./useBrainstorm"
@@ -74,7 +74,8 @@ export const DOT_LABEL: Record<OverviewDot, string> = {
 }
 
 export const ROW_CLASS = "group/row flex min-w-0 items-center gap-1.5"
-const HOVER_ACTIONS_CLASS = "flex shrink-0 items-center opacity-0 transition-opacity focus-within:opacity-100 group-hover/row:opacity-100"
+/** Without width until shown, so that a narrow card keeps it for the title. */
+const HOVER_ACTIONS_CLASS = "flex w-0 shrink-0 items-center overflow-hidden opacity-0 transition-opacity focus-within:w-auto focus-within:opacity-100 group-hover/row:w-auto group-hover/row:opacity-100 pointer-coarse:w-auto pointer-coarse:opacity-100"
 const OPEN_CLASS = "flex min-w-0 flex-1 items-center gap-1 rounded text-left hover:text-ink hover:underline underline-offset-2"
 const LINK_CLASS = "min-w-0 rounded text-left break-words text-ink-muted underline-offset-2 hover:text-ink hover:underline"
 export const FAINT_CLASS = "shrink-0 text-ink-faint"
@@ -119,13 +120,24 @@ function saveText({ entry, opened, field, isLines, actions }: TextSave, typed: s
 
 export function Dot({ dot, className }: { dot: OverviewDot; className?: string }) {
   return (
-    <span role="img" aria-label={DOT_LABEL[dot]} className={cn("flex shrink-0 items-center", className)}>
-      <StatusDot tone={DOT_TONE[dot]} />
+    <span className={cn("flex shrink-0 items-center", className)}>
+      <StatusDot label={DOT_LABEL[dot]} tone={DOT_TONE[dot]} />
     </span>
   )
 }
 
-/** A record's row with its hover buttons (`extraButtons` first, then rename and delete); renaming replaces the row, delete acts at once. */
+/** Rename and delete of a record: `editor` replaces its row while it is renamed; delete acts at once. */
+function useRecordEditing(entry: RecordEntry, actions: OverviewActions): { editor: ReactNode; rename: () => void; purge: () => void } {
+  const [renameOpened, setRenameOpened] = useState<RecordEntry | null>(null)
+  const editor = renameOpened !== null && (
+    <InlineText startEditing withReason label="Rename" value={titleOf(entry)} className="block"
+      onSave={(typed, reason) => saveText({ entry, opened: renameOpened, field: EDITABLE_FIELDS[entry.record].title, isLines: false, actions }, typed, reason)}
+      onDone={() => setRenameOpened(null)} />
+  )
+  return { editor, rename: () => setRenameOpened(entry), purge: () => void actions.run(() => actions.brainstorm.purge(entry.record, entry.item.id)) }
+}
+
+/** A record's row with its hover buttons (`extraButtons` first, then rename and delete). */
 export function RecordRow({ entry, actions, extraButtons, className, children }: {
   entry: RecordEntry
   actions: OverviewActions
@@ -133,23 +145,16 @@ export function RecordRow({ entry, actions, extraButtons, className, children }:
   className?: string
   children: ReactNode
 }) {
-  const [renameOpened, setRenameOpened] = useState<RecordEntry | null>(null)
-  if (renameOpened !== null) {
-    const rename: TextSave = { entry, opened: renameOpened, field: EDITABLE_FIELDS[entry.record].title, isLines: false, actions }
-    return (
-      <InlineText startEditing withReason label="Rename" value={titleOf(entry)} className="block"
-        onSave={(typed, reason) => saveText(rename, typed, reason)} onDone={() => setRenameOpened(null)} />
-    )
-  }
-  const purge = () => void actions.run(() => actions.brainstorm.purge(entry.record, entry.item.id))
+  const { editor, rename, purge } = useRecordEditing(entry, actions)
+  if (editor) return editor
   return (
     <div className={cn(ROW_CLASS, className)}>
       {children}
-      <div className={HOVER_ACTIONS_CLASS}>
+      {!actions.brainstorm.isReadOnly && <div className={HOVER_ACTIONS_CLASS}>
         {extraButtons}
-        <TreeActionButton icon={Pencil} label="Rename" onClick={() => setRenameOpened(entry)} />
+        <TreeActionButton icon={Pencil} label="Rename" onClick={rename} />
         <TreeActionButton icon={Trash2} label="Delete" onClick={purge} danger />
-      </div>
+      </div>}
     </div>
   )
 }
@@ -158,12 +163,15 @@ const markdownValue = (value: string) => <LaTeXMarkdown content={value} compact 
 
 function TextEditor({ entry, text, isLabelled, actions }: { entry: RecordEntry; text: TextField; isLabelled: boolean; actions: OverviewActions }) {
   const [opened, setOpened] = useState(entry)
+  const value = textOf(entry, text.field)
   const save = (typed: string, reason: string) =>
     saveText({ entry, opened, field: text.field, isLines: text.isLines, actions }, typed, reason)
   return (
     <div className="flex min-w-0 items-baseline gap-2">
       {isLabelled && <span className="w-20 shrink-0 text-ink-faint">{text.label}</span>}
-      <InlineText multiline withReason label={text.label} value={textOf(entry, text.field)} onOpen={() => setOpened(entry)} onSave={save} renderValue={markdownValue} className="min-w-0 flex-1" />
+      {actions.brainstorm.isReadOnly
+        ? <div className="min-w-0 flex-1">{markdownValue(value)}</div>
+        : <InlineText multiline withReason label={text.label} value={value} onOpen={() => setOpened(entry)} onSave={save} renderValue={markdownValue} className="min-w-0 flex-1" />}
     </div>
   )
 }
@@ -194,9 +202,9 @@ export function LinesField({ entry, field, label, actions }: { entry: RecordEntr
         : <ul className="min-w-0 flex-1 list-disc pl-4">
           {lines.map((line, index) => <li key={index} className="break-words"><LaTeXMarkdown content={line} compact /></li>)}
         </ul>}
-      <div className={HOVER_ACTIONS_CLASS}>
+      {!actions.brainstorm.isReadOnly && <div className={HOVER_ACTIONS_CLASS}>
         <TreeActionButton icon={Pencil} label={`Edit ${label}`} onClick={() => setOpened(entry)} />
-      </div>
+      </div>}
     </div>
   )
 }
@@ -280,7 +288,7 @@ export function OpenQuestion({ line, isWaitingOnOwner, actions }: { line: Questi
       </RecordRow>
       <div className="flex min-w-0 flex-col gap-1 pl-3">
         <RecordTexts entry={entry} actions={actions} />
-        <AnswerField onSend={(answer) => answerQuestion(line, actions, answer)} />
+        {!actions.brainstorm.isReadOnly && <AnswerField onSend={(answer) => answerQuestion(line, actions, answer)} />}
       </div>
     </div>
   )
@@ -347,20 +355,32 @@ function planFacts(card: PlanCard): string {
     .filter(Boolean).join(" · ")
 }
 
+const cardFacts = (card: OverviewCard) => card.kind === "idea" ? ideaFacts(card) : planFacts(card)
+
 /** A card's numbers: an idea's decided and open counts, a plan's progress, open points and cost. */
 export function CardFacts({ card }: { card: OverviewCard }) {
-  const facts = card.kind === "idea" ? ideaFacts(card) : planFacts(card)
+  const facts = cardFacts(card)
   return facts ? <span className={cn(FAINT_CLASS, "tabular-nums")}>{facts}</span> : null
 }
 
+/** Shown where the factory can be read but not changed (`BrainstormData.isReadOnly`). */
+export const READ_ONLY_HINT = "Send a first message in this chat to approve, answer or edit here."
+
 /** Park or Unpark: an idea has one of them always, a plan where the factory offers it. */
-export function ParkToggle({ card, actions }: { card: OverviewCard; actions: OverviewActions }) {
+function parkActionOf(card: OverviewCard, actions: OverviewActions): RowAction | null {
   const ideaAction = card.kind === "idea" && card.idea.parked === "yes" ? "unpark" : "park"
   const parkAction = card.kind === "idea" ? ideaAction : card.parkAction
-  if (parkAction === null) return null
+  if (parkAction === null || actions.brainstorm.isReadOnly) return null
   const isUnpark = parkAction === "unpark"
-  const toggle = () => edit(recordOf(card), { parked: isUnpark ? "no" : "yes" }, actions)
-  return <TreeActionButton icon={isUnpark ? ArchiveRestore : Archive} label={isUnpark ? "Unpark" : "Park"} onClick={() => void toggle()} />
+  return {
+    icon: isUnpark ? ArchiveRestore : Archive, label: isUnpark ? "Unpark" : "Park",
+    onClick: () => void edit(recordOf(card), { parked: isUnpark ? "no" : "yes" }, actions),
+  }
+}
+
+export function ParkToggle({ card, actions }: { card: OverviewCard; actions: OverviewActions }) {
+  const action = parkActionOf(card, actions)
+  return action && <TreeActionButton {...action} />
 }
 
 /** A not yet started plan's architect switch and approval button; the architect is read at the start, so approval fixes it. */
@@ -370,7 +390,7 @@ export function ApprovalControls({ card, actions }: { card: PlanCard; actions: O
   const isArchitectAsked = plan.architect === "yes"
   const toggleArchitect = () => edit(entry, { architect: isArchitectAsked ? "no" : "yes" }, actions)
   const toggleApproval = () => edit(entry, { approved: isApproved ? "no" : "yes" }, actions)
-  if (isParked) return null
+  if (isParked || actions.brainstorm.isReadOnly) return null
   return (
     <>
       <span aria-hidden className={FAINT_CLASS}>architect</span>
@@ -426,8 +446,10 @@ function DecideLink({ label, onShow }: { label: string; onShow: () => void }) {
 }
 
 /** One idea or plan: its title row (the title opens its document; a plan's is its tree's root row), an unstarted plan's approval line, its refusal, a link to its open questions in the Decide inbox (below a plan's root row), a plan's tree, an idea's agents. */
-export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
+export function OverviewCardView({ card, isShown, refusal, onDismissRefusal, actions }: {
   card: OverviewCard
+  /** Its document is on screen beside the list. */
+  isShown: boolean
   /** The core's message for the card's last failed action; null when none or dismissed. */
   refusal: string | null
   onDismissRefusal: () => void
@@ -436,17 +458,16 @@ export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
   const openDocument = () => actions.onOpenDocument({ documentId: card.id, tab: OVERVIEW_TAB })
   const openSpecification = (specification: BrainstormSpecification) => actions.onOpenDocument({ documentId: card.id, tab: specification.id })
   const hasOpenQuestions = card.dot === "needsYou" && card.openQuestions.length > 0
-  const titleRow = (
-    <RecordRow entry={recordOf(card)} actions={actions} className="items-baseline"
-      extraButtons={<ParkToggle card={card} actions={actions} />}>
-      {/* A plan's dot sits in a mark-wide box, so the tree's guide runs down from its middle. */}
-      <Dot dot={card.dot} className={cn(card.kind === "plan" && "w-3 justify-center")} />
-      {card.kind === "plan" && <TreeViewSwitch />}
-      <button type="button" onClick={openDocument} className={cn(OPEN_CLASS, card.kind === "plan" && "flex-initial")}>
-        <span className={cn("min-w-0", card.kind === "plan" ? "block truncate text-[15px] font-semibold text-ink-muted" : "break-words text-xs font-medium text-ink-muted group-hover/row:text-ink")}>{card.title}</span>
-      </button>
-      {card.kind === "plan" && card.hasStarted && <CardFacts card={card} />}
-    </RecordRow>
+  const { editor, rename, purge } = useRecordEditing(recordOf(card), actions)
+  const viewAction = useTreeViewAction()
+  const parkAction = parkActionOf(card, actions)
+  const titleRow = editor || (
+    <StatusCardHead title={card.title} label={card.title} hint={card.title} mark={<Dot dot={card.dot} />} isShown={isShown} onOpen={openDocument}
+      meta={card.kind === "plan" && card.hasStarted && cardFacts(card)}
+      actions={[
+        ...(card.kind === "plan" ? [viewAction] : []), ...(parkAction ? [parkAction] : []),
+        ...(actions.brainstorm.isReadOnly ? [] : [{ icon: Pencil, label: "Rename", onClick: rename }, { icon: Trash2, label: "Delete", onClick: purge }]),
+      ]} />
   )
   const isUnstartedPlan = card.kind === "plan" && !card.hasStarted
   const belowTitle = (
@@ -461,33 +482,26 @@ export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
   )
   const hasBelowTitle = isUnstartedPlan || refusal !== null || hasOpenQuestions
   return (
-    <ElevatedContainer role="group" aria-label={card.title}
-      className="flex min-w-0 flex-col gap-0.5 rounded-xl border border-divider/40 px-3 py-2 text-[11px] text-ink-muted shadow-[var(--shadow-md)]">
+    <StatusCard name={card.title}>
       {card.kind === "plan"
         ? <PlanTree tree={card.tree} unloadedPart={card.isLoaded ? undefined : <UnloadedPlan planId={card.id} loadPlan={actions.brainstorm.loadPlan} />} planTitle={card.title} planHeader={titleRow} belowPlanRow={hasBelowTitle ? belowTitle : undefined}
           onOpenSpecification={openSpecification} />
         : <>{titleRow}<IdeaFactsLine card={card} actions={actions} />{belowTitle}<AgentRows agents={card.agents} /></>}
-    </ElevatedContainer>
+    </StatusCard>
   )
 }
 
 /** A fast-lane task's card, like a plan card: its title with "fast lane", state and cost, then its task as a one-agent tree (the
  * coder's row, same columns). A coder's question is the supervisor's, so the card links to no Decide row. */
 export function FastLaneCardView({ card }: { card: FastLaneCard }) {
+  const viewAction = useTreeViewAction()
   const header = (
-    <div className={cn(ROW_CLASS, "items-center")}>
-      <Dot dot={card.dot} className="w-3 justify-center" />
-      <TreeViewSwitch />
-      <ConventionalTitle title={card.title} className="text-[15px] font-semibold" />
-      <span className={cn(FAINT_CLASS, "shrink-0 tabular-nums")}>
-        {["fast lane", card.stateLabel, card.cost !== null && card.cost > 0 && formatCost(card.cost)].filter(Boolean).join(" · ")}
-      </span>
-    </div>
+    <StatusCardHead title={<ConventionalTitle title={card.title} />} hint={card.title} mark={<Dot dot={card.dot} />} actions={[viewAction]}
+      meta={["fast lane", card.stateLabel, card.cost !== null && card.cost > 0 && formatCost(card.cost)].filter(Boolean).join(" · ")} />
   )
   return (
-    <ElevatedContainer role="group" aria-label={card.title}
-      className="flex min-w-0 flex-col gap-0.5 rounded-xl border border-divider/40 px-3 py-2 text-[11px] text-ink-muted shadow-[var(--shadow-md)]">
+    <StatusCard name={card.title}>
       <PlanTree tree={card.tree} planTitle={card.title} planHeader={header} />
-    </ElevatedContainer>
+    </StatusCard>
   )
 }

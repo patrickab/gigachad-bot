@@ -68,7 +68,7 @@ export const FACTORY_VIEWS = {
     status: (repo: string, isPromoting = false) =>
       declareRead("release.status", { repo }, isPromoting ? 0 : RELEASE_REST_MS, ["release"]),
   },
-  /** An agent's window, read on opening: the whole history of its `scope`, e.g. `{ id: waveId }`. */
+  /** An agent's page, read on opening: the whole history of its `scope`, e.g. `{ id: waveId }`. */
   agentWindow: {
     waves: (scope: Record<string, string>) => declareRead("waves.list", { ...scope, all: true }),
   },

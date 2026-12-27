@@ -54,6 +54,7 @@ Facts:
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](../features/editor/TextDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/diff/DiffViewer.tsx`](../features/editor/diff/DiffViewer.tsx.md)
 - [`src/frontend/features/navigation/ProviderUsage.tsx`](../features/navigation/ProviderUsage.tsx.md)
+- [`src/frontend/features/navigation/Sidebar.tsx`](../features/navigation/Sidebar.tsx.md)
 - [`src/frontend/features/navigation/TabManager.tsx`](../features/navigation/TabManager.tsx.md)
 - [`src/frontend/features/navigation/tabs.ts`](../features/navigation/tabs.ts.md)
 - [`src/frontend/features/navigation/useCodeMounts.ts`](../features/navigation/useCodeMounts.ts.md)
@@ -70,7 +71,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useHostAccess`](#interface-useHostAccess) | function | ×13 | ×12 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:67-69` |
+| [`useHostAccess`](#interface-useHostAccess) | function | ×14 | ×13 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:67-69` |
 | [`useNeovimSetting`](#interface-useNeovimSetting) | function | ×9 | ×9 | Neovim editor setting, unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:62-64` |
 | [`TabConfig`](#interface-TabConfig) | interface | ×5 | ×8 |  | `src/frontend/contexts/SettingsContext.tsx:13-22` |
 | [`DEFAULT_TAB_CONFIG`](#interface-DEFAULT_TAB_CONFIG) | constant | ×2 | ×3 | Selected model starts blank and is seeded from the user's most recently used model (`last_model`) by… | `src/frontend/contexts/SettingsContext.tsx:26-34` |
@@ -81,7 +82,7 @@ Facts:
 
 <a id="interface-useHostAccess"></a>
 
-**`useHostAccess`** · `src/frontend/contexts/SettingsContext.tsx:67-69` · function · ×13 files · ×12 uses
+**`useHostAccess`** · `src/frontend/contexts/SettingsContext.tsx:67-69` · function · ×14 files · ×13 uses
 
 ```tsx
 export function useHostAccess(): boolean

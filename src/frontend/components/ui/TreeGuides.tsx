@@ -1,4 +1,4 @@
-// The tree look shared by the Plans tab's plan tree (features/factory/panel/PlanTree.tsx) and the Docs tab's map tree
+// The tree look shared by the factory overview's plan tree (features/factory/panel/PlanTree.tsx) and the agent docs page's map tree
 // (features/factory/panel/FactoryDocs.tsx): 1 px guides with elbows from parent to child, a mark slot per row (a status glyph or a
 // chevron), the row's frame and label typography, and right-aligned fixed-width meta columns.
 // - A row's guides are absolutely placed: its frame must be `relative` (TREE_ROW is) and as tall as its lines

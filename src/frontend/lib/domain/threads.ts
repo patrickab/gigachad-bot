@@ -410,10 +410,11 @@ export function filePreviewOf(content: unknown): ShownFilePreview | null {
 export const ZETTELKASTEN_UI_PART_TOOL = "zettelkasten_write"
 
 /** The zettelkasten note a part's content says was written, null for any other content. */
-export function writtenNoteOf(content: unknown): { name: string; title: string } | null {
+export function writtenNoteOf(content: unknown): { name: string; title: string; summary: string } | null {
   if (!isRecord(content)) return null
-  const { name, title } = content
-  return typeof name === "string" && typeof title === "string" ? { name, title } : null
+  const { name, title, summary } = content
+  // A note written before the summary was sent has none
+  return typeof name === "string" && typeof title === "string" ? { name, title, summary: typeof summary === "string" ? summary : "" } : null
 }
 
 export const WIDGET_ERROR_UI_PART_TOOL = "widget_error"

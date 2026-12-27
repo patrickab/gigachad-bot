@@ -2,6 +2,26 @@
 
 # 2026-12-27
 
+## feat(ui): open sidebar tools as overviews with entries at the right
+
+*Interactive session*
+
+- Memory, zettelkasten, factory, scheduled tasks and findings open in the sidebar from one row of icons. What you pick opens at the right, as a window or as a tab
+- Images from tool calls always stay visible in the chat, also those a script took but did not return
+- Notes and findings are lists with more space, larger titles, tags and links instead of boxes
+- Memory and scheduled tasks have one line per entry and a calm page to edit. Unsaved edits of a task are kept when you open another one
+- The open entry in a sidebar is marked by brighter text only, without borders or backgrounds
+
+<details><summary>What changed</summary>
+
+- Any view can fill a tab, and the sidebar's views and the pages beside a tab stop loading data while they cannot be seen
+- Images a script did not return are kept for new runs only, the latest 20 per script, and are not sent to the model. The result says when earlier ones were left out
+- Shared building blocks: `ListRow`, `StatusCard`, `EditorPage` and the library entries
+- Memory edits are refused instead of overwriting a change an agent made meanwhile, and the message stays until dismissed
+- The factory offers changes only in a started chat, and a half-typed answer survives switching between a plan's specifications
+
+</details>
+
 ## feat(threads): shorten review findings and calm the merge progress
 
 *Interactive session*

@@ -1,4 +1,4 @@
-// The fast-lane cards of a repo for the Plans tab: the shared `tasks.list` with the time it was read, provides `useFastLaneTasks`.
+// The fast-lane cards of a repo for the factory overview: the shared `tasks.list` with the time it was read, provides `useFastLaneTasks`.
 // - Reads through `useFactoryRead` (contract factory-read-client), so an open task board of the repo shares the read
 import { useFactoryRead } from "@/hooks/useFactoryRead"
 import { factoryRead, FACTORY_VIEWS } from "@/lib/client"

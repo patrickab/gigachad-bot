@@ -71,7 +71,7 @@ test("a note is written from the thread's own answer, shown in the thread and un
 
   expect(requests[0]).toContain("why merging commutes");
   expect(deps.publishedUiParts.map(({ tool, content }) => ({ tool, content }))).toEqual([
-    { tool: "zettelkasten_write", content: { name: "crdts-merging-without-a-server", title: "CRDTs: merging without a server" } },
+    { tool: "zettelkasten_write", content: { name: "crdts-merging-without-a-server", title: "CRDTs: merging without a server", summary: "Replicas converge without coordination." } },
   ]);
   const name = "crdts-merging-without-a-server";
   expect((await route(`/zettelkasten/note?name=${name}`)).body).toMatchObject({

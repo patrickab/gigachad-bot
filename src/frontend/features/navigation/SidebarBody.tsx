@@ -5,8 +5,7 @@
 "use client"
 
 import { useMemo } from "react"
-import { Brain, CalendarClock, FolderPlus, LibraryBig } from "lucide-react"
-import { PanelToggleButton } from "@/components/ui/PanelToggleButton"
+import { FolderPlus } from "lucide-react"
 import { ConnectionStatus } from "@/components/ui/ConnectionStatus"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { FileTree } from "@/components/ui/file-tree/FileTree"
@@ -17,9 +16,6 @@ import { useProject } from "@/contexts/ProjectContext"
 import { fileItem, itemOf, tabSurface, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { SessionInbox } from "@/features/pi/SessionInbox"
-import { useMemoryViewer } from "@/features/memory/MemoryViewerContext"
-import { useScheduleViewer } from "@/features/schedules/ScheduleViewerContext"
-import { openZettelkasten } from "@/features/zettelkasten/snapZettelkastenView"
 import {
   createTexProjectFile, pluginsResource, refreshDocumentLists, refreshRootTree,
 } from "@/lib/client"
@@ -30,7 +26,6 @@ import { ArchiveSelector } from "./ArchiveSelector"
 import { useBranches } from "./BranchContext"
 import { ChatBranchPreview } from "./ChatBranchPreview"
 import { ProviderUsage } from "./ProviderUsage"
-import { useSidebar } from "./SidebarContext"
 import { useCodeMounts } from "./useCodeMounts"
 import { useDeleteChat } from "./useDeleteChat"
 import { useFileRename } from "./useFileRename"
@@ -57,11 +52,8 @@ export interface SidebarBodyProps {
   activeQaIndex?: number | null
 }
 
-const HEAD_BUTTON_CLASS = "rounded-md p-1 text-ink-subtle hover:bg-surface-elevated hover:text-ink transition-colors"
-
 export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { onAddFileMount: () => void }) {
   const { onNewChat, renderSettings } = props
-  const { toggleCollapsed } = useSidebar()
   const { tab } = useTab()
   const front = {
     appMode: tabSurface(tab), activeCanvasPath: itemOf(tab, "canvas")?.path ?? null, activeDocumentPath: (itemOf(tab, "document") ?? itemOf(tab, "workbench"))?.path,
@@ -69,8 +61,6 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
   }
   const branches = useBranches()
   const { projects, createProject } = useProject()
-  const { openMemoryViewer } = useMemoryViewer()
-  const { setOpen: setSchedulesOpen } = useScheduleViewer()
   const { pending } = useUndoDelete()
   const deleteChat = useDeleteChat()
   const defaultExpanded = useMemo(() => [
@@ -135,20 +125,6 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
     : code.setArchived(key.slice("directory:".length), false)
 
   return <>
-    <div className="flex h-10 shrink-0 items-center justify-between pl-4 pr-2">
-      {code.hostAccess ? <div className="flex items-center gap-1">
-        <button onClick={openMemoryViewer} aria-label="Open memory" className={HEAD_BUTTON_CLASS}>
-          <Brain className="h-4 w-4" />
-        </button>
-        <button onClick={() => openZettelkasten()} aria-label="Open zettelkasten" className={HEAD_BUTTON_CLASS}>
-          <LibraryBig className="h-4 w-4" />
-        </button>
-        <button onClick={() => setSchedulesOpen(true)} aria-label="Open scheduled tasks" className={HEAD_BUTTON_CLASS}>
-          <CalendarClock className="h-4 w-4" />
-        </button>
-      </div> : <span />}
-      <PanelToggleButton side="left" open onClick={toggleCollapsed} openLabel="Open sidebar" closeLabel="Close sidebar" />
-    </div>
     {code.hostAccess && <SessionInbox onOpenItem={props.onItemOpen} />}
     <nav aria-label="Workspace" className="flex min-h-0 flex-1 flex-col">
       <SidePanelScroll className="px-2 py-2">

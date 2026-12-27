@@ -3,11 +3,11 @@
 // - The tab's controls render into the tab bar's slots (`PiTopBar`): harness, thinking, model, context use; cost and cached share sit
 //   in the composer's row (`ThreadComposerUsage`), with the factory agents' cost in brackets
 // - `ThreadTab` plugs the thread parts (contract thread-tab-parts) into `ThreadView`: shell, turn actions, /btw,
-//   factory panel and header, findings, browser and preview panels (each with its tab in the file panel), workspace controls, context
+//   factory agents and cost, browser and preview panels (each with its tab in the file panel), workspace controls, context
 //   breakdown, search focus. Re-render trap: a streamed delta must re-render
 //   neither the top bar nor the composer, so hooks that read the transcript's items sit in `ThreadTabView` over a memoized
 //   `ThreadView`, or in their own component (cost readout); `ThreadTab` itself reads no items
-// - Fix in the findings panel appends its message to the thread's composer; an insertion of the tab's owner waits meanwhile
+// - Publishes its thread as the front one (`frontThread.ts`) for the sidebar's overviews: Fix in the findings appends its message to the thread's composer; an insertion of the tab's owner waits meanwhile
 // - A thread a turn action opens (fork, edit before the first turn) and the thread a pre-switch tab's session became replace the tab's view
 // - A folder picked in an empty chat opens the launcher at once, with the chat's draft; the launcher hands it back the same way (`onFolder`)
 // - The first message of a thread the launcher created is kept here across the switch to the thread and sent once it is read
@@ -55,8 +55,11 @@ import { setUserSetting, useUserSetting } from "@/lib/settings/userSettings"
 import { threadModelControls, ThreadView, type ThreadHeaderProps, type ThreadViewProps } from "./ThreadView"
 import { useThreadBrowser } from "./useThreadBrowser"
 import { useThreadContextBreakdown } from "./useThreadContextBreakdown"
-import { useThreadFactory, type ThreadFactory } from "./useThreadFactory"
-import { useThreadFindings } from "./useThreadFindings"
+import { useThreadWork, type ThreadWork } from "./useThreadWork"
+import { PublishFrontThread } from "./frontThread"
+import { findingsView } from "./findings/snapFindingsView"
+import { toggleToolByKey } from "@/components/ui/snap-view/sidebarTools"
+import { usePlainKeys } from "@/hooks/usePlainKeys"
 import { useThreadPreview } from "./useThreadPreview"
 import { ThreadWidgets } from "./ThreadWidgets"
 import { useThreadSideQuestion } from "./useThreadSideQuestion"
@@ -184,7 +187,7 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, carrie
 const selectCwd = (state: LiveThreadState) => state.summary?.cwd ?? null
 
 /** A thread view's header with the factory's active agents, which the top bar's readout counts. */
-function withFactoryHeader(header: ThreadHeaderProps, { activeAgents }: ThreadFactory["header"]): ThreadHeaderProps {
+function withFactoryHeader(header: ThreadHeaderProps, { activeAgents }: Pick<ThreadWork, "activeAgents">): ThreadHeaderProps {
   const activeCount = activeAgents?.length ?? 0
   const stats = activeCount > 0 ? { ...header.controls.stats, subActive: activeCount } : header.controls.stats
   return { ...header, activeAgents, controls: { ...header.controls, stats } }
@@ -201,7 +204,7 @@ function ThreadTabView({ threadId, ...props }: Omit<ThreadViewProps, "contextBre
 
 /**
  * A Pi tab's thread with every part of the Pi tab: its controls in the tab's top bar, its agent, the repo, its state and its workspace's controls
- * left in the composer's row, cost and cache share right; factory, findings, /btw, browser, preview and workspace diff panels beside it. `openThread` puts a thread a turn action opened in its place.
+ * left in the composer's row, cost and cache share right; /btw, browser, preview and workspace diff panels beside it. `openThread` puts a thread a turn action opened in its place.
  */
 export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = null, onFirstSubmitted, openThread, insertion, onInserted, ...fileChat }: {
   threadId: string
@@ -218,14 +221,14 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
   const onShell = useThreadShell(threadId)
   const turnActions = useThreadTurnActions(threadId, openThread)
   const sideQuestion = useThreadSideQuestion(threadId)
-  const factory = useThreadFactory(threadId, repo)
+  const factory = useThreadWork(threadId)
   const workspace = useThreadWorkspace(threadId)
   const preview = useThreadPreview(threadId)
   const browser = useThreadBrowser(threadId, preview.pageButton)
   const [fixInsertion, setFixInsertion] = useState<PiInsertion | null>(null)
   const insertFix = useCallback((text: string) => setFixInsertion({ id: Date.now(), text }), [])
-  const findings = useThreadFindings(threadId, repo, insertFix)
   const repositories = usePiRepositories()
+  usePlainKeys({ i: () => toggleToolByKey(findingsView) })
   return (
     <ThreadWidgets threadId={threadId}>
       <ThreadTabView
@@ -233,9 +236,9 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
         cwd={cwd ?? repo}
         files={{ repo }}
         layout="tab"
-        renderHeader={(header) => <PiTopBar slots={slots} header={withFactoryHeader(header, factory.header)} modelProps={modelProps} />}
+        renderHeader={(header) => <PiTopBar slots={slots} header={withFactoryHeader(header, factory)} modelProps={modelProps} />}
         composerLeading={(header) => <span className="flex min-w-0 items-center"><ThreadAgentLabel threadId={threadId} /><PiRepoLabel repo={piSessionFolder({ cwd: repo }, repositories)} tone={header.tone} />{workspace.controls}<WorktreeNote threadId={threadId} cwd={cwd} />{preview.button}</span>}
-        composerTrailing={() => <ThreadComposerUsage threadId={threadId} subCost={factory.header.cost} />}
+        composerTrailing={() => <ThreadComposerUsage threadId={threadId} subCost={factory.cost} />}
         firstSubmit={firstSubmit}
         onFirstSubmitted={onFirstSubmitted}
         onShell={onShell}
@@ -244,7 +247,7 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
         insertion={fixInsertion ?? insertion}
         onInserted={fixInsertion ? () => setFixInsertion(null) : onInserted}
         {...fileChat}
-        aside={<>{factory.aside}{sideQuestion.panel}{browser}{preview.panel}{workspace.panel}{findings}</>}
+        aside={<>{sideQuestion.panel}{browser}{preview.panel}{workspace.panel}<PublishFrontThread threadId={threadId} repo={repo} insert={insertFix} /></>}
       />
     </ThreadWidgets>
   )
@@ -318,6 +321,7 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [insertion, setInsertion] = useState<PiInsertion | null>(() => carried && { id: Date.now(), text: "", attachments: carried.attachments })
+  const insertText = useCallback((text: string) => setInsertion({ id: Date.now(), text }), [])
   // Without a pick a new thread starts on the user's most recently used model, where Pi offers it, unless the project or the agent sets one
   const [lastModel] = useUserSetting("last_model")
   const markActivity = useMarkTabActivity()
@@ -380,6 +384,7 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
 
   return (
     <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+      <PublishFrontThread threadId={null} repo={repo} insert={insertText} />
       <PiTopBar slots={slots} header={null} controls={controls} harnessChoice={harnessChoice} modelProps={modelProps} />
       <FactorySetupDialog {...setup.dialog} />
       <ComposerDock dock={dock} animate={false}>

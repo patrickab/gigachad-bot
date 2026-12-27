@@ -1,21 +1,17 @@
-// What the details panel of the plan graph says about the selected card, and what the owner can do there: everything the card
-// leaves out in full, his open decisions, the links in both directions, and for a plan the changes the factory allows now.
-// - The panel itself (box, close button, Escape, focus) is the shared DiagramDetails, mounted by ./PlanGraph, which keys the
-//   details by node id and holds each plan's `PlanChangeState`: its lock and refusal outlive the details
-// - The node's `offeredActions` alone decide what is offered, the factory alone judges a change: a refusal is shown as given
+// What the plan graph knows of a node, on the page of its card (../FactoryItemPage): everything the card leaves out in full, the owner's open
+// decisions and the links in both directions.
+// - It changes nothing: a plan is approved, withdrawn and parked in its document
 // - Links are only shown: they belong to the goals of a plan, and a plan's own follow from them (contract wave-links)
 // - A linked wave of another plan is named with that plan
-// - A plan waiting for approval gets no decision row: `PlanActions` answers it, and the row could only open the plan too
-// - Escape in an answer field drops the text first, then reaches the panel
+// - A plan waiting for approval gets no decision row: its document answers it, and the row could only open the plan too
 // - A node is named by `nodeLook`, as on its card; one stuck only behind others links to the blocked nodes that hold it up
 // - A figure nobody knows reads "unknown", never 0 and never left out
 // - The agents of a plan that is not loaded are awaited in their place: showing the details of it, or of a wave in it, loads it
 // Works with ./planGraphModel (facts, links, words of a state) and ../AgentLine.
 "use client"
 
-import { useState, type KeyboardEvent, type ReactElement, type ReactNode, type Ref } from "react"
-import { Archive, ArchiveRestore, Check, Circle } from "lucide-react"
-import { ErrorText } from "@/components/ui/ErrorText"
+import { useState, type ReactElement, type ReactNode } from "react"
+import { Check, Circle } from "lucide-react"
 import { formatCost, formatDuration } from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
 import type { WorkGraph, WorkKind, WorkNode } from "agent-factory/answers"
@@ -23,20 +19,10 @@ import { AgentLine } from "../AgentLine"
 import { useAgentWindow } from "../agentWindow"
 import type { DecisionItem } from "../decideInbox"
 import {
-  blockersOf, builtLabel, capitalized, nodeLook, offeredActions, relationsOf, roleLabels, shortTitle,
+  blockersOf, builtLabel, capitalized, nodeLook, relationsOf, roleLabels, shortTitle,
   type GraphRelation, type NodeFacts, type NodeIssue, type StateLook, type StateTone, type WorkAgent,
 } from "./planGraphModel"
 import { StateDot } from "./StateDot"
-
-export interface PlanChanges { approved?: "yes" | "no"; parked?: "yes" | "no" }
-
-/** Where the changes of one plan stand. */
-export interface PlanChangeState {
-  /** Locks every control that changes the plan. */
-  isChanging: boolean
-  /** The factory's refusal of the last change, until the next one starts. */
-  refusal: string | null
-}
 
 export const KIND_LABELS: Record<WorkKind, string> = { plan: "Plan", wave: "Wave", task: "Task" }
 /** What a node's progress counts; a task has none. */
@@ -46,55 +32,11 @@ const PART_LABELS: Record<WorkKind, string> = { plan: "specifications", wave: "t
 const FIRST_ROW_COUNT = 5
 
 const FOCUS_CLASS = "focus-visible:-outline-offset-1"
-/** A finger-sized outline would fill the whole header, so there the words stand alone. */
-const HEADER_BUTTON_CLASS = cn("h-7 shrink-0 rounded-md px-2 text-xs text-ink-muted ring-1 ring-inset ring-ink-muted/40 transition-colors hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-40 pointer-coarse:h-11 pointer-coarse:px-3 pointer-coarse:text-ink pointer-coarse:ring-0", FOCUS_CLASS)
 /** Gives the buttons of rows made for a denser list the size of a press target. */
 const ROW_TARGETS_CLASS = "[&_button]:min-h-7 pointer-coarse:[&_button]:min-h-11"
 /** The same for the fields that answer a decision, whose text stays centred in its one line. */
 const ANSWER_FIELDS_CLASS = "[&_textarea]:min-h-7 [&_textarea]:py-1.5 pointer-coarse:[&_textarea]:min-h-11 pointer-coarse:[&_textarea]:py-3"
 const READABLE_TEXT_CLASS = "whitespace-pre-wrap break-words"
-
-interface PlanActionsProps {
-  node: WorkNode
-  isChanging: boolean
-  onChange: (changes: PlanChanges) => void
-  /** Opens the plan's document or the node's agent window; null when it has none to open. */
-  openDetails: (() => void) | null
-}
-
-/** What can be done with the selected node. */
-export function PlanActions({ node, isChanging, onChange, openDetails }: PlanActionsProps): ReactElement {
-  return (
-    <>
-      {offeredActions(node).map((action) => <PlanAction key={action} action={action} isDisabled={isChanging} onChange={onChange} />)}
-      {openDetails && (
-        <button type="button" aria-label={`Open ${KIND_LABELS[node.kind].toLowerCase()}`} onClick={openDetails} className={HEADER_BUTTON_CLASS}>Open</button>
-      )}
-    </>
-  )
-}
-
-/** One entry of the plan's `actions`; an action of a newer factory is only named. */
-function PlanAction({ action, isDisabled, onChange }: { action: string; isDisabled: boolean; onChange: (changes: PlanChanges) => void }) {
-  switch (action) {
-    case "approve":
-      return <button type="button" disabled={isDisabled} onClick={() => onChange({ approved: "yes" })} className={HEADER_BUTTON_CLASS}>Approve</button>
-    case "withdraw":
-      return <button type="button" aria-label="Withdraw approval" disabled={isDisabled} onClick={() => onChange({ approved: "no" })} className={HEADER_BUTTON_CLASS}>Withdraw</button>
-    case "park":
-    case "unpark": {
-      const isUnpark = action === "unpark"
-      const Icon = isUnpark ? ArchiveRestore : Archive
-      return (
-        <button type="button" disabled={isDisabled} onClick={() => onChange({ parked: isUnpark ? "no" : "yes" })} className={cn(HEADER_BUTTON_CLASS, "flex items-center gap-1")}>
-          <Icon aria-hidden className="size-3.5" />{isUnpark ? "Unpark" : "Park"}
-        </button>
-      )
-    }
-    default:
-      return <span className="text-xs text-ink-subtle">{action}</span>
-  }
-}
 
 interface PlanGraphDetailsProps {
   work: WorkGraph
@@ -104,26 +46,24 @@ interface PlanGraphDetailsProps {
   nowMs: number
   onSelect: (id: string) => void
   renderDecisions: (items: readonly DecisionItem[]) => ReactNode
-  /** The factory's refusal of the plan's last change. */
-  refusal: string | null
+  /** False below a title that names the node already. */
+  hasTitle?: boolean
   /** Stands for the agents while the node's plan is not loaded; null once it is. */
   unloadedPart?: ReactNode
-  /** Focusable, to keep the focus in the panel when a pressed control gets disabled. */
-  ref?: Ref<HTMLDivElement>
 }
 
-/** The selected node's details, most pressing first. */
+/** The node's details, most pressing first. */
 export function PlanGraphDetails({
-  work, node, factsById, nowMs, onSelect, renderDecisions, refusal, unloadedPart = null, ref,
+  work, node, factsById, nowMs, onSelect, renderDecisions, hasTitle = true, unloadedPart = null,
 }: PlanGraphDetailsProps): ReactElement {
   const facts = factsById.get(node.id)
   const decisions = (facts?.decisions ?? []).filter(({ kind }) => kind !== "planApproval")
   const blockers = blockersOf(work, node, factsById)
   const issuesBelow = (facts?.issues ?? []).filter((issue) => issue.node.id !== node.id)
   return (
-    <div ref={ref} tabIndex={-1} className="flex min-w-0 flex-col gap-4 text-xs leading-5 text-ink-muted outline-none">
+    <div className="flex min-w-0 flex-col gap-4 text-xs leading-5 text-ink-muted">
       <div className="flex min-w-0 flex-col gap-1">
-        <h3 className={cn(READABLE_TEXT_CLASS, "text-sm font-medium text-ink")}>{node.title}</h3>
+        {hasTitle && <h3 className={cn(READABLE_TEXT_CLASS, "text-sm font-medium text-ink")}>{node.title}</h3>}
         <StateLine look={nodeLook(node, factsById)} />
         {blockers.length > 0 && (
           <ShortList label="Held up by" items={blockers} keyOf={(blocker) => blocker.id}
@@ -131,10 +71,9 @@ export function PlanGraphDetails({
         )}
         {node.why !== null && <p className={READABLE_TEXT_CLASS}>{capitalized(node.why)}</p>}
       </div>
-      {refusal !== null && <div ref={revealOnMount}><ErrorText className={READABLE_TEXT_CLASS}>{refusal}</ErrorText></div>}
       {decisions.length > 0 && (
         <Section title="Your decisions">
-          <div tabIndex={-1} onKeyDownCapture={keepFocusOnEscape} className={cn(ROW_TARGETS_CLASS, ANSWER_FIELDS_CLASS, "outline-none")}>
+          <div className={cn(ROW_TARGETS_CLASS, ANSWER_FIELDS_CLASS)}>
             {renderDecisions(decisions)}
           </div>
         </Section>
@@ -151,19 +90,6 @@ export function PlanGraphDetails({
       {unloadedPart ?? <Agents agents={facts?.agents ?? []} />}
     </div>
   )
-}
-
-/** An answer field gives its focus away on Escape: holds it in the panel, so that the next Escape closes that. */
-function keepFocusOnEscape({ key, currentTarget }: KeyboardEvent<HTMLElement>) {
-  if (key !== "Escape") return
-  requestAnimationFrame(() => {
-    if (document.activeElement === document.body) currentTarget.focus({ preventScroll: true })
-  })
-}
-
-/** Brings what a control caused into view: in a long panel it can lie outside the scrolled part. */
-function revealOnMount(element: HTMLElement | null) {
-  element?.scrollIntoView?.({ block: "nearest" })
 }
 
 function StateLine({ look: { label, tone } }: { look: StateLook }) {
@@ -324,7 +250,7 @@ function Agents({ agents }: { agents: readonly WorkAgent[] }) {
     <Section key={group.title} title={group.title}>
       <div className={cn("-mx-1.5 [&_button]:items-center", ROW_TARGETS_CLASS)}>
         <ShortList label={group.title} items={group.agents} keyOf={({ handle }) => handle}
-          // Without the tokens, which would leave no room for the name; the agent's window has them
+          // Without the tokens, which would leave no room for the name; the agent's page has them
           renderItem={({ handle, role, name, tier, cost }) => (
             <AgentLine role={role} name={name} tier={tier} tokens={null} cost={cost} onOpen={() => openAgentWindow(handle)} />
           )} />

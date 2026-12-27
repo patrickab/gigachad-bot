@@ -7,23 +7,27 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import { installClickHints } from "@gigachad/chat-ui/hints"
 import "@gigachad/chat-ui/hints.css"
 import type { ChatReveal, ChatRevealHit } from "@/features/chat/ChatContainer"
-import { MemoryViewer } from "@/features/memory/MemoryViewer"
 import { LazyProjectDashboard } from "@/features/projects/LazyProjectDashboard"
 import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
 import { nextTab, projectOfMovedFile, tabShowingItem } from "@/features/navigation/tabs"
 import { BranchProvider } from "@/features/navigation/BranchContext"
 import { appendComposerDraft, forgetComposerDraft, newChatDraftKey } from "@/features/conversation/composer/useComposerDraft"
 import { piDraftKey } from "@/features/pi/composerInput"
-import { MemoryViewerProvider } from "@/features/memory/MemoryViewerContext"
-import { ScheduleViewer } from "@/features/schedules/ScheduleViewer"
-import { ScheduleViewerProvider } from "@/features/schedules/ScheduleViewerContext"
-import { openSnapView, snapViewKind } from "@/components/ui/snap-view/defineSnapView"
+import { frontTab } from "@/components/ui/snap-view/content"
+import { openSnapView, snapViewKind, viewTabItem } from "@/components/ui/snap-view/defineSnapView"
 import { uncoverSidebar } from "@/components/ui/SidebarTakeover"
 import { closeView, closeViewsOfTab, dockView, findView, floatViewsOfTab, openViews, relocateViewProject, returnView, SIDEBAR_DOCK, watchOpenViews, type OpenView } from "@/components/ui/snap-view/openViews"
-import { SnapContentLayer } from "@/components/ui/snap-view/SnapContent"
+import { dockInSidebar } from "@/components/ui/snap-view/sidebarTools"
+import { OpenItemProvider, SnapContentLayer } from "@/components/ui/snap-view/SnapContent"
 import { SnapWindows } from "@/components/ui/snap-view/SnapWindows"
 import { canvasView } from "@/features/editor/snapViews"
+import "@/features/memory/snapMemoryView"
 import "@/features/plugins/snapPluginView"
+import { AgentWindowContext } from "@/features/factory/panel/agentWindow"
+import { openAgent } from "@/features/factory/snapAgentView"
+import "@/features/pi/factory/snapFactoryView"
+import "@/features/pi/findings/snapFindingsView"
+import "@/features/schedules/snapScheduleView"
 import "@/features/workbench/snapWorkbenchView"
 import "@/features/zettelkasten/snapZettelkastenView"
 import { relocateComments } from "@/components/content/passages/commentStore"
@@ -73,6 +77,7 @@ export function AppShell() {
   const handleActiveTabChange = useCallback((tab: Tab) => {
     activeTabRef.current = tab
     setActiveTabId(tab.id)
+    frontTab.set(tab.id)
     if (tab.projectSlug) lastProjectTabs.current.set(tab.projectSlug, tab.id)
     setDashboardSlug((current) => current === tab.projectSlug ? current : null)
     // The frontmost Pi tab's thread is read while the page shows it
@@ -141,7 +146,7 @@ export function AppShell() {
   const busyTabs = useStore(openViews, (views) => views.flatMap(({ owner }) => owner ?? []).join(" "))
   const [, setSidebarCollapsed] = useDeviceSetting(DEVICE_SETTINGS.sidebarCollapsed)
   const showInSidebar = useCallback(({ id }: Pick<OpenView, "id">) => {
-    dockView(id, SIDEBAR_DOCK)
+    dockInSidebar(id)
     setSidebarCollapsed(false)
     uncoverSidebar()
   }, [setSidebarCollapsed])
@@ -190,7 +195,8 @@ export function AppShell() {
     if (!await saveOpenDocument(view.path)) return
     // Meanwhile a second click may have closed it, or it shows another path
     const current = openViews.get().find((open) => open.id === view.id)
-    const item = current && snapViewKind(current.kind)?.tabItem?.(current)
+    const kind = current && snapViewKind(current.kind)
+    const item = current && kind && viewTabItem(kind, current)
     if (!item) return
     closeView(view.id)
     // An empty chat in front takes the view, so going back and forth leaves no pile of empty tabs
@@ -270,39 +276,35 @@ export function AppShell() {
       <AmbientBackdrop />
       <BranchProvider onFileClick={handleOpenChat} onHistoriesMoved={handleHistoriesMoved}>
         <SidebarProvider>
-          <MemoryViewerProvider>
-          <ScheduleViewerProvider>
-            <TabManager
-              ref={tabManagerRef}
-              onTabsChange={handleTabsChange}
-              onCloseTab={closeViewsOfTab}
-              busyTabs={busyTabs}
-              onActiveTabChange={handleActiveTabChange}
-              defaultConfig={settings.tabDefaults}
-              chrome={(stack) => (
-                <AppChrome
-                  onOpenChat={handleOpenChat}
-                  onOpenProject={handleOpenProject}
-                  onProjectRenamed={handleProjectRenamed}
-                  onNewChat={handleNewChat}
-                  onOpenItem={handleOpenItem}
-                  reveal={reveal}
-                >
-                  {stack}
-                </AppChrome>
-              )}
-            >
+          <TabManager
+            ref={tabManagerRef}
+            onTabsChange={handleTabsChange}
+            onCloseTab={closeViewsOfTab}
+            busyTabs={busyTabs}
+            onActiveTabChange={handleActiveTabChange}
+            defaultConfig={settings.tabDefaults}
+            chrome={(stack) => (
+              <AppChrome
+                onOpenChat={handleOpenChat}
+                onOpenProject={handleOpenProject}
+                onProjectRenamed={handleProjectRenamed}
+                onNewChat={handleNewChat}
+                onOpenItem={handleOpenItem}
+                reveal={reveal}
+              >
+                {stack}
+              </AppChrome>
+            )}
+          >
+            <OpenItemProvider value={handleOpenItem}>
               <TabContent onOpenChat={handleOpenBranch} onOpenItem={handleOpenItem} onOpenInWorkbench={openInWorkbench} reveal={reveal} />
-            </TabManager>
-            {dashboardSlug && <LazyProjectDashboard key={dashboardSlug} slug={dashboardSlug} onClose={closeDashboard} />}
-            <ProviderUsagePoll />
-            <MemoryViewer />
-            <ScheduleViewer onOpenItem={handleOpenItem} />
-            <SnapContentLayer />
-            <SnapWindows activeTabId={activeTabId} onOpenAsTab={(view) => void openViewAsTab(view)} onDockInSidebar={showInSidebar} onDocked={attachToChat} />
-            <ShellTerminals activeTabId={activeTabId} tabIds={tabIds} />
-          </ScheduleViewerProvider>
-          </MemoryViewerProvider>
+            </OpenItemProvider>
+          </TabManager>
+          {dashboardSlug && <LazyProjectDashboard key={dashboardSlug} slug={dashboardSlug} onClose={closeDashboard} />}
+          <ProviderUsagePoll />
+          <AgentWindowContext.Provider value={openAgent}><SnapContentLayer onOpenItem={handleOpenItem} /></AgentWindowContext.Provider>
+          <SnapWindows activeTabId={activeTabId} onOpenAsTab={(view) => void openViewAsTab(view)} onDockInSidebar={showInSidebar} onDocked={attachToChat} />
+          <ShellTerminals activeTabId={activeTabId} tabIds={tabIds} />
         </SidebarProvider>
       </BranchProvider>
     </>

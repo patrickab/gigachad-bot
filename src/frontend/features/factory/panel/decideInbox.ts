@@ -1,4 +1,4 @@
-// The Factory sidebar's Decide inbox model: every item that needs the owner, each once. Pure, no React; DecideInbox.tsx draws it.
+// The factory overview's Decide inbox model: every item that needs the owner, each once. Pure, no React; DecideInbox.tsx draws it.
 // Consumes the brainstorm overview's cards (./brainstormOverview) and the backend's open structured asks (contract decision-asks-api).
 // - Rule: only structured asks, open brainstorm questions and plans awaiting approval. Coder questions (tasks in `waiting_answer`),
 //   blocked or interrupted tasks and orchestrator asks are the supervisor's, never the owner's inbox

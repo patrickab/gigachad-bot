@@ -1,4 +1,4 @@
-// What an agent loads of a repository's map (`map.agentView`), read for the Factory sidebar's Docs tab (./FactoryDocs.tsx)
+// What an agent loads of a repository's map (`map.agentView`), read for the factory's agent docs page (./FactoryDocs.tsx)
 // and folded into a directory tree with token subtotals.
 // - The answer is checked by the one factory answer parser (lib/domain/factoryAnswers.ts): a shape it does not know throws
 // - A part's `path` is its directory, "" the root: the always-loaded parts and the root's own view sit at the root

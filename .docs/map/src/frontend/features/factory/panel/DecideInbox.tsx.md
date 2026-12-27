@@ -43,17 +43,18 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](FactorySidebar.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DecideInbox`](#interface-DecideInbox) | function | ×1 | ×1 | The inbox's rows, in the model's order. | `src/frontend/features/factory/panel/DecideInbox.tsx:53-63` |
+| [`DecideInbox`](#interface-DecideInbox) | function | ×2 | ×2 | The inbox's rows, in the model's order. | `src/frontend/features/factory/panel/DecideInbox.tsx:53-63` |
 
 <a id="interface-DecideInbox"></a>
 
-**`DecideInbox`** · `src/frontend/features/factory/panel/DecideInbox.tsx:53-63` · function · ×1 files · ×1 uses
+**`DecideInbox`** · `src/frontend/features/factory/panel/DecideInbox.tsx:53-63` · function · ×2 files · ×2 uses
 
 ```tsx
 export function DecideInbox({ items, expandedId, onToggle, ...controlProps }: DecideInboxProps)

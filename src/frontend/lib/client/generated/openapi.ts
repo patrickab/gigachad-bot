@@ -9072,8 +9072,6 @@ export interface components {
             diff_layout?: ("unified" | "split" | "auto") | null;
             /** Plan Tree View */
             plan_tree_view?: ("figures" | "timeline") | null;
-            /** Factory Panel Tab */
-            factory_panel_tab?: ("plans" | "analytics" | "docs") | null;
         };
         /** ValidationError */
         ValidationError: {

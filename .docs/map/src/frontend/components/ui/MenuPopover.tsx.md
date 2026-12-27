@@ -50,7 +50,7 @@ Facts:
 - [`src/frontend/features/settings/SettingsMenu.tsx`](../../features/settings/SettingsMenu.tsx.md)
 - [`src/frontend/features/sharing/ShareButton.tsx`](../../features/sharing/ShareButton.tsx.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../../features/workbench/DocumentChat.tsx.md)
-- [`src/frontend/features/zettelkasten/Zettelkasten.tsx`](../../features/zettelkasten/Zettelkasten.tsx.md)
+- [`src/frontend/features/zettelkasten/MoveMenu.tsx`](../../features/zettelkasten/MoveMenu.tsx.md)
 
 ## Interfaces
 

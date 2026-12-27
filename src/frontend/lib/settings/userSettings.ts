@@ -33,7 +33,6 @@ export interface UserSettings {
   enabled_tools: Stored<"enabled_tools"> | null
   diff_layout: Stored<"diff_layout">
   plan_tree_view: Stored<"plan_tree_view">
-  factory_panel_tab: Stored<"factory_panel_tab">
 }
 
 export type UserSettingName = keyof UserSettings
@@ -50,7 +49,6 @@ export const USER_SETTING_DEFAULTS: UserSettings = {
   enabled_tools: null,
   diff_layout: "auto",
   plan_tree_view: "figures",
-  factory_panel_tab: "plans",
 }
 
 /** Browser key of the cached copy; `app/layout.tsx` reads it before hydration. */
@@ -245,7 +243,6 @@ const LEGACY_KEYS = {
   enabled_tools: "gigachad-enabled-tools",
   diff_layout: "diff-layout",
   plan_tree_view: "gigachad.planTree.view",
-  factory_panel_tab: "factory-panel-tab",
 } as const
 const LEGACY_HARNESS_MODELS_PREFIX = "harness-models:"
 
@@ -288,8 +285,6 @@ function readLegacySettings(): UserSettingsData {
   if (diff === "unified" || diff === "split" || diff === "auto") settings.diff_layout = diff
   const view = read("plan_tree_view")
   if (view === "figures" || view === "timeline") settings.plan_tree_view = view
-  const tab = read("factory_panel_tab")
-  if (tab === "plans" || tab === "analytics" || tab === "docs") settings.factory_panel_tab = tab
   const harnessModels = Object.fromEntries(legacyKeys()
     .filter((key) => key.startsWith(LEGACY_HARNESS_MODELS_PREFIX))
     .map((key) => [key.slice(LEGACY_HARNESS_MODELS_PREFIX.length), parseJson(readStorage(key))] as const)

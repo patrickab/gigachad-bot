@@ -1,4 +1,4 @@
-// One-line agent row: role, name, then tier, tokens in/out and cost; the whole row opens the agent window.
+// One-line agent row: role, name, then tier, tokens in/out and cost; the whole row opens the agent page.
 // - Values are shown as the factory gives them; an unknown (null) cost shows the unknown mark, never 0; an unknown tier or tokens is left out
 // - Formatting is shared with the agents table (./figures)
 "use client"

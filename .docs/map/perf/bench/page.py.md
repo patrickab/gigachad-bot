@@ -52,43 +52,43 @@ Drives a headless browser through what a user waits for and reports what the pag
 | [`Sample`](#interface-Sample) | class | ×0 | ×0 | What the run made for itself in the measured instance. | `perf/bench/page.py:162-171` |
 | [`TOOL_CALLS_PER_TURN`](#interface-TOOL_CALLS_PER_TURN) | constant | ×0 | ×0 |  | `perf/bench/page.py:60` |
 | [`TOOL_OUTPUT_LINES`](#interface-TOOL_OUTPUT_LINES) | constant | ×0 | ×0 |  | `perf/bench/page.py:61` |
-| [`answer_text`](#interface-answer_text) | function | ×0 | ×0 |  | `perf/bench/page.py:609-613` |
-| [`assistant_message`](#interface-assistant_message) | function | ×0 | ×0 |  | `perf/bench/page.py:598-602` |
-| [`create_chat`](#interface-create_chat) | function | ×0 | ×0 |  | `perf/bench/page.py:549-555` |
-| [`create_repository`](#interface-create_repository) | function | ×0 | ×0 | Make a git repository of `FILE_COUNT` files, of which `CHANGED_FILE_COUNT` have uncommitted changes. | `perf/bench/page.py:524-537` |
-| [`create_session`](#interface-create_session) | function | ×0 | ×0 | Start a session and write *turn_count* finished turns into its file. | `perf/bench/page.py:558-566` |
-| [`delete_sessions`](#interface-delete_sessions) | function | ×0 | ×0 | Delete the sessions the run and its pages started: *name* is in their title or in their folder. | `perf/bench/page.py:627-631` |
-| [`document_heading`](#interface-document_heading) | function | ×0 | ×0 |  | `perf/bench/page.py:478-479` |
-| [`document_name`](#interface-document_name) | function | ×0 | ×0 |  | `perf/bench/page.py:474-475` |
+| [`answer_text`](#interface-answer_text) | function | ×0 | ×0 |  | `perf/bench/page.py:606-610` |
+| [`assistant_message`](#interface-assistant_message) | function | ×0 | ×0 |  | `perf/bench/page.py:595-599` |
+| [`create_chat`](#interface-create_chat) | function | ×0 | ×0 |  | `perf/bench/page.py:546-552` |
+| [`create_repository`](#interface-create_repository) | function | ×0 | ×0 | Make a git repository of `FILE_COUNT` files, of which `CHANGED_FILE_COUNT` have uncommitted changes. | `perf/bench/page.py:521-534` |
+| [`create_session`](#interface-create_session) | function | ×0 | ×0 | Start a session and write *turn_count* finished turns into its file. | `perf/bench/page.py:555-563` |
+| [`delete_sessions`](#interface-delete_sessions) | function | ×0 | ×0 | Delete the sessions the run and its pages started: *name* is in their title or in their folder. | `perf/bench/page.py:624-628` |
+| [`document_heading`](#interface-document_heading) | function | ×0 | ×0 |  | `perf/bench/page.py:475-476` |
+| [`document_name`](#interface-document_name) | function | ×0 | ×0 |  | `perf/bench/page.py:471-472` |
 | [`main`](#interface-main) | function | ×0 | ×0 |  | `perf/bench/page.py:263-292` |
-| [`missing_records`](#interface-missing_records) | function | ×0 | ×0 |  | `perf/bench/page.py:704-707` |
-| [`mount`](#interface-mount) | function | ×0 | ×0 |  | `perf/bench/page.py:540-542` |
-| [`open_new_tab`](#interface-open_new_tab) | function | ×0 | ×0 |  | `perf/bench/page.py:425-427` |
-| [`open_phone_board`](#interface-open_phone_board) | function | ×0 | ×0 |  | `perf/bench/page.py:450-453` |
-| [`open_plans`](#interface-open_plans) | function | ×0 | ×0 | Open the plans of the session in front, and leave them so that the next round has to read them anew. | `perf/bench/page.py:365-376` |
-| [`pi_sessions_folder`](#interface-pi_sessions_folder) | function | ×0 | ×0 | Where the engine of *backend* keeps its session files: a preview runs one of its own. | `perf/bench/page.py:616-619` |
-| [`pick`](#interface-pick) | function | ×0 | ×0 |  | `perf/bench/page.py:443-447` |
-| [`raw_line`](#interface-raw_line) | function | ×0 | ×0 | A record as the recorder wrote it, from the columns the store made of it. | `perf/bench/page.py:696-701` |
-| [`recording_cost`](#interface-recording_cost) | function | ×0 | ×0 | What the recording itself took of the page's main thread, against its limit. | `perf/bench/page.py:716-728` |
-| [`recording_source`](#interface-recording_source) | function | ×0 | ×0 | The name of the raw file *backend* writes, found by a request that carries a trace of its own. | `perf/bench/page.py:640-651` |
-| [`records_of_run`](#interface-records_of_run) | function | ×0 | ×0 | The records of the run's pages and, for the split of a wait, those of every process under their traces. | `perf/bench/page.py:665-670` |
-| [`records_read_from`](#interface-records_read_from) | function | ×0 | ×0 |  | `perf/bench/page.py:684-693` |
-| [`refused_batches`](#interface-refused_batches) | function | ×0 | ×0 | One bad record makes the backend refuse its whole batch, which the page drops without a word. | `perf/bench/page.py:710-713` |
-| [`report`](#interface-report) | function | ×0 | ×0 | The browser report of *records* alone, read from a copy of them in a folder of their own. | `perf/bench/page.py:673-680` |
-| [`restore_settings`](#interface-restore_settings) | function | ×0 | ×0 | Undo what using the page changed, as the last used model; null resets a setting that was not set before. | `perf/bench/page.py:634-637` |
+| [`missing_records`](#interface-missing_records) | function | ×0 | ×0 |  | `perf/bench/page.py:701-704` |
+| [`mount`](#interface-mount) | function | ×0 | ×0 |  | `perf/bench/page.py:537-539` |
+| [`open_new_tab`](#interface-open_new_tab) | function | ×0 | ×0 |  | `perf/bench/page.py:422-424` |
+| [`open_phone_board`](#interface-open_phone_board) | function | ×0 | ×0 |  | `perf/bench/page.py:447-450` |
+| [`open_plans`](#interface-open_plans) | function | ×0 | ×0 | Open the plans of the session in front in the sidebar, and close them so that the next round has to read them anew. | `perf/bench/page.py:365-373` |
+| [`pi_sessions_folder`](#interface-pi_sessions_folder) | function | ×0 | ×0 | Where the engine of *backend* keeps its session files: a preview runs one of its own. | `perf/bench/page.py:613-616` |
+| [`pick`](#interface-pick) | function | ×0 | ×0 |  | `perf/bench/page.py:440-444` |
+| [`raw_line`](#interface-raw_line) | function | ×0 | ×0 | A record as the recorder wrote it, from the columns the store made of it. | `perf/bench/page.py:693-698` |
+| [`recording_cost`](#interface-recording_cost) | function | ×0 | ×0 | What the recording itself took of the page's main thread, against its limit. | `perf/bench/page.py:713-725` |
+| [`recording_source`](#interface-recording_source) | function | ×0 | ×0 | The name of the raw file *backend* writes, found by a request that carries a trace of its own. | `perf/bench/page.py:637-648` |
+| [`records_of_run`](#interface-records_of_run) | function | ×0 | ×0 | The records of the run's pages and, for the split of a wait, those of every process under their traces. | `perf/bench/page.py:662-667` |
+| [`records_read_from`](#interface-records_read_from) | function | ×0 | ×0 |  | `perf/bench/page.py:681-690` |
+| [`refused_batches`](#interface-refused_batches) | function | ×0 | ×0 | One bad record makes the backend refuse its whole batch, which the page drops without a word. | `perf/bench/page.py:707-710` |
+| [`report`](#interface-report) | function | ×0 | ×0 | The browser report of *records* alone, read from a copy of them in a folder of their own. | `perf/bench/page.py:670-677` |
+| [`restore_settings`](#interface-restore_settings) | function | ×0 | ×0 | Undo what using the page changed, as the last used model; null resets a setting that was not set before. | `perf/bench/page.py:631-634` |
 | [`run_desktop`](#interface-run_desktop) | function | ×0 | ×0 |  | `perf/bench/page.py:310-362` |
-| [`run_phone`](#interface-run_phone) | function | ×0 | ×0 |  | `perf/bench/page.py:379-422` |
+| [`run_phone`](#interface-run_phone) | function | ×0 | ×0 |  | `perf/bench/page.py:376-419` |
 | [`run_rounds`](#interface-run_rounds) | function | ×0 | ×0 | Go through every interaction *round_count* times on desktop and phone; what failed, a line each. | `perf/bench/page.py:295-307` |
-| [`sample_content`](#interface-sample_content) | function | ×0 | ×0 | Make what the run opens and writes into, and take all of it away again. | `perf/bench/page.py:483-521` |
-| [`send_prompt`](#interface-send_prompt) | function | ×0 | ×0 | Send `PROMPT` and wait until the answer ended. | `perf/bench/page.py:456-462` |
-| [`session_entries`](#interface-session_entries) | function | ×0 | ×0 | The messages of *turn_count* turns, each after the one before, as `packages/harness-bridge/src/pi/sessionFile.ts` reads… | `perf/bench/page.py:569-582` |
-| [`show_in_sidebar`](#interface-show_in_sidebar) | function | ×0 | ×0 | Open the sidebar and the files of *project* in it, where a round before did not leave them open. | `perf/bench/page.py:465-471` |
-| [`sidebar_name`](#interface-sidebar_name) | function | ×0 | ×0 |  | `perf/bench/page.py:622-624` |
-| [`text_block`](#interface-text_block) | function | ×0 | ×0 |  | `perf/bench/page.py:605-606` |
-| [`turn_messages`](#interface-turn_messages) | function | ×0 | ×0 | A question, `TOOL_CALLS_PER_TURN` tool calls with their output, and the answer. | `perf/bench/page.py:585-595` |
-| [`unmount`](#interface-unmount) | function | ×0 | ×0 |  | `perf/bench/page.py:545-546` |
-| [`use_picker`](#interface-use_picker) | function | ×0 | ×0 | Open a picker, wait for its preview, search in it and close it. | `perf/bench/page.py:430-440` |
-| [`wait_for_records`](#interface-wait_for_records) | function | ×0 | ×0 | Wait until the measured backend stored what the pages sent last. | `perf/bench/page.py:654-662` |
+| [`sample_content`](#interface-sample_content) | function | ×0 | ×0 | Make what the run opens and writes into, and take all of it away again. | `perf/bench/page.py:480-518` |
+| [`send_prompt`](#interface-send_prompt) | function | ×0 | ×0 | Send `PROMPT` and wait until the answer ended. | `perf/bench/page.py:453-459` |
+| [`session_entries`](#interface-session_entries) | function | ×0 | ×0 | The messages of *turn_count* turns, each after the one before, as `packages/harness-bridge/src/pi/sessionFile.ts` reads… | `perf/bench/page.py:566-579` |
+| [`show_in_sidebar`](#interface-show_in_sidebar) | function | ×0 | ×0 | Open the sidebar and the files of *project* in it, where a round before did not leave them open. | `perf/bench/page.py:462-468` |
+| [`sidebar_name`](#interface-sidebar_name) | function | ×0 | ×0 |  | `perf/bench/page.py:619-621` |
+| [`text_block`](#interface-text_block) | function | ×0 | ×0 |  | `perf/bench/page.py:602-603` |
+| [`turn_messages`](#interface-turn_messages) | function | ×0 | ×0 | A question, `TOOL_CALLS_PER_TURN` tool calls with their output, and the answer. | `perf/bench/page.py:582-592` |
+| [`unmount`](#interface-unmount) | function | ×0 | ×0 |  | `perf/bench/page.py:542-543` |
+| [`use_picker`](#interface-use_picker) | function | ×0 | ×0 | Open a picker, wait for its preview, search in it and close it. | `perf/bench/page.py:427-437` |
+| [`wait_for_records`](#interface-wait_for_records) | function | ×0 | ×0 | Wait until the measured backend stored what the pages sent last. | `perf/bench/page.py:651-659` |
 
 <a id="interface-ANSWER_TIMEOUT_SECONDS"></a>
 
@@ -364,7 +364,7 @@ TOOL_OUTPUT_LINES
 
 <a id="interface-answer_text"></a>
 
-**`answer_text`** · `perf/bench/page.py:609-613` · function · ×0 files · ×0 uses
+**`answer_text`** · `perf/bench/page.py:606-610` · function · ×0 files · ×0 uses
 
 ```python
 def answer_text(number: int) -> str
@@ -372,7 +372,7 @@ def answer_text(number: int) -> str
 
 <a id="interface-assistant_message"></a>
 
-**`assistant_message`** · `perf/bench/page.py:598-602` · function · ×0 files · ×0 uses
+**`assistant_message`** · `perf/bench/page.py:595-599` · function · ×0 files · ×0 uses
 
 ```python
 def assistant_message(block: JsonObject, stop_reason: str) -> JsonObject
@@ -380,7 +380,7 @@ def assistant_message(block: JsonObject, stop_reason: str) -> JsonObject
 
 <a id="interface-create_chat"></a>
 
-**`create_chat`** · `perf/bench/page.py:549-555` · function · ×0 files · ×0 uses
+**`create_chat`** · `perf/bench/page.py:546-552` · function · ×0 files · ×0 uses
 
 ```python
 def create_chat(backend: Backend, name: str, title: str, cleanup: ExitStack) -> None
@@ -388,7 +388,7 @@ def create_chat(backend: Backend, name: str, title: str, cleanup: ExitStack) -> 
 
 <a id="interface-create_repository"></a>
 
-**`create_repository`** · `perf/bench/page.py:524-537` · function · ×0 files · ×0 uses
+**`create_repository`** · `perf/bench/page.py:521-534` · function · ×0 files · ×0 uses
 
 ```python
 def create_repository(folder: Path, cleanup: ExitStack) -> None
@@ -398,7 +398,7 @@ Make a git repository of `FILE_COUNT` files, of which `CHANGED_FILE_COUNT` have 
 
 <a id="interface-create_session"></a>
 
-**`create_session`** · `perf/bench/page.py:558-566` · function · ×0 files · ×0 uses
+**`create_session`** · `perf/bench/page.py:555-563` · function · ×0 files · ×0 uses
 
 ```python
 def create_session(backend: Backend, sessions_folder: Path, folder: Path, title: str, *, turn_count: int) -> None
@@ -408,7 +408,7 @@ Start a session and write *turn_count* finished turns into its file.
 
 <a id="interface-delete_sessions"></a>
 
-**`delete_sessions`** · `perf/bench/page.py:627-631` · function · ×0 files · ×0 uses
+**`delete_sessions`** · `perf/bench/page.py:624-628` · function · ×0 files · ×0 uses
 
 ```python
 def delete_sessions(backend: Backend, name: str) -> None
@@ -418,7 +418,7 @@ Delete the sessions the run and its pages started: *name* is in their title or i
 
 <a id="interface-document_heading"></a>
 
-**`document_heading`** · `perf/bench/page.py:478-479` · function · ×0 files · ×0 uses
+**`document_heading`** · `perf/bench/page.py:475-476` · function · ×0 files · ×0 uses
 
 ```python
 def document_heading(sample_name: str) -> str
@@ -426,7 +426,7 @@ def document_heading(sample_name: str) -> str
 
 <a id="interface-document_name"></a>
 
-**`document_name`** · `perf/bench/page.py:474-475` · function · ×0 files · ×0 uses
+**`document_name`** · `perf/bench/page.py:471-472` · function · ×0 files · ×0 uses
 
 ```python
 def document_name(sample_name: str) -> str
@@ -442,7 +442,7 @@ def main() -> None
 
 <a id="interface-missing_records"></a>
 
-**`missing_records`** · `perf/bench/page.py:704-707` · function · ×0 files · ×0 uses
+**`missing_records`** · `perf/bench/page.py:701-704` · function · ×0 files · ×0 uses
 
 ```python
 def missing_records(records: pl.DataFrame) -> list[str]
@@ -450,7 +450,7 @@ def missing_records(records: pl.DataFrame) -> list[str]
 
 <a id="interface-mount"></a>
 
-**`mount`** · `perf/bench/page.py:540-542` · function · ×0 files · ×0 uses
+**`mount`** · `perf/bench/page.py:537-539` · function · ×0 files · ×0 uses
 
 ```python
 def mount(backend: Backend, folder: Path, cleanup: ExitStack) -> None
@@ -458,7 +458,7 @@ def mount(backend: Backend, folder: Path, cleanup: ExitStack) -> None
 
 <a id="interface-open_new_tab"></a>
 
-**`open_new_tab`** · `perf/bench/page.py:425-427` · function · ×0 files · ×0 uses
+**`open_new_tab`** · `perf/bench/page.py:422-424` · function · ×0 files · ×0 uses
 
 ```python
 def open_new_tab(page: Page) -> None
@@ -466,7 +466,7 @@ def open_new_tab(page: Page) -> None
 
 <a id="interface-open_phone_board"></a>
 
-**`open_phone_board`** · `perf/bench/page.py:450-453` · function · ×0 files · ×0 uses
+**`open_phone_board`** · `perf/bench/page.py:447-450` · function · ×0 files · ×0 uses
 
 ```python
 def open_phone_board(page: Page) -> None
@@ -474,17 +474,17 @@ def open_phone_board(page: Page) -> None
 
 <a id="interface-open_plans"></a>
 
-**`open_plans`** · `perf/bench/page.py:365-376` · function · ×0 files · ×0 uses
+**`open_plans`** · `perf/bench/page.py:365-373` · function · ×0 files · ×0 uses
 
 ```python
 def open_plans(page: Page) -> None
 ```
 
-Open the plans of the session in front, and leave them so that the next round has to read them anew.
+Open the plans of the session in front in the sidebar, and close them so that the next round has to read them anew.
 
 <a id="interface-pi_sessions_folder"></a>
 
-**`pi_sessions_folder`** · `perf/bench/page.py:616-619` · function · ×0 files · ×0 uses
+**`pi_sessions_folder`** · `perf/bench/page.py:613-616` · function · ×0 files · ×0 uses
 
 ```python
 def pi_sessions_folder(backend: Backend) -> Path
@@ -494,7 +494,7 @@ Where the engine of *backend* keeps its session files: a preview runs one of its
 
 <a id="interface-pick"></a>
 
-**`pick`** · `perf/bench/page.py:443-447` · function · ×0 files · ×0 uses
+**`pick`** · `perf/bench/page.py:440-444` · function · ×0 files · ×0 uses
 
 ```python
 def pick(page: Page, key: str, title: str) -> None
@@ -502,7 +502,7 @@ def pick(page: Page, key: str, title: str) -> None
 
 <a id="interface-raw_line"></a>
 
-**`raw_line`** · `perf/bench/page.py:696-701` · function · ×0 files · ×0 uses
+**`raw_line`** · `perf/bench/page.py:693-698` · function · ×0 files · ×0 uses
 
 ```python
 def raw_line(at: datetime, detail: str | None, **columns: object) -> str
@@ -512,7 +512,7 @@ A record as the recorder wrote it, from the columns the store made of it.
 
 <a id="interface-recording_cost"></a>
 
-**`recording_cost`** · `perf/bench/page.py:716-728` · function · ×0 files · ×0 uses
+**`recording_cost`** · `perf/bench/page.py:713-725` · function · ×0 files · ×0 uses
 
 ```python
 def recording_cost(records: pl.DataFrame) -> str
@@ -522,7 +522,7 @@ What the recording itself took of the page's main thread, against its limit.
 
 <a id="interface-recording_source"></a>
 
-**`recording_source`** · `perf/bench/page.py:640-651` · function · ×0 files · ×0 uses
+**`recording_source`** · `perf/bench/page.py:637-648` · function · ×0 files · ×0 uses
 
 ```python
 def recording_source(backend: Backend) -> str
@@ -532,7 +532,7 @@ The name of the raw file *backend* writes, found by a request that carries a tra
 
 <a id="interface-records_of_run"></a>
 
-**`records_of_run`** · `perf/bench/page.py:665-670` · function · ×0 files · ×0 uses
+**`records_of_run`** · `perf/bench/page.py:662-667` · function · ×0 files · ×0 uses
 
 ```python
 def records_of_run(source: str, started_at: datetime, instance: str) -> pl.DataFrame
@@ -542,7 +542,7 @@ The records of the run's pages and, for the split of a wait, those of every proc
 
 <a id="interface-records_read_from"></a>
 
-**`records_read_from`** · `perf/bench/page.py:684-693` · function · ×0 files · ×0 uses
+**`records_read_from`** · `perf/bench/page.py:681-690` · function · ×0 files · ×0 uses
 
 ```python
 def records_read_from(folder: str) -> Iterator[None]
@@ -550,7 +550,7 @@ def records_read_from(folder: str) -> Iterator[None]
 
 <a id="interface-refused_batches"></a>
 
-**`refused_batches`** · `perf/bench/page.py:710-713` · function · ×0 files · ×0 uses
+**`refused_batches`** · `perf/bench/page.py:707-710` · function · ×0 files · ×0 uses
 
 ```python
 def refused_batches(records: pl.DataFrame) -> list[str]
@@ -560,7 +560,7 @@ One bad record makes the backend refuse its whole batch, which the page drops wi
 
 <a id="interface-report"></a>
 
-**`report`** · `perf/bench/page.py:673-680` · function · ×0 files · ×0 uses
+**`report`** · `perf/bench/page.py:670-677` · function · ×0 files · ×0 uses
 
 ```python
 def report(records: pl.DataFrame, started_at: datetime, instance: str) -> str
@@ -570,7 +570,7 @@ The browser report of *records* alone, read from a copy of them in a folder of t
 
 <a id="interface-restore_settings"></a>
 
-**`restore_settings`** · `perf/bench/page.py:634-637` · function · ×0 files · ×0 uses
+**`restore_settings`** · `perf/bench/page.py:631-634` · function · ×0 files · ×0 uses
 
 ```python
 def restore_settings(backend: Backend, settings: Mapping[str, object]) -> None
@@ -588,7 +588,7 @@ def run_desktop(page: Page, sample: Sample) -> None
 
 <a id="interface-run_phone"></a>
 
-**`run_phone`** · `perf/bench/page.py:379-422` · function · ×0 files · ×0 uses
+**`run_phone`** · `perf/bench/page.py:376-419` · function · ×0 files · ×0 uses
 
 ```python
 def run_phone(page: Page, sample: Sample) -> None
@@ -606,7 +606,7 @@ Go through every interaction *round_count* times on desktop and phone; what fail
 
 <a id="interface-sample_content"></a>
 
-**`sample_content`** · `perf/bench/page.py:483-521` · function · ×0 files · ×0 uses
+**`sample_content`** · `perf/bench/page.py:480-518` · function · ×0 files · ×0 uses
 
 ```python
 def sample_content(backend: Backend, plans_repo: Path) -> Iterator[Sample]
@@ -616,7 +616,7 @@ Make what the run opens and writes into, and take all of it away again.
 
 <a id="interface-send_prompt"></a>
 
-**`send_prompt`** · `perf/bench/page.py:456-462` · function · ×0 files · ×0 uses
+**`send_prompt`** · `perf/bench/page.py:453-459` · function · ×0 files · ×0 uses
 
 ```python
 def send_prompt(page: Page) -> None
@@ -626,7 +626,7 @@ Send `PROMPT` and wait until the answer ended.
 
 <a id="interface-session_entries"></a>
 
-**`session_entries`** · `perf/bench/page.py:569-582` · function · ×0 files · ×0 uses
+**`session_entries`** · `perf/bench/page.py:566-579` · function · ×0 files · ×0 uses
 
 ```python
 def session_entries(parent_id: str, turn_count: int) -> Iterator[JsonObject]
@@ -636,7 +636,7 @@ The messages of *turn_count* turns, each after the one before, as `packages/harn
 
 <a id="interface-show_in_sidebar"></a>
 
-**`show_in_sidebar`** · `perf/bench/page.py:465-471` · function · ×0 files · ×0 uses
+**`show_in_sidebar`** · `perf/bench/page.py:462-468` · function · ×0 files · ×0 uses
 
 ```python
 def show_in_sidebar(page: Page, project: str) -> None
@@ -646,7 +646,7 @@ Open the sidebar and the files of *project* in it, where a round before did not 
 
 <a id="interface-sidebar_name"></a>
 
-**`sidebar_name`** · `perf/bench/page.py:622-624` · function · ×0 files · ×0 uses
+**`sidebar_name`** · `perf/bench/page.py:619-621` · function · ×0 files · ×0 uses
 
 ```python
 def sidebar_name(backend: Backend, repo: Path) -> str
@@ -654,7 +654,7 @@ def sidebar_name(backend: Backend, repo: Path) -> str
 
 <a id="interface-text_block"></a>
 
-**`text_block`** · `perf/bench/page.py:605-606` · function · ×0 files · ×0 uses
+**`text_block`** · `perf/bench/page.py:602-603` · function · ×0 files · ×0 uses
 
 ```python
 def text_block(text: str) -> JsonObject
@@ -662,7 +662,7 @@ def text_block(text: str) -> JsonObject
 
 <a id="interface-turn_messages"></a>
 
-**`turn_messages`** · `perf/bench/page.py:585-595` · function · ×0 files · ×0 uses
+**`turn_messages`** · `perf/bench/page.py:582-592` · function · ×0 files · ×0 uses
 
 ```python
 def turn_messages(number: int) -> Iterator[JsonObject]
@@ -672,7 +672,7 @@ A question, `TOOL_CALLS_PER_TURN` tool calls with their output, and the answer.
 
 <a id="interface-unmount"></a>
 
-**`unmount`** · `perf/bench/page.py:545-546` · function · ×0 files · ×0 uses
+**`unmount`** · `perf/bench/page.py:542-543` · function · ×0 files · ×0 uses
 
 ```python
 def unmount(backend: Backend, folder: Path) -> None
@@ -680,7 +680,7 @@ def unmount(backend: Backend, folder: Path) -> None
 
 <a id="interface-use_picker"></a>
 
-**`use_picker`** · `perf/bench/page.py:430-440` · function · ×0 files · ×0 uses
+**`use_picker`** · `perf/bench/page.py:427-437` · function · ×0 files · ×0 uses
 
 ```python
 def use_picker(page: Page, key: str, *, search: str = "", has_preview: bool = True) -> None
@@ -690,7 +690,7 @@ Open a picker, wait for its preview, search in it and close it.
 
 <a id="interface-wait_for_records"></a>
 
-**`wait_for_records`** · `perf/bench/page.py:654-662` · function · ×0 files · ×0 uses
+**`wait_for_records`** · `perf/bench/page.py:651-659` · function · ×0 files · ×0 uses
 
 ```python
 def wait_for_records(source: str) -> None

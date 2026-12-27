@@ -33,6 +33,7 @@ Facts:
 
 - [`src/frontend/components/content/HtmlFrame.tsx`](../../components/content/HtmlFrame.tsx.md)
 - [`src/frontend/components/content/VisualActions.tsx`](../../components/content/VisualActions.tsx.md)
+- [`src/frontend/components/ui/Library.tsx`](../../components/ui/Library.tsx.md)
 - [`src/frontend/components/ui/snap-view/defineSnapView.ts`](../../components/ui/snap-view/defineSnapView.ts.md)
 - [`src/frontend/components/ui/snap-view/detachDrag.ts`](../../components/ui/snap-view/detachDrag.ts.md)
 - [`src/frontend/components/ui/snap-view/openViews.ts`](../../components/ui/snap-view/openViews.ts.md)
@@ -56,11 +57,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadWidgets`](#interface-ThreadWidgets) | function | ×1 | ×2 | `children` (the thread's view) with its widgets: `panel` tabs for the opened ones, and what the rows open them with. | `src/frontend/features/pi/ThreadWidgets.tsx:85-119` |
+| [`ThreadWidgets`](#interface-ThreadWidgets) | function | ×1 | ×2 | `children` (the thread's view) with its widgets: `panel` tabs for the opened ones, and what the rows open them with. | `src/frontend/features/pi/ThreadWidgets.tsx:86-120` |
 
 <a id="interface-ThreadWidgets"></a>
 
-**`ThreadWidgets`** · `src/frontend/features/pi/ThreadWidgets.tsx:85-119` · function · ×1 files · ×2 uses
+**`ThreadWidgets`** · `src/frontend/features/pi/ThreadWidgets.tsx:86-120` · function · ×1 files · ×2 uses
 
 ```tsx
 export function ThreadWidgets({ threadId, children }: { threadId: string; children: ReactNode })

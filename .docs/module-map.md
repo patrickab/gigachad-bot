@@ -1340,7 +1340,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── plotTheme.ts                  Decides the colors, height and layout defaults of the app's Plotly charts so they match the app's theme.
 │   │   │   │   └── visualFiles.ts                How a saved visual is told from other documents: by the ending of its file name (`VisualActions.tsx` stores them).
 │   │   │   ├── diagram/                          Shared parts of diagrams drawn with React Flow: canvas with camera, cards, details panel, routed connections.
-│   │   │   │   ├── DiagramCard.css               Outlines of a diagram card. In an editable diagram the keyboard focus sits on React Flow's node, the card's parent.
+│   │   │   │   ├── DiagramCard.css               Selection and keyboard focus of a diagram card. In an editable diagram the keyboard focus sits on React Flow's node,…
 │   │   │   │   ├── DiagramCard.tsx               The frame of one card in a diagram drawn with React Flow: border, fill and state, the same for every diagram; what it…
 │   │   │   │   ├── DiagramDetails.tsx            Shows a diagram with a details panel for the selection, beside it when wide and as a bottom sheet when narrow.
 │   │   │   │   ├── DiagramLine.css               Looks of a diagram's connections (DiagramLine.tsx): widths, halo, dashes and travelling dots, in ink that follows the…
@@ -1369,6 +1369,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── Dialog.tsx                    The shell of small centered dialogs: dimmed backdrop, animated card and an icon-and-title header.
 │   │   │       ├── Disclosure.tsx                A row with a chevron that opens and closes the content below it.
 │   │   │       ├── DocumentLoadState.tsx         The loading placeholder and the load error with Retry that document views show.
+│   │   │       ├── EditorPage.tsx                The page of one entry that is edited in place, beside its list: a memory topic, a scheduled task.
 │   │   │       ├── ElevatedContainer.tsx         A surface that gets a brighter fill the deeper it is nested, giving cards and panels consistent depth.
 │   │   │       ├── ErrorBoundary.tsx             Catches a crash while drawing a part of the app and shows a message with a reload button in its place.
 │   │   │       ├── ErrorText.tsx                 Small red line for an error message, announced to screen readers; nothing when there is no error.
@@ -1378,6 +1379,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── IconButton.tsx                The app's small square icon-only button with hover, focus and disabled looks.
 │   │   │       ├── InlineConfirm.tsx             One-line yes/no question shown in place of a dialog, e.g. before deleting a row.
 │   │   │       ├── InlineText.tsx                Text the user edits in place: click to edit, Enter or leaving saves, Escape cancels.
+│   │   │       ├── Library.tsx                   The look of a library: a searchable list of entries in sections, and the page of one. Memory, zettelkasten, scheduled…
+│   │   │       ├── ListRow.tsx                   One entry of a list in a sidebar on a single line, with an optional second one, and the card that carries such a line…
 │   │   │       ├── MenuPopover.tsx               A button with a dropdown menu that closes on an outside press or Escape and flips upward when space is short.
 │   │   │       ├── Meter.tsx                     Hairline bar filled to `percent`, in muted ink.
 │   │   │       ├── ModalBackdrop.tsx             The fading, dimmed full-window layer behind dialogs, floating windows and picker previews.
@@ -1388,7 +1391,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── PopoverSelector.tsx           A dropdown to pick one item from a list, with optional category tabs, footer and a settings view.
 │   │   │       ├── SaveAsModal.tsx               Small dialog asking for one name, e.g. to save a chat; Enter submits.
 │   │   │       ├── SelectionCard.tsx             The floating card beside the selected text, shared by the PDF assistant's question and the cards of `passages/`.
-│   │   │       ├── SessionCard.tsx               What a list shows of one session, an agent's or a chat's: its title, state, place and age.
+│   │   │       ├── SessionCard.tsx               What a picker shows of one session, an agent's or a chat's: its title, state, place and age, the details on a second…
 │   │   │       ├── SidePanel.tsx                 The app's sidebar: a floating card at a window edge that eases open, can be dragged wider, and scrolls.
 │   │   │       ├── SidebarTakeover.tsx           Lets the view in front fill the app's left sidebar while it shows, e.g. a diff with its changed files.
 │   │   │       ├── Skeleton.tsx                  Shimmering placeholder block shown where content is still loading.
@@ -1417,11 +1420,14 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       │   ├── SnapBar.tsx               The bar above a floating or sidebar view: its name, the view's controls, dock buttons and close.
 │   │   │       │   ├── SnapContent.tsx           Renders each open view's content once and moves it between window, side panel and sidebar without remounting.
 │   │   │       │   ├── SnapWindows.tsx           Draws the floating view windows and handles their dragging, resizing and snapping into docks.
+│   │   │       │   ├── TabView.tsx               A view filling a tab: the center of a workspace, for every kind without a surface of its own (`viewTabItem`).
+│   │   │       │   ├── content.ts                Overviews at the left, content at the right: what is picked in an overview (a tool of the sidebar) opens in the side…
 │   │   │       │   ├── defineSnapView.ts         The kinds of views that float and snap: a feature describes its view once with `defineSnapView` and opens it anywhere…
 │   │   │       │   ├── detachDrag.ts             Drags a view out of its tab, side panel or sidebar so that it pops free as a floating window.
 │   │   │       │   ├── frame.ts                  The look of a view's frame: one rounded card, its bar divided from the content by a straight line. Resize ticks and…
 │   │   │       │   ├── magnet.ts                 Where a dragged view lands and how it is drawn there: near an edge its frame stretches towards it, let go it springs…
-│   │   │       │   └── openViews.ts              Keeps which views are open beside the tabs, floating or docked, across reloads of the browser tab.
+│   │   │       │   ├── openViews.ts              Keeps which views are open beside the tabs, floating or docked, across reloads of the browser tab.
+│   │   │       │   └── sidebarTools.ts           The tools of the left sidebar: views with a button in its head (`sidebarTool` of their `defineSnapView`), e.g. memory…
 │   │   │       └── top-bar/                      ?
 │   │   │           ├── TopBar.tsx                The floating one-row top bar, which shrinks or turns into a card so it does not cover the conversation.
 │   │   │           ├── TopBarFit.tsx             What a conversation's top bar tells its controls about the room it has: `TopBar` measures it, the surface provides it,…
@@ -1628,8 +1634,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── usePreviewEdits.ts            Edits made in a rendered Markdown preview, written straight to the file: for the workbench and for the document editor…
 │   │   │   │   └── useWorkbenchEditor.ts         Edits several files in one Neovim session, keeping its buffers in step with the disk, renames and the shown file.
 │   │   │   ├── factory/                          Desktop screens of the agent factory: follow, review and steer a repository's background coding tasks and plans.
+│   │   │   │   ├── AgentPage.tsx                 A factory agent's page, opened by its handle `<role>:<id>` (contract agent-window): first the agent's overview, then on…
 │   │   │   │   ├── AgentPanel.tsx                Side panel of a factory task: what its coding agent did, and a box to send that agent a message
-│   │   │   │   ├── AgentWindow.tsx               Floating window that shows one factory agent: its overview, and on request its session transcripts
 │   │   │   │   ├── ChangelogView.tsx             Shows a repository's changelog: what each factory merge into its default branch changed, newest first.
 │   │   │   │   ├── FactoryBoard.tsx              Board of a repository's factory tasks and waves in the columns Working, Merging and Finished
 │   │   │   │   ├── FactorySettingsDialog.tsx     Dialog that shows a repository's factory settings read-only and edits the user's list of factory models
@@ -1652,32 +1658,34 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── BrainstormDocument.tsx    Full page for one brainstorm idea or plan, shown in the factory panel in place of the card list.
 │   │   │   │   │   ├── DecideInbox.tsx           Inbox in the factory panel of what waits on the owner; a row expands to its answer control or a link to the plan.
 │   │   │   │   │   ├── DecidedForYou.tsx         List of decisions agents took on the owner's behalf, each of which the owner can overrule once with a correction.
-│   │   │   │   │   ├── FactoryDocs.tsx           The Factory sidebar's Docs tab (./FactorySidebar.tsx): what an agent of the chosen role loads of the session repo's map…
+│   │   │   │   │   ├── FactoryDocs.tsx           The agent docs page, opened from the factory overview: what an agent of the chosen role loads of the session repo's map…
+│   │   │   │   │   ├── FactoryItemPage.tsx       The page of one entry of the factory overview (./FactorySidebar): a plan's or idea's document with where the plan…
 │   │   │   │   │   ├── FactoryRelease.tsx        Indicator in the factory panel that the running factory is behind its master branch, with a button to promote it.
 │   │   │   │   │   ├── FactorySidebar.tsx        The factory panel of a session, with the Plans view: the brainstorm as cards or graph, its documents and Decide inbox.
 │   │   │   │   │   ├── InsightBlockers.tsx       Analytics views of what holds the agent factory up: failed tool calls, waiting time per role and the error log
-│   │   │   │   │   ├── InsightCharts.tsx         Graphical charts for the Factory sidebar's Analytics tab: horizontal bars, bars switchable to box plots, stacked bars…
+│   │   │   │   │   ├── InsightCharts.tsx         Graphical charts for the factory's analytics page: horizontal bars, bars switchable to box plots, stacked bars and a…
 │   │   │   │   │   ├── InsightContext.tsx        Analytics views of what fills each agent role's context and what orchestrating the work costs
 │   │   │   │   │   ├── InsightRuntime.tsx        Analytics views of where the factory's running time went and how many agents worked in parallel
 │   │   │   │   │   ├── InsightSpecifications.tsx  Sortable Analytics table comparing each specification's size and inputs with what it cost and how long it took
-│   │   │   │   │   ├── InsightStandstills.tsx    The Analytics tab's view of standstills: how often and how long waves stood still while nobody was asked (contract…
-│   │   │   │   │   ├── InsightSummary.tsx        The top of the Factory sidebar's Analytics tab: the answer's `summary` of the recent waves against those before.
+│   │   │   │   │   ├── InsightStandstills.tsx    The analytics page's view of standstills: how often and how long waves stood still while nobody was asked (contract…
+│   │   │   │   │   ├── InsightSummary.tsx        The top of the factory's analytics page: the answer's `summary` of the recent waves against those before.
 │   │   │   │   │   ├── InsightSwimlanes.tsx      Timeline of one wave's agents: one bar per agent on a shared time axis, grouped by role
 │   │   │   │   │   ├── PlanTree.tsx              A plan card's tree (contract plan-tree-model): the plan row, its specification and minors branches, their tasks and…
 │   │   │   │   │   ├── UnloadedPlan.tsx          What a view shows of an ended plan it opens before the plan's waves, agents, points and feedback are loaded (contract…
 │   │   │   │   │   ├── WaveAnalytics.tsx         Analytics tab of the Factory sidebar: where the factory's money and time went, for all waves or a single one
-│   │   │   │   │   ├── agentWindow.ts            Opens an agent's floating window by its factory handle (`coder:<taskId>`, `orchestrator:<waveId>`, ...).
+│   │   │   │   │   ├── agentWindow.ts            Opens an agent's page by its factory handle (`coder:<taskId>`, `orchestrator:<waveId>`, ...).
 │   │   │   │   │   ├── brainstormDocument.ts     Builds the readable page of one brainstorm idea or plan: its tabs, headings and merged question and decision lists
 │   │   │   │   │   ├── brainstormOverview.ts     The Brainstorm tab's flat model (contract brainstorm-overview): every idea and plan once, as a card in one of the…
+│   │   │   │   │   ├── cardRuns.ts               Runs the owner's changes of a brainstorm card and keeps a failed one's message with its card, until it is dismissed or…
 │   │   │   │   │   ├── decideInbox.ts            Collects everything waiting for the owner's decision into one ordered inbox for the Factory sidebar
-│   │   │   │   │   ├── factoryTab.ts             The factory panel's tab id, shared by the panel (./FactorySidebar) and its launcher (`features/pi/useThreadFactory`).…
+│   │   │   │   │   ├── decisionsByNodeId.ts      The owner's open decisions by the node of the plan graph they belong to, for the overview (./FactorySidebar) and a…
 │   │   │   │   │   ├── fastLaneCards.ts          Turns factory tasks started outside a plan into cards of the Plans tab's Building and Landed sections
 │   │   │   │   │   ├── mapAgentView.ts           Loads what an agent role is given of a repository's map and arranges it as a directory tree with token counts
 │   │   │   │   │   ├── planGraph/                ?
 │   │   │   │   │   │   ├── LazyPlanGraph.ts      Loads the factory panel's plan graph only when it is first shown, and only in the browser.
 │   │   │   │   │   │   ├── PlanGraph.tsx         The plan graph of the factory panel: the drawing of plans, waves and tasks with a details panel for the selected card.
 │   │   │   │   │   │   ├── PlanGraphCard.tsx     Draws one card of the plan graph: a plan, wave or task with its state, title, what goes on in it, progress and figures.
-│   │   │   │   │   │   ├── PlanGraphDetails.tsx  What the details panel of the plan graph says about the selected card, and what the owner can do there: everything the…
+│   │   │   │   │   │   ├── PlanGraphDetails.tsx  What the plan graph knows of a node, on the page of its card (../FactoryItemPage): everything the card leaves out in…
 │   │   │   │   │   │   ├── PlanGraphSurface.tsx  The plan graph's drawing: shows plans left to right, opens them in place, highlights what a selected card depends on.
 │   │   │   │   │   │   ├── StateDot.tsx          The shared state dot in the plan graph's tones, for the card, the toolbar and the details, so that a state has one look.
 │   │   │   │   │   │   ├── planGraphCrossings.ts  Leads the plan graph's connections through the borders of open cards: a wave can wait for a wave of another plan, while…
@@ -1696,6 +1704,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── useSessionWaves.ts        Loads the factory work of one agent session: its waves as rows, active agents, cost and brainstorm reference.
 │   │   │   │   │   └── waveAnalytics.ts          Defines the columns, cell texts and sorting of the table showing what each agent of a factory wave used and cost.
 │   │   │   │   ├── requestImages.tsx             Attaching images to a factory request or message: picking, pasting, listing and sending them
+│   │   │   │   ├── snapAgentView.tsx             A factory agent (coder, orchestrator, reviewer, architect, scout, ...) as a page beside the tab in front.
 │   │   │   │   ├── states.ts                     Decides which state a factory task shows, its colour and its column on the board
 │   │   │   │   ├── taskBrief.ts                  Writes a factory task up as readable text: its request, final message and what was said to and by its coder
 │   │   │   │   ├── taskReview.ts                 Holds a factory task's diff and the user's review comments on it, and sends them to its coder as one message
@@ -1729,12 +1738,9 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── useTexProject.ts              Reads which LaTeX project a file belongs to: its folder, its root document, or the files that could be the root.
 │   │   │   ├── memory/                           The Memory window: where the user reads and corrects what the assistant remembers about them, sorted by topic.
 │   │   │   │   ├── EditableText.tsx              Text in the Memory window that becomes an input on click and saves in place.
-│   │   │   │   ├── MemoryPage.tsx                An open topic in the Memory window: its description and facts, which the user edits, adds and deletes in place.
-│   │   │   │   ├── MemoryViewer.tsx              Mounts the Memory window when it is open and loads its code only then.
-│   │   │   │   ├── MemoryViewerContext.tsx       Shares whether the Memory window is open, so any part of the app can open or close it.
-│   │   │   │   ├── MemoryWindow.tsx              The window where the user reads and hand-edits what the assistant remembers about them, by topic.
-│   │   │   │   ├── Overview.tsx                  The Memory window's start view: the tree of remembered topics and the form that creates a new one.
+│   │   │   │   ├── MemoryLibrary.tsx             A memory-store plugin as a library: the overview of its topics, one per line, a topic with subtopics as a section…
 │   │   │   │   ├── memoryUtils.ts                Pure helpers for the Memory window's topic tree and facts: flattening, naming, inserting and sorting.
+│   │   │   │   ├── snapMemoryView.tsx            The adapter that makes a memory-store plugin a tool of the left sidebar, and the user's memory, the first of them.
 │   │   │   │   └── useMemoryLibrary.ts           State of the Memory window: reads topics and facts and writes the user's hand edits back in order.
 │   │   │   ├── mobile/                           The phone UI's screens: agent sessions, chats, files, documents, canvases and factory work, built for touch.
 │   │   │   │   ├── MobileComposer.tsx            The phone's message field with attachments, dictation, Send and Stop, shared by every phone screen that sends messages.
@@ -1881,16 +1887,26 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── ThreadWorkspaceControls.tsx   Branch button in a thread's composer row: shows where the session is, its workspace's state and review, merge, rename.
 │   │   │   │   ├── VideoPreview.tsx              Shows the video frames a model was given for a pasted video, with their times and the file's metadata
 │   │   │   │   ├── WorktreeNote.tsx              The note in the composer row of a session that works in the main checkout because its repository gives no worktrees:…
+│   │   │   │   ├── ZettelkastenEdit.tsx          The link below a file change in a Pi transcript whose file is a zettelkasten note: a new note is shown by its card…
 │   │   │   │   ├── btw.ts                        Rules of `/btw` side questions: recognises the command and rebuilds questions and answers from a hidden forked thread
 │   │   │   │   ├── composerInput.ts              Decides what a message typed to a Pi agent means and suggests `/` commands, `$` skills and `@` files while typing
 │   │   │   │   ├── contextUsage.ts               Computes what fills an agent thread's context window: labelled parts, their details and the shares of the usage bar
+│   │   │   │   ├── factory/                      ?
+│   │   │   │   │   ├── FactoryOverview.tsx       The factory overview (`FactorySidebar`) for the thread in front: its repository's plans, narrowed to what the thread…
+│   │   │   │   │   ├── ThreadAnalytics.tsx       The factory's analytics with the waves of a thread to pick from.
+│   │   │   │   │   ├── ThreadItemPage.tsx        A factory entry's page (`FactoryItemPage`) as its thread sees it: changes run as the thread's session, and selected…
+│   │   │   │   │   ├── factoryPaths.ts           The `path` of a factory entry's page: which record or node, of which repository, and the thread it is changed and…
+│   │   │   │   │   └── snapFactoryView.tsx       The factory of the front thread's repository as an overview in the left sidebar, and its plans, ideas, waves, analytics…
 │   │   │   │   ├── factoryCard.ts                Reads and checks the event cards the agent factory attaches to its notices, and derives what their view needs
 │   │   │   │   ├── factoryView.tsx               Shows factory events in a chat transcript as cards or as the agent's raw text, with a switch per tab and per card
 │   │   │   │   ├── findings/                     Draws the findings of an agent session's Findings tab and what a user does with them: fix, dismiss, reopen, clean up.
-│   │   │   │   │   ├── Finding.tsx               One finding of the Findings panel: its row, its explanation below it, and its details once opened.
-│   │   │   │   │   ├── FindingActions.tsx        What a user does with findings of the Findings panel: select, fix, dismiss and reopen them, and start the explainer's…
-│   │   │   │   │   ├── FindingSections.tsx       The sections of the Findings panel, drawn from one answer of the backend (contract findings-panel).
-│   │   │   │   │   └── fixMessage.ts             The message that asks the agent to fix findings of the Findings panel, for the user to add how and to send.
+│   │   │   │   │   ├── FindingActions.tsx        What a user does with findings, in the overview and on a finding's page: select, fix, dismiss and reopen them, and…
+│   │   │   │   │   ├── FindingPage.tsx           One finding to read and act on, the content beside the findings overview: what is wrong, what to do about it, and the…
+│   │   │   │   │   ├── FindingsOverview.tsx      The findings of the front thread's repository at a glance: how many of which weight, where they lie, and a card for…
+│   │   │   │   │   ├── findingLevels.ts          How findings rank: by impact when reported, by expected gain when an exploration searched for them.
+│   │   │   │   │   ├── fixMessage.ts             The message that asks the agent to fix findings of the findings overview, for the user to add how and to send.
+│   │   │   │   │   └── snapFindingsView.tsx      The findings of the front thread's repository as an overview in the left sidebar, and each finding as content beside…
+│   │   │   │   ├── frontThread.ts                The agent thread in front, for the overviews of the left sidebar, which lie outside of every tab: whose repository and…
 │   │   │   │   ├── notifications.ts              Decides when desktop notifications tell the user that an agent thread finished, failed or waits for an answer
 │   │   │   │   ├── openFile.tsx                  Opens the file an agent thread's `/files` command picked in the tab's file panel, and shows it as a transcript row
 │   │   │   │   ├── piModels.ts                   How a harness model, Pi's own model naming and the catalog's selectors name the same model. No UI: the phone uses it…
@@ -1902,12 +1918,10 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── useSkillCommands.ts           Supplies the message composer's `/` commands and `@` file suggestions, including the user's skill library.
 │   │   │   │   ├── useThreadBrowser.tsx          Shows the web browser an agent is using as a live panel tab that the user can watch and take control of.
 │   │   │   │   ├── useThreadContextBreakdown.ts  Loads what fills an agent thread's context window, for the popover in the top bar.
-│   │   │   │   ├── useThreadFactory.tsx          Connects an agent thread to the agent factory: its Factory panel, the top bar's button, active agents and cost.
-│   │   │   │   ├── useThreadFindings.tsx         The Findings tab of an agent session: shows its repository's problems and lets the user act on them.
 │   │   │   │   ├── useThreadPreview.tsx          Puts a session's app preview into the agent tab: its panel tab, its buttons and the whole-window view.
 │   │   │   │   ├── useThreadSideQuestion.tsx     Handles `/btw` side questions: asks them on a hidden copy of the thread, so the main conversation stays untouched.
 │   │   │   │   ├── useThreadTurnActions.ts       Lets the user branch an agent thread at a past turn, or edit an earlier prompt and run it again.
-│   │   │   │   ├── useThreadWork.ts              The factory work of an agent thread, for the Pi tab's factory part (./useThreadFactory) and the phone's thread screen.
+│   │   │   │   ├── useThreadWork.ts              The factory work of an agent thread, for the Pi tab, the sidebar's factory overview and its analytics (./factory/) and…
 │   │   │   │   ├── useThreadWorkspace.tsx        Adds a thread's workspace controls to the composer and a Diff tab for reviewing the agent's changes.
 │   │   │   │   ├── useUnmergedConfirmation.tsx   Asks before a session with unmerged work is archived or deleted, for every desktop list that does so; the phone asks in…
 │   │   │   │   └── useWorkspacePreview.ts        Starts, stops and keeps alive the preview of a thread's workspace, for the desktop's agent tab and the phone.
@@ -1921,10 +1935,9 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── LazyProjectDashboard.ts       Loads the project board only when it is first opened, to keep it out of the start page's bundle.
 │   │   │   │   └── ProjectDashboard.tsx          A project's kanban board in a floating window: add, move and delete cards in Backlog, Doing and Done.
 │   │   │   ├── schedules/                        ?
-│   │   │   │   ├── ScheduleViewer.tsx            ?
-│   │   │   │   ├── ScheduleViewerContext.tsx     ?
-│   │   │   │   ├── ScheduleWindow.tsx            The Scheduled tasks window (sidebar's clock button): every task of the user, also those agents made, and the open task…
-│   │   │   │   └── TaskForm.tsx                  The form of one scheduled task: when it runs, where, and what the agent is told.
+│   │   │   │   ├── ScheduledTasks.tsx            The user's scheduled tasks, also those agents made: the overview with a line per task (`ScheduledTasks`), and one task…
+│   │   │   │   ├── TaskForm.tsx                  One scheduled task as a page to edit: when it runs, where, and what the agent is told. Save shows once something…
+│   │   │   │   └── snapScheduleView.tsx          The scheduled tasks as an overview in the left sidebar, and each task as content beside the tab.
 │   │   │   ├── settings/                         The app's settings: models, reasoning, providers, system prompts, theme, server address and machines.
 │   │   │   │   ├── LazySettings.ts               Loads the prompt editor, model settings, store and machines window on demand, outside the start page's bundle.
 │   │   │   │   ├── MachinesWindow.tsx            Window showing the user's network of machines and the settings of each.
@@ -1994,11 +2007,13 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── usePreparedWorkbench.ts       Gets a file ready on disk before the workbench opens it, asking the backend only once per file.
 │   │   │   │   └── useWorkbenchNotice.ts         Holds the single error notice a workbench shows when something beside the editor fails.
 │   │   │   └── zettelkasten/                     ?
+│   │   │       ├── MoveMenu.tsx                  Puts a note into another folder, from its card and from its page.
+│   │   │       ├── Note.tsx                      One note of the zettelkasten to read or edit (`NoteEditor`), the content beside the overview.
 │   │   │       ├── NoteEditor.tsx                A note's whole file as text, its YAML header included, saved by the button or Ctrl/Cmd+S.
 │   │   │       ├── NoteGraph.tsx                 The notes as a graph: a dot per note, larger the longer its text, and a line per link.
 │   │   │       ├── Zettelkasten.tsx              The zettelkasten window: notes by folder or as a link graph, a search, and reading or editing one note.
 │   │   │       ├── noteLinks.ts                  Turns `[[name]]` links and note images into Markdown the app can draw, and finds which notes link to which.
-│   │   │       ├── snapZettelkastenView.tsx      The zettelkasten as a view that floats and snaps: one view for all notes, whose `path` is the open note's name, "" for…
+│   │   │       ├── snapZettelkastenView.tsx      The zettelkasten as an overview in the left sidebar, whose `path` is its search, and each note as content beside the…
 │   │   │       └── useZettelkasten.ts            Loads the zettelkasten's notes, folders and search hits, keeps them fresh and performs the user's changes.
 │   │   ├── hooks/                                Reusable React hooks of the web frontend: loading, saving, following files, input handling and measuring for any screen
 │   │   │   ├── useAsyncAction.ts                 React hook that runs an async action and tracks whether it is pending and why it last failed
@@ -2015,6 +2030,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── useFactoryNotices.ts              Re-runs a view's own read when the agent factory reports a change of its topics, only while visible.
 │   │   │   ├── useFactoryRead.ts                 React hook through which a view reads a list of the agent factory and keeps it current while visible
 │   │   │   ├── useFollowFiles.ts                 React hook that reports changes to a set of files and folders, whoever made them, except moves of stored documents
+│   │   │   ├── useIsMounted.ts                   ?
 │   │   │   ├── useLatestRequest.ts               React hook that lets only the newest of several overlapping requests deliver its answer
 │   │   │   ├── useLatexBuild.ts                  React hook that builds a LaTeX project's PDF on demand and whenever a file in its folder changes
 │   │   │   ├── useLoadWhile.ts                   React hook that loads data each time a condition turns true and drops answers that arrive too late
@@ -2580,7 +2596,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 - [`src/frontend/features/factory/FactorySurface.tsx`](map/src/frontend/features/factory/FactorySurface.tsx.md) — The factory tab
 - [`src/frontend/features/latex/LatexWorkbench.tsx`](map/src/frontend/features/latex/LatexWorkbench.tsx.md) — Desktop LaTeX workbench tab
 - [`src/frontend/features/latex/present/PresentationWindow.tsx`](map/src/frontend/features/latex/present/PresentationWindow.tsx.md) — Presentation popup windows
-- [`src/frontend/features/memory/MemoryWindow.tsx`](map/src/frontend/features/memory/MemoryWindow.tsx.md) — Memory window
 - [`src/frontend/features/mobile/workbench/DocumentScreen.tsx`](map/src/frontend/features/mobile/workbench/DocumentScreen.tsx.md) — Phone page of a workbench document
 - [`src/frontend/lib/client/index.ts`](map/src/frontend/lib/client/index.ts.md) — The frontend's data layer, `@/lib/client`
 - [`src/frontend/package.json`](map/src/frontend/package.json.md) — The web frontend's commands: dev server, static build, lint, tests, API type generation

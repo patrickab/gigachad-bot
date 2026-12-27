@@ -61,7 +61,7 @@ Records what the user waits for in the page (contract browser-records): views im
 - [`src/frontend/features/pi/PiComposer.tsx`](../../features/pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../../features/pi/ThreadView.tsx.md)
-- [`src/frontend/features/pi/useThreadFactory.tsx`](../../features/pi/useThreadFactory.tsx.md)
+- [`src/frontend/features/pi/factory/FactoryOverview.tsx`](../../features/pi/factory/FactoryOverview.tsx.md)
 - [`src/frontend/features/pi/useThreadWorkspace.tsx`](../../features/pi/useThreadWorkspace.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](../../features/workbench/Workbench.tsx.md)
 
@@ -69,9 +69,9 @@ Records what the user waits for in the page (contract browser-records): views im
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cancelInteraction`](interactions.ts.md#interface-cancelInteraction) | re-export | ×35 | ×62 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:17` |
+| [`cancelInteraction`](interactions.ts.md#interface-cancelInteraction) | re-export | ×35 | ×60 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:17` |
 | [`interactionPainted`](interactions.ts.md#interface-interactionPainted) | re-export | ×26 | ×43 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:17` |
-| [`startInteraction`](interactions.ts.md#interface-startInteraction) | re-export | ×21 | ×30 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:17` |
+| [`startInteraction`](interactions.ts.md#interface-startInteraction) | re-export | ×20 | ×29 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:17` |
 | [`showSurface`](view.ts.md#interface-showSurface) | re-export | ×6 | ×6 | from src/frontend/lib/perf/view.ts | `src/frontend/lib/perf/index.ts:19` |
 | [`InteractionName`](interactions.ts.md#interface-InteractionName) | re-export | ×3 | ×3 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:18` |
 | [`Surface`](view.ts.md#interface-Surface) | re-export | ×3 | ×3 | from src/frontend/lib/perf/view.ts | `src/frontend/lib/perf/index.ts:20` |
@@ -84,7 +84,7 @@ Records what the user waits for in the page (contract browser-records): views im
 
 <a id="interface-cancelInteraction"></a>
 
-**`cancelInteraction`** · `src/frontend/lib/perf/index.ts:17` · re-export · ×35 files · ×62 uses
+**`cancelInteraction`** · `src/frontend/lib/perf/index.ts:17` · re-export · ×35 files · ×60 uses
 
 Defined in [`src/frontend/lib/perf/interactions.ts`](interactions.ts.md#interface-cancelInteraction)
 
@@ -96,7 +96,7 @@ Defined in [`src/frontend/lib/perf/interactions.ts`](interactions.ts.md#interfac
 
 <a id="interface-startInteraction"></a>
 
-**`startInteraction`** · `src/frontend/lib/perf/index.ts:17` · re-export · ×21 files · ×30 uses
+**`startInteraction`** · `src/frontend/lib/perf/index.ts:17` · re-export · ×20 files · ×29 uses
 
 Defined in [`src/frontend/lib/perf/interactions.ts`](interactions.ts.md#interface-startInteraction)
 

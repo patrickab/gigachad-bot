@@ -1,5 +1,5 @@
-// What a user does with findings of the Findings panel: select, fix, dismiss and reopen them, and start the explainer's clean-up.
-// - `useFindingActions` holds the state for one panel; rows and headings reach it through `FindingActionsContext`
+// What a user does with findings, in the overview and on a finding's page: select, fix, dismiss and reopen them, and start the explainer's clean-up.
+// - `useFindingActions` holds the state for one view; its cards and headings reach it through `FindingActionsContext`
 // - Works on refs, as a collapsed section has no more
 // - A dismissal waits in `UndoDeleteContext` under each `findingKey`: the panel hides findings while they are pending there
 // - The backend writes one exploration after another, so a refused write can be half done: every refusal reads the panel again
@@ -37,11 +37,10 @@ const describeFindings = (findings: readonly FindingRef[]) => findings.length ==
 interface FindingActions {
   isSelected: (finding: FindingRef) => boolean
   select: (findings: readonly FindingRef[], isSelected: boolean) => void
-  /** Whether the finding's details are unfolded; kept here so that a finding that moves or comes back stays open. */
-  isUnfolded: (finding: FindingRef) => boolean
-  setUnfolded: (finding: FindingRef, isUnfolded: boolean) => void
   /** A Reopen is on its way. */
   isBusy: boolean
+  /** A thread is there to take the message. */
+  canFix: boolean
   fix: (findings: readonly FindingRef[]) => void
   /** Asks for the reason first. */
   dismiss: (findings: readonly FindingRef[]) => void
@@ -50,7 +49,7 @@ interface FindingActions {
 
 export const FindingActionsContext = createContext<FindingActions | null>(null)
 
-function useFindingActionsContext(): FindingActions {
+export function useFindingActionsContext(): FindingActions {
   const actions = useContext(FindingActionsContext)
   if (actions === null) throw new Error("Findings are drawn below a FindingActionsContext")
   return actions
@@ -67,17 +66,17 @@ function withKeys(keys: ReadonlySet<string>, findings: readonly FindingRef[], is
 }
 
 /** The actions on the findings of repository `repo`, the dialog they ask in and why the last one failed. */
-export function useFindingActions({ repo, onFix, onDismissed, readAgain }: {
+export function useFindingActions({ repo, onFix, onDismissed, onReopened, readAgain }: {
   repo: string
-  /** Takes the message that asks for the fix. */
-  onFix: (message: string) => void
+  /** Takes the message that asks for the fix; null while no thread can. */
+  onFix: ((message: string) => void) | null
   /** The findings of `keys` are closed: the panel read before still lists them. */
   onDismissed: (keys: ReadonlySet<string>) => void
+  onReopened?: () => void
   readAgain: () => void
 }) {
   const { schedule } = useUndoDelete()
   const [selectedKeys, setSelectedKeys] = useState<ReadonlySet<string>>(new Set())
-  const [unfoldedKeys, setUnfoldedKeys] = useState<ReadonlySet<string>>(new Set())
   const [dismissing, setDismissing] = useState<readonly FindingRef[] | null>(null)
   const [isBusy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -98,16 +97,16 @@ export function useFindingActions({ repo, onFix, onDismissed, readAgain }: {
   const actions: FindingActions = {
     isSelected: (finding) => selectedKeys.has(findingKey(finding)),
     select: (findings, isSelected) => setSelectedKeys((keys) => withKeys(keys, findings, isSelected)),
-    isUnfolded: (finding) => unfoldedKeys.has(findingKey(finding)),
-    setUnfolded: (finding, isUnfolded) => setUnfoldedKeys((keys) => withKeys(keys, [finding], isUnfolded)),
     isBusy,
+    canFix: onFix !== null,
     fix: (findings) => {
-      onFix(fixMessage(findings))
+      onFix?.(fixMessage(findings))
       setSelectedKeys((keys) => withKeys(keys, findings, false))
     },
     dismiss: setDismissing,
     reopen: (finding) => void attempt(`Could not reopen ${describeFindings([finding])}`, async () => {
       await reopenFindings(repo, [refOf(finding)])
+      onReopened?.()
       readAgain()
     }),
   }
@@ -167,10 +166,10 @@ function ActionButton({ className, ...props }: ComponentProps<"button">) {
 
 /** Fix and Dismiss of one open finding. */
 export function OpenFindingButtons({ finding }: { finding: FindingRef }) {
-  const { isBusy, fix, dismiss } = useFindingActionsContext()
+  const { isBusy, canFix, fix, dismiss } = useFindingActionsContext()
   const name = describeFindings([finding])
   return <>
-    <ActionButton aria-label={`Fix ${name}`} disabled={isBusy} onClick={() => fix([finding])}>Fix</ActionButton>
+    <ActionButton aria-label={`Fix ${name}`} disabled={isBusy || !canFix} title={canFix ? undefined : "Open a chat of this repository to fix it there"} onClick={() => fix([finding])}>Fix</ActionButton>
     <ActionButton aria-label={`Dismiss ${name}`} onClick={() => dismiss([finding])}>Dismiss</ActionButton>
   </>
 }
@@ -178,12 +177,6 @@ export function OpenFindingButtons({ finding }: { finding: FindingRef }) {
 export function ReopenButton({ finding }: { finding: FindingRef }) {
   const { isBusy, reopen } = useFindingActionsContext()
   return <ActionButton aria-label={`Reopen ${describeFindings([finding])}`} disabled={isBusy} onClick={() => reopen(finding)}>Reopen</ActionButton>
-}
-
-/** Whether `finding` starts unfolded, and what records a change. */
-export function useUnfolded(finding: FindingRef) {
-  const { isUnfolded, setUnfolded } = useFindingActionsContext()
-  return { defaultOpen: isUnfolded(finding), onOpenChange: (isOpen: boolean) => setUnfolded(finding, isOpen) }
 }
 
 /** Selects all of `findings` at once, half checked while only some are. */

@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Tests of the texts an orchestrator's, a reviewer's and a plan's agent window shows.
+// Tests of the texts an orchestrator's, a reviewer's and a plan's agent page shows.
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
 import { formatCost } from "@/lib/domain/factory"

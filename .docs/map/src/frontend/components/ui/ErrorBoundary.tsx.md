@@ -24,8 +24,8 @@ Facts:
 - [`src/frontend/app/_components/AppChrome.tsx`](../../app/_components/AppChrome.tsx.md)
 - [`src/frontend/app/_components/TabContent.tsx`](../../app/_components/TabContent.tsx.md)
 - [`src/frontend/components/ui/snap-view/SnapContent.tsx`](snap-view/SnapContent.tsx.md)
+- [`src/frontend/components/ui/snap-view/TabView.tsx`](snap-view/TabView.tsx.md)
 - [`src/frontend/features/factory/FactorySurface.tsx`](../../features/factory/FactorySurface.tsx.md)
-- [`src/frontend/features/pi/useThreadFactory.tsx`](../../features/pi/useThreadFactory.tsx.md)
 - [`src/frontend/features/plugins/PluginTab.tsx`](../../features/plugins/PluginTab.tsx.md)
 - [`src/frontend/features/store/StoreWindow.tsx`](../../features/store/StoreWindow.tsx.md)
 

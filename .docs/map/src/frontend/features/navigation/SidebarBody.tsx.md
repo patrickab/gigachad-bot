@@ -33,7 +33,6 @@ Facts:
 
 - [`src/frontend/components/ui/ConnectionStatus.tsx`](../../components/ui/ConnectionStatus.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
-- [`src/frontend/components/ui/PanelToggleButton.tsx`](../../components/ui/PanelToggleButton.tsx.md)
 - [`src/frontend/components/ui/SidePanel.tsx`](../../components/ui/SidePanel.tsx.md)
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](../../components/ui/file-tree/FileTree.tsx.md)
 - [`src/frontend/components/ui/file-tree/useFileTree.ts`](../../components/ui/file-tree/useFileTree.ts.md)
@@ -41,12 +40,10 @@ Facts:
 - [`src/frontend/contexts/ProjectContext.tsx`](../../contexts/ProjectContext.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/contexts/UndoDeleteContext.tsx`](../../contexts/UndoDeleteContext.tsx.md)
-- [`src/frontend/features/memory/MemoryViewerContext.tsx`](../memory/MemoryViewerContext.tsx.md)
 - [`src/frontend/features/navigation/ArchiveSelector.tsx`](ArchiveSelector.tsx.md)
 - [`src/frontend/features/navigation/BranchContext.tsx`](BranchContext.tsx.md)
 - [`src/frontend/features/navigation/ChatBranchPreview.tsx`](ChatBranchPreview.tsx.md)
 - [`src/frontend/features/navigation/ProviderUsage.tsx`](ProviderUsage.tsx.md)
-- [`src/frontend/features/navigation/SidebarContext.tsx`](SidebarContext.tsx.md)
 - [`src/frontend/features/navigation/useCodeMounts.ts`](useCodeMounts.ts.md)
 - [`src/frontend/features/navigation/useDeleteChat.ts`](useDeleteChat.ts.md)
 - [`src/frontend/features/navigation/useFileRename.ts`](useFileRename.ts.md)
@@ -54,8 +51,6 @@ Facts:
 - [`src/frontend/features/navigation/useWorkspaceDocuments.ts`](useWorkspaceDocuments.ts.md)
 - [`src/frontend/features/navigation/workspaceTree.ts`](workspaceTree.ts.md)
 - [`src/frontend/features/pi/SessionInbox.tsx`](../pi/SessionInbox.tsx.md)
-- [`src/frontend/features/schedules/ScheduleViewerContext.tsx`](../schedules/ScheduleViewerContext.tsx.md)
-- [`src/frontend/features/zettelkasten/snapZettelkastenView.tsx`](../zettelkasten/snapZettelkastenView.tsx.md)
 - [`src/frontend/hooks/usePolling.ts`](../../hooks/usePolling.ts.md)
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
@@ -69,12 +64,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SidebarBody`](#interface-SidebarBody) | function | ×1 | ×2 |  | `src/frontend/features/navigation/SidebarBody.tsx:62-181` |
-| [`SidebarBodyProps`](#interface-SidebarBodyProps) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/SidebarBody.tsx:47-58` |
+| [`SidebarBody`](#interface-SidebarBody) | function | ×1 | ×2 |  | `src/frontend/features/navigation/SidebarBody.tsx:55-157` |
+| [`SidebarBodyProps`](#interface-SidebarBodyProps) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/SidebarBody.tsx:42-53` |
 
 <a id="interface-SidebarBody"></a>
 
-**`SidebarBody`** · `src/frontend/features/navigation/SidebarBody.tsx:62-181` · function · ×1 files · ×2 uses
+**`SidebarBody`** · `src/frontend/features/navigation/SidebarBody.tsx:55-157` · function · ×1 files · ×2 uses
 
 ```tsx
 export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { onAddFileMount: () => void })
@@ -82,7 +77,7 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
 
 <a id="interface-SidebarBodyProps"></a>
 
-**`SidebarBodyProps`** · `src/frontend/features/navigation/SidebarBody.tsx:47-58` · interface · ×1 files · ×1 uses
+**`SidebarBodyProps`** · `src/frontend/features/navigation/SidebarBody.tsx:42-53` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface SidebarBodyProps

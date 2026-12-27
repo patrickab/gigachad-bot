@@ -49,7 +49,7 @@ export function unmountedPiWorkspaces(rows: readonly SessionRow[], repositoryOf:
 }
 
 function MarkDot({ mark, isSupervisor = false, share }: { mark: SessionStatusMark | null; isSupervisor?: boolean; share?: number }) {
-  return mark ? <span role="img" aria-label={isSupervisor ? `Supervisor, ${mark.label}` : mark.label} className="flex items-center"><StatusDot tone={mark.tone} hollow={mark.hollow} large={isSupervisor} share={share} /></span> : null
+  return mark ? <StatusDot label={isSupervisor ? `Supervisor, ${mark.label}` : mark.label} tone={mark.tone} hollow={mark.hollow} large={isSupervisor} share={share} /> : null
 }
 
 /** The dot of `status` (`sessionStatusMark`), turning cold on screen when its cache does; larger for a session that started a factory wave. `progress` of its merge shows as an arc around it. */

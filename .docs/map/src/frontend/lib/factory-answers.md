@@ -44,7 +44,7 @@ The agent factory runs coding agents in the background and lives in a package of
 | --- | --- | --- | --- | --- | --- |
 | [`AgentType`](factory-answers/answers.ts.md#interface-AgentType) | type | ×10 | ×24 |  | `src/frontend/lib/factory-answers/answers.ts:715` |
 | [`WorkGraph`](factory-answers/answers.ts.md#interface-WorkGraph) | type | ×10 | ×16 |  | `src/frontend/lib/factory-answers/answers.ts:711` |
-| [`WorkNode`](factory-answers/answers.ts.md#interface-WorkNode) | type | ×6 | ×49 |  | `src/frontend/lib/factory-answers/answers.ts:690-710` |
+| [`WorkNode`](factory-answers/answers.ts.md#interface-WorkNode) | type | ×7 | ×48 |  | `src/frontend/lib/factory-answers/answers.ts:690-710` |
 | [`BrainstormSettledPlan`](factory-answers/answers.ts.md#interface-BrainstormSettledPlan) | type | ×5 | ×6 | An ended plan as its closed row shows it. | `src/frontend/lib/factory-answers/answers.ts:1312-1323` |
 | [`Tier`](factory-answers/answers.ts.md#interface-Tier) | type | ×4 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:196` |
 | [`AgentRow`](factory-answers/answers.ts.md#interface-AgentRow) | interface | ×3 | ×7 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `src/frontend/lib/factory-answers/answers.ts:1270-1286` |
@@ -75,7 +75,6 @@ The agent factory runs coding agents in the background and lives in a package of
 | [`Usage`](factory-answers/answers.ts.md#interface-Usage) | type | ×2 | ×2 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `src/frontend/lib/factory-answers/answers.ts:209` |
 | [`WaveListRow`](factory-answers/answers.ts.md#interface-WaveListRow) | type | ×2 | ×2 | A wave as one line of a listing: the fields of its `WaveView` that need no text of its work. The optional ones are… | `src/frontend/lib/factory-answers/answers.ts:1346-1351` |
 | [`WaveView`](factory-answers/answers.ts.md#interface-WaveView) | interface | ×2 | ×3 | A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. | `src/frontend/lib/factory-answers/answers.ts:497-554` |
-| [`WorkAction`](factory-answers/answers.ts.md#interface-WorkAction) | type | ×2 | ×3 | What the owner may do to the node now through `brainstorm.call`. `edit_links`: only in answers of older releases, no… | `src/frontend/lib/factory-answers/answers.ts:689` |
 | [`WorkKind`](factory-answers/answers.ts.md#interface-WorkKind) | type | ×2 | ×3 |  | `src/frontend/lib/factory-answers/answers.ts:672` |
 | [`AgentLaunch`](factory-answers/answers.ts.md#interface-AgentLaunch) | interface | ×1 | ×1 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `src/frontend/lib/factory-answers/answers.ts:38-44` |
 | [`ArchitectView`](factory-answers/answers.ts.md#interface-ArchitectView) | interface | ×1 | ×1 | The plan's architect: its turns' sessions, cost in dollars. `usage` null: a turn that ran wrote no session file; `time`… | `src/frontend/lib/factory-answers/answers.ts:609-619` |
@@ -149,6 +148,7 @@ The agent factory runs coding agents in the background and lives in a package of
 | [`WaveTableRow`](factory-answers/answers.ts.md#interface-WaveTableRow) | interface | ×1 | ×5 | One agent of a wave. | `src/frontend/lib/factory-answers/answers.ts:799-819` |
 | [`WavesListAnswer`](factory-answers/answers.ts.md#interface-WavesListAnswer) | type | ×1 | ×1 | The answer of `waves.list`. | `src/frontend/lib/factory-answers/answers.ts:1344` |
 | [`WavesListParts`](factory-answers/answers.ts.md#interface-WavesListParts) | type | ×1 | ×1 | Every part a `waves.list` call can name in `parts`: those of the full answer and three short ones. | `src/frontend/lib/factory-answers/answers.ts:1356` |
+| [`WorkAction`](factory-answers/answers.ts.md#interface-WorkAction) | type | ×1 | ×2 | What the owner may do to the node now through `brainstorm.call`. `edit_links`: only in answers of older releases, no… | `src/frontend/lib/factory-answers/answers.ts:689` |
 | [`WorkLink`](factory-answers/answers.ts.md#interface-WorkLink) | type | ×1 | ×1 | `fulfilled`: the dependency no longer holds the node back; for a wave, no longer its next step (its start, then its… | `src/frontend/lib/factory-answers/answers.ts:687` |
 | [`WorkState`](factory-answers/answers.ts.md#interface-WorkState) | type | ×1 | ×6 | draft: a plan the owner has not approved. parked: such a plan set aside by the owner. waiting: starts by itself once… | `src/frontend/lib/factory-answers/answers.ts:682` |
 | [`orchestratorText`](factory-answers/detail-text.ts.md#interface-orchestratorText) | function | ×1 | ×1 | The contracts an orchestrator wrote, the tasks it wrote and the questions it was asked with its answers. | `src/frontend/lib/factory-answers/detail-text.ts:51-57` |
@@ -168,7 +168,7 @@ export type AgentType
 export type WorkGraph
 ```
 
-**`WorkNode`** · `src/frontend/lib/factory-answers/answers.ts:690-710` · type · ×6 files · ×49 uses
+**`WorkNode`** · `src/frontend/lib/factory-answers/answers.ts:690-710` · type · ×7 files · ×48 uses
 
 ```ts
 export type WorkNode
@@ -402,14 +402,6 @@ export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | 
 ```
 
 A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks.
-
-**`WorkAction`** · `src/frontend/lib/factory-answers/answers.ts:689` · type · ×2 files · ×3 uses
-
-```ts
-export type WorkAction
-```
-
-What the owner may do to the node now through `brainstorm.call`. `edit_links`: only in answers of older releases, no node offers it.
 
 **`WorkKind`** · `src/frontend/lib/factory-answers/answers.ts:672` · type · ×2 files · ×3 uses
 
@@ -957,6 +949,14 @@ export type WavesListParts
 
 Every part a `waves.list` call can name in `parts`: those of the full answer and three short ones.
 - `waveRows`: `waves` as rows; `activeAgents`: the active ones of `agents.rows`; `cost`: `tree.header.cost`
+
+**`WorkAction`** · `src/frontend/lib/factory-answers/answers.ts:689` · type · ×1 files · ×2 uses
+
+```ts
+export type WorkAction
+```
+
+What the owner may do to the node now through `brainstorm.call`. `edit_links`: only in answers of older releases, no node offers it.
 
 **`WorkLink`** · `src/frontend/lib/factory-answers/answers.ts:687` · type · ×1 files · ×1 uses
 

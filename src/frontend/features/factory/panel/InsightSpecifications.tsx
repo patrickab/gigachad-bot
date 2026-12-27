@@ -1,4 +1,4 @@
-// The Analytics tab's specifications table (contract insights-metrics-ui): each specification's inputs beside its outcome.
+// The analytics page's specifications table (contract insights-metrics-ui): each specification's inputs beside its outcome.
 // - All waves only; renders nothing without specifications (`specifications` of the `insights` answer, null for one wave)
 // - Every figure is the answer's: this file formats and sorts, it computes nothing
 // - The answer has no specification title: a row shows its id, its plan on hover; the map shows its current files, the

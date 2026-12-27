@@ -1,6 +1,6 @@
 # `src/frontend/features/zettelkasten/snapZettelkastenView.tsx`
 
-The zettelkasten as a view that floats and snaps: one view for all notes, whose `path` is the open note's name, "" for…
+The zettelkasten as an overview in the left sidebar, whose `path` is its search, and each note as content beside the…
 
 ## Directory
 
@@ -8,36 +8,48 @@ The zettelkasten as a view that floats and snaps: one view for all notes, whose 
 
 ## Imports
 
+- [`src/frontend/components/ui/snap-view/content.ts`](../../components/ui/snap-view/content.ts.md)
 - [`src/frontend/components/ui/snap-view/defineSnapView.ts`](../../components/ui/snap-view/defineSnapView.ts.md)
 - [`src/frontend/components/ui/snap-view/openViews.ts`](../../components/ui/snap-view/openViews.ts.md)
+- [`src/frontend/components/ui/snap-view/sidebarTools.ts`](../../components/ui/snap-view/sidebarTools.ts.md)
+- [`src/frontend/features/zettelkasten/Note.tsx`](Note.tsx.md)
 - [`src/frontend/features/zettelkasten/Zettelkasten.tsx`](Zettelkasten.tsx.md)
 
 ## Imported by
 
 - [`src/frontend/app/_components/AppShell.tsx`](../../app/_components/AppShell.tsx.md)
-- [`src/frontend/features/navigation/SidebarBody.tsx`](../navigation/SidebarBody.tsx.md)
 - [`src/frontend/features/pi/ThreadWidgets.tsx`](../pi/ThreadWidgets.tsx.md)
+- [`src/frontend/features/pi/ZettelkastenEdit.tsx`](../pi/ZettelkastenEdit.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`openZettelkasten`](#interface-openZettelkasten) | function | ×2 | ×2 | Show the zettelkasten on top, at `note` or where it was left. | `src/frontend/features/zettelkasten/snapZettelkastenView.tsx:32-37` |
-| [`zettelkastenView`](#interface-zettelkastenView) | constant | ×0 | ×0 |  | `src/frontend/features/zettelkasten/snapZettelkastenView.tsx:16-23` |
+| [`openZettelkastenNote`](#interface-openZettelkastenNote) | function | ×2 | ×2 |  | `src/frontend/features/zettelkasten/snapZettelkastenView.tsx:32-34` |
+| [`noteView`](#interface-noteView) | constant | ×0 | ×0 | A note, whose `path` is its name. | `src/frontend/features/zettelkasten/snapZettelkastenView.tsx:23-30` |
+| [`zettelkastenView`](#interface-zettelkastenView) | constant | ×0 | ×0 |  | `src/frontend/features/zettelkasten/snapZettelkastenView.tsx:40-48` |
 
-<a id="interface-openZettelkasten"></a>
+<a id="interface-openZettelkastenNote"></a>
 
-**`openZettelkasten`** · `src/frontend/features/zettelkasten/snapZettelkastenView.tsx:32-37` · function · ×2 files · ×2 uses
+**`openZettelkastenNote`** · `src/frontend/features/zettelkasten/snapZettelkastenView.tsx:32-34` · function · ×2 files · ×2 uses
 
 ```tsx
-export function openZettelkasten(note?: string)
+export function openZettelkastenNote(name: string, title?: string)
 ```
 
-Show the zettelkasten on top, at `note` or where it was left.
+<a id="interface-noteView"></a>
+
+**`noteView`** · `src/frontend/features/zettelkasten/snapZettelkastenView.tsx:23-30` · constant · ×0 files · ×0 uses
+
+```tsx
+export const noteView
+```
+
+A note, whose `path` is its name.
 
 <a id="interface-zettelkastenView"></a>
 
-**`zettelkastenView`** · `src/frontend/features/zettelkasten/snapZettelkastenView.tsx:16-23` · constant · ×0 files · ×0 uses
+**`zettelkastenView`** · `src/frontend/features/zettelkasten/snapZettelkastenView.tsx:40-48` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const zettelkastenView

@@ -1,4 +1,4 @@
-// Tests of the Factory sidebar's release indicator (FactoryRelease): the tint and button only while behind, the button
+// Tests of the factory overview's release indicator (FactoryRelease): the tint and button only while behind, the button
 // disabled with its reason while work runs, one promotion per click, the outcome shown, and when the status is read.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"

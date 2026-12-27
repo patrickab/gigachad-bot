@@ -1,4 +1,4 @@
-// The message that asks the agent to fix findings of the Findings panel, for the user to add how and to send.
+// The message that asks the agent to fix findings of the findings overview, for the user to add how and to send.
 // - Only their numbers: the agent reads the findings from the log and settles them there, so nobody keeps the list by hand
 import type { FindingRef } from "@/lib/client"
 

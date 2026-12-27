@@ -13,7 +13,7 @@ import type { IdeaCard, OverviewCard, PlanCard, QuestionLine, SpecificationLine 
 import type { BrainstormData } from "../useBrainstorm"
 import "@/components/content/markdown/MarkdownRenderer" // drawn at once, not loaded on use
 
-const BRAINSTORM: BrainstormData = { brainstorm: null, readError: null, add: vi.fn(async () => {}), edit: vi.fn(), purge: vi.fn(), loadPlan: vi.fn() }
+const BRAINSTORM: BrainstormData = { brainstorm: null, readError: null, isReadOnly: false, isMissing: false, add: vi.fn(async () => {}), edit: vi.fn(), purge: vi.fn(), loadPlan: vi.fn() }
 const QUESTION_LINE: QuestionLine = {
   question: { id: "q1", seq: 1, at: new Date().toISOString(), by: "user", title: "Which branch?", text: "(a) main (b) dev" },
   answers: [], ideaIds: ["i1"],
@@ -65,6 +65,12 @@ describe("DecideInbox", () => {
     await waitFor(() => expect(BRAINSTORM.add).toHaveBeenCalledWith("decision", { title: "(b) keep it short", text: "", from: ["q1", "i1"] }))
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Answer" })).toHaveValue(""))
   })
+})
+
+it("offers no answer to a question where the factory would refuse it", () => {
+  render(<DecideInbox items={[QUESTION]} brainstorm={{ ...BRAINSTORM, isReadOnly: true }} expandedId="question:q1" onToggle={vi.fn()} onOpenPlan={vi.fn()} />)
+  expect(screen.queryByRole("textbox")).toBeNull()
+  expect(screen.getByText(/Send a first message/)).toBeInTheDocument()
 })
 
 describe("DecideInbox structured ask", () => {

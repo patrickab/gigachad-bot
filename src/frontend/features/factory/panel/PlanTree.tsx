@@ -1,6 +1,6 @@
 // A plan card's tree (contract plan-tree-model): the plan row, its specification and minors branches, their tasks and
 // agents, each agent with a timeline bar on the plan's time axis.
-// - One view for every card, switched in the card's title row (`TreeViewSwitch`, placed by the caller after the status dot) and kept in localStorage (`useTreeView`): figures shows the
+// - One view for every card, switched by a button among the card's actions (`useTreeViewAction`) and kept in localStorage (`useTreeView`): figures shows the
 //   figure columns and no bars; timeline hides the figure columns, so bars, now line and crosshair take their width
 // - Computes only offsets on the plan's axis (`tree.summary.span`, to now while the plan runs) and durations to now
 // - Every row shares one three-column grid: text (an agent's tier and role), timeline, figures. Each cell names its
@@ -24,10 +24,10 @@
 // - No native tooltips: the rows show their figures already. Only a truncated specification title shows its full text in
 //   a hover card (SpecTitle), portalled so the tree's horizontal scroll does not clip it
 // - Text tones follow the chat's body text (--ink-muted); --ink stays for running work only
-// - An agent row opens its floating agent window by handle (./agentWindow, contract agent-window); without a window
+// - An agent row opens its agent's page by handle (./agentWindow, contract agent-window); without a window
 //   host the rows are inert
 // - Status marks and colours are its own; formatting is shared (./figures); guides, mark slots, row frame and figure
-//   columns are the shared tree look (components/ui/TreeGuides), also drawn by the Docs tab's map tree
+//   columns are the shared tree look (components/ui/TreeGuides), also drawn by the agent docs page's map tree
 "use client"
 
 import { createContext, useContext, useRef, useState, type ComponentProps, type CSSProperties, type PointerEvent, type ReactNode } from "react"
@@ -42,6 +42,7 @@ import {
 import type { GraphCommit } from "agent-factory/answers"
 import type { BrainstormSpecification } from "@/lib/domain/brainstorm"
 import { useNowMs } from "@/hooks/useNowMs"
+import type { RowAction } from "@/components/ui/ListRow"
 import { cn } from "@/lib/utils"
 import { useAgentWindow } from "./agentWindow"
 import type { PlanTree as PlanTreeModel, PlanTreeAgent, PlanTreeBranch, PlanTreeSummary, PlanTreeTask, TreeSpan, TreeStatus, TreeTokens } from "./planTree"
@@ -95,6 +96,8 @@ const TEXT_COLUMNS = "1 / 3"
 const WIDE_COLUMNS = "1 / 4"
 
 const MONO = "font-mono tabular-nums"
+/** Keeps the title and the controls below it as wide as the card shows, while a narrow card scrolls its tree sideways. */
+const IN_SIGHT_CLASS = "sticky left-0 min-w-0 max-w-[100cqw]"
 
 /** Epoch ms where the plan's axis starts and ends. */
 interface TimeAxis { startMs: number; endMs: number }
@@ -180,10 +183,18 @@ function CardHeader({ title }: { title: ReactNode }) {
   const view = useContext(ViewContext)
   return (
     <div style={{ gridTemplateColumns: gridColumns(view), minHeight: TALL_LINE_PX }} className="grid w-full items-center">
-      <div data-cell="title" style={{ gridColumn: TEXT_COLUMNS }} className="min-w-0 pr-3">{title}</div>
+      <div data-cell="title" style={{ gridColumn: TEXT_COLUMNS }} className={cn("pr-3", IN_SIGHT_CLASS)}>{title}</div>
       {view === "figures" && <TreeMeta columns={FIGURE_COLUMNS} cell="figure-header" style={{ gridColumn: FIGURES_COLUMN }} />}
     </div>
   )
+}
+
+/** Switches the view of every plan card, as an action of a card's head. */
+export function useTreeViewAction(): RowAction {
+  const [view, setView] = useTreeView()
+  return view === "figures"
+    ? { icon: ChartGantt, label: "Show timeline", onClick: () => setView("timeline") }
+    : { icon: Hash, label: "Show figures", onClick: () => setView("figures") }
 }
 
 /** Two icon buttons choosing the view of every plan card; the caller places it in the card's title row, after the status dot. */
@@ -556,10 +567,10 @@ export function PlanTree({ tree, unloadedPart, planTitle, planHeader, belowPlanR
   )
   return (
     <ViewContext.Provider value={view}>
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto @container">
     <div aria-label={planTitle} className="relative" style={{ minWidth: MIN_TREE_WIDTH_PX }} onPointerMove={trackPointer} onPointerLeave={() => setCrosshair(null)}>
       <CardHeader title={title} />
-      {belowPlanRow !== undefined && <div className="flex min-w-0 flex-col gap-0.5 py-0.5">{belowPlanRow}</div>}
+      {belowPlanRow !== undefined && <div className={cn("flex flex-col gap-0.5 py-0.5", IN_SIGHT_CLASS)}>{belowPlanRow}</div>}
       <RowFrame onClick={hasChildren ? () => setPlanOpenOverride(!isPlanOpen) : undefined} expanded={hasChildren ? isPlanOpen : undefined}
         label={hasChildren ? `${isPlanOpen ? "Collapse" : "Expand"} ${planTitle}` : undefined}>
         <Lead placement={ROOT_PLACEMENT} status={tree.status} hasChildrenShown={isPlanOpen && childCount > 0} chevron={planChevron} lineHeight={TALL_LINE_PX} />

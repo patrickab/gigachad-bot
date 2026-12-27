@@ -1,5 +1,5 @@
-// The Factory sidebar's Docs tab (./FactorySidebar.tsx): what an agent of the chosen role loads of the session repo's map
-// (`map.agentView`, ./mapAgentView), as a tree of its directories in the Plans tab's tree look (components/ui/TreeGuides).
+// The agent docs page, opened from the factory overview: what an agent of the chosen role loads of the session repo's map
+// (`map.agentView`, ./mapAgentView), as a tree of its directories in the plans' tree look (components/ui/TreeGuides).
 // - Top: the total and always-loaded tokens and the view switch (Orchestrator / Coder); each role switch reads the answer again
 // - The switch's third view, Explorer, is the repo map's own page in a frame (`backend/routes/repo_map.py`), loaded once chosen
 // - The tree's root row is the repository, open at start; every other row starts closed
@@ -150,7 +150,7 @@ function AgentMap({ view, error }: { view: MapAgentView | undefined; error: unkn
   )
 }
 
-/** The Docs tab of `repo`: its map as an agent of the chosen role loads it, or the map's explorer. */
+/** The agent docs page of `repo`: its map as an agent of the chosen role loads it, or the map's explorer. */
 export function FactoryDocs({ repo }: { repo: string }) {
   const [shown, setShown] = useState<DocsView>("orchestrator")
   const [role, setRole] = useState<MapViewRole>("orchestrator")

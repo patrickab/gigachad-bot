@@ -21,6 +21,10 @@ export interface BrainstormData {
   brainstorm: Brainstorm | null
   /** Why the last `brainstorm.get`, or the reload of changed parts of ended plans already loaded, failed; null once a read succeeds. */
   readError: string | null
+  /** No session to change it as, e.g. in a chat not started yet: every add, edit and purge would be refused, so none is offered. */
+  isReadOnly: boolean
+  /** The repository has no brainstorm yet, which is no error. */
+  isMissing: boolean
   /** `reason`: why, stored on the log line; sent only when not blank. */
   add<R extends EditableRecordKind>(record: R, data: Partial<BrainstormFields[R]>, reason?: string): Promise<void>
   /** `reason`: as for `add`. */
@@ -54,7 +58,9 @@ onResourcesReset(() => purgedItems.set(NO_PURGED_ITEMS))
  */
 export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: string | null, isShown = true): BrainstormData {
   const repo = brainstormRef?.repo ?? null
-  const { answer, error: readError, refresh } = useFactoryRead(repo === null ? null : FACTORY_VIEWS.plansPanel.brainstorm(repo), { isShown })
+  const { answer, error, errorCode, refresh } = useFactoryRead(repo === null ? null : FACTORY_VIEWS.plansPanel.brainstorm(repo), { isShown })
+  const isMissing = errorCode === "not_found"
+  const readError = isMissing ? null : error
   const purged = useStore(purgedItems)
   const brainstorm = useMemo(() => {
     if (answer === undefined) return null
@@ -93,13 +99,13 @@ export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: strin
 
   return useMemo<BrainstormData>(() => ({
     brainstorm,
-    readError,
+    readError, isMissing, isReadOnly: origin === null,
     add: (record, data, reason) => callRecord(record, "add", { data, ...reasonParam(reason) }),
     edit: (record, item, changes, reason) =>
       callRecord(record, "edit", { id: item.id, based_on_seq: item.seq, data: changes, ...reasonParam(reason) }),
     purge,
     loadPlan,
-  }), [brainstorm, readError, callRecord, purge, loadPlan])
+  }), [brainstorm, readError, isMissing, origin, callRecord, purge, loadPlan])
 }
 
 /** `brainstorm` without the log items of `ids` and without them in `work`; their nodes in `graph` stay, a card or line needs both. */

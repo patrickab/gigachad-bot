@@ -88,10 +88,9 @@ Facts:
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../features/pi/PiWorkspacePicker.tsx.md)
 - [`src/frontend/features/pi/RepoWiki.tsx`](../features/pi/RepoWiki.tsx.md)
 - [`src/frontend/features/pi/SessionInbox.tsx`](../features/pi/SessionInbox.tsx.md)
-- [`src/frontend/features/pi/findings/FindingSections.tsx`](../features/pi/findings/FindingSections.tsx.md)
+- [`src/frontend/features/pi/findings/FindingsOverview.tsx`](../features/pi/findings/FindingsOverview.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
-- [`src/frontend/features/schedules/ScheduleViewerContext.tsx`](../features/schedules/ScheduleViewerContext.tsx.md)
-- [`src/frontend/features/schedules/ScheduleWindow.tsx`](../features/schedules/ScheduleWindow.tsx.md)
+- [`src/frontend/features/schedules/ScheduledTasks.tsx`](../features/schedules/ScheduledTasks.tsx.md)
 - [`src/frontend/features/schedules/TaskForm.tsx`](../features/schedules/TaskForm.tsx.md)
 - [`src/frontend/features/threads/sessionCheckouts.ts`](../features/threads/sessionCheckouts.ts.md)
 - [`src/frontend/features/workbench/InsertIntoDocument.tsx`](../features/workbench/InsertIntoDocument.tsx.md)
@@ -118,7 +117,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`baseName`](#interface-baseName) | function | ×52 | ×80 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
+| [`baseName`](#interface-baseName) | function | ×52 | ×81 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
 | [`isInside`](#interface-isInside) | function | ×17 | ×28 | Whether `path` is `root` or below it, `/a/foobar` is not inside `/a/foo`. | `src/frontend/lib/paths.ts:85-88` |
 | [`dirName`](#interface-dirName) | function | ×14 | ×21 | Return everything before the last slash, or "" when there is none. | `src/frontend/lib/paths.ts:8-11` |
 | [`kindOf`](#interface-kindOf) | function | ×13 | ×17 | How a file is shown: image and PDF from the raw URL, markdown rendered, anything else as text. | `src/frontend/lib/paths.ts:60-66` |
@@ -129,15 +128,15 @@ Facts:
 | [`extOf`](#interface-extOf) | function | ×7 | ×7 | Lowercase extension of the file name without the dot, "" for none (dotfiles like ".env" have none). | `src/frontend/lib/paths.ts:53-57` |
 | [`PATH_COLLATOR`](#interface-PATH_COLLATOR) | constant | ×6 | ×7 | Natural, case-insensitive order for paths and file names ("file2" before "file10"). | `src/frontend/lib/paths.ts:77` |
 | [`trimSlash`](#interface-trimSlash) | function | ×5 | ×14 | `path` without trailing slashes, the root `/` stays. | `src/frontend/lib/paths.ts:80-82` |
-| [`sessionKey`](#interface-sessionKey) | function | ×3 | ×3 | The `sessionStorage` key of `name` for this app's data. | `src/frontend/lib/paths.ts:43-46` |
 | [`abbreviatePath`](#interface-abbreviatePath) | function | ×2 | ×4 | `path` cut to `&lt;root>&lt;first dir>/.../&lt;last dir>`, e.g. `~/git/.../feat`; paths with fewer than three dirs stay whole. | `src/frontend/lib/paths.ts:19-23` |
 | [`isNotebookPath`](#interface-isNotebookPath) | function | ×2 | ×2 | Whether `path` is a notebook the notebook editor opens: an absolute `.ipynb` (kernels and saves need the host path). | `src/frontend/lib/paths.ts:69-71` |
+| [`sessionKey`](#interface-sessionKey) | function | ×2 | ×2 | The `sessionStorage` key of `name` for this app's data. | `src/frontend/lib/paths.ts:43-46` |
 | [`FileKind`](#interface-FileKind) | type | ×1 | ×1 |  | `src/frontend/lib/paths.ts:50` |
 | [`relativeTo`](#interface-relativeTo) | function | ×1 | ×1 | `path` relative to the directory `folder`: `chapters/intro.tex`, or `../main.tex` when it lies above or beside the… | `src/frontend/lib/paths.ts:97-104` |
 
 <a id="interface-baseName"></a>
 
-**`baseName`** · `src/frontend/lib/paths.ts:2-5` · function · ×52 files · ×80 uses
+**`baseName`** · `src/frontend/lib/paths.ts:2-5` · function · ×52 files · ×81 uses
 
 ```ts
 export function baseName(path: string): string
@@ -248,21 +247,6 @@ export function trimSlash(path: string): string
 
 `path` without trailing slashes, the root `/` stays.
 
-<a id="interface-sessionKey"></a>
-
-**`sessionKey`** · `src/frontend/lib/paths.ts:43-46` · function · ×3 files · ×3 uses
-
-```ts
-export function sessionKey(name: string): string
-```
-
-The `sessionStorage` key of `name` for this app's data.
-
-- All previews share the preview gate's origin and reuse each other's ports, but each has a database of its own: without the
-  preview's id in the key one would restore the tabs of another, whose chats it does not have
-- The id stays the same when a preview starts again on a fresh database copy: tabs of chats made in the dropped copy are
-  still restored then
-
 <a id="interface-abbreviatePath"></a>
 
 **`abbreviatePath`** · `src/frontend/lib/paths.ts:19-23` · function · ×2 files · ×4 uses
@@ -282,6 +266,21 @@ export function isNotebookPath(path: string): boolean
 ```
 
 Whether `path` is a notebook the notebook editor opens: an absolute `.ipynb` (kernels and saves need the host path).
+
+<a id="interface-sessionKey"></a>
+
+**`sessionKey`** · `src/frontend/lib/paths.ts:43-46` · function · ×2 files · ×2 uses
+
+```ts
+export function sessionKey(name: string): string
+```
+
+The `sessionStorage` key of `name` for this app's data.
+
+- All previews share the preview gate's origin and reuse each other's ports, but each has a database of its own: without the
+  preview's id in the key one would restore the tabs of another, whose chats it does not have
+- The id stays the same when a preview starts again on a fresh database copy: tabs of chats made in the dropped copy are
+  still restored then
 
 <a id="interface-FileKind"></a>
 

@@ -1,6 +1,6 @@
 # `src/frontend/features/factory/panel/InsightCharts.tsx`
 
-Graphical charts for the Factory sidebar's Analytics tab: horizontal bars, bars switchable to box plots, stacked bars…
+Graphical charts for the factory's analytics page: horizontal bars, bars switchable to box plots, stacked bars and a…
 
 ## Directory
 
@@ -33,7 +33,7 @@ Graphical charts for the Factory sidebar's Analytics tab: horizontal bars, bars 
 | [`formatRecorded`](#interface-formatRecorded) | function | ×3 | ×8 | `format(value)`, or NOT_RECORDED for null. | `src/frontend/features/factory/panel/InsightCharts.tsx:29-31` |
 | [`labelOf`](#interface-labelOf) | constant | ×3 | ×4 | The label for `key`; a key without one keeps its raw name. | `src/frontend/features/factory/panel/InsightCharts.tsx:34` |
 | [`DistributionChart`](#interface-DistributionChart) | function | ×2 | ×6 | Bars by default; one toggle in its title row switches this chart alone to horizontal box plots on one axis shared by… | `src/frontend/features/factory/panel/InsightCharts.tsx:66-83` |
-| [`ChartPoint`](#interface-ChartPoint) | interface | ×1 | ×1 | A marked point (an outlier of the answer, above its role's threshold); `onSelect` opens its agent window. | `src/frontend/features/factory/panel/InsightCharts.tsx:14` |
+| [`ChartPoint`](#interface-ChartPoint) | interface | ×1 | ×1 | A marked point (an outlier of the answer, above its role's threshold); `onSelect` opens its agent page. | `src/frontend/features/factory/panel/InsightCharts.tsx:14` |
 | [`ChartRow`](#interface-ChartRow) | interface | ×1 | ×4 | One row of a horizontal chart. value null: unknown, shown as the word "unknown", never as a 0 bar. | `src/frontend/features/factory/panel/InsightCharts.tsx:16` |
 | [`StackedSegment`](#interface-StackedSegment) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/InsightCharts.tsx:21` |
 | [`TrendChart`](#interface-TrendChart) | function | ×1 | ×3 | A small chart of one value per point in time, oldest first; a null value is a gap, never 0. | `src/frontend/features/factory/panel/InsightCharts.tsx:86-125` |
@@ -135,7 +135,7 @@ Bars by default; one toggle in its title row switches this chart alone to horizo
 export interface ChartPoint
 ```
 
-A marked point (an outlier of the answer, above its role's threshold); `onSelect` opens its agent window.
+A marked point (an outlier of the answer, above its role's threshold); `onSelect` opens its agent page.
 
 <a id="interface-ChartRow"></a>
 

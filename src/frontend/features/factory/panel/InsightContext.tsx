@@ -1,4 +1,4 @@
-// The Analytics tab's context views (contract insights-metrics-ui): whether a role's context can be cache-optimised.
+// The analytics page's context views (contract insights-metrics-ui): whether a role's context can be cache-optimised.
 // - Per role: median uncached input, cache read and output tokens with the cache share; launch context composition;
 //   tool-result input shares; then the orchestration overhead as figures
 // - Every figure is the `insights` answer's `context`, `toolInput` and `overhead`; the one computation is summing the tools

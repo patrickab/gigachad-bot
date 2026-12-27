@@ -53,7 +53,7 @@ function ChatRow({ entry: { chat, match, first = true }, query, now }: { entry: 
   if (match && !first) {
     return <span className={cn("truncate py-0.5 text-[10px] text-ink-subtle", SESSION_TEXT_WIDTH)}><Snippet text={match.snippet} query={query} /></span>
   }
-  return <SessionCard density="spacious" title={chat.title} at={Date.parse(chat.updatedAt)} now={now}
+  return <SessionCard title={chat.title} at={Date.parse(chat.updatedAt)} now={now}
     snippet={match && <Snippet text={match.snippet} query={query} />} />
 }
 

@@ -224,11 +224,13 @@ it("the content stays mounted, with what was typed, from the window into a dock"
   expect(mounts).toHaveBeenCalledTimes(1)
 })
 
-it("a view without a tab of its own is not taken by the top bar", () => {
-  act(() => { openViews.set([]); openSnapView(pageView, { path: "plot.png", projectSlug: null }) })
+it("a view only its own tab renders is not taken by the top bar", () => {
+  const ownedView = defineSnapView({ kind: "page", noun: "page", icon: pageView.icon, useTitle: () => "plot.png" })
+  act(() => { openViews.set([]); openSnapView(ownedView, { path: "plot.png", projectSlug: null }) })
   expect(screen.queryByRole("button", { name: "Open as tab" })).toBeNull()
   dragTitle(400, 20)
   expect(openViews.get()[0]).toMatchObject({ kind: "page", dockedIn: null })
+  defineSnapView(pageView)
 })
 
 it("a tab's own content that comes back shows in the frame that stayed", async () => {

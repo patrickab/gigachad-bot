@@ -5,7 +5,7 @@
 "use client"
 
 import { useCallback } from "react"
-import { useStoredString } from "@/hooks/useStoredString"
+import { useStoredString, writeStoredString } from "@/hooks/useStoredString"
 import { readStorage } from "@/lib/storage"
 import { SERVER_ORIGIN_STORAGE_KEY, ZOOM_STORAGE_KEY } from "@/lib/platform/desktop"
 
@@ -87,10 +87,10 @@ export const DEVICE_SETTINGS = {
   /** The wiki's open folders, one key per docs folder. */
   wikiTree: (folder: string) => ownedBy(`expanded_wiki:${folder}`),
   factoryPlanGroups: ownedBy("factory-plans-groups"),
-  /** Whose work the factory's Plans tab lists: this session's or every session's. */
+  /** Whose work the factory overview lists: this session's or every session's. */
   factoryPlanScope: choice("factory-plans-scope", ["local", "global"] as const, "local"),
   findingsScope: choice("findings-scope", ["local", "global"] as const, "local"),
-  /** How the factory's Plans tab shows the plans, once the factory answers their graph. */
+  /** How the factory overview shows the plans, once the factory answers their graph. */
   factoryPlanView: choice("factory-plans-view", ["tree", "graph"] as const, "graph"),
   providerUsageOpen: flag("provider_usage_open", false),
 
@@ -106,6 +106,11 @@ function parsed<T>(setting: DeviceSetting<T>, raw: string | null): T {
 /** One device setting's value now, for event handlers that must not act on a rendered value that went stale. */
 export function readDeviceSetting<T>(setting: DeviceSetting<T>): T {
   return parsed(setting, readStorage(setting.key))
+}
+
+/** Set one device setting from outside a component. */
+export function writeDeviceSetting<T>(setting: DeviceSetting<T>, value: T) {
+  writeStoredString(setting.key, setting.format(value))
 }
 
 /** One device setting's value and its setter, in sync across components and tabs. */

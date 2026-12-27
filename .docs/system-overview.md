@@ -108,8 +108,9 @@ The factory (`packages/agent-factory`) runs tasks without you: a coder and the r
 4. Comment on lines of the diff to start another round, or answer its question, retry, cancel or delete it.
 5. Start a preview of the task's code when the repository defines one.
 
-- The factory panel's Decide list holds what needs you: open questions of a plan, plans to approve, decisions agents ask for. "Decided for you" lists what they chose on your behalf, with the option to overrule.
-- The factory panel beside a thread shows its waves, plan, documents and analytics.
+- The factory opens from the sidebar as an overview: plans, waves and tasks as tree or graph. A click opens the plan, wave or agent at the right, analytics and agent docs too.
+- Its Decide list holds what needs you: open questions of a plan, plans to approve, decisions agents ask for. "Decided for you" lists what they chose on your behalf, with the option to overrule.
+- Findings open from the sidebar as well: how many of which weight, a map by category and a card each. A click opens one at the right, explained and with the recommended solution first.
 - Deleting a merged task reverts its commit. A revert that conflicts, also with uncommitted changes, or whose target branch is not checked out refuses the delete.
 - The checks and review rules come from the target branch, so a coder cannot change them for its own task.
 
@@ -155,7 +156,7 @@ Your collection of notes for reading up on topics later. Agents write them from 
 - **Write**: tell a coding thread "write a note about … to my zk". Agents never write one unasked.
   - The thread's own model writes in the background, and a row in the thread opens the finished note.
   - The `cheap` model tier tags the note and picks its folder, unless you name one. What it cannot place stays under "Unsorted".
-- **Revise**: agents edit the note's file directly, and you edit it in the zettelkasten window.
+- **Revise**: agents edit the note's file directly, and you edit it in the zettelkasten.
 - **Find**: search terms are regular expressions separated by spaces, and all must match. Agents and the window search the same way.
   - `#raft /databases` is the tag and the folder, `#raft|/databases` either.
 - **Connect**: `[[name]]` links and tags. A note lists the notes that link to it, and the graph shows all links.
@@ -166,7 +167,7 @@ Your collection of notes for reading up on topics later. Agents write them from 
 ## Memory
 
 - Coding threads get a topic tree of facts about you in their prompt and read or save facts with tools. Chats and the other roles have no memory.
-- Browse and correct it in the memory window.
+- Browse and correct it with the brain icon at the top of the sidebar.
 - Memory belongs to the machine's owner: logins without host access have none.
 
 ## Limits worth knowing

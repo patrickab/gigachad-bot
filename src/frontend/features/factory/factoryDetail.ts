@@ -1,4 +1,4 @@
-// Pure markdown builders for the factory's agent windows (./AgentWindow): an
+// Pure markdown builders for the factory's agent pages (./AgentPage): an
 // orchestrator's contracts, tasks and questions, a wave's reviews, a plan by specification, a scout's concern and report.
 // The orchestrator's and reviews' text is the factory's (`agent-factory/detail-text`), as Pi shows it.
 // - A wave counts whole in every specification it serves, so specification costs need not add up to the plan's

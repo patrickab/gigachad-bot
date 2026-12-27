@@ -1,4 +1,4 @@
-// Tests of the Plans tab's groups (FactorySidebar): Planning, Building and Landed with their card counts, their start states
+// Tests of the factory overview's groups (FactorySidebar): Planning, Building and Landed with their card counts, their start states
 // (Building open, Planning open when it has cards, Landed closed), the owner's toggles surviving a remount, and
 // the fast-lane cards of the captured tasks.list in them.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -24,8 +24,6 @@ vi.mock("@/lib/client/streams/factoryChanges", () => ({ observeFactoryChanges: (
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 
 import { CAPTURED_TASKS_LIST } from "@/lib/domain/__tests__/tasksListCaptured"
-import { TabContext, type TabContextValue } from "@/contexts/TabContext"
-import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
 import { AgentWindowContext } from "../agentWindow"
 import { FactoryBrainstorm, FactorySidebar } from "../FactorySidebar"
 
@@ -90,17 +88,10 @@ afterEach(() => {
 })
 
 const renderPanel = async (origin: string | null = null, otherOwnIds?: string[]) => {
-  render(
-    <TabContext.Provider value={{ tab: { id: "tab-1" } } as TabContextValue}>
-      <FilePanelProvider>
-        <FactorySidebar factory={{ brainstorm: REF, waves: [] }} origin={origin} otherOwnIds={otherOwnIds} />
-        <FilePanelSlot />
-      </FilePanelProvider>
-    </TabContext.Provider>,
-  )
+  render(<FactorySidebar brainstormRef={REF} hasBrainstorm={origin !== null} origin={origin} otherOwnIds={otherOwnIds} isShown onOpenItem={vi.fn()} />)
   await within(plansPanel()).findByRole("button", { name: /^Building/ })
 }
-const plansPanel = () => screen.getByRole("tabpanel", { name: "Plans" })
+const plansPanel = () => document.body
 const groupToggle = (title: string) => within(within(plansPanel()).getByRole("region", { name: title })).getAllByRole("button")[0]
 const openStates = () => ["Planning", "Building", "Landed"].map((title) => groupToggle(title).getAttribute("aria-expanded"))
 const answerWithout = (cardIds: string[]) => ({
@@ -171,12 +162,12 @@ describe("Plans groups", () => {
   })
 })
 
-describe("fast-lane cards in the Plans tab", () => {
+describe("fast-lane cards in the overview", () => {
   const [RUNNING, DONE] = CAPTURED_TASKS_LIST.tasks
   const NOW = new Date("2026-12-16T12:00:00.000Z")
   const renderBrainstorm = (openAgentWindow = vi.fn()) => render(
     <AgentWindowContext.Provider value={openAgentWindow}>
-      <FactoryBrainstorm brainstormRef={REF} origin={null} scrollerRef={{ current: null }} />
+      <FactoryBrainstorm brainstormRef={REF} origin={null} scrollerRef={{ current: null }} onOpenItem={vi.fn()} />
     </AgentWindowContext.Provider>,
   )
   const answerWith = (tasks: unknown[]) => api.callFactory.mockImplementation(async (action: string) => {
@@ -214,4 +205,16 @@ describe("fast-lane cards in the Plans tab", () => {
     fireEvent.click(within(landed).getByRole("button", { name: /Landed/ }))
     expect(within(landed).getByRole("group", { name: DONE.title })).toBeInTheDocument()
   })
+})
+
+it("offers changes to a plan only to a session, and says how to get them otherwise", async () => {
+  const buttons = () => screen.queryAllByRole("button", { name: /^(Rename|Delete|Park|Unpark|Approve|Withdraw approval)$/ })
+  await renderPanel(null)
+  await waitFor(() => expect(screen.getAllByText("building-plan").length).toBeGreaterThan(0))
+  expect(buttons()).toEqual([])
+  expect(screen.getByText(/Send a first message/)).toBeInTheDocument()
+  cleanup()
+  render(<FactorySidebar brainstormRef={REF} hasBrainstorm={false} origin="session-1" isShown onOpenItem={vi.fn()} />)
+  await waitFor(() => expect(buttons().length).toBeGreaterThan(0))
+  expect(screen.queryByText(/Send a first message/)).toBeNull()
 })

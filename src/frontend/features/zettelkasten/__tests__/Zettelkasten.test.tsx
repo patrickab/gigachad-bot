@@ -1,9 +1,11 @@
 /** The zettelkasten shows notes by folder and finds them, moves them and changes folders, opens one as read, follows the links between notes, and leaves `[[…]]` in code alone. */
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { useState, type ComponentProps } from "react"
 import { beforeEach, expect, it, vi } from "vitest"
 import "@/components/content/markdown/MarkdownRenderer"
 import { ApiError } from "@/lib/client"
 import { linkPairs, withNoteImages, withNoteLinks } from "../noteLinks"
+import { Note } from "../Note"
 import { Zettelkasten } from "../Zettelkasten"
 
 const api = vi.hoisted(() => ({
@@ -28,6 +30,12 @@ vi.mock("@/contexts/UndoDeleteContext", () => ({
 
 const entry = (name: string, title: string, isUnread = false, folder = "", links: string[] = []) => ({ name, folder, title, summary: `About ${title}`, tags: ["sync"], links, created: "2026-01-01", isUnread, updatedAt: "2026-01-01T00:00:00Z", length: 900 })
 
+function Overview({ onOpen = vi.fn() }: { onOpen?: (name: string) => void }) {
+  const [query, setQuery] = useState("")
+  return <Zettelkasten isShown query={query} onQuery={setQuery} shownNote={null} onOpen={onOpen} />
+}
+const note = (actions: Partial<ComponentProps<typeof Note>> = {}) => <Note isShown name="crdt" onOpen={vi.fn()} onOpenTag={vi.fn()} onDeleted={vi.fn()} {...actions} />
+
 beforeEach(() => {
   vi.clearAllMocks()
   api.zettelkastenNotes.mockResolvedValue([entry("crdt", "CRDTs", true, "databases"), entry("raft", "Raft", false, "", ["crdt", "missing"])])
@@ -37,9 +45,9 @@ beforeEach(() => {
 
 it("lists the notes, marks the unread ones and searches", async () => {
   const onOpen = vi.fn()
-  render(<Zettelkasten note={null} onOpen={onOpen} />)
+  render(<Overview onOpen={onOpen} />)
   fireEvent.click(await screen.findByRole("button", { name: /About CRDTs/ }))
-  expect(onOpen).toHaveBeenCalledWith("crdt")
+  expect(onOpen).toHaveBeenCalledWith("crdt", expect.any(String))
   expect(screen.getAllByRole("img", { name: "Unread" })).toHaveLength(1)
 
   fireEvent.change(screen.getByRole("searchbox", { name: "Search notes" }), { target: { value: "raft" } })
@@ -47,7 +55,7 @@ it("lists the notes, marks the unread ones and searches", async () => {
 })
 
 it("shows every folder with its notes, the unsorted ones first and empty folders too", async () => {
-  render(<Zettelkasten note={null} onOpen={vi.fn()} />)
+  render(<Overview />)
   const databases = await screen.findByRole("region", { name: "databases" })
   expect(within(databases).getByRole("button", { name: /About CRDTs/ })).toBeTruthy()
   await screen.findByRole("region", { name: "math" })
@@ -56,7 +64,7 @@ it("shows every folder with its notes, the unsorted ones first and empty folders
 })
 
 it("moves a note, and creates, renames and deletes folders; only an empty one can be deleted", async () => {
-  render(<Zettelkasten note={null} onOpen={vi.fn()} />)
+  render(<Overview />)
   await screen.findByRole("region", { name: "math" })
   fireEvent.click(screen.getByRole("button", { name: "Move Raft" }))
   fireEvent.click(screen.getByRole("menuitemradio", { name: "databases" }))
@@ -82,29 +90,29 @@ it("moves a note, and creates, renames and deletes folders; only an empty one ca
 
 it("marks an opened note as read and follows a link to another note", async () => {
   const onOpen = vi.fn()
-  render(<Zettelkasten note="crdt" onOpen={onOpen} />)
+  render(note({ onOpen }))
   fireEvent.click(await screen.findByRole("link", { name: "Raft" }))
   expect(onOpen).toHaveBeenCalledWith("raft")
   expect(api.markZettelkastenNoteRead).toHaveBeenCalledWith("crdt")
 })
 
-it("names the notes that link to the open one, and a tag searches the overview", async () => {
+it("names the notes that link to the open one and its tags", async () => {
   const onOpen = vi.fn()
-  render(<Zettelkasten note="crdt" onOpen={onOpen} />)
+  const onOpenTag = vi.fn()
+  render(note({ onOpen, onOpenTag }))
   fireEvent.click(within(await screen.findByRole("region", { name: "Linked from" })).getByRole("button", { name: /Raft/ }))
   expect(onOpen).toHaveBeenLastCalledWith("raft")
   fireEvent.click(screen.getByRole("button", { name: "#sync" }))
-  expect(onOpen).toHaveBeenLastCalledWith(null)
-  await waitFor(() => expect(api.zettelkastenNotes).toHaveBeenCalledWith("#sync(\\s|$)", expect.anything()))
+  expect(onOpenTag).toHaveBeenCalledWith("sync")
 })
 
 it("shows the notes as a graph that opens them", async () => {
   const onOpen = vi.fn()
-  render(<Zettelkasten note={null} onOpen={onOpen} />)
+  render(<Overview onOpen={onOpen} />)
   await screen.findByRole("region", { name: "databases" })
   fireEvent.click(screen.getByRole("button", { name: "Show graph" }))
   fireEvent.click(within(screen.getByRole("group", { name: "Graph of notes" })).getByRole("button", { name: "Raft" }))
-  expect(onOpen).toHaveBeenCalledWith("raft")
+  expect(onOpen).toHaveBeenCalledWith("raft", expect.any(String))
   expect(screen.queryByRole("region", { name: "databases" })).toBeNull()
 })
 
@@ -114,14 +122,14 @@ it("connects two notes once, and only notes that exist", () => {
 
 it("edits a note with its header, keeps unsaved text when the note is left, and shows why a save was refused", async () => {
   const source = "---\ntitle: CRDTs\n---\n\nCompare [[raft]].\n"
-  const { unmount } = render(<Zettelkasten note="crdt" onOpen={vi.fn()} />)
+  const { unmount } = render(note())
   fireEvent.click(await screen.findByRole("button", { name: "Edit note" }))
   const field = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Note text" })
   expect(field.value).toBe(source)
   fireEvent.change(field, { target: { value: "mine" } })
   unmount()
 
-  render(<Zettelkasten note="crdt" onOpen={vi.fn()} />)
+  render(note())
   expect((await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Note text" })).value).toBe("mine")
   api.editZettelkastenNote.mockRejectedValueOnce(new Error("The note crdt was changed meanwhile."))
   fireEvent.click(screen.getByRole("button", { name: "Save" }))
@@ -131,16 +139,16 @@ it("edits a note with its header, keeps unsaved text when the note is left, and 
   expect(api.editZettelkastenNote).toHaveBeenLastCalledWith("crdt", "mine", source)
 })
 
-it("deletes a note and returns to the list", async () => {
-  const onOpen = vi.fn()
-  render(<Zettelkasten note="crdt" onOpen={onOpen} />)
+it("deletes a note and says so", async () => {
+  const onDeleted = vi.fn()
+  render(note({ onDeleted }))
   fireEvent.click(await screen.findByRole("button", { name: "Delete note" }))
   expect(api.deleteZettelkastenNote).toHaveBeenCalledWith("crdt")
-  expect(onOpen).toHaveBeenCalledWith(null)
+  expect(onDeleted).toHaveBeenCalled()
 })
 
 it("saves over a note changed meanwhile only when the user says so", async () => {
-  render(<Zettelkasten note="crdt" onOpen={vi.fn()} />)
+  render(note())
   fireEvent.click(await screen.findByRole("button", { name: "Edit note" }))
   fireEvent.change(await screen.findByRole("textbox", { name: "Note text" }), { target: { value: "mine" } })
   expect(screen.queryByRole("button", { name: "Overwrite" })).toBeNull()
@@ -155,14 +163,14 @@ it("saves over a note changed meanwhile only when the user says so", async () =>
 })
 
 it("forgets the unsaved text of a deleted note", async () => {
-  const { unmount } = render(<Zettelkasten note="crdt" onOpen={vi.fn()} />)
+  const { unmount } = render(note())
   fireEvent.click(await screen.findByRole("button", { name: "Edit note" }))
   fireEvent.change(await screen.findByRole("textbox", { name: "Note text" }), { target: { value: "mine" } })
   fireEvent.click(screen.getByRole("button", { name: "Delete note" }))
   await waitFor(() => expect(api.deleteZettelkastenNote).toHaveBeenCalledWith("crdt"))
   unmount()
 
-  render(<Zettelkasten note="crdt" onOpen={vi.fn()} />)
+  render(note())
   expect(await screen.findByRole("article", { name: "CRDTs" })).toBeTruthy()
   expect(screen.queryByRole("textbox", { name: "Note text" })).toBeNull()
 })
@@ -189,7 +197,7 @@ it.each([
   ["below the line of the cursor", 25, "---\ntitle: CRDTs\n---\n\nFirst\n\n![](imgs/sine-1.png)\n\nSecond\n"],
 ])("inserts a saved plot %s", async (_where, cursor, expected) => {
   api.zettelkastenNote.mockResolvedValue({ ...entry("crdt", "CRDTs"), body: "First", source: "---\ntitle: CRDTs\n---\n\nFirst\nSecond\n" })
-  render(<Zettelkasten note="crdt" onOpen={vi.fn()} />)
+  render(note())
   fireEvent.click(await screen.findByRole("button", { name: "Edit note" }))
   const text = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Note text" })
   text.setSelectionRange(cursor, cursor)
@@ -203,7 +211,7 @@ it.each([
 it("saves and inserts more only once a plot is inserted, and a plot that arrives after Cancel does not bring the dropped text back", async () => {
   let arrive = (_reference: string) => {}
   api.storeZettelkastenPlot.mockImplementationOnce(() => new Promise<string>((resolve) => { arrive = resolve }))
-  render(<Zettelkasten note="crdt" onOpen={vi.fn()} />)
+  render(note())
   fireEvent.click(await screen.findByRole("button", { name: "Edit note" }))
   fireEvent.change(await screen.findByRole("textbox", { name: "Note text" }), { target: { value: "mine" } })
   fireEvent.click(screen.getByRole("button", { name: "Insert plot or diagram" }))

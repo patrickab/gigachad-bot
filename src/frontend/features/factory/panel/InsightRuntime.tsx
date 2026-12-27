@@ -1,4 +1,4 @@
-// The Analytics tab's runtime views (contract insights-metrics-ui): where a scope's wall time went, and how parallel it ran.
+// The analytics page's runtime views (contract insights-metrics-ui): where a scope's wall time went, and how parallel it ran.
 // - One stacked bar of the runtime parts (`runtime.total` of the `insights` answer) in the order of RUNTIME_PARTS, each
 //   part's time on hover; `runtime.total` null (no wave of the scope recorded) reads "not recorded"
 // - Gate time expands to its kinds with runs, failed runs, queue and run time, then the gate steps summed by name

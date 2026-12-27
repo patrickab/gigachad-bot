@@ -24,7 +24,7 @@ export interface TreeSpan { startedMs: number; endedMs: number | null }
 export interface TreeTokens { input: number; output: number; cacheRead: number | null; cacheWrite: number | null }
 
 export interface PlanTreeAgent {
-  /** Opens the floating agent window (contract agent-window). */
+  /** Opens the agent page (contract agent-window). */
   handle: string
   role: AgentType
   /** null also for a tier the frontend does not know. */

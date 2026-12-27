@@ -1,10 +1,10 @@
-// The Factory sidebar's Analytics tab: the factory's `insights` answer for all waves or one.
+// The factory's analytics page: its `insights` answer for all waves or one.
 // - All waves open with what stands out (./InsightSummary); every chart below it is collapsed under "Details", drawn when opened.
 //   One wave, or an answer without a summary (an older factory release), shows its charts at once
 // - A wave named there becomes the scope, also one the session's own list does not hold
 // - Every figure is the answer's: this file only formats and maps it onto chart rows (./InsightCharts, contract insights-ui)
 // - Per-role figures come as a partial record by role: views list the present roles in the answer's key order
-// - Outliers become their role row's `ChartPoint`s, so box mode draws them; each opens its agent window (./agentWindow),
+// - Outliers become their role row's `ChartPoint`s, so box mode draws them; each opens its agent page (./agentWindow),
 //   inert without a window host. The answer names an outlier by handle only, so it shows its wave tag and handle
 // - Every null reads "unknown" here, "not recorded" in the context, runtime and blocker views; never 0
 // - A failed call or a rejected answer is one problem line with its text

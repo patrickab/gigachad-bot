@@ -290,7 +290,7 @@ Deeper behavior from here on.
       ports, database and directory, and exits 0 when nothing runs
   - a made-up plan in a claimed app (`factory/preview_sample_plan.py`, `add_sample_plan`): a running, a blocked and a merged wave
     of the sample repository, through the same folders and stand-in as the owner's plans; `factory/preview.sh plans` replaces it by them
-    - The board shows it at once; a thread's Factory panel once `brainstorm.open` ran for the thread, then under Global
+    - The board shows it at once; a thread's factory overview in the sidebar shows it too, under Global once the thread plans itself
   - the owner's plans in a preview (`src/lib/previews/preview_plans.py`): `factory/preview.sh plans <preview url>` feeds a running
     task, review or workspace preview or a claimed app; `start` feeds the review preview, a failure is only reported
     - To see them: start a thread (role `coding`) in the folder the command prints, `<data dir>/plans/repositories/gigachad-bot`,
@@ -309,7 +309,7 @@ Deeper behavior from here on.
   - sample findings in a preview (`factory/preview_findings.ts`): `factory/preview.sh findings <preview url>` writes made-up
     findings of `gigachad-bot` into the preview's own memory store, replacing earlier samples; `start` does it for the review
     preview, a failure is only reported
-    - To see them: open the Findings panel of a thread in a `gigachad-bot` folder
+    - To see them: open the findings in the sidebar beside a thread in a `gigachad-bot` folder
     - Their files open only in the throwaway repository of fed plans, and only when the findings are fed after the plans
   - app slots (`src/lib/previews/app_slots.py`, `factory/preview.sh app`): warm apps that coders, reviewers and orchestrators
     claim with the `app` tool and check with `browser`. One app serves one worktree after the other: a claim checks the
@@ -624,24 +624,25 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   outcome (`WaveOutcome.tsx`: reviews newest first with findings and a link to the reviewer's session, failed gate
   runs, the merged commit range). Waves of one column sharing a tag
   prefix are wrapped in one container per prefix segment; a group holding a single wave has no container of its own.
-- **Factory panel in a Pi tab** (`features/factory/panel/FactorySidebar.tsx`): the Factory button in the file panel's
-  own bar reveals its Factory tab (opening a brainstorm first when the session has none), with three tabs: Plans (the brainstorm, below), Analytics
-  (`WaveAnalytics.tsx`: `insights` over all waves, opening with its `summary` of what stands out, or one wave) and Docs (`FactoryDocs.tsx`: what an agent loads of the
-  repository's map). It shows only under the agent window host (`agentWindow.ts`, provided by `WorkspaceSurface.tsx`); every agent
-  click in it opens that agent's floating window (`features/factory/AgentWindow.tsx`) by handle, never the task view.
+- **Factory overview** (`features/pi/factory/`, `features/factory/panel/FactorySidebar.tsx`): a tool of the left sidebar with the plans of the front thread's
+  repository. What is clicked opens beside the tab: a plan, idea or wave (`FactoryItemPage.tsx`), an agent (`features/factory/AgentPage.tsx`, by handle, never the
+  task view), Analytics (`WaveAnalytics.tsx`: `insights` over all waves, or one) and Agent docs (`FactoryDocs.tsx`: what an agent loads of the repository's map)
+  - Looking at it changes nothing. A thread becomes a planning session (`brainstorm.open`) only through **Plan in this chat**; until then it sees every plan of the repository
+  - A page keeps the thread it was opened from: its changes run as that thread's session, whichever thread is in front
+  - Agents open through `agentWindow.ts`, which the phone does not provide
 - **Waves in a Pi tab** (`features/factory/panel/useSessionWaves.ts`): the session's waves, active agents, cost and brainstorm from
   `waves.list` (`origin`: the session), one shared read; an agent thread's under every id its work may be recorded by (`features/pi/useThreadWork.ts`)
-  - The top bar counts the active agents and adds the factory's cost to the session's; the count opens a list of them, each leading to its window
+  - The top bar counts the active agents and adds the factory's cost to the session's; the count opens a list of them, each leading to its page
   - Analytics covers all waves of the machine, also for a session without waves of its own. No view of the frontend draws the `tree` or the agents table of `waves.list`: plans,
-    their waves, tasks and agents come from `brainstorm.get` (the Plans tab), and a wave outside a plan shows on the board
-  - Decisions taken for the owner stand at the end of the Plans tab (`DecidedForYou.tsx`)
-- **Brainstorm** (`features/factory/panel/FactorySidebar.tsx`, `BrainstormCards.tsx`, `useBrainstorm.ts`): the factory panel's
-  Plans tab, for a session with a brainstorm (`waves.list`'s `brainstormRef`; the panel reads no other part of the brainstorm there, the content comes from `brainstorm.get`)
+    their waves, tasks and agents come from `brainstorm.get` (the factory overview), and a wave outside a plan shows on the board
+  - Decisions taken for the owner stand at the end of the overview (`DecidedForYou.tsx`)
+- **Brainstorm** (`features/factory/panel/FactorySidebar.tsx`, `BrainstormCards.tsx`, `useBrainstorm.ts`): the content of
+  the factory overview, from `brainstorm.get`. The session's own brainstorm comes from `waves.list`'s `brainstormRef`
   - A flat overview (`brainstormOverview.ts`, contract brainstorm-overview): one card per idea and per plan, shown once,
     in the groups Planning (Needs you, Ideas, Parked), Building and Landed; above them the Decide section with all that waits on the owner
   - Idea and plan refer to each other by name, never by nesting; a click on a reference opens that card's document
-  - A plan's card holds its tree (`PlanTree.tsx`): specifications, their tasks and agents with time and cost; an agent's row opens its window
-  - A card's title opens its document (`BrainstormDocument.tsx`) in place of the list: texts, questions, decisions, points, feedback
+  - A plan's card holds its tree (`PlanTree.tsx`): specifications, their tasks and agents with time and cost; an agent's row opens its page
+  - A card's title opens its document (`BrainstormDocument.tsx`) beside the tab: texts, questions, decisions, points, feedback
     and the chain of records a plan came from
   - The accent dot only marks what needs the owner
   - The owner renames, edits texts in place, deletes (cards and question, decision, specification lines) and parks or
@@ -653,8 +654,7 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   - A Tree/Graph switch (per device, Graph first) shows the plans in scope as this list or as a graph (`planGraph/`) that opens
     plans into waves and tasks; an answer without `work` (older release) has only the list
     - A wave's link to a wave of another plan is drawn between the two, and ends at the plan's card where that plan is closed
-  - A selected card's details panel answers its open decisions, approves or parks a plan and leads to its related cards and
-    its agents' windows; a figure the factory does not know reads "unknown"
+  - A card's page (`FactoryItemPage.tsx`) also tells its state, links and agents and answers its open decisions; a figure the factory does not know reads "unknown"
   - In Graph the Decide section starts closed, with its count; ideas and fast-lane tasks are only in Tree
   - Every open question has an `Answer` field: Enter records a decision by the user from the question and its ideas
     (first line the title, the rest the text), Shift+Enter a newline, Esc clears, blur keeps the draft
@@ -662,8 +662,8 @@ A task keeps the settings it started with; a wave resolves its settings once at 
     `Withdraw approval` replaces the button; approval may be written while the start is refused
   - A missed start needs no open client: at its start and every 5 minutes the backend asks for due plans and wakes the
     finding explainers, never in a preview (`src/lib/factory_client/plan_starts.py`)
-  - A refused action shows the core's message on its card until dismissed (held by card id in `FactorySidebar.tsx`);
-    only the read error stays at the panel top
+  - A refused action shows the core's message on its card until dismissed (`cardRuns.ts`);
+    only the read error stays at the top
 - **Context panel** (`features/pi/ContextPanel.tsx`, `agentContext.ts`): a pinned right-panel tab showing an agent's
   first context (`contexts.get`, agent handle `<type>:<id>`)
   - A bar of its parts in order with tokens and cached share; each part expands to its text; a picker when the agent
@@ -673,8 +673,8 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   questions, each gate with duration and failed output, the review with findings, the merge.
 - **Brief** (task view pane, `taskBrief.ts`): the task's request as markdown, its final message once it is finished,
   then what was said to and by its coder in order: messages sent to it, its questions, the message that ended each of
-  its turns, failed gates, rejecting reviews. A click on a coder in a Pi tab's factory panel floats the same text in its agent window
-  (`AgentWindow.tsx`).
+  its turns, failed gates, rejecting reviews. A click on a coder in the factory overview opens the same text as its page
+  (`AgentPage.tsx`).
 - **Terminal**: `factory-tui` (read-only), or `factory waves.list`, `factory tasks.list`, `factory waves.get`.
 - **Logs**: the backend logs failed or slow (> 5 s) genai-host calls; genai-host logs its slow requests and event-loop stalls.
   A runner logs next to its record under `<agent dir>/factory/`.
@@ -779,7 +779,7 @@ thread-workspaces).
 - **After a Merge** the factory runs `merge_gates` ([Checks](#checks-the-ci)) on the landed commit in the background; the
   merge stands whatever they say
   - The branch icon's label and popover say how the run ended; a failed one turns the icon red and names the factory's
-    fix task, which opens in the agent window
+    fix task, which opens as its agent's page
   - A factory release without the full run shows only the merge
 - **No turn runs in an ended workspace**: its folder is a factory slot other work may get; the thread keeps one
   transcript notice of the landing or release

@@ -25,7 +25,7 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/factory/AgentWindow.tsx`](AgentWindow.tsx.md)
+- [`src/frontend/features/factory/AgentPage.tsx`](AgentPage.tsx.md)
 
 ## Interfaces
 

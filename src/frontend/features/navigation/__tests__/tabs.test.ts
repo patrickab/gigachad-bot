@@ -283,3 +283,19 @@ describe("factory tabs", () => {
     expect(tabLocation(task, () => undefined)).toEqual({ category: "factory", file: "task" })
   })
 })
+
+describe("a file shown as a view", () => {
+  const view = (path: string, isFileView: boolean): Tab => ({ ...nextTab(), id: path, workspaceItem: { kind: "view", view: "file", path, projectSlug: null, viewName: "a.png", isFileView } })
+
+  it("follows its file, and closes with it", () => {
+    const tab = view("/plots/a.png", true)
+    expect(renamedTab(tab, "/plots/a.png", "/plots/b.png").workspaceItem).toMatchObject({ path: "/plots/b.png", viewName: undefined })
+    expect(tabsAfterRemoval([tab, nextTab()], "/plots", tab.id, nextTab).tabs).toHaveLength(1)
+  })
+
+  it("leaves a view alone whose path is no file", () => {
+    const tab = view("/plots/a.png", false)
+    expect(renamedTab(tab, "/plots/a.png", "/plots/b.png")).toBe(tab)
+    expect(tabsAfterRemoval([tab, nextTab()], "/plots", tab.id, nextTab).tabs).toHaveLength(2)
+  })
+})

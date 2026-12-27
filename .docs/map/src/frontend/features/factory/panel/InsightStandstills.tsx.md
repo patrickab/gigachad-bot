@@ -1,6 +1,6 @@
 # `src/frontend/features/factory/panel/InsightStandstills.tsx`
 
-The Analytics tab's view of standstills: how often and how long waves stood still while nobody was asked (contract…
+The analytics page's view of standstills: how often and how long waves stood still while nobody was asked (contract…
 
 ## Directory
 

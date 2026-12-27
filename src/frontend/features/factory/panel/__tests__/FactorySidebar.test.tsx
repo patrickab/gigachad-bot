@@ -1,10 +1,7 @@
-// Tests of the Brainstorm tab (FactorySidebar, BrainstormCards, BrainstormDocument) over the flat overview: sections, cards,
-// documents and their tabs, the way back, the stored open document, the plan's architect window, robustness, placeholders and
-// the file-panel tab with its Plans and Analytics tabs.
-import { useRef, type ComponentProps } from "react"
+// Tests of the factory overview (FactorySidebar, BrainstormCards) and the pages it opens (FactoryItemPage, BrainstormDocument): sections, cards, documents
+// and their tabs, the plan's architect, robustness, placeholders and what is read while the overview is out of sight.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { MessageCircleQuestion } from "lucide-react"
 import type { BrainstormRecordName, GraphStatus } from "agent-factory/answers"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { narrowBrainstorm, type Brainstorm, type BrainstormGraphNode, type BrainstormItem, type BrainstormRef } from "@/lib/domain/brainstorm"
@@ -29,17 +26,9 @@ vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ availa
 
 import { CAPTURED_RELEASE_STATUS } from "@/lib/domain/__tests__/releaseStatusCaptured"
 import { CAPTURED_TASKS_LIST } from "@/lib/domain/__tests__/tasksListCaptured"
-import { TabContext, type TabContextValue } from "@/contexts/TabContext"
-import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
-import { FilePanelProvider, FilePanelSlot, FilePanelToggle, PinnedPanel, useOpenFile } from "@/features/editor/FilePanel"
 import { AgentWindowContext } from "../agentWindow"
-import { FactoryBrainstorm, FactorySidebar } from "../FactorySidebar"
-
-/** The brainstorm in a scrolling element, as the factory panel shows it. */
-function ScrolledBrainstorm(props: Omit<ComponentProps<typeof FactoryBrainstorm>, "scrollerRef">) {
-  const scrollerRef = useRef<HTMLDivElement>(null)
-  return <div ref={scrollerRef} className="overflow-y-auto"><FactoryBrainstorm {...props} scrollerRef={scrollerRef} /></div>
-}
+import { FactorySidebar } from "../FactorySidebar"
+import { BrainstormWithPage } from "./brainstormWithPage"
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
 
@@ -152,7 +141,7 @@ afterEach(() => {
 })
 
 const renderBrainstorm = async (brainstormRef = REF) => {
-  render(<ScrolledBrainstorm brainstormRef={brainstormRef} origin="session-1" />)
+  render(<BrainstormWithPage brainstormRef={brainstormRef} origin="session-1" />)
   await screen.findByRole("group", { name: "Map idea" })
 }
 const section = (title: string) => screen.getByRole("region", { name: title })
@@ -210,7 +199,7 @@ describe("FactoryBrainstorm overview", () => {
 
     fireEvent.click(within(card("Map idea")).getByRole("button", { name: "lean-3" }))
     const page = documentPage("lean-3")
-    expect(screen.queryByRole("region", { name: "Needs you" })).toBeNull()
+    expect(screen.getByRole("region", { name: "Needs you" })).toBeInTheDocument()
     expect(within(page).getByRole("heading", { level: 2, name: "lean-3" })).toBeInTheDocument()
     const headings = within(page).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)
     expect(headings).toEqual(["Comes from", "Questions", "Decisions", "Specifications"])
@@ -250,56 +239,33 @@ describe("FactoryBrainstorm overview", () => {
     expect(within(documentPage("lean-3")).getByRole("tab", { name: "Typed store, done" })).toHaveAttribute("aria-selected", "true")
   })
 
-  it("goes back to the list with its open sections and scroll position", async () => {
+  it("marks the card whose document is open and keeps the list as it was", async () => {
     await renderBrainstorm()
     fireEvent.click(sectionToggle("Landed"))
-    const scroller = section("Landed").closest(".overflow-y-auto") as HTMLElement
-    scroller.scrollTop = 120
-
     fireEvent.click(within(card("overview")).getByRole("button", { name: "overview" }))
-    expect(documentPage("overview")).toBeInTheDocument()
-    expect(scroller.scrollTop).toBe(0)
 
-    fireEvent.click(screen.getByRole("button", { name: "Back to the list" }))
-    expect(screen.queryByRole("article")).toBeNull()
+    expect(documentPage("overview")).toBeInTheDocument()
     expect(sectionToggle("Landed")).toHaveAttribute("aria-expanded", "true")
-    expect(scroller.scrollTop).toBe(120)
-    expect(localStorage.getItem(`brainstorm-document:${REF.store}`)).toBeNull()
+    expect(within(card("overview")).getByRole("button", { name: "overview" })).toHaveAttribute("aria-current", "true")
+    expect(card("lean-3").querySelector("[aria-current=true]")).toBeNull()
   })
 
-  it("keeps the open document and tab across a re-read and a remount, stored per brainstorm store", async () => {
+  it("keeps the document's tab across a re-read", async () => {
     await renderBrainstorm()
     fireEvent.click(within(card("overview")).getByRole("button", { name: "overview" }))
     fireEvent.click(screen.getByRole("tab", { name: "feat(pi): flat overview" }))
     const panel = screen.getByRole("tabpanel")
-
     const readCount = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.get").length
     const readsBefore = readCount()
-    fireEvent.click(screen.getByRole("button", { name: "Approve" }))
+    fireEvent.click(within(card("overview")).getByRole("button", { name: "Approve" }))
     await waitFor(() => expect(readCount()).toBeGreaterThan(readsBefore))
     expect(screen.getByRole("tabpanel")).toBe(panel)
     expect(screen.getByRole("tab", { name: "feat(pi): flat overview" })).toHaveAttribute("aria-selected", "true")
-
-    cleanup()
-    render(<ScrolledBrainstorm brainstormRef={REF} origin="session-1" />)
-    expect(await screen.findByRole("tab", { name: "feat(pi): flat overview", selected: true })).toBeInTheDocument()
-
-    cleanup()
-    await renderBrainstorm({ ...REF, store: "repo/other" })
-    expect(screen.queryByRole("article")).toBeNull()
-  })
-
-  it("falls back to the list when the stored document's record is gone", async () => {
-    localStorage.setItem(`brainstorm-document:${REF.store}`, JSON.stringify({ documentId: "gone", tab: "overview" }))
-    await renderBrainstorm()
-
-    expect(screen.queryByRole("article")).toBeNull()
-    expect(localStorage.getItem(`brainstorm-document:${REF.store}`)).toBeNull()
   })
 
   it("opens a specification's plan in its architect's window from its tree row", async () => {
     const openAgentWindow = vi.fn()
-    render(<AgentWindowContext.Provider value={openAgentWindow}><ScrolledBrainstorm brainstormRef={REF} origin="session-1" /></AgentWindowContext.Provider>)
+    render(<AgentWindowContext.Provider value={openAgentWindow}><BrainstormWithPage brainstormRef={REF} origin="session-1" /></AgentWindowContext.Provider>)
     fireEvent.click(within(await screen.findByRole("group", { name: "building-plan" })).getByRole("button", { name: /architect/ }))
 
     expect(openAgentWindow).toHaveBeenCalledWith("architect:repo/building-plan")
@@ -345,7 +311,7 @@ describe("FactoryBrainstorm overview", () => {
     api.callFactory.mockImplementation((action: string) => action === "tasks.list"
       ? Promise.resolve({ tasks: [] })
       : new Promise((_, reject) => { failRead = reject }))
-    render(<ScrolledBrainstorm brainstormRef={REF} origin="session-1" />)
+    render(<BrainstormWithPage brainstormRef={REF} origin="session-1" />)
     expect(screen.getByText("Loading the brainstorm…")).toBeInTheDocument()
 
     await act(async () => failRead(new api.ApiError("undefined is not an object", 500, "failed")))
@@ -354,182 +320,35 @@ describe("FactoryBrainstorm overview", () => {
   })
 })
 
-function WorkingDirectory({ directory }: { directory: string }) {
-  useTabWorkingDirectory(directory)
-  return null
-}
-
-function OpenFileButton({ path }: { path: string }) {
-  const openFile = useOpenFile()
-  return <button onClick={() => openFile(path)}>open file</button>
-}
-
-/** Stands in for the side-question tab of `features/pi`: another pinned tab of the panel. */
-function SideQuestionTab({ onClose }: { onClose: () => void }) {
-  return <PinnedPanel id="btw" label="btw" icon={MessageCircleQuestion} order={1} onClose={onClose} revealKey="btw-1">why?</PinnedPanel>
-}
-
-describe("FactorySidebar in the file panel", () => {
-  it("shares one panel with btw and an open file: tabs in order, the file named relative to the working directory", async () => {
-    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
-    const tab = { tab: { id: "tab-1" } } as TabContextValue
-    const closeSideQuestion = vi.fn()
-    render(
-      <TabContext.Provider value={tab}>
-        <FilePanelProvider>
-          <WorkingDirectory directory="/git/repo" />
-          <FactorySidebar factory={{ brainstorm: REF, waves: [] }} origin="session-1" />
-          <SideQuestionTab onClose={closeSideQuestion} />
-          <OpenFileButton path="/git/repo/docs/plot.png" />
-          <FilePanelSlot />
-        </FilePanelProvider>
-      </TabContext.Provider>,
-    )
-    const tabNames = () => within(screen.getByRole("tablist", { name: "Panel tabs" })).getAllByRole("tab").map((tabButton) => tabButton.textContent)
-    expect(tabNames()).toEqual(["Factory", "btw"])
-    expect(screen.getByRole("tab", { name: "btw" })).toHaveAttribute("aria-selected", "true")
-
-    fireEvent.click(screen.getByRole("button", { name: "open file" }))
-    expect(await screen.findByRole("tab", { name: "docs/plot.png" })).toBeInTheDocument()
-    expect(screen.getAllByRole("complementary", { name: "File panel" })).toHaveLength(1)
-    expect(tabNames()).toEqual(["Factory", "btw", "docs/plot.png"])
-    expect(screen.getByRole("tab", { name: "docs/plot.png" })).toHaveAttribute("aria-selected", "true")
-
-    fireEvent.click(screen.getByRole("tab", { name: "Factory" }))
-    expect(screen.getByRole("tab", { name: "Factory" })).toHaveAttribute("aria-selected", "true")
-    fireEvent.click(screen.getByRole("button", { name: "Global" }))
-    const ideaCard = within(await screen.findByRole("group", { name: "Map idea" }))
-    fireEvent.click(ideaCard.getByRole("button", { name: "Park" }))
-    await waitFor(() => expect(api.callFactory).toHaveBeenCalledWith(
-      "brainstorm.call", expect.objectContaining({ record: "idea", op: "edit", data: { parked: "yes" } }), { origin: "session-1" },
-    ))
-
-    fireEvent.click(screen.getByRole("button", { name: "Close btw" }))
-    expect(closeSideQuestion).toHaveBeenCalled()
-  })
-})
-
 describe("FactorySidebar reads", () => {
-  const PLAN_READS = ["brainstorm.get", "tasks.list"]
-  const PANEL_READS = [...PLAN_READS, "release.status"]
   const [RUNNING_TASK] = CAPTURED_TASKS_LIST.tasks
-  const showOtherPanelTab = () => fireEvent.click(screen.getByRole("tab", { name: "btw" }))
-  const showFactoryTab = () => fireEvent.click(screen.getByRole("tab", { name: "Factory" }))
-  const collapsePanel = () => fireEvent.click(screen.getByRole("button", { name: "Close file panel" }))
-  const expandPanel = () => fireEvent.click(screen.getByRole("button", { name: "Open file panel" }))
-  const showAnalytics = () => fireEvent.click(screen.getByRole("tab", { name: "Analytics" }))
-  const showPlans = () => fireEvent.click(screen.getByRole("tab", { name: "Plans" }))
+  const READS = ["brainstorm.get", "tasks.list", "release.status"]
 
-  it.each([
-    ["another panel tab shows", PANEL_READS, showOtherPanelTab, showFactoryTab],
-    ["the panel is collapsed", PANEL_READS, collapsePanel, expandPanel],
-    ["another factory view shows", PLAN_READS, showAnalytics, showPlans],
-  ])("rest while %s; shown again, the last cards stay until the current ones arrive", async (_name, restingReads, hide, show) => {
+  it("rest while the overview is out of sight; shown again, the last cards stay until the current ones arrive", async () => {
     api.callFactory.mockImplementation(async (action: string) => {
       if (action === "brainstorm.get") return BRAINSTORM
       if (action === "tasks.list") return { tasks: [RUNNING_TASK] }
       if (action === "release.status") return CAPTURED_RELEASE_STATUS
       throw new api.ApiError("unknown", 404, "not_found")
     })
-    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
-    render(
-      <TabContext.Provider value={{ tab: { id: "tab-1" } } as TabContextValue}>
-        <FilePanelProvider>
-          <FactorySidebar factory={{ brainstorm: REF, waves: [] }} />
-          <SideQuestionTab onClose={vi.fn()} />
-          <FilePanelToggle />
-          <FilePanelSlot />
-        </FilePanelProvider>
-      </TabContext.Provider>,
-    )
+    const overview = (isShown: boolean) => <FactorySidebar brainstormRef={REF} hasBrainstorm={false} origin={null} isShown={isShown} onOpenItem={vi.fn()} />
+    const { rerender } = render(overview(true))
     const readCounts = () => [
-      ...restingReads.map((read) => api.callFactory.mock.calls.filter(([action]) => action === read).length),
+      ...READS.map((read) => api.callFactory.mock.calls.filter(([action]) => action === read).length),
       api.listDecided.mock.calls.length,
       api.listOpenAsks.mock.calls.length,
     ]
-    showFactoryTab()
     await screen.findByRole("group", { name: "Map idea" })
     await screen.findByRole("group", { name: RUNNING_TASK.title })
 
-    hide()
+    rerender(overview(false))
     const readsBefore = readCounts()
     await act(async () => notices.listeners.forEach((listener) => { void listener() }))
     expect(readCounts()).toEqual(readsBefore)
 
-    show()
+    rerender(overview(true))
     expect(screen.getByRole("group", { name: "Map idea" })).toBeInTheDocument()
     expect(screen.getByRole("group", { name: RUNNING_TASK.title })).toBeInTheDocument()
     await waitFor(() => expect(readCounts()).toEqual(readsBefore.map((count) => count + 1)))
-  })
-})
-
-describe("FactorySidebar tabs", () => {
-  const renderPanel = () => render(
-    <TabContext.Provider value={{ tab: { id: "tab-1" } } as TabContextValue}>
-      <FilePanelProvider>
-        <FactorySidebar factory={{ brainstorm: REF, waves: [] }} />
-        <FilePanelSlot />
-      </FilePanelProvider>
-    </TabContext.Provider>,
-  )
-  const factoryTabs = () => screen.getByRole("tablist", { name: "Factory views" })
-  const factoryTab = (name: string) => within(factoryTabs()).getByRole("tab", { name })
-  const scroller = () => screen.getByRole("tabpanel", { name: "Plans" }).closest(".overflow-y-auto") as HTMLElement
-
-  beforeEach(() => vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} }))
-
-  it("shows Plans, Analytics and Docs, no Tree tab, Analytics also without waves of its own", async () => {
-    renderPanel()
-    expect(within(factoryTabs()).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Plans", "Analytics", "Docs"])
-    expect(factoryTab("Plans")).toHaveAttribute("aria-selected", "true")
-    expect(await screen.findByRole("group", { name: "Map idea" })).toBeInTheDocument()
-
-    fireEvent.click(factoryTab("Analytics"))
-    expect(screen.getByRole("tabpanel", { name: "Analytics" })).toHaveTextContent("All waves")
-  })
-
-  it("opens Plans when the tab stored before settings moved to the server is the removed Tree", async () => {
-    localStorage.setItem("factory-panel-tab", "tree")
-    renderPanel()
-    expect(factoryTab("Plans")).toHaveAttribute("aria-selected", "true")
-    expect(await screen.findByRole("group", { name: "Map idea" })).toBeInTheDocument()
-  })
-
-  it("opens the last open tab after a remount", () => {
-    renderPanel()
-    fireEvent.click(factoryTab("Analytics"))
-    cleanup()
-
-    renderPanel()
-    expect(factoryTab("Analytics")).toHaveAttribute("aria-selected", "true")
-  })
-
-  it("keeps the stored open tab's content when switching away from it first", () => {
-    renderPanel()
-    fireEvent.click(factoryTab("Analytics"))
-    cleanup()
-    renderPanel()
-    const content = screen.getByRole("tabpanel", { name: "Analytics" }).firstElementChild
-    expect(content).not.toBeNull()
-
-    fireEvent.click(factoryTab("Plans"))
-    fireEvent.click(factoryTab("Analytics"))
-    expect(screen.getByRole("tabpanel", { name: "Analytics" }).firstElementChild).toBe(content)
-  })
-
-  it("restores each tab's scroll position when switching away and back", async () => {
-    renderPanel()
-    await screen.findByRole("group", { name: "Map idea" })
-    const scrollingArea = scroller()
-    scrollingArea.scrollTop = 120
-
-    fireEvent.click(factoryTab("Analytics"))
-    expect(scrollingArea.scrollTop).toBe(0)
-    scrollingArea.scrollTop = 40
-
-    fireEvent.click(factoryTab("Plans"))
-    expect(scrollingArea.scrollTop).toBe(120)
-    fireEvent.click(factoryTab("Analytics"))
-    expect(scrollingArea.scrollTop).toBe(40)
   })
 })

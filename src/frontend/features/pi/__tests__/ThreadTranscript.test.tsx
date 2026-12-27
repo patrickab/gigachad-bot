@@ -271,7 +271,7 @@ describe("pruned context", () => {
   })
 })
 
-describe("browser screenshots", () => {
+describe("tool images", () => {
   const image = (id: string) => ({ url: `/api/threads/t/images/${id}`, mimeType: "image/png" })
   const call = (callId: string, toolName: string): ThreadItem =>
     ({ kind: "toolCall", itemId: `call-${callId}`, callId, toolName, args: {}, result: { content: callId, isError: false, images: [image(callId)] } })
@@ -280,28 +280,37 @@ describe("browser screenshots", () => {
   const shownImages = (container: HTMLElement) => [...container.querySelectorAll("img")].map((img) => img.src.split("/").at(-1))
 
   it("show below closed process details and in their call's row once open, never twice", () => {
-    const items = [prompt, call("shot", "mcp__gigachad__browser"), call("other", "render_plot"), answer]
+    const items = [prompt, call("shot", "mcp__gigachad__browser"), call("other", "codemode"), answer]
     const { container } = render(<ThreadTranscript transcript={transcriptOf(items)} fileLinks={fileLinks} />)
-    expect(shownImages(container)).toEqual(["shot"])
+    expect(shownImages(container)).toEqual(["shot", "other"])
     fireEvent.click(screen.getByRole("button", { name: /Process details/ }))
     expect(shownImages(container)).toEqual(["shot", "other"])
   })
 
   it("stay in a pruned box while the summary that covers their call is closed", () => {
     const items: ThreadItem[] = [
-      prompt, call("shot", "browser"), call("other", "render_plot"),
+      prompt, call("shot", "browser"), call("other", "codemode"),
       { kind: "contextPruned", itemId: "prune-1", callIds: ["shot", "other"], summary: "Fact", freedTokens: 10 }, answer,
     ]
     const { container } = render(<ThreadTranscript transcript={transcriptOf(items)} fileLinks={fileLinks} />)
     expect(screen.queryByText(/Process details/)).toBeNull()
-    expect(shownImages(container)).toEqual(["shot"])
+    expect(shownImages(container)).toEqual(["shot", "other"])
     expect(container.querySelector("[data-pruned-call~='shot'] img")).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: /^Pruned context/ }))
     expect(shownImages(container)).toEqual(["shot", "other"])
   })
 
+  it("each show once when calls of the same tool come and go", () => {
+    const draw = (...ids: string[]) => <ThreadTranscript transcript={transcriptOf([prompt, ...ids.map((id) => call(id, "codemode")), answer])} fileLinks={fileLinks} />
+    const { container, rerender } = render(draw("b1", "b2"))
+    for (const ids of [["b1", "b2"], ["c0", "b1", "b2"], ["c0"]]) {
+      rerender(draw(...ids))
+      expect(shownImages(container)).toEqual(ids)
+    }
+  })
+
   it("show in a collapsed turn", () => {
-    const { container } = render(<ThreadTranscript transcript={transcriptOf([prompt, call("shot", "browser"), answer, ...history(6).slice(2)])} fileLinks={fileLinks} />)
+    const { container } = render(<ThreadTranscript transcript={transcriptOf([prompt, call("shot", "codemode"), answer, ...history(6).slice(2)])} fileLinks={fileLinks} />)
     expect(shownImages(container)).toEqual(["shot"])
     expect(container.querySelector(".gc-turn-preview img")).toBeTruthy()
   })

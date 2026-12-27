@@ -31,6 +31,7 @@ Facts:
 
 - [`src/frontend/components/ui/SidebarTakeover.tsx`](../../components/ui/SidebarTakeover.tsx.md)
 - [`src/frontend/components/ui/snap-view/SidebarView.tsx`](../../components/ui/snap-view/SidebarView.tsx.md)
+- [`src/frontend/components/ui/snap-view/sidebarTools.ts`](../../components/ui/snap-view/sidebarTools.ts.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/chat/ChatContainer.tsx`](../../features/chat/ChatContainer.tsx.md)
@@ -50,11 +51,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppSidebar`](#interface-AppSidebar) | constant | ×1 | ×1 | The sidebar of the tab in front, fed only by stable callbacks and stores the chat stream never touches. | `src/frontend/app/_components/AppSidebar.tsx:36-71` |
+| [`AppSidebar`](#interface-AppSidebar) | constant | ×1 | ×1 | The sidebar of the tab in front, fed only by stable callbacks and stores the chat stream never touches. | `src/frontend/app/_components/AppSidebar.tsx:37-73` |
 
 <a id="interface-AppSidebar"></a>
 
-**`AppSidebar`** · `src/frontend/app/_components/AppSidebar.tsx:36-71` · constant · ×1 files · ×1 uses
+**`AppSidebar`** · `src/frontend/app/_components/AppSidebar.tsx:37-73` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const AppSidebar

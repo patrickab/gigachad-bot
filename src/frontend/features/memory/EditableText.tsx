@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 /**
  * Text that turns into an input on click: Enter saves, Shift+Enter adds a line when `multiline`, Esc cancels.
  *
- * - `onCommit` runs only for a changed, non-empty value
+ * - `onCommit` runs only for a changed, non-empty value; `seen` is the value the editing began with, as `value` may change meanwhile
  * - `onDone` runs whenever editing ends, `startEditing` opens it in edit mode (new entries)
  */
 export function EditableText({ value, label, multiline = false, startEditing = false, className, onCommit, onDone }: {
@@ -16,11 +16,12 @@ export function EditableText({ value, label, multiline = false, startEditing = f
   multiline?: boolean
   startEditing?: boolean
   className?: string
-  onCommit: (next: string) => void
+  onCommit: (next: string, seen: string) => void
   onDone?: () => void
 }) {
   const [editing, setEditing] = useState(startEditing)
   const [draft, setDraft] = useState(value)
+  const [seen, setSeen] = useState(value)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   // Grow with wrapped lines, not only explicit newlines.
@@ -39,13 +40,13 @@ export function EditableText({ value, label, multiline = false, startEditing = f
 
   const commit = () => {
     const next = draft.trim()
-    if (next && next !== value) onCommit(next)
+    if (next && next !== seen) onCommit(next, seen)
     stop()
   }
 
   if (!editing) {
     return (
-      <button onClick={() => { setDraft(value); setEditing(true) }} aria-label={`Edit ${label}`}
+      <button onClick={() => { setDraft(value); setSeen(value); setEditing(true) }} aria-label={`Edit ${label}`}
         className={cn("block w-full whitespace-pre-wrap rounded text-left", className)}>
         {value || <span className="text-ink-faint">Empty</span>}
       </button>

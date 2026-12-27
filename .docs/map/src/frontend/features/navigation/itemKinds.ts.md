@@ -43,13 +43,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ITEM_KINDS`](#interface-ITEM_KINDS) | constant | ×3 | ×9 |  | `src/frontend/features/navigation/itemKinds.ts:33-91` |
+| [`ITEM_KINDS`](#interface-ITEM_KINDS) | constant | ×3 | ×5 |  | `src/frontend/features/navigation/itemKinds.ts:37-101` |
 | [`ShownName`](#interface-ShownName) | type | ×1 | ×2 | The display name project `slug` gives its file `path`, if any. | `src/frontend/features/navigation/itemKinds.ts:10` |
+| [`holdsFile`](#interface-holdsFile) | constant | ×1 | ×4 | Whether `item` holds a file: by its kind, or as a view of one. | `src/frontend/features/navigation/itemKinds.ts:35` |
 | [`ItemKind`](#interface-ItemKind) | interface | ×0 | ×0 |  | `src/frontend/features/navigation/itemKinds.ts:18-27` |
 
 <a id="interface-ITEM_KINDS"></a>
 
-**`ITEM_KINDS`** · `src/frontend/features/navigation/itemKinds.ts:33-91` · constant · ×3 files · ×9 uses
+**`ITEM_KINDS`** · `src/frontend/features/navigation/itemKinds.ts:37-101` · constant · ×3 files · ×5 uses
 
 ```ts
 export const ITEM_KINDS: Record<WorkspaceItem["kind"], ItemKind>
@@ -64,6 +65,16 @@ export type ShownName
 ```
 
 The display name project `slug` gives its file `path`, if any.
+
+<a id="interface-holdsFile"></a>
+
+**`holdsFile`** · `src/frontend/features/navigation/itemKinds.ts:35` · constant · ×1 files · ×4 uses
+
+```ts
+export const holdsFile
+```
+
+Whether `item` holds a file: by its kind, or as a view of one.
 
 <a id="interface-ItemKind"></a>
 

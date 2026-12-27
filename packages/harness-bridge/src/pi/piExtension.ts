@@ -49,9 +49,14 @@
 //     file's own projection is asked instead
 //   - Trap: the `context` handler must run last, so nothing may load a `context` extension after this one. A session
 //     without a stored setup loads its discovered extensions later: their edits are missed, at the price of the cache
+// - Images of nested calls: Pi hands the results of a script's calls only to the script, so a screenshot it does not
+//   return would be lost to the user. The `tool_result` handler keeps their images and adds those the script's own
+//   result lacks to its `details.nestedImages`: stored in the session file and shown, never sent to the model.
+//   Pi resizes a large image after that handler, so the script may hold a smaller one: both count as the same image.
+//   Only the latest `MAX_NESTED_IMAGES` are kept; `details.nestedImagesLeftOut` counts the others, for the transcript to say
 // - Pi lists the commands in `get_commands`: the engine's `commands` hides every name in `ENGINE_COMMANDS`, and
 //   `runCommand` refuses them as unknown. A command registered here must be listed there
-// - No import but Pi's own packages, and those only while a question is asked: Pi loads this file by path into its own
+// - No import but Pi's own packages, and those only while a question is asked or an image compared: Pi loads this file by path into its own
 //   process, where harness-bridge's package does not resolve, and the service imports it for its constants. The record types therefore repeat `TURN_MARKER_TYPE` / `STEER_MARK_TYPE` / `INJECTED_CONTEXT_TYPE` /
 //   `TURN_HANDLED_TYPE` / `STEP_STOP_TYPE` of `transcriptItems.ts`; they must stay equal
 // - A further command or event handler of the engine is added here, inside `registerHarnessBridge`
@@ -111,6 +116,10 @@ type SessionMessage = Projection["messages"][number];
 /** A request the session sent: its messages without the system ones, the system prompt, and the conversation it came from. */
 type SentRequest = { messages: SessionMessage[]; systemPrompt: string; projection: Projection };
 
+/** The most images of nested calls one result keeps, the latest ones: a script may take screenshots in a loop. */
+const MAX_NESTED_IMAGES = 20;
+const NO_NESTED_IMAGES: NestedImages = { images: [], leftOut: 0 };
+
 /** One tool call of a step, as `RunStep.calls` lists it. */
 export type StepCall = { callId: string; name: string; isError: boolean };
 
@@ -122,6 +131,10 @@ type MessageEndEvent = { message: { role: string; timestamp?: number } };
 type CommandContext = ExtensionContext & {
   navigateTree(targetId: string, options?: Record<string, unknown>): Promise<{ cancelled: boolean }>;
 };
+type ToolResultEvent = { toolCallId: string; parentToolCallId?: string; content: { type: string }[]; details?: unknown };
+type ImageBlock = { type: "image"; data: string; mimeType: string };
+/** Images of a call's nested calls; `leftOut`: how many earlier ones `MAX_NESTED_IMAGES` dropped. */
+type NestedImages = { images: ImageBlock[]; leftOut: number };
 type CustomMessage = { customType: string; content: string; display: boolean; details: unknown };
 type SendMessageOptions = { triggerTurn?: boolean; deliverAs?: "steer" };
 
@@ -135,6 +148,7 @@ type PiExtensionApi = {
   sendMessage(message: CustomMessage, options?: SendMessageOptions): void;
   on(event: "agent_start" | "agent_settled", handler: () => unknown): void;
   on(event: "turn_end", handler: (event: TurnEndEvent, context: ExtensionContext) => Promise<void>): void;
+  on(event: "tool_result", handler: (event: ToolResultEvent, context: ExtensionContext) => Promise<{ details: unknown } | undefined>): void;
   on(event: "message_end", handler: (event: MessageEndEvent) => unknown): void;
   on(event: "context", handler: (event: { messages: SessionMessage[] }, context: ExtensionContext) => unknown): void;
   getThinkingLevel(): ThinkingLevel | "off";
@@ -208,8 +222,34 @@ export default function registerHarnessBridge(pi: PiExtensionApi): void {
   pi.on("agent_start", () => {
     if (!isTurnOpen) openTurn(crypto.randomUUID());
   });
+  const nestedImages = new Map<string, NestedImages>();
+  pi.on("tool_result", async ({ toolCallId, parentToolCallId, content, details }, context) => {
+    const ownImages = content.filter((block): block is ImageBlock => block.type === "image");
+    const { images: fromCalls, leftOut } = nestedImages.get(toolCallId) ?? NO_NESTED_IMAGES;
+    nestedImages.delete(toolCallId);
+    if (parentToolCallId !== undefined) {
+      const siblings = nestedImages.get(parentToolCallId) ?? NO_NESTED_IMAGES;
+      const images = uniqueImages([...siblings.images, ...fromCalls, ...ownImages]);
+      const kept = images.slice(-MAX_NESTED_IMAGES);
+      const dropped = images.length - kept.length;
+      nestedImages.set(parentToolCallId, { images: kept, leftOut: siblings.leftOut + leftOut + dropped });
+      return undefined;
+    }
+    const shown = new Set(ownImages.map((image) => image.data));
+    const isNew = ({ data }: ImageBlock) => !shown.has(data) && shown.add(data);
+    const unreturned = fromCalls.filter(isNew);
+    const missing: ImageBlock[] = [];
+    for (const image of unreturned) {
+      const resized = await resizedImage(image, context);
+      if (resized === image || isNew(resized)) missing.push(resized);
+    }
+    if (missing.length === 0 && leftOut === 0) return undefined;
+    const leftOutField = leftOut === 0 ? {} : { nestedImagesLeftOut: leftOut };
+    return { details: { ...(details as object | undefined), nestedImages: missing, ...leftOutField } };
+  });
   pi.on("agent_settled", () => {
     isTurnOpen = false;
+    nestedImages.clear();
   });
   pi.on("turn_end", async (event, context) => {
     const { stopReason } = event.message;
@@ -231,6 +271,19 @@ export default function registerHarnessBridge(pi: PiExtensionApi): void {
     const isSteer = message.role === "user" && !isOpeningMessage;
     if (isSteer) pi.appendEntry(STEER_MARK_TYPE, { timestamp: message.timestamp });
   });
+}
+
+/** `images` without repeats, each at its latest place. */
+function uniqueImages(images: readonly ImageBlock[]): ImageBlock[] {
+  return [...new Map(images.toReversed().map((image) => [image.data, image])).values()].reverse();
+}
+
+/** The image as Pi hands it to the script, which it resizes only after the `tool_result` handlers; `image` itself where it fits. */
+async function resizedImage(image: ImageBlock, context: ExtensionContext): Promise<ImageBlock> {
+  const { resizeImage } = await import("@earendil-works/pi-coding-agent");
+  const limits = context.model?.inputLimits?.images?.resize;
+  const resized = await resizeImage(Buffer.from(image.data, "base64"), image.mimeType, limits);
+  return resized?.wasResized ? { type: "image", data: resized.data, mimeType: resized.mimeType } : image;
 }
 
 /** The model's answer to `content` after the session's own context; nothing is recorded and no tool runs. */

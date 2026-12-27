@@ -27,5 +27,5 @@ The notes as a graph: a dot per note, larger the longer its text, and a line per
 **`NoteGraph`** · `src/frontend/features/zettelkasten/NoteGraph.tsx:104-163` · function · ×1 files · ×1 uses
 
 ```tsx
-export function NoteGraph({ notes, onOpen }: { notes: readonly ZettelkastenEntry[]; onOpen: (name: string) => void })
+export function NoteGraph({ notes, onOpen }: { notes: readonly ZettelkastenEntry[]; onOpen: (name: string, title?: string) => void })
 ```
