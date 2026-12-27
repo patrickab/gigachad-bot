@@ -163,6 +163,7 @@ export function waveFold(over: Partial<EndedFold> = {}): EndedFold {
     orchestration: null,
     reviewBegan: true,
     gatedCommit: null,
+    mergeHold: { ms: 0, since: null },
     spent: { since: "2025-01-02T10:30:00.000Z", ms: {} },
     timeouts: [],
     kept: {

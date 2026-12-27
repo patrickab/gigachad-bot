@@ -217,7 +217,7 @@ async function reviewWhenUpstreamsMerged(fold: WaveFold, upstreams: readonly Wav
     return "again";
   }
   // A detail left from before would hide the wait, which the wave's view words itself.
-  const isNews = (now: WaveFold) => now.detail !== null || (built.built === true && !now.isBuilt);
+  const isNews = (now: WaveFold) => now.detail !== null || (built.built === true && now.mergeHold.since === null);
   const written = await appendWaveEvents(fold.id, (now) => (isUnchanged(now) && isNews(now) ? [{ kind: "stage", stage: "building", reason: null, ...built }] : null));
   if (written === null) return "wait";
   log(fold.id, `its tasks are done; it waits for ${holding.map(upstreamText).join("; ")}`);

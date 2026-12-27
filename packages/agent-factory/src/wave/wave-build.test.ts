@@ -567,6 +567,32 @@ describe("a wave that comes after another and builds on its branch", () => {
     }, 40_000);
   }
 
+  test("held back again after an added task was built it records the second hold, and an open hold appends nothing on further looks", async () => {
+    const { repo } = await waveAfterBuilt({});
+    const builtEvents = async () => (await readWave(WAVE())).events.filter((event) => event.kind === "stage" && event.built === true).length;
+    const running = runWave(WAVE());
+    await until(async () => (await builtEvents()) === 1, 20_000);
+    await lookTwice();
+    expect(await builtEvents()).toBe(1);
+
+    // The added task arrives already done, so the next look finds the wave built again.
+    const added = taskRecord(repo, "c", 3);
+    await writeTask(added);
+    setState("c", "done");
+    await appendWaveEvents(WAVE(), [
+      { kind: "tasks", tasks: [{ key: "c", title: "feat: Task c", request: "do c", after: [], id: added.id }] },
+      { kind: "task", key: "c", taskId: added.id, sessionId: added.sessionId },
+    ]);
+    await pokeWave(WAVE());
+    await until(async () => (await builtEvents()) === 2, 20_000);
+    await lookTwice();
+    const { mergeHold } = (await readWave(WAVE())).fold;
+    expect([await builtEvents(), mergeHold.since !== null, mergeHold.ms > 0]).toEqual([2, true, true]);
+
+    await callAction("waves.cancel", { id: WAVE() });
+    await running;
+  }, 40_000);
+
   test("an upstream that merged without changing a file lets it go on", async () => {
     const { repo, upstream } = await waveAfterBuilt({});
     loseAnnouncements();
