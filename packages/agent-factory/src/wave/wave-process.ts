@@ -2,8 +2,8 @@
  * What the wave runner process's steps share: its `CommandRunner` and stop flag, the log, stage changes, the held
  * review pi-slot and its background jobs. Imported only by the runner's modules (the plan stage in plan/ among them): its state is the process's.
  * - A stage change is a compare-and-append on the stage it left: a `waves.add` that came first wins
- * - Background jobs: at most one orchestrator turn and one review per task at a time (reviews of different tasks run
- *   together, queued only at the cap on reading folders); the runner awaits them before it ends
+ * - Background jobs: at most one orchestrator turn, one start of the map update and one review per task at a time (reviews
+ *   of different tasks run together, queued only at the cap on reading folders); the runner awaits them before it ends
  */
 import { writeFile } from "node:fs/promises";
 import { errorText, withoutPaths } from "../base/util.ts";
@@ -132,8 +132,8 @@ export function stopRunner(): void {
   runner.cancel();
 }
 
-/** What runs in the runner's background beside its looks: the orchestrator turn, a task's review (`reviewJob`). */
-type JobKind = "turn" | `review:${string}`;
+/** What runs in the runner's background beside its looks: the orchestrator turn, a task's review (`reviewJob`), the start of the map update. */
+type JobKind = "turn" | "map-update" | `review:${string}`;
 
 /** The background job of the review of the task `taskId`. */
 export const reviewJob = (taskId: string): JobKind => `review:${taskId}`;

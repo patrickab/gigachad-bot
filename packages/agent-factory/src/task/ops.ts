@@ -295,7 +295,7 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
       const recordAs: MergeRecord = { ...(await scope()), kind: "merge" };
       const changelog = [{ title: message.title, text: changelogText(message), origin: "Factory task" }];
       const render = wave === null && renderFailed ? { renderFailed, changelog, refreshTarget: refreshTarget(root, task.mainBranch, config) } : {};
-      const outcome = await mergeTask({ recordAs, exec: runner.run, cleanup: runner.cleanup, root, round, task, config, lands: { kind: "committed-worktree", message, refusesStaleNotes: true }, gates, intent, status: mergeStatus, stop: () => runner.cancelled, ...render });
+      const outcome = await mergeTask({ recordAs, exec: runner.run, cleanup: runner.cleanup, root, round, task, config, lands: { kind: "committed-worktree", message }, gates, intent, status: mergeStatus, stop: () => runner.cancelled, ...render });
       // No worktree but the wave's own lands on a wave's central branch.
       if (wave === null && outcome.result.kind === "merged") await targetMoved(root, task.mainBranch);
       return outcome;

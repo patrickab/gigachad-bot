@@ -2,8 +2,8 @@
  * A wave's record: its declaration types, its events and the fold from them to its state, with the stage table and the
  * pure readers of events. Pure: no I/O, no process; `wave-store.ts` keeps the log and folds it through `applyWaveEvent`.
  * - Invariant 8, a wave never waits silently: a `stage` event may carry `detail`, one sentence on why
- * - `WaveFold.mergeHold` opens at a `building` stage event with `built`; the next event that changes the stage or adds a
- *   task closes it
+ * - `WaveFold.mergeHold` opens at a `building` stage event with `built`, or with the `detail` by which a release before
+ *   `built` told the hold; the next event that changes the stage or adds a task closes it
  * - A `gate` event stores the `GateStep`s of its run as `gates.ts` gives them; the fold maps them to `WaveGate`
  * - A change of `applyWaveEvent` or `WaveFold` raises `WAVE_FOLD.version` in `wave-store.ts`
  */
@@ -98,6 +98,11 @@ export const DEFAULT_THINKING: ThinkingLevel = "medium";
  * `base`: a later round with the same change takes an approval over unreviewed. `error`: why a failed run failed.
  */
 export type WaveTaskReview = WaveReview & { key: string; taskId: string; tree: string; base: string; change: string; contracts: string | null; error?: string };
+/**
+ * One final review of the wave. `contracts`: the hash of the contracts it was given under, without the wave's own
+ * `decisions` (null: none; absent: recorded by an earlier release, unknown).
+ */
+export type WaveFinalReview = WaveReview & { contracts?: string | null };
 /** A passed `round` of a task without a review of its own: `tree` on `base` goes on to its merge as it is, and tasks stack on it. */
 export type WaveTaskPass = { at: string; key: string; taskId: string; round: number; tree: string; base: string };
 /**
@@ -137,7 +142,7 @@ export type WaveEvent =
   | { at: string; kind: "changelog"; text: string }
   /** The `GateStep`s of a suite (`review`, on `commit`) or a merge's gates. */
   | { at: string; kind: "gate"; phase: WaveGate["phase"]; steps: GateStep[]; commit?: string }
-  | ({ kind: "review" } & WaveReview)
+  | ({ kind: "review" } & WaveFinalReview)
   | ({ kind: "task_review" } & WaveTaskReview)
   | ({ kind: "task_pass" } & WaveTaskPass)
   | ({ kind: "merge" } & WaveMerge)
@@ -278,7 +283,7 @@ export interface WaveFold extends WaveDeclaration {
   /** Why the wave is at its stage, when the last `stage` event says (invariant 8); null otherwise. */
   detail: string | null;
   tasks: FoldedTask[];
-  reviews: WaveReview[];
+  reviews: WaveFinalReview[];
   gates: WaveGate[];
   merge: WaveMerge | null;
   points: PointsSummary | null;
@@ -367,6 +372,9 @@ function waveGate(event: Extract<WaveEvent, { kind: "gate" }>): WaveGate {
   };
 }
 
+/** How the `detail` of a merge hold begins in events of a release before `built`. */
+const OLDER_MERGE_HOLD_DETAIL = "its tasks are done; it reviews once ";
+
 /** Ends the wave's open merge hold at `at`, if there is one, and counts it. */
 function closeMergeHold(fold: WaveFold, at: string): void {
   const { ms, since } = fold.mergeHold;
@@ -417,7 +425,7 @@ export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, eve
       // Not at `reviewing`: a runner of an earlier release gets there without `built` and lands its wave squashed.
       fold.isBuilt ||= event.built === true || event.stage === "merged";
       if (event.stage !== "building") closeMergeHold(fold, event.at);
-      else if (event.built === true) fold.mergeHold.since ??= event.at;
+      else if (event.built === true || event.detail?.startsWith(OLDER_MERGE_HOLD_DETAIL)) fold.mergeHold.since ??= event.at;
       fold.reason = event.stage === "blocked" ? event.reason : null;
       fold.detail = event.detail ?? null;
       if (event.stage === "building" || event.stage === "orchestrating") fold.reviewBegan = false;

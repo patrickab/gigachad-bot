@@ -4,9 +4,11 @@
  * - A look reads the records of its wave's started tasks alone: its cost does not grow with the tasks of other waves
  * - Every agent row comes from `agentRow`; an agent's sessions only from its caller's agent records (`agent-runs.ts`),
  *   every other field from the caller's state
+ * - A merged wave's map update (`wave-map-update.ts`) can outlive the landing: the wave shows as final and that scout as
+ *   done, not as at work
  * - Imports nothing above wave/: the answers joining plans, the brainstorm and the tree live in `src/views/`
  */
-import type { AgentRow, AgentRun, ListedTask, MinorFinding, ScoutRow, State, TaskView, Unknown, Usage, WaveDeclaration, WaveView } from "../answers.ts";
+import { FINAL_SCOUT_STATES, type AgentRow, type AgentRun, type ListedTask, type MinorFinding, type ScoutRow, type State, type TaskView, type Unknown, type Usage, type WaveDeclaration, type WaveView } from "../answers.ts";
 import { lastActivity, readScouts, refusal, scoutLastFacts, sessionSummary, taskLastFacts, taskLook, type ScoutRead, type SessionSummary, type TaskLook, type TaskWave } from "../task/task-views.ts";
 import { minorFindings, type Spent } from "../task/state.ts";
 import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
@@ -204,7 +206,7 @@ export async function lookWave(id: string, known?: readonly WaveFile[]): Promise
   const orchestrator = await readWaveOrchestrator(full, file.events, waveRecords, views);
   const waveScoutReads = await readScouts({ kind: "wave", id: fold.id });
   const scouts = waveScoutReads.map(scoutRow);
-  const scouting = scouts.some((scout) => scout.state === "running");
+  const scouting = !isFinal && scouts.some((scout) => scout.state === "running");
   const orchestrating = fold.stage === "orchestrating" && orchestrator?.subject === "orchestrating";
   const stages = activeStages({ stage: fold.stage, tasks: tasks.map((task) => task.state), scouting, orchestrating });
   // The predicates of the wave actions' own checks, as one list for clients.
@@ -263,7 +265,7 @@ async function waveAgents(
   if (orchestrator !== null) rows.push(orchestratorRow(fold, orchestrator, agentSessionIds(waveRecords, `orchestrator:${fold.id}`)));
   const reviewerSessions = reviewerSessionPart(reviewerReads, waveRecords, `reviewer:${fold.id}`);
   if (reviewerSessions !== null) rows.push(reviewerRow(fold, isReviewerWorking, looks, reviewerSessions));
-  rows.push(...waveScoutReads.map((scout) => scoutAgentRow(scout, wavePlace(fold, null), fold.tag)));
+  rows.push(...waveScoutReads.map((scout) => waveScoutRow(fold, scout)));
   for (const task of fold.tasks) {
     const look = looks.get(task.key);
     if (look === undefined) continue;
@@ -336,6 +338,13 @@ export function scoutAgentRow({ view, usage, context, firstTurn, sessionIds }: S
   const status = view.interrupted ? "interrupted" : view.state;
   const caller = { ...place, started: view.createdAt, time, agent: view.agent, tag, status, active: view.state === "running" && view.running, name: "scout", description: view.concern };
   return agentRow(`scout:${view.id}`, caller, { usage, context, firstTurn, sessionIds });
+}
+
+/** The row of a scout of the wave itself; one that outlives its final wave is done for it. */
+function waveScoutRow(fold: WaveFold, scout: ScoutRead): AgentRow {
+  const row = scoutAgentRow(scout, wavePlace(fold, null), fold.tag);
+  const isOutlivingWave = waveFinal(fold.stage) && !FINAL_SCOUT_STATES.includes(scout.view.state);
+  return isOutlivingWave ? { ...row, status: "done", active: false } : row;
 }
 
 function scoutRow({ view, usage, context }: ScoutRead): ScoutRow {

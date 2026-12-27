@@ -6,7 +6,7 @@ import { readDirectories, readNote, writeNote, writeOverview, type Author } from
 import { git } from "../base/base-test-kit.ts";
 import { makeRepo, useCoreFixture } from "./core-test-kit.ts";
 import { snapshotCommit } from "../base/git.ts";
-import { mapGaps, NO_MAP_GAPS, staleNotes, type MapGaps } from "./map-gaps.ts";
+import { mapGaps, staleNotes, type MapGaps } from "./map-gaps.ts";
 import { runCommand } from "../base/run.ts";
 
 useCoreFixture();
@@ -36,7 +36,7 @@ async function repoWithOverview(): Promise<string> {
   return repo;
 }
 
-const none: MapGaps = NO_MAP_GAPS;
+const none: MapGaps = { headerless: [], staleOverviews: [], staleNotes: [] };
 /** `changed`: null deletes the file; `rootOverview`: the root has an overview too, written before `committed`. */
 const cases: { name: string; rootOverview?: boolean; committed?: Record<string, string>; changed: Record<string, string | null>; confirm?: boolean; expected: MapGaps }[] = [
   { name: "a changed code file without header is a gap", changed: { "tools/new.ts": "export const n = 1;\n" }, expected: { ...none, headerless: ["tools/new.ts"] } },

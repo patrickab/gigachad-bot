@@ -9,8 +9,6 @@
  * - A conflict, a failing gate and a refused move are answered as values, the target unmoved
  * - A published landing brings in what other hosts landed on the target (`refreshTarget`), so its gates see that too
  * - A kind records its landing between the two steps: the dependents may only hear of a commit that is recorded as landed
- * - Map notes are never checked here: a wave's tasks were at their own merges, a chat's agent has no map tools to
- *   refresh them
  */
 import { defaultBranch } from "harness-bridge";
 import type { MergeData } from "../answers.ts";
@@ -106,7 +104,7 @@ function commitOptions({ branch, rules }: CentralBranch, { message, merge }: Cen
       return { kind: "merge-commit", merge };
     case "committed-worktree":
       if (message === undefined) throw new Error(`${branch} lands as one new commit: its landing needs \`message\``);
-      return { kind: "committed-worktree", message, refusesStaleNotes: false };
+      return { kind: "committed-worktree", message };
   }
 }
 

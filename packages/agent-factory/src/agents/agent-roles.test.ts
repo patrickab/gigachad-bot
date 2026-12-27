@@ -1,4 +1,4 @@
-/** The role table: which loaded tools each role sees, and that its contexts name no map tool it is not offered. */
+/** The role table: which loaded tools each role sees, which roles are launched with the writer instructions, and that its contexts name no map tool it is not offered. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -61,6 +61,15 @@ test.each([...AGENT_ROLES])("visibleTools(%s) with configured reading and hidden
 test.each([...AGENT_ROLES].filter((role) => !EDITING_ROLES.includes(role)))("visibleTools(%s) without a machine file shows no extension tool", (role) => {
   const visible = visibleTools(role, LOADED);
   expect(new Set(visible)).toEqual(new Set(TODAYS_TOOLS[role]));
+});
+
+test.each([
+  { role: "coder", isGiven: false },
+  { role: "documenter", isGiven: false },
+  { role: "scout", isGiven: true },
+] as const)("the first message of $role holds the repository's instructions for file notes: $isGiven", async ({ role, isGiven }) => {
+  const { first } = await compose(role, { root: agentDir, writerInstructions: "OWNER-RULES" });
+  expect(first.includes("OWNER-RULES")).toBe(isGiven);
 });
 
 test.each(["planner.start", "planner.get"])("%s is the supervisor's action alone", (action) => {

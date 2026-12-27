@@ -76,6 +76,7 @@ describe("foldWave", () => {
   test("mergeHold sums the closed holds and keeps the start of an open one", async () => {
     const at = (minute: number) => `2026-01-01T00:0${minute}:00.000Z`;
     const held = (minute: number): WaveEvent => ({ at: at(minute), kind: "stage", stage: "building", reason: null, built: true });
+    const heldByDetail = (minute: number): WaveEvent => ({ at: at(minute), kind: "stage", stage: "building", reason: null, detail: "its tasks are done; it reviews once the waves it comes after merged: f6cb8809" });
     const added = (minute: number): WaveEvent => ({ at: at(minute), kind: "tasks", tasks: [spec("a")] });
     const reviewing = (minute: number): WaveEvent => ({ at: at(minute), kind: "stage", stage: "reviewing", reason: null });
     const MINUTE_MS = 60_000;
@@ -85,6 +86,7 @@ describe("foldWave", () => {
       ["reopened after an added task", [held(1), added(2), held(5), reviewing(8)], 4 * MINUTE_MS, null],
       ["open", [held(1), added(2), held(5)], MINUTE_MS, at(5)],
       ["a repeated event of an open hold", [held(1), held(3), reviewing(4)], 3 * MINUTE_MS, null],
+      ["told by the detail of an earlier release", [heldByDetail(1), reviewing(3)], 2 * MINUTE_MS, null],
     ];
     for (const [name, events, ms, since] of cases) expect([name, (await read(events)).mergeHold]).toEqual([name, { ms, since }]);
   });

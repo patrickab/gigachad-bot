@@ -433,6 +433,11 @@ What a task's merge does with the queue:
   whose one task had its own review and whose UI check is not due skips it; its prompt carries the earlier verdicts as text, it shares no session with the
   task reviews. Its prompt holds the wave's `request` (the supervisor's instructions and invariants) and, per done task, its
   title, request and the coder's last message. No time limit.
+  - After an approved final review the next one judges only the wave's own change since the approved commit, and the UI check
+    runs only when that change is user-visible. Without such a change (only the target or upstream waves moved) the
+    approval holds for the new commit and no reviewer runs.
+  - It judges the whole change again after a rejection, once a contract changed (the orchestrator's own `decisions` aside),
+    or when a conflict since the approval left no markers, e.g. on a file one side deleted.
 - **Folders**, each kind with a cap per machine:
   - pi-slots, with packages: coders, workspaces, a wave's review preparation, suite and merge, borrows; `agentSlots` of the machine file
     `~/.config/gigachad-bot/machine.yaml` (`packages/machine-settings/README.md`)
