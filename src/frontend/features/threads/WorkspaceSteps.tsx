@@ -1,15 +1,21 @@
 // A workspace's way into its target as a chain of steps (./mergeSteps), for desktop and phone: one line per step, opened for more.
 // - A review and its fix open together, as each finding and its fix share a number: pointing at or focusing one fades every other
-// - A finding shows the cheap model's title, its full text on a click; before there is a title, the full text at once
-// - The merge fills a circle by its gates. A failed one waits for the user: its mark is the button that tries again
+// - A finding shows the cheap model's problem and implication, before there are any the first lines of its text. A click adds the
+//   reviewer's full text and the place. All of it is Markdown, numbered as list entries
+// - The merge shows the session list's dot, with an arc as long as its gates are done. A failed one waits for the user: its mark is the button that tries again
 "use client"
 
-import { Check, RotateCcw } from "lucide-react"
-import { Fragment, useState, type ReactNode } from "react"
+import { Check, ChevronRight, RotateCcw } from "lucide-react"
+import { useState, type ReactNode } from "react"
+import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
+import { StatusDot } from "@/components/ui/StatusDot"
+import { useNowMs } from "@/hooks/useNowMs"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
 import { cn } from "@/lib/utils"
-import { GateList, LoadingCircle, TimeLeft } from "./WorkspaceProgress"
+import { GateList, overallShare, TimeLeft } from "./WorkspaceProgress"
 import { SEVERITIES, workspaceSteps, type ReviewFinding, type ReviewRound, type RoundStep, type StepState, type WorkspaceStep } from "./mergeSteps"
+import { sessionStatusMark, useSessionRows, useThreadSessionStatus } from "./threadSessions"
+import { useSupervisedWork } from "./useSupervisedWork"
 
 type FixTask = NonNullable<NonNullable<ThreadWorkspace["full_run"]>["fix_task"]>
 type WorkingSession = NonNullable<ThreadWorkspace["follow_up"]>["waits_for"][number]
@@ -30,6 +36,8 @@ interface WorkspaceStepsProps {
 
 const STEP_INK: Record<StepState, string> = { waiting: "text-ink-subtle", running: "text-working", merging: "text-warning", done: "text-ink", failed: "text-danger" }
 const SEVERITY_NAMES = { blocker: "Blocker", major: "Major", minor: "Minor" }
+const CLOCK_MS = 1_000
+const TEXT_STYLE = { fontSize: 12, color: "var(--ink)" }
 const OUTPUT_CLASS = "max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-elevated p-2 font-mono text-[11px] text-ink"
 
 export function WorkspaceSteps({ threadId, workspace, isAgentWorking, onRetry, isRetrying, onOpenFixTask }: WorkspaceStepsProps) {
@@ -63,7 +71,7 @@ export function WorkspaceSteps({ threadId, workspace, isAgentWorking, onRetry, i
           // The step under way stays in sight below a long review
           <li key={step.key} data-state={step.state} className={cn("relative flex gap-2.5 pb-2.5 last:pb-0", isNow && !isOpen && "sticky bottom-0 bg-surface")}>
             {index < steps.length - 1 && <span aria-hidden className="absolute bottom-0 left-[9.5px] top-[22px] w-px bg-divider" />}
-            <StepNode step={step} workspace={workspace} onRetry={onRetry} isRetrying={isRetrying} />
+            <StepNode threadId={threadId} step={step} workspace={workspace} onRetry={onRetry} isRetrying={isRetrying} />
             <div className="min-w-0 flex-1 pt-0.5">
               {body === null
                 ? <p className="flex gap-2.5">{line}</p>
@@ -83,11 +91,25 @@ function hasRoundBody(step: WorkspaceStep): boolean {
   return step.kind !== "fix" || step.round.fix !== null && step.round.fix !== undefined
 }
 
+/** The dot the session list shows for this session while it merges, from the same mark. */
+function MergeDot({ threadId, progress }: { threadId: string; progress: ThreadWorkspace["gate_progress"] }) {
+  const { rows } = useSessionRows()
+  const row = rows.find(({ key }) => key === threadId)
+  const factoryWork = useSupervisedWork(row ? [row] : [])
+  const mark = sessionStatusMark({ ...useThreadSessionStatus(threadId), workspaceJob: "Merging", factoryWork: row && factoryWork(row) })
+  const now = useNowMs(CLOCK_MS, Boolean(progress))
+  return (
+    <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+      <StatusDot tone={mark?.tone ?? "landing"} large={row?.thread.isSupervisor} share={progress ? overallShare(progress, now) : 0} />
+    </span>
+  )
+}
+
 const NODE_CLASS = "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-divider"
 
-function StepNode({ step, workspace, onRetry, isRetrying }: { step: WorkspaceStep; workspace: ThreadWorkspace; onRetry: () => void; isRetrying: boolean }) {
+function StepNode({ threadId, step, workspace, onRetry, isRetrying }: { threadId: string; step: WorkspaceStep; workspace: ThreadWorkspace; onRetry: () => void; isRetrying: boolean }) {
   switch (step.state) {
-    case "merging": return <LoadingCircle progress={workspace.gate_progress ?? null} className="h-5 w-5 shrink-0" />
+    case "merging": return <MergeDot threadId={threadId} progress={workspace.gate_progress ?? null} />
     case "done": return <span className={NODE_CLASS}><Check role="img" aria-label="Done" className="h-3 w-3" /></span>
     case "running": return <span className={cn(NODE_CLASS, "border-working")}><span role="img" aria-label="Running" className="h-1.5 w-1.5 rounded-full bg-working" /></span>
     case "waiting": return <span className={NODE_CLASS} />
@@ -114,28 +136,26 @@ function RoundBody({ step: { kind, round }, pointed, onPoint }: RoundBodyProps) 
   const summary = kind === "review" ? round.summary : round.fix?.summary
   const numbered = round.findings.map((finding, index) => ({ finding, number: index + 1 }))
   return <>
-    {summary && <p className="break-words"><InlineCode text={summary} /></p>}
+    {summary && <Text content={summary} />}
     {kind === "review" && !summary && round.is_summarizing && <p className="animate-pulse">Summarizing…</p>}
     {[...SEVERITIES, null].map((severity) => {
       const members = numbered.filter(({ finding, number }) => finding.severity === severity && (kind === "review" || outcomeOf(round, number)))
       if (members.length === 0) return null
       return <section key={severity} aria-label={severity ? SEVERITY_NAMES[severity] : "Other"}>
         {severity && <h3 className={cn("mb-1", severity === "minor" ? "text-ink-subtle" : "text-danger")}>{SEVERITY_NAMES[severity]}</h3>}
-        <ul className="space-y-1.5">
+        <div className="space-y-1.5">
           {members.map(({ finding, number }) => {
             const own = { round: round.number, finding: number }
             const isFaint = pointed !== null && (pointed.round !== own.round || pointed.finding !== own.finding)
-            return <li
-              key={number} data-faint={isFaint || undefined}
+            return <div
+              key={number} data-finding={number} data-faint={isFaint || undefined}
               onMouseEnter={() => onPoint(own)} onMouseLeave={() => onPoint(null)} onFocus={() => onPoint(own)} onBlur={() => onPoint(null)}
-              className={cn("flex gap-2 transition-opacity motion-reduce:transition-none", isFaint && "opacity-40")}
+              className={cn("transition-opacity motion-reduce:transition-none", isFaint && "opacity-40")}
             >
-              <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-md border tabular-nums",
-                severity === "blocker" || severity === "major" ? "border-transparent bg-danger-soft text-danger" : "border-divider text-ink-muted")}>{number}</span>
-              {kind === "review" ? <Finding finding={finding} /> : <Outcome round={round} number={number} />}
-            </li>
+              {kind === "review" ? <Finding finding={finding} number={number} /> : <Outcome round={round} number={number} />}
+            </div>
           })}
-        </ul>
+        </div>
       </section>
     })}
   </>
@@ -145,33 +165,50 @@ function outcomeOf(round: ReviewRound, number: number) {
   return round.fix?.outcomes.find((outcome) => outcome.finding === number)
 }
 
-function Finding({ finding: { title, text, place } }: { finding: ReviewFinding }) {
+function Finding({ finding: { problem, implications, text, place }, number }: { finding: ReviewFinding; number: number }) {
   const [isOpen, setOpen] = useState(false)
-  const file = place && <span className="block break-all font-mono text-[11px] text-ink-subtle">{isOpen ? place : place.split("/").at(-1)}</span>
-  if (!title) return <div className="min-w-0 flex-1 break-words pt-0.5 text-ink"><InlineCode text={text} />{file}</div>
+  const short = problem ? [`**Problem:** ${problem}`, implicationText(implications)] : [text]
+  const details = isOpen ? [problem ? text : "", place ? `\`${place}\`` : ""] : []
+  const toggle = () => {
+    // Marking text to copy it ends in a click too
+    if (window.getSelection()?.isCollapsed !== false) setOpen(!isOpen)
+  }
+  // The whole entry takes the click, its button serves the keyboard: Markdown holds lists and paragraphs, which a button must not
   return (
-    <button type="button" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)} className="min-w-0 flex-1 break-words rounded pt-0.5 text-left text-ink">
-      <InlineCode text={title} />
-      {isOpen && <span className="block py-1 text-ink-muted"><InlineCode text={text} /></span>}
-      {file}
-    </button>
+    <div onClick={toggle} className="flex cursor-pointer gap-1.5">
+      <div className={cn("min-w-0 flex-1", !problem && !isOpen && "line-clamp-2")}><Text content={listItem(number, [...short, ...details])} /></div>
+      <button
+        type="button" aria-expanded={isOpen} aria-label={`Details of finding ${number}`}
+        onClick={(event) => { event.stopPropagation(); setOpen(!isOpen) }}
+        className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-ink-subtle hover:text-ink"
+      >
+        <ChevronRight aria-hidden className={cn("h-3 w-3 transition-transform motion-reduce:transition-none", isOpen && "rotate-90")} />
+      </button>
+    </div>
   )
+}
+
+function implicationText(implications: string[]): string {
+  if (implications.length < 2) return implications.length === 0 ? "" : `**Implication:** ${implications[0]}`
+  return ["**Implications:**", ...implications.map((implication) => `- ${implication}`)].join("\n")
 }
 
 function Outcome({ round, number }: { round: ReviewRound; number: number }) {
   const outcome = outcomeOf(round, number)
   if (!outcome) return null
   // Focusable, so the keyboard links it to its finding too
-  return <p tabIndex={0} className="min-w-0 flex-1 break-words rounded pt-0.5 text-ink">
-    {!outcome.is_fixed && <span className="text-warning">Rejected: </span>}<InlineCode text={outcome.note} />
-  </p>
+  return <div tabIndex={0} className="rounded"><Text content={listItem(number, [outcome.is_fixed ? outcome.note : `**Rejected:** ${outcome.note}`])} /></div>
 }
 
-/** `text` with what stands in backticks as code. */
-function InlineCode({ text }: { text: string }) {
-  return <>{text.split(/`([^`\n]+)`/).map((part, index) => index % 2 === 1
-    ? <code key={index} className="break-words font-mono text-[11px]">{part}</code>
-    : <Fragment key={index}>{part}</Fragment>)}</>
+/** Entry `number` of a Markdown list with `blocks` as its paragraphs, empty ones left out. */
+function listItem(number: number, blocks: string[]): string {
+  const marker = `${number}. `
+  return marker + blocks.filter(Boolean).join("\n\n").replace(/\n(?=[^\n])/g, `\n${" ".repeat(marker.length)}`)
+}
+
+/** Markdown at the popover's size; long names and paths wrap, as it is narrow. */
+function Text({ content }: { content: string }) {
+  return <div className="break-words [&_code]:!whitespace-normal [&_code]:break-words"><LaTeXMarkdown content={content} compact style={TEXT_STYLE} /></div>
 }
 
 function mergeBody({ state, gate_progress: progress, last_land: landing, conflict, follow_up: followUp }: ThreadWorkspace, threadId: string): ReactNode {

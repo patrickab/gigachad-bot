@@ -55,6 +55,7 @@ Facts:
 - [`src/frontend/features/sign-in/SignInControl.tsx`](../../features/sign-in/SignInControl.tsx.md)
 - [`src/frontend/features/sign-in/SignInDialog.tsx`](../../features/sign-in/SignInDialog.tsx.md)
 - [`src/frontend/features/store/LibraryDetail.tsx`](../../features/store/LibraryDetail.tsx.md)
+- [`src/frontend/features/threads/WorkspaceSteps.tsx`](../../features/threads/WorkspaceSteps.tsx.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../../features/threads/threadSessions.ts.md)
 - [`src/frontend/features/threads/threadWorkspace.ts`](../../features/threads/threadWorkspace.ts.md)
 
@@ -62,20 +63,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StatusDot`](#interface-StatusDot) | function | ×28 | ×36 | Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user,… | `src/frontend/components/ui/StatusDot.tsx:33-44` |
+| [`StatusDot`](#interface-StatusDot) | function | ×29 | ×37 | Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user,… | `src/frontend/components/ui/StatusDot.tsx:50-76` |
 | [`StatusTone`](#interface-StatusTone) | type | ×11 | ×14 |  | `src/frontend/components/ui/StatusDot.tsx:6` |
 
 <a id="interface-StatusDot"></a>
 
-**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:33-44` · function · ×28 files · ×36 uses
+**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:50-76` · function · ×29 files · ×37 uses
 
 ```tsx
-export function StatusDot({ tone, hollow = false, large = false, icon: Icon, className }: {
-  tone: StatusTone; hollow?: boolean; large?: boolean; icon?: LucideIcon; className?: string
+export function StatusDot({ tone, hollow = false, large = false, share = 0, icon: Icon, className }: {
+  tone: StatusTone; hollow?: boolean; large?: boolean; share?: number; icon?: LucideIcon; className?: string
 })
 ```
 
-Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user, yellow when the user has to decide, green when done, danger on failure, pulsing yellow while finished work is reviewed or merged, a blue and a yellow pulse in turns while both go on. `hollow` draws only its ring, `large` marks a supervisor. A size in `className` wins over both sizes.
+Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user, yellow when the user has to decide, green when done, danger on failure, pulsing yellow while finished work is reviewed or merged, a blue and a yellow pulse in turns while both go on. `hollow` draws only its ring, `large` marks a supervisor. A size in `className` wins over both sizes. `share` (0 to 1) puts a slowly turning arc of that length around the dot, in its colour.
 
 <a id="interface-StatusTone"></a>
 

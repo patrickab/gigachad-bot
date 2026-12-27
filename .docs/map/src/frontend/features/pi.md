@@ -171,8 +171,8 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`startPiNotifications`](pi/notifications.ts.md#interface-startPiNotifications) | function | ×1 | ×1 | Notify about the runs of the user's threads; returns the stop. | `src/frontend/features/pi/notifications.ts:71-107` |
 | [`useHarnessModelPicking`](pi/PiTopBar.tsx.md#interface-useHarnessModelPicking) | function | ×1 | ×1 | What a model dropdown picks from and selects for a harness session (`controls`): its pick list, selection and, for a… | `src/frontend/features/pi/PiTopBar.tsx:147-170` |
 | [`useLaunchHarness`](pi/PiTab.tsx.md#interface-useLaunchHarness) | function | ×1 | ×1 | The harness and model a new thread starts on, picked in the model dropdown's Manage models. | `src/frontend/features/pi/PiTab.tsx:104-123` |
-| [`usePiSidebar`](pi/usePiSidebar.tsx.md#interface-usePiSidebar) | function | ×1 | ×1 | Sidebar rows for Pi coding sessions. Workbench `document` chats stay with their file (G5). | `src/frontend/features/pi/usePiSidebar.tsx:84-169` |
-| [`usePiThreadUnread`](pi/usePiSidebar.tsx.md#interface-usePiThreadUnread) | function | ×1 | ×1 | Whether thread `threadId` changed since the user last read it; false for null. | `src/frontend/features/pi/usePiSidebar.tsx:58-60` |
+| [`usePiSidebar`](pi/usePiSidebar.tsx.md#interface-usePiSidebar) | function | ×1 | ×1 | Sidebar rows for Pi coding sessions. Workbench `document` chats stay with their file (G5). | `src/frontend/features/pi/usePiSidebar.tsx:88-173` |
+| [`usePiThreadUnread`](pi/usePiSidebar.tsx.md#interface-usePiThreadUnread) | function | ×1 | ×1 | Whether thread `threadId` changed since the user last read it; false for null. | `src/frontend/features/pi/usePiSidebar.tsx:62-64` |
 | [`usePreviewControl`](pi/useWorkspacePreview.ts.md#interface-usePreviewControl) | function | ×1 | ×1 | Starting and stopping the thread's preview for the user. | `src/frontend/features/pi/useWorkspacePreview.ts:88-145` |
 | [`useThreadWork`](pi/useThreadWork.ts.md#interface-useThreadWork) | function | ×1 | ×1 | The factory work recorded under any id of thread `threadId`; empty for a thread that supervises none. | `src/frontend/features/pi/useThreadWork.ts:75-91` |
 | [`useUnmergedConfirmation`](pi/useUnmergedConfirmation.tsx.md#interface-useUnmergedConfirmation) | function | ×1 | ×1 |  | `src/frontend/features/pi/useUnmergedConfirmation.tsx:12-45` |
@@ -515,7 +515,7 @@ The pick is the user's `launch_model` setting: every launcher on every device sh
 A kept harness the engine no longer offers falls back to Pi; a kept Claude harness choice starts on Pi's listed `anthropic/<slug>`
 (`choiceOnServedHarness`), the setting itself stays until the user picks.
 
-**`usePiSidebar`** · `src/frontend/features/pi/usePiSidebar.tsx:84-169` · function · ×1 files · ×1 uses
+**`usePiSidebar`** · `src/frontend/features/pi/usePiSidebar.tsx:88-173` · function · ×1 files · ×1 uses
 
 ```tsx
 export function usePiSidebar({ onOpen, workspaceActions }: {
@@ -532,7 +532,7 @@ Sidebar rows for Pi coding sessions. Workbench `document` chats stay with their 
 - A row opens its thread (a file's row imports it first), or switches to the tab already showing it; `+` starts a thread in a new tab
 - Sessions pin from their row's menu and delete with its trash button; the caller renders `dialog`, which asks before unmerged work goes out of view
 
-**`usePiThreadUnread`** · `src/frontend/features/pi/usePiSidebar.tsx:58-60` · function · ×1 files · ×1 uses
+**`usePiThreadUnread`** · `src/frontend/features/pi/usePiSidebar.tsx:62-64` · function · ×1 files · ×1 uses
 
 ```tsx
 export function usePiThreadUnread(threadId: string | null): boolean

@@ -13,6 +13,8 @@ import { itemOf, newPiItem, threadItem, useTab, type WorkspaceItem } from "@/con
 import { forgetComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { piDraftKey } from "./composerInput"
 import { useUnmergedConfirmation } from "./useUnmergedConfirmation"
+import { overallShare, type GateProgress } from "@/features/threads/WorkspaceProgress"
+import { useNowMs } from "@/hooks/useNowMs"
 import { isSessionInside, piSessionRepository, piSessionWorktree, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import {
   sessionGroupMark, sessionStatusMark, useNowUntil, useSessionRows, useSessionStatuses, useThreadSessionStatus, type SessionStatusMark,
@@ -23,6 +25,7 @@ import {
 import { PATH_COLLATOR, isInside, trimSlash } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"
 
+const PROGRESS_CLOCK_MS = 1_000
 /** Session rows a Sessions folder shows before "Show more". */
 const SESSION_LIMIT = 5
 
@@ -45,13 +48,14 @@ export function unmountedPiWorkspaces(rows: readonly SessionRow[], repositoryOf:
   return [...groups.values()].sort((left, right) => PATH_COLLATOR.compare(left.label, right.label))
 }
 
-function MarkDot({ mark, isSupervisor = false }: { mark: SessionStatusMark | null; isSupervisor?: boolean }) {
-  return mark ? <span role="img" aria-label={isSupervisor ? `Supervisor, ${mark.label}` : mark.label} className="flex items-center"><StatusDot tone={mark.tone} hollow={mark.hollow} large={isSupervisor} /></span> : null
+function MarkDot({ mark, isSupervisor = false, share }: { mark: SessionStatusMark | null; isSupervisor?: boolean; share?: number }) {
+  return mark ? <span role="img" aria-label={isSupervisor ? `Supervisor, ${mark.label}` : mark.label} className="flex items-center"><StatusDot tone={mark.tone} hollow={mark.hollow} large={isSupervisor} share={share} /></span> : null
 }
 
-/** The dot of `status` (`sessionStatusMark`), turning cold on screen when its cache does; larger for a session that started a factory wave. */
-export function PiStatusDot({ status, isSupervisor }: { status: SessionStatus; isSupervisor?: boolean }) {
-  return <MarkDot isSupervisor={isSupervisor} mark={sessionStatusMark(status, useNowUntil([status.cachedUntil]))} />
+/** The dot of `status` (`sessionStatusMark`), turning cold on screen when its cache does; larger for a session that started a factory wave. `progress` of its merge shows as an arc around it. */
+export function PiStatusDot({ status, isSupervisor, progress = null }: { status: SessionStatus; isSupervisor?: boolean; progress?: GateProgress | null }) {
+  const now = useNowMs(PROGRESS_CLOCK_MS, progress !== null)
+  return <MarkDot isSupervisor={isSupervisor} share={progress ? overallShare(progress, now) : 0} mark={sessionStatusMark(status, useNowUntil([status.cachedUntil]))} />
 }
 
 /** Whether thread `threadId` changed since the user last read it; false for null. */

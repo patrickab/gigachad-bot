@@ -219,11 +219,12 @@ it("does not ask for the user when there was nothing to merge", async () => {
   expect(screen.queryByText(/Merge failed/)).toBeNull()
 })
 
-it("shows a merge's circle and time left in place of the project", async () => {
+it("shows a merge's share around its dot and its time left in place of the project", async () => {
   api.threads = [thread("merging", MINUTE)]
-  const gate_progress = { gates: ["npm test"], finished: 0, started_at: null, usual_ms: [180_000], took_ms: [null], tests: null, status: null }
+  const gate_progress = { gates: ["npm test"], finished: 0, started_at: "2026-01-01T00:00:00Z", usual_ms: [360_000], took_ms: [null], tests: { done: 30, total: 60, unit: "tests" }, status: null }
   api.workspaces = { merging: { ...workspace("landing"), gate_progress } }
   await renderInbox(["merging"])
+  expect(screen.getByRole("img", { name: "Merging" }).querySelector("[data-share]")).toHaveAttribute("data-share", "50")
   expect(await screen.findByText("~3 min")).toBeInTheDocument()
   expect(screen.queryByText("proj")).toBeNull()
 })
