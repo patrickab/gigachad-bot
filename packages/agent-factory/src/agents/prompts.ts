@@ -41,6 +41,10 @@ const PROMPT_PARTNER_ASKS_ONLY_WHEN =
 const PROMPT_STRUCTURED_ASK =
   "A decision: put it into `data.ask` too: `{question, problem, implications, options: [{label, implications, recommended?}], default?}`, `question` in one line, `problem` and `implications` in a few sentences, exactly one option `recommended`, `default` the label of the option that is safe to take unanswered. `message` must be understood without it";
 
+/** What a task agent's handoff holds, asked at the end of its work and by the stop at its output limit. */
+export const PROMPT_HANDOFF_CONTENT =
+  "terse and concise, with no line limit, it tells the orchestrator all relevant information: first what changed and was achieved, with the relevant numbers, then what you found that the request did not say, where you deviated from a contract and why, what a later task should not repeat";
+
 // The rules every task agent keeps, whatever it writes: joined after each role's own lines.
 const PROMPT_TASK_AGENT_RULES = `- **Map**: your first message holds the map's index of directories and the overviews of your task's directories; your contracts are there in full
   - A current overview and a file's header comment are reliable: rely on them without rereading the code they describe
@@ -74,13 +78,13 @@ ${PROMPT_NO_FULL_SUITES}
   - Each stale overview: \`map_write\` with the version you read as \`base\`; \`directory\` and \`base\` alone confirm it, a new \`summary\` and \`description\` replace it when it no longer holds
   - Each stale note: read it with \`map_read\` (\`files\`), then \`map_write\` it: a new note when it no longer holds, else confirm it; the task does not merge while one is stale
   - An overview says what a directory is for and how its files connect; a design or decision is a note, not an overview
-- **Handoff**: your results stand in your last message: write it only when your work is finished, and nothing after it. It ends with a handoff for the tasks after yours, opened by a line \`Handoff\`, at most ten lines: what you found that the request did not say, where you deviated from a contract and why, what a later task should not repeat
+- **Handoff**: your results stand in your last message: write it only when your work is finished, and nothing after it. It ends with a handoff, opened by a line \`Handoff\`: ${PROMPT_HANDOFF_CONTENT}
   - When the request asks for facts in the handoff, answer each one first, also with "not found" or "not measured"
   - Its last line is \`Open points: none\` or \`Open points: <what is open>\`; a handoff without it counts as leaving something open
   - Open is whatever a later task, the orchestrator or the owner still has to know, decide or do: a deviation from the request or a contract, something not done or not checked, a changed shape others build on, a limit met in use, and every fact the request asks to be reported in the handoff
 - **Output limit**: after many output tokens without a file change or a question, the factory asks you to report: \`ask\` your partner without a \`default\` (where you are, what is unclear, what you would do next): do so at once
   - At the hard limit the factory stops the round and asks for your handoff: write it then as text, with no further work and no tool calls (they are refused)
-  - That handoff takes the form of the \`Handoff\` report (what you found that the request did not say, contract deviations and why, what a later task should not repeat) plus the state of each file and the next steps`;
+  - That handoff takes the form of the \`Handoff\` report plus the state of each file and the next steps`;
 
 export const PROMPT_CODER = `## Factory coder
 
