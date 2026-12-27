@@ -218,6 +218,21 @@ def test_a_child_waited_for_only_after_the_next_reading_counts_once(machine, det
     assert [by_kind(detail)["agent"]["cpu_ms"] for detail in details()] == [0, TICK_MS]
 
 
+def test_a_child_its_living_parent_does_not_hold_yet_is_not_taken_from_further_up(machine, details) -> None:
+    machine.processes[GATES] = FakeProcess("bash factory/gates.sh")
+    machine.processes[AGENT] = FakeProcess("pi", parent=GATES)
+    machine.processes[21] = FakeProcess("bash", parent=AGENT, own_ticks=400)
+    machine.sample()
+    del machine.processes[21]
+    machine.processes[GATES].waited_ticks = 500
+    machine.sample()
+    machine.processes[AGENT].waited_ticks = 401
+    machine.sample()
+
+    used = [{name: entry["cpu_ms"] for name, entry in by_kind(detail).items()} for detail in details()]
+    assert used == [{"outside": 0, "gates": 500 * TICK_MS}, {"outside": 0, "gates": TICK_MS}]
+
+
 def test_a_reused_pid_starts_anew(machine, details) -> None:
     machine.processes[5] = FakeProcess("git fetch", own_ticks=500)
     machine.sample()

@@ -304,8 +304,8 @@ def _read(path: str) -> bytes:
 def _charge(previous: _Reading, processes: Mapping[int, _Process]) -> tuple[dict[int, _Usage], list[_Process]]:
     """What each process used since *previous*, and the ended processes that no parent's counters hold yet.
 
-    An ended process is taken out of its closest living ancestor whose counters can hold it: its parent waited for it, or,
-    when that ended first, an ancestor further up. One without such an ancestor is tried once more at the next reading.
+    An ended process is taken out of its parent, which waited for it, or, when that ended too, of its closest living
+    ancestor whose counters can hold it. One that none can hold yet is tried once more at the next reading.
     """
     usages: dict[int, _Usage] = {}
     for pid, process in processes.items():
@@ -331,7 +331,10 @@ def _charge(previous: _Reading, processes: Mapping[int, _Process]) -> tuple[dict
 def _living_ancestors(
     process: _Process, processes: Mapping[int, _Process], ended: Mapping[int, _Process]
 ) -> Iterable[_Process]:
-    """The ancestors of an ended process that still run, closest first."""
+    """The ancestors of an ended process that can have waited for it, closest first.
+
+    While its parent runs, only that one can.
+    """
     child = process
     while True:
         living = processes.get(child.parent_pid)
@@ -341,6 +344,8 @@ def _living_ancestors(
             return
         if is_parent_alive:
             yield parent
+            if child is process:
+                return
         child = parent
 
 

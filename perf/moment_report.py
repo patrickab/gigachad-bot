@@ -142,8 +142,8 @@ def _machine_state(detail: dict | None) -> dict[str, str]:
     """Reduce a machine sample to a few named cells, the busiest kinds of processes last."""
     if detail is None:
         return {"cpu": "-", **dict.fromkeys(STALLED_SHARES, "-"), "busiest": "no sample"}
-    by_cpu = sorted(detail.get("kinds", []), key=lambda kind: kind.get("cpu_ms", 0), reverse=True)
-    busiest_kinds = [f"{kind['kind']} {_cores_text(kind, detail)}" for kind in by_cpu[:BUSIEST_KINDS_NAMED]]
+    kinds_by_cpu = _by_cpu(detail.get("kinds", []))
+    busiest_kinds = [f"{kind['kind']} {_cores_text(kind, detail)}" for kind in kinds_by_cpu[:BUSIEST_KINDS_NAMED]]
     return {
         "cpu": _busy_share_text(detail),
         **{column: _figure(detail, key, _format_share) for column, key in STALLED_SHARES.items()},

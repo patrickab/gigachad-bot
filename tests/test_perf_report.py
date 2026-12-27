@@ -261,7 +261,7 @@ def test_samples_count_only_when_their_area_is_asked_for(capsys) -> None:
     samples = printed(capsys, *RANGE, "--area", "sample")
 
     assert ": 5 events" in everything and "5 events on 1 days" in everything and "sample." not in everything
-    assert ": 2 events" in samples and "sample.machine" in samples and "sample.loop" in samples
+    assert ": 2 samples" in samples and "sample.machine" in samples and "sample.loop" in samples
 
 
 @pytest.mark.parametrize(

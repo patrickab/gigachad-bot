@@ -72,12 +72,20 @@ class Selection:
             condition &= (pl.col("area") == self.area) | pl.col("area").str.starts_with(f"{self.area}.")
         if self.name is not None:
             condition &= pl.col("name").str.contains(self.name, literal=True)
-        is_sample_asked = (self.area or "").split(".")[0] == SAMPLE_AREA
-        if not is_sample_asked:
+        if not self.is_of_samples:
             condition &= ~pl.col("area").str.starts_with(f"{SAMPLE_AREA}.")
         if self.instance is not None or not self.is_every_instance:
             condition &= is_of_instance(self.instance)
         return condition
+
+    @property
+    def is_of_samples(self) -> bool:
+        return (self.area or "").split(".")[0] == SAMPLE_AREA
+
+    @property
+    def record_noun(self) -> str:
+        """What the asked records are called."""
+        return "samples" if self.is_of_samples else "events"
 
     def __str__(self) -> str:
         parts = {"area": self.area, "name": self.name}
@@ -127,8 +135,8 @@ def bottleneck_report(start: date, end: date, selection: Selection, against_comm
         return no_records_text(start, end, str(selection))
 
     header = [
-        f"Performance {range_text(start, end)}, {selection}: {figures['events'].sum():,} events",
-        baseline_line(baseline),
+        f"Performance {range_text(start, end)}, {selection}: {figures['events'].sum():,} {selection.record_noun}",
+        baseline_line(baseline, selection),
         *_machine_lines(samples),
         broken_lines_line(start, end),
         "Areas nest: a request includes the git, factory and engine calls it waited for.",
@@ -138,7 +146,7 @@ def bottleneck_report(start: date, end: date, selection: Selection, against_comm
     is_in_other_tables = pl.col("area") != INTERACTION_AREA if is_browser_asked else ~is_browser
     tables = [
         *_longest_waits(figures.filter(pl.col("area") == INTERACTION_AREA), records, start, end),
-        *_bottleneck_tables(figures.filter(is_in_other_tables), baseline, has_samples=not samples.is_empty()),
+        *_bottleneck_tables(figures.filter(is_in_other_tables), selection, baseline, has_samples=not samples.is_empty()),
     ]
     return "\n\n".join(["\n".join(header), *tables])
 
@@ -410,13 +418,13 @@ def _is_of_commit(commit: str) -> pl.Expr:
     return pl.col("commit").str.starts_with(commit[:COMMIT_LENGTH])
 
 
-def baseline_line(baseline: Baseline) -> str:
+def baseline_line(baseline: Baseline, selection: Selection) -> str:
     extent = baseline.records.select(pl.col("count").sum().alias("events"), pl.col("date").n_unique().alias("days")).collect()
     events, days = extent.row(0)
     if not events:
         return f"Change: none shown, no records of {baseline.label}"
     rest = "" if baseline.is_equal_period else "; its own records in the range are left out of the figures"
-    return f"Change (+-) against {baseline.label}: {events:,} events on {days} days{rest}"
+    return f"Change (+-) against {baseline.label}: {events:,} {selection.record_noun} on {days} days{rest}"
 
 
 def _machine_lines(samples: pl.DataFrame) -> list[str]:
@@ -442,7 +450,7 @@ def _longest_waits(interactions: pl.DataFrame, records: pl.LazyFrame, start: dat
     return [interaction_table("The user's longest waits", interactions, records, start, end, SIDE_TABLE_ROWS)]
 
 
-def _bottleneck_tables(figures: pl.DataFrame, baseline: Baseline, *, has_samples: bool) -> list[str]:
+def _bottleneck_tables(figures: pl.DataFrame, selection: Selection, baseline: Baseline, *, has_samples: bool) -> list[str]:
     """Render the first kind of time that is present in full, by total and by p95, and the others in short."""
     is_model = pl.col("area").str.starts_with("model.")
     is_benchmark = pl.col("area").str.starts_with("bench.")
@@ -470,7 +478,8 @@ def _bottleneck_tables(figures: pl.DataFrame, baseline: Baseline, *, has_samples
 
     untimed_figures = figures.filter(pl.col("total_ms").is_null()).sort("bytes", "events", descending=True, nulls_last=True)
     if not untimed_figures.is_empty():
-        tables.append(render("Without a time, by bytes", untimed_figures, SIDE_TABLE_ROWS if tables else MAIN_TABLE_ROWS))
+        title = "Samples" if selection.is_of_samples else "Without a time, by bytes"
+        tables.append(render(title, untimed_figures, SIDE_TABLE_ROWS if tables else MAIN_TABLE_ROWS))
     return tables
 
 

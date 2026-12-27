@@ -115,7 +115,7 @@ def browser_report(start: date, end: date, selection: Selection, against_commit:
 
     header = [
         f"What the user felt {range_text(start, end)}, {selection}",
-        baseline_line(interaction_baseline),
+        baseline_line(interaction_baseline, selection),
         broken_lines_line(start, end),
     ]
     return "\n\n".join(["\n".join(header), *sections])
