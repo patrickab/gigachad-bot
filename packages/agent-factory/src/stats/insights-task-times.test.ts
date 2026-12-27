@@ -15,7 +15,7 @@ const SECOND_MS = 1000;
 const at = (seconds: number): string => new Date(Date.parse("2025-01-01T10:00:00.000Z") + seconds * SECOND_MS).toISOString();
 const usage = (cpuUserMs: number | null, cpuSystemMs: number | null = 0): MachineUsage => ({ cpuUserMs, cpuSystemMs, cpuStalledMs: null, memoryPeakBytes: null, pidsPeak: null });
 
-const NO_FACTS: RunFacts = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], commands: [], agentReadings: [], machineSamples: [] };
+const NO_FACTS: RunFacts = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], orchestratorTurns: [], commands: [], agentReadings: [], machineSamples: [] };
 
 function launch(seconds: number, session = SESSION): LaunchFact {
   const chars = { systemPrompt: 0, brief: 0, map: 0, contracts: 0, other: 0 };

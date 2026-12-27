@@ -205,6 +205,31 @@ export type ResolvedSettings = Required<Omit<StoredSettings, keyof ModelSettings
 export type SettingsSource = { path: "factory.yaml"; branch: string; commit: string };
 /** Tokens and cost (dollars) of model calls; `input` is uncached input tokens. */
 export type Usage = { input: number; output: number; cacheRead: number; cacheWrite: number; cost: number };
+/** Why a wave's orchestrator was woken for one turn. */
+export const WAKE_REASONS = [
+  // orchestrating turn
+  "started", // the wave's first orchestrating turn
+  "goal_changed", // the goal differs from the one its last finished orchestrating turn was given
+  "orchestrated_again", // any other orchestrating turn: retried, or its question was answered
+  // ruling turn
+  "task_blocked",
+  "wave_rejected",
+  "suites_failed",
+  // relay turn
+  "pool_message", // a message came for it
+  "coder_message", // a coder's message waits and no coder is at work
+  "supervisor_message", // a message in the wave's log
+  "question_answered",
+  "contract_changed",
+  "test_stuck",
+  "handoffs_before_task", // every task a pending one waits for has handed off
+  "no_coder_at_work",
+  "task_started_uninformed",
+  "handoff_overdue",
+  // changelog entry
+  "changelog",
+] as const;
+export type WakeReason = (typeof WAKE_REASONS)[number];
 /** A limit a step ran into: what timed out, after how long. */
 export type Timeout = { what: string; ms: number };
 export const FEEDBACK_KINDS = ["runtime", "context", "request", "contract", "tools", "environment", "communication"] as const;
@@ -397,8 +422,18 @@ export interface WaveDeclaration {
   /** Stored only: not part of a `WaveView`. */
   overrides: WaveOverrides;
 }
+export const REVIEW_SCOPES = [
+  "whole", // the diff was the whole change against its base
+  "since_approval", // the diff was only what changed since a tree an earlier review approved
+  "since_rejection", // the diff was only what changed since a tree an earlier review rejected
+  "unchanged", // the change equals an approved one: approved again, no reviewer ran
+] as const;
+/** How much of a change a review's diff held, not what its reviewer chose to read. */
+export type ReviewScope = (typeof REVIEW_SCOPES)[number];
 export type WaveReview = {
   round: number;
+  /** Absent: recorded before scopes were, unknown. */
+  scope?: ReviewScope;
   /** The commit the wave's final review judged; absent for a task's review and in older records. */
   commit?: string;
   at: string;

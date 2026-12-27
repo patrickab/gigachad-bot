@@ -40,7 +40,7 @@ function sample(fact: Partial<MachineSample>): MachineSample {
 const reading = (session: string, readAt: string): AgentReading => ({ at: readAt, session, machine: "alpha", usage: UNKNOWN });
 
 function machinesOf(facts: Partial<RunFacts>): MachineInsight[] {
-  const all: RunFacts = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], commands: [], agentReadings: [], machineSamples: [], ...facts };
+  const all: RunFacts = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], orchestratorTurns: [], commands: [], agentReadings: [], machineSamples: [], ...facts };
   return machineInsightOf([WAVE], all, WINDOW).machines;
 }
 

@@ -508,6 +508,7 @@ function insightRunFacts(): RunFacts {
     merges: [],
     waves: [{ at: "2025-01-02T10:00:00.000Z", wave: WAVE_ID, plan: PLAN, repo: "/home/me/git/app", base: "master", factoryYaml: null }],
     contextChanges: [],
+    orchestratorTurns: [],
     commands: commandFacts(storeCoder),
     agentReadings: AGENT_READINGS,
     machineSamples: MACHINE_SAMPLES,

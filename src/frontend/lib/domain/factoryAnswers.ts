@@ -122,7 +122,7 @@ const WAVE: Spec<WaveView> = {
     reviews: {
       array: {
         fields: {
-          round: "number", commit: { optional: "string" }, at: "string", sessionId: { nullable: "string" }, agent: AGENT_LAUNCH, verdict: "string", status: "string",
+          round: "number", commit: { optional: "string" }, scope: { optional: "string" }, at: "string", sessionId: { nullable: "string" }, agent: AGENT_LAUNCH, verdict: "string", status: "string",
           findings: { array: { fields: { ...FINDING_FIELDS, severity: "string", unchanged: { optional: "boolean" } } } },
           uiChecks: {
             optional: {

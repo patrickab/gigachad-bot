@@ -17,7 +17,7 @@ import type { ToolFailure } from "../agents/tool-failures.ts";
 
 const AT = "2025-01-01T12:00:00.000Z";
 const BEGAN = "2025-01-01T10:00:00.000Z";
-const EMPTY_FACTS: RunFacts = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], commands: [], agentReadings: [], machineSamples: [] };
+const EMPTY_FACTS: RunFacts = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], orchestratorTurns: [], commands: [], agentReadings: [], machineSamples: [] };
 const WINDOW = { from: BEGAN, to: AT };
 const NO_FACTS = { facts: EMPTY_FACTS, window: WINDOW, failures: null };
 
