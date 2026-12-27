@@ -236,9 +236,13 @@ Deeper behavior from here on.
 - **Two views of every answer**: the full view (JSON, stable: board, backend, scripts with `factory ... --json`) and
   the agent view (short text lines without paths, timestamps or session ids: the `factory` tool, the MCP tool, the CLI
   by default).
-- **genai-host** runs no factory action and no factory session. Task sessions written before threads stay Pi session
-  files: never imported as threads, read by the task view as read-only transcripts
-  (`GET /api/threads/legacy/{sessionId}/items`).
+- **genai-host** runs no factory action and no factory session.
+- **Session view**: the task view reads an agent's session as a read-only transcript
+  (`GET /api/threads/legacy/{sessionId}/items`, the factory's session id), from Pi session files, never imported as threads
+  - An agent that ran as engine threads: found through its launch record and `thread.json`
+    (`lib/factory_client/factory_agent_sessions.py`); answers its threads' messages, oldest thread first, preceded by
+    what its own file holds beside the factory's log entries. 404 with a sentence of its own while no thread file exists
+  - Any other session (written before threads): its own file
 - **Backend** (`routes/factory.py`, `lib/factory_client/factory_cli.py`): `POST /api/factory/call` and `GET /api/factory/actions`
   run the `factory` CLI once per call (`factory <action> - --call`, params on stdin; an optional `origin` becomes that
   run's `PI_SESSION_ID`), in the release current at that call's start, so no factory update needs a restart; a pass
