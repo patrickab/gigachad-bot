@@ -1,11 +1,15 @@
 """Workbench chats as role threads: the `/api/workbench/chat*` routes with engine and ownership faked, and the PDF text."""
 
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
+import sys
 import threading
+from types import ModuleType
 
 import httpx
 import pytest
@@ -21,13 +25,13 @@ from backend.routes.deps import (
     get_thread_owners,
 )
 import config
-from lib.content import extract_queue
+from lib.content import extract_queue, workbench_links
 from lib.content.workbench_links import SessionLinks
 from lib.foundation.git import run_git
 from lib.host_files import latex_templates
 from lib.model_access import pi_session_files
 from lib.storage.storage_namespace import WORKBENCH_CHATS
-from lib.threads import engine, user_threads
+from lib.threads import engine, user_threads, workbench_chats
 from lib.threads.thread_configs import Deviations, ThreadConfig, ThreadIdentity
 from lib.threads.thread_imports import ImportedThread
 from lib.threads.thread_owners import ThreadNotOwned
@@ -38,7 +42,7 @@ from tests.support.threads import idle_all_threads_events_fixture, repository_st
 
 
 class RevisionedDocs(MemoryDataStore):
-    """Refuses a stale `expected` revision like `PostgresDataStore` (None writes unguarded).
+    """Refuses a stale `expected` revision like `PostgresDataStore` (None writes unguarded), each write atomic.
 
     - With *meet*, reads of the links meet in pairs: two concurrent requests both read before either writes (a lone
       reader goes on after a short wait)
@@ -49,6 +53,7 @@ class RevisionedDocs(MemoryDataStore):
         super().__init__()
         self._meeting = threading.Barrier(2, timeout=0.5) if meet else None
         self._interloper = interloper
+        self._writing = threading.Lock()
 
     def read_bytes(self, key):
         try:
@@ -64,7 +69,8 @@ class RevisionedDocs(MemoryDataStore):
             self._interloper = None
             stored = json.loads(super().read_bytes(key)[0])
             super().write_bytes(key, json.dumps({**stored, path: link}).encode())
-        return super().write_bytes(key, content, expected=expected, meta=meta)
+        with self._writing:
+            return super().write_bytes(key, content, expected=expected, meta=meta)
 
 
 class FakeOwners:
@@ -138,6 +144,12 @@ def _summary(thread_id: str, cwd: str, role: str | None) -> engine.ThreadSummary
         role=role, created_at="2026-11-19T10:00:00Z", updated_at="2026-11-19T10:00:00Z", status="idle",
         archived=False, pinned=False,
     )
+
+
+@pytest.fixture(autouse=True)
+def state_home(tmp_path, monkeypatch):
+    """Keeps the lock files of opened chats out of the user's state folder."""
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
 
 
 @pytest.fixture
@@ -630,6 +642,41 @@ async def test_concurrent_first_opens_of_one_file_share_one_thread(root, vault, 
     assert [response.json()["thread"]["threadId"] for response in opened] == ["t1", "t1"]
     assert list(fake.threads) == ["t1"]
     assert _stored(docs, WORKBENCH_CHATS) == {**other, str(file): {"active": "t1", "sessions": ["t1"]}}
+
+
+def _imported_by_another_worker(module: ModuleType, monkeypatch) -> ModuleType:
+    """A second import of *module*: it shares no in-memory lock with the first, as in another worker process."""
+    spec = importlib.util.spec_from_file_location(f"{module.__name__}_of_another_worker", module.__file__)
+    imported = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, spec.name, imported)
+    spec.loader.exec_module(imported)
+    return imported
+
+
+async def test_opens_of_one_file_in_two_workers_start_one_thread(root, vault, documents, owners, fake, monkeypatch):
+    docs = RevisionedDocs(meet=True)
+    imports = FakeImports()
+    file = _markdown(root)
+    workers = (workbench_chats, _imported_by_another_worker(workbench_chats, monkeypatch))
+    chats = [
+        worker.DocumentChats(docs, mounted_roots(vault, root), MirroringAssets(), owners, imports, imports.configs)
+        for worker in workers
+    ]
+
+    opened = await asyncio.gather(*(each.open(str(file), thread_id=None, new=False, model=None) for each in chats))
+
+    assert [chat.thread.thread_id for chat in opened] == ["t1", "t1"]
+    assert list(fake.threads) == ["t1"]
+
+
+def test_first_links_two_workers_store_at_once_are_both_kept(monkeypatch):
+    docs = RevisionedDocs(meet=True)
+    workers = (workbench_links, _imported_by_another_worker(workbench_links, monkeypatch))
+
+    with ThreadPoolExecutor() as pool:
+        list(pool.map(lambda worker, path: worker.SessionLinks(docs).activate(path, "t1"), workers, ("/a.md", "/b.md")))
+
+    assert set(_stored(docs, WORKBENCH_CHATS)) == {"/a.md", "/b.md"}
 
 
 def test_a_link_another_worker_stored_meanwhile_is_kept():

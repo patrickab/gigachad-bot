@@ -26,7 +26,7 @@ from lib.content import extract_queue
 from lib.content.attachments import sync_pdf
 from lib.content.workbench import UnsupportedPath, kind_directory, require_kind
 from lib.content.workbench_links import Link, SessionLinks
-from lib.foundation.async_utils import KeyedLocks
+from lib.foundation.file_lock import async_file_lock
 from lib.host_files import latex, latex_templates
 from lib.host_files.file_roots import FileRoots
 from lib.storage.asset_store import AssetStore
@@ -38,8 +38,6 @@ from lib.threads.thread_imports import ThreadImports
 from lib.threads.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.threads.workbench_prompts import ChatKind
 
-# The chat of each file key being opened in this process, so concurrent first opens share the thread the first one starts.
-_opening: KeyedLocks[str] = KeyedLocks()
 _ENGINE_CONFLICT = "conflict"  # harness-bridge's `ErrorCode` for a thread that is in use
 
 
@@ -117,12 +115,12 @@ class DocumentChats:
         - The active thread is unlinked and replaced by a new one when the user does not own it or the engine lost it;
           a named one raises `ChatThreadNotFound` instead
         - A named thread that began elsewhere (any chat the document is attached to) owes the file's path to its next message
-        - Opens of one file in this process take turns (`_opening`): two tabs opening it at once share one new thread
+        - Opens of one file take turns across worker processes: two tabs opening it at once share one new thread
         """
         chat, pdf_text = await asyncio.to_thread(self._prepare, path)
         key = chat.file
 
-        async with _opening(key):
+        async with async_file_lock(f"workbench-chat:{key}"):
             link = await self._carried_over_link(key)
             wanted = None if new else thread_id or link.active
             thread = None if wanted is None else await self._resumable(wanted)

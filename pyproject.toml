@@ -200,7 +200,7 @@ type = "packages"
 # Small helpers without knowledge of the app.
 [tool.importlinter.contracts.packages.foundation]
 interface = [
-  "lib.foundation.addresses", "lib.foundation.async_utils", "lib.foundation.atomic_write", "lib.foundation.background",
+  "lib.foundation.addresses", "lib.foundation.atomic_write", "lib.foundation.background",
   "lib.foundation.clock", "lib.foundation.cron", "lib.foundation.file_lock", "lib.foundation.git", "lib.foundation.git_worktree",
   "lib.foundation.heavy_jobs", "lib.foundation.json_io", "lib.foundation.llm_json", "lib.foundation.machine_settings", "lib.foundation.mime",
   "lib.foundation.naming", "lib.foundation.perf", "lib.foundation.process_owner", "lib.foundation.text_merge", "lib.foundation.ttl_cache",
