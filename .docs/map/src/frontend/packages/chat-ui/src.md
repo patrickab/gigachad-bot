@@ -2,16 +2,16 @@
 
 Shared display library for conversations: code blocks, diagrams, answer cards, colors and markdown list typing.
 
-Chat, agent threads, the editor and the factory views all show model output, and they take the look of its code blocks and diagrams from here so that these are alike in them. It also holds the app's color palette and the keyboard labels that let a user activate visible, enabled controls by typing letters.
+Chat, agent threads, the editor and the factory views all show model output, and they take the look of its code blocks and diagrams from here so that these are alike in them. It also holds the app's color palette, the keyboard labels that let a user activate visible, enabled controls by typing letters, and the app's one way to copy to the clipboard, which also works over plain http, with the short succeeded or failed state a button shows afterwards.
 
-A host view assembles a card for one question and its answer and keeps the open or closed state itself. Code first shows as plain text, while the syntax highlighter (Shiki) and the rules of the block's language load on first use, and is then replaced with colored lines, except text-drawn diagrams and languages the library has no rules for, which stay uncolored; text still streaming in is colored line by line. Mermaid and markmap fences are drawn as diagrams in the active theme's colors and fall back to a code block when drawing fails. Code blocks and diagrams leave their language or source in the page as attributes, from which the app's copy of a selection rebuilds their markdown fences; a mind map that failed to draw is copied as a `markdown` block, not as a markmap one.
+A host view assembles a card for one question and its answer and keeps the open or closed state itself. Code first shows as plain text, while the syntax highlighter (Shiki) and the rules of the block's language load on first use, and is then replaced with colored lines, except text-drawn diagrams and languages the library has no rules for, which stay uncolored; text still streaming in is colored line by line. Mermaid and markmap fences are drawn as diagrams in the active theme's colors, inside a frame the host supplies for size, pan and zoom, and fall back to a code block when drawing fails; `diagramPrint.ts` draws one again in light colors for paper. Code blocks and diagrams leave their language or source in the page as attributes, from which the app's copy of a selection rebuilds their markdown fences; a mind map that failed to draw is copied as a `markdown` block, not as a markmap one.
 
 ## Boundaries
 
-- Components are imported through `index.ts`; the stylesheets, the click hints and `themeColors.ts` are not exported there and are imported by their own path
+- `index.ts` is the main entry; stylesheets, click hints and some helpers, such as the clipboard copy and the button feedback, are imported by their own path
 - `hints.ts` and `hints.css` import nothing, so the pair can be copied into any web app
 - `shikiBundle.ts` is only imported dynamically: a static import would pull Shiki into the page bundle
-- The package cannot import from the app: `MarkmapDiagram.tsx` writes the desktop app's own-wheel attribute as a literal
+- The package must not import from the app: what both need, such as the clipboard copy, lives here
 - Code blocks and diagrams get the dark or light scheme from the host as a prop
 
 ## Where to change

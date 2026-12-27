@@ -32,7 +32,6 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-KEY_PATTERN = r"^sk-ant-api[A-Za-z0-9_-]{20,}$"
 _SYNC_SECONDS = 30
 _TIMEOUT_SECONDS = 10
 _VISIBLE_ENDING = 4

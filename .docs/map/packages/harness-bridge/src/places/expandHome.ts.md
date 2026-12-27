@@ -1,6 +1,12 @@
 # `packages/harness-bridge/src/places/expandHome.ts`
 
-The package's one expansion of a leading `~`, used for place and role files, extras identities, the Pi agent dir and…
+Expands a leading `~` in a path to the home directory.
+
+Provides:
+- The one `~` expansion of the package: `~` and `~/...` only, any other path as written
+
+Facts:
+- The result is not normalized: the merge compares paths as text, so a caller that needs a normalized path resolves the result itself
 
 ## Directory
 

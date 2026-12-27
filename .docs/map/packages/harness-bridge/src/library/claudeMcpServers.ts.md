@@ -1,6 +1,18 @@
 # `packages/harness-bridge/src/library/claudeMcpServers.ts`
 
-The MCP servers of a Claude bundle (`.mcp.json`, `mcpServers` of plugin.json) as connectors (contract `connectors`).
+Reads the MCP servers of a Claude bundle as connectors.
+
+Consumes:
+- `.mcp.json` and the `mcpServers` of `plugin.json`, and the connector check
+
+Provides:
+- Connectors, and an `unapplied` entry for each server without one and each setting without effect
+
+Invariants:
+- A connector definition holds no secret: a `${VAR}` placeholder alone at the end of a header or environment entry becomes the sign-in, any other keeps the server out
+
+Facts:
+- `${CLAUDE_...}` variables are Claude's own, no secrets; the bundle's folder is filled in
 
 ## Directory
 

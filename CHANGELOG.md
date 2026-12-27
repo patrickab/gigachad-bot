@@ -1,6 +1,22 @@
 <!-- Written on every merge: do not edit by hand. -->
 
+# 2026-12-28
+
+## fix(factory): start long-lived processes with the user's own agent folder
+
+*Factory task*
+
+- Factory tool calls no longer break when the folder of the session that started the factory's background processes is deleted or rewritten.
+
 # 2026-12-27
+
+## fix(claude): accept any API key and look up usage less often
+
+*Interactive session*
+
+- Any Anthropic API key is accepted, whatever it starts with
+- Claude usage is looked up less often: the regular check for a used-up account runs every 5 minutes instead of every 60 s
+- The usage section is hidden in agent browsers and task previews, so they never look usage up
 
 ## fix(ui): show agent messages as one calm line with Markdown
 

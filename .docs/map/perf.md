@@ -29,7 +29,7 @@ On top of that, one report command ranks what took the most time, leaving sample
 | ------------------------------------------------ | --- |
 | [`bench/`](perf/bench.md)                        | Commands that measure one user-visible wait or size each on demand, to compare commits and instances. |
 | [`reports/`](perf/reports.md)                    | ? |
-| [`README.md`](perf/README.md.md)                 | Explains the performance records: what is recorded, where they lie, how to report, benchmark and add measurements. |
+| [`README.md`](perf/README.md.md)                 | Explains the performance records and factory records: what is kept, where it lies, how to read, report and measure. |
 | [`browser_report.py`](perf/browser_report.py.md) | Answer what the user felt: `uv run python -m perf.report --browser`, in about 60 lines. |
 | [`compact.py`](perf/compact.py.md)               | Turn every finished day of raw performance records into Parquet and limit how much detail is kept. |
 | [`follow.py`](perf/follow.py.md)                 | Follow one figure over time and name the commits where it jumped: `uv run python -m perf.follow --area A --name N`. |
