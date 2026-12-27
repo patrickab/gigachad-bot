@@ -33,7 +33,7 @@ function row({ role, id, figures, wallMs, cost, firstTaskMs }: RowFixture): Wave
 
 function wave(id: string, ended: string | null, rows: WaveTableRow[], coders: InsightWave["table"]["flow"]["coders"] = null): InsightWave {
   const table = { wave: id, tag: `tag/${id}`, plan: "", at: AT, rows, byRole: {}, flow: { coders, longestChain: null, idleMs: 0 }, estimated: "" };
-  return { id, tag: `tag/${id}`, plan: "", began: BEGAN, ended, table, runs: [], tasks: [], titles: {}, specifications: [] };
+  return { id, tag: `tag/${id}`, plan: "", began: BEGAN, ended, table, runs: [], tasks: [], titles: {}, specifications: [], mergedAt: null, queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [] };
 }
 
 const NO_CHARS: Record<ContextPartKind, number> = { systemPrompt: 0, brief: 0, map: 0, contracts: 0, other: 0 };

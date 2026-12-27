@@ -35,6 +35,10 @@ function wave(id: string, plan: string, specifications: string[], began: string,
     tasks: tasks.map(([key, state]) => ({ key, id: `${id}-${key}`, state, time: null })),
     titles: {},
     specifications,
+    mergedAt: null,
+    queued: { ms: 0, since: null },
+    mergeHold: { ms: 0, since: null },
+    reviews: [],
   };
 }
 

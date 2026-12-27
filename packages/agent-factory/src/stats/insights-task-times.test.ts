@@ -46,7 +46,7 @@ function taskTime(facts: Partial<RunFacts>, { triggers = ["start"], time = {}, s
     coder: { outputBeforeFirstChange: null, linesChanged: null, linesPerThousandOutput: null, rounds, ...kept },
   };
   const table = { wave: WAVE, tag: "t", plan: "", at: at(0), rows: [row], byRole: {}, flow: { coders: null, longestChain: null, idleMs: 0 }, estimated: "" };
-  const wave: InsightWave = { id: WAVE, tag: "t", plan: "", began: at(0), ended, table, runs: [], tasks: [{ key: "a", id: TASK_ID, state, time: null }], titles: {}, specifications: [] };
+  const wave: InsightWave = { id: WAVE, tag: "t", plan: "", began: at(0), ended, table, runs: [], tasks: [{ key: "a", id: TASK_ID, state, time: null }], titles: {}, specifications: [], mergedAt: null, queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [] };
   const task = { wave: WAVE, key: "a", title: "a", durationMs: null, cost: null, rounds: triggers.length };
   return taskTimesOf([task], [wave], { ...NO_FACTS, ...facts })[0]!;
 }

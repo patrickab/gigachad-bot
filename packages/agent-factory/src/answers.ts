@@ -1109,6 +1109,60 @@ export type InsightSummary = {
   /** Recent waves whose cost per merged task is an outlier (above Q3 + 1.5 x IQR), most dollars first. */
   costliest: SummaryWave[];
 };
+/** What one wave took and cost, apart from its waiting for earlier waves (contract insights-comparison). */
+export type WaveMeasures = {
+  wave: string;
+  tag: string;
+  plan: string;
+  /** The factory release of its first launch, and every release its agents were launched by, in order of first use. Null and [] without launch facts. */
+  release: string | null;
+  releases: string[];
+  /** The distinct models its coders and documenters ran on, sorted. */
+  coderModels: string[];
+  /** Its first orchestrator launch; without an orchestrator its first launch of any agent. */
+  startedAt: string | null;
+  mergedAt: string | null;
+  /** From `startedAt` to `mergedAt`; null unless merged. */
+  startToMergeMs: number | null;
+  /** Waiting for earlier waves before its start. */
+  queuedMs: number;
+  /** Waiting for earlier waves with its work done, before its merge. */
+  mergeHoldMs: number;
+  /** `startToMergeMs` without `mergeHoldMs`: what the wave itself took. */
+  workMs: number | null;
+  /** Costs over the agents or turns whose cost is known; null when none is. */
+  cost: number | null;
+  orchestratorCost: number | null;
+  reviewCost: number | null;
+  /** `acted`: how many are known to have changed or told something. Null: the wave predates the record of wake-ups. */
+  wakeUps: { reason: WakeReason; count: number; acted: number; cost: number | null }[] | null;
+  /** Its reviews by scope; "unknown": recorded before scopes were. */
+  reviews: { scope: ReviewScope | "unknown"; count: number; cost: number | null; ms: number }[];
+};
+/** The figures of the waves whose coders ran on `coderModels`; null: all waves of the side. */
+export type ComparedGroup = {
+  coderModels: string[] | null;
+  waves: number;
+  startToMergeMs: FiveNumbers | null;
+  workMs: FiveNumbers | null;
+  queuedMs: FiveNumbers | null;
+  mergeHoldMs: FiveNumbers | null;
+  cost: FiveNumbers | null;
+  orchestratorCost: FiveNumbers | null;
+  reviewCost: FiveNumbers | null;
+  /** Summed over the `waves` that recorded wake-ups; null when none did. */
+  wakeUps: { waves: number; byReason: NonNullable<WaveMeasures["wakeUps"]> } | null;
+  reviews: WaveMeasures["reviews"];
+};
+/** The merged waves before and after a time or a release; each side holds the group of all its waves first, then one per set of coder models. */
+export type WaveComparison = {
+  /** `at`: the asked time, or when the asked release first launched an agent. `release`: its full commit, null for a time. */
+  split: { at: string; release: string | null };
+  before: ComparedGroup[];
+  after: ComparedGroup[];
+  /** Ids of the merged waves on both sides of the split or, for a release, with no known release: counted nowhere. */
+  leftOut: string[];
+};
 /** The `insights` answer: every final wave's kept figures (`all`), or one wave's (`wave`). `lanes` only for a wave, `trend` only for all. */
 export interface Insights {
   version: number;
@@ -1148,6 +1202,10 @@ export interface Insights {
   taskTimes: TaskTime[];
   /** null in a wave scope; absent in the answer of a release before it. */
   summary?: InsightSummary | null;
+  /** One per wave of the scope; absent in the answer of a release before it. */
+  measures?: WaveMeasures[];
+  /** null without `split`; absent in the answer of a release before it. */
+  comparison?: WaveComparison | null;
 }
 /** Data a derivation could not know; `why`: one line. */
 export interface Unknown {

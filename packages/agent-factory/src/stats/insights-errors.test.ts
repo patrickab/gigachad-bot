@@ -11,7 +11,7 @@ const INCIDENT_AT = "2025-01-01T10:05:00.000Z";
 const SLOW_AT = "2025-01-01T10:01:00.000Z";
 
 function wave(id: string): InsightWave {
-  return { id, tag: `tag/${id}`, plan: "", began: "2025-01-01T10:00:00.000Z", ended: "2025-01-01T11:00:00.000Z", table: { wave: id, tag: `tag/${id}`, plan: "", at: AT, rows: [], byRole: {}, flow: { coders: null, longestChain: null, idleMs: 0 }, estimated: "note" }, runs: [], tasks: [], titles: {}, specifications: [] };
+  return { id, tag: `tag/${id}`, plan: "", began: "2025-01-01T10:00:00.000Z", ended: "2025-01-01T11:00:00.000Z", table: { wave: id, tag: `tag/${id}`, plan: "", at: AT, rows: [], byRole: {}, flow: { coders: null, longestChain: null, idleMs: 0 }, estimated: "note" }, runs: [], tasks: [], titles: {}, specifications: [], mergedAt: null, queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [] };
 }
 
 function event(kind: ProviderEventKind, at: string, provider: string | null): ProviderEvent {
