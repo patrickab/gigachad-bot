@@ -43,9 +43,10 @@
  *   handoff-open-points: once the closing says `plan_complete`, a handoff that leaves nothing open brings no turn about by itself, also at
  *   the wave's end, so a wave may be reviewed with it untold). A turn on them gives the building wave a relay turn (`relayChanges`): it passes changes on to its coders and acts on handoffs and syncs (continue, or change what is pending); its closing is
  *   recorded as an `orchestrated` event, as a ruling's is
- * - Once the wave's review passed it writes the wave's changelog entry (`writeChangelog`): asked outside its conversation (`askThread`)
- *   with the handoffs no turn was told, which stay untold as the session keeps nothing of it,
- *   in a short turn without tools or closing only when that gives none
+ * - Once the wave's review passed it writes the wave's changelog entry and its summary for the user (`writeChangelog`, contract
+ *   merge-summary): asked in one question outside its conversation (`askThread`) with the reports of the wave's reviews and the
+ *   handoffs no turn was told, which stay untold as the session keeps nothing of it. Without an answer a short turn
+ *   without tools or closing gives the entry; the summary never costs a turn
  * - Each turn records what it works on (`OrchestratorTurn`, given by its caller) in its `orchestrator_launch`; views and
  *   stats read a turn's subject from there, never from its prompt
  * - Each launched turn, the changelog question outside the conversation included, leaves one `orchestrator_turn` run fact
@@ -68,7 +69,7 @@ import { ORCHESTRATION_DONE_PARAMS, ORCHESTRATION_DONE_TOOL, recordOrchestration
 import { composedPrompt, runRoleChild, withRoleSlot, type RoleLaunch, type RoleRun, type ComposedPrompt } from "../agents/role-child.ts";
 import { git } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
-import { compose } from "../agents/context-launcher.ts";
+import { compose, storyFormat } from "../agents/context-launcher.ts";
 import { deliveredUses, goalMap, goalNamesMapDirectory, type MapContext } from "../agents/context-map.ts";
 import { recordMapUse } from "../agents/map-use.ts";
 import { planScouts, type PlanScout } from "../agents/scouts.ts";
@@ -712,17 +713,55 @@ async function untoldHandoffSection(waveId: string): Promise<string[]> {
   return sinceLastTurn({ messages: [], contractChanges: [], handoffs: reports, syncMessages: [], stuckTests: [], isEmpty: reports.length === 0 }, []);
 }
 
+/** The reports of the wave's final reviews, oldest first; empty without any. */
+function reviewReportSection({ reviews }: WaveFold): string[] {
+  const reports = reviews.flatMap(({ round, report }) => (report === undefined ? [] : [`### Round ${round}\n\n${report}\n`]));
+  return reports.length === 0 ? [] : ["## Reports of the wave's reviews (oldest first)", "", ...reports];
+}
+
+/** The line that parts the changelog entry from the summary in the orchestrator's answer. */
+const SUMMARY_MARKER = "=== SUMMARY ===";
+
+/** What the orchestrator writes about its reviewed wave: `entry` "" when it gave no usable one, `summary` absent when it gave none. */
+export type WaveTexts = { entry: string; summary?: string };
+
+/** The question for the summary, after the changelog entry when the repository `keepsChangelog`; `format`: the user's story format. */
+function waveTextsQuestion(fold: WaveFold, keepsChangelog: boolean, format: string | null): string[] {
+  const wanted = keepsChangelog ? "its changelog entry and a summary for the user" : "a summary of it for the user";
+  const entryRequest = ["First the changelog entry:", CHANGELOG_FORMAT, "", `Then the line ${SUMMARY_MARKER} by itself, and below it the summary.`];
+  return [
+    `Wave ${fold.tag} passed its review and is about to merge. Write ${wanted} as your whole answer, from what you know of the wave as it was built, the handoffs and the review reports; call no tool and change nothing.`,
+    ...(keepsChangelog ? entryRequest : []),
+    "",
+    "The user reads the summary once the wave merged and did not follow its work. Condense, in plain words:",
+    "- what changed: what the user can see or do differently now",
+    "- how to try it",
+    "- numbers that matter, only measured ones",
+    "- what is unfinished or stays open",
+    "Leave out what does not apply.",
+    ...(format === null ? [] : ["Write the summary in this story format:", format.trim()]),
+  ];
+}
+
+/** The texts in the orchestrator's `answer` to `waveTextsQuestion`. */
+function waveTextsOf(answer: string, keepsChangelog: boolean): WaveTexts {
+  const lines = answer.split("\n");
+  const markerIndex = lines.findIndex((line) => line.trim() === SUMMARY_MARKER);
+  const hasMarker = markerIndex !== -1;
+  const entryLines = hasMarker ? lines.slice(0, markerIndex) : lines;
+  const hasSummary = hasMarker || !keepsChangelog;
+  const summary = hasSummary ? lines.slice(markerIndex + 1).join("\n").trim() : "";
+  return { entry: keepsChangelog ? entryText(entryLines.join("\n")) : "", ...(summary === "" ? {} : { summary }) };
+}
+
 /**
- * The changelog entry of the reviewed wave, from what its orchestrator's session knows and the handoffs it was not told
- * yet: "" when it gave no usable one, null when cut short. It leaves nothing in the session, so its later turns pay nothing for it, unless it takes a turn.
+ * The changelog entry of the reviewed wave and its summary for the user, from what its orchestrator's session knows, the
+ * reports of its reviews and the handoffs it was not told yet; null when cut short. Without `keepsChangelog` the summary alone.
+ * It leaves nothing in the session, so its later turns pay nothing for it, unless the entry takes a turn: the summary never does.
  */
-export async function writeChangelog(fold: WaveFold & { plan: string }, deps: TurnDeps): Promise<string | null> {
-  const prompt = [
-    `Wave ${fold.tag} passed its review and is about to merge. Write its changelog entry as your whole answer, from what you know of the wave as it was built; call no tool and change nothing:`,
-    CHANGELOG_FORMAT,
-  ].join("\n");
+export async function writeChangelog(fold: WaveFold & { plan: string }, deps: TurnDeps, keepsChangelog = true): Promise<WaveTexts | null> {
   // Not marked told: the session keeps nothing of the question, so a later turn still has to be given them.
-  const question = [...(await untoldHandoffSection(fold.id)), prompt].join("\n");
+  const question = [...reviewReportSection(fold), ...(await untoldHandoffSection(fold.id)), ...waveTextsQuestion(fold, keepsChangelog, await storyFormat())].join("\n");
   const engine = await agentEngine(deps.log);
   const { dir, sessionId } = orchestratorHome(fold.id);
   const session = { dir, id: sessionId };
@@ -734,14 +773,20 @@ export async function writeChangelog(fold: WaveFold & { plan: string }, deps: Tu
   const at = new Date().toISOString();
   const asked = await Promise.race([askThread(engine, session, question, deps.log), cutShort]);
   const isCutShort = deps.signal.aborted || deps.cancelled();
-  const entry = isCutShort || asked === null ? null : entryText(asked);
+  const texts = isCutShort || asked === null ? null : waveTextsOf(asked, keepsChangelog);
   if (hasThread) {
-    const outcome = entry === null ? "failed" : "settled";
+    const outcome = texts === null ? "failed" : "settled";
+    const hasGivenText = texts !== null && (texts.entry !== "" || texts.summary !== undefined);
     const usage = isCutShort ? null : await knownOrNull(usageOutsideSince(session, at), deps.log);
-    await recordWakeUp(fold, { at, reason: "changelog", outcome: isCutShort ? "cut_short" : outcome, usage, acted: entry !== null && entry !== "" });
+    await recordWakeUp(fold, { at, reason: "changelog", outcome: isCutShort ? "cut_short" : outcome, usage, acted: hasGivenText });
   }
   if (isCutShort) return null;
-  if (entry !== null) return entry;
+  if (texts !== null) return texts;
+  if (!keepsChangelog) return { entry: "" };
+  const prompt = [
+    `Wave ${fold.tag} passed its review and is about to merge. Write its changelog entry as your whole answer, from what you know of the wave as it was built; call no tool and change nothing:`,
+    CHANGELOG_FORMAT,
+  ].join("\n");
   const run = await orchestratorTurn(fold, { kind: "changelog", reason: "changelog", subject: "changelog", prompt: async () => ({ text: prompt }), handoff: CHANGELOG_HANDOFF }, deps);
-  return run === null ? null : handedOffEntry(run.handoff);
+  return run === null ? null : { entry: handedOffEntry(run.handoff) };
 }

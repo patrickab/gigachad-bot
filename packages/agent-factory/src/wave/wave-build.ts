@@ -30,7 +30,7 @@
  */
 import type { PendingMessage } from "../agents/message-host.ts";
 import { parsePost } from "../agents/messages.ts";
-import { PoolsUnreachableError, reachPools, relayChanges, ruleOn, runOrchestrator, waitingPoolMessages, writeChangelog, untoldItems, type UntoldItems, type OrchestratingSituation, type TurnDeps, type WakeUp } from "./orchestrator.ts";
+import { PoolsUnreachableError, reachPools, relayChanges, ruleOn, runOrchestrator, waitingPoolMessages, writeChangelog, untoldItems, type UntoldItems, type OrchestratingSituation, type TurnDeps, type WakeUp, type WaveTexts } from "./orchestrator.ts";
 import { waveTaskViews } from "./wave-views.ts";
 import { upstreamsHolding, upstreamText } from "../wave-graph/upstreams.ts";
 import type { WaveUpstream } from "./wave-links.ts";
@@ -535,21 +535,34 @@ export async function rule(fold: WaveFold, task: { id: string; key: string } | n
   await appendWaveEvents(fold.id, [...orchestrated, { kind: "ruling", key: task?.key ?? null }]);
 }
 
+/** Whether a task of the wave merged into its branch after `at`. */
+async function hasTaskMergedSince(fold: WaveFold, at: string): Promise<boolean> {
+  const { views } = await waveTaskViews(fold);
+  return [...views.values()].some((task) => task.state === "done" && task.at !== null && Date.parse(task.at) > Date.parse(at));
+}
+
 /**
- * Has the orchestrator write the changelog entry of its reviewed wave, once: a failure is logged and leaves the entry to
- * `waveLanding`'s fallback, it never holds back the merge. Nothing for a wave without an orchestrator, nor where
- * `factory.yaml` keeps no changelog.
+ * Has the orchestrator write the changelog entry of its reviewed wave and its summary for the user, the summary alone where
+ * `factory.yaml` keeps no changelog. Asked once, and again after a further task merged into the wave's branch.
+ * - A failure is logged and never holds back the merge: the entry is then the one written before, else `waveLanding`'s
+ *   fallback; the summary is absent
+ * - Nothing for a wave without an orchestrator
  */
 export async function recordChangelog(fold: WaveFold, events: readonly WaveEvent[]): Promise<void> {
   const { plan } = fold;
-  if (plan === null || fold.goal === undefined || events.some((event) => event.kind === "changelog")) return;
-  let text: string | null;
+  if (plan === null || fold.goal === undefined) return;
+  const earlier = events.findLast((event): event is Extract<WaveEvent, { kind: "changelog" }> => event.kind === "changelog");
+  let texts: WaveTexts | null;
   try {
-    if (!(await targetConfig(fold, fold.repo)).config.changelog) return;
-    text = await writeChangelog({ ...fold, plan }, turnDeps(fold.id));
+    if (earlier !== undefined && !(await hasTaskMergedSince(fold, earlier.at))) return;
+    const { config } = await targetConfig(fold, fold.repo);
+    texts = await writeChangelog({ ...fold, plan }, turnDeps(fold.id), config.changelog);
   } catch (error) {
-    log(fold.id, `writing the changelog entry failed: ${errorText(error)}`);
-    text = "";
+    log(fold.id, `writing the changelog entry and the summary failed: ${errorText(error)}`);
+    texts = { entry: "" };
   }
-  if (text !== null) await appendWaveEvents(fold.id, [{ kind: "changelog", text }]);
+  if (texts === null) return;
+  const { entry, summary } = texts;
+  const text = entry === "" ? (earlier?.text ?? "") : entry;
+  await appendWaveEvents(fold.id, [{ kind: "changelog", text, ...(summary === undefined ? {} : { summary }) }]);
 }

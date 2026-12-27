@@ -5,7 +5,7 @@
 import { beforeEach, expect, spyOn } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { ORCHESTRATOR_TURN_LOCK, orchestratorHome, relayChanges, ruleOn, runOrchestrator, untoldItems, writeChangelog, type OrchestratingSituation } from "./orchestrator.ts";
+import { ORCHESTRATOR_TURN_LOCK, orchestratorHome, relayChanges, ruleOn, runOrchestrator, untoldItems, writeChangelog, type OrchestratingSituation, type WaveTexts } from "./orchestrator.ts";
 import { caseTests, commitSettings, git, noted } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, setMachine, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
@@ -402,7 +402,46 @@ test("the changelog turn answers the orchestrator's text as the entry", async ()
 
   expect(lastPrompt()).toContain("Write its changelog entry");
   expect(await lastLaunchedTurn(id)).toBe("changelog");
-  expect(typeof entry).toBe("string");
+  expect(typeof entry?.entry).toBe("string");
+}, 30_000);
+
+/** The planned wave `id` as it is now, and an `askThread` that answers `answer`. */
+async function askedWave(id: string, answer: string | null) {
+  const { fold } = await readWave(id);
+  return { planned: { ...fold, plan: fold.plan as string }, asked: spyOn(threadTranscript, "askThread").mockResolvedValue(answer) };
+}
+
+test("the changelog question holds the reviews' reports beside the untold handoffs; its answer yields entry and summary", async () => {
+  const review = (round: number, report?: string) => ({ kind: "review", round, sessionId: null, agent: null, verdict: "approved", status: "approved", findings: [], usage: null, wallMs: 1, ...(report === undefined ? {} : { report }) }) as unknown as NewWaveEvent;
+  const { id, repo } = await orchestrateableWave("GOAL", [review(1, "REPORT-OF-ROUND-1"), review(2), review(3, "REPORT-OF-ROUND-3")]);
+  await reportedTask(id, repo, "api-task", "Done.\nHandoff\nHANDOFF-TEXT\nOpen points: none", "done");
+  const { planned, asked } = await askedWave(id, "- ENTRY\n\n=== SUMMARY ===\n\n# Story\n\nIt is faster.\n");
+  try {
+    expect(await writeChangelog(planned, deps)).toEqual({ entry: "- ENTRY", summary: "# Story\n\nIt is faster." });
+    const question = asked.mock.calls[0]![2];
+    for (const part of ["REPORT-OF-ROUND-1", "REPORT-OF-ROUND-3", "HANDOFF-TEXT"]) expect(question).toContain(part);
+  } finally {
+    asked.mockRestore();
+  }
+}, 30_000);
+
+test("no missing summary starts a turn", async () => {
+  const { id } = await orchestrateableWave("GOAL", []);
+  const cases: [name: string, answer: string | null, keepsChangelog: boolean, texts: WaveTexts][] = [
+    ["an entry alone", "- ENTRY", true, { entry: "- ENTRY" }],
+    ["an empty summary", "- ENTRY\n=== SUMMARY ===\n", true, { entry: "- ENTRY" }],
+    ["no answer where no changelog is kept", null, false, { entry: "" }],
+    ["the summary alone where no changelog is kept", "# Story", false, { entry: "", summary: "# Story" }],
+  ];
+  for (const [name, answer, keepsChangelog, texts] of cases) {
+    const { planned, asked } = await askedWave(id, answer);
+    try {
+      expect([name, await writeChangelog(planned, deps, keepsChangelog)]).toEqual([name, texts]);
+    } finally {
+      asked.mockRestore();
+    }
+  }
+  expect(await launchesOf(id)).toEqual([]);
 }, 30_000);
 
 test("the changelog question holds an untold handoff and leaves it untold; the turn that replaces it holds the handoff once", async () => {
@@ -412,7 +451,7 @@ test("the changelog question holds an untold handoff and leaves it untold; the t
   const planned = { ...fold, plan: fold.plan as string };
   const asked = spyOn(threadTranscript, "askThread").mockResolvedValue("- ENTRY");
   try {
-    expect(await writeChangelog(planned, deps)).toBe("- ENTRY");
+    expect(await writeChangelog(planned, deps)).toEqual({ entry: "- ENTRY" });
     expect(asked.mock.calls[0]![2]).toContain("HANDOFF-TEXT");
     const { fold: now, events } = await readWave(id);
     expect((await untoldItems(now, events)).handoffs.map(({ key }) => key)).toEqual(["api-task"]);
@@ -641,7 +680,7 @@ test("an orchestrating turn as a thread ends with its closing handoff, its decis
     expect((await turnFacts(id)).at(-1)).toMatchObject({ reason: "changelog", outcome: "cut_short", usage: null, acted: false });
 
     writeFileSync(heldBy, "");
-    expect(await writeChangelog(planned, deps)).toBe("- ASIDE-ENTRY");
+    expect(await writeChangelog(planned, deps)).toEqual({ entry: "- ASIDE-ENTRY" });
     expect(await lastLaunchedTurn(id)).toBe("orchestrating");
     expect((await turnFacts(id)).at(-1)).toMatchObject({ reason: "changelog", outcome: "settled", acted: true });
 }, 120_000);
