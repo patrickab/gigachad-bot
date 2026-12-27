@@ -90,7 +90,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`RunnerEnv`](#interface-RunnerEnv) | type | ×41 | ×110 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:22` |
 | [`onPath`](#interface-onPath) | function | ×9 | ×10 | `Bun.which` reads the PATH the process started with unless it is given the current one. | `packages/agent-factory/src/base/spawn.ts:25-27` |
-| [`stopProcesses`](#interface-stopProcesses) | function | ×4 | ×4 | Ends the runners `find` lists: SIGTERM, SIGKILL after 10 s, an error after 10 s more. Each pass signals the ones it has… | `packages/agent-factory/src/base/spawn.ts:234-250` |
+| [`stopProcesses`](#interface-stopProcesses) | function | ×4 | ×4 | Ends the runners `find` lists: SIGTERM, SIGKILL after 10 s, an error after 10 s more. Each pass signals the ones it has… | `packages/agent-factory/src/base/spawn.ts:234-253` |
 | [`holdFactoryCpuWeight`](#interface-holdFactoryCpuWeight) | function | ×2 | ×2 | Makes `factory.slice` carry `RUNNER_CPU_WEIGHT` until logout; call it before placing a unit in one of its slices. | `packages/agent-factory/src/base/spawn.ts:88-91` |
 | [`spawnDetached`](#interface-spawnDetached) | function | ×2 | ×2 | Starts `command` (through `runnerSpawn`) detached in `cwd` with `env`, output appended to `logPath`. Resolves with its… | `packages/agent-factory/src/base/spawn.ts:198-214` |
 | [`browserScope`](#interface-browserScope) | function | ×1 | ×1 | The command line that runs `command`, which may start a browser, in a scope of its own in `BROWSER_SLICE`; the command… | `packages/agent-factory/src/base/spawn.ts:120-132` |
@@ -119,7 +119,7 @@ export function onPath(binary: string): string | null
 
 <a id="interface-stopProcesses"></a>
 
-**`stopProcesses`** · `packages/agent-factory/src/base/spawn.ts:234-250` · function · ×4 files · ×4 uses
+**`stopProcesses`** · `packages/agent-factory/src/base/spawn.ts:234-253` · function · ×4 files · ×4 uses
 
 ```ts
 export async function stopProcesses(find: () => Promise<number[]>, what: string): Promise<void>

@@ -2,6 +2,25 @@
 
 # 2026-12-27
 
+## perf(tests): replace fixed waits in the gates and the factory
+
+*Interactive session*
+
+- A stopped wave whose map update is still running now ends right after it, instead of sleeping up to 10 s
+- Small `factory/gates.sh` runs start faster: a minimal one takes about 55 ms instead of 240 ms
+- The factory notices news, finished steps and ended processes sooner
+- Full test runs are slightly faster: about 120 s instead of 126 s, averaged over two runs each
+
+<details><summary>What changed</summary>
+
+- `factory/gates.sh` and its owner process wake each other over named pipes instead of polling
+- Long Python test files start first, and files that mostly wait are spread over the workers test by test (`conftest.py`)
+- Shorter polls in `packages/agent-factory`, and a tests-only `FACTORY_ENGINE_WAIT_MS`
+- New regression test for the wave runner's wait
+- Known: `tool-server.test.ts` still fails now and then, with the old code too
+
+</details>
+
 ## feat(ui): set the composer's color between question and answer
 
 *Interactive session*
