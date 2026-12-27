@@ -14,6 +14,7 @@ Provides:
 - A failed history load told in the column, with a retry
 - Comments on selected answer passages, kept for the chat's draft key
 - The contract for revealing a pair or a search hit in a chat
+- A send the caller refuses (false) or later rejects gives the message back to the composer
 
 Invariants:
 - A reveal is settled once, only for its own chat and after its history loaded

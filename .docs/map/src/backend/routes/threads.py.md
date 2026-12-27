@@ -16,6 +16,7 @@ Provides:
 - One socket per page with per-thread event subscriptions and `threads_changed` announcements to the owner's sockets
 - Thread creation through `lib.threads.user_threads`, the user's thread list and the listed threads whose workspace holds unmerged work
 - The transcript in pages with long tool outputs shortened, and a whole tool output on request
+- A send the browser can repeat: with a `message_key` the thread already holds, it answers 204 as the first did and changes nothing
 - A relay between the browser panel and genai-host's browser stream of a thread
 - The role (null for `coding` or no record) and the agent of the thread's record in the summaries of the thread routes
 - A factory agent's whole conversation under its factory session id: its threads' items, oldest thread first
@@ -43,6 +44,7 @@ Facts:
 - A read-only import has no engine thread: engine actions answer 409, except checkpoints, usage, fork and rewind
 - Listing threads mounts the repository of each thread read, unless the user unmounted it
 - A send to an outdated engine answers 503 with code `engine_outdated`, which the browser holds and repeats
+- A `message_key` is taken only with mode `prompt`; its field is aliased to stay snake_case on the wire
 - Images are served only as `image/*` under a sandbox content policy, because SVG would otherwise run script on this origin
 - A running thread with an open secret request is listed as `waiting`, but the single-thread route answers the engine's status
 - A rewind forgets that the agent was told it reads the main checkout, so it is told again

@@ -42,6 +42,7 @@ An interaction starts at the key press or click being handled, in `interactions.
 - [`src/frontend/app/`](../app.md)
 - [`src/frontend/app/_components/`](../app/_components.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
+- [`src/frontend/features/ambient/`](../features/ambient.md)
 - [`src/frontend/features/chat/`](../features/chat.md)
 - [`src/frontend/features/conversation/`](../features/conversation.md)
 - [`src/frontend/features/editor/`](../features/editor.md)
@@ -87,13 +88,14 @@ An interaction starts at the key press or click being handled, in `interactions.
 | [`setStreaming`](perf/index.ts.md#interface-setStreaming) | function | ×3 | ×6 | Note whether an answer streams in the view in front; its frames are counted meanwhile. | `src/frontend/lib/perf/index.ts:34-37` |
 | [`handOutTrace`](perf/interactions.ts.md#interface-handOutTrace) | re-export | ×2 | ×2 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:17` |
 | [`handOutTrace`](perf/interactions.ts.md#interface-handOutTrace) | function | ×2 | ×2 | Let the running `name` mark the requests from now on, in place of one started after it. | `src/frontend/lib/perf/interactions.ts:103-111` |
+| [`isUnwatched`](perf/requestHeaders.ts.md#interface-isUnwatched) | constant | ×2 | ×2 | A preview (the only app served under a base path) or a browser an agent drives. | `src/frontend/lib/perf/requestHeaders.ts:15` |
 | [`startPageRecording`](perf/index.ts.md#interface-startPageRecording) | function | ×2 | ×2 | Turn recording on for this page load, which starts `app_load`; a repeated call and the prerender change nothing. | `src/frontend/lib/perf/index.ts:23-31` |
 | [`PickerKind`](perf/interactions.ts.md#interface-PickerKind) | re-export | ×1 | ×4 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:18` |
 | [`PickerKind`](perf/interactions.ts.md#interface-PickerKind) | type | ×1 | ×4 |  | `src/frontend/lib/perf/interactions.ts:11` |
 | [`SearchKind`](perf/interactions.ts.md#interface-SearchKind) | re-export | ×1 | ×1 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:18` |
 | [`SearchKind`](perf/interactions.ts.md#interface-SearchKind) | type | ×1 | ×1 |  | `src/frontend/lib/perf/interactions.ts:12` |
 | [`countStreamMessage`](perf/streamMessages.ts.md#interface-countStreamMessage) | function | ×1 | ×1 | Count one received message; `eventName`: the event's name where the transport has one. | `src/frontend/lib/perf/streamMessages.ts:61-71` |
-| [`requestHeaders`](perf/requestHeaders.ts.md#interface-requestHeaders) | function | ×1 | ×1 | The headers of a request that starts now, with the trace of the newest running interaction or a fresh one. | `src/frontend/lib/perf/requestHeaders.ts:20-33` |
+| [`requestHeaders`](perf/requestHeaders.ts.md#interface-requestHeaders) | function | ×1 | ×1 | The headers of a request that starts now, with the trace of the newest running interaction or a fresh one. | `src/frontend/lib/perf/requestHeaders.ts:23-36` |
 
 **`cancelInteraction`** · `src/frontend/lib/perf/index.ts:17` · re-export · ×35 files · ×60 uses
 
@@ -183,6 +185,14 @@ export function handOutTrace(name: InteractionName): void
 
 Let the running `name` mark the requests from now on, in place of one started after it.
 
+**`isUnwatched`** · `src/frontend/lib/perf/requestHeaders.ts:15` · constant · ×2 files · ×2 uses
+
+```ts
+export const isUnwatched
+```
+
+A preview (the only app served under a base path) or a browser an agent drives.
+
 **`startPageRecording`** · `src/frontend/lib/perf/index.ts:23-31` · function · ×2 files · ×2 uses
 
 ```ts
@@ -219,7 +229,7 @@ export function countStreamMessage(data: string | ArrayBuffer, eventName?: strin
 
 Count one received message; `eventName`: the event's name where the transport has one.
 
-**`requestHeaders`** · `src/frontend/lib/perf/requestHeaders.ts:20-33` · function · ×1 files · ×1 uses
+**`requestHeaders`** · `src/frontend/lib/perf/requestHeaders.ts:23-36` · function · ×1 files · ×1 uses
 
 ```ts
 export function requestHeaders(): Record<string, string>
