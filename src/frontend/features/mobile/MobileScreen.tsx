@@ -1,7 +1,7 @@
 // The frame of every phone page under `/m` (contract mobile-ui): header with back link, title, actions and the data layer's
 // aggregate connection state, a body that scrolls itself, and the channel nav on a channel's root screen.
 // - Installs the data layer's platform at module load: every `/m` page renders this screen, so its module runs before
-//   any request of the page
+//   any request of the page. Turns performance recording on (`lib/perf`) right after
 // - The first screen of an app start loads the user's settings (`/api/settings`): no `SettingsProvider` runs under `/m`.
 //   A failed load leaves the ones cached in the browser. Every screen loads the backend config the same way while it is
 //   unread: the thread socket opens only once it grants host access
@@ -16,6 +16,7 @@ import { useEffect, type MouseEvent, type ReactNode } from "react"
 import { ChevronDown, ChevronLeft, Factory, FlaskConical, Folder, MessageSquare, Plus, type LucideIcon } from "lucide-react"
 import { configureClient, loadBackendConfigAtStart } from "@/lib/client"
 import { browserClientPlatform } from "@/lib/clientSetup"
+import { startPageRecording } from "@/lib/perf"
 import { loadUserSettingsAtStart } from "@/lib/settings/userSettings"
 import { ConnectionStatus } from "@/components/ui/ConnectionStatus"
 import { cn } from "@/lib/utils"
@@ -23,6 +24,7 @@ import { CANVASES_HREF, FACTORY_HREF, FILES_HREF, NEW_HREF, SESSIONS_HREF, WORKB
 import { hasScreenBefore, noteScreen } from "./screenTrail"
 
 configureClient(browserClientPlatform)
+startPageRecording()
 
 interface MobileScreenProps {
   title: string

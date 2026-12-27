@@ -1,5 +1,5 @@
 // The layer's one HTTP client: `openapi-fetch` typed by the backend's schema (`generated/openapi.ts`), plus the
-// transport every request takes (device header, offline retry, connection-pool switch, gzip of large JSON bodies).
+// transport every request takes (device and performance headers, offline retry, connection-pool switch, gzip of large JSON bodies).
 // - Typed calls: `dataOf(apiClient.GET("/api/...", { params }))`; routes not typed yet go through `request`, `post`, ...
 // - A non-2xx rejects with `ApiError`; an abort rejects with the signal's reason
 // - `ApiRequest` keeps the init openapi-fetch built and the transport sends exactly that init with `fetch(url, init)`:
@@ -8,6 +8,7 @@
 import createClient from "openapi-fetch"
 import type { Client, ParseAs } from "openapi-fetch"
 import type { paths } from "../generated/openapi"
+import { clientPlatform } from "../setup"
 import { apiRoot } from "../urls"
 import { deviceHeaders } from "./deviceId"
 import { createSSEStream } from "./sse"
@@ -108,7 +109,8 @@ function gzip(body: string): Promise<ArrayBuffer> {
 }
 
 /**
- * The transport of every request: adds the device header and the pool's credentials, gzips large JSON.
+ * The transport of every request: adds the device header, the platform's marks and the pool's credentials, gzips large JSON.
+ * A `keepalive` body goes as it is: the page can be gone before it is compressed.
  * A network failure (fetch's TypeError: the backend is restarting or reloading) is retried with backoff for up to
  * `OFFLINE_RETRY_WINDOW_MS` when the method is idempotent or `retryOffline` is set. An aborted signal ends it at once.
  */
@@ -116,9 +118,10 @@ async function send(request: Request): Promise<Response> {
   if (!(request instanceof ApiRequest)) throw new Error("The API client sends only the requests it built (ApiRequest)")
   const { retryOffline, headers: initHeaders, body: initBody, ...init } = request.init
   const headers = new Headers(initHeaders)
+  for (const [name, value] of Object.entries(clientPlatform().requestHeaders?.() ?? {})) headers.set(name, value)
   // Awaited only when compressing: every other request reaches `fetch` in the caller's tick, as callers and tests expect
   let body = initBody
-  if (isWorthGzip(initBody, headers)) {
+  if (!init.keepalive && isWorthGzip(initBody, headers)) {
     body = await gzip(initBody)
     headers.set("Content-Encoding", "gzip")
   }
@@ -209,7 +212,7 @@ export function sseStream(path: string, body: Record<string, unknown>): SSEStrea
 }
 
 /** `retryOffline`: the POST is safe to repeat, so it waits out an unreachable backend like an idempotent request. */
-export async function post<T>(path: string, body: unknown, options: { retryOffline?: boolean } = {}): Promise<T> {
+export async function post<T>(path: string, body: unknown, options: Pick<ApiInit, "retryOffline" | "keepalive"> = {}): Promise<T> {
   return request<T>(path, { ...await jsonInit("POST", body), ...options })
 }
 
