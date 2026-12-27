@@ -57,6 +57,11 @@ export function getApiBase(): string {
   return clientPlatform().apiBase()
 }
 
+/** Tell the platform about a message received over one of the layer's streams. */
+export function reportStreamMessage(data: string | ArrayBuffer, type?: string): void {
+  clientPlatform().onStreamMessage?.(data, type)
+}
+
 /** Run `callback` at the next display frame, or after a short timer when the platform has none. Returns the cancel. */
 export function scheduleFrame(callback: () => void): () => void {
   const cancelFrame = clientPlatform().scheduleFrame?.(callback)

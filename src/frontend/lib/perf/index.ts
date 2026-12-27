@@ -2,8 +2,8 @@
 // - Before `startPageRecording` every call is a no-op and no request is marked: the share and presentation pages never call it
 // - Records hold names of the contract only, never user text, a path or an id: a `key` stays in memory
 // - What runs where: `interactions.ts` times, `view.ts` knows what is in front, `requestHeaders.ts` marks requests,
-//   `records.ts` buffers and `sending.ts` sends
-// - `lib/clientSetup.ts` imports `requestHeaders.ts` directly: this entry loads the whole data layer, for the sending
+//   `records.ts` buffers, `sending.ts` sends and `streamMessages.ts` counts what streams receive
+// - `lib/clientSetup.ts` imports `requestHeaders.ts` and `streamMessages.ts` directly: this entry loads the whole data layer, for the sending
 import { getApiBase } from "@/lib/client"
 import { startPageLoad } from "./interactions"
 import { listenForPresses } from "./presses"

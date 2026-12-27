@@ -13,6 +13,7 @@
 // - Its own small reconnect loop rather than `connection.ts`: a browser that fails to start must not mark the whole app offline
 import { isHidden, onForeground } from "../setup"
 import { threadBrowserUrl } from "../urls"
+import { openWebSocket } from "./transports"
 
 export type BrowserHolder = "agent" | "human"
 
@@ -220,7 +221,9 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
 
   function connect(): void {
     reconnectTimer = undefined
-    const current = new WebSocket(threadBrowserUrl(threadId))
+    const current: WebSocket = openWebSocket(threadBrowserUrl(threadId), (data) => {
+      if (socket === current) receive(current, data)
+    })
     socket = current
     current.onopen = () => {
       if (socket !== current) return
@@ -230,9 +233,6 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
       sendFrameRate()
       sendViewport()
       sendStart()
-    }
-    current.onmessage = (event) => {
-      if (socket === current) receive(current, event.data)
     }
     current.onclose = (event) => {
       if (socket !== current) return

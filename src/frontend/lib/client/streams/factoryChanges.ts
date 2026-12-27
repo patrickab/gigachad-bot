@@ -15,6 +15,7 @@
 import { apiWsUrl } from "../urls"
 import { createReconnectingStream, type ConnectionStateSource, type StreamLink, type StreamTransport } from "./connection"
 import { pacedRuns } from "./pacedRuns"
+import { openWebSocket } from "./transports"
 
 const BACKOFF = { initialMs: 500, maxMs: 3_000 }
 const IDLE_CLOSE_MS = 2_000
@@ -31,11 +32,10 @@ function isFactoryChanged(data: unknown): boolean {
 }
 
 function openNoticeSocket(_cursor: null, link: StreamLink<void, never>): StreamTransport {
-  const socket = new WebSocket(apiWsUrl("/factory/changes"))
+  const socket = openWebSocket(apiWsUrl("/factory/changes"), (data) => {
+    if (isFactoryChanged(data)) link.deliver()
+  })
   socket.onopen = () => link.opened()
-  socket.onmessage = (message) => {
-    if (isFactoryChanged(message.data)) link.deliver()
-  }
   socket.onclose = () => link.dropped()
   return {
     close() {

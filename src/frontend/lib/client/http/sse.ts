@@ -1,4 +1,7 @@
 // Reads a `text/event-stream` response body into events, for the POST streams `EventSource` cannot open (chat, OCR).
+// Every event is reported to the platform as a stream message.
+import { reportStreamMessage } from "../setup"
+
 export interface SSEEvent {
   event: string
   data: string
@@ -49,13 +52,18 @@ export function createSSEStream(open: (signal: AbortSignal) => Promise<Response>
     let currentEvent = "message"
     let eventData: string[] = []
 
+    function takeEvent(): SSEEvent {
+      const event = { event: currentEvent, data: eventData.join("\n") }
+      eventData = []
+      currentEvent = "message"
+      // "message" is the spec's name of an unnamed event
+      reportStreamMessage(event.data, event.event === "message" ? undefined : event.event)
+      return event
+    }
+
     for await (const line of readLines(res)) {
       if (!line) {
-        if (eventData.length > 0) {
-          yield { event: currentEvent, data: eventData.join("\n") }
-          eventData = []
-          currentEvent = "message"
-        }
+        if (eventData.length > 0) yield takeEvent()
         continue
       }
       if (line.startsWith("event:")) {
@@ -68,9 +76,7 @@ export function createSSEStream(open: (signal: AbortSignal) => Promise<Response>
         eventData.push(d)
       }
     }
-    if (eventData.length > 0) {
-      yield { event: currentEvent, data: eventData.join("\n") }
-    }
+    if (eventData.length > 0) yield takeEvent()
   }
 
   return {

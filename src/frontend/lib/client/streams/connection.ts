@@ -2,6 +2,7 @@
 // capped backoff, resume from the last delivered cursor, one explicit `resync`, close on the last unsubscribe, and the
 // connection state per stream and as one aggregate.
 // - A stream adds only its transport: `connect(cursor, link)` opens one connection and reports through `link`
+// - That connection is opened through `transports.ts`, which counts its messages for the performance records
 // - Calls from the link of a closed connection are ignored, so a late event of an old transport never leaks through
 // - Frames whose cursor is not after the delivered one are dropped (needs `isAfter`), so a replay delivers nothing twice
 // - A reopen after a drop with no cursor (cursorless stream, or one forgotten by `resync`) signals `resync` once

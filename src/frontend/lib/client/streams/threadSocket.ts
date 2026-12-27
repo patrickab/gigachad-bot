@@ -20,6 +20,7 @@
 import { threadsSocketUrl } from "../urls"
 import type { Cursor, EngineEvent, ThreadClientFrame, ThreadId, ThreadServerFrame, ToolNotice } from "@/lib/domain/threads"
 import { createReconnectingStream, type ConnectionState, type StreamLink, type StreamTransport } from "./connection"
+import { openWebSocket } from "./transports"
 
 export interface ThreadSubscriber {
   onEvent: (event: EngineEvent) => void
@@ -162,7 +163,8 @@ function receive(frame: ThreadServerFrame) {
 }
 
 function openThreadSocket(_cursor: null, link: StreamLink<ThreadServerFrame, never>): StreamTransport {
-  const socket = new WebSocket(threadsSocketUrl())
+  const socket = openWebSocket(threadsSocketUrl(), (data) =>
+    link.deliver(JSON.parse(String(data)) as ThreadServerFrame))
   socket.onopen = () => {
     openSocket = socket
     // The resubscribes go out before the reactions to the open (the core's state, observers' `onOpen`)
@@ -173,7 +175,6 @@ function openThreadSocket(_cursor: null, link: StreamLink<ThreadServerFrame, nev
     link.opened()
     for (const observer of observers) observer.onOpen?.()
   }
-  socket.onmessage = (message) => link.deliver(JSON.parse(String(message.data)) as ThreadServerFrame)
   socket.onclose = () => {
     if (openSocket === socket) openSocket = null
     link.dropped()

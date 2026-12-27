@@ -6,6 +6,7 @@
 import { announceFileChange } from "../state/fileEvents"
 import { fileWatchUrl } from "../urls"
 import { createReconnectingStream, type ConnectionStateSource, type StreamLink, type StreamTransport } from "./connection"
+import { openWebSocket } from "./transports"
 
 /** What one registration watches: absolute files and folders, a folder covers every file below it. */
 export interface WatchTargets {
@@ -85,16 +86,15 @@ function forgetSocket(socket: WebSocket): void {
 }
 
 function openWatchSocket(_cursor: null, link: StreamLink<ChangedFrame, never>): StreamTransport {
-  const socket = new WebSocket(fileWatchUrl())
+  const socket = openWebSocket(fileWatchUrl(), (data) => {
+    const frame = parseChanged(data)
+    if (frame !== null) link.deliver(frame)
+  })
   socket.onopen = () => {
     openSocket = socket
     // The frame goes before `opened`, whose resync starts readers: they then run after the server watches again.
     sendSet(socket)
     link.opened()
-  }
-  socket.onmessage = (event) => {
-    const frame = parseChanged(event.data)
-    if (frame !== null) link.deliver(frame)
   }
   socket.onclose = () => {
     forgetSocket(socket)
