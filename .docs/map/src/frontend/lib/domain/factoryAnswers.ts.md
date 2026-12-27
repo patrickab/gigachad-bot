@@ -11,6 +11,7 @@ Consumes:
 Provides:
 - For each supported action either the typed answer or a readable problem naming the field; it never throws
 - The highest answer version this frontend understands, per action
+- The `insights` type views read, in which what an older release leaves out is optional
 
 Invariants:
 - Every check table is typed after its answer type: a key added to the committed type copy fails the type check until the table names it
@@ -22,6 +23,7 @@ Facts:
 - A wave list part that was not asked for may be absent, but is checked when it is there
 - Unlike the rest of the domain types, this file imports runtime lists from the factory answers package, not only types
 - A field the factory may leave out must be marked optional: absent and null are different, and null fails an optional field that is not nullable
+- The `standstills` of `insights` are optional here although the published type requires them: an older factory release sends none
 - A `waves.list` answer also has its nested brainstorm's version checked
 - The tree row table refers to itself through a getter; a plain property would read it before it exists
 - For `tasks.list` only the fields of `FactoryListedTask` are checked, so an older factory's answer passes

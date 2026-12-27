@@ -1,3 +1,4 @@
+import java.util.Base64
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -14,6 +15,8 @@ val tauriProperties = Properties().apply {
     }
 }
 
+val releaseKeystore = layout.buildDirectory.file("release.jks").get().asFile
+
 android {
     compileSdk = 37
     namespace = "dev.gigachadbot.app"
@@ -25,12 +28,11 @@ android {
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
     }
-    // The release key: set by .github/workflows/desktop.yml, .docs/desktop.md names the local copy. Without it the APK stays
-    // unsigned, and Android installs no unsigned one.
-    val keystore = System.getenv("ANDROID_KEYSTORE")
-    if (keystore != null) {
+    // The release key, from the environment (.docs/desktop.md, "Signing key"). Without it the APK stays unsigned, and Android
+    // installs no unsigned one.
+    if (!System.getenv("ANDROID_KEYSTORE_BASE64").isNullOrEmpty()) {
         signingConfigs.create("release") {
-            storeFile = file(keystore)
+            storeFile = releaseKeystore
             storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
             keyAlias = "gigachad-bot"
             keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
@@ -95,3 +97,17 @@ dependencies {
 }
 
 apply(from = file("tauri.build.gradle.kts"))
+
+// Signing needs the key as a file. A task writes it, as a build from the configuration cache does not run this script again
+val writeReleaseKeystore by tasks.registering {
+    val keystore = releaseKeystore
+    doLast {
+        keystore.delete()
+        keystore.parentFile.mkdirs()
+        keystore.createNewFile()
+        keystore.setReadable(false, false)
+        keystore.setReadable(true, true)
+        keystore.writeBytes(Base64.getMimeDecoder().decode(System.getenv("ANDROID_KEYSTORE_BASE64")))
+    }
+}
+tasks.matching { it.name.startsWith("validateSigning") && it.name.endsWith("Release") }.configureEach { dependsOn(writeReleaseKeystore) }
