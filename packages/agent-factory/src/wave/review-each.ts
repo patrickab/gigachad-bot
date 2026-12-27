@@ -26,11 +26,12 @@
  *   after an approval its change since then, touches the reviewed commit's `review_preview.user_visible` runs in its own folder between the start and stop of
  *   the preview, which runs in a borrowed one (`review-preview.ts`), checks the `ui` tests of all the wave's
  *   tasks and records them (`uiChecks`)
+ * - The final review alone is asked for a `report` on what was fixed and stays open, in the user's story format
  * - A due review records its round's `review_wait` span (contract run-facts): from the task's `reviewing` state entry
  *   to the review's start, before the reviewer waits for its folder (that wait is the reviewer's own `slot_wait`)
  */
 import { join } from "node:path";
-import { compose, type ContextInputs } from "../agents/context-launcher.ts";
+import { compose, storyFormat, type ContextInputs } from "../agents/context-launcher.ts";
 import { deliveredUses, taskMap } from "../agents/context-map.ts";
 import { recordMapUse } from "../agents/map-use.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
@@ -259,6 +260,12 @@ function waveUiChecks(tasks: WaveFold["tasks"]): string[] {
   });
 }
 
+/** How the final review's prompt asks for the report on what its reviews led to; `format`: the user's story format. */
+function reportInstruction(format: string | null): string[] {
+  const request = "Give a `report` for the user in your verdict: what was fixed since the first wave review round (the fix and conflict tasks) and what stays open. Leave it out when nothing was fixed and nothing is open.";
+  return format === null ? [request] : [request, "Write it in this story format:", format.trim()];
+}
+
 /** A final review's run: `uiChecks` are the ones its `review` event records (absent: no UI review ran). */
 export type FinalReviewRun = Omit<WaveReviewerRun, "uiChecks"> & { uiChecks: UiCheck[] | undefined };
 
@@ -300,7 +307,7 @@ function fitScopeLines(fold: WaveFold, since: SinceApproval | null, isEveryTaskR
  * The wave's final review: one pass of the wave's reviewer on the tasks that had no review of their own, in full, and
  * on how all tasks fit together, the wave's whole change at `commit` (without what its target and the waves it comes
  * after brought) behind `read_diff`, or its change `since` an approval; with the preview of the wave's central branch and
- * the wave's UI checks when that change is user-visible. Null when cut short.
+ * the wave's UI checks when that change is user-visible. It is asked for a `report`. Null when cut short.
  */
 export async function reviewFit(fold: WaveFold, input: FinalReviewInput, deps: ReviewEachDeps): Promise<FinalReviewRun | null> {
   const { contracts, since } = input;
@@ -320,6 +327,7 @@ export async function reviewFit(fold: WaveFold, input: FinalReviewInput, deps: R
     if (isApproved) return `${heading} (approved)`;
     return task.review ? `${heading} (reviewed)` : `${heading} (not reviewed)\n\n${taskMarkdown(task)}`;
   };
+  const report = reportInstruction(await storyFormat());
   const prompt = async (folder: string, preview: PreviewState | null) => reviewerPrompt("reviewer-fit", fold, folder, shownDiff.paths, {
     contracts: text(contracts.lines),
     goal: fold.goal,
@@ -334,6 +342,7 @@ export async function reviewFit(fold: WaveFold, input: FinalReviewInput, deps: R
       ...scope.judged,
       ...previewInstruction(preview, uiChecks),
       `Only blocker and major findings count; the factory turns them into one fix: task of the wave. Finish with ${VERDICT_ENDING}.`,
+      ...report,
     ]),
   });
   deps.log(`fit pass, wave review round ${input.round}`);
