@@ -38,6 +38,12 @@ test("agents see an app's name and description", () => {
   expect(appLines(appSlotsOf(root))).toEqual(["- main: The whole app"]);
 });
 
+test("a claim passes on the links the pool answers", async () => {
+  const links = [{ name: "Markdown document", url: "http://127.0.0.1:1/?open=abc" }];
+  await declare(`echo '${JSON.stringify({ url: "http://127.0.0.1:1/", restarted: [], seconds: 2, links })}'`);
+  expect((await serveApp(exec, root, "claim", "main")).links).toEqual(links);
+});
+
 test("a claimed app is the browser's until its folder is freed", async () => {
   expect(await visitedApp(exec, root)).toBeNull();
   expect((await serveApp(exec, root, "claim", "main")).url).toBe("http://127.0.0.1:1/");

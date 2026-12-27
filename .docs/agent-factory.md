@@ -303,6 +303,8 @@ Deeper behavior from here on.
       (`restart_on`, `keeps_running`), `sync` runs a language's own package manager when its lockfile changed. A new
       language needs a start command, a sync command and its restart paths, no factory code
     - An agent's app is freed with its folder, at the latest after 30 minutes without use
+    - A claim and a refresh answer direct links to the app's sample content: an `on_claim` step writes them to
+      `{data_dir}/links.json` as `[{name, path}]`, each path appended to the app's URL
     - Unused apps are frozen after 5 minutes, compressed into swap when memory gets short, ended after 30 minutes. While
       CPU (load above the machine's cores) or memory is scarce, they end after 5 minutes. Next to an app in use, another starts only while memory and CPU allow. The memory limits
       are the machine file's `app...Mb` entries

@@ -275,7 +275,7 @@ const APP_PARAMS = obj({
 });
 const APP_TOOL_DESCRIPTION = [
   "Run an app of this repository with your current files, uncommitted ones included, and check it with the browser tool or over its URL.",
-  "- claim: gives you a running app and answers its URL; its data is fresh and yours alone",
+  "- claim: gives you a running app and answers its URL and links to its sample content; its data is fresh and yours alone",
   "- refresh: brings it to your files after you edited them, keeping its data",
   "- release: frees it for other agents. Claim right before you test and release right after: warm apps are few",
   "- an error of your code comes back with the log: fix it, then refresh",
@@ -325,7 +325,9 @@ const APP_TOOL: AgentTool = {
     const name = app ?? (names.length === 1 ? names[0] : undefined);
     if (name === undefined || !names.includes(name)) throw new FactoryError("refused", `name one of the apps:\n${lines.join("\n") || "none declared"}`);
     const served = await serveAppInTurn(folder, action, name, signal);
-    return { text: `${name} serves your current files at ${served.url} (${served.seconds} s)`, isError: false };
+    const answer = `${name} serves your current files at ${served.url} (${served.seconds} s)`;
+    const links = (served.links ?? []).map((link) => `- ${link.name}: ${link.url}`);
+    return { text: [answer, ...links].join("\n"), isError: false };
   },
 };
 
