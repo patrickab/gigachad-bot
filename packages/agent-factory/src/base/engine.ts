@@ -11,13 +11,14 @@
  * - Views use `viewEngine`, which answers null for a while after a failed connect: a hanging start costs seconds, and
  *   some views read session after session
  * - Agents use `agentEngine`, which fails when the engine cannot be reached
+ * - `harness-bridge/pi` is loaded on the first connect: most commands of the CLI read without an engine
  * - A connection keeps its process running: an entry that runs once (`cli.ts`, `agent-call.ts`, a sync runner) ends it
  *   with `closeEngine`, else a command that read a thread answers and never exits
  *   (the configuration is read again too, so an engine configured later, as by a test's own factory home, is connected)
  */
 import { dirname } from "node:path";
 import type { Engine } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
+import type { connectPi } from "harness-bridge/pi";
 import { factoryHome } from "./home.ts";
 import { agentConfig, agentConfigPath } from "./settings.ts";
 import { errorText, FactoryError } from "./util.ts";
@@ -80,7 +81,8 @@ type ConnectOptions = NonNullable<Parameters<typeof connectPi>[0]>;
 
 async function connect({ agentDir, stateDir, piCommand, runningServiceOnly }: ConnectOptions, log: (line: string) => void): Promise<Engine | null> {
   try {
-    return await connectPi({ agentDir, stateDir, piCommand, runningServiceOnly });
+    const pi = await import("harness-bridge/pi");
+    return await pi.connectPi({ agentDir, stateDir, piCommand, runningServiceOnly });
   } catch (error) {
     log(`the Pi engine cannot be reached (${errorText(error)})`);
     return null;

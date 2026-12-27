@@ -7,6 +7,7 @@
  * - `tasks.start` checks its params here; `startLoneTask` checks its models and target and launches it
  * - `tasks.start` and `tasks.retry` do their work in the release the task's runner starts from (`startInRelease`, contract
  *   release-starts); a retry's message goes from here, since the other release's CLI would send it as the supervisor's
+ * - The large `views/wave-answers.ts` is loaded only for the brief of a pending task: every listing is a process of its own
  * - A session file is parsed again only when it changed (`sessionSummary`)
  * - `tasks.wait`'s text names a refused landing of a watched workspace; its `attention` does not, as that would end a
  *   wait whose tasks still run
@@ -44,7 +45,6 @@ import {
   startLoneTask,
 } from "../wave/wave-task-steps.ts";
 import { FactoryError, nonEmpty, plural, short } from "../base/util.ts";
-import { waveDetail } from "../views/wave-answers.ts";
 import { findWave, listReadableWaves } from "../wave/wave-store.ts";
 import { updateTask } from "../wave/wave-update.ts";
 import { listedTasks, taskView } from "../wave/wave-views.ts";
@@ -112,6 +112,7 @@ async function taskPart(id: string, part: TaskPart, { round, page }: { round?: n
   const found = await findTaskOrPending(id);
   if (isPending(found)) {
     if (part !== "brief") throw new FactoryError("refused", `task ${short(found.id)} (${found.key}) has not started, so it has only its brief`);
+    const { waveDetail } = await import("../views/wave-answers.ts");
     const pending = (await waveDetail(found.wave)).wave.tasks.find((task) => task.key === found.key);
     return { id: found.id, part, text: paged(pending?.request ?? "") };
   }

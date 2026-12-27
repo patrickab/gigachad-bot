@@ -26,7 +26,6 @@ import { takesUp } from "../task/coder-messages.ts";
 import { liveRunners, RUNNER_START_WAIT_MS, sendCommand } from "../task/launch.ts";
 import { rebuild, type Snapshot } from "../task/state.ts";
 import { isHeldByPi, lockTask, readStoredTask, signalTaskChanged, taskLockPath, type TaskRecord } from "../task/tasks.ts";
-import { MESSAGES_COMMAND } from "../task/thread-task.ts";
 import { coderSeat, type CoderSeat } from "./coder-seat.ts";
 import { handOverToOlderCoder, hasOlderRunner } from "./older-coders.ts";
 import { readWave } from "./wave-store.ts";
@@ -147,7 +146,11 @@ async function wakeCoder(record: TaskRecord, post: PostAddress, env: RunnerEnv |
   }
   try {
     const starting = await startingMessage(record, await pendingMessages(post));
-    if (starting !== undefined) await sendCommand(record, MESSAGES_COMMAND, env);
+    if (starting !== undefined) {
+      // Loaded here: the module that runs a coder's thread is large, and every read of the tasks reaches this file.
+      const { MESSAGES_COMMAND } = await import("../task/thread-task.ts");
+      await sendCommand(record, MESSAGES_COMMAND, env);
+    }
     return true;
   } finally {
     // A lock handed to the runner stays with it.

@@ -144,7 +144,9 @@ a model or the network.
 
 ## Working on this repository
 - A new action is one `action()` call in its namespace module `src/actions/actions-<namespace>.ts`; a new namespace is one line
-  in `src/actions/namespaces.ts`; its actions, views and notices register from there. One registration serves the CLI and the
+  in `src/actions/action-loading.ts` with the first segments of its actions' names (a new first segment goes there too); its
+  actions, views and notices register from there. A read by `--call` loads its namespace alone in a new process: what only
+  another action of it needs and is large is imported in that action's run. One registration serves the CLI and the
   Pi tool. A new action or field updates its spec (summary and params); `README.md` and `VIEWS.md` change only when a
   concept changes
 - A namespace module only turns params into typed input and formats the answer. The step an action calls lives in its

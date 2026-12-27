@@ -5,6 +5,7 @@
  *   as the calling session (its records belong to that session) through `Log.perform` (`performUserCall`, `plan-approval.ts`), which then runs the approval of a written plan or
  *   specification; links it changed take effect in the same call (`withLinksChanged`, `link-changes.ts`)
  * - `brainstorm.get`, `brainstorm.details` and `brainstorm.call` have no view: an agent is never offered them; the call writes under the user's name
+ * - `brainstorm.call` loads the approval's modules itself: `brainstorm.get` starts a process each time and needs none of them
  * - `brainstorm.open` marks the calling session as a factory session of the repository's brainstorm (creating the store);
  *   it has a view, so the supervisor's `factory` tool offers it
  */
@@ -15,10 +16,7 @@ import { lookBrainstorm, markBrainstormSession, requireBrainstorm, type Brainsto
 import { lineNotice, notice } from "../views/cards.ts";
 import { card } from "../base/card.ts";
 import type { Notice } from "../notify/notify.ts";
-import { withLinksChanged } from "../plan/link-changes.ts";
-import { performUserCall } from "../plan/plan-approval.ts";
 import { FactoryError } from "../base/util.ts";
-import { sessionBrainstorm } from "./brainstorm-session.ts";
 import { brainstormAnswer } from "../views/brainstorm-answer.ts";
 import { planDetails, slimAnswer } from "../views/brainstorm-settled.ts";
 
@@ -155,6 +153,9 @@ export const BRAINSTORM = namespace({
         if (!origin) throw new FactoryError("invalid", "brainstorm.call needs the calling session (origin): every record belongs to the brainstorm session it is written from");
         const { repo } = await brainstormOf(params.repo, cwd);
         const { op, id, based_on_seq, data, reason } = params;
+        const { sessionBrainstorm } = await import("./brainstorm-session.ts");
+        const { withLinksChanged } = await import("../plan/link-changes.ts");
+        const { performUserCall } = await import("../plan/plan-approval.ts");
         const brainstorm = sessionBrainstorm(repo, origin);
         const context = { origin, env };
         const write = () => performUserCall(brainstorm, record, { op, id, based_on_seq, data, reason }, context);
