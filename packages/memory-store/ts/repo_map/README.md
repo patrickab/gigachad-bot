@@ -203,10 +203,10 @@ Imports, exported definitions, re-exports and uses are read from tree-sitter syn
   - Workers that cannot start (no `Worker` in the host, the entry does not load): the read parses on the calling thread and says so once per process on stderr
   - Each worker loads its own WebAssembly runtime and grammars, about 100 MB and 0.4 to 1.7 s CPU per worker: on a large TypeScript monorepo the default starts 8 workers and a cold read takes 1.9 GB peak memory and 36 s CPU, against 1.1 GB and 23 s on one thread (see Read time on a large repository)
 - Parse cache: `<store directory>/.repo-map-cache/extractions-2/<first two hex digits of the key>/<key>.json`, one file per parsed file
-  - Key: sha256 over the file's content, the language unit's id, grammar and version, the core extraction version and the installed versions of the runtime and grammar packages
+  - Key: sha256 over the file's content, the language unit's id and grammar, the source files of `ts/analysis/` (tests and fixtures aside) and the installed versions of the runtime and grammar packages; code that decides what is extracted therefore lives in that folder
   - Written as each file's result is back: a read killed part-way keeps all it parsed but the files in progress (one on the calling thread, else at most 4 per worker), and the next read parses only the rest
   - Bound: 64 entries per shard directory, 16,384 in all (`MAX_CACHE_ENTRIES`); a write that takes its shard above the bound trims it, the least recently used entries (read or written) first, never one the running read used
-  - No source of truth: delete it at any time, no result changes; a damaged entry is a miss and a failing read or write is ignored; the former single file `extractions.json` is removed at the next write
+  - No source of truth: delete it at any time, no result changes; a damaged entry is a miss and a failing read or write is ignored
 - Adding a language: one unit file under `ts/analysis/languages/` (its shape and rules in the docstrings of `LanguageUnit` and `UnitQueries` in `unit.ts`), its line in the registry `ts/analysis/languages/index.ts`, its test and fixtures under `fixtures/<unit file>/`
 - Runtime dependencies: `web-tree-sitter` (MIT) and `@vscode/tree-sitter-wasm` (MIT); grammars are loaded from the installed packages, never downloaded
 
