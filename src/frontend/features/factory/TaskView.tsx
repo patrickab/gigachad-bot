@@ -85,10 +85,7 @@ export function TaskView({ repo, taskId, onBack }: {
   const [chosen, setPane] = useState<TaskPane>("session")
   const pane = chosen === "handoff" && !handoff ? "session" : chosen
   const panes = PANES.filter((one) => one.value !== "handoff" || handoff)
-  const showsSession = pane === "session"
-  const session = useTaskSession(sessionId, isRunning, showsSession)
-  // A failed read is repeated only while the session shows: elsewhere its error would stay
-  const sessionError = showsSession ? session.error : ""
+  const session = useTaskSession(sessionId, isRunning, pane === "session")
   const showsDiff = pane === "changes" || pane === "handoff"
   const { diff, review } = useTaskReview(taskId, task, timeline.entries.length, showsDiff, refresh)
   const [panelOpen, setPanelOpen] = useState(true)
@@ -142,14 +139,14 @@ export function TaskView({ repo, taskId, onBack }: {
           />
           {!panelOpen && <PanelToggleButton open={false} onClick={() => { freePanelFront(); setPanelOpen(true) }} openLabel="Open agent" closeLabel="Close agent" />}
         </div>
-        <ErrorText className="px-3 py-1">{commandError || review.sendError || tasksError || diff.error || sessionError || lastMessageError}</ErrorText>
+        <ErrorText className="px-3 py-1">{commandError || review.sendError || tasksError || diff.error || lastMessageError}</ErrorText>
         <div id="task-pane" role="tabpanel" aria-labelledby={`task-tab-${pane}`} className="min-h-0 flex-1">
           {!task ? (
             <div className="flex h-full items-center justify-center text-xs text-ink-faint">Loading task</div>
           ) : pane === "preview" ? (
             <PreviewPane taskId={task.id} />
           ) : pane === "session" ? (
-            <TaskSession transcript={session.transcript} />
+            <TaskSession session={session} />
           ) : pane === "brief" ? (
             <div className="h-full overflow-y-auto scrollbar-thin">
               <article aria-label="Task brief" className="mx-auto max-w-3xl px-6 py-8 text-sm text-ink"><LaTeXMarkdown outline content={taskBrief(task, lastMessage, timeline.entries)} /></article>

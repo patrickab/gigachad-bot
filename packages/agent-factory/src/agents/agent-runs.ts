@@ -8,6 +8,8 @@
  * - `sessionThreads`, `sessionThread` and `recordSessionThread` are the one reader and writer of `<dir>/thread.json`:
  *   factory session id -> the engine session ids of its engine threads, oldest first, for read-only roles and coders alike;
  *   a one-run role's session gains a thread per run, a coder's keeps one
+ * - gigachad's `lib/factory_client/factory_agent_sessions.py` reads the launch logs and `thread.json` too, for its session
+ *   view: change their format only with it
  * - A write reads and replaces the file under `thread.json.lock`: sessions of one dir record from several processes
  * - Light on purpose: the runner, the reviewer child and the scripts load it; no views, waves or scouts
  */

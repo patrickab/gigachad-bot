@@ -1,12 +1,30 @@
 // A factory agent's session as a read-only transcript. Consumes `GET /api/threads/legacy/<id>/items` (`fetchLegacySessionItems`,
-// contract legacy-session-transcript: the persisted Pi session file as ThreadItems), provides `useTaskSession` (the transcript,
-// read again on news of the session, while its owner shows it) for `TaskSession`.
+// contract agent-session-read: the agent's messages as ThreadItems), provides `useTaskSession` (the transcript, read again on news
+// of the session, while its owner shows it) and `sessionPlaceholder` for `TaskSession` and the phone's `TaskScreen`.
 // - `useFactoryNotices` says when to read, and never runs two reads at once
 import { useMemo, useState } from "react"
 import { RUNNING_FALLBACK_MS, useFactoryNotices } from "@/hooks/useFactoryNotices"
 import { fetchLegacySessionItems, type LegacySessionItems } from "@/lib/client"
 import type { Transcript } from "@/features/pi/ThreadTranscript"
 import { errorMessage } from "@/lib/utils"
+
+/** A session as last read: `transcript` is null until a read worked, `error` is "" unless the last read failed. */
+export interface TaskSessionRead {
+  transcript: Transcript | null
+  error: string
+}
+
+type SessionItem = LegacySessionItems["items"][number]
+
+/** Whether `item` is a log entry of the factory, which no view draws. */
+const isLogEntry = (item: SessionItem): boolean => item.kind === "harness" && item.type.startsWith("entry/")
+
+/** What stands in the place of the transcript, null when there are messages to draw. */
+export function sessionPlaceholder({ transcript, error }: TaskSessionRead): string | null {
+  if (!transcript) return error || "Loading session"
+  // Right for an agent that has only just started as well as for a finished one
+  return transcript.items.every(isLogEntry) ? "No messages in this session so far" : null
+}
 
 /** What a read saw, to tell whether the next one shows anything new. */
 interface ReadMark {
@@ -36,7 +54,7 @@ function isSameRead(shown: ReadMark | null, seen: ReadMark): boolean {
  */
 function sessionReader(sessionId: string, show: (transcript: Transcript) => void, report: (error: string) => void): () => Promise<void> {
   let shown: ReadMark | null = null
-  let held: LegacySessionItems["items"] = []
+  let held: SessionItem[] = []
   return async () => {
     try {
       const read = await (held.length === 0 ? fetchLegacySessionItems(sessionId) : fetchLegacySessionItems(sessionId, undefined, held))
@@ -60,7 +78,7 @@ function sessionReader(sessionId: string, show: (transcript: Transcript) => void
  * - `sessionId` is empty until the task is known, then read at once; once known it is fixed per mount: key the owner by task
  * - A failed read keeps the transcript and sets `error`, the next successful one clears it
  */
-export function useTaskSession(sessionId: string, running: boolean, isShown = true): { transcript: Transcript | null; error: string } {
+export function useTaskSession(sessionId: string, running: boolean, isShown = true): TaskSessionRead {
   const [transcript, setTranscript] = useState<Transcript | null>(null)
   const [error, setError] = useState("")
   const read = useMemo(() => sessionReader(sessionId, setTranscript, setError), [sessionId])

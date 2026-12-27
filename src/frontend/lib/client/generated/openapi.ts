@@ -3078,9 +3078,10 @@ export interface paths {
         };
         /**
          * Get Legacy Items
-         * @description The active branch of a session file that is not a thread; `complete` is false when a line did not parse.
+         * @description The conversation of a session that is not the user's thread: the active branch of each of its files.
          *
-         *     Only what follows the item *after* while that is on the branch, for callers that read a running session again.
+         *     `complete` is false when a line did not parse or one of its engine threads has no file. Only what follows the item
+         *     *after* while that is in the list, for callers that read a running session again.
          */
         get: operations["get_legacy_items_api_threads_legacy__session_id__items_get"];
         put?: never;
