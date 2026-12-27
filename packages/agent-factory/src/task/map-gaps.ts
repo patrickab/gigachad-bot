@@ -58,6 +58,14 @@ export async function confirmCarriedNotes(repositoryDir: string, paths: readonly
   return confirmed.map((entry) => entry.path);
 }
 
+/** `directories` and those above them that have an overview: what rewriting the overviews of `directories` can make stale. */
+export async function overviewsUpFrom(repositoryDir: string, directories: string[], options: StoreOptions & { commit: string }): Promise<DirectoryPath[]> {
+  if (directories.length === 0) return [];
+  const read = await readDirectories(repositoryDir, options);
+  const upFrom = new Set([...directories, ...directoriesAbove(directories)]);
+  return read.directories.filter(({ path, overview }) => overview && upFrom.has(path)).map(({ path }) => path);
+}
+
 /** The gaps the change of `paths` leaves in the map of `repositoryDir` at `options.commit`. */
 export async function mapGaps(repositoryDir: string, paths: string[], options: StoreOptions & { commit: string }): Promise<MapGaps> {
   const { directories, headers } = await readDirectories(repositoryDir, options);

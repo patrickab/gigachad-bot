@@ -47,7 +47,10 @@ export interface PipelineSteps {
   inWave(): Promise<boolean>;
   /** The test files the task's wave names for it now; none outside a wave. */
   testFiles(): Promise<string[]>;
-  /** The map gaps the changed `paths` leave in the task worktree as it is now. */
+  /**
+   * Carries the notes of moved files among the changed `paths`, then answers the map gaps they leave in the task worktree
+   * as it is now; none once the task had its `map` round.
+   */
   mapGaps(paths: string[]): Promise<MapGaps>;
 }
 
