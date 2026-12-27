@@ -231,12 +231,14 @@ Deeper behavior from here on.
   serves. Every agent of the factory is its thread
   - What a machine needs, how such a thread differs from your own Pi, and the way back to a release with Pi processes:
     the package's README, "Install" and "Agents are engine threads"
-  - The factory's threads share gigachad's engine service but stay out of the owner's session lists: the backend knows
-    them by the factory's record of its agent threads (`<agent dir>/factory/agent-threads`,
-    `src/lib/threads/factory_sessions.py`). They are read in the factory's views. Threads the owner starts himself stay listed
+  - The factory's threads share gigachad's engine service but stay out of the owner's session lists: the factory
+    creates them hidden in the engine, and the backend's sweep adopts no hidden session (`src/lib/threads/factory_sessions.py`).
+    They are read in the factory's views. Threads the owner starts himself stay listed
+  - Agents of earlier releases are named in `<agent dir>/factory/agent-threads` instead: a one-time migration
+    (`src/lib/threads/factory_agents_migration.py`) hides them in the engine and then removes the file
   - **Deploy order**: a landing gets it right by itself (`redeploy.sh landed` deploys gigachad before it promotes); only for
-    a promotion by hand (`bun run promote`, `release.promote`) of the release in which every agent is a thread, deploy the
-    backend first
+    a promotion by hand (`bun run promote`, `release.promote`) of the release in which every agent is a thread, or of the
+    one that creates them hidden, deploy the backend first, else it adopts the agents' sessions
   - Threads run on `pi-bare`, the only harness the Pi engine serves. Another harness in the factory's tier harnesses
     (`harnesses`) fails the thread start with Pi's text "The Pi engine has no harness X; it offers pi-bare"
   - A supervisor thread is known by gigachad's id (binding file, token, `grants.revoke`); `grants.bind`'s
@@ -411,7 +413,7 @@ stateDiagram-v2
   memory_store (`plan`).
 - **Sessions** (a task's log, a reading agent's session folder) live in `<agent dir>/factory/sessions/<repo dir name>/`,
   apart from the user's Pi sessions. Threads of earlier imports stay hidden; the sweep (`src/lib/threads/factory_sessions.py`)
-  adopts each settled terminal session the engine lists and no user owns as a visible thread of the owner.
+  adopts each settled terminal session the engine does not call hidden and no user owns as a visible thread of the owner.
 
 ## Branches
 

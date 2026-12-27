@@ -307,7 +307,8 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/threads/engine.py
 ### Ownership and adoption
 
 - Every thread is registered to its creator before its id reaches a browser.
-- Terminal Pi sessions become the owner's threads (`lib/threads/factory_sessions.py`): a sweep adopts what no user owns once it is a minute old.
+- Terminal Pi sessions become the owner's threads (`lib/threads/factory_sessions.py`): a sweep adopts what no user owns once it is a minute old, but never a session the engine calls hidden, as the factory creates its agents' sessions.
+  - Until both hosts ran it, `lib/threads/factory_agents_migration.py` hides the sessions of earlier factory releases, named in `<agent dir>/factory/agent-threads`, and removes that file.
 - Development and production share one engine, so each backend records the threads it creates in a shared file and adoption skips them. Without that record one instance would adopt the other's threads.
 - Side questions (`/btw`) are hidden forks: owned, but in no list.
 

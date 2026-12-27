@@ -4,16 +4,14 @@
 - Unknown and foreign threads raise the same `ThreadNotOwned` (HTTP 404), so a thread's existence never leaks
 - The engine (`lib.threads.engine`) knows nothing of users; only this module writes `agent_threads`
 - Routes reach it through the `owned_thread` dependency in `backend.routes.deps`
-- Side questions (/btw forks, table `thread_side_questions`) and factory agent sessions (table
-  `thread_factory_sessions`: imported earlier, or adopted and later found in the factory's record,
-  `hide_factory_agents`) are owned like any thread but left out of `listed()`, which feeds every thread list;
-  `owned()` still holds them, so ownership checks and reads by id work
+- Side questions (/btw forks, table `thread_side_questions`) and earlier factory agent sessions (table
+  `thread_factory_sessions`, which nothing writes any more) are owned like any thread but left out of `listed()`, which
+  feeds every thread list; `owned()` still holds them, so ownership checks and reads by id work
 - Spares (table `thread_spares`, `lib.threads.spare_threads`) are hidden the same way until a new thread takes one over
 - Adopted threads (table `adopted_threads`, contract engine-choice): sessions the Pi engine listed that no user owned,
   registered by `adopt` to the owner login's user; listed like any thread
-- Production runs several backend workers: a registration, an adoption, the hiding of a factory agent's thread and
-  the archiving of an imported thread (`lib.threads.thread_imports`) each send a Postgres NOTIFY on `CHANGES_CHANNEL`
-  (payload: the thread id) in their own
+- Production runs several backend workers: a registration, an adoption and the archiving of an imported thread
+  (`lib.threads.thread_imports`) each send a Postgres NOTIFY on `CHANGES_CHANNEL` (payload: the thread id) in their own
   transaction (`announce_change`); `thread_changes` listens, `backend.thread_feed` relays it to the owner's sockets
 - Record of created threads: development and production keep separate databases but share one engine and one Pi
   agent dir, and the Pi engine writes the threads it creates like terminal sessions, so adoption (`lib.threads.factory_sessions`)
@@ -34,7 +32,7 @@ from config import state_dir
 from lib.storage.postgres_pool import listen
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Mapping
+    from collections.abc import AsyncIterator
     from datetime import datetime
     from pathlib import Path
     from uuid import UUID
@@ -43,17 +41,15 @@ if TYPE_CHECKING:
     from psycopg_pool import ConnectionPool
 
 
-# NOT EXISTS, not NOT IN: `is_listed` runs per engine event, and NOT IN scans both tables whole each time.
+# NOT EXISTS, not NOT IN: `is_listed` runs per engine event, and NOT IN scans the tables whole each time.
+# - Side questions and spares do not use the engine's visibility: this check must stay one indexed query, a spare is
+#   revealed in the transaction that dates it, and their tables hold more than visibility and are needed anyway
+# - `thread_factory_sessions`: factory sessions imported before sessions had a visibility, kept with their import records
 _HIDDEN = (
     " AND NOT EXISTS (SELECT 1 FROM thread_side_questions side WHERE side.thread_id = agent_threads.thread_id)"
     " AND NOT EXISTS (SELECT 1 FROM thread_factory_sessions factory WHERE factory.thread_id = agent_threads.thread_id)"
     " AND NOT EXISTS (SELECT 1 FROM thread_spares spare WHERE spare.thread_id = agent_threads.thread_id)"
 )
-
-
-# What `thread_factory_sessions` says of a session known by the factory's record alone, which names no role or caller.
-_RECORDED_AGENT_ROLE = "unknown"
-_RECORDED_AGENT_CALLER = ("factory", "agent-threads")
 
 CHANGES_CHANNEL = "agent_threads"
 CREATED_THREADS_FILE = "created-threads"
@@ -177,43 +173,6 @@ class ThreadOwners:
                 (thread_id, self._user_id),
             ).fetchone()
         return row is not None
-
-    def is_change_announced(self, thread_id: str) -> bool:
-        """Whether a written change of the thread concerns the user's lists: owned and no side question.
-
-        Unlike `is_listed` it holds for a factory agent's session, whose hiding drops it from the lists.
-        """
-        with self._pool.connection() as connection:
-            row = connection.execute(
-                "SELECT 1 FROM agent_threads WHERE thread_id = %s AND user_id = %s"
-                " AND NOT EXISTS (SELECT 1 FROM thread_side_questions side WHERE side.thread_id = agent_threads.thread_id)",
-                (thread_id, self._user_id),
-            ).fetchone()
-        return row is not None
-
-    def hide_factory_agents(self, session_files: Mapping[str, Path]) -> int:
-        """Leave those of the factory agent sessions the user owns out of lists from now on; the number newly hidden.
-
-        *session_files* maps each session id to its file.
-        """
-        with self._pool.connection() as connection, connection.transaction():
-            hidden = connection.execute(
-                "INSERT INTO thread_factory_sessions (thread_id, session_file, role, caller_kind, caller_id)"
-                " SELECT thread_id, agent.session_file, %s, %s, %s"
-                " FROM unnest(%s::text[], %s::text[]) AS agent(thread_id, session_file)"
-                " JOIN agent_threads USING (thread_id) WHERE agent_threads.user_id = %s"
-                " ON CONFLICT DO NOTHING RETURNING thread_id",
-                (
-                    _RECORDED_AGENT_ROLE,
-                    *_RECORDED_AGENT_CALLER,
-                    list(session_files),
-                    [str(path) for path in session_files.values()],
-                    self._user_id,
-                ),
-            ).fetchall()
-            for (thread_id,) in hidden:
-                announce_change(connection, thread_id)
-        return len(hidden)
 
     def register_side_question(self, thread_id: str, parent_thread_id: str) -> None:
         """Record the user as owner of *thread_id*, a side question of *parent_thread_id* hidden from lists."""
