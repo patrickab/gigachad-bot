@@ -8,7 +8,7 @@ Consumes:
 - The user's settings load, which no settings provider starts under `/m`
 
 Provides:
-- Configures the shared data layer for the phone UI when its module loads
+- Configures the shared data layer for the phone UI when its module loads, then turns performance recording on
 - Loads the user's settings with the first screen of an app start; a failed load leaves the cached ones
 - The bottom navigation between the root lists on screens without a back link
 

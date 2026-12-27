@@ -154,6 +154,7 @@ Facts:
 - [`packages/agent-factory/src/task/coder-inbox.ts`](../task/coder-inbox.ts.md)
 - [`packages/agent-factory/src/task/commit-writer.ts`](../task/commit-writer.ts.md)
 - [`packages/agent-factory/src/task/commitmsg.ts`](../task/commitmsg.ts.md)
+- [`packages/agent-factory/src/task/diff-pages.ts`](../task/diff-pages.ts.md)
 - [`packages/agent-factory/src/task/land-hook.ts`](../task/land-hook.ts.md)
 - [`packages/agent-factory/src/task/landing-commit.ts`](../task/landing-commit.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
@@ -238,16 +239,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](#interface-FactoryError) | class | ×115 | ×385 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
+| [`FactoryError`](#interface-FactoryError) | class | ×116 | ×389 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
 | [`errorText`](#interface-errorText) | function | ×89 | ×209 |  | `packages/agent-factory/src/base/util.ts:53-55` |
-| [`short`](#interface-short) | function | ×47 | ×191 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
+| [`short`](#interface-short) | function | ×47 | ×194 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
 | [`ifMissing`](#interface-ifMissing) | re-export | ×34 | ×68 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`writeAtomic`](#interface-writeAtomic) | re-export | ×34 | ×43 |  | `packages/agent-factory/src/base/util.ts:14` |
-| [`isRecord`](#interface-isRecord) | function | ×21 | ×59 |  | `packages/agent-factory/src/base/util.ts:57-59` |
+| [`isRecord`](#interface-isRecord) | function | ×21 | ×60 |  | `packages/agent-factory/src/base/util.ts:57-59` |
 | [`oneLine`](#interface-oneLine) | function | ×21 | ×41 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:105-107` |
 | [`isBusy`](#interface-isBusy) | re-export | ×16 | ×18 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`nonEmpty`](#interface-nonEmpty) | function | ×15 | ×27 |  | `packages/agent-factory/src/base/util.ts:179-181` |
-| [`plural`](#interface-plural) | function | ×14 | ×53 |  | `packages/agent-factory/src/base/util.ts:109-111` |
+| [`plural`](#interface-plural) | function | ×15 | ×57 |  | `packages/agent-factory/src/base/util.ts:109-111` |
 | [`outputTail`](#interface-outputTail) | function | ×13 | ×24 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:69-71` |
 | [`NO_USAGE`](#interface-NO_USAGE) | constant | ×8 | ×12 |  | `packages/agent-factory/src/base/util.ts:142` |
 | [`addUsage`](#interface-addUsage) | function | ×8 | ×9 | `a` plus `b`, null when both are. | `packages/agent-factory/src/base/util.ts:145` |
@@ -274,7 +275,7 @@ Facts:
 
 <a id="interface-FactoryError"></a>
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×115 files · ×385 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×116 files · ×389 uses
 
 ```ts
 export class FactoryError extends Error
@@ -292,7 +293,7 @@ export function errorText(error: unknown): string
 
 <a id="interface-short"></a>
 
-**`short`** · `packages/agent-factory/src/base/util.ts:123-125` · function · ×47 files · ×191 uses
+**`short`** · `packages/agent-factory/src/base/util.ts:123-125` · function · ×47 files · ×194 uses
 
 ```ts
 export function short(id: string | null | undefined): string
@@ -310,7 +311,7 @@ An id as the views show it: its first 8 characters.
 
 <a id="interface-isRecord"></a>
 
-**`isRecord`** · `packages/agent-factory/src/base/util.ts:57-59` · function · ×21 files · ×59 uses
+**`isRecord`** · `packages/agent-factory/src/base/util.ts:57-59` · function · ×21 files · ×60 uses
 
 ```ts
 export function isRecord(value: unknown): value is Record<string, unknown>
@@ -340,7 +341,7 @@ export function nonEmpty(value: unknown): string | undefined
 
 <a id="interface-plural"></a>
 
-**`plural`** · `packages/agent-factory/src/base/util.ts:109-111` · function · ×14 files · ×53 uses
+**`plural`** · `packages/agent-factory/src/base/util.ts:109-111` · function · ×15 files · ×57 uses
 
 ```ts
 export function plural(count: number, word: string): string

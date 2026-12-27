@@ -34,7 +34,7 @@ updates:
     reviewers:
       - "patrickab"
 
-  # The root workspace: genai-host, packages/* and src/c4.
+  # The root workspace: genai-host, packages/*, perf and src/c4.
   - package-ecosystem: "bun"
     directory: "/"
     schedule:

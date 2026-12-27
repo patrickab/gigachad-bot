@@ -254,6 +254,35 @@ describe("ThreadWorkspaceControls", () => {
     expect(onDiff).toHaveBeenCalledOnce()
   })
 
+  it("runs the keys only while the details are open and outside a text field", async () => {
+    const onDiff = vi.fn()
+    api.reviewThreadWorkspace.mockResolvedValue({ workspace: REVIEWED, preview: null })
+    await renderControls(OPEN, onDiff)
+    for (const key of ["d", "r", "m"]) fireEvent.keyDown(document.body, { key })
+    expect(onDiff).not.toHaveBeenCalled()
+    expect(api.reviewThreadWorkspace).not.toHaveBeenCalled()
+    expect(api.landThreadWorkspace).not.toHaveBeenCalled()
+
+    openDetails()
+    const field = document.createElement("textarea")
+    document.body.append(field)
+    fireEvent.keyDown(field, { key: "d" })
+    field.remove()
+    expect(onDiff).not.toHaveBeenCalled()
+    fireEvent.keyDown(document.body, { key: "d" })
+    expect(onDiff).toHaveBeenCalledOnce()
+    openDetails()
+    fireEvent.keyDown(document.body, { key: "r" })
+    await vi.waitFor(() => expect(api.reviewThreadWorkspace).toHaveBeenCalledOnce())
+  })
+
+  it("does not offer the merge key of a landed workspace", async () => {
+    await renderControls(LANDED)
+    openDetails()
+    fireEvent.keyDown(document.body, { key: "m" })
+    expect(api.landThreadWorkspace).not.toHaveBeenCalled()
+  })
+
   it("renames the branch on a double-click, Enter saving the new name", async () => {
     api.renameThreadWorkspace.mockResolvedValue({ workspace: { ...OPEN, branch: "fix/form" }, preview: null })
     await renderControls(OPEN)

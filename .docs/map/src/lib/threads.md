@@ -21,7 +21,7 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | [`pyproject.toml`](threads/pyproject.toml.md)                             | ? |
 | [`repository_index.py`](threads/repository_index.py.md)                   | Keeps the list of folders on the host where a coding session may start. |
 | [`secret_allow_list.py`](threads/secret_allow_list.py.md)                 | The owner's allow list of secrets genai-host's tools may use by name, without asking (contract gigachad-tool-server). |
-| [`spare_threads.py`](threads/spare_threads.py.md)                         | Threads prepared ahead of use: a new thread takes one over instead of waiting for its worktree and its agent's process. |
+| [`spare_threads.py`](threads/spare_threads.py.md)                         | Threads prepared ahead of use, so a new thread need not wait for its worktree and its agent's process. |
 | [`thread_configs.py`](threads/thread_configs.py.md)                       | Each agent thread's configuration record (contract thread-config): its role name, its deviations and its agent. |
 | [`thread_imports.py`](threads/thread_imports.py.md)                       | Serves threads imported from old Pi and OMP session files, and finds terminal sessions to adopt. |
 | [`thread_owners.py`](threads/thread_owners.py.md)                         | Records which user owns which agent thread and which threads the user's lists show. |

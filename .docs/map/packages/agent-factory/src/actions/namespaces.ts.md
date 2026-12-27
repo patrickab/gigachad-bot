@@ -73,7 +73,7 @@ Facts:
 | [`ActionName`](#interface-ActionName) | type | ×4 | ×9 | The name of an action of a namespace in `NAMESPACES`. | `packages/agent-factory/src/actions/namespaces.ts:73` |
 | [`ACTIONS`](#interface-ACTIONS) | constant | ×3 | ×12 | Every namespace's actions, in the namespaces' order. Two namespaces naming one action fail on load. | `packages/agent-factory/src/actions/namespaces.ts:81-89` |
 | [`ActionResult`](#interface-ActionResult) | type | ×3 | ×3 | What the action `N` answers. | `packages/agent-factory/src/actions/namespaces.ts:78` |
-| [`CallOptions`](#interface-CallOptions) | interface | ×2 | ×3 | `cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the… | `packages/agent-factory/src/actions/namespaces.ts:97-103` |
+| [`CallOptions`](#interface-CallOptions) | interface | ×2 | ×4 | `cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the… | `packages/agent-factory/src/actions/namespaces.ts:97-103` |
 | [`NAMESPACES`](#interface-NAMESPACES) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/namespaces.ts:39-60` |
 | [`namespaceNotices`](#interface-namespaceNotices) | function | ×0 | ×0 | The notices of each namespace's items in `looked` (by namespace name), in the namespaces' order. | `packages/agent-factory/src/actions/namespaces.ts:63-67` |
 
@@ -119,7 +119,7 @@ What the action `N` answers.
 
 <a id="interface-CallOptions"></a>
 
-**`CallOptions`** · `packages/agent-factory/src/actions/namespaces.ts:97-103` · interface · ×2 files · ×3 uses
+**`CallOptions`** · `packages/agent-factory/src/actions/namespaces.ts:97-103` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface CallOptions

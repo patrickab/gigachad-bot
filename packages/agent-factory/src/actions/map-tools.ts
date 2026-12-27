@@ -2,7 +2,7 @@
  * The map tools of every agent over the `repo-map` package: `map_read` and `map_write`.
  * - `map_read`: without a path the repository index (`files: true` adds each directory's files); a list of `directories`
  *   or of `files` answers their views at the context's commit (default detail: full for one path, description for several);
- *   an unknown path is answered as unknown in its entry and fails nothing else
+ *   an unknown path is answered as unknown in its entry and fails nothing else; a long answer comes in parts (`diff-pages.ts`)
  * - A supervisor session gets `map_read` only (`SUPERVISOR_MAP_READ`): its cwd's checkout at HEAD, nothing logged
  * - `map_write`: a structured overview (or its confirm), a file note, a batch of notes or a confirm of notes; notes are
  *   checked against the working tree of `cwd`
@@ -18,7 +18,7 @@
  * - With `writes` in the context `map_write` refuses every other directory's overview; notes are not limited by it
  * - `MAP_TOOL_SPECS`: the tools the agent tool table (`agent-tools.ts`) serves; `pi/map-tools.ts` registers them in Pi
  */
-import { arr, bool, obj, oneOf, opt, str, union, type Schema, type Static } from "harness-bridge/schema";
+import { arr, bool, int, obj, oneOf, opt, str, union, type Schema, type Static } from "harness-bridge/schema";
 import {
   confirmNotes,
   NOTE_READER_GUIDANCE,
@@ -44,6 +44,7 @@ import type { AgentRole } from "../agents/agent-roles.ts";
 import { directoryPath, writtenLog } from "../agents/scouts.ts";
 import { snapshotCommit } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
+import { textPage } from "../task/diff-pages.ts";
 import type { TaskRecord } from "../task/tasks.ts";
 import { toolError, toolText } from "./factory-call.ts";
 
@@ -94,6 +95,7 @@ const READ_PARAMS = obj({
     }),
   ),
   detail: opt(oneOf(MAP_DETAILS, { description: "Views: summary, description or full; default full for one path, description for several" })),
+  part: opt(int({ minimum: 1, description: "Which part of a long answer; default 1" })),
 });
 type ReadParams = Static<typeof READ_PARAMS>;
 const NOTE_REQUIRED_FIELDS = {
@@ -157,25 +159,27 @@ function writeModeOf(params: WriteParams): WriteMode | undefined {
 /** `map_read` at `location`; a directories read is logged for `reader`, nothing for null. */
 async function readMap(params: ReadParams, location: MapLocation, reader: MapAgent | null): Promise<MapToolResult> {
   const { store, cwd, commit } = location;
-  const { directories, files, detail } = params;
+  const { directories, files, detail, part = 1 } = params;
   const fileList = Array.isArray(files) ? files : undefined;
   if (directories !== undefined && files !== undefined) return toolError("map_read: give `directories` or `files`, not both");
   if (directories === undefined && fileList === undefined) {
     if (detail !== undefined) return toolError("map_read: `detail` needs `directories` or `files`");
-    return toolText(renderRepositoryIndex(await readRepositoryIndex(cwd, { store, commit, files: files === true })));
+    return toolText(textPage(renderRepositoryIndex(await readRepositoryIndex(cwd, { store, commit, files: files === true })), part));
   }
   const paths = directories?.map(directoryPath) ?? fileList!;
   const viewDetail = detail ?? (paths.length === 1 ? "full" : "description");
   const request: MapViewRequest = directories !== undefined ? { directories: paths, detail: viewDetail } : { files: paths, detail: viewDetail };
   const entries = await readMapViews(cwd, request, { store, commit });
-  if (reader !== null) {
+  const text = textPage(renderMapViews(entries), part);
+  // Further parts belong to the read the first part logged
+  if (reader !== null && part === 1) {
     const { role, session, plan } = reader;
     const reads = entries.flatMap((entry) =>
       entry.kind === "directory" ? [{ kind: "read" as const, role, session, directory: entry.path, overview: directoryOverviewState(entry.state) }] : [],
     );
     await recordMapUse(plan, reads);
   }
-  return toolText(renderMapViews(entries));
+  return toolText(text);
 }
 
 async function writeMap(params: WriteParams, context: MapToolContext): Promise<MapToolResult> {
@@ -297,6 +301,7 @@ const MAP_READ: MapToolDefinition<ReadParams> = {
   - A directory's full view: its overview with version and stale reasons, its own files with their states, direct subdirectories, entry points and imports
   - A file's full view: its note with the content hash a note write passes back
   - An unknown path is answered as unknown in its entry
+- A long answer comes in parts and its last line names those left: overviews and file lists come before interfaces, so read on only for what you still need
 
 ${NOTE_READER_GUIDANCE}`,
   promptSnippet: "Read the repository's map: the index, or the views of directories or files",

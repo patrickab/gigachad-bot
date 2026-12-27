@@ -72,18 +72,20 @@ const REVIEWER_SYSTEM: readonly ContextPart[] = [PROMPT_REVIEWER, PROMPT_READ_ON
 const READING_AND_BASH_TOOLS = ["read", "grep", "find", "ls", "bash"];
 // pi-context-prune's tools: only the long-lived orchestrator prunes its context; the other roles' sessions are short
 export const PRUNING_TOOLS = ["context_prune", "context_fold", "context_tree_query"];
+// What a role looks up about any wave and its tasks
+const TASK_READS = ["tasks.get", "tasks.diff", "waves.get"] as const;
 // A user extension's tool stays visible to the roles that edit files
 const EDITING_TOOLS = {
-  actions: ["help", "tasks.list", "tasks.get", "tasks.diff", "waves.get"] as const,
+  actions: [...TASK_READS] as const,
   factoryTools: ["factory", "report_finding", "map_read", "map_write", "factory_message", "app", "browser"],
   otherTools: "every-loaded",
 } satisfies RoleTools;
 const SCOUT_TOOLS = { actions: [], factoryTools: ["git", "map_read", "map_write", "report_finding"], otherTools: READING_AND_BASH_TOOLS } satisfies RoleTools;
 // No report_finding and no map_write: what it finds is its report
 const EXPLAINER_TOOLS = { actions: [], factoryTools: ["git", "map_read"], otherTools: READING_AND_BASH_TOOLS } satisfies RoleTools;
-// Its task and wave actions act on its own wave only (`factory-tool.ts`)
+// It reads every wave; its other task and wave actions act on its own wave only (`factory-tool.ts`)
 const ORCHESTRATOR_TOOLS = {
-  actions: ["waves.add", "tasks.update", "tasks.retry", "tasks.cancel", "tasks.message", "waves.table", "insights", "graph.get", "graph.goal", "graph.apply"] as const,
+  actions: ["waves.add", "tasks.update", "tasks.retry", "tasks.cancel", "tasks.message", ...TASK_READS, "graph.get", "graph.goal", "graph.apply"] as const,
   factoryTools: ["factory", "scout", "report_finding", "contract_write", "map_read", "factory_message", "app", "browser", "orchestration_done"],
   otherTools: [...READING_AND_BASH_TOOLS, ...PRUNING_TOOLS],
 } satisfies RoleTools;
@@ -91,18 +93,18 @@ const ORCHESTRATOR_TOOLS = {
 const COMMITTER_TOOLS = { actions: [], factoryTools: [], otherTools: ["read", "grep", "find", "ls"] } satisfies RoleTools;
 // No factory_message: an architect has no seat in a message pool
 const ARCHITECT_TOOLS = {
-  actions: ["graph.get", "graph.goal", "graph.apply"] as const,
+  actions: [...TASK_READS, "waves.list", "graph.get", "graph.goal", "graph.apply"] as const,
   factoryTools: ["factory", "map_read", "contract_write", "report_finding", "architect_done"],
   otherTools: READING_AND_BASH_TOOLS,
 } satisfies RoleTools;
 const PLANNER_TOOLS = {
-  actions: ["graph.get", "graph.goal", "graph.apply"] as const,
+  actions: [...TASK_READS, "waves.list", "graph.get", "graph.goal", "graph.apply"] as const,
   factoryTools: ["factory", "map_read", "factory_message", "planner_done"],
   otherTools: READING_AND_BASH_TOOLS,
 } satisfies RoleTools;
 const REVIEWER_TOOLS = {
-  actions: ["waves.table", "insights"] as const,
-  factoryTools: ["factory", "read_diff", "app", "browser", "scout", "report_finding", "notify_supervisor", "submit_verdict"],
+  actions: [],
+  factoryTools: ["read_diff", "app", "browser", "report_finding", "notify_supervisor", "submit_verdict"],
   otherTools: READING_AND_BASH_TOOLS,
 } satisfies RoleTools;
 
@@ -307,6 +309,12 @@ export const SUPERVISOR_TOOLS = {
   factoryTools: ["factory", "scout", "brainstorm", "factory_message"],
   otherTools: "every-loaded",
 } satisfies RoleTools;
+
+/** Actions the user's own pi may call but its `factory` tool does not list: agents hardly ever need them, the app and the CLI do. */
+export const SUPERVISOR_UNLISTED: ReadonlySet<string> = new Set([
+  "scouts.start",
+  ...["open", "sync", "land", "review", "commitMessage", "changelog", "rename", "release"].map((name) => `workspaces.${name}`),
+]);
 
 /** The names under which a role answers its turn: a thread hands it off by its output schema, so no tool serves them. */
 const ANSWER_TOOLS: readonly string[] = ["submit_verdict", "orchestration_done", "architect_done", "planner_done"];

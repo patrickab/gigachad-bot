@@ -158,7 +158,7 @@ function glideToTurn(root: HTMLElement, key: string, onDone: () => void): () => 
 /**
  * The column of a conversation's turns, shared by the chat and Pi: every turn a card, open or collapsed to its header over a preview.
  *
- * - The newest turn is open, a live one always; others open and collapse on click, kept by `turn.key`
+ * - The newest turn is open, a live one always, and stays open when a new one arrives while the reader is away from the end; others open and collapse on click, kept by `turn.key`
  * - Opens at the end and follows it while the reader is there, `paddingBottom` keeps the last turn clear of the floating composer.
  *   Until the reader first scrolls, clicks or types in it, late layout (diagrams, plots, the composer) keeps it at the end.
  *   Only a new turn glides into view, a streamed frame or an opened history jumps
@@ -218,6 +218,14 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
   const endAnchored = Math.max(0, turns.length - pageCount)
   const start = Math.min(anchor ?? endAnchored, Math.max(0, turns.length - 1))
   const isOpen = (turn: T, index: number) => turn.live || (toggled[turn.key] ?? index === turns.length - 1)
+
+  // A new turn collapses the one before it only for a reader at the end: one reading further up keeps every card as it is
+  const lastKey = turns.at(-1)?.key
+  const [newestKey, setNewestKey] = useState(lastKey)
+  if (newestKey !== lastKey) {
+    setNewestKey(lastKey)
+    if (anchor !== null && newestKey !== undefined) setToggled((current) => (newestKey in current ? current : { ...current, [newestKey]: true }))
+  }
 
   // Following again resets the window to the end; the ref is set before the scroll below reads it
   useResetOnChange(followSeq, () => setAnchor(null))

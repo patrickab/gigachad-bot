@@ -141,8 +141,8 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`contractNames`](wave/contracts.ts.md#interface-contractNames) | function | ×2 | ×2 | The names of every contract of `store`. | `packages/agent-factory/src/wave/contracts.ts:80-83` |
 | [`createWave`](wave/wave-store.ts.md#interface-createWave) | function | ×2 | ×3 | Makes a new wave's home with its log holding its declaration and its index entry, then links it from `wavesDir()`.… | `packages/agent-factory/src/wave/wave-store.ts:253-264` |
 | [`declaration`](wave/wave-test-kit.ts.md#interface-declaration) | function | ×2 | ×3 |  | `packages/agent-factory/src/wave/wave-test-kit.ts:265-281` |
-| [`findTaskOrPending`](wave/wave-task-steps.ts.md#interface-findTaskOrPending) | function | ×2 | ×3 | The task whose id is `id` or starts with it: its record, else the first such pending task of the waves. | `packages/agent-factory/src/wave/wave-task-steps.ts:42-54` |
-| [`isPending`](wave/wave-task-steps.ts.md#interface-isPending) | constant | ×2 | ×3 |  | `packages/agent-factory/src/wave/wave-task-steps.ts:56` |
+| [`findTaskOrPending`](wave/wave-task-steps.ts.md#interface-findTaskOrPending) | function | ×2 | ×4 | The task whose id is `id` or starts with it: its record, else the first such pending task of the waves. | `packages/agent-factory/src/wave/wave-task-steps.ts:42-54` |
+| [`isPending`](wave/wave-task-steps.ts.md#interface-isPending) | constant | ×2 | ×4 |  | `packages/agent-factory/src/wave/wave-task-steps.ts:56` |
 | [`isWavesAddCall`](wave/orchestrator-session.ts.md#interface-isWavesAddCall) | constant | ×2 | ×2 | An orchestrator's `factory` call adding tasks to its wave (`waves.add`). | `packages/agent-factory/src/wave/orchestrator-session.ts:33` |
 | [`noteUndelivered`](wave/wave-update.ts.md#interface-noteUndelivered) | function | ×2 | ×2 | A message accepted for the wave's task `taskId` that reached its coder's host once it was done: told to the supervisor,… | `packages/agent-factory/src/wave/wave-update.ts:321-330` |
 | [`orchestratorHome`](wave/orchestrator.ts.md#interface-orchestratorHome) | function | ×2 | ×2 | The session directory (brief, turn lock) and the session id of the orchestrator of wave `waveId`, beside the wave's… | `packages/agent-factory/src/wave/orchestrator.ts:99-101` |
@@ -208,7 +208,7 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`messageOrchestrator`](wave/wave-message.ts.md#interface-messageOrchestrator) | function | ×1 | ×1 | `origin`: the calling session. `question`: the text of the question the message answered, null when none was open. | `packages/agent-factory/src/wave/wave-message.ts:20-40` |
 | [`messageTask`](wave/wave-task-steps.ts.md#interface-messageTask) | function | ×1 | ×2 | `tasks.message`: the checks, then the text said to the coder, then its wave poked. `speaker` absent: the factory's own… | `packages/agent-factory/src/wave/wave-task-steps.ts:219-224` |
 | [`milestoneEnded`](wave/wave-record.ts.md#interface-milestoneEnded) | function | ×1 | ×1 | Whether a milestone with its waves at `stages` has ended: every one final and one merged (a milestone with nothing… | `packages/agent-factory/src/wave/wave-record.ts:84-86` |
-| [`namedTaskId`](wave/wave-task-steps.ts.md#interface-namedTaskId) | function | ×1 | ×6 | The id of the task `name` names, exactly one way; a name its wave lacks is `not_found`. | `packages/agent-factory/src/wave/wave-task-steps.ts:115-121` |
+| [`namedTaskId`](wave/wave-task-steps.ts.md#interface-namedTaskId) | function | ×1 | ×8 | The id of the task `name` names, exactly one way; a name its wave lacks is `not_found`. | `packages/agent-factory/src/wave/wave-task-steps.ts:115-121` |
 | [`namedUpstreams`](wave/wave-links.ts.md#interface-namedUpstreams) | function | ×1 | ×3 | `waveUpstreams` without their states, which run git to judge. | `packages/agent-factory/src/wave/wave-links.ts:194-196` |
 | [`onlyAdds`](wave/contracts.ts.md#interface-onlyAdds) | function | ×1 | ×1 | Whether every change only adds text (a change whose old text is not known is no addition). | `packages/agent-factory/src/wave/contracts.ts:297-299` |
 | [`openOrchestratorQuestionIndex`](wave/wave-questions.ts.md#interface-openOrchestratorQuestionIndex) | function | ×1 | ×1 | The index of the newest open own question; -1 when none. | `packages/agent-factory/src/wave/wave-questions.ts:51-53` |
@@ -528,7 +528,7 @@ Makes a new wave's home with its log holding its declaration and its index entry
 export function declaration(id: string, overrides: Partial<WaveDeclaration> = {}): WaveDeclaration
 ```
 
-**`findTaskOrPending`** · `packages/agent-factory/src/wave/wave-task-steps.ts:42-54` · function · ×2 files · ×3 uses
+**`findTaskOrPending`** · `packages/agent-factory/src/wave/wave-task-steps.ts:42-54` · function · ×2 files · ×4 uses
 
 ```ts
 export async function findTaskOrPending(id: string): Promise<TaskRecord | PendingWaveTask>
@@ -536,7 +536,7 @@ export async function findTaskOrPending(id: string): Promise<TaskRecord | Pendin
 
 The task whose id is `id` or starts with it: its record, else the first such pending task of the waves.
 
-**`isPending`** · `packages/agent-factory/src/wave/wave-task-steps.ts:56` · constant · ×2 files · ×3 uses
+**`isPending`** · `packages/agent-factory/src/wave/wave-task-steps.ts:56` · constant · ×2 files · ×4 uses
 
 ```ts
 export const isPending
@@ -1068,7 +1068,7 @@ export function milestoneEnded(stages: readonly WaveStage[]): boolean
 
 Whether a milestone with its waves at `stages` has ended: every one final and one merged (a milestone with nothing merged was given up).
 
-**`namedTaskId`** · `packages/agent-factory/src/wave/wave-task-steps.ts:115-121` · function · ×1 files · ×6 uses
+**`namedTaskId`** · `packages/agent-factory/src/wave/wave-task-steps.ts:115-121` · function · ×1 files · ×8 uses
 
 ```ts
 export async function namedTaskId({ id, wave, key }: TaskName, action: string): Promise<string>

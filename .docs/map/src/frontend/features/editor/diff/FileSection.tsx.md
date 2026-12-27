@@ -49,12 +49,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileSection`](#interface-FileSection) | constant | ×1 | ×1 | One file of the diff, props are primitives or stable references so unchanged files skip re-rendering. | `src/frontend/features/editor/diff/FileSection.tsx:110-141` |
-| [`offScreenStyle`](#interface-offScreenStyle) | function | ×0 | ×0 | Let the browser skip style, layout and paint of an off-screen section, reserving its exact height. Only where the… | `src/frontend/features/editor/diff/FileSection.tsx:40-44` |
+| [`FileSection`](#interface-FileSection) | constant | ×1 | ×1 | One file of the diff, props are primitives or stable references so unchanged files skip re-rendering. | `src/frontend/features/editor/diff/FileSection.tsx:113-145` |
+| [`offScreenStyle`](#interface-offScreenStyle) | function | ×0 | ×0 | Let the browser skip style, layout and paint of an off-screen section, reserving its exact height. Only where the… | `src/frontend/features/editor/diff/FileSection.tsx:43-47` |
 
 <a id="interface-FileSection"></a>
 
-**`FileSection`** · `src/frontend/features/editor/diff/FileSection.tsx:110-141` · constant · ×1 files · ×1 uses
+**`FileSection`** · `src/frontend/features/editor/diff/FileSection.tsx:113-145` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const FileSection
@@ -64,7 +64,7 @@ One file of the diff, props are primitives or stable references so unchanged fil
 
 <a id="interface-offScreenStyle"></a>
 
-**`offScreenStyle`** · `src/frontend/features/editor/diff/FileSection.tsx:40-44` · function · ×0 files · ×0 uses
+**`offScreenStyle`** · `src/frontend/features/editor/diff/FileSection.tsx:43-47` · function · ×0 files · ×0 uses
 
 ```tsx
 export function offScreenStyle({ lineCount, split, hasNotes }: { lineCount: number | null; split: boolean; hasNotes: boolean }): CSSProperties | undefined

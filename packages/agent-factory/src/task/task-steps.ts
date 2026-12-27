@@ -3,26 +3,39 @@
  * - A command to a resting task goes through a new runner, once the last one has ended
  * - The steps that read or change a task's wave (its lookup, its checked actions, pokes): `wave/wave-task-steps.ts`
  */
-import { sendCommand, liveRunners, localBranchExists, unmergedWork, type RunnerEnv, type UnmergedWork } from "./launch.ts";
+import { existsSync } from "node:fs";
+import { sendCommand, liveRunners, localBranchExists, unmergedWork, worktreeOfBranch, type RunnerEnv, type UnmergedWork } from "./launch.ts";
 import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
 import { taskMainBranch } from "./session-inbox.ts";
 import { rebuild } from "./state.ts";
 import type { TaskRecord } from "./tasks.ts";
-import { diffFileCounts, git, taskBase, treeDiff } from "../base/git.ts";
+import { diffFileCounts, git, snapshotTree, taskBase, treeDiff } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import { FactoryError, plural, short } from "../base/util.ts";
 
-/** `tasks.diff`: the patch of the task's branch against `base`, the commit its reviewer's diff starts at (`taskBase`), and its files' counts. */
-export async function taskDiff(record: TaskRecord): Promise<{ base: string; diff: string; files: Awaited<ReturnType<typeof diffFileCounts>> }> {
-  const taskEntries = await sessionEntries(await sessionFile({ dir: record.sessionDir, id: record.sessionId }), "factory-task");
-  const task = rebuild(taskEntries)?.task;
+/**
+ * `tasks.diff`: the task's patch, its paths and its files' counts.
+ * - Done and merged: its merge commit against that one's parent; its branch and target may be gone
+ * - Else, also when a merged task runs again, against `taskBase`, where its reviewer's diff starts: its worktree with uncommitted work, without one its branch
+ */
+export async function taskDiff(record: TaskRecord): Promise<{ base: string; diff: string; paths: string[]; files: Awaited<ReturnType<typeof diffFileCounts>> }> {
+  const entries = await sessionEntries(await sessionFile({ dir: record.sessionDir, id: record.sessionId }));
+  const snapshot = rebuild(entries);
+  const task = snapshot?.task;
   if (task === undefined) throw new FactoryError("refused", `task ${short(record.id)} has not started yet, so it has no diff`);
+  const merged = snapshot?.state === "done" ? snapshot.mergedCommit : null;
+  if (merged !== null) return diffBetween(record.repo, await git(runCommand, record.repo, ["rev-parse", `${merged}^`]), `${merged}^{tree}`);
   if (!(await localBranchExists(record.repo, record.branch))) throw new FactoryError("refused", `the branch ${record.branch} of task ${short(record.id)} does not exist`);
   const base = await taskBase(runCommand, record.repo, task, `refs/heads/${record.branch}`);
-  const tree = await git(runCommand, record.repo, ["rev-parse", `refs/heads/${record.branch}^{tree}`]);
-  const diff = await treeDiff(runCommand, record.repo, base, tree);
-  const files = await diffFileCounts(runCommand, record.repo, base, tree);
-  return { base, diff: diff.patch, files };
+  const worktree = await worktreeOfBranch(record.repo, record.branch);
+  // Git lists a deleted worktree until it is pruned
+  const tree = worktree === undefined || !existsSync(worktree) ? await git(runCommand, record.repo, ["rev-parse", `refs/heads/${record.branch}^{tree}`]) : await snapshotTree(runCommand, worktree);
+  return diffBetween(record.repo, base, tree);
+}
+
+async function diffBetween(repo: string, base: string, tree: string): ReturnType<typeof taskDiff> {
+  const { patch, paths } = await treeDiff(runCommand, repo, base, tree);
+  return { base, diff: patch, paths, files: await diffFileCounts(runCommand, repo, base, tree) };
 }
 
 async function requireNoRunner(record: TaskRecord): Promise<void> {

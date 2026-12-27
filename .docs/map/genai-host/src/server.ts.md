@@ -13,6 +13,7 @@ Consumes:
 - The library of installed items and Pi's connector logins, from which the connectors' layer and login kinds are made
 - The catalogues of the agent-catalogues package and the owner's agent files, which the store's routes list beside the library
 - The listen address the engine bridge works out from GENAI_HOST_BIND_HOST and GENAI_HOST_PORT, by default 127.0.0.1:8300
+- GIGACHAD_PERF_INSTANCE, read at the process entry before the `perf` recorder removes it, and handed to the engine bridge
 
 Provides:
 - The model gateway and usage, agent engine routes and events, memory routes, the Findings panel's routes, tool secrets and the browser stream
@@ -22,6 +23,9 @@ Provides:
 - The sign-in, sign-out and listing of every login kind under `/logins`: Pi's model providers, the adding of a further Claude subscription and the installed connectors
 - Log lines for requests over five seconds and for an event loop blocked for more than one second
 - The tmux socket and session of a thread's running terminal processes, null when none runs, for the backend's floating terminal
+- The zettelkasten's routes under `/zettelkasten`
+- Each request to the main port runs under the trace of its `X-Trace-Id`, so engine calls are recorded with it
+- Perf records of event-loop stalls, when started as the process entry with an instance set
 
 Invariants:
 - Every route, health and sockets included, passes the origin and token check first; the gateway token opens the model gateway's `/v1/*` only
@@ -29,6 +33,7 @@ Invariants:
 - The connectors' layer kind and login kind come from one `connectorKinds` call, so they share what was learned about servers that need no login
 - The store's routes, the connector logins and the agents a thread can choose use the one library instance of `engine/agents.ts`
 - The tool server is handed to the engine bridge with nothing awaited after the tool host started: stored messages between sessions can start turns at once, and those need the bridge's thread setup
+- The perf recording starts before its event-loop watch, which does nothing while recording is off, and only at the process entry
 
 State:
 - factory-grants.json and thread-config-versions.pi.json in the tool state directory
@@ -43,6 +48,8 @@ Facts:
 - One websocket handler serves engine events and the browser stream; the socket's data decides which one gets a frame
 - The config versions file is named for Pi so that versions recorded under the retired engine never count as applied
 - `/logins/renew` is answered here, before the shared sign-in flow of `logins.ts` sees a request
+- `Bun.spawn` without `env` still hands a child the removed GIGACHAD_PERF_INSTANCE: a child that could record needs `env: process.env`
+- The exported `watchEventLoop` here logs stalls over one second; the recorder's watch of the same name, imported as `recordEventLoopStalls`, records them from 200 ms
 
 ## Directory
 

@@ -49,6 +49,7 @@ EVERY_JOB = {
     "preview_cleanup.maintain_app_slots_forever",
     "plan_starts.sweep_forever",
     "usage_report.refresh_forever",
+    "request_records.compact_forever",
     "usage_sync.pull_forever",
     "settings_sync.sync_forever",
     "login_sync.sync_forever",

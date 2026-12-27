@@ -11,11 +11,13 @@ Consumes:
 
 Provides:
 - Every task operation the command line and agents use
+- The task listing, whole or with `rows` cut to the fields a list shows (the same tasks in the same order)
 - One blocking wait over tasks, waves, proofs and workspaces that names those needing attention
 
 Invariants:
 - Retry, cancel, message and update take a task by id, or by its wave and key
 - A start does its work in the current release, a retry in that of the wave's live runner, else the current one
+- Each field of a listed row equals the same field of the full listed task
 
 Facts:
 - A refused landing of a watched workspace shows in the wait's text and card tone but not in its `attention` list: an entry there would end a wait whose tasks still run
@@ -25,6 +27,7 @@ Facts:
 - A message goes out in the name of the orchestrator, of the supervisor when a session calls, else of the owner
 - Waiting on a workspace first resumes its interrupted landing or review
 - Lists show finished tasks to agents only as a count, to keep a long history out of their context
+- The card of a row listing shows no tag, since rows carry none
 - The task listing leaves out finished tasks of waves outside the default wave listing, and those outside waves that ended over 7 days ago, unless asked with `all`: a view of every task ever is what made it slow
 
 ## Directory
@@ -41,14 +44,17 @@ Facts:
 - [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
 - [`packages/agent-factory/src/base/spawn.ts`](../base/spawn.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+- [`packages/agent-factory/src/detail-text.ts`](../detail-text.ts.md)
 - [`packages/agent-factory/src/notify/decisions.ts`](../notify/decisions.ts.md)
 - [`packages/agent-factory/src/plan/brainstorm.ts`](../plan/brainstorm.ts.md)
 - [`packages/agent-factory/src/task/commitmsg.ts`](../task/commitmsg.ts.md)
+- [`packages/agent-factory/src/task/diff-pages.ts`](../task/diff-pages.ts.md)
 - [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
 - [`packages/agent-factory/src/task/task-shape.ts`](../task/task-shape.ts.md)
 - [`packages/agent-factory/src/task/task-steps.ts`](../task/task-steps.ts.md)
 - [`packages/agent-factory/src/task/task-views.ts`](../task/task-views.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
+- [`packages/agent-factory/src/views/wave-answers.ts`](../views/wave-answers.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
 - [`packages/agent-factory/src/wave/wave-task-steps.ts`](../wave/wave-task-steps.ts.md)
 - [`packages/agent-factory/src/wave/wave-update.ts`](../wave/wave-update.ts.md)
@@ -65,11 +71,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TASKS`](#interface-TASKS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-tasks.ts:70-357` |
+| [`TASKS`](#interface-TASKS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-tasks.ts:137-450` |
 
 <a id="interface-TASKS"></a>
 
-**`TASKS`** · `packages/agent-factory/src/actions/actions-tasks.ts:70-357` · constant · ×1 files · ×1 uses
+**`TASKS`** · `packages/agent-factory/src/actions/actions-tasks.ts:137-450` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TASKS

@@ -193,7 +193,7 @@ hold_workspace_packages() {
     flock "$git_folder/packages.lock" "$@"
 }
 
-# Installs the bun workspace of the repository root (genai-host, packages/* and src/c4: one lockfile, one node_modules)
+# Installs the bun workspace of the repository root (genai-host, packages/*, perf and src/c4: one lockfile, one node_modules)
 # when node_modules is missing or older than a manifest or the lockfile. The launchers of genai-host, the Pi engine and the
 # backend (for the C4 service) call it: a lock on the root package.json keeps two installs from running at once.
 install_workspace_deps() {
@@ -285,6 +285,10 @@ deploy_areas() {
             genai_host=true
         elif [[ $path == package.json || $path == bun.lock ]]; then
             # The backend's launcher runs the C4 service on the same packages.
+            backend=true
+            genai_host=true
+        elif [[ $path == perf/* ]]; then
+            # Its recorders run in both, one per language.
             backend=true
             genai_host=true
         elif [[ $path == src/frontend/* || $path == scripts/compress_ui.py ]]; then

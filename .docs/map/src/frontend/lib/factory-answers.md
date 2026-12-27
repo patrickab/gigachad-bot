@@ -144,7 +144,7 @@ The agent factory runs coding agents in the background and lives in a package of
 | [`orchestratorText`](factory-answers/detail-text.ts.md#interface-orchestratorText) | function | ×1 | ×1 | The contracts an orchestrator wrote, the tasks it wrote and the questions it was asked with its answers. | `src/frontend/lib/factory-answers/detail-text.ts:51-57` |
 | [`reviewsText`](factory-answers/detail-text.ts.md#interface-reviewsText) | function | ×1 | ×1 | A wave's task reviews, then its own passes, each in the given order. | `src/frontend/lib/factory-answers/detail-text.ts:43-48` |
 | [`section`](factory-answers/detail-text.ts.md#interface-section) | function | ×1 | ×1 |  | `src/frontend/lib/factory-answers/detail-text.ts:20-22` |
-| [`taskText`](factory-answers/detail-text.ts.md#interface-taskText) | function | ×1 | ×1 | A task's brief, final message and open question, then what was said to and by its agent, oldest first: every message to… | `src/frontend/lib/factory-answers/detail-text.ts:97-112` |
+| [`taskText`](factory-answers/detail-text.ts.md#interface-taskText) | function | ×1 | ×1 | A task's brief, final message and open question, then what was said to and by its agent, oldest first: every message to… | `src/frontend/lib/factory-answers/detail-text.ts:108-122` |
 
 **`AgentType`** · `src/frontend/lib/factory-answers/answers.ts:646` · type · ×10 files · ×24 uses
 
@@ -915,7 +915,7 @@ A wave's task reviews, then its own passes, each in the given order.
 export function section(title: string, items: readonly string[], separator = "\n\n"): string
 ```
 
-**`taskText`** · `src/frontend/lib/factory-answers/detail-text.ts:97-112` · function · ×1 files · ×1 uses
+**`taskText`** · `src/frontend/lib/factory-answers/detail-text.ts:108-122` · function · ×1 files · ×1 uses
 
 ```ts
 export function taskText(task: {

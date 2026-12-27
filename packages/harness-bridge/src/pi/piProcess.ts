@@ -24,13 +24,16 @@
 //   - `process`, `none`: the scope has no tie to the unit, whose stop or restart ends neither service nor Pi
 //   - `control-group`, `mixed`: the scope is `BindsTo` the unit (stop, kill, crash). A restart reaches no scope, so
 //     the starter also kills the scope's control group when it exits
+// - Performance records (`perf`): a session's process records how long it takes to run and then to answer its first
+//   command, each once (`StartPhases`); one without a session, as the model lister's, records nothing
 // Started by the service's live sessions (`service/liveSession.ts`) and the model lister (`service/models.ts`) from a
 // launch of `launch.ts`.
 import { spawn, type ChildProcess } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
-import type { ResourceUsage } from "harness-bridge";
+import type { ResourceUsage, SessionId } from "harness-bridge";
+import { currentTrace, record, type Outcome } from "perf";
 
 import type { PiLaunch } from "./launch";
 import { LineSplitter } from "./wire/protocol";
@@ -49,6 +52,40 @@ const MICROSECONDS_PER_MS = 1000;
 
 type PendingRequest = { resolve(data: unknown): void; reject(error: Error): void };
 
+/** Records the phases of a session's process start as they end, under the trace that started it. */
+class StartPhases {
+  private openPhase: "process_spawn" | "agent_ready" | null = "process_spawn";
+  private phaseStartedAt = performance.now();
+  private readonly trace = currentTrace();
+
+  constructor(private readonly session: SessionId | undefined) {}
+
+  spawned(): void {
+    this.endPhase("ok");
+    this.openPhase = "agent_ready";
+  }
+
+  answered(): void {
+    if (this.openPhase === "agent_ready") this.endPhase("ok");
+  }
+
+  /** Ends the phase the process did not get through; does nothing once it answered. */
+  abandon(outcome: Outcome): void {
+    this.endPhase(outcome);
+  }
+
+  private endPhase(outcome: Outcome): void {
+    const name = this.openPhase;
+    if (name === null) return;
+    const now = performance.now();
+    const ms = now - this.phaseStartedAt;
+    this.openPhase = null;
+    this.phaseStartedAt = now;
+    if (this.session === undefined) return;
+    record({ area: "session", name, ms, outcome, trace: this.trace, detail: { thread: this.session } });
+  }
+}
+
 export class PiProcess {
   /**
    * Resolves with the exit code (`null` when a signal ended it) once the process is gone and every record it wrote
@@ -60,11 +97,14 @@ export class PiProcess {
   private readonly eventListeners: ((event: PiRecord) => void)[] = [];
   private nextRequestId = 1;
   private hasExited = false;
+  private isClosing = false;
+  private readonly startPhases: StartPhases;
   private readonly startedAt = new Date().toISOString();
   /** The unit of the process's own control group; `null` when it has none. */
   private readonly scopeUnit: string | null;
 
-  private constructor(plainLaunch: PiLaunch) {
+  private constructor(plainLaunch: PiLaunch, session?: SessionId) {
+    this.startPhases = new StartPhases(session);
     const { launch, scopeUnit } = inOwnScope(plainLaunch);
     this.scopeUnit = scopeUnit;
     this.child = spawn(launch.command, launch.args, {
@@ -73,6 +113,7 @@ export class PiProcess {
       detached: true,
       stdio: ["pipe", "pipe", "inherit"],
     });
+    this.child.once("spawn", () => this.startPhases.spawned());
     const lines = new LineSplitter();
     const stdout = this.child.stdout!;
     stdout.setEncoding("utf8");
@@ -99,8 +140,9 @@ export class PiProcess {
     });
   }
 
-  static start(launch: PiLaunch): PiProcess {
-    return new PiProcess(launch);
+  /** `session`: the session the process runs, named in its performance records. */
+  static start(launch: PiLaunch, session?: SessionId): PiProcess {
+    return new PiProcess(launch, session);
   }
 
   get pid(): number | undefined {
@@ -166,6 +208,7 @@ export class PiProcess {
       await this.exited;
       return;
     }
+    this.isClosing = true;
     this.child.stdin!.end();
     if (await this.exitsWithin(SHUTDOWN_GRACE_MS)) return;
     this.signalGroup("SIGTERM");
@@ -187,6 +230,7 @@ export class PiProcess {
       for (const listener of this.eventListeners) listener(record);
       return;
     }
+    this.startPhases.answered();
     this.pendingRequests.delete(String(record.id));
     if (record.success === false) pending.reject(new Error(`Pi refused ${record.command}: ${String(record.error)}`));
     else pending.resolve(record.data);
@@ -194,6 +238,7 @@ export class PiProcess {
 
   private finish(): void {
     this.hasExited = true;
+    this.startPhases.abandon(this.isClosing ? "cancelled" : "error");
     for (const pending of this.pendingRequests.values()) pending.reject(new Error("The Pi process exited"));
     this.pendingRequests.clear();
   }

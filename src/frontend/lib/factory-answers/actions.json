@@ -317,18 +317,42 @@
   },
   "tasks.get": {
     "summary": "Show one task",
-    "help": "- Answers the task's TaskView: state, round, the agents (tier, model, thinking) each round ran with, their contexts.get handles (contextHandles), the actions it takes now\n- Refused (not_found) for an unknown or ambiguous id",
+    "help": "- Answers the task's TaskView: state, round, the agents (tier, model, thinking) each round ran with, their contexts.get handles (contextHandles), the actions it takes now\n- Name the task by `id`, or by `wave` and its `key`\n- part: answers {id, part, text} instead: brief (its request, also before it started), messages (said to and by its agent), checks (failed gates and rejecting reviews), files (changed files with line counts; tasks.diff reads the code)\n- round: only that round's messages or checks; without it the newest that fit, naming the rounds left out\n- page: a long part comes in pages, its last line names those left\n- Refused (not_found) for an unknown or ambiguous id",
     "params": {
       "type": "object",
       "properties": {
         "id": {
           "type": "string",
           "description": "The task id or a unique prefix of it"
+        },
+        "wave": {
+          "type": "string",
+          "description": "With key, or with id: the task of that wave whose key or id it is"
+        },
+        "key": {
+          "type": "string",
+          "description": "A task's key in its wave"
+        },
+        "part": {
+          "enum": [
+            "brief",
+            "messages",
+            "checks",
+            "files"
+          ],
+          "description": "Read this part of the task instead of its summary"
+        },
+        "round": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Only this round's messages or checks"
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Which page of a long part; default 1"
         }
       },
-      "required": [
-        "id"
-      ],
       "additionalProperties": false
     },
     "mutates": false
@@ -357,19 +381,36 @@
     "mutates": false
   },
   "tasks.diff": {
-    "summary": "Diff a task's branch against where it branched off its target",
-    "help": "- Answers {base: the commit the diff starts at, diff: the patch, files: {path, added, removed}[]}\n- A task stacked on unmerged predecessors is compared with its stack commit: their changes are not in its diff\n- Refused when the task has not started yet or its branch does not exist",
+    "summary": "List the files a task changed, or read their code with paths or part",
+    "help": "- Answers {base: the commit the diff starts at, diff: the patch, paths, files: {path, added, removed}[]}; an agent reads the file list, with paths or part one part of the patch\n- Name the task by `id`, or by `wave` and its `key`\n- A merged task: its merge commit. Any other: its worktree with uncommitted work, without one its branch\n- A task stacked on unmerged predecessors is compared with its stack commit: their changes are not in its diff\n- Refused when the task has not started yet or its branch does not exist",
     "params": {
       "type": "object",
       "properties": {
         "id": {
           "type": "string",
           "description": "The task id or a unique prefix of it"
+        },
+        "wave": {
+          "type": "string",
+          "description": "With key, or with id: the task of that wave whose key or id it is"
+        },
+        "key": {
+          "type": "string",
+          "description": "A task's key in its wave"
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Read the patch of only these files or directories"
+        },
+        "part": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Read this part of the patch; a long one has several"
         }
       },
-      "required": [
-        "id"
-      ],
       "additionalProperties": false
     },
     "mutates": false

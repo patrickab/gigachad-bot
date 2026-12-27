@@ -34,7 +34,7 @@ const OWNER = str({ description: "An opaque handle of the caller (e.g. a thread 
 export const WORKSPACES = namespace({
   name: "workspaces",
   toolBlurb:
-    "A workspace is a long-lived worktree an outside agent works in: workspaces.sync brings its target in at the agent's turn boundary, workspaces.land lands it through the gates.",
+    "A workspace is a long-lived worktree an outside agent works in.",
   actions: {
     "workspaces.open": action({
       summary: "Open a workspace: a worktree on a branch forked from its target branch, in a pi-slot of its own",
