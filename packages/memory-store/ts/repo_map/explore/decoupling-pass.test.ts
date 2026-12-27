@@ -196,7 +196,7 @@ function scoutOf(folder: string): StartedScout {
 async function examineByPlan({ params }: FactoryCall): Promise<FactoryReply> {
   const { failingFolder, finding } = scoutPlan;
   const folders = listedItemsOf(params);
-  startedScouts.push({ folders, concern: params.concern });
+  startedScouts.push({ folders, concern: params.task });
 
   const isFailing = failingFolder !== undefined && folders.includes(failingFolder);
   const isFinder = finding !== undefined && folders.includes(dirname(finding.evidence[0]!.file));

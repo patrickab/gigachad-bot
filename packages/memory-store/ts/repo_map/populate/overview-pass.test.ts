@@ -117,12 +117,12 @@ describe("writeOverviews", () => {
 
     await runPass({ targetTokens: 1 });
 
-    const depthOfCall = (call: LoggedCall): number => depthOf(directoryOfWrites(call.params.writes![0]));
+    const depthOfCall = (call: LoggedCall): number => depthOf(directoryOfWrites(call.params.params.writes![0]));
     for (const call of calls) {
       const callsBelow = calls.filter((other) => depthOfCall(other) > depthOfCall(call));
       for (const callBelow of callsBelow) expect(call.startedMs).toBeGreaterThanOrEqual(callBelow.endedMs);
     }
-    const parentCall = calls.find((call) => call.params.writes?.[0] === "a")!;
+    const parentCall = calls.find((call) => call.params.params.writes?.[0] === "a")!;
     expect(parentCall.partsText).toContain("Scout summary of 'a/b'");
     expect(parentCall.partsText).toContain("Scout summary of 'a/e'");
   }, TEST_TIMEOUT_MS);
@@ -132,7 +132,7 @@ describe("writeOverviews", () => {
 
     await runPass();
 
-    const writesOfCalls = calls.map((call) => call.params.writes).sort();
+    const writesOfCalls = calls.map((call) => call.params.params.writes).sort();
     expect(writesOfCalls).toEqual([["."], ["a", "c"], ["a/b"]]);
   }, TEST_TIMEOUT_MS);
 
@@ -147,7 +147,7 @@ describe("writeOverviews", () => {
     expect(deepestOutcome.missed).toEqual(["a/b"]);
     expect(deepestOutcome.scoutRuns).toHaveLength(2);
     const writesOfDepthTwo = calls
-      .map((call) => call.params.writes!)
+      .map((call) => call.params.params.writes!)
       .filter((writes) => depthOf(writes[0]) === 2);
     expect(writesOfDepthTwo).toContainEqual(["a/b", "f/g"]);
     expect(writesOfDepthTwo).toHaveLength(2);

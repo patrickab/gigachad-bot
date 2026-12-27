@@ -2,7 +2,7 @@
  * Tests of ./scout-rounds.ts with a fake factory command and a pass that touches no repository.
  *
  * - The fake factory answers a scout's calls from a script of the test: `scouts.start` the first entry, each
- *   `scouts.get` the next one, the last one repeated; a scout's id is its concern
+ *   `scouts.get` the next one, the last one repeated; a scout's id is its task
  * - The factory's calls and the pass's hooks write into one event log, so a test can compare their order
  * - The scout's hour is over by moving this process's clock, never by waiting
  */
@@ -54,10 +54,26 @@ describe("runScoutJobs", () => {
     expect(outcome).toEqual({ written: ["a.ts"], missed: [], scoutRuns: [DONE_RUN] });
     const waitCall = { argv: ["scouts.get", "-", "--call"], params: { id: SCOUT_ID, wait: true } };
     expect(factoryCalls()).toEqual([
-      { argv: ["scouts.start", "-", "--call"], params: { concern: SCOUT_ID, repo: world, length: "full" } },
+      { argv: ["scouts.start", "-", "--call"], params: { type: "scout", task: SCOUT_ID, params: { repo: world, length: "full" } } },
       waitCall,
       waitCall,
     ]);
+  });
+
+  test.each<[string, ScoutRequest, Record<string, unknown>]>([
+    [
+      "a scout with writes and length",
+      { concern: SCOUT_ID, writes: ["src"], length: "full" },
+      { type: "scout", params: { length: "full", writes: ["src"] } },
+    ],
+    ["an explainer, which takes neither", { concern: SCOUT_ID, role: "explainer" }, { type: "explainer", params: {} }],
+  ])("%s is started by its type and that type's params", async (_, request, expected) => {
+    writeFakeFactory([DONE]);
+
+    await runScoutJobs(createPass({ request }), [createJob()]);
+
+    const params = { ...(expected.params as object), repo: world };
+    expect(factoryCalls().map((call) => call.params)).toEqual([{ type: expected.type, task: SCOUT_ID, params }]);
   });
 
   test("the started hook has ended before the first wait", async () => {
@@ -189,7 +205,7 @@ if (answer.errorCode !== undefined) {
   console.log(JSON.stringify({ error: { code: answer.errorCode, message: "fake failure", detail: null } }));
   process.exit(1);
 }
-const scout = { id: params.id ?? params.concern, error: null, interrupted: false, usage: null, report: null, ...answer };
+const scout = { id: params.id ?? params.task, error: null, interrupted: false, usage: null, report: null, ...answer };
 console.log(JSON.stringify({ result: { scout } }));
 `;
   writeFileSync(fakeFactoryPath, script);

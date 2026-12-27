@@ -197,7 +197,7 @@ const leaveScoutOpen = (exploration: string): Promise<void> =>
 
 async function startNextPlanned({ params }: FactoryCall): Promise<FactoryReply> {
   const scout = scoutPlan.starts?.[startedConcerns.length];
-  startedConcerns.push(params.concern);
+  startedConcerns.push(params.task);
   if (scout === undefined) throw new Error("the plan has no further scout");
   return finishedScoutReply(scout);
 }
