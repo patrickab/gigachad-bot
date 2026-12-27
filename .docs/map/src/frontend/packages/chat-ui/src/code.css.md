@@ -3,11 +3,13 @@
 Styles of code blocks, mermaid diagrams and mind maps in chat and documents.
 
 Consumes:
-- The host's color, radius and font tokens, among them `--divider`, which its header list leaves out
+- The host's color, radius and font tokens, among them `--divider` and `--danger`, which its header list leaves out
 - Shiki's `.line` spans and its `--shiki-dark` variable
+- The copy button's `data-outcome` attribute
 
 Provides:
 - Line numbers drawn by a CSS counter, so they are never selected or copied
+- A copy button that stays visible and red after a failed copy
 
 Invariants:
 - No rule here depends on the theme: `--shiki-dark` holds the scheme's variables, which the host redefines for light

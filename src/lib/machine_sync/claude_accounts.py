@@ -62,7 +62,10 @@ _USABLE = timedelta(minutes=5)
 _RENEWED_FOR = timedelta(hours=1)
 _NAME_TRIES = 3
 _NAME_PAUSE_SECONDS = 1.0
-_LIMIT_LOOK_SECONDS = 60
+# Anthropic refuses usage lookups that come too often; a refused call asks for a look at once
+_REGULAR_LOOKS_APART = timedelta(minutes=5)
+# The first pause after a failure
+_LIMIT_RETRY_SECONDS = 60
 _LONGEST_REST = timedelta(hours=1)
 # Long enough to redeem a banked limit reset, which works only for the account in use
 _OWNERS_CHOICE_HOLDS = timedelta(minutes=15)
@@ -308,8 +311,8 @@ class LimitWatch:
         return min([used_up_until, *(self._rests_until[name] for name in held.others)])
 
     def _rest_after_failure(self, name: str, now: datetime) -> None:
-        """Try *name* again at the next look, then ever later: a lost connection passes, an ended login does not."""
-        pause = timedelta(seconds=_LIMIT_LOOK_SECONDS) * 2 ** min(self._failed_switches[name], 10)
+        """Try *name* again in a minute, then ever later: a lost connection passes, an ended login does not."""
+        pause = timedelta(seconds=_LIMIT_RETRY_SECONDS) * 2 ** min(self._failed_switches[name], 10)
         self._failed_switches[name] += 1
         self._rests_until[name] = now + min(pause, _LONGEST_REST)
 
@@ -317,7 +320,7 @@ class LimitWatch:
 async def leave_used_up_forever(pool: ConnectionPool, turn: RenewalTurn) -> None:
     """Keep Pi off used-up accounts while it is this host's *turn*, in one backend process at a time.
 
-    Looks every `_LIMIT_LOOK_SECONDS`, and at once when `relieve` asks.
+    Looks every `_REGULAR_LOOKS_APART`, and at once when `relieve` asks.
     """
     watch = LimitWatch(pool, turn)
 
@@ -325,9 +328,9 @@ async def leave_used_up_forever(pool: ConnectionPool, turn: RenewalTurn) -> None
         if await to_thread.run_sync(_is_look_due, pool):
             await to_thread.run_sync(look_and_answer, pool, watch)
 
-    async with async_file_lock("claude-limit-watch", _LIMIT_LOOK_SECONDS):
+    async with async_file_lock("claude-limit-watch", _LIMIT_RETRY_SECONDS):
         await background.repeat(
-            look_when_due, _ASKED_POLL_SECONDS, "The Claude limit could not be checked", retry_seconds=_LIMIT_LOOK_SECONDS
+            look_when_due, _ASKED_POLL_SECONDS, "The Claude limit could not be checked", retry_seconds=_LIMIT_RETRY_SECONDS
         )
 
 
@@ -356,7 +359,7 @@ def _is_look_due(pool: ConnectionPool) -> bool:
     with pool.connection() as connection:
         [(is_due,)] = connection.execute(
             "SELECT (asked_at > answered_at AND looked_at < now() - %s) OR looked_at < now() - %s FROM claude_limit_look",
-            (_LOOKS_APART, timedelta(seconds=_LIMIT_LOOK_SECONDS)),
+            (_LOOKS_APART, _REGULAR_LOOKS_APART),
         ).fetchall()
     return is_due
 

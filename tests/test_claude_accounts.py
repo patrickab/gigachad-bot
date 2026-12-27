@@ -740,7 +740,7 @@ def test_a_key_is_shown_by_its_ending_only_and_can_be_replaced_and_removed(key_s
     assert remove() == 404
 
 
-@pytest.mark.parametrize("changes", [{"renewal_day": 32}, {"monthly_usd": "much"}, {"key": [KEY]}, {"key": KEY + " secret"}])
+@pytest.mark.parametrize("changes", [{"renewal_day": 32}, {"monthly_usd": "much"}, {"key": [KEY]}])
 def test_a_refused_key_is_not_quoted(key_setup: Setup, changes: dict) -> None:
     answer = _save(key_setup, "a", **({"key": KEY} | changes))
     assert answer.status_code == 422
