@@ -1,26 +1,5 @@
-// Operation group of `checkpoints`, `rewind` and `removeTurn` (capability `checkpoints`, contract `pi-session-tree`).
-// - Checkpoints are a pure function of the session file's active branch: one per ended turn, oldest first, nothing
-//   stored. The turn this service runs for the session has none; a turn without an end that no process runs counts
-//   as ended (failed), as `awaitTurn` reads it, so a terminal Pi's turn in progress gets one too
-// - A turn's last entry: the branch entry right before the entry that starts the next turn (its turn marker, or the
-//   user message opening a terminal turn), the branch's leaf for the last turn. So entries between two turns
-//   (a `model_change`, an idle injection, an earlier rewind record) end the earlier turn and stay with it on a rewind,
-//   and a checkpoint's `at` is that entry's `timestamp` (non-decreasing, as Pi appends)
-// - Read from the file, never from a live conversation: only the file carries entry ids, which a cut needs
-// - `resolveCheckpointCut` is the one resolution of a `CheckpointId` to its cut, shared by rewind and fork
-// - Rewind and removeTurn move the leaf only (conversation only, no workspace file touched, no line of the file
-//   removed): the engine extension's `REWIND_COMMAND` runs `navigateTree` in the session's Pi process and appends
-//   the rewind record, through `Sessions.writeThroughPi`; the move is confirmed from the file before answering, and
-//   `session.updated` announces the summary of the rewound branch. A removal cuts right before the turn's start
-// - `pi-bare` restores no files (no `fileRestore`): `restoreFiles` true or omitted rejects `unsupported` before
-//   anything else; a dry run answers whatever it says. A running turn rejects `conflict` / `running`
-// - Trap: `navigateTree` cannot leave the leaf on a `user` or `custom_message` entry it targets (it stops at the
-//   parent), so such a cut end is reached by targeting the entry after it. When that entry is neither (an idle
-//   injection ending a turn, followed by the next turn's marker), the injection cannot stay and the leaf ends on
-//   its parent
-// Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `CHECKPOINT_METHODS`. Ids are `../ids.ts`'s.
-// The rewound conversation reaches a running Pi process's kept one through `liveSession.ts` (it reads the file anew
-// at the rewind record) and the session summary through `catalogue.ts` (it follows the active branch).
+// A session's checkpoints, one per ended turn of its active branch, and rewinding to one of them or removing turns.
+// Only the conversation moves: no workspace file is restored and no line of the session file is removed.
 import { EngineError, type Checkpoint, type CheckpointId, type SessionId, type TurnId } from "harness-bridge";
 
 import { decodeCheckpointId, decodeTurnId, encodeCheckpointId } from "../ids";
@@ -32,20 +11,19 @@ import { isPlainObject } from "../../values";
 import type { Sessions } from "./sessions";
 import type { OperationGroup } from "./sessionMethods";
 
-/** Where a checkpoint cuts its session's conversation: `conversation` is the active branch from the root to the cut. */
+/** A checkpoint and the conversation up to the end of its turn, root first. */
 export type CheckpointCut = {
   checkpoint: Checkpoint;
   /** Root first; its last entry is the last entry of the checkpoint's turn. */
   conversation: PiEntry[];
 };
 
-/** A checkpoint with the index of its turn's last entry on the active branch. */
 type TurnEnd = { checkpoint: Checkpoint; lastEntryIndex: number };
 
-/** How many entries of the active branch `branch` a rewind keeps; rejects what the rewind's target rejects. */
+/** How many entries of `branch` a rewind keeps; throws when its target is not on the branch. */
 type KeptLengthOf = (branch: readonly PiEntry[]) => number;
 
-/** Where `navigateTree` goes (`target`) so that the leaf ends on `leafId` (`null`: no entry). */
+/** The `navigateTree` target that leaves the leaf on `leafId` (`null`: no entry). */
 type LeafMove = { target: string; leafId: string | null };
 
 const checkpoints: OperationGroup = {
@@ -68,7 +46,7 @@ async function rewind(sessions: Sessions, { id, checkpoint, restoreFiles }: Rewi
   await rewindBranch(sessions, id, keptLengthOf);
 }
 
-/** Answers the turns that go: `turn` and every later one of the active branch, oldest first. */
+/** Removes `turn` and every later one; answers their ids, oldest first. */
 async function removeTurn(sessions: Sessions, input: RemoveTurnInput): Promise<TurnId[]> {
   const { id, turn, dryRun = false, restoreFiles } = input;
   if (!dryRun) requireConversationOnly(restoreFiles);
@@ -91,7 +69,6 @@ async function removeTurn(sessions: Sessions, input: RemoveTurnInput): Promise<T
   return removedTurns;
 }
 
-/** `pi-bare` restores no files: only a conversation-only rewind (`restoreFiles: false`) is possible. */
 function requireConversationOnly(restoreFiles: boolean | undefined): void {
   if (restoreFiles === false) return;
   const message = "pi-bare restores no workspace files: rewind and removeTurn need restoreFiles: false";
@@ -103,12 +80,9 @@ function requireIdle(sessions: Sessions, id: SessionId): void {
   throw new EngineError("conflict", `Session ${id} is running a turn`, undefined, undefined, "running");
 }
 
-/**
- * Cuts the session's active branch to its first `keptLengthOf(branch)` entries by moving the leaf in its Pi process.
- * The target is checked before the Pi process starts and again under the writer lock, on the file as it reads then.
- */
 async function rewindBranch(sessions: Sessions, id: SessionId, keptLengthOf: KeptLengthOf): Promise<void> {
   requireIdle(sessions, id);
+  // Rejects a bad target before a Pi process starts; the file is read again under the writer lock
   keptLengthOf(await activeBranchOf(sessions, id));
   await sessions.writeThroughPi(id, async (live) => {
     requireIdle(sessions, id);
@@ -126,12 +100,12 @@ async function rewindBranch(sessions: Sessions, id: SessionId, keptLengthOf: Kep
   await sessions.announceSession(id);
 }
 
-/** The move that leaves the leaf on `branch[keptLength - 1]`; `keptLength` is below the branch's length. */
 function leafMoveOf(branch: readonly PiEntry[], keptLength: number): LeafMove {
   const leaf = branch[keptLength - 1];
   const next = branch[keptLength]!;
   if (leaf !== undefined && !isLeftAtParent(leaf)) return { target: leaf.id, leafId: leaf.id };
   if (isLeftAtParent(next)) return { target: next.id, leafId: leaf?.id ?? null };
+  // An idle injection between two such entries cannot stay: the leaf ends on its parent
   if (leaf !== undefined) return { target: leaf.id, leafId: leaf.parentId };
   throw new EngineError(
     "unavailable",
@@ -139,13 +113,12 @@ function leafMoveOf(branch: readonly PiEntry[], keptLength: number): LeafMove {
   );
 }
 
-/** Whether `navigateTree` to `entry` leaves the leaf at its parent instead of on it. */
+// Pi's `navigateTree` stops at the parent of such an entry
 function isLeftAtParent(entry: PiEntry): boolean {
   const isUserMessage = entry.type === "message" && entry.message.role === "user";
   return isUserMessage || entry.type === "custom_message";
 }
 
-/** Rejects unless the file's leaf is the rewind record of `request`, appended right after `leafId`. */
 async function requireLeafMoved(sessions: Sessions, file: string, request: string, leafId: string | null): Promise<void> {
   const { entries } = await sessions.sessionFiles.read(file);
   const leaf = entries.at(-1);
@@ -158,25 +131,12 @@ async function requireLeafMoved(sessions: Sessions, file: string, request: strin
   throw new EngineError("unavailable", `Pi did not move the leaf of session file ${file} to entry ${leafId}`);
 }
 
-/** The cut of `checkpoint` in the session `id` as its file reads now; `not_found` as `cutOfCheckpoint`. */
-export async function resolveCheckpointCut(
-  sessions: Sessions,
-  id: SessionId,
-  checkpoint: CheckpointId,
-): Promise<CheckpointCut> {
-  const branch = await activeBranchOf(sessions, id);
-  return cutOfCheckpoint(id, branch, checkpoint, sessions.runningTurnOf(id)?.key);
-}
-
-/** The checkpoints of the session's active branch `branch`, oldest first; the running turn `runningTurnKey` has none. */
+/** Oldest first; the running turn has none. */
 export function checkpointsOf(session: SessionId, branch: readonly PiEntry[], runningTurnKey?: string): Checkpoint[] {
   return turnEndsOf(session, branch, runningTurnKey).map((turnEnd) => turnEnd.checkpoint);
 }
 
-/**
- * The cut of `checkpoint` on the session's active branch `branch`. Rejects `not_found` for an id these functions did
- * not make, another session's checkpoint, and a turn that is not an ended turn of the branch.
- */
+/** Throws `not_found` unless `checkpoint` ends a turn of this session's `branch`. */
 export function cutOfCheckpoint(
   session: SessionId,
   branch: readonly PiEntry[],
@@ -207,7 +167,6 @@ function turnEndsOf(session: SessionId, branch: readonly PiEntry[], runningTurnK
   return turnEnds;
 }
 
-/** The branch index of the entry that starts each turn of `turnKeys`: its first turn marker, else its user message. */
 function turnStartIndices(branch: readonly PiEntry[], turnKeys: ReadonlySet<string>): Map<string, number> {
   const startIndexByKey = new Map<string, number>();
   for (const [index, entry] of branch.entries()) {
@@ -217,7 +176,7 @@ function turnStartIndices(branch: readonly PiEntry[], turnKeys: ReadonlySet<stri
   return startIndexByKey;
 }
 
-/** The key of the turn `entry` would start: a marker's turn, else the entry's own id (a terminal Pi's turn key). */
+/** A terminal Pi writes no turn marker: its turn's key is the id of the turn's first entry. */
 function turnKeyStartedBy(entry: PiEntry): string {
   const isTurnMarker = entry.type === "custom" && entry.customType === TURN_MARKER_TYPE;
   const markedTurn = isTurnMarker && isPlainObject(entry.data) ? entry.data.turn : undefined;

@@ -1,12 +1,4 @@
-// The models `pi-bare` offers, read from Pi's `get_available_models` (contract `pi-facts`): ids `<provider>/<id>`, and
-// thinking levels derived from each model (a `reasoning` model has off..high,
-// plus xhigh / max where its `thinkingLevelMap` maps them, minus levels it maps to null).
-// - Asked of a short-lived Pi process (`--mode rpc --no-session`, the user's agent dir, cwd the state dir) that is
-//   closed right after; the answer is kept for the service's lifetime, a failed attempt is not
-// - That Pi loads all of the user's extensions, since one of them may offer models: it needs seconds on a busy machine.
-//   So the service asks as it starts, before anyone waits, and no answer waits for the process to end
-// - `close` ends a process still running, so that none outlives the service
-// Used by the session methods (`sessionMethods.ts`) for `harnesses` and `createSession`'s model check.
+// The models Pi offers and their thinking levels, asked of a short-lived Pi process and kept for the service's lifetime.
 import { EngineError, type Model, type ModelId, type ThinkingLevel } from "harness-bridge";
 
 import { definedValues } from "../launch";
@@ -14,7 +6,7 @@ import { PiProcess } from "../piProcess";
 import type { ServiceSettings } from "../wire/serviceLaunch";
 
 const PI_THINKING_LEVELS: readonly ThinkingLevel[] = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
-/** Levels a model offers only when its `thinkingLevelMap` names them. */
+// Offered only when the model's `thinkingLevelMap` names them
 const OPT_IN_THINKING_LEVELS: ReadonlySet<ThinkingLevel> = new Set(["xhigh", "max"]);
 
 type PiAvailableModel = {
@@ -28,12 +20,11 @@ type PiAvailableModel = {
 
 export class ModelList {
   private models: Promise<Model[]> | null = null;
-  /** The Pi process of the latest attempt, still running or ended. */
   private piProcess: PiProcess | null = null;
 
   constructor(private readonly settings: ServiceSettings) {}
 
-  /** Pi's available models; rejects `unavailable` when Pi cannot be asked. */
+  /** Rejects `unavailable` when Pi cannot be asked; a failed attempt is not kept. */
   list(): Promise<Model[]> {
     this.models ??= this.askPi().catch((error: unknown) => {
       this.models = null;
@@ -43,14 +34,13 @@ export class ModelList {
     return this.models;
   }
 
-  /** The model `id` names; `invalid_input` for one Pi does not offer. */
+  /** Rejects `invalid_input` for a model Pi does not offer. */
   async find(id: ModelId): Promise<Model> {
     const model = (await this.list()).find((candidate) => candidate.id === id);
     if (model === undefined) throw new EngineError("invalid_input", `Pi offers no model ${id}`);
     return model;
   }
 
-  /** Resolves once no process that was asked for the models runs any more. */
   async close(): Promise<void> {
     await this.piProcess?.close();
   }
