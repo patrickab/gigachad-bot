@@ -351,7 +351,7 @@ record({ area: "index", name: "hit", bytes: size });
 ```
 
 - A new process calls `start_recording` / `startRecording` once in its entry, and its launcher exports the instance
-- Both recorders write the same format: change `recorder.py`, `recorder.ts` and the columns in `store.py` together
+- Both recorders write the same format, held by the cases in `record-cases.json`: change the cases, `recorder.py`, `recorder.ts` and the columns in `store.py` together
 - The TypeScript recorder's tests are `genai-host/test/perfRecorder.test.ts`: the gates run no test file inside `perf/`
 
 **Web page**: a new interaction is a name in `InteractionName` and its last step in `LAST_STEPS` (`src/frontend/lib/perf/interactions.ts`), plus the two calls. The backend needs no change.

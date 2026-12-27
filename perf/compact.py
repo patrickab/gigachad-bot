@@ -1,11 +1,9 @@
 """Turn every finished day of raw performance records into Parquet and limit how much detail is kept.
 
-- Consumes the raw files of `perf/recorder.py` through `perf/store.py`, and the `perfDetailDays` machine setting
+- Consumes the raw records below `data_dir()` and the `perfDetailDays` machine setting
 - Provides `python -m perf.compact`: per finished day `records.parquet` and `summary.parquet`, one printed line per day
-  compacted or removed. The backend runs it, and several instances may do so on the same folder
-- One run at a time (`compact.lock`). Per day the order is records, summary, then deleting the raw files, each Parquet
-  read back before it atomically replaces the old one: a run after a crash repeats the day without doubling a record
-- A day whose detail was removed cannot take late raw files: its summary could not be rebuilt, so they stay as they are
+  compacted or removed
+- Safe to run from several processes and to repeat after a crash. Late raw files of a day whose detail was removed stay
 """
 
 from collections.abc import Iterator
@@ -29,7 +27,7 @@ from perf.store import (
     summarize,
 )
 
-# The app's packages lie in `src/`, which `python -m` from the root does not search.
+# `lib` is not installed: `python -m perf.compact`, by hand or from the backend, does not search `src/`.
 sys.path.append(str(Path(__file__).resolve().parents[1] / "src"))
 
 from lib.foundation.machine_settings import machine_settings  # noqa: E402
@@ -62,10 +60,10 @@ def _is_finished(day: date, now: datetime) -> bool:
 
 
 def _compact_day(day: date) -> None:
-    """Merge the day's raw files into its Parquet file, rewrite its summary and delete the raw files."""
     raw_paths = sorted(raw_day_dir(day).glob("*.jsonl"))
     is_detail_removed = day_summary_path(day).exists() and not day_records_path(day).exists()
     if is_detail_removed:
+        # The day's summary cannot be rebuilt from the late files alone.
         print(f"{day}: left {len(raw_paths)} late raw files, the day's detail is already removed")
         return
 
@@ -74,6 +72,7 @@ def _compact_day(day: date) -> None:
     _write_parquet(records, day_records_path(day))
     _write_parquet(summarize(records.lazy()).collect(), day_summary_path(day))
 
+    # Deleted last: a run after a crash repeats the day without doubling a record.
     for raw_path in raw_paths:
         raw_path.unlink()
     if not any(raw_day_dir(day).iterdir()):
@@ -82,7 +81,7 @@ def _compact_day(day: date) -> None:
 
 
 def _write_parquet(frame: pl.DataFrame, path: Path) -> None:
-    """Put `frame` at `path` in one step, once what reached the disk holds all its rows."""
+    """Replace `path` in one step, only once the new file on disk holds all rows."""
     path.parent.mkdir(parents=True, exist_ok=True)
     partial_path = path.with_name(f"{path.name}.partial")
     with partial_path.open("wb") as file:

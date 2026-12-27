@@ -1,13 +1,8 @@
-"""Records what the app's Python processes measure, as JSON lines that `perf/store.py` reads.
+"""Records what the app's Python processes measure, one `PerfRecord` per JSON line.
 
-- Consumes: `GIGACHAD_PERF_INSTANCE` (which instance this is, unset: nothing is recorded) and `GIGACHAD_PERF_DIR`
-- Provides: `raw/<UTC day>/<process>-<pid>-<random>.jsonl` below `data_dir()`, one `PerfRecord` per line. `perf/recorder.ts`
-  writes the same records: a change of the format belongs into both
-- Off until `start_recording`: until then every call only runs the measured code
-- What an agent's browser causes is recorded as instance `agent`, outside a preview. No process is started as `agent`
-- Recording never raises or blocks: a call appends to a bounded buffer, a thread writes it about once a second. What does
-  not fit or cannot be written is dropped and counted, with a warning for the first loss and the total at the end
-- Standard library only. The app imports it through `lib.foundation.perf`
+- Consumes `GIGACHAD_PERF_INSTANCE` (which instance this is, unset: nothing is recorded) and `GIGACHAD_PERF_DIR`
+- Provides `raw/<UTC day>/<process>-<pid>-<random>.jsonl` below `data_dir()`
+- Recording never raises or blocks: what does not fit or cannot be written is dropped, with a warning
 """
 
 import asyncio
@@ -62,8 +57,6 @@ class PerfRecord(TypedDict):
 
 
 class _Event(NamedTuple):
-    """The arguments of one `record` call; the flush turns them into a line, so that the call stays cheap."""
-
     at: datetime
     area: str
     name: str
@@ -72,7 +65,7 @@ class _Event(NamedTuple):
     count: int
     outcome: Outcome
     trace: str | None
-    detail: Mapping[str, DetailValue] | None
+    detail: dict[str, DetailValue] | None
     is_agent: bool = False
 
 
@@ -91,7 +84,7 @@ class _TallyKey(NamedTuple):
 
 @dataclass
 class Action:
-    """What one user action, such as a request, causes: `model_ms` is the time it waited for models."""
+    """One user action, such as a request: its trace and the time it waited for models."""
 
     trace: str
     _ended_wait_ms: float = field(default=0.0, init=False)
@@ -99,12 +92,11 @@ class Action:
 
     @property
     def model_ms(self) -> float:
-        """The ended waits and what the running ones took so far; parallel waits add up."""
+        """Parallel waits add up; running ones count with their time so far."""
         return self._ended_wait_ms + sum(_milliseconds_since(started) for started in self._running_wait_starts)
 
     @contextmanager
     def waiting_for_model(self) -> Iterator[None]:
-        """Count the block as model time."""
         started = perf_counter()
         self._running_wait_starts.append(started)
         try:
@@ -115,8 +107,6 @@ class Action:
 
 
 class _Recorder:
-    """Buffers the events of this process and writes them from a thread of its own."""
-
     def __init__(self, process: str, instance: Instance, checkout: Path) -> None:
         self._instance: Instance = instance
         self._commit = _checkout_commit(checkout)
@@ -170,7 +160,7 @@ class _Recorder:
         reason = "the buffer was full or a value is not valid JSON"
         try:
             if lines:
-                self._append("".join(lines).encode())
+                self._append_whole("".join(lines).encode())
             written_count = len(lines)
         except OSError as error:
             reason = str(error)
@@ -182,7 +172,6 @@ class _Recorder:
             log.warning("performance records are being lost: %s", reason)
 
     def _take_events(self, *, includes_current_minute: bool) -> list[_Event]:
-        """Empty the buffer: its events and one for each tally whose minute is over."""
         current_minute = datetime.now(UTC).replace(second=0, microsecond=0)
         with self._lock:
             events, self._events = self._events, []
@@ -218,17 +207,17 @@ class _Recorder:
         if event.trace is not None:
             entry["trace"] = event.trace
         if event.detail:
-            entry["detail"] = dict(event.detail)
+            entry["detail"] = event.detail
         return entry
 
-    def _append(self, data: bytes) -> None:
-        """Append *data* whole or not at all: a disk that fills up leaves no half line for the next write to join."""
+    def _append_whole(self, data: bytes) -> None:
         day_folder = self._raw_folder / datetime.now(UTC).date().isoformat()
         day_folder.mkdir(parents=True, exist_ok=True)
         with (day_folder / self._file_name).open("ab", buffering=0) as file:
             size_before = file.tell()
             written = file.write(data)
             if written != len(data):
+                # A disk that fills up would leave half a line for the next write to join.
                 file.truncate(size_before)
                 raise OSError(f"wrote {written} of {len(data)} bytes to {file.name}")
 
@@ -246,10 +235,10 @@ def data_dir() -> Path:
 
 
 def start_recording(process: str, instance: Instance | None = None, checkout: Path | None = None) -> None:
-    """Record from now on, as *instance* or the one the environment names; without one recording stays off.
+    """Record from now on, as *instance* or else the one the environment names; without either recording stays off.
 
-    - Takes the variable out of the environment, so that no child process records as this instance
-    - The records carry the commit of *checkout*, by default the one this code lies in: a benchmark names the measured one
+    The variable leaves the environment, so that no child process records as this instance. The records carry the commit
+    of *checkout*, by default the one this code lies in.
     """
     global _recorder
     variable = os.environ.pop(INSTANCE_VARIABLE, None)
@@ -275,7 +264,6 @@ def stop_recording() -> None:
 
 
 def is_recording() -> bool:
-    """Whether records are kept: a caller whose record takes work to make asks first."""
     return _recorder is not None
 
 
@@ -299,8 +287,6 @@ def record(
     trace : str | None
         str -> this trace, left out when it is not a valid one
         None -> the current trace
-    detail : Mapping[str, DetailValue] | None
-        Read at the next flush: do not change it after the call.
     is_agent : bool
         An agent's browser caused the event: its instance is `agent` in place of `dev` or `production`.
     """
@@ -308,14 +294,16 @@ def record(
     if recorder is None:
         return
     event_trace = current_trace() if trace is None else _valid_trace(trace)
+    # The line is made at the next flush, when the caller may have changed its mapping.
+    kept_detail = {key: _copy_containers(value) for key, value in detail.items()} if detail else None
     recorder.add(
-        _Event(at or datetime.now(UTC), area, name, ms, bytes, count, outcome, event_trace, detail, is_agent)
+        _Event(at or datetime.now(UTC), area, name, ms, bytes, count, outcome, event_trace, kept_detail, is_agent)
     )
 
 
 def tally(area: str, name: str, bytes: int) -> None:
     """Count a frequent event: one record per minute, area and name holds the sums."""
-    recorder = _recorder  # as in `record`
+    recorder = _recorder
     if recorder is not None:
         recorder.add_to_tally(area, name, bytes)
 
@@ -340,7 +328,7 @@ def measure(area: str, name: str, *, detail: Detail | None = None) -> Iterator[d
 
 @contextmanager
 def model_wait(area: str, name: str) -> Iterator[None]:
-    """`measure` a wait for a model, *area* starting with `model.`, and add it to the enclosing action."""
+    """`measure` a wait for a model and count it as model time of the enclosing action; *area* starts with `model.`."""
     waiting_action = _current_action.get()
     with waiting_action.waiting_for_model() if waiting_action else nullcontext(), measure(area, name):
         yield
@@ -365,6 +353,15 @@ def current_trace() -> str | None:
     return current_action.trace if current_action else None
 
 
+def _copy_containers(value: DetailValue) -> DetailValue:
+    # These are the containers JSON takes.
+    if isinstance(value, dict):
+        return {key: _copy_containers(item) for key, item in value.items()}
+    if isinstance(value, list | tuple):
+        return [_copy_containers(item) for item in value]
+    return value
+
+
 def _valid_trace(trace: str | None) -> str | None:
     return trace if trace is not None and TRACE_PATTERN.fullmatch(trace) else None
 
@@ -374,7 +371,6 @@ def _milliseconds_since(started: float) -> float:
 
 
 def _checkout_commit(checkout: Path) -> str:
-    """The commit *checkout* is on, `unknown` in an export without `.git`."""
     if not (checkout / ".git").exists():  # git would answer with a repository further up
         return "unknown"
     command = ["git", "-C", str(checkout), "rev-parse", "HEAD"]

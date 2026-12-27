@@ -1,16 +1,8 @@
 /**
- * Records what the app's TypeScript processes spend their time on, as JSON lines the perf reports read.
- * - Used by genai-host and harness-bridge's Pi service. The Python recorder writes the same lines: field names, folders and
- *   the variables `GIGACHAD_PERF_INSTANCE` and `GIGACHAD_PERF_DIR` are shared with it
- * - A `sample.*` record is a state at a time, not an event: it tells of the `detail.interval_ms` that end at its `at`
- * - Off until `startRecording` got an instance: until then every call only runs the measured code
- * - Never throws and never blocks: a call appends to memory, a timer writes it. What does not fit or cannot be written is
- *   dropped and counted
- * - `Bun.spawn` without `env` hands a child the environment this process started with, so also the removed instance: give it
- *   `env: process.env` where the child could record
- * - `area`, `name` and `detail` never hold user text, paths, queries or secrets
- * - The rest is written on the process's `exit` event: a process ended by a signal it does not handle loses the last second,
- *   and `process.exit` during a write can lose that write
+ * Records what the app's TypeScript processes measure, one `PerfRecord` per JSON line.
+ * - Consumes `GIGACHAD_PERF_INSTANCE` (unset: nothing is recorded) and `GIGACHAD_PERF_DIR`
+ * - Provides `raw/<UTC day>/<process>-<pid>-<random>.jsonl` below that folder
+ * - Never throws and never blocks: what does not fit or cannot be written is dropped and counted
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 import { execFileSync } from "node:child_process";
@@ -26,11 +18,14 @@ export type Outcome = "ok" | "not_modified" | "refused" | "error" | "cancelled";
 type DetailValue = string | number | boolean | DetailValue[] | { [key: string]: DetailValue };
 export type Detail = Record<string, DetailValue>;
 
-/** One line of a raw file. */
+/**
+ * One line of a raw file. `area`, `name` and `detail` never hold user text, paths, queries or secrets.
+ * A `sample.*` record is a state, not an event: it tells of the `detail.interval_ms` that end at its `at`.
+ */
 export interface PerfRecord {
   /** When the event ended, UTC. */
   at: string;
-  /** `agent`: caused by an agent's browser. Only the Python recorder writes it, no process starts as it. */
+  /** `agent`: caused by an agent's browser. */
   instance: Instance | "agent";
   commit: string;
   area: string;
@@ -58,7 +53,6 @@ const SAMPLE_INTERVAL_MS = 10_000;
 const traces = new AsyncLocalStorage<string | undefined>();
 let recorder: Recorder | undefined;
 
-/** The buffer of a recording process and the file it is written to. */
 class Recorder {
   private lines: string[] = [];
   private droppedCount = 0;
@@ -74,6 +68,7 @@ class Recorder {
   ) {
     this.fileName = `${processName}-${process.pid}-${randomBytes(4).toString("hex")}.jsonl`;
     setInterval(() => void this.flush(), FLUSH_INTERVAL_MS).unref();
+    // A signal the process does not handle loses the last second; `process.exit` during a write can lose that write.
     process.on("exit", () => this.writeRest());
   }
 
@@ -98,7 +93,7 @@ class Recorder {
     }
   }
 
-  /** Writes synchronously: nothing asynchronous runs any more while the process exits. */
+  // Synchronous: nothing asynchronous runs any more while the process exits.
   private writeRest(): void {
     if (this.lines.length === 0) return;
     const lines = this.takeLines();
@@ -118,7 +113,6 @@ class Recorder {
     return lines;
   }
 
-  /** The file of the current UTC day. */
   private currentFile(): string {
     const day = new Date().toISOString().slice(0, "YYYY-MM-DD".length);
     return join(this.rawDir, day, this.fileName);
@@ -131,7 +125,6 @@ class Recorder {
     this.droppedCount = 0;
   }
 
-  /** Warns once per run of failed writes, not every second. */
   private dropUnwritten(lines: string[], error: unknown): void {
     this.droppedCount += lines.length;
     if (!this.isWriteFailing) console.warn(`perf: records cannot be written: ${error}`);
@@ -139,14 +132,13 @@ class Recorder {
   }
 }
 
-/** The folder all instances of the machine share. An empty variable counts as unset. */
 function dataDir(): string {
   const stateDir = process.env.XDG_STATE_HOME || join(homedir(), ".local", "state");
   return process.env.GIGACHAD_PERF_DIR || join(stateDir, "gigachad-bot", "perf");
 }
 
-/** The commit of the checkout this file lies in. A release has no `.git`; naming it keeps git from finding a repository above. */
 function checkoutCommit(): string {
+  // A release has no `.git`: naming the folder keeps git from finding a repository above.
   const gitDir = join(import.meta.dirname, "..", ".git");
   try {
     const head = execFileSync("git", ["--git-dir", gitDir, "rev-parse", "HEAD"], {
@@ -165,13 +157,12 @@ function isInstance(value: string): value is Instance {
 }
 
 /**
- * Turns recording on for this process, once: a later call changes nothing.
- *
- * Without `instance` the environment names it, and the variable is removed there so that no child inherits it. Without
- * either, recording stays off.
+ * Turns recording on for this process, once, as `instance` or else the one the environment names; without either it stays
+ * off. The variable leaves the environment, so that no child inherits it.
  */
 export function startRecording(processName: string, instance?: Instance): void {
   const chosenInstance = instance ?? process.env[INSTANCE_VARIABLE];
+  // `Bun.spawn` without `env` still hands a child the removed variable: give it `env: process.env` where it could record.
   delete process.env[INSTANCE_VARIABLE];
   if (recorder !== undefined || !chosenInstance) return;
   if (!isInstance(chosenInstance)) {
@@ -238,7 +229,7 @@ export function currentTrace(): string | undefined {
   return traces.getStore();
 }
 
-/** Records what `read` answers about every `SAMPLE_INTERVAL_MS`, as a sample. Call it after `startRecording`. */
+/** Records what `read` answers about every `SAMPLE_INTERVAL_MS`, as a sample. Does nothing before `startRecording`. */
 export function recordSamples(area: string, name: string, read: () => Detail): void {
   if (recorder === undefined) return;
   let sampledAt = performance.now();
@@ -251,10 +242,9 @@ export function recordSamples(area: string, name: string, read: () => Detail): v
 
 /**
  * Records every stall of the event loop from `LOOP_STALL_MS` on, and a sample of the lag of its ticks about every
- * `sampleIntervalMs`. Call it after `startRecording`.
+ * `sampleIntervalMs`. Does nothing before `startRecording`.
  *
- * A stall's `ms` is the time between two ticks: up to one tick more than the stall, so that none of this length is missed.
- * A tick's lag is how much later than `LOOP_TICK_MS` it came.
+ * A stall's `ms` is the time between two ticks, up to `LOOP_TICK_MS` more than the stall itself.
  */
 export function watchEventLoop(processName: string, sampleIntervalMs = SAMPLE_INTERVAL_MS): void {
   if (recorder === undefined) return;
