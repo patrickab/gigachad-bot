@@ -149,7 +149,7 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`isWavesAddCall`](wave/orchestrator-session.ts.md#interface-isWavesAddCall) | constant | ×2 | ×2 | An orchestrator's `factory` call adding tasks to its wave (`waves.add`). | `packages/agent-factory/src/wave/orchestrator-session.ts:44` |
 | [`noteUndelivered`](wave/wave-update.ts.md#interface-noteUndelivered) | function | ×2 | ×2 | A message accepted for the wave's task `taskId` that reached its coder's host once it was done: told to the supervisor,… | `packages/agent-factory/src/wave/wave-update.ts:321-330` |
 | [`orchestratorHome`](wave/orchestrator-session.ts.md#interface-orchestratorHome) | function | ×2 | ×2 | The session directory (brief, turn lock) and the session id of the orchestrator of wave `waveId`, beside the wave's… | `packages/agent-factory/src/wave/orchestrator-session.ts:37-39` |
-| [`orchestratorHome`](wave/orchestrator-session.ts.md#interface-orchestratorHome) | re-export | ×2 | ×2 | from packages/agent-factory/src/wave/orchestrator-session.ts | `packages/agent-factory/src/wave/orchestrator.ts:103` |
+| [`orchestratorHome`](wave/orchestrator-session.ts.md#interface-orchestratorHome) | re-export | ×2 | ×2 | from packages/agent-factory/src/wave/orchestrator-session.ts | `packages/agent-factory/src/wave/orchestrator.ts:104` |
 | [`readContract`](wave/contracts.ts.md#interface-readContract) | function | ×2 | ×2 | The facts of the contract `name` (path -> text); an empty map when it does not exist, an error when it cannot be read. | `packages/agent-factory/src/wave/contracts.ts:149-170` |
 | [`retitleTask`](wave/wave-update.ts.md#interface-retitleTask) | function | ×2 | ×2 | Sets the title of the task `taskId`: its record and, for a wave's task, the wave's `update` event. | `packages/agent-factory/src/wave/wave-update.ts:61-73` |
 | [`scoutAgentRow`](wave/wave-views.ts.md#interface-scoutAgentRow) | function | ×2 | ×3 |  | `packages/agent-factory/src/wave/wave-views.ts:335-341` |
@@ -168,7 +168,7 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`CoderSeat`](wave/coder-seat.ts.md#interface-CoderSeat) | interface | ×1 | ×4 |  | `packages/agent-factory/src/wave/coder-seat.ts:14-19` |
 | [`DECISION`](wave/orchestration-closing.ts.md#interface-DECISION) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/orchestration-closing.ts:21` |
 | [`FoldedTask`](wave/wave-record.ts.md#interface-FoldedTask) | type | ×1 | ×1 | A wave's task as the log knows it: `started` and `sessionId` set by the `task` event that started it. `dropped`: never… | `packages/agent-factory/src/wave/wave-record.ts:245-265` |
-| [`OrchestrationClosing`](wave/orchestrator.ts.md#interface-OrchestrationClosing) | type | ×1 | ×1 | The orchestrator's closing of a wave, restated in full by every `orchestration_done`; its decisions stand in the wave's… | `packages/agent-factory/src/wave/orchestrator.ts:109-119` |
+| [`OrchestrationClosing`](wave/orchestrator.ts.md#interface-OrchestrationClosing) | type | ×1 | ×1 | The orchestrator's closing of a wave, restated in full by every `orchestration_done`; its decisions stand in the wave's… | `packages/agent-factory/src/wave/orchestrator.ts:110-120` |
 | [`OwnerNote`](wave/wave-record.ts.md#interface-OwnerNote) | type | ×1 | ×1 | An entry of a wave's closing that the owner sees, uses or must decide. | `packages/agent-factory/src/wave/wave-record.ts:118` |
 | [`OwnerNoteSection`](wave/wave-record.ts.md#interface-OwnerNoteSection) | type | ×1 | ×3 | The owner-notes section an orchestrator's entry marked `owner` goes to: owner_changes, deviations, limits, follow_ups… | `packages/agent-factory/src/wave/wave-record.ts:116` |
 | [`ProtectedConflictError`](wave/wave-fixes.ts.md#interface-ProtectedConflictError) | class | ×1 | ×1 | A conflict no agent may resolve: the conflicting `files` are protected. The message says what to do by hand. | `packages/agent-factory/src/wave/wave-fixes.ts:29-33` |
@@ -580,7 +580,7 @@ export function orchestratorHome(waveId: string): { dir: string; sessionId: stri
 
 The session directory (brief, turn lock) and the session id of the orchestrator of wave `waveId`, beside the wave's reviews; the id holds the wave, so `findSession` finds this wave's session.
 
-**`orchestratorHome`** · `packages/agent-factory/src/wave/orchestrator.ts:103` · re-export · ×2 files · ×2 uses
+**`orchestratorHome`** · `packages/agent-factory/src/wave/orchestrator.ts:104` · re-export · ×2 files · ×2 uses
 
 Defined in [`packages/agent-factory/src/wave/orchestrator-session.ts`](wave/orchestrator-session.ts.md#interface-orchestratorHome)
 
@@ -732,7 +732,7 @@ export type FoldedTask
 A wave's task as the log knows it: `started` and `sessionId` set by the `task` event that started it. `dropped`: never
 started, and a later `tasks` event dropped it (it could never start, or `tasks.cancel` cancelled it pending); it counts as cancelled.
 
-**`OrchestrationClosing`** · `packages/agent-factory/src/wave/orchestrator.ts:109-119` · type · ×1 files · ×1 uses
+**`OrchestrationClosing`** · `packages/agent-factory/src/wave/orchestrator.ts:110-120` · type · ×1 files · ×1 uses
 
 ```ts
 export type OrchestrationClosing

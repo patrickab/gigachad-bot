@@ -1,6 +1,6 @@
 /**
  * The Pi engine of this process, harness-bridge's `connectPi`: the one engine gigachad serves. Every agent of the
- * factory is a thread of it, which gigachad keeps out of the owner's session lists by the `agent-threads` record.
+ * factory is a thread of it, created hidden (`agents/thread-launch.ts`), so it is in none of the owner's session lists.
  * - Options: the `engine` key of the user-level agent configuration (`agentConfig`, `<factoryHome>/agents.yaml`);
  *   `connectPi` reaches the engine service of its state dir and starts it detached when none runs. Without the key it
  *   uses the service already running at `connectPi`'s default place, which it never starts nor replaces

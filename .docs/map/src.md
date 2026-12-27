@@ -64,7 +64,7 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`PostgresProjectRenamer`](src/lib/content/project_rename.py.md#interface-PostgresProjectRenamer) | class | ×1 | ×1 | Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations. | `src/lib/content/project_rename.py:255-340` |
 | [`ProjectStore`](src/lib/content/project_store.py.md#interface-ProjectStore) | class | ×1 | ×1 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/content/project_store.py:103-482` |
 | [`StandInScope`](src/lib/previews/preview_plans.py.md#interface-StandInScope) | class | ×1 | ×1 | What a stand-in shows and lets a preview change. | `src/lib/previews/preview_plans.py:112-139` |
-| [`ThreadOwners`](src/lib/threads/thread_owners.py.md#interface-ThreadOwners) | class | ×1 | ×1 | One user's view of thread ownership. | `src/lib/threads/thread_owners.py:121-291` |
+| [`ThreadOwners`](src/lib/threads/thread_owners.py.md#interface-ThreadOwners) | class | ×1 | ×1 | One user's view of thread ownership. | `src/lib/threads/thread_owners.py:117-250` |
 | [`WORKBENCH`](src/config.py.md#interface-WORKBENCH) | constant | ×1 | ×1 |  | `src/config.py:15` |
 | [`_is_chat_key`](src/lib/content/chat_store.py.md#interface-_is_chat_key) | function | ×1 | ×1 | Whether the file at storage *key* is a chat. | `src/lib/content/chat_store.py:619-621` |
 | [`_tree_meta`](src/lib/content/chat_store.py.md#interface-_tree_meta) | function | ×1 | ×1 | Tree fields, title and what the messages of a parsed chat use, stored beside it. None when *raw* is no chat. | `src/lib/content/chat_store.py:708-728` |
@@ -220,7 +220,7 @@ allows_approval : bool
 notice : str
     Why every other change is refused, as the user reads it.
 
-**`ThreadOwners`** · `src/lib/threads/thread_owners.py:121-291` · class · ×1 files · ×1 uses
+**`ThreadOwners`** · `src/lib/threads/thread_owners.py:117-250` · class · ×1 files · ×1 uses
 
 ```python
 class ThreadOwners

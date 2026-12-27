@@ -20,6 +20,7 @@ import { lookReadingFolders } from "../pool/reading-folders.ts";
 import { createWave } from "../wave/wave-store.ts";
 import { recordAgentLaunch, type AgentCaller } from "./agent-runs.ts";
 import { reportScout, startIdleScouts } from "./scout-test-kit.ts";
+import type { SubagentTaskParams, SubagentType } from "./subagents.ts";
 import { signalRunner } from "../base/spawn.ts";
 import { writeTask } from "../task/tasks.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
@@ -79,7 +80,7 @@ describe("scouts.start", () => {
     const repo = makeRepo();
     await callAction("repos.add", { repo });
     commitSettings(repo, { models: { small: "a/b" } });
-    const waited = start({ concern: "how a.txt is made", questions: ["who writes it?"], writes: ["src"], wait: true }, repo, "session-1");
+    const waited = start({ type: "scout", task: "how a.txt is made", params: { questions: ["who writes it?"], writes: ["src"], wait: true } }, repo, "session-1");
     await until(async () => (await scoutDirs()).length === 1);
     await reportScout((await scoutDirs())[0], "KEY FACTS\n- a.txt:1 holds a");
     const result = await waited;
@@ -102,7 +103,7 @@ describe("scouts.start", () => {
       const lease = orchestratedWave === undefined ? undefined : await leaseSlot(repo, { kind: "wave", id: orchestratedWave });
       try {
         const cwd = lease?.slot.dir ?? repo;
-        const result = (await callAction("scouts.start", { concern: `c ${expected.tier}`, questions: [], writes: ["src"], ...extra }, { cwd, origin: "session-1" })) as { scout: ScoutView };
+        const result = (await callAction("scouts.start", { type: "scout", task: `c ${expected.tier}`, params: { writes: ["src"] }, ...extra }, { cwd, origin: "session-1" })) as { scout: ScoutView };
         expect(result.scout.agent).toEqual(expected);
       } finally {
         await lease?.release();
@@ -113,11 +114,41 @@ describe("scouts.start", () => {
   test("a scout stores the length it is given, normal by default; an unknown length is refused", async () => {
     useIdleScouts();
     const repo = makeRepo();
-    const start = (concern: string, extra: Record<string, unknown>) => callAction("scouts.start", { concern, ...extra }, { cwd: repo, origin: "session-1" }) as Promise<{ scout: ScoutView }>;
+    const start = (task: string, params: Record<string, unknown>) => callAction("scouts.start", { type: "scout", task, params }, { cwd: repo, origin: "session-1" }) as Promise<{ scout: ScoutView }>;
     expect((await start("a", {})).scout.length).toBe("normal");
     expect((await start("b", { length: "brief" })).scout.length).toBe("brief");
     expect((await start("c", { length: "full" })).scout.length).toBe("full");
     await expect(start("d", { length: "huge" })).rejects.toMatchObject({ code: "invalid" });
+  });
+
+  test.each<[string, object, string, string[]]>([
+    ["an unknown type", { type: "painter", task: "a" }, "invalid", ["type", "scout", "explainer"]],
+    ["no type", { task: "a" }, "invalid", ["type"]],
+    ["an empty task", { type: "scout", task: " " }, "invalid", ["task"]],
+    ["no task", { type: "scout" }, "invalid", ["task"]],
+    ["a parameter of another type", { type: "explainer", task: "a", params: { length: "brief" } }, "invalid", ["params.length", "questions, wait, repo"]],
+    ["a parameter of no type", { type: "scout", task: "a", params: { depth: 1 } }, "invalid", ["params.depth", "questions, length, writes, wait, repo"]],
+    ["an unknown length", { type: "scout", task: "a", params: { length: "huge" } }, "invalid", ["params.length", "brief", "normal", "full"]],
+    ["questions that are no list", { type: "scout", task: "a", params: { questions: "why?" } }, "invalid", ["params.questions", "array"]],
+    ["params that are no object", { type: "scout", task: "a", params: "brief" }, "invalid", ["params", "object"]],
+    ["an unknown tier", { type: "scout", task: "a", tier: "big" }, "invalid", ["tier", "mini", "small"]],
+    ["a tier for an explainer", { type: "explainer", task: "a", tier: "mini" }, "refused", ["tier"]],
+    ["the parameters of older releases", { concern: "a", writes: ["src"] }, "invalid", ["concern", "type, task, tier, params"]],
+  ])("%s is refused, the message naming what is wrong and what is accepted", async (_name, call, code, named) => {
+    const error = await start(call, makeRepo(), "session-1").then(() => null, (caught: FactoryError) => caught);
+    expect(error).toMatchObject({ code });
+    for (const part of named) expect(error!.message).toContain(part);
+    expect(await scoutDirs()).toEqual([]);
+  });
+
+  test("a tier given by a factory agent is refused, the message naming it", async () => {
+    const repo = makeRepo();
+    const lease = await leaseSlot(repo, { kind: "wave", id: ID_1 });
+    try {
+      await expect(start({ type: "scout", task: "a", tier: "mini" }, lease.slot.dir)).rejects.toMatchObject({ code: "refused", message: expect.stringContaining("tier") });
+    } finally {
+      await lease.release();
+    }
   });
 
   test("only the supervisor picks a scout's tier, mini or small; a factory agent's scout runs on the scout role's", () => {
@@ -132,8 +163,8 @@ describe("scouts.start", () => {
       ["plan", "small", null],
     ];
     for (const [caller, tier, picked] of cases) {
-      if (picked === null) expect(() => scoutTier(caller, tier)).toThrow(FactoryError);
-      else expect(scoutTier(caller, tier)).toBe(picked);
+      if (picked === null) expect(() => scoutTier(caller, tier, "scout")).toThrow(FactoryError);
+      else expect(scoutTier(caller, tier, "scout")).toBe(picked);
     }
   });
 
@@ -142,18 +173,18 @@ describe("scouts.start", () => {
     const repo = makeRepo();
     await callAction("repos.add", { repo });
     commitSettings(repo, { models: { big: "a/b", huge: "c/d" } });
-    const startAs = (concern: string, extra: Record<string, unknown>) => start({ concern, ...extra }, repo, "session-1");
+    const startAs = (task: string, extra: Record<string, unknown>) => start({ type: "scout", task, ...extra }, repo, "session-1");
 
     const plain = await startAs("one concern", {});
-    const explainer = await startAs("one concern", { role: "explainer" });
+    const explainer = await startAs("one concern", { type: "explainer" });
     expect(explainer.joined).toBe(false);
     expect(explainer.scout.id).not.toBe(plain.scout.id);
     expect(explainer.scout).toMatchObject({ role: "explainer", agent: { tier: "big", model: "a/b" } });
-    expect((await startAs("one concern", { role: "explainer" })).joined).toBe(true);
-    await expect(startAs("other", { role: "explainer", tier: "mini" })).rejects.toMatchObject({ code: "refused" });
+    expect((await startAs("one concern", { type: "explainer" })).joined).toBe(true);
+    await expect(startAs("other", { type: "explainer", tier: "mini" })).rejects.toMatchObject({ code: "refused" });
 
     commitSettings(repo, { models: { huge: "c/d" }, roles: { explainer: "huge" } });
-    expect((await startAs("another concern", { role: "explainer" })).scout.agent).toMatchObject({ tier: "huge", model: "c/d" });
+    expect((await startAs("another concern", { type: "explainer" })).scout.agent).toMatchObject({ tier: "huge", model: "c/d" });
   });
 
   test("a scout sees its caller's folder as it is and changes nothing but the overviews of its writes", async () => {
@@ -170,7 +201,7 @@ describe("scouts.start", () => {
     writeFileSync(join(repo, "new.txt"), "new\n");
     const callerState = () => ({ head: git(repo, "rev-parse", "HEAD"), branch: git(repo, "branch", "--show-current"), status: git(repo, "status", "--porcelain"), staged: git(repo, "diff", "--cached") });
     const before = callerState();
-    const { scout } = (await callAction("scouts.start", { concern: writingConcern(".", "src"), writes: ["./"], wait: true }, { cwd: repo, origin: "s" })) as { scout: ScoutView };
+    const { scout } = (await callAction("scouts.start", { type: "scout", task: writingConcern(".", "src"), params: { writes: ["./"], wait: true } }, { cwd: repo, origin: "s" })) as { scout: ScoutView };
     const [dir] = await scoutDirs();
     const { commit } = (await readScout(dir)).declaration;
     const { directories } = await readDirectories(repo, { store: MAP_STORE, commit });
@@ -202,7 +233,7 @@ describe("scouts.start", () => {
     const repo = makeRepo();
     runScoutsAsThreads(repo);
     changeSource(repo);
-    await start({ concern: writingConcern("src"), writes: ["src"], wait: true }, repo, "s");
+    await start({ type: "scout", task: writingConcern("src"), params: { writes: ["src"], wait: true } }, repo, "s");
     const { directories } = await readDirectories(repo, { store: MAP_STORE });
     expect(directories.find(({ path }) => path === "src")?.overview).toMatchObject({ stale: [] });
   });
@@ -216,7 +247,7 @@ describe("scouts.start", () => {
     git(repo, "commit", "-qm", "two files");
     rmSync(join(repo, "deleted.txt"));
     git(repo, "rm", "--quiet", "removed.txt");
-    await start({ concern: "a", writes: ["src"] }, repo, "s");
+    await start({ type: "scout", task: "a", params: { writes: ["src"] } }, repo, "s");
     const { commit } = (await readScout((await scoutDirs())[0])).declaration;
     expect(git(repo, "ls-tree", "--name-only", commit).split("\n")).toEqual(["a.txt", "deleted.txt", "factory.yaml"]);
   });
@@ -228,7 +259,7 @@ describe("scouts.start", () => {
     writeFileSync(join(repo, "a.txt"), "a later\n");
     git(repo, "commit", "-qam", "later");
     writeFileSync(join(repo, "new.txt"), "new\n");
-    const { dir } = await sendScout({ caller: { kind: "wave", id: ID_1 }, plan: null, repo, waveOverrides: null, dir: repo, commit: named, concern: writingConcern("."), questions: [], writes: ["."] });
+    const { dir } = await sendScout({ type: "scout", task: writingConcern("."), params: { writes: ["."] }, caller: { kind: "wave", id: ID_1 }, plan: null, repo, waveOverrides: null, dir: repo, commit: named });
     await until(async () => (await readScout(dir)).fold.state === "done", 30_000);
 
     expect((await readScout(dir)).declaration.commit).toBe(named);
@@ -245,7 +276,7 @@ describe("scouts.start", () => {
     try {
       const folder = lease.slot.dir;
       changeSource(folder);
-      await start({ concern: writingConcern("src"), writes: ["src"], wait: true }, folder);
+      await start({ type: "scout", task: writingConcern("src"), params: { writes: ["src"], wait: true } }, folder);
       const commit = await snapshotCommit(runCommand, folder, "the task's own check");
       const { directories } = await readDirectories(folder, { store: MAP_STORE, commit });
       expect(directories.find((directory) => directory.path === "src")?.overview).toMatchObject({ stale: [] });
@@ -257,7 +288,7 @@ describe("scouts.start", () => {
   test("a fifth scout of a caller queues until one of the four ends", async () => {
     const repo = makeRepo();
     runScoutsAsThreads(repo);
-    const startOfS = (concern: string) => start({ concern, writes: WRITES }, repo, "s");
+    const startOfS = (task: string) => start({ type: "scout", task, params: { writes: WRITES } }, repo, "s");
     // The queue counts records and locks: idle scouts take the four places.
     useIdleScouts();
     for (let n = 0; n < 4; n += 1) await recordScoutState(await dirOf((await startOfS(`c${n}`)).scout.id), "running");
@@ -265,7 +296,7 @@ describe("scouts.start", () => {
     await startOfS("c4");
     // Another caller's scout does not wait for this one's: it runs while the fifth of "s", started before it, queues.
     const otherConcern = heldConcern();
-    await callAction("scouts.start", { concern: otherConcern, writes: WRITES }, { cwd: repo, origin: "t" });
+    await callAction("scouts.start", { type: "scout", task: otherConcern, params: { writes: WRITES } }, { cwd: repo, origin: "t" });
     await until(async () => (await scouts()).find((scout) => scout.concern === otherConcern)?.state === "running");
     const all = (await scouts()).filter((scout) => scout.concern !== otherConcern);
     expect(all.map((scout) => scout.state).sort()).toEqual(["queued", "running", "running", "running", "running"]);
@@ -286,7 +317,7 @@ describe("scouting cost", () => {
     await writeTask(record);
     const folder = (await leaseSlot(repo, { kind: "task", id: record.id })).slot.dir;
     writeSession(record, [{ type: "message", message: { role: "assistant", content: [], usage: { input: 1, output: 1, cost: { total: 1 } } } }]);
-    const { scout } = (await callAction("scouts.start", { concern: heldConcern(), writes: WRITES }, { cwd: folder })) as { scout: ScoutView };
+    const { scout } = (await callAction("scouts.start", { type: "scout", task: heldConcern(), params: { writes: WRITES } }, { cwd: folder })) as { scout: ScoutView };
     expect(scout.caller).toEqual({ kind: "task", id: ID_1 });
     expect(scout).toMatchObject({ mapStore: MAP_STORE, plan: PLAN });
     const [dir] = await scoutDirs({ kind: "task", id: ID_1 });
@@ -298,7 +329,7 @@ describe("scouting cost", () => {
     const task = (await callAction("tasks.get", { id: ID_1 })) as TaskView;
     expect(task.usage?.output).toBe(1 + scoutOutput);
 
-    const second = ((await callAction("scouts.start", { concern: heldConcern(), writes: WRITES }, { cwd: folder })) as { scout: ScoutView }).scout;
+    const second = ((await callAction("scouts.start", { type: "scout", task: heldConcern(), params: { writes: WRITES } }, { cwd: folder })) as { scout: ScoutView }).scout;
     await until(async () => ((await callAction("scouts.get", { id: second.id })) as { scout: ScoutView }).scout.state === "running");
     await cancelScouts({ kind: "task", id: ID_1 });
     const cancelled = ((await callAction("scouts.get", { id: second.id })) as { scout: ScoutView }).scout;
@@ -327,17 +358,17 @@ describe("shared scouts of a repository", () => {
     useIdleScouts();
     const repo = makeRepo();
     const [first, second] = await tasksOfPlans(repo, [PLAN, OTHER_PLAN]);
-    const own = await start({ concern: "How  the map\nis written", questions: ["where?"], writes: ["src"] }, first);
+    const own = await start({ type: "scout", task: "How  the map\nis written", params: { questions: ["where?"], writes: ["src"] } }, first);
     expect(own.joined).toBe(false);
     await recordScoutState(await dirOf(own.scout.id), "running");
 
-    const joined = await start({ concern: "how the map is written", questions: ["when?"], writes: ["map/a/c"] }, second);
+    const joined = await start({ type: "scout", task: "how the map is written", params: { questions: ["when?"], writes: ["map/a/c"] } }, second);
     expect(joined).toMatchObject({ joined: true, scout: { id: own.scout.id, caller: { kind: "task", id: ID_1 }, questions: ["where?"], writes: ["src"] } });
-    const session = await start({ concern: "how the map is written", writes: WRITES }, repo, "session-1");
+    const session = await start({ type: "scout", task: "how the map is written", params: { writes: WRITES } }, repo, "session-1");
     expect(session).toMatchObject({ joined: true, scout: { id: own.scout.id } });
     expect(await scoutDirs()).toHaveLength(1);
 
-    const elsewhere = await start({ concern: "how the map is written", writes: WRITES }, makeRepo(true, "other"), "session-1");
+    const elsewhere = await start({ type: "scout", task: "how the map is written", params: { writes: WRITES } }, makeRepo(true, "other"), "session-1");
     expect(elsewhere.joined).toBe(false);
     expect(elsewhere.scout.mapStore).toBe("other");
   });
@@ -346,12 +377,12 @@ describe("shared scouts of a repository", () => {
     useIdleScouts();
     const repo = makeRepo();
     const [first, second] = await tasksOfPlans(repo, [PLAN, OTHER_PLAN]);
-    const reported = await start({ concern: "a", questions: ["q1"], writes: WRITES }, first);
+    const reported = await start({ type: "scout", task: "a", params: { questions: ["q1"], writes: WRITES } }, first);
     await reportScout(await dirOf(reported.scout.id), "RESULT");
-    const held = await start({ concern: "b", questions: ["q2"], writes: WRITES }, first);
+    const held = await start({ type: "scout", task: "b", params: { questions: ["q2"], writes: WRITES } }, first);
     await recordScoutState(await dirOf(held.scout.id), "running");
-    await start({ concern: "c", writes: WRITES }, second);
-    await start({ concern: "d", writes: WRITES }, repo, "session-1");
+    await start({ type: "scout", task: "c", params: { writes: WRITES } }, second);
+    await start({ type: "scout", task: "d", params: { writes: WRITES } }, repo, "session-1");
 
     const listed = await planScouts(PLAN);
     expect(listed).toMatchObject([
@@ -373,7 +404,7 @@ describe("shared scouts of a repository", () => {
       for (const [index, lease] of leases.entries()) {
         const cwd = index === 0 ? join(lease.slot.dir, "sub") : lease.slot.dir;
         mkdirSync(cwd, { recursive: true });
-        const { scout } = (await callAction("scouts.start", { concern: `owner ${index}`, writes: WRITES }, { cwd, origin: "session-1" })) as { scout: ScoutView };
+        const { scout } = (await callAction("scouts.start", { type: "scout", task: `owner ${index}`, params: { writes: WRITES } }, { cwd, origin: "session-1" })) as { scout: ScoutView };
         callers.push({ caller: scout.caller, plan: scout.plan });
       }
       expect(callers).toEqual([
@@ -395,11 +426,9 @@ describe("scout records", () => {
     repo: "/r",
     cwd: "/r/w",
     concern: "how a works",
-    questions: [],
+    params: { questions: [], writes: ["src"], length: "normal" },
     mapStore: "map",
     plan: null,
-    writes: ["src"],
-    length: "normal",
     commit: "c",
     agent: { tier: "small", model: "a/b", thinking: null },
     createdAt: "2026-01-01T00:00:00.000Z",
@@ -408,7 +437,7 @@ describe("scout records", () => {
 
   test.each([
     ["nulls", declaration({})],
-    ["set values", declaration({ caller: { kind: "plan", id: "repo/one" }, plan: "repo/one", agent: { tier: "big", model: "p/m", thinking: null }, questions: ["why?", "how?"], writes: ["src", "src/pi"] })],
+    ["set values", declaration({ caller: { kind: "plan", id: "repo/one" }, plan: "repo/one", agent: { tier: "big", model: "p/m", thinking: null }, params: { questions: ["why?", "how?"], writes: ["src", "src/pi"], length: "full" } })],
   ])("a declaration with %s reads back the same, queued", async (_name, written) => {
     const dir = scoutDir(written.caller, written.id);
     await writeScoutDeclaration(dir, written);
@@ -425,6 +454,25 @@ describe("scout records", () => {
 
     expect(readFileSync(path, "utf8")).not.toContain('"role"');
     expect((await readScout(dir)).declaration.role).toBe("scout");
+  });
+
+  test.each<[SubagentType, SubagentTaskParams]>([
+    ["scout", { questions: ["why?", "how?"], writes: ["src"], length: "brief" }],
+    ["explainer", { questions: ["why?"] }],
+    ["scout", {}],
+  ])("a record with the columns of older releases gives the view of one with params: %s %j", async (role, params) => {
+    const written = { ...declaration({ role }), params };
+    const dir = scoutDir(written.caller, written.id);
+    await writeScoutDeclaration(dir, written);
+    const view = await scoutView(dir);
+    expect(view).toMatchObject({ role, questions: [], writes: [], length: "normal", ...params });
+
+    const path = join(dir, "scout.jsonl");
+    const line = JSON.parse(readFileSync(path, "utf8"));
+    const { params: _params, ...columns } = line.data;
+    const olderColumns = { ...columns, questions: [], writes: [], length: "normal", ...params };
+    writeFileSync(path, `${JSON.stringify({ ...line, data: olderColumns })}\n`);
+    expect(await scoutView(dir)).toEqual(view);
   });
 
   test("planScouts names only the plan's scouts, one without a runner as interrupted, a report path only for a done scout with a report", async () => {

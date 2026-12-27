@@ -2,12 +2,15 @@
  * A task's coder or documenter as an engine thread (contract thread-coders): the task flow the factory Pi extension runs for
  * a Pi coder (`pi/task-session.ts`), run by the task runner (`runner.ts`) over harness-bridge run hooks, on the same
  * operations (`ops.ts`).
- * - The thread starts from `roles/coder.role.md` (`loadThreadRole`, `runRole`) on the tier's harness, with the task's model and thinking (`threadModel`),
+ * - The thread starts from its role's definition (`loadThreadRole`, `runRole`) on the tier's harness, with the task's model and thinking (`threadModel`),
  *   the definition made the factory's (`thread-agent.ts`): its system prompt is the factory's, the repository's coder
  *   prompt and the worktree section, its first message the task alone. One thread per task session (`thread.json`), kept for every later run; a later runner attaches its hooks
  * - The slot gets the coder's scratch folder (`createScratchFolder`) before any run
- * - No place file applies. A message to an existing thread is never resolved again. A role file error fails the start
- *   like the engine's: the task blocks
+ * - No place file applies. A message to an existing thread is never resolved again
+ * - A faulty definition that `loadThreadRole` meets here blocks the task (`agent_error`). In the standard lane
+ *   `runner.ts` composes first: what `agentDefinition` refuses ends the runner before this module runs, so a task start
+ *   is refused, its runner not having started. In the fast lane `compose` reads no definition; what only `agentRole`
+ *   refuses (an unknown tool, a layer beside tools) passes it in both lanes
  * - Workspace: the session's folder pointed at the leased slot, so the thread's path holds in any slot
  * - A passed round's commit message is asked outside the conversation (`askThread`), so no later round pays for it; the
  *   ask runs as a turn of the thread only when that gives no answer
@@ -48,6 +51,8 @@
  *   `ENGINE_REASON_PREFIX`, not `agent_error`: its wave blocks and `waves.retry` continues it on its thread
  * - A service that stays away reports no run end: `onFollowLost` rests the task then, `cancelled` if it was being
  *   cancelled
+ * - A start that waits for a newer engine service (`startThread`) counts as an active run, during which commands and
+ *   messages are still taken. A cancel or stop ends it, and the task rests as after a run that was aborted
  * - A turn a lost runner left running is interrupted before the hooks are attached: no work of it counts, and no cancel
  * - A run end first carries the round on: a rate-limited run runs again after a growing wait (`agents/thread-launch.ts`). A new run's
  *   message also carries a sync (Pi's `before_agent_start`)
@@ -330,6 +335,8 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
   /** The inputs of the active run's calls of the pool tool, by call id: a step names its calls only. */
   const messageCalls = new Map<string, ToolCallRequest["input"]>();
   let sending = Promise.resolve();
+  /** Resolves once the thread's start waits for a newer engine service; a new one after each start. */
+  let engineWait = Promise.withResolvers<void>();
   let commitAsk: CommitAsk | undefined;
   /** The round the output stop was told in. */
   let stoppedRound: number | null = null;
@@ -338,6 +345,9 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
   let activeRun: { turn: TurnId; entries: SessionEntry[]; countedTokens: number } | undefined;
 
   const isStopping = (): boolean => taskSession.runner.cancelled || input.signal.aborted;
+
+  /** The texts given so far are sent, or wait for a start that can take hours: a cancel must still be read then. */
+  const sentOrWaiting = (): Promise<void> => Promise.race([sending, engineWait.promise]);
 
   const deliver = (text: string) => {
     outgoing.push(text);
@@ -538,7 +548,7 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
   /** Sends the outgoing texts: the thread's start, a new run, or steered into the active run. A failed send blocks a running task. */
   async function send(delivery: "send" | "steer"): Promise<void> {
     // An earlier send took these texts along, or the turn they were to steer is ending.
-    if (outgoing.length === 0 || (delivery === "steer" && isTurnStopped)) return;
+    if (outgoing.length === 0 || (delivery === "steer" && (isTurnStopped || isStartCancelled()))) return;
     // Before a new run, as Pi's `before_agent_start`: the coder reads a sync with the message that starts it.
     const current = taskSession.snapshot;
     // A stopped coder may only write its handoff: no conflict to resolve is put before it.
@@ -551,8 +561,10 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     }
     const message = await nextMessage();
     try {
-      if (thread === null) thread = await startCoderThread(message);
-      else await engine.send(thread, { message: [{ type: "text", text: message }], delivery });
+      if (thread === null) {
+        thread = await startCoderThread(message);
+        if (thread === null) endCancelledStart(message);
+      } else await engine.send(thread, { message: [{ type: "text", text: message }], delivery });
     } catch (error) {
       console.error(`runner: the coder's thread took no message: ${errorText(error)}`);
       const current = taskSession.snapshot;
@@ -561,8 +573,21 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     }
   }
 
-  async function startCoderThread(message: string): Promise<SessionId> {
-    const roleFile = await loadThreadRole(input.role);
+  /** Whether a steered text waited for a start that was cancelled: it must not start the thread after all. */
+  function isStartCancelled(): boolean {
+    return thread === null && (isStopping() || taskSession.snapshot?.state === "cancelled");
+  }
+
+  /** Rests the task whose thread never started; `message` goes with its next run. */
+  function endCancelledStart(message: string): void {
+    outgoing.unshift(message);
+    settleRun(deps, taskSession.snapshot!, undefined, true);
+    isRunActive = false;
+  }
+
+  /** The new thread; null: a cancel or stop ended its wait for a newer engine service. */
+  async function startCoderThread(message: string): Promise<SessionId | null> {
+    const roleFile = loadThreadRole(input.role);
     const files = await taskFiles(deps, taskSession.snapshot!.task);
     const systemPrompt = [input.systemPrompt, files.prompts.coder ?? "", await worktreeSection(workspace)].filter((text) => text !== "").join("\n\n");
     const restated = hasRunBefore ? [(await coderFirstMessage(taskSession.snapshot!.task, workspace)).text] : [];
@@ -576,7 +601,13 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
       session,
       record: threadRecord,
       hooks,
-    });
+      onEngineWait: (reason) => {
+        console.error(`runner: the coder waits to start: ${reason}`);
+        engineWait.resolve();
+      },
+      cancelled: isStopping,
+    }).finally(() => (engineWait = Promise.withResolvers<void>()));
+    if (run === null) return null;
     await followerOf(run.session.id, true);
     return run.session.id;
   }
@@ -715,6 +746,8 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
   }
 
   async function interrupt(): Promise<void> {
+    // A start on its way ends as cancelled, or leaves a run to interrupt.
+    if (thread === null) await sending;
     if (thread === null || !isRunActive) return;
     await engine.interrupt(thread).catch((error: unknown) => console.error(`runner: interrupting the coder's thread: ${errorText(error)}`));
   }
@@ -812,12 +845,12 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
         : trimmed.startsWith("/")
           ? { ok: false as const, error: `a thread coder runs no command ${trimmed.split(/\s/, 1)[0]}` }
           : await message(text);
-      await sending;
+      await sentOrWaiting();
       return result;
     },
     async fetchMessages(mayTakeUp) {
       await inbox.fetch(() => mayTakeUp && !isRunActive && !isInRunEnd);
-      await sending;
+      await sentOrWaiting();
     },
     takeOverMessage: (message) => inbox.takeOverMessage(message),
     isRunActive: () => isRunActive || isInRunEnd,

@@ -44,7 +44,7 @@ The helpers any layer's tests share: it imports base/ alone, so a test that need
 | [`assignAgentValues`](#interface-assignAgentValues) | function | ×0 | ×0 | Gives a pi extension in this process `values` as its agent values (an assignment file); returns the undo. | `packages/agent-factory/src/base/base-test-kit.ts:147-159` |
 | [`expectError`](#interface-expectError) | function | ×0 | ×0 |  | `packages/agent-factory/src/base/base-test-kit.ts:126-128` |
 | [`failure`](#interface-failure) | function | ×0 | ×0 | The `FactoryError` `promise` rejects with. | `packages/agent-factory/src/base/base-test-kit.ts:117-124` |
-| [`makeCurrentRelease`](#interface-makeCurrentRelease) | function | ×0 | ×0 | Makes the release `commit` (40 hex) in the case's factory home and points `current` at it; answers its factory root.… | `packages/agent-factory/src/base/base-test-kit.ts:225-234` |
+| [`makeCurrentRelease`](#interface-makeCurrentRelease) | function | ×0 | ×0 | Makes the release `commit` (40 hex) in the case's factory home and points `current` at it; answers its factory root.… | `packages/agent-factory/src/base/base-test-kit.ts:226-237` |
 | [`prompts`](#interface-prompts) | constant | ×0 | ×0 | The prompts the stand-in task runners got, oldest first. | `packages/agent-factory/src/base/base-test-kit.ts:144` |
 
 <a id="interface-git"></a>
@@ -213,14 +213,15 @@ The `FactoryError` `promise` rejects with.
 
 <a id="interface-makeCurrentRelease"></a>
 
-**`makeCurrentRelease`** · `packages/agent-factory/src/base/base-test-kit.ts:225-234` · function · ×0 files · ×0 uses
+**`makeCurrentRelease`** · `packages/agent-factory/src/base/base-test-kit.ts:226-237` · function · ×0 files · ×0 uses
 
 ```ts
 export function makeCurrentRelease(commit: string): string
 ```
 
 Makes the release `commit` (40 hex) in the case's factory home and points `current` at it; answers its factory root.
-Its package is a copy, free to be broken by a test; the packages it depends on are the checkout's own.
+Its package and the agents' definitions are copies, free to be broken by a test; the packages it depends on are the
+checkout's own.
 
 <a id="interface-prompts"></a>
 

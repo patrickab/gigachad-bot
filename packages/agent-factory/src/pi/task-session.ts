@@ -31,7 +31,7 @@
  * - `report_finding`'s categories are resolved as a launch does, when the session's tools are registered. Where they
  *   cannot be read, `/factory start` fails; a session that already holds a task warns and gets a factory agent's defaults
  * - `factory.yaml` and the role prompts come from the task's base commit, never from the tree the coder edits
- * - The coder's scouts (`scout-tool.ts`) are owed to it: its turn end waits for their reports
+ * - The coder's scouts (`spawn-subagent-tool.ts`) are owed to it: its turn end waits for their reports
  * - Output limits (`task/output-limits.ts`, `boundaryDrafts` shared with thread coders), read from the branch: a turn
  *   end tells the agent to report or stop; after
  *   the stop every tool call is refused and terminates the run, and the round ends `blocked` without its pipeline
@@ -106,12 +106,11 @@ import { coderSeat } from "../wave/coder-seat.ts";
 import { contractCheck } from "../wave/contracts.ts";
 import { noteUndelivered, retitleTask, taskRunWave } from "../wave/wave-update.ts";
 import { reportAgentFinding, reportFindingTool, taskWork } from "../plan/report-finding.ts";
-import { loadThreadRole } from "../agents/thread-agent.ts";
 import { launchFindingCategories } from "../agents/thread-launch.ts";
 import { taskMapContext } from "../actions/map-tools.ts";
 import { registerMapTools } from "./map-tools.ts";
 import { type PoolToolAnswer, registerPoolTool } from "./pool-tool.ts";
-import { createScoutTracker, type ScoutTracker } from "../actions/scout-tool.ts";
+import { createScoutTracker, type ScoutTracker } from "../actions/spawn-subagent-tool.ts";
 import { toolError, toolText } from "../actions/factory-call.ts";
 import { AGENT_VALUE, agentValue } from "../base/agent-values.ts";
 
@@ -150,11 +149,6 @@ export async function sessionWave(sessionId: string): ReturnType<typeof taskRunW
   return record === undefined ? null : taskRunWave(record);
 }
 
-/** What a task's Pi session in the checkout `cwd` may report a finding as; coder and documenter share the role file. */
-async function sessionFindingCategories(cwd: string): Promise<FindingCategories> {
-  return launchFindingCategories(cwd, await loadThreadRole("coder"));
-}
-
 /** The text of the last assistant message of a session branch, empty when there is none. */
 function lastAssistantText(entries: Iterable<{ type: string }>): string {
   let text = "";
@@ -180,7 +174,7 @@ const coderMessage = (content: string): CustomMessageEntryDraft => ({ type: "cus
 
 /** The task session's part of the extension: `pi/index.ts` runs its hooks while the session is a task's. */
 export interface TaskSession {
-  /** The coder's scouts; the factory tool and the supervisor's `scout` tool start them through it. */
+  /** The coder's scouts; the factory tool and the supervisor's `spawn_subagent` tool start them through it. */
   scouts: ScoutTracker;
   /** `/factory` with a task verb: start, init, retry, cancel, reviewed. */
   command(args: string, ctx: ExtensionContext): Promise<void>;
@@ -252,6 +246,9 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     taskRecord ??= ownTask(ctx.sessionManager.getSessionId()).catch(() => undefined);
     return taskRecord;
   };
+
+  const sessionCategories = async (ctx: ExtensionContext): Promise<FindingCategories> =>
+    launchFindingCategories(ctx.cwd, (await sessionRecord(ctx))?.role ?? "coder");
 
   const deps = (ctx: ExtensionContext): OpsDeps => ({
     session,
@@ -525,7 +522,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     const heldElsewhere = verb === "init" ? null : await holdTask(ctx);
     if (heldElsewhere !== null) return { ok: false, error: heldElsewhere };
     // Before the start, whose message begins the first turn.
-    const categories = isStart ? await sessionFindingCategories(ops.cwd) : undefined;
+    const categories = isStart ? await sessionCategories(ctx) : undefined;
     const result = await runTaskVerb(ops, args);
     if (categories !== undefined) {
       registerTools(categories);
@@ -556,7 +553,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       resumedTaskId = session.snapshot ? (await sessionRecord(ctx))?.id : undefined;
       if (session.snapshot && !taskTools) {
         // An existing task must start and be resumed even from a folder that is no checkout any more.
-        const categories = await sessionFindingCategories(ctx.cwd).catch((error) => {
+        const categories = await sessionCategories(ctx).catch((error) => {
           ctx.ui.notify(`factory: report_finding has the default categories: ${errorText(error)}`, "warning");
           return findingCategories({ isFactoryAgent: true });
         });

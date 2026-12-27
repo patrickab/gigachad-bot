@@ -23,7 +23,8 @@ import { until, restoreEnv } from "../base/base-test-kit.ts";
 import { stateEntry, TASK_AGENTS, TASK_ENTRY } from "../task/core-test-kit.ts";
 import type { Settings } from "../answers.ts";
 import type { Draft } from "../task/state.ts";
-import type { TaskAgents } from "../answers.ts";
+import type { TaskAgents, TaskRole } from "../answers.ts";
+import { ROLES, type RoleRow } from "../agents/agent-roles.ts";
 import { ASSIGNMENT_ENV } from "../base/thread-record.ts";
 import { useInProcessPools } from "../wave/in-process-agents-test-kit.ts";
 
@@ -273,6 +274,36 @@ describe("/factory start", () => {
     expect(coder.toolNames()).not.toContain("feedback");
   });
 
+  describe("a role with finding categories of its own", () => {
+    const rows: Record<TaskRole, RoleRow> = ROLES;
+    beforeAll(() => {
+      rows.coder.findingCategories = { coder_own: "A coder's." };
+      rows.documenter.findingCategories = { documenter_own: "A documenter's." };
+    });
+    afterAll(() => {
+      delete rows.coder.findingCategories;
+      delete rows.documenter.findingCategories;
+    });
+
+    test.each([
+      { role: "coder", entered: "started" },
+      { role: "documenter", entered: "started" },
+      { role: "documenter", entered: "resumed" },
+    ] as const)("a $role task's session, $entered, has report_finding with its row's categories and the defaults", async ({ role, entered }) => {
+      const { writeTask } = await import("../task/tasks.ts");
+      const id = crypto.randomUUID();
+      const sessionId = `session-of-${id}`;
+      await writeTask({ id, repo, branch: "task", title: "feat: add b", sessionId, sessionDir: scratch, createdAt: "2026-01-01T00:00:00.000Z", tag: "t/role", plan: null, wave: null, origin: null, role });
+      const pi = session(addTaskWorktree(), entered === "resumed" ? [TASK_ENTRY, stateEntry("running")] : []);
+      pi.sessionManager.getSessionId = () => sessionId;
+      if (entered === "resumed") await pi.emit("session_start");
+      else await pi.start();
+
+      const refused = await pi.tool("report_finding", { category: "unknown", impact: "medium", title: "t", problem: "p", evidence: [{ file: "README.md", line: 1 }] });
+      for (const name of ["security", `${role}_own`]) expect(refused.content[0].text).toContain(name);
+    });
+  });
+
   test("an interrupted task resumed where categories_findings is invalid starts completely, with the default categories and a warning", async () => {
     writeFileSync(join(repo, "factory.yaml"), "gates: []\ncategories_findings: {}\n");
     gitIn(repo, "commit", "--quiet", "-am", "chore: empty categories");
@@ -317,13 +348,13 @@ describe("the factory tool's visibility", () => {
     expect(pi.toolExposure("factory_message")).toBe("direct");
   });
 
-  test("a session without a task starts with the scout tool alone and no CLI child; the turn that asks for the factory has the whole tools", async () => {
+  test("a session without a task starts with the spawn_subagent tool alone and no CLI child; the turn that asks for the factory has the whole tools", async () => {
     const cliReads = spyOn(cliCalls, "cliJsonSync");
     try {
       const pi = session(repo);
       await pi.emit("session_start");
-      expect(pi.toolNames().filter((name) => pi.toolExposure(name) !== "hidden")).toEqual(["scout"]);
-      expect(pi.offeredTool("scout").parameters).toEqual(JSON.parse(JSON.stringify(ACTIONS["scouts.start"].params)));
+      expect(pi.toolNames().filter((name) => pi.toolExposure(name) !== "hidden")).toEqual(["spawn_subagent"]);
+      expect(pi.offeredTool("spawn_subagent").parameters).toEqual(JSON.parse(JSON.stringify(ACTIONS["scouts.start"].params)));
       expect(cliReads).not.toHaveBeenCalled();
 
       await pi.emit("input", { text: "/skill:factory" });

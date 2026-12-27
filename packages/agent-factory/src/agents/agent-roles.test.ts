@@ -14,7 +14,7 @@ const HIDDEN_TOOLS = ["pi_lens_activate_tools", "agent_browser_web_search"];
 const TODAYS_TOOLS: Record<string, string[]> = {
   reviewer: ["read", "grep", "find", "ls", "bash", "read_diff", "app", "browser", "report_finding", "notify_supervisor", "submit_verdict"],
   scout: ["read", "grep", "find", "ls", "bash", "git", "map_read", "map_write", "report_finding"],
-  orchestrator: ["read", "grep", "find", "ls", "bash", "factory", "scout", "report_finding", "contract_write", "map_read", "factory_message", "app", "browser", "orchestration_done"],
+  orchestrator: ["read", "grep", "find", "ls", "bash", "factory", "spawn_subagent", "report_finding", "contract_write", "map_read", "factory_message", "app", "browser", "orchestration_done"],
   architect: ["read", "grep", "find", "ls", "bash", "factory", "map_read", "contract_write", "report_finding", "architect_done"],
   planner: ["read", "grep", "find", "ls", "bash", "factory", "map_read", "factory_message", "planner_done"],
   committer: ["read", "grep", "find", "ls"],
@@ -92,6 +92,12 @@ test("coder, documenter, orchestrator, planner and supervisor are granted factor
   const rolesWith = (tool: string) => [...AGENT_ROLES, "supervisor" as const].filter((role) => roleTools(role).factoryTools.includes(tool));
   expect(rolesWith(MESSAGE_TOOL_NAME)).toEqual(["coder", "documenter", "orchestrator", "planner", "supervisor"]);
   expect(rolesWith("ask_supervisor")).toEqual([]);
+});
+
+test("only orchestrator and supervisor list spawn_subagent, no role scout", () => {
+  const rolesWith = (tool: string) => [...AGENT_ROLES, "supervisor" as const].filter((role) => roleTools(role).factoryTools.includes(tool));
+  expect(rolesWith("spawn_subagent")).toEqual(["orchestrator", "supervisor"]);
+  expect(rolesWith("scout")).toEqual([]);
 });
 
 test.each(["factory_ask_supervisor", "factory_note"])("%s is granted to no new thread; the coders and documenters that have it can still call it", (tool) => {

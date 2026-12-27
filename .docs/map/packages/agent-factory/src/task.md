@@ -156,7 +156,7 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`failingTests`](task/gates.ts.md#interface-failingTests) | function | ×2 | ×2 | The failing test names in a run's output, at most `MAX_NAMES`, in order and without repeats. | `packages/agent-factory/src/task/gates.ts:128-139` |
 | [`gateStepPassed`](task/gates.ts.md#interface-gateStepPassed) | function | ×2 | ×4 | Whether a gate step passed: exit 0, not killed. | `packages/agent-factory/src/task/gates.ts:235-237` |
 | [`indexedTasks`](task/tasks.ts.md#interface-indexedTasks) | function | ×2 | ×3 | Every task's index line, in no order; reads only the records the index lacks, and adds them to it. An invalid record is… | `packages/agent-factory/src/task/tasks.ts:201-211` |
-| [`isEngineBlock`](task/thread-task.ts.md#interface-isEngineBlock) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/thread-task.ts:130-132` |
+| [`isEngineBlock`](task/thread-task.ts.md#interface-isEngineBlock) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/thread-task.ts:135-137` |
 | [`isResting`](task/state.ts.md#interface-isResting) | constant | ×2 | ×4 |  | `packages/agent-factory/src/task/state.ts:26` |
 | [`launchTask`](task/launch.ts.md#interface-launchTask) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/launch.ts:183-259` |
 | [`messageText`](task/state.ts.md#interface-messageText) | function | ×2 | ×6 | The text parts of a message's content (a string, or parts of which only `text` ones count), joined by newlines. | `packages/agent-factory/src/task/state.ts:276-280` |
@@ -193,21 +193,21 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`ContractStamp`](task/tasks.ts.md#interface-ContractStamp) | type | ×1 | ×4 | A contract as a task saw it: the hash of the whole and of each fact (by its path in the store). | `packages/agent-factory/src/task/tasks.ts:61` |
 | [`DIFF_STARTS`](task/task-steps.ts.md#interface-DIFF_STARTS) | constant | ×1 | ×1 | Where a task's diff starts: its target branch, or the commit the task started on. | `packages/agent-factory/src/task/task-steps.ts:17` |
 | [`DONE_REFUSAL`](task/launch.ts.md#interface-DONE_REFUSAL) | constant | ×1 | ×1 | A done task of a wave takes no message: more work for the wave is `waves.add`; a cancelled one keeps what it did. | `packages/agent-factory/src/task/launch.ts:339` |
-| [`ENGINE_REASON_PREFIX`](task/thread-task.ts.md#interface-ENGINE_REASON_PREFIX) | constant | ×1 | ×1 | Starts the reason of a task blocked because it lost the engine. | `packages/agent-factory/src/task/thread-task.ts:128` |
+| [`ENGINE_REASON_PREFIX`](task/thread-task.ts.md#interface-ENGINE_REASON_PREFIX) | constant | ×1 | ×1 | Starts the reason of a task blocked because it lost the engine. | `packages/agent-factory/src/task/thread-task.ts:133` |
 | [`EntryData`](task/state.ts.md#interface-EntryData) | interface | ×1 | ×1 | The data of each `custom` entry the extension writes, by its `customType`. | `packages/agent-factory/src/task/state.ts:146-162` |
 | [`EntryDraft`](task/state.ts.md#interface-EntryDraft) | type | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:172` |
 | [`EntryType`](task/state.ts.md#interface-EntryType) | type | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:164` |
-| [`FETCH_INTERVAL_MS`](task/thread-task.ts.md#interface-FETCH_INTERVAL_MS) | constant | ×1 | ×2 | How often a runner fetches the coder's messages without any news: the safety net for a missed signal, and the retry of… | `packages/agent-factory/src/task/thread-task.ts:125` |
+| [`FETCH_INTERVAL_MS`](task/thread-task.ts.md#interface-FETCH_INTERVAL_MS) | constant | ×1 | ×2 | How often a runner fetches the coder's messages without any news: the safety net for a missed signal, and the retry of… | `packages/agent-factory/src/task/thread-task.ts:130` |
 | [`GateRecord`](task/gates.ts.md#interface-GateRecord) | type | ×1 | ×1 | Whose gate run it is, as its gate fact names it (contract run-facts). With `merges` (a batch) `kind` stays that of the… | `packages/agent-factory/src/task/gates.ts:70` |
 | [`GateRequirement`](task/merge.ts.md#interface-GateRequirement) | type | ×1 | ×1 | The gates a merge passes in the queue. | `packages/agent-factory/src/task/merge.ts:60-69` |
 | [`IndexedTask`](task/tasks.ts.md#interface-IndexedTask) | type | ×1 | ×7 | A line of the task index: the fields of a record that never change after its first write. | `packages/agent-factory/src/task/tasks.ts:64` |
 | [`KILLED_EXIT`](task/state.ts.md#interface-KILLED_EXIT) | constant | ×1 | ×1 | The exit a gate fact holds for a step a signal ended. | `packages/agent-factory/src/task/state.ts:337` |
 | [`LandHookEnd`](task/land-hook.ts.md#interface-LandHookEnd) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/land-hook.ts:60-67` |
-| [`MESSAGES_COMMAND`](task/thread-task.ts.md#interface-MESSAGES_COMMAND) | constant | ×1 | ×1 | Asks a runner to do what the coder's waiting messages ask for, which it does after every command. | `packages/agent-factory/src/task/thread-task.ts:148` |
+| [`MESSAGES_COMMAND`](task/thread-task.ts.md#interface-MESSAGES_COMMAND) | constant | ×1 | ×1 | Asks a runner to do what the coder's waiting messages ask for, which it does after every command. | `packages/agent-factory/src/task/thread-task.ts:153` |
 | [`MergeOutcome`](task/merge.ts.md#interface-MergeOutcome) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/merge.ts:123-126` |
 | [`MergedTask`](task/prepare-branch.ts.md#interface-MergedTask) | type | ×1 | ×1 | A task as a merge takes it, also a wave or a plan landing: its agents play no part in a merge. | `packages/agent-factory/src/task/prepare-branch.ts:42` |
 | [`MessageRoute`](task/ops.ts.md#interface-MessageRoute) | type | ×1 | ×2 | What a message to the task does, by its state; the host applies it in its own way: | `packages/agent-factory/src/task/ops.ts:215-221` |
-| [`NEWS_POLL_MS`](task/thread-task.ts.md#interface-NEWS_POLL_MS) | constant | ×1 | ×1 | How often a runner looks for the task's signal and new inbox lines, which costs no read of the session log. | `packages/agent-factory/src/task/thread-task.ts:121` |
+| [`NEWS_POLL_MS`](task/thread-task.ts.md#interface-NEWS_POLL_MS) | constant | ×1 | ×1 | How often a runner looks for the task's signal and new inbox lines, which costs no read of the session log. | `packages/agent-factory/src/task/thread-task.ts:126` |
 | [`NOTE_TOOL`](task/coder-tools.ts.md#interface-NOTE_TOOL) | constant | ×1 | ×2 |  | `packages/agent-factory/src/task/coder-tools.ts:28-46` |
 | [`ORCHESTRATOR_NOTICE_TYPE`](task/output-limits.ts.md#interface-ORCHESTRATOR_NOTICE_TYPE) | constant | ×1 | ×1 |  | `packages/agent-factory/src/task/output-limits.ts:32` |
 | [`OUTPUT_STOP_REFUSAL`](task/output-limits.ts.md#interface-OUTPUT_STOP_REFUSAL) | constant | ×1 | ×1 | Why a tool call after the stop is refused. | `packages/agent-factory/src/task/output-limits.ts:25` |
@@ -245,7 +245,7 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`diffPage`](task/diff-pages.ts.md#interface-diffPage) | function | ×1 | ×1 | Part `part` (default 1) of the diff, or of its `paths`. Part 1 starts with the changed files; every part but the last… | `packages/agent-factory/src/task/diff-pages.ts:146-162` |
 | [`dueOrchestratorNotice`](task/output-limits.ts.md#interface-dueOrchestratorNotice) | function | ×1 | ×1 | The notice an orchestrator is told before its next model request, null when none is due. | `packages/agent-factory/src/task/output-limits.ts:85-89` |
 | [`endRound`](task/ops.ts.md#interface-endRound) | function | ×1 | ×1 | The steps of the round a coder run ended, not aborted: `stopReason` blocks it as it is (an agent error, the output… | `packages/agent-factory/src/task/ops.ts:336-361` |
-| [`engineReason`](task/thread-task.ts.md#interface-engineReason) | constant | ×1 | ×1 | The reason of a task blocked because it lost the engine, or the message pools without which its coder cannot ask. | `packages/agent-factory/src/task/thread-task.ts:144` |
+| [`engineReason`](task/thread-task.ts.md#interface-engineReason) | constant | ×1 | ×1 | The reason of a task blocked because it lost the engine, or the message pools without which its coder cannot ask. | `packages/agent-factory/src/task/thread-task.ts:149` |
 | [`fakeRecord`](task/core-test-kit.ts.md#interface-fakeRecord) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/core-test-kit.ts:204-219` |
 | [`finishMerge`](task/ops.ts.md#interface-finishMerge) | function | ×1 | ×1 | The merge of a task in `merging`, with the entries it ends in. Started without being awaited, from `agent_settled`… | `packages/agent-factory/src/task/ops.ts:401-421` |
 | [`followUpMessages`](task/state.ts.md#interface-followUpMessages) | function | ×1 | ×1 | The user's messages to the task of a session branch after its request, in order: the user `message` entries after the… | `packages/agent-factory/src/task/state.ts:293-313` |
@@ -778,7 +778,7 @@ export async function indexedTasks(): Promise<IndexedTask[]>
 
 Every task's index line, in no order; reads only the records the index lacks, and adds them to it. An invalid record is left out.
 
-**`isEngineBlock`** · `packages/agent-factory/src/task/thread-task.ts:130-132` · function · ×2 files · ×2 uses
+**`isEngineBlock`** · `packages/agent-factory/src/task/thread-task.ts:135-137` · function · ×2 files · ×2 uses
 
 ```ts
 export function isEngineBlock(task: { state: State | null; reason: string | null; running: boolean }): boolean
@@ -1064,7 +1064,7 @@ export const DONE_REFUSAL
 
 A done task of a wave takes no message: more work for the wave is `waves.add`; a cancelled one keeps what it did.
 
-**`ENGINE_REASON_PREFIX`** · `packages/agent-factory/src/task/thread-task.ts:128` · constant · ×1 files · ×1 uses
+**`ENGINE_REASON_PREFIX`** · `packages/agent-factory/src/task/thread-task.ts:133` · constant · ×1 files · ×1 uses
 
 ```ts
 export const ENGINE_REASON_PREFIX
@@ -1092,7 +1092,7 @@ export type EntryDraft
 export type EntryType
 ```
 
-**`FETCH_INTERVAL_MS`** · `packages/agent-factory/src/task/thread-task.ts:125` · constant · ×1 files · ×2 uses
+**`FETCH_INTERVAL_MS`** · `packages/agent-factory/src/task/thread-task.ts:130` · constant · ×1 files · ×2 uses
 
 ```ts
 export const FETCH_INTERVAL_MS
@@ -1139,7 +1139,7 @@ The exit a gate fact holds for a step a signal ended.
 export interface LandHookEnd extends LandHook
 ```
 
-**`MESSAGES_COMMAND`** · `packages/agent-factory/src/task/thread-task.ts:148` · constant · ×1 files · ×1 uses
+**`MESSAGES_COMMAND`** · `packages/agent-factory/src/task/thread-task.ts:153` · constant · ×1 files · ×1 uses
 
 ```ts
 export const MESSAGES_COMMAND
@@ -1174,7 +1174,7 @@ What a message to the task does, by its state; the host applies it in its own wa
 - `opens`: a resting task, `startRun` opens a run with `opening`
 - `blocked`: the opening failed, the task already ended `blocked` with `reason`
 
-**`NEWS_POLL_MS`** · `packages/agent-factory/src/task/thread-task.ts:121` · constant · ×1 files · ×1 uses
+**`NEWS_POLL_MS`** · `packages/agent-factory/src/task/thread-task.ts:126` · constant · ×1 files · ×1 uses
 
 ```ts
 export const NEWS_POLL_MS
@@ -1474,7 +1474,7 @@ The steps of the round a coder run ended, not aborted: `stopReason` blocks it as
 limit); else the answer `answer` (the run's last text) to the open commit message ask `asked`, unless the coder
 changed files with it, else the round's pipeline. Answers its entries and, for a passed round, its commit message ask.
 
-**`engineReason`** · `packages/agent-factory/src/task/thread-task.ts:144` · constant · ×1 files · ×1 uses
+**`engineReason`** · `packages/agent-factory/src/task/thread-task.ts:149` · constant · ×1 files · ×1 uses
 
 ```ts
 export const engineReason

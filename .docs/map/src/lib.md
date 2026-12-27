@@ -73,7 +73,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`AssetStore`](lib/storage/asset_store.py.md#interface-AssetStore) | class | ×9 | ×28 | A binary asset store permanently scoped to one authenticated user. | `src/lib/storage/asset_store.py:51-186` |
 | [`ProjectStore`](lib/content/project_store.py.md#interface-ProjectStore) | class | ×9 | ×33 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/content/project_store.py:103-482` |
 | [`UpstreamUnavailable`](lib/foundation/upstream.py.md#interface-UpstreamUnavailable) | class | ×9 | ×9 | The upstream service does not answer. | `src/lib/foundation/upstream.py:25-26` |
-| [`ThreadOwners`](lib/threads/thread_owners.py.md#interface-ThreadOwners) | class | ×7 | ×12 | One user's view of thread ownership. | `src/lib/threads/thread_owners.py:121-291` |
+| [`ThreadOwners`](lib/threads/thread_owners.py.md#interface-ThreadOwners) | class | ×7 | ×12 | One user's view of thread ownership. | `src/lib/threads/thread_owners.py:117-250` |
 | [`DataStore`](lib/storage/data_store.py.md#interface-DataStore) | class | ×6 | ×29 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is… | `src/lib/storage/data_store.py:68-112` |
 | [`InvalidStorageKey`](lib/storage/data_store.py.md#interface-InvalidStorageKey) | class | ×6 | ×7 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/storage/data_store.py:33-34` |
 | [`StorageNotFoundError`](lib/storage/data_store.py.md#interface-StorageNotFoundError) | class | ×6 | ×11 | A requested storage key does not exist. | `src/lib/storage/data_store.py:29-30` |
@@ -81,7 +81,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`DiskFiles`](lib/host_files/disk_files.py.md#interface-DiskFiles) | class | ×5 | ×11 | Creates and overwrites files under the file roots and records the change. | `src/lib/host_files/disk_files.py:23-68` |
 | [`StorageConflictError`](lib/storage/data_store.py.md#interface-StorageConflictError) | class | ×5 | ×8 | A file changed after the caller read the revision it is trying to save. | `src/lib/storage/data_store.py:25-26` |
 | [`ThreadImports`](lib/threads/thread_imports.py.md#interface-ThreadImports) | class | ×5 | ×6 | The `imported_threads` record of every user; ownership stays with `lib.threads.thread_owners`. | `src/lib/threads/thread_imports.py:68-106` |
-| [`ThreadNotOwned`](lib/threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×9 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:87-88` |
+| [`ThreadNotOwned`](lib/threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×9 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:83-84` |
 | [`UserScope`](lib/storage/changes.py.md#interface-UserScope) | class | ×5 | ×24 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/storage/changes.py:29-63` |
 | [`ArchitectureStore`](lib/content/architecture_workspace.py.md#interface-ArchitectureStore) | class | ×4 | ×11 | Reads and commits the workspace rooted at one location of *files*. | `src/lib/content/architecture_workspace.py:164-258` |
 | [`ContractModel`](lib/model_access/genai_host.py.md#interface-ContractModel) | class | ×4 | ×60 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/model_access/genai_host.py:99-102` |
@@ -356,7 +356,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`tally`](../perf/recorder.py.md#interface-tally) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:28` |
 | [`task_folder`](lib/factory_client/factory_task_code.py.md#interface-task_folder) | function | ×1 | ×1 | The folder that holds the task's code now; `TaskCodeUnavailable` when an unmerged task has none. | `src/lib/factory_client/factory_task_code.py:90-97` |
 | [`text_over`](lib/foundation/text_merge.py.md#interface-text_over) | function | ×1 | ×1 | The text to store when *content*, made from *base*, is written to the file *name* that holds *stored*. | `src/lib/foundation/text_merge.py:31-42` |
-| [`thread_changes`](lib/threads/thread_owners.py.md#interface-thread_changes) | function | ×1 | ×1 | Listen on one dedicated connection; yields the ids `announce_change` was given, of every user, on any worker. | `src/lib/threads/thread_owners.py:97-100` |
+| [`thread_changes`](lib/threads/thread_owners.py.md#interface-thread_changes) | function | ×1 | ×1 | Listen on one dedicated connection; yields the ids `announce_change` was given, of every user, on any worker. | `src/lib/threads/thread_owners.py:93-96` |
 | [`walk_files`](lib/host_files/file_walk.py.md#interface-walk_files) | function | ×1 | ×1 | Yield listed files below *base*, skipping ignored entries and not following directory symlinks. | `src/lib/host_files/file_walk.py:168-175` |
 | [`with_packed_points`](lib/content/canvas_store.py.md#interface-with_packed_points) | function | ×1 | ×1 | A copy of the canonical *document* for the wire whose strokes hold `packedPoints` in place of `points`. | `src/lib/content/canvas_store.py:382-393` |
 
@@ -400,7 +400,7 @@ class UpstreamUnavailable(Exception)
 
 The upstream service does not answer.
 
-**`ThreadOwners`** · `src/lib/threads/thread_owners.py:121-291` · class · ×7 files · ×12 uses
+**`ThreadOwners`** · `src/lib/threads/thread_owners.py:117-250` · class · ×7 files · ×12 uses
 
 ```python
 class ThreadOwners
@@ -464,7 +464,7 @@ class ThreadImports
 
 The `imported_threads` record of every user; ownership stays with `lib.threads.thread_owners`.
 
-**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:87-88` · class · ×5 files · ×9 uses
+**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:83-84` · class · ×5 files · ×9 uses
 
 ```python
 class ThreadNotOwned(LookupError)
@@ -2650,7 +2650,7 @@ The text to store when *content*, made from *base*, is written to the file *name
 - Changes *stored* got since *base* are merged in, TextMergeConflict when they touch those of *content*
 - A file that is never merged raises TextMergeConflict on any such change
 
-**`thread_changes`** · `src/lib/threads/thread_owners.py:97-100` · function · ×1 files · ×1 uses
+**`thread_changes`** · `src/lib/threads/thread_owners.py:93-96` · function · ×1 files · ×1 uses
 
 ```python
 async def thread_changes(pool: ConnectionPool) -> AsyncIterator[AsyncIterator[str]]

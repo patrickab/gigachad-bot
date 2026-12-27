@@ -3,7 +3,7 @@
 The agent factory's Pi extension: decides if a session works a task or supervises, and runs that kind's hooks
 Entry: The agent factory's extension, loaded by Pi into a session
 
-The same extension serves two very different sessions: one that works on a factory task, and one in which a user directs the factory. This file tells them apart, registers every Pi event once and passes it to the right side. In a supervising session it keeps the `factory` tool, `factory_message` and the supervisor's `map_read` out of the model's sight until the user asks for the factory; the `scout` tool is visible from the start.
+The same extension serves two very different sessions: one that works on a factory task, and one in which a user directs the factory. This file tells them apart, registers every Pi event once and passes it to the right side. In a supervising session it keeps the `factory` tool, `factory_message` and the supervisor's `map_read` out of the model's sight until the user asks for the factory; the `spawn_subagent` tool is visible from the start.
 
 Consumes:
 - Whether the session branch holds a task
@@ -31,7 +31,7 @@ Facts:
 - The skill call must be recognised both as typed and as the expanded `<skill name=...>` block, the form gigachad sends
 - After the skill call the tools stay visible for the rest of the session
 - `message_end` is handled for both kinds of session: it replaces a pool message the session holds already with a short note
-- The task session is imported only for a session with a task, a `/factory` task verb or a scout call, and the real `map_read` with the skill call: a static import of either makes every session of the user load most of the factory at its start
+- The task session is imported only for a session with a task, a `/factory` task verb or a scout or explainer started by the session, and the real `map_read` with the skill call: a static import of either makes every session of the user load most of the factory at its start
 - The skill call's `input` handler resolves only once the tools are registered, so the turn it starts has them; when that fails, the next skill call tries again
 - Pi loads the extension by its real path, so a relative import made later reaches the same release and the same module instances
 
@@ -42,7 +42,7 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
-- [`packages/agent-factory/src/actions/scout-tool.ts`](../actions/scout-tool.ts.md)
+- [`packages/agent-factory/src/actions/spawn-subagent-tool.ts`](../actions/spawn-subagent-tool.ts.md)
 - [`packages/agent-factory/src/base/release-users.ts`](../base/release-users.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/pi/cards-tui.ts`](cards-tui.ts.md)

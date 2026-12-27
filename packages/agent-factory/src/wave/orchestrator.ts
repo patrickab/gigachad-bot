@@ -73,6 +73,7 @@ import { compose, storyFormat } from "../agents/context-launcher.ts";
 import { deliveredUses, goalMap, goalNamesMapDirectory, type MapContext } from "../agents/context-map.ts";
 import { recordMapUse } from "../agents/map-use.ts";
 import { planScouts, type PlanScout } from "../agents/scouts.ts";
+import { SPAWN_SUBAGENT_TOOL_NAME } from "../agents/subagents.ts";
 import { waveContractName } from "./contracts.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { stuckTestKey, stuckTests, type StuckTest } from "../pool/test-streaks.ts";
@@ -208,16 +209,16 @@ async function scoutStarter(scout: PlanScout): Promise<string> {
   return `wave ${tag}`;
 }
 
-/** The scouts' section: every scout of the plan's store but the waves' map updates, with its state, starter, concern, questions, writes and report. */
+/** The scouts' section: every scout of the plan's store but the waves' map updates, with its type, state, starter, concern, questions, writes and report. */
 export async function scoutsSection(store: string): Promise<string[]> {
   const scouts = (await planScouts(store)).filter((scout) => !isMapUpdateScout(scout));
-  const usage = `Read the report of a finished scout that covers your concern; for a running one call scout with exactly its concern and you get its report.`;
+  const usage = `Read the report of a finished scout that covers your concern; for a running one call ${SPAWN_SUBAGENT_TOOL_NAME} with its type and exactly its task and you get its report.`;
   const entries = await Promise.all(
     scouts.map(async (scout) => {
       const questions = scout.questions.map((question) => `  - asks: ${question}`);
       const written = scout.written.length === 0 ? [] : [`  - wrote: ${scout.written.join(", ")}`];
       const report = scout.reportPath === null ? [] : [`  - report: ${scout.reportPath}`];
-      return [`- ${short(scout.id)} (${scout.state}, started by ${await scoutStarter(scout)}): ${scout.concern}`, ...questions, ...written, ...report];
+      return [`- ${short(scout.id)} (${scout.role}, ${scout.state}, started by ${await scoutStarter(scout)}): ${scout.concern}`, ...questions, ...written, ...report];
     }),
   );
   return scouts.length === 0 ? ["(none)"] : [usage, "", ...entries.flat()];
@@ -263,7 +264,7 @@ async function orchestratingBrief(fold: WaveFold & { plan: string }, folder: str
   return composedPrompt(context);
 }
 
-/** Heading of what a turn is told before its own text; the role file names it. */
+/** Heading of what a turn is told before its own text; `protocol/orchestrator.md` names it. */
 const SINCE_HEADING = "## Since your last turn (oldest first)";
 
 /** Told for a `done` task whose coder wrote nothing: the orchestrator still learns that it ended. */

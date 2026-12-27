@@ -13,6 +13,7 @@ Public types of contract `agent-definition`: an agent's data, where agents come 
 
 ## Imported by
 
+- [`packages/harness-bridge/src/agents/agentRole.ts`](agentRole.ts.md)
 - [`packages/harness-bridge/src/agents/layerKinds.ts`](layerKinds.ts.md)
 - [`packages/harness-bridge/src/agents/ownAgentSource.ts`](ownAgentSource.ts.md)
 - [`packages/harness-bridge/src/agents/registry.ts`](registry.ts.md)
@@ -29,9 +30,9 @@ Public types of contract `agent-definition`: an agent's data, where agents come 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentId`](#interface-AgentId) | type | ×7 | ×9 | Opaque: `&lt;source id>:&lt;name in that source>`, e.g. `own:reviewer`. Compare with === only; only the registry splits it. | `packages/harness-bridge/src/agents/types.ts:10` |
+| [`AgentId`](#interface-AgentId) | type | ×7 | ×8 | Opaque: `&lt;source id>:&lt;name in that source>`, e.g. `own:reviewer`. Compare with === only; only the registry splits it. | `packages/harness-bridge/src/agents/types.ts:10` |
+| [`GeneralAgent`](#interface-GeneralAgent) | type | ×7 | ×11 |  | `packages/harness-bridge/src/agents/types.ts:15-23` |
 | [`AgentIssue`](#interface-AgentIssue) | type | ×6 | ×11 | What a person must know about an agent. `text` is one sentence, ready to show, without secrets. | `packages/harness-bridge/src/agents/types.ts:55-61` |
-| [`GeneralAgent`](#interface-GeneralAgent) | type | ×6 | ×8 |  | `packages/harness-bridge/src/agents/types.ts:15-23` |
 | [`AgentLayers`](#interface-AgentLayers) | type | ×4 | ×6 | All optional; an absent layer means: what the base has. `[]` is a value, not absence. | `packages/harness-bridge/src/agents/types.ts:26-42` |
 | [`AgentSource`](#interface-AgentSource) | type | ×4 | ×6 | Where agents and named skills come from. Called anew for every resolution (it caches for itself if it must) and never… | `packages/harness-bridge/src/agents/types.ts:67-76` |
 | [`AgentRef`](#interface-AgentRef) | type | ×3 | ×6 | `version`: null for an agent read live (the owner's files); else fixed, and the same ref always reads the same agent. | `packages/harness-bridge/src/agents/types.ts:13` |
@@ -43,13 +44,21 @@ Public types of contract `agent-definition`: an agent's data, where agents come 
 
 <a id="interface-AgentId"></a>
 
-**`AgentId`** · `packages/harness-bridge/src/agents/types.ts:10` · type · ×7 files · ×9 uses
+**`AgentId`** · `packages/harness-bridge/src/agents/types.ts:10` · type · ×7 files · ×8 uses
 
 ```ts
 export type AgentId
 ```
 
 Opaque: `<source id>:<name in that source>`, e.g. `own:reviewer`. Compare with === only; only the registry splits it.
+
+<a id="interface-GeneralAgent"></a>
+
+**`GeneralAgent`** · `packages/harness-bridge/src/agents/types.ts:15-23` · type · ×7 files · ×11 uses
+
+```ts
+export type GeneralAgent
+```
 
 <a id="interface-AgentIssue"></a>
 
@@ -60,14 +69,6 @@ export type AgentIssue
 ```
 
 What a person must know about an agent. `text` is one sentence, ready to show, without secrets.
-
-<a id="interface-GeneralAgent"></a>
-
-**`GeneralAgent`** · `packages/harness-bridge/src/agents/types.ts:15-23` · type · ×6 files · ×8 uses
-
-```ts
-export type GeneralAgent
-```
 
 <a id="interface-AgentLayers"></a>
 

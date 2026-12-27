@@ -6,7 +6,7 @@ Entry: The agent factory package: its command, library exports and Pi extension
 It connects the factory to those who use it: a command line program, a library for other packages, and an extension that the Pi coding agent loads. Its scripts are also how a release is promoted or rolled back.
 
 Consumes:
-- The sibling workspace packages `harness-bridge`, `machine-settings`, `memory-store` and `merge-queue`
+- The sibling workspace packages `agent-definitions` (the repository's `agents/` folder), `harness-bridge`, `machine-settings`, `memory-store` and `merge-queue`
 - The Pi packages under `@earendil-works`, at any version
 
 Provides:

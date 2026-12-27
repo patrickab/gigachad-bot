@@ -78,7 +78,7 @@ const stateOf = async (dir: string) => (await readScout(dir)).fold.state;
 
 /** A scout the wave's orchestrator sent. */
 async function orchestratorScout(id: string, repo: string): Promise<string> {
-  const { dir } = await sendScout({ caller: { kind: "wave", id }, plan: PLAN, repo, waveOverrides: null, dir: repo, concern: "how a works", questions: [], writes: [] });
+  const { dir } = await sendScout({ type: "scout", task: "how a works", params: {}, caller: { kind: "wave", id }, plan: PLAN, repo, waveOverrides: null, dir: repo });
   return dir;
 }
 
@@ -91,7 +91,7 @@ test("the stale pages of a wave's own change belong to exactly one scout each, a
   const sent = await scouts();
   const ownedPages = sent.flatMap(({ declaration: { concern } }) => [...concern.matchAll(/^- (src\S*)$/gm)].map(([, page]) => page));
   expect(ownedPages.sort()).toEqual(["src", ...changed]);
-  expect(sent.flatMap(({ declaration: { writes } }) => writes)).toEqual(["src"]);
+  expect(sent.flatMap(({ declaration: { params: { writes } } }) => writes)).toEqual(["src"]);
   expect(new Set(sent.map(({ declaration }) => declaration.commit))).toEqual(new Set([git(repo, "rev-parse", BRANCH)]));
   expect(sent.length).toBeGreaterThan(1);
   expect(sent.length).toBeLessThan(SCOUT_LIMIT);
@@ -102,7 +102,7 @@ test("all overviews go to one scout, which may also write those above them", asy
   await writeOverview({ store: STORE, repositoryDir: repo, directory: "", base: null, author: AUTHOR, text: "The repository." });
   const id = await reviewingWave(repo, Array.from({ length: 30 }, (_, index) => sourcePath(index)));
   await update(id);
-  const writes = (await scouts()).map(({ declaration }) => declaration.writes);
+  const writes = (await scouts()).map(({ declaration }) => declaration.params.writes);
   expect(writes.filter((directories) => directories.length > 0).map((directories) => directories.toSorted())).toEqual([["", "src"]]);
   expect(writes).toHaveLength(2);
 });

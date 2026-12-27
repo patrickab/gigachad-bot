@@ -14,6 +14,7 @@ Provides:
 - Each role file's text as read: the bytes the config version hashes
 - The problems of one file in a single error, each naming its field; a missing or unparsable frontmatter ends the check at once
 - The list of thinking levels and the split of a markdown file into frontmatter and body, also used for agent files by `agents/`
+- The check of a role's tool list, also applied by `agents/agentRole.ts` to an agent run alone
 
 Invariants:
 - Role file problems throw `RoleError`, place file problems `PlaceError`
@@ -46,6 +47,7 @@ Facts:
 
 ## Imported by
 
+- [`packages/harness-bridge/src/agents/agentRole.ts`](../agents/agentRole.ts.md)
 - [`packages/harness-bridge/src/agents/layerKinds.ts`](../agents/layerKinds.ts.md)
 - [`packages/harness-bridge/src/agents/ownAgentSource.ts`](../agents/ownAgentSource.ts.md)
 - [`packages/harness-bridge/src/library/claudeAgentFile.ts`](../library/claudeAgentFile.ts.md)
@@ -61,6 +63,7 @@ Facts:
 | [`splitFrontmatter`](#interface-splitFrontmatter) | function | ×2 | ×3 | Split the file into its parsed frontmatter and the body without leading and trailing blank lines. | `packages/harness-bridge/src/places/layerFile.ts:295-324` |
 | [`THINKING_LEVELS`](#interface-THINKING_LEVELS) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/places/layerFile.ts:61-69` |
 | [`parsePlaceFile`](#interface-parsePlaceFile) | function | ×1 | ×2 | Parse a place file's text; relative paths resolve against the folder of `source.path`. Throws `PlaceError` `invalid`… | `packages/harness-bridge/src/places/layerFile.ts:117-132` |
+| [`readTools`](#interface-readTools) | function | ×1 | ×1 |  | `packages/harness-bridge/src/places/layerFile.ts:374-385` |
 | [`roleFromChain`](#interface-roleFromChain) | function | ×1 | ×1 | Today's `Role` of `chain` with the fields of `layer`: a single role layer, or the chain merged into one. Name, path and… | `packages/harness-bridge/src/places/layerFile.ts:179-203` |
 | [`RoleChain`](#interface-RoleChain) | type | ×0 | ×0 |  | `packages/harness-bridge/src/places/layerFile.ts:102-114` |
 
@@ -121,6 +124,14 @@ export async function parsePlaceFile(
 ```
 
 Parse a place file's text; relative paths resolve against the folder of `source.path`. Throws `PlaceError` `invalid` (path: `source.path`).
+
+<a id="interface-readTools"></a>
+
+**`readTools`** · `packages/harness-bridge/src/places/layerFile.ts:374-385` · function · ×1 files · ×1 uses
+
+```ts
+export function readTools(value: unknown, issues: string[]): BuiltinTool[]
+```
 
 <a id="interface-roleFromChain"></a>
 

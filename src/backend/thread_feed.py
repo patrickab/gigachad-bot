@@ -10,9 +10,8 @@
 - A subscription relays `engine.events` as `event` frames, long tool outputs shortened; a refused cursor
   (`cursor_expired`, `invalid_input` on a resume) becomes a `resync` frame, so the browser reloads instead of retrying
   the same cursor
-- `threads_changed` tells the owner's sockets that a listed thread is new or its summary changed, or that a factory
-  agent's thread left the lists
-  - On every worker: a registered, adopted or hidden thread, an archived read-only import
+- `threads_changed` tells the owner's sockets that a listed thread is new or its summary changed
+  - On every worker: a registered or adopted thread, an archived read-only import
     (`lib.threads.thread_owners.thread_changes`) and a change of a thread's secret requests, each announced through Postgres by
     its own write
   - Only on the sockets of this process: after a route changed a summary in the engine or deleted a thread, and for the
@@ -307,7 +306,7 @@ def _is_subscribed_by(user_id: UUID, thread_id: str) -> bool:
 
 async def _announce_to_owner(pool: ConnectionPool, thread_id: str) -> None:
     for user_id in _users_with_sockets():
-        if await asyncio.to_thread(ThreadOwners(pool, user_id).is_change_announced, thread_id):
+        if await asyncio.to_thread(ThreadOwners(pool, user_id).is_listed, thread_id):
             announce_changed(user_id, thread_id)
 
 

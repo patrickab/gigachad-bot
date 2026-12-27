@@ -16,7 +16,7 @@ Consumes:
 Provides:
 - A landing made live, called by factory.yaml's after_land hook
 - A catch-up with other hosts' landings, which first brings the main checkout up to date
-- The factory release promoted when a landing changed the agent factory's or the merge queue's code
+- The factory release promoted when a landing changed the agent factory, the merge queue or the agent definitions in `agents/`
 - Exit 1 with the failed steps and the report path as last output lines, which is how the factory's supervisor learns of a failure
 - A UI build switched to only after it built and compressed; a failure of either keeps the former UI
 - The heavy jobs' environment (src/heavy_jobs/.venv) of the production worktree, installed as the last area; a failure is a failed step and stays owed, the areas before it are already live

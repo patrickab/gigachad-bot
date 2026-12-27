@@ -2,8 +2,10 @@
  * The factory's own prompt fragments, one constant each: its rules and fixed texts per role. Which role gets which,
  * in which order, is declared in the role table (`agent-roles.ts`); the owner's fragments are configured files
  * (`agentConfig().prompts`) that `compose` puts first.
- * - The read-only roles' fixed prompts (scout, explainer, reviewer, orchestrator, architect, planner, committer), their shell rules and the rules
- *   on links between goals live in files under `roles/`, read here for Pi and engine threads alike
+ * - A role's `PROMPT_*` is its protocol: what the factory adds to the agent's definition (`agents/<role>.md` at the
+ *   repository's root, `agent-definitions.ts`), which `compose` puts before it. A general rule belongs into the definition
+ * - The protocol of the read-only roles, their shell rules and the rules on links between goals live in files under
+ *   `protocol/`, read here as the module loads. Definitions are not: every Pi session loads this module
  * - A child starts with `--no-context-files`: Pi's own discovery gives every role the whole global prompt, the part
  *   written for a user too. So a role reads exactly its declared fragments, and the repository's `AGENTS.md` reaches it
  *   from there
@@ -11,21 +13,11 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ScoutLength } from "./scout-params.ts";
+import type { ScoutLength } from "./subagents.ts";
 
-/** The read-only roles' role files (harness-bridge's role file format) and the files they load as context. */
-export const ROLES_DIR = join(import.meta.dirname, "..", "..", "roles");
+const PROTOCOL_DIR = join(import.meta.dirname, "..", "..", "protocol");
 
-/** A role file's body, the text after its frontmatter: what harness-bridge's `loadRole` reads as its system prompt. */
-function roleFileBody(role: string): string {
-  const text = readFileSync(join(ROLES_DIR, `${role}.role.md`), "utf8");
-  const frontmatterEnd = text.indexOf("\n---\n", 3);
-  return text.slice(frontmatterEnd + "\n---\n".length).trim();
-}
-
-/** One wording for the roles that turn requirements into work: the orchestrator, the architect and the coder. */
-export const PROMPT_ESCALATE_DISPROPORTIONATE =
-  "- A requirement that needs enormous effort for a benefit out of proportion to it: before building it, tell whoever gave you the work and propose to reconsider it or a cheap alternative with similar gain";
+const protocolText = (name: string): string => readFileSync(join(PROTOCOL_DIR, `${name}.md`), "utf8").trim();
 
 /** For every role with a shell, once in its system prompt. */
 export const PROMPT_NO_FULL_SUITES = "- Do not run full test suites: the factory runs them itself";
@@ -33,11 +25,11 @@ export const PROMPT_NO_FULL_SUITES = "- Do not run full test suites: the factory
 /** The folder of a task's worktree for the coder's scratch and probe files; git ignores all of it. */
 export const SCRATCH_FOLDER = ".factory-scratch";
 
-/** What the coder asks its partner (never the owner); the orchestrator's role file holds the same rule for its supervisor. */
-const PROMPT_PARTNER_ASKS_ONLY_WHEN =
-  "Asks go to your partner only, never to the owner; your partner alone decides whether to escalate. Ask only for what your brief, request and contracts do not settle, above all when (1) the owner would notice it in the outcome, (2) it is hard to undo (data, long-lived architecture, deletion, cost far over estimate), (3) the owner's recorded decisions do not cover it or contradict each other, (4) it touches security or secrets. Everything else you decide within your brief and record as your decision, with the alternative you rejected";
+/** What the coder asks its partner (never the owner); the orchestrator's protocol holds the same rule for its supervisor. */
+const PROMPT_PARTNER_ASKS_ONLY =
+  "Asks go to your partner only, never to the owner; your partner alone decides whether to escalate. The decisions you record stand in your handoff";
 
-/** How the coder fills an ask that needs a decision; the orchestrator's role file holds the same rule. */
+/** How the coder fills an ask that needs a decision; the orchestrator's protocol holds the same rule. */
 const PROMPT_STRUCTURED_ASK =
   "A decision: put it into `data.ask` too: `{question, problem, implications, options: [{label, implications, recommended?}], default?}`, `question` in one line, `problem` and `implications` in a few sentences, exactly one option `recommended`, `default` the label of the option that is safe to take unanswered. `message` must be understood without it";
 
@@ -54,28 +46,13 @@ const PROMPT_TASK_AGENT_RULES = `- **Map**: your first message holds the map's i
   - \`ask\` without a \`default\`: your task pauses until the answer comes as a message; only when you cannot go on without it
   - \`ask\` with a \`default\`: go on with it, the answer reaches you while you work
   - \`send\`: a point for another task, a contract change with its exact shape or an open risk; your partner passes it on
-- **Ask** your partner when a decision changes a contract, contradicts one, risks data, or reaches outside your files
-  - ${PROMPT_PARTNER_ASKS_ONLY_WHEN} (in your handoff)
+- **Asking**: whoever gave you the task is your partner
+  - ${PROMPT_PARTNER_ASKS_ONLY}
   - ${PROMPT_STRUCTURED_ASK}
-  - Otherwise take the conservative choice and name it
-  - A file another task owns: build against the contract instead, and say so
-  - A contract that seems to force more code than the problem needs: ask, the contract may be wrong
-  - Unclear what is wanted, or two readings that lead to different work: ask, do not reason it out
-- **Open questions**: one about behaviour (a library, a grammar, an edge case) is answered by a test or a short run, not by reasoning
-  - Where a contract leaves a case open: take the simplest behaviour and name it in your report
-  - Build the case your task names; a shape a later case needs differently is that task's contract change request
-- **Writing files**: create and change files with \`write\` and \`edit\`, never through the shell (heredocs, \`cat >\`, \`sed -i\`, scripts that write files); the shell writes only what a command generates (a build, a formatter, a lockfile)
-  - A refused \`write\` or \`edit\`: read the refusal, fix its cause and call the tool again
-  - A refusal that is wrong or cannot be satisfied: name it in your report (what was refused, the exact message) and go on with \`edit\` on smaller parts; never route around it through the shell
-- **Never** touch:
-  - manifests or lockfiles (name the dependency)
-  - the user's running services
-  - code copied in from another branch
-- **Header comments**: every code file you change has a header comment at its top: what it does, its traps and invariants, which modules it works with; it still holds after your change
 ${PROMPT_NO_FULL_SUITES}
 - **End of turn**: the factory returns you once with the code files of your change that lack a header: add the headers
 - **Map pages**: notes and overviews are not your work, because the factory updates them when the wave is reviewed; use \`map_write\` only where your task asks for a map page
-- **Handoff**: your results stand in your last message: write it only when your work is finished, and nothing after it. It ends with a handoff, opened by a line \`Handoff\`: ${PROMPT_HANDOFF_CONTENT}
+- **Handoff**: your last message ends with a handoff, opened by a line \`Handoff\`: ${PROMPT_HANDOFF_CONTENT}
   - When the request asks for facts in the handoff, answer each one first, also with "not found" or "not measured"
   - Its last line is \`Open points: none\` or \`Open points: <what is open>\`; a handoff without it counts as leaving something open
   - Open is whatever a later task, the orchestrator or the owner still has to know, decide or do: a deviation from the request or a contract, something not done or not checked, a changed shape others build on, a limit met in use, and every fact the request asks to be reported in the handoff
@@ -85,27 +62,23 @@ ${PROMPT_NO_FULL_SUITES}
 
 export const PROMPT_CODER = `## Factory coder
 
-You are a coder of the agent factory: you build one task in your own worktree and report to a supervisor.
+You are a coder of the agent factory: you work in your own worktree and report to a supervisor.
 
-- **Done** means the change the task describes is built, every test it lists under \`Tests\` exists in the file it names, and its contracts hold
-  - After your turn the factory checks that every test file the task names is in your change and sends you back for a missing one; when a named file's path is wrong, ask your partner instead of writing the test elsewhere
+- The task lists its tests under \`Tests\`
+  - After your turn the factory checks that every test file the task names is in your change and sends you back for a missing one
   - The factory runs the gates after your turn and commits for you: do neither yourself. At the task's merge it runs the test files you changed and no others
-  - Run only the test file you are changing, and an existing one of the code you change when you expect it to break, through \`factory slot -- <command>\`, unless the repository's AGENTS.md says the command books its cores itself
-  - Debug a failing test by running that one case alone with a short time limit, the way the repository's AGENTS.md names; run a failed test again only after a change
+  - Run a test through \`factory slot -- <command>\`, unless the repository's AGENTS.md says the command books its cores itself
 - **Scratch files**: keep scratch and probe files in your worktree's \`${SCRATCH_FOLDER}/\`, which is never committed (writes outside the worktree, e.g. \`/tmp\`, are refused)
   - An ask that pauses you commits the worktree: HEAD moves, and \`git diff HEAD\` no longer shows your earlier work
-- **Docs**: update the docs your own change makes stale
-${PROMPT_ESCALATE_DISPROPORTIONATE}
 ${PROMPT_TASK_AGENT_RULES}`;
 
 export const PROMPT_DOCUMENTER = `## Factory documenter
 
-You are a documenter of the agent factory: you write documentation, prompts, skills or other text for one task in your own worktree and report to a supervisor.
+You are a documenter of the agent factory: you work in your own worktree and report to a supervisor.
 
-- **Done** means what the task asks is written where it says, and its contracts hold
 ${PROMPT_TASK_AGENT_RULES}`;
 
-export const PROMPT_REVIEWER = roleFileBody("reviewer");
+export const PROMPT_REVIEWER = protocolText("reviewer");
 
 /**
  * Which tier a coder gets: the one wording, for the orchestrator's prompt and for the `model` field of a wave's task.
@@ -114,34 +87,32 @@ export const PROMPT_REVIEWER = roleFileBody("reviewer");
 export const PROMPT_CODER_TIERS =
   "For coders use small tier by default for straight-forward tasks. Big tier only makes sense when subagents themselves face heavy ambiguity, cross-file tradeoffs or difficult/complicated tasks. For UI/UX always use big tier";
 
-/** The orchestrator's role, its way of cutting tasks and the shape of a task, then the choice of a task's tier. */
-export const PROMPT_ORCHESTRATOR = `${roleFileBody("orchestrator")}
+/** The orchestrator's protocol, then the choice of a task's tier. */
+export const PROMPT_ORCHESTRATOR = `${protocolText("orchestrator")}
 
 ### The tier of a task's coder (its \`model\`)
 
 - ${PROMPT_CODER_TIERS}`;
 
 // The architect (src/plan/architect.ts; owner decision 2026-12-01: tier big, thinking medium, its inputs injected into its brief).
-export const PROMPT_ARCHITECT = roleFileBody("architect");
+export const PROMPT_ARCHITECT = protocolText("architect");
 
-/** The planner's role: it reduces the links between the goals of open plans. */
-export const PROMPT_PLANNER = roleFileBody("planner");
+export const PROMPT_PLANNER = protocolText("planner");
 
 // What a link between goals is for, and how to read and change the graph: in the system prompt of every role that sets
 // links (architect, orchestrator, planner), which therefore do not repeat it.
-export const PROMPT_GOAL_LINKS = readFileSync(join(ROLES_DIR, "goal-links.md"), "utf8").trim();
+export const PROMPT_GOAL_LINKS = protocolText("goal-links");
 
-/** The commit-message writer's role (`task/commit-writer.ts`). */
-export const PROMPT_COMMITTER = roleFileBody("committer");
+/** The commit-message writer's (`task/commit-writer.ts`). */
+export const PROMPT_COMMITTER = protocolText("committer");
 
-/** The scout's role, how it works and its report's shape. */
-export const PROMPT_SCOUT = roleFileBody("scout");
+/** The scout's duties to the map and its report's shape. */
+export const PROMPT_SCOUT = protocolText("scout");
 
-/** The explainer's role and how it may work; what to do comes with its concern. */
-export const PROMPT_EXPLAINER = roleFileBody("explainer");
+export const PROMPT_EXPLAINER = protocolText("explainer");
 
 // The roles that never write. Their `bash` runs any command: this text and `role-child.ts`'s put-back hold the rule.
-export const PROMPT_READ_ONLY_SHELL = `${readFileSync(join(ROLES_DIR, "read-only-shell.md"), "utf8").trim()}\n${PROMPT_NO_FULL_SUITES}`;
+export const PROMPT_READ_ONLY_SHELL = `${protocolText("read-only-shell")}\n${PROMPT_NO_FULL_SUITES}`;
 
 export const PROMPT_FAST_LANE = `## Fast lane
 - Make the edit as requested, guided by the map's index and the overviews in your first message; a current overview and a header comment are reliable, a stale one is checked against the code
@@ -164,7 +135,7 @@ export const CODER_REQUEST_LINE = "This request names what to read; read no othe
  */
 export const SCOUT_REPORT_SECTIONS = [{ name: "RESULT" }, { name: "ANSWERS" }, { name: "MISSING" }, { name: "DECISIONS" }, { name: "KEY FACTS" }, { name: "FILES" }] as const;
 const missingSection = SCOUT_REPORT_SECTIONS.find(({ name }) => !PROMPT_SCOUT.includes(`\n${name}\n`));
-if (missingSection !== undefined) throw new Error(`${join(ROLES_DIR, "scout.role.md")} asks for no report section ${missingSection.name}`);
+if (missingSection !== undefined) throw new Error(`${join(PROTOCOL_DIR, "scout.md")} asks for no report section ${missingSection.name}`);
 export const SCOUT_REPORT_HEAD_COUNT = 2;
 /** The report's last section, appended by the scout runner from its written log, never asked of the model. */
 export const SCOUT_MEMORY_SECTION = "MEMORY";

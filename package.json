@@ -1,7 +1,7 @@
 {
   "name": "gigachad-bot",
   "private": true,
-  "workspaces": ["genai-host", "packages/*", "perf", "src/c4"],
+  "workspaces": ["agents", "genai-host", "packages/*", "perf", "src/c4"],
   "devDependencies": {
     "typescript-7": "npm:typescript@7.1.2"
   },

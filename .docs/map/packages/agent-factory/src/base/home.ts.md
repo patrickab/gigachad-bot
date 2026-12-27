@@ -19,7 +19,6 @@ Where the factory keeps its machine state: its home, the folders and lock paths 
 - [`packages/agent-factory/src/agents/agent-runs.ts`](../agents/agent-runs.ts.md)
 - [`packages/agent-factory/src/agents/explainers.ts`](../agents/explainers.ts.md)
 - [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
-- [`packages/agent-factory/src/agents/thread-launch.ts`](../agents/thread-launch.ts.md)
 - [`packages/agent-factory/src/agents/thread-transcript.ts`](../agents/thread-transcript.ts.md)
 - [`packages/agent-factory/src/agents/tool-server.ts`](../agents/tool-server.ts.md)
 - [`packages/agent-factory/src/base/base-test-kit.ts`](base-test-kit.ts.md)
@@ -75,7 +74,7 @@ Where the factory keeps its machine state: its home, the folders and lock paths 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryHome`](#interface-factoryHome) | function | ×47 | ×56 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:21-24` |
+| [`factoryHome`](#interface-factoryHome) | function | ×46 | ×55 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:21-24` |
 | [`waveLockPath`](#interface-waveLockPath) | function | ×7 | ×13 | The wave runner's lock: whoever holds it is the wave's one runner. | `packages/agent-factory/src/base/home.ts:50-52` |
 | [`releasesDir`](#interface-releasesDir) | function | ×5 | ×19 | The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run. | `packages/agent-factory/src/base/home.ts:27-29` |
 | [`repoDirName`](#interface-repoDirName) | function | ×5 | ×5 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/home.ts:55-57` |
@@ -88,7 +87,7 @@ Where the factory keeps its machine state: its home, the folders and lock paths 
 
 <a id="interface-factoryHome"></a>
 
-**`factoryHome`** · `packages/agent-factory/src/base/home.ts:21-24` · function · ×47 files · ×56 uses
+**`factoryHome`** · `packages/agent-factory/src/base/home.ts:21-24` · function · ×46 files · ×55 uses
 
 ```ts
 export function factoryHome(): string

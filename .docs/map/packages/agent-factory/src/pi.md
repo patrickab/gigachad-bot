@@ -37,8 +37,8 @@ Pi enters through `index.ts`, which decides at every session start whether the s
 | [`map-tools.ts`](pi/map-tools.ts.md)                         | Offers a Pi session the tools that read and write the repository's map. |
 | [`pool-tool.ts`](pi/pool-tool.ts.md)                         | Registers `factory_message` in a user's Pi session, a supervisor's or a coder's: the pool tool the factory's tool… |
 | [`register-factory-tool.ts`](pi/register-factory-tool.ts.md) | Registers the `factory` tool in a Pi session, with the schema of the caller's role and cards for its results. |
-| [`scout-tool.ts`](pi/scout-tool.ts.md)                       | Offers a supervisor's Pi session the tool that sends a scout to answer a question about the code. |
 | [`session-messages.ts`](pi/session-messages.ts.md)           | Adds pool messages to the user's Pi session and tells when each one is safe there: once the stored session holds it. |
+| [`spawn-subagent-tool.ts`](pi/spawn-subagent-tool.ts.md)     | Registers the `spawn_subagent` tool (`actions/spawn-subagent-tool.ts`) in a supervisor's Pi session. |
 | [`supervisor-session.ts`](pi/supervisor-session.ts.md)       | What a Pi session without a task gets: factory notices, the waves widget, scouts and the brainstorm |
 | [`task-detail-tui.ts`](pi/task-detail-tui.ts.md)             | The scrolling terminal window that shows one task, orchestrator, reviewer or architect in detail |
 | [`task-session.ts`](pi/task-session.ts.md)                   | Runs a factory task inside its coder's Pi session: messages, coder tools, checks after each turn and the merge |

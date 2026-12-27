@@ -55,20 +55,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadOwners`](#interface-ThreadOwners) | class | ×12 | ×30 | One user's view of thread ownership. | `src/lib/threads/thread_owners.py:121-291` |
-| [`ThreadNotOwned`](#interface-ThreadNotOwned) | class | ×11 | ×15 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:87-88` |
-| [`announce_change`](#interface-announce_change) | function | ×1 | ×1 | Tell every worker of the thread's new or changed entry in the lists once *connection*'s transaction commits. | `src/lib/threads/thread_owners.py:91-93` |
-| [`created_thread_ids`](#interface-created_thread_ids) | function | ×1 | ×1 | The ids in the record; empty when there is none yet, `OSError` when it exists but cannot be read. | `src/lib/threads/thread_owners.py:68-73` |
-| [`thread_changes`](#interface-thread_changes) | function | ×1 | ×1 | Listen on one dedicated connection; yields the ids `announce_change` was given, of every user, on any worker. | `src/lib/threads/thread_owners.py:97-100` |
-| [`CHANGES_CHANNEL`](#interface-CHANGES_CHANNEL) | constant | ×0 | ×0 |  | `src/lib/threads/thread_owners.py:58` |
-| [`CREATED_THREADS_FILE`](#interface-CREATED_THREADS_FILE) | constant | ×0 | ×0 |  | `src/lib/threads/thread_owners.py:59` |
-| [`created_threads_path`](#interface-created_threads_path) | function | ×0 | ×0 | The record of every thread id a backend of this host created, in the state directory they all share. | `src/lib/threads/thread_owners.py:63-65` |
-| [`owner_of`](#interface-owner_of) | function | ×0 | ×0 | The user who owns the thread; `ThreadNotOwned` when nobody does. | `src/lib/threads/thread_owners.py:103-109` |
-| [`side_questions_among`](#interface-side_questions_among) | function | ×0 | ×0 | Those of *thread_ids* that are side questions, of any user. | `src/lib/threads/thread_owners.py:112-118` |
+| [`ThreadOwners`](#interface-ThreadOwners) | class | ×12 | ×30 | One user's view of thread ownership. | `src/lib/threads/thread_owners.py:117-250` |
+| [`ThreadNotOwned`](#interface-ThreadNotOwned) | class | ×11 | ×15 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:83-84` |
+| [`announce_change`](#interface-announce_change) | function | ×1 | ×1 | Tell every worker of the thread's new or changed entry in the lists once *connection*'s transaction commits. | `src/lib/threads/thread_owners.py:87-89` |
+| [`created_thread_ids`](#interface-created_thread_ids) | function | ×1 | ×1 | The ids in the record; empty when there is none yet, `OSError` when it exists but cannot be read. | `src/lib/threads/thread_owners.py:64-69` |
+| [`thread_changes`](#interface-thread_changes) | function | ×1 | ×1 | Listen on one dedicated connection; yields the ids `announce_change` was given, of every user, on any worker. | `src/lib/threads/thread_owners.py:93-96` |
+| [`CHANGES_CHANNEL`](#interface-CHANGES_CHANNEL) | constant | ×0 | ×0 |  | `src/lib/threads/thread_owners.py:54` |
+| [`CREATED_THREADS_FILE`](#interface-CREATED_THREADS_FILE) | constant | ×0 | ×0 |  | `src/lib/threads/thread_owners.py:55` |
+| [`created_threads_path`](#interface-created_threads_path) | function | ×0 | ×0 | The record of every thread id a backend of this host created, in the state directory they all share. | `src/lib/threads/thread_owners.py:59-61` |
+| [`owner_of`](#interface-owner_of) | function | ×0 | ×0 | The user who owns the thread; `ThreadNotOwned` when nobody does. | `src/lib/threads/thread_owners.py:99-105` |
+| [`side_questions_among`](#interface-side_questions_among) | function | ×0 | ×0 | Those of *thread_ids* that are side questions, of any user. | `src/lib/threads/thread_owners.py:108-114` |
 
 <a id="interface-ThreadOwners"></a>
 
-**`ThreadOwners`** · `src/lib/threads/thread_owners.py:121-291` · class · ×12 files · ×30 uses
+**`ThreadOwners`** · `src/lib/threads/thread_owners.py:117-250` · class · ×12 files · ×30 uses
 
 ```python
 class ThreadOwners
@@ -78,7 +78,7 @@ One user's view of thread ownership.
 
 <a id="interface-ThreadNotOwned"></a>
 
-**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:87-88` · class · ×11 files · ×15 uses
+**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:83-84` · class · ×11 files · ×15 uses
 
 ```python
 class ThreadNotOwned(LookupError)
@@ -88,7 +88,7 @@ The user does not own the thread, or no such thread is registered.
 
 <a id="interface-announce_change"></a>
 
-**`announce_change`** · `src/lib/threads/thread_owners.py:91-93` · function · ×1 files · ×1 uses
+**`announce_change`** · `src/lib/threads/thread_owners.py:87-89` · function · ×1 files · ×1 uses
 
 ```python
 def announce_change(connection: Connection, thread_id: str) -> None
@@ -98,7 +98,7 @@ Tell every worker of the thread's new or changed entry in the lists once *connec
 
 <a id="interface-created_thread_ids"></a>
 
-**`created_thread_ids`** · `src/lib/threads/thread_owners.py:68-73` · function · ×1 files · ×1 uses
+**`created_thread_ids`** · `src/lib/threads/thread_owners.py:64-69` · function · ×1 files · ×1 uses
 
 ```python
 def created_thread_ids() -> set[str]
@@ -108,7 +108,7 @@ The ids in the record; empty when there is none yet, `OSError` when it exists bu
 
 <a id="interface-thread_changes"></a>
 
-**`thread_changes`** · `src/lib/threads/thread_owners.py:97-100` · function · ×1 files · ×1 uses
+**`thread_changes`** · `src/lib/threads/thread_owners.py:93-96` · function · ×1 files · ×1 uses
 
 ```python
 async def thread_changes(pool: ConnectionPool) -> AsyncIterator[AsyncIterator[str]]
@@ -118,7 +118,7 @@ Listen on one dedicated connection; yields the ids `announce_change` was given, 
 
 <a id="interface-CHANGES_CHANNEL"></a>
 
-**`CHANGES_CHANNEL`** · `src/lib/threads/thread_owners.py:58` · constant · ×0 files · ×0 uses
+**`CHANGES_CHANNEL`** · `src/lib/threads/thread_owners.py:54` · constant · ×0 files · ×0 uses
 
 ```python
 CHANGES_CHANNEL
@@ -126,7 +126,7 @@ CHANGES_CHANNEL
 
 <a id="interface-CREATED_THREADS_FILE"></a>
 
-**`CREATED_THREADS_FILE`** · `src/lib/threads/thread_owners.py:59` · constant · ×0 files · ×0 uses
+**`CREATED_THREADS_FILE`** · `src/lib/threads/thread_owners.py:55` · constant · ×0 files · ×0 uses
 
 ```python
 CREATED_THREADS_FILE
@@ -134,7 +134,7 @@ CREATED_THREADS_FILE
 
 <a id="interface-created_threads_path"></a>
 
-**`created_threads_path`** · `src/lib/threads/thread_owners.py:63-65` · function · ×0 files · ×0 uses
+**`created_threads_path`** · `src/lib/threads/thread_owners.py:59-61` · function · ×0 files · ×0 uses
 
 ```python
 def created_threads_path() -> Path
@@ -144,7 +144,7 @@ The record of every thread id a backend of this host created, in the state direc
 
 <a id="interface-owner_of"></a>
 
-**`owner_of`** · `src/lib/threads/thread_owners.py:103-109` · function · ×0 files · ×0 uses
+**`owner_of`** · `src/lib/threads/thread_owners.py:99-105` · function · ×0 files · ×0 uses
 
 ```python
 def owner_of(pool: ConnectionPool, thread_id: str) -> UUID
@@ -154,7 +154,7 @@ The user who owns the thread; `ThreadNotOwned` when nobody does.
 
 <a id="interface-side_questions_among"></a>
 
-**`side_questions_among`** · `src/lib/threads/thread_owners.py:112-118` · function · ×0 files · ×0 uses
+**`side_questions_among`** · `src/lib/threads/thread_owners.py:108-114` · function · ×0 files · ×0 uses
 
 ```python
 def side_questions_among(pool: ConnectionPool, thread_ids: list[str]) -> set[str]

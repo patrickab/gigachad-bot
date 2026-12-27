@@ -60,7 +60,7 @@ export function scoutExplainer(repo: string): ExplainerAgent {
   return {
     headCommit: () => headCommit(repo),
     start: async (brief) => {
-      const { dir } = await sendScout({ role: "explainer", caller: EXPLAINER_CALLER, plan: null, repo, waveOverrides: null, dir: repo, concern: brief, questions: [], writes: [] });
+      const { dir } = await sendScout({ type: "explainer", task: brief, params: {}, caller: EXPLAINER_CALLER, plan: null, repo, waveOverrides: null, dir: repo });
       return basename(dir);
     },
     answer: async (id) => {

@@ -196,7 +196,7 @@ function startedJobs(): string[] {
 }
 
 async function exploreByPlan({ params }: FactoryCall): Promise<FactoryReply> {
-  const { concern } = params;
+  const { task: concern } = params;
   const firstLine = concern.split("\n")[0]!;
   const job = [SEND.name, MERGE.name].find((name) => firstLine.includes(name)) ?? LIST;
   startedScouts.push({ job, concern });

@@ -1,8 +1,8 @@
 # `skills`
 
-Skills shipped with the app: instructions its agents load when a task calls for them.
+Skills shipped in this repository: instructions agents load when a task calls for them.
 
-The one skill here teaches agents to build a gigachad plugin, a page with live data for one project, when the user asks for it. It describes the plugin interface by hand, so a change to how the app runs plugins has to be repeated here.
+They hold guidance needed only for some tasks, so that it need not fill every thread's prompt. One covers building a gigachad plugin (a page with live data for one project), one how the user wants LaTeX written, and two how to analyze this app's performance and the agent factory's cost and run time. Which threads get a skill is named outside this folder, by a role (a kind of agent thread) in `roles/` or for threads working in this repository by `.agents/place.md`; the LaTeX chat's role also loads the LaTeX guide in full. The skills name commands, interfaces and file paths of the app and the factory by hand, so a change there can require an edit here.
 
 ## Parent
 

@@ -13,7 +13,7 @@ import { until } from "../base/base-test-kit.ts";
 import { caseDir, useCoreFixture } from "../task/core-test-kit.ts";
 import { useKeptCliSpecs } from "./cli-test-kit.ts";
 import * as notifiers from "../actions/notifier.ts";
-import { createScoutTracker } from "../actions/scout-tool.ts";
+import { createScoutTracker } from "../actions/spawn-subagent-tool.ts";
 import { createSupervisorSession, type SupervisorSession } from "./supervisor-session.ts";
 import * as cliCalls from "../actions/factory-call.ts";
 import { ASSIGNMENT_ENV } from "../base/thread-record.ts";

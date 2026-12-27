@@ -84,7 +84,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`readThreadRecord`](#interface-readThreadRecord) | function | ×6 | ×7 | The thread record of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:144-146` |
 | [`TOOL_SERVER_NAME`](#interface-TOOL_SERVER_NAME) | constant | ×5 | ×7 |  | `packages/agent-factory/src/agents/tool-server.ts:45` |
-| [`ThreadRecord`](#interface-ThreadRecord) | type | ×4 | ×10 | The assignment file shape (`base/agent-values.ts`) plus the thread's workspace as given (a symlink is not resolved).… | `packages/agent-factory/src/agents/tool-server.ts:93` |
+| [`ThreadRecord`](#interface-ThreadRecord) | type | ×4 | ×11 | The assignment file shape (`base/agent-values.ts`) plus the thread's workspace as given (a symlink is not resolved).… | `packages/agent-factory/src/agents/tool-server.ts:93` |
 | [`readSupervisorBinding`](#interface-readSupervisorBinding) | function | ×4 | ×7 | The supervisor binding of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:149-151` |
 | [`toolServerPaths`](#interface-toolServerPaths) | function | ×4 | ×4 | The tool server's files: control socket, kit state, kept port, message store, pid lock and log. | `packages/agent-factory/src/agents/tool-server.ts:99-112` |
 | [`readDeliveryRecord`](#interface-readDeliveryRecord) | function | ×3 | ×3 | The delivery record of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:154-156` |
@@ -134,7 +134,7 @@ export const TOOL_SERVER_NAME
 
 <a id="interface-ThreadRecord"></a>
 
-**`ThreadRecord`** · `packages/agent-factory/src/agents/tool-server.ts:93` · type · ×4 files · ×10 uses
+**`ThreadRecord`** · `packages/agent-factory/src/agents/tool-server.ts:93` · type · ×4 files · ×11 uses
 
 ```ts
 export type ThreadRecord

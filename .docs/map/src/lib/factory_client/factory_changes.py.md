@@ -66,7 +66,7 @@ Facts:
 - [`src/lib/factory_client/factory_agent_sessions.py`](factory_agent_sessions.py.md)
 - [`src/lib/factory_client/factory_supervisors.py`](factory_supervisors.py.md)
 - [`src/lib/factory_client/factory_workspaces.py`](factory_workspaces.py.md)
-- [`src/lib/threads/factory_sessions.py`](../threads/factory_sessions.py.md)
+- [`src/lib/threads/factory_agents_migration.py`](../threads/factory_agents_migration.py.md)
 
 ## Interfaces
 

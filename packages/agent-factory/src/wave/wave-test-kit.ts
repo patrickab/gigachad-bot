@@ -338,7 +338,7 @@ export async function endedScout(caller: AgentCaller, repo: string, plan: string
   const id = crypto.randomUUID();
   const dir = scoutDir(caller, id);
   const agent = { tier: "small" as const, model: "test/scout", thinking: null };
-  await writeScoutDeclaration(dir, { id, caller, repo, cwd: repo, concern: "c", questions: [], mapStore: "map", plan, writes: ["map/a/b"], length: "normal", commit: "c", agent, createdAt });
+  await writeScoutDeclaration(dir, { id, caller, repo, cwd: repo, concern: "c", params: { writes: ["map/a/b"] }, mapStore: "map", plan, commit: "c", agent, createdAt });
   const path = writeJsonl(join(dir, "session", "0_scout.jsonl"), entries);
   await seedAgentRecord(`scout:${id}`, "scout", caller, { dir: join(dir, "session"), id: "scout" });
   await recordScoutState(dir, "running");

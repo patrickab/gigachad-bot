@@ -87,8 +87,8 @@ merge_gates: []
 #   user_visible: ["src/frontend/**"]          # repo-relative globs of the paths whose change the user sees
 #   ready_timeout_s: 300                      # optional: start is killed after this many seconds (default 300)
 # categories_findings: optional, what this repo's agents may report as a finding: name to one sentence. Replaces the
-# defaults (security, data-loss, performance, friction); a role's own categories are added to it. Read only as
-# committed on the default branch's tip.
+# defaults (security, data-loss, performance, friction); a role's own categories, which the factory declares in its
+# role table (src/agents/agent-roles.ts), are added to it. Read only as committed on the default branch's tip.
 # categories_findings:
 #   security: Someone can read, change or run something they must not.
 #   friction: Tools, environment, instructions or protocol cost you time or made you guess.

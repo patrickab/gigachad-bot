@@ -1,11 +1,12 @@
 # `packages/agent-factory/src/agents/context-launcher.ts`
 
-Builds every agent's system prompt and first message from its role's declared parts.
+Builds every agent's system prompt and first message from its role's definition and declared parts.
 
-Launchers only gather the inputs of an agent, such as its request, contracts and map; this module puts them in the order and under the headings the role table declares, after the owner's configured prompt files. It also returns each part separately, so the launch can be recorded and its size broken down by kind.
+Launchers only gather the inputs of an agent, such as its request, contracts and map. This module builds the system prompt from the owner's configured prompt files, then the prompt of the role's definition, then the parts the role table declares, and the first message from the declared parts. It also returns each part separately, so the launch can be recorded and its size broken down by kind.
 
 Consumes:
 - The role table's ordered parts
+- The prompt of the role's definition (`agents/<role>.md`)
 - Prompt files the agent configuration names per role, with a separate set for the fast lane
 - Repository files such as `AGENTS.md`, read from the folder the agent runs in
 - The user's story format, `~/.agents/prompts/story-format.md`
@@ -18,9 +19,11 @@ Provides:
 Invariants:
 - A configured prompt file that is missing, or a configuration key naming no role, fails the launch instead of giving an empty part
 - An empty input leaves its part out, heading included
+- The fast lane has a whole prompt of its own and reads no definition
 - The module stays loadable by the scout runner and the coder's Pi: only `node:`, plain modules, the settings and packages
 
 Facts:
+- A faulty role definition fails the compose of every launch outside the fast lane
 - A fixed text is identified by comparing its value with the prompts module's exports: a text that is no export throws
 - A role without a fast-lane prompt throws when composed for the fast lane
 - Bun's homedir() reads HOME once at startup, so a test of the story format needs a process of its own
@@ -32,6 +35,7 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/agents/agent-contexts.ts`](agent-contexts.ts.md)
+- [`packages/agent-factory/src/agents/agent-definitions.ts`](agent-definitions.ts.md)
 - [`packages/agent-factory/src/agents/agent-roles.ts`](agent-roles.ts.md)
 - [`packages/agent-factory/src/agents/prompts.ts`](prompts.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
@@ -60,16 +64,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`compose`](#interface-compose) | function | ×10 | ×10 | The `role`'s system prompt and first message from `inputs`, and their parts. | `packages/agent-factory/src/agents/context-launcher.ts:141-151` |
-| [`ContextInput`](#interface-ContextInput) | type | ×2 | ×2 | The named inputs a launcher supplies. | `packages/agent-factory/src/agents/context-launcher.ts:31-61` |
-| [`factParts`](#interface-factParts) | function | ×2 | ×2 | Recorded context parts as run-fact parts, each in exactly one kind. | `packages/agent-factory/src/agents/context-launcher.ts:136-138` |
-| [`storyFormat`](#interface-storyFormat) | function | ×2 | ×2 | The text of `~/.agents/prompts/story-format.md`, null when the file is missing. | `packages/agent-factory/src/agents/context-launcher.ts:26-28` |
-| [`ContextInputs`](#interface-ContextInputs) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/context-launcher.ts:68` |
-| [`ContextPart`](#interface-ContextPart) | type | ×1 | ×11 |  | `packages/agent-factory/src/agents/context-launcher.ts:63-66` |
+| [`compose`](#interface-compose) | function | ×10 | ×10 | The `role`'s system prompt and first message from `inputs`, and their parts. | `packages/agent-factory/src/agents/context-launcher.ts:149-160` |
+| [`ContextInput`](#interface-ContextInput) | type | ×2 | ×2 | The named inputs a launcher supplies. | `packages/agent-factory/src/agents/context-launcher.ts:34-64` |
+| [`factParts`](#interface-factParts) | function | ×2 | ×2 | Recorded context parts as run-fact parts, each in exactly one kind. | `packages/agent-factory/src/agents/context-launcher.ts:144-146` |
+| [`storyFormat`](#interface-storyFormat) | function | ×2 | ×2 | The text of `~/.agents/prompts/story-format.md`, null when the file is missing. | `packages/agent-factory/src/agents/context-launcher.ts:29-31` |
+| [`ContextInputs`](#interface-ContextInputs) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/context-launcher.ts:71` |
+| [`ContextPart`](#interface-ContextPart) | type | ×1 | ×11 |  | `packages/agent-factory/src/agents/context-launcher.ts:66-69` |
 
 <a id="interface-compose"></a>
 
-**`compose`** · `packages/agent-factory/src/agents/context-launcher.ts:141-151` · function · ×10 files · ×10 uses
+**`compose`** · `packages/agent-factory/src/agents/context-launcher.ts:149-160` · function · ×10 files · ×10 uses
 
 ```ts
 export async function compose(role: ContextRole, inputs: ContextInputs): Promise<{ system: string; first: string; parts: ContextPartRecord[] }>
@@ -79,7 +83,7 @@ The `role`'s system prompt and first message from `inputs`, and their parts.
 
 <a id="interface-ContextInput"></a>
 
-**`ContextInput`** · `packages/agent-factory/src/agents/context-launcher.ts:31-61` · type · ×2 files · ×2 uses
+**`ContextInput`** · `packages/agent-factory/src/agents/context-launcher.ts:34-64` · type · ×2 files · ×2 uses
 
 ```ts
 export type ContextInput
@@ -89,7 +93,7 @@ The named inputs a launcher supplies.
 
 <a id="interface-factParts"></a>
 
-**`factParts`** · `packages/agent-factory/src/agents/context-launcher.ts:136-138` · function · ×2 files · ×2 uses
+**`factParts`** · `packages/agent-factory/src/agents/context-launcher.ts:144-146` · function · ×2 files · ×2 uses
 
 ```ts
 export function factParts(parts: readonly ContextPartRecord[]): PromptPartInput[]
@@ -99,7 +103,7 @@ Recorded context parts as run-fact parts, each in exactly one kind.
 
 <a id="interface-storyFormat"></a>
 
-**`storyFormat`** · `packages/agent-factory/src/agents/context-launcher.ts:26-28` · function · ×2 files · ×2 uses
+**`storyFormat`** · `packages/agent-factory/src/agents/context-launcher.ts:29-31` · function · ×2 files · ×2 uses
 
 ```ts
 export function storyFormat(): Promise<string | null>
@@ -109,7 +113,7 @@ The text of `~/.agents/prompts/story-format.md`, null when the file is missing.
 
 <a id="interface-ContextInputs"></a>
 
-**`ContextInputs`** · `packages/agent-factory/src/agents/context-launcher.ts:68` · type · ×1 files · ×1 uses
+**`ContextInputs`** · `packages/agent-factory/src/agents/context-launcher.ts:71` · type · ×1 files · ×1 uses
 
 ```ts
 export type ContextInputs
@@ -117,7 +121,7 @@ export type ContextInputs
 
 <a id="interface-ContextPart"></a>
 
-**`ContextPart`** · `packages/agent-factory/src/agents/context-launcher.ts:63-66` · type · ×1 files · ×11 uses
+**`ContextPart`** · `packages/agent-factory/src/agents/context-launcher.ts:66-69` · type · ×1 files · ×11 uses
 
 ```ts
 export type ContextPart
