@@ -203,15 +203,16 @@ test("status names the current release and the commits waiting for a promotion",
   expect(answer).toContain("waiting: 1 commits");
 });
 
-/** A bun workspace: the factory depends on `queue`, which depends on `store`; `unrelated` stands beside them. */
+/** A bun workspace: the factory depends on `definitions` in `agents/` and on `queue`, which depends on `store`; `unrelated` stands beside them. */
 function factoryWorkspace(): string {
   git(repo, "init", "-q", "-b", "main");
   const manifest = (name: string, ...dependencies: string[]) =>
     JSON.stringify({ name, version: "1.0.0", dependencies: Object.fromEntries(dependencies.map((dependency) => [dependency, "workspace:*"])) });
   const files = {
     ".gitignore": "node_modules\n",
-    "package.json": JSON.stringify({ name: "mono", private: true, workspaces: ["packages/*"] }),
-    "packages/agent-factory/package.json": manifest("agent-factory", "queue"),
+    "package.json": JSON.stringify({ name: "mono", private: true, workspaces: ["agents", "packages/*"] }),
+    "agents/package.json": manifest("definitions"),
+    "packages/agent-factory/package.json": manifest("agent-factory", "definitions", "queue"),
     "packages/queue/package.json": manifest("queue", "store"),
     "packages/queue/index.ts": `export { stored as queued } from "store";\n`,
     "packages/store/package.json": manifest("store"),
@@ -234,6 +235,20 @@ test("the release resolves the factory's workspace dependencies, and only commit
   expect(await status(repo)).toContain("waiting: 1 commits");
   commit({ "packages/store/index.ts": `export const stored = "fixed";\n` });
   expect(await status(repo)).toContain("waiting: 2 commits");
+});
+
+test("a commit that touches only a workspace dependency outside packages/ counts as waiting", async () => {
+  await publish(repo, factoryWorkspace());
+  commit({ "agents/scout.md": "Look around.\n" });
+  expect(await status(repo)).toContain("waiting: 1 commits");
+});
+
+test("a release of this repository holds its agent definitions", async () => {
+  const repository = join(import.meta.dirname, "..", "..", "..");
+  const manifests = ["package.json", "agents/package.json"].map((path) => [path, readFileSync(join(repository, path), "utf8")]);
+  git(repo, "init", "-q", "-b", "main");
+  const head = commit(Object.fromEntries(manifests));
+  expect(await releasePaths(repo, head, "packages/agent-factory")).toContain("agents");
 });
 
 /** A factory that moved, scripts included, from the repo's root into `packages/agent-factory` of a bun workspace. */
