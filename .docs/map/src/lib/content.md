@@ -95,8 +95,7 @@ The routes call it to read, write and delete this content, which lies mostly in 
 | [`PostgresKeyRelocator`](content/project_rename.py.md#interface-PostgresKeyRelocator) | class | ×1 | ×1 | Relocates stored documents of one user, rewriting every reference to them in a single Postgres transaction. | `src/lib/content/project_rename.py:343-402` |
 | [`ProjectExists`](content/project_store.py.md#interface-ProjectExists) | class | ×1 | ×1 | A new project's directory is already taken. | `src/lib/content/project_store.py:30-31` |
 | [`ProjectNotFound`](content/document_service.py.md#interface-ProjectNotFound) | class | ×1 | ×1 | A project scope names a project the catalog does not have. | `src/lib/content/document_service.py:61-62` |
-| [`RunRecord`](content/sandbox_store.py.md#interface-RunRecord) | class | ×1 | ×3 |  | `src/lib/content/sandbox_store.py:41-47` |
-| [`SandboxStore`](content/sandbox_store.py.md#interface-SandboxStore) | class | ×1 | ×5 |  | `src/lib/content/sandbox_store.py:86-173` |
+| [`SandboxStore`](content/sandbox_store.py.md#interface-SandboxStore) | class | ×1 | ×2 |  | `src/lib/content/sandbox_store.py:59-102` |
 | [`SessionLinks`](content/workbench_links.py.md#interface-SessionLinks) | class | ×1 | ×2 | One user's thread links (`WORKBENCH_CHATS`). | `src/lib/content/workbench_links.py:65-167` |
 | [`ShareGrant`](content/share_links.py.md#interface-ShareGrant) | class | ×1 | ×10 | What a live secret grants: its owner's resource, acted on with the owner's authority. | `src/lib/content/share_links.py:84-88` |
 | [`ShareTarget`](content/share_links.py.md#interface-ShareTarget) | class | ×1 | ×2 | One shareable resource of a user: a document key or an asset path. | `src/lib/content/share_links.py:64-80` |
@@ -461,13 +460,7 @@ class ProjectNotFound(Exception)
 
 A project scope names a project the catalog does not have.
 
-**`RunRecord`** · `src/lib/content/sandbox_store.py:41-47` · class · ×1 files · ×3 uses
-
-```python
-class RunRecord
-```
-
-**`SandboxStore`** · `src/lib/content/sandbox_store.py:86-173` · class · ×1 files · ×5 uses
+**`SandboxStore`** · `src/lib/content/sandbox_store.py:59-102` · class · ×1 files · ×2 uses
 
 ```python
 class SandboxStore

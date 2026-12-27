@@ -84,8 +84,8 @@ def is_cors_unsafe_for_production() -> bool:
 
 
 # --- Model configuration ---
-# The user-editable defaults in `model-defaults.yaml` name the helper models (small, vision). Chats, new threads and
-# the sandbox run on the user's most recently used model, the `last_model` user setting (`lib/storage/user_settings.py`).
+# The user-editable defaults in `model-defaults.yaml` name the helper models (small, vision). Chats and new threads
+# run on the user's most recently used model, the `last_model` user setting (`lib/storage/user_settings.py`).
 # Nothing here may name a production model.
 # A model is a stored selector `<provider>/<model>`, answered by genai-host's gateway (`lib/model_access/completions.py`).
 MODEL_DEFAULT_KEYS = ("small_model", "vision_model")

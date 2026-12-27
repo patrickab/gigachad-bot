@@ -482,7 +482,6 @@ dependencies = [
     { name = "gigachad-foundation" },
     { name = "gigachad-model-access" },
     { name = "gigachad-storage" },
-    { name = "httpx" },
     { name = "plotly" },
     { name = "pydantic" },
 ]
@@ -495,7 +494,6 @@ requires-dist = [
     { name = "gigachad-foundation", virtual = "src/lib/foundation" },
     { name = "gigachad-model-access", virtual = "src/lib/model_access" },
     { name = "gigachad-storage", virtual = "src/lib/storage" },
-    { name = "httpx", specifier = ">=0.27" },
     { name = "plotly", specifier = ">=6.0.0" },
     { name = "pydantic", specifier = ">=2" },
 ]

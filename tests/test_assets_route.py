@@ -4,7 +4,7 @@ import pytest
 
 from backend.identity import get_request_identity
 from backend.routes import assets as assets_route
-from lib.assistant.sandbox_service import PLOTLY_MEDIA_TYPE
+from lib.assistant.sandbox_files import PLOTLY_MEDIA_TYPE
 from tests.support.database import (  # noqa: F401
     asset_store_fixture,
     clean_database_fixture,

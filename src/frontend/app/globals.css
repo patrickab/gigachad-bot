@@ -364,43 +364,6 @@ p, li {
   text-wrap-style: pretty;
 }
 
-/* Themed range input: recessed `--paper` track, `--ink-faint` fill up to `--fill`, `--ink-subtle` thumb.
-   appearance:none drops native rendering, so webkit and moz each need explicit track and thumb rules. */
-.param-slider {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 4px;
-  border-radius: 9999px;
-  background: linear-gradient(to right, var(--ink-faint) var(--fill), var(--paper) var(--fill));
-  box-shadow: inset 0 0 0 1px var(--divider);
-}
-.param-slider::-webkit-slider-runnable-track {
-  height: 4px;
-  background: transparent;
-}
-.param-slider::-moz-range-track {
-  height: 4px;
-  background: transparent;
-}
-.param-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 14px;
-  height: 14px;
-  margin-top: -5px;
-  border-radius: 9999px;
-  background: var(--ink-subtle);
-  box-shadow: var(--shadow-sm);
-}
-.param-slider::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border: none;
-  border-radius: 9999px;
-  background: var(--ink-subtle);
-  box-shadow: var(--shadow-sm);
-}
-
 /* A slider whose track shows the colors it picks from: `--track` a gradient, `--thumb` the picked color */
 .color-slider {
   -webkit-appearance: none;

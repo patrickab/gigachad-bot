@@ -32,16 +32,12 @@ Facts:
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/Field.tsx`](../../components/ui/Field.tsx.md)
 - [`src/frontend/components/ui/MenuPopover.tsx`](../../components/ui/MenuPopover.tsx.md)
-- [`src/frontend/components/ui/StyledSelect.tsx`](../../components/ui/StyledSelect.tsx.md)
 - [`src/frontend/components/ui/Switch.tsx`](../../components/ui/Switch.tsx.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
-- [`src/frontend/features/settings/ParamSlider.tsx`](ParamSlider.tsx.md)
 - [`src/frontend/features/settings/ServerAddress.tsx`](ServerAddress.tsx.md)
 - [`src/frontend/features/settings/ThemeSection.tsx`](ThemeSection.tsx.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
-- [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
-- [`src/frontend/lib/models.ts`](../../lib/models.ts.md)
 - [`src/frontend/lib/platform/index.ts`](../../lib/platform/index.ts.md)
 - [`src/frontend/lib/settings/userSettings.ts`](../../lib/settings/userSettings.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
@@ -54,11 +50,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SettingsMenu`](#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:77-314` |
+| [`SettingsMenu`](#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:67-239` |
 
 <a id="interface-SettingsMenu"></a>
 
-**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:77-314` · function · ×1 files · ×1 uses
+**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:67-239` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SettingsMenu({
@@ -68,8 +64,6 @@ export function SettingsMenu({
   onEditPrompts,
   onOpenStore,
   onOpenMachines,
-  models,
-  researchEnabled,
   searchEnabled,
 }: SettingsMenuProps)
 ```

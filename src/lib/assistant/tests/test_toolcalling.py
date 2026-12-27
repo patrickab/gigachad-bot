@@ -6,70 +6,100 @@ from typing import Any
 
 import pytest
 
-from config import TEST_MODEL
-from lib.assistant import toolcalling, tools
-from lib.assistant.tool_context import ToolContext, ToolOptions
+from lib.assistant import toolcalling
+from lib.assistant.toolcalling import Stage, ToolCall, ToolOutcome
 from lib.model_access import completions
-from tests.support.assistant import collect_tool_turn
+from tests.support.assistant import collect_tool_turn, tool, tool_turn
 from tests.support.completion_chunks import streamed, text_chunk, tool_chunk, usage_chunk
+
+
+class Model:
+    """Answers each round with the next of *rounds* (the last one again and again) and records what it was sent."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, *rounds: list[Any]) -> None:
+        self._rounds = list(rounds)
+        self.messages: list[list[dict[str, Any]]] = []
+        self.offered: list[Any] = []
+        monkeypatch.setattr(completions, "stream", self._stream)
+
+    def _stream(self, _model: str, messages: list[dict[str, Any]], **kwargs: Any) -> Any:
+        self.messages.append(list(messages))
+        self.offered.append(kwargs.get("tools"))
+        return streamed(self._rounds.pop(0) if len(self._rounds) > 1 else self._rounds[0])
+
+
+def search(call_id: str = "call_a", index: int = 0) -> SimpleNamespace:
+    return tool_chunk(index, call_id, "web_search", '{"query": "x"}')
+
+
+def names(events: list[tuple[str, Any]]) -> list[str]:
+    return [name for name, _ in events]
 
 
 async def test_tool_free_turn_streams_tokens_only(monkeypatch: pytest.MonkeyPatch) -> None:
     """With tools offered but unused, the turn is an ordinary streamed answer."""
-    monkeypatch.setattr(
-        completions,
-        "stream",
-        lambda *_, **__: streamed([text_chunk("no "), text_chunk("tools"), usage_chunk(7)]),
-    )
+    Model(monkeypatch, [text_chunk("no "), text_chunk("tools"), usage_chunk(7)])
 
     usage = {"prompt_tokens": 7, "completion_tokens": 0, "total_tokens": 7}
     assert await collect_tool_turn() == [("token", "no "), ("token", "tools"), ("usage", usage)]
 
 
-async def test_tool_call_keeps_ui_detail_out_of_the_answer_round(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Keep model content and browser-only metadata on separate projections."""
-    rounds = [
-        # Arguments arrive fragmented, which is how providers actually stream them.
-        streamed([tool_chunk(0, "call_a", "web_search", '{"query": "elect'), tool_chunk(0, "", None, 'ion"}')]),
-        streamed([text_chunk("Answer [ap]")]),
-    ]
-    sent: list[list[dict[str, Any]]] = []
-    sentinel_script = "UI_SCRIPT_SENTINEL"
-    source_evidence = "SOURCE_EVIDENCE_SENTINEL"
-
-    def fake_stream(_model: str, messages: list[dict[str, Any]], **_kwargs: Any) -> Any:
-        sent.append(messages)
-        return rounds.pop(0)
-
-    async def fake_execute(name: str, args: dict[str, Any], _ctx: Any, **_kwargs: Any) -> toolcalling.ToolOutcome:
-        assert (name, args) == ("web_search", {"query": "election"})
-        sources = [{"label": "ap", "url": "u", "content": source_evidence}]
-        return toolcalling.ToolOutcome(
-            content="[ap] evidence",
-            summary="1 sources",
-            sources=sources,
-            detail={"script": sentinel_script},
-        )
-
-    monkeypatch.setattr(completions, "stream", fake_stream)
-    monkeypatch.setattr(tools.BUILTIN_TOOLS, "execute", fake_execute)
+async def test_usage_is_the_last_rounds_since_it_shows_how_full_the_context_is(monkeypatch: pytest.MonkeyPatch) -> None:
+    Model(monkeypatch, [search(), usage_chunk(100)], [text_chunk("Answer"), usage_chunk(130)])
 
     events = await collect_tool_turn()
 
-    assert [name for name, _ in events] == ["tool_call", "tool_progress", "tool_progress", "tool_result", "token"]
+    assert events[-1] == ("usage", {"prompt_tokens": 130, "completion_tokens": 0, "total_tokens": 130})
+
+
+@pytest.mark.parametrize("opening", ["[arxiv] says", "[a link](https://example.com)", "[`code`](https://example.com)"])
+async def test_an_answer_that_opens_with_a_label_or_a_link_streams(monkeypatch: pytest.MonkeyPatch, opening: str) -> None:
+    Model(monkeypatch, [text_chunk("["), text_chunk(opening[1:]), text_chunk(" more")])
+
+    assert await collect_tool_turn() == [("token", opening), ("token", " more")]
+
+
+async def test_tool_call_keeps_ui_detail_out_of_the_answer_round(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep model content and browser-only metadata on separate projections."""
+    model = Model(
+        monkeypatch,
+        # Arguments arrive fragmented, which is how providers actually stream them.
+        [tool_chunk(0, "call_a", "web_search", '{"query": "elect'), tool_chunk(0, "", None, 'ion"}')],
+        [text_chunk("Answer [ap]")],
+    )
+    sources: list[toolcalling.Source] = [{"label": "ap", "url": "u", "title": "AP"}]
+
+    async def run(call: ToolCall, stage: Stage) -> ToolOutcome:
+        assert (call.name, call.arguments) == ("web_search", {"query": "election"})
+        stage("Searching")
+        return ToolOutcome(content="[ap] evidence", summary="1 source", sources=sources, detail={"script": "UI_SCRIPT"})
+
+    events = await collect_tool_turn(run=run)
+
+    assert names(events) == ["tool_call", "tool_progress", "tool_progress", "tool_result", "token"]
     assert events[0][1] == {"id": "call_a", "name": "web_search", "arguments": {"query": "election"}}
-    assert events[1][1]["stages"][0]["status"] == "running"
-    assert events[2][1]["stages"][0]["status"] == "done"
-    assert events[3][1]["summary"] == "1 sources"
-    assert events[3][1]["detail"] == {"script": sentinel_script}
-    assert events[3][1]["sources"] == [{"label": "ap", "url": "u"}]
+    assert [events[index][1]["stages"][0]["status"] for index in (1, 2)] == ["running", "done"]
+    result = events[3][1]
+    assert (result["summary"], result["detail"], result["sources"]) == ("1 source", {"script": "UI_SCRIPT"}, sources)
+    assert "evidence" not in str(result)
     assert events[4] == ("token", "Answer [ap]")
 
     # Round two must carry the assistant tool_calls turn and its tool result.
-    assert [m["role"] for m in sent[1]] == ["system", "user", "assistant", "tool"]
-    assert sent[1][3] == {"role": "tool", "tool_call_id": "call_a", "content": "[ap] evidence"}
-    assert sentinel_script not in str(sent[1])
-    assert source_evidence not in str(sent[1])
+    assert [message["role"] for message in model.messages[1]] == ["system", "user", "assistant", "tool"]
+    assert model.messages[1][3] == {"role": "tool", "tool_call_id": "call_a", "content": "[ap] evidence"}
+
+
+async def test_a_result_with_an_image_shows_it_to_the_model_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    model = Model(monkeypatch, [search()], [text_chunk("done")])
+
+    async def run(_call: ToolCall, _stage: Stage) -> ToolOutcome:
+        return ToolOutcome(content="your draft", images=["data:image/png;base64,AAAA"])
+
+    events = await collect_tool_turn(run=run)
+
+    picture = {"type": "image_url", "image_url": {"url": "data:image/png;base64,AAAA"}}
+    assert model.messages[1][-1]["content"] == [{"type": "text", "text": "your draft"}, picture]
+    assert "AAAA" not in str(events)
 
 
 def _thinking_chunk(reasoning: str, *blocks: dict[str, Any]) -> SimpleNamespace:
@@ -105,174 +135,115 @@ async def test_signed_thinking_goes_back_with_the_tool_result(
     streamed_text: str,
     sent_back: dict[str, Any],
 ) -> None:
-    rounds = [
-        streamed([*thinking_chunks, tool_chunk(0, "call_a", "web_search", '{"query": "x"}')]),
-        streamed([text_chunk("Answer")]),
-    ]
-    sent: list[list[dict[str, Any]]] = []
-
-    def fake_stream(_model: str, messages: list[dict[str, Any]], **_kwargs: Any) -> Any:
-        sent.append(list(messages))
-        return rounds.pop(0)
-
-    async def fake_execute(*_: Any, **__: Any) -> toolcalling.ToolOutcome:
-        return toolcalling.ToolOutcome(content="evidence")
-
-    monkeypatch.setattr(completions, "stream", fake_stream)
-    monkeypatch.setattr(tools.BUILTIN_TOOLS, "execute", fake_execute)
+    model = Model(monkeypatch, [*thinking_chunks, search()], [text_chunk("Answer")])
 
     events = await collect_tool_turn()
 
     assert ("token", streamed_text) in events
-    assistant = sent[1][2]
+    assistant = model.messages[1][2]
     assert assistant["role"] == "assistant"
     assert {name: value for name, value in assistant.items() if name == "thinking_blocks"} == sent_back
 
 
-async def test_mindmap_tool_result_does_not_trigger_an_assistant_answer(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The rendered tool card is the complete mind map response."""
-    rounds = [streamed([tool_chunk(0, "call_mindmap", "mindmap", "{}")])]
-    monkeypatch.setattr(completions, "stream", lambda *_, **__: rounds.pop(0))
-
-    async def fake_execute(*_: Any, **__: Any) -> toolcalling.ToolOutcome:
-        return toolcalling.ToolOutcome(content="```markmap\n# Topic\n```", summary="Mind map ready")
-
-    monkeypatch.setattr(tools.BUILTIN_TOOLS, "execute", fake_execute)
-
-    events = await collect_tool_turn(enabled=["mindmap"])
-
-    assert [name for name, _ in events] == ["tool_call", "tool_progress", "tool_progress", "tool_result"]
-    assert rounds == []
-
-
-async def test_exactly_one_tool_call_per_turn(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A model that keeps calling tools gets exactly one, then a round with no tools offered."""
-    offered: list[Any] = []
-
-    def fake_stream(*_: Any, **kwargs: Any) -> Any:
-        offered.append(kwargs.get("tools"))
-        return streamed([tool_chunk(0, f"call_{len(offered)}", "web_search", '{"query": "x"}')])
-
-    async def fake_execute(*_: Any, **__: Any) -> toolcalling.ToolOutcome:
-        return toolcalling.ToolOutcome(content="evidence")
-
-    monkeypatch.setattr(completions, "stream", fake_stream)
-    monkeypatch.setattr(tools.BUILTIN_TOOLS, "execute", fake_execute)
+async def test_every_call_of_a_round_gets_its_result_and_more_rounds_may_follow(monkeypatch: pytest.MonkeyPatch) -> None:
+    model = Model(
+        monkeypatch,
+        [text_chunk("Looking."), search("a", 0), search("b", 1)],
+        [search("c")],
+        [text_chunk("Answer")],
+    )
 
     events = await collect_tool_turn()
 
-    assert len(offered) == 2
-    assert offered[1] is None  # the answer round is never handed tools again
-    assert [name for name, _ in events].count("tool_call") == 1
+    assert [data["id"] for name, data in events if name == "tool_result"] == ["a", "b", "c"]
+    # The text around the calls stays apart
+    assert "".join(data for name, data in events if name == "token") == "Looking.\n\nAnswer"
+    assistant, first, second = model.messages[1][2:]
+    assert [call["id"] for call in assistant["tool_calls"]] == ["a", "b"]
+    assert [first["tool_call_id"], second["tool_call_id"]] == ["a", "b"]
 
 
-async def test_tool_call_written_as_plain_text_is_recovered(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_a_model_that_never_stops_calling_is_ended_by_the_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(toolcalling, "MAX_TOOL_CALLS", 3)
+    ran: list[str] = []
+
+    async def run(call: ToolCall, _stage: Stage) -> ToolOutcome:
+        ran.append(call.id)
+        return ToolOutcome(content="evidence")
+
+    model = Model(monkeypatch, [search("a", 0), search("b", 1)])
+    events = await collect_tool_turn(run=run)
+
+    assert len(ran) == 3
+    # The call over the limit is answered too, a provider refuses a history with an open call
+    results = [data for name, data in events if name == "tool_result"]
+    assert [result["error"] for result in results] == [None, None, None, "The limit of 3 tool calls per answer is reached."]
+    assert [offer is None for offer in model.offered] == [False, False, True]
+    assert "Answer now" in str(model.messages[-1][-1]["content"]) and "Answer now" not in str(model.messages[1])
+
+
+@pytest.mark.parametrize("fence", ["", "```json\n"])
+async def test_tool_call_written_as_plain_text_is_recovered(monkeypatch: pytest.MonkeyPatch, fence: str) -> None:
     """Models without native tool calling (Ollama gemma) emit the call as content.
 
     That JSON must become a real tool call and must never reach the user as tokens.
     """
-    rounds = [
-        streamed([text_chunk('{"name": "web_search", '), text_chunk('"arguments": {"query": "cheesecake"}}')]),
-        streamed([text_chunk("Here you go")]),
-    ]
-    monkeypatch.setattr(completions, "stream", lambda *_, **__: rounds.pop(0))
-
-    async def fake_execute(name: str, args: dict[str, Any], _ctx: Any, **_kwargs: Any) -> toolcalling.ToolOutcome:
-        assert (name, args) == ("web_search", {"query": "cheesecake"})
-        return toolcalling.ToolOutcome(content="evidence", summary="3 sources")
-
-    monkeypatch.setattr(tools.BUILTIN_TOOLS, "execute", fake_execute)
+    Model(
+        monkeypatch,
+        [text_chunk(fence + '{"name": "web_search", '), text_chunk('"arguments": {"query": "cheesecake"}}')],
+        [text_chunk("Here you go")],
+    )
 
     events = await collect_tool_turn()
 
-    assert [name for name, _ in events] == ["tool_call", "tool_progress", "tool_progress", "tool_result", "token"]
+    assert names(events) == ["tool_call", "tool_progress", "tool_result", "token"]
     assert events[0][1]["arguments"] == {"query": "cheesecake"}
 
 
 async def test_held_json_that_is_not_a_tool_call_is_still_shown(monkeypatch: pytest.MonkeyPatch) -> None:
     """Buffering JSON-looking text must not swallow an answer that genuinely is JSON."""
-    monkeypatch.setattr(completions, "stream", lambda *_, **__: streamed([text_chunk('{"shape": "answer"}')]))
+    Model(monkeypatch, [text_chunk('{"shape": "answer"}')])
 
     assert await collect_tool_turn() == [("token", '{"shape": "answer"}')]
 
 
-async def test_unknown_tool_names_are_never_offered(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The browser cannot widen the tool surface by naming something that is not registered."""
-    offered: list[Any] = []
+async def test_an_answer_that_opens_with_a_diagram_streams_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    chunks = ["```mermaid\n", "flowchart LR\n", "a --> b\n```"]
+    Model(monkeypatch, [text_chunk(chunk) for chunk in chunks])
 
-    def fake_stream(*_: Any, **kwargs: Any) -> Any:
-        offered.append(kwargs.get("tools"))
-        return streamed([text_chunk("hi")])
-
-    monkeypatch.setattr(completions, "stream", fake_stream)
-
-    await collect_tool_turn(enabled=["rm_rf", "deep_research"])
-
-    assert [spec["function"]["name"] for spec in offered[0]] == ["deep_research"]
+    assert await collect_tool_turn() == [("token", chunk) for chunk in chunks]
 
 
-async def test_failed_tool_degrades_the_turn_instead_of_the_stream() -> None:
-    """Argument validation and unknown names are contained by the dispatcher, not each tool."""
-    ctx = ToolContext(model=TEST_MODEL, opts=ToolOptions())
+async def test_a_failing_tool_degrades_the_turn_instead_of_the_stream(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def boom(_call: ToolCall, _stage: Stage) -> ToolOutcome:
+        raise RuntimeError("search is down")
 
-    outcome = await tools.BUILTIN_TOOLS.execute("web_search", {"query": " "}, ctx)
-    assert outcome.error == "Missing argument: `query`."
+    Model(monkeypatch, [search()], [text_chunk("sorry")])
+    events = await collect_tool_turn(run=boom)
 
-    outcome = await tools.BUILTIN_TOOLS.execute("nope", {"query": "q"}, ctx)
-    assert outcome.error == "Unknown tool `nope`."
-
-    async def boom(_args: dict[str, Any], _ctx: ToolContext, _stage: toolcalling.Stage) -> toolcalling.ToolOutcome:
-        raise RuntimeError("brave is down")
-
-    catalog = toolcalling.ToolCatalog([toolcalling.ToolDefinition("explode", "d", {"type": "object", "properties": {}}, boom)])
-    outcome = await catalog.execute("explode", {}, ctx)
-    assert (outcome.error, outcome.summary) == ("brave is down", "Failed")
+    (result,) = [data for name, data in events if name == "tool_result"]
+    assert (result["error"], result["summary"]) == ("search is down", "Failed")
+    assert events[-1] == ("token", "sorry")
 
 
 async def test_a_tool_the_turn_did_not_enable_is_refused_without_running(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Registration is not authorisation: a model naming an off tool must not execute it."""
-    ran: list[str] = []
+    async def never(_call: ToolCall, _stage: Stage) -> ToolOutcome:
+        raise AssertionError("ran")
 
-    async def record(_args: dict[str, Any], _ctx: Any, _stage: toolcalling.Stage) -> toolcalling.ToolOutcome:
-        ran.append("ran")
-        return toolcalling.ToolOutcome(content="evidence")
-
-    schema = {"type": "object", "additionalProperties": False, "properties": {}}
-    catalog = toolcalling.ToolCatalog(
-        [
-            toolcalling.ToolDefinition("web_search", "d", schema, record),
-            toolcalling.ToolDefinition("workspace_agent", "d", schema, record),
-        ]
-    )
-    rounds = [streamed([tool_chunk(0, "call_a", "workspace_agent", "{}")]), streamed([text_chunk("cannot do that")])]
-    monkeypatch.setattr(completions, "stream", lambda *_, **__: rounds.pop(0))
-
-    events = [
-        event
-        async for event in toolcalling.stream_tool_turn(
-            model=TEST_MODEL,
-            user_msg="run code",
-            history=[],
-            system_prompt="be terse",
-            enabled=["web_search"],
-            catalog=catalog,
-            context_for_call=lambda _id: None,
-            guidance="guidance",
-        )
-    ]
+    Model(monkeypatch, [tool_chunk(0, "call_a", "terminal", "{}")], [text_chunk("cannot do that")])
+    events = await collect_tool_turn(run=never)
 
     (result,) = [data for name, data in events if name == "tool_result"]
-    assert ran == []
-    assert result["error"] == "Tool `workspace_agent` was not enabled for this turn."
+    assert result["error"] == "Tool `terminal` was not enabled for this turn."
     assert events[-1] == ("token", "cannot do that")
 
 
 @pytest.mark.parametrize("stop", ["close", "cancel"])
 async def test_stopping_the_turn_cancels_its_running_tool(monkeypatch: pytest.MonkeyPatch, stop: str) -> None:
-    started, cancelled = asyncio.Event(), asyncio.Event()
+    cancelled = asyncio.Event()
 
-    async def research_forever(_args: dict[str, Any], _ctx: Any, _stage: toolcalling.Stage) -> toolcalling.ToolOutcome:
-        started.set()
+    async def forever(_call: ToolCall, stage: Stage) -> ToolOutcome:
+        stage("Drawing")
         try:
             await asyncio.Event().wait()
         except asyncio.CancelledError:
@@ -280,21 +251,9 @@ async def test_stopping_the_turn_cancels_its_running_tool(monkeypatch: pytest.Mo
             raise
         raise AssertionError("unreachable")
 
-    schema = {"type": "object", "properties": {}}
-    catalog = toolcalling.ToolCatalog([toolcalling.ToolDefinition("deep_research", "d", schema, research_forever)])
-    monkeypatch.setattr(completions, "stream", lambda *_, **__: streamed([tool_chunk(0, "call_a", "deep_research", "{}")]))
-    turn = toolcalling.stream_tool_turn(
-        model=TEST_MODEL,
-        user_msg="research this",
-        history=[],
-        system_prompt="be terse",
-        enabled=["deep_research"],
-        catalog=catalog,
-        context_for_call=lambda _id: None,
-        guidance="guidance",
-    )
+    Model(monkeypatch, [tool_chunk(0, "call_a", "show_plot", "{}")])
+    turn = tool_turn(tools=[tool("show_plot")], run=forever)
     assert [(await anext(turn))[0] for _ in range(2)] == ["tool_call", "tool_progress"]
-    await asyncio.wait_for(started.wait(), 5)
 
     if stop == "close":
         await turn.aclose()
@@ -305,22 +264,3 @@ async def test_stopping_the_turn_cancels_its_running_tool(monkeypatch: pytest.Mo
         await asyncio.wait([reader])
 
     await asyncio.wait_for(cancelled.wait(), 5)
-
-
-async def test_arguments_outside_the_declared_schema_are_refused() -> None:
-    """Declared shapes are enforced by the dispatcher, so malformed calls degrade the turn."""
-    ctx = ToolContext(model=TEST_MODEL, opts=ToolOptions())
-
-    outcome = await tools.BUILTIN_TOOLS.execute("web_search", {"query": "q", "site": "example.com"}, ctx)
-    assert (outcome.error, outcome.summary) == ("Unknown argument: `site`.", "Rejected")
-
-    outcome = await tools.BUILTIN_TOOLS.execute("sandbox_plot", {"code": "x"}, ctx)
-    assert (outcome.error, outcome.summary) == ("Unknown argument: `code`.", "Rejected")
-
-    # No declared properties means no arguments to reject: the call reaches the handler.
-    outcome = await tools.BUILTIN_TOOLS.execute("sandbox_plot", {}, ctx)
-    assert (outcome.summary, outcome.error) == ("Unavailable", "sandbox_service_unavailable")
-
-    outcome = await tools.BUILTIN_TOOLS.execute("web_search", {"query": {"nested": "object"}}, ctx)
-    assert outcome.error == "Invalid argument: `query` must be a string."
-    assert outcome.content.startswith("Tool call rejected:")

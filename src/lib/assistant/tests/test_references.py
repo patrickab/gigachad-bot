@@ -8,17 +8,16 @@ from uuid import uuid4
 import pytest
 
 from lib.assistant.chat_cleanup import ChatCleanup
-from lib.assistant.sandbox_service import SandboxRuntimeState, SandboxService
+from lib.assistant.sandbox_files import SandboxFiles
 from lib.content.canvas_store import CanvasMutation, CanvasMutationStore
 from lib.content.chat_store import ChatStore
 from lib.content.document_service import DocumentScope
 from lib.content.project_store import ProjectStore
 from lib.content.references import References, Released, annotation_canvas
-from lib.content.sandbox_store import RunRecord, SandboxStore
 from lib.storage.asset_store import AssetStore
+from lib.storage.json_docs import JsonDocs
 from lib.storage.postgres_data_store import PostgresDataStore
-from lib.storage.storage_namespace import pdf_annotations
-from tests.support.assistant import FakeSandboxRunner
+from lib.storage.storage_namespace import pdf_annotations, sandbox_asset, sandbox_run
 from tests.support.database import (  # noqa: F401
     CountingScope,
     clean_database_fixture,
@@ -201,29 +200,38 @@ async def test_an_upload_stays_while_another_chat_may_show_it(world: World, hold
 
 
 @pytest.fixture
-def sandbox(world: World) -> SandboxService:
-    """The real sandbox service on the world's stores, cleaning up its deleted chats."""
-    service = SandboxService(
-        data_store=world.docs, asset_store=world.assets, runner=FakeSandboxRunner(),
-        runtime_state=SandboxRuntimeState(), model="test-model",
-    )
-    world.cleanup = ChatCleanup(world.references, service)
-    return service
+def sandbox(world: World) -> SandboxFiles:
+    """The real sandbox files on the world's stores, cleaning up its deleted chats."""
+    files = SandboxFiles(world.docs, world.assets)
+    world.cleanup = ChatCleanup(world.references, files)
+    return files
 
 
-async def sandbox_answer(sandbox: SandboxService, chat_id: str) -> tuple[dict, str]:
-    """An answer showing the output of a sandbox run in *chat_id*, as a chat stores it, and the output's asset key."""
-    result = await sandbox.invoke(chat_id=chat_id, tool_call_id="t1", prompt="Plot it")
-    call = {"id": "t1", "name": "workspace_agent", "status": "done", "sandbox": result.chat_payload()}
-    return {"role": "assistant", "content": "a", "toolCalls": [call]}, result.outputs[0].mime_bundle["text/plain"]["asset_path"]
+def workspace_agent_answer(world: World, chat_id: str) -> tuple[dict, str]:
+    """An older chat's answer showing an output of the retired workspace agent, and the output's asset key.
+
+    The run's record also names a workspace snapshot, which no message shows.
+    """
+    keys = {}
+    for name, content in (("plot", b"a plot"), ("workspace", b"a workspace")):
+        keys[name] = sandbox_asset(hashlib.sha256(content).hexdigest())
+        world.assets.write("sandbox", keys[name], content)
+    outputs = [
+        {"title": name, "mime_bundle": {"image/png": {"sha256": key.rsplit("/", 1)[1], "asset_path": key}}}
+        for name, key in keys.items()
+    ]
+    JsonDocs(world.docs).write(sandbox_run(chat_id, "t1", "workspace_agent"), {"result": {"outputs": outputs}})
+    shown = {"status": "completed", "outputs": [output for output in outputs if output["title"] == "plot"]}
+    call = {"id": "t1", "name": "workspace_agent", "status": "done", "sandbox": shown}
+    return {"role": "assistant", "content": "a", "toolCalls": [call]}, keys["plot"]
 
 
 async def test_a_plot_of_a_merged_branch_stays_until_the_last_chat_showing_it_is_deleted(
-    world: World, sandbox: SandboxService
+    world: World, sandbox: SandboxFiles
 ) -> None:
     world.chat("root.json", "root", [])
     branch = world.chats.branch("root.json", 0)
-    answer, plot = await sandbox_answer(sandbox, branch["chat_id"])
+    answer, plot = workspace_agent_answer(world, branch["chat_id"])
     question = world.chats.load(branch["child_file"])["messages"][0]
     world.chats.save(branch["child_file"], {"messages": [question, answer]})
 
@@ -239,9 +247,9 @@ async def test_a_plot_of_a_merged_branch_stays_until_the_last_chat_showing_it_is
 
 @pytest.mark.parametrize("stored_before_the_field", [False, True])
 async def test_a_plot_of_a_deleted_parent_stays_while_its_branch_shows_it(
-    world: World, sandbox: SandboxService, stored_before_the_field: bool
+    world: World, sandbox: SandboxFiles, stored_before_the_field: bool
 ) -> None:
-    answer, plot = await sandbox_answer(sandbox, "root")
+    answer, plot = workspace_agent_answer(world, "root")
     world.chats.save("root.json", {"messages": [{"role": "user", "content": "q"}, answer], "chat_id": "root"})
     world.chats.branch("root.json", 0)
     if stored_before_the_field:
@@ -253,8 +261,8 @@ async def test_a_plot_of_a_deleted_parent_stays_while_its_branch_shows_it(
     assert [asset.logical_path for asset in world.assets.list("sandbox")] == [plot]
 
 
-async def test_a_plot_stays_while_an_unreadable_chat_may_show_it(world: World, sandbox: SandboxService) -> None:
-    answer, plot = await sandbox_answer(sandbox, "root")
+async def test_a_plot_stays_while_an_unreadable_chat_may_show_it(world: World, sandbox: SandboxFiles) -> None:
+    answer, plot = workspace_agent_answer(world, "root")
     world.chats.save("root.json", {"messages": [{"role": "user", "content": "q"}, answer], "chat_id": "root"})
     world.docs.write_bytes("chat/broken.json", b"{cut off")
 
@@ -427,10 +435,8 @@ def test_dry_run_lists_existing_orphans_and_deletes_nothing(world: World) -> Non
 
 def test_dry_run_lists_sandbox_state_of_unstored_chats(world: World) -> None:
     world.chat("one.json", "c1", [])
-    sandbox = SandboxStore(world.docs)
     for chat_id in ("c1", "c2"):
-        run = RunRecord(tool_call_id="t1", status="completed", started_at=0.0)
-        sandbox.checkpoint(chat_id, manifest=None, runs={"t1": run}, latest_run_id=None)
+        workspace_agent_answer(world, chat_id)
 
     assert world.references.orphan_sandbox_chats() == ["c2"]
 

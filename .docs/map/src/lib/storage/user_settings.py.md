@@ -17,7 +17,7 @@ Per-user settings: what follows a user to every device, kept in the `users.setti
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`UserSettings`](#interface-UserSettings) | class | ×2 | ×8 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/storage/user_settings.py:75-94` |
-| [`UserSettingsStore`](#interface-UserSettingsStore) | class | ×2 | ×5 | One user's settings. | `src/lib/storage/user_settings.py:110-130` |
+| [`UserSettingsStore`](#interface-UserSettingsStore) | class | ×2 | ×4 | One user's settings. | `src/lib/storage/user_settings.py:110-130` |
 | [`CustomTheme`](#interface-CustomTheme) | class | ×0 | ×0 | The user's own colors; the frontend derives every color from these (`src/frontend/lib/theme/customTheme.ts`). | `src/lib/storage/user_settings.py:63-72` |
 | [`DarkLevels`](#interface-DarkLevels) | class | ×0 | ×0 |  | `src/lib/storage/user_settings.py:53-55` |
 | [`EnabledTools`](#interface-EnabledTools) | class | ×0 | ×0 | The chat tools enabled for new chats, and every tool known when they were saved, so a newly added default tool starts… | `src/lib/storage/user_settings.py:32-36` |
@@ -36,7 +36,7 @@ Every per-user setting; None means unset, the frontend's default applies.
 
 <a id="interface-UserSettingsStore"></a>
 
-**`UserSettingsStore`** · `src/lib/storage/user_settings.py:110-130` · class · ×2 files · ×5 uses
+**`UserSettingsStore`** · `src/lib/storage/user_settings.py:110-130` · class · ×2 files · ×4 uses
 
 ```python
 class UserSettingsStore

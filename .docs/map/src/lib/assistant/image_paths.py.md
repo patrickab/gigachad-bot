@@ -40,12 +40,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`resolve_chat_image_paths`](#interface-resolve_chat_image_paths) | function | ×1 | ×1 | Load the named uploads, optionally downscaled to 2048 tokens. | `src/lib/assistant/image_paths.py:81-93` |
-| [`resolve_sandbox_prompt_images`](#interface-resolve_sandbox_prompt_images) | function | ×1 | ×1 | Read the named image uploads for the workspace agent, which refuses two images of one filename. | `src/lib/assistant/image_paths.py:70-78` |
+| [`resolve_chat_image_paths`](#interface-resolve_chat_image_paths) | function | ×1 | ×1 | Load the named uploads, optionally downscaled to 2048 tokens. | `src/lib/assistant/image_paths.py:57-69` |
 
 <a id="interface-resolve_chat_image_paths"></a>
 
-**`resolve_chat_image_paths`** · `src/lib/assistant/image_paths.py:81-93` · function · ×1 files · ×1 uses
+**`resolve_chat_image_paths`** · `src/lib/assistant/image_paths.py:57-69` · function · ×1 files · ×1 uses
 
 ```python
 def resolve_chat_image_paths(
@@ -58,13 +57,3 @@ def resolve_chat_image_paths(
 ```
 
 Load the named uploads, optionally downscaled to 2048 tokens.
-
-<a id="interface-resolve_sandbox_prompt_images"></a>
-
-**`resolve_sandbox_prompt_images`** · `src/lib/assistant/image_paths.py:70-78` · function · ×1 files · ×1 uses
-
-```python
-def resolve_sandbox_prompt_images(chat_id: str, slug: str | None, images: list[str], assets: AssetStore) -> tuple[PromptImage, ...]
-```
-
-Read the named image uploads for the workspace agent, which refuses two images of one filename.

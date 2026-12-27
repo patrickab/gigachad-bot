@@ -160,6 +160,7 @@ describe("the files of an empty chat", () => {
     await act(async () => sendText(composerEditor(), "summarise this"))
 
     await waitFor(() => expect(chatRequests).not.toEqual([]))
+    expect(chatRequests[0]).toMatchObject({ draws_diagrams: true })
     expect(setWorkspaceItem).not.toHaveBeenCalled()
   })
 })

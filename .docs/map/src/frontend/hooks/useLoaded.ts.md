@@ -27,6 +27,7 @@ Facts:
 - [`src/frontend/components/content/WholeOutput.tsx`](../components/content/WholeOutput.tsx.md)
 - [`src/frontend/features/chat/ChatPreview.tsx`](../features/chat/ChatPreview.tsx.md)
 - [`src/frontend/features/chat/toolRenderers.tsx`](../features/chat/toolRenderers.tsx.md)
+- [`src/frontend/features/chat/useChatSkills.ts`](../features/chat/useChatSkills.ts.md)
 - [`src/frontend/features/editor/FileViewer.tsx`](../features/editor/FileViewer.tsx.md)
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](../features/editor/TextDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx`](../features/editor/canvas/attachments/CanvasDocumentAttachment.tsx.md)
@@ -56,11 +57,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useLoaded`](#interface-useLoaded) | function | ×27 | ×31 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
+| [`useLoaded`](#interface-useLoaded) | function | ×28 | ×32 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
 
 <a id="interface-useLoaded"></a>
 
-**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:8-14` · function · ×27 files · ×31 uses
+**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:8-14` · function · ×28 files · ×32 uses
 
 ```ts
 export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): { value: T | undefined; error: unknown }

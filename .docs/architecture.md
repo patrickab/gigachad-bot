@@ -222,15 +222,18 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 
 ## Models and chat
 
-- The backend's completions go through `lib/model_access/completions.py` to genai-host's gateway, Ollama models included. Two callers reach the gateway themselves: deep research (GPT-Researcher, its embeddings directly on Ollama) and the sandbox's Pi. Provider logins and keys live in Pi, not in the backend.
+- The backend's completions go through `lib/model_access/completions.py` to genai-host's gateway, Ollama models included. Provider logins and keys live in Pi, not in the backend.
 - Stored model selectors keep their historical spelling and are translated by `pi_models.gateway_model_id` and its frontend mirror `gatewayModelId` (`lib/models.ts`): change both together. A model the gateway does not serve fails with its name; nothing falls back silently.
 - The backend's only write into Pi's agent directory is the `ollama` entry of `models.json` (`lib/model_access/pi_models_json.py`).
 - Anthropic completions run through OMP when it is installed: genai-host starts or reuses its `omp auth-broker` and `omp auth-gateway` (`packages/completion-bridge/src/omp/services.ts`).
 - `/api/chat` streams one turn as SSE. A request on a dead connection is sent again, so a reply may be generated twice.
 - A stopped chat or OCR stream closes its gateway request, which stops the model, and cancels the running tool. This holds only while every generator on the way is read inside `aclosing`.
-- Tools of the local chat live in `lib/assistant/tools.py`. Unknown tool names from old clients are dropped, not refused.
+- The local chat has no tools of its own: `lib/assistant/chat_tools.py` lists and calls those of the agents' tool server through genai-host's `POST /tools/chat`, without an agent session.
+  - The route needs the full token and allows only `show_plot`, `web_search` and `web_fetch` (`genai-host/src/tools/chatTools.ts`). Chats are open to logins without host access, so a tool added there must not reach the host.
+  - Unknown tool names from old clients are dropped, not refused. Stored calls of removed tools are still shown (`src/frontend/lib/toolCalls.ts`).
+  - A model that cannot see images shows its plots unseen, and the page says so.
 - Editing a question removes it and all later turns, saves, then sends. A failed save keeps the turns.
-- Each deep research run is a process of its own: GPT-Researcher takes its configuration from the process environment. It and MinerU run in the heavy jobs' environment (`src/lib/foundation/heavy_jobs.py`); without a current one they fail with the install command.
+- Deep research is parked in `src/lib/assistant/legacy/` and offered nowhere. It and MinerU run in the heavy jobs' environment (`src/lib/foundation/heavy_jobs.py`); without a current one they fail with the install command.
 - The local chat has no memory. User memory belongs to agent threads.
 
 ### Attachments and extraction
@@ -247,11 +250,8 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 
 ### Sandbox
 
-- The sandbox is the external package `agent-sandbox` (Docker). It finds the gateway through `PI_GATEWAY_PORT`, not through `GIGACHAD_GENAI_HOST_URL`.
-- Runs are scoped by user, chat and sandbox scope. The container runs one at a time per machine, but the app's lock is per worker: two workers can start one scope from the same snapshot, and the last to finish wins.
-- A run stores its workspace, outputs and record when it returns, independent of saving the chat. A run that raises records itself and leaves the last good workspace active. One whose agent ends with an error is recorded as failed, but its workspace becomes the active one.
-- A recorded tool call id is replayed, not run again.
-- The container reaches models only with the gateway token.
+- The sandbox is the external package `agent-sandbox` (Docker). It runs the scripts of plots, without network, files or secrets.
+- A chat's figures, and the files and records older chats got from the removed workspace agent, are kept as long as a chat shows them (`lib/assistant/sandbox_files.py`).
 
 ## Agent threads
 
@@ -302,7 +302,7 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/threads/engine.py
 - **Widgets**: `show_widget` shows the user an HTML page in the thread. The pages are untrusted: served and framed in a sandbox with an opaque origin. Fetch, sockets and form posts are blocked, but scripts, styles and images load from any https address, so a page can still send data out in a URL. Each version is a UI-only part of the thread.
   - Script errors of an open widget are stored as pending context (at most three per version) and reach the agent before the next message.
 - **Shown files**: `show_preview` publishes a file inside the thread's working directory. Symlinks out of it are refused. HTML gets the same sandbox as a widget.
-- **Plots**: `show_plot` draws a Plotly figure from a script, run in the plot sandbox, or from a figure file of the working directory. The agent first gets each version as an image (`show: false`), and only a version drafted unchanged can be shown.
+- **Plots**: `show_plot` draws a Plotly figure from a script, run in the plot sandbox, or from a figure file of the working directory. The agent first gets each version as an image (`show: false`), and only a version drafted unchanged can be shown: any other call answers a new draft.
 - **Saved visuals**: plots, diagrams and mind maps of chats and threads are stored only when the user presses Save, as documents of their own (`.plot.json`, `.diagram.md`), so they outlive their chat. Canvases show the live document. LaTeX, Markdown and notes get a copy that does not follow later changes: a plot as a still image (`lib/assistant/plot_image.py`; PDF for LaTeX, else PNG), a diagram as its text, in LaTeX as a PDF that the app draws (`diagramPrint.ts`) and the backend prints.
 
 ### Scheduled tasks

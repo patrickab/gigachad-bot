@@ -1,4 +1,8 @@
-"""Configure and execute GPT-Researcher runs, its chat models served by genai-host's gateway.
+"""Parked: nothing offers or calls this. Kept for a later return of the chat's deep research.
+
+Configure and execute GPT-Researcher runs, its chat models served by genai-host's gateway. As a chat tool it took one `query` (the
+research question as a full topic), answered with the report and showed the source urls; its settings were depth 2 (1 to 5),
+breadth 4 (1 to 10), reasoning effort, report type `deep` and one model each for fast, smart and strategic work.
 
 Each run is a process of its own in the heavy jobs' environment (`src/heavy_jobs/research.py`).
 """

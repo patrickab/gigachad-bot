@@ -17,7 +17,7 @@ import { useHostAccess, useNeovimSetting } from "@/contexts/SettingsContext"
 import { useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { useStore } from "@/hooks/useStore"
 import { useResource } from "@/hooks/useResource"
-import { modelsResource, promptsResource } from "@/lib/client"
+import { promptsResource } from "@/lib/client"
 
 const NO_PROMPTS: Record<string, string> = {}
 
@@ -35,16 +35,15 @@ interface AppSidebarProps {
 /** The sidebar of the tab in front, fed only by stable callbacks and stores the chat stream never touches. */
 export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRenamed, onNewChat, onOpenItem, onEditPrompts, onOpenStore, onOpenMachines, reveal }: AppSidebarProps) {
   const { tab, updateConfig } = useTab()
-  const { researchEnabled, searchEnabled } = useEnabledTools()
+  const { searchEnabled } = useEnabledTools()
   // The workbench needs Neovim for the source (the setting carries the platform's check) and host access for its Pi chats and the LaTeX build;
   // the surface opens a LaTeX file in the document editor where the platform hosts no LaTeX workbench
   const neovimEnabled = useNeovimSetting().enabled
   const hostAccess = useHostAccess()
-  const models = useResource("Models", modelsResource) ?? null
   const prompts = useResource("Prompts", promptsResource) ?? NO_PROMPTS
   const renderSettings = useCallback(() => (
-    <SettingsMenu prompts={prompts} config={tab.config} onConfigChange={updateConfig} onEditPrompts={onEditPrompts} onOpenStore={onOpenStore} onOpenMachines={onOpenMachines} models={models} researchEnabled={researchEnabled} searchEnabled={searchEnabled} />
-  ), [prompts, tab.config, updateConfig, onEditPrompts, onOpenStore, onOpenMachines, models, researchEnabled, searchEnabled])
+    <SettingsMenu prompts={prompts} config={tab.config} onConfigChange={updateConfig} onEditPrompts={onEditPrompts} onOpenStore={onOpenStore} onOpenMachines={onOpenMachines} searchEnabled={searchEnabled} />
+  ), [prompts, tab.config, updateConfig, onEditPrompts, onOpenStore, onOpenMachines, searchEnabled])
   // Another chat's reveal marks no question of this one
   const activeQaIndex = reveal.historyFile === tab.historyFile ? reveal.qaIndex : null
 

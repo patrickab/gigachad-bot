@@ -1,17 +1,16 @@
-from dataclasses import asdict
-
 from agent_sandbox import SandboxManifest, manifest_to_dict
 from agent_sandbox.manifest import MANIFEST_SCHEMA_VERSION, Artifact, Execution, Outputs, PiSessionState, WorkspaceRef
 import pytest
 
-from lib.content.sandbox_store import RunRecord, SandboxStore
-from lib.storage.data_store import DataStore, StorageNotFoundError
+from lib.content.sandbox_store import SandboxStore
+from lib.storage.data_store import DataStore
 from lib.storage.json_docs import JsonDocs
 from lib.storage.postgres_data_store import PostgresDataStore
 from lib.storage.storage_namespace import (
     DEFAULT_SANDBOX_SCOPE,
     sandbox_asset,
     sandbox_manifest,
+    sandbox_prefix,
     sandbox_run,
 )
 from tests.support.database import (  # noqa: F401
@@ -58,41 +57,6 @@ def _put_manifest(data_store: DataStore, chat_id: str, manifest: SandboxManifest
     JsonDocs(data_store).write(sandbox_manifest(chat_id, manifest.manifest_id, scope), manifest_to_dict(manifest))
 
 
-def test_new_writes_use_native_manifest_mapping(sandbox_store: SandboxStore, data_store: DataStore) -> None:
-    chat_id = "chat-native-write"
-    manifest = _manifest("native-write", "a" * 64)
-    record = RunRecord(tool_call_id="call-1", status="completed", started_at=1.0)
-
-    sandbox_store.checkpoint(chat_id, manifest=manifest, runs={"call-1": record}, latest_run_id="call-1")
-    persisted = JsonDocs(data_store).read(sandbox_manifest(chat_id, manifest.manifest_id))
-
-    assert sandbox_store.read_active(chat_id).manifest_id == manifest.manifest_id
-    assert persisted == manifest_to_dict(manifest)
-
-
-def test_native_manifest_id_must_match_its_storage_path(sandbox_store: SandboxStore, data_store: DataStore) -> None:
-    chat_id = "chat-native-path"
-    manifest = _manifest("native-embedded-id", "a" * 64)
-    JsonDocs(data_store).write(sandbox_manifest(chat_id, "native-path-id"), manifest_to_dict(manifest))
-
-    with pytest.raises(ValueError, match="storage path"):
-        sandbox_store.read_manifest(chat_id, "native-path-id")
-
-
-def test_checkpoint_without_latest_run_writes_only_other_runs(sandbox_store: SandboxStore):
-    other = RunRecord(tool_call_id="other", status="completed", started_at=2.0)
-
-    sandbox_store.checkpoint(
-        "chat-no-latest",
-        manifest=_manifest("no-latest", "a" * 64),
-        runs={other.tool_call_id: other},
-        latest_run_id="missing",
-    )
-
-    assert sandbox_store.read_run("chat-no-latest", "other") == other
-    assert sandbox_store.read_active("chat-no-latest") is None
-
-
 def test_referenced_chat_shas_collects_manifest_categories_and_older_run_outputs(
     sandbox_store: SandboxStore, data_store: DataStore
 ):
@@ -109,34 +73,11 @@ def test_referenced_chat_shas_collects_manifest_categories_and_older_run_outputs
 
     JsonDocs(data_store).write(
         sandbox_run(chat_id, "older-run-only-output"),
-        asdict(
-            RunRecord(
-                tool_call_id="older-run-only-output",
-                status="completed",
-                started_at=1000.0,
-                finished_at=1010.0,
-                manifest_id=manifest1.manifest_id,
-                result={
-                    "outputs": [
-                        {
-                            "display_id": "img-1",
-                            "title": "Image",
-                            "text": None,
-                            "mime_bundle": {
-                                "image/png": {
-                                    "sha256": "f" * 64,
-                                    "media_type": "image/png",
-                                    "size_bytes": 300,
-                                    "asset_path": sandbox_asset("f" * 64),
-                                }
-                            },
-                        }
-                    ]
-                },
-            )
-        ),
+        {
+            "manifest_id": manifest1.manifest_id,
+            "result": {"outputs": [{"mime_bundle": {"image/png": {"sha256": "f" * 64, "asset_path": sandbox_asset("f" * 64)}}}]},
+        },
     )
-
 
     shas = sandbox_store.referenced_chat_shas(chat_id)
 
@@ -176,20 +117,14 @@ def test_referenced_shas_reads_every_record_in_one_query(data_store: PostgresDat
     assert scope.counts["statements"] == 2
 
 
-def test_delete_chat_state_removes_all_records_and_returns_shas(sandbox_store: SandboxStore):
-    chat_id = "chat-delete-1"
-    manifest = _manifest("delete-manifest", "a" * 64)
-    manifest_id = manifest.manifest_id
-    record = RunRecord(tool_call_id="run-1", status="completed", started_at=1000.0, finished_at=1010.0)
-    sandbox_store.checkpoint(chat_id, manifest=manifest, runs={"run-1": record}, latest_run_id="run-1")
+def test_delete_chat_state_removes_all_records_and_returns_shas(sandbox_store: SandboxStore, data_store: DataStore):
+    _put_manifest(data_store, "gone", _manifest("one", "a" * 64))
+    JsonDocs(data_store).write(sandbox_run("gone", "run-1"), {"status": "completed"})
+    _put_manifest(data_store, "stays", _manifest("two", "b" * 64))
 
-    shas = sandbox_store.delete_chat_state(chat_id)
-    assert shas == {"a" * 64}
-
-    assert sandbox_store.read_active(chat_id) is None
-    with pytest.raises(StorageNotFoundError):
-        sandbox_store.read_manifest(chat_id, manifest_id)
-    assert sandbox_store.read_run(chat_id, "run-1") is None
+    assert sandbox_store.delete_chat_state("gone") == {"a" * 64}
+    assert sandbox_store.referenced_shas() == {"b" * 64}
+    assert not JsonDocs(data_store).list(sandbox_prefix("gone", DEFAULT_SANDBOX_SCOPE))
 
 
 def test_delete_chat_state_idempotent_on_missing_chat(sandbox_store: SandboxStore):

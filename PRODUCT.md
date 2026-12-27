@@ -6,11 +6,11 @@ product
 
 ## Users
 
-Solo developer-power-user running this on a personal machine (Linux, local-first). Day-to-day context: long chat sessions with many parallel tabs, deep research queries, OCR work, side-by-side model comparison. Keyboard-first; defines all personal shortcuts himself. Optimizes the tool for sustained deep-focus use, not for demo or sharing.
+Solo developer-power-user running this on a personal machine (Linux, local-first). Day-to-day context: long chat sessions with many parallel tabs, web research, OCR work, side-by-side model comparison. Keyboard-first; defines all personal shortcuts himself. Optimizes the tool for sustained deep-focus use, not for demo or sharing.
 
 ## Product Purpose
 
-A unified local chat interface over 2100+ LLMs (Ollama, vLLM, Gemini, OpenAI, etc.) with four modes: chat, deep research, web search, OCR. Exists to consolidate workflows that would otherwise live in 4+ separate tools. Success = "I haven't opened ChatGPT in a month."
+A unified local chat interface over 2100+ LLMs (Ollama, vLLM, Gemini, OpenAI, etc.) with three modes: chat, web search, OCR. Exists to consolidate workflows that would otherwise live in 4+ separate tools. Success = "I haven't opened ChatGPT in a month."
 
 ## Brand Personality
 

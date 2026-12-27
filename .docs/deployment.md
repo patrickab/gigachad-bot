@@ -201,10 +201,10 @@ Use the Arch package; the universal installer may not recognize Omarchy.
 - **Never use `run.sh` in production**: it installs dev dependencies, starts reload mode and a development frontend.
 - Services do not resync Python on restart.
 - PDFs are parsed locally, the first extraction downloads MinerU's models (about 2 GB) to `~/.mineru`. Leave `MINERU_SERVER_URL` unset unless you intend remote OCR.
-- MinerU (PDF parsing) and GPT-Researcher (deep research) have an environment of their own, `src/heavy_jobs/.venv` (about 1.4 GB), with its own `pyproject.toml` and `uv.lock`, so their pins never hold the app's back.
+- MinerU (PDF parsing) and GPT-Researcher (deep research, parked) have an environment of their own, `src/heavy_jobs/.venv` (about 1.4 GB), with its own `pyproject.toml` and `uv.lock`, so their pins never hold the app's back.
   - Install or repair it in the root of the main or production checkout: `uv sync --locked --project src/heavy_jobs`. Both checkouts have their own; task, session and preview worktrees get none.
   - Every backend start runs this in the background, a deploy when `src/heavy_jobs/` changed (a full deploy always). A failed install is reported and stops neither.
-  - A missing or outdated environment shows where the job is used: deep research, a chat's PDF and the open PDF view report an error that names the install command. After installing, the next attempt works without a restart.
+  - A missing or outdated environment shows where the job is used: a chat's PDF and the open PDF view report an error that names the install command. After installing, the next attempt works without a restart.
 - Dictation runs `voxtype transcribe` on the backend host and uses that user's voxtype config (`~/.config/voxtype/config.toml`). Without voxtype on `PATH` the mic button answers 503.
 - **Never set `GIGACHAD_BASE_DIR`** in production artifacts: keep the shared default Documents mirror.
 
@@ -260,7 +260,7 @@ OLLAMA_BASE_URL=http://127.0.0.1:11434
 | `MINERU_SERVER_URL` | Optional remote OCR |
 | `GIGACHAD_SESSION_OWNER_LOGIN` | The Tailscale login whose user owns the threads the sweep adopts: unowned terminal sessions the Pi engine knows and does not call hidden (a factory agent's is), in development and production; never engine-created threads, which may be the other instance's: every backend appends the ids of the threads it creates to `~/.local/state/gigachad-bot/created-threads`, shared by both instances, and adoption skips them; threads created before that file existed are adopted. Development defaults it to `GIGACHAD_DEV_USER`; production never defaults it, so it must be in the environment file for terminal sessions to appear. Unset or without a user row yet, nothing is adopted and the backend warns once |
 
-- URLs and model names are configuration, not credentials. Brave requests run server-side: its API key must never reach the browser.
+- URLs and model names are configuration, not credentials. Web searches run in genai-host: their API keys must never reach the browser.
 
 ### Provision thread secret requests
 
@@ -431,7 +431,7 @@ journalctl --user -u gigachad-bot-pi-engine.service -n 100 --no-pager
 
 ### Provision the code sandbox
 
-Workspace agents and image-based plot requests run through OMP in [Agents-in-a-box](https://github.com/patrickab/Agents-in-a-box) (rootless Docker, gVisor).
+The scripts of interactive plots run in [Agents-in-a-box](https://github.com/patrickab/Agents-in-a-box) (rootless Docker, gVisor).
 
 ```bash
 git clone https://github.com/patrickab/Agents-in-a-box.git "$HOME/git/Agents-in-a-box"
