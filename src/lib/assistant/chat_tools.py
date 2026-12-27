@@ -189,13 +189,15 @@ class ChatTools:
         Drafts do not count, so a plot may be improved as often as it takes. Failed scripts do: they end a model that gets nowhere.
         """
         number = drafted["draft"]
+        note = drafted.pop("note", "")
         self._latest_draft = number
         detail = {**drafted, "imageAsset": await self.files.store_image(base64.b64decode(images[0])) if images else None}
         summary = f"Draft {number}"
         if not self.sees_images:
-            return ToolOutcome(content=UNSEEN_DRAFT.format(number=number), summary=summary, detail=detail, is_counted=False)
+            unseen = UNSEEN_DRAFT.format(number=number)
+            return ToolOutcome(content=f"{unseen}\n{note}".strip(), summary=summary, detail=detail, is_counted=False)
         seen = [f"data:image/png;base64,{image}" for image in images]
-        return ToolOutcome(content=text, summary=summary, detail=detail, images=seen, is_counted=False)
+        return ToolOutcome(content=f"{text}\n{note}".strip(), summary=summary, detail=detail, images=seen, is_counted=False)
 
     async def _shown_plot(self, draft: str, text: str, shown: dict[str, Any]) -> ToolOutcome:
         """A shown plot. Showing the same draft again counts: it ends a model that only repeats itself."""

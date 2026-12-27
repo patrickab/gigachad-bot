@@ -95,16 +95,17 @@
    /* A turn card's insets, among them the answer */
    --card-inset: color-mix(in oklab, var(--surface-elevated) 45%, var(--surface));
    /* --- Composer: halfway between a turn's question (--card) and its answer (--card-inset),
-          set off by a hairline and a strong shadow.
+          set off by a hairline and a soft shadow.
           Opaque in glass mode too: the draft must stay readable over their text --- */
    --composer: color-mix(in oklab, var(--card), var(--card-inset));
+   --composer-line: var(--divider);
    /* Symmetric (no offset), so a panel's shadow is even on every side; the top bar's pills cast downward */
    --shadow-panel:    0 0 3px color-mix(in oklab, var(--shadow-color) 35%, transparent),
                       0 0 22px color-mix(in oklab, var(--shadow-color) 40%, transparent);
    /* The top bar's pills; light mode drops it */
    --shadow-topbar:   var(--shadow-md);
-   --shadow-composer: 0 0 6px color-mix(in oklab, var(--shadow-color) 60%, transparent),
-                      0 4px 36px 4px color-mix(in oklab, var(--shadow-color) 85%, transparent);
+   --shadow-composer: 0 0 4px color-mix(in oklab, var(--shadow-color) 24.5%, transparent),
+                      0 4px 22px color-mix(in oklab, var(--shadow-color) 31.5%, transparent);
  }
 
   :root.light {
@@ -151,8 +152,10 @@
     --shadow-sm:       0 1px 3px color-mix(in oklab, var(--shadow-color) 3%, transparent),
                        0 4px 14px color-mix(in oklab, var(--shadow-color) 2%, transparent);
     --shadow-panel:    var(--shadow-sm);
-    --shadow-composer: 0 1px 5px color-mix(in oklab, var(--shadow-color) 22%, transparent),
-                       0 6px 30px color-mix(in oklab, var(--shadow-color) 32%, transparent);
+    /* Light dividers are strong enough to outline the composer, whose shadow already draws its edge */
+    --composer-line:   color-mix(in oklab, var(--ink) 10%, transparent);
+    --shadow-composer: 0 1px 4px color-mix(in oklab, var(--shadow-color) 11%, transparent),
+                       0 4px 20px color-mix(in oklab, var(--shadow-color) 14%, transparent);
     --shadow-topbar:   var(--shadow-sm);
 
     /* --- Inner highlight stronger on light mode --- */
@@ -174,6 +177,7 @@
   --color-overlay:          var(--overlay);
   --color-card:             var(--card);
   --color-composer:         var(--composer);
+  --color-composer-line:    var(--composer-line);
   /* Fills turn to glass in glass mode (see GLASS below), the --color-* above stay opaque for text, borders and gradients */
   --background-color-paper:            var(--glass-paper);
   --background-color-surface:          var(--glass-surface);

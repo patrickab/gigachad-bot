@@ -69,7 +69,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FileRoots`](lib/host_files/file_roots.py.md#interface-FileRoots) | class | ×16 | ×75 | All access to the user's file-root roots goes through this class. | `src/lib/host_files/file_roots.py:85-327` |
-| [`get_postgres_pool`](lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×13 | ×39 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:21-33` |
+| [`get_postgres_pool`](lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×13 | ×40 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:21-33` |
 | [`AssetStore`](lib/storage/asset_store.py.md#interface-AssetStore) | class | ×9 | ×28 | A binary asset store permanently scoped to one authenticated user. | `src/lib/storage/asset_store.py:51-186` |
 | [`ProjectStore`](lib/content/project_store.py.md#interface-ProjectStore) | class | ×9 | ×33 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/content/project_store.py:103-482` |
 | [`UpstreamUnavailable`](lib/foundation/upstream.py.md#interface-UpstreamUnavailable) | class | ×9 | ×9 | The upstream service does not answer. | `src/lib/foundation/upstream.py:25-26` |
@@ -102,7 +102,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`TextMergeError`](lib/foundation/text_merge.py.md#interface-TextMergeError) | class | ×3 | ×3 | `git` is missing or `git merge-file` failed. | `src/lib/foundation/text_merge.py:23-24` |
 | [`WorkspaceEnded`](lib/threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×8 | The thread's workspace ended and no turn or `!` command can start now; the message says why. | `src/lib/threads/thread_workspaces.py:144-145` |
 | [`stop_owned`](lib/foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids. | `src/lib/foundation/process_owner.py:142-145` |
-| [`AccountRefused`](lib/machine_sync/claude_accounts.py.md#interface-AccountRefused) | class | ×2 | ×2 | The change is not possible with the logins as they are; the text says why. | `src/lib/machine_sync/claude_accounts.py:59-60` |
+| [`AccountRefused`](lib/machine_sync/claude_accounts.py.md#interface-AccountRefused) | class | ×2 | ×2 | The change is not possible with the logins as they are; the text says why. | `src/lib/machine_sync/claude_accounts.py:61-62` |
 | [`ArchitectureNotFound`](lib/content/architecture_workspace.py.md#interface-ArchitectureNotFound) | class | ×2 | ×2 | The project has no architecture workspace yet. | `src/lib/content/architecture_workspace.py:54-55` |
 | [`Asset`](lib/storage/asset_store.py.md#interface-Asset) | class | ×2 | ×3 |  | `src/lib/storage/asset_store.py:40-48` |
 | [`AttachResult`](lib/content/attachments.py.md#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/content/attachments.py:38-48` |
@@ -161,7 +161,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`under`](lib/content/document_service.py.md#interface-under) | function | ×2 | ×3 | Whether *key* is *prefix* itself or lies below it. | `src/lib/content/document_service.py:69-71` |
 | [`upgrade`](lib/storage/db_schema.py.md#interface-upgrade) | function | ×2 | ×2 | Apply each unapplied step in a single transaction. | `src/lib/storage/db_schema.py:85-104` |
 | [`Access`](lib/content/share_links.py.md#interface-Access) | constant | ×1 | ×3 |  | `src/lib/content/share_links.py:34` |
-| [`AccountUnknown`](lib/machine_sync/claude_accounts.py.md#interface-AccountUnknown) | class | ×1 | ×1 | No parked login has this name. | `src/lib/machine_sync/claude_accounts.py:55-56` |
+| [`AccountUnknown`](lib/machine_sync/claude_accounts.py.md#interface-AccountUnknown) | class | ×1 | ×1 | No parked login has this name. | `src/lib/machine_sync/claude_accounts.py:57-58` |
 | [`Action`](../perf/recorder.py.md#interface-Action) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:15` |
 | [`AgentRef`](lib/threads/thread_configs.py.md#interface-AgentRef) | class | ×1 | ×2 | harness-bridge's `AgentRef`; `version` None: read live, or, to start with, whatever is current. | `src/lib/threads/thread_configs.py:70-80` |
 | [`AgentSandboxRunnerAdapter`](lib/assistant/agent_sandbox_adapter.py.md#interface-AgentSandboxRunnerAdapter) | class | ×1 | ×1 | Bridge one application-lifetime native sandbox into asyncio. | `src/lib/assistant/agent_sandbox_adapter.py:19-32` |
@@ -179,11 +179,11 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`ChatFileNotFound`](lib/threads/workbench_chats.py.md#interface-ChatFileNotFound) | class | ×1 | ×1 | No file or stored canvas lives at the path. | `src/lib/threads/workbench_chats.py:50-51` |
 | [`ChatList`](lib/threads/workbench_chats.py.md#interface-ChatList) | class | ×1 | ×1 | The file's link and its linked threads the user owns and the engine still has, unarchived, in link order. | `src/lib/threads/workbench_chats.py:86-90` |
 | [`ChatThreadNotFound`](lib/threads/workbench_chats.py.md#interface-ChatThreadNotFound) | class | ×1 | ×1 | The thread asked for by id is not the user's, or the engine lost it. | `src/lib/threads/workbench_chats.py:54-55` |
-| [`ChatTools`](lib/assistant/chat_tools.py.md#interface-ChatTools) | class | ×1 | ×1 | Runs the calls of one turn. Its labels stay unique across all of the turn's calls. | `src/lib/assistant/chat_tools.py:109-210` |
+| [`ChatTools`](lib/assistant/chat_tools.py.md#interface-ChatTools) | class | ×1 | ×1 | Runs the calls of one turn. Its labels stay unique across all of the turn's calls. | `src/lib/assistant/chat_tools.py:109-212` |
 | [`ChatUploads`](lib/content/attachments.py.md#interface-ChatUploads) | class | ×1 | ×3 | The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey. | `src/lib/content/attachments.py:131-253` |
 | [`CheckoutReport`](lib/host_files/checkout_watch.py.md#interface-CheckoutReport) | class | ×1 | ×1 | What the watch tells of a checkout. | `src/lib/host_files/checkout_watch.py:55-60` |
 | [`CheckoutWatcher`](lib/host_files/checkout_watch.py.md#interface-CheckoutWatcher) | class | ×1 | ×2 | Tells *on_report* of the checkouts of one watch set, by the paths the caller gave; `replace` swaps the set. | `src/lib/host_files/checkout_watch.py:265-308` |
-| [`ClaudeAccounts`](lib/machine_sync/claude_accounts.py.md#interface-ClaudeAccounts) | class | ×1 | ×1 |  | `src/lib/machine_sync/claude_accounts.py:50-52` |
+| [`ClaudeAccounts`](lib/machine_sync/claude_accounts.py.md#interface-ClaudeAccounts) | class | ×1 | ×1 |  | `src/lib/machine_sync/claude_accounts.py:52-54` |
 | [`ClipboardError`](lib/host_programs/neovim_session.py.md#interface-ClipboardError) | class | ×1 | ×1 | The clipboard could not be read, Neovim shows the message. | `src/lib/host_programs/neovim_session.py:126-127` |
 | [`DecidedEntry`](lib/threads/decision_asks.py.md#interface-DecidedEntry) | class | ×1 | ×5 |  | `src/lib/threads/decision_asks.py:212-219` |
 | [`Deviations`](lib/threads/thread_configs.py.md#interface-Deviations) | class | ×1 | ×1 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/threads/thread_configs.py:44-67` |
@@ -197,6 +197,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`FactoryChanges`](lib/factory_client/factory_changes.py.md#interface-FactoryChanges) | class | ×1 | ×3 | The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop. | `src/lib/factory_client/factory_changes.py:307-428` |
 | [`FactoryPluginMissing`](lib/factory_client/factory_cli.py.md#interface-FactoryPluginMissing) | class | ×1 | ×1 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_client/factory_cli.py:49-50` |
 | [`FedFolders`](lib/previews/preview_plans.py.md#interface-FedFolders) | class | ×1 | ×2 | Where a preview with the data folder *data_dir* and the memory stores *stores* keeps what it is fed. | `src/lib/previews/preview_plans.py:78-108` |
+| [`FigureNotDrawable`](lib/assistant/plot_image.py.md#interface-FigureNotDrawable) | class | ×1 | ×1 | Plotly itself fails on the figure, so the user would see no plot either; the message is for the script's author. | `src/lib/assistant/plot_image.py:74-75` |
 | [`FileWatcher`](lib/host_files/file_watch.py.md#interface-FileWatcher) | class | ×1 | ×2 | Reports changed paths to *on_change* for one watch set that `replace` swaps as a whole. | `src/lib/host_files/file_watch.py:131-213` |
 | [`GRAPH`](lib/storage/storage_namespace.py.md#interface-GRAPH) | constant | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:19` |
 | [`HostChoice`](lib/machine_sync/machines.py.md#interface-HostChoice) | class | ×1 | ×1 | A host the composer lists. `origin` is where its gigachad answers, None while it does not. | `src/lib/machine_sync/machines.py:183-189` |
@@ -230,7 +231,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`PROMPT_MAX_LENGTH`](lib/threads/scheduled_tasks.py.md#interface-PROMPT_MAX_LENGTH) | constant | ×1 | ×1 |  | `src/lib/threads/scheduled_tasks.py:39` |
 | [`ParentDiverged`](lib/content/chat_store.py.md#interface-ParentDiverged) | class | ×1 | ×1 | The parent chat gained pairs after the branch point, so a merge would interleave histories. | `src/lib/content/chat_store.py:39-40` |
 | [`PathNotAllowed`](lib/threads/workbench_chats.py.md#interface-PathNotAllowed) | class | ×1 | ×1 | The path lies outside the user's file roots. | `src/lib/threads/workbench_chats.py:46-47` |
-| [`PlotFailed`](lib/assistant/plots.py.md#interface-PlotFailed) | class | ×1 | ×1 | The script failed or printed no figure; the message says why. | `src/lib/assistant/plots.py:87-88` |
+| [`PlotFailed`](lib/assistant/plots.py.md#interface-PlotFailed) | class | ×1 | ×1 | The script failed or left no figure; the message says why. | `src/lib/assistant/plots.py:111-112` |
 | [`PlotImageFailed`](lib/assistant/plot_image.py.md#interface-PlotImageFailed) | class | ×1 | ×1 | The figure could not be drawn as an image; the message says why. | `src/lib/assistant/plot_image.py:70-71` |
 | [`PluginHost`](lib/host_programs/plugins.py.md#interface-PluginHost) | class | ×1 | ×1 | Starts, watches and stops the servers of the plugins in use. Lives on the event loop. | `src/lib/host_programs/plugins.py:326-454` |
 | [`PostgresKeyRelocator`](lib/content/project_rename.py.md#interface-PostgresKeyRelocator) | class | ×1 | ×1 | Relocates stored documents of one user, rewriting every reference to them in a single Postgres transaction. | `src/lib/content/project_rename.py:343-402` |
@@ -277,7 +278,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`Topics`](lib/factory_client/factory_changes.py.md#interface-Topics) | unknown | ×1 | ×1 |  | `src/lib/factory_client/factory_changes.py` |
 | [`UnsupportedPath`](lib/content/workbench.py.md#interface-UnsupportedPath) | class | ×1 | ×2 | The workbench does not work on what the path names, the message says why. | `src/lib/content/workbench.py:31-32` |
 | [`UpstreamClient`](lib/foundation/upstream.py.md#interface-UpstreamClient) | class | ×1 | ×1 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/foundation/upstream.py:93-159` |
-| [`UsageUnavailable`](lib/model_access/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×1 | genai-host did not answer, or answered something unreadable, and no provider has a recent report. | `src/lib/model_access/provider_usage.py:34-35` |
+| [`UsageUnavailable`](lib/model_access/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×2 | genai-host did not answer, or answered something unreadable, and no provider has a recent report. | `src/lib/model_access/provider_usage.py:39-40` |
 | [`UserSettings`](lib/storage/user_settings.py.md#interface-UserSettings) | class | ×1 | ×5 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/storage/user_settings.py:75-94` |
 | [`View`](lib/content/share_links.py.md#interface-View) | constant | ×1 | ×1 |  | `src/lib/content/share_links.py:35` |
 | [`WorkspacePreview`](lib/previews/workspace_preview.py.md#interface-WorkspacePreview) | class | ×1 | ×2 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/previews/workspace_preview.py:93-104` |
@@ -304,7 +305,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`dump_json`](lib/foundation/json_io.py.md#interface-dump_json) | function | ×1 | ×1 | Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueError when a text cannot be encoded. | `src/lib/foundation/json_io.py:21-27` |
 | [`find_grant`](lib/content/share_links.py.md#interface-find_grant) | function | ×1 | ×2 | What a live secret grants, None for an unknown, rotated or revoked one. | `src/lib/content/share_links.py:134-147` |
 | [`folders_shown`](lib/host_files/file_roots.py.md#interface-folders_shown) | function | ×1 | ×1 | Which folders `FileRoots.tree` lists: the *expanded* ones, everything in the *whole* ones, and the way to both. | `src/lib/host_files/file_roots.py:67-82` |
-| [`forget_report`](lib/model_access/provider_usage.py.md#interface-forget_report) | function | ×1 | ×1 | Drop the last good report of *provider*: it belongs to another account now. | `src/lib/model_access/provider_usage.py:126-129` |
+| [`forget_report`](lib/model_access/provider_usage.py.md#interface-forget_report) | function | ×1 | ×2 | Drop the last good report of *provider*: it belongs to another account now. | `src/lib/model_access/provider_usage.py:163-166` |
 | [`get_preview`](lib/previews/factory_preview.py.md#interface-get_preview) | function | ×1 | ×1 | The preview of *task_id*, None when none was started or it was stopped. | `src/lib/previews/factory_preview.py:162-171` |
 | [`git_text`](lib/foundation/git.py.md#interface-git_text) | function | ×1 | ×3 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/foundation/git.py:71-84` |
 | [`head_cursor`](lib/storage/changes.py.md#interface-head_cursor) | function | ×1 | ×1 | Return this user's highest change sequence, 0 before their first change. | `src/lib/storage/changes.py:89-92` |
@@ -326,11 +327,12 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`prepare_search`](lib/host_files/file_search.py.md#interface-prepare_search) | function | ×1 | ×1 | Have a listing ready for the searches about to come. | `src/lib/host_files/file_search.py:70-72` |
 | [`project_folder`](lib/host_files/project_folder.py.md#interface-project_folder) | function | ×1 | ×1 | The project's linked root, else the first mount named like it, else None. | `src/lib/host_files/project_folder.py:24-28` |
 | [`project_states`](lib/content/project_store.py.md#interface-project_states) | function | ×1 | ×1 | `(slug, state)` of the projects in *slugs*, of every user but *except_user*: for callers that know a folder, not its… | `src/lib/content/project_store.py:83-91` |
-| [`provider_usage`](lib/model_access/provider_usage.py.md#interface-provider_usage) | function | ×1 | ×1 | Usage per provider, the shape the route returns as is. | `src/lib/model_access/provider_usage.py:132-171` |
+| [`provider_usage`](lib/model_access/provider_usage.py.md#interface-provider_usage) | function | ×1 | ×1 | Usage per provider, the shape the route returns as is. | `src/lib/model_access/provider_usage.py:169-208` |
 | [`providers_for_ui`](lib/model_access/model_provider_store.py.md#interface-providers_for_ui) | function | ×1 | ×1 | The stored catalog plus the OpenAI default when `OPENAI_API_KEY` is set. | `src/lib/model_access/model_provider_store.py:44-48` |
 | [`read_text`](lib/storage/data_store.py.md#interface-read_text) | function | ×1 | ×1 |  | `src/lib/storage/data_store.py:115-117` |
 | [`read_text_or_none`](lib/content/attachments.py.md#interface-read_text_or_none) | function | ×1 | ×1 | The UTF-8 text of *path* (universal newlines), `None` when it is not valid UTF-8. | `src/lib/content/attachments.py:59-64` |
 | [`receive`](lib/machine_sync/settings_sync.py.md#interface-receive) | function | ×1 | ×1 | Take over what another host has newer, return what this one has newer. | `src/lib/machine_sync/settings_sync.py:284-290` |
+| [`redeem_reset`](lib/model_access/provider_usage.py.md#interface-redeem_reset) | function | ×1 | ×1 | Spend one banked reset of the Claude login Pi uses; returns Anthropic's result (`reset`, `cooldown`, ...). | `src/lib/model_access/provider_usage.py:72-92` |
 | [`remove_fed_data`](lib/previews/preview_plans.py.md#interface-remove_fed_data) | function | ×1 | ×1 | Remove all a feeding wrote, the stand-in last: while fed data is there, it guards it. | `src/lib/previews/preview_plans.py:194-201` |
 | [`render_theme_css`](lib/host_files/os_theme.py.md#interface-render_theme_css) | function | ×1 | ×1 | CSS overriding the fallback scheme, or None when there is no usable palette file. | `src/lib/host_files/os_theme.py:16-28` |
 | [`repeat`](lib/foundation/background.py.md#interface-repeat) | function | ×1 | ×1 | Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed. | `src/lib/foundation/background.py:22-34` |
@@ -350,7 +352,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`start_recording`](../perf/recorder.py.md#interface-start_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:26` |
 | [`stop_preview`](lib/previews/preview_runtime.py.md#interface-stop_preview) | function | ×1 | ×1 | End the preview of *task_id*: its process groups (SIGTERM, then SIGKILL), its database, its directory. | `src/lib/previews/preview_runtime.py:436-445` |
 | [`stop_recording`](../perf/recorder.py.md#interface-stop_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:27` |
-| [`stream_chat_with_tools`](lib/assistant/chat_tools.py.md#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream a turn that may call the *enabled* tools. | `src/lib/assistant/chat_tools.py:213-227` |
+| [`stream_chat_with_tools`](lib/assistant/chat_tools.py.md#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream a turn that may call the *enabled* tools. | `src/lib/assistant/chat_tools.py:215-229` |
 | [`suffix_of`](lib/content/workbench.py.md#interface-suffix_of) | function | ×1 | ×2 | The file suffix of a new document of *kind*. | `src/lib/content/workbench.py:48-50` |
 | [`sync_library_pdf`](lib/content/attachment_materialize.py.md#interface-sync_library_pdf) | function | ×1 | ×1 | `replace_library_pdf`, skipped when the library copy already equals *content*. Returns the SHA-256 of *content*. | `src/lib/content/attachment_materialize.py:58-63` |
 | [`tally`](../perf/recorder.py.md#interface-tally) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:28` |
@@ -368,7 +370,7 @@ class FileRoots
 
 All access to the user's file-root roots goes through this class.
 
-**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:21-33` · function · ×13 files · ×39 uses
+**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:21-33` · function · ×13 files · ×40 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool
@@ -630,7 +632,7 @@ def stop_owned() -> list[int]
 
 SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids.
 
-**`AccountRefused`** · `src/lib/machine_sync/claude_accounts.py:59-60` · class · ×2 files · ×2 uses
+**`AccountRefused`** · `src/lib/machine_sync/claude_accounts.py:61-62` · class · ×2 files · ×2 uses
 
 ```python
 class AccountRefused(Exception)
@@ -1074,7 +1076,7 @@ Apply each unapplied step in a single transaction.
 Access
 ```
 
-**`AccountUnknown`** · `src/lib/machine_sync/claude_accounts.py:55-56` · class · ×1 files · ×1 uses
+**`AccountUnknown`** · `src/lib/machine_sync/claude_accounts.py:57-58` · class · ×1 files · ×1 uses
 
 ```python
 class AccountUnknown(Exception)
@@ -1211,7 +1213,7 @@ class ChatThreadNotFound(Exception)
 
 The thread asked for by id is not the user's, or the engine lost it.
 
-**`ChatTools`** · `src/lib/assistant/chat_tools.py:109-210` · class · ×1 files · ×1 uses
+**`ChatTools`** · `src/lib/assistant/chat_tools.py:109-212` · class · ×1 files · ×1 uses
 
 ```python
 class ChatTools
@@ -1243,7 +1245,7 @@ class CheckoutWatcher
 
 Tells *on_report* of the checkouts of one watch set, by the paths the caller gave; `replace` swaps the set.
 
-**`ClaudeAccounts`** · `src/lib/machine_sync/claude_accounts.py:50-52` · class · ×1 files · ×1 uses
+**`ClaudeAccounts`** · `src/lib/machine_sync/claude_accounts.py:52-54` · class · ×1 files · ×1 uses
 
 ```python
 class ClaudeAccounts(BaseModel)
@@ -1347,6 +1349,14 @@ class FedFolders
 ```
 
 Where a preview with the data folder *data_dir* and the memory stores *stores* keeps what it is fed.
+
+**`FigureNotDrawable`** · `src/lib/assistant/plot_image.py:74-75` · class · ×1 files · ×1 uses
+
+```python
+class FigureNotDrawable(PlotImageFailed)
+```
+
+Plotly itself fails on the figure, so the user would see no plot either; the message is for the script's author.
 
 **`FileWatcher`** · `src/lib/host_files/file_watch.py:131-213` · class · ×1 files · ×2 uses
 
@@ -1590,13 +1600,13 @@ class PathNotAllowed(Exception)
 
 The path lies outside the user's file roots.
 
-**`PlotFailed`** · `src/lib/assistant/plots.py:87-88` · class · ×1 files · ×1 uses
+**`PlotFailed`** · `src/lib/assistant/plots.py:111-112` · class · ×1 files · ×1 uses
 
 ```python
 class PlotFailed(Exception)
 ```
 
-The script failed or printed no figure; the message says why.
+The script failed or left no figure; the message says why.
 
 **`PlotImageFailed`** · `src/lib/assistant/plot_image.py:70-71` · class · ×1 files · ×1 uses
 
@@ -1977,7 +1987,7 @@ class UpstreamClient
 
 One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout.
 
-**`UsageUnavailable`** · `src/lib/model_access/provider_usage.py:34-35` · class · ×1 files · ×1 uses
+**`UsageUnavailable`** · `src/lib/model_access/provider_usage.py:39-40` · class · ×1 files · ×2 uses
 
 ```python
 class UsageUnavailable(RuntimeError)
@@ -2196,7 +2206,7 @@ Which folders `FileRoots.tree` lists: the *expanded* ones, everything in the *wh
 The folders directly in an expanded one are listed too, so that opening one of them next needs no wait.
 The paths are only compared with those of listed folders, so one outside the roots shows nothing.
 
-**`forget_report`** · `src/lib/model_access/provider_usage.py:126-129` · function · ×1 files · ×1 uses
+**`forget_report`** · `src/lib/model_access/provider_usage.py:163-166` · function · ×1 files · ×2 uses
 
 ```python
 def forget_report(provider: str) -> None
@@ -2393,7 +2403,7 @@ def project_states(pool: ConnectionPool, slugs: list[str], *, except_user: UUID 
 
 `(slug, state)` of the projects in *slugs*, of every user but *except_user*: for callers that know a folder, not its owner.
 
-**`provider_usage`** · `src/lib/model_access/provider_usage.py:132-171` · function · ×1 files · ×1 uses
+**`provider_usage`** · `src/lib/model_access/provider_usage.py:169-208` · function · ×1 files · ×1 uses
 
 ```python
 def provider_usage(refresh: bool = False) -> dict[str, Any]
@@ -2435,6 +2445,16 @@ def receive(pool: ConnectionPool, user_id: UUID, incoming: Changes) -> Changes
 ```
 
 Take over what another host has newer, return what this one has newer.
+
+**`redeem_reset`** · `src/lib/model_access/provider_usage.py:72-92` · function · ×1 files · ×1 uses
+
+```python
+def redeem_reset(grant_id: str, request_id: str) -> str
+```
+
+Spend one banked reset of the Claude login Pi uses; returns Anthropic's result (`reset`, `cooldown`, ...).
+
+Raises `UsageUnavailable`. A repeated *request_id* redeems once.
 
 **`remove_fed_data`** · `src/lib/previews/preview_plans.py:194-201` · function · ×1 files · ×1 uses
 
@@ -2599,7 +2619,7 @@ Nothing to stop is fine. `PreviewError` when the database cannot be dropped: the
 
 Defined in [`perf/recorder.py`](../perf/recorder.py.md#interface-stop_recording)
 
-**`stream_chat_with_tools`** · `src/lib/assistant/chat_tools.py:213-227` · function · ×1 files · ×1 uses
+**`stream_chat_with_tools`** · `src/lib/assistant/chat_tools.py:215-229` · function · ×1 files · ×1 uses
 
 ```python
 async def stream_chat_with_tools(

@@ -161,6 +161,32 @@ describe("Pi's catalog store", () => {
   });
 });
 
+describe("switching the Claude account", () => {
+  const realFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+  });
+
+  test("bills the next completion to the login auth.json holds then", async () => {
+    const authPath = join(agentDir, "auth.json");
+    const hold = (access: string) =>
+      writeFile(authPath, JSON.stringify({ anthropic: { type: "oauth", access, refresh: "r", expires: Date.now() + 3_600_000 } }));
+    const sent: (string | null)[] = [];
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      sent.push(new Request(input, init).headers.get("authorization"));
+      return Response.json({ type: "error", error: { type: "invalid_request_error", message: "stop here" } }, { status: 400 });
+    }) as unknown as typeof fetch;
+
+    await hold("sk-ant-oat-first");
+    const [model] = (await listedIds()).filter((id) => id.startsWith("anthropic/"));
+    await expect(complete(model!)).rejects.toMatchObject({ status: 400 });
+    await hold("sk-ant-oat-second");
+    await expect(complete(model!)).rejects.toMatchObject({ status: 400 });
+
+    expect(sent).toEqual(["Bearer sk-ant-oat-first", "Bearer sk-ant-oat-second"]);
+  });
+});
+
 describe("renewLogin", () => {
   const realFetch = globalThis.fetch;
   afterEach(() => {

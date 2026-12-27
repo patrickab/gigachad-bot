@@ -30,18 +30,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AccountRefused`](#interface-AccountRefused) | class | ×2 | ×2 | The change is not possible with the logins as they are; the text says why. | `src/lib/machine_sync/claude_accounts.py:59-60` |
+| [`AccountRefused`](#interface-AccountRefused) | class | ×2 | ×2 | The change is not possible with the logins as they are; the text says why. | `src/lib/machine_sync/claude_accounts.py:61-62` |
 | [`ProfileUnavailable`](login_sync.py.md#interface-ProfileUnavailable) | re-export | ×2 | ×2 | from src/lib/machine_sync/login_sync.py | `src/lib/machine_sync/claude_accounts.py:28` |
-| [`AccountUnknown`](#interface-AccountUnknown) | class | ×1 | ×1 | No parked login has this name. | `src/lib/machine_sync/claude_accounts.py:55-56` |
-| [`ClaudeAccounts`](#interface-ClaudeAccounts) | class | ×1 | ×1 |  | `src/lib/machine_sync/claude_accounts.py:50-52` |
-| [`accounts`](#interface-accounts) | function | ×0 | ×0 |  | `src/lib/machine_sync/claude_accounts.py:78-82` |
-| [`add_login`](#interface-add_login) | function | ×0 | ×0 | Park a newly signed in login, or have Pi use it when it has none or an older one of the same account. | `src/lib/machine_sync/claude_accounts.py:116-133` |
-| [`remove`](#interface-remove) | function | ×0 | ×0 | Forget the parked login *name*, on every host. | `src/lib/machine_sync/claude_accounts.py:145-152` |
-| [`switch`](#interface-switch) | function | ×0 | ×0 | Have Pi use the parked login *name* and park the one it used. | `src/lib/machine_sync/claude_accounts.py:85-113` |
+| [`AccountUnknown`](#interface-AccountUnknown) | class | ×1 | ×1 | No parked login has this name. | `src/lib/machine_sync/claude_accounts.py:57-58` |
+| [`ClaudeAccounts`](#interface-ClaudeAccounts) | class | ×1 | ×1 |  | `src/lib/machine_sync/claude_accounts.py:52-54` |
+| [`accounts`](#interface-accounts) | function | ×0 | ×0 |  | `src/lib/machine_sync/claude_accounts.py:80-84` |
+| [`add_login`](#interface-add_login) | function | ×0 | ×0 | Park a newly signed in login, or have Pi use it when it has none or an older one of the same account. | `src/lib/machine_sync/claude_accounts.py:127-144` |
+| [`remove`](#interface-remove) | function | ×0 | ×0 | Forget the parked login *name*, on every host. | `src/lib/machine_sync/claude_accounts.py:156-163` |
+| [`switch`](#interface-switch) | function | ×0 | ×0 | Have Pi use the parked login *name* and park the one it used. | `src/lib/machine_sync/claude_accounts.py:96-124` |
+| [`while_active`](#interface-while_active) | function | ×0 | ×0 | Hold off a switch during the block, which acts for *name*: refused when Pi uses another account. | `src/lib/machine_sync/claude_accounts.py:88-93` |
 
 <a id="interface-AccountRefused"></a>
 
-**`AccountRefused`** · `src/lib/machine_sync/claude_accounts.py:59-60` · class · ×2 files · ×2 uses
+**`AccountRefused`** · `src/lib/machine_sync/claude_accounts.py:61-62` · class · ×2 files · ×2 uses
 
 ```python
 class AccountRefused(Exception)
@@ -57,7 +58,7 @@ Defined in [`src/lib/machine_sync/login_sync.py`](login_sync.py.md#interface-Pro
 
 <a id="interface-AccountUnknown"></a>
 
-**`AccountUnknown`** · `src/lib/machine_sync/claude_accounts.py:55-56` · class · ×1 files · ×1 uses
+**`AccountUnknown`** · `src/lib/machine_sync/claude_accounts.py:57-58` · class · ×1 files · ×1 uses
 
 ```python
 class AccountUnknown(Exception)
@@ -67,7 +68,7 @@ No parked login has this name.
 
 <a id="interface-ClaudeAccounts"></a>
 
-**`ClaudeAccounts`** · `src/lib/machine_sync/claude_accounts.py:50-52` · class · ×1 files · ×1 uses
+**`ClaudeAccounts`** · `src/lib/machine_sync/claude_accounts.py:52-54` · class · ×1 files · ×1 uses
 
 ```python
 class ClaudeAccounts(BaseModel)
@@ -75,7 +76,7 @@ class ClaudeAccounts(BaseModel)
 
 <a id="interface-accounts"></a>
 
-**`accounts`** · `src/lib/machine_sync/claude_accounts.py:78-82` · function · ×0 files · ×0 uses
+**`accounts`** · `src/lib/machine_sync/claude_accounts.py:80-84` · function · ×0 files · ×0 uses
 
 ```python
 def accounts(pool: ConnectionPool) -> ClaudeAccounts
@@ -83,7 +84,7 @@ def accounts(pool: ConnectionPool) -> ClaudeAccounts
 
 <a id="interface-add_login"></a>
 
-**`add_login`** · `src/lib/machine_sync/claude_accounts.py:116-133` · function · ×0 files · ×0 uses
+**`add_login`** · `src/lib/machine_sync/claude_accounts.py:127-144` · function · ×0 files · ×0 uses
 
 ```python
 def add_login(pool: ConnectionPool, raw_login: object) -> None
@@ -93,7 +94,7 @@ Park a newly signed in login, or have Pi use it when it has none or an older one
 
 <a id="interface-remove"></a>
 
-**`remove`** · `src/lib/machine_sync/claude_accounts.py:145-152` · function · ×0 files · ×0 uses
+**`remove`** · `src/lib/machine_sync/claude_accounts.py:156-163` · function · ×0 files · ×0 uses
 
 ```python
 def remove(pool: ConnectionPool, name: str) -> None
@@ -103,10 +104,20 @@ Forget the parked login *name*, on every host.
 
 <a id="interface-switch"></a>
 
-**`switch`** · `src/lib/machine_sync/claude_accounts.py:85-113` · function · ×0 files · ×0 uses
+**`switch`** · `src/lib/machine_sync/claude_accounts.py:96-124` · function · ×0 files · ×0 uses
 
 ```python
 def switch(pool: ConnectionPool, name: str) -> None
 ```
 
 Have Pi use the parked login *name* and park the one it used.
+
+<a id="interface-while_active"></a>
+
+**`while_active`** · `src/lib/machine_sync/claude_accounts.py:88-93` · function · ×0 files · ×0 uses
+
+```python
+def while_active(pool: ConnectionPool, name: str) -> Iterator[None]
+```
+
+Hold off a switch during the block, which acts for *name*: refused when Pi uses another account.

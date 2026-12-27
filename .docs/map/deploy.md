@@ -52,7 +52,6 @@ The install script copies and enables the production systemd units (service defi
 ## Imported by
 
 - [`genai-host/src/engine/`](genai-host/src/engine.md)
-- [`genai-host/src/gateway/`](genai-host/src/gateway.md)
 - [`genai-host/src/tools/`](genai-host/src/tools.md)
 - [`pi-extensions/`](pi-extensions.md)
 - [`src/frontend/`](src/frontend.md)

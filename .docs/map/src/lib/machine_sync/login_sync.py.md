@@ -40,7 +40,7 @@ Pi's logins, the same on every host of the network: the newest login of a provid
 | [`read_logins`](#interface-read_logins) | function | ×1 | ×3 | Every login in `auth.json`; empty without the file. | `src/lib/machine_sync/login_sync.py:171-181` |
 | [`recorded_account`](#interface-recorded_account) | function | ×1 | ×1 | Whose login Pi's is, also once it ended; asks Anthropic when that was never recorded. | `src/lib/machine_sync/login_sync.py:276-281` |
 | [`shared_login`](#interface-shared_login) | function | ×1 | ×4 | The login when it can be shared, None when it belongs to this machine alone. | `src/lib/machine_sync/login_sync.py:184-189` |
-| [`unchanging_logins`](#interface-unchanging_logins) | function | ×1 | ×3 | Neither ask nor answer the other hosts during the block, so they get only what it ends with. | `src/lib/machine_sync/login_sync.py:239-243` |
+| [`unchanging_logins`](#interface-unchanging_logins) | function | ×1 | ×4 | Neither ask nor answer the other hosts during the block, so they get only what it ends with. | `src/lib/machine_sync/login_sync.py:239-243` |
 | [`HeldLogin`](#interface-HeldLogin) | class | ×0 | ×0 | What a host holds of one provider: the digest of its login, None once removed, and when that changed. | `src/lib/machine_sync/login_sync.py:108-117` |
 | [`KeyLogin`](#interface-KeyLogin) | class | ×0 | ×0 |  | `src/lib/machine_sync/login_sync.py:100-102` |
 | [`LOOK_SECONDS`](#interface-LOOK_SECONDS) | constant | ×0 | ×0 |  | `src/lib/machine_sync/login_sync.py:69` |
@@ -173,7 +173,7 @@ The login when it can be shared, None when it belongs to this machine alone.
 
 <a id="interface-unchanging_logins"></a>
 
-**`unchanging_logins`** · `src/lib/machine_sync/login_sync.py:239-243` · function · ×1 files · ×3 uses
+**`unchanging_logins`** · `src/lib/machine_sync/login_sync.py:239-243` · function · ×1 files · ×4 uses
 
 ```python
 def unchanging_logins(pool: ConnectionPool) -> Iterator[Connection]

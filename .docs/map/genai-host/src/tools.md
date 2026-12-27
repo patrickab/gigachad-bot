@@ -42,6 +42,7 @@ A finding is a problem an agent noticed in a repository while working on somethi
 | [`chatTools.ts`](tools/chatTools.ts.md)             | Lets chat completions call a small set of the app's agent tools without an agent thread. |
 | [`childEnv.ts`](tools/childEnv.ts.md)               | Decides what processes started by genai-host inherit: an environment without secrets, and a systemd scope of their own. |
 | [`deps.ts`](tools/deps.ts.md)                       | Defines what every agent tool gets from genai-host: sessions, waking, publishing, secrets and calls to the backend. |
+| [`edits.ts`](tools/edits.ts.md)                     | Exact text replacements by which an agent changes a text it wrote before (`plot.ts`, `widget.ts`) instead of sending it… |
 | [`findings.ts`](tools/findings.ts.md)               | The `report_finding` tool of gigachad's MCP tool server: a chat reports what it noticed while working. |
 | [`host.ts`](tools/host.ts.md)                       | Starts the MCP tool server that gives agent threads gigachad's own tools, and ends the sessions' browsers and terminals. |
 | [`index.ts`](tools/index.ts.md)                     | The list of the agent tool modules genai-host's tool server offers, all but the `intercom` tool. |

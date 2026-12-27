@@ -39,13 +39,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`handleGateway`](#interface-handleGateway) | constant | ×1 | ×1 | The gateway routes of this genai-host. | `genai-host/src/gateway/index.ts:110` |
-| [`GatewayHandler`](#interface-GatewayHandler) | type | ×0 | ×0 |  | `genai-host/src/gateway/index.ts:25` |
-| [`createGateway`](#interface-createGateway) | function | ×0 | ×0 | The gateway routes over `bridge`; `pinnedModel` replaces the model of every chat completion. | `genai-host/src/gateway/index.ts:76-107` |
+| [`handleGateway`](#interface-handleGateway) | constant | ×1 | ×1 | The gateway routes of this genai-host. | `genai-host/src/gateway/index.ts:121` |
+| [`GatewayHandler`](#interface-GatewayHandler) | type | ×0 | ×0 |  | `genai-host/src/gateway/index.ts:26` |
+| [`createGateway`](#interface-createGateway) | function | ×0 | ×0 | The gateway routes over `bridge`; `pinnedModel` replaces the model of every chat completion. | `genai-host/src/gateway/index.ts:77-118` |
 
 <a id="interface-handleGateway"></a>
 
-**`handleGateway`** · `genai-host/src/gateway/index.ts:110` · constant · ×1 files · ×1 uses
+**`handleGateway`** · `genai-host/src/gateway/index.ts:121` · constant · ×1 files · ×1 uses
 
 ```ts
 export const handleGateway: GatewayHandler
@@ -55,7 +55,7 @@ The gateway routes of this genai-host.
 
 <a id="interface-GatewayHandler"></a>
 
-**`GatewayHandler`** · `genai-host/src/gateway/index.ts:25` · type · ×0 files · ×0 uses
+**`GatewayHandler`** · `genai-host/src/gateway/index.ts:26` · type · ×0 files · ×0 uses
 
 ```ts
 export type GatewayHandler
@@ -63,7 +63,7 @@ export type GatewayHandler
 
 <a id="interface-createGateway"></a>
 
-**`createGateway`** · `genai-host/src/gateway/index.ts:76-107` · function · ×0 files · ×0 uses
+**`createGateway`** · `genai-host/src/gateway/index.ts:77-118` · function · ×0 files · ×0 uses
 
 ```ts
 export function createGateway(bridge: CompletionBridge, pinnedModel?: string): GatewayHandler

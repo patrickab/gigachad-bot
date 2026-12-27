@@ -8,8 +8,8 @@ Consumes:
 Provides:
 - After a confirmed change editing ends once the save reports success; otherwise the typed text stays in the editor
 - An optional reason line saved together with the text
+- A signal when a click or Enter opens the editor, not for one that starts open, so a caller can keep what the shown value belonged to
 - Links, buttons and text selection inside a rendered value keep working without opening the editor
-- A value marked as loading shows as loading and opens no editor; an editor that is already open stays with what was typed
 
 Invariants:
 - The save callback must resolve to false on failure, never reject: a rejection leaves the editor locked as saving

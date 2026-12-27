@@ -18,6 +18,7 @@
  *   test starts (`BUN_OPTIONS`). Those also share the user's cache of transpiled files: a test's own `HOME` starts empty
  * - The user's cache of the plugin files Pi compiled (`PI_COMPILE_CACHE`): with an empty one the first Pi of every test
  *   file compiles them all again
+ * - A short wait for an engine service that may be starting (`FACTORY_ENGINE_WAIT_MS`): tests start theirs before they connect
  * - No factory role variables: a test starts as no factory role, so a run from an agent's session inherits none (its
  *   own tests set the ones they need)
  * - Every test runs as if inside a booked command (`FACTORY_SLOT_HELD` set, `FACTORY_TEST_JOBS` not), whether or not the
@@ -58,6 +59,7 @@ process.env.BUN_OPTIONS = `--preload=${join(import.meta.dirname, "pi", "test-pre
 process.env.BUN_RUNTIME_TRANSPILER_CACHE_PATH ??= join(homedir(), ".bun", "install", "cache", "@t@");
 process.env.GENAI_HOST_TOKEN_FILE = join(runFolder, "genai-host.token");
 process.env.FACTORY_MACHINE_SAMPLER = "off";
+process.env.FACTORY_ENGINE_WAIT_MS = "300";
 process.env.FACTORY_SLOT_HELD = "1";
 delete process.env.FACTORY_TEST_JOBS;
 Object.assign(process.env, { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "maintenance.auto", GIT_CONFIG_VALUE_0: "false" });

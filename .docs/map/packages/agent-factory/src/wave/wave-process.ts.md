@@ -66,14 +66,14 @@ Facts:
 | [`Chooser`](#interface-Chooser) | type | ×2 | ×8 | Chooses a stage change from the wave's fold read under its log lock. | `packages/agent-factory/src/wave/wave-process.ts:45` |
 | [`Next`](#interface-Next) | type | ×2 | ×6 | What one look at the wave asks for next: another look now, a wait for a poke, or the end (the wave rests). | `packages/agent-factory/src/wave/wave-process.ts:25` |
 | [`choice`](#interface-choice) | function | ×2 | ×35 |  | `packages/agent-factory/src/wave/wave-process.ts:47-49` |
-| [`isJobRunning`](#interface-isJobRunning) | function | ×2 | ×4 | Whether the background job `kind` runs; without `kind`, whether any does. | `packages/agent-factory/src/wave/wave-process.ts:144-146` |
+| [`isJobRunning`](#interface-isJobRunning) | function | ×2 | ×5 | Whether the background job `kind` runs; without `kind`, whether any does. | `packages/agent-factory/src/wave/wave-process.ts:144-146` |
 | [`moveStage`](#interface-moveStage) | function | ×2 | ×7 | The one stage change of the runner: a compare-and-append on `from` (`appendWaveEvents`), the change chosen under the… | `packages/agent-factory/src/wave/wave-process.ts:62-82` |
 | [`releaseReviewSlot`](#interface-releaseReviewSlot) | function | ×2 | ×4 | Releases the held review folder, its HEAD detached so the central branch is free; idempotent. | `packages/agent-factory/src/wave/wave-process.ts:122-126` |
 | [`reviewEachDeps`](#interface-reviewEachDeps) | constant | ×2 | ×2 | The review queue's process-wide part (`review-each.ts`). | `packages/agent-factory/src/wave/wave-process.ts:175-180` |
 | [`runInBackground`](#interface-runInBackground) | function | ×2 | ×3 | Runs `job` in the background unless the job `kind` runs or the runner stops. A job that answers true changed what the… | `packages/agent-factory/src/wave/wave-process.ts:153-167` |
 | [`stopped`](#interface-stopped) | constant | ×2 | ×3 | Aborted when the runner stops: the launch of a task in progress is undone, no further one starts. | `packages/agent-factory/src/wave/wave-process.ts:32` |
 | [`targetConfig`](#interface-targetConfig) | function | ×2 | ×3 | The rules of the target's tip. | `packages/agent-factory/src/wave/wave-process.ts:102-105` |
-| [`MARKER_POLL_MS`](#interface-MARKER_POLL_MS) | constant | ×1 | ×1 | How often the wait looks for the poke marker. | `packages/agent-factory/src/wave/wave-process.ts:22` |
+| [`MARKER_POLL_MS`](#interface-MARKER_POLL_MS) | constant | ×1 | ×1 | How often the wait looks for the poke marker, which costs one stat. | `packages/agent-factory/src/wave/wave-process.ts:22` |
 | [`StageChoice`](#interface-StageChoice) | type | ×1 | ×1 | A stage change: where to, why, and the events that go before its `stage` event. `built`: that event says the wave is… | `packages/agent-factory/src/wave/wave-process.ts:42` |
 | [`holdReviewSlot`](#interface-holdReviewSlot) | function | ×1 | ×3 | The review folder: the pi-slot this process holds for the wave, else one leased on the wave's central branch. Null when… | `packages/agent-factory/src/wave/wave-process.ts:112-119` |
 | [`reviewJob`](#interface-reviewJob) | constant | ×1 | ×1 | The background job of the review of the task `taskId`. | `packages/agent-factory/src/wave/wave-process.ts:139` |
@@ -135,7 +135,7 @@ export function choice(to: WaveStage, reason: WaveReason | null, detail: string 
 
 <a id="interface-isJobRunning"></a>
 
-**`isJobRunning`** · `packages/agent-factory/src/wave/wave-process.ts:144-146` · function · ×2 files · ×4 uses
+**`isJobRunning`** · `packages/agent-factory/src/wave/wave-process.ts:144-146` · function · ×2 files · ×5 uses
 
 ```ts
 export function isJobRunning(kind?: JobKind): boolean
@@ -218,7 +218,7 @@ The rules of the target's tip.
 export const MARKER_POLL_MS
 ```
 
-How often the wait looks for the poke marker.
+How often the wait looks for the poke marker, which costs one stat.
 
 <a id="interface-StageChoice"></a>
 

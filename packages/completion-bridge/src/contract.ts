@@ -132,8 +132,14 @@ export interface Completer {
 
 export type UsageWindow = "5h" | "7d" | "week" | "month" | "api";
 export type UsageLimit = { window: UsageWindow; label?: string; usedPercent: number; resetsAt: string | null };
-export type UsageReport = { provider: string; limits?: UsageLimit[]; error?: { message: string; status: number } };
+/** Banked rate-limit resets of a subscription that can be redeemed now. `model`: a model's own weekly limit. */
+export type UsageReset = { id: string; kind: "5h" | "weekly" | "model" | "full"; count: number; endsAt: string | null };
+export type UsageReport = { provider: string; limits?: UsageLimit[]; resets?: UsageReset[]; error?: { message: string; status: number } };
 export type UsageBody = { fetchedAt: string; reports: UsageReport[] };
+/** `requestId` makes a repeated request redeem once. */
+export type ResetRedemption = { grantId: string; requestId: string };
+export const RESET_RESULTS = ["reset", "already_used", "not_limited", "cooldown", "ineligible", "unavailable"] as const;
+export type ResetResult = (typeof RESET_RESULTS)[number];
 
 /** Completions plus the catalogue and the quota: what genai-host holds. */
 export interface CompletionBridge extends Completer {
@@ -146,6 +152,8 @@ export interface CompletionBridge extends Completer {
   serves(model: string): Promise<boolean>;
   /** The providers' quotas, cached 60 s with failures included; `refresh` bypasses the cache. */
   usage(options?: { refresh?: boolean }): Promise<UsageBody>;
+  /** Spend one banked reset of the Anthropic login in use now; the next `usage` reads anew. */
+  redeemUsageReset(redemption: ResetRedemption): Promise<ResetResult>;
 }
 
 /** An upstream or request failure with a known HTTP status; any other error is an internal failure. */

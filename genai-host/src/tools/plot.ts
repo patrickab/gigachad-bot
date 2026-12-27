@@ -9,6 +9,7 @@
 // - A chat (role `chat`) passes only a script; a draft's number, title and script and a shown plot are the result's structured content
 // - A call with `draft` and `edits` draws a new draft from that one's script with exact text replaced
 // - A failed script answers its error and gets a number too, so its agent repairs it by `edits`; it cannot be shown
+// - A draft with rotated markers names Plotly's angle: half of the vector fields models drew pointed the wrong way, unnoticed
 // - The description holds the owner's rules for a plot's style: change their wording only on the owner's word
 import { readFile, stat } from "node:fs/promises";
 import type { Json } from "harness-bridge";
@@ -17,15 +18,17 @@ import { isRecord } from "../json.ts";
 import { BackendError } from "./backend.ts";
 import type { ToolFactory } from "./deps.ts";
 import { CHAT_ROLE } from "./chatTools.ts";
+import { applyEdits, EditRefused, EDITS_SCHEMA, hasEdits, readEdits } from "./edits.ts";
 import { workspaceFile } from "./preview.ts";
-import { applyEdits, EditRefused, EDITS_SCHEMA, readEdits } from "./widget.ts";
 
 const TOOL_NAME = "show_plot";
 const MAX_TITLE_LENGTH = 80;
 const DEFAULT_TITLE = "Plot";
 /** A larger figure is refused: the page draws it whole and a saved one is a document. */
-const MAX_FIGURE_BYTES = 8 * 1024 * 1024;
+const MAX_FIGURE_BYTES = 16 * 1024 * 1024;
 const HTTP_UNPROCESSABLE = 422;
+/** So many scripts in a row that were not drawn, and their agent is told to stop repairing. */
+const MAX_REPAIRS = 2;
 /** Figures of drafts kept over all sessions; an older one has to be drawn again. */
 const MAX_DRAFT_BYTES = 64 * 1024 * 1024;
 
@@ -54,6 +57,7 @@ numpy, plotly, polars. No pandas: plotly.express takes a polars DataFrame, never
 - Use concise titles/descriptions and readable axis labels with units where relevant.
 - Use subplots when they make a comparison/concept-decomposition clearer.
 - Do not mix unrelated color scales unless required by the data.
+- Always design for light mode: colors that read well on white paper, because plots go into reports. In dark mode the host adapts the colors by itself.
 - Never hardcode the page background, because the host provides theme-aware background and typography.
 
 # Script and output
@@ -95,6 +99,18 @@ function figureTitle(figure: Figure): string {
   return firstLine.slice(0, MAX_TITLE_LENGTH) || DEFAULT_TITLE;
 }
 
+const MARKER_ANGLE_NOTE = "Check the arrows: Plotly's marker.angle is 0 for up and turns clockwise. For a vector (u, v) it is np.degrees(np.arctan2(u, v)), not arctan2(v, u), and without angleref=\"previous\", which adds the direction from the point before. Compare a few arrows in the plot with the field.";
+
+/** What a figure is likely to get wrong without an error, for the answer to its draft. */
+function noteOn(figure: Figure): string {
+  const isRotated = (figure.data as Json[]).some((trace) => {
+    const marker = isRecord(trace) ? trace.marker : undefined;
+    // One angle for all is a shape, an angle per point a direction
+    return isRecord(marker) && typeof marker.angle === "object" && marker.angle !== null;
+  });
+  return isRotated ? MARKER_ANGLE_NOTE : "";
+}
+
 interface Draft {
   title: string;
   /** Null for a figure file. */
@@ -108,6 +124,8 @@ export const plotTools: ToolFactory = (deps) => {
   /** By session, then by number. */
   const drafts = new Map<string, Map<number, Draft>>();
   const lastNumbers = new Map<string, number>();
+  /** By session: scripts not drawn since the last one that was. */
+  const failures = new Map<string, number>();
   /** Every kept draft, the oldest first. */
   let kept: { session: string; number: number; bytes: number }[] = [];
   let keptBytes = 0;
@@ -129,18 +147,30 @@ export const plotTools: ToolFactory = (deps) => {
 
   function failedDraft(session: string, { title, script }: { title: string; script: string }, reason: string): ToolResult {
     const number = rememberDraft(session, { title, script, figure: null, bytes: Buffer.byteLength(script) });
-    return refusal(`Draft ${number} was not drawn. Fix a small mistake with \`draft: ${number}\` and \`edits\`, else start over with a new \`script\`.\n${reason}`);
+    const inRow = (failures.get(session) ?? 0) + 1;
+    failures.set(session, inRow);
+    const advice = inRow < MAX_REPAIRS
+      ? `Fix a small mistake with \`draft: ${number}\` and \`edits\`, else start over with a new \`script\`.`
+      : `That is failure ${inRow} in a row: stop repairing it, start over with a new, simpler \`script\`.`;
+    return refusal(`Draft ${number} was not drawn. ${advice}\n${reason}`);
   }
 
-  async function draftAnswer(number: number, figure: Figure, signal: AbortSignal): Promise<ToolResult> {
+  /** The figure as a PNG, or why there is none. An error of the figure itself (422) is thrown: the user would see no plot either. */
+  async function drawImage(figure: Figure, signal: AbortSignal): Promise<{ data: string } | { fault: string }> {
     try {
-      const { data } = await deps.requestBackend<{ data: string }>("POST", "/plots/image", { body: { figure }, signal });
-      const text = `This is draft ${number}. Show it with \`draft: ${number}\`, adjust it with \`draft: ${number}\` and \`edits\`, or start over with a new \`script\`.`;
-      return { text, images: [{ data, mimeType: "image/png" }] };
+      return await deps.requestBackend<{ data: string }>("POST", "/plots/image", { body: { figure }, signal });
     } catch (error) {
-      if (!(error instanceof BackendError)) throw error;
-      return { text: `This is draft ${number}. The script works, but no image of it could be drawn: ${error.message}\nThat is a fault of gigachad, not of the script: do not look for another way to draw it. Show it with \`draft: ${number}\` and tell the user that you have not seen the plot.` };
+      if (!(error instanceof BackendError) || error.status === HTTP_UNPROCESSABLE) throw error;
+      return { fault: error.message };
     }
+  }
+
+  function draftAnswer(number: number, image: { data: string } | { fault: string }): ToolResult {
+    if ("data" in image) {
+      const text = `This is draft ${number}. Show it with \`draft: ${number}\`, adjust it with \`draft: ${number}\` and \`edits\`, or start over with a new \`script\`.`;
+      return { text, images: [{ data: image.data, mimeType: "image/png" }] };
+    }
+    return { text: `This is draft ${number}. The script works, but no image of it could be drawn: ${image.fault}\nThat is a fault of gigachad, not of the script: do not look for another way to draw it. Show it with \`draft: ${number}\` and tell the user that you have not seen the plot.` };
   }
 
   const title = { type: "string", description: "Short name that says what the plot shows; pass it with the script" };
@@ -184,8 +214,7 @@ export const plotTools: ToolFactory = (deps) => {
       // Some models pass a number as text
       const number = Number(asked ?? NaN);
       let editedTitle = "";
-      // Some models fill every field: no edits are none
-      if (input.edits !== undefined && input.edits !== null && !(Array.isArray(input.edits) && input.edits.length === 0)) {
+      if (hasEdits(input.edits)) {
         if (script !== null || file !== null) return refusal("Pass either `edits` or a whole new `script` or `file`.");
         const from = asked === undefined ? lastNumbers.get(session) : number;
         const edited = from === undefined ? undefined : ofSession.get(from);
@@ -239,9 +268,19 @@ export const plotTools: ToolFactory = (deps) => {
       const bytes = Buffer.byteLength(JSON.stringify(figure));
       const drafted = { title: title || editedTitle || figureTitle(figure), script };
       if (bytes > MAX_FIGURE_BYTES) return script === null ? tooLarge() : failedDraft(session, { ...drafted, script }, TOO_LARGE);
+      let image: { data: string } | { fault: string };
+      try {
+        image = await drawImage(figure, signal);
+      } catch (error) {
+        if (!(error instanceof BackendError)) throw error;
+        return script === null ? refusal(error.detail) : failedDraft(session, { ...drafted, script }, error.detail);
+      }
+      failures.delete(session);
       const drawn = rememberDraft(session, { ...drafted, figure, bytes });
-      const answer = await draftAnswer(drawn, figure, signal);
-      return role === CHAT_ROLE ? { ...answer, structured: { draft: drawn, ...drafted } } : answer;
+      const answer = draftAnswer(drawn, image);
+      const note = noteOn(figure);
+      if (role === CHAT_ROLE) return { ...answer, structured: { draft: drawn, ...drafted, note } };
+      return note ? { ...answer, text: `${answer.text}\n${note}` } : answer;
     },
   };
   return [tool];

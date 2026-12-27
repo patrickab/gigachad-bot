@@ -127,9 +127,9 @@ Facts:
 | [`MESSAGES_COMMAND`](#interface-MESSAGES_COMMAND) | constant | ×1 | ×1 | Asks a runner to do what the coder's waiting messages ask for, which it does after every command. | `packages/agent-factory/src/task/thread-task.ts:158` |
 | [`NEWS_POLL_MS`](#interface-NEWS_POLL_MS) | constant | ×1 | ×1 | How often a runner looks for the task's signal and new inbox lines, which costs no read of the session log. | `packages/agent-factory/src/task/thread-task.ts:135` |
 | [`ThreadTaskInput`](#interface-ThreadTaskInput) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/thread-task.ts:169-202` |
-| [`cancelWithoutRunner`](#interface-cancelWithoutRunner) | function | ×1 | ×1 | Ends the task `cancelled` in its log, or `done` when its merge landed (`cancelLeftTask`), then the turn a dead runner… | `packages/agent-factory/src/task/thread-task.ts:929-947` |
+| [`cancelWithoutRunner`](#interface-cancelWithoutRunner) | function | ×1 | ×1 | Ends the task `cancelled` in its log, or `done` when its merge landed (`cancelLeftTask`), then the turn a dead runner… | `packages/agent-factory/src/task/thread-task.ts:934-952` |
 | [`engineReason`](#interface-engineReason) | constant | ×1 | ×1 | The reason of a task blocked because it lost the engine, or the message pools without which its coder cannot ask. | `packages/agent-factory/src/task/thread-task.ts:151` |
-| [`runThreadTask`](#interface-runThreadTask) | function | ×1 | ×1 | Runs `argument` (a `/factory` verb or a message for the coder) on the task's thread until the task rests after it left… | `packages/agent-factory/src/task/thread-task.ts:213-289` |
+| [`runThreadTask`](#interface-runThreadTask) | function | ×1 | ×1 | Runs `argument` (a `/factory` verb or a message for the coder) on the task's thread until the task rests after it left… | `packages/agent-factory/src/task/thread-task.ts:213-294` |
 
 <a id="interface-FETCH_INTERVAL_MS"></a>
 
@@ -171,7 +171,7 @@ export interface ThreadTaskInput
 
 <a id="interface-cancelWithoutRunner"></a>
 
-**`cancelWithoutRunner`** · `packages/agent-factory/src/task/thread-task.ts:929-947` · function · ×1 files · ×1 uses
+**`cancelWithoutRunner`** · `packages/agent-factory/src/task/thread-task.ts:934-952` · function · ×1 files · ×1 uses
 
 ```ts
 export async function cancelWithoutRunner(taskRecord: TaskRecord): Promise<void>
@@ -192,7 +192,7 @@ The reason of a task blocked because it lost the engine, or the message pools wi
 
 <a id="interface-runThreadTask"></a>
 
-**`runThreadTask`** · `packages/agent-factory/src/task/thread-task.ts:213-289` · function · ×1 files · ×1 uses
+**`runThreadTask`** · `packages/agent-factory/src/task/thread-task.ts:213-294` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runThreadTask(input: ThreadTaskInput, argument: string): Promise<number>

@@ -2,6 +2,79 @@
 
 # 2026-12-27
 
+## feat(usage): redeem Claude limit resets and bill chats to active account
+
+*Interactive session*
+
+- Spend a banked Claude limit reset from the Usage panel: ⚡ marks `anthropic` when the active account has one
+- Switching the Claude account now applies to chat billing from the next request
+- Usage rows show every limit (e.g. `5h 55% 7d 96%`), and the collapsed header no longer shows a percentage
+- An account icon beside `anthropic` opens the account list below the row
+
+<details><summary>What changed</summary>
+
+- genai-host sends all completions through Pi instead of routing Anthropic through OMP's separate login
+- New `POST /api/provider-usage/reset`, refused if the account was switched in the meantime; an unconfirmed reset is retried under the same request id
+
+</details>
+
+## feat(ui): widen light theme levels and soften the composer's edge
+
+*Interactive session*
+
+- The light theme is less bright, and background, sidebar, cards and menus are easier to tell apart
+- The composer's shadow is much softer in both themes
+- The composer's outline in light theme is a quiet hairline instead of a dark line
+
+<details><summary>What changed</summary>
+
+- Light surface levels are now 94.8%, 97.6% and 100% lightness (before: 96.5%, 98.5%, 99.8%), also in the custom theme defaults and the code map viewer
+- The faintest greys and the warning color are slightly darker in light theme to stay readable
+- PDFs shown on light paper in dark mode get slightly darker paper
+- The composer has its own line color, `--composer-line`
+
+</details>
+
+## feat(plots): report-ready colors, clearer errors and tolerant edits
+
+*Interactive session*
+
+- Plots fail far less often: small slips in an edit are understood, and models learn what went wrong and when to start over
+- A plot that would crash in your browser is no longer passed off as finished
+- Plots are designed for light mode, ready for reports. In dark mode the app inverts their colors, so text stays readable on every box. Color scales are never changed
+- Copy and Download give you the plot in its original colors on white, also in dark mode, exactly as you left it: zoom, buttons and sliders included
+- Larger plots fit, up to 16 MB
+
+<details><summary>What changed</summary>
+
+- `genai-host/src/tools/edits.ts` holds the text edits shared by `show_plot` and `show_widget`: other indentation, closest lines in a refusal
+- A figure Plotly itself fails on is a failed draft (422); an image that cannot be drawn for another reason, e.g. an unreachable map server, is not (503)
+- Only `fig` counts as a script's result; slow scripts name their line; traces no animation frame changes are sent once
+- A note tells the model how Plotly measures marker angles when a draft has rotated markers
+- `plotTheme.ts` has one inversion for all colors on dark cards, which keeps the proportion of every contrast; color scales and what is drawn on them stay as written
+- An exported plot takes over every difference between what Plotly was given and what it holds now
+
+</details>
+
+## perf(tests): replace fixed waits in the gates and the factory
+
+*Interactive session*
+
+- A stopped wave whose map update is still running now ends right after it, instead of sleeping up to 10 s
+- Small `factory/gates.sh` runs start faster: a minimal one takes about 55 ms instead of 240 ms
+- The factory notices news, finished steps and ended processes sooner
+- Full test runs are slightly faster: about 120 s instead of 126 s, averaged over two runs each
+
+<details><summary>What changed</summary>
+
+- `factory/gates.sh` and its owner process wake each other over named pipes instead of polling
+- Long Python test files start first, and files that mostly wait are spread over the workers test by test (`conftest.py`)
+- Shorter polls in `packages/agent-factory`, and a tests-only `FACTORY_ENGINE_WAIT_MS`
+- New regression test for the wave runner's wait
+- Known: `tool-server.test.ts` still fails now and then, with the old code too
+
+</details>
+
 ## feat(ui): set the composer's color between question and answer
 
 *Interactive session*

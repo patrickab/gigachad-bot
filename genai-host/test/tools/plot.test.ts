@@ -126,7 +126,7 @@ test.each<{ [key: string]: string }>([
 });
 
 test("a draft whose image cannot be drawn says so instead of failing", async () => {
-  image = () => { throw new BackendError(422, "No Chrome is installed"); };
+  image = () => { throw new BackendError(503, "No Chrome is installed"); };
 
   const result = await server.callTool("show_plot", { title: "Sine", script: "print(1)" });
 
@@ -148,7 +148,7 @@ test("a chat gets the shown figure as the result, publishes no part and passes n
   const result = await tool!.call({ draft: 1 }, context);
 
   expect(file.isError).toBe(true);
-  expect(draft.structured).toEqual({ ...plot, draft: 1 });
+  expect(draft.structured).toEqual({ ...plot, draft: 1, note: "" });
   expect(result.structured).toEqual({ ...plot, figure: FIGURE });
   expect(shown).toEqual([]);
 });
@@ -208,10 +208,45 @@ test.each<[string, { [key: string]: Json }, string]>([
   expect(JSON.stringify(result)).toContain(reason);
 });
 
+test("a second script in a row that is not drawn is to be thrown away, until one is drawn", async () => {
+  const advice: boolean[] = [];
+  for (const works of [false, false, true, false]) {
+    draw = () => { if (!works) throw new BackendError(422, "NameError", "NameError"); return FIGURE; };
+    advice.push(JSON.stringify(await server.callTool("show_plot", { title: "Sine", script: "a" })).includes("stop repairing"));
+  }
+  expect(advice).toEqual([false, true, false, false]);
+});
+
+test.each<[string, { [key: string]: Json }, boolean]>([
+  ["an angle per point", { angle: [0, 90] }, true],
+  ["packed angles", { angle: { dtype: "f4", bdata: "AAAAAA==" } }, true],
+  ["one angle for all", { angle: 45 }, false],
+  ["an angle per point on top of the line's", { angle: [0, 90], angleref: "previous" }, true],
+  ["arrows along a line", { angleref: "previous" }, false],
+  ["no angle", {}, false],
+])("a draft with %s gets the note on marker angles only where it is a direction", async (_case, marker, isNoted) => {
+  draw = () => ({ data: [{ marker }], layout: {} });
+  const draft = JSON.stringify(await server.callTool("show_plot", { title: "Field", script: "a" }));
+  expect(draft.includes("turns clockwise")).toBe(isNoted);
+});
+
+test("a figure Plotly fails on is a failed draft: it can be repaired, not shown", async () => {
+  image = () => { throw new BackendError(422, "x mixes numbers and lists", "x mixes numbers and lists"); };
+  const draft = await server.callTool("show_plot", { title: "Sine", script: "a" });
+  expect(draft.isError).toBe(true);
+  expect(JSON.stringify(draft)).toContain("Draft 1 was not drawn.");
+  expect(JSON.stringify(draft)).toContain("x mixes numbers and lists");
+  expect((await server.callTool("show_plot", { draft: 1 })).isError).toBe(true);
+  expect(shown).toEqual([]);
+});
+
 test("empty edits next to a script or a draft count as none", async () => {
   await server.callTool("show_plot", { title: "Sine", script: "a", edits: [] });
   await server.callTool("show_plot", { draft: 1, edits: [] });
-  expect(shown).toHaveLength(1);
+  await server.callTool("show_plot", { title: "Sine", script: "b", edits: "[]" });
+  expect((await server.callTool("show_plot", { draft: 1, edits: "[]" })).isError).toBeFalsy();
+  expect((await server.callTool("show_plot", { draft: 1, edits: "[{" })).isError).toBe(true);
+  expect(shown).toHaveLength(2);
 });
 
 test("a draft of null counts as none: edits change the latest draft", async () => {
@@ -224,7 +259,7 @@ test("a draft of null counts as none: edits change the latest draft", async () =
 });
 
 test("a script whose figure is too large becomes a draft that can be edited but not shown", async () => {
-  draw = () => ({ data: [{ text: "x".repeat(9 * 1024 * 1024) }], layout: {} });
+  draw = () => ({ data: [{ text: "x".repeat(17 * 1024 * 1024) }], layout: {} });
   const large = await server.callTool("show_plot", { title: "Big", script: "points = 9" });
   expect(large.isError).toBe(true);
   expect(JSON.stringify(large)).toContain("Draw fewer points.");

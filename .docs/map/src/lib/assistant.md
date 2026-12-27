@@ -49,14 +49,15 @@ This is for chats with a language model, as opposed to agent threads, which run 
 | [`SandboxRunner`](assistant/agent_sandbox_adapter.py.md#interface-SandboxRunner) | class | ×2 | ×3 |  | `src/lib/assistant/agent_sandbox_adapter.py:15-16` |
 | [`AgentSandboxRunnerAdapter`](assistant/agent_sandbox_adapter.py.md#interface-AgentSandboxRunnerAdapter) | class | ×1 | ×1 | Bridge one application-lifetime native sandbox into asyncio. | `src/lib/assistant/agent_sandbox_adapter.py:19-32` |
 | [`CHAT_SKILLS`](assistant/chat_skills.py.md#interface-CHAT_SKILLS) | constant | ×1 | ×1 |  | `src/lib/assistant/chat_skills.py:25-33` |
-| [`ChatTools`](assistant/chat_tools.py.md#interface-ChatTools) | class | ×1 | ×1 | Runs the calls of one turn. Its labels stay unique across all of the turn's calls. | `src/lib/assistant/chat_tools.py:109-210` |
-| [`PlotFailed`](assistant/plots.py.md#interface-PlotFailed) | class | ×1 | ×1 | The script failed or printed no figure; the message says why. | `src/lib/assistant/plots.py:87-88` |
+| [`ChatTools`](assistant/chat_tools.py.md#interface-ChatTools) | class | ×1 | ×1 | Runs the calls of one turn. Its labels stay unique across all of the turn's calls. | `src/lib/assistant/chat_tools.py:109-212` |
+| [`FigureNotDrawable`](assistant/plot_image.py.md#interface-FigureNotDrawable) | class | ×1 | ×1 | Plotly itself fails on the figure, so the user would see no plot either; the message is for the script's author. | `src/lib/assistant/plot_image.py:74-75` |
+| [`PlotFailed`](assistant/plots.py.md#interface-PlotFailed) | class | ×1 | ×1 | The script failed or left no figure; the message says why. | `src/lib/assistant/plots.py:111-112` |
 | [`PlotImageFailed`](assistant/plot_image.py.md#interface-PlotImageFailed) | class | ×1 | ×1 | The figure could not be drawn as an image; the message says why. | `src/lib/assistant/plot_image.py:70-71` |
 | [`SYS_OCR_TEXT_EXTRACTION`](assistant/non_user_prompts.py.md#interface-SYS_OCR_TEXT_EXTRACTION) | constant | ×1 | ×1 |  | `src/lib/assistant/non_user_prompts.py:8-28` |
 | [`ToolOptions`](assistant/chat_tools.py.md#interface-ToolOptions) | class | ×1 | ×2 | The per-request settings the browser owns. | `src/lib/assistant/chat_tools.py:71-75` |
 | [`called_skill`](assistant/chat_skills.py.md#interface-called_skill) | function | ×1 | ×1 | The skill the typed text of *message* opens with and what it asks of it, attached files included. None when it calls… | `src/lib/assistant/chat_skills.py:40-46` |
 | [`resolve_chat_image_paths`](assistant/image_paths.py.md#interface-resolve_chat_image_paths) | function | ×1 | ×1 | Load the named uploads, optionally downscaled to 2048 tokens. | `src/lib/assistant/image_paths.py:57-69` |
-| [`stream_chat_with_tools`](assistant/chat_tools.py.md#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream a turn that may call the *enabled* tools. | `src/lib/assistant/chat_tools.py:213-227` |
+| [`stream_chat_with_tools`](assistant/chat_tools.py.md#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream a turn that may call the *enabled* tools. | `src/lib/assistant/chat_tools.py:215-229` |
 
 **`ChatCleanup`** · `src/lib/assistant/chat_cleanup.py:13-39` · class · ×3 files · ×6 uses
 
@@ -98,7 +99,7 @@ Bridge one application-lifetime native sandbox into asyncio.
 CHAT_SKILLS
 ```
 
-**`ChatTools`** · `src/lib/assistant/chat_tools.py:109-210` · class · ×1 files · ×1 uses
+**`ChatTools`** · `src/lib/assistant/chat_tools.py:109-212` · class · ×1 files · ×1 uses
 
 ```python
 class ChatTools
@@ -106,13 +107,21 @@ class ChatTools
 
 Runs the calls of one turn. Its labels stay unique across all of the turn's calls.
 
-**`PlotFailed`** · `src/lib/assistant/plots.py:87-88` · class · ×1 files · ×1 uses
+**`FigureNotDrawable`** · `src/lib/assistant/plot_image.py:74-75` · class · ×1 files · ×1 uses
+
+```python
+class FigureNotDrawable(PlotImageFailed)
+```
+
+Plotly itself fails on the figure, so the user would see no plot either; the message is for the script's author.
+
+**`PlotFailed`** · `src/lib/assistant/plots.py:111-112` · class · ×1 files · ×1 uses
 
 ```python
 class PlotFailed(Exception)
 ```
 
-The script failed or printed no figure; the message says why.
+The script failed or left no figure; the message says why.
 
 **`PlotImageFailed`** · `src/lib/assistant/plot_image.py:70-71` · class · ×1 files · ×1 uses
 
@@ -158,7 +167,7 @@ def resolve_chat_image_paths(
 
 Load the named uploads, optionally downscaled to 2048 tokens.
 
-**`stream_chat_with_tools`** · `src/lib/assistant/chat_tools.py:213-227` · function · ×1 files · ×1 uses
+**`stream_chat_with_tools`** · `src/lib/assistant/chat_tools.py:215-229` · function · ×1 files · ×1 uses
 
 ```python
 async def stream_chat_with_tools(

@@ -27,25 +27,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlotFailed`](#interface-PlotFailed) | class | ×1 | ×1 | The script failed or printed no figure; the message says why. | `src/lib/assistant/plots.py:87-88` |
-| [`draw`](#interface-draw) | function | ×0 | ×0 | The Plotly figure *script* leaves in `fig` or prints as JSON. | `src/lib/assistant/plots.py:91-110` |
+| [`PlotFailed`](#interface-PlotFailed) | class | ×1 | ×1 | The script failed or left no figure; the message says why. | `src/lib/assistant/plots.py:111-112` |
+| [`draw`](#interface-draw) | function | ×0 | ×0 | The Plotly figure *script* leaves in `fig`. | `src/lib/assistant/plots.py:115-134` |
 
 <a id="interface-PlotFailed"></a>
 
-**`PlotFailed`** · `src/lib/assistant/plots.py:87-88` · class · ×1 files · ×1 uses
+**`PlotFailed`** · `src/lib/assistant/plots.py:111-112` · class · ×1 files · ×1 uses
 
 ```python
 class PlotFailed(Exception)
 ```
 
-The script failed or printed no figure; the message says why.
+The script failed or left no figure; the message says why.
 
 <a id="interface-draw"></a>
 
-**`draw`** · `src/lib/assistant/plots.py:91-110` · function · ×0 files · ×0 uses
+**`draw`** · `src/lib/assistant/plots.py:115-134` · function · ×0 files · ×0 uses
 
 ```python
 async def draw(runner: SandboxRunner, script: str) -> dict[str, Any]
 ```
 
-The Plotly figure *script* leaves in `fig` or prints as JSON.
+The Plotly figure *script* leaves in `fig`.

@@ -801,6 +801,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/provider-usage/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Provider Usage
+         * @description Spend a banked rate-limit reset of the Claude account Pi uses, which must still be `account`.
+         */
+        post: operations["reset_provider_usage_api_provider_usage_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/claude-accounts/remove": {
         parameters: {
             query?: never;
@@ -4448,7 +4468,7 @@ export interface paths {
         put?: never;
         /**
          * Post Plot Image
-         * @description The figure as the image its agent checks it by.
+         * @description The figure as the image its agent checks it by. 422: Plotly fails on it, 503: no image can be drawn here.
          */
         post: operations["post_plot_image_api_internal_tools_plots_image_post"];
         delete?: never;
@@ -7305,6 +7325,22 @@ export interface components {
             unavailable?: boolean | null;
             /** Windows */
             windows: components["schemas"]["ProviderUsageWindow"][];
+            /** Resets */
+            resets?: components["schemas"]["ProviderUsageReset"][] | null;
+        };
+        /** ProviderUsageReset */
+        ProviderUsageReset: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "5h" | "weekly" | "model" | "full";
+            /** Count */
+            count: number;
+            /** Ends At */
+            ends_at: string | null;
         };
         /** ProviderUsageWindow */
         ProviderUsageWindow: {
@@ -8731,6 +8767,20 @@ export interface components {
                 string,
                 number
             ][];
+        };
+        /** UsageResetRequest */
+        UsageResetRequest: {
+            /** Account */
+            account: string;
+            /** Grant Id */
+            grant_id: string;
+            /** Request Id */
+            request_id: string;
+        };
+        /** UsageResetResult */
+        UsageResetResult: {
+            /** Result */
+            result: string;
         };
         /**
          * UserSettings
@@ -10751,6 +10801,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_provider_usage_api_provider_usage_reset_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsageResetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageResetResult"];
+                };
             };
             /** @description Validation Error */
             422: {
