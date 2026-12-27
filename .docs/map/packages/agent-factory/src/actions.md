@@ -11,7 +11,7 @@ A call names an action and passes JSON to the dispatcher in `action-loading.ts`,
 - Of the action modules, only `action-loading.ts` and tests import the `actions-*.ts` files; no action namespace imports `namespaces.ts` on load: help and the notices look import it inside their runs
 - No module here imports a Pi package or `src/pi/`: the Pi plugin and the tool server import from here
 - The Pi plugin must not import `factory-tool.ts` or `namespaces.ts` at run time: it reads the tool's description and schema from the command line
-- An action without a view is never offered to an agent: the brainstorm actions that run in the user's name, the access grants and the notices stay without one. A view alone offers nothing: `config.write` has one, but no role lists it
+- An action without a view is never offered to an agent: the brainstorm actions that run in the user's name, the access grants, the notices and `figures.export` (for programs) stay without one. A view alone offers nothing: `config.write` has one, but no role lists it
 
 ## Where to change
 

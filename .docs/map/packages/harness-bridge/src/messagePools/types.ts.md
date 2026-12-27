@@ -1,6 +1,20 @@
 # `packages/harness-bridge/src/messagePools/types.ts`
 
-Public types of the message pools: agents that share a pool message each other through one tool. Consumes: the engine…
+Public types of the message pools: what their owner implements and what it gets back.
+
+Consumes:
+- The engine contract and the tool server's `Tool`, as types only
+
+Provides:
+- The contract of `PoolOwner` and `MessagePools`
+
+Invariants:
+- The owner's `seatsOf`, `members` and `standing` agree, and reject rather than answer empty or `ended` when the truth cannot be found out
+- For a post the owner stores the message id together with the state it changes in one step before it confirms, so a repeat after a crash is recognised
+- `onStored` is idempotent by message id, may pause only for a question without a default, and calls neither the pool tool nor `post`, which would wait for itself
+
+Facts:
+- harness-bridge stores no membership: the owner is asked at each call
 
 ## Directory
 

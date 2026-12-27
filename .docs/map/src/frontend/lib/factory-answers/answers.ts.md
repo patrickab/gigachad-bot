@@ -8,7 +8,7 @@ Consumes:
 - packages/agent-factory/src/answers.ts of the same checkout, copied whole below a header line naming it
 
 Provides:
-- Types of the answers of waves.list, brainstorm.get, brainstorm.details, plans.get, insights, workspaces.get, workspaces.list, workspaces.sync, map.agentView, tasks.list, tasks.get, tasks.timeline, release.status, release.promote and the resolved settings
+- Types of the answers of waves.list, brainstorm.get, brainstorm.details, plans.get, insights, workspaces.get, workspaces.list, workspaces.sync, map.agentView, tasks.list, tasks.get, tasks.timeline, release.status, release.promote, figures.export and the resolved settings
 - The pattern a task or wave title must match
 - The current version number of each versioned answer; the frontend's parser compares an answer's version with its own table instead, KNOWN_ANSWER_VERSIONS in lib/domain/factoryAnswers.ts
 - Some closed value lists (task actions, model tiers, roles, gate kinds and the like) as runtime constants beside their types; task states and wave stages are types without a constant

@@ -622,11 +622,11 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── package.json                          Package manifest of harness-bridge: its seven public entries, check scripts and dependencies.
 │   │   ├── src/                                  Lets applications configure, run and follow coding agents through one interface, whichever agent program does the work.
 │   │   │   ├── agents/                           Defines who an agent thread is: reads agents and their optional settings and turns them into settings for a thread.
-│   │   │   │   ├── agentRole.ts                  `agentRole`: makes a `Role` that runs one agent with no base role below it, for `runRole`.
+│   │   │   │   ├── agentRole.ts                  Makes a role that runs one agent without a base role below it.
 │   │   │   │   ├── layerKinds.ts                 Checks an agent's definition and turns its model, thinking, prompts, tools and skills into thread settings.
 │   │   │   │   ├── ownAgentSource.ts             Reads the owner's agent files, one markdown file per agent, and offers them as a source of agents.
-│   │   │   │   ├── registry.ts                   `createAgentRegistry` (contract `agent-definition`): the one part that knows several agent sources, layer kinds and…
-│   │   │   │   └── types.ts                      Public types of contract `agent-definition`: an agent's data, where agents come from, the kinds of layer an agent may…
+│   │   │   │   ├── registry.ts                   The registry of agents: lists those of all sources and resolves one into the settings it adds to a thread.
+│   │   │   │   └── types.ts                      Public types of agents: an agent's data, agent sources, kinds of layer and the registry.
 │   │   │   ├── conformance/                      Shared test kit that every engine adapter must pass to prove it runs coding agents as harness-bridge promises.
 │   │   │   │   ├── btw.ts                        Conformance tests that asking an agent a side question or for a handoff leaves its conversation unchanged.
 │   │   │   │   ├── capabilities.ts               Conformance tests that operations a harness does not support are refused as unsupported, naming the capability.
@@ -663,30 +663,30 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── connector.ts                  The definition of a connector (contract `connectors`): an MCP server defined once and named by agents, the check of…
 │   │   │   │   ├── connectorAt.ts                Makes a ready-to-install connector from a server address alone by asking the server how it signs in.
 │   │   │   │   ├── connectorKinds.ts             Gives an agent the MCP servers of the connectors it names, and offers their logins to the sign-in flow.
-│   │   │   │   ├── connectorLogins.ts            What a harness offers for the logins of connectors (contract `wave-agent-library-specification-237`): one login per…
+│   │   │   │   ├── connectorLogins.ts            What a harness must offer to keep the logins of connectors.
 │   │   │   │   └── serverSignIn.ts               Asks a remote MCP server who it is and whether a client without a login is refused.
 │   │   │   ├── contextBreakdown.ts               Works out what fills an agent's context window: prompt, context files, tools, skills and conversation, in tokens.
 │   │   │   ├── contract.ts                       Defines the engine contract: every operation, data type and error apps use to run and follow agent sessions.
 │   │   │   ├── index.ts                          Main entry of harness-bridge: what apps import to describe, configure and run agents, without any engine.
 │   │   │   ├── library/                          Keeps the agents, skills and connectors the owner installed, in every version, and offers them to agent threads.
-│   │   │   │   ├── claudeAgentFile.ts            Claude's agent file (`*.md` with frontmatter) as a general agent (contract `agent-library`), and the reading of…
-│   │   │   │   ├── claudeBundle.ts               Claude's plugin bundle (a folder with `.claude-plugin/plugin.json`) as one general agent with the skills and connectors…
+│   │   │   │   ├── claudeAgentFile.ts            Reads Claude's agent file as a general agent, as leniently as Claude reads its frontmatter.
+│   │   │   │   ├── claudeBundle.ts               Reads Claude's plugin bundle as one agent with the skills and connectors it brings.
 │   │   │   │   ├── claudeFormats.ts              The outside agent formats the library reads by itself (contract `agent-library`): Claude's plugin bundle and Claude's…
-│   │   │   │   ├── claudeMcpServers.ts           The MCP servers of a Claude bundle (`.mcp.json`, `mcpServers` of plugin.json) as connectors (contract `connectors`).
-│   │   │   │   ├── library.ts                    `openLibrary` (contract `agent-library`): installs, previews, updates, lists and removes agents, skills and connectors,…
-│   │   │   │   ├── storage.ts                    The library's files on disk: the index of everything ever installed and the copied content. Internal to `library.ts`.
+│   │   │   │   ├── claudeMcpServers.ts           Reads the MCP servers of a Claude bundle as connectors.
+│   │   │   │   ├── library.ts                    Installs, updates, lists and removes the owner's agents, skills and connectors, and is a source of all three.
+│   │   │   │   ├── storage.ts                    The library's files on disk: the index of everything ever installed and the copied content.
 │   │   │   │   └── types.ts                      Public types of contract `agent-library`: what the owner installed (agents, skills, connectors), the operations on it…
 │   │   │   ├── logins/                           Defines what anything needing a login must offer, so that one sign-in flow serves model providers, connectors and more.
-│   │   │   │   └── logins.ts                     Login kinds (contract `sign-in`): how one sign-in flow reaches everything that needs a login, whichever service it is…
+│   │   │   │   └── logins.ts                     The types by which one sign-in flow reaches everything that needs a login.
 │   │   │   ├── messagePools/                     Lets agents that work together message each other: stores the messages, delivers them and gives agents the tool.
 │   │   │   │   ├── agentText.ts                  Words a pool message as the text an agent reads and as a one-line summary for people.
 │   │   │   │   ├── delivery.ts                   Delivers stored agent-to-agent messages, returns undeliverable ones and runs the owner's reactions.
 │   │   │   │   ├── index.ts                      Entry of the message pools: opens them over one store so that agents can message each other.
-│   │   │   │   ├── newMessage.ts                 Checks a message the owner's program writes itself (`MessagePools.post`) before it reaches the store.
+│   │   │   │   ├── newMessage.ts                 Checks the form of a message the owner's program writes itself.
 │   │   │   │   ├── sessionDelivery.ts            Defines how the message pools and the tool server work together to get messages into sessions.
 │   │   │   │   ├── store.ts                      The message store of the message pools: one SQLite file with one inbox per address, in the order stored.
-│   │   │   │   ├── tool.ts                       The one tool through which agents use their pools: list, send, ask, reply, read.
-│   │   │   │   └── types.ts                      Public types of the message pools: agents that share a pool message each other through one tool. Consumes: the engine…
+│   │   │   │   ├── tool.ts                       The one tool through which agents use their pools.
+│   │   │   │   └── types.ts                      Public types of the message pools: what their owner implements and what it gets back.
 │   │   │   ├── pi/                               The Pi adapter of harness-bridge: lets a program run, follow and read sessions of the Pi coding agent.
 │   │   │   │   ├── agentDir.ts                   Builds a private Pi config directory per session, so Pi loads only what the session's agent definition allows.
 │   │   │   │   ├── catalogue.ts                  Index of all Pi sessions on disk: finds each session's file and reads its title, model, times and last turn state.
@@ -761,7 +761,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │       ├── serviceLaunch.ts          How a client starts a Pi service: the JSON argument `client.ts` passes to `service/main.ts`. Types only. Resolved paths…
 │   │   │   │       └── sourceFingerprint.ts      The fingerprint of the sources a Pi service runs: `service/main.ts` takes it at the service's start, `client.ts`…
 │   │   │   ├── places/                           Works out an agent thread's full setup by merging global, role, project, agent and per-thread settings.
-│   │   │   │   ├── expandHome.ts                 The package's one expansion of a leading `~`, used for place and role files, extras identities, the Pi agent dir and…
+│   │   │   │   ├── expandHome.ts                 Expands a leading `~` in a path to the home directory.
 │   │   │   │   ├── layer.ts                      Defines the common in-memory shape every source of agent settings is read into before the sources are merged.
 │   │   │   │   ├── layerFile.ts                  Reads and validates place files and role files, including the base roles a role file includes.
 │   │   │   │   ├── merge.ts                      Merges the layered agent settings into one agent definition and records which layer set each value.
@@ -774,13 +774,13 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── loadRole.ts                   Loads an agent role file, with the base roles it includes, into one ready-to-run role.
 │   │   │   │   ├── role.ts                       Types and errors of agent roles: a loaded role, the input for running it and the run's result.
 │   │   │   │   └── runRole.ts                    Starts an agent session from a role, sends its task and returns the role's structured result.
-│   │   │   ├── schema/                           ?
+│   │   │   ├── schema/                           Passes Pi's schema library on to consumers whose own code is to name no Pi package.
 │   │   │   │   └── index.ts                      Passes Pi's schema library on to packages whose code is to name no Pi package.
 │   │   │   ├── skills/                           Looks up the user's personal skills on disk, so a person can list them and call one by name.
 │   │   │   │   └── skills.ts                     Lists the user's personal skills on disk and reads one by name.
 │   │   │   ├── tools/                            The tool server kit: lets a program offer its own tools to agent threads of any harness over local HTTP.
 │   │   │   │   ├── callOrder.ts                  Runs a thread's calls of order-sensitive tools one after another, although they arrive in any order.
-│   │   │   │   ├── failedBrowserCommand.ts       What an agent reads after a browser command that failed on the page: the error and the page as it is now, so the next…
+│   │   │   │   ├── failedBrowserCommand.ts       Words what an agent reads after a browser command that failed on the page: the error and the page as it is now.
 │   │   │   │   ├── index.ts                      Package entry of the tool server kit, which serves a consumer's own tools to agent threads.
 │   │   │   │   ├── mcp.ts                        Answers the MCP requests with which agent threads list and call the consumer's tools.
 │   │   │   │   ├── sessionEvents.ts              Keeps and streams live events for agent clients that connect on their own and cannot be woken by the engine.
@@ -997,7 +997,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   └── queue.ts                          Merges a branch into its target: waits for its turn in the target's queue, then prepares, checks, seals and lands it.…
 │       └── tsconfig.json                         ?
 ├── perf/                                         Records the app's timings and the machine's state, keeps them by day, and reports and benchmarks where time goes.
-│   ├── README.md                                 Explains the performance records: what is recorded, where they lie, how to report, benchmark and add measurements.
+│   ├── README.md                                 Explains the performance records and factory records: what is kept, where it lies, how to read, report and measure.
 │   ├── bench/                                    Commands that measure one user-visible wait or size each on demand, to compare commits and instances.
 │   │   ├── bundle_size.py                        Measures the script bytes each page of an existing static build of the web frontend loads at first.
 │   │   ├── common.py                             What the benchmarks share: which backend they measure, timed reads of it, and their results as records and a table.
@@ -1344,7 +1344,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   └── usePdfZoom.ts             Zoom of the PDF viewer by buttons, keeping the view's center in place, or Ctrl/Cmd + wheel, keeping the cursor's point.
 │   │   │   │   ├── plotTheme.ts                  Decides the colors, height and layout defaults of the app's Plotly charts so they match the app's theme.
 │   │   │   │   └── visualFiles.ts                How a saved visual is told from other documents: by the ending of its file name (`VisualActions.tsx` stores them).
-│   │   │   ├── diagram/                          Shared parts of diagrams drawn with React Flow: canvas with camera, cards, details panel, routed connections.
+│   │   │   ├── diagram/                          Shared parts of the app's diagrams: the React Flow canvas, cards and connections, and a frame for drawn pictures.
 │   │   │   │   ├── DiagramCard.css               Selection and keyboard focus of a diagram card. In an editable diagram the keyboard focus sits on React Flow's node,…
 │   │   │   │   ├── DiagramCard.tsx               The frame of one card in a diagram drawn with React Flow: border, fill and state, the same for every diagram; what it…
 │   │   │   │   ├── DiagramDetails.tsx            Shows a diagram with a details panel for the selection, beside it when wide and as a bottom sheet when narrow.
