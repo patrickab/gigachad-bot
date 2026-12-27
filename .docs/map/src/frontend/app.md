@@ -73,6 +73,7 @@ Each page gives a part of the app its address and, apart from `/m`, which forwar
 - [`src/frontend/features/pi/`](features/pi.md)
 - [`src/frontend/features/plugins/`](features/plugins.md)
 - [`src/frontend/features/projects/`](features/projects.md)
+- [`src/frontend/features/schedules/`](features/schedules.md)
 - [`src/frontend/features/settings/`](features/settings.md)
 - [`src/frontend/features/sharing/`](features/sharing.md)
 - [`src/frontend/features/workbench/`](features/workbench.md)

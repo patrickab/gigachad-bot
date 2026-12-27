@@ -50,6 +50,7 @@ Facts:
 - [`src/frontend/features/pi/PiTopBar.tsx`](../../features/pi/PiTopBar.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../../features/pi/ThreadView.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../../features/pi/usePiSidebar.tsx.md)
+- [`src/frontend/features/schedules/ScheduleWindow.tsx`](../../features/schedules/ScheduleWindow.tsx.md)
 - [`src/frontend/features/settings/NetworkMap.tsx`](../../features/settings/NetworkMap.tsx.md)
 - [`src/frontend/features/sign-in/SignInControl.tsx`](../../features/sign-in/SignInControl.tsx.md)
 - [`src/frontend/features/sign-in/SignInDialog.tsx`](../../features/sign-in/SignInDialog.tsx.md)
@@ -61,12 +62,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StatusDot`](#interface-StatusDot) | function | ×27 | ×34 | Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user,… | `src/frontend/components/ui/StatusDot.tsx:33-44` |
-| [`StatusTone`](#interface-StatusTone) | type | ×10 | ×13 |  | `src/frontend/components/ui/StatusDot.tsx:6` |
+| [`StatusDot`](#interface-StatusDot) | function | ×28 | ×36 | Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user,… | `src/frontend/components/ui/StatusDot.tsx:33-44` |
+| [`StatusTone`](#interface-StatusTone) | type | ×11 | ×14 |  | `src/frontend/components/ui/StatusDot.tsx:6` |
 
 <a id="interface-StatusDot"></a>
 
-**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:33-44` · function · ×27 files · ×34 uses
+**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:33-44` · function · ×28 files · ×36 uses
 
 ```tsx
 export function StatusDot({ tone, hollow = false, large = false, icon: Icon, className }: {
@@ -78,7 +79,7 @@ Small state dot: faint when nothing runs, pulsing blue while something works, so
 
 <a id="interface-StatusTone"></a>
 
-**`StatusTone`** · `src/frontend/components/ui/StatusDot.tsx:6` · type · ×10 files · ×13 uses
+**`StatusTone`** · `src/frontend/components/ui/StatusDot.tsx:6` · type · ×11 files · ×14 uses
 
 ```tsx
 export type StatusTone

@@ -71,6 +71,7 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 - [`src/frontend/features/pi/`](features/pi.md)
 - [`src/frontend/features/pi/findings/`](features/pi/findings.md)
 - [`src/frontend/features/projects/`](features/projects.md)
+- [`src/frontend/features/schedules/`](features/schedules.md)
 - [`src/frontend/features/settings/`](features/settings.md)
 - [`src/frontend/features/threads/`](features/threads.md)
 - [`src/frontend/features/workbench/`](features/workbench.md)
@@ -82,14 +83,14 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×30 | ×32 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:160-162` |
-| [`WorkspaceItem`](contexts/TabContext.tsx.md#interface-WorkspaceItem) | interface | ×23 | ×44 |  | `src/frontend/contexts/TabContext.tsx:20-37` |
+| [`WorkspaceItem`](contexts/TabContext.tsx.md#interface-WorkspaceItem) | interface | ×25 | ×46 |  | `src/frontend/contexts/TabContext.tsx:20-37` |
 | [`useTab`](contexts/TabContext.tsx.md#interface-useTab) | function | ×15 | ×17 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:153-157` |
 | [`useUndoDelete`](contexts/UndoDeleteContext.tsx.md#interface-useUndoDelete) | function | ×14 | ×14 | The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`. | `src/frontend/contexts/UndoDeleteContext.tsx:108-110` |
 | [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×13 | ×12 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:82-84` |
 | [`useIsOwnKeyTarget`](contexts/KeyScope.tsx.md#interface-useIsOwnKeyTarget) | function | ×10 | ×10 | Tells whether a press on `target` belongs to the box around the calling component, or to the app outside every box. | `src/frontend/contexts/KeyScope.tsx:42-45` |
+| [`threadItem`](contexts/TabContext.tsx.md#interface-threadItem) | function | ×9 | ×9 | The Pi tab item that shows the existing thread `summary`, in its folder. | `src/frontend/contexts/TabContext.tsx:64-66` |
 | [`useDisplayName`](contexts/ProjectContext.tsx.md#interface-useDisplayName) | function | ×9 | ×9 | `(slug, path)` to the display name project `slug` gives its file `path`; none outside a ProjectProvider. | `src/frontend/contexts/ProjectContext.tsx:33-36` |
 | [`useNeovimSetting`](contexts/SettingsContext.tsx.md#interface-useNeovimSetting) | function | ×9 | ×9 | Neovim editor setting, unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:77-79` |
-| [`threadItem`](contexts/TabContext.tsx.md#interface-threadItem) | function | ×8 | ×8 | The Pi tab item that shows the existing thread `summary`, in its folder. | `src/frontend/contexts/TabContext.tsx:64-66` |
 | [`fileItem`](contexts/TabContext.tsx.md#interface-fileItem) | function | ×6 | ×5 | The item that shows the file `path`: in the workbench when it is available and the file is one of its kinds, else in… | `src/frontend/contexts/TabContext.tsx:69-71` |
 | [`piThreadOf`](contexts/TabContext.tsx.md#interface-piThreadOf) | function | ×6 | ×15 | The agent thread the tab shows, null on any other surface or before its first message. | `src/frontend/contexts/TabContext.tsx:107-109` |
 | [`shownItem`](contexts/TabContext.tsx.md#interface-shownItem) | function | ×6 | ×11 | The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). | `src/frontend/contexts/TabContext.tsx:90-92` |
@@ -139,7 +140,7 @@ export function useTabActive(): boolean
 
 Whether the enclosing tab is frontmost; true outside a tab.
 
-**`WorkspaceItem`** · `src/frontend/contexts/TabContext.tsx:20-37` · interface · ×23 files · ×44 uses
+**`WorkspaceItem`** · `src/frontend/contexts/TabContext.tsx:20-37` · interface · ×25 files · ×46 uses
 
 ```tsx
 export interface WorkspaceItem
@@ -177,6 +178,14 @@ export function useIsOwnKeyTarget(): (target: EventTarget | null) => boolean
 
 Tells whether a press on `target` belongs to the box around the calling component, or to the app outside every box.
 
+**`threadItem`** · `src/frontend/contexts/TabContext.tsx:64-66` · function · ×9 files · ×9 uses
+
+```tsx
+export function threadItem(summary: Pick<ThreadSummary, "cwd" | "threadId">, projectSlug: string | null): WorkspaceItem
+```
+
+The Pi tab item that shows the existing thread `summary`, in its folder.
+
 **`useDisplayName`** · `src/frontend/contexts/ProjectContext.tsx:33-36` · function · ×9 files · ×9 uses
 
 ```tsx
@@ -192,14 +201,6 @@ export function useNeovimSetting(): NeovimSetting
 ```
 
 Neovim editor setting, unavailable outside a `SettingsProvider`.
-
-**`threadItem`** · `src/frontend/contexts/TabContext.tsx:64-66` · function · ×8 files · ×8 uses
-
-```tsx
-export function threadItem(summary: Pick<ThreadSummary, "cwd" | "threadId">, projectSlug: string | null): WorkspaceItem
-```
-
-The Pi tab item that shows the existing thread `summary`, in its folder.
 
 **`fileItem`** · `src/frontend/contexts/TabContext.tsx:69-71` · function · ×6 files · ×5 uses
 

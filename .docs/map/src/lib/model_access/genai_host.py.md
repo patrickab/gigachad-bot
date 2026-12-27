@@ -18,6 +18,7 @@ Server-to-server client for genai-host, the Bun service that serves the completi
 - [`src/backend/routes/library.py`](../../backend/routes/library.py.md)
 - [`src/backend/routes/logins.py`](../../backend/routes/logins.py.md)
 - [`src/backend/routes/pi.py`](../../backend/routes/pi.py.md)
+- [`src/backend/routes/scheduled_tasks.py`](../../backend/routes/scheduled_tasks.py.md)
 - [`src/backend/routes/terminal.py`](../../backend/routes/terminal.py.md)
 - [`src/backend/routes/threads.py`](../../backend/routes/threads.py.md)
 - [`src/backend/routes/tool_server.py`](../../backend/routes/tool_server.py.md)
@@ -29,12 +30,13 @@ Server-to-server client for genai-host, the Bun service that serves the completi
 - [`src/lib/model_access/pi_models.py`](pi_models.py.md)
 - [`src/lib/model_access/provider_usage.py`](provider_usage.py.md)
 - [`src/lib/threads/engine.py`](../threads/engine.py.md)
+- [`src/lib/threads/scheduled_tasks.py`](../threads/scheduled_tasks.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ContractModel`](#interface-ContractModel) | class | ×4 | ×89 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/model_access/genai_host.py:98-101` |
+| [`ContractModel`](#interface-ContractModel) | class | ×6 | ×95 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/model_access/genai_host.py:98-101` |
 | [`Login`](#interface-Login) | class | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:295-301` |
 | [`LoginMethod`](#interface-LoginMethod) | constant | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:287` |
 | [`SignInFlow`](#interface-SignInFlow) | class | ×1 | ×3 |  | `src/lib/model_access/genai_host.py:336-344` |
@@ -135,7 +137,7 @@ Server-to-server client for genai-host, the Bun service that serves the completi
 
 <a id="interface-ContractModel"></a>
 
-**`ContractModel`** · `src/lib/model_access/genai_host.py:98-101` · class · ×4 files · ×89 uses
+**`ContractModel`** · `src/lib/model_access/genai_host.py:98-101` · class · ×6 files · ×95 uses
 
 ```python
 class ContractModel(BaseModel)

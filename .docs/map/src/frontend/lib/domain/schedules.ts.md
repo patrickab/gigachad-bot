@@ -1,0 +1,134 @@
+# `src/frontend/lib/domain/schedules.ts`
+
+Scheduled tasks as their form shows them: the choices of a person ("Weekdays at 08:00") to and from the backend's…
+
+## Directory
+
+- [`src/frontend/lib/domain/`](../domain.md)
+
+## Imported by
+
+- [`src/frontend/features/schedules/ScheduleWindow.tsx`](../../features/schedules/ScheduleWindow.tsx.md)
+- [`src/frontend/features/schedules/TaskForm.tsx`](../../features/schedules/TaskForm.tsx.md)
+- [`src/frontend/lib/client/api/schedules.ts`](../client/api/schedules.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`ScheduledTask`](#interface-ScheduledTask) | type | ×3 | ×10 |  | `src/frontend/lib/domain/schedules.ts:7` |
+| [`TaskDefinition`](#interface-TaskDefinition) | type | ×2 | ×3 |  | `src/frontend/lib/domain/schedules.ts:8` |
+| [`TaskRun`](#interface-TaskRun) | type | ×2 | ×3 |  | `src/frontend/lib/domain/schedules.ts:9` |
+| [`Frequency`](#interface-Frequency) | type | ×1 | ×2 |  | `src/frontend/lib/domain/schedules.ts:12` |
+| [`ScheduleDraft`](#interface-ScheduleDraft) | interface | ×1 | ×3 | What the form holds; only the fields of its `frequency` count. | `src/frontend/lib/domain/schedules.ts:15-27` |
+| [`browserTimezone`](#interface-browserTimezone) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/schedules.ts:34` |
+| [`dayAndTime`](#interface-dayAndTime) | function | ×1 | ×3 | `Today 08:00`, `Tomorrow 08:00`, `Mon 08:00` within six days, else `12 May 08:00`, on this browser's clocks. | `src/frontend/lib/domain/schedules.ts:81-91` |
+| [`draftOf`](#interface-draftOf) | function | ×1 | ×1 |  | `src/frontend/lib/domain/schedules.ts:47-63` |
+| [`newScheduleDraft`](#interface-newScheduleDraft) | function | ×1 | ×1 |  | `src/frontend/lib/domain/schedules.ts:41-45` |
+| [`scheduleOf`](#interface-scheduleOf) | function | ×1 | ×1 | The schedule a draft stands for, null while a field it needs is empty. | `src/frontend/lib/domain/schedules.ts:66-78` |
+| [`Schedule`](#interface-Schedule) | type | ×0 | ×0 |  | `src/frontend/lib/domain/schedules.ts:10` |
+| [`wallTime`](#interface-wallTime) | function | ×0 | ×0 | The time `iso` as `YYYY-MM-DDTHH:mm` on the clocks of `timezone`. | `src/frontend/lib/domain/schedules.ts:37-39` |
+
+<a id="interface-ScheduledTask"></a>
+
+**`ScheduledTask`** · `src/frontend/lib/domain/schedules.ts:7` · type · ×3 files · ×10 uses
+
+```ts
+export type ScheduledTask
+```
+
+<a id="interface-TaskDefinition"></a>
+
+**`TaskDefinition`** · `src/frontend/lib/domain/schedules.ts:8` · type · ×2 files · ×3 uses
+
+```ts
+export type TaskDefinition
+```
+
+<a id="interface-TaskRun"></a>
+
+**`TaskRun`** · `src/frontend/lib/domain/schedules.ts:9` · type · ×2 files · ×3 uses
+
+```ts
+export type TaskRun
+```
+
+<a id="interface-Frequency"></a>
+
+**`Frequency`** · `src/frontend/lib/domain/schedules.ts:12` · type · ×1 files · ×2 uses
+
+```ts
+export type Frequency
+```
+
+<a id="interface-ScheduleDraft"></a>
+
+**`ScheduleDraft`** · `src/frontend/lib/domain/schedules.ts:15-27` · interface · ×1 files · ×3 uses
+
+```ts
+export interface ScheduleDraft
+```
+
+What the form holds; only the fields of its `frequency` count.
+
+<a id="interface-browserTimezone"></a>
+
+**`browserTimezone`** · `src/frontend/lib/domain/schedules.ts:34` · constant · ×1 files · ×1 uses
+
+```ts
+export const browserTimezone
+```
+
+<a id="interface-dayAndTime"></a>
+
+**`dayAndTime`** · `src/frontend/lib/domain/schedules.ts:81-91` · function · ×1 files · ×3 uses
+
+```ts
+export function dayAndTime(iso: string, now: number): string
+```
+
+`Today 08:00`, `Tomorrow 08:00`, `Mon 08:00` within six days, else `12 May 08:00`, on this browser's clocks.
+
+<a id="interface-draftOf"></a>
+
+**`draftOf`** · `src/frontend/lib/domain/schedules.ts:47-63` · function · ×1 files · ×1 uses
+
+```ts
+export function draftOf(schedule: Schedule, now: number): ScheduleDraft
+```
+
+<a id="interface-newScheduleDraft"></a>
+
+**`newScheduleDraft`** · `src/frontend/lib/domain/schedules.ts:41-45` · function · ×1 files · ×1 uses
+
+```ts
+export function newScheduleDraft(now: number): ScheduleDraft
+```
+
+<a id="interface-scheduleOf"></a>
+
+**`scheduleOf`** · `src/frontend/lib/domain/schedules.ts:66-78` · function · ×1 files · ×1 uses
+
+```ts
+export function scheduleOf(draft: ScheduleDraft): Schedule | null
+```
+
+The schedule a draft stands for, null while a field it needs is empty.
+
+<a id="interface-Schedule"></a>
+
+**`Schedule`** · `src/frontend/lib/domain/schedules.ts:10` · type · ×0 files · ×0 uses
+
+```ts
+export type Schedule
+```
+
+<a id="interface-wallTime"></a>
+
+**`wallTime`** · `src/frontend/lib/domain/schedules.ts:37-39` · function · ×0 files · ×0 uses
+
+```ts
+export function wallTime(iso: string | number, timezone: string): string
+```
+
+The time `iso` as `YYYY-MM-DDTHH:mm` on the clocks of `timezone`.

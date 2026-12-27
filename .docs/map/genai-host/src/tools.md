@@ -53,6 +53,7 @@ A finding is a problem an agent noticed in a repository while working on somethi
 | [`process.ts`](tools/process.ts.md)                 | The agent tool for long-running and interactive terminal processes in tmux, telling the agent when one ends. |
 | [`publicFetch.ts`](tools/publicFetch.ts.md)         | `fetchPublic`: a GET that reaches the public internet only, for callers who may not read what this host can (chats). |
 | [`runners.ts`](tools/runners.ts.md)                 | The `request_gpu_runner`, `request_cpu_runner` and `request_ci_runner` tools of gigachad's MCP tool server: a place for… |
+| [`schedule.ts`](tools/schedule.ts.md)               | The `schedule_task`, `list_scheduled_tasks` and `delete_scheduled_task` tools of gigachad's MCP tool server: an agent… |
 | [`secrets.ts`](tools/secrets.ts.md)                 | The agent tools that ask the user for a secret and list the secret names a role may use, never showing values. |
 | [`web.ts`](tools/web.ts.md)                         | The agent tools for searching the web and reading a web page as Markdown. |
 | [`widget.ts`](tools/widget.ts.md)                   | The agent tool that shows the user a small HTML page beside the chat, such as a chart or mock-up, and edits it. |
@@ -84,8 +85,8 @@ A finding is a problem an agent noticed in a repository while working on somethi
 | [`PLUGIN_TOOLS`](tools/plugins.ts.md#interface-PLUGIN_TOOLS) | constant | ×1 | ×2 |  | `genai-host/src/tools/plugins.ts:20` |
 | [`TOOL_SERVER_STATE_PATH`](tools/host.ts.md#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 | The bound-token state file `startToolHost` uses by default. | `genai-host/src/tools/host.ts:54` |
 | [`ToolHost`](tools/host.ts.md#interface-ToolHost) | type | ×1 | ×2 |  | `genai-host/src/tools/host.ts:101-108` |
-| [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×2 | Production instance, lazy: starts nothing until first used. | `genai-host/src/tools/browserSessions.ts:121-125` |
-| [`childEnv`](tools/childEnv.ts.md#interface-childEnv) | function | ×1 | ×1 | The allowlisted environment a child gets. Pi's own update check is off. | `genai-host/src/tools/childEnv.ts:41-50` |
+| [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×2 | Production instance, lazy: starts nothing until first used. | `genai-host/src/tools/browserSessions.ts:123-127` |
+| [`childEnv`](tools/childEnv.ts.md#interface-childEnv) | function | ×1 | ×1 | The allowlisted environment a child gets. Pi's own update check is off. | `genai-host/src/tools/childEnv.ts:44-53` |
 | [`createBackendRequest`](tools/backend.ts.md#interface-createBackendRequest) | function | ×1 | ×1 |  | `genai-host/src/tools/backend.ts:54-65` |
 | [`createBrowserStream`](tools/browserStream.ts.md#interface-createBrowserStream) | function | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:103-259` |
 | [`endSessionTerminals`](tools/process.ts.md#interface-endSessionTerminals) | function | ×1 | ×1 | `ProcessTools.endSession` of the production `terminal` tool. | `genai-host/src/tools/process.ts:125-127` |
@@ -157,7 +158,7 @@ The bound-token state file `startToolHost` uses by default.
 export type ToolHost
 ```
 
-**`browserSessions`** · `genai-host/src/tools/browserSessions.ts:121-125` · constant · ×1 files · ×2 uses
+**`browserSessions`** · `genai-host/src/tools/browserSessions.ts:123-127` · constant · ×1 files · ×2 uses
 
 ```ts
 export const browserSessions: AgentBrowser
@@ -165,7 +166,7 @@ export const browserSessions: AgentBrowser
 
 Production instance, lazy: starts nothing until first used.
 
-**`childEnv`** · `genai-host/src/tools/childEnv.ts:41-50` · function · ×1 files · ×1 uses
+**`childEnv`** · `genai-host/src/tools/childEnv.ts:44-53` · function · ×1 files · ×1 uses
 
 ```ts
 export function childEnv(extraNames: string[], env: NodeJS.ProcessEnv = process.env): Record<string, string>

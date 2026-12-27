@@ -23,15 +23,25 @@ Facts:
 - [`src/frontend/features/ambient/AmbientBackdrop.tsx`](../features/ambient/AmbientBackdrop.tsx.md)
 - [`src/frontend/features/conversation/composer/DrawingCanvas.tsx`](../features/conversation/composer/DrawingCanvas.tsx.md)
 - [`src/frontend/features/editor/terminalTheme.ts`](../features/editor/terminalTheme.ts.md)
+- [`src/frontend/features/settings/ThemeSection.tsx`](../features/settings/ThemeSection.tsx.md)
 - [`src/frontend/hooks/useThemeName.ts`](../hooks/useThemeName.ts.md)
+- [`src/frontend/lib/theme/customTheme.ts`](theme/customTheme.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`ThemeName`](#interface-ThemeName) | type | ×3 | ×11 |  | `src/frontend/lib/palette.ts:13` |
 | [`readToken`](#interface-readToken) | function | ×3 | ×6 | The role color as the active stylesheet declares it, else the theme's neutral. | `src/frontend/lib/palette.ts:28-36` |
 | [`activeThemeName`](#interface-activeThemeName) | function | ×2 | ×2 |  | `src/frontend/lib/palette.ts:22-25` |
-| [`ThemeName`](#interface-ThemeName) | type | ×1 | ×1 |  | `src/frontend/lib/palette.ts:13` |
+
+<a id="interface-ThemeName"></a>
+
+**`ThemeName`** · `src/frontend/lib/palette.ts:13` · type · ×3 files · ×11 uses
+
+```ts
+export type ThemeName
+```
 
 <a id="interface-readToken"></a>
 
@@ -49,12 +59,4 @@ The role color as the active stylesheet declares it, else the theme's neutral.
 
 ```ts
 export function activeThemeName(): ThemeName
-```
-
-<a id="interface-ThemeName"></a>
-
-**`ThemeName`** · `src/frontend/lib/palette.ts:13` · type · ×1 files · ×1 uses
-
-```ts
-export type ThemeName
 ```

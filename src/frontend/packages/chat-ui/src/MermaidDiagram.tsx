@@ -97,7 +97,7 @@ export function naturalSize(svg: string): { width: number; height: number } {
 }
 
 /** A mermaid fence rendered to SVG in the host's color scheme, the source as a code block while it grows or when it fails. Styled by `code.css`. */
-export function MermaidDiagram({ code, theme, Frame }: { code: string; theme: ColorScheme; Frame: DiagramFrame }) {
+export function MermaidDiagram({ code, theme, paletteKey, Frame }: { code: string; theme: ColorScheme; /** Changes when the role colors did within one theme: redraws. */ paletteKey?: string; Frame: DiagramFrame }) {
   // drawing null: the render failed
   const [result, setResult] = useState<{ code: string; drawing: { svg: string; width: number; height: number } | null } | null>(null)
   const drawDelayMs = useDrawDelayMs(code)
@@ -117,7 +117,7 @@ export function MermaidDiagram({ code, theme, Frame }: { code: string; theme: Co
       clearTimeout(timer)
       superseded.abort()
     }
-  }, [code, theme, drawDelayMs])
+  }, [code, theme, paletteKey, drawDelayMs])
 
   // A result for earlier code is stale. One in the other theme stays until it is redrawn.
   const current = result?.code === code ? result : null

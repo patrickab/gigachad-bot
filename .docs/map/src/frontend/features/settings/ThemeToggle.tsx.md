@@ -22,16 +22,17 @@ Provides:
 ## Imported by
 
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
+- [`src/frontend/features/settings/ThemeSection.tsx`](ThemeSection.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThemeToggle`](#interface-ThemeToggle) | function | ×1 | ×4 |  | `src/frontend/features/settings/ThemeToggle.tsx:10-32` |
+| [`ThemeToggle`](#interface-ThemeToggle) | function | ×2 | ×5 |  | `src/frontend/features/settings/ThemeToggle.tsx:10-32` |
 
 <a id="interface-ThemeToggle"></a>
 
-**`ThemeToggle`** · `src/frontend/features/settings/ThemeToggle.tsx:10-32` · function · ×1 files · ×4 uses
+**`ThemeToggle`** · `src/frontend/features/settings/ThemeToggle.tsx:10-32` · function · ×2 files · ×5 uses
 
 ```tsx
 export function ThemeToggle()

@@ -142,6 +142,7 @@ A new setting goes into exactly one registry:
 | Architecture | `docs/architecture/` of the linked clone when present, else PostgreSQL `graph/<slug>/` |
 | PDF annotations | A canvas keyed by the PDF's SHA-256: copies share it, renames keep it, changed bytes start fresh |
 | Agent threads | The Pi engine; moved and frozen threads in genai-host's threads store. The backend holds ownership, configuration, workspace and UI-only parts |
+| Scheduled tasks and their last runs | PostgreSQL `scheduled_tasks`, `scheduled_task_runs`, per user (`lib/threads/scheduled_tasks.py`) |
 | Factory state | The factory core (`~/.pi/agent/factory`). The backend keeps none |
 | User memory | memory-store files under `~/.pi/memory_store`, written only by genai-host. Its Pi extension `genai-host/extensions/user-memory.ts` reads them into a session's prompt |
 | Token usage | PostgreSQL `usage_*`, host-wide, rebuilt from the session files of Pi, OMP, Claude Code and Codex by `lib/model_access/usage_report.py`, with a copy of the other hosts' records kept by `lib/machine_sync/usage_sync.py` |
@@ -288,7 +289,7 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/threads/engine.py
 
 ### Tool server
 
-- genai-host serves one MCP server, `gigachad` (`genai-host/src/tools/`): terminal, web, browser, intercom, secrets, memory, zettelkasten, widgets, file previews, project plugins, review and merge, worktree request. Each thread gets a grant for the tools its role lists, the plugin tools only when its project has a plugin. Deleting the thread revokes it.
+- genai-host serves one MCP server, `gigachad` (`genai-host/src/tools/`): terminal, web, browser, intercom, secrets, memory, zettelkasten, widgets, file previews, project plugins, review and merge, worktree request, scheduled tasks. Each thread gets a grant for the tools its role lists, the plugin tools only when its project has a plugin. Deleting the thread revokes it.
 - Supervisor threads also get agent-factory's tools, through a grant issued by the `factory` CLI. Other threads have them from agent-factory's Pi extension, hidden until `/skill:factory` or `/skill:brainstorm`.
 - **Secrets**: a tool asks, the user answers in the browser with a `bw://` or `op://` reference or a value. A value is never stored, logged or shown to the agent, which gets a handle. The owner's allow list (`GIGACHAD_SECRETS_FILE`) is refused when others can read it.
 - **Browser**: every thread has its own agent-browser session. The Browser panel watches it over genai-host, which starts no browser, and can take control; while it does, the agent's actions are refused.
@@ -303,6 +304,22 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/threads/engine.py
 - **Shown files**: `show_preview` publishes a file inside the thread's working directory. Symlinks out of it are refused. HTML gets the same sandbox as a widget.
 - **Plots**: `show_plot` draws a Plotly figure from a script, run in the plot sandbox, or from a figure file of the working directory. The agent first gets each version as an image (`show: false`), and only a version drafted unchanged can be shown.
 - **Saved visuals**: plots, diagrams and mind maps of chats and threads are stored only when the user presses Save, as documents of their own (`.plot.json`, `.diagram.md`), so they outlive their chat. Canvases show the live document. LaTeX, Markdown and notes get a copy that does not follow later changes: a plot as a still image (`lib/assistant/plot_image.py`; PDF for LaTeX, else PNG), a diagram as its text, in LaTeX as a PDF that the app draws (`diagramPrint.ts`) and the backend prints.
+
+### Scheduled tasks
+
+```text
+window -> /api/scheduled-tasks ----\
+                                    > PostgreSQL <- task_scheduler (every worker) -> new or existing thread
+agent -> MCP tools -> /api/internal -/
+```
+
+- MCP is only the agents' way to edit the list: a tool server cannot start anything by itself, so the backend keeps the time (`lib/threads/task_scheduler.py`).
+- **At most once**: a claim records the run and moves the next due time on in one transaction, before anything is sent. A run lost between claim and send ends as failed and is never repeated, since its prompt may have taken effect.
+  - Only an engine that was out of reach gives the claim back, because then nothing was sent.
+- A run ends with the outcome of its turn. Until then the task starts no other run.
+- A prompt into an existing thread counts as a message of the user. Between a landing and the turn the agent planned for after it, the prompt takes that turn's place.
+- A task names its thread without a foreign key: a deleted thread has to pause the task, not delete it.
+- A thread nobody owns, such as a terminal Pi session, cannot use the tools: tasks belong to a user.
 
 ### Ownership and adoption
 
