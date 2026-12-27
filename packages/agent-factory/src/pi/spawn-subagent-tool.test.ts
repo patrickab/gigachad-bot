@@ -1,5 +1,5 @@
 /**
- * The `scout` tool on the real core, a real scout a thread of the fake Pi engine: a report reaches a coder or
+ * The `spawn_subagent` tool on the real core, a real scout a thread of the fake Pi engine: a report reaches a coder or
  * a supervisor exactly once, and a stopped wait leaves no process behind. One test runs a scout and every CLI child; the
  * others start idle scouts from this process (`startInProcess`) and end them themselves, and all but the stopped wait
  * also read them here (`answerInProcess`).
@@ -9,17 +9,18 @@
  */
 import { afterEach, beforeEach, describe, expect, setDefaultTimeout, spyOn, test } from "bun:test";
 import { join } from "node:path";
-import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { callAction } from "../core.ts";
 import { until } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { readDelivered } from "../notify/notified.ts";
 import { scoutNoticeKey } from "../notify/notify.ts";
 import { namespaceNotices } from "../actions/namespaces.ts";
-import { actionView, callFactoryTool } from "../actions/factory-tool.ts";
+import { callInProcess, runToolCallsInProcess } from "../actions/actions-test-kit.ts";
 import { reportScout, startIdleScouts } from "../agents/scout-test-kit.ts";
 import { scoutDirOf, scoutDirs, type ScoutView } from "../agents/scouts.ts";
-import { createScoutTracker, scoutEnded } from "../actions/scout-tool.ts";
+import { createScoutTracker, scoutEnded } from "../actions/spawn-subagent-tool.ts";
+import { registerSpawnSubagentTool } from "./spawn-subagent-tool.ts";
 import { useFakePiModels, useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 import { fakePiPrompt, reply } from "../../../harness-bridge/test/support/fakePi.ts";
 import * as cliCalls from "../actions/factory-call.ts";
@@ -44,15 +45,13 @@ afterEach(() => {
 
 /** Scouts started from here on start in this process and are idle until `reportScout`; what waits for them is still a CLI child. */
 function startInProcess(): void {
-  const toolCall = spyOn(cliCalls, "callFactoryToolChild").mockImplementation(({ params, role, cwd, origin, signal }) => callFactoryTool(params, role, { cwd, origin, signal }));
-  const view = spyOn(cliCalls, "factoryView").mockImplementation(async (action, params, result) => actionView(action, params, result));
-  undos.push(startIdleScouts(), () => toolCall.mockRestore(), () => view.mockRestore());
+  undos.push(startIdleScouts(), runToolCallsInProcess());
 }
 
 /** `startInProcess`, with every other call of the CLI child answered by this process's core too. */
 function answerInProcess(): void {
   startInProcess();
-  const actionCall = spyOn(cliCalls, "factoryCall").mockImplementation(callAction as typeof cliCalls.factoryCall);
+  const actionCall = spyOn(cliCalls, "factoryCall").mockImplementation(callInProcess);
   undos.push(() => actionCall.mockRestore());
 }
 
@@ -130,5 +129,22 @@ describe("a supervisor's scouts", () => {
     expect([result.scout.id, result.joined]).toEqual([scout.id, true]);
     expect(text).toContain("the answer");
     expect((await readDelivered()).has(scoutNoticeKey(scout.id))).toBe(isClaimed);
+  });
+
+  test.each([
+    { fault: "no type", call: { task: "how a works" }, named: "type" },
+    { fault: "an unknown type", call: { type: "painter", task: "how a works" }, named: "type" },
+    { fault: "no task", call: { type: "scout" }, named: "task" },
+    { fault: "a parameter of another type", call: { type: "explainer", task: "how a works", params: { length: "brief" } }, named: "params.length" },
+    { fault: "a wrong value", call: { type: "scout", task: "how a works", params: { length: "huge" } }, named: "params.length" },
+  ])("a call with $fault comes back as an error naming $named and starts nothing", async ({ call, named }) => {
+    answerInProcess();
+    type RegisteredTool = Parameters<ExtensionAPI["registerTool"]>[0];
+    let tool: RegisteredTool | undefined;
+    const pi = { registerTool: (registered: RegisteredTool) => void (tool = registered) } as unknown as ExtensionAPI;
+    registerSpawnSubagentTool(pi, createScoutTracker({ isCoder: () => false }));
+    const answer = await tool!.execute("call-1", call, undefined, undefined, ctx as Parameters<RegisteredTool["execute"]>[4]);
+    expect(answer).toMatchObject({ isError: true, content: [{ type: "text", text: expect.stringContaining(named) }] });
+    expect(await scoutDirs()).toEqual([]);
   });
 });

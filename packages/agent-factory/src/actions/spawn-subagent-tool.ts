@@ -1,6 +1,6 @@
 /**
- * The `scout` tool for supervisor sessions and factory agents: `scouts.start` with the caller's choice to wait. It takes
- * the call of the action, `{type, task, tier?, params?}`; a factory agent gives no `tier` and none of `CALL_PARAMS`.
+ * The `spawn_subagent` tool for supervisor sessions and factory agents: `scouts.start` with the caller's choice to wait. It
+ * takes the call of the action, `{type, task, tier?, params?}`; a factory agent gives no `tier` and none of `CALL_PARAMS`.
  * - A coder's report is owed to it: `held` (its `agent_before_settle`) waits until every owed scout ended, so the
  *   coder's turn does not end before its scouts reported. A supervisor's report is a factory notice
  * - One report per scout: a waited call (`notices.claim`) and the notifier (`notices.pending`) claim the same key in
@@ -8,15 +8,17 @@
  *   leaves the claim to the call. A joined scout's notice stays due to the session that started it
  * - Scouts are started and read through the CLI child (`callFactoryToolChild`, `factoryCall`), in the caller's cwd.
  *   A wait is one child (`scouts.get` with `wait`) per scout, ended by its abort signal
- * - The agent tool table (`agent-tools.ts`) builds a factory agent's `scout` from `REVIEW_SCOUT` and
- *   `reviewScoutCall`; a supervisor's Pi session registers its own (`pi/scout-tool.ts`)
+ * - The agent tool table (`agent-tools.ts`) builds a factory agent's tool from `FACTORY_AGENT_SPAWN_TOOL` and
+ *   `spawnForFactoryAgent`; a supervisor's Pi session registers its own (`pi/spawn-subagent-tool.ts`)
+ * - `RETIRED_SCOUT_TOOL` is the tool's form before subagents had types: orchestrator threads of an older release know
+ *   only its name and arguments, which `callOfRetiredScout` turns into today's call
  */
-import { obj } from "harness-bridge/schema";
+import { obj, oneOf, opt, str } from "harness-bridge/schema";
 import { present, scoutCard, scoutEndTitle } from "../views/cards.ts";
 import { FINAL_SCOUT_STATES } from "../answers.ts";
 import type { ScoutView } from "../agents/scouts.ts";
 import { FactoryError, isRecord, short } from "../base/util.ts";
-import { CALL_PARAMS, describeSubagents, SUBAGENT_START_PARAMS } from "../agents/subagents.ts";
+import { CALL_PARAMS, describeSubagents, SPAWN_SUBAGENT_TOOL_NAME, SUBAGENT_START_PARAMS, SUBAGENT_TYPES, SUBAGENTS } from "../agents/subagents.ts";
 import { callFactoryToolChild, factoryCall, factoryView } from "./factory-call.ts";
 
 /** The custom message that carries a scout's report to a coder. */
@@ -39,9 +41,9 @@ async function waitForScoutEnd(id: string, cwd: string, signal: AbortSignal | un
 /** Whether this call claimed the scout's report notice: false when the notifier delivered it already. */
 const claimReport = async (id: string, { cwd, origin }: ScoutCaller) => (await factoryCall("notices.claim", { origin, scout: id }, { cwd, origin })).claimed;
 
-/** Who calls `scout`: the cwd the scout explores and the session its notices and joins are recorded for. */
+/** Who calls the tool: the cwd the scout explores and the session its notices and joins are recorded for. */
 export type ScoutCaller = { cwd: string; origin: string };
-/** What `scout` reads of a session's context. */
+/** What the tool reads of a session's context. */
 export type ScoutContext = { cwd: string; sessionManager: { getSessionId(): string } };
 const callerOf = (ctx: ScoutContext): ScoutCaller => ({ cwd: ctx.cwd, origin: ctx.sessionManager.getSessionId() });
 
@@ -163,29 +165,50 @@ export function createScoutTracker(options: ScoutToolOptions): ScoutTracker {
   };
 }
 
-/** A factory agent's scout: it always waits and explores the agent's own folder. */
-export const REVIEW_SCOUT = {
+const { tier: _tier, ...FACTORY_AGENT_PARAMS } = SUBAGENT_START_PARAMS;
+
+/** The tool of a factory agent: it always waits, and the subagent explores the agent's own folder on its type's tier. */
+export const FACTORY_AGENT_SPAWN_TOOL = {
+  name: SPAWN_SUBAGENT_TOOL_NAME,
+  label: "Subagent",
+  description: `Give a read-only agent one task in your folder; the call waits for its report, 15 minutes at the latest.\n${describeSubagents(CALL_PARAMS)}`,
+  promptSnippet: "Give a read-only agent one task and wait for its report",
+  parameters: obj(FACTORY_AGENT_PARAMS),
+};
+
+const { questions, length, writes } = SUBAGENTS.scout.params;
+const RETIRED_SCOUT_PARAMS = { questions, length, writes };
+
+export const RETIRED_SCOUT_TOOL = {
   name: "scout",
   label: "Scout",
-  description: `Give a read-only agent one task in your folder; the call waits for its report, 15 minutes at the latest.\n${describeSubagents(CALL_PARAMS)}`,
+  description: "Send a read-only scout into your folder: it answers a concern (and questions); the call waits for its report, 15 minutes at the latest.",
   promptSnippet: "Ask a read-only scout about the code and wait for its report",
-  /** The start schema without `tier`: a factory agent's scout runs on the scout role's tier. */
-  parameters() {
-    const { tier: _tier, ...params } = SUBAGENT_START_PARAMS;
-    return obj(params);
-  },
+  parameters: obj({
+    concern: str({ description: "What the scout finds out" }),
+    role: opt(oneOf(SUBAGENT_TYPES, { description: "scout (default) or explainer, which checks and explains what its concern gives it" })),
+    ...RETIRED_SCOUT_PARAMS,
+  }),
 };
+
+/** Today's call for the arguments of the retired `scout` tool; those its type does not take never had an effect and are left out. */
+export function callOfRetiredScout({ concern, role, ...given }: Record<string, unknown>): Record<string, unknown> {
+  const type = SUBAGENT_TYPES.find((name) => name === (role ?? "scout"));
+  const hasNoEffect = (name: string) => type !== undefined && Object.hasOwn(RETIRED_SCOUT_PARAMS, name) && !Object.hasOwn(SUBAGENTS[type].params, name);
+  const params = Object.fromEntries(Object.entries(given).filter(([name]) => !hasNoEffect(name)));
+  return { type: type ?? role, task: concern, params };
+}
 
 // Instead of where its report would arrive: a factory agent cannot read it later.
 const LATE_REPORT = "its report did not arrive in time: go on without it";
 
-/** A factory agent's `scout` call through `tracker`: it waits, and a report that is late is given up. */
-export async function reviewScoutCall(tracker: ScoutTracker, params: unknown, signal: AbortSignal | undefined, caller: ScoutCaller): Promise<ScoutCallAnswer> {
+/** A factory agent's call through `tracker`: it waits, and a report that is late is given up. */
+export async function spawnForFactoryAgent(tracker: ScoutTracker, params: unknown, signal: AbortSignal | undefined, caller: ScoutCaller): Promise<ScoutCallAnswer> {
   const call = isRecord(params) ? params : {};
-  const refused = Object.keys(paramsOf(call) ?? {}).filter((name) => Object.hasOwn(CALL_PARAMS, name));
+  const callParams = Object.keys(paramsOf(call) ?? {}).filter((name) => Object.hasOwn(CALL_PARAMS, name));
+  const refused = [...(Object.hasOwn(call, "tier") ? ["tier"] : []), ...callParams.map((name) => `params.${name}`)];
   if (refused.length > 0) {
-    const names = refused.map((name) => `params.${name}`).join(", ");
-    throw new FactoryError("invalid", `give no ${names}: a factory agent waits for the report and sends it into its own folder`);
+    throw new FactoryError("invalid", `give no ${refused.join(", ")}: a factory agent waits for the report of a subagent that runs in its own folder on the tier of its type`);
   }
   const answer = await tracker.callAs(withWait(call, true), signal, caller);
   const { scout, timedOut, joined } = answer.result;

@@ -375,7 +375,7 @@ export async function startScout(declaration: NewScout, env: RunnerEnv = process
 }
 
 /** A scout started for a plan, whoever started it. */
-export type PlanScout = { id: string; caller: AgentCaller; concern: string; questions: string[]; state: ScoutState | "interrupted"; written: string[]; reportPath: string | null };
+export type PlanScout = { id: string; role: SubagentType; caller: AgentCaller; concern: string; questions: string[]; state: ScoutState | "interrupted"; written: string[]; reportPath: string | null };
 
 /** Every scout of `plan` (its store), oldest first. */
 export async function planScouts(plan: string): Promise<PlanScout[]> {
@@ -383,8 +383,9 @@ export async function planScouts(plan: string): Promise<PlanScout[]> {
   const ofPlan = scouts.filter((scout) => scout.plan === plan);
   const facts = await Promise.all(ofPlan.map(({ dir }) => scoutFacts(dir)));
   facts.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  return facts.map(({ id, caller, concern, questions, state, interrupted, written, reportPath }) => ({
+  return facts.map(({ id, role, caller, concern, questions, state, interrupted, written, reportPath }) => ({
     id,
+    role,
     caller,
     concern,
     questions,

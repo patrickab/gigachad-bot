@@ -1,6 +1,6 @@
 /**
  * A session that holds no task (`pi/index.ts` chooses it): the notifier, the waves widget above the editor, the
- * brainstorm tools of a factory session, the `scout` tool, the read-only `map_read`, `factory_message` and the supervisor's commands
+ * brainstorm tools of a factory session, the `spawn_subagent` tool, the read-only `map_read`, `factory_message` and the supervisor's commands
  * (`/factory` models, show, waves; `/factory-defaults`). All of its state is this session's: none is shared with the task's kind.
  * - `end` when the session gets a task: its notifier stops and the widget goes, a task's own session delivers nothing
  * - An engine session (RPC mode) records that this process delivers its notices while work it started is open
@@ -30,8 +30,8 @@ import { defaultsCommand } from "./defaults-command.ts";
 import { registerPoolTool } from "./pool-tool.ts";
 import { toolError } from "../actions/factory-call.ts";
 import { startNotifier, type Notifier } from "../actions/notifier.ts";
-import type { ScoutTracker } from "../actions/scout-tool.ts";
-import { registerScoutTool } from "./scout-tool.ts";
+import type { ScoutTracker } from "../actions/spawn-subagent-tool.ts";
+import { registerSpawnSubagentTool } from "./spawn-subagent-tool.ts";
 import { createSessionMessages, type SessionMessages } from "./session-messages.ts";
 import { NOTICE_TYPE } from "./cards-tui.ts";
 import type { DetailTarget } from "./task-detail-tui.ts";
@@ -126,8 +126,8 @@ export interface SupervisorSession {
 
 /** The supervisor session of `pi`; `scouts` is the extension's scout tracker. */
 export function createSupervisorSession(pi: ExtensionAPI, scouts: Pick<ScoutTracker, "call" | "waiting">): SupervisorSession {
-  // A coder has no scout: it reads its files and the map, and asks.
-  registerScoutTool(pi, scouts);
+  // A coder starts no subagent: it reads its files and the map, and asks.
+  registerSpawnSubagentTool(pi, scouts);
   // A later task session's map tools replace this one by name. The supervisor's `map_read` and `factory_message` wait
   // hidden until the user asks for the factory, like the `factory` tool.
   registerHiddenMapRead(pi);

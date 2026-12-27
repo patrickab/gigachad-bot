@@ -317,13 +317,13 @@ describe("the factory tool's visibility", () => {
     expect(pi.toolExposure("factory_message")).toBe("direct");
   });
 
-  test("a session without a task starts with the scout tool alone and no CLI child; the turn that asks for the factory has the whole tools", async () => {
+  test("a session without a task starts with the spawn_subagent tool alone and no CLI child; the turn that asks for the factory has the whole tools", async () => {
     const cliReads = spyOn(cliCalls, "cliJsonSync");
     try {
       const pi = session(repo);
       await pi.emit("session_start");
-      expect(pi.toolNames().filter((name) => pi.toolExposure(name) !== "hidden")).toEqual(["scout"]);
-      expect(pi.offeredTool("scout").parameters).toEqual(JSON.parse(JSON.stringify(ACTIONS["scouts.start"].params)));
+      expect(pi.toolNames().filter((name) => pi.toolExposure(name) !== "hidden")).toEqual(["spawn_subagent"]);
+      expect(pi.offeredTool("spawn_subagent").parameters).toEqual(JSON.parse(JSON.stringify(ACTIONS["scouts.start"].params)));
       expect(cliReads).not.toHaveBeenCalled();
 
       await pi.emit("input", { text: "/skill:factory" });

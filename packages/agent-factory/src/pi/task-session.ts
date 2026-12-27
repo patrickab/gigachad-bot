@@ -31,7 +31,7 @@
  * - `report_finding`'s categories are resolved as a launch does, when the session's tools are registered. Where they
  *   cannot be read, `/factory start` fails; a session that already holds a task warns and gets a factory agent's defaults
  * - `factory.yaml` and the role prompts come from the task's base commit, never from the tree the coder edits
- * - The coder's scouts (`scout-tool.ts`) are owed to it: its turn end waits for their reports
+ * - The coder's scouts (`spawn-subagent-tool.ts`) are owed to it: its turn end waits for their reports
  * - Output limits (`task/output-limits.ts`, `boundaryDrafts` shared with thread coders), read from the branch: a turn
  *   end tells the agent to report or stop; after
  *   the stop every tool call is refused and terminates the run, and the round ends `blocked` without its pipeline
@@ -111,7 +111,7 @@ import { launchFindingCategories } from "../agents/thread-launch.ts";
 import { taskMapContext } from "../actions/map-tools.ts";
 import { registerMapTools } from "./map-tools.ts";
 import { type PoolToolAnswer, registerPoolTool } from "./pool-tool.ts";
-import { createScoutTracker, type ScoutTracker } from "../actions/scout-tool.ts";
+import { createScoutTracker, type ScoutTracker } from "../actions/spawn-subagent-tool.ts";
 import { toolError, toolText } from "../actions/factory-call.ts";
 import { AGENT_VALUE, agentValue } from "../base/agent-values.ts";
 
@@ -180,7 +180,7 @@ const coderMessage = (content: string): CustomMessageEntryDraft => ({ type: "cus
 
 /** The task session's part of the extension: `pi/index.ts` runs its hooks while the session is a task's. */
 export interface TaskSession {
-  /** The coder's scouts; the factory tool and the supervisor's `scout` tool start them through it. */
+  /** The coder's scouts; the factory tool and the supervisor's `spawn_subagent` tool start them through it. */
   scouts: ScoutTracker;
   /** `/factory` with a task verb: start, init, retry, cancel, reviewed. */
   command(args: string, ctx: ExtensionContext): Promise<void>;

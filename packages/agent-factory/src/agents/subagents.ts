@@ -2,7 +2,7 @@
  * What is special to starting each type of subagent (an agent that takes one task and returns one report), one entry of
  * `SUBAGENTS` per type, and the call that starts one: the parameters of `scouts.start` and the `spawn_subagent` tool's name
  * and description.
- * - The action (`actions/actions-scouts.ts`), the tools (`actions/scout-tool.ts`, `pi/scout-tool.ts`), the stored record
+ * - The action (`actions/actions-scouts.ts`), the tools (`spawn-subagent-tool.ts` in `actions/` and `pi/`), the stored record
  *   (`scouts.ts`) and the runner (`scout-runner.ts`) read the entries: a further type is a further entry and its role row
  * - What the agents themselves are (prompt, tools) stands in their role files and rows (`agent-roles.ts`), not here
  * - `subagentParams` (`scouts.ts`) checks a call's `params` against its type's entry; the call's schema leaves them open

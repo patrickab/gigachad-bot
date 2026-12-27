@@ -1,16 +1,16 @@
-/** Registers the `scout` tool (`actions/scout-tool.ts`) in a supervisor's Pi session. */
+/** Registers the `spawn_subagent` tool (`actions/spawn-subagent-tool.ts`) in a supervisor's Pi session. */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { obj } from "harness-bridge/schema";
 import { toolError, toolFailureLine, toolText } from "../actions/factory-call.ts";
-import type { ScoutTracker } from "../actions/scout-tool.ts";
-import { SPAWN_SUBAGENT_TOOL_DESCRIPTION, SUBAGENT_START_PARAMS } from "../agents/subagents.ts";
+import type { ScoutTracker } from "../actions/spawn-subagent-tool.ts";
+import { SPAWN_SUBAGENT_TOOL_DESCRIPTION, SPAWN_SUBAGENT_TOOL_NAME, SUBAGENT_START_PARAMS } from "../agents/subagents.ts";
 
-export function registerScoutTool(pi: ExtensionAPI, tracker: Pick<ScoutTracker, "call">): void {
+export function registerSpawnSubagentTool(pi: ExtensionAPI, tracker: Pick<ScoutTracker, "call">): void {
   pi.registerTool({
-    name: "scout",
-    label: "Scout",
+    name: SPAWN_SUBAGENT_TOOL_NAME,
+    label: "Subagent",
     description: SPAWN_SUBAGENT_TOOL_DESCRIPTION,
-    promptSnippet: "Ask a read-only scout about the code; wait for its report or let it follow",
+    promptSnippet: "Give a read-only agent one task; wait for its report or let it follow",
     parameters: obj(SUBAGENT_START_PARAMS),
     async execute(_toolCallId, params: unknown, signal, _onUpdate, ctx) {
       try {

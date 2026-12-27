@@ -25,7 +25,7 @@ import { withoutRepeat } from "./session-messages.ts";
 import { createSupervisorSession, SUPERVISOR_VERBS } from "./supervisor-session.ts";
 import type { TaskSession } from "./task-session.ts";
 import { isTaskSession } from "../actions/factory-call.ts";
-import type { ScoutTracker } from "../actions/scout-tool.ts";
+import type { ScoutTracker } from "../actions/spawn-subagent-tool.ts";
 import { createWorkspaceSession } from "./workspace-session.ts";
 
 /** A message calling a skill that needs the factory: as typed, or expanded to the skill's block by the sender. */

@@ -12,13 +12,14 @@
  *   `factory_message`, which is not in this table (`agents/message-host.ts`)
  * - `factory_ask_supervisor` and `factory_note` likewise: coders and documenters that have them keep them, the others
  *   write to their partner with `factory_message`
+ * - `scout` likewise: orchestrators that have it keep it, with its old arguments; the others have `spawn_subagent`
  * - `factory` here is the thread's: its role is the thread record's, and `listingFor` lists each role the description
  *   and schema of its actions; the CLI child refuses an action outside the caller's role and scopes the orchestrator to
  *   its wave
  * - A thread's calls of the tools marked `inOrder` take effect in the order the model wrote them: the agents' tool
  *   server orders them (`harness-bridge/tools`)
- * - `factory` and `scout` read their schema from the checkout's CLI on first use (getters): `agent-call.ts` loads the
- *   table for every call and never needs them
+ * - `factory` reads its schema from the checkout's CLI on first use (getters): `agent-call.ts` loads the table for every
+ *   call and never needs it
  * - A coder thread (coder or documenter) finds its task by the thread record's `AGENT_VALUE.taskId`; its tools never write
  *   the task log, whose one writer is the task runner: the retired ask and note tools append to the
  *   task's tool outbox (`task/tool-outbox.ts`), a handover goes to the coder's partner as a pool message at once. Their checks are
@@ -68,7 +69,7 @@ import { FEEDBACK_SPEC, FEEDBACK_TOOL as FEEDBACK_TOOL_NAME, type FeedbackParams
 import { reportFindingTool, reportThreadFeedback, reportThreadFinding, threadFindingCategories } from "../plan/report-finding.ts";
 import { GIT_TOOL } from "./git-tool.ts";
 import { MAP_TOOL_SPECS, mapToolContext, taskMapContext, type MapTool, type MapToolContext } from "./map-tools.ts";
-import { createScoutTracker, REVIEW_SCOUT, reviewScoutCall } from "./scout-tool.ts";
+import { callOfRetiredScout, createScoutTracker, FACTORY_AGENT_SPAWN_TOOL, RETIRED_SCOUT_TOOL, spawnForFactoryAgent } from "./spawn-subagent-tool.ts";
 import { callFactoryToolChild, cliJsonSync, FACTORY_TOOL_NAME, toolFailureLine } from "./factory-call.ts";
 import { AGENT_VALUE, agentChildEnv, agentValue, isScoutPi, type AgentValueName } from "../base/agent-values.ts";
 
@@ -476,24 +477,21 @@ const REPORT_FINDING: AgentTool = {
 };
 
 const threadScouts = createScoutTracker({ isCoder: () => true, holds: () => false });
-const reviewScoutParameters = once(() => REVIEW_SCOUT.parameters() as unknown as Schema);
-const SCOUT_TOOL: AgentTool = {
-  name: REVIEW_SCOUT.name,
-  label: REVIEW_SCOUT.label,
-  description: REVIEW_SCOUT.description,
-  promptSnippet: REVIEW_SCOUT.promptSnippet,
-  get parameters() {
-    return reviewScoutParameters();
-  },
+const SPAWN_SUBAGENT_TOOL: AgentTool = {
+  ...FACTORY_AGENT_SPAWN_TOOL,
   async execute(params, { cwd, sessionId, signal }) {
     if (isScoutPi()) return { text: "a scout starts no scout", isError: true };
     try {
-      const { text } = await reviewScoutCall(threadScouts, params, signal, { cwd, origin: sessionId });
+      const { text } = await spawnForFactoryAgent(threadScouts, params, signal, { cwd, origin: sessionId });
       return { text, isError: false };
     } catch (error) {
       return { text: toolFailureLine(error), isError: true };
     }
   },
+};
+const OLD_SCOUT_TOOL: AgentTool = {
+  ...RETIRED_SCOUT_TOOL,
+  execute: (params, call) => SPAWN_SUBAGENT_TOOL.execute(callOfRetiredScout(params), call),
 };
 
 const factorySpecs = new Map<string, AgentToolListing>();
@@ -605,7 +603,8 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   THREAD_FACTORY_TOOL,
   FEEDBACK_TOOL,
   REPORT_FINDING,
-  SCOUT_TOOL,
+  SPAWN_SUBAGENT_TOOL,
+  OLD_SCOUT_TOOL,
   CONTRACT_WRITE_TOOL,
   ASK_SUPERVISOR_TOOL,
   CODER_ASK_TOOL,
@@ -622,6 +621,7 @@ export const SUPERVISOR_AGENT_TOOLS: readonly AgentTool[] = [SUPERVISOR_FACTORY_
 const RETIRED_TOOL_ROLES: ReadonlyMap<string, readonly string[]> = new Map([
   [FEEDBACK_TOOL_NAME, AGENT_ROLES],
   [ASK_SUPERVISOR_TOOL.name, ["orchestrator"]],
+  [OLD_SCOUT_TOOL.name, ["orchestrator"]],
   [CODER_ASK_TOOL.name, ["coder", "documenter"]],
   [CODER_NOTE_TOOL.name, ["coder", "documenter"]],
 ]);
