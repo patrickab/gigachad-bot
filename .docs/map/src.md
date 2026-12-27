@@ -51,7 +51,7 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`AssetStore`](src/lib/storage/asset_store.py.md#interface-AssetStore) | class | ×1 | ×1 | A binary asset store permanently scoped to one authenticated user. | `src/lib/storage/asset_store.py:51-186` |
 | [`ChatStore`](src/lib/content/chat_store.py.md#interface-ChatStore) | class | ×1 | ×1 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/content/chat_store.py:93-611` |
 | [`DocumentScope`](src/lib/content/document_service.py.md#interface-DocumentScope) | class | ×1 | ×1 | The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced. | `src/lib/content/document_service.py:75-135` |
-| [`FileRoots`](src/lib/host_files/file_roots.py.md#interface-FileRoots) | class | ×1 | ×1 | All access to the user's file-root roots goes through this class. | `src/lib/host_files/file_roots.py:85-325` |
+| [`FileRoots`](src/lib/host_files/file_roots.py.md#interface-FileRoots) | class | ×1 | ×1 | All access to the user's file-root roots goes through this class. | `src/lib/host_files/file_roots.py:85-327` |
 | [`InvalidCanvasSnapshot`](src/lib/content/canvas_store.py.md#interface-InvalidCanvasSnapshot) | class | ×1 | ×1 | A stored canvas cannot be safely materialized as a mutation target. | `src/lib/content/canvas_store.py:57-58` |
 | [`Meta`](src/lib/storage/data_store.py.md#interface-Meta) | constant | ×1 | ×1 |  | `src/lib/storage/data_store.py:18` |
 | [`PLOTLY_MEDIA_TYPE`](src/lib/assistant/sandbox_service.py.md#interface-PLOTLY_MEDIA_TYPE) | constant | ×1 | ×1 |  | `src/lib/assistant/sandbox_service.py:54` |
@@ -108,7 +108,7 @@ The notes collection (empty slug) or one project's documents: where its files ar
 
 Notes are referenced by their location alone, a project additionally lists its files in its catalog entry.
 
-**`FileRoots`** · `src/lib/host_files/file_roots.py:85-325` · class · ×1 files · ×1 uses
+**`FileRoots`** · `src/lib/host_files/file_roots.py:85-327` · class · ×1 files · ×1 uses
 
 ```python
 class FileRoots

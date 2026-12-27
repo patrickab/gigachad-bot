@@ -58,7 +58,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`card`](#interface-card) | function | ×23 | ×77 | The card with no undefined field, no empty list and no empty text, inside its specifications too. | `packages/agent-factory/src/base/card.ts:74-79` |
+| [`card`](#interface-card) | function | ×23 | ×79 | The card with no undefined field, no empty list and no empty text, inside its specifications too. | `packages/agent-factory/src/base/card.ts:74-79` |
 | [`FactoryCard`](#interface-FactoryCard) | interface | ×13 | ×59 | Version 1 (contract `cards`). A renderer ignores fields it does not know. | `packages/agent-factory/src/base/card.ts:32-64` |
 | [`CardRow`](#interface-CardRow) | type | ×5 | ×15 |  | `packages/agent-factory/src/base/card.ts:9` |
 | [`CardFinding`](#interface-CardFinding) | type | ×2 | ×5 |  | `packages/agent-factory/src/base/card.ts:10` |
@@ -71,7 +71,7 @@ Facts:
 
 <a id="interface-card"></a>
 
-**`card`** · `packages/agent-factory/src/base/card.ts:74-79` · function · ×23 files · ×77 uses
+**`card`** · `packages/agent-factory/src/base/card.ts:74-79` · function · ×23 files · ×79 uses
 
 ```ts
 export function card(kind: CardKind, tone: CardTone, title: string, draft: Draft = {}): FactoryCard

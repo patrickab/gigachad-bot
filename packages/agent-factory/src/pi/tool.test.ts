@@ -62,7 +62,7 @@ test("a task session is offered no mutating action", async () => {
   const call = factoryTool(repo, "test-session", [TASK_ENTRY]);
   expect((await call({ action: "tasks.start", title: "feat: add b", request: "add b.txt" })).isError).toBe(true);
   expect(((await callAction("tasks.list", {})) as { tasks: unknown[] }).tasks).toHaveLength(0);
-  expect((await call({ action: "tasks.list" })).isError).toBeUndefined();
+  expect((await call({ action: "tasks.list" })).isError).toBe(true);
 });
 
 test("an abort ends a waiting call", async () => {

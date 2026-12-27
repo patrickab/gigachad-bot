@@ -132,6 +132,7 @@ Facts:
 | [`stackCommit`](#interface-stackCommit) | function | ×1 | ×1 | One commit on the tip of `branch` holding every passed change (`base` commit -> `tree`) merged in, in order, each by a… | `packages/agent-factory/src/task/launch.ts:125-134` |
 | [`startLoggedRunner`](#interface-startLoggedRunner) | function | ×1 | ×1 | `startRunner` with this start's output under a heading of its own in the log. | `packages/agent-factory/src/task/launch.ts:265-273` |
 | [`unmergedWork`](#interface-unmergedWork) | function | ×1 | ×1 | The task's unmerged work. Without a `target` (the task never recorded one) its commits are those no other local branch… | `packages/agent-factory/src/task/launch.ts:443-454` |
+| [`worktreeOfBranch`](#interface-worktreeOfBranch) | function | ×1 | ×1 | The path of the worktree that has `branch` checked out, if any. | `packages/agent-factory/src/task/launch.ts:71-79` |
 | [`DEFAULT_CODER_THINKING`](#interface-DEFAULT_CODER_THINKING) | constant | ×0 | ×0 | A coder's thinking level unless its task names one: not Pi's own default, which a user may set high for their own… | `packages/agent-factory/src/task/launch.ts:38` |
 | [`taskInboxPath`](#interface-taskInboxPath) | function | ×0 | ×0 | The messages for a task's live runner, one JSON `{"text"}` per line; the runner stores how far it sent them in… | `packages/agent-factory/src/task/launch.ts:333-335` |
 
@@ -369,6 +370,16 @@ export async function unmergedWork(record: TaskRecord, target: string | undefine
 
 The task's unmerged work. Without a `target` (the task never recorded one) its commits are those no other local
 branch has.
+
+<a id="interface-worktreeOfBranch"></a>
+
+**`worktreeOfBranch`** · `packages/agent-factory/src/task/launch.ts:71-79` · function · ×1 files · ×1 uses
+
+```ts
+export async function worktreeOfBranch(repo: string, branch: string): Promise<string | undefined>
+```
+
+The path of the worktree that has `branch` checked out, if any.
 
 <a id="interface-DEFAULT_CODER_THINKING"></a>
 

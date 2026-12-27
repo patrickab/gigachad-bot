@@ -11,10 +11,11 @@ Consumes:
 - The repository's `hooks.after_create` from factory.yaml
 - Git's English refusal text for an existing `index.lock`: only that error is tried again
 - bun's English `lockfile is frozen` text, which adds the repair advice to a failed install
+- npm's English `up to date` answer: without it no clone is remembered as complete, and every new clone runs npm
 
 Provides:
 - A folder at exactly the checkout, whether new or reused; a failed step is named in the error
-- With `.git/packages.lock` in the main checkout: bun and npm packages installed from the folder's own lockfile, or a failed preparation with the reason
+- With `.git/packages.lock` in the main checkout: bun and npm packages that match the folder's own lockfile, or a failed preparation with the reason
 - For a bun install refused because the lockfile would change, the error says to repair package.json and bun.lock on the branch
 - A bare variant without `.venv`, `node_modules`, hook or packages record
 - A refresh of outdated package installs for a gate run, a preview start or a workspace's sync, which does nothing in a bare folder or one that is no slot
@@ -24,16 +25,22 @@ Invariants:
 - Uncommitted changes in a reused or removed folder are discarded: work worth keeping must be saved before
 - `.deps/` holds exactly the links of the current lease's dependencies after every prepare
 - A package directory leaves the packages record before it is cloned, so a failed clone, install or hook is done anew next time
+- The package directories are cloned at once, and a failure is thrown only when all clones ended: the caller then removes the folder
 - Locked installs run after all clones: an install in a workspace root also writes its members' `node_modules`
+- A clone skips npm only on the main checkout's stamp, never on the folder's own: npm may have repaired in that folder what the main checkout still lacks
 - An `index.lock` is never deleted, since its owner may be alive; preparing a reused folder waits for it a few seconds per git step, then fails with git's message
 
 State:
 - `pi-slot.packages.json` in the worktree's git directory: per package directory the hash of the lockfile its `node_modules` matches; its presence marks a folder as a slot with installed packages
+- `pi-slot.npm-stamps.json` in the worktree's git directory: per package directory the state its last npm install left
+- `pi-slot.npm-stamps.json` in the main checkout's `.git`: per package directory the state of the last clone in which npm found nothing to do, shared by all folders
 
 Facts:
-- The main checkout's `node_modules` may lag behind its lockfile between a merge and its install, so the lockfile's hash proves nothing about a clone; the folder's own install does
+- The main checkout's `node_modules` may lag behind its lockfile between a merge and its install, so the lockfile's hash proves nothing about a clone; the folder's own install or a stamp npm found complete does
+- The npm stamp reads the manifest, the lockfile, npm's own record and the times of `node_modules` and its scope folders, so it does not see a package missing in a nested `node_modules`; that is why only npm's `up to date` marks a clone complete
+- The first clone after the main checkout's npm packages changed still runs npm, later ones skip it; bun always runs
 - Without `.git/packages.lock`, or for a lockfile other than `bun.lock` and `package-lock.json`, a clone is trusted to match the main checkout's lockfile and the hook to repair a difference
-- A preparation installs every package directory, also those whose record matches; a refresh installs the cloned ones only
+- A preparation looks at every package directory for its install, also those whose record matches; a refresh at the cloned ones only
 - A clone waits up to four minutes for an install in the main checkout, then fails
 - Resetting a bare folder deletes a `node_modules` or `.venv` an agent left there; resetting a coder's folder keeps `node_modules` for the lockfile comparison
 - Submodule files are copied only into a new folder; a reset leaves them as they are

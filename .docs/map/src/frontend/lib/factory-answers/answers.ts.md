@@ -98,7 +98,7 @@ Facts:
 | [`RuntimeBreakdown`](#interface-RuntimeBreakdown) | type | ×2 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:855-861` |
 | [`SpecificationOutcome`](#interface-SpecificationOutcome) | type | ×2 | ×8 | A specification's inputs against its outcome; `inputs` null: its plan has no spec inputs recorded, `durationMs` null… | `src/frontend/lib/factory-answers/answers.ts:905-911` |
 | [`TIERS`](#interface-TIERS) | constant | ×2 | ×2 | The model tiers a project names, the least capable first; `roles` say which role runs on which. `cheap` is no agent's:… | `src/frontend/lib/factory-answers/answers.ts:193` |
-| [`TimelineKind`](#interface-TimelineKind) | type | ×2 | ×2 |  | `src/frontend/lib/factory-answers/answers.ts:175` |
+| [`TimelineKind`](#interface-TimelineKind) | type | ×2 | ×3 |  | `src/frontend/lib/factory-answers/answers.ts:175` |
 | [`Usage`](#interface-Usage) | type | ×2 | ×2 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `src/frontend/lib/factory-answers/answers.ts:207` |
 | [`WaveListRow`](#interface-WaveListRow) | type | ×2 | ×2 | A wave as one line of a listing: the fields of its `WaveView` that need no text of its work. `origin`: absent in the… | `src/frontend/lib/factory-answers/answers.ts:1178` |
 | [`WaveReview`](#interface-WaveReview) | type | ×2 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:400-414` |
@@ -536,7 +536,7 @@ The model tiers a project names, the least capable first; `roles` say which role
 
 <a id="interface-TimelineKind"></a>
 
-**`TimelineKind`** · `src/frontend/lib/factory-answers/answers.ts:175` · type · ×2 files · ×2 uses
+**`TimelineKind`** · `src/frontend/lib/factory-answers/answers.ts:175` · type · ×2 files · ×3 uses
 
 ```ts
 export type TimelineKind
