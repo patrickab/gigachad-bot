@@ -574,9 +574,9 @@ export function untoldContractChanges(events: readonly WaveEvent[], waveId: stri
 }
 
 /** The `syncs` with a message (the wave's, oldest first) no turn of its orchestrator was told yet; a silent sync (null) is never told. */
-export function untoldSyncMessages(events: readonly WaveEvent[], syncs: readonly { at: string; message: string | null }[]): { at: string; message: string }[] {
+export function untoldSyncMessages(events: readonly WaveEvent[], syncs: readonly { at: string; message: string | null; hasConflict?: boolean }[]): { at: string; message: string; hasConflict: boolean }[] {
   const told = events.reduce((sum, event) => sum + (event.kind === "told" ? (event.syncs ?? 0) : 0), 0);
-  return syncs.flatMap(({ at, message }) => (message === null ? [] : [{ at, message }])).slice(told);
+  return syncs.flatMap(({ at, message, hasConflict = true }) => (message === null ? [] : [{ at, message, hasConflict }])).slice(told);
 }
 
 /**

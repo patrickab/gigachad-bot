@@ -521,14 +521,17 @@ export interface SyncMessageInput {
   to: string;
   files: string[];
   conflicts: string[];
+  /** False: in place of the diff, the command that shows it. */
+  isDiffIncluded?: boolean;
 }
 
 /**
  * The message of an affected sync: `conflicts` first (resolving them comes before one's own work), the waves merged
  * in `from..to` with the specifications they served, the subjects of the commits touching `files`, then each file's
  * diff, cut at `SYNC_DIFF_LINES` in total; a file cut or left out is named with the `git diff` that shows it.
+ * Without `isDiffIncluded`, one `git diff` of all `files` stands in place of the diffs.
  */
-export async function syncMessage({ cwd, from, to, files, conflicts }: SyncMessageInput, { servedSpecifications }: Pick<SyncRecords, "servedSpecifications">): Promise<string> {
+export async function syncMessage({ cwd, from, to, files, conflicts, isDiffIncluded = true }: SyncMessageInput, { servedSpecifications }: Pick<SyncRecords, "servedSpecifications">): Promise<string> {
   const range = `${from.slice(0, 8)}..${to.slice(0, 8)}`;
   const sections = [`The commits ${range} of your source branch were merged into your branch; they change files your work touches or imports.`];
   if (conflicts.length > 0) {
@@ -538,8 +541,13 @@ export async function syncMessage({ cwd, from, to, files, conflicts }: SyncMessa
   if (served.length > 0) sections.push(`Specifications the merged waves served:\n${bulletList(served)}`);
   sections.push(`Changed files that matter to your work:\n${bulletList(files)}`);
   sections.push(`Commits on them:\n${await commitSubjects(runCommand, cwd, from, to, files)}`);
-  sections.push(await cappedDiffs(cwd, from, to, files));
+  sections.push(isDiffIncluded ? await cappedDiffs(cwd, from, to, files) : `Their diff:\ngit diff ${from} ${to} -- ${files.map(shellWord).join(" ")}`);
   return sections.join("\n\n");
+}
+
+/** `path` as one word of a shell command, quoted where the shell would read it otherwise. */
+function shellWord(path: string): string {
+  return /^[\w./-]+$/.test(path) ? path : `'${path.replaceAll("'", "'\\''")}'`;
 }
 
 function bulletList(lines: readonly string[]): string {
