@@ -6,11 +6,12 @@ Pi's session files know messages, not the engine's turns, and the service needs 
 
 Consumes:
 - Pi's extension API: commands, custom entries and messages, session tree navigation, active tools, run and message events, the messages of each model request
-- Commands the service sends as prompts, with a turn key, JSON or nothing as argument
+- Commands the service sends as prompts, with a turn key (plus an optional message key as JSON), JSON or nothing as argument
 - The service's answer to the steer dialog, which ends Pi's wait; the service also gives it when it held no steer, kept its steers held or its time limit for handing them over passed
 
 Provides:
 - Turn marker, turn-handled, steer and rewind records in the session file
+- The caller's message key of a keyed send in the turn marker (`data.messageKey`), which the service later finds the turn by
 - A turn marker with a key of its own for a run Pi starts by itself while no turn is open
 - A pause after each model answer with its tool calls, in which the service can hand over held steers; none after a failed or aborted answer
 - The model's answer to a side question, or its error, as JSON in the file the command names
@@ -43,6 +44,7 @@ Facts:
 - A context injected while Pi is idle between two runs of a turn starts a run instead of steering
 - A run started from an `agent_settled` handler gets its marker, but the service counts it to the turn before
 - A turn is ended by recording step-stop and aborting: Pi 1.11 lets a `turn_end` handler ask for more turns, not for an end
+- The turn marker's argument is split at the first space: the message key follows as JSON, so it may hold spaces and line breaks
 
 ## Directory
 
