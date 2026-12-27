@@ -8,7 +8,7 @@
 # agents: the agent configuration, all empty here. `<factoryHome>/agents.yaml`
 # sets the same keys at its top level, each replacing the value here whole.
 # Paths are absolute or "~/".
-#   extensions: pi `-e` sources of every agent's thread after its shell guard, in load order:
+#   extensions: pi `-e` sources of every agent's thread after a reading role's shell extension, in load order:
 #     "npm:<package>", "builtin:<name>" or a path
 #   readingTools: loaded tools every reading role sees beside its own list
 #   hiddenTools: tools no role sees

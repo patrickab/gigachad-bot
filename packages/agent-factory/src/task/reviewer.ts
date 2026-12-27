@@ -4,6 +4,7 @@
  * whose handoff misses the schema ended `failed`; one `parseVerdict` refuses goes back to it (`RoleLaunch.takeHandoff`).
  * - A verdict may list the UI checks run in the preview (a wave's final review only); they never decide approval, and a failed check without a
  *   screenshot path makes the whole verdict malformed
+ * - A verdict may carry a `report` for the user (asked by a wave's final review only); it never decides approval
  * - The reviewer has no time limit: it runs until it answers or is cancelled
  * - It has a shell but never edits: a worktree it changed is put back and its verdict is void (`failed`)
  * - It runs as a read-only role child (`agents/role-child.ts`): slot, rate-limit rerun and agent record are there
@@ -85,6 +86,7 @@ export const VERDICT_PARAMS = obj({
     }),
     { description: "Every problem found, an empty list when the change is fine" },
   ),
+  report: opt(str({ description: "A report for the user in Markdown: only when the review asks for one" })),
   ui_checks: opt(
     arr(
       obj({
@@ -141,10 +143,11 @@ function parseUiChecks(value: unknown): UiCheck[] | string {
   return checks;
 }
 
-/** A parsed verdict: `uiChecks` absent when the verdict lists none. */
+/** A parsed verdict: `uiChecks` absent when the verdict lists none, `report` when it has none or an empty one. */
 interface Verdict {
   findings: Finding[];
   uiChecks?: UiCheck[];
+  report?: string;
 }
 
 /** A verdict in `submit_verdict`'s parameters (a thread's handoff has the same), or a string that says what is wrong with it. */
@@ -152,9 +155,17 @@ export function parseVerdict(value: unknown): Verdict | string {
   if (!isRecord(value)) return "the verdict is not an object";
   const findings = parseFindings(value.findings);
   if (typeof findings === "string") return findings;
-  if (value.ui_checks === undefined) return { findings };
-  const uiChecks = parseUiChecks(value.ui_checks);
-  return typeof uiChecks === "string" ? uiChecks : { findings, uiChecks };
+  const verdict: Verdict = { findings };
+  if (value.ui_checks !== undefined) {
+    const uiChecks = parseUiChecks(value.ui_checks);
+    if (typeof uiChecks === "string") return uiChecks;
+    verdict.uiChecks = uiChecks;
+  }
+  if (value.report !== undefined) {
+    if (typeof value.report !== "string") return "report is not a string";
+    if (value.report.trim() !== "") verdict.report = value.report;
+  }
+  return verdict;
 }
 
 /** The usage of every assistant message of a run. */
@@ -177,6 +188,8 @@ export interface ReviewerRun {
   findings: Finding[];
   /** The verdict's UI checks; empty unless `status` is `ok`. */
   uiChecks: UiCheck[];
+  /** The verdict's report; absent unless `status` is `ok` and it gave one. */
+  report?: string;
   sessionId: string | null;
   /** The launch it ran with. */
   agent: AgentLaunch;
@@ -219,6 +232,7 @@ export async function runReviewer(input: ReviewerLaunch): Promise<ReviewerRun> {
     status,
     findings: status === "ok" && isVerdict ? checkedClaims(verdict.findings, input.changed) : [],
     uiChecks: status === "ok" && isVerdict ? (verdict.uiChecks ?? []) : [],
+    ...(status === "ok" && isVerdict && verdict.report !== undefined ? { report: verdict.report } : {}),
     sessionId: input.sessionId,
     agent: input.agent,
     usage: runUsage(run),

@@ -10,7 +10,7 @@
 
 | Name                                      | Description |
 | ----------------------------------------- | --- |
-| [`NewSession.tsx`](new/NewSession.tsx.md) | The phone screen that starts a new agent session or task and sends its first message. |
+| [`NewSession.tsx`](new/NewSession.tsx.md) | The phone screen that starts a new agent session, chat or factory task and sends its first message. |
 
 ## Imports from
 

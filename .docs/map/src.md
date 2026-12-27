@@ -49,8 +49,9 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | --- | --- | --- | --- | --- | --- |
 | [`UserScope`](src/lib/storage/changes.py.md#interface-UserScope) | class | ×2 | ×6 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/storage/changes.py:29-63` |
 | [`AssetStore`](src/lib/storage/asset_store.py.md#interface-AssetStore) | class | ×1 | ×1 | A binary asset store permanently scoped to one authenticated user. | `src/lib/storage/asset_store.py:51-186` |
+| [`COPY_ACTIONS`](src/lib/previews/preview_plans.py.md#interface-COPY_ACTIONS) | constant | ×1 | ×1 |  | `src/lib/previews/preview_plans.py:55` |
 | [`ChatStore`](src/lib/content/chat_store.py.md#interface-ChatStore) | class | ×1 | ×1 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/content/chat_store.py:93-611` |
-| [`DocumentScope`](src/lib/content/document_service.py.md#interface-DocumentScope) | class | ×1 | ×1 | The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced. | `src/lib/content/document_service.py:75-135` |
+| [`FedFolders`](src/lib/previews/preview_plans.py.md#interface-FedFolders) | class | ×1 | ×2 | Where a preview with the data folder *data_dir* and the memory stores *stores* keeps what it is fed. | `src/lib/previews/preview_plans.py:74-104` |
 | [`FileRoots`](src/lib/host_files/file_roots.py.md#interface-FileRoots) | class | ×1 | ×1 | All access to the user's file-root roots goes through this class. | `src/lib/host_files/file_roots.py:85-327` |
 | [`InvalidCanvasSnapshot`](src/lib/content/canvas_store.py.md#interface-InvalidCanvasSnapshot) | class | ×1 | ×1 | A stored canvas cannot be safely materialized as a mutation target. | `src/lib/content/canvas_store.py:57-58` |
 | [`Meta`](src/lib/storage/data_store.py.md#interface-Meta) | constant | ×1 | ×1 |  | `src/lib/storage/data_store.py:18` |
@@ -59,17 +60,23 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`PostgresFileRootRepository`](src/lib/host_files/file_roots_repository.py.md#interface-PostgresFileRootRepository) | class | ×1 | ×1 | The registry is ``vault_roots`` rows for one authenticated user. | `src/lib/host_files/file_roots_repository.py:33-91` |
 | [`PostgresProjectRenamer`](src/lib/content/project_rename.py.md#interface-PostgresProjectRenamer) | class | ×1 | ×1 | Renames projects of one user in a single Postgres transaction over documents, assets and canvas mutations. | `src/lib/content/project_rename.py:255-340` |
 | [`ProjectStore`](src/lib/content/project_store.py.md#interface-ProjectStore) | class | ×1 | ×1 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/content/project_store.py:103-482` |
+| [`StandInScope`](src/lib/previews/preview_plans.py.md#interface-StandInScope) | class | ×1 | ×1 | What a stand-in shows and lets a preview change. | `src/lib/previews/preview_plans.py:108-135` |
 | [`ThreadOwners`](src/lib/threads/thread_owners.py.md#interface-ThreadOwners) | class | ×1 | ×1 | One user's view of thread ownership. | `src/lib/threads/thread_owners.py:121-291` |
+| [`WORKBENCH`](src/config.py.md#interface-WORKBENCH) | constant | ×1 | ×1 |  | `src/config.py:15` |
 | [`_is_chat_key`](src/lib/content/chat_store.py.md#interface-_is_chat_key) | function | ×1 | ×1 | Whether the file at storage *key* is a chat. | `src/lib/content/chat_store.py:619-621` |
 | [`_tree_meta`](src/lib/content/chat_store.py.md#interface-_tree_meta) | function | ×1 | ×1 | Tree fields, title and what the messages of a parsed chat use, stored beside it. None when *raw* is no chat. | `src/lib/content/chat_store.py:708-728` |
+| [`bun_program`](src/lib/previews/preview_plans.py.md#interface-bun_program) | function | ×1 | ×1 | The bun program itself on *path*: a version manager's shim needs a PATH the stand-in does not give. | `src/lib/previews/preview_plans.py:243-248` |
 | [`canonical_snapshot`](src/lib/content/canvas_store.py.md#interface-canonical_snapshot) | function | ×1 | ×1 | Parse stored canvas bytes into the ID-keyed v1 shape; fail closed on anything else. | `src/lib/content/canvas_store.py:135-173` |
 | [`canvas_meta`](src/lib/content/references.py.md#interface-canvas_meta) | function | ×1 | ×1 | The meta stored beside a canvas: its references. | `src/lib/content/references.py:105-107` |
 | [`database_url`](src/lib/storage/db_schema.py.md#interface-database_url) | function | ×1 | ×1 | Return an explicit URL or the required runtime configuration value. | `src/lib/storage/db_schema.py:40-47` |
+| [`document_folder`](src/lib/content/workbench.py.md#interface-document_folder) | function | ×1 | ×1 | The folder of document *stem* of project *slug*, ValueError for an empty, nested or hidden segment or a control… | `src/lib/content/workbench.py:58-60` |
 | [`dump_json`](src/lib/foundation/json_io.py.md#interface-dump_json) | function | ×1 | ×1 | Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueError when a text cannot be encoded. | `src/lib/foundation/json_io.py:21-27` |
 | [`get_postgres_pool`](src/lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×1 | ×1 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:21-33` |
 | [`git_text`](src/lib/foundation/git.py.md#interface-git_text) | function | ×1 | ×3 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/foundation/git.py:54-67` |
+| [`install_stand_in`](src/lib/previews/preview_plans.py.md#interface-install_stand_in) | function | ×1 | ×1 | Write the stand-in for the factory's CLI *command*, its two factory homes, what it runs with, and last the command… | `src/lib/previews/preview_plans.py:251-284` |
 | [`is_canvas_key`](src/lib/content/canvas_store.py.md#interface-is_canvas_key) | function | ×1 | ×3 |  | `src/lib/content/canvas_store.py:110-111` |
 | [`load_json`](src/lib/foundation/json_io.py.md#interface-load_json) | function | ×1 | ×1 | Parse a stored document. ValueError when it is malformed. | `src/lib/foundation/json_io.py:12-18` |
+| [`remove_fed_data`](src/lib/previews/preview_plans.py.md#interface-remove_fed_data) | function | ×1 | ×1 | Remove all a feeding wrote, the stand-in last: while fed data is there, it guards it. | `src/lib/previews/preview_plans.py:190-197` |
 | [`resolve_user`](src/lib/storage/identity_store.py.md#interface-resolve_user) | function | ×1 | ×1 | Return the user owning *login*, registering the user and *device_id* when new, reassigned or not seen recently. | `src/lib/storage/identity_store.py:17-49` |
 | [`sandbox_asset`](src/lib/storage/storage_namespace.py.md#interface-sandbox_asset) | function | ×1 | ×1 | Content-addressed asset key shared across all chats. | `src/lib/storage/storage_namespace.py:172-174` |
 | [`upgrade`](src/lib/storage/db_schema.py.md#interface-upgrade) | function | ×1 | ×1 | Apply each unapplied step in a single transaction. | `src/lib/storage/db_schema.py:85-104` |
@@ -90,6 +97,12 @@ class AssetStore
 
 A binary asset store permanently scoped to one authenticated user.
 
+**`COPY_ACTIONS`** · `src/lib/previews/preview_plans.py:55` · constant · ×1 files · ×1 uses
+
+```python
+COPY_ACTIONS
+```
+
 **`ChatStore`** · `src/lib/content/chat_store.py:93-611` · class · ×1 files · ×1 uses
 
 ```python
@@ -98,15 +111,13 @@ class ChatStore
 
 Owns all chat-file reads, writes, deletes, branching, merging, and indexing.
 
-**`DocumentScope`** · `src/lib/content/document_service.py:75-135` · class · ×1 files · ×1 uses
+**`FedFolders`** · `src/lib/previews/preview_plans.py:74-104` · class · ×1 files · ×2 uses
 
 ```python
-class DocumentScope
+class FedFolders
 ```
 
-The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced.
-
-Notes are referenced by their location alone, a project additionally lists its files in its catalog entry.
+Where a preview with the data folder *data_dir* and the memory stores *stores* keeps what it is fed.
 
 **`FileRoots`** · `src/lib/host_files/file_roots.py:85-327` · class · ×1 files · ×1 uses
 
@@ -174,6 +185,31 @@ class ProjectStore
 
 Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management.
 
+**`StandInScope`** · `src/lib/previews/preview_plans.py:108-135` · class · ×1 files · ×1 uses
+
+```python
+class StandInScope
+```
+
+What a stand-in shows and lets a preview change.
+
+Attributes
+----------
+fed_stores : list[str]
+    Memory stores of the shown plans, which `remove_fed_data` removes.
+changeable_repositories : Path
+    The brainstorms of the repositories below it can be changed.
+workspace_folders : Path
+    A thread can start in a folder below it: the stand-in answers that the repository is not registered.
+thread_folder : Path
+    The repository whose plans are shown.
+copy_actions : tuple[str, ...]
+    Actions that run with the factory home that knows no repository.
+allows_approval : bool
+    A plan can be approved: only where the repositories have no `factory.yaml`, for which the factory refuses its start.
+notice : str
+    Why every other change is refused, as the user reads it.
+
 **`ThreadOwners`** · `src/lib/threads/thread_owners.py:121-291` · class · ×1 files · ×1 uses
 
 ```python
@@ -181,6 +217,12 @@ class ThreadOwners
 ```
 
 One user's view of thread ownership.
+
+**`WORKBENCH`** · `src/config.py:15` · constant · ×1 files · ×1 uses
+
+```python
+WORKBENCH
+```
 
 **`_is_chat_key`** · `src/lib/content/chat_store.py:619-621` · function · ×1 files · ×1 uses
 
@@ -197,6 +239,14 @@ def _tree_meta(raw: object) -> Meta | None
 ```
 
 Tree fields, title and what the messages of a parsed chat use, stored beside it. None when *raw* is no chat.
+
+**`bun_program`** · `src/lib/previews/preview_plans.py:243-248` · function · ×1 files · ×1 uses
+
+```python
+def bun_program(path: str) -> str
+```
+
+The bun program itself on *path*: a version manager's shim needs a PATH the stand-in does not give.
 
 **`canonical_snapshot`** · `src/lib/content/canvas_store.py:135-173` · function · ×1 files · ×1 uses
 
@@ -223,6 +273,14 @@ def database_url(explicit_url: str | None = None) -> str
 ```
 
 Return an explicit URL or the required runtime configuration value.
+
+**`document_folder`** · `src/lib/content/workbench.py:58-60` · function · ×1 files · ×1 uses
+
+```python
+def document_folder(root: Path, kind: Kind, slug: str, stem: str) -> Path
+```
+
+The folder of document *stem* of project *slug*, ValueError for an empty, nested or hidden segment or a control character.
 
 **`dump_json`** · `src/lib/foundation/json_io.py:21-27` · function · ×1 files · ×1 uses
 
@@ -254,6 +312,14 @@ def git_text(
 
 Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else stdout).
 
+**`install_stand_in`** · `src/lib/previews/preview_plans.py:251-284` · function · ×1 files · ×1 uses
+
+```python
+def install_stand_in(command: list[str], folders: FedFolders, scope: StandInScope) -> None
+```
+
+Write the stand-in for the factory's CLI *command*, its two factory homes, what it runs with, and last the command itself.
+
 **`is_canvas_key`** · `src/lib/content/canvas_store.py:110-111` · function · ×1 files · ×3 uses
 
 ```python
@@ -267,6 +333,14 @@ def load_json(content: bytes) -> Any
 ```
 
 Parse a stored document. ValueError when it is malformed.
+
+**`remove_fed_data`** · `src/lib/previews/preview_plans.py:190-197` · function · ×1 files · ×1 uses
+
+```python
+def remove_fed_data(folders: FedFolders) -> None
+```
+
+Remove all a feeding wrote, the stand-in last: while fed data is there, it guards it.
 
 **`resolve_user`** · `src/lib/storage/identity_store.py:17-49` · function · ×1 files · ×1 uses
 

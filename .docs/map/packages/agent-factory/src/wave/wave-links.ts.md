@@ -34,6 +34,7 @@ Which waves a wave or a plan has as upstreams, of any plan and repository, and h
 - [`packages/agent-factory/src/wave/wave-build.ts`](wave-build.ts.md)
 - [`packages/agent-factory/src/wave/wave-cancel.ts`](wave-cancel.ts.md)
 - [`packages/agent-factory/src/wave/wave-declare.ts`](wave-declare.ts.md)
+- [`packages/agent-factory/src/wave/wave-map-update.ts`](wave-map-update.ts.md)
 - [`packages/agent-factory/src/wave/wave-queue.ts`](wave-queue.ts.md)
 - [`packages/agent-factory/src/wave/wave-remove.ts`](wave-remove.ts.md)
 - [`packages/agent-factory/src/wave/wave-retry.ts`](wave-retry.ts.md)
@@ -46,7 +47,7 @@ Which waves a wave or a plan has as upstreams, of any plan and repository, and h
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WaveUpstream`](#interface-WaveUpstream) | type | ×10 | ×29 |  | `packages/agent-factory/src/wave/wave-links.ts:31` |
+| [`WaveUpstream`](#interface-WaveUpstream) | type | ×12 | ×32 |  | `packages/agent-factory/src/wave/wave-links.ts:31` |
 | [`waveUpstreams`](#interface-waveUpstreams) | function | ×9 | ×12 | The upstreams of the wave, in stored order. `waves`: the waves a view read already; a missing one is read. | `packages/agent-factory/src/wave/wave-links.ts:184-191` |
 | [`planUpstreams`](#interface-planUpstreams) | function | ×3 | ×3 | The upstreams of every goal the plan has in the repository of its store, each goal's own and one entry per upstream. | `packages/agent-factory/src/wave/wave-links.ts:199-209` |
 | [`wavesLinkedTo`](#interface-wavesLinkedTo) | function | ×3 | ×3 | The waves not final that have `fold` as an upstream, also of other plans. `waves`: every open wave the caller read. | `packages/agent-factory/src/wave/wave-links.ts:212-221` |
@@ -57,7 +58,7 @@ Which waves a wave or a plan has as upstreams, of any plan and repository, and h
 
 <a id="interface-WaveUpstream"></a>
 
-**`WaveUpstream`** · `packages/agent-factory/src/wave/wave-links.ts:31` · type · ×10 files · ×29 uses
+**`WaveUpstream`** · `packages/agent-factory/src/wave/wave-links.ts:31` · type · ×12 files · ×32 uses
 
 ```ts
 export type WaveUpstream

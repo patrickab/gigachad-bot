@@ -35,11 +35,15 @@ function wave(id: string, plan: string, specifications: string[], began: string,
     tasks: tasks.map(([key, state]) => ({ key, id: `${id}-${key}`, state, time: null })),
     titles: {},
     specifications,
+    mergedAt: null,
+    queued: { ms: 0, since: null },
+    mergeHold: { ms: 0, since: null },
+    reviews: [],
   };
 }
 
 function facts(specInputs: PlanSpecInputs[]): RunFacts {
-  return { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs, merges: [], waves: [], contextChanges: [], commands: [], agentReadings: [], machineSamples: [] };
+  return { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs, merges: [], waves: [], contextChanges: [], orchestratorTurns: [], commands: [], agentReadings: [], machineSamples: [] };
 }
 
 test("specifications: counts, cost, duration and inputs per specification served by the scope's waves", () => {

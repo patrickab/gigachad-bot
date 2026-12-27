@@ -42,6 +42,7 @@ Facts:
 
 ## Imported by
 
+- [`factory/preview_sample_plan.ts`](../../../../factory/preview_sample_plan.ts.md)
 - [`packages/agent-factory/src/actions/actions-test-kit.ts`](../actions/actions-test-kit.ts.md)
 - [`packages/agent-factory/src/actions/calling-agent.ts`](../actions/calling-agent.ts.md)
 - [`packages/agent-factory/src/plan/architect-runner.ts`](architect-runner.ts.md)
@@ -73,7 +74,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`readPlanState`](#interface-readPlanState) | function | ×24 | ×49 | The kept fold of `store`; null when the store is no plan. | `packages/agent-factory/src/plan/plan-state.ts:65-69` |
-| [`appendPlanEvent`](#interface-appendPlanEvent) | function | ×3 | ×7 | Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the current… | `packages/agent-factory/src/plan/plan-state.ts:75-87` |
+| [`appendPlanEvent`](#interface-appendPlanEvent) | function | ×4 | ×8 | Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the current… | `packages/agent-factory/src/plan/plan-state.ts:75-87` |
 | [`lastLandingCovers`](#interface-lastLandingCovers) | function | ×3 | ×3 | Whether the plan's last landing covers a wave declared at `declaredAt`: it waits for all of the plan's waves to be… | `packages/agent-factory/src/plan/plan-state.ts:90-92` |
 | [`LandingIntent`](#interface-LandingIntent) | interface | ×2 | ×5 | What finishing a landing needs once the target moved, for a call after the landing's process died. | `packages/agent-factory/src/plan/plan-state.ts:95-105` |
 | [`clearLandingIntent`](#interface-clearLandingIntent) | function | ×1 | ×2 |  | `packages/agent-factory/src/plan/plan-state.ts:116-118` |
@@ -95,7 +96,7 @@ The kept fold of `store`; null when the store is no plan.
 
 <a id="interface-appendPlanEvent"></a>
 
-**`appendPlanEvent`** · `packages/agent-factory/src/plan/plan-state.ts:75-87` · function · ×3 files · ×7 uses
+**`appendPlanEvent`** · `packages/agent-factory/src/plan/plan-state.ts:75-87` · function · ×4 files · ×8 uses
 
 ```ts
 export async function appendPlanEvent(store: string, event: NewPlanEvent | ((state: PlanState | null) => Promise<NewPlanEvent | null>)): Promise<PlanState | null>

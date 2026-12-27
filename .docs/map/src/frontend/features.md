@@ -204,6 +204,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`diagramView`](features/editor/snapViews.tsx.md#interface-diagramView) | constant | ×1 | ×1 |  | `src/frontend/features/editor/snapViews.tsx:50-57` |
 | [`documentView`](features/editor/snapViews.tsx.md#interface-documentView) | constant | ×1 | ×1 | A document as its tab shows it: Markdown and text to edit, PDFs with their ink, images. | `src/frontend/features/editor/snapViews.tsx:62-73` |
 | [`effectiveReasoningEffort`](features/settings/ReasoningSelector.tsx.md#interface-effectiveReasoningEffort) | function | ×1 | ×1 | Effort actually used for the model, derived so the stored choice survives model switches. | `src/frontend/features/settings/ReasoningSelector.tsx:42-47` |
+| [`factoryItem`](features/factory/items.ts.md#interface-factoryItem) | function | ×1 | ×1 | Workspace item that shows the factory board of the repo at path `repo`, or one of its tasks when `taskId` is given. | `src/frontend/features/factory/items.ts:7-9` |
 | [`forgetComposerDraft`](features/conversation/composer/useComposerDraft.ts.md#interface-forgetComposerDraft) | function | ×1 | ×1 | Drop the stored draft, chips and comments of `draftKey`, e.g. a new chat's once its tab is closed. | `src/frontend/features/conversation/composer/useComposerDraft.ts:47-51` |
 | [`imagesAmong`](features/pi/PiComposer.tsx.md#interface-imagesAmong) | function | ×1 | ×2 |  | `src/frontend/features/pi/PiComposer.tsx:79-81` |
 | [`isServerAddressMissing`](features/settings/ServerAddress.tsx.md#interface-isServerAddressMissing) | function | ×1 | ×2 | Whether this is the app before its first server address: nothing may call the backend yet. | `src/frontend/features/settings/ServerAddress.tsx:55-57` |
@@ -1124,6 +1125,14 @@ Effort actually used for the model, derived so the stored choice survives model 
  - Model can't reason -> `none`, stored effort untouched for the next reasoning model
  - Level the model lacks -> `medium` if offered, else the next higher offered level, else the next lower one
  - Levels still loading -> stored effort, the backend drops unsupported params
+
+**`factoryItem`** · `src/frontend/features/factory/items.ts:7-9` · function · ×1 files · ×1 uses
+
+```ts
+export function factoryItem(repo: string, taskId?: string): WorkspaceItem
+```
+
+Workspace item that shows the factory board of the repo at path `repo`, or one of its tasks when `taskId` is given.
 
 **`forgetComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:47-51` · function · ×1 files · ×1 uses
 

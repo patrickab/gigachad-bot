@@ -7,6 +7,7 @@ import type { ToolRun } from "@/features/conversation/tools/types"
 import type { Json, ThreadContextFold, ThreadItem, Transcript } from "@/lib/client"
 import { ThreadTranscript } from "../ThreadTranscript"
 import { CARD_FIXTURES } from "./factoryCardFixtures"
+import "@/components/content/markdown/MarkdownRenderer" // drawn at once, not loaded on use
 
 const fileLinks = { base: "/repo", open: () => {} }
 const AT = "2026-01-01T00:00:00Z"
@@ -342,6 +343,30 @@ describe("factory notices", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "task b is blocked" }))
     expect(screen.getByText("gates failed")).toBeTruthy()
+  })
+
+  const SUMMARY = "## What changed\n\nFailed logins say why."
+  const merged = "factory: wave a was merged  id 11111111  merged  2/2 done  $1.50"
+  const prompt = (itemId: string): ThreadItem => ({ kind: "user", itemId, text: "Go", images: [], contextLabels: [] })
+
+  it.each<[string, ThreadItem[]]>([
+    ["a thread", [
+      notice("n1", "factory: task b is blocked  id 22222222  blocked\n  why: gates failed"),
+      notice("n2", `${merged}\n${SUMMARY}\n  details: waves.get id=11111111`),
+    ]],
+    ["a Pi session", [
+      piCustom("n1", "factory-notice", "factory: scout", { key: "scout:1", card: { v: 1, kind: "scout", tone: "quiet", title: "scout reported", text: "gates failed" } }),
+      piCustom("n2", "factory-notice", merged, { key: "wave:1", card: { ...CARD_FIXTURES.action, rows: [{ label: "why", text: "gates failed" }], summary: SUMMARY } }),
+    ]],
+  ])("shows a merged wave's summary without a click while the rest stays folded, in %s", (_name, notices) => {
+    const items = [prompt("u1"), ...notices]
+    const { rerender } = render(<ThreadTranscript transcript={transcriptOf(items)} fileLinks={fileLinks} />)
+    expect(screen.getByRole("heading", { name: "What changed" })).toBeTruthy()
+    expect(screen.queryByText("gates failed")).toBeNull()
+
+    rerender(<ThreadTranscript transcript={transcriptOf([...items, prompt("u2")])} fileLinks={fileLinks} />)
+    expect(screen.getAllByRole("heading", { name: "What changed" })).toHaveLength(1)
+    expect(screen.queryByText("gates failed")).toBeNull()
   })
 
   it("keeps the notice being read open when the next one joins its row", () => {

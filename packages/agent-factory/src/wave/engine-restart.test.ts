@@ -201,7 +201,7 @@ async function orchestrated(waveId: string): Promise<void> {
 /** A turn that adds task `a` and writes the contract `seam`, then stays open in its closing until the file `heldBy` exists. */
 function orchestratorScript(waveId: string, heldBy: string): string {
   const tasks = [{ key: "a", title: "feat: add a", request: "add a", review: false }];
-  const closing = JSON.stringify({ summary: "orchestrated", decisions: [{ decision: "one task", reason: "it is small" }] });
+  const closing = JSON.stringify({ summary: "orchestrated", plan_complete: false, decisions: [{ key: "one-task", decision: "one task", reason: "it is small" }] });
   return fakePiPrompt(
     callServerTool("factory", "contract_write", { name: "seam", op: { op: "write_doc", text: "SEAM" } }),
     callServerTool("factory", "factory", { action: "waves.add", id: waveId, tasks }),

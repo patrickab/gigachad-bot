@@ -5,6 +5,7 @@
  *   must not be reported as failed
  * - Tone `attention` only for what needs a ruling; everything else is `quiet`
  * - `lineNotice`: a notice that only informs reaches the agent as one line; it reads details through actions
+ * - `summaryNotice`: a merged wave's, whose summary for the user reaches the agent whole and unscrubbed
  * - A notice's `brief` is all the agent reads of it (at most three lines, a question whole); its `text` and card are
  *   the transcript's, never the model's context
  * - `FactoryCard.cost` is in cents, every other cost in unrounded dollars. A card has no undefined field and no empty list: it survives a JSON round trip unchanged
@@ -621,12 +622,12 @@ function specificationLines({ id, title, cost, repo, landed = [], tasks = [] }: 
   return [`  ${head}`, ...details.map((line) => `  ${line}`)];
 }
 
-/** The plan card's parts besides its rows: specifications, minors and summary sections. */
+/** The plan card's parts besides its rows: specifications, minors and summary sections; a merged wave's summary as it is. */
 function planLines({ specifications = [], minors, summary = [] }: FactoryCard): string[] {
   return [
     ...specifications.flatMap(specificationLines),
     ...(minors === undefined ? [] : [`  minors: fixed ${minors.fixed}, open ${minors.open}`]),
-    ...summary.flatMap((section) => [`  ${section.title}:`, ...section.items.map((item) => `    - ${item.replaceAll("\n", "\n      ")}`)]),
+    ...(typeof summary === "string" ? [summary.trimEnd()] : summary.flatMap((section) => [`  ${section.title}:`, ...section.items.map((item) => `    - ${item.replaceAll("\n", "\n      ")}`)])),
   ];
 }
 
@@ -650,12 +651,16 @@ export function cardText(built: FactoryCard): string {
 /** The row labels a line notice keeps beside its head. */
 const LINE_ROW_LABELS = ["open points", "plan"];
 
-/** A card as one line: its head, the rows labelled `LINE_ROW_LABELS`, then `next:`. */
+/** A card's head and the rows labelled `LINE_ROW_LABELS` as one line. */
+function headLine(built: FactoryCard): string {
+  const kept = (built.rows ?? []).filter((row) => LINE_ROW_LABELS.includes(row.label)).map((row) => ` · ${row.label}: ${row.text}`);
+  return oneLine([cardHead(built), ...kept].join(""));
+}
+
+/** A card as one line: its `headLine`, then `next:`. */
 export function cardLine(built: FactoryCard): string {
-  const rows = built.rows ?? [];
-  const kept = rows.filter((row) => LINE_ROW_LABELS.includes(row.label)).map((row) => ` · ${row.label}: ${oneLine(row.text)}`);
-  const next = rows.filter((row) => row.label === "next").map((row) => `  next: ${oneLine(row.text)}`);
-  return oneLine([cardHead(built), ...kept, ...next].join(""));
+  const next = (built.rows ?? []).filter((row) => row.label === "next").map((row) => `  next: ${row.text}`);
+  return oneLine([headLine(built), ...next].join(""));
 }
 
 /**
@@ -728,29 +733,39 @@ export type BriefOptions = { withText?: boolean; details?: string };
 /**
  * What the agent reads of a notice, at most three lines: the card's head; why it stopped and the failing line of its
  * output; `next:` and where the details are. `withText` keeps the card's text whole between them: the question the
- * supervisor answers exactly. The whole card reaches people only (`pi/supervisor-session.ts`).
+ * supervisor answers exactly. A merged wave's summary stands there as written, unscrubbed: it is for the user.
+ * The whole card reaches people only (`pi/supervisor-session.ts`).
  */
 function brief(built: FactoryCard, { withText = false, details = detailsOf(built) }: BriefOptions): string {
   const rows = built.rows ?? [];
-  const output = withText ? undefined : built.text && failingLine(built.text);
+  const summary = typeof built.summary === "string" ? built.summary.trimEnd() : undefined;
+  const isVerbatim = withText || summary !== undefined;
+  const output = isVerbatim ? undefined : built.text && failingLine(built.text);
   const landing = built.landing === undefined ? [] : [`landing: ${built.landing.target} at ${built.landing.sha}`];
   const facts = [...landing, ...rows.filter((row) => BRIEF_ROW_LABELS.includes(row.label)).map((row) => `${row.label}: ${row.text}`), ...(output === undefined ? [] : [output])];
   const next = rows.filter((row) => row.label === "next").map((row) => `next: ${row.text}`);
   // The details keep their path: it is what the agent reads next.
   const ending = [...next.map((line) => scrub(line)), ...(details === undefined ? [] : [`details: ${scrub(details, true)}`])];
   const lines = [
-    cardHead(built),
+    summary === undefined ? cardHead(built) : headLine(built),
     ...(facts.length === 0 ? [] : [`  ${facts.map(clipped).join(" · ")}`]),
     ...(withText && built.text !== undefined ? [built.text.trimEnd()] : []),
   ];
   const endingLine = ending.length === 0 ? "" : `\n  ${ending.map(oneLine).join(" · ")}`;
-  return `factory: ${scrub(lines.join("\n"))}${endingLine}`;
+  const summaryLines = summary === undefined ? "" : `\n${summary}`;
+  return `factory: ${scrub(lines.join("\n"))}${summaryLines}${endingLine}`;
 }
 
 /** The notice `key` to `origin` of the card `build` makes; a card that cannot be built is a quiet one titled `title`. */
 export function notice(key: string, origin: string, title: string, build: () => FactoryCard, options: BriefOptions = {}): Notice {
   const { card, text } = present(build, title);
   return { key, origin, text: `factory: ${text}`, brief: brief(card, options), card, needsAnswer: false };
+}
+
+/** `notice` of a card with a summary for the user, its text the brief: the summary whole, no other detail. */
+export function summaryNotice(key: string, origin: string, title: string, build: () => FactoryCard): Notice {
+  const built = notice(key, origin, title, build);
+  return { ...built, text: built.brief };
 }
 
 /** `notice`, its text one line (`cardLine`): for a notice that only informs, details stay with `waves.get`. */

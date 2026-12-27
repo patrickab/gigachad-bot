@@ -64,7 +64,7 @@ Facts:
 | [`CommitMessage`](#interface-CommitMessage) | interface | ×5 | ×8 |  | `packages/agent-factory/src/task/commitmsg.ts:27-33` |
 | [`requireConventionalTitle`](#interface-requireConventionalTitle) | function | ×4 | ×4 | Refuses a wave or task title that is no conventional commit subject; `what` names it in the refusal. | `packages/agent-factory/src/task/commitmsg.ts:40-42` |
 | [`isConventionalTitle`](#interface-isConventionalTitle) | function | ×3 | ×4 |  | `packages/agent-factory/src/task/commitmsg.ts:35-37` |
-| [`CHANGELOG_FORMAT`](#interface-CHANGELOG_FORMAT) | constant | ×2 | ×2 | What a changelog entry holds, for every writer of one: the coder, the committer, the wave's orchestrator and a… | `packages/agent-factory/src/task/commitmsg.ts:53-57` |
+| [`CHANGELOG_FORMAT`](#interface-CHANGELOG_FORMAT) | constant | ×2 | ×3 | What a changelog entry holds, for every writer of one: the coder, the committer, the wave's orchestrator and a… | `packages/agent-factory/src/task/commitmsg.ts:53-57` |
 | [`COMMIT_MESSAGE_FORMAT`](#interface-COMMIT_MESSAGE_FORMAT) | constant | ×2 | ×2 | The message format `parseCommitMessage` reads, as a model is asked for it: the coder and the committer role. | `packages/agent-factory/src/task/commitmsg.ts:60-64` |
 | [`COMMIT_MESSAGE_PROMPT`](#interface-COMMIT_MESSAGE_PROMPT) | constant | ×2 | ×2 | What the coder is asked for once the last round of a task passed that lands by itself or whose title is no conventional… | `packages/agent-factory/src/task/commitmsg.ts:67` |
 | [`agreedCommitMessage`](#interface-agreedCommitMessage) | function | ×2 | ×2 | The message a user agreed to: a title of any form, then optionally a blank line and a body of any form. Trailing… | `packages/agent-factory/src/task/commitmsg.ts:114-125` |
@@ -105,7 +105,7 @@ export function isConventionalTitle(title: string): boolean
 
 <a id="interface-CHANGELOG_FORMAT"></a>
 
-**`CHANGELOG_FORMAT`** · `packages/agent-factory/src/task/commitmsg.ts:53-57` · constant · ×2 files · ×2 uses
+**`CHANGELOG_FORMAT`** · `packages/agent-factory/src/task/commitmsg.ts:53-57` · constant · ×2 files · ×3 uses
 
 ```ts
 export const CHANGELOG_FORMAT

@@ -1,4 +1,4 @@
-// Which chat an address of the app opens: its open parameter decoded, malformed ones ignored, and removed once opened.
+// What an address of the app opens: its open parameter decoded, malformed ones ignored, and removed once opened.
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { parseOpenParam, withoutOpenParam } from "../deepLink"
@@ -26,9 +26,27 @@ describe("parseOpenParam", () => {
   })
 
   it.each([
+    ["a workbench file", { kind: "workbench", path: "notes/a.md", project_slug: "demo" }, { kind: "workbench", path: "notes/a.md", projectSlug: "demo" }],
+    ["a repository's changes", { kind: "diff", path: "/home/u/repo" }, { kind: "diff", path: "/home/u/repo", projectSlug: null }],
+    ["a repository's factory board", { kind: "factory", path: "/home/u/repo" }, { kind: "factory", path: "/home/u/repo", projectSlug: null }],
+    [
+      "an agent thread",
+      { kind: "thread", thread_id: "t-1", cwd: "/home/u/repo", project_slug: "demo" },
+      { kind: "pi", path: "repo", projectSlug: "demo", pi: { threadId: "t-1", repo: "/home/u/repo" } },
+    ],
+  ])("opens %s", (_name, payload, item) => {
+    expect(parseOpenParam(`?open=${encode(payload)}`)).toEqual({ kind: "item", item })
+  })
+
+  it.each([
     ["not base64", "?open=%%%"],
     ["not json", `?open=${btoa("nope")}`],
-    ["unknown kind", `?open=${encode({ kind: "diff", path: "/x" })}`],
+    ["unknown kind", `?open=${encode({ kind: "terminal", path: "/x" })}`],
+    ["a workbench file without a path", `?open=${encode({ kind: "workbench" })}`],
+    ["an empty repository path", `?open=${encode({ kind: "diff", path: "" })}`],
+    ["a repository path that is no string", `?open=${encode({ kind: "factory", path: 1 })}`],
+    ["a thread without its folder", `?open=${encode({ kind: "thread", thread_id: "t-1" })}`],
+    ["a thread with an empty id", `?open=${encode({ kind: "thread", thread_id: "", cwd: "/x" })}`],
   ])("ignores %s", (_name, search) => {
     expect(parseOpenParam(search)).toBeNull()
   })

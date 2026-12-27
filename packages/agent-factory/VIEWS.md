@@ -7,7 +7,7 @@ from the state. Three forms come from it:
   the `result` in a tool's `details`. Every action's parameters: `factory actions <name>`
 - **Agent's text**: the card as text (`cardText`), for a model's context: the `factory` tool in Pi, the
   CLI without `--json`, the text of a notice
-  (an informational notice's text is the card's one line, `cardLine`)
+  (an informational notice's text is the card's one line, `cardLine`; a merged wave's also holds its summary)
 - **Card**: for people. A surface (Pi's TUI, gigachad-bot) renders the card and never parses the
   agent's text
 
@@ -63,7 +63,7 @@ An orchestrating wave without a task that waits on its orchestrator's question (
 
 A wave without an origin has the row `origin`: a plan's wave reports to the supervisor sessions of its repository, any other to nobody. A landing stop that declared a fix wave answers `plans.finish` with a quiet card `plan <name> waits for its fix wave <tag>` (rows `fix wave`, `commit`); the supervisor hears of the stop only through that wave's notices.
 
-A merged wave's notice is one line without a turn; a plan wave's milestone-ending merge does not wake the supervisor, a plan-less milestone's merge does, without listing the milestone's waves. A wave's card lists its own tasks, each with its commit once merged. The landing of a plan wakes it with the plan card.
+A merged wave's notice starts no turn. With the summary its orchestrator wrote for the user it holds the head line, at most one line of facts, the summary verbatim (`summaryNotice`: no path or id replaced) and the line with `details:`, and is never folded for a session that comes back later; without one it is one line. A plan wave's milestone-ending merge does not wake the supervisor, a plan-less milestone's merge does, without listing the milestone's waves. A wave's card lists its own tasks, each with its commit once merged. The landing of a plan wakes it with the plan card.
 
 `plans.report`'s card has a row `map` when the plan's map-use log has lines: the overviews delivered and how many were current, the directories cited in decisions, the confirms, replacements and refused writes, and per wave its orchestrator's reads before its first task. A scout's card lists in `written` the directories whose overview it wrote, until its report arrives.
 
@@ -103,7 +103,8 @@ interface FactoryCard {
   time?: number;                 // plan card: ms
   specifications?: CardSpecification[];        // plan card
   minors?: { fixed: number; open: number };    // plan card
-  summary?: CardSection[];       // plan card: non-empty sections in order
+  summary?: string               // merged wave's card: Markdown for the user, every view shows it whole and unfolded
+    | CardSection[];             // plan card: non-empty sections in order
 }
 type CardCommit = { sha: string; subject: string };                      // sha: 8 chars
 type CardTask = { key: string; title: string; state: string; commit?: CardCommit };  // commit: its merged commit
@@ -146,7 +147,7 @@ One row per agent of a wave, read on demand with `waves.table` by the supervisor
 
 Notices (`factory-notice`) and the `factory` tool's calls and results are drawn as cards (`src/pi/cards-tui.ts`):
 icon `◆`, title (toned when it needs a ruling), tag, state, cost, progress, rows, findings by severity (collapsed to
-counts), text. Lists of conventional titles (a card's `tasks`, a specification's `tasks` and `landed`, the specifications, the `landing` subject) are drawn in two aligned columns: the `type(scope)` prefix (muted, padded to the widest of the list), then the text. Readable is the default; **Alt+V** toggles every factory card of the session to the agent's text. In
+counts), text; a merged wave's summary is whole also on a collapsed card. Lists of conventional titles (a card's `tasks`, a specification's `tasks` and `landed`, the specifications, the `landing` subject) are drawn in two aligned columns: the `type(scope)` prefix (muted, padded to the widest of the list), then the text. Readable is the default; **Alt+V** toggles every factory card of the session to the agent's text. In
 a session that declared waves, a widget above the editor (`src/views/session-widget.ts`) draws the tree and the agents table
 that `waves.list {origin}` also answers: one assembly of the tree's input (`treeInput` in `src/views/tree-input.ts`) serves
 both (the widget reads it from `notices.pending`), and one view model (`src/views/view-rows.ts`) builds it, so for one

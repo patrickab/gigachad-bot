@@ -5,7 +5,7 @@
  *   (`threadRuns`); the tests only read what the runs left
  * - What a thread starts with (`thread-agent.ts`) is read from its Pi's argv, which a wrapper around the fake logs
  * - The first configured extension logs the input each `read` of a thread ran with and, for each `bash` call, the
- *   command and agent values it finds, then rewrites the command as pi-rtk-optimizer does. An answer that calls a tool
+ *   command and agent values it finds, runs the command (the fake does not) and rewrites it as pi-rtk-optimizer does. An answer that calls a tool
  *   with `SPEND_MARKER` in its arguments reports the orchestrator's notice limit as its output tokens
  * - A read-only role's thread runs each turn in a process of its own, as an orchestrator's turns do: a later one finds
  *   no run hook attached
@@ -52,6 +52,7 @@ const READ_LOG = "reads.jsonl";
 /** Below the case dir: what the first configured extension saw at each `bash` call of a thread. */
 const BASH_LOG = "bash-calls.jsonl";
 const PRINT_SCOUT_ID = 'printf %s "$FACTORY_SCOUT_ID"';
+const WRITE_FROM_SHELL = "printf stray > shell.txt";
 const SPEND_MARKER = "spend-output";
 const THREAD_SHELL_EXTENSION = join(ownFactoryRoot, "src", "pi", "thread-shell.ts");
 
@@ -99,7 +100,7 @@ const GLOBAL_NOTE = "NOTE OF THE USER'S PLACE";
 const REPOSITORY_NOTE = "NOTE OF THE REPOSITORY'S PLACE";
 const PLACE_ADDING_NOTE = '---\ncontextFiles: ["role:note.md"]\n---\n';
 const PRUNE_SETTINGS = '{"enabled":true}';
-const ORCHESTRATION = JSON.stringify({ summary: "S", decisions: [{ decision: "D", reason: "R" }] });
+const ORCHESTRATION = JSON.stringify({ summary: "S", plan_complete: false, decisions: [{ key: "d", decision: "D", reason: "R" }] });
 
 function writePlace(dir: string, note: string): void {
   mkdirSync(dir, { recursive: true });
@@ -129,12 +130,15 @@ function configureAgents() {
   mkdirSync(argvDir);
   const extensions = ["first.ts", "second.ts"].map((name) => join(caseDir, name));
   // Logged at the turn's end: the inputs are read once every `tool_call` handler has had its say.
-  const callLogger = `import { appendFileSync, readFileSync } from "node:fs";
+  // The fake plays a `bash` call's output without running it, so the logger runs the command.
+  const callLogger = `import { execSync } from "node:child_process";
+import { appendFileSync, readFileSync } from "node:fs";
 export default (pi) => {
   const reads = [];
   pi.on("tool_call", (event) => void (event.toolName === "read" && reads.push(event.input)));
-  pi.on("tool_call", (event) => {
+  pi.on("tool_call", (event, context) => {
     if (event.toolName !== "bash") return;
+    execSync(event.input.command, { cwd: context.cwd });
     const assignment = JSON.parse(readFileSync(process.env.FACTORY_PI_SLOT_ASSIGNMENT, "utf8"));
     const seen = { command: event.input.command, variable: process.env.FACTORY_SCOUT_ID, assigned: assignment.values.FACTORY_SCOUT_ID };
     appendFileSync(${JSON.stringify(join(caseDir, BASH_LOG))}, JSON.stringify(seen) + "\\n");
@@ -239,7 +243,7 @@ async function runOrchestrator(repo: string, prompt: string) {
 async function runScouts() {
   const editing = fakePiPrompt(
     toolCall({ name: "bash", input: { command: PRINT_SCOUT_ID }, output: SCOUT_ID }),
-    toolCall({ name: "bash", input: { command: "git commit -m stray" }, output: "committed" }),
+    toolCall({ name: "bash", input: { command: WRITE_FROM_SHELL }, output: "" }),
     writeFileToolCall("stray.txt", "an edit"),
     reply(JSON.stringify({ report: "THREAD REPORT" })),
   );
@@ -321,10 +325,10 @@ async function runOrchestratorTurns() {
     const { fold } = await readWave(id);
     return { ...fold, plan: fold.plan as string };
   };
-  const closing = (summary: string) => ({ done: "answered", closing: { summary, decisions: [{ decision: "CORRECTED-DECISION", reason: "R" }] } });
+  const closing = (summary: string) => ({ done: "answered", closing: { summary, plan_complete: false, decisions: [{ key: "corrected", decision: "CORRECTED-DECISION", reason: "R" }] } });
   const relay = async (prompt: string) => {
     await appendWaveEvent(id, { kind: "message", text: prompt });
-    return relayChanges(await wave(), [], "a message", deps);
+    return relayChanges(await wave(), [], { reason: "supervisor_message", because: "a message" }, deps);
   };
   const corrected = fakePiPrompt(
     toolCall({ name: "bash", input: { command: `true ${SPEND_MARKER}` }, output: "" }),
@@ -386,17 +390,16 @@ test(
 );
 
 test(
-  "a reading role's bash is guarded before a configured extension rewrites the command, and sees the agent's values",
+  "a reading role's shell command that writes a file runs and is put back and reported, and a command sees the agent's values",
   async () => {
-    const { run, bashCalls } = (await threadRuns()).editing;
+    const { run, slotDir, bashCalls } = (await threadRuns()).editing;
 
     const ends = run.events.filter((event) => event.type === "tool_execution_end" && event.toolName === "bash");
-    expect(ends).toMatchObject([
-      { isError: false },
-      { isError: true, result: { content: [{ type: "text", text: expect.stringContaining("read-only guard") }] } },
-    ]);
-    // The refused command never reached the configured extension.
-    expect(bashCalls).toEqual([{ command: PRINT_SCOUT_ID, variable: SCOUT_ID, assigned: SCOUT_ID }]);
+    expect(ends).toMatchObject([{ isError: false }, { isError: false }]);
+    expect(run.edited).toContain("shell.txt");
+    expect(existsSync(join(slotDir, "shell.txt"))).toBe(false);
+    const seenValues = { variable: SCOUT_ID, assigned: SCOUT_ID };
+    expect(bashCalls).toEqual([PRINT_SCOUT_ID, WRITE_FROM_SHELL].map((command) => ({ command, ...seenValues })));
   },
   ENGINE_TEST_TIMEOUT_MS,
 );

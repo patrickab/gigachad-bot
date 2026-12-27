@@ -11,11 +11,13 @@
  *   scouts' concerns; `waves.get` shows the whole wave
  * - Blocks of one cause within `BLOCK_GROUP_WINDOW_MS` are one notice (`groupBlockedTasks`): it `covers` the other
  *   members' keys, which `notified.ts` claims with its own, so each block is delivered once
+ * - A merged wave whose orchestrator wrote a summary for the user (contract merge-summary) carries it whole in card and
+ *   text (`summaryNotice`); it starts no turn and is never folded
  * - A pool message (`messageNotice`) reaches the agent verbatim: its brief skips the scrubbing of paths and ids in `cards.ts`
  */
 import type { PendingMessage } from "../agents/message-host.ts";
 import { onlyAdds, type ContractChange } from "../wave/contracts.ts";
-import { blockedTasksCard, contractCard, failureExcerpt, lineNotice, notice, taskCard, taskNoticeCard, waveNoticeCard } from "../views/cards.ts";
+import { blockedTasksCard, contractCard, failureExcerpt, lineNotice, notice, summaryNotice, taskCard, taskNoticeCard, waveNoticeCard } from "../views/cards.ts";
 import { card, type FactoryCard } from "../base/card.ts";
 import { needsAttention } from "../task/task-views.ts";
 import type { TaskView } from "../answers.ts";
@@ -157,6 +159,12 @@ function changedTaskKeys({ view, noticedAt }: NoticeWave, tasks: readonly TaskVi
   return new Set(view.tasks.filter((task) => task.taskId !== null && changedIds.has(task.taskId)).map((task) => task.key));
 }
 
+/** The summary for the user of the wave's last `changelog` event; undefined without one. */
+function writtenSummary(events: NoticeWave["events"]): string | undefined {
+  const written = (events as readonly WaveEvent[]).findLast((event): event is Extract<WaveEvent, { kind: "changelog" }> => event.kind === "changelog");
+  return written?.summary;
+}
+
 export function waveNotice(
   { view, events }: NoticeWave,
   origin: string,
@@ -188,9 +196,11 @@ export function waveNotice(
   const title = `wave ${view.tag} ${what}`;
   const tone = event === "merged" || event === "cancelled" ? "quiet" : "attention";
   const isInforming = tone === "quiet" && endedMilestone.length === 0;
-  const notify = isInforming ? lineNotice : notice;
+  const summary = event === "merged" ? writtenSummary(events) : undefined;
+  const informingNotice = summary === undefined ? lineNotice : summaryNotice;
+  const notify = isInforming ? informingNotice : notice;
   const stateNotice = notify(`wave:${view.id}:${event}:${n}`, origin, title, () => {
-    const built = waveNoticeCard(view, title, tone, changed);
+    const built = { ...waveNoticeCard(view, title, tone, changed), ...(summary === undefined ? {} : { summary }) };
     return named.length === 0 ? built : { ...built, rows: [{ label: "interrupted tasks", text: `${named.join(", ")}: waves.retry retries them` }, ...(built.rows ?? [])] };
   });
   return stamped(stateNotice, view.plan, events[stateIndex]?.at);
@@ -422,11 +432,15 @@ function peerNote(origin: string, event: string, line: string): Notice {
   return notice(`peer:${origin}:${event}`, origin, line, () => card("action", "quiet", line));
 }
 
-/** Whether `notice` only informs of a state older than the session's last turn (`lastTurnAt`): it arrives folded. */
+/**
+ * Whether `notice` only informs of a state older than the session's last turn (`lastTurnAt`): it arrives folded. Never one
+ * with a summary for the user, who would else not get to read it.
+ */
 export function isFoldable(notice: Notice, lastTurnAt: string | null): boolean {
   if (lastTurnAt === null || notice.at === undefined) return false;
+  const hasUserSummary = typeof notice.card.summary === "string";
   const isInforming = !notice.needsAnswer && notice.startsTurn === undefined;
-  return isInforming && Date.parse(notice.at) < Date.parse(lastTurnAt);
+  return isInforming && !hasUserSummary && Date.parse(notice.at) < Date.parse(lastTurnAt);
 }
 
 /** `wave <tag>` or `task <short id>`: what a wave's or task's notice concerns, as its card names it. */

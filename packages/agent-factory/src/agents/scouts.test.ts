@@ -4,12 +4,12 @@
  * (`scout-test-kit.ts`).
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction, type TaskView } from "../core.ts";
 import { commitSettings, git, until } from "../base/base-test-kit.ts";
 import { caseDir, fakeRecord, ID_1, ID_2, makeRepo, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
-import { cancelScout, cancelScouts, planScouts, readScout, recordScoutState, scoutDir, scoutDirs, scoutLockPath, scoutTier, scoutView, writeScoutDeclaration, type ScoutDeclaration, type ScoutView } from "./scouts.ts";
+import { cancelScout, cancelScouts, planScouts, readScout, recordScoutState, scoutDir, scoutDirs, scoutLockPath, scoutTier, scoutView, sendScout, writeScoutDeclaration, type ScoutDeclaration, type ScoutView } from "./scouts.ts";
 import type { AgentLaunch, Tier } from "../answers.ts";
 import { snapshotCommit } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
@@ -220,6 +220,22 @@ describe("scouts.start", () => {
     const { commit } = (await readScout((await scoutDirs())[0])).declaration;
     expect(git(repo, "ls-tree", "--name-only", commit).split("\n")).toEqual(["a.txt", "deleted.txt", "factory.yaml"]);
   });
+
+  test("a scout sent for a named commit explores that commit, whatever the folder holds", async () => {
+    const repo = makeRepo();
+    runScoutsAsThreads(repo);
+    const named = git(repo, "rev-parse", "HEAD");
+    writeFileSync(join(repo, "a.txt"), "a later\n");
+    git(repo, "commit", "-qam", "later");
+    writeFileSync(join(repo, "new.txt"), "new\n");
+    const { dir } = await sendScout({ caller: { kind: "wave", id: ID_1 }, plan: null, repo, waveOverrides: null, dir: repo, commit: named, concern: writingConcern("."), questions: [], writes: ["."] });
+    await until(async () => (await readScout(dir)).fold.state === "done", 30_000);
+
+    expect((await readScout(dir)).declaration.commit).toBe(named);
+    const [{ slot }] = (await lookReadingFolders()).slots;
+    expect(readFileSync(join(slot.dir, "a.txt"), "utf8")).toBe("a\n");
+    expect(existsSync(join(slot.dir, "new.txt"))).toBe(false);
+  }, 40_000);
 
   test("an overview a task's scout writes is not stale at the full snapshot of the task's folder, its untracked file included", async () => {
     const repo = makeRepo();

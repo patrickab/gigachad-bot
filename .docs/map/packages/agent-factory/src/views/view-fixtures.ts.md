@@ -2,7 +2,7 @@
 
 Ready-made example data for the factory's tests, and the sample answers that guard its published answer format.
 
-Tests take tasks, waves, plans, agents, proofs and workspaces from here. The same fixtures make one full sample answer for each of six published actions. From these a shape file is derived that catches a breaking change of an answer whose version was not raised.
+Tests take tasks, waves, plans, agents, proofs and workspaces from here. The same fixtures make one full sample answer for each of seven published actions, and a second one of the slim brainstorm. From these a shape file is derived that catches a breaking change of an answer whose version was not raised.
 
 Consumes:
 - The factory's own pure builders (tree, agents table, brainstorm and work graphs, insights), so samples match real answers
@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - Default views with overridable fields for tests
-- One sample each of the wave list, brainstorm, plan, insights, one workspace and the workspace list; `map.agentView`, whose answer types are published too, has none
+- One sample each of the wave list, brainstorm (whole and slim), brainstorm details, plan, insights, one workspace and the workspace list; `map.agentView`, whose answer types are published too, has none
 - The rule that regenerates the shape file
 
 Invariants:
@@ -21,9 +21,11 @@ Facts:
 - After a change here run `scripts/answer-samples.ts`: it writes the samples to `answer-samples.ts`
 - Sample values fix the committed types: a workspace's `releasesAt` is a string here although the factory answers null
 - Agents, commands and optional objects in the samples carry known figures on purpose: a path sampled only as null is committed as null, and a value there later counts as retyped
-- Only the first wave of the insights sample has run facts, machine facts and kept task times; the second shows how a wave kept before them reads
+- Only the first wave of the insights sample has wake-ups, machine facts and kept task times; the second shows how a wave kept before them reads, with one launch by an earlier release so that the sample's comparison has a wave on both sides
 - The tree sample leaves workspace rows out on purpose, since the shape of the `now` rows is taken from wave rows
 - A single workspace answer carries no version field; its version is taken from the version table
+- The slim and the details sample come from the brainstorm sample with its building plan marked done: the whole sample itself has no ended plan
+- That launch lies before the sample's machine window on purpose: its unmeasured usage would commit machine figures as null
 
 ## Directory
 
@@ -52,33 +54,33 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AnswerShapes`](#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:623` |
-| [`answerSamples`](#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, over one fixture brainstorm, plan, waves and workspaces. | `packages/agent-factory/src/views/view-fixtures.ts:608-618` |
-| [`regeneratedShapes`](#interface-regeneratedShapes) | function | ×1 | ×1 | The shape file after regenerating it from the samples' shapes (contract `answer-version`): | `packages/agent-factory/src/views/view-fixtures.ts:654-662` |
-| [`sampleShapes`](#interface-sampleShapes) | function | ×1 | ×1 | The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own. | `packages/agent-factory/src/views/view-fixtures.ts:642-646` |
-| [`AnswerShape`](#interface-AnswerShape) | type | ×0 | ×0 | An answer's shape: its version and each key path (`waves[].tasks[].key`) to the JSON types seen there, sorted and… | `packages/agent-factory/src/views/view-fixtures.ts:621` |
+| [`AnswerShapes`](#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:642` |
+| [`answerSamples`](#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, over one fixture brainstorm, plan, waves and workspaces. | `packages/agent-factory/src/views/view-fixtures.ts:627-637` |
+| [`regeneratedShapes`](#interface-regeneratedShapes) | function | ×1 | ×1 | The shape file after regenerating it from the samples' shapes (contract `answer-version`): | `packages/agent-factory/src/views/view-fixtures.ts:673-681` |
+| [`sampleShapes`](#interface-sampleShapes) | function | ×1 | ×1 | The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own. | `packages/agent-factory/src/views/view-fixtures.ts:661-665` |
+| [`AnswerShape`](#interface-AnswerShape) | type | ×0 | ×0 | An answer's shape: its version and each key path (`waves[].tasks[].key`) to the JSON types seen there, sorted and… | `packages/agent-factory/src/views/view-fixtures.ts:640` |
 | [`EMPTY_TABLE`](#interface-EMPTY_TABLE) | constant | ×0 | ×0 | A kept wave's table without agents, for fixtures whose readers ignore it. | `packages/agent-factory/src/views/view-fixtures.ts:27` |
-| [`FINDINGS`](#interface-FINDINGS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:191-194` |
-| [`NOW`](#interface-NOW) | constant | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:221` |
-| [`PLAN`](#interface-PLAN) | constant | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:220` |
+| [`FINDINGS`](#interface-FINDINGS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:192-195` |
+| [`NOW`](#interface-NOW) | constant | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:222` |
+| [`PLAN`](#interface-PLAN) | constant | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:221` |
 | [`SESSION`](#interface-SESSION) | constant | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:25` |
 | [`TASK_ID`](#interface-TASK_ID) | constant | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:23` |
 | [`WAVE_ID`](#interface-WAVE_ID) | constant | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:24` |
-| [`agent`](#interface-agent) | function | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:223-244` |
-| [`answerPaths`](#interface-answerPaths) | function | ×0 | ×0 | Every key path of a JSON answer to its types; the elements of an array merge into one shape under `[]`. | `packages/agent-factory/src/views/view-fixtures.ts:630-639` |
-| [`planView`](#interface-planView) | function | ×0 | ×0 | A plan whose architect's one turn ended done; `usage` holds the architect's cost. | `packages/agent-factory/src/views/view-fixtures.ts:269-280` |
-| [`proof`](#interface-proof) | function | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:198-218` |
-| [`review`](#interface-review) | constant | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:179-189` |
+| [`agent`](#interface-agent) | function | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:224-245` |
+| [`answerPaths`](#interface-answerPaths) | function | ×0 | ×0 | Every key path of a JSON answer to its types; the elements of an array merge into one shape under `[]`. | `packages/agent-factory/src/views/view-fixtures.ts:649-658` |
+| [`planView`](#interface-planView) | function | ×0 | ×0 | A plan whose architect's one turn ended done; `usage` holds the architect's cost. | `packages/agent-factory/src/views/view-fixtures.ts:270-281` |
+| [`proof`](#interface-proof) | function | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:199-219` |
+| [`review`](#interface-review) | constant | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:180-190` |
 | [`task`](#interface-task) | function | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:29-67` |
 | [`wave`](#interface-wave) | function | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:88-128` |
-| [`waveFold`](#interface-waveFold) | function | ×0 | ×0 | An ended wave as its fold keeps it: merged at `spent.since`, with its kept record of one done task and its coder. | `packages/agent-factory/src/views/view-fixtures.ts:133-177` |
-| [`waveLook`](#interface-waveLook) | function | ×0 | ×0 | A wave's look as the tree reads it: the default wave with an agent of each type (orchestrator, reviewer, a coder per… | `packages/agent-factory/src/views/view-fixtures.ts:247-266` |
+| [`waveFold`](#interface-waveFold) | function | ×0 | ×0 | An ended wave as its fold keeps it: merged at `spent.since`, with its kept record of one done task and its coder. | `packages/agent-factory/src/views/view-fixtures.ts:133-178` |
+| [`waveLook`](#interface-waveLook) | function | ×0 | ×0 | A wave's look as the tree reads it: the default wave with an agent of each type (orchestrator, reviewer, a coder per… | `packages/agent-factory/src/views/view-fixtures.ts:248-267` |
 | [`waveTask`](#interface-waveTask) | constant | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:70-86` |
-| [`workspace`](#interface-workspace) | function | ×0 | ×0 | An open workspace refused at its gates, its fields apart from `over`. | `packages/agent-factory/src/views/view-fixtures.ts:559-561` |
+| [`workspace`](#interface-workspace) | function | ×0 | ×0 | An open workspace refused at its gates, its fields apart from `over`. | `packages/agent-factory/src/views/view-fixtures.ts:578-580` |
 
 <a id="interface-AnswerShapes"></a>
 
-**`AnswerShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:623` · type · ×1 files · ×1 uses
+**`AnswerShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:642` · type · ×1 files · ×1 uses
 
 ```ts
 export type AnswerShapes
@@ -88,7 +90,7 @@ The shape file `answer-shapes.json`: one shape per action.
 
 <a id="interface-answerSamples"></a>
 
-**`answerSamples`** · `packages/agent-factory/src/views/view-fixtures.ts:608-618` · function · ×1 files · ×1 uses
+**`answerSamples`** · `packages/agent-factory/src/views/view-fixtures.ts:627-637` · function · ×1 files · ×1 uses
 
 ```ts
 export function answerSamples(): AnswerSamples
@@ -98,7 +100,7 @@ One full answer of each published action, over one fixture brainstorm, plan, wav
 
 <a id="interface-regeneratedShapes"></a>
 
-**`regeneratedShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:654-662` · function · ×1 files · ×1 uses
+**`regeneratedShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:673-681` · function · ×1 files · ×1 uses
 
 ```ts
 export function regeneratedShapes(committed: AnswerShapes, fresh: AnswerShapes): AnswerShapes
@@ -111,7 +113,7 @@ The shape file after regenerating it from the samples' shapes (contract `answer-
 
 <a id="interface-sampleShapes"></a>
 
-**`sampleShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:642-646` · function · ×1 files · ×1 uses
+**`sampleShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:661-665` · function · ×1 files · ×1 uses
 
 ```ts
 export function sampleShapes(samples: AnswerSamples): AnswerShapes
@@ -121,7 +123,7 @@ The shape of each published sample, as JSON carries it; a `workspaces.get` view 
 
 <a id="interface-AnswerShape"></a>
 
-**`AnswerShape`** · `packages/agent-factory/src/views/view-fixtures.ts:621` · type · ×0 files · ×0 uses
+**`AnswerShape`** · `packages/agent-factory/src/views/view-fixtures.ts:640` · type · ×0 files · ×0 uses
 
 ```ts
 export type AnswerShape
@@ -141,7 +143,7 @@ A kept wave's table without agents, for fixtures whose readers ignore it.
 
 <a id="interface-FINDINGS"></a>
 
-**`FINDINGS`** · `packages/agent-factory/src/views/view-fixtures.ts:191-194` · constant · ×0 files · ×0 uses
+**`FINDINGS`** · `packages/agent-factory/src/views/view-fixtures.ts:192-195` · constant · ×0 files · ×0 uses
 
 ```ts
 export const FINDINGS: WaveView["reviews"][number]["findings"]
@@ -149,7 +151,7 @@ export const FINDINGS: WaveView["reviews"][number]["findings"]
 
 <a id="interface-NOW"></a>
 
-**`NOW`** · `packages/agent-factory/src/views/view-fixtures.ts:221` · constant · ×0 files · ×0 uses
+**`NOW`** · `packages/agent-factory/src/views/view-fixtures.ts:222` · constant · ×0 files · ×0 uses
 
 ```ts
 export const NOW
@@ -157,7 +159,7 @@ export const NOW
 
 <a id="interface-PLAN"></a>
 
-**`PLAN`** · `packages/agent-factory/src/views/view-fixtures.ts:220` · constant · ×0 files · ×0 uses
+**`PLAN`** · `packages/agent-factory/src/views/view-fixtures.ts:221` · constant · ×0 files · ×0 uses
 
 ```ts
 export const PLAN
@@ -189,7 +191,7 @@ export const WAVE_ID
 
 <a id="interface-agent"></a>
 
-**`agent`** · `packages/agent-factory/src/views/view-fixtures.ts:223-244` · function · ×0 files · ×0 uses
+**`agent`** · `packages/agent-factory/src/views/view-fixtures.ts:224-245` · function · ×0 files · ×0 uses
 
 ```ts
 export function agent(over: Partial<AgentRow> & Pick<AgentRow, "id" | "type">): AgentRow
@@ -197,7 +199,7 @@ export function agent(over: Partial<AgentRow> & Pick<AgentRow, "id" | "type">): 
 
 <a id="interface-answerPaths"></a>
 
-**`answerPaths`** · `packages/agent-factory/src/views/view-fixtures.ts:630-639` · function · ×0 files · ×0 uses
+**`answerPaths`** · `packages/agent-factory/src/views/view-fixtures.ts:649-658` · function · ×0 files · ×0 uses
 
 ```ts
 export function answerPaths(answer: unknown): Record<string, string>
@@ -207,7 +209,7 @@ Every key path of a JSON answer to its types; the elements of an array merge int
 
 <a id="interface-planView"></a>
 
-**`planView`** · `packages/agent-factory/src/views/view-fixtures.ts:269-280` · function · ×0 files · ×0 uses
+**`planView`** · `packages/agent-factory/src/views/view-fixtures.ts:270-281` · function · ×0 files · ×0 uses
 
 ```ts
 export function planView(over: Partial<PlanView> = {}): PlanView
@@ -217,7 +219,7 @@ A plan whose architect's one turn ended done; `usage` holds the architect's cost
 
 <a id="interface-proof"></a>
 
-**`proof`** · `packages/agent-factory/src/views/view-fixtures.ts:198-218` · function · ×0 files · ×0 uses
+**`proof`** · `packages/agent-factory/src/views/view-fixtures.ts:199-219` · function · ×0 files · ×0 uses
 
 ```ts
 export function proof(over: Partial<ProofView> = {}): ProofView
@@ -225,7 +227,7 @@ export function proof(over: Partial<ProofView> = {}): ProofView
 
 <a id="interface-review"></a>
 
-**`review`** · `packages/agent-factory/src/views/view-fixtures.ts:179-189` · constant · ×0 files · ×0 uses
+**`review`** · `packages/agent-factory/src/views/view-fixtures.ts:180-190` · constant · ×0 files · ×0 uses
 
 ```ts
 export const review
@@ -249,7 +251,7 @@ export function wave(over: Partial<WaveView> = {}): WaveView
 
 <a id="interface-waveFold"></a>
 
-**`waveFold`** · `packages/agent-factory/src/views/view-fixtures.ts:133-177` · function · ×0 files · ×0 uses
+**`waveFold`** · `packages/agent-factory/src/views/view-fixtures.ts:133-178` · function · ×0 files · ×0 uses
 
 ```ts
 export function waveFold(over: Partial<EndedFold> = {}): EndedFold
@@ -259,7 +261,7 @@ An ended wave as its fold keeps it: merged at `spent.since`, with its kept recor
 
 <a id="interface-waveLook"></a>
 
-**`waveLook`** · `packages/agent-factory/src/views/view-fixtures.ts:247-266` · function · ×0 files · ×0 uses
+**`waveLook`** · `packages/agent-factory/src/views/view-fixtures.ts:248-267` · function · ×0 files · ×0 uses
 
 ```ts
 export function waveLook(over: Partial<TreeWave> = {}): TreeWave
@@ -277,7 +279,7 @@ export const waveTask
 
 <a id="interface-workspace"></a>
 
-**`workspace`** · `packages/agent-factory/src/views/view-fixtures.ts:559-561` · function · ×0 files · ×0 uses
+**`workspace`** · `packages/agent-factory/src/views/view-fixtures.ts:578-580` · function · ×0 files · ×0 uses
 
 ```ts
 export function workspace(over: Partial<WorkspaceView> = {}): WorkspaceView

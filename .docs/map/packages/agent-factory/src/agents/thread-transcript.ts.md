@@ -69,6 +69,7 @@ Facts:
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/task/task-views.ts`](../task/task-views.ts.md)
 - [`packages/agent-factory/src/task/thread-task.ts`](../task/thread-task.ts.md)
+- [`packages/agent-factory/src/wave/orchestrator-session.ts`](../wave/orchestrator-session.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/wave-table.ts`](../wave/wave-table.ts.md)
 
@@ -76,7 +77,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`agentSessionEntries`](#interface-agentSessionEntries) | function | ×6 | ×9 | The session's entries in Pi's shapes: its file's entries merged in time order with its threads' transcripts as message… | `packages/agent-factory/src/agents/thread-transcript.ts:289-308` |
+| [`agentSessionEntries`](#interface-agentSessionEntries) | function | ×7 | ×11 | The session's entries in Pi's shapes: its file's entries merged in time order with its threads' transcripts as message… | `packages/agent-factory/src/agents/thread-transcript.ts:289-308` |
 | [`transcriptItems`](#interface-transcriptItems) | function | ×3 | ×3 | The thread's transcript items after the first `skip`, oldest first, over all their pages. | `packages/agent-factory/src/agents/thread-transcript.ts:44-52` |
 | [`SERVER_TOOL_PREFIX`](#interface-SERVER_TOOL_PREFIX) | constant | ×2 | ×5 | How a thread's harness names a tool of the factory's tool server; events carry the bare name, as on Pi. | `packages/agent-factory/src/agents/thread-transcript.ts:39` |
 | [`ThreadFollower`](#interface-ThreadFollower) | class | ×2 | ×5 | Follows a thread's runs, delivering their Pi events while they go on. | `packages/agent-factory/src/agents/thread-transcript.ts:473-617` |
@@ -92,7 +93,7 @@ Facts:
 
 <a id="interface-agentSessionEntries"></a>
 
-**`agentSessionEntries`** · `packages/agent-factory/src/agents/thread-transcript.ts:289-308` · function · ×6 files · ×9 uses
+**`agentSessionEntries`** · `packages/agent-factory/src/agents/thread-transcript.ts:289-308` · function · ×7 files · ×11 uses
 
 ```ts
 export async function agentSessionEntries(session: AgentSession): Promise<Entry[]>

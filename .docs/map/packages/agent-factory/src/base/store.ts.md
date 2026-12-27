@@ -31,6 +31,7 @@ Facts:
 
 ## Imported by
 
+- [`factory/preview_sample_plan.ts`](../../../../factory/preview_sample_plan.ts.md)
 - [`packages/agent-factory/scripts/import-feedback.ts`](../../scripts/import-feedback.ts.md)
 - [`packages/agent-factory/src/agents/map-use.ts`](../agents/map-use.ts.md)
 - [`packages/agent-factory/src/agents/tool-failures.ts`](../agents/tool-failures.ts.md)
@@ -44,7 +45,6 @@ Facts:
 - [`packages/agent-factory/src/stats/cold-resumes.ts`](../stats/cold-resumes.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/wave/contracts.ts`](../wave/contracts.ts.md)
-- [`packages/agent-factory/src/wave/orchestration-closing.ts`](../wave/orchestration-closing.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
 
 ## Interfaces
@@ -52,10 +52,10 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`memoryStoreRoot`](#interface-memoryStoreRoot) | function | ×12 | ×17 | Where memory-store keeps its stores: `MEMORY_STORE_ROOT`, else `~/.pi/memory_store`. | `packages/agent-factory/src/base/store.ts:19-21` |
-| [`facts`](#interface-facts) | function | ×3 | ×4 | The facts of the memory `path`, newest first; none when it does not exist. | `packages/agent-factory/src/base/store.ts:67-75` |
+| [`create`](#interface-create) | function | ×2 | ×2 | Creates `store` when missing and declares `dirs` in it; idempotent. | `packages/agent-factory/src/base/store.ts:41-43` |
+| [`facts`](#interface-facts) | function | ×2 | ×4 | The facts of the memory `path`, newest first; none when it does not exist. | `packages/agent-factory/src/base/store.ts:67-75` |
 | [`ls`](#interface-ls) | function | ×2 | ×4 | The listing of `dir` (the store's root when omitted): the CLI's text, its subdirectories, its memories then documents,… | `packages/agent-factory/src/base/store.ts:81-90` |
 | [`apply`](#interface-apply) | function | ×1 | ×1 | Applies `ops` to `store`; ops that succeed stay applied when others fail. | `packages/agent-factory/src/base/store.ts:33-38` |
-| [`create`](#interface-create) | function | ×1 | ×1 | Creates `store` when missing and declares `dirs` in it; idempotent. | `packages/agent-factory/src/base/store.ts:41-43` |
 | [`read`](#interface-read) | function | ×0 | ×0 | The texts of `paths`, in one read, each without its header; null for one that is not found. Each path's section starts… | `packages/agent-factory/src/base/store.ts:49-64` |
 
 <a id="interface-memoryStoreRoot"></a>
@@ -68,9 +68,19 @@ export function memoryStoreRoot(): string
 
 Where memory-store keeps its stores: `MEMORY_STORE_ROOT`, else `~/.pi/memory_store`.
 
+<a id="interface-create"></a>
+
+**`create`** · `packages/agent-factory/src/base/store.ts:41-43` · function · ×2 files · ×2 uses
+
+```ts
+export async function create(store: string, dirs: readonly string[]): Promise<void>
+```
+
+Creates `store` when missing and declares `dirs` in it; idempotent.
+
 <a id="interface-facts"></a>
 
-**`facts`** · `packages/agent-factory/src/base/store.ts:67-75` · function · ×3 files · ×4 uses
+**`facts`** · `packages/agent-factory/src/base/store.ts:67-75` · function · ×2 files · ×4 uses
 
 ```ts
 export async function facts(store: string, path: string): Promise<{ id: string; text: string }[]>
@@ -98,16 +108,6 @@ export async function apply(store: string, ops: unknown[]): Promise<MemoryOpResu
 ```
 
 Applies `ops` to `store`; ops that succeed stay applied when others fail.
-
-<a id="interface-create"></a>
-
-**`create`** · `packages/agent-factory/src/base/store.ts:41-43` · function · ×1 files · ×1 uses
-
-```ts
-export async function create(store: string, dirs: readonly string[]): Promise<void>
-```
-
-Creates `store` when missing and declares `dirs` in it; idempotent.
 
 <a id="interface-read"></a>
 
