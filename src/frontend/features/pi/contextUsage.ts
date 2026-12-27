@@ -37,6 +37,8 @@ export interface ContextPart {
   items: ContextDetail[]
   /** Tools only, once an MCP server is listed: built-in first, then the servers, largest first. Replaces `items`. */
   toolGroups?: ToolGroup[]
+  /** Tools only: the harness has measured none of them yet. The estimate knows their names alone, far below their real size. */
+  unmeasured?: boolean
 }
 
 const CONVERSATION_PARTS = [
@@ -62,6 +64,7 @@ function toolsPart(breakdown: ContextBreakdown): ContextPart {
   const builtinItems = detailsOf(builtinTools.tools)
   const total = sumOf([builtinTools, ...mcpServers])
   const part: ContextPart = { id: "tools", label: "Tools", group: "prompt", ...total, items: builtinItems }
+  if ([builtinTools, ...mcpServers].every((count) => count.estimated)) part.unmeasured = true
   if (mcpServers.length === 0) return part
   const builtinGroup: ToolGroup = { server: null, tokens: builtinTools.tokens, estimated: builtinTools.estimated, items: builtinItems }
   const serverGroups = byTokensDescending(mcpServers).map((server) => ({

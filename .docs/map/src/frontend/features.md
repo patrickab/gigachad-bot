@@ -234,7 +234,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`useChatPersistence`](features/chat/useChatPersistence.ts.md#interface-useChatPersistence) | function | ×1 | ×1 | Save a tab's chat: explicit save-as, quick save, and autosaves once it has a history file. | `src/frontend/features/chat/useChatPersistence.ts:49-181` |
 | [`useChatSession`](features/mobile/chat/useChatSession.ts.md#interface-useChatSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/useChatSession.ts:82-206` |
 | [`useChatTurns`](features/chat/useChatTurns.ts.md#interface-useChatTurns) | function | ×1 | ×1 | Send and edit chat turns: attachment intake, autosave, pair edit, and undoable attachment removal. | `src/frontend/features/chat/useChatTurns.ts:74-287` |
-| [`useEnabledTools`](features/chat/useEnabledTools.ts.md#interface-useEnabledTools) | function | ×1 | ×1 | The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in front's. | `src/frontend/features/chat/useEnabledTools.ts:73-94` |
+| [`useEnabledTools`](features/chat/useEnabledTools.ts.md#interface-useEnabledTools) | function | ×1 | ×1 | The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in front's. | `src/frontend/features/chat/useEnabledTools.ts:73-96` |
 | [`useFilePainted`](features/mobile/ui.tsx.md#interface-useFilePainted) | function | ×1 | ×1 | A file's content is painted: the end of its opening, or of the app's load. A failed load drops the opening. | `src/frontend/features/mobile/ui.tsx:35-44` |
 | [`useFilePicker`](features/chat/useFilePicker.ts.md#interface-useFilePicker) | function | ×1 | ×1 | Own the mounted-file picker: the root file listing, opening in an empty chat, and staging on the composer otherwise. | `src/frontend/features/chat/useFilePicker.ts:19-56` |
 | [`useFreePanelFront`](features/editor/FilePanel.tsx.md#interface-useFreePanelFront) | function | ×1 | ×1 | Expand the panel and take the front from its pinned tab, for a click that opens something there: a `bare` `FilePanel`,… | `src/frontend/features/editor/FilePanel.tsx:153-155` |
@@ -1388,7 +1388,7 @@ Send and edit chat turns: attachment intake, autosave, pair edit, and undoable a
 - `turnError`: why the last edit left its pair in place or the last autosave failed, null once a later edit or a send
   goes through. The tab reports a failed branch or save there too (`setTurnError`)
 
-**`useEnabledTools`** · `src/frontend/features/chat/useEnabledTools.ts:73-94` · function · ×1 files · ×1 uses
+**`useEnabledTools`** · `src/frontend/features/chat/useEnabledTools.ts:73-96` · function · ×1 files · ×1 uses
 
 ```ts
 export function useEnabledTools(): EnabledToolsState

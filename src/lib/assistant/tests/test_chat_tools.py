@@ -25,12 +25,14 @@ class ToolServer:
         self.as_event_stream = False
         self.sent: list[dict[str, Any]] = []
         self.chats: list[str] = []
+        self.host_access: list[str | None] = []
         monkeypatch.setattr(genai_host, "send_request", self._send)
 
     async def _send(self, method: str, path: str, *, json: dict[str, Any], headers: dict[str, str], timeout: float) -> httpx.Response:
         assert (method, path) == ("POST", "/tools/chat") and timeout > 0
         self.sent.append(json)
         self.chats.append(headers["Harness-Bridge-Session"])
+        self.host_access.append(headers.get("Gigachad-Host-Access"))
         answer = {"jsonrpc": "2.0", "id": 1, **({"error": self.error} if self.error else {"result": self.respond(json)})}
         return self._response(answer)
 
@@ -61,7 +63,7 @@ def server(monkeypatch: pytest.MonkeyPatch) -> ToolServer:
 
 
 def chat(*, sees_images: bool = True, **options: str) -> ChatTools:
-    return ChatTools("Chat ä/1", ToolOptions(**options), Figures(), sees_images)  # type: ignore[arg-type]
+    return ChatTools("Chat ä/1", ToolOptions(**options), Figures(), sees_images, has_host_access=False)  # type: ignore[arg-type]
 
 
 async def call(tools: ChatTools, name: str, **arguments: Any) -> ToolOutcome:
@@ -86,12 +88,23 @@ async def test_only_the_enabled_tools_are_offered(server: ToolServer, as_event_s
     listed = [{"name": name, "description": "d", "inputSchema": {"type": "object"}} for name in ("web_search", "show_plot")]
     server.result = {"tools": listed}
 
-    offered = await chat_tools.list_tools("Chat ä/1", ["show_plot", "workspace_agent"])
+    offered = await chat_tools.list_tools("Chat ä/1", ["show_plot", "workspace_agent"], has_host_access=False)
 
     assert [tool.name for tool in offered] == ["show_plot"]
     # A header carries ASCII only
     assert server.chats == ["Chat%20%C3%A4%2F1"]
-    assert await chat_tools.list_tools("c", []) == [] and len(server.sent) == 1
+    assert await chat_tools.list_tools("c", [], has_host_access=True) == [] and len(server.sent) == 1
+
+
+@pytest.mark.parametrize(("has_host_access", "header"), [(True, "1"), (False, None)])
+async def test_every_message_names_a_login_with_host_access(server: ToolServer, has_host_access: bool, header: str | None) -> None:
+    server.respond = lambda message: {"tools": []} if message["method"] == "tools/list" else {"content": [text("a note")]}
+    tools = ChatTools("c", ToolOptions(), Figures(), sees_images=True, has_host_access=has_host_access)  # type: ignore[arg-type]
+
+    await chat_tools.list_tools("c", ["memory_read"], has_host_access=has_host_access)
+    await call(tools, "memory_read", topics=["x"])
+
+    assert server.host_access == [header, header]
 
 
 @pytest.mark.parametrize("sees_images", [True, False])

@@ -108,6 +108,18 @@ describe("PiUsage with a breakdown", () => {
     for (const tool of ["read", "bash", "factory", "memory_store", "open"]) expect(within(panel).getByText(tool)).toBeTruthy()
   })
 
+  it("names tools nobody has measured yet without a number", () => {
+    const panel = openBreakdown({
+      ...RICH,
+      builtinTools: { ...count(3, true), tools: [{ name: "write", ...count(2, true) }] },
+      mcpServers: [{ name: "gigachad", ...count(39, true) }],
+    })
+    unfold(panel, "Tools")
+    expect(within(panel).getByRole("button", { name: /^Tools: not measured/ }).textContent).toBe("Toolsnot measured")
+    expect(within(panel).getByText("write").closest("li")!.textContent).toBe("write")
+    expect(within(panel).queryByText(/~39/)).toBeNull()
+  })
+
   it("omits the detail a lean breakdown lacks", () => {
     const panel = openBreakdown(LEAN)
     expect(within(panel).queryByRole("button", { name: /^(System prompt|Tools):/ })).toBeNull()

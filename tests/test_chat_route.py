@@ -1,10 +1,12 @@
 """The real /api/chat router streams over unbuffered SSE, with only the provider call faked out."""
 
 from typing import Any
+from uuid import uuid4
 
 from fastapi.testclient import TestClient
 import pytest
 
+from backend.identity import RequestIdentity
 from backend.routes import chat as chat_route
 from config import MODEL_DEFAULT_KEYS, TEST_MODEL
 from lib.assistant import chat_tools
@@ -15,12 +17,12 @@ from tests.support.routes import route_client
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 
-def _chat_client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
+def _chat_client(monkeypatch: pytest.MonkeyPatch, *, has_host_access: bool = False) -> TestClient:
     monkeypatch.setattr(chat_route, "_resolve_images", lambda *_, **__: None)
     return route_client(
         chat_route.router,
         overrides={
-            chat_route.get_request_identity: None,
+            chat_route.get_request_identity: RequestIdentity(uuid4(), "guest@example.test", None, has_host_access),
             chat_route.get_asset_store: None,
             chat_route.get_sandbox_files: None,
             chat_route.get_model_defaults: dict.fromkeys(MODEL_DEFAULT_KEYS, TEST_MODEL),
@@ -32,11 +34,23 @@ def _chat_client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
 def _offered_tools(monkeypatch: pytest.MonkeyPatch) -> None:
     """genai-host's chat route offers a web search, and every model sees images."""
 
-    async def list_tools(_chat_id: str, enabled: list[str]) -> list[Tool]:
+    async def list_tools(_chat_id: str, enabled: list[str], *, has_host_access: bool) -> list[Tool]:  # noqa: ARG001
         return [Tool("web_search", "d", {"type": "object"})] if "web_search" in enabled else []
 
     monkeypatch.setattr(chat_tools, "list_tools", list_tools)
     monkeypatch.setattr(pi_models, "sees_images", lambda _model: True)
+
+
+@pytest.mark.parametrize("has_host_access", [True, False])
+def test_the_tool_list_is_asked_for_with_the_logins_own_access(monkeypatch: pytest.MonkeyPatch, has_host_access: bool) -> None:
+    async def offered_tools(*, has_host_access: bool) -> list[Tool]:
+        return [Tool("memory_read" if has_host_access else "web_search", "d", {"type": "object"})]
+
+    monkeypatch.setattr(chat_route, "offered_tools", offered_tools)
+
+    names = _chat_client(monkeypatch, has_host_access=has_host_access).get("/api/chat/tools").json()
+
+    assert names == ["memory_read" if has_host_access else "web_search"]
 
 
 def _sse_events(body: str) -> list[tuple[str, str]]:

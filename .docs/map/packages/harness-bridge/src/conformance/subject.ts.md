@@ -83,7 +83,7 @@ Facts:
 | [`turnsOfTranscript`](#interface-turnsOfTranscript) | function | ×2 | ×12 | The turns the session's transcript holds items of, in transcript order and repeated per item. | `packages/harness-bridge/src/conformance/subject.ts:70-72` |
 | [`CONNECT_TIMEOUT_MS`](#interface-CONNECT_TIMEOUT_MS) | constant | ×1 | ×1 | Suites start the engine themselves; allow a slow adapter to connect. | `packages/harness-bridge/src/conformance/subject.ts:22` |
 | [`EventReader`](#interface-EventReader) | type | ×1 | ×1 | A session's events read on demand: `until` pulls only as far as it needs, `seen` holds everything pulled. | `packages/harness-bridge/src/conformance/subject.ts:286-291` |
-| [`ReportedContextUsage`](#interface-ReportedContextUsage) | type | ×1 | ×1 | Token counts a harness reports for the parts of its context that a `ContextBreakdown` names. | `packages/harness-bridge/src/conformance/subject.ts:172-185` |
+| [`ReportedContextUsage`](#interface-ReportedContextUsage) | type | ×1 | ×2 | Token counts a harness reports for the parts of its context that a `ContextBreakdown` names. | `packages/harness-bridge/src/conformance/subject.ts:172-185` |
 | [`isLiveEvent`](#interface-isLiveEvent) | function | ×1 | ×1 | Whether `event` is one of the contract's live events, which no replay holds. | `packages/harness-bridge/src/conformance/subject.ts:315-317` |
 | [`ReportedRow`](#interface-ReportedRow) | type | ×0 | ×0 | A named token count a harness reports inside a part. | `packages/harness-bridge/src/conformance/subject.ts:169` |
 | [`ScenarioFold`](#interface-ScenarioFold) | type | ×0 | ×0 | A fold the `foldContext` scenario makes. | `packages/harness-bridge/src/conformance/subject.ts:157-166` |
@@ -261,7 +261,7 @@ A session's events read on demand: `until` pulls only as far as it needs, `seen`
 
 <a id="interface-ReportedContextUsage"></a>
 
-**`ReportedContextUsage`** · `packages/harness-bridge/src/conformance/subject.ts:172-185` · type · ×1 files · ×1 uses
+**`ReportedContextUsage`** · `packages/harness-bridge/src/conformance/subject.ts:172-185` · type · ×1 files · ×2 uses
 
 ```ts
 export type ReportedContextUsage

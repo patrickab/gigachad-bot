@@ -25,12 +25,12 @@ Which tools the model may call in a tab's chat: `config.tools` of the tab, the l
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEnabledTools`](#interface-useEnabledTools) | function | ×3 | ×3 | The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in front's. | `src/frontend/features/chat/useEnabledTools.ts:73-94` |
+| [`useEnabledTools`](#interface-useEnabledTools) | function | ×3 | ×3 | The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in front's. | `src/frontend/features/chat/useEnabledTools.ts:73-96` |
 | [`useSeedEnabledTools`](#interface-useSeedEnabledTools) | function | ×1 | ×1 | Keep in the enclosing tab the tools its chat starts with, once the saved choice is known. | `src/frontend/features/chat/useEnabledTools.ts:60-70` |
 
 <a id="interface-useEnabledTools"></a>
 
-**`useEnabledTools`** · `src/frontend/features/chat/useEnabledTools.ts:73-94` · function · ×3 files · ×3 uses
+**`useEnabledTools`** · `src/frontend/features/chat/useEnabledTools.ts:73-96` · function · ×3 files · ×3 uses
 
 ```ts
 export function useEnabledTools(): EnabledToolsState
