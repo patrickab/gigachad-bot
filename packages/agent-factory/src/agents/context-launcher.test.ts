@@ -6,7 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { compose } from "./context-launcher.ts";
 import { AGENT_ROLES, ROLES, type ContextRole, type RoleRow } from "./agent-roles.ts";
-import { PROMPT_ARCHITECT, PROMPT_CODER, PROMPT_DOCUMENTER, PROMPT_ESCALATE_DISPROPORTIONATE, PROMPT_NO_FULL_SUITES, PROMPT_ORCHESTRATOR, PROMPT_REVIEWER, PROMPT_SCOUT, SCOUT_BRIEF_INSTRUCTION } from "./prompts.ts";
+import { PROMPT_CODER, PROMPT_DOCUMENTER, PROMPT_NO_FULL_SUITES, PROMPT_ORCHESTRATOR, PROMPT_REVIEWER, SCOUT_BRIEF_INSTRUCTION } from "./prompts.ts";
+import { agentDefinition, agentDefinitionPath } from "./agent-definitions.ts";
 import { agentConfigPath } from "../base/settings.ts";
 
 let root: string;
@@ -84,6 +85,16 @@ test("compose's parts: stable ones join to system, volatile ones to first, named
   expect(scout.parts.at(-1)).toMatchObject({ name: "SCOUT_BRIEF_INSTRUCTION", text: SCOUT_BRIEF_INSTRUCTION });
 });
 
+test("the role's definition leads its protocol, below the configured fragments; the fast lane has none", async () => {
+  writeRoot({ "core.md": "CORE" });
+  configureFragments({ coder: ["core.md"] });
+  const definition = agentDefinition("coder").prompt;
+  const { system, parts } = await compose("coder", { root });
+  expect(system.startsWith(`CORE\n\n${definition}\n\n${PROMPT_CODER}`)).toBe(true);
+  expect(parts[1]).toMatchObject({ name: "coder.md", source: agentDefinitionPath("coder"), stable: true });
+  expect((await compose("coder", { root, lane: "fast" })).parts.map((part) => part.name)).not.toContain("coder.md");
+});
+
 test("the roles that write files get the rule against shell writes, a reader role does not", async () => {
   const writingFilesRule = "**Writing files**";
   for (const role of ["coder", "documenter"] as const) expect((await compose(role, { root })).system).toContain(writingFilesRule);
@@ -105,9 +116,11 @@ test("every role with a shell is told once to run no full test suites, in both l
   }
 });
 
-test("the orchestrator, the architect and the coder get the escalation line, no other role does", () => {
-  for (const prompt of [PROMPT_ORCHESTRATOR, PROMPT_ARCHITECT, PROMPT_CODER]) expect(prompt).toContain(PROMPT_ESCALATE_DISPROPORTIONATE);
-  for (const prompt of [PROMPT_DOCUMENTER, PROMPT_REVIEWER, PROMPT_SCOUT]) expect(prompt).not.toContain(PROMPT_ESCALATE_DISPROPORTIONATE);
+test("the orchestrator, the architect and the coder get the escalation line, no other role does", async () => {
+  const escalationLine = "- A requirement that needs enormous effort for a benefit out of proportion to it: before building it, tell whoever gave you the work";
+  const occurrences: Partial<Record<ContextRole, number>> = {};
+  for (const role of AGENT_ROLES) occurrences[role] = (await compose(role, { root })).system.split(escalationLine).length - 1;
+  expect(occurrences).toEqual({ coder: 1, documenter: 0, reviewer: 0, scout: 0, explainer: 0, orchestrator: 1, architect: 1, planner: 0, committer: 0 });
 });
 
 test("storyFormat answers the file's text, and null when the file is missing", () => {

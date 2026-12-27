@@ -150,9 +150,11 @@ a model or the network.
 - A namespace module only turns params into typed input and formats the answer. The step an action calls lives in its
   area and takes typed input (no `unknown` param value, no `ActionContext`), e.g. `src/wave/wave-retry.ts`,
   `src/wave/wave-task-steps.ts`
-- A new agent role is one row in `ROLES` (`src/agents/agent-roles.ts`) plus its tools module; every role list derives from
+- A new agent role is its definition `agents/<role>.md` at the repository's root (general prompt and built-in tools, nothing
+  of the factory), its protocol text `protocol/<role>.md` (what the factory adds; no file when that is nothing), one row in
+  `ROLES` (`src/agents/agent-roles.ts`) with its factory tools, and its tools module. Every role list derives from
   that table, a thread's tool grant and limit too. A role's answer format is one TypeScript schema beside the code that
-  takes the answer, used as the thread's output schema; a role file holds neither. Every launch of an agent goes through `runTaskCommand` or `runRoleChildOnce`, which append its agent
+  takes the answer, used as the thread's output schema; neither the definition nor the protocol text holds it. Every launch of an agent goes through `runTaskCommand` or `runRoleChildOnce`, which append its agent
   record; a reader finds an agent's sessions from its records, never from a role's own paths
 - No module under `src/pi/` runs an action in process: it calls the core through `factoryCall` or the `factory`
   tool's child (`src/actions/factory-call.ts`)
@@ -210,7 +212,7 @@ a model or the network.
   - Only `src/pi/` imports a relative path dynamically, as a quoted literal so the order and cycle checks still read it:
     every session of the user pays for what the Pi extension loads at its start, so it loads the rest on first use
   - Not checked: tests, test kits, `src/test-preload.ts`, `src/scenarios/`, `scripts/`
-- The graph of waves (the links between goals) is changed by supervisors, architects, orchestrators and the planner through one write, `applyGraph` (`src/plan/graph-apply.ts`), which also holds what each may change (table in `.docs/planning.md`, "Reading and changing the graph"). The caller comes from `src/actions/calling-agent.ts`; what agents are told about links has one home, `roles/goal-links.md`
+- The graph of waves (the links between goals) is changed by supervisors, architects, orchestrators and the planner through one write, `applyGraph` (`src/plan/graph-apply.ts`), which also holds what each may change (table in `.docs/planning.md`, "Reading and changing the graph"). The caller comes from `src/actions/calling-agent.ts`; what agents are told about links has one home, `protocol/goal-links.md`
 - A role that only reads gets its folder through `withRoleSlot` (`src/agents/role-child.ts`): a bare reading folder, never a
   pi-slot. What needs installed packages there runs in `withBorrowedFolder` (`src/pool/borrowed-folder.ts`), for that call only
 - Wave code is split by concern; a change goes to the module of its concern (each module's header says which). The

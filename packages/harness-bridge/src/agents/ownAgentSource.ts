@@ -1,14 +1,16 @@
-// `ownAgentSource`: the owner's agents, one `<name>.md` per agent (contract `agent-definition`, "The owner's file format"),
-// and the skills of the owner's skill library. Reads only, anew at every call, so an edit counts at once.
+// The owner's file format of an agent (contract `agent-definition`): `ownAgentSource` reads the owner's agents, one
+// `<name>.md` per agent, and the skills of the owner's skill library; `loadAgentFile` reads one file of that format
+// from any path, synchronously. Both parse and check alike. Reads only, anew at every call, so an edit counts at once.
 // - A file's short forms (`model` as a string, `skills` and `connectors` as names) become the definition's shapes; any
 //   other key is kept as read. A key written without a value counts as left out, as in role and place files
 // - Listing logs and leaves out a broken file; reading that one agent rejects with every problem of the file
 // - Nothing here has a version: a ref that names one is unknown to this source
 // Works with `layerKinds.ts` (the check of an agent), `../places/layerFile.ts` (the frontmatter split) and
 // `../skills/skills.ts` (the library).
+import { readFileSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { EngineError, type Json, type ModelId } from "../contract";
 import { splitFrontmatter } from "../places/layerFile";
 import { PlaceError } from "../places/types";
@@ -26,6 +28,21 @@ type AgentFile = { ref: AgentRef; path: string };
 
 /** `directory`: the agents' folder, by default the owner's; `skillLibrary`: as `readSkill` takes it. */
 export type OwnAgentSourceOptions = { directory?: string; skillLibrary?: string };
+
+/** The agent of one file in the owner's file format. */
+export function loadAgentFile(path: string): GeneralAgent {
+  const absolutePath = resolve(path);
+  let text: string;
+  try {
+    text = readFileSync(absolutePath, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      throw new PlaceError("not_found", absolutePath, [`${absolutePath} does not exist`]);
+    }
+    throw unreadableFile(absolutePath, absolutePath, error);
+  }
+  return checkedAgent(text, absolutePath);
+}
 
 export function ownAgentSource(options: OwnAgentSourceOptions = {}): AgentSource {
   const directory = options.directory ?? DEFAULT_DIRECTORY;
@@ -81,19 +98,26 @@ async function readAgentFile({ ref, path }: AgentFile): Promise<GeneralAgent | n
   try {
     text = await unlessMissing(readFile(path, "utf8"));
   } catch (error) {
-    throw new PlaceError("unreadable", ref.id, [`${path} cannot be read: ${(error as Error).message}`]);
+    throw unreadableFile(ref.id, path, error);
   }
-  if (text === null) return null;
+  return text === null ? null : checkedAgent(text, ref.id);
+}
 
-  const agent = parseAgent(text, ref.id);
+function unreadableFile(errorSubject: string, path: string, error: unknown): PlaceError {
+  return new PlaceError("unreadable", errorSubject, [`${path} cannot be read: ${(error as Error).message}`]);
+}
+
+/** `errorSubject`: what a `PlaceError` names, the agent's id or the file's path. */
+function checkedAgent(text: string, errorSubject: string): GeneralAgent {
+  const agent = parseAgent(text, errorSubject);
   const { problems } = checkAgent(agent, CHECKED_KINDS);
-  if (problems.length > 0) throw new PlaceError("invalid", ref.id, problems);
+  if (problems.length > 0) throw new PlaceError("invalid", errorSubject, problems);
   return agent;
 }
 
 /** The agent as the file writes it: `checkAgent` still has to prove its fields. */
-function parseAgent(text: string, id: AgentId): GeneralAgent {
-  const invalid = (issues: string[]) => new PlaceError("invalid", id, issues);
+function parseAgent(text: string, errorSubject: string): GeneralAgent {
+  const invalid = (issues: string[]) => new PlaceError("invalid", errorSubject, issues);
   const { frontmatter, body } = splitFrontmatter(text, "agent", invalid);
   const { name, description, ...layers } = frontmatter as { [key: string]: Json };
   const writtenLayers = Object.entries(layers).filter(([, value]) => value !== null);

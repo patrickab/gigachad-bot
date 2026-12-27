@@ -8,6 +8,10 @@
         "typescript-7": "npm:typescript@7.1.2",
       },
     },
+    "agents": {
+      "name": "agent-definitions",
+      "version": "0.1.0",
+    },
     "genai-host": {
       "name": "genai-host",
       "dependencies": {
@@ -47,6 +51,7 @@
         "factory": "./src/cli.ts",
       },
       "dependencies": {
+        "agent-definitions": "workspace:*",
         "harness-bridge": "workspace:*",
         "machine-settings": "workspace:*",
         "memory-store": "workspace:*",
@@ -398,6 +403,8 @@
     "agent-base": ["agent-base@9.0.0", "", {}, "sha512-TQf59BsZnytt8GdJKLPfUZ54g/iaUL2OWDSFCCvMOhsHduDQxO8xC4PNeyIkVcA5KwL2phPSv0douC0fgWzmnA=="],
 
     "agent-catalogues": ["agent-catalogues@workspace:packages/agent-catalogues"],
+
+    "agent-definitions": ["agent-definitions@workspace:agents"],
 
     "agent-factory": ["agent-factory@workspace:packages/agent-factory"],
 

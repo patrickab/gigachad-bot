@@ -220,13 +220,16 @@ const RELEASE_PACKAGE_DIR = join("packages", "agent-factory");
 
 /**
  * Makes the release `commit` (40 hex) in the case's factory home and points `current` at it; answers its factory root.
- * Its package is a copy, free to be broken by a test; the packages it depends on are the checkout's own.
+ * Its package and the agents' definitions are copies, free to be broken by a test; the packages it depends on are the
+ * checkout's own.
  */
 export function makeCurrentRelease(commit: string): string {
   const release = join(releasesDir(), commit);
   const root = join(release, RELEASE_PACKAGE_DIR);
   cpSync(ownFactoryRoot, root, { recursive: true, filter: (path) => !path.endsWith(".test.ts") });
-  symlinkSync(resolve(ownFactoryRoot, "..", "..", "node_modules"), join(release, "node_modules"));
+  const checkout = resolve(ownFactoryRoot, "..", "..");
+  cpSync(join(checkout, "agents"), join(release, "agents"), { recursive: true });
+  symlinkSync(join(checkout, "node_modules"), join(release, "node_modules"));
   const current = join(releasesDir(), "current");
   rmSync(current, { force: true });
   symlinkSync(join(commit, RELEASE_PACKAGE_DIR), current);

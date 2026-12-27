@@ -4,6 +4,8 @@
  *   and their headings live in the role table (`ROLES`, `agent-roles.ts`)
  * - The role's configured fragment files (`agentConfig().prompts`, `fastPrompts` for the fast lane) lead its system
  *   prompt; a missing file or a key naming no role fails the compose, never an empty part
+ * - The prompt of the role's definition (`agent-definitions.ts`) follows them; the fast lane has a whole prompt of its own
+ *   and reads no definition
  * - The map inputs come from `context-map.ts`
  * - `storyFormat`: the user's format for texts to them, which whoever asks an agent for one puts into the question
  * - `factParts`: each part's `ContextPartKind` for the run facts (contract run-facts), by its name and stability
@@ -14,6 +16,7 @@ import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import * as prompts from "./prompts.ts";
+import { agentDefinition, agentDefinitionPath } from "./agent-definitions.ts";
 import { AGENT_ROLES, ROLES, type AgentRole, type ContextRole, type RoleRow } from "./agent-roles.ts";
 import { contextPart, type ContextPartRecord } from "./agent-contexts.ts";
 import { agentConfig, agentConfigPath } from "../base/settings.ts";
@@ -120,6 +123,11 @@ function fragmentPart(path: string, rowRole: AgentRole): ContextPartRecord {
   return contextPart(basename(path), path, true, readFileSync(path, "utf8").trim());
 }
 
+function definitionPart(rowRole: AgentRole): ContextPartRecord {
+  const path = agentDefinitionPath(rowRole);
+  return contextPart(basename(path), path, true, agentDefinition(rowRole).prompt);
+}
+
 const MAP_INPUTS: readonly string[] = ["mapIndex", "mapViews"] satisfies ContextInput[];
 const CONTRACT_INPUTS: readonly string[] = ["contracts", "ownContracts", "planContracts"] satisfies ContextInput[];
 
@@ -145,7 +153,8 @@ export async function compose(role: ContextRole, inputs: ContextInputs): Promise
   const system = isFastLane ? row.fastSystem : row.system;
   if (system === undefined) throw new Error(`Role ${role} has no fast lane`);
   const fragmentParts = configuredFragments(rowRole, isFastLane).map((path) => fragmentPart(path, rowRole));
-  const systemParts = [...fragmentParts, ...renderParts(system, inputs, true)].filter((part) => part.text !== "");
+  const definitionParts = isFastLane ? [] : [definitionPart(rowRole)];
+  const systemParts = [...fragmentParts, ...definitionParts, ...renderParts(system, inputs, true)].filter((part) => part.text !== "");
   const firstParts = renderParts(row.firstMessages[role]!, inputs, false);
   return { system: joinTexts(systemParts), first: joinTexts(firstParts), parts: [...systemParts, ...firstParts] };
 }

@@ -193,7 +193,7 @@ hold_workspace_packages() {
     flock "$git_folder/packages.lock" "$@"
 }
 
-# Installs the bun workspace of the repository root (genai-host, packages/*, perf and src/c4: one lockfile, one node_modules)
+# Installs the bun workspace of the repository root (agents, genai-host, packages/*, perf and src/c4: one lockfile, one node_modules)
 # when node_modules is missing or older than a manifest or the lockfile. The launchers of genai-host, the Pi engine and the
 # backend (for the C4 service) call it: a lock on the root package.json keeps two installs from running at once.
 install_workspace_deps() {
@@ -279,7 +279,8 @@ deploy_areas() {
     fi
     while IFS= read -r path; do
         [[ -z $path ]] && continue
-        if [[ $path == packages/agent-factory/* || $path == packages/merge-queue/* ]]; then
+        # agents/ is a workspace dependency of the factory: its release holds the agent definitions.
+        if [[ $path == agents/* || $path == packages/agent-factory/* || $path == packages/merge-queue/* ]]; then
             factory=true
         elif [[ $path == genai-host/* || $path == packages/* ]]; then
             genai_host=true

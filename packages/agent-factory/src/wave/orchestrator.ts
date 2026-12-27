@@ -264,7 +264,7 @@ async function orchestratingBrief(fold: WaveFold & { plan: string }, folder: str
   return composedPrompt(context);
 }
 
-/** Heading of what a turn is told before its own text; the role file names it. */
+/** Heading of what a turn is told before its own text; `protocol/orchestrator.md` names it. */
 const SINCE_HEADING = "## Since your last turn (oldest first)";
 
 /** Told for a `done` task whose coder wrote nothing: the orchestrator still learns that it ended. */

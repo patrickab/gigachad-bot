@@ -224,6 +224,14 @@ def test_the_gate_after_a_coders_turn_checks_the_types_of_a_changed_package(sele
     assert "checked: genai-host pi-extensions packages/agent-factory" in steps["types"].splitlines()
 
 
+def test_a_changed_agent_definition_runs_the_tests_of_the_factory_package(selected_steps) -> None:
+    steps = selected_steps("agents/scout.md", "--changed")
+
+    assert set(steps) == {"packages"}
+    assert set(re.findall(r"^-- (packages/\S+)$", steps["packages"], re.M)) == {"packages/agent-factory"}
+    assert "bun test" in steps["packages"]
+
+
 def test_a_change_of_harness_bridge_checks_the_frontend_that_compiles_against_it(selected_steps) -> None:
     steps = selected_steps("packages/harness-bridge/src/contract.ts", "--changed", "types")
 
