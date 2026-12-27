@@ -380,6 +380,23 @@ describe("resumeTask of a task the session went down under while merging", () =>
     expect(await resumedMerge(taskCommit)).toBe("blocked/interrupted");
   });
 
+  test("a leftover rebase that cannot be aborted ends blocked/interrupted and says it is still open", async () => {
+    const worktree = addTaskWorktree();
+    taskCommit(worktree);
+    writeFileSync(join(repo, "task.txt"), "theirs\n");
+    gitIn(repo, "add", "-A");
+    gitIn(repo, "commit", "--quiet", "-m", "a conflicting landing");
+    expect(() => gitIn(worktree, "rebase", "--quiet", "main")).toThrow();
+    // A locked index makes `git rebase --abort` fail.
+    writeFileSync(join(gitIn(worktree, "rev-parse", "--absolute-git-dir"), "index.lock"), "");
+    const pi = fake(worktree);
+    pi.holdTask("merging");
+
+    await resumeTask(pi.deps, pi.deps.session.snapshot!);
+
+    expect(pi.states().at(-1)).toStartWith(`blocked/interrupted; left over: a rebase still open in ${worktree}: git rebase --abort`);
+  });
+
   test("an intent commit that landed is recorded as the task's merge, also with the target moved on, and starts no coder", async () => {
     const worktree = addTaskWorktree();
     const pi = fake(worktree);

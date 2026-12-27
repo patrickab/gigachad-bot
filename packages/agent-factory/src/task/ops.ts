@@ -58,7 +58,7 @@ import type { DecisionAsk, MergeData, State } from "../answers.ts";
 import { applyEntry, conflictFeedback, customDraft, FEEDBACK_TYPE, isFinal, isResting, mergeFailedPrompt, parseStartPayload, RETRY_PROMPT, stateDraft, type CustomEntry, type Draft, type EntryData, type EntryType, type FeedbackDraft, type MergeIntentData, type Snapshot, type StartPayload, type Task, type Trigger } from "./state.ts";
 import type { ReviewData } from "../answers.ts";
 import type { TaskRecord } from "./tasks.ts";
-import { errorText, outputTail } from "../base/util.ts";
+import { attemptUndo, errorText, outputTail } from "../base/util.ts";
 
 /** Shows what the pipeline does: set while a round, a review or a merge runs. */
 export const STATUS_KEY = "factory";
@@ -511,7 +511,7 @@ function isConfigError(error: unknown): boolean {
 
 /**
  * A task the session went down under: a merge that landed is recorded, anything else ends `blocked`/`interrupted`. A
- * rebase a dead merge leaves in progress is aborted. When whether the merge landed cannot be told (git or factory.yaml
+ * rebase a dead merge leaves in progress is aborted; one that cannot be is named in the reason. When whether the merge landed cannot be told (git or factory.yaml
  * fails), the task ends `blocked` with an `infra:` reason instead: reading it as not landed would retry a landed merge.
  */
 export async function resumeTask(deps: OpsDeps, current: Snapshot): Promise<void> {
@@ -525,8 +525,11 @@ export async function resumeTask(deps: OpsDeps, current: Snapshot): Promise<void
     // A render failure of the session that went down is not known: the landed commit is what it is.
     if (landed) return recordDrafts(deps, await withLandHook(deps, current, landed, null));
   }
-  if (current.state === "merging") await abortLeftoverRebase(deps.session.runner.cleanup, deps.cwd).catch(() => undefined);
-  endState(deps, current, "blocked", "interrupted");
+  const leftovers: string[] = [];
+  if (current.state === "merging") {
+    await attemptUndo(leftovers, `a rebase still open in ${deps.cwd}`, () => abortLeftoverRebase(deps.session.runner.cleanup, deps.cwd));
+  }
+  endState(deps, current, "blocked", ["interrupted", ...leftovers].join("; left over: "));
 }
 
 /**

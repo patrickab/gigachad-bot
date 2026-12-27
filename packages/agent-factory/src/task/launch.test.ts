@@ -101,6 +101,24 @@ describe("launchTask", () => {
     expect(readdirSync(tasksDir()).filter((name) => name.startsWith(id))).toEqual([]);
   });
 
+  test("a start that fails and cannot delete its branch answers the start's error and names the branch", async () => {
+    const repo = makeRepo();
+    // A worktree that holds the branch makes git refuse to delete it.
+    const spawning = spyOn(lock, "startRunner").mockImplementation(async (runner) => {
+      await lock.unlockFile(runner.lock);
+      const { branch } = (await readStoredTask(runner.argv[1]!))!;
+      git(repo, "worktree", "add", "--quiet", join(caseDir, "holder"), branch);
+      throw new Error("no process");
+    });
+    try {
+      await expect(launchTask({ repo, target: "main", title: "Broken", request: "r" })).rejects.toThrow(/no process.*; left over: the branch broken-[0-9a-f]{8} in /);
+    } finally {
+      spawning.mockRestore();
+    }
+    expect(git(repo, "branch", "--list", "broken-*")).not.toBe("");
+    expect(await listTasks()).toEqual([]);
+  });
+
   test("a target branch without factory.yaml: refused before any branch", async () => {
     const repo = repoWith(null);
     const refusal = launchTask({ repo, target: "main", title: "t", request: "r" });
