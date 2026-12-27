@@ -3,6 +3,7 @@
 // The plugin reaches the core through the CLI child: no module under src/pi/ may import the action table
 // (`actions/namespaces.ts`, which core.ts re-exports) at runtime. What a thread's tool call and a task runner load
 // reaches no Pi library either: loading one costs each of these processes 50 MB and 0.3 s.
+// Loading the extension (`index.ts`) imports the heavy parts of the factory only when needed: no static import of them.
 import { expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -13,22 +14,26 @@ const transpiler = new Bun.Transpiler({ loader: "ts" });
 
 const SHEBANG = /^#!.*/;
 
+/** `static` leaves out `await import()`, which loads a module only once its line runs. */
+type Followed = "all" | "static";
+
 /** The runtime (not type-only) imports of a source file: a relative one as its path, a package by its name. */
-const runtimeImports = (file: string): string[] =>
+const runtimeImports = (file: string, followed: Followed): string[] =>
   transpiler
     .scanImports(readFileSync(file, "utf8").replace(SHEBANG, ""))
+    .filter((found) => followed === "all" || found.kind !== "dynamic-import")
     .map((found) => (found.path.startsWith(".") ? resolve(dirname(file), found.path) : found.path));
 
 /** A runtime import chain from `entry` to a module or package `isTarget` accepts, or null. */
-function chainTo(isTarget: (module: string) => boolean, entry: string, seen = new Set<string>()): string[] | null {
+function chainTo(isTarget: (module: string) => boolean, entry: string, followed: Followed = "all", seen = new Set<string>()): string[] | null {
   if (isTarget(entry)) return [entry];
   if (seen.has(entry)) return null;
   // A missing module of src/ must not pass unchecked; a package name has no file.
   if (entry.startsWith("/") && !existsSync(entry)) throw new Error(`no module ${entry}`);
   if (!existsSync(entry)) return null;
   seen.add(entry);
-  for (const next of runtimeImports(entry)) {
-    const chain = chainTo(isTarget, next, seen);
+  for (const next of runtimeImports(entry, followed)) {
+    const chain = chainTo(isTarget, next, followed, seen);
     if (chain !== null) return [entry, ...chain];
   }
   return null;
@@ -69,6 +74,21 @@ test("a planted violation of the border is found", () => {
     "base/planted.ts imports ../pi/scout-tool.ts",
     "base/planted.ts imports @earendil-works/pi-tui",
   ]);
+});
+
+/** Modules that bring most of the factory with them: every session of the user would pay for a static import. */
+const LOADED_WHEN_NEEDED = ["task-session.ts", "map-tools.ts", "brainstorm-session.ts", "task-detail-tui.ts"];
+
+// `supervisor-session.ts` is on the static graph of `index.ts`, so this covers its imports too.
+test.each(LOADED_WHEN_NEEDED)("loading the extension does not load %s", (name) => {
+  const module = join(import.meta.dirname, name);
+  expect(existsSync(module)).toBe(true);
+  expect(chainTo((found) => found === module, join(import.meta.dirname, "index.ts"), "static")).toBeNull();
+});
+
+test("the check sees a static chain from the extension", () => {
+  const supervisor = join(import.meta.dirname, "supervisor-session.ts");
+  expect(chainTo((found) => found === supervisor, join(import.meta.dirname, "index.ts"), "static")).not.toBeNull();
 });
 
 test("no plugin module imports core.ts at runtime", () => {

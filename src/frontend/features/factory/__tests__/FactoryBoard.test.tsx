@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest"
 import { act, fireEvent, render, waitFor, within } from "@testing-library/react"
+import type { ListedTask } from "agent-factory/answers"
 import type { FactoryRepoSettings, FactoryTask, FactoryTaskState } from "@/lib/domain/factory"
 
 type Handler = (params: Record<string, unknown>) => Promise<unknown>
@@ -41,7 +42,7 @@ const SETTINGS: FactoryRepoSettings = {
 let minute = 0
 
 /** A task named after its state, each one's state newer than the one made before it; the core accepts its removal. */
-function task(title: string, state: FactoryTaskState | null, extra: Partial<FactoryTask> = {}): FactoryTask {
+function task(title: string, state: FactoryTaskState | null, extra: Partial<ListedTask> = {}): FactoryTask {
   minute += 1
   const at = `2026-01-01T00:${String(minute).padStart(2, "0")}:00Z`
   return factoryTask(`id${title.toLowerCase().replace(/[^a-z0-9]/g, "")}000000`, {
@@ -79,6 +80,7 @@ beforeEach(() => {
     "settings.get": async () => SETTINGS,
     "tasks.start": async () => ({}),
     "tasks.list": async () => ({ tasks: [] }),
+    "waves.get": () => new Promise(() => {}),
     "config.get": async () => ({ exists: true, text: "gates: []\n", draft: null, source: [] }),
     "config.write": async () => ({ path: `${REPO}/factory.yaml` }),
   } satisfies Record<string, Handler>)
@@ -518,7 +520,7 @@ describe("FactoryBoard", () => {
 
     fireEvent.click(view.getByRole("button", { name: "Show all" }))
     await waitFor(() => expect(titles("Finished")).toEqual(["Task recent", "Task older"]))
-    expect(called("tasks.list")).toEqual([{ repo: REPO, all: true }])
+    expect(called("tasks.list")).toEqual([{ repo: REPO, all: true, rows: true }])
     expect(view.queryByRole("button", { name: "Show all" })).toBeNull()
 
     fireEvent.click(view.getByText("Task older"))
@@ -565,7 +567,7 @@ describe("FactoryBoard", () => {
 
     answer({})
     await waitFor(() => expect(view.queryByRole("group", { name: "fix: launch" })).toBeNull())
-    expect(called("tasks.list")).toContainEqual({ repo: REPO })
+    expect(called("tasks.list")).toContainEqual({ repo: REPO, rows: true })
   })
 
   it("moves a refused start to Waiting with its reason, to retry or dismiss", async () => {

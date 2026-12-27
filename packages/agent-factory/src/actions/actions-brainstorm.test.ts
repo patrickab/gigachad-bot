@@ -5,7 +5,8 @@ import { basename, dirname, join } from "node:path";
 import { readToolFailures } from "../agents/tool-failures.ts";
 import { supervisorBindingPath } from "../agents/tool-server.ts";
 import { supervisorBrainstormTool } from "./brainstorm-session.ts";
-import { BRAINSTORM_RECORDS } from "../answers.ts";
+import { ANSWER_VERSIONS, BRAINSTORM_RECORDS, type BrainstormSlimAnswer } from "../answers.ts";
+import * as brainstormGraphModule from "../plan/brainstorm-graph.ts";
 import { brainstormSession, brainstormStore, findBrainstorm, openBrainstorm } from "../plan/brainstorm.ts";
 import { callAction } from "../core.ts";
 import { caseTests, expectError, failure, git } from "../base/base-test-kit.ts";
@@ -66,6 +67,22 @@ test("brainstorm.call writes as the user and brainstorm.get answers every log in
   expect(view.logs.idea.items.map((item) => item.title)).toEqual(["high", "low"]);
   const scratch = await call(repo, "idea_add", { title: "scratch", text: "t" });
   expect(await call(repo, "idea_purge", { id: scratch?.id })).toBeNull();
+});
+
+test("brainstorm.details answers the texts a slim brainstorm.get leaves out, without a graph while no plan is asked for", async () => {
+  const repo = makeRepo();
+  await openBrainstorm(repo);
+  const idea = await call(repo, "idea_add", { title: "i", text: "long" });
+  const slim = (await callAction("brainstorm.get", { repo, slim: true })) as BrainstormSlimAnswer;
+  expect(slim.logs.idea.items[0]).not.toHaveProperty("text");
+  expect(slim.settledPlans).toEqual({});
+
+  const buildGraph = spyOn(brainstormGraphModule, "brainstormGraph");
+  const details = await callAction("brainstorm.details", { repo, texts: [idea!.id, "idea-99"] });
+  expect(details).toEqual({ version: ANSWER_VERSIONS["brainstorm.details"], plans: {}, texts: { [idea!.id]: { seq: idea!.seq, fields: { text: "long" } } } });
+  expect(buildGraph).not.toHaveBeenCalled();
+  expect(await callAction("brainstorm.details", { repo, plans: ["plan-99"] })).toMatchObject({ plans: {}, texts: {} });
+  expect(buildGraph).toHaveBeenCalledTimes(1);
 });
 
 test("brainstorm.get without a store is not_found, and brainstorm.call refuses ops the user lacks and stale edits", async () => {

@@ -32,6 +32,7 @@ export type FactoryActionName =
   | "waves.message"
   | "waves.update"
   | "brainstorm.get"
+  | "brainstorm.details"
   | "brainstorm.call"
   | "brainstorm.open"
   | "contexts.get"

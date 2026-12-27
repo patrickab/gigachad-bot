@@ -1,11 +1,12 @@
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
-import type { FactoryTask, FactoryWave, FactoryWaveTask } from "@/lib/domain/factory"
+import type { ListedTask } from "agent-factory/answers"
+import type { FactoryBoardWave, FactoryWave, FactoryWaveTask } from "@/lib/domain/factory"
 
 const [SAMPLE_WAVE] = ANSWER_SAMPLES["waves.list"].waves
 const [SAMPLE_WAVE_TASK] = SAMPLE_WAVE.tasks
 
-/** A core `TaskView` of a running task in `/git/repo`, `fields` over it. */
-export function factoryTask(id: string, fields: Partial<FactoryTask> = {}): FactoryTask {
+/** A running task in `/git/repo` as an older factory lists it, whole, so its row too, `fields` over it. */
+export function factoryTask(id: string, fields: Partial<ListedTask> = {}): ListedTask {
   return {
     id, contextHandles: { coder: `coder:${id}`, reviewer: `reviewer:${id}` }, repo: "/git/repo", branch: `factory/${id}`, title: id, tag: "me", plan: null, wave: null, question: null, createdAt: "2026-01-01T00:00:00Z",
     sessionId: `s-${id}`, sessionPath: `/sessions/s-${id}.jsonl`, state: "running", round: 1, reason: "", at: "2026-01-01T00:00:00Z",
@@ -21,10 +22,10 @@ export function waveTask(key: string, fields: Partial<FactoryWaveTask> = {}): Fa
   }
 }
 
-/** The published sample's first wave as a building wave in `/git/repo` without tasks, `fields` over it. */
-export function factoryWave(id: string, fields: Partial<FactoryWave> = {}): FactoryWave {
+/** The published sample's first wave as a building wave in `/git/repo` without tasks, whole and also as its row, `fields` over it. */
+export function factoryWave(id: string, fields: Partial<FactoryWave> = {}): FactoryWave & FactoryBoardWave {
   return {
     ...SAMPLE_WAVE, id, repo: "/git/repo", tag: `p/${id}`, plan: null, title: id, request: "", origin: null, createdAt: "2026-01-01T00:00:00Z",
-    stages: [], tasks: [], counts: { total: 0, done: 0 }, usage: null, actions: [], ...fields,
+    stages: [], tasks: [], counts: { total: 0, done: 0 }, usage: null, actions: [], endedAt: null, ...fields,
   }
 }

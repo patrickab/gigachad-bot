@@ -12,12 +12,12 @@ const LEAST_REST_MS = 10_000
 /** A release status changes rarely. */
 const RELEASE_REST_MS = 30_000
 
-/** All the board and the task view read of `waves.list`. */
-const BOARD_WAVE_PARTS = ["waves"] as const satisfies readonly WavesListPart[]
+/** The part of `waves.list` the board and the inbox show. */
+const WAVE_ROW_PARTS = ["waveRows"] as const satisfies readonly WavesListPart[]
+/** What the board reads instead of a factory whose rows lack the fields it shows. */
+const WHOLE_WAVE_PARTS = ["waves"] as const satisfies readonly WavesListPart[]
 /** The parts of `waves.list` a session's readers show. */
 export const SESSION_WAVE_PARTS = ["waveRows", "activeAgents", "cost", "brainstormRef"] as const satisfies readonly WavesListPart[]
-/** The part of `waves.list` the inbox shows. */
-const INBOX_WAVE_PARTS = ["waveRows"] as const satisfies readonly WavesListPart[]
 
 declare const IS_DECLARED: unique symbol
 
@@ -41,18 +41,19 @@ function declareRead<A extends FactoryReadAction>(
 }
 
 export const FACTORY_VIEWS = {
-  /** The board, the task view and the phone's factory, wave and task screens, task starts included. */
+  /** The board, the task view and the phone's factory, wave and task screens, task starts included: rows, no details. */
   board: {
-    tasks: (repo: string) => declareRead("tasks.list", { repo }),
-    waves: (repo: string) => declareRead("waves.list", { repo, parts: BOARD_WAVE_PARTS }),
+    tasks: (repo: string) => declareRead("tasks.list", { repo, rows: true }),
+    waves: (repo: string) => declareRead("waves.list", { repo, parts: WAVE_ROW_PARTS }),
+    wholeWaves: (repo: string) => declareRead("waves.list", { repo, parts: WHOLE_WAVE_PARTS }),
   },
   /** The older finished tasks, once the user asked for them. */
   olderTasks: {
-    tasks: (repo: string) => declareRead("tasks.list", { repo, all: true }),
+    tasks: (repo: string) => declareRead("tasks.list", { repo, all: true, rows: true }),
   },
   plansPanel: {
     brainstorm: (repo: string) => declareRead("brainstorm.get", { repo }),
-    fastLaneTasks: (repo: string) => declareRead("tasks.list", { repo }),
+    fastLaneTasks: (repo: string) => declareRead("tasks.list", { repo, rows: true }),
   },
   /** A session's factory work: its top bar, panel and phone view. */
   sessionWork: {
@@ -60,7 +61,7 @@ export const FACTORY_VIEWS = {
   },
   /** The inbox's supervisor sessions: every session's waves in one read, as rows that name their session. */
   inbox: {
-    waves: () => declareRead("waves.list", { parts: INBOX_WAVE_PARTS }),
+    waves: () => declareRead("waves.list", { parts: WAVE_ROW_PARTS }),
   },
   releaseIndicator: {
     /** `isPromoting` drops the rest, so the promotion's end shows on its notice. */

@@ -1,5 +1,6 @@
 // One factory wave on the phone (`/m/wave`): its goal, tasks, reviews with their findings and open notes, the commands the
 // core accepts now (`FactoryWave.actions`) and a composer to its orchestrator while it takes messages.
+// - Title and state come from the wave's row at once, the rest with its detail (`useWaveDetail`)
 "use client"
 
 import Link from "next/link"
@@ -11,10 +12,10 @@ import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { knownState, statusTone } from "@/features/factory/states"
-import { useFactoryTasks } from "@/features/factory/useFactoryTasks"
+import { useFactoryTasks, useWaveDetail } from "@/features/factory/useFactoryTasks"
 import { waveName } from "@/features/factory/waveTree"
 import { callFactory } from "@/lib/client"
-import { formatCost, TASK_STATE_LABELS, waveStageLabel, type FactoryWaveTask } from "@/lib/domain/factory"
+import { formatCost, TASK_STATE_LABELS, waveStageLabel, type FactoryWaveDetail, type FactoryWaveTask } from "@/lib/domain/factory"
 import { describeError } from "@/lib/utils"
 import { MobileComposer } from "../MobileComposer"
 import { MobileScreen } from "../MobileScreen"
@@ -37,9 +38,34 @@ function WaveTaskRow({ repo, task }: { repo: string; task: FactoryWaveTask }) {
     : <div className={className}>{text}</div>
 }
 
+/** What the opened wave's detail adds below its title: why it waits, its tasks, goal, reviews and branch. */
+function WaveDetail({ repo, wave }: { repo: string; wave: FactoryWaveDetail }) {
+  return (
+    <>
+      {wave.detail && <p className="px-4 pt-3 text-sm text-ink-muted">{wave.detail}</p>}
+      <SectionHeading count={wave.tasks.length}>Tasks</SectionHeading>
+      {wave.tasks.map((task) => <WaveTaskRow key={task.id} repo={repo} task={task} />)}
+      {wave.goal && <><SectionHeading>Goal</SectionHeading><article className="px-4 text-sm"><LaTeXMarkdown content={wave.goal} compact /></article></>}
+      {wave.reviews.length > 0 && <>
+        <SectionHeading count={wave.reviews.length}>Reviews</SectionHeading>
+        {wave.reviews.toReversed().map((review, index) => (
+          <section key={index} className="mx-3 mb-2 rounded-2xl border border-divider bg-surface px-4 py-3">
+            <h3 className="text-sm text-ink">{review.verdict ?? "No verdict"}</h3>
+            <ul className="flex flex-col gap-2 pt-1 text-xs text-ink-muted">
+              {review.findings.map((finding, position) => <li key={position} className="break-words">{finding.file && <span className="block font-mono text-ink-faint">{finding.file}{finding.line ? `:${finding.line}` : ""}</span>}{finding.text}</li>)}
+            </ul>
+          </section>
+        ))}
+      </>}
+      <p className="px-4 pt-4 text-xs text-ink-faint">{wave.branch} → {wave.target}{wave.usage && ` · ${formatCost(wave.usage.cost)}`}</p>
+    </>
+  )
+}
+
 export function WaveScreen({ repo, waveId }: { repo: string; waveId: string }) {
   const { waves, error: listError, refresh, isRead } = useFactoryTasks(repo)
   const wave = waves.find((candidate) => candidate.id === waveId)
+  const { detail, error: detailError } = useWaveDetail(waveId, wave)
   const [isMenuOpen, setMenuOpen] = useState(false)
   const [confirmsCancel, setConfirmsCancel] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -54,9 +80,10 @@ export function WaveScreen({ repo, waveId }: { repo: string; waveId: string }) {
       setError(describeError(reason))
     }
   }
-  const canRetry = wave?.actions.includes("waves.retry") ?? false
-  const canCancel = wave?.actions.includes("waves.cancel") ?? false
-  const canMessage = wave?.actions.includes("waves.message") ?? false
+  const actions = wave && detail ? detail.actions : []
+  const canRetry = actions.includes("waves.retry")
+  const canCancel = actions.includes("waves.cancel")
+  const canMessage = actions.includes("waves.message")
   return (
     <MobileScreen
       title={wave?.title ?? "Wave"}
@@ -66,26 +93,9 @@ export function WaveScreen({ repo, waveId }: { repo: string; waveId: string }) {
     >
       <div className="flex h-full flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto pb-6">
-          <ErrorText className="px-4 py-2">{error || listError}</ErrorText>
+          <ErrorText className="px-4 py-2">{error || listError || detailError}</ErrorText>
           {!wave && !listError && (isRead ? <EmptyNote>This wave is no longer listed</EmptyNote> : <LoadingPlaceholder />)}
-          {wave && <>
-            {wave.detail && <p className="px-4 pt-3 text-sm text-ink-muted">{wave.detail}</p>}
-            <SectionHeading count={wave.tasks.length}>Tasks</SectionHeading>
-            {wave.tasks.map((task) => <WaveTaskRow key={task.id} repo={repo} task={task} />)}
-            {wave.goal && <><SectionHeading>Goal</SectionHeading><article className="px-4 text-sm"><LaTeXMarkdown content={wave.goal} compact /></article></>}
-            {wave.reviews.length > 0 && <>
-              <SectionHeading count={wave.reviews.length}>Reviews</SectionHeading>
-              {wave.reviews.toReversed().map((review, index) => (
-                <section key={index} className="mx-3 mb-2 rounded-2xl border border-divider bg-surface px-4 py-3">
-                  <h3 className="text-sm text-ink">{review.verdict ?? "No verdict"}</h3>
-                  <ul className="flex flex-col gap-2 pt-1 text-xs text-ink-muted">
-                    {review.findings.map((finding, position) => <li key={position} className="break-words">{finding.file && <span className="block font-mono text-ink-faint">{finding.file}{finding.line ? `:${finding.line}` : ""}</span>}{finding.text}</li>)}
-                  </ul>
-                </section>
-              ))}
-            </>}
-            <p className="px-4 pt-4 text-xs text-ink-faint">{wave.branch} → {wave.target}{wave.usage && ` · ${formatCost(wave.usage.cost)}`}</p>
-          </>}
+          {wave && (detail ? <WaveDetail repo={repo} wave={detail} /> : !detailError && <LoadingPlaceholder />)}
         </div>
         {canMessage && <MobileComposer isRunning={false} draftKey={`wave:${waveId}`} placeholder="Message the orchestrator"
           onSend={async (text) => { await callFactory("waves.message", { id: waveId, text }); await refresh() }} />}

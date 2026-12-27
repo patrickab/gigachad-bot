@@ -13,7 +13,7 @@
  */
 import { arr, bool, int, oneOf, opt, str } from "harness-bridge/schema";
 import { action, ID, namespace, primaryOf, REPO, TAG, TAG_FILTER, tagParam, TASK_REVIEW, WAIT_TIMEOUT_MS } from "./action.ts";
-import { TASK_ROLES, THINKING_LEVELS, TIERS, type TaskView } from "../answers.ts";
+import { TASK_ROLES, THINKING_LEVELS, TIERS, type ListedTask, type TaskListRow, type TaskView } from "../answers.ts";
 import { decision, proofCard, taskCard, taskState, waveCard, waveState, workspaceCard } from "../views/cards.ts";
 import { card } from "../base/card.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
@@ -63,6 +63,12 @@ function requiredText(action: string, key: string, value: string): string {
 async function watchedWorkspaces(ids: string[], env: RunnerEnv): Promise<WatchedWorkspaces> {
   const exactIds = await Promise.all(ids.map(async (id) => (await findWorkspace(id)).id));
   return { ids: exactIds, read: (id) => readWorkspace(id, env), dir: workspacesDir() };
+}
+
+/** A listed task cut to what a row of a listing shows. */
+function taskRow({ id, repo, title, role, createdAt, wave, origin, state, round, reason, at, question, running, interrupted, usage, merged, actions, agents }: ListedTask): TaskListRow {
+  const coder = agents === null ? null : { tier: agents.coder.tier, model: agents.coder.model };
+  return { id, repo, title, role, createdAt, wave, origin, state, round, reason, at, question, running, interrupted, usage, merged, actions, agents: coder === null ? null : { coder } };
 }
 
 const TASK_BY_KEY = {
@@ -143,24 +149,34 @@ export const TASKS = namespace({
         "- Default: the unfinished tasks, those of the waves waves.list shows by default (open, or ended within 24 hours) and those outside waves that ended within 7 days; `all: true` the whole history",
         "- repo: only that repository's tasks; tag: only tasks under that tag",
         "- Answers {tasks: TaskView[] without lastMessage, review, minors, notes, rounds}: tasks.get answers those",
+        "- rows: true: the same tasks, each only with the fields a list shows (TaskListRow)",
       ].join("\n"),
-      params: { repo: opt(str({ description: "Only its tasks" })), tag: opt(TAG_FILTER), all: opt(bool({ description: "The whole history, not only the current tasks" })) },
+      params: {
+        repo: opt(str({ description: "Only its tasks" })),
+        tag: opt(TAG_FILTER),
+        all: opt(bool({ description: "The whole history, not only the current tasks" })),
+        rows: opt(bool({ description: "true: only the fields a list shows of each task" })),
+      },
       mutates: false,
-      run: async (params, { cwd }) => {
+      run: async (params, { cwd }): Promise<{ tasks: (TaskListRow & Partial<Pick<ListedTask, "tag">>)[] }> => {
         const tag = tagParam("tasks.list", params.tag);
         const repo = params.repo === undefined ? undefined : await primaryOf(params.repo, cwd);
         const records = await tasksIn(repo, tag);
-        if (params.all) return { tasks: await listedTasks(records) };
-        const { waves } = await listReadableWaves({ repo });
-        const listedWaveIds = new Set(waves.map(({ fold }) => fold.id));
-        return { tasks: await listedTasks(await currentTasks(records, listedWaveIds), waves) };
+        const listed = async (): Promise<ListedTask[]> => {
+          if (params.all) return listedTasks(records);
+          const { waves } = await listReadableWaves({ repo });
+          const listedWaveIds = new Set(waves.map(({ fold }) => fold.id));
+          return listedTasks(await currentTasks(records, listedWaveIds), waves);
+        };
+        const tasks = await listed();
+        return { tasks: params.rows ? tasks.map(taskRow) : tasks };
       },
       // The finished ones as a count: a long history must not fill an agent's context.
       view: (result) => {
         const open = result.tasks.filter((task) => task.state === null || !isFinal(task.state));
         return card("action", "quiet", result.tasks.length === 0 ? "no tasks" : plural(result.tasks.length, "task"), {
           rows: [
-            ...open.map((task) => ({ label: short(task.id), text: `${taskState(task)}  ${task.tag}  ${task.title}` })),
+            ...open.map((task) => ({ label: short(task.id), text: [taskState(task), task.tag, task.title].filter(Boolean).join("  ") })),
             ...(open.length < result.tasks.length ? [{ label: "finished", text: `${result.tasks.length - open.length}, not shown` }] : []),
           ],
         });

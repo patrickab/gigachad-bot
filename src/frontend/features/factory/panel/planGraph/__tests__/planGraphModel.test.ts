@@ -162,6 +162,14 @@ describe("links across plans", () => {
     expect(graphOf(openIds).connections.map(({ id }) => id).toSorted()).toEqual(expected.toSorted())
   })
 
+  it("end at the card of an opened plan that is not loaded, though `work` holds the awaited wave", () => {
+    const nodes = [plan("api", "done"), wave("routes", "api", "done"), plan("ui", "running"), wave("form", "ui", "running", [link("routes", true)])]
+    const settled = { key: "k", span: null, tasksDone: 1, tasksTotal: 1, openPoints: 0, tokens: null, cost: null }
+    const graph = visibleGraph({ nodes }, view(["api", "ui"], { shownPlanIds: new Set(["api", "ui"]), areEndedShown: true, settledPlans: { api: settled } }))
+    expect(graph.connections.map(({ id }) => id)).toEqual(["api->form"])
+    expect(graph.cards.find(({ id }) => id === "api")).toMatchObject({ isOpen: false, canOpen: true, isAwaitingPart: true })
+  })
+
   it("are not drawn to a plan out of scope", () => {
     expect(graphOf(["ui"], ["ui"]).connections.map(({ id }) => id)).toEqual(["form->page"])
   })

@@ -281,6 +281,8 @@ Deeper behavior from here on.
     - The brainstorm and its plans' and waves' logs are a copy; tasks, running processes and agents are read live from the
       real factory. A wave's own events after the feeding, and a wave declared since, are missing until the preview is fed
       again, which also drops changes to the copy
+    - The factory that reads is the feeding checkout's (`packages/agent-factory`), not the installed release, so a change
+      of its answers and the views reading them are judged together
     - Invariant: a fed preview never changes the real factory. `factory/preview_factory.py` stands in for its `factory` command and
       lets through only what the factory's catalogue marks `mutates: false`; approving a plan or changing links writes the
       copy and starts nothing. Everything else is refused, `grants.*` too: a supervisor thread does not start there
@@ -325,10 +327,16 @@ Deeper behavior from here on.
     shared read per action and params, none while no view of it is visible. What each view reads and how long it rests after
     a notice (10 s, the release status 30 s) is declared in `lib/client/state/factoryViews.ts`.
     The repeated `waves.list` reads name the `parts` they show (its help lists them), since the full answer of a long session is
-    megabytes: the board `waves`, a session `waveRows`, `activeAgents`, `cost` and `brainstormRef`. The parser requires
+    megabytes: the board and the inbox `waveRows`, a session `waveRows`, `activeAgents`, `cost` and `brainstormRef`. The parser requires
     each part asked for.
-    `brainstorm.get` is read again without what hangs under ended plans, most of its megabytes: the page names the part it
-    holds by its hash (`held`) and gets it anew only once that changed (`lib/client/state/brainstormReader.ts`).
+    The board, the phone and the fast lane list tasks and waves as rows (`tasks.list` with `rows`, the part `waveRows`). What a row
+    lacks is read by `tasks.get` or `waves.get` when that task or wave is opened, and again once its row moved
+    (`features/factory/useFactoryTasks.ts`). A factory before the rows is asked for whole tasks and waves.
+    `brainstorm.get` is read `slim`, without long texts and without what hangs under ended plans, most of its megabytes. The page
+    then loads by `brainstorm.details` the texts that are new or changed, and an ended plan's part once a view asks for it
+    (`lib/client/state/brainstormReader.ts`). The Plans tab shows a closed ended plan from the figures the answer gives for it and
+    loads it where it is opened (`features/factory/panel/UnloadedPlan.tsx`); a text not loaded yet offers no editor, which would
+    save an empty text over the stored one.
   - `tasks.list` answers the current tasks (its help names the window); only the board's "Show all" and the phone's factory
     channel read the whole history with `all`. Its window for tasks outside waves and the Plans tab's are two constants that must
     agree: `RECENT_TASKS_MS` (`task/task-views.ts` of the package) and `RECENT_DAYS` (`features/factory/panel/fastLaneCards.ts`)
@@ -581,8 +589,8 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   (`localStorage` `gigachad:factory-column-gap`).
 - **Cards on the board**: state, round, blocked reason, the open question, tokens in and out, cost (coder plus reviews).
   Tokens in count cache reads; cost is the provider's figure. Cards in a Pi tab's transcript: [notices](#notices).
-- **Waves on the board** (`waveTree.ts`, `WaveTree.tsx`): built from `waves.list`, read with `tasks.list` on the same
-  refresh events. A wave is a container inside a column (`waveColumn`): `building` (once a task of it is done),
+- **Waves on the board** (`waveTree.ts`, `WaveTree.tsx`): built from the rows of `waves.list`, read with `tasks.list` on the same
+  refresh events; an open container reads its outcome by `waves.get`, a closed one nothing. A wave is a container inside a column (`waveColumn`): `building` (once a task of it is done),
   `reviewing`, `merging` in Merging; `blocked` (a rejected wave too) or interrupted in the Waiting block;
   `merged`, `cancelled` in Finished, closed by default. Inside: its done tasks, a link to the declaring session, the
   outcome (`WaveOutcome.tsx`: reviews newest first with findings and a link to the reviewer's session, failed gate

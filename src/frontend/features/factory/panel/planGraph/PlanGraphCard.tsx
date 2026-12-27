@@ -6,6 +6,7 @@
 // - The frame around it, with selection and emphasis, is the shared DiagramCard
 // - The level shows in the outline alone, readable at every zoom: a plan is the roundest and heaviest, a task square and thin.
 //   The state colours the outline and never changes its shape
+// - An opened plan that is still loading says so in place of its detail, zoomed out of its state; after a failed load the open control loads again
 // - Its two buttons are all that takes the pointer: the body of an open frame belongs to the surface, so pressing it clears the selection
 // - The open control sits at the left edge, the one spot that stays in place when the card grows into a frame
 // - Sizes come from planGraphLayout, never from the content: every text is cut to the lines that fit
@@ -16,7 +17,7 @@
 
 import { createContext, memo, useContext, type FocusEvent } from "react"
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react"
-import { ChevronDown, ChevronRight } from "lucide-react"
+import { ChevronDown, ChevronRight, Loader2, RotateCw } from "lucide-react"
 import { DiagramCard } from "@/components/diagram/DiagramCard"
 import { useDiagramDetail } from "@/components/diagram/useDiagramDetail"
 import { cn } from "@/lib/utils"
@@ -25,6 +26,9 @@ import { shortTitle, type CardSummary, type GraphCard, type StateTone } from "./
 import { StateDot } from "./StateDot"
 import type { WorkKind } from "agent-factory/answers"
 
+/** The load of an opened plan's waves; `failure`: why it failed, null while it runs. */
+export interface PartLoad { failure: string | null }
+
 export type PlanGraphCardNode = Node<{
   card: GraphCard
   /** In finished words, so that the clock renders only the cards whose words change. */
@@ -32,6 +36,7 @@ export type PlanGraphCardNode = Node<{
   isSelected: boolean
   /** `lit`: linked to the selected card; `dimmed`: another card is selected and this one is not in its chain. */
   emphasis: "normal" | "lit" | "dimmed"
+  partLoad: PartLoad | null
 }, "plan-graph-card">
 
 export interface CardActions {
@@ -39,10 +44,12 @@ export interface CardActions {
   onToggle: (id: string) => void
   /** The keyboard focus reached one of the card's buttons. */
   onReach: (id: string) => void
+  /** Load the waves of an opened plan again after a failure. */
+  onRetryLoad: (id: string) => void
 }
 
 /** What a card's buttons do, provided by the surface. */
-export const CardActionsContext = createContext<CardActions>({ onSelect: () => {}, onToggle: () => {}, onReach: () => {} })
+export const CardActionsContext = createContext<CardActions>({ onSelect: () => {}, onToggle: () => {}, onReach: () => {}, onRetryLoad: () => {} })
 
 const LEVEL_CLASS: Record<WorkKind, string> = {
   plan: "rounded-3xl [--diagram-card-weight:4px]",
@@ -82,14 +89,14 @@ const BUTTON_CLASS = "pointer-events-auto h-full touch-none rounded-[inherit] tr
 /** Not by its other props: those tell where it lies, which is React Flow's affair. */
 const hasSameData = (previous: NodeProps<PlanGraphCardNode>, next: NodeProps<PlanGraphCardNode>) => previous.data === next.data
 
-export const PlanGraphCard = memo(function PlanGraphCard({ data: { card, summary, isSelected, emphasis } }: NodeProps<PlanGraphCardNode>) {
-  const { onSelect, onToggle, onReach } = useContext(CardActionsContext)
+export const PlanGraphCard = memo(function PlanGraphCard({ data: { card, summary, isSelected, emphasis, partLoad } }: NodeProps<PlanGraphCardNode>) {
+  const { onSelect, onToggle, onReach, onRetryLoad } = useContext(CardActionsContext)
   const detail = useDiagramDetail()
   const { id, node, isOpen, canOpen } = card
   const { tone, issueTone, doneShare } = summary
   // Zoomed far out it would be a target of a few pixels
   const hasOpenControl = canOpen && detail !== "minimal"
-  const Chevron = isOpen ? ChevronDown : ChevronRight
+  const openControl = openControlOf(isOpen, partLoad)
   const Content = CONTENTS[detail]
   const handleFocus = (event: FocusEvent) => {
     if (event.target.matches(":focus-visible")) onReach(id)
@@ -103,15 +110,17 @@ export const PlanGraphCard = memo(function PlanGraphCard({ data: { card, summary
       <Handle type="source" position={Position.Right} isConnectable={false} className="invisible" />
       <div className={cn("flex min-w-0", isOpen ? "rounded-t-[inherit] border-b border-divider" : "rounded-[inherit]")} style={{ height: (isOpen ? FRAME_HEADER_HEIGHT : CARD_SIZE.height) - 2 }}>
         {hasOpenControl && (
-          <button type="button" aria-label={`${isOpen ? "Close" : "Open"} ${node.title}`} aria-expanded={isOpen} onClick={() => onToggle(id)}
+          <button type="button" aria-label={`${openControl.verb} ${node.title}`} aria-expanded={isOpen || partLoad !== null} aria-busy={openControl.isLoading}
+            onClick={() => (openControl.isRetry ? onRetryLoad : onToggle)(id)}
             className={cn(BUTTON_CLASS, "flex shrink-0 justify-center text-ink-subtle hover:text-ink", detail === "full" ? "w-7 pt-2.5" : "w-9 pt-3")}>
-            <Chevron aria-hidden className={detail === "full" ? "h-3.5 w-3.5" : "h-6 w-6"} />
+            <openControl.Icon aria-hidden
+              className={cn(detail === "full" ? "h-3.5 w-3.5" : "h-6 w-6", openControl.isLoading && "animate-spin motion-reduce:animate-none")} />
           </button>
         )}
         <button type="button" aria-pressed={isSelected} onClick={() => onSelect(id)}
           className={cn(BUTTON_CLASS, "flex min-w-0 flex-1 flex-col overflow-hidden py-2 pr-3 text-left", hasOpenControl ? "pl-0.5" : "pl-3",
             isOpen && detail !== "full" && "justify-center py-0")}>
-          <Content title={shortTitle(node)} summary={summary} isOpen={isOpen} />
+          <Content title={shortTitle(node)} summary={summary} isOpen={isOpen} partLoad={partLoad} />
         </button>
       </div>
       {!!doneShare && (
@@ -125,11 +134,25 @@ export const PlanGraphCard = memo(function PlanGraphCard({ data: { card, summary
   )
 }, hasSameData)
 
-interface CardContentProps { title: string; summary: CardSummary; isOpen: boolean }
+/** What the control at the card's edge shows and does. */
+function openControlOf(isOpen: boolean, partLoad: PartLoad | null) {
+  const isLoading = partLoad?.failure === null
+  const isRetry = partLoad !== null && !isLoading
+  if (isRetry) return { Icon: RotateCw, verb: "Load again:", isLoading, isRetry }
+  if (isLoading) return { Icon: Loader2, verb: "Close", isLoading, isRetry }
+  return isOpen ? { Icon: ChevronDown, verb: "Close", isLoading, isRetry } : { Icon: ChevronRight, verb: "Open", isLoading, isRetry }
+}
 
-function FullContent({ title, summary: { label, tone, issueTone, detail, progress, figures }, isOpen }: CardContentProps) {
+function LoadNote({ partLoad: { failure }, className }: { partLoad: PartLoad; className?: string }) {
+  if (failure === null) return <span role="status" className={cn("min-w-0 truncate text-ink-subtle", className)}>Loading…</span>
+  return <span role="alert" className={cn("min-w-0 truncate text-danger", className)}>Not loaded: {failure}</span>
+}
+
+interface CardContentProps { title: string; summary: CardSummary; isOpen: boolean; partLoad: PartLoad | null }
+
+function FullContent({ title, summary: { label, tone, issueTone, detail, progress, figures }, isOpen, partLoad }: CardContentProps) {
   const isDetailIssue = issueTone !== null || tone === "owner" || tone === "blocked"
-  const detailLine = detail && (
+  const detailLine = partLoad ? <LoadNote partLoad={partLoad} className="block" /> : detail && (
     <span className={cn(
       "min-w-0 break-words", issueTone ? LABEL_CLASS[issueTone] : "text-ink-muted",
       isOpen ? "truncate" : "line-clamp-1 [@container(min-height:32px)]:line-clamp-2",
@@ -165,7 +188,7 @@ function FullContent({ title, summary: { label, tone, issueTone, detail, progres
 }
 
 /** Readable from zoom 0.35: the title and what matters most of the state. */
-function CompactContent({ title, summary: { label, tone, issueTone, progress }, isOpen }: CardContentProps) {
+function CompactContent({ title, summary: { label, tone, issueTone, progress }, isOpen, partLoad }: CardContentProps) {
   const isAtWork = AT_WORK_TONES.has(tone)
   // Open, the state is a sign alone
   return <>
@@ -173,7 +196,9 @@ function CompactContent({ title, summary: { label, tone, issueTone, progress }, 
     {isOpen ? <SpokenState label={label} issueTone={issueTone} /> : (
       <span className="mt-auto flex w-full min-w-0 items-center gap-2 text-[22px] leading-7">
         {issueTone && <StateDot tone={issueTone} className="h-5 w-5" />}
-        <span className={cn("min-w-0 truncate", LABEL_CLASS[issueTone ?? tone])}>{issueTone ? ISSUE_LABELS[issueTone] : label}</span>
+        {partLoad
+          ? <LoadNote partLoad={partLoad} />
+          : <span className={cn("min-w-0 truncate", LABEL_CLASS[issueTone ?? tone])}>{issueTone ? ISSUE_LABELS[issueTone] : label}</span>}
         {isAtWork && progress && <span className="ml-auto shrink-0 tabular-nums text-ink-muted">{progress}</span>}
       </span>
     )}
