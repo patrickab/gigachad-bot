@@ -1,13 +1,9 @@
-/**
- * The exploration library: what the finder's tool may write, which writes are refused, starting one, loading whole
- * reports of findings, resolving and reopening findings, and findings stored in the old format.
- */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdir, mkdtemp, readdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  addFindings, explorationTool, isCleanUpRunning, listExplorations, findingProposal, isJudgementDue, readFindings, renderReport, reopenFindings, resolveFindings,
+  addFindings, explorationTool, isCleanUpRunning, listExplorations, findingProposal, isJudgementDue, readFindings, renderReport, reopenFindings, reportFinding, resolveFindings,
   applyExplainerReport, startExploration, type Evidence, type ExplorationRole, type FindingOutcome, type FindingProposal, type Resolution,
 } from "./index.ts";
 import { FINDING_RECORD, type Finding } from "./records.ts";
@@ -18,7 +14,6 @@ const PROPOSAL = {
   title: "Lock leaks", category: "bug", impact: "high" as const, area: "store", problem: "no `finally`", evidence: [{ file: "src/store.ts", line: 42 }],
 };
 const REQUIRED_FIELDS = ["title", "category", "impact", "problem", "evidence"];
-/** Evidence for a finding at another line than PROPOSAL's. */
 const atLine = (line: number) => ({ evidence: [{ file: "src/store.ts", line }] });
 
 let root: string;
@@ -121,7 +116,6 @@ const realOutcome = (id: string) =>
 const notReal = (id: string) => ({ id, outcome: "not-real", reason: "guarded" }) as const;
 const duplicateOf = (id: string, original: string) => ({ id, outcome: "duplicate", reason: "same", duplicate_of: original }) as const;
 
-/** Settles findings as the reports of explainers do, one after another. */
 async function explain(...outcomes: FindingOutcome[]): Promise<void> {
   for (const outcome of outcomes) {
     const run = { exploration: EXPLORATION, kind: "explain" as const, ids: [outcome.id], commit: "abc1234" };
@@ -267,7 +261,6 @@ const NEVER_EXPLAINED = { explanation: null, explain_failures: [], closed_by: nu
 const JUDGED = { status: "confirmed", status_reason: "reproduced", rank: "critical", gain: "high", complexity: "small" };
 const FIXED = { resolution: "fixed", resolved_commit: "abc1234", resolved_on: "2026-01-03", resolution_reason: "closed" };
 
-/** Writes one line per action, all in the old format. */
 async function storeOldLog(...actions: { op: string; id: string; data: Record<string, unknown> }[]): Promise<void> {
   const logLines = actions.map((action, index) => JSON.stringify({ seq: index + 1, at: `2026-01-0${index + 1}T00:00:00.000Z`, by: "old", ...action }));
   await writeFile(join(root, EXPLORATION, "findings.jsonl"), logLines.map((logLine) => `${logLine}\n`).join(""));
@@ -373,4 +366,23 @@ test("the explorations of a repository are listed, the last changed first", asyn
   await addFindings(EXPLORATION, [findingProposal(PROPOSAL)], "finder", { root });
   await dateFile(EXPLORATION, "findings.jsonl", 300);
   expect(await listExplorations("shop", { root })).toEqual([EXPLORATION, other]);
+});
+
+test("A list narrowed to sessions leaves a damaged exploration out but passes on an error that is none of the stored data", async () => {
+  const source = { session: "session-1", by: "coder" };
+  const { area: _, ...report } = PROPOSAL;
+  await reportFinding("shop", report, source, { root });
+  const own = { root, sessions: [source.session] };
+
+  const damagedFindings = join(root, EXPLORATION, "findings.jsonl");
+  await writeFile(damagedFindings, "no json\n");
+  expect(await listExplorations("shop", own)).toEqual(["shop/explorations/reported"]);
+  await rm(damagedFindings);
+  await mkdir(damagedFindings);
+  expect(await listExplorations("shop", own)).toEqual(["shop/explorations/reported"]);
+
+  await rm(damagedFindings, { recursive: true });
+  // Reading a process's memory from address 0 fails with an I/O error, as a failing disk does.
+  await symlink("/proc/self/mem", damagedFindings);
+  await expect(listExplorations("shop", own)).rejects.toMatchObject({ code: "EIO" });
 });

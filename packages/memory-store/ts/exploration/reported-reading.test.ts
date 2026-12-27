@@ -1,4 +1,3 @@
-/** What is read from the reported findings: which are outdated in a real git repository, and the numbers per category. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -20,7 +19,6 @@ function git(...args: string[]): string {
   return result.stdout.toString().trim();
 }
 
-/** Commits the working tree and answers the commit. */
 function commitAll(message: string): string {
   git("add", "-A");
   git("commit", "-q", "--allow-empty", "-m", message);
@@ -47,7 +45,7 @@ test("a finding is outdated once a file of it changed or is gone, or its commit 
     seenAt("no commit", "", onFile("changed.ts")),
     seenAt("only a command", "0123456", { command: "ls", output: "" }),
   ], folder);
-  expect([...outdated]).toEqual(["changed", "gone", "unknown commit"]);
+  expect([...outdated].map(({ id }) => id)).toEqual(["changed", "gone", "unknown commit"]);
 });
 
 test("the same content landed by another commit does not outdate a finding", async () => {

@@ -1,26 +1,6 @@
 /**
- * Library entry of the exploration plugin, published as `memory-store/exploration`: many agents record and check
- * findings of one search through a repository, and a report is rendered from them.
- * - An exploration is a memory_store with two logs: `exploration.jsonl` holds its one `exploration` item,
- *   `findings.jsonl` its findings
- * - Findings are resolved by `resolveFindings` and opened again by `reopenFindings`, several in one append, all or
- *   nothing, never through a role's tool; a tool's list leaves resolved findings out unless asked for all
- * - A finding stored in an old format reads and is written to as one in the present shape: `FindingLog` turns it on the
- *   way out, in `state` and in the items a write decides on
- * - The rules every write must keep are in `records.ts`
- * - Agents add one record at a time through the finder's tool; a program that holds whole reports loads them with
- *   `addFindings` and `applyExplainerReport`, which bear the same report twice
- * - `addFindings` takes a finding again once the held one is resolved as fixed or obsolete: whoever reports it then has
- *   still seen the problem
- * - What agents report while working on something else goes into the exploration `reported` of their repository, which the
- *   first report or clean-up request creates; `reported.ts` decides what a report does
- * - An explainer is an agent that checks and explains findings: `explainer.ts` words its request and decides what its
- *   answer does. Whoever runs one keeps the clock and the queue
- * - A requested clean-up of all findings of a repository is noted on the exploration `reported` until it is finished
- * - Stores and renders only: starts no agent and calls no model
- * - What the app's Findings panel reads and dismisses is in `panel.ts`, published from here
- * - Works with `records.ts`, `reported.ts`, `explainer.ts`, `report.ts` and `panel.ts`, with the core through `ts/plugin-kit.ts`;
- *   `cli.ts` is its command line
+ * The library `memory-store/exploration`: agents record, check and explain the problems they find in a repository, and
+ * reports are rendered from them. It stores and renders only: it starts no agent and calls no model.
  */
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
@@ -29,11 +9,11 @@ import {
   type Action, type Change, type LogView, type RecordTool, type StoreOptions,
 } from "../plugin-kit.ts";
 import {
-  currentFinding, EXPLORATION_RECORD, FINDING_RECORD, isJudgementDue, isResolved, isResolvedAsGone, isSeenBy, OPEN_RESOLUTION, placesLine,
+  currentFinding, EXPLORATION_RECORD, FINDING_RECORD, isJudgementDue, isResolved, isResolvedAsGone, isSeenBy, objectAt, OPEN_RESOLUTION, placesLine,
   repetitionKey, resolvingFinding, type Exploration, type Finding,
 } from "./records.ts";
 import {
-  briefText, checkedOutcomes, decideExplainerReport, failureChanges, type ExplainerDecision, type ExplainerReport, type ExplainerRun, type UnusedOutcome,
+  briefText, checkedOutcomes, decideExplainerReport, failureChanges, type ExplainerDecision, type ExplainerRun, type UnusedOutcome,
 } from "./explainer.ts";
 import { checkedEvidence, type FindingReport } from "./report-tool.ts";
 import { categoryCounts, overviewMarkdown, reportMarkdown } from "./report.ts";
@@ -58,12 +38,9 @@ export {
   type FindingSection, type FindingsPanel, type PanelRequest, type PanelSection,
 } from "./panel.ts";
 
-/** A finder adds and lists findings. */
 export type ExplorationRole = "finder";
-export type ExplorationStart = { goal: string; yardstick: string; repository: string };
-/** What a finder says about a finding; its verdict comes later. */
+/** What a finder says about a finding, before any verdict. */
 export type FindingProposal = Pick<Finding, "title" | "category" | "impact" | "area" | "problem" | "evidence" | "boundary">;
-/** What a caller says to resolve findings; the date of the marking is set here. */
 export interface Resolution {
   resolution: NonNullable<Finding["resolution"]>;
   /** The commit the findings were checked at; only `dropped` needs none. */
@@ -73,7 +50,6 @@ export interface Resolution {
 
 const FINDING_FIELDS = Object.values(FINDING_RECORD.fields);
 const { title, category, impact, area, problem, evidence, boundary } = FINDING_RECORD.fields;
-/** What a finder writes. */
 const PROPOSAL_FIELDS: typeof FINDING_FIELDS = [title, category, impact, area, problem, evidence, boundary];
 const NON_PROPOSAL_FIELDS = FINDING_FIELDS.filter((field) => !PROPOSAL_FIELDS.includes(field));
 const UNPROPOSED = Object.fromEntries(NON_PROPOSAL_FIELDS.map((field) => [field.name, field.initial]));
@@ -102,7 +78,7 @@ type StartedExploration = { exploration: Exploration; explorationLog: Exploratio
 
 type FindingFields = typeof FINDING_RECORD.fields;
 
-/** The findings of one exploration, whatever format they were stored in, in the present shape. */
+/** The findings of one exploration, those stored in the old format too in the present shape. */
 class FindingLog extends Log<FindingFields> {
   constructor(folder: string) {
     super(FINDING_RECORD, join(folder, "findings.jsonl"), FINDING_SCHEMAS);
@@ -135,7 +111,7 @@ function openExplorationLog(folder: string): ExplorationLog {
   return new Log(EXPLORATION_RECORD, join(folder, "exploration.jsonl"), EXPLORATION_SCHEMAS);
 }
 
-/** The exploration at `path`; throws `not_found` when none was started there. */
+/** Throws `not_found` when no exploration was started at `path`. */
 async function openExploration(path: string, options: StoreOptions): Promise<StartedExploration> {
   const folder = await explorationFolder(path, options);
   const explorationLog = openExplorationLog(folder);
@@ -157,15 +133,20 @@ async function changedAt(file: string): Promise<number | null> {
 /** `sessions` narrows to the findings these agent sessions or chats recorded or saw again. */
 type SessionScope = { sessions?: readonly string[] };
 
-/** The paths of the explorations kept for `repository`, a memory_store's name, the last changed first; with `sessions` only those holding a finding of one, an unreadable one left out. */
+/** Whether anything can be kept for `repository`: a folder name such as `.os` cannot be a memory store. */
+async function canHoldExplorations(repository: string, options: StoreOptions): Promise<boolean> {
+  const folder = await unlessCode("invalid_path", explorationFolder(`${repository}/explorations`, options));
+  return folder !== undefined;
+}
+
+/**
+ * The paths of the explorations of `repository`, the last changed first; none for a name that cannot be a memory store.
+ * With `sessions` only those holding a finding of one; a damaged exploration is then left out.
+ */
 export async function listExplorations(repository: string, { sessions, ...options }: StoreOptions & SessionScope = {}): Promise<string[]> {
+  if (!(await canHoldExplorations(repository, options))) return [];
   const parent = `${repository}/explorations`;
-  const folder = await explorationFolder(parent, options).catch((error: unknown) => {
-    // A folder name such as `.os` cannot be a memory_store, so nothing is kept for it.
-    if (error instanceof MemoryStoreError && error.code === "invalid_path") return null;
-    throw error;
-  });
-  if (folder === null) return [];
+  const folder = await explorationFolder(parent, options);
   const entries = await readdir(folder, { withFileTypes: true }).catch((error: NodeJS.ErrnoException) => {
     if (error.code === "ENOENT") return [];
     throw error;
@@ -173,23 +154,24 @@ export async function listExplorations(repository: string, { sessions, ...option
   const names = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
   const dated = await Promise.all(names.map(async (name) => {
     const started = await changedAt(join(folder, name, "exploration.jsonl"));
-    // One without findings yet counts from its start; a folder never started is no exploration.
     return started === null ? [] : [{ path: `${parent}/${name}`, changed: (await changedAt(join(folder, name, "findings.jsonl"))) ?? started }];
   }));
   const paths = dated.flat().toSorted((left, right) => right.changed - left.changed).map(({ path }) => path);
   if (sessions === undefined) return paths;
   const holdsOwn = await Promise.all(paths.map(async (path) => {
-    // One broken exploration must not hide the others; the unscoped list still names it, and reading it there tells why.
-    const findings = await readFindings(path, options).catch(() => []);
-    return findings.some((finding) => isSeenBy(finding, sessions));
+    const findings = await readFindingsUnlessDamaged(path, options);
+    return findings !== null && findings.some((finding) => isSeenBy(finding, sessions));
   }));
   return paths.filter((_, index) => holdsOwn[index]);
 }
 
-/** Starts the exploration at the memory_store path `exploration`; throws `refused` when it exists already. */
-export async function startExploration(exploration: string, start: ExplorationStart, options: StoreOptions = {}): Promise<void> {
-  // Checked before the memory_store is created too, so that a refused start leaves none behind.
-  const values = EXPLORATION_RECORD.check({ clean_up_requested_on: "", ...start });
+/**
+ * Starts the exploration at the path `exploration` with `start`, an object of the texts `goal`, `yardstick` and `repository`.
+ * Throws `invalid` for a wrong `start` and `refused` when the exploration exists already.
+ */
+export async function startExploration(exploration: string, start: unknown, options: StoreOptions = {}): Promise<void> {
+  // Checked before the memory store is created too, so that a refused start leaves none behind.
+  const values = EXPLORATION_RECORD.check({ clean_up_requested_on: "", ...objectAt(start, "start") });
   EXPLORATION_RECORD.validate?.({ id: "exploration-1", values, changes: values, items: [] });
 
   await createMemoryStore(exploration, [], options);
@@ -206,7 +188,7 @@ export async function explorationTool(exploration: string, role: ExplorationRole
   return new Role(role, [[explorationLog, "reader"], [findingLog, role]]).tool("exploration");
 }
 
-/** `data` as a proposal with its evidence as checked, a missing `area` as "" and a missing `boundary` as []; throws `invalid` naming the field that breaks a rule of the record. */
+/** `data` checked, with defaults for a missing `area` or `boundary`; throws `invalid` naming the wrong field. */
 export function findingProposal(data: unknown): FindingProposal {
   const isObject = typeof data === "object" && data !== null && !Array.isArray(data);
   if (!isObject) throw new MemoryStoreError("invalid", `a finding must be an object of fields, got ${JSON.stringify(data)}`);
@@ -225,10 +207,25 @@ export async function readFindings(exploration: string, options: StoreOptions = 
   return findingLog.state();
 }
 
+const UNREADABLE_FILE_CODES: readonly unknown[] = ["EACCES", "EPERM", "EISDIR"];
+
+function isDamagedExploration(error: unknown): boolean {
+  return error instanceof MemoryStoreError || UNREADABLE_FILE_CODES.includes((error as NodeJS.ErrnoException).code);
+}
+
+/** The findings of `exploration`, null when its stored data is damaged or unreadable; any other error is thrown. */
+export async function readFindingsUnlessDamaged(exploration: string, options: StoreOptions): Promise<Finding[] | null> {
+  try {
+    return await readFindings(exploration, options);
+  } catch (error) {
+    if (isDamagedExploration(error)) return null;
+    throw error;
+  }
+}
+
 /**
- * Adds `proposals` in one append, all or nothing, and answers those added.
- * One whose title, category and places of evidence a held finding has already is skipped, so a report can be loaded twice;
- * a held one resolved as fixed or obsolete does not count.
+ * Adds `proposals`, all or none, and answers those added. One whose title, category and places of evidence a held finding
+ * has already is skipped, unless that one is resolved as fixed or obsolete.
  */
 export async function addFindings(
   exploration: string,
@@ -254,14 +251,14 @@ export async function addFindings(
 
 export const reportedPath = (repository: string): string => `${repository}/explorations/${REPORTED_EXPLORATION}`;
 
-/** The exploration of the findings reported in `repository`, a memory_store's name; started when there is none. */
+/** The exploration of the findings reported in `repository`, started when there is none. */
 async function reportedExploration(repository: string, options: StoreOptions): Promise<StartedExploration> {
-  const path = reportedPath(repository);
-  const started = await unlessCode("not_found", openExploration(path, options)).catch((error: unknown) => {
-    if (!(error instanceof MemoryStoreError) || error.code !== "invalid_path") throw error;
+  if (!(await canHoldExplorations(repository, options))) {
     const rule = 'must not start with a dot and may hold only letters, digits, ".", "_" and "-"';
     throw new MemoryStoreError("invalid_path", `no finding can be kept for the repository folder "${repository}": its name ${rule}`);
-  });
+  }
+  const path = reportedPath(repository);
+  const started = await unlessCode("not_found", openExploration(path, options));
   if (started) return started;
   const start = {
     goal: `What agents noticed in ${repository} while working on something else`,
@@ -302,7 +299,7 @@ export async function reportFinding(
   return { ...outcome, finding };
 }
 
-/** Adds those whose `imported_from` the log does not hold yet, in one append per role; never counted as duplicates of each other. */
+/** Adds the findings whose `imported_from` is not held yet; they never count as repeats of each other. */
 export async function importFindings(
   repository: string,
   findings: ImportedFinding[],
@@ -318,11 +315,10 @@ export async function importFindings(
   return { imported, skipped: findings.length - imported };
 }
 
-/** The reported findings in log order; `[]` when none was ever reported. */
+/** The reported findings in the order added; `[]` when none was ever reported. */
 export async function readReportedFindings(repository: string, options: StoreOptions = {}): Promise<Finding[]> {
-  const reading = unlessCode("not_found", readFindings(reportedPath(repository), options));
-  // A folder name such as `.os` cannot be a memory_store, so nothing is kept for it.
-  return (await unlessCode("invalid_path", reading)) ?? [];
+  if (!(await canHoldExplorations(repository, options))) return [];
+  return (await unlessCode("not_found", readFindings(reportedPath(repository), options))) ?? [];
 }
 
 /** Records a clean-up of all explorations of `repository` and answers its time; throws `refused` when one is not finished. */
@@ -337,7 +333,7 @@ export async function requestCleanUp(repository: string, options: StoreOptions =
   return requestedOn;
 }
 
-/** The time of the unfinished clean-up of `repository`, null without one. */
+/** The time of the unfinished clean-up of `repository`, null without one; throws `invalid_path` for a name that cannot be a memory store. */
 export async function requestedCleanUp(repository: string, options: StoreOptions = {}): Promise<string | null> {
   const started = await unlessCode("not_found", openExploration(reportedPath(repository), options));
   // An exploration stored before the field existed lacks it.
@@ -353,27 +349,23 @@ export async function finishCleanUp(repository: string, options: StoreOptions = 
   }, "clean-up");
 }
 
-/** Whether a clean-up is requested and not finished; one small read, for a panel that asks every few seconds. */
+/** Whether a clean-up is requested and not finished. */
 export async function isCleanUpRunning(repository: string, options: StoreOptions = {}): Promise<boolean> {
-  // A folder name such as `.os` cannot be a memory_store, so nothing is ever requested for it.
-  return Boolean(await unlessCode("invalid_path", requestedCleanUp(repository, options)));
+  return (await canHoldExplorations(repository, options)) && (await requestedCleanUp(repository, options)) !== null;
 }
 
-/** The agent's whole request: instructions, the given findings in full, one line per other open finding of that log. */
+/** The explainer's whole request: instructions, the given findings in full, one line per other open finding. */
 export async function explainerBrief(run: ExplainerRun, options: StoreOptions = {}): Promise<string> {
   return briefText(run, await readFindings(run.exploration, options));
 }
 
 /**
- * Applies every usable outcome of `report` in one append; a report applied twice changes nothing the second time.
- * `by` names the run, so give each run its own: a second clean-up report under the same name does not count as a new check.
- *
- * - `missed`: the given findings still without an outcome
- * - `refused`: the outcomes on other findings that were not applied
+ * Applies every usable outcome of `report`, an `ExplainerReport`; throws `invalid` for one of another shape.
+ * `by` names the run: a report applied again under the same name changes nothing, so each run needs a name of its own.
  */
 export async function applyExplainerReport(
   run: ExplainerRun,
-  report: ExplainerReport,
+  report: unknown,
   by: string,
   options: StoreOptions = {},
 ): Promise<{ missed: UnusedOutcome[]; refused: UnusedOutcome[] }> {
@@ -395,8 +387,8 @@ export async function recordExplainFailure(run: ExplainerRun, reason: string, by
 }
 
 /**
- * Marks the findings `ids` resolved, all or none, their verdicts unchanged; a resolution one has already is replaced.
- * With `isIncluded` those it refuses are left as they are.
+ * Marks the findings `ids` resolved, all or none; their verdicts stay and an earlier resolution is replaced.
+ * Those `isIncluded` refuses are left as they are.
  */
 export async function resolveFindings(
   exploration: string,
@@ -423,8 +415,8 @@ export async function resolveFindings(
 }
 
 /**
- * Opens the findings `ids` again, all or none, and marks them so that no explainer closes them again.
- * Takes a resolution away and makes a rejected finding proposed; throws `refused` for one that has neither.
+ * Opens the findings `ids` again, all or none, so that no explainer closes them again; a rejected one becomes proposed.
+ * Throws `refused` for one that is neither resolved nor rejected.
  */
 export async function reopenFindings(exploration: string, ids: readonly string[], by: string, options: StoreOptions = {}): Promise<void> {
   const { findingLog } = await openExploration(exploration, options);
@@ -445,13 +437,13 @@ function closedFinding(id: string, findings: readonly Finding[]): Finding {
   throw new MemoryStoreError("refused", `${id} ${why}`);
 }
 
-/** The report of a started exploration as Markdown: its open findings, with `all` the resolved ones too. */
+/** The report as Markdown: the unresolved findings, with `all` the resolved ones too. */
 export async function renderReport(exploration: string, options: StoreOptions & { all?: boolean } = {}): Promise<string> {
   const started = await openExploration(exploration, options);
   return reportMarkdown(started.exploration, await started.findingLog.state(), { all: options.all });
 }
 
-/** The short form of a started exploration as Markdown: open findings by priority, then what is not checked, was closed or settled; with `sessions` only theirs. */
+/** The short form as Markdown: open findings by priority, then those not checked, closed and settled. */
 export async function renderOverview(exploration: string, { sessions, ...options }: StoreOptions & SessionScope = {}): Promise<string> {
   const started = await openExploration(exploration, options);
   return overviewMarkdown(started.exploration, await started.findingLog.state(), { sessions });
