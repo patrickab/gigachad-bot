@@ -1,3 +1,5 @@
+// The document picker of a chat: the project's or all documents in the `FileViewer`, recorded as `picker_documents`.
+// - Left arrow switches from the project to all documents, where a row can be added to the project
 "use client"
 
 import { useCallback, useMemo, useState } from "react"
@@ -56,6 +58,7 @@ export function DocumentPicker({
 
   return (
     <FileViewer
+      kind="documents"
       files={files}
       onSelect={onAttach}
       onClose={onClose}

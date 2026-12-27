@@ -2,6 +2,7 @@
 "use client"
 
 import { useMemo } from "react"
+import { useReportPreview } from "@/components/ui/CommandPicker"
 import { ConversationColumn, type ConversationTurn } from "@/features/conversation/ConversationColumn"
 import { useLoaded } from "@/hooks/useLoaded"
 import { loadChatHistory, type ChatListing } from "@/lib/client"
@@ -44,6 +45,7 @@ export function prefetchChatPreviews(chats: readonly ChatListing[], count = 8): 
 /** A picker preview of a chat that need not be open: its last turns read from its history, shown like its tab, read-only. */
 export function ChatPreview({ chat }: { chat: ChatListing }) {
   const pairs = useLoaded(`${chat.historyFile}\n${chat.updatedAt}`, loadPreviewOfKey).value
+  useReportPreview(Boolean(pairs))
   const turns = useMemo(() => (pairs ?? []).map((pair): PreviewTurn => ({ key: `pair-${pair.qaIndex}`, label: pairLabel(pair.user), live: false, pair })), [pairs])
   return <div className="relative flex h-full w-full flex-col overflow-hidden">
     {pairs && <ConversationColumn<PreviewTurn>

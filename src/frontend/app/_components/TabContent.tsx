@@ -174,6 +174,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
           onSelect={filePicker.handleFileSelect}
           onClose={() => filePicker.setFilePickerOpen(false)}
           emptyLabel={filePicker.rootFiles.files ? "No files" : "Loading…"}
+          isLoading={filePicker.rootFiles.files === null}
         />
       )}
       {isActive && docs.documentOpen && (

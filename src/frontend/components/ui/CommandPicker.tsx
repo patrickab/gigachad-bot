@@ -1,9 +1,13 @@
 // The list-and-preview picker behind every finder of the app, with its project filter and Alt+key open state.
 // - The preview lets the pointer through and is hidden from assistive technology, unless it holds `PreviewControls`
+// - Records each opening and search (`@/lib/perf`) by the picker's `kind`: a preview that loads by itself calls `useReportPreview`
 "use client"
 
 import { Search } from "lucide-react"
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
+import {
+  createContext, useCallback, useContext, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState,
+  type CSSProperties, type KeyboardEvent, type ReactNode,
+} from "react"
 import { createPortal } from "react-dom"
 import { useIsPresent } from "framer-motion"
 import { useTabActive, useTabId } from "@/contexts/TabContext"
@@ -11,6 +15,7 @@ import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useOutsidePress } from "@/hooks/useOutsidePress"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
+import { cancelInteraction, interactionPainted, startInteraction, type PickerKind, type SearchKind } from "@/lib/perf"
 import { cn, isAltOnly, isTerminalKeyEvent } from "@/lib/utils"
 import { FLOATING_PANEL_CLASS, FloatingPanel } from "./FloatingWindow"
 import { ModalBackdrop } from "./ModalBackdrop"
@@ -62,6 +67,12 @@ export interface PickerGroup<T> { key: string; label?: string; items: T[] }
  *     Keys the list does not handle, with the highlighted item and the shown row keys in order. Returning true stops the list's own handling.
  * onPick : (item: T) => boolean
  *     Runs the picked item, returning false keeps the list open, e.g. a folder that opened inside it.
+ * kind : PickerKind | undefined
+ *     Name under which openings and searches are recorded, "other" by default.
+ * isLoading : boolean | undefined
+ *     true -> rows of the query are still being read, so there are no search results yet.
+ *     false -> a list without rows is empty, its opening is not recorded.
+ *     undefined -> unknown, rows may still arrive.
  */
 interface PickerListProps<T> {
   label: string
@@ -82,6 +93,77 @@ interface PickerListProps<T> {
   initialKey?: string
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>, item: T | undefined, list: PickerKeyContext) => boolean
   onPick: (item: T) => boolean
+  kind?: PickerKind
+  isLoading?: boolean
+}
+
+const PreviewReportContext = createContext<() => void>(() => {})
+
+/** Tell the picker around a preview that loads by itself that the preview shows its content. */
+export function useReportPreview(hasContent: boolean): void {
+  const report = useContext(PreviewReportContext)
+  useEffect(() => { if (hasContent) report() }, [hasContent, report])
+}
+
+function isSearchKind(kind: PickerKind): kind is SearchKind {
+  return kind !== "tabs" && kind !== "visuals" && kind !== "other"
+}
+
+/** Cancel `name` once a step just marked is recorded: cancelling now would drop that step too. */
+function cancelAfterPaint(name: `picker_${PickerKind}`) {
+  requestAnimationFrame(() => setTimeout(() => cancelInteraction(name)))
+}
+
+/**
+ * Record a picker's opening, from its mount to its rows, and each search, from the typed query to its results.
+ * The preview is reported by `useReportPreview`. `onQueryTyped` takes every change of the search field.
+ */
+function usePickerRecords({ kind, isOpen, query, isLoading, rowCount, hasPreview }: {
+  kind: PickerKind
+  isOpen: boolean
+  query: string
+  isLoading: boolean | undefined
+  rowCount: number
+  /** The highlighted row shows a preview. */
+  hasPreview: boolean
+}) {
+  const opening = `picker_${kind}` as const
+  const search = isSearchKind(kind) ? `search_${kind}` as const : null
+
+  // A layout effect runs while the opening press is still handled, so the record starts at that press
+  useLayoutEffect(() => {
+    if (!isOpen) return
+    startInteraction(opening)
+    return () => {
+      cancelInteraction(opening)
+      if (search) cancelInteraction(search)
+    }
+  }, [isOpen, opening, search])
+
+  const hasRows = rowCount > 0
+  const markShown = useEffectEvent(() => {
+    interactionPainted(opening, "shown", { count: rowCount })
+    if (!hasPreview) cancelAfterPaint(opening)
+  })
+  useEffect(() => { if (hasRows) markShown() }, [hasRows])
+  const isEmpty = !hasRows && isLoading === false
+  useEffect(() => { if (isEmpty) cancelInteraction(opening) }, [isEmpty, opening])
+  // Marked here: a preview's own effects run before this picker's, and `preview` ends the opening, so it must follow `shown`
+  const [hasPreviewContent, setHasPreviewContent] = useState(false)
+  const reportPreview = useCallback(() => setHasPreviewContent(true), [])
+  useEffect(() => { if (hasPreviewContent) interactionPainted(opening, "preview") }, [hasPreviewContent, opening])
+
+  const markResults = useEffectEvent(() => {
+    if (search && query.trim()) interactionPainted(search, "results", { key: query, count: rowCount })
+  })
+  useEffect(() => { if (!isLoading) markResults() }, [query, isLoading])
+
+  const onQueryTyped = (typed: string) => {
+    if (!search) return
+    if (typed.trim()) startInteraction(search, { key: typed })
+    else cancelInteraction(search)
+  }
+  return { onQueryTyped, reportPreview }
 }
 
 /** The shown rows of a picker for a key handler: `keys` in order, `highlight` moves the highlight to one of them. */
@@ -195,7 +277,7 @@ function PickerPreview({ finder, aspect, hasControls, onClose, children }: { fin
 /** The search field, list and preview of an open picker, `close` ends it. Remounted per opening, so each starts unfiltered. */
 function PickerList<T>({
   label, groups, itemKey, renderItem, searchPlaceholder, searchText, query: controlledQuery, onQueryChange, header, emptyText = "Nothing to select",
-  renderPreview, previewAspect, previewHasControls, failure, searchAction, initialKey, onKeyDown, onPick, close,
+  renderPreview, previewAspect, previewHasControls, failure, searchAction, initialKey, onKeyDown, onPick, kind = "other", isLoading, close,
 }: PickerListProps<T> & { close: () => void }) {
   // A closed list fades out in place: unreachable meanwhile, its preview and dimmed page gone at once
   const present = useIsPresent()
@@ -229,6 +311,10 @@ function PickerList<T>({
   const activeIndex = activeKey === null ? -1 : shownKeys.indexOf(activeKey)
   const neighbours = [shownItems[activeIndex - 1], shownItems[activeIndex + 1]].filter((item) => item !== undefined)
   const pick = (item: T) => { if (onPick(item)) close() }
+  const preview = activeItem !== undefined ? renderPreview?.(activeItem, neighbours) : null
+  const { onQueryTyped, reportPreview } = usePickerRecords({
+    kind, isOpen: present, query, isLoading, rowCount: shownItems.length, hasPreview: Boolean(preview),
+  })
 
   useLayoutEffect(() => {
     if (!revealHighlight.current) return
@@ -266,6 +352,7 @@ function PickerList<T>({
     if (listHeight === null) {
       setListHeight(listRef.current?.offsetHeight ?? null)
     }
+    onQueryTyped(value)
     if (onQueryChange) onQueryChange(value)
     else setOwnQuery(value)
     setHighlightedKey(null)
@@ -338,9 +425,11 @@ function PickerList<T>({
     </div>
     {header && <div className="flex min-w-0 items-center gap-1.5 border-b border-divider px-3 py-1.5 text-[10px] text-ink-faint">{header}</div>}
     {renderPreview && shownItems.length > 0 ? <SidePanelScroll hasTopLine={false}>{list}</SidePanelScroll> : list}
-    {renderPreview && present && <PickerPreview finder={root?.parentElement ?? null} aspect={previewAspect ?? window.innerWidth / window.innerHeight} hasControls={previewHasControls} onClose={close}>
-      {activeItem !== undefined ? renderPreview(activeItem, neighbours) : null}
-    </PickerPreview>}
+    {renderPreview && present && <PreviewReportContext.Provider value={reportPreview}>
+      <PickerPreview finder={root?.parentElement ?? null} aspect={previewAspect ?? window.innerWidth / window.innerHeight} hasControls={previewHasControls} onClose={close}>
+        {preview}
+      </PickerPreview>
+    </PreviewReportContext.Provider>}
   </div>
 }
 
