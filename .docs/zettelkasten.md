@@ -78,5 +78,5 @@ The header is optional: without a title, a note shows its file name. Entries you
 ## Good to know
 
 - Only coding threads started in gigachad can use the zettelkasten, not document chats, supervisors or Pi in the terminal
-- If gigachad restarts while a note is being written, the note is probably lost and you are told. Ask for it again
+- If gigachad restarts while a note is being written, it is written after the restart
 - The phone shows a written note only as plain data with its name and title, and cannot open it yet
