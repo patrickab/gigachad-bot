@@ -311,12 +311,14 @@ function runSystemd({ command, args, env }: PiLaunch): string | null {
   }
 }
 
+/** A group already gone is ignored; any other failure is only logged. */
 function killControlGroup(group: string): void {
   try {
     writeFileSync(join(group, "cgroup.kill"), "1");
   } catch (error) {
     // ENOENT: the scope emptied and systemd removed it.
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+    console.error(`Control group ${group} could not be killed:`, error);
   }
 }
 
