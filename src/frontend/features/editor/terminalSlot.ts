@@ -4,6 +4,7 @@ import { useEffect, useRef, type RefObject } from "react"
 import type { Terminal } from "@xterm/xterm"
 import type { WebglAddon } from "@xterm/addon-webgl"
 import { useEventListener } from "@/hooks/useEventListener"
+import { usePaletteKey } from "@/hooks/usePaletteKey"
 import { useThemeName } from "@/hooks/useThemeName"
 import { NERD_FONTS } from "./terminalTheme"
 
@@ -47,6 +48,7 @@ export function openWhenVisible(xterm: Terminal, host: HTMLElement, Webgl: typeo
 export function useTerminalSlot(terminal: TerminalHandle | null, fitDelayMs?: number): RefObject<HTMLDivElement | null> {
   const slotRef = useRef<HTMLDivElement>(null)
   const theme = useThemeName()
+  const paletteKey = usePaletteKey()
 
   useEventListener(slotRef, "keydown", (event) => event.stopPropagation())
 
@@ -69,7 +71,7 @@ export function useTerminalSlot(terminal: TerminalHandle | null, fitDelayMs?: nu
     }
   }, [terminal, fitDelayMs])
 
-  useEffect(() => { terminal?.restyle() }, [terminal, theme])
+  useEffect(() => { terminal?.restyle() }, [terminal, theme, paletteKey])
 
   return slotRef
 }

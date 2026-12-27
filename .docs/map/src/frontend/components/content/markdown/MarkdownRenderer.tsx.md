@@ -26,6 +26,7 @@ What `LaTeXMarkdown` draws with: Streamdown with KaTeX math, code, diagrams, cop
 - [`src/frontend/components/content/markdown/sourceBlocks.ts`](sourceBlocks.ts.md)
 - [`src/frontend/components/diagram/PictureFrame.tsx`](../../diagram/PictureFrame.tsx.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../../hooks/useEscapeLayer.ts.md)
+- [`src/frontend/hooks/usePaletteKey.ts`](../../../hooks/usePaletteKey.ts.md)
 - [`src/frontend/hooks/useThemeName.ts`](../../../hooks/useThemeName.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/fileLinks.ts`](../../../lib/fileLinks.ts.md)

@@ -24,6 +24,7 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`atomic_write.py`](foundation/atomic_write.py.md)         | Replaces a file on disk in one step, so readers never see half-written content. |
 | [`background.py`](foundation/background.py.md)             | Periodic background work of the backend: how a job repeats, and how all jobs start and stop together. |
 | [`clock.py`](foundation/clock.py.md)                       | Gives the current UTC time as an ISO 8601 text. |
+| [`cron.py`](foundation/cron.py.md)                         | Five-field cron expressions (minute, hour, day of month, month, day of week) as slots on the clocks of a timezone. |
 | [`file_lock.py`](foundation/file_lock.py.md)               | Locks held across processes: production runs several backend workers, which no lock in memory excludes from each other. |
 | [`git.py`](foundation/git.py.md)                           | The common way to run git commands, with a timeout and one error type, and to snapshot a folder's files as a tree. |
 | [`git_worktree.py`](foundation/git_worktree.py.md)         | Manages git clones and their worktrees: clone, list, create, remove, and delete branches. |
@@ -84,7 +85,7 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`address`](foundation/addresses.py.md#interface-address) | function | ×4 | ×4 | The address of *entry* in one of `ADDRESS_SECTIONS`; an unknown name raises `KeyError`. | `src/lib/foundation/addresses.py:37-39` |
 | [`dump_json`](foundation/json_io.py.md#interface-dump_json) | function | ×4 | ×8 | Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueError when a text cannot be encoded. | `src/lib/foundation/json_io.py:21-27` |
 | [`load_json`](foundation/json_io.py.md#interface-load_json) | function | ×4 | ×8 | Parse a stored document. ValueError when it is malformed. | `src/lib/foundation/json_io.py:12-18` |
-| [`main_checkout`](foundation/git.py.md#interface-main_checkout) | function | ×4 | ×4 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/foundation/git.py:129-141` |
+| [`main_checkout`](foundation/git.py.md#interface-main_checkout) | function | ×4 | ×6 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/foundation/git.py:129-141` |
 | [`owned_environment`](foundation/process_owner.py.md#interface-owned_environment) | function | ×4 | ×4 | *environment* for a child of this process, marked as owned by it. | `src/lib/foundation/process_owner.py:81-83` |
 | [`TextMergeConflict`](foundation/text_merge.py.md#interface-TextMergeConflict) | class | ×3 | ×3 | Both sides changed the same lines, or a file that is never merged. | `src/lib/foundation/text_merge.py:27-28` |
 | [`UpstreamClient`](foundation/upstream.py.md#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/foundation/upstream.py:93-159` |
@@ -103,11 +104,15 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`git_ok`](foundation/git.py.md#interface-git_ok) | function | ×2 | ×2 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/foundation/git.py:120-126` |
 | [`reap_orphans`](foundation/process_owner.py.md#interface-reap_orphans) | function | ×2 | ×2 | SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids. | `src/lib/foundation/process_owner.py:148-150` |
 | [`record`](../../perf/recorder.py.md#interface-record) | re-export | ×2 | ×3 | from perf/recorder.py | `src/lib/foundation/perf.py:25` |
+| [`repeat`](foundation/background.py.md#interface-repeat) | function | ×2 | ×2 | Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed. | `src/lib/foundation/background.py:22-34` |
+| [`repository_top`](foundation/git.py.md#interface-repository_top) | function | ×2 | ×4 | The top of the work tree holding *directory*, None outside one. | `src/lib/foundation/git.py:187-192` |
 | [`run_heavy_job`](foundation/heavy_jobs.py.md#interface-run_heavy_job) | function | ×2 | ×2 | Run *program* of `src/heavy_jobs/`, which writes the file *result*; raises `HeavyJobFailedError` when it does not. | `src/lib/foundation/heavy_jobs.py:135-174` |
 | [`snapshot_tree`](foundation/git.py.md#interface-snapshot_tree) | function | ×2 | ×2 | Tree of the work tree *folder*'s files as they are, uncommitted and untracked ones included. | `src/lib/foundation/git.py:87-104` |
 | [`utc_now_iso`](foundation/clock.py.md#interface-utc_now_iso) | function | ×2 | ×3 | Current UTC time as an ISO 8601 string. | `src/lib/foundation/clock.py:6-8` |
 | [`Action`](../../perf/recorder.py.md#interface-Action) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:15` |
 | [`BackgroundJobs`](foundation/background.py.md#interface-BackgroundJobs) | class | ×1 | ×2 | The jobs that run for the backend's lifetime. | `src/lib/foundation/background.py:37-51` |
+| [`Cron`](foundation/cron.py.md#interface-Cron) | class | ×1 | ×1 |  | `src/lib/foundation/cron.py:29-68` |
+| [`CronInvalid`](foundation/cron.py.md#interface-CronInvalid) | class | ×1 | ×1 | The text is no cron expression; the message says why. | `src/lib/foundation/cron.py:24-25` |
 | [`HeavyJobFailedError`](foundation/heavy_jobs.py.md#interface-HeavyJobFailedError) | class | ×1 | ×1 | A program failed or left no result, the message ends with the end of its *output*. | `src/lib/foundation/heavy_jobs.py:51-56` |
 | [`HeavyJobsEnvironmentError`](foundation/heavy_jobs.py.md#interface-HeavyJobsEnvironmentError) | class | ×1 | ×1 | The environment of the heavy jobs is missing or outdated, the message says how to install it. | `src/lib/foundation/heavy_jobs.py:47-48` |
 | [`MAIN_CHECKOUT_VARIABLE`](foundation/heavy_jobs.py.md#interface-MAIN_CHECKOUT_VARIABLE) | constant | ×1 | ×1 |  | `src/lib/foundation/heavy_jobs.py:36` |
@@ -122,8 +127,6 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`list_worktrees`](foundation/git_worktree.py.md#interface-list_worktrees) | function | ×1 | ×1 | The clone first, then its worktrees by path. Missing and prunable worktrees are skipped. | `src/lib/foundation/git_worktree.py:89-104` |
 | [`merge_theirs`](foundation/text_merge.py.md#interface-merge_theirs) | function | ×1 | ×4 | Merge *ours* and *theirs* edits of *base*, a line both changed or a place both inserted at takes *theirs*. | `src/lib/foundation/text_merge.py:50-56` |
 | [`remembered_main_checkout`](foundation/git.py.md#interface-remembered_main_checkout) | function | ×1 | ×1 | `main_checkout`, which asks git again only when *directory* belongs to another git dir than at its last answer. | `src/lib/foundation/git.py:148-173` |
-| [`repeat`](foundation/background.py.md#interface-repeat) | function | ×1 | ×1 | Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed. | `src/lib/foundation/background.py:22-34` |
-| [`repository_top`](foundation/git.py.md#interface-repository_top) | function | ×1 | ×3 | The top of the work tree holding *directory*, None outside one. | `src/lib/foundation/git.py:187-192` |
 | [`reset_cancel`](foundation/heavy_jobs.py.md#interface-reset_cancel) | function | ×1 | ×1 |  | `src/lib/foundation/heavy_jobs.py:72-73` |
 | [`segment`](foundation/naming.py.md#interface-segment) | function | ×1 | ×4 | *name* as a single path segment. ValueError for an empty name, a separator, a control character, `.`/`..` or a leading… | `src/lib/foundation/naming.py:13-18` |
 | [`should_cancel`](foundation/heavy_jobs.py.md#interface-should_cancel) | function | ×1 | ×1 | True once shutdown has requested cancellation of running jobs. | `src/lib/foundation/heavy_jobs.py:76-78` |
@@ -291,7 +294,7 @@ def load_json(content: bytes) -> Any
 
 Parse a stored document. ValueError when it is malformed.
 
-**`main_checkout`** · `src/lib/foundation/git.py:129-141` · function · ×4 files · ×4 uses
+**`main_checkout`** · `src/lib/foundation/git.py:129-141` · function · ×4 files · ×6 uses
 
 ```python
 def main_checkout(directory: Path) -> Path | None
@@ -443,6 +446,24 @@ SIGKILL the processes of this user whose owner no longer runs (left behind by an
 
 Defined in [`perf/recorder.py`](../../perf/recorder.py.md#interface-record)
 
+**`repeat`** · `src/lib/foundation/background.py:22-34` · function · ×2 files · ×2 uses
+
+```python
+async def repeat(
+    run: Callable[[], Awaitable[object]], every_seconds: float, failure_message: str, retry_seconds: float | None = None
+) -> None
+```
+
+Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed.
+
+**`repository_top`** · `src/lib/foundation/git.py:187-192` · function · ×2 files · ×4 uses
+
+```python
+def repository_top(directory: Path) -> Path | None
+```
+
+The top of the work tree holding *directory*, None outside one.
+
 **`run_heavy_job`** · `src/lib/foundation/heavy_jobs.py:135-174` · function · ×2 files · ×2 uses
 
 ```python
@@ -491,6 +512,20 @@ class BackgroundJobs
 ```
 
 The jobs that run for the backend's lifetime.
+
+**`Cron`** · `src/lib/foundation/cron.py:29-68` · class · ×1 files · ×1 uses
+
+```python
+class Cron
+```
+
+**`CronInvalid`** · `src/lib/foundation/cron.py:24-25` · class · ×1 files · ×1 uses
+
+```python
+class CronInvalid(ValueError)
+```
+
+The text is no cron expression; the message says why.
 
 **`HeavyJobFailedError`** · `src/lib/foundation/heavy_jobs.py:51-56` · class · ×1 files · ×1 uses
 
@@ -606,24 +641,6 @@ def remembered_main_checkout(directory: Path) -> Path | None
 
 - Failures are not remembered: a timeout must not hide a repository until the worker restarts
 - An edited `core.bare` or `core.worktree` goes unnoticed
-
-**`repeat`** · `src/lib/foundation/background.py:22-34` · function · ×1 files · ×1 uses
-
-```python
-async def repeat(
-    run: Callable[[], Awaitable[object]], every_seconds: float, failure_message: str, retry_seconds: float | None = None
-) -> None
-```
-
-Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed.
-
-**`repository_top`** · `src/lib/foundation/git.py:187-192` · function · ×1 files · ×3 uses
-
-```python
-def repository_top(directory: Path) -> Path | None
-```
-
-The top of the work tree holding *directory*, None outside one.
 
 **`reset_cancel`** · `src/lib/foundation/heavy_jobs.py:72-73` · function · ×1 files · ×1 uses
 

@@ -9,6 +9,8 @@ export interface PlotTheme {
   inkFaint: string
   surfaceElevated: string
   grid: string
+  /** Lightness range, 0 to 1, in which trace colors stand out from a custom theme's surfaces. */
+  traceLimits: readonly [min: number, max: number]
   sansFont: string
 }
 
@@ -16,8 +18,11 @@ export interface PlotTheme {
 // needs separable hues, but stays muted (low chroma) rather than the saturated rainbow Plotly
 // defaults to, so it still reads as "this app" and not "a generic chart library".
 const COLORWAY_HUES = [250, 25, 150, 320, 200, 60]
-const DARK_COLORWAY = COLORWAY_HUES.map((h) => `oklch(72% 0.11 ${h})`)
-const LIGHT_COLORWAY = COLORWAY_HUES.map((h) => `oklch(52% 0.13 ${h})`)
+
+function colorwayOf({ isLight, traceLimits: [min, max] }: PlotTheme) {
+  const lightness = Math.min(max, Math.max(min, isLight ? 0.52 : 0.72))
+  return COLORWAY_HUES.map((hue) => `oklch(${+(lightness * 100).toFixed(1)}% ${isLight ? 0.13 : 0.11} ${hue})`)
+}
 
 const MODEL_SIZING_KEYS = new Set(["autosize", "height", "width"])
 
@@ -147,6 +152,7 @@ export function readPlotTheme(isLight: boolean): PlotTheme {
     inkFaint: asRgb(style.getPropertyValue("--ink-faint").trim()),
     surfaceElevated: asRgb(style.getPropertyValue("--surface-elevated").trim()),
     grid: style.getPropertyValue("--chart-grid").trim(),
+    traceLimits: [Number(style.getPropertyValue("--code-min-quiet")), Number(style.getPropertyValue("--code-max-quiet")) || 1],
     sansFont: style.getPropertyValue("--font-sans").trim() || "system-ui, sans-serif",
   }
 }
@@ -159,7 +165,7 @@ function themedControls(controls: unknown, colors: PlotLayout, ink: string) {
 
 /** Model layout over themed defaults. Sizing, transparent backgrounds, axis and control colors are always themed. */
 export function themedPlotLayout(writtenLayout: PlotLayout, theme: PlotTheme, size: { width: number; height: number } | null): PlotLayout {
-  const { isLight, ink, inkFaint, surfaceElevated, grid, sansFont } = theme
+  const { ink, inkFaint, surfaceElevated, grid, sansFont } = theme
   const modelLayout = withAppNeutrals(writtenLayout, theme)
   const axisDefaults = { gridcolor: grid, zerolinecolor: grid, linecolor: grid }
   // WebGL composites translucent walls on a transparent scene as near-white, so 3D walls stay off
@@ -172,7 +178,7 @@ export function themedPlotLayout(writtenLayout: PlotLayout, theme: PlotTheme, si
   const modelScene = entry(modelLayout.scene)
   return {
     margin: { t: 32, r: 16, b: 40, l: 48 },
-    colorway: isLight ? LIGHT_COLORWAY : DARK_COLORWAY,
+    colorway: colorwayOf(theme),
     ...modelLayout,
     ...themedAxes,
     autosize: false,

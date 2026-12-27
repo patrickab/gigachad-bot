@@ -10,10 +10,10 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Annotated, Any, Literal, Self
 
 from psycopg.types.json import Jsonb
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 if TYPE_CHECKING:
     from uuid import UUID
@@ -36,12 +36,49 @@ class EnabledTools(BaseModel):
     known: list[str]
 
 
+class _SurfaceLevels(BaseModel):
+    """OKLCH lightness in percent of the page background (`low`) and of the most raised surface (`high`)."""
+
+    low: float
+    high: float
+
+    @model_validator(mode="after")
+    def _ordered(self) -> Self:
+        if self.low > self.high:
+            raise ValueError("low must not exceed high")
+        return self
+
+
+# The ranges leave out the middle grays, on which no text color reads well
+class DarkLevels(_SurfaceLevels):
+    low: Annotated[float, Field(ge=0, le=45)]
+    high: Annotated[float, Field(ge=0, le=45)]
+
+
+class LightLevels(_SurfaceLevels):
+    low: Annotated[float, Field(ge=65, le=100)]
+    high: Annotated[float, Field(ge=65, le=100)]
+
+
+class CustomTheme(BaseModel):
+    """The user's own colors; the frontend derives every color from these (`src/frontend/lib/theme/customTheme.ts`)."""
+
+    hue: Annotated[float, Field(ge=0, le=360)]
+    # Percent from no accent to a vivid one
+    chroma: Annotated[float, Field(ge=0, le=100)]
+    # Percent of the accent's hue in the surfaces
+    tint: Annotated[float, Field(ge=0, le=100)]
+    dark: DarkLevels
+    light: LightLevels
+
+
 class UserSettings(BaseModel):
     """Every per-user setting; None means unset, the frontend's default applies."""
 
     model_config = ConfigDict(extra="ignore")
 
     theme: Literal["dark", "light"] | None = None
+    custom_theme: CustomTheme | None = None
     glass: bool | None = None
     animated_background: bool | None = None
     neovim: bool | None = None

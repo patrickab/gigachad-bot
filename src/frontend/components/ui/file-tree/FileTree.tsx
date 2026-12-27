@@ -125,7 +125,7 @@ export const DEFAULT_DRAG_KIND = "item"
 const carriesKind = (types: readonly string[], accepted: string[] = [DEFAULT_DRAG_KIND]) =>
   accepted.some((kind) => types.includes(DRAG_KIND_TYPE_PREFIX + kind))
 const GIT_TONE: Record<NonNullable<FileTreeItem["git"]>, string> = {
-  modified: "text-[oklch(76%_0.12_80)]", renamed: "text-[oklch(76%_0.12_80)]", dirty: "text-[oklch(76%_0.12_80)]",
+  modified: "text-git-modified", renamed: "text-git-modified", dirty: "text-git-modified",
   added: "text-diff-added", untracked: "text-diff-added", deleted: "text-danger", conflict: "text-danger",
 }
 const GIT_MARK: Record<Exclude<NonNullable<FileTreeItem["git"]>, "dirty">, string> = { modified: "M", added: "A", untracked: "U", deleted: "D", renamed: "R", conflict: "!" }

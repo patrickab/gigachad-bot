@@ -208,7 +208,7 @@ describe("runReviewBrowser", () => {
     const [argv] = runs;
     expect(argv[0]).toBe(systemdRun);
     expect(argv).toContain("--slice=factory-browsers.slice");
-    expect(argv[argv.indexOf("--") + 1]).toBe("agent-browser");
+    expect(argv.indexOf("agent-browser")).toBeGreaterThan(argv.indexOf("--"));
   });
 
   test("Every browser command is launched with the restriction to the app's host and without WebGL", async () => {

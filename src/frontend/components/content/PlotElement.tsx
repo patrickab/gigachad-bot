@@ -10,6 +10,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Download, Maximize2, Minimize2 } from "lucide-react"
 import { PLOT_EXTENSION } from "@/components/content/visualFiles"
 import { useEventListener } from "@/hooks/useEventListener"
+import { usePaletteKey } from "@/hooks/usePaletteKey"
 import { useThemeName } from "@/hooks/useThemeName"
 import { useTwoFingerGesture } from "@/hooks/useTwoFingerGesture"
 import { VisualActions, VISUAL_BUTTON, type Visual } from "@/components/content/VisualActions"
@@ -99,6 +100,7 @@ export const PlotElement = memo(function PlotElement({ figure, fill = false, nam
   const [isFullscreen, setIsFullscreen] = useState(false)
   // Theme colors are read once in the layout memo below, so a theme flip must re-run it.
   const themeName = useThemeName()
+  const paletteKey = usePaletteKey()
 
   useEffect(() => {
     const host = hostRef.current
@@ -201,11 +203,13 @@ export const PlotElement = memo(function PlotElement({ figure, fill = false, nam
     const modelLayout = withoutModelSizing(figure.layout)
     if (typeof window === "undefined") return modelLayout
     return themedPlotLayout(modelLayout, readPlotTheme(themeName === "light"), dimensions)
-  }, [dimensions, figure.layout, themeName])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a custom theme changes the colors readPlotTheme reads from the document
+  }, [dimensions, figure.layout, themeName, paletteKey])
   const { data, frames } = useMemo(() => {
     const written = { data: figure.data ?? NO_TRACES, frames: figure.frames }
     return typeof window === "undefined" ? written : withAppNeutrals(written, readPlotTheme(themeName === "light"))
-  }, [figure.data, figure.frames, themeName])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a custom theme changes the colors readPlotTheme reads from the document
+  }, [figure.data, figure.frames, themeName, paletteKey])
 
   return (
     <div

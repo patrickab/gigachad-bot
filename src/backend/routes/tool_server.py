@@ -19,6 +19,8 @@
 - The figure a plot script draws (`lib.assistant.plots`); a script that fails answers 422 with the text to repair it from
 - A reserved place on a machine for a job (`lib.machine_sync.machines`); a refusal says for every machine why it cannot take it
 - The login of a further Claude subscription genai-host signed in to (`lib.machine_sync.claude_accounts`, contract claude-account)
+- The scheduled tasks of the thread's owner (`lib.threads.scheduled_tasks`), all of them, whichever session made them; a thread
+  nobody owns has none (404)
 - `POST /secrets/resolve` is the one answer that carries a value: nothing here logs a body or puts a value into an
   error message. `POST /claude-accounts` takes its body unchecked, since FastAPI's validation errors quote what they refuse
 """
@@ -28,7 +30,7 @@ import base64
 from datetime import datetime
 import hmac
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 import uuid
 
 from fastapi import APIRouter, Body, Depends, Header, HTTPException
@@ -36,13 +38,14 @@ from pydantic import ConfigDict, Field, JsonValue
 
 from backend.http_plumbing import http_errors
 from backend.routes.deps import Configs, Secrets, ToolStatus, UiParts, get_sandbox_runner
+from backend.routes.scheduled_tasks import REFUSALS as TASK_REFUSALS
 from lib.assistant import plot_image, plots
 from lib.assistant.agent_sandbox_adapter import SandboxRunner
 from lib.assistant.plot_image import PlotImageFailed
 from lib.assistant.plots import PlotFailed
 from lib.content.project_store import project_states
 from lib.factory_client.factory_cli import FactoryCallError, FactoryPluginMissing
-from lib.foundation.git import main_checkout
+from lib.foundation.git import main_checkout, repository_top
 from lib.host_programs import plugin_service, plugins
 from lib.host_programs.plugins import Plugin, PluginFailed, PluginNotFound
 from lib.machine_sync import claude_accounts
@@ -53,7 +56,15 @@ from lib.model_access import genai_host
 from lib.model_access.genai_host import ContractModel
 from lib.previews import workspace_preview
 from lib.storage.postgres_pool import get_postgres_pool
-from lib.threads import secret_allow_list, thread_workspaces
+from lib.threads import engine, secret_allow_list, thread_owners, thread_workspaces
+from lib.threads.scheduled_tasks import (
+    PROMPT_MAX_LENGTH,
+    TITLE_MAX_LENGTH,
+    Schedule,
+    ScheduledTask,
+    ScheduledTasks,
+    TaskDefinition,
+)
 from lib.threads.secret_allow_list import AllowListRefused, SecretNameUnknown
 from lib.threads.thread_configs import ThreadConfig
 from lib.threads.thread_owners import ThreadNotOwned
@@ -465,6 +476,103 @@ async def post_plot_image(body: PlotImageRequest) -> PlotImage:
 async def post_runner(body: RunnerRequest) -> Runner:
     with http_errors(((NoRunner, MachinesFileInvalid), 409, None)):
         return await request_runner(body)
+
+
+class RequestedSchedule(ContractModel):
+    """A `Schedule` whose timezone, left out, is the one the task has."""
+
+    cron: str | None = None
+    every_minutes: int | None = None
+    run_at: datetime | None = None
+    timezone: str | None = None
+
+    def in_timezone(self, default: str) -> Schedule:
+        return Schedule(**dict(self) | {"timezone": self.timezone or default})
+
+
+class TaskRequest(ContractModel):
+    """What an agent wants of a task; a field left out stays as it is, or is the default of a new task.
+
+    `target` is where runs go: the calling session, or new ones in `cwd`, by default the task's folder, for a new task
+    the session's repository.
+    """
+
+    title: str | None = Field(None, max_length=TITLE_MAX_LENGTH)
+    prompt: str | None = Field(None, max_length=PROMPT_MAX_LENGTH)
+    schedule: RequestedSchedule | None = None
+    target: Literal["this_session", "new_sessions"] | None = None
+    cwd: str | None = None
+    enabled: bool | None = None
+
+
+async def _tasks_of(thread_id: str) -> ScheduledTasks:
+    """The scheduled tasks of the thread's owner."""
+    with http_errors((ThreadNotOwned, 404, "This session is no gigachad thread: it has no scheduled tasks.")):
+        owner = await asyncio.to_thread(thread_owners.owner_of, get_postgres_pool(), thread_id)
+    return ScheduledTasks(get_postgres_pool(), owner)
+
+
+def _lasting_folder(cwd: str) -> str:
+    """*cwd*, or for a folder in a linked worktree the same one in the repository's main checkout."""
+    folder = Path(cwd)
+    if not folder.is_absolute() or not folder.is_dir():
+        return cwd  # refused with its reason when the task is stored
+    top, main = repository_top(folder), main_checkout(folder)
+    return cwd if top is None or main is None or top == main else str(main / folder.resolve().relative_to(top))
+
+
+async def _run_place(thread_id: str, body: TaskRequest) -> dict[str, Any]:
+    """The `cwd` and `thread_id` of the task. A worktree ends with its session, so its main checkout takes its place."""
+    if body.target == "this_session":
+        return {"cwd": None, "thread_id": thread_id}
+    if body.cwd is not None:
+        return {"cwd": await asyncio.to_thread(_lasting_folder, body.cwd), "thread_id": None}
+    folder = Path((await engine.get_thread(thread_id)).cwd)
+    return {"cwd": str(await asyncio.to_thread(main_checkout, folder) or folder), "thread_id": None}
+
+
+@router.get("/threads/{thread_id}/scheduled-tasks")
+async def get_scheduled_tasks(thread_id: str) -> list[ScheduledTask]:
+    return await asyncio.to_thread((await _tasks_of(thread_id)).listed)
+
+
+@router.post("/threads/{thread_id}/scheduled-tasks")
+async def post_scheduled_task(thread_id: str, body: TaskRequest) -> ScheduledTask:
+    tasks = await _tasks_of(thread_id)
+    if body.title is None or body.prompt is None or body.schedule is None or body.schedule.timezone is None:
+        raise HTTPException(status_code=422, detail="A new task needs a title, a prompt and a schedule with its timezone")
+    place = await _run_place(thread_id, body)
+    schedule = body.schedule.in_timezone(body.schedule.timezone)
+    definition = TaskDefinition(title=body.title, prompt=body.prompt, schedule=schedule, **place)
+    with http_errors(*TASK_REFUSALS):
+        return await asyncio.to_thread(tasks.create, definition, enabled=body.enabled is not False)
+
+
+@router.post("/threads/{thread_id}/scheduled-tasks/{task_id}")
+async def post_task_change(thread_id: str, task_id: uuid.UUID, body: TaskRequest) -> ScheduledTask:
+    tasks = await _tasks_of(thread_id)
+    with http_errors(*TASK_REFUSALS):
+        task = await asyncio.to_thread(tasks.get, task_id)
+        changes = {name: value for name in ("title", "prompt") if (value := getattr(body, name)) is not None}
+        if body.schedule is not None:
+            changes["schedule"] = body.schedule.in_timezone(task.schedule.timezone)
+        # A task that starts new sessions already keeps its folder: the calling session may be of another repository.
+        is_same_place = body.target == "new_sessions" and body.cwd is None and task.cwd is not None
+        if (body.target is not None or body.cwd is not None) and not is_same_place:
+            changes |= await _run_place(thread_id, body)
+        if changes:
+            definition = TaskDefinition(**{name: getattr(task, name) for name in TaskDefinition.model_fields} | changes)
+            task = await asyncio.to_thread(tasks.replace, task_id, definition)
+        if body.enabled is not None:
+            task = await asyncio.to_thread(tasks.set_enabled, task_id, enabled=body.enabled)
+        return task
+
+
+@router.post("/threads/{thread_id}/scheduled-tasks/{task_id}/delete", status_code=204)
+async def post_task_deletion(thread_id: str, task_id: uuid.UUID) -> None:
+    tasks = await _tasks_of(thread_id)
+    with http_errors(*TASK_REFUSALS):
+        await asyncio.to_thread(tasks.delete, task_id)
 
 
 @router.post("/claude-accounts", status_code=204)

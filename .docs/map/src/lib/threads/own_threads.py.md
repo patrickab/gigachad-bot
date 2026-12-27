@@ -21,12 +21,12 @@ Which threads this backend may change (contract own-threads): a preview only tho
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`is_foreign_thread`](#interface-is_foreign_thread) | function | ×4 | ×6 | Whether this process is a preview that did not create the thread. | `src/lib/threads/own_threads.py:19-30` |
+| [`is_foreign_thread`](#interface-is_foreign_thread) | function | ×5 | ×7 | Whether this process is a preview that did not create the thread. | `src/lib/threads/own_threads.py:19-30` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/threads/own_threads.py:14` |
 
 <a id="interface-is_foreign_thread"></a>
 
-**`is_foreign_thread`** · `src/lib/threads/own_threads.py:19-30` · function · ×4 files · ×6 uses
+**`is_foreign_thread`** · `src/lib/threads/own_threads.py:19-30` · function · ×5 files · ×7 uses
 
 ```python
 def is_foreign_thread(thread_id: str) -> bool

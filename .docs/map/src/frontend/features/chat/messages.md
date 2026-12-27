@@ -42,11 +42,11 @@ The chat view uses these parts for its history. The model's reasoning arrives in
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AssistantMessageContent`](messages/ChatMessage.tsx.md#interface-AssistantMessageContent) | function | ×1 | ×1 | An answer: its text with each reasoning block folded where the model wrote it. | `src/frontend/features/chat/messages/ChatMessage.tsx:96-115` |
-| [`ChatMessage`](messages/ChatMessage.tsx.md#interface-ChatMessage) | constant | ×1 | ×2 |  | `src/frontend/features/chat/messages/ChatMessage.tsx:168` |
+| [`AssistantMessageContent`](messages/ChatMessage.tsx.md#interface-AssistantMessageContent) | function | ×1 | ×1 | An answer: its text with each reasoning block folded where the model wrote it. | `src/frontend/features/chat/messages/ChatMessage.tsx:97-116` |
+| [`ChatMessage`](messages/ChatMessage.tsx.md#interface-ChatMessage) | constant | ×1 | ×2 |  | `src/frontend/features/chat/messages/ChatMessage.tsx:169` |
 | [`SandboxOutputElement`](messages/SandboxOutputElement.tsx.md#interface-SandboxOutputElement) | constant | ×1 | ×1 |  | `src/frontend/features/chat/messages/SandboxOutputElement.tsx:83` |
 
-**`AssistantMessageContent`** · `src/frontend/features/chat/messages/ChatMessage.tsx:96-115` · function · ×1 files · ×1 uses
+**`AssistantMessageContent`** · `src/frontend/features/chat/messages/ChatMessage.tsx:97-116` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AssistantMessageContent({ content, isStreaming = false, compact, headOnly = false, reasoningRevealSeq }: AssistantMessageContentProps)
@@ -54,7 +54,7 @@ export function AssistantMessageContent({ content, isStreaming = false, compact,
 
 An answer: its text with each reasoning block folded where the model wrote it.
 
-**`ChatMessage`** · `src/frontend/features/chat/messages/ChatMessage.tsx:168` · constant · ×1 files · ×2 uses
+**`ChatMessage`** · `src/frontend/features/chat/messages/ChatMessage.tsx:169` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const ChatMessage

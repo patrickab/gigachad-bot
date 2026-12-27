@@ -2,6 +2,62 @@
 
 # 2026-12-27
 
+## perf(browser): keep agents' browsers still and within their CPU limit
+
+*Interactive session*
+
+- Agents' browsers need far less CPU on pages that show running work: about 1% of a core or less instead of roughly 10-30%
+- Browsers of factory reviewers now stay within their limit of 2 CPU cores
+- If your system asks for reduced motion, spinners, status dots and loading placeholders stand still too
+
+<details><summary>What changed</summary>
+
+- Agents' browsers always start with `--force-prefers-reduced-motion`; GPU drawing stays on where available
+- One rule in `globals.css` stops `animate-spin`, `animate-pulse` and `animate-shimmer` under reduced motion
+- `browserScope` removes `DBUS_SESSION_BUS_ADDRESS`: with it Chrome moved itself into a group without a CPU limit
+
+</details>
+
+## feat(scheduled-tasks): run prompts on a schedule, with view and tools
+
+*Interactive session*
+
+- **Scheduled tasks**: let a prompt run by itself, once, at an interval, daily, on weekdays, weekly or by cron
+- Click the clock icon in the sidebar to create, edit, pause, run or delete tasks, see their next and last runs, and open a run's session
+- Each run starts a new session in a folder you choose, or continues one existing session
+- Ask an agent in chat, e.g. "run the tests every weekday at 8", and it schedules the task for you
+- Runs missed while the machine was off are caught up by one late run
+
+<details><summary>What changed</summary>
+
+- The backend's new `task_scheduler` job starts due tasks; PostgreSQL makes sure that no run starts twice
+- Agents get the tools `schedule_task`, `list_scheduled_tasks` and `delete_scheduled_task`
+- Runs of a task are at least 5 minutes apart, with at most 50 tasks per user and the last 50 runs kept
+- Development and production keep separate tasks, and previews start none by themselves
+- `scripts/dev-db-from-prod.sh` pauses all scheduled tasks in the copy, so no prompt goes out twice
+- `.docs/system-overview.md` and `.docs/architecture.md` describe scheduled tasks
+
+</details>
+
+## feat(settings): add a theme picker with accent and surface levels
+
+*Interactive session*
+
+- **Theme picker** in the sidebar settings: choose one of 8 themes or your own accent color, and the whole app changes live
+- Set the **lowest and highest surface level** separately for dark and light mode, and let some of the accent into the surfaces
+- Text, links, code, file names and status colors adjust themselves to stay readable
+- **Default** brings back the usual look, **Hold: before** shows it while you press
+- Your theme syncs to all your devices, including the mobile view
+
+<details><summary>What changed</summary>
+
+- New per-user setting `custom_theme`, validated by the backend and applied before the first paint
+- `src/frontend/lib/theme/customTheme.ts` derives all colors from one hue, an accent strength, a tint and two levels per mode
+- Plots, diagrams, terminals, notebooks, PDF pages and the animated background follow the theme
+- Neovim's own colors keep a minimum contrast on raised surfaces
+
+</details>
+
 ## feat(skills): analyze-factory finds where the agent factory wastes cost
 
 *Interactive session*

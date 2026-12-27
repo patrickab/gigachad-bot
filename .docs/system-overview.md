@@ -15,6 +15,7 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 | Role | What a thread starts with: model, tools, extensions, prompt. `coding` for the Pi tab, `supervisor` for driving the factory, `workbench-<kind>` for file chats |
 | Workspace | A thread's own git worktree and branch, with a live preview, until it is merged or released |
 | Reading | How a thread with a workspace runs during and after its merge: in the repository's main checkout, which it cannot change |
+| Scheduled task | A prompt sent to a coding agent at set times, in a new thread per run or always in the same one |
 | Project | Chats, documents, canvases, an architecture model and a small task board, optionally linked to a mounted code folder |
 | Mount | A folder of the backend's machine made available for browsing, editing and git review |
 | Document | A file the app owns, or a reference to a mounted file. Editing a reference edits the original |
@@ -82,6 +83,19 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 - Take over the agent's browser from the Browser panel when it is stuck, for example at a login.
 - Pi sessions started in a terminal appear as threads on their own.
 - Runs continue without an open tab and across restarts of the app.
+
+## Scheduled tasks
+
+A prompt that runs without you, once or again and again: a nightly test run, a weekly dependency check, a reminder to a thread.
+
+- **Create**: click the clock icon in the sidebar, or tell a coding thread "run the tests every weekday at 8". Agents schedule only when you ask, and see all your tasks.
+- **When**: once, at an interval, daily, on weekdays, weekly or as a cron expression. Runs of a task are at least 5 minutes apart.
+- **Where**: a new thread in a folder for each run, which gets its own workspace in a repository the factory knows, or one existing thread, which remembers the earlier runs.
+- **Manage**: the window shows the next run and the last ones. Pause, edit, delete or run a task now, and open a run's thread from it.
+- **Missed runs**: when the machine was off or the last run took too long, one late run replaces all that were missed.
+- A thread at work gets the prompt after its turn. A task whose thread was archived or deleted pauses itself.
+- Development and production keep their own tasks. A preview starts none by itself, only with "Run now".
+- The phone app does not show them yet.
 
 ## Agent factory
 
