@@ -41,7 +41,7 @@ Facts:
 | [`callFactory`](#interface-callFactory) | function | ×22 | ×38 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:20-30` |
 | [`uploadFactoryImage`](#interface-uploadFactoryImage) | function | ×2 | ×2 | Store an image for a task's request or message on the host, resolves to its absolute path. | `src/frontend/lib/client/api/factory.ts:58-63` |
 | [`getFactoryPreview`](#interface-getFactoryPreview) | function | ×1 | ×1 | The task's preview, null when none was started. | `src/frontend/lib/client/api/factory.ts:45-47` |
-| [`getFactoryTaskDiff`](#interface-getFactoryTaskDiff) | function | ×1 | ×1 | The backend's diff of the task's code (its branch, or its worktree while that still holds the branch) against where it… | `src/frontend/lib/client/api/factory.ts:35-37` |
+| [`getFactoryTaskDiff`](#interface-getFactoryTaskDiff) | function | ×1 | ×1 | The backend's diff of the task's code (its branch, or its worktree while that still holds the branch) against its… | `src/frontend/lib/client/api/factory.ts:35-37` |
 | [`postTaskQuestion`](#interface-postTaskQuestion) | function | ×1 | ×1 | A hidden thread that reads the task's folder, for a question about its changes; the caller deletes it. | `src/frontend/lib/client/api/factory.ts:40-42` |
 | [`startFactoryPreview`](#interface-startFactoryPreview) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/factory.ts:49-51` |
 | [`stopFactoryPreview`](#interface-stopFactoryPreview) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/factory.ts:53-55` |
@@ -88,10 +88,10 @@ The task's preview, null when none was started.
 **`getFactoryTaskDiff`** · `src/frontend/lib/client/api/factory.ts:35-37` · function · ×1 files · ×1 uses
 
 ```ts
-export function getFactoryTaskDiff(id: string): Promise<BranchChanges>
+export function getFactoryTaskDiff(id: string, since: DiffStart): Promise<BranchChanges>
 ```
 
-The backend's diff of the task's code (its branch, or its worktree while that still holds the branch) against where it branched off its target.
+The backend's diff of the task's code (its branch, or its worktree while that still holds the branch) against its target branch or the commit it started on.
 
 <a id="interface-postTaskQuestion"></a>
 

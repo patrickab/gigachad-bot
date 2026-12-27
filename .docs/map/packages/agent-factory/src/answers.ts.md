@@ -229,7 +229,7 @@ Facts:
 | [`Finding`](#interface-Finding) | interface | ×7 | ×18 |  | `packages/agent-factory/src/answers.ts:44-51` |
 | [`PlanSpecification`](#interface-PlanSpecification) | interface | ×7 | ×11 | One brainstorm specification of the plan, as stored on its record; ids `specification-&lt;n>`. | `packages/agent-factory/src/answers.ts:595-606` |
 | [`Unknown`](#interface-Unknown) | interface | ×7 | ×13 | Data a derivation could not know; `why`: one line. | `packages/agent-factory/src/answers.ts:1218-1222` |
-| [`WorkspaceView`](#interface-WorkspaceView) | type | ×7 | ×25 | The answer of `workspaces.get`, versioned as `workspaces.get` in `ANSWER_VERSIONS` though it carries no `version`. | `packages/agent-factory/src/answers.ts:1428-1480` |
+| [`WorkspaceView`](#interface-WorkspaceView) | type | ×7 | ×25 | The answer of `workspaces.get`, versioned as `workspaces.get` in `ANSWER_VERSIONS` though it carries no `version`. | `packages/agent-factory/src/answers.ts:1428-1482` |
 | [`AgentRun`](#interface-AgentRun) | interface | ×6 | ×19 | One agent, wherever it ran (contract `metrics`). | `packages/agent-factory/src/answers.ts:822-843` |
 | [`BrainstormAnswer`](#interface-BrainstormAnswer) | type | ×6 | ×13 | The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs, its relation graph and the… | `packages/agent-factory/src/answers.ts:1264` |
 | [`BrainstormRecordName`](#interface-BrainstormRecordName) | type | ×6 | ×22 |  | `packages/agent-factory/src/answers.ts:619` |
@@ -261,7 +261,7 @@ Facts:
 | [`WaveReason`](#interface-WaveReason) | type | ×4 | ×8 |  | `packages/agent-factory/src/answers.ts:381` |
 | [`WavesListAnswer`](#interface-WavesListAnswer) | type | ×4 | ×5 | The answer of `waves.list`. | `packages/agent-factory/src/answers.ts:1307` |
 | [`WorkNode`](#interface-WorkNode) | type | ×4 | ×12 |  | `packages/agent-factory/src/answers.ts:662-682` |
-| [`WorkspacesListAnswer`](#interface-WorkspacesListAnswer) | type | ×4 | ×5 | The answer of `workspaces.list`: released workspaces excluded; `version` is `workspaces.get`'s. | `packages/agent-factory/src/answers.ts:1482` |
+| [`WorkspacesListAnswer`](#interface-WorkspacesListAnswer) | type | ×4 | ×5 | The answer of `workspaces.list`: released workspaces excluded; `version` is `workspaces.get`'s. | `packages/agent-factory/src/answers.ts:1484` |
 | [`AgentTable`](#interface-AgentTable) | interface | ×3 | ×5 |  | `packages/agent-factory/src/answers.ts:1386-1394` |
 | [`CONTEXT_PART_KINDS`](#interface-CONTEXT_PART_KINDS) | constant | ×3 | ×5 | Every kind of part in an agent's first context. | `packages/agent-factory/src/answers.ts:868` |
 | [`CoderTime`](#interface-CoderTime) | interface | ×3 | ×8 | Where a coder's or documenter's time went by its session, kept with the wave because session files do not outlive it. | `packages/agent-factory/src/answers.ts:735-746` |
@@ -348,7 +348,7 @@ Facts:
 | [`WavesListPartsAnswer`](#interface-WavesListPartsAnswer) | type | ×2 | ×3 | The answer of `waves.list` with `parts`: `version` and the parts named, any other absent. | `packages/agent-factory/src/answers.ts:1326` |
 | [`WorkGraph`](#interface-WorkGraph) | type | ×2 | ×2 |  | `packages/agent-factory/src/answers.ts:683` |
 | [`WorkspaceState`](#interface-WorkspaceState) | type | ×2 | ×5 |  | `packages/agent-factory/src/answers.ts:1423` |
-| [`WorkspaceSync`](#interface-WorkspaceSync) | type | ×2 | ×4 | The answer of `workspaces.sync`; `reinstalled`: the package directories reinstalled. | `packages/agent-factory/src/answers.ts:1484` |
+| [`WorkspaceSync`](#interface-WorkspaceSync) | type | ×2 | ×4 | The answer of `workspaces.sync`; `reinstalled`: the package directories reinstalled. | `packages/agent-factory/src/answers.ts:1486` |
 | [`ArchitectTurnView`](#interface-ArchitectTurnView) | type | ×1 | ×1 | `specifications`: a done turn's contracts per specification, else empty. | `packages/agent-factory/src/answers.ts:593` |
 | [`BRAINSTORM_TEXT_FIELDS`](#interface-BRAINSTORM_TEXT_FIELDS) | constant | ×1 | ×1 | The item fields a slim answer leaves out, per record. | `packages/agent-factory/src/answers.ts:1266-1270` |
 | [`BrainstormGraph`](#interface-BrainstormGraph) | type | ×1 | ×2 |  | `packages/agent-factory/src/answers.ts:643` |
@@ -356,7 +356,7 @@ Facts:
 | [`BrainstormSettledPlan`](#interface-BrainstormSettledPlan) | type | ×1 | ×1 | An ended plan as its closed row shows it. | `packages/agent-factory/src/answers.ts:1272-1283` |
 | [`COMMIT_TITLE_RE`](#interface-COMMIT_TITLE_RE) | constant | ×1 | ×1 | A conventional commit subject: the form the title of a task or wave must have. | `packages/agent-factory/src/answers.ts:187` |
 | [`DecisionOption`](#interface-DecisionOption) | type | ×1 | ×1 | One way to decide an ask; exactly one option of an ask is `recommended: true`. | `packages/agent-factory/src/answers.ts:248` |
-| [`ExplainerState`](#interface-ExplainerState) | interface | ×1 | ×6 | What the explainer of one repository's findings does (`explainers.wake`, `explainers.cleanUp`, `explainers.get`). | `packages/agent-factory/src/answers.ts:1487-1500` |
+| [`ExplainerState`](#interface-ExplainerState) | interface | ×1 | ×6 | What the explainer of one repository's findings does (`explainers.wake`, `explainers.cleanUp`, `explainers.get`). | `packages/agent-factory/src/answers.ts:1489-1502` |
 | [`GateTime`](#interface-GateTime) | type | ×1 | ×2 | Summed over gate facts; parallel gates overlap, so not part of the partition. `failed`: runs a check failed, not those… | `packages/agent-factory/src/answers.ts:895` |
 | [`GraphCommit`](#interface-GraphCommit) | type | ×1 | ×1 | A merged task's commit: git's short hash and its subject line. | `packages/agent-factory/src/answers.ts:629` |
 | [`GraphNodeKind`](#interface-GraphNodeKind) | type | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:622` |
@@ -366,11 +366,11 @@ Facts:
 | [`InsightDay`](#interface-InsightDay) | type | ×1 | ×1 | The waves begun on one UTC day (`YYYY-MM-DD`). `tasks`: merged; `sentBackShare`: of the tasks with recorded rounds,… | `packages/agent-factory/src/answers.ts:1101` |
 | [`InsightFinding`](#interface-InsightFinding) | type | ×1 | ×8 | One notable fact of the recent waves in words, with the comparison behind it. `worse`/`better`: against the baseline;… | `packages/agent-factory/src/answers.ts:1099` |
 | [`InsightLane`](#interface-InsightLane) | type | ×1 | ×1 | One run of a wave on its timeline: ms since the wave began; `endMs` null when its time at work is unknown. | `packages/agent-factory/src/answers.ts:954` |
-| [`MAP_VIEW_ROLES`](#interface-MAP_VIEW_ROLES) | constant | ×1 | ×1 | `orchestrator` is the orchestrator, `coder` every role launched on a task's paths. | `packages/agent-factory/src/answers.ts:1505` |
-| [`MapAgentView`](#interface-MapAgentView) | interface | ×1 | ×1 | `note` only when the map cannot be read: then `parts` is empty. | `packages/agent-factory/src/answers.ts:1512-1520` |
-| [`MapPartKind`](#interface-MapPartKind) | type | ×1 | ×1 | `always`: in every launch context of the role; `on-demand`: in a launch whose goal or task names the directory. | `packages/agent-factory/src/answers.ts:1508` |
-| [`MapViewPart`](#interface-MapViewPart) | type | ×1 | ×2 | One part as the launch context renders it; `path` the directory of an on-demand part, `""` the root and every always… | `packages/agent-factory/src/answers.ts:1510` |
-| [`MapViewRole`](#interface-MapViewRole) | type | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:1506` |
+| [`MAP_VIEW_ROLES`](#interface-MAP_VIEW_ROLES) | constant | ×1 | ×1 | `orchestrator` is the orchestrator, `coder` every role launched on a task's paths. | `packages/agent-factory/src/answers.ts:1507` |
+| [`MapAgentView`](#interface-MapAgentView) | interface | ×1 | ×1 | `note` only when the map cannot be read: then `parts` is empty. | `packages/agent-factory/src/answers.ts:1514-1522` |
+| [`MapPartKind`](#interface-MapPartKind) | type | ×1 | ×1 | `always`: in every launch context of the role; `on-demand`: in a launch whose goal or task names the directory. | `packages/agent-factory/src/answers.ts:1510` |
+| [`MapViewPart`](#interface-MapViewPart) | type | ×1 | ×2 | One part as the launch context renders it; `path` the directory of an on-demand part, `""` the root and every always… | `packages/agent-factory/src/answers.ts:1512` |
+| [`MapViewRole`](#interface-MapViewRole) | type | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:1508` |
 | [`OrchestratorFigures`](#interface-OrchestratorFigures) | interface | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:747-755` |
 | [`OutputTokens`](#interface-OutputTokens) | type | ×1 | ×1 | Output tokens by kind. `reasoning`: as the provider reported it (`usage.reasoning`, 0 when absent); `toolArguments`:… | `packages/agent-factory/src/answers.ts:694` |
 | [`PLAN_MAP_KEYS`](#interface-PLAN_MAP_KEYS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:1333` |
@@ -639,7 +639,7 @@ Data a derivation could not know; `why`: one line.
 
 <a id="interface-WorkspaceView"></a>
 
-**`WorkspaceView`** · `packages/agent-factory/src/answers.ts:1428-1480` · type · ×7 files · ×25 uses
+**`WorkspaceView`** · `packages/agent-factory/src/answers.ts:1428-1482` · type · ×7 files · ×25 uses
 
 ```ts
 export type WorkspaceView
@@ -950,7 +950,7 @@ export type WorkNode
 
 <a id="interface-WorkspacesListAnswer"></a>
 
-**`WorkspacesListAnswer`** · `packages/agent-factory/src/answers.ts:1482` · type · ×4 files · ×5 uses
+**`WorkspacesListAnswer`** · `packages/agent-factory/src/answers.ts:1484` · type · ×4 files · ×5 uses
 
 ```ts
 export type WorkspacesListAnswer
@@ -1776,7 +1776,7 @@ export type WorkspaceState
 
 <a id="interface-WorkspaceSync"></a>
 
-**`WorkspaceSync`** · `packages/agent-factory/src/answers.ts:1484` · type · ×2 files · ×4 uses
+**`WorkspaceSync`** · `packages/agent-factory/src/answers.ts:1486` · type · ×2 files · ×4 uses
 
 ```ts
 export type WorkspaceSync
@@ -1854,7 +1854,7 @@ One way to decide an ask; exactly one option of an ask is `recommended: true`.
 
 <a id="interface-ExplainerState"></a>
 
-**`ExplainerState`** · `packages/agent-factory/src/answers.ts:1487-1500` · interface · ×1 files · ×6 uses
+**`ExplainerState`** · `packages/agent-factory/src/answers.ts:1489-1502` · interface · ×1 files · ×6 uses
 
 ```ts
 export interface ExplainerState
@@ -1950,7 +1950,7 @@ One run of a wave on its timeline: ms since the wave began; `endMs` null when it
 
 <a id="interface-MAP_VIEW_ROLES"></a>
 
-**`MAP_VIEW_ROLES`** · `packages/agent-factory/src/answers.ts:1505` · constant · ×1 files · ×1 uses
+**`MAP_VIEW_ROLES`** · `packages/agent-factory/src/answers.ts:1507` · constant · ×1 files · ×1 uses
 
 ```ts
 export const MAP_VIEW_ROLES
@@ -1960,7 +1960,7 @@ export const MAP_VIEW_ROLES
 
 <a id="interface-MapAgentView"></a>
 
-**`MapAgentView`** · `packages/agent-factory/src/answers.ts:1512-1520` · interface · ×1 files · ×1 uses
+**`MapAgentView`** · `packages/agent-factory/src/answers.ts:1514-1522` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface MapAgentView
@@ -1970,7 +1970,7 @@ export interface MapAgentView
 
 <a id="interface-MapPartKind"></a>
 
-**`MapPartKind`** · `packages/agent-factory/src/answers.ts:1508` · type · ×1 files · ×1 uses
+**`MapPartKind`** · `packages/agent-factory/src/answers.ts:1510` · type · ×1 files · ×1 uses
 
 ```ts
 export type MapPartKind
@@ -1980,7 +1980,7 @@ export type MapPartKind
 
 <a id="interface-MapViewPart"></a>
 
-**`MapViewPart`** · `packages/agent-factory/src/answers.ts:1510` · type · ×1 files · ×2 uses
+**`MapViewPart`** · `packages/agent-factory/src/answers.ts:1512` · type · ×1 files · ×2 uses
 
 ```ts
 export type MapViewPart
@@ -1990,7 +1990,7 @@ One part as the launch context renders it; `path` the directory of an on-demand 
 
 <a id="interface-MapViewRole"></a>
 
-**`MapViewRole`** · `packages/agent-factory/src/answers.ts:1506` · type · ×1 files · ×1 uses
+**`MapViewRole`** · `packages/agent-factory/src/answers.ts:1508` · type · ×1 files · ×1 uses
 
 ```ts
 export type MapViewRole

@@ -2,6 +2,22 @@
 
 # 2026-12-27
 
+## feat(diff): choose the start of a diff and keep a queued /compact
+
+*Interactive session*
+
+- A `/compact` queued with `Alt+Enter` now runs even if you switch to another session before the agent is done. If it fails, you see the error when you open that session again
+- The changes view lets you choose the start: **Target branch** (default) shows only this work, **Session start** also shows what was merged in since. Both include uncommitted changes
+- The choice appears for factory tasks that have not landed, and for sessions opened from now on
+- Factory task titles stay readable with both sidebars open, and long headings are cut to one line where intended
+
+<details><summary>What changed</summary>
+
+- `tasks.diff` takes `since` (`target` or `start`), and workspaces record the commit they started from
+- Headings and paragraphs use `text-wrap-style`, so that `truncate` works on them
+
+</details>
+
 ## feat(skills): add analyze-performance skill and fix the views benchmark
 
 *Interactive session*

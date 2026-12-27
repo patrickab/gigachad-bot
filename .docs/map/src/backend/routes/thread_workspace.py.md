@@ -59,7 +59,7 @@ Facts:
 | [`RenameWorkspace`](#interface-RenameWorkspace) | class | ×0 | ×0 | The new name of the workspace's branch. | `src/backend/routes/thread_workspace.py:60-63` |
 | [`ThreadWorkspaceState`](#interface-ThreadWorkspaceState) | class | ×0 | ×0 | A thread's workspace (None: it has none) and its preview (None: no workspace, no preview offered, or ended). | `src/backend/routes/thread_workspace.py:66-70` |
 | [`get_workspace`](#interface-get_workspace) | function | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:82-83` |
-| [`get_workspace_diff`](#interface-get_workspace_diff) | function | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:139-147` |
+| [`get_workspace_diff`](#interface-get_workspace_diff) | function | ×0 | ×0 | The workspace's code, uncommitted work included, against its target or the commit it started on. | `src/backend/routes/thread_workspace.py:139-151` |
 | [`post_keep_preview`](#interface-post_keep_preview) | function | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:115-116` |
 | [`post_land`](#interface-post_land) | function | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:94-97` |
 | [`post_rename`](#interface-post_rename) | function | ×0 | ×0 |  | `src/backend/routes/thread_workspace.py:101-104` |
@@ -122,11 +122,13 @@ async def get_workspace(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceSt
 
 <a id="interface-get_workspace_diff"></a>
 
-**`get_workspace_diff`** · `src/backend/routes/thread_workspace.py:139-147` · function · ×0 files · ×0 uses
+**`get_workspace_diff`** · `src/backend/routes/thread_workspace.py:139-151` · function · ×0 files · ×0 uses
 
 ```python
-async def get_workspace_diff(thread_id: OwnedThread, pool: Pool) -> TaskDiff
+async def get_workspace_diff(thread_id: OwnedThread, pool: Pool, since: DiffStart = "target") -> TaskDiff
 ```
+
+The workspace's code, uncommitted work included, against its target or the commit it started on.
 
 <a id="interface-post_keep_preview"></a>
 

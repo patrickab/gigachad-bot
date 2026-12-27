@@ -1442,6 +1442,8 @@ export type WorkspaceView = {
   state: WorkspaceState;
   /** The commit of `target` last merged in. */
   base: string;
+  /** The commit its branch started on, kept when a released workspace is gone on with; absent in one opened by an older release. */
+  startCommit?: string;
   /** Commits on `target` not yet merged in. */
   behind: number;
   /** Set while the worktree holds conflict markers from a sync, or the branch's commits conflict with `target`. */

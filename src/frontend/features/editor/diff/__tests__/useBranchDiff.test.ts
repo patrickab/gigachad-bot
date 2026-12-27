@@ -149,6 +149,19 @@ describe("useBranchDiff", () => {
     expect(hook.result.current.files).toHaveLength(2)
   })
 
+  it("drops the files of the former diff when another one is read, also when that fails", async () => {
+    read.mockResolvedValueOnce(diff(MODIFIED))
+    let fail: (reason: Error) => void = () => {}
+    const other = () => new Promise<BranchChanges>((_, reject) => { fail = reject })
+    const hook = renderHook((props) => useBranchDiff(props.read, 0, true), { initialProps: { read: read as () => Promise<BranchChanges> } })
+    await waitFor(() => expect(hook.result.current.files).toHaveLength(1))
+
+    hook.rerender({ read: other })
+    expect(hook.result.current.files).toBeUndefined()
+    fail(new Error("the start commit is gone"))
+    await waitFor(() => expect(hook.result.current).toEqual({ files: [], error: "the start commit is gone" }))
+  })
+
   it("reports a failed read and keeps the files it has", async () => {
     read.mockResolvedValueOnce(diff(MODIFIED)).mockRejectedValueOnce(new Error("the worktree of task t1 is gone (/w/t1)"))
     const hook = renderDiff()

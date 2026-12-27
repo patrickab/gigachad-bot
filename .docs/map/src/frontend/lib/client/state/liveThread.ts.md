@@ -58,7 +58,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`LiveThreadState`](#interface-LiveThreadState) | interface | ×19 | ×62 |  | `src/frontend/lib/client/state/liveThread.ts:65-76` |
-| [`liveThread`](#interface-liveThread) | function | ×17 | ×20 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:125-132` |
+| [`liveThread`](#interface-liveThread) | function | ×17 | ×21 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:125-132` |
 | [`LiveNotice`](#interface-LiveNotice) | interface | ×1 | ×1 | A notice shown live, as a toast: from the harness or a tool server. | `src/frontend/lib/client/state/liveThread.ts:58-63` |
 | [`LiveThread`](#interface-LiveThread) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/liveThread.ts:78-88` |
 | [`seedThreadSummary`](#interface-seedThreadSummary) | function | ×1 | ×2 | Show `summary` for its thread until the first read answers, when none is read yet. | `src/frontend/lib/client/state/liveThread.ts:140-143` |
@@ -76,7 +76,7 @@ export interface LiveThreadState
 
 <a id="interface-liveThread"></a>
 
-**`liveThread`** · `src/frontend/lib/client/state/liveThread.ts:125-132` · function · ×17 files · ×20 uses
+**`liveThread`** · `src/frontend/lib/client/state/liveThread.ts:125-132` · function · ×17 files · ×21 uses
 
 ```ts
 export function liveThread(threadId: string): LiveThread

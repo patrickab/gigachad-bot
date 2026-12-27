@@ -398,6 +398,13 @@
           "type": "string",
           "description": "A task's key in its wave"
         },
+        "since": {
+          "enum": [
+            "target",
+            "start"
+          ],
+          "description": "Compare with the target branch (default) or the commit the task started on; a merged task always shows its merge commit"
+        },
         "paths": {
           "type": "array",
           "items": {

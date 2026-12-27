@@ -25,7 +25,7 @@ import { settingsSchema, TASK_TIERS, WAVE_TIERS } from "../base/settings.ts";
 import { isFinal } from "../task/state.ts";
 import { TASK_BODY_PROPERTIES } from "../task/task-shape.ts";
 import { ANSWER_MAX_BYTES, diffPage, textPage } from "../task/diff-pages.ts";
-import { taskDiff } from "../task/task-steps.ts";
+import { DIFF_STARTS, taskDiff } from "../task/task-steps.ts";
 import { briefText, messageBlocks, type MessageBlock } from "../detail-text.ts";
 import { currentTasks, taskTimeline, tasksIn } from "../task/task-views.ts";
 import { fromParam } from "../plan/brainstorm.ts";
@@ -217,13 +217,14 @@ export const TASKS = namespace({
       params: {
         id: TASK_ID,
         ...TASK_BY_KEY,
+        since: opt(oneOf(DIFF_STARTS, { description: "Compare with the target branch (default) or the commit the task started on; a merged task always shows its merge commit" })),
         paths: opt(arr(str(), { description: "Read the patch of only these files or directories" })),
         part: opt(int({ minimum: 1, description: "Read this part of the patch; a long one has several" })),
       },
       mutates: false,
       run: async (params) => {
         const { paths, part } = params;
-        const diff = await taskDiff(await findTask(await namedTaskId(params, "tasks.diff")));
+        const diff = await taskDiff(await findTask(await namedTaskId(params, "tasks.diff")), params.since);
         const page = paths === undefined && part === undefined ? undefined : diffPage({ paths: diff.paths, patch: diff.diff }, { paths, part });
         return page === undefined ? diff : { ...diff, page };
       },

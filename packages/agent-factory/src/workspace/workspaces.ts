@@ -65,6 +65,8 @@ export interface WorkspaceRecord {
   fullRun?: FullRun | null;
   /** Its agents hold a lock while a turn runs (`workspace-turns.ts`); absent: nobody can tell, so only they sync it. */
   announcesTurns?: true;
+  /** The commit the branch started on, taken over from the workspace it goes on with; absent in a record of an older release. */
+  startCommit?: string;
   /** The branch's tip at the release: where its work is found once the branch was renamed; absent before. */
   releasedTip?: string;
   createdAt: string;
@@ -280,8 +282,11 @@ export async function openWorkspace(input: { repo: string; title: string; owner?
   await requireTarget(repo, target);
   const earlier = input.from === undefined ? null : await releasedWorkspace(input.from, repo);
   const id = crypto.randomUUID();
-  const { branch, start } = await continuedBranch(earlier, { branch: `workspace-${short(id)}`, start: `refs/heads/${target}` });
-  return forkCentral({ kind: "chat", id, repo, branch, target, base: start, rules: RULES.chat }, async ({ worktree }) => {
+  const fresh = { branch: `workspace-${short(id)}`, start: `refs/heads/${target}` };
+  const { branch, start } = await continuedBranch(earlier, fresh);
+  // A commit, not the ref: the target may move before the branch exists.
+  const startCommit = start === fresh.start ? await git(runCommand, repo, ["rev-parse", fresh.start]) : earlier?.startCommit;
+  return forkCentral({ kind: "chat", id, repo, branch, target, base: start === fresh.start ? startCommit! : start, rules: RULES.chat }, async ({ worktree }) => {
     const record: WorkspaceRecord = {
       id,
       repo,
@@ -294,6 +299,7 @@ export async function openWorkspace(input: { repo: string; title: string; owner?
       conflict: null,
       lastLand: null,
       review: null,
+      ...(startCommit === undefined ? {} : { startCommit }),
       ...(earlier?.commitMessage ? { commitMessage: earlier.commitMessage } : {}),
       ...(earlier?.changelog ? { changelog: earlier.changelog } : {}),
       createdAt: new Date().toISOString(),
