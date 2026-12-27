@@ -25,7 +25,7 @@ Provides:
 - The tmux socket and session of a thread's running terminal processes, null when none runs, for the backend's floating terminal
 - The zettelkasten's routes under `/zettelkasten`
 - Each request to the main port runs under the trace of its `X-Trace-Id`, so engine calls are recorded with it
-- Perf records of event-loop stalls, when started as the process entry with an instance set
+- Perf records of event-loop stalls and samples of the loop's lag, when started as the process entry with an instance set
 
 Invariants:
 - Every route, health and sockets included, passes the origin and token check first; the gateway token opens the model gateway's `/v1/*` only
@@ -49,7 +49,7 @@ Facts:
 - The config versions file is named for Pi so that versions recorded under the retired engine never count as applied
 - `/logins/renew` is answered here, before the shared sign-in flow of `logins.ts` sees a request
 - `Bun.spawn` without `env` still hands a child the removed GIGACHAD_PERF_INSTANCE: a child that could record needs `env: process.env`
-- The exported `watchEventLoop` here logs stalls over one second; the recorder's watch of the same name, imported as `recordEventLoopStalls`, records them from 200 ms
+- The exported `watchEventLoop` here logs stalls over one second; the recorder's watch of the same name, imported as `recordEventLoopLag`, records stalls from 200 ms and samples of the tick lag
 
 ## Directory
 

@@ -22,7 +22,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from backend import request_records
+from backend import machine_samples, request_records
 from backend.http_plumbing import TransferMiddleware, widen_socket_compression
 from backend.routes import (
     architecture,
@@ -141,13 +141,14 @@ def start_background_jobs() -> BackgroundJobs:
     jobs.start("task-scheduler", task_scheduler.run_forever(pool, fires_due=not is_preview()))
     if not is_preview():
         # These end real previews, start plans or threads in the user's real repositories or parse every session file into a
-        # fresh database.
+        # fresh database. The machine is sampled by the backends that start previews.
         jobs.start("preview-cleanup", preview_cleanup.clean_up_forever())
         jobs.start("app-slot-upkeep", preview_cleanup.maintain_app_slots_forever())
         jobs.start("spare-threads", spare_threads.keep_forever(pool))
         jobs.start("plan-starts", plan_starts.sweep_forever())
         jobs.start("usage-refresh", usage_report.refresh_forever(pool))
         jobs.start("perf-compaction", request_records.compact_forever())
+        jobs.start("machine-samples", machine_samples.sample_forever())
         if is_production() or is_development():  # only reads from the other hosts
             jobs.start("usage-sync", usage_sync.pull_forever(pool))
         if is_production():  # exchanges with the other hosts

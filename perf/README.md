@@ -1,6 +1,6 @@
 # perf
 
-Records how long the app's work takes and how many bytes it moves, and answers where the time goes.
+Records how long the app's work takes, how many bytes it moves and what the machine was doing meanwhile, and answers where the time goes.
 
 ## What is recorded
 
@@ -9,18 +9,65 @@ Records how long the app's work takes and how many bytes it moves, and answers w
 | `http.request` | each request, per route template | backend |
 | `ws.sent` | socket messages, summed per type and minute | backend |
 | `loop.stall` | the event loop blocked for 200 ms or more | backend, genai-host, Pi service |
+| `db.query` | a database statement of 50 ms or more, named `<VERB> <table>` | backend |
+| `db.wait` | a wait of 50 ms or more for a connection of the pool | backend |
 | `child.git`, `child.factory` | git and factory commands | backend |
 | `model.*` | waits for a model | backend, Pi service |
 | `engine.call`, `pi.call`, `search` | engine methods, phases of a session search | genai-host, Pi service |
 | `session` | the steps of starting a session | backend, Pi service |
 | `browser.*` | what the user waits for in the page, see [The web page](#the-web-page) | web page |
 | `bench.*` | benchmark runs | benchmarks |
+| `sample.machine` | about every 10 s: load, pressure, memory, disk, processes by kind, agents | one backend per machine |
+| `sample.loop` | about every 10 s: the lag of the process's event loop | backend, genai-host, Pi service |
+| `sample.agents` | about every 10 s: each agent session with a Pi process and its state | Pi service |
 
-- **Never recorded**: user text, paths, queries, secrets. A `name` is a route template, method, action, message type or phase, and `detail` holds only such values, ids, numbers and flags
+- **Never recorded**: user text, paths, queries, secrets. A `name` is a route template, method, action, message type, phase or other fixed value, and `detail` holds only names, ids, numbers and flags, in samples also as nested lists and maps
 - One record per event: `at` (its end), `instance` (`production`, `dev`, `preview`, `agent`: caused by an agent's browser outside a preview), `commit`, `area`, `name`, `ms`, `bytes`, `count`, `outcome`, `trace`, `detail`. `perf/store.py` adds `date` and `source`
 - Model time stands only in `model.*`: a request's `ms` leaves out the model time it awaited
 - Cost of recording: about 25 µs of CPU per request (0.1 to 0.5 % of a data route, about 3.5 % of `/healthz`), 4 to 5 µs per socket message
 - A process records only when its entry starts recording and knows its instance. The launchers (`run-backend.sh`, `run-genai-host.sh`, `run-pi-engine.sh`) and previews set `GIGACHAD_PERF_INSTANCE`; tests, commands and agents' shells record nothing
+
+### Samples
+
+A `sample.*` record is a state, not an event: no `ms`, `bytes` or `trace`, everything in `detail`.
+
+- It tells of the interval that ends at its `at`, of `detail.interval_ms` length: an event belongs to the first sample at or after its end, at most 15 s later
+- A figure that could not be read is missing, never 0. The first reading of a process writes no sample
+- Rankings, counts and comparisons leave samples out unless `--area sample` asks for them
+- Which agents ran stands in `sample.machine` and `sample.agents` only, joined by the session `id` and time:
+  - `sample.machine`: `id`, `role` (from the factory's records, else `session`), CPU and memory of every Pi agent process, idle ones too. A terminal Pi can lack an `id`
+  - `sample.agents`: `id` and `state` as it is at `at`, not over the interval: `idle`, `waiting` (for the model), `thinking`, `writing`, `calling`, `tools` (a tool runs), `retrying`, `compacting`. The report shows `thinking`, `writing` and `calling` as `streaming`
+- `sample.loop`: `max_lag_ms` and `mean_lag_ms`, by how much the loop's 50 ms ticks came late. Stalls count in it too
+- `sample.machine` is written by the one backend that holds `machine-sample.lock` in the data folder, never by a preview's. It covers every instance on the machine, whatever `instance` the record carries
+
+| `sample.machine` `detail` | Holds |
+|---|---|
+| `cores`, `load_1m`, `cpu_busy_ms` | `cpu_busy_ms` sums all cores, without idle and iowait |
+| `cpu_stalled_share`, `memory_stalled_share`, `io_stalled_share` | 0 to 1 of the interval in which some work waited for it (`/proc/pressure`) |
+| `memory_total_bytes`, `memory_available_bytes`, `swap_used_bytes` | levels at `at` |
+| `swap_in_bytes`, `swap_out_bytes`, `disk_read_bytes`, `disk_write_bytes` | moved during the interval; disk: physical disks only |
+| `kinds` | per process kind: `processes`, `cpu_ms`, `rss_bytes`, `read_bytes`, `write_bytes`, `read_call_bytes` (also from the page cache or a pipe) |
+| `busiest_outside` | the 5 other programs with the most CPU, by program name only |
+| `agents` | `id`, `role`, `cpu_ms`, `rss_bytes` |
+
+The kinds are `backend`, `genai_host`, `pi_service`, `frontend`, `agent`, `agent_tools`, `factory_cli`, `factory`, `gates`, `git`, `docker`, `browser` and `outside`; which process counts where is decided in [`src/backend/machine_samples.py`](../src/backend/machine_samples.py).
+
+### Database records
+
+- Only statements and waits through the process-wide pool (`src/lib/storage/postgres_pool.py`): not `cursor.stream()`, server-side cursors or connections outside it, such as `LISTEN`
+- Never the statement or its values. The table name comes from a simple pattern: `EXTRACT(... FROM column)` before the real `FROM` names the column
+- `COMMIT`, `ROLLBACK`, `BEGIN` and savepoints are recorded too. A slow `BEGIN` also counts in the first statement's time
+- `COPY` includes the time the caller takes to feed or read the rows; `db.wait` includes the pool's health check
+
+### Cost of the samples and database records
+
+| What | CPU | Size |
+|---|---|---|
+| `sample.machine` (20 cores, 23 to 24 agents) | 15 ms a sample at 800 to 880 processes, 20 to 30 ms at 1,300 to 1,440: about 0.15 % of one core | about 4.5 kB a record, 39 MB raw a day (calculated), about 5 MB compacted (extrapolated from 29 records) |
+| the Pi service's two samples (microbenchmark, 15 agents) | about 34 µs a pair; not measured: the work per 50 ms tick, a live service | a day: 9.8 MB raw `sample.agents`, 1.8 MB `sample.loop` |
+| `db.*` | about 1 µs per statement below the threshold | a record only from 50 ms on |
+
+- Not measured: the cost of the backend's `sample.loop`, and the lag the sampling thread adds to that backend's event loop
 
 ## The web page
 
@@ -85,13 +132,33 @@ Run from a checkout or release. All days are UTC.
    - `--against-commit <commit>` compares with that commit's records instead, without a change of totals: the periods differ in length
    - `+-bytes` compares bytes per event, so a figure measured or sent more often does not count as grown
    - The `load` column marks a p95 that is at least 1.5 times the p95 without the events under load: it comes from the machine, not the code
-   - The machine counts as loaded from a `cpuStalledShare` of 0.3 in the agent factory's samples, which exist only while the factory runs; an event without a sample counts as not loaded
+   - The machine counts as loaded from a CPU stalled share of 0.3, in `sample.machine` or in the agent factory's samples. The factory's exist only while it runs and are the only ones of older days
+   - The sample count of the header counts both sources; an event without a sample counts as not loaded
 2. **Narrow**: add `--area` (includes the areas below it) and `--name` (part of a name). `--browser` takes `--name`, but neither `--area` nor `--trace`
 3. **Look inside one action**: `--trace <id>` lists its records of all processes in order, with their `detail`
    - The id is the answer's `X-Trace-Id` header, or the `trace` of a record ([load the data](#load-the-data)); a slow interaction's record leads to the server's work for it
+   - It also tells the machine's state when its longest record ended
+4. **Slowest single events**: `--slowest --area http.request` lists the 20 slowest, each with CPU, stalls and the two busiest kinds of processes at its end
+   - Without `--area`, model calls of minutes lead the list
+   - `--from`, `--to`, `--name` and `--instance` narrow it; previews and agents' browsers are left out by default
+5. **What ran at a time**: `--at "2026-12-27 18:04"` (or with seconds), Europe/Berlin
+   - Machine, processes by kind, busiest other programs, agents with role and state, lag of each event loop, and the 15 slowest events that ran within 15 s of it
+   - Shows every instance; `--instance`, `--area` and `--name` narrow only the event list
+   - A time the clock skipped in spring is refused; one that comes twice in autumn is read as the first
+
+- `--at`, `--slowest`, `--trace` and `--against-commit` exclude each other; `--at` takes no `--from` or `--to`; `--browser` takes neither `--at` nor `--slowest`
+- `--area sample` ranks nothing: it lists the samples with their counts. For their figures use `--at` or [load them](#join-records-with-the-samples)
 
 ### How to read the figures
 
+- `--from` and `--to` are UTC days, as the files are cut there; the header names their Berlin range. Clock times of `perf.report` and `--at` are Europe/Berlin; `perf.follow` prints UTC days
+- `no sample`: none within 15 s after the time, e.g. on days with only the factory's samples, which feed the `load` mark alone
+- The kinds of `sample.machine` mislead about short commands:
+  - `git` and `factory_cli` are far too low: most such commands live under 10 s (5 minutes: 1,766 git commands recorded, 9 git processes sampled). Read `child.git` and `child.factory` for the backend's own commands
+  - The CPU of a command that ended between two samples counts for the kind of the program that waited for it, e.g. `agent`, `factory`, `backend` or `gates`
+  - A detached process that ended between two samples counts as `outside`, program `systemd`: a high `systemd` mostly means such processes, and which ones is unknown
+  - A kind without a process at that moment is not listed, although one may have run in the interval
+- `rss_bytes` counts shared memory once per process: kinds do not add up to the used memory. Their CPU adds up to about 98 % of `cpu_busy_ms`
 - `ms` of an event stream ends at its first byte, and it has no `bytes`
 - HTTP `bytes` are counted after compression, socket `bytes` before it
 - `(no route)` covers what no route matched: UI files, preflights, requests refused before routing
@@ -171,6 +238,59 @@ slowest = (
 - A record with `count` above 1 holds sums in `ms` and `bytes`: leave it out of percentiles
 - `scan_summary` gives the daily summaries, also of days whose records are gone
 
+### Join records with the samples
+
+The slowest requests of a day, the machine beside each, and the agents with their role and state:
+
+```python
+from datetime import date, timedelta
+
+import polars as pl
+
+from perf.store import scan_records
+
+day = date(2026, 12, 27)  # a UTC day
+reach = timedelta(seconds=15)
+records = scan_records(day, day + timedelta(days=1))  # the samples of the last events lie in the next day
+
+
+def samples(area, **fields):
+    of_area = records.filter(pl.col("area") == area)
+    return of_area.select("at", pl.col("detail").str.json_decode(pl.Struct(fields))).unnest("detail").sort("at")
+
+
+agent_fields = {"id": pl.String, "role": pl.String, "cpu_ms": pl.Int64, "rss_bytes": pl.Int64}
+machine = samples(
+    "sample.machine",
+    interval_ms=pl.Float64,
+    cores=pl.Int64,
+    cpu_busy_ms=pl.Float64,
+    cpu_stalled_share=pl.Float64,
+    agents=pl.List(pl.Struct(agent_fields)),
+)
+states = samples("sample.agents", agents=pl.List(pl.Struct({"id": pl.String, "state": pl.String})))
+states = states.explode("agents").unnest("agents").drop_nulls("id")
+
+events = (
+    records.filter(pl.col("at").dt.date() == day, pl.col("area") == "http.request", pl.col("count") == 1)
+    .filter(pl.col("instance") == "production")
+    .select("at", "name", "ms", "trace")
+    .sort("at")
+)
+# Each event with the first machine sample at or after its end, whichever instance wrote it
+beside = events.join_asof(machine, on="at", strategy="forward", tolerance=reach)
+slowest = beside.sort("ms", descending=True).head(10).with_columns(
+    time=pl.col("at").dt.convert_time_zone("Europe/Berlin"),
+    cpu_busy=pl.col("cpu_busy_ms") / (pl.col("interval_ms") * pl.col("cores")),
+)
+print(slowest.select("time", "name", "ms", "cpu_busy", "cpu_stalled_share").collect())
+
+# Role, CPU and memory come from the machine's sample, the state from the Pi service's, joined by id
+agents = slowest.select("at", "trace", "agents").explode("agents").drop_nulls("agents").unnest("agents").sort("at")
+agents = agents.join_asof(states, on="at", by="id", strategy="forward", tolerance=reach, check_sortedness=False)
+print(agents.select("trace", "id", "role", "state", "cpu_ms", "rss_bytes").collect())
+```
+
 ## Benchmarks
 
 `uv run python -m perf.bench.<name>` measures one wait or size on demand, prints a table and records it as `bench.<name>`. `--help` lists the options.
@@ -218,6 +338,7 @@ record("index", "hit", bytes=size)
 ```
 
 - `tally(area, name, bytes)` for frequent events: one record per minute
+- A state at a time, not an event, gets an area below `sample.` and no `ms`: reports then leave it out. Its `detail` may nest lists and maps
 - `model_wait("model.<kind>", name)` for a wait for a model, so that the request's own time leaves it out. `measure` does not subtract it
 - Do not change a `detail` map after passing it to `record`: it is read at the next write, about a second later
 

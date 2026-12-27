@@ -74,7 +74,7 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`database_url`](src/lib/storage/db_schema.py.md#interface-database_url) | function | ×1 | ×1 | Return an explicit URL or the required runtime configuration value. | `src/lib/storage/db_schema.py:40-47` |
 | [`document_folder`](src/lib/content/workbench.py.md#interface-document_folder) | function | ×1 | ×1 | The folder of document *stem* of project *slug*, ValueError for an empty, nested or hidden segment or a control… | `src/lib/content/workbench.py:58-60` |
 | [`dump_json`](src/lib/foundation/json_io.py.md#interface-dump_json) | function | ×1 | ×1 | Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueError when a text cannot be encoded. | `src/lib/foundation/json_io.py:21-27` |
-| [`get_postgres_pool`](src/lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×1 | ×1 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:21-33` |
+| [`get_postgres_pool`](src/lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×1 | ×1 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:111-125` |
 | [`git_text`](src/lib/foundation/git.py.md#interface-git_text) | function | ×1 | ×3 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/foundation/git.py:71-84` |
 | [`install_stand_in`](src/lib/previews/preview_plans.py.md#interface-install_stand_in) | function | ×1 | ×1 | Write the stand-in for the factory's CLI *command*, its two factory homes, what it runs with, and last the command… | `src/lib/previews/preview_plans.py:252-285` |
 | [`is_canvas_key`](src/lib/content/canvas_store.py.md#interface-is_canvas_key) | function | ×1 | ×3 |  | `src/lib/content/canvas_store.py:110-111` |
@@ -300,7 +300,7 @@ def dump_json(data: dict[str, Any] | list[Any]) -> bytes
 
 Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueError when a text cannot be encoded.
 
-**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:21-33` · function · ×1 files · ×1 uses
+**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:111-125` · function · ×1 files · ×1 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool

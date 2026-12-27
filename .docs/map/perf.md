@@ -1,12 +1,12 @@
 # `perf`
 
-Records how long the app's work takes, keeps the measurements by day and reports and benchmarks where time goes.
+Records the app's timings and the machine's state, keeps them by day, and reports and benchmarks where time goes.
 
-The measurements show which waits and sizes of the app are worth improving and how they change between commits. They lie outside the repository, in one folder per machine: raw lines per day, and for each compacted day a compressed file of records and one of daily summaries. A process of the app writes its own raw file once its start code turns recording on and names which instance of the app it is; without that nothing is recorded.
+The measurements show which waits and sizes of the app are worth improving and how they change between commits. They lie outside the repository, in one folder per machine: raw lines per day, and for each compacted day a compressed file of records and one of daily summaries. A process of the app writes its own raw file once its start code turns recording on and names which instance of the app it is; without that nothing is recorded. Besides events, processes record samples, a state taken about every 10 seconds, such as the machine's load and processes, the lag of an event loop or which agent sessions run, so that a slow event can be explained by its moment.
 
 A recorded call only appends to memory, and about once a second the lines go to the process's file of the current day; what cannot be written is dropped and counted. The backend also records what the browser page measured, and marks what an agent's browser caused with an instance of its own, except in a preview. Compaction, a command the backend starts regularly, turns each finished day's raw files into the two compressed files, deletes the raw files only after both are in place, and removes the records of days beyond an age or total size limit while their summaries stay. Reading merges raw lines and compacted records, so a caller asks for dates and need not know which form a day has.
 
-On top of that, one report command ranks what took the most time and another follows one figure over the commits; unless an instance is asked for, both leave out previews and agents' browsers. With `--browser` the report shows what the user felt instead: it splits each wait into page, network, backend, engine and model by joining the page's record with the server records of the same trace. The benchmarks in `bench/` measure chosen waits and sizes on demand and record them like any other measurement; one of them instead drives a browser through the app and checks that the page's own records arrive. `README.md` explains how to use all of it and how to add a measurement.
+On top of that, one report command ranks what took the most time, leaving samples out unless asked for, and another follows one figure over the commits; unless an instance is asked for, both leave out previews and agents' browsers, except that the report of one trace or one moment shows every instance. With `--at` or `--slowest` the report puts events beside the samples of their time, and with `--browser` it shows what the user felt instead: it splits each wait into page, network, backend, engine and model by joining the page's record with the server records of the same trace. The benchmarks in `bench/` measure chosen waits and sizes on demand and record them like any other measurement; one of them instead drives a browser through the app and checks that the page's own records arrive. `reports/` holds written reports of performance rounds, and `README.md` explains how to use all of it and how to add a measurement.
 
 ## Boundaries
 
@@ -33,6 +33,7 @@ On top of that, one report command ranks what took the most time and another fol
 | [`browser_report.py`](perf/browser_report.py.md) | Answer what the user felt: `uv run python -m perf.report --browser`, in about 60 lines. |
 | [`compact.py`](perf/compact.py.md)               | Turn every finished day of raw performance records into Parquet and limit how much detail is kept. |
 | [`follow.py`](perf/follow.py.md)                 | Follow one figure over time and name the commits where it jumped: `uv run python -m perf.follow --area A --name N`. |
+| [`moment_report.py`](perf/moment_report.py.md)   | Answer what the machine was doing at a time: `--at`, `--slowest` and the machine's line of `--trace` of `perf.report`. |
 | [`package.json`](perf/package.json.md)           | ? |
 | [`recorder.py`](perf/recorder.py.md)             | Records what the app's Python processes measure, as JSON lines that `perf/store.py` reads. |
 | [`recorder.ts`](perf/recorder.ts.md)             | Records what the app's TypeScript processes spend their time on, as JSON lines the perf reports read. |
@@ -52,22 +53,24 @@ On top of that, one report command ranks what took the most time and another fol
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`record`](perf/recorder.py.md#interface-record) | function | ×3 | ×3 | Record one event that ended *at*, by default now. | `perf/recorder.py:276-307` |
-| [`Action`](perf/recorder.py.md#interface-Action) | class | ×2 | ×1 | What one user action, such as a request, causes: `model_ms` is the time it waited for models. | `perf/recorder.py:92-113` |
+| [`record`](perf/recorder.py.md#interface-record) | function | ×4 | ×5 | Record one event that ended *at*, by default now. | `perf/recorder.py:282-313` |
+| [`Action`](perf/recorder.py.md#interface-Action) | class | ×2 | ×1 | What one user action, such as a request, causes: `model_ms` is the time it waited for models. | `perf/recorder.py:93-114` |
 | [`Outcome`](perf/recorder.py.md#interface-Outcome) | constant | ×2 | ×2 |  | `perf/recorder.py:32` |
-| [`action`](perf/recorder.py.md#interface-action) | function | ×2 | ×1 | Make *trace* the current one for the block, a new one when it is None or invalid. | `perf/recorder.py:344-353` |
-| [`start_recording`](perf/recorder.py.md#interface-start_recording) | function | ×2 | ×1 | Record from now on, as *instance* or the one the environment names; without one recording stays off. | `perf/recorder.py:247-263` |
-| [`stop_recording`](perf/recorder.py.md#interface-stop_recording) | function | ×2 | ×1 | Write what is buffered and stop. | `perf/recorder.py:266-273` |
-| [`tally`](perf/recorder.py.md#interface-tally) | function | ×2 | ×1 | Count a frequent event: one record per minute, area and name holds the sums. | `perf/recorder.py:310-314` |
+| [`action`](perf/recorder.py.md#interface-action) | function | ×2 | ×1 | Make *trace* the current one for the block, a new one when it is None or invalid. | `perf/recorder.py:350-359` |
+| [`data_dir`](perf/recorder.py.md#interface-data_dir) | function | ×2 | ×2 | The folder all instances of this machine record into. | `perf/recorder.py:240-245` |
+| [`is_recording`](perf/recorder.py.md#interface-is_recording) | function | ×2 | ×1 | Whether records are kept: a caller whose record takes work to make asks first. | `perf/recorder.py:277-279` |
+| [`start_recording`](perf/recorder.py.md#interface-start_recording) | function | ×2 | ×1 | Record from now on, as *instance* or the one the environment names; without one recording stays off. | `perf/recorder.py:248-264` |
+| [`stop_recording`](perf/recorder.py.md#interface-stop_recording) | function | ×2 | ×1 | Write what is buffered and stop. | `perf/recorder.py:267-274` |
+| [`tally`](perf/recorder.py.md#interface-tally) | function | ×2 | ×1 | Count a frequent event: one record per minute, area and name holds the sums. | `perf/recorder.py:316-320` |
 | [`Detail`](perf/recorder.py.md#interface-Detail) | constant | ×1 | ×0 |  | `perf/recorder.py:33` |
+| [`DetailValue`](perf/recorder.py.md#interface-DetailValue) | unknown | ×1 | ×0 |  | `perf/recorder.py` |
 | [`Instance`](perf/recorder.py.md#interface-Instance) | constant | ×1 | ×0 |  | `perf/recorder.py:31` |
-| [`PerfRecord`](perf/recorder.py.md#interface-PerfRecord) | class | ×1 | ×0 | One line of a raw file. `ms` and `bytes` are sums when `count` is given; `ms` leaves out awaited model time. | `perf/recorder.py:47-60` |
-| [`current_trace`](perf/recorder.py.md#interface-current_trace) | function | ×1 | ×0 | The trace of the enclosing action, also in a thread `asyncio.to_thread` started. | `perf/recorder.py:356-359` |
-| [`data_dir`](perf/recorder.py.md#interface-data_dir) | function | ×1 | ×0 | The folder all instances of this machine record into. | `perf/recorder.py:239-244` |
-| [`measure`](perf/recorder.py.md#interface-measure) | function | ×1 | ×0 | Record how long the block takes; what it puts into the yielded dict joins *detail*. | `perf/recorder.py:318-332` |
-| [`model_wait`](perf/recorder.py.md#interface-model_wait) | function | ×1 | ×0 | `measure` a wait for a model, *area* starting with `model.`, and add it to the enclosing action. | `perf/recorder.py:336-340` |
+| [`PerfRecord`](perf/recorder.py.md#interface-PerfRecord) | class | ×1 | ×0 | One line of a raw file. `ms` and `bytes` are sums when `count` is given; `ms` leaves out awaited model time. | `perf/recorder.py:48-61` |
+| [`current_trace`](perf/recorder.py.md#interface-current_trace) | function | ×1 | ×0 | The trace of the enclosing action, also in a thread `asyncio.to_thread` started. | `perf/recorder.py:362-365` |
+| [`measure`](perf/recorder.py.md#interface-measure) | function | ×1 | ×0 | Record how long the block takes; what it puts into the yielded dict joins *detail*. | `perf/recorder.py:324-338` |
+| [`model_wait`](perf/recorder.py.md#interface-model_wait) | function | ×1 | ×0 | `measure` a wait for a model, *area* starting with `model.`, and add it to the enclosing action. | `perf/recorder.py:342-346` |
 
-**`record`** · `perf/recorder.py:276-307` · function · ×3 files · ×3 uses
+**`record`** · `perf/recorder.py:282-313` · function · ×4 files · ×5 uses
 
 ```python
 def record(
@@ -80,7 +83,7 @@ def record(
     outcome: Outcome = "ok",
     trace: str | None = None,
     at: datetime | None = None,
-    detail: Detail | None = None,
+    detail: Mapping[str, DetailValue] | None = None,
     is_agent: bool = False,
 ) -> None
 ```
@@ -92,12 +95,12 @@ Parameters
 trace : str | None
     str -> this trace, left out when it is not a valid one
     None -> the current trace
-detail : Detail | None
+detail : Mapping[str, DetailValue] | None
     Read at the next flush: do not change it after the call.
 is_agent : bool
     An agent's browser caused the event: its instance is `agent` in place of `dev` or `production`.
 
-**`Action`** · `perf/recorder.py:92-113` · class · ×2 files · ×1 uses
+**`Action`** · `perf/recorder.py:93-114` · class · ×2 files · ×1 uses
 
 ```python
 class Action
@@ -111,7 +114,7 @@ What one user action, such as a request, causes: `model_ms` is the time it waite
 Outcome
 ```
 
-**`action`** · `perf/recorder.py:344-353` · function · ×2 files · ×1 uses
+**`action`** · `perf/recorder.py:350-359` · function · ×2 files · ×1 uses
 
 ```python
 def action(trace: str | None) -> Iterator[Action]
@@ -119,7 +122,23 @@ def action(trace: str | None) -> Iterator[Action]
 
 Make *trace* the current one for the block, a new one when it is None or invalid.
 
-**`start_recording`** · `perf/recorder.py:247-263` · function · ×2 files · ×1 uses
+**`data_dir`** · `perf/recorder.py:240-245` · function · ×2 files · ×2 uses
+
+```python
+def data_dir() -> Path
+```
+
+The folder all instances of this machine record into.
+
+**`is_recording`** · `perf/recorder.py:277-279` · function · ×2 files · ×1 uses
+
+```python
+def is_recording() -> bool
+```
+
+Whether records are kept: a caller whose record takes work to make asks first.
+
+**`start_recording`** · `perf/recorder.py:248-264` · function · ×2 files · ×1 uses
 
 ```python
 def start_recording(process: str, instance: Instance | None = None, checkout: Path | None = None) -> None
@@ -130,7 +149,7 @@ Record from now on, as *instance* or the one the environment names; without one 
 - Takes the variable out of the environment, so that no child process records as this instance
 - The records carry the commit of *checkout*, by default the one this code lies in: a benchmark names the measured one
 
-**`stop_recording`** · `perf/recorder.py:266-273` · function · ×2 files · ×1 uses
+**`stop_recording`** · `perf/recorder.py:267-274` · function · ×2 files · ×1 uses
 
 ```python
 def stop_recording() -> None
@@ -138,7 +157,7 @@ def stop_recording() -> None
 
 Write what is buffered and stop.
 
-**`tally`** · `perf/recorder.py:310-314` · function · ×2 files · ×1 uses
+**`tally`** · `perf/recorder.py:316-320` · function · ×2 files · ×1 uses
 
 ```python
 def tally(area: str, name: str, bytes: int) -> None
@@ -152,13 +171,15 @@ Count a frequent event: one record per minute, area and name holds the sums.
 Detail
 ```
 
+**`DetailValue`** · `perf/recorder.py` · unknown · ×1 files · ×0 uses
+
 **`Instance`** · `perf/recorder.py:31` · constant · ×1 files · ×0 uses
 
 ```python
 Instance
 ```
 
-**`PerfRecord`** · `perf/recorder.py:47-60` · class · ×1 files · ×0 uses
+**`PerfRecord`** · `perf/recorder.py:48-61` · class · ×1 files · ×0 uses
 
 ```python
 class PerfRecord(TypedDict)
@@ -166,7 +187,7 @@ class PerfRecord(TypedDict)
 
 One line of a raw file. `ms` and `bytes` are sums when `count` is given; `ms` leaves out awaited model time.
 
-**`current_trace`** · `perf/recorder.py:356-359` · function · ×1 files · ×0 uses
+**`current_trace`** · `perf/recorder.py:362-365` · function · ×1 files · ×0 uses
 
 ```python
 def current_trace() -> str | None
@@ -174,15 +195,7 @@ def current_trace() -> str | None
 
 The trace of the enclosing action, also in a thread `asyncio.to_thread` started.
 
-**`data_dir`** · `perf/recorder.py:239-244` · function · ×1 files · ×0 uses
-
-```python
-def data_dir() -> Path
-```
-
-The folder all instances of this machine record into.
-
-**`measure`** · `perf/recorder.py:318-332` · function · ×1 files · ×0 uses
+**`measure`** · `perf/recorder.py:324-338` · function · ×1 files · ×0 uses
 
 ```python
 def measure(area: str, name: str, *, detail: Detail | None = None) -> Iterator[dict[str, str | int | float | bool]]
@@ -190,7 +203,7 @@ def measure(area: str, name: str, *, detail: Detail | None = None) -> Iterator[d
 
 Record how long the block takes; what it puts into the yielded dict joins *detail*.
 
-**`model_wait`** · `perf/recorder.py:336-340` · function · ×1 files · ×0 uses
+**`model_wait`** · `perf/recorder.py:342-346` · function · ×1 files · ×0 uses
 
 ```python
 def model_wait(area: str, name: str) -> Iterator[None]

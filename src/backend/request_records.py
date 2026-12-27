@@ -1,9 +1,10 @@
-"""Records how the backend performs (requests, socket messages, event loop stalls) and starts the records' compaction.
+"""Records how the backend performs (requests, socket messages, event loop lag) and starts the records' compaction.
 
 - `RequestRecordsMiddleware` sees every request and socket, so no route records itself. It must be the outermost middleware:
   bytes are then the ones after compression, and refusals of the inner ones are recorded too
-- Provides the areas `http.request`, `ws.sent` and `loop.stall`, and the trace: a request's `X-Trace-Id`, or a new one, is
-  the current trace while the request runs and stands in its answer. A socket has none, it is not one action
+- Provides the areas `http.request`, `ws.sent`, `loop.stall` and `sample.loop`, and the trace: a request's
+  `X-Trace-Id`, or a new one, is the current trace while the request runs and stands in its answer. A socket has none,
+  it is not one action
 - A request's `X-Page` header, set by the frontend, adds its cause, device, surface and size class to its record, and
   records an agent browser's request as instance `agent`. One that is not well-formed is ignored
 - A name is a route template, never a path. An answer nothing routed, such as a UI file or a refusal, is `(no route)`
@@ -48,6 +49,7 @@ _MESSAGE_TYPE = re.compile(r'\{"type": ?"([A-Za-z][A-Za-z0-9_.-]{0,39})"')
 
 LOOP_TICK_SECONDS = 0.05
 LOOP_STALL_MS = 200
+LOOP_SAMPLE_SECONDS = 10
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 COMPACT_COMMAND = ("nice", "-n", "19", sys.executable, "-m", "perf.compact")
@@ -193,16 +195,30 @@ def _describe_socket_message(message: Message) -> tuple[str, int]:
 
 
 async def watch_event_loop() -> None:
-    """Record every stall of the event loop from `LOOP_STALL_MS` on, until cancelled.
+    """Record every stall of the event loop from `LOOP_STALL_MS` on and samples of its lag, until cancelled.
 
-    `ms` is the time between two ticks: up to one tick more than the stall, so that none of this length is missed.
+    - A stall's `ms` is the time between two ticks: up to one tick more than the stall, so that none of this length is
+      missed
+    - A sample every `LOOP_SAMPLE_SECONDS` tells by how much the ticks since the last one came late
     """
+    sample_started = perf_counter()
+    lags_ms: list[float] = []
     while True:
-        started = perf_counter()
+        tick_started = perf_counter()
         await asyncio.sleep(LOOP_TICK_SECONDS)
-        stall_ms = (perf_counter() - started) * 1000
-        if stall_ms >= LOOP_STALL_MS:
-            record("loop.stall", PROCESS_NAME, ms=stall_ms)
+        tick_ended = perf_counter()
+        tick_ms = (tick_ended - tick_started) * 1000
+        if tick_ms >= LOOP_STALL_MS:
+            record("loop.stall", PROCESS_NAME, ms=tick_ms)
+        lags_ms.append(max(0.0, tick_ms - LOOP_TICK_SECONDS * 1000))  # a timer may fire a clock step early
+        if tick_ended - sample_started >= LOOP_SAMPLE_SECONDS:
+            detail = {
+                "interval_ms": (tick_ended - sample_started) * 1000,
+                "max_lag_ms": max(lags_ms),
+                "mean_lag_ms": sum(lags_ms) / len(lags_ms),
+            }
+            record("sample.loop", PROCESS_NAME, detail=detail)
+            sample_started, lags_ms = tick_ended, []
 
 
 async def compact_forever() -> None:

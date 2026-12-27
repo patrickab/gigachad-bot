@@ -16,6 +16,7 @@ Read performance records: the one way reports, compaction, benchmarks and own an
 - [`perf/browser_report.py`](browser_report.py.md)
 - [`perf/compact.py`](compact.py.md)
 - [`perf/follow.py`](follow.py.md)
+- [`perf/moment_report.py`](moment_report.py.md)
 - [`perf/report.py`](report.py.md)
 
 ## Interfaces

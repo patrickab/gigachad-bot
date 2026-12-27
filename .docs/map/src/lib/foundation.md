@@ -92,6 +92,8 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`UpstreamClient`](foundation/upstream.py.md#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/foundation/upstream.py:93-159` |
 | [`error_message`](foundation/upstream.py.md#interface-error_message) | function | ×3 | ×7 | The upstream's own error text: `detail` or `error` of a JSON body, else the body's start, else the status. | `src/lib/foundation/upstream.py:52-60` |
 | [`forwardable_headers`](foundation/upstream.py.md#interface-forwardable_headers) | function | ×3 | ×3 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/foundation/upstream.py:63-66` |
+| [`record`](../../perf/recorder.py.md#interface-record) | re-export | ×3 | ×5 | from perf/recorder.py | `src/lib/foundation/perf.py:27` |
+| [`repeat`](foundation/background.py.md#interface-repeat) | function | ×3 | ×3 | Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed. | `src/lib/foundation/background.py:22-34` |
 | [`stop_owned`](foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids. | `src/lib/foundation/process_owner.py:142-145` |
 | [`text_over`](foundation/text_merge.py.md#interface-text_over) | function | ×3 | ×3 | The text to store when *content*, made from *base*, is written to the file *name* that holds *stored*. | `src/lib/foundation/text_merge.py:31-42` |
 | [`unreachable`](foundation/upstream.py.md#interface-unreachable) | function | ×3 | ×5 | Report a failed HTTP exchange inside the block as `UpstreamUnavailable` naming *service*. | `src/lib/foundation/upstream.py:70-75` |
@@ -103,8 +105,6 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`file_lock`](foundation/file_lock.py.md#interface-file_lock) | function | ×2 | ×2 | Hold the lock *name*. Blocks the thread while another holds it, so never call it on the event loop. | `src/lib/foundation/file_lock.py:34-38` |
 | [`git_ok`](foundation/git.py.md#interface-git_ok) | function | ×2 | ×2 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/foundation/git.py:120-126` |
 | [`reap_orphans`](foundation/process_owner.py.md#interface-reap_orphans) | function | ×2 | ×2 | SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids. | `src/lib/foundation/process_owner.py:148-150` |
-| [`record`](../../perf/recorder.py.md#interface-record) | re-export | ×2 | ×3 | from perf/recorder.py | `src/lib/foundation/perf.py:25` |
-| [`repeat`](foundation/background.py.md#interface-repeat) | function | ×2 | ×2 | Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed. | `src/lib/foundation/background.py:22-34` |
 | [`repository_top`](foundation/git.py.md#interface-repository_top) | function | ×2 | ×4 | The top of the work tree holding *directory*, None outside one. | `src/lib/foundation/git.py:187-192` |
 | [`run_heavy_job`](foundation/heavy_jobs.py.md#interface-run_heavy_job) | function | ×2 | ×2 | Run *program* of `src/heavy_jobs/`, which writes the file *result*; raises `HeavyJobFailedError` when it does not. | `src/lib/foundation/heavy_jobs.py:135-174` |
 | [`snapshot_tree`](foundation/git.py.md#interface-snapshot_tree) | function | ×2 | ×2 | Tree of the work tree *folder*'s files as they are, uncommitted and untracked ones included. | `src/lib/foundation/git.py:87-104` |
@@ -113,17 +113,20 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`BackgroundJobs`](foundation/background.py.md#interface-BackgroundJobs) | class | ×1 | ×2 | The jobs that run for the backend's lifetime. | `src/lib/foundation/background.py:37-51` |
 | [`Cron`](foundation/cron.py.md#interface-Cron) | class | ×1 | ×1 |  | `src/lib/foundation/cron.py:29-68` |
 | [`CronInvalid`](foundation/cron.py.md#interface-CronInvalid) | class | ×1 | ×1 | The text is no cron expression; the message says why. | `src/lib/foundation/cron.py:24-25` |
+| [`DetailValue`](foundation/perf.py.md#interface-DetailValue) | re-export | ×1 | ×12 |  | `src/lib/foundation/perf.py:14-31` |
 | [`HeavyJobFailedError`](foundation/heavy_jobs.py.md#interface-HeavyJobFailedError) | class | ×1 | ×1 | A program failed or left no result, the message ends with the end of its *output*. | `src/lib/foundation/heavy_jobs.py:51-56` |
 | [`HeavyJobsEnvironmentError`](foundation/heavy_jobs.py.md#interface-HeavyJobsEnvironmentError) | class | ×1 | ×1 | The environment of the heavy jobs is missing or outdated, the message says how to install it. | `src/lib/foundation/heavy_jobs.py:47-48` |
 | [`KeyedLocks`](foundation/async_utils.py.md#interface-KeyedLocks) | class | ×1 | ×2 | One `asyncio.Lock` per key, forgotten once nobody holds or waits for it. | `src/lib/foundation/async_utils.py:9-19` |
 | [`MAIN_CHECKOUT_VARIABLE`](foundation/heavy_jobs.py.md#interface-MAIN_CHECKOUT_VARIABLE) | constant | ×1 | ×1 |  | `src/lib/foundation/heavy_jobs.py:36` |
 | [`MachineSettings`](foundation/machine_settings.py.md#interface-MachineSettings) | class | ×1 | ×3 | The effective value of every entry; `packages/machine-settings/README.md` says what each means. | `src/lib/foundation/machine_settings.py:28-43` |
-| [`Outcome`](../../perf/recorder.py.md#interface-Outcome) | re-export | ×1 | ×2 | from perf/recorder.py | `src/lib/foundation/perf.py:18` |
-| [`action`](../../perf/recorder.py.md#interface-action) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:20` |
+| [`Outcome`](../../perf/recorder.py.md#interface-Outcome) | re-export | ×1 | ×2 | from perf/recorder.py | `src/lib/foundation/perf.py:19` |
+| [`action`](../../perf/recorder.py.md#interface-action) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:21` |
 | [`async_file_lock`](foundation/file_lock.py.md#interface-async_file_lock) | function | ×1 | ×1 | Hold the lock *name* without blocking the event loop while another holds it. | `src/lib/foundation/file_lock.py:42-50` |
 | [`branches_with_unmerged_work`](foundation/git_worktree.py.md#interface-branches_with_unmerged_work) | function | ×1 | ×2 | The local ones of *branches* (each with its target) whose work the target lacks: commits, or uncommitted files of the… | `src/lib/foundation/git_worktree.py:175-193` |
 | [`cancel_jobs`](foundation/heavy_jobs.py.md#interface-cancel_jobs) | function | ×1 | ×1 | Stop every running job and refuse new ones until `reset_cancel`. | `src/lib/foundation/heavy_jobs.py:64-69` |
+| [`data_dir`](../../perf/recorder.py.md#interface-data_dir) | re-export | ×1 | ×2 | from perf/recorder.py | `src/lib/foundation/perf.py:23` |
 | [`extract_json_from_llm`](foundation/llm_json.py.md#interface-extract_json_from_llm) | function | ×1 | ×1 | Strip fences, then parse the first JSON object, ignoring any prose around it. | `src/lib/foundation/llm_json.py:7-25` |
+| [`is_recording`](../../perf/recorder.py.md#interface-is_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:24` |
 | [`is_same_text`](foundation/text_merge.py.md#interface-is_same_text) | function | ×1 | ×3 | Whether both texts have the same lines, a missing final newline does not count. | `src/lib/foundation/text_merge.py:45-47` |
 | [`list_worktrees`](foundation/git_worktree.py.md#interface-list_worktrees) | function | ×1 | ×1 | The clone first, then its worktrees by path. Missing and prunable worktrees are skipped. | `src/lib/foundation/git_worktree.py:89-104` |
 | [`merge_theirs`](foundation/text_merge.py.md#interface-merge_theirs) | function | ×1 | ×4 | Merge *ours* and *theirs* edits of *base*, a line both changed or a place both inserted at takes *theirs*. | `src/lib/foundation/text_merge.py:50-56` |
@@ -132,10 +135,10 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`segment`](foundation/naming.py.md#interface-segment) | function | ×1 | ×4 | *name* as a single path segment. ValueError for an empty name, a separator, a control character, `.`/`..` or a leading… | `src/lib/foundation/naming.py:13-18` |
 | [`should_cancel`](foundation/heavy_jobs.py.md#interface-should_cancel) | function | ×1 | ×1 | True once shutdown has requested cancellation of running jobs. | `src/lib/foundation/heavy_jobs.py:76-78` |
 | [`slugify`](foundation/naming.py.md#interface-slugify) | function | ×1 | ×2 | Lowercase, strip non-alphanumeric, collapse dashes, truncate to 64 chars. | `src/lib/foundation/naming.py:6-10` |
-| [`start_recording`](../../perf/recorder.py.md#interface-start_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:26` |
-| [`stop_recording`](../../perf/recorder.py.md#interface-stop_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:27` |
+| [`start_recording`](../../perf/recorder.py.md#interface-start_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:28` |
+| [`stop_recording`](../../perf/recorder.py.md#interface-stop_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:29` |
 | [`tailnet_port`](foundation/addresses.py.md#interface-tailnet_port) | function | ×1 | ×1 | The HTTPS port under which Tailscale Serve offers *entry*; an unknown name raises `KeyError`. | `src/lib/foundation/addresses.py:42-44` |
-| [`tally`](../../perf/recorder.py.md#interface-tally) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:28` |
+| [`tally`](../../perf/recorder.py.md#interface-tally) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:30` |
 | [`upstream_url`](foundation/upstream.py.md#interface-upstream_url) | function | ×1 | ×1 | Base URL from environment variable *env*, else *default*, without a trailing slash. | `src/lib/foundation/upstream.py:47-49` |
 
 **`UpstreamUnavailable`** · `src/lib/foundation/upstream.py:25-26` · class · ×18 files · ×30 uses
@@ -346,6 +349,20 @@ def forwardable_headers(headers: Iterable[tuple[str, str]], dropped: frozenset[s
 
 *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*.
 
+**`record`** · `src/lib/foundation/perf.py:27` · re-export · ×3 files · ×5 uses
+
+Defined in [`perf/recorder.py`](../../perf/recorder.py.md#interface-record)
+
+**`repeat`** · `src/lib/foundation/background.py:22-34` · function · ×3 files · ×3 uses
+
+```python
+async def repeat(
+    run: Callable[[], Awaitable[object]], every_seconds: float, failure_message: str, retry_seconds: float | None = None
+) -> None
+```
+
+Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed.
+
 **`stop_owned`** · `src/lib/foundation/process_owner.py:142-145` · function · ×3 files · ×3 uses
 
 ```python
@@ -435,20 +452,6 @@ def reap_orphans() -> list[int]
 
 SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids.
 
-**`record`** · `src/lib/foundation/perf.py:25` · re-export · ×2 files · ×3 uses
-
-Defined in [`perf/recorder.py`](../../perf/recorder.py.md#interface-record)
-
-**`repeat`** · `src/lib/foundation/background.py:22-34` · function · ×2 files · ×2 uses
-
-```python
-async def repeat(
-    run: Callable[[], Awaitable[object]], every_seconds: float, failure_message: str, retry_seconds: float | None = None
-) -> None
-```
-
-Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed.
-
 **`repository_top`** · `src/lib/foundation/git.py:187-192` · function · ×2 files · ×4 uses
 
 ```python
@@ -520,6 +523,8 @@ class CronInvalid(ValueError)
 
 The text is no cron expression; the message says why.
 
+**`DetailValue`** · `src/lib/foundation/perf.py:14-31` · re-export · ×1 files · ×12 uses
+
 **`HeavyJobFailedError`** · `src/lib/foundation/heavy_jobs.py:51-56` · class · ×1 files · ×1 uses
 
 ```python
@@ -558,11 +563,11 @@ class MachineSettings
 
 The effective value of every entry; `packages/machine-settings/README.md` says what each means.
 
-**`Outcome`** · `src/lib/foundation/perf.py:18` · re-export · ×1 files · ×2 uses
+**`Outcome`** · `src/lib/foundation/perf.py:19` · re-export · ×1 files · ×2 uses
 
 Defined in [`perf/recorder.py`](../../perf/recorder.py.md#interface-Outcome)
 
-**`action`** · `src/lib/foundation/perf.py:20` · re-export · ×1 files · ×1 uses
+**`action`** · `src/lib/foundation/perf.py:21` · re-export · ×1 files · ×1 uses
 
 Defined in [`perf/recorder.py`](../../perf/recorder.py.md#interface-action)
 
@@ -596,6 +601,10 @@ def cancel_jobs() -> None
 
 Stop every running job and refuse new ones until `reset_cancel`.
 
+**`data_dir`** · `src/lib/foundation/perf.py:23` · re-export · ×1 files · ×2 uses
+
+Defined in [`perf/recorder.py`](../../perf/recorder.py.md#interface-data_dir)
+
 **`extract_json_from_llm`** · `src/lib/foundation/llm_json.py:7-25` · function · ×1 files · ×1 uses
 
 ```python
@@ -605,6 +614,10 @@ def extract_json_from_llm(text: str) -> dict[str, Any]
 Strip fences, then parse the first JSON object, ignoring any prose around it.
 
 Raises ValueError (or its subclass `json.JSONDecodeError`) when no object parses.
+
+**`is_recording`** · `src/lib/foundation/perf.py:24` · re-export · ×1 files · ×1 uses
+
+Defined in [`perf/recorder.py`](../../perf/recorder.py.md#interface-is_recording)
 
 **`is_same_text`** · `src/lib/foundation/text_merge.py:45-47` · function · ×1 files · ×3 uses
 
@@ -673,11 +686,11 @@ def slugify(text: str, fallback: str = "item") -> str
 
 Lowercase, strip non-alphanumeric, collapse dashes, truncate to 64 chars.
 
-**`start_recording`** · `src/lib/foundation/perf.py:26` · re-export · ×1 files · ×1 uses
+**`start_recording`** · `src/lib/foundation/perf.py:28` · re-export · ×1 files · ×1 uses
 
 Defined in [`perf/recorder.py`](../../perf/recorder.py.md#interface-start_recording)
 
-**`stop_recording`** · `src/lib/foundation/perf.py:27` · re-export · ×1 files · ×1 uses
+**`stop_recording`** · `src/lib/foundation/perf.py:29` · re-export · ×1 files · ×1 uses
 
 Defined in [`perf/recorder.py`](../../perf/recorder.py.md#interface-stop_recording)
 
@@ -689,7 +702,7 @@ def tailnet_port(entry: str) -> int
 
 The HTTPS port under which Tailscale Serve offers *entry*; an unknown name raises `KeyError`.
 
-**`tally`** · `src/lib/foundation/perf.py:28` · re-export · ×1 files · ×1 uses
+**`tally`** · `src/lib/foundation/perf.py:30` · re-export · ×1 files · ×1 uses
 
 Defined in [`perf/recorder.py`](../../perf/recorder.py.md#interface-tally)
 

@@ -29,10 +29,12 @@ Read only the one that fits:
 | What costs the server most? | `uv run python -m perf.report --instance production` |
 | Since when is it slow? | `uv run python -m perf.follow --area <area> --name <name> --instance production` |
 | Which part of one action is slow? | `uv run python -m perf.report --trace <id>` |
+| Which single events were slowest, and how busy was the machine? | `uv run python -m perf.report --slowest --area http.request --instance production` |
+| What ran at a given time (Europe/Berlin)? | `uv run python -m perf.report --at "YYYY-MM-DD HH:MM"` |
 
 - In a worktree run `uv run --no-sync`: a plain `uv run` replaces its small `.venv` with a full copy of 0.5 GB
 - Rank first, then narrow. Never print raw records or whole days: load them with `perf.store` and aggregate
-- Slow code or a busy machine: read the `load` column before you blame code. This machine often runs many agents
+- Slow code or a busy machine: read the `load` column, then `--slowest` or `--at`, before you blame code. This machine often runs many agents
 - Slower over weeks: `perf.follow --by week`. Slower the longer the page is open: the memory table of `--browser`
 - Production is what the user feels. Preview records come from sample data and reviews: they show that a figure is recorded, not how fast the app is
 

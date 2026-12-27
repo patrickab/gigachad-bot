@@ -53,7 +53,7 @@ The backend and the other packages of the backend's library reach the database t
 | [`StorageNotFoundError`](storage/data_store.py.md#interface-StorageNotFoundError) | class | ×17 | ×31 | A requested storage key does not exist. | `src/lib/storage/data_store.py:29-30` |
 | [`DataStore`](storage/data_store.py.md#interface-DataStore) | class | ×16 | ×53 | Key-addressed byte store. A stale `expected` revision raises StorageConflictError, as does `ABSENT` for a key that is… | `src/lib/storage/data_store.py:68-112` |
 | [`InvalidStorageKey`](storage/data_store.py.md#interface-InvalidStorageKey) | class | ×15 | ×18 | A caller supplied an absolute or traversal-containing storage key. | `src/lib/storage/data_store.py:33-34` |
-| [`get_postgres_pool`](storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×15 | ×54 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:21-33` |
+| [`get_postgres_pool`](storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×15 | ×54 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:111-125` |
 | [`validate_key`](storage/data_store.py.md#interface-validate_key) | function | ×15 | ×20 | Normalize a logical key and reject paths outside the storage root. | `src/lib/storage/data_store.py:147-164` |
 | [`StorageConflictError`](storage/data_store.py.md#interface-StorageConflictError) | class | ×14 | ×28 | A file changed after the caller read the revision it is trying to save. | `src/lib/storage/data_store.py:25-26` |
 | [`UserScope`](storage/changes.py.md#interface-UserScope) | class | ×12 | ×37 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/storage/changes.py:29-63` |
@@ -74,7 +74,7 @@ The backend and the other packages of the backend's library reach the database t
 | [`PDFS`](storage/storage_namespace.py.md#interface-PDFS) | constant | ×3 | ×9 |  | `src/lib/storage/storage_namespace.py:24` |
 | [`PROMPT`](storage/storage_namespace.py.md#interface-PROMPT) | constant | ×3 | ×13 |  | `src/lib/storage/storage_namespace.py:20` |
 | [`SANDBOX`](storage/storage_namespace.py.md#interface-SANDBOX) | constant | ×3 | ×6 |  | `src/lib/storage/storage_namespace.py:26` |
-| [`listen`](storage/postgres_pool.py.md#interface-listen) | function | ×3 | ×4 | Listen to *channel* of the pool's database on one dedicated connection; yields the payloads committed from now on. | `src/lib/storage/postgres_pool.py:45-52` |
+| [`listen`](storage/postgres_pool.py.md#interface-listen) | function | ×3 | ×4 | Listen to *channel* of the pool's database on one dedicated connection; yields the payloads committed from now on. | `src/lib/storage/postgres_pool.py:137-144` |
 | [`pdf_stem`](storage/storage_namespace.py.md#interface-pdf_stem) | function | ×3 | ×6 | *name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by. | `src/lib/storage/storage_namespace.py:74-76` |
 | [`resolve_user`](storage/identity_store.py.md#interface-resolve_user) | function | ×3 | ×3 | Return the user owning *login*, registering the user and *device_id* when new, reassigned or not seen recently. | `src/lib/storage/identity_store.py:17-49` |
 | [`sandbox_asset`](storage/storage_namespace.py.md#interface-sandbox_asset) | function | ×3 | ×4 | Content-addressed asset key shared across all chats. | `src/lib/storage/storage_namespace.py:168-170` |
@@ -106,7 +106,7 @@ The backend and the other packages of the backend's library reach the database t
 | [`StorageError`](storage/data_store.py.md#interface-StorageError) | class | ×1 | ×1 | The configured persistent storage could not complete an operation. | `src/lib/storage/data_store.py:21-22` |
 | [`WORKBENCH`](storage/storage_namespace.py.md#interface-WORKBENCH) | constant | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:28` |
 | [`chat_upload`](storage/storage_namespace.py.md#interface-chat_upload) | function | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:107-108` |
-| [`close_postgres_pool`](storage/postgres_pool.py.md#interface-close_postgres_pool) | function | ×1 | ×1 | Release database connections during backend shutdown. | `src/lib/storage/postgres_pool.py:36-41` |
+| [`close_postgres_pool`](storage/postgres_pool.py.md#interface-close_postgres_pool) | function | ×1 | ×1 | Release database connections during backend shutdown. | `src/lib/storage/postgres_pool.py:128-133` |
 | [`copy_database`](storage/database_copy.py.md#interface-copy_database) | function | ×1 | ×1 | Make database *name* on the server of *source_url* with the source's schema and rows, replacing one of that name. | `src/lib/storage/database_copy.py:64-85` |
 | [`head_cursor`](storage/changes.py.md#interface-head_cursor) | function | ×1 | ×1 | Return this user's highest change sequence, 0 before their first change. | `src/lib/storage/changes.py:89-92` |
 | [`latest_changes`](storage/changes.py.md#interface-latest_changes) | function | ×1 | ×1 | Return this user's latest change per resource after `since`, oldest first, keyed by `EVENT_KEYS`. | `src/lib/storage/changes.py:66-86` |
@@ -154,7 +154,7 @@ class InvalidStorageKey(ValueError)
 
 A caller supplied an absolute or traversal-containing storage key.
 
-**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:21-33` · function · ×15 files · ×54 uses
+**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:111-125` · function · ×15 files · ×54 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool
@@ -300,7 +300,7 @@ PROMPT
 SANDBOX
 ```
 
-**`listen`** · `src/lib/storage/postgres_pool.py:45-52` · function · ×3 files · ×4 uses
+**`listen`** · `src/lib/storage/postgres_pool.py:137-144` · function · ×3 files · ×4 uses
 
 ```python
 async def listen(pool: ConnectionPool, channel: str) -> AsyncIterator[AsyncIterator[str]]
@@ -528,7 +528,7 @@ WORKBENCH
 def chat_upload(chat_id: str, name: str, slug: str | None = None) -> str
 ```
 
-**`close_postgres_pool`** · `src/lib/storage/postgres_pool.py:36-41` · function · ×1 files · ×1 uses
+**`close_postgres_pool`** · `src/lib/storage/postgres_pool.py:128-133` · function · ×1 files · ×1 uses
 
 ```python
 def close_postgres_pool() -> None
