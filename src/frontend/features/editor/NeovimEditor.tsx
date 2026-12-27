@@ -316,8 +316,9 @@ export function useNeovimTerminal(document: NeovimDocument | null, save: (text: 
       let backgroundIsLight: boolean | null = null
       const sendBackground = (light: boolean) => sendSessionFrame({ type: "background", light })
       const applyTheme = (parent: HTMLElement) => {
-        const { theme, isLight } = terminalTheme(parent)
+        const { theme, isLight, minimumContrast } = terminalTheme(parent)
         xterm.options.theme = theme
+        xterm.options.minimumContrastRatio = minimumContrast
         if (isLight !== backgroundIsLight) sendBackground(isLight)
         backgroundIsLight = isLight
       }

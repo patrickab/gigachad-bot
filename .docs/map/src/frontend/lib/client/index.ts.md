@@ -310,6 +310,7 @@ Facts:
 - [`src/frontend/lib/perf/records.ts`](../perf/records.ts.md)
 - [`src/frontend/lib/perf/sending.ts`](../perf/sending.ts.md)
 - [`src/frontend/lib/settings/userSettings.ts`](../settings/userSettings.ts.md)
+- [`src/frontend/lib/theme/customTheme.ts`](../theme/customTheme.ts.md)
 - [`src/frontend/lib/workbenchLead.ts`](../workbenchLead.ts.md)
 
 ## Interfaces
@@ -399,6 +400,7 @@ Facts:
 | [`SignInFlow`](api/logins.ts.md#interface-SignInFlow) | re-export | ×2 | ×6 | from src/frontend/lib/client/api/logins.ts | `src/frontend/lib/client/index.ts:11` |
 | [`StoreItem`](api/library.ts.md#interface-StoreItem) | re-export | ×2 | ×7 | from src/frontend/lib/client/api/library.ts | `src/frontend/lib/client/index.ts:11` |
 | [`StoreItemDetail`](api/library.ts.md#interface-StoreItemDetail) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/library.ts | `src/frontend/lib/client/index.ts:11` |
+| [`UserSettingsData`](api/system.ts.md#interface-UserSettingsData) | re-export | ×2 | ×23 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`addFileRoot`](api/fileroots.ts.md#interface-addFileRoot) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`allDocumentsResource`](state/resources.ts.md#interface-allDocumentsResource) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
 | [`announceFileChange`](state/fileEvents.ts.md#interface-announceFileChange) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:25` |
@@ -504,7 +506,6 @@ Facts:
 | [`ThreadStatus`](../domain/threads.ts.md#interface-ThreadStatus) | re-export | ×1 | ×2 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:31` |
 | [`ThreadUsage`](../domain/threads.ts.md#interface-ThreadUsage) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:31` |
 | [`TurnId`](../domain/threads.ts.md#interface-TurnId) | re-export | ×1 | ×2 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:31` |
-| [`UserSettingsData`](api/system.ts.md#interface-UserSettingsData) | re-export | ×1 | ×21 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`WorkspaceJob`](state/sessionRows.ts.md#interface-WorkspaceJob) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:29` |
 | [`ZettelkastenNote`](api/zettelkasten.ts.md#interface-ZettelkastenNote) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/zettelkasten.ts | `src/frontend/lib/client/index.ts:11` |
 | [`addDocument`](api/documents.ts.md#interface-addDocument) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
@@ -1215,6 +1216,12 @@ Defined in [`src/frontend/lib/client/api/library.ts`](api/library.ts.md#interfac
 
 Defined in [`src/frontend/lib/client/api/library.ts`](api/library.ts.md#interface-StoreItemDetail)
 
+<a id="interface-UserSettingsData"></a>
+
+**`UserSettingsData`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×23 uses
+
+Defined in [`src/frontend/lib/client/api/system.ts`](api/system.ts.md#interface-UserSettingsData)
+
 <a id="interface-addFileRoot"></a>
 
 **`addFileRoot`** · `src/frontend/lib/client/index.ts:11` · re-export · ×2 files · ×2 uses
@@ -1844,12 +1851,6 @@ Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interf
 **`TurnId`** · `src/frontend/lib/client/index.ts:31` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-TurnId)
-
-<a id="interface-UserSettingsData"></a>
-
-**`UserSettingsData`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×21 uses
-
-Defined in [`src/frontend/lib/client/api/system.ts`](api/system.ts.md#interface-UserSettingsData)
 
 <a id="interface-WorkspaceJob"></a>
 

@@ -25,3 +25,10 @@ Clean, calm UI that lets the user focus on the content (chat, document, canvas).
 - Keep accessible labels and meaningful errors, they are not instructional hints.
 - No hover tooltips, except on rendered markdown and the composer's send button (it names the send keys).
 - While the backend is unreachable, the composer refuses sends and new uploads and says so in a status line above the draft. One failing live stream does not block it. The sidebar foot and the mobile header show the state of the live streams.
+
+## Custom theme
+
+- The user can replace the palette (settings, "Theme"): every color a component paints comes from a role token, or it stays behind when the theme changes
+- Code that reads colors itself (canvas, plots, diagrams, terminals) redraws on `usePaletteKey` as well as `useThemeName`
+- The accent belongs to links, focus, selected text and the send button only. Red, yellow and blue mean danger, warning and work under way in every theme
+- `src/frontend/lib/theme/customTheme.ts` derives the colors and keeps text readable on every level. It repeats values of `palette.css`: change both, a test compares them

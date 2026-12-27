@@ -2,6 +2,25 @@
 
 # 2026-12-27
 
+## feat(settings): add a theme picker with accent and surface levels
+
+*Interactive session*
+
+- **Theme picker** in the sidebar settings: choose one of 8 themes or your own accent color, and the whole app changes live
+- Set the **lowest and highest surface level** separately for dark and light mode, and let some of the accent into the surfaces
+- Text, links, code, file names and status colors adjust themselves to stay readable
+- **Default** brings back the usual look, **Hold: before** shows it while you press
+- Your theme syncs to all your devices, including the mobile view
+
+<details><summary>What changed</summary>
+
+- New per-user setting `custom_theme`, validated by the backend and applied before the first paint
+- `src/frontend/lib/theme/customTheme.ts` derives all colors from one hue, an accent strength, a tint and two levels per mode
+- Plots, diagrams, terminals, notebooks, PDF pages and the animated background follow the theme
+- Neovim's own colors keep a minimum contrast on raised surfaces
+
+</details>
+
 ## feat(skills): analyze-factory finds where the agent factory wastes cost
 
 *Interactive session*

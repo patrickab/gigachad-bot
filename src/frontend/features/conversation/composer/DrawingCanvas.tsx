@@ -13,6 +13,7 @@ import { uploadFile as apiUploadFile } from "@/lib/client"
 import { ModalBackdrop } from "@/components/ui/ModalBackdrop"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
+import { usePaletteKey } from "@/hooks/usePaletteKey"
 import { useThemeName } from "@/hooks/useThemeName"
 import { readToken } from "@/lib/palette"
 import type { Attachment } from "@/lib/domain/types"
@@ -51,7 +52,9 @@ export function DrawingCanvas({ chatId, onConfirm, onClose, slug = null }: Drawi
   const [strokeWidth, setStrokeWidth] = useState<"thin" | "thick">("thin")
   const [isMaximized, setIsMaximized] = useState(false)
   const [isExporting, setIsExporting] = useState(false)
-  useThemeName() // re-read the palette tokens below when the theme flips
+  // Both re-read the palette tokens below
+  useThemeName()
+  usePaletteKey()
 
   const svgRef = useRef<SVGSVGElement>(null)
 

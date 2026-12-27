@@ -45,6 +45,7 @@ Facts:
 - [`src/frontend/lib/clientSetup.ts`](clientSetup.ts.md)
 - [`src/frontend/lib/settings/deviceSettings.ts`](settings/deviceSettings.ts.md)
 - [`src/frontend/lib/settings/userSettings.ts`](settings/userSettings.ts.md)
+- [`src/frontend/lib/theme/customTheme.ts`](theme/customTheme.ts.md)
 - [`src/frontend/vitest.setup.ts`](../vitest.setup.ts.md)
 
 ## Interfaces
@@ -52,8 +53,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`readStorage`](#interface-readStorage) | function | ×12 | ×16 | `localStorage.getItem(key)`, null when storage is unavailable. | `src/frontend/lib/storage.ts:9-15` |
-| [`writeStorage`](#interface-writeStorage) | function | ×8 | ×10 | `localStorage.setItem(key, value)`, silently skipped when storage is unavailable or full. | `src/frontend/lib/storage.ts:18-24` |
-| [`removeStorage`](#interface-removeStorage) | function | ×5 | ×6 | `localStorage.removeItem(key)`, silently skipped when storage is unavailable. | `src/frontend/lib/storage.ts:27-33` |
+| [`writeStorage`](#interface-writeStorage) | function | ×9 | ×11 | `localStorage.setItem(key, value)`, silently skipped when storage is unavailable or full. | `src/frontend/lib/storage.ts:18-24` |
+| [`removeStorage`](#interface-removeStorage) | function | ×6 | ×7 | `localStorage.removeItem(key)`, silently skipped when storage is unavailable. | `src/frontend/lib/storage.ts:27-33` |
 | [`readStorageOrMemory`](#interface-readStorageOrMemory) | function | ×4 | ×4 | The value under `key`: the one this tab could not store, else the stored one. | `src/frontend/lib/storage.ts:49-51` |
 | [`writeStorageOrMemory`](#interface-writeStorageOrMemory) | function | ×4 | ×4 | Store `value` under `key` (null removes it); kept in memory for this tab when `localStorage` refuses it. | `src/frontend/lib/storage.ts:54-61` |
 | [`readUnsavedEdit`](#interface-readUnsavedEdit) | function | ×2 | ×4 |  | `src/frontend/lib/storage.ts:69-72` |
@@ -74,7 +75,7 @@ export function readStorage(key: string): string | null
 
 <a id="interface-writeStorage"></a>
 
-**`writeStorage`** · `src/frontend/lib/storage.ts:18-24` · function · ×8 files · ×10 uses
+**`writeStorage`** · `src/frontend/lib/storage.ts:18-24` · function · ×9 files · ×11 uses
 
 ```ts
 export function writeStorage(key: string, value: string): void
@@ -84,7 +85,7 @@ export function writeStorage(key: string, value: string): void
 
 <a id="interface-removeStorage"></a>
 
-**`removeStorage`** · `src/frontend/lib/storage.ts:27-33` · function · ×5 files · ×6 uses
+**`removeStorage`** · `src/frontend/lib/storage.ts:27-33` · function · ×6 files · ×7 uses
 
 ```ts
 export function removeStorage(key: string): void

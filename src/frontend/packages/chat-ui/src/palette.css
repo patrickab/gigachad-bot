@@ -4,6 +4,7 @@
      mapped roles (`--ink`, `--paper`, ...), never these
    - Namespaced `--gc-<mode>-<role>` and defined for both modes at once, so no host token collides and no theme
      selector is shared
+   - A custom theme overrides these on `<html>` (`lib/theme/customTheme.ts`, which repeats the values it derives from)
    - OKLCH with a warm hue and tiny chroma, monochromatic. Dark is cream on near-black, light is charcoal on
      yellowish broken white */
 
@@ -23,6 +24,22 @@
   --gc-dark-surface-elevated: oklch(var(--gc-dark-level-high) 0.008 70);
   /* Red, reserved for destructive actions */
   --gc-dark-danger: oklch(68% 0.20 25);
+  /* Yellow, a caution short of danger (e.g. a filling context window) */
+  --gc-dark-warning: oklch(85% 0.15 90);
+  /* Blue, work under way */
+  --gc-dark-working: oklch(74% 0.13 250);
+  --gc-dark-diff-added: oklch(76% 0.16 150);
+  --gc-dark-diff-removed: oklch(73% 0.17 25);
+  /* Amber, a file git knows as changed */
+  --gc-dark-git-modified: oklch(76% 0.12 80);
+  /* Links and citations on PDF pages */
+  --gc-dark-pdf-link: oklch(58.6% 0.094 273);
+  --gc-dark-overlay: oklch(10.5% 0.005 70);
+  /* Opaque rgb, about 12% ink over surface-elevated: Plotly can't parse color-mix(), and its WebGL 3D scenes render
+     translucent or oklch colors near-white */
+  --gc-dark-chart-grid: rgb(47, 44, 40);
+  /* Paper as hex: @jupyter/web-components rejects oklch() */
+  --gc-dark-notebook-paper: #090705;
   --gc-dark-divider: color-mix(in oklab, var(--gc-dark-ink) 11%, transparent);
   --gc-dark-divider-strong: color-mix(in oklab, var(--gc-dark-ink) 22%, transparent);
   --gc-dark-shadow-color: oklch(4% 0.004 70);
@@ -45,6 +62,15 @@
   --gc-light-surface: oklch(98.5% 0.004 85);
   --gc-light-surface-elevated: oklch(99.8% 0.0025 85);
   --gc-light-danger: oklch(52% 0.22 25);
+  --gc-light-warning: oklch(58% 0.14 80);
+  --gc-light-working: oklch(50% 0.15 250);
+  --gc-light-diff-added: oklch(43% 0.13 150);
+  --gc-light-diff-removed: oklch(48% 0.19 25);
+  --gc-light-git-modified: oklch(76% 0.12 80);
+  --gc-light-pdf-link: oklch(58.6% 0.094 273);
+  --gc-light-overlay: oklch(96% 0.015 85);
+  --gc-light-chart-grid: rgb(225, 223, 218);
+  --gc-light-notebook-paper: #f5eee0;
   /* Stronger on light surfaces */
   --gc-light-divider: color-mix(in oklab, var(--gc-light-ink) 24%, transparent);
   --gc-light-divider-strong: color-mix(in oklab, var(--gc-light-ink) 42%, transparent);

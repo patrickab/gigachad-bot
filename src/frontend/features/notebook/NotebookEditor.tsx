@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useEventListener } from "@/hooks/useEventListener"
+import { usePaletteKey } from "@/hooks/usePaletteKey"
 import { useThemeName } from "@/hooks/useThemeName"
 import { dirName } from "@/lib/paths"
 import { cancelInteraction, interactionPainted } from "@/lib/perf"
@@ -37,6 +38,15 @@ function useSaveShortcut(root: React.RefObject<HTMLElement | null>, save: () => 
     event.stopPropagation()
     void save()
   }, { capture: true })
+}
+
+/** Jupyter's web components read their colors again only when this attribute is written, also with the same value. */
+function useJupyterPalette() {
+  const paletteKey = usePaletteKey()
+  useEffect(() => {
+    const name = document.body.getAttribute("data-jp-theme-name")
+    if (name !== null) document.body.setAttribute("data-jp-theme-name", name)
+  }, [paletteKey])
 }
 
 /** One service manager per editor. It polls the proxy, so it is disposed when the editor goes, unless React's development remount brings the editor straight back. */
@@ -69,6 +79,7 @@ export function NotebookEditor({ path, textStore }: { path: string; textStore: N
   const file = useNotebookFile(path)
   const kernel = useNotebookKernel(path, file.initial !== null)
   const theme = useThemeName()
+  useJupyterPalette()
   const notebookDirectory = dirName(path)
   const renderers = useMemo(() => [appMarkdownFactory(notebookDirectory), appPlotFactory], [notebookDirectory])
   const rootRef = useRef<HTMLDivElement>(null)
