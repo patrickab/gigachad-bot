@@ -1,9 +1,4 @@
-/**
- * Threads with an agent (contract agent-definition) through the engine bridge: the listing, `POST /engine/resolve`, the
- * start and the turn-start refresh. Over a fake engine and tool server, a base role, the owner's agent, prompt and skill
- * files and the library in a temp folder, and the backend's record route faked over HTTP. No global place file, no
- * project place file.
- */
+/** Threads with an agent through the engine bridge, over a fake engine, tool server and backend. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -49,7 +44,7 @@ beforeEach(() => {
 
 afterEach(() => cleanups.forEach((cleanUp) => cleanUp()));
 
-/** Write `text` to `path` in the temp folder; answers its absolute path. */
+/** Returns the absolute path. */
 function file(path: string, text: string): string {
   const absolutePath = join(folder, path);
   mkdirSync(dirname(absolutePath), { recursive: true });
@@ -61,7 +56,6 @@ function skill(name: string): string {
   return dirname(file(`skills/${name}/SKILL.md`, `---\nname: ${name}\ndescription: About ${name}\n---\n`));
 }
 
-/** The backend's record route over `records`. */
 function fakeBackend(records: Map<string, ThreadConfig>): string {
   const server = Bun.serve({
     hostname: "127.0.0.1",
@@ -157,7 +151,6 @@ function world() {
     expect((await create(REVIEWER)).status).toBe(200);
     records.set(THREAD, { role: "coding", deviations: {}, agent: REVIEWER });
   }
-  /** Install a Claude plugin of one agent file and one skill. */
   function installBundle() {
     const bundle = dirname(file("download/.claude-plugin/plugin.json", JSON.stringify({ name: "pr-review", description: "Reviews pull requests" })));
     file("download/agents/pr-review.md", "---\nname: pr-review\ndescription: Reviews\ncolor: red\n---\nReview the pull request.");
