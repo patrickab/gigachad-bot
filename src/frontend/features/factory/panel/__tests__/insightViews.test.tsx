@@ -1,9 +1,11 @@
 // Tests of the analytics page's views, one file for the `Insight*` components: the charts they share, then the context, runtime,
-// blocker, specification and standstill views and the swimlanes. Each says "not recorded" (a chart "unknown") for a null figure.
+// blocker, specification and standstill views, the hand-overs (through the page, which omits their section without any) and the
+// swimlanes. Each says "not recorded" (a chart and the hand-overs "unknown") for a null figure.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import type {
-  AgentType, ErrorLog, InsightLane, OrchestrationOverhead, ParallelismInsight, ProviderEventKind, RoleContext, RoleWaiting, RuntimeBreakdown,
+  AgentType, ErrorLog, HandOverCounts, InsightLane, Insights, OrchestrationOverhead, ParallelismInsight, ProviderEventKind, RoleContext, RoleWaiting, RuntimeBreakdown,
   SpecificationOutcome, ToolFailures, ToolInputShare,
 } from "agent-factory/answers"
 import { CAPTURED_INSIGHTS_ALL } from "@/lib/domain/__tests__/insightsCaptured"
@@ -15,6 +17,10 @@ import { RuntimeViews } from "../InsightRuntime"
 import { SpecificationsTable } from "../InsightSpecifications"
 import { StandstillViews } from "../InsightStandstills"
 import { InsightSwimlanes } from "../InsightSwimlanes"
+import { WaveAnalytics } from "../WaveAnalytics"
+
+const api = vi.hoisted(() => ({ callFactory: vi.fn<() => Promise<unknown>>() }))
+vi.mock("@/lib/client/api", () => api)
 
 afterEach(cleanup)
 
@@ -388,6 +394,41 @@ describe("StandstillViews", () => {
     render(<StandstillViews standstills={{ coveredWaves: 5, uncoveredWaves: 0, figures: [] }} />)
 
     expect(screen.getByText("No standstill recorded in 5 waves.")).toBeTruthy()
+  })
+})
+
+describe("Hand-overs", () => {
+  const TEXT: HandOverCounts = { expected: 9, accepted: 7, missing: 2, malformed: 3, refused: null, failed: 1 }
+  const TOOL: HandOverCounts = { expected: 5, accepted: 4, missing: 0, malformed: 1, refused: 2, failed: 0 }
+
+  async function renderPage(handOvers: Insights["handOvers"]) {
+    api.callFactory.mockResolvedValue({ ...ANSWER_SAMPLES.insights, summary: undefined, handOvers })
+    render(<WaveAnalytics waves={[]} />)
+    await screen.findByRole("region", { name: "Headline" })
+  }
+
+  function pathRows(role: string): (string | null)[][] {
+    const rows = within(screen.getByRole("rowgroup", { name: role })).getAllByRole("row").slice(1)
+    return rows.map((row) => [...row.children].map((cell) => cell.textContent))
+  }
+
+  it("shows the counts of each used path under its role, a null count as unknown", async () => {
+    await renderPage({ planner: { text: TEXT, tool: TOOL }, reviewer: { text: null, tool: TOOL }, scout: { text: null, tool: null } })
+
+    const toolRow = ["tool", "5", "4", "0", "1", "2", "0"]
+    expect(pathRows("planner")).toEqual([["text", "9", "7", "2", "3", "unknown", "1"], toolRow])
+    expect(pathRows("reviewer")).toEqual([toolRow])
+    expect(screen.queryByRole("rowgroup", { name: "scout" })).toBeNull()
+  })
+
+  it.each([
+    ["without handOvers", undefined],
+    ["without a role", {}],
+    ["whose roles used no path", { planner: { text: null, tool: null } }],
+  ])("renders no section for an answer %s", async (_case, handOvers) => {
+    await renderPage(handOvers)
+
+    expect(screen.queryByRole("region", { name: "Hand-overs" })).toBeNull()
   })
 })
 

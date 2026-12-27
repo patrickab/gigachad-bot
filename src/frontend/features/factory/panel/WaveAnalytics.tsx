@@ -13,6 +13,7 @@
 // - "Standstills" (./InsightStandstills): how long waves stood still, by plan, week and cause
 // - Context cost (./InsightContext) under the money, blockers and the error log (./InsightBlockers) in their own section,
 //   specifications (./InsightSpecifications) for all waves only; the views compute nothing
+// - "Hand-overs" (./InsightHandOvers): its own section, since some roles there have no row in the table of roles; absent without any
 // - Per task: the answer's task box, bars at its median (the answer gives no mean)
 // - A scope with waves before the run facts notes the coverage (`facts`)
 // - One wave selected: its per-agent `waves.table` (./waveAnalytics) stays as a collapsed drill-down, loaded when opened
@@ -30,6 +31,7 @@ import {
 } from "./InsightCharts"
 import { BlockerViews, ErrorLogView } from "./InsightBlockers"
 import { ContextViews } from "./InsightContext"
+import { HandOverTable, recordedHandOvers } from "./InsightHandOvers"
 import { RuntimeViews } from "./InsightRuntime"
 import { SpecificationsTable } from "./InsightSpecifications"
 import { StandstillViews } from "./InsightStandstills"
@@ -134,6 +136,7 @@ function InsightDetails({ answer }: { answer: FactoryInsights }) {
   const openAgentWindow = useAgentWindow()
   const isAllWaves = answer.scope.kind === "all"
   const roles = presentEntries(answer.roles)
+  const handOvers = recordedHandOvers(answer.handOvers)
   const hasOutliers = roles.some(([, role]) => role.outliers.length > 0)
   return (
     <>
@@ -146,6 +149,11 @@ function InsightDetails({ answer }: { answer: FactoryInsights }) {
         <RoleTable roles={roles} />
         <ContextViews context={answer.context} toolInput={answer.toolInput} overhead={answer.overhead} isAllWaves={isAllWaves} />
       </Section>
+      {handOvers.length > 0 && (
+        <Section title="Hand-overs">
+          <HandOverTable roles={handOvers} />
+        </Section>
+      )}
       <Section title="Where the time went">
         {isAllWaves
           ? <DistributionChart title="Wall time by role" rows={wallRows(roles, openAgentWindow)} formatValue={formatDuration} />
