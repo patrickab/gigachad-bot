@@ -22,7 +22,7 @@ import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { repoStoreName } from "memory-store/repo-map";
 import { changelogText, commitMessageFallback, isConventionalTitle, parseCommitMessage } from "./commitmsg.ts";
-import { loadTaskFiles, type TaskFiles } from "../base/config.ts";
+import { loadTaskFiles, type FactoryConfig, type TaskFiles } from "../base/config.ts";
 import { initDraft } from "../base/draft.ts";
 import { coderFirstMessage, refusesDone, storedStartPayload } from "./launch.ts";
 import { contextPart, recordContext } from "../agents/agent-contexts.ts";
@@ -50,7 +50,7 @@ import { publishLanding, targetMoved } from "../central-worktree/central.ts";
 import { refreshTarget } from "./upstream.ts";
 import { confirmCarriedNotes, mapGaps } from "./map-gaps.ts";
 import { needsAfterMerge } from "./after-merge.ts";
-import { mergeTask, type MergeRecord } from "./merge.ts";
+import { mergeTask, type GateRequirement, type MergeRecord } from "./merge.ts";
 import { prepareTaskBranch, rebaseWorktree } from "./prepare-branch.ts";
 import { commitAnswerDrafts, messageRoundDrafts, reviewedDrafts, runMerge, runRound, type PipelineSteps, type RoundResult } from "./pipeline.ts";
 import { CommandRunner, runCommand, type Exec } from "../base/run.ts";
@@ -262,6 +262,19 @@ async function mainCheckoutStatus(exec: Exec, cwd: string): Promise<string[]> {
   return nulList(result.stdout);
 }
 
+/**
+ * The gates of a task's merge, and of the push after a lone task's. Every task merges on `task_gates`, the tests its change
+ * reaches; a wave's only on the test files it changed (`ownTests`), as the wave runs the suites once, after its review.
+ * - `gates` (the type check) too, unless `gates_at_task_merge: false` drops them for a wave's task: its rounds ran them and
+ *   the wave's `merge_gates` catch what integration breaks. A task outside a wave lands on its target, so it keeps them
+ * - A fast-lane task's rounds ran no gates, so none of them is skipped
+ */
+export function taskMergeGates(config: FactoryConfig, { lane }: Pick<Task["settings"], "lane">, isOfWave: boolean): GateRequirement {
+  const isGatesAtMerge = !isOfWave || config.gates_at_task_merge;
+  const list = isGatesAtMerge ? [...config.gates, ...config.task_gates] : config.task_gates;
+  return { kind: "change", list, ownTests: isOfWave, roundGates: lane === "fast" ? [] : config.gates };
+}
+
 /** `renderFailed`: told why the module map was not rendered into the landing of a task outside a wave; without it none is rendered. */
 export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles, liveness: boolean, renderFailed?: (reason: string) => void): PipelineSteps {
   const { session, cwd: root } = deps;
@@ -295,14 +308,7 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
         if (!session.disposed) record(deps, "factory-merge-intent", data);
       };
       const message = session.snapshot?.commitMessage ?? commitMessageFallback(task.title);
-      // Every task merges on the repository's `task_gates`: the tests its change reaches, for a wave's task only the
-      // test files it changed (`ownTests`), as the wave runs the suites once, after its review. `gates` (the type check) too, unless `gates_at_task_merge: false` drops them for a wave's
-      // task: its rounds ran them and the wave's `merge_gates` catch what integration breaks. A task outside a wave
-      // lands on its target, so it keeps them. A fast-lane task's rounds ran no gates, so none of them is skipped.
-      const isGatesAtMerge = wave === null || config.gates_at_task_merge;
-      const mergeGates = isGatesAtMerge ? [...config.gates, ...config.task_gates] : config.task_gates;
-      const roundGates = task.settings.lane === "fast" ? [] : config.gates;
-      const gates = { kind: "change" as const, list: mergeGates, ownTests: wave !== null, roundGates };
+      const gates = taskMergeGates(config, task.settings, wave !== null);
       const recordAs: MergeRecord = { ...(await scope()), kind: "merge" };
       const changelog = [{ title: message.title, text: changelogText(message), origin: "Factory task" }];
       const render = wave === null && renderFailed ? { renderFailed, changelog, refreshTarget: refreshTarget(root, task.mainBranch, config) } : {};
@@ -483,7 +489,8 @@ async function withLandHook(deps: RecordingDeps, current: Snapshot, drafts: Draf
       return undefined;
     });
     const origin = record?.origin ?? null;
-    const { push, hookError } = await publishLanding(primary, branch, commit, { config, env: process.env, origin });
+    const gates = taskMergeGates(config, current.task.settings, false);
+    const { push, hookError } = await publishLanding(primary, branch, commit, { config, env: process.env, origin, gates });
     if (push !== null) landedDrafts = landedDrafts.flatMap((draft): Draft[] => (isMergeDraft(draft) ? [draft, customDraft("factory-push", { line: push.line })] : [draft]));
     if (hookError !== null) throw new Error(hookError);
     return landedDrafts;

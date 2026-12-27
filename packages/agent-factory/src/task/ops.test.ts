@@ -291,6 +291,35 @@ describe("hooks.after_land at a task's merge", () => {
     expect(hooks).toEqual([]);
   });
 
+  test("with gates_at_task_merge: false a lone task's push merged with another host's landing still passes `gates`", async () => {
+    writeFileSync(join(repo, "factory.yaml"), "gates_at_task_merge: false\ngates:\n  - [sh, -c, 'test ! -e theirs.txt']\ntask_gates: [['true']]\n");
+    gitIn(repo, "commit", "--quiet", "-am", "gates");
+    const remote = join(scratch, `remote-${counter}.git`);
+    const other = join(scratch, `other-host-${counter}`);
+    gitIn(repo, "clone", "--quiet", "--bare", repo, remote);
+    gitIn(repo, "remote", "add", "origin", remote);
+    gitIn(repo, "fetch", "--quiet", "origin");
+    gitIn(repo, "branch", "--quiet", "--set-upstream-to=origin/main", "main");
+    gitIn(repo, "clone", "--quiet", remote, other);
+    writeFileSync(join(other, "theirs.txt"), "theirs\n");
+    gitIn(other, "add", "-A");
+    gitIn(other, "-c", "user.name=Other Host", "-c", "user.email=other@test.invalid", "commit", "--quiet", "-m", "landed elsewhere");
+    gitIn(other, "push", "--quiet", "origin", "main");
+    // A commit the upstream lacks: the merge leaves the other landing to the push.
+    gitIn(repo, "commit", "--quiet", "--allow-empty", "-m", "made offline");
+    const worktree = addTaskWorktree();
+    const pi = fake(worktree);
+    pi.holdTask("merging");
+    pi.deps.session.files = loadTaskFiles(new CommandRunner().run, worktree, gitIn(repo, "rev-parse", "main"));
+    writeFileSync(join(worktree, "task.txt"), "work\n");
+
+    await finishMerge(pi.deps, pi.deps.session.snapshot!);
+
+    expect(pi.deps.session.snapshot?.state).toBe("done");
+    expect(pi.entries.find((entry) => entry.customType === "factory-push")?.data.line).toContain("fails on both landings together");
+    expect(gitIn(remote, "rev-parse", "main")).toBe(gitIn(other, "rev-parse", "main"));
+  });
+
   test("a lone task that was pushed but whose hook cannot start ends done, saying why, its push recorded", async () => {
     const remote = join(scratch, `remote-${counter}.git`);
     gitIn(repo, "init", "--quiet", "--bare", "--initial-branch", "main", remote);
