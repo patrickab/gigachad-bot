@@ -213,6 +213,10 @@ Deeper behavior from here on.
   deploy waits for runners: genai-host starts none, and its restart ends none. A factory update does not wait
   and restarts nothing: a promotion switches `current` (agent-factory `bun run promote`), outside this repo's deploy. A factory process sees and signals only runners that carry its
   own marker (`FACTORY_MARKER`; unset = the real factory), so a test run cannot touch real work.
+- **Read-only sessions**: a session whose workspace was merged sees it read-only, and so does every process it starts,
+  a scope too. An action called there runs again as a service of the user manager, outside that view, and so do the
+  runners it starts; without a reachable user manager the call fails and names the view. The session itself, and what it
+  runs through `factory slot` or `factory borrow`, stays read-only (`src/base/read-only-view.ts`).
 - **Measured commands**: each gate step and `factory slot` command runs in a scope of its own in `factory-heavy.slice`
   and records its CPU time, memory and processes. When it ends, whatever it left running
   has 5 s to clean up and is then killed: a step cannot leave a daemon behind.

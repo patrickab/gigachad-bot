@@ -8,12 +8,15 @@
  *   no cores (`pool/core-budget.ts`), so together they stay within those the machine file reserves by default
  * - A runner's scope whose `systemd-run` fails at once is not a runner: the plain detached spawn takes its place, so the lock
  *   is never handed to a dead pid
- * - Imports only node built-ins and `control-group.ts`, which keeps to them too: a task's runner imports it
+ * - A caller in a session's read-only view starts its runner outside it (`read-only-view.ts`), in the same slice, or fails
+ * - Imports only node built-ins, `control-group.ts` and `read-only-view.ts`, which keep to them too: a task's runner
+ *   imports it
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { closeSync, existsSync, openSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { AGENTS_SLICE, BROWSER_SLICE, FACTORY_SLICE, STANDING_SLICE, readCpuWeight, sliceControlGroup } from "./control-group.ts";
+import { resemblesReadOnlyView, startRunnerOutsideView } from "./read-only-view.ts";
 
 /** The environment of the runners a caller starts (`process.env` when it gives none). */
 export type RunnerEnv = Record<string, string | undefined>;
@@ -41,6 +44,9 @@ type RunnerSlice = typeof AGENTS_SLICE | typeof STANDING_SLICE;
 /** What a systemd user scope needs to reach the user manager; copied from the host when `env` lacks it. */
 const SYSTEMD_USER_ENV = ["XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"];
 
+/** What `systemd-run` places a runner's unit with. */
+const runnerUnitOptions = (slice: RunnerSlice): string[] => [`--slice=${slice}`, `--property=CPUWeight=${RUNNER_CPU_WEIGHT}`];
+
 /**
  * The argv and environment of a runner. With `systemdRun` (on PATH) and the user manager reachable (`XDG_RUNTIME_DIR`)
  * it runs in a transient user scope of its own (`--collect`: unloaded even when it failed), outside the caller's
@@ -52,7 +58,7 @@ function runnerSpawn(command: string[], env: RunnerEnv, hostEnv: RunnerEnv, syst
   if (systemdRun === null || (env.XDG_RUNTIME_DIR ?? hostEnv.XDG_RUNTIME_DIR) === undefined) return { argv: command, env };
   const scopeEnv = { ...env };
   for (const key of SYSTEMD_USER_ENV) if (scopeEnv[key] === undefined && hostEnv[key] !== undefined) scopeEnv[key] = hostEnv[key];
-  return { argv: [systemdRun, "--user", "--scope", "--quiet", "--collect", `--slice=${slice}`, `--property=CPUWeight=${RUNNER_CPU_WEIGHT}`, "--", ...command], env: scopeEnv };
+  return { argv: [systemdRun, "--user", "--scope", "--quiet", "--collect", ...runnerUnitOptions(slice), "--", ...command], env: scopeEnv };
 }
 
 function hasUserManager(env: RunnerEnv): boolean {
@@ -186,7 +192,8 @@ async function scopeFails(child: ChildProcess, systemdRun: string): Promise<bool
 
 /**
  * Starts `command` (through `runnerSpawn`) detached in `cwd` with `env`, output appended to `logPath`. Resolves with its
- * pid. A scoped spawn that fails before it execs the runner (`scopeFails`) is replaced by the plain one.
+ * pid. A scoped spawn that fails before it execs the runner (`scopeFails`) is replaced by the plain one. In a read-only
+ * view the runner starts outside it; one that cannot throws.
  */
 export async function spawnDetached(command: string[], env: RunnerEnv, logPath: string, cwd: string, slice: RunnerSlice = AGENTS_SLICE): Promise<number | undefined> {
   const systemdRun = onPath("systemd-run");
@@ -195,6 +202,10 @@ export async function spawnDetached(command: string[], env: RunnerEnv, logPath: 
   if (isScoped) {
     holdFactoryCpuWeight(runner.env);
     holdBrowserCpuQuota(runner.env);
+  }
+  if (resemblesReadOnlyView()) {
+    const outsidePid = await startRunnerOutsideView(command, runner.env, logPath, cwd, runnerUnitOptions(slice));
+    if (outsidePid !== null) return outsidePid;
   }
   let child = await startChild(runner.argv, runner.env, logPath, cwd);
   if (systemdRun !== null && isScoped && (await scopeFails(child, systemdRun))) child = await startChild(command, env, logPath, cwd);

@@ -15,6 +15,8 @@
  * caller's HEAD, `borrowed-folder.ts`, for a reading agent of the factory; its agent values name the lease's owner).
  * `--help` in place of the command of either prints the usage and books nothing.
  *
+ * - An action called in a session's read-only view runs outside it (`runCallOutsideView`); the commands of `slot` and `borrow`
+ *   stay inside: an agent chose them
  * - A scout thread's id is only among its agent values: `nameCallingScout` puts it into the environment, where the actions look
  * - A `FactoryError` goes to stderr as `factory: <code>: <message>`, exit 1 (`invalid`: exit 2)
  */
@@ -29,6 +31,7 @@ import { borrowOwner, runInBorrowedFolder } from "./pool/borrowed-folder.ts";
 import { runBookedAttached, type CoreRequest } from "./pool/core-budget.ts";
 import { errorText } from "./base/util.ts";
 import { closeEngine } from "./base/engine.ts";
+import { runCallOutsideView } from "./base/read-only-view.ts";
 import { AGENT_VALUE, agentValues } from "./base/agent-values.ts";
 
 const SLOT_USES: readonly CoreRequest["use"][] = ["check", "suite", "probe", "measurement"];
@@ -64,6 +67,17 @@ function fail(error: unknown, json: boolean): number {
   return exitCodeOf(factoryError);
 }
 
+function failTool(error: unknown): number {
+  process.stdout.write(`${JSON.stringify({ error: factoryToolError(error) })}\n`);
+  return exitCodeOf(error);
+}
+
+function failCall(error: unknown): number {
+  const { code, message, detail } = asFactoryError(error);
+  process.stdout.write(`${JSON.stringify({ error: { code, message, detail } })}\n`);
+  return exitCodeOf(error);
+}
+
 function printJson(value: unknown): void {
   process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
 }
@@ -81,8 +95,7 @@ async function toolCall(action: string, arg: string | undefined, signal: AbortSi
     process.stdout.write(`${JSON.stringify(answer)}\n`);
     return 0;
   } catch (error) {
-    process.stdout.write(`${JSON.stringify({ error: factoryToolError(error) })}\n`);
-    return exitCodeOf(error);
+    return failTool(error);
   }
 }
 
@@ -94,9 +107,7 @@ async function plainCall(action: string, arg: string | undefined, signal: AbortS
     process.stdout.write(`${JSON.stringify({ result })}\n`);
     return 0;
   } catch (error) {
-    const { code, message, detail } = asFactoryError(error);
-    process.stdout.write(`${JSON.stringify({ error: { code, message, detail } })}\n`);
-    return exitCodeOf(error);
+    return failCall(error);
   }
 }
 
@@ -107,8 +118,7 @@ async function viewCall(action: string, arg: string | undefined): Promise<number
     process.stdout.write(`${JSON.stringify(actionView(action, params, result))}\n`);
     return 0;
   } catch (error) {
-    process.stdout.write(`${JSON.stringify({ error: factoryToolError(error) })}\n`);
-    return exitCodeOf(error);
+    return failTool(error);
   }
 }
 
@@ -193,12 +203,19 @@ async function main(args: string[]): Promise<number> {
     return 2;
   }
   if (first === "actions") return actions(positional[0], json);
+  if (view) return viewCall(first, positional[0]);
+  try {
+    const outsideExitCode = await runCallOutsideView();
+    if (outsideExitCode !== null) return outsideExitCode;
+  } catch (error) {
+    if (tool) return failTool(error);
+    return call ? failCall(error) : fail(error, json);
+  }
   nameCallingScout();
   // tasks.wait can block for an hour; Ctrl-C ends it through the abort signal the core honours.
   const abort = new AbortController();
   process.once("SIGINT", () => abort.abort());
   if (tool) return toolCall(first, positional[0], abort.signal);
-  if (view) return viewCall(first, positional[0]);
   if (call) return plainCall(first, positional[0], abort.signal);
   try {
     const params = await readParams(positional[0]);
