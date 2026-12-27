@@ -134,7 +134,7 @@ function SlideVideo({ src, box, muted }: { src: string; box: SlideBox; muted: bo
     type="button"
     aria-label={clipState === "playing" ? "Pause slide video" : "Play slide video"}
     onClick={togglePlaying}
-    className="pointer-events-auto absolute flex cursor-pointer items-center justify-center focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+    className="pointer-events-auto absolute flex cursor-pointer items-center justify-center"
     style={overlayStyle(box)}
   >
     <video

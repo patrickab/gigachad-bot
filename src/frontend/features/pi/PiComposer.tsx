@@ -366,7 +366,7 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
           <p key={notice.id} role="status" className={notice.tone === "error" ? "text-danger" : notice.tone === "warning" ? "text-warning" : "text-ink-muted"}>
             {notice.text}
             {notice.action && (
-              <button type="button" disabled={notice.action.disabled} onClick={notice.action.run} className="ml-2 rounded px-0.5 hover:text-ink focus-visible:outline focus-visible:outline-1 disabled:opacity-50">
+              <button type="button" disabled={notice.action.disabled} onClick={notice.action.run} className="ml-2 rounded px-0.5 hover:text-ink disabled:opacity-50">
                 {notice.action.label}
               </button>
             )}
@@ -377,7 +377,7 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
         {textDialog && (
           <div className="flex items-center gap-2 text-ink-muted">
             <span className="truncate">{textDialog.title}</span>
-            <button type="button" aria-label="Cancel" onClick={() => onAnswerDialog(textDialog.id, { cancelled: true })} className="rounded p-0.5 hover:text-ink focus-visible:outline focus-visible:outline-1">
+            <button type="button" aria-label="Cancel" onClick={() => onAnswerDialog(textDialog.id, { cancelled: true })} className="rounded p-0.5 hover:text-ink">
               <X size={12} aria-hidden="true" />
             </button>
           </div>

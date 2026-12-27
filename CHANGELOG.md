@@ -2,6 +2,24 @@
 
 # 2026-12-27
 
+## feat: quiet focus ring, new file mount picker, browser quoting fix
+
+*Interactive session*
+
+- Keyboard focus shows a thin grey ring instead of a near-white outline, everywhere in the app.
+- "Add file mount" is now one path line over the folder list: up, path, **Add**.
+- The provider search in the model menu has the same look, with a soft fill on the selected row.
+- Agents' browser commands keep quotes and backslashes, so selectors and scripts no longer fail or return wrong results.
+- Agents are now told to script known browser paths with codemode.
+
+<details><summary>What changed</summary>
+
+- One `:focus-visible` ring in `globals.css` replaces the per-control ring classes.
+- Browser tool: `eval` takes the rest of the line as its script, `[...]` selectors pass unchanged, and inside `"..."` a backslash only escapes `"` and `\`.
+- The tool description advises `find role` over `find text`.
+
+</details>
+
 ## docs(perf): add the first performance report as a baseline
 
 *Interactive session*

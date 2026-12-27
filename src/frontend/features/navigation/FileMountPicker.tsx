@@ -2,9 +2,10 @@
 "use client"
 
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from "react"
-import { ChevronUp, Folder, FolderPlus } from "lucide-react"
+import { CornerLeftUp, Folder, FolderPlus } from "lucide-react"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { ErrorText } from "@/components/ui/ErrorText"
+import { IconButton } from "@/components/ui/IconButton"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useResetOnOpen } from "@/hooks/useResetOnChange"
 import { browseDirectories } from "@/lib/client"
@@ -147,16 +148,9 @@ export function FileMountPicker({ open, onClose, onConfirm, onClone }: {
 
   return (
     <FloatingWindow open={open} variant="form" onClose={onClose} icon={FolderPlus} title="Add file mount">
-      <form onSubmit={(event) => { event.preventDefault(); confirm() }} className="flex items-center gap-2">
-        <button
-          type="button"
-          aria-label="Open parent directory"
-          disabled={!listing?.parent}
-          onClick={() => listing?.parent && openDirectory(listing.parent)}
-          className="shrink-0 rounded-lg border border-divider bg-surface p-2 text-ink-subtle hover:text-ink disabled:opacity-30 focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted transition-colors"
-        >
-          <ChevronUp className="h-4 w-4" />
-        </button>
+      {/* A search line like the command picker's: the path is typed over the list it filters, without a box of its own */}
+      <form onSubmit={(event) => { event.preventDefault(); confirm() }} className="-mx-4 -mt-4 flex items-center gap-0.5 border-b border-divider/50 py-2 pl-2.5 pr-4">
+        <IconButton icon={CornerLeftUp} label="Open parent directory" disabled={!listing?.parent} onClick={() => listing?.parent && openDirectory(listing.parent)} />
         <input
           ref={inputRef}
           autoFocus
@@ -166,18 +160,18 @@ export function FileMountPicker({ open, onClose, onConfirm, onClone }: {
           onKeyDown={onKeyDown}
           autoComplete="off"
           spellCheck={false}
-          className="min-w-0 flex-1 rounded-lg border border-divider px-3 py-2 font-mono text-xs text-ink placeholder-ink-faint outline-none transition-all focus:border-ink-muted"
+          className="h-8 min-w-0 flex-1 bg-transparent font-mono text-xs text-ink outline-none"
         />
         <button
           type="submit"
           disabled={confirming || !path.trim()}
-          className="shrink-0 rounded-lg border border-divider bg-surface px-3 py-2 text-xs text-ink-muted hover:text-ink disabled:opacity-30 focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted transition-colors"
+          className="button-primary ml-2 shrink-0 rounded-md px-3 py-1 text-xs transition-colors disabled:opacity-40"
         >
           {isRepositoryLink(path) ? (confirming ? "Cloning…" : "Clone") : "Add"}
         </button>
       </form>
-      <ErrorText className="pt-2">{confirmError || listingError}</ErrorText>
-      <div ref={listRef} role="list" aria-label="Directories" className="-mx-4 -mb-4 mt-3 h-72 overflow-y-auto border-t border-divider/50 px-2 py-2">
+      <ErrorText className="pt-3">{confirmError || listingError}</ErrorText>
+      <div ref={listRef} role="list" aria-label="Directories" className="-mx-4 -mb-4 h-72 overflow-y-auto px-2 py-2">
         {shown.map((name) => (
           <div role="listitem" key={name}>
             <button
@@ -187,7 +181,7 @@ export function FileMountPicker({ open, onClose, onConfirm, onClone }: {
               onClick={() => openDirectory(childPath(name))}
               onMouseMove={() => setActive(shown.indexOf(name))}
               className={cn(
-                "flex h-8 w-full min-w-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] text-ink-muted transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted",
+                "flex h-8 w-full min-w-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] text-ink-muted transition-colors",
                 name === highlighted && "bg-surface-elevated text-ink",
               )}
             >
@@ -196,7 +190,7 @@ export function FileMountPicker({ open, onClose, onConfirm, onClone }: {
             </button>
           </div>
         ))}
-        {listing && shown.length === 0 && <p className="px-2.5 py-1 text-xs text-ink-faint">{fragment ? "No matching folders" : "No subdirectories"}</p>}
+        {listing && shown.length === 0 && !isRepositoryLink(path) && <p className="px-2.5 py-1 text-xs text-ink-faint">{fragment ? "No matching folders" : "No subdirectories"}</p>}
       </div>
     </FloatingWindow>
   )

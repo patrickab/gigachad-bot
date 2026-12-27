@@ -21,7 +21,6 @@ import { NoteGraph } from "./NoteGraph"
 import { byFolder, useRefreshed, useZettelkasten, type NoteFolder, type ZettelkastenLibrary } from "./useZettelkasten"
 
 const SEARCH_DELAY_MS = 200
-const FOCUS_CLASS = "focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 const SMALL_ICON_CLASS = "h-6 w-6"
 
 const folderLabel = (name: string) => name || "Unsorted"
@@ -111,7 +110,7 @@ function UnreadDot() {
 function NoteCard({ entry, library, onOpen }: { entry: ZettelkastenEntry; library: ZettelkastenLibrary; onOpen: () => void }) {
   return (
     <div className="group relative h-full rounded-lg bg-surface-elevated hover:bg-hover">
-      <button type="button" onClick={onOpen} className={`flex h-full w-full min-w-0 items-start gap-2 rounded-lg py-2.5 pl-3 pr-9 text-left ${FOCUS_CLASS}`}>
+      <button type="button" onClick={onOpen} className="flex h-full w-full min-w-0 items-start gap-2 rounded-lg py-2.5 pl-3 pr-9 text-left">
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 text-sm font-medium">{entry.title}</span>
           <span className="mt-0.5 line-clamp-3 text-xs text-ink-muted">{entry.summary}</span>
@@ -128,7 +127,7 @@ function NoteCard({ entry, library, onOpen }: { entry: ZettelkastenEntry; librar
 function NoteRow({ entry, isOpen, onOpen }: { entry: ZettelkastenEntry; isOpen: boolean; onOpen: () => void }) {
   return (
     <button type="button" aria-current={isOpen || undefined} onClick={onOpen}
-      className={cn("flex w-full min-w-0 items-start gap-2 rounded-md py-1 pl-5 pr-2 text-left text-xs hover:bg-hover", isOpen ? "bg-hover text-ink" : "text-ink-muted", FOCUS_CLASS)}>
+      className={cn("flex w-full min-w-0 items-start gap-2 rounded-md py-1 pl-5 pr-2 text-left text-xs hover:bg-hover", isOpen ? "bg-hover text-ink" : "text-ink-muted")}>
       <span className="min-w-0 flex-1 truncate">{entry.title}</span>
       {entry.isUnread && <UnreadDot />}
     </button>
@@ -140,7 +139,7 @@ function MoveMenu({ entry, library }: { entry: ZettelkastenEntry; library: Zette
   return (
     <MenuPopover trigger={(open, toggle) => (
       <button type="button" aria-label={`Move ${entry.title}`} aria-haspopup="menu" aria-expanded={open} onClick={toggle}
-        className={`flex h-6 w-6 items-center justify-center rounded-md text-ink-subtle transition-colors hover:bg-hover hover:text-ink ${FOCUS_CLASS}`}>
+        className="flex h-6 w-6 items-center justify-center rounded-md text-ink-subtle transition-colors hover:bg-hover hover:text-ink">
         <FolderInput aria-hidden className="h-3.5 w-3.5" />
       </button>
     )}>
@@ -152,7 +151,7 @@ function MoveMenu({ entry, library }: { entry: ZettelkastenEntry; library: Zette
                 close()
                 if (folder !== entry.folder) void library.moveNote(entry.name, folder)
               }}
-              className={`flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-xs text-ink-muted hover:bg-hover hover:text-ink ${FOCUS_CLASS}`}>
+              className="flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-xs text-ink-muted hover:bg-hover hover:text-ink">
               <span className="min-w-0 flex-1 truncate">{folderLabel(folder)}</span>
               {folder === entry.folder && <Check aria-hidden className="h-3 w-3 shrink-0" />}
             </button>
@@ -210,7 +209,7 @@ function NoteReader({ name, library, onOpen, onOpenTag }: { name: string; librar
                 <>
                   <dt className="text-ink-faint">tags</dt>
                   <dd className="flex flex-wrap gap-x-3 gap-y-1 text-ink-muted">
-                    {note.tags.map((tag) => <button key={tag} type="button" onClick={() => onOpenTag(tag)} className={`rounded hover:text-ink ${FOCUS_CLASS}`}>#{tag}</button>)}
+                    {note.tags.map((tag) => <button key={tag} type="button" onClick={() => onOpenTag(tag)} className="rounded hover:text-ink">#{tag}</button>)}
                   </dd>
                 </>
               )}
@@ -225,7 +224,7 @@ function NoteReader({ name, library, onOpen, onOpenTag }: { name: string; librar
                 <ul className="-mx-3">
                   {linking.map((entry) => (
                     <li key={entry.name}>
-                      <button type="button" onClick={() => onOpen(entry.name)} className={`w-full rounded-md px-3 py-1.5 text-left hover:bg-hover ${FOCUS_CLASS}`}>
+                      <button type="button" onClick={() => onOpen(entry.name)} className="w-full rounded-md px-3 py-1.5 text-left hover:bg-hover">
                         <span className="block truncate text-sm">{entry.title}</span>
                         <span className="block truncate text-xs text-ink-muted">{entry.summary}</span>
                       </button>

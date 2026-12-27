@@ -66,7 +66,7 @@ const PlanGraphLine = memo(function PlanGraphLine({ data }: EdgeProps<PlanGraphL
 const nodeTypes = { "plan-graph-card": PlanGraphCard }
 const edgeTypes = { "plan-graph-line": PlanGraphLine }
 
-const TOOLBAR_BUTTON_CLASS = "h-7 rounded-md px-1.5 text-xs transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted pointer-coarse:h-11"
+const TOOLBAR_BUTTON_CLASS = "h-7 rounded-md px-1.5 text-xs transition-colors hover:bg-hover hover:text-ink pointer-coarse:h-11"
 
 /** The plans of `shownPlanIds` as a graph; fills its parent's box. */
 export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selectedId, onSelect, unloadedPlans = null }: PlanGraphSurfaceProps): ReactElement {

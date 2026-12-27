@@ -132,7 +132,7 @@ const INDENT_BASE = 8
 const INDENT_STEP = 16
 // An open "…" menu inside keeps the actions shown and lets the menu overflow the row. Touch screens, which cannot hover, always show them.
 const ACTIONS_CLASS = "flex shrink-0 items-center gap-0.5 max-w-0 overflow-hidden opacity-0 transition-opacity group-hover/row:max-w-32 group-hover/row:opacity-100 group-focus-within/row:max-w-32 group-focus-within/row:opacity-100 has-[[aria-expanded=true]]:max-w-32 has-[[aria-expanded=true]]:overflow-visible has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:max-w-32 [@media(hover:none)]:opacity-100"
-const ACTION_CLASS = "shrink-0 rounded p-1 text-ink-faint hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+const ACTION_CLASS = "shrink-0 rounded p-1 text-ink-faint hover:text-ink"
 
 /** A sidebar row's small icon action: faint ink, brighter on hover, red on hover when `danger`. */
 export function TreeActionButton({ icon: Icon, label, onClick, disabled, danger }: {
@@ -325,7 +325,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
           aria-label={`${expanded ? "Collapse" : "Expand"} ${item.label}`}
           aria-expanded={expanded}
           onClick={() => controller.toggleBranch(item.id)}
-          className={cn("flex w-3 shrink-0 items-center text-ink-subtle hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted", rowHeight(depth))}
+          className={cn("flex w-3 shrink-0 items-center text-ink-subtle hover:text-ink", rowHeight(depth))}
         >{disclosure}</button>}
         {item.rename?.editing ? <div className={cn("flex min-w-0 flex-1 items-center gap-2", rowHeight(depth))}>
           {!(branch && item.onSelect) && (branch ? disclosure : <span className="w-3 shrink-0" />)}
@@ -339,7 +339,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
           onDragStart={(event) => handleDragStart(event, item)}
           onClick={(event) => handleSelect(item, event)}
           onDoubleClick={item.rename?.start}
-          className={cn("flex min-w-0 flex-1 items-center gap-2 rounded text-left text-xs focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted", rowHeight(depth),
+          className={cn("flex min-w-0 flex-1 items-center gap-2 rounded text-left text-xs", rowHeight(depth),
             item.isActive ? "font-medium text-ink" : item.type === "root" || (branch && depth === 0) ? "text-ink-muted hover:text-ink" : branch ? "text-ink-subtle hover:text-ink" : "text-ink-muted hover:text-ink")}
         >
           {item.chevronOnly ? <span className="flex items-center gap-2 text-ink-faint">
@@ -418,7 +418,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
             tabIndex={isOpen || (!open && section === sections[0]) ? 0 : -1}
             onClick={() => choose(section)}
             {...dropTarget(section)}
-            className={cn("relative shrink-0 rounded-md p-1 transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted motion-reduce:transition-none",
+            className={cn("relative shrink-0 rounded-md p-1 transition-colors motion-reduce:transition-none",
               isOpen ? "bg-surface-elevated text-ink" : section.children?.length === 0 ? "text-ink-faint/50 hover:text-ink" : "text-ink-faint hover:text-ink",
               dragOverId === section.id && "ring-1 ring-ink-muted bg-surface-elevated")}>
             <Icon aria-hidden className="h-3 w-3" />
@@ -441,7 +441,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
     {!hidesLabel && <div className="group/row flex h-7 items-center justify-between px-2 mb-1">
       <div className="flex items-center gap-1.5">
         {labelAction
-          ? <button type="button" aria-label={labelAction.label} onClick={labelAction.onClick} className="rounded text-xs font-medium text-ink-subtle hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">{label}</button>
+          ? <button type="button" aria-label={labelAction.label} onClick={labelAction.onClick} className="rounded text-xs font-medium text-ink-subtle hover:text-ink">{label}</button>
           : <span className="text-xs font-medium text-ink-subtle">{label}</span>}
       </div>
       <div className="flex items-center gap-0.5">
@@ -478,7 +478,7 @@ function CapToggle<T>({ item, depth, uncapped, onToggle }: {
   const hidden = total - visibleChildren(item, false).length
   if (!uncapped && hidden === 0) return null
   return <button type="button" onClick={onToggle} style={{ marginLeft: INDENT_BASE + depth * INDENT_STEP + 20 }}
-    className="flex h-7 items-center rounded px-1 text-xs text-ink-faint hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
+    className="flex h-7 items-center rounded px-1 text-xs text-ink-faint hover:text-ink">
     {uncapped ? "Show less" : `Show ${hidden} more`}
   </button>
 }
@@ -676,6 +676,6 @@ function RenameInput({ label, rename, onError }: { label: string; rename: Inline
       void save(false)
     }}
     onBlur={() => { void save(true) }}
-    className="h-5 min-w-0 flex-1 rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-ink-muted/40 transition-[box-shadow,opacity] focus:ring-ink-muted/70 aria-busy:opacity-60 motion-reduce:transition-none"
+    className="h-5 min-w-0 flex-1 rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-divider transition-[box-shadow,opacity] focus:ring-divider-strong aria-busy:opacity-60 motion-reduce:transition-none"
   />
 }

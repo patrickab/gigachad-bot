@@ -189,7 +189,7 @@ function TaskCard({ task, archived, waveLabel, onArchive, onOpen, onDelete, onDe
       <button
         type="button"
         onClick={onOpen}
-        className="flex w-full flex-col gap-2 rounded-xl p-4 text-left focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+        className="flex w-full flex-col gap-2 rounded-xl p-4 text-left"
       >
         <span className="break-words pr-6 text-sm font-semibold text-ink">{task.title}</span>
         <span className="flex min-w-0 items-center gap-2 text-[11px]">
@@ -427,7 +427,7 @@ export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh,
                         aria-pressed={showArchived}
                         onClick={() => setShowArchived((open) => !open)}
                         className={cn(
-                          "rounded text-[11px] tabular-nums hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted",
+                          "rounded text-[11px] tabular-nums hover:text-ink",
                           showArchived ? "text-ink" : "text-ink-faint",
                         )}
                       >
@@ -444,7 +444,7 @@ export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh,
                       <button
                         type="button"
                         onClick={() => setShowAllFinished(true)}
-                        className="rounded px-1 py-1 text-left text-[11px] text-ink-subtle hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+                        className="rounded px-1 py-1 text-left text-[11px] text-ink-subtle hover:text-ink"
                       >
                         Show all{capped && ` ${columnTasks.length}`}
                       </button>

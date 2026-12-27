@@ -341,7 +341,7 @@ function PinnedTabLabel({ label, icon: Icon, isActive, isShown }: { label: strin
 
 function CloseButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" aria-label={label} onClick={onClick} className="rounded-md p-1 text-ink-subtle transition-colors hover:bg-surface-elevated hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
+    <button type="button" aria-label={label} onClick={onClick} className="rounded-md p-1 text-ink-subtle transition-colors hover:bg-surface-elevated hover:text-ink">
       <X className="h-3.5 w-3.5" />
     </button>
   )

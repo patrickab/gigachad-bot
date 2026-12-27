@@ -150,7 +150,7 @@ export function TabPicker() {
     searchText={(entry) => `${entry.project} ${entry.title} ${entry.detail} ${strip.labelOf(entry.tab)}`}
     header={filter.bar ?? undefined}
     searchAction={(closePicker) => <button type="button" aria-label="New tab" onClick={() => { strip.add(); closePicker() }}
-      className="rounded p-1 text-ink-faint hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
+      className="rounded p-1 text-ink-faint hover:text-ink">
       <Plus aria-hidden className="h-3.5 w-3.5" />
     </button>}
     renderItem={(entry) => <>

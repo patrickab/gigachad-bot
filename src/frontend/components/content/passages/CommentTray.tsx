@@ -29,7 +29,7 @@ export function CommentTray({ recipient, onSend, isSending = false, className }:
         <ul className="max-h-60 overflow-y-auto border-b border-divider/50 p-1">
           {comments.map((comment) => (
             <li key={comment.id} className="group flex items-start rounded-xl transition-colors hover:bg-hover">
-              <button type="button" onClick={() => reveal(comment)} className="min-w-0 flex-1 rounded-xl px-2.5 py-1.5 text-left focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
+              <button type="button" onClick={() => reveal(comment)} className="min-w-0 flex-1 rounded-xl px-2.5 py-1.5 text-left">
                 <span className="line-clamp-2 break-words text-ink">{comment.note}</span>
                 <span className="block truncate text-ink-faint">{comment.isChanged && <span className="text-warning">text changed · </span>}{comment.text}</span>
               </button>
@@ -41,12 +41,12 @@ export function CommentTray({ recipient, onSend, isSending = false, className }:
         </ul>
       )}
       <div className="flex items-center gap-1 p-1">
-        <button type="button" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)} className="flex min-w-0 flex-1 items-center gap-1.5 rounded-xl px-2.5 py-1 text-left text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
+        <button type="button" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)} className="flex min-w-0 flex-1 items-center gap-1.5 rounded-xl px-2.5 py-1 text-left text-ink-muted transition-colors hover:text-ink">
           <span>{comments.length} {comments.length === 1 ? "comment" : "comments"}</span>
           {changed > 0 && <span className="text-warning">{changed} changed</span>}
           <ChevronUp size={12} aria-hidden="true" className={cn("transition-transform", isOpen && "rotate-180")} />
         </button>
-        {onSend && <button type="button" disabled={isSending} onClick={onSend} className="rounded-xl bg-hover px-3 py-1 text-ink transition-colors hover:bg-active focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted disabled:opacity-40">{isSending ? "Sending…" : "Send"}</button>}
+        {onSend && <button type="button" disabled={isSending} onClick={onSend} className="rounded-xl bg-hover px-3 py-1 text-ink transition-colors hover:bg-active disabled:opacity-40">{isSending ? "Sending…" : "Send"}</button>}
       </div>
     </section>
   )

@@ -7,7 +7,7 @@ import { useSpeechInput } from "@/hooks/useSpeechInput"
 import { cn } from "@/lib/utils"
 
 /** Round icon button of the composer's action row, e.g. its "+" and tools menus. */
-export const COMPOSER_ICON_BUTTON = "rounded-full p-1.5 text-ink-faint transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted disabled:opacity-30"
+export const COMPOSER_ICON_BUTTON = "rounded-full p-1.5 text-ink-faint transition-colors hover:bg-hover hover:text-ink disabled:opacity-30"
 
 /**
  * Dictation toggle that writes into `value`.

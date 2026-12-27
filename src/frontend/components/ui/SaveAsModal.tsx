@@ -43,7 +43,7 @@ export function SaveAsModal({ open, onClose, onSave, title = "Save Chat", icon =
           className={cn(
             "w-full rounded-lg border border-divider px-3 py-2.5 text-sm text-ink placeholder-ink-faint",
             "outline-none transition-all",
-            "focus:border-ink-muted"
+            "focus:border-divider-strong"
           )}
           autoComplete="off"
           spellCheck={false}

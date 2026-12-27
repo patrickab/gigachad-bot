@@ -331,7 +331,7 @@ export function PiRepoLabel({ repo, tone, mark }: { repo: string; tone?: StatusT
       {docsFolder === null
         ? <span className="truncate">{name}</span>
         : <button type="button" aria-label={`Open the docs of ${name}`} onClick={() => setIsWikiOpen(true)}
-          className="truncate rounded hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
+          className="truncate rounded hover:text-ink">
           {name}
         </button>}
       {isWikiOpen && docsFolder !== null && <RepoWikiPanel docsFolder={docsFolder} onClose={() => setIsWikiOpen(false)} />}

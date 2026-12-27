@@ -73,10 +73,10 @@ export const DOT_LABEL: Record<OverviewDot, string> = {
 
 export const ROW_CLASS = "group/row flex min-w-0 items-center gap-1.5"
 const HOVER_ACTIONS_CLASS = "flex shrink-0 items-center opacity-0 transition-opacity focus-within:opacity-100 group-hover/row:opacity-100"
-const OPEN_CLASS = "flex min-w-0 flex-1 items-center gap-1 rounded text-left hover:text-ink hover:underline underline-offset-2 focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
-const LINK_CLASS = "min-w-0 rounded text-left break-words text-ink-muted underline-offset-2 hover:text-ink hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+const OPEN_CLASS = "flex min-w-0 flex-1 items-center gap-1 rounded text-left hover:text-ink hover:underline underline-offset-2"
+const LINK_CLASS = "min-w-0 rounded text-left break-words text-ink-muted underline-offset-2 hover:text-ink hover:underline"
 export const FAINT_CLASS = "shrink-0 text-ink-faint"
-const TEXT_BUTTON_CLASS = "shrink-0 rounded px-1 text-ink-muted hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+const TEXT_BUTTON_CLASS = "shrink-0 rounded px-1 text-ink-muted hover:bg-hover hover:text-ink"
 
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`
 
@@ -232,7 +232,7 @@ export function AnswerField({ onSend, choices = [] }: { onSend: (answer: string)
   const field = (
     <textarea aria-label="Answer" placeholder="Answer" value={draft} readOnly={isSending} aria-busy={isSending}
       rows={Math.max(draft.split("\n").length, 1)} onChange={(event) => setDraft(event.target.value)} onKeyDown={handleKey}
-      className="w-full min-w-0 resize-none rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-ink-muted/40 placeholder:text-ink-faint focus:ring-ink-muted/70 aria-busy:opacity-60" />
+      className="w-full min-w-0 resize-none rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-divider placeholder:text-ink-faint focus:ring-divider-strong aria-busy:opacity-60" />
   )
   if (choices.length === 0) return field
   return (

@@ -228,6 +228,34 @@ describe("a command that would leave the thread's browser", () => {
   });
 });
 
+describe("how a command reaches agent-browser", () => {
+  test.each<[string, string[]]>([
+    [`click [aria-label='Open memory']`, ["click", "[aria-label='Open memory']"]],
+    [`click button[title="a b"] --new-tab`, ["click", 'button[title="a b"]', "--new-tab"]],
+    [`click xpath=//a[contains(text(),'it]')]`, ["click", "xpath=//a[contains(text(),'it]')]"]],
+    [`click "div[data-x='1'] > span"`, ["click", "div[data-x='1'] > span"]],
+    [`fill @e1 "say \\"hi\\" in C:\\new"`, ["fill", "@e1", 'say "hi" in C:\\new']],
+    [`type @e1 [open 'quote' inside`, ["type", "@e1", "[open", "quote", "inside"]],
+    [`eval document.querySelector("a").href`, ["eval", 'document.querySelector("a").href']],
+    [`eval "'a1'.match(/\\d/)"`, ["eval", "'a1'.match(/\\d/)"]],
+    [`eval "a" + "b"`, ["eval", '"a" + "b"']],
+    [`eval 'x.replace(/"/g, "")'`, ["eval", 'x.replace(/"/g, "")']],
+    ["eval (() => { // first\n  return 1 })()", ["eval", "(() => { // first\n  return 1 })()"]],
+    [`eval -b "ZG9jdW1lbnQ="`, ["eval", "-b", "ZG9jdW1lbnQ="]],
+    [`eval  -b "ZG9jdW1lbnQ="`, ["eval", "-b", "ZG9jdW1lbnQ="]],
+  ])("%s", async (command, argv) => {
+    const result = await callBrowser({ command });
+    expect(result.isError).toBe(false);
+    expect(agentBrowser.commands).toContainEqual(argv);
+  });
+
+  test("a refused flag after a selector is still refused", async () => {
+    const result = await callBrowser({ command: "click [data-x='1'] --session other" });
+    expect(result.isError).toBe(true);
+    expect(agentBrowser.commands).toEqual([]);
+  });
+});
+
 describe("while a human holds control", () => {
   beforeEach(() => sessions.takeControl(TEST_SESSION, "panel-socket"));
 

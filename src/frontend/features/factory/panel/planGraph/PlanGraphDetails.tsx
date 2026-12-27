@@ -45,7 +45,7 @@ const PART_LABELS: Record<WorkKind, string> = { plan: "specifications", wave: "t
 /** A longer list starts with this many rows, the rest is shown on demand. */
 const FIRST_ROW_COUNT = 5
 
-const FOCUS_CLASS = "focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-ink-muted"
+const FOCUS_CLASS = "focus-visible:-outline-offset-1"
 /** A finger-sized outline would fill the whole header, so there the words stand alone. */
 const HEADER_BUTTON_CLASS = cn("h-7 shrink-0 rounded-md px-2 text-xs text-ink-muted ring-1 ring-inset ring-ink-muted/40 transition-colors hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-40 pointer-coarse:h-11 pointer-coarse:px-3 pointer-coarse:text-ink pointer-coarse:ring-0", FOCUS_CLASS)
 /** Gives the buttons of rows made for a denser list the size of a press target. */

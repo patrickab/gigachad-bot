@@ -39,7 +39,7 @@ export function LatexBuildStatus({ build, path, folder }: { build: LatexBuildSta
   return (
     <MenuPopover
       trigger={(open, toggle) => (
-        <button type="button" aria-expanded={open} onClick={toggle} className={`${rowClass} rounded transition-colors hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted`}>
+        <button type="button" aria-expanded={open} onClick={toggle} className={`${rowClass} rounded transition-colors hover:text-ink`}>
           {dot}{label}
         </button>
       )}

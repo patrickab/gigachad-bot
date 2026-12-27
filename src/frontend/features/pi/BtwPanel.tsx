@@ -53,7 +53,7 @@ function FollowUpInput({ onSend, onClose, disabled }: { onSend: (question: strin
           setDraft("")
         }
       }}
-      className="w-full rounded-md bg-transparent px-1 py-1 text-ink outline-none placeholder:text-ink-faint focus-visible:outline-1 focus-visible:outline-ink-muted disabled:opacity-40"
+      className="w-full rounded-md bg-transparent px-1 py-1 text-ink outline-none placeholder:text-ink-faint disabled:opacity-40"
     />
   )
 }

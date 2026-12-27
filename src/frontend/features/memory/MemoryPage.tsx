@@ -32,7 +32,7 @@ export function MemoryPage({ descriptor, facts, onDescribe, onAdd, onUpdate, onR
               <EditableText value={fact.text} label="Fact" multiline className="min-w-0 flex-1"
                 onCommit={(text) => onUpdate(fact.id, text)} />
               <button onClick={() => onRemove(fact.id)} aria-label="Delete fact"
-                className="shrink-0 rounded p-0.5 text-ink-subtle opacity-0 transition-opacity hover:text-danger focus-visible:opacity-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted group-hover/fact:opacity-100">
+                className="shrink-0 rounded p-0.5 text-ink-subtle opacity-0 transition-opacity hover:text-danger focus-visible:opacity-100 group-hover/fact:opacity-100">
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -41,7 +41,7 @@ export function MemoryPage({ descriptor, facts, onDescribe, onAdd, onUpdate, onR
       </ul>
       {!adding && (
         <button onClick={() => setAdding(true)}
-          className="mt-3 flex items-center gap-1.5 rounded-md px-1 py-0.5 text-xs text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
+          className="mt-3 flex items-center gap-1.5 rounded-md px-1 py-0.5 text-xs text-ink-muted transition-colors hover:text-ink">
           <Plus className="h-3.5 w-3.5" />Add
         </button>
       )}

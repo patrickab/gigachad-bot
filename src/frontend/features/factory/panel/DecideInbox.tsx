@@ -29,8 +29,8 @@ const KIND_MARKERS: Record<DecisionKind, { icon: LucideIcon; label: string }> = 
   planApproval: { icon: FileCheck, label: "plan approval" },
 }
 
-const ROW_CLASS = "flex w-full min-w-0 items-center gap-1.5 rounded px-1 py-0.5 text-left text-xs hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
-const TEXT_BUTTON_CLASS = "shrink-0 rounded px-1 text-xs text-ink-muted ring-1 ring-ink-muted/40 hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+const ROW_CLASS = "flex w-full min-w-0 items-center gap-1.5 rounded px-1 py-0.5 text-left text-xs hover:bg-hover"
+const TEXT_BUTTON_CLASS = "shrink-0 rounded px-1 text-xs text-ink-muted ring-1 ring-ink-muted/40 hover:bg-hover hover:text-ink"
 
 /** Runs an action of a row: true once it succeeded, false with its message shown in the row. */
 type RunAction = (action: () => Promise<unknown>) => Promise<boolean>
@@ -168,7 +168,7 @@ function AskControls({ ask, run, onAnswered }: { ask: Ask; run: RunAction; onAns
       <div className="flex min-w-0 items-start gap-1">
         <textarea aria-label="Own answer" value={ownAnswer} readOnly={isSending} rows={Math.max(ownAnswer.split("\n").length, 1)}
           onChange={(event) => setOwnAnswer(event.target.value)}
-          className="w-full min-w-0 resize-none rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-ink-muted/40 focus:ring-ink-muted/70" />
+          className="w-full min-w-0 resize-none rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-divider focus:ring-divider-strong" />
         <button type="button" disabled={isSending || isOwnAnswerEmpty} className={TEXT_BUTTON_CLASS}
           onClick={() => void send({ text: ownAnswer.trim() })}>Send own answer</button>
       </div>

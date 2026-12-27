@@ -27,7 +27,7 @@ function ToolMenuItem({ icon: Icon, label, active, onClick }: ToolMenuItemProps)
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-ink-muted"
+      className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:-outline-offset-1"
     >
       <Icon className={cn("h-3.5 w-3.5 shrink-0 transition-colors", active ? "text-ink" : "text-ink-faint")} />
       <span className={cn("min-w-0 flex-1 truncate transition-colors", active ? "text-ink" : "text-ink-muted")}>{label}</span>

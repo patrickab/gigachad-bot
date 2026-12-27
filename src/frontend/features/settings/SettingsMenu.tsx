@@ -91,7 +91,7 @@ export function SettingsMenu({
       <button aria-label="Settings"
         onClick={toggle}
         className={cn(
-          "flex h-8 w-full items-center justify-start gap-2 rounded-lg px-2 text-ink-subtle transition-colors hover:bg-surface-elevated/60 hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted",
+          "flex h-8 w-full items-center justify-start gap-2 rounded-lg px-2 text-ink-subtle transition-colors hover:bg-surface-elevated/60 hover:text-ink",
           open && "bg-surface-elevated/60 text-ink",
         )}
       >
@@ -206,7 +206,7 @@ export function SettingsMenu({
                 <button
                   type="button"
                   onClick={() => { onOpenStore(); close() }}
-                  className={cn(ROW_CLASS, ROW_LABEL_CLASS, "-mx-2 w-[calc(100%+1rem)] justify-start rounded-md px-2 transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted")}
+                  className={cn(ROW_CLASS, ROW_LABEL_CLASS, "-mx-2 w-[calc(100%+1rem)] justify-start rounded-md px-2 transition-colors hover:bg-hover hover:text-ink")}
                 >
                   <Store className="h-3.5 w-3.5" />
                   Store
@@ -214,7 +214,7 @@ export function SettingsMenu({
                 <button
                   type="button"
                   onClick={() => { onOpenMachines(); close() }}
-                  className={cn(ROW_CLASS, ROW_LABEL_CLASS, "-mx-2 w-[calc(100%+1rem)] justify-start rounded-md px-2 transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted")}
+                  className={cn(ROW_CLASS, ROW_LABEL_CLASS, "-mx-2 w-[calc(100%+1rem)] justify-start rounded-md px-2 transition-colors hover:bg-hover hover:text-ink")}
                 >
                   <Network className="h-3.5 w-3.5" />
                   gigachad network
@@ -223,7 +223,7 @@ export function SettingsMenu({
                   type="button"
                   onClick={() => void redeploy.run()}
                   disabled={redeploy.pending || redeployStarted}
-                  className={cn(ROW_CLASS, ROW_LABEL_CLASS, "-mx-2 w-[calc(100%+1rem)] justify-start rounded-md px-2 transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted disabled:opacity-60 disabled:hover:bg-transparent disabled:hover:text-ink-subtle")}
+                  className={cn(ROW_CLASS, ROW_LABEL_CLASS, "-mx-2 w-[calc(100%+1rem)] justify-start rounded-md px-2 transition-colors hover:bg-hover hover:text-ink disabled:opacity-60 disabled:hover:bg-transparent disabled:hover:text-ink-subtle")}
                 >
                   <Rocket className="h-3.5 w-3.5" />
                   {redeploy.pending ? "Starting redeploy…" : redeployStarted ? "Redeploy started" : "Redeploy"}

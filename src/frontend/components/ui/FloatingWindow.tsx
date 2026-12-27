@@ -87,7 +87,7 @@ function Header({ title, icon: Icon, page, tabs, actions, onBack }: WindowHeader
       {/* In a narrow window the controls wrap below the title, maximize and close stay in the corner */}
       <div className="flex min-h-8 min-w-0 flex-1 flex-wrap content-center items-center gap-2">
         {onBack
-          ? <button type="button" aria-label={`Back to ${title}`} onClick={onBack} className="flex shrink-0 items-center gap-2 rounded-md text-sm font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
+          ? <button type="button" aria-label={`Back to ${title}`} onClick={onBack} className="flex shrink-0 items-center gap-2 rounded-md text-sm font-medium text-ink-muted transition-colors hover:text-ink">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />{title}
             </button>
           : <div className="flex min-w-0 items-center gap-2">
@@ -206,7 +206,7 @@ function OpenWindow(props: FloatingWindowProps) {
         <WindowContext value={{ onClose, maximize }}>
           {title !== undefined && <Header title={title} icon={icon} page={page} tabs={tabs} actions={actions} onBack={onBack} />}
           {variant === "content" && (
-            <button type="button" aria-label="Close" onClick={onClose} className="absolute right-2 top-2 rounded-md bg-paper/80 p-1 text-ink-subtle transition-colors hover:bg-surface-elevated hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
+            <button type="button" aria-label="Close" onClick={onClose} className="absolute right-2 top-2 rounded-md bg-paper/80 p-1 text-ink-subtle transition-colors hover:bg-surface-elevated hover:text-ink">
               <X className="h-3.5 w-3.5" />
             </button>
           )}

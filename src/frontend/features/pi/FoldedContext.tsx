@@ -164,7 +164,7 @@ export function FoldRow({ fold, open, onToggle }: { fold: FoldInfo; open: boolea
           holdInPlace(event.currentTarget)
           onToggle(fold.id)
         }}
-        className="flex items-center gap-1.5 rounded px-1 py-0.5 text-left hover:text-ink focus-visible:outline focus-visible:outline-1"
+        className="flex items-center gap-1.5 rounded px-1 py-0.5 text-left hover:text-ink"
       >
         <FoldVertical size={12} aria-hidden="true" className="shrink-0" />
         <ChevronRight size={12} aria-hidden="true" className={open ? "shrink-0 rotate-90 transition-transform" : "shrink-0 transition-transform"} />

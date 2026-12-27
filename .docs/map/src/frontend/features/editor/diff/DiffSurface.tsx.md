@@ -40,16 +40,15 @@ The diff view itself: the changed files beside per-file diff sections with revie
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DiffSurface`](#interface-DiffSurface) | function | ×2 | ×2 | Changed files as a tree and one section per file, unified or split. | `src/frontend/features/editor/diff/DiffSurface.tsx:113-232` |
-| [`DiffReview`](#interface-DiffReview) | interface | ×1 | ×1 | The pending review comments, the open draft, what edits them, and the patches they are anchored in. | `src/frontend/features/editor/diff/DiffSurface.tsx:53-59` |
-| [`DiffStartChoice`](#interface-DiffStartChoice) | interface | ×1 | ×1 | The choice of what a branch's changes are compared with; the end is always its current state. | `src/frontend/features/editor/diff/DiffSurface.tsx:45-48` |
-| [`FOCUS_RING`](#interface-FOCUS_RING) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/DiffSurface.tsx:35` |
-| [`DiffEditing`](#interface-DiffEditing) | interface | ×0 | ×0 | Editing files from the diff; while a file opens or is edited, file selection is blocked. | `src/frontend/features/editor/diff/DiffSurface.tsx:90-99` |
-| [`DiffSurfaceFile`](#interface-DiffSurfaceFile) | type | ×0 | ×0 |  | `src/frontend/features/editor/diff/DiffSurface.tsx:37` |
+| [`DiffSurface`](#interface-DiffSurface) | function | ×2 | ×2 | Changed files as a tree and one section per file, unified or split. | `src/frontend/features/editor/diff/DiffSurface.tsx:112-231` |
+| [`DiffReview`](#interface-DiffReview) | interface | ×1 | ×1 | The pending review comments, the open draft, what edits them, and the patches they are anchored in. | `src/frontend/features/editor/diff/DiffSurface.tsx:52-58` |
+| [`DiffStartChoice`](#interface-DiffStartChoice) | interface | ×1 | ×1 | The choice of what a branch's changes are compared with; the end is always its current state. | `src/frontend/features/editor/diff/DiffSurface.tsx:44-47` |
+| [`DiffEditing`](#interface-DiffEditing) | interface | ×0 | ×0 | Editing files from the diff; while a file opens or is edited, file selection is blocked. | `src/frontend/features/editor/diff/DiffSurface.tsx:89-98` |
+| [`DiffSurfaceFile`](#interface-DiffSurfaceFile) | type | ×0 | ×0 |  | `src/frontend/features/editor/diff/DiffSurface.tsx:36` |
 
 <a id="interface-DiffSurface"></a>
 
-**`DiffSurface`** · `src/frontend/features/editor/diff/DiffSurface.tsx:113-232` · function · ×2 files · ×2 uses
+**`DiffSurface`** · `src/frontend/features/editor/diff/DiffSurface.tsx:112-231` · function · ×2 files · ×2 uses
 
 ```tsx
 export function DiffSurface({ files, root, review, unavailable, editing, footer, renderAsk, onClose, isShown = true, start }: {
@@ -79,7 +78,7 @@ Changed files as a tree and one section per file, unified or split.
 
 <a id="interface-DiffReview"></a>
 
-**`DiffReview`** · `src/frontend/features/editor/diff/DiffSurface.tsx:53-59` · interface · ×1 files · ×1 uses
+**`DiffReview`** · `src/frontend/features/editor/diff/DiffSurface.tsx:52-58` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface DiffReview
@@ -89,7 +88,7 @@ The pending review comments, the open draft, what edits them, and the patches th
 
 <a id="interface-DiffStartChoice"></a>
 
-**`DiffStartChoice`** · `src/frontend/features/editor/diff/DiffSurface.tsx:45-48` · interface · ×1 files · ×1 uses
+**`DiffStartChoice`** · `src/frontend/features/editor/diff/DiffSurface.tsx:44-47` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface DiffStartChoice
@@ -97,17 +96,9 @@ export interface DiffStartChoice
 
 The choice of what a branch's changes are compared with; the end is always its current state.
 
-<a id="interface-FOCUS_RING"></a>
-
-**`FOCUS_RING`** · `src/frontend/features/editor/diff/DiffSurface.tsx:35` · constant · ×1 files · ×1 uses
-
-```tsx
-export const FOCUS_RING
-```
-
 <a id="interface-DiffEditing"></a>
 
-**`DiffEditing`** · `src/frontend/features/editor/diff/DiffSurface.tsx:90-99` · interface · ×0 files · ×0 uses
+**`DiffEditing`** · `src/frontend/features/editor/diff/DiffSurface.tsx:89-98` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface DiffEditing
@@ -117,7 +108,7 @@ Editing files from the diff; while a file opens or is edited, file selection is 
 
 <a id="interface-DiffSurfaceFile"></a>
 
-**`DiffSurfaceFile`** · `src/frontend/features/editor/diff/DiffSurface.tsx:37` · type · ×0 files · ×0 uses
+**`DiffSurfaceFile`** · `src/frontend/features/editor/diff/DiffSurface.tsx:36` · type · ×0 files · ×0 uses
 
 ```tsx
 export type DiffSurfaceFile

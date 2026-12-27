@@ -145,7 +145,7 @@ function DismissForm({ onCancel, onDismiss }: { onCancel: () => void; onDismiss:
         Reason (optional)
         <input
           autoFocus autoComplete="off" value={reason} onChange={(event) => setReason(event.target.value)}
-          className="w-full rounded-lg border border-divider px-3 py-2 text-sm text-ink outline-none focus:border-ink-muted"
+          className="w-full rounded-lg border border-divider px-3 py-2 text-sm text-ink outline-none focus:border-divider-strong"
         />
       </label>
       <div className="flex justify-end gap-1">
@@ -160,7 +160,7 @@ function ActionButton({ className, ...props }: ComponentProps<"button">) {
   return (
     <button
       type="button" {...props}
-      className={cn("shrink-0 rounded px-1.5 py-0.5 text-xs text-ink-muted hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted disabled:pointer-events-none disabled:opacity-50", className)}
+      className={cn("shrink-0 rounded px-1.5 py-0.5 text-xs text-ink-muted hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-50", className)}
     />
   )
 }
@@ -199,7 +199,7 @@ export function SelectFindings({ findings, label, className }: { findings: reado
         type="checkbox" aria-label={label} checked={isEverySelected} disabled={findings.length === 0}
         ref={(box) => { if (box) box.indeterminate = isPartlySelected }}
         onChange={() => select(findings, !isEverySelected)}
-        className="block h-full w-full cursor-pointer appearance-none rounded-[3px] border border-ink-faint hover:border-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-ink-muted disabled:cursor-default disabled:opacity-40"
+        className="block h-full w-full cursor-pointer appearance-none rounded-[3px] border border-ink-faint hover:border-ink focus-visible:outline-offset-1 disabled:cursor-default disabled:opacity-40"
       />
       {selectedCount > 0 && <Mark aria-hidden strokeWidth={3} className="pointer-events-none absolute inset-0.5 h-2.5 w-2.5 text-ink" />}
     </span>

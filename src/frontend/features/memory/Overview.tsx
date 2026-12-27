@@ -25,7 +25,7 @@ export function Overview({ tree, onOpenTopic, onCreateTopic }: {
       {rows.map(({ node, depth }) => (
         <button key={node.path} onClick={() => onOpenTopic(node.path)} aria-label={`Open ${node.path}`}
           className={cn("grid w-full min-w-0 grid-cols-[minmax(0,14rem)_minmax(0,1fr)_6rem] items-center gap-4 rounded-lg border-b border-divider/40 px-3 py-2.5 text-left text-sm transition-colors",
-            "hover:border-transparent hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted")}>
+            "hover:border-transparent hover:bg-hover")}>
           <span className="flex min-w-0 items-center gap-2 text-ink" style={{ paddingLeft: `${depth * INDENT_REM_PER_LEVEL}rem` }}>
             <List className="h-3.5 w-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
             <span className="truncate">{topicName(node.path)}</span>
@@ -65,7 +65,7 @@ function NewTopic({ onCreate }: { onCreate: (path: string, descriptor: string) =
   if (!isOpen) {
     return (
       <button onClick={() => setIsOpen(true)}
-        className="mx-3 mt-3 flex items-center gap-1.5 rounded-md px-1 py-0.5 text-xs text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
+        className="mx-3 mt-3 flex items-center gap-1.5 rounded-md px-1 py-0.5 text-xs text-ink-muted transition-colors hover:text-ink">
         <Plus className="h-3.5 w-3.5" />New topic
       </button>
     )

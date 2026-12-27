@@ -142,13 +142,13 @@ function SignInToFurther({ logins, onDone }: { logins: Login[]; onDone: () => vo
   const found = logins.filter(({ label }) => label.toLowerCase().includes(query.trim().toLowerCase()))
 
   return <div className="p-1.5 pt-0">
-    {isSearching ? <div ref={scrollIntoView} className="border-t border-divider pt-2">
-      <div className="flex items-center gap-1.5 rounded border border-divider bg-paper px-2 focus-within:border-ink-muted">
-        <Search className="h-3.5 w-3.5 shrink-0 text-ink-subtle" />
-        <input autoFocus aria-label="Find a provider" value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" spellCheck={false} className="min-w-0 flex-1 bg-transparent py-1.5 text-xs text-ink outline-none" />
+    {isSearching ? <div ref={scrollIntoView} className="border-t border-divider">
+      <div className="flex items-center gap-2 border-b border-divider/50 px-2">
+        <Search className="h-3.5 w-3.5 shrink-0 text-ink-faint" />
+        <input autoFocus aria-label="Find a provider" value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" spellCheck={false} className="h-9 min-w-0 flex-1 bg-transparent text-xs text-ink outline-none" />
       </div>
       <div className="mt-1 h-40 overflow-y-auto">
-        {found.map(({ id, label }) => <button key={id} onClick={() => setSigningIn(id)} className="block w-full truncate rounded-md px-2 py-1.5 text-left text-xs text-ink-muted hover:bg-surface-elevated hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-ink-muted">{label}</button>)}
+        {found.map(({ id, label }) => <button key={id} onClick={() => setSigningIn(id)} className="block w-full truncate rounded-md px-2 py-1.5 text-left text-xs text-ink-muted outline-none hover:bg-surface-elevated hover:text-ink focus-visible:bg-surface-elevated focus-visible:text-ink">{label}</button>)}
         {found.length === 0 && <p className="px-2 py-1.5 text-xs text-ink-subtle">No provider found</p>}
       </div>
     </div> : <button onClick={() => setIsSearching(true)} className="flex w-full items-center gap-1 rounded-md px-2 py-2 text-xs text-ink-muted hover:bg-surface-elevated hover:text-ink"><Plus className="h-3.5 w-3.5" /> Sign in to a provider</button>}

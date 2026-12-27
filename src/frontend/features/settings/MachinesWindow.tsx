@@ -81,7 +81,7 @@ function MachineSettings({ machine, onChange, onRemove }: {
             disabled={value === "ci" && machine.role === "workhorse"}
             onClick={() => toggle(value)}
             className={cn(
-              "rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted disabled:invisible",
+              "rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors disabled:invisible",
               machine.tasks.includes(value) ? "bg-surface-elevated text-ink" : "text-ink-faint hover:bg-hover hover:text-ink",
             )}
           >
@@ -169,7 +169,7 @@ export function MachinesWindow({ onClose }: { onClose: () => void }) {
       <form onSubmit={(event) => void add(event)} className="flex items-center gap-2 border-t border-divider/50 px-4 py-3">
         <input value={ssh} onChange={(event) => setSsh(event.target.value)} aria-label="SSH address" placeholder="user@machine" spellCheck={false} className={INPUT_CLASS} />
         <input value={name} onChange={(event) => setName(event.target.value)} aria-label="Name" placeholder="Name" spellCheck={false} className={INPUT_CLASS} />
-        <button type="submit" aria-label="Add machine" disabled={!machines || !ssh.trim()} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-subtle transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted disabled:pointer-events-none disabled:opacity-40">
+        <button type="submit" aria-label="Add machine" disabled={!machines || !ssh.trim()} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-subtle transition-colors hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-40">
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </form>

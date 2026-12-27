@@ -57,7 +57,7 @@ export interface SidebarBodyProps {
   activeQaIndex?: number | null
 }
 
-const HEAD_BUTTON_CLASS = "rounded-md p-1 text-ink-subtle hover:bg-surface-elevated hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted transition-colors"
+const HEAD_BUTTON_CLASS = "rounded-md p-1 text-ink-subtle hover:bg-surface-elevated hover:text-ink transition-colors"
 
 export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { onAddFileMount: () => void }) {
   const { onNewChat, renderSettings } = props
@@ -156,7 +156,7 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
           headerActions={<>
             <ArchiveSelector noun="projects" entries={archiveEntries} onRestore={restore} />
             {code.hostAccess && <button aria-label="Add file mount" onClick={onAddFileMount}
-              className="rounded p-1 text-ink-faint opacity-0 hover:text-ink group-hover/row:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
+              className="rounded p-1 text-ink-faint opacity-0 hover:text-ink group-hover/row:opacity-100 focus-visible:opacity-100">
               <FolderPlus className="h-3 w-3" />
             </button>}
           </>}

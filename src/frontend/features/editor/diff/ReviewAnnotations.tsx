@@ -5,7 +5,7 @@ import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import type { ReviewNote, ReviewSide } from "./review"
 import type { Draft, ReviewActions } from "./useReviewSession"
 
-const ICON_BUTTON = "shrink-0 rounded p-1 text-ink-faint hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+const ICON_BUTTON = "shrink-0 rounded p-1 text-ink-faint hover:bg-hover hover:text-ink"
 
 /** Distinguish old/new line numbers in accessible labels. */
 function lineName(path: string, side: ReviewSide, line: number | null): string {
@@ -18,7 +18,7 @@ function NoteEditor({ draft, actions }: { draft: Draft; actions: ReviewActions }
   // While the textarea has focus Escape discards the draft first, ahead of any enclosing overlay.
   useEscapeLayer(actions.cancelDraft, focused)
   const selectedText = draft.anchor.selectedText
-  return <div className="rounded-lg border border-divider bg-surface px-3 py-2 font-sans focus-within:border-ink-muted">
+  return <div className="rounded-lg border border-divider bg-surface px-3 py-2 font-sans focus-within:border-divider-strong">
     {selectedText && <pre className="mb-2 max-h-32 overflow-auto whitespace-pre-wrap font-mono text-[11px] text-ink-muted">{selectedText}</pre>}
     <textarea
       autoFocus

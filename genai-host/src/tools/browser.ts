@@ -71,7 +71,10 @@ const INPUT_SCHEMA: JsonSchema = {
 const DESCRIPTION = [
   "Drive this thread's own Chrome through agent-browser commands; the user can watch it and take control in the Browser panel.",
   "Pass `command` (one, CLI style without the `agent-browser` prefix) or `commands` (a batch).",
+  "If you have codemode, script a path you already know in one codemode call and return only what you need.",
+  "Quote an argument with spaces as in a shell. `eval` takes the rest of the line as its script, and a `[...]` selector is passed on as written.",
   "`snapshot` alone means `snapshot -i -c` (interactive elements, compact); with any flag your flags apply as given. Use refs (@eN) from the latest snapshot.",
+  "Without a ref, click by name with `find role button click --name \"Save\"`: `find text` misses an element that has another element inside, e.g. an icon.",
   "Screenshots (`screenshot`, `screenshot --full`, or an element crop `screenshot <selector>`) are scaled to `level`: low 0.15 MP shows layout only,",
   "medium 0.4 MP is the default, high 1.0 MP. Weaker vision models need high or an element crop to read text.",
   "Full-page shots taller than 2 viewports are refused above low: scroll or crop instead.",
@@ -176,8 +179,25 @@ function requireLevel(level: Json | undefined): ScreenshotLevel {
   throw new Error(`level must be low, medium or high, got ${JSON.stringify(level)}`);
 }
 
-/** Splits a CLI-style command into arguments: whitespace separates, quotes group, backslash escapes. */
+// What the browser reads itself, a script or a selector, is passed on as written: taking a shell's quotes and backslashes
+// out of it makes it fail, or answer wrongly without an error
+/** `eval` and the script that is the rest of the line; `-b` takes base64 and splits like any command. */
+const EVAL_SCRIPT = /^eval(?!\s+(?:-b|--base64)(?:\s|$))\s+([\s\S]+)$/;
+/** A script that is one quoted word as a whole: these quotes belong to the command line, not to the script. */
+const ONE_QUOTED_WORD = /^(?:"(?:[^"\\]|\\[\s\S])*"|'[^']*')$/;
+
+/** A CLI-style command's arguments. */
 function splitCommandLine(command: string): string[] {
+  const script = EVAL_SCRIPT.exec(command)?.[1];
+  if (script === undefined) return splitWords(command);
+  return ["eval", ONE_QUOTED_WORD.test(script) ? splitWords(script)[0] : script];
+}
+
+/**
+ * Splits as a shell does: whitespace separates, quotes group, backslash escapes (inside "..." only `"` and `\`).
+ * A `[...]` outside quotes stays as written: a selector's quotes and spaces belong to it.
+ */
+function splitWords(command: string): string[] {
   const args: string[] = [];
   let current: string | undefined;
   let quote: '"' | "'" | undefined;
@@ -189,7 +209,8 @@ function splitCommandLine(command: string): string[] {
       continue;
     }
     if (character === "\\" && index + 1 < command.length) {
-      index += 1;
+      const next = command[index + 1];
+      if (quote === undefined || next === '"' || next === "\\") index += 1;
       current = (current ?? "") + command[index];
       continue;
     }
@@ -208,11 +229,36 @@ function splitCommandLine(command: string): string[] {
       current = undefined;
       continue;
     }
+    const end = character === "[" ? closingBracket(command, index) : undefined;
+    if (end !== undefined) {
+      current = (current ?? "") + command.slice(index, end + 1);
+      index = end;
+      continue;
+    }
     current = (current ?? "") + character;
   }
   if (quote !== undefined) throw new Error(`unterminated ${quote} quote in: ${command}`);
   if (current !== undefined) args.push(current);
   return args;
+}
+
+/** Where the `[` at `start` closes, skipping brackets in quotes; undefined when it never does. */
+function closingBracket(command: string, start: number): number | undefined {
+  let depth = 0;
+  let quote: string | undefined;
+  for (let index = start; index < command.length; index += 1) {
+    const character = command[index];
+    if (character === "\\") index += 1;
+    else if (quote !== undefined) {
+      if (character === quote) quote = undefined;
+    } else if (character === '"' || character === "'") quote = character;
+    else if (character === "[") depth += 1;
+    else if (character === "]") {
+      depth -= 1;
+      if (depth === 0) return index;
+    }
+  }
+  return undefined;
 }
 
 /** The command's arguments, checked to stay within this thread's browser. */

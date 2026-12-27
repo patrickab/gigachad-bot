@@ -67,7 +67,7 @@ export function ArchitectureMenuItem({ checked, className, children, ...props }:
   const isChoice = checked !== undefined
   return (
     <button {...props} type="button" role={isChoice ? "menuitemradio" : "menuitem"} aria-checked={checked}
-      className={cn("flex min-h-7 w-full items-center gap-2 rounded-md px-2 py-1 text-left text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink focus-visible:bg-hover focus-visible:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-ink-muted disabled:pointer-events-none disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:text-sm", checked && "text-ink", className)}>
+      className={cn("flex min-h-7 w-full items-center gap-2 rounded-md px-2 py-1 text-left text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink focus-visible:bg-hover focus-visible:text-ink focus-visible:-outline-offset-1 disabled:pointer-events-none disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:text-sm", checked && "text-ink", className)}>
       {children}
       {isChoice && <Check aria-hidden className={cn("ml-auto h-3.5 w-3.5 shrink-0", !checked && "invisible")} />}
     </button>
@@ -84,7 +84,7 @@ export function ArchitectureButton({ icon: Icon, label, iconOnly = false, raised
 }) {
   return (
     <button {...props} type="button"
-      className={cn("flex min-h-7 shrink-0 items-center justify-center gap-1.5 rounded-full px-2 text-xs text-ink-subtle transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted aria-expanded:bg-hover aria-expanded:text-ink aria-pressed:bg-hover aria-pressed:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+      className={cn("flex min-h-7 shrink-0 items-center justify-center gap-1.5 rounded-full px-2 text-xs text-ink-subtle transition-colors hover:bg-hover hover:text-ink aria-expanded:bg-hover aria-expanded:text-ink aria-pressed:bg-hover aria-pressed:text-ink pointer-coarse:min-h-11 pointer-coarse:min-w-11",
         raised && "border border-divider bg-surface-elevated px-3 font-medium text-ink-muted", className)}>
       {Icon && <Icon aria-hidden className="h-3.5 w-3.5" />}
       <span className={cn(iconOnly && "sr-only")}>{label}</span>

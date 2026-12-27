@@ -38,7 +38,7 @@ const LazyFilePreview = dynamic(
 
 /** The panel's pinned tabs after the preview (3). */
 const WIDGET_TAB_ORDER = 4
-const ROW_ACTION_CLASS = "rounded p-0.5 text-ink-subtle hover:text-ink focus-visible:outline focus-visible:outline-1"
+const ROW_ACTION_CLASS = "rounded p-0.5 text-ink-subtle hover:text-ink"
 
 interface WidgetActions {
   threadId: string
@@ -141,7 +141,7 @@ function ShownRow({ onOpen, title, icon: Icon, pageUrl }: { onOpen: (actions: Wi
         type="button"
         disabled={!actions}
         onClick={() => actions && onOpen(actions)}
-        className="flex min-w-0 items-center gap-1.5 rounded px-1 py-0.5 text-left hover:text-ink focus-visible:outline focus-visible:outline-1 disabled:hover:text-ink-muted"
+        className="flex min-w-0 items-center gap-1.5 rounded px-1 py-0.5 text-left hover:text-ink disabled:hover:text-ink-muted"
       >
         <Icon size={12} aria-hidden="true" className="shrink-0" />
         <span className="truncate">{title}</span>

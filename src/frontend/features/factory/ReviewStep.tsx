@@ -14,7 +14,7 @@ import { formatUsage } from "./usage"
 export const ROW_CLASS = "flex items-baseline gap-2"
 export const KIND_CLASS = "w-14 shrink-0 text-ink-subtle"
 export const METER_CLASS = "shrink-0 tabular-nums text-ink-faint"
-export const SUMMARY_CLASS = "cursor-pointer text-ink-subtle hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+export const SUMMARY_CLASS = "cursor-pointer text-ink-subtle hover:text-ink"
 export const OUTPUT_CLASS = "mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-surface-elevated p-2 font-mono text-[10px] text-ink-muted scrollbar-thin"
 
 /** The words of a review that ended without a verdict, by its status. */

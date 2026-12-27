@@ -9,7 +9,7 @@ import { slideNotes } from "./slideNotes"
 import { SlideView } from "./SlideView"
 import type { AudienceWindow } from "./useAudienceWindow"
 
-const AUDIENCE_BUTTON_CLASS = "rounded px-1 font-sans text-ink-muted hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+const AUDIENCE_BUTTON_CLASS = "rounded px-1 font-sans text-ink-muted hover:bg-hover hover:text-ink"
 
 /** The speaker notes of page `pageNumber`, empty while they load or when it has none. */
 function usePageNotes(pdf: PdfDocument, pageNumber: number): string {

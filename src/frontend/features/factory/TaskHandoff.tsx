@@ -33,12 +33,12 @@ export function TaskHandoff({ task, text, files, start, onShowChanges }: {
             <div className="flex items-baseline gap-2 pb-1 text-ink-subtle">
               <span>{files.length} {files.length === 1 ? "file" : "files"} changed{start === "session" && " since the session start"}</span>
               <span className="tabular-nums text-ink-faint">+{added} −{removed}</span>
-              <button type="button" onClick={onShowChanges} className="ml-auto text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">View diff</button>
+              <button type="button" onClick={onShowChanges} className="ml-auto text-ink-muted hover:text-ink">View diff</button>
             </div>
             <ul className="flex flex-col">
               {files.map((file) => (
                 <li key={file.path}>
-                  <button type="button" onClick={onShowChanges} className="flex w-full items-baseline gap-3 rounded px-2 py-1 text-left hover:bg-surface-elevated focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
+                  <button type="button" onClick={onShowChanges} className="flex w-full items-baseline gap-3 rounded px-2 py-1 text-left hover:bg-surface-elevated">
                     <span className="min-w-0 flex-1 truncate font-mono text-ink-muted">{file.path}</span>
                     <span className="shrink-0 tabular-nums text-ink-faint">+{file.added ?? 0} −{file.removed ?? 0}</span>
                   </button>

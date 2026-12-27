@@ -106,7 +106,6 @@ function PromoteButton({ status, isStarting, onPromote }: { status: FactoryRelea
       <button type="button" aria-label="Promote the factory release" aria-disabled={!isEnabled} aria-describedby={tooltipId}
         onClick={() => { if (isEnabled) onPromote() }}
         className={cn("flex h-7 w-7 items-center justify-center rounded-md text-warning transition-colors",
-          "focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted",
           isEnabled ? "hover:bg-hover" : "cursor-not-allowed opacity-60")}>
         <RefreshCw aria-hidden className={cn("h-3.5 w-3.5", status.promoting && "animate-spin motion-reduce:animate-none")} />
       </button>

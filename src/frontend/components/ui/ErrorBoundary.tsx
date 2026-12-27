@@ -37,7 +37,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       <div role="alert" className={`flex flex-col items-center justify-center gap-3 p-6 text-center ${this.props.fullscreen ? "h-dvh" : "h-full"}`}>
         <p className="max-w-md text-sm text-muted break-words">{error.message || "Something went wrong"}</p>
         {this.state.where && <p className="max-w-2xl font-mono text-[10px] text-ink-faint break-words select-text">{this.state.where}</p>}
-        <button type="button" onClick={this.reset} className="rounded-md px-3 py-1 text-xs text-ink hover:bg-surface focus-visible:outline focus-visible:outline-2">
+        <button type="button" onClick={this.reset} className="rounded-md px-3 py-1 text-xs text-ink hover:bg-surface focus-visible:outline-2">
           {this.props.resetLabel ?? "Reload tab"}
         </button>
       </div>

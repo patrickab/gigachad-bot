@@ -172,7 +172,7 @@ function EvidenceView({ evidence }: { evidence: Evidence }) {
       <button
         type="button"
         onClick={() => openFile(path, evidence.line)}
-        className="break-all rounded text-left font-mono text-xs text-ink-muted underline-offset-2 hover:text-ink hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+        className="break-all rounded text-left font-mono text-xs text-ink-muted underline-offset-2 hover:text-ink hover:underline"
       >
         {`${evidence.file}:${evidence.line}`}
       </button>

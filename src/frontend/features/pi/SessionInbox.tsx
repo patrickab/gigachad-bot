@@ -152,7 +152,7 @@ interface InboxRowProps {
   onArchive: () => void
 }
 
-const ROW_BUTTON_CLASS = "rounded p-1 text-ink-faint transition-colors hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+const ROW_BUTTON_CLASS = "rounded p-1 text-ink-faint transition-colors hover:text-ink"
 
 /** A session on one line, on the grid of the project tree below; rename and archive cover its end on hover and focus. */
 function InboxRow({ row, status, isUnmerged, project, now, isFront, isRenaming, onOpen, onStartRename, onRename, onEndRename, onArchive }: InboxRowProps) {
@@ -166,7 +166,7 @@ function InboxRow({ row, status, isUnmerged, project, now, isFront, isRenaming, 
   }
   return <li className={cn("group/card relative rounded-md text-xs transition-colors hover:bg-surface-elevated hover:text-ink has-[:focus-visible]:bg-surface-elevated", isFront ? "bg-surface-elevated text-ink" : "text-ink-muted")}>
     <button onClick={onOpen} aria-current={isFront || undefined}
-      className="flex h-7 w-full min-w-0 items-center rounded-md px-2 text-left focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
+      className="flex h-7 w-full min-w-0 items-center rounded-md px-2 text-left">
       <SessionCard density="compact" title={row.title} mark={mark} at={Date.parse(row.updatedAt)} now={now}
         place={<>{row.pinned && <Pin role="img" aria-label="Pinned" className="mr-1 inline h-3 w-3" />}{isUnmerged && <GitBranch role="img" aria-label="Unmerged changes" className="mr-1 inline h-3 w-3" />}{project}</>} />
     </button>

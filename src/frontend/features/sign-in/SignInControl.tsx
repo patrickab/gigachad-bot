@@ -13,7 +13,7 @@ import { cn, describeError } from "@/lib/utils"
 import { loginsBeside } from "./loginsResource"
 import { SignInDialog } from "./SignInDialog"
 
-const ACTION_CLASS = "shrink-0 rounded px-1 text-ink-muted hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+const ACTION_CLASS = "shrink-0 rounded px-1 text-ink-muted hover:bg-hover hover:text-ink"
 const COMPACT_TOUCH_CLASS = "pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:px-3"
 
 const STATE_LOOK: Record<Login["state"], { tone: StatusTone; label: string }> = {

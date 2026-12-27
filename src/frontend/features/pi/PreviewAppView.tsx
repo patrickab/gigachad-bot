@@ -20,7 +20,7 @@ export function PreviewAppView({ url, onReturn, children }: { url: string | null
         <button
           type="button"
           onClick={onReturn}
-          className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-ink-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+          className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-ink-muted transition-colors hover:bg-hover hover:text-ink"
         >
           <ArrowLeft className="h-3 w-3" aria-hidden="true" />
           Back to gigachad

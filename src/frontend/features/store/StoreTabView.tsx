@@ -20,7 +20,7 @@ const SKELETON_ROW_COUNT = 8
 const FILTER_CLASS = "w-52 shrink-0"
 const SORT_CLASS = "w-40 shrink-0"
 const LIST_NOTE_CLASS = "shrink-0 break-words border-b border-divider/50 px-4 py-2 text-[11px] text-ink-muted"
-const QUIET_BUTTON_CLASS = "rounded-md px-2 py-1.5 text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted disabled:pointer-events-none disabled:opacity-60"
+const QUIET_BUTTON_CLASS = "rounded-md px-2 py-1.5 text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-60"
 
 /** `autoFocus` puts the focus into the search field as the tab first shows. */
 export function StoreTabView({ tab, autoFocus }: { tab: StoreTab; autoFocus: boolean }) {
@@ -141,7 +141,7 @@ function EntryList({ ref, label, entries, selectedId, onSelect }: {
             tabIndex={isSelected ? 0 : -1}
             onClick={() => onSelect(entry.id)}
             className={cn(
-              "flex w-full flex-col gap-0.5 rounded-md px-2 py-1.5 text-left text-xs transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted",
+              "flex w-full flex-col gap-0.5 rounded-md px-2 py-1.5 text-left text-xs transition-colors",
               isSelected ? "bg-surface-elevated" : "hover:bg-hover",
             )}
           >

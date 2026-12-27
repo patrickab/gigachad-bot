@@ -96,7 +96,7 @@ export function TaskForm({ task, onSave }: { task?: ScheduledTask; onSave: (save
         <textarea aria-label="Prompt" rows={9} value={prompt} onChange={(event) => setPrompt(event.target.value)} className={`${INPUT_CLASS} resize-y leading-relaxed`} />
       </Field>
       <button type="submit" disabled={!isComplete || isSaving}
-        className="self-end rounded-md bg-surface-elevated px-3 py-1.5 text-xs text-ink transition-colors hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted disabled:opacity-40">
+        className="self-end rounded-md bg-surface-elevated px-3 py-1.5 text-xs text-ink transition-colors hover:bg-hover disabled:opacity-40">
         {task ? "Save" : "Create"}
       </button>
     </form>

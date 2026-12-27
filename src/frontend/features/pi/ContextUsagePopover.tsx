@@ -119,7 +119,7 @@ function PartRow({ part, total, highlight, onHighlight }: {
           aria-expanded={open}
           aria-label={`${part.label}: ${tokensLabel}, ${rowCount} parts`}
           onClick={() => setOpen(!open)}
-          className={cn(rowClass, "hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-divider-strong")}
+          className={cn(rowClass, "hover:bg-hover")}
           {...hover}
         >{body}</button>
       ) : <div className={rowClass} {...hover}>{body}</div>}

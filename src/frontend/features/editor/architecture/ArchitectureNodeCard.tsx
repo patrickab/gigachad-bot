@@ -110,7 +110,7 @@ export function ArchitectureNodeCard({ data, selected }: NodeProps<GraphFlowNode
     )}>
       <div className={cn("relative min-w-6 text-[13px] font-medium leading-[18px] text-ink", !isFrame && "shrink-0")}>
         <span {...titleButtonProps}
-          className={cn("architecture-card-title rounded-sm", isEditable && "cursor-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink-muted", isFrame ? "whitespace-pre" : "whitespace-pre-wrap break-words", editingTitle && "invisible")}
+          className={cn("architecture-card-title rounded-sm", isEditable && "cursor-text focus-visible:outline-2", isFrame ? "whitespace-pre" : "whitespace-pre-wrap break-words", editingTitle && "invisible")}
           style={{ "--title-line-count": titleLineCount } as CSSProperties}
         >{titleDraft || EMPTY_LINE}</span>
         {editingTitle && (

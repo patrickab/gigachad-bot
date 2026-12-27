@@ -99,7 +99,7 @@ export function DiagramSurface<FlowNode extends Node, FlowEdge extends Edge>({
         onFocus={isEditable ? handleFocus : undefined}
         // The right button pans an editable diagram
         onContextMenu={isEditable ? (event) => event.preventDefault() : undefined}
-        className="diagram-surface relative isolate min-h-0 flex-1 overflow-hidden outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ink-muted"
+        className="diagram-surface relative isolate min-h-0 flex-1 overflow-hidden outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-divider-strong"
       >
         {firstViewport && <>
           <DiagramDetailContext.Provider value={detail}>
