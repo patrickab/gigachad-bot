@@ -50,23 +50,6 @@ interface AgentDetail extends AgentSessions {
 
 const NO_SESSIONS: AgentSessions = { sessionIds: [], isActive: false }
 
-type Read<T> = { value: T } | { error: string } | null
-
-/** Reads once per `key`; null while reading, a stale answer for a previous key is dropped. */
-function useRead<T>(key: string, read: () => Promise<T>): Read<T> {
-  const [result, setResult] = useState<{ key: string; read: Read<T> }>({ key, read: null })
-  useEffect(() => {
-    let isCurrent = true
-    read().then(
-      (value) => { if (isCurrent) setResult({ key, read: { value } }) },
-      (cause: unknown) => { if (isCurrent) setResult({ key, read: { error: errorMessage(cause, "Could not load the agent") } }) },
-    )
-    return () => { isCurrent = false }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` identifies the read
-  }, [key])
-  return result.key === key ? result.read : null
-}
-
 /** A fresh `waves.list` answer for `scope`, the whole history, through the shared read; a failed read throws its failure. */
 async function readWaveList(scope: Record<string, string>): Promise<FactoryWaveList> {
   const read = factoryRead(FACTORY_VIEWS.agentWindow.waves(scope))

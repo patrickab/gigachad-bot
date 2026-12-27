@@ -1,9 +1,5 @@
-// The analytics page's view of standstills: how often and how long waves stood still while nobody was asked (contract standstill).
-// - Reads `standstills` of the `insights` answer; computes only sums of its figures per week and per plan and week
-// - Weeks newest first: one bar per week over all plans, then a table of each plan's causes with their number and time
-// - A section that is absent (an older factory release) or covers no wave reads NOT_RECORDED, one without figures says so; never 0
-// - A week without a standstill is absent from the answer, so it has no row; an unknown cause shows its raw name
-// - Placed by WaveAnalytics inside its own section: no section heading here
+// The analytics page's standstills: how long waves stood still while nobody was asked, per week, then per plan and cause.
+// Without a covered wave it reads "not recorded", never 0.
 "use client"
 
 import type { ReactNode } from "react"
@@ -34,8 +30,8 @@ const causeLabel = (cause: string): string => labelOf(CAUSE_LABELS, cause)
 const waveCount = (count: number): string => `${count} ${count === 1 ? "wave" : "waves"}`
 const totalMs = (figures: StandstillFigure[]): number => figures.reduce((sum, figure) => sum + figure.ms, 0)
 
-/** Standstills per week, then per plan and week with their causes. `standstills` undefined: the factory release predates them. */
 export function StandstillViews({ standstills }: { standstills: StandstillInsight | undefined }): ReactNode {
+  // `standstills` is undefined in the answer of an older factory release
   if (!standstills || standstills.coveredWaves === 0) {
     return (
       <>
