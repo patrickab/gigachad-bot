@@ -18,7 +18,7 @@ import { FactoryError } from "../base/util.ts";
 import { goalLinksOf, linkChains } from "../wave-graph/goal-links.ts";
 import { currentWave, servesGoals } from "../wave-graph/upstreams.ts";
 import { contractKind, contractNames, waveContractName } from "../wave/contracts.ts";
-import type { WaveFile, WaveFold } from "../wave/wave-record.ts";
+import type { FoldedWave, WaveFold } from "../wave/wave-record.ts";
 import { listWaves, planNameOf } from "../wave/wave-store.ts";
 import type { PlanStatus } from "./brainstorm-graph.ts";
 import { lookBrainstorm, type Brainstorm } from "./brainstorm.ts";
@@ -106,7 +106,7 @@ type GoalRecords = {
   specifications: readonly Item[];
   planRecords: readonly Item[];
   seqs: RevisionSeqs;
-  wavesOfStore: ReadonlyMap<string, WaveFile[]>;
+  wavesOfStore: ReadonlyMap<string, FoldedWave[]>;
   recordedRepo: (goal: Item) => Promise<string>;
   /** Judged once per plan. */
   planStatus: (planName: string) => Promise<PlanStatus>;
@@ -188,7 +188,7 @@ async function readableContracts(store: string, names: readonly string[]): Promi
 }
 
 /** The contracts of `store` that none of its `waves` lists or owns. */
-async function contractsOfNoWave(store: string, waves: readonly WaveFile[]): Promise<ContractName[]> {
+async function contractsOfNoWave(store: string, waves: readonly FoldedWave[]): Promise<ContractName[]> {
   const names = await contractNames(store);
   const takenNames = new Set(waves.flatMap((wave) => contractsOfWave(wave.fold)));
   return readableContracts(store, names.filter((name) => !takenNames.has(name)));

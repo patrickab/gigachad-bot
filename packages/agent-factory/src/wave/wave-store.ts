@@ -10,6 +10,8 @@
  *   under the log's own lock and rebuilds when it lags the log: readers never fold. The task states join it in the views
  * - `appendWaveEvents` is a compare-and-append (`Log.appendWith`): appends never interleave, and a line cut short by a
  *   crash is skipped by the primitive's reads
+ * - The events are most of what a wave's files hold: `listWavesByStore` answers waves without them (`FoldedWave`), and
+ *   who decides from them reads the wave in full then
  * - A log this release cannot fold (an event kind of a newer one) throws `UnreadableWave`: `readWave` and `listWaves`
  *   pass it on, so nothing decides on a listing that lacks a wave; `listReadableWaves` and `sessionWaveFolds`, for
  *   views only, leave the wave out and name it
@@ -45,7 +47,7 @@ import { RUNNER_START_WAIT_MS, runnerStartFailure, startLoggedRunner } from "../
 import { listTasks, tagInGroup, type TaskRecord } from "../task/tasks.ts";
 import { byId, errorText, FactoryError, ifMissing, isBusy, oneLine, readJsonl, short, writeAtomic } from "../base/util.ts";
 import { isWaveId } from "../wave-graph/upstreams.ts";
-import { applyWaveEvent, initialFold, waveFinal, type NewWaveEvent, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
+import { applyWaveEvent, initialFold, waveFinal, type FoldedWave, type NewWaveEvent, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
 
 export { waveLockPath, wavePath, wavesDir };
 
@@ -332,10 +334,10 @@ export async function listWaves(filter: WaveFilter = {}): Promise<WaveFile[]> {
   return everyWave(await readChosenWaves(filter));
 }
 
-/** What `listWaves({ plan: store })` answers for each of `stores`, by store, from one listing of the wave links. */
-export async function listWavesByStore(stores: ReadonlySet<string>): Promise<Map<string, WaveFile[]>> {
+/** The waves `listWaves({ plan: store })` answers for each of `stores`, without their events, by store, from one listing of the wave links. */
+export async function listWavesByStore(stores: ReadonlySet<string>): Promise<Map<string, FoldedWave[]>> {
   const linkedIds = await linkedWaveIds();
-  const wavesOf = async (store: string) => everyWave(await readWaves(await planWaveIds(store, linkedIds), { plan: store }));
+  const wavesOf = async (store: string) => everyWave(await readWaves(await planWaveIds(store, linkedIds), { plan: store }, readFoldedWave));
   return new Map(await Promise.all([...stores].map(async (store) => [store, await wavesOf(store)] as const)));
 }
 
@@ -349,28 +351,28 @@ export async function listReadableWaves(filter: WaveFilter = {}): Promise<{ wave
   return { waves, unreadable: unreadable.map((error) => error.unknown) };
 }
 
-type ReadWaves = { waves: WaveFile[]; unreadable: UnreadableWave[] };
+type ReadWaves<Wave> = { waves: Wave[]; unreadable: UnreadableWave[] };
 
 /** The waves of a read in which none was unreadable; else throws. */
-function everyWave({ waves, unreadable }: ReadWaves): WaveFile[] {
+function everyWave<Wave>({ waves, unreadable }: ReadWaves<Wave>): Wave[] {
   if (unreadable.length > 0) throw unreadable[0];
   return waves;
 }
 
-async function readChosenWaves(filter: WaveFilter): Promise<ReadWaves> {
+async function readChosenWaves(filter: WaveFilter): Promise<ReadWaves<WaveFile>> {
   const ids = (await chosenWaveIds(filter)).filter((id) => !filter.skipIds?.has(id));
-  return readWaves(ids, filter);
+  return readWaves(ids, filter, readWave);
 }
 
-/** The waves of `ids` that `filter` wants, oldest first. */
-async function readWaves(ids: readonly string[], filter: WaveFilter): Promise<ReadWaves> {
-  const { read, unreadable } = await readLinked(ids, readWave);
-  const isWanted = ({ declaration }: WaveFile): boolean =>
+/** The waves of `ids` that `filter` wants, oldest first, each as `readOne` answers it. */
+async function readWaves<Wave extends FoldedWave>(ids: readonly string[], filter: WaveFilter, readOne: (id: string) => Promise<Wave>): Promise<ReadWaves<Wave>> {
+  const { read, unreadable } = await readLinked(ids, readOne);
+  const isWanted = ({ declaration }: FoldedWave): boolean =>
     (filter.repo === undefined || declaration.repo === filter.repo) &&
     (filter.tag === undefined || tagInGroup(declaration.tag, filter.tag)) &&
     (filter.plan === undefined || declaration.plan === filter.plan) &&
     (filter.ids === undefined || filter.ids.includes(declaration.id));
-  const declarationOrder = (a: WaveFile, b: WaveFile): number =>
+  const declarationOrder = (a: FoldedWave, b: FoldedWave): number =>
     a.declaration.createdAt.localeCompare(b.declaration.createdAt) || a.declaration.id.localeCompare(b.declaration.id);
   return { waves: read.filter(isWanted).sort(declarationOrder), unreadable };
 }
@@ -487,8 +489,13 @@ async function keptFacts<Fact extends { id: string }>(
   return { facts, unreadable };
 }
 
+async function readFoldedWave(id: string): Promise<FoldedWave> {
+  const { declaration, fold } = await keptState(await linkedLog(id), id);
+  return { declaration, fold };
+}
+
 async function readFold(id: string): Promise<WaveFold> {
-  return (await keptState(await linkedLog(id), id)).fold;
+  return (await readFoldedWave(id)).fold;
 }
 
 /** The ids of the open waves (and with `recent` the final ones last written within the window) of `repo`, of every repository without one. */

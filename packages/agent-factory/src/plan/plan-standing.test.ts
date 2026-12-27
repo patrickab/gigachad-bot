@@ -641,7 +641,10 @@ test("planStoreWaves holds for each store what listWaves answers for it", async 
   const wavesOfStore = await planStoreWaves(await lookBrainstorm(world.brainstorm));
   const idsOfStore = [...wavesOfStore].map(([store, waves]) => [store, waves.map((wave) => wave.fold.id)]);
   expect(idsOfStore).toEqual([[first.store, [earlier, later]], [second.store, [kept]], [empty.store, []]]);
-  for (const [store, waves] of wavesOfStore) expect(waves).toEqual(await listWaves({ plan: store }));
+  for (const [store, waves] of wavesOfStore) {
+    const listed = await listWaves({ plan: store });
+    expect(waves).toEqual(listed.map(({ declaration, fold }) => ({ declaration, fold })));
+  }
 });
 
 test("planStoreWaves throws on an unreadable wave of a store it is asked for, not on one of another store", async () => {

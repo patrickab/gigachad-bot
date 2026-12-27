@@ -33,7 +33,7 @@ import type { TaskView } from "../answers.ts";
 import { listTasks } from "../task/tasks.ts";
 import { waveUpstreams, type WaveUpstream } from "../wave/wave-links.ts";
 import { proofGate } from "../wave/wave-proof-gate.ts";
-import { waveFinal, type WaveFile } from "../wave/wave-record.ts";
+import { waveFinal, type FoldedWave } from "../wave/wave-record.ts";
 import { listReadableWaves, wavePath } from "../wave/wave-store.ts";
 import { startsTasks } from "../wave/wave-tasks.ts";
 import { lookWave, taskWave, type WaveLook } from "../wave/wave-views.ts";
@@ -104,7 +104,7 @@ function isAtRest({ view, taskLooks, agents }: WaveLook): boolean {
 }
 
 /** The wave's input, a final wave's from the cache while its key holds. `recordedTasks`: the ids of all tasks with a record, read before. */
-async function waveInput({ fold }: WaveFile, openWaves: readonly WaveFile[], recordedTasks: ReadonlySet<string>): Promise<WaveInput> {
+async function waveInput({ fold }: FoldedWave, openWaves: readonly FoldedWave[], recordedTasks: ReadonlySet<string>): Promise<WaveInput> {
   if (!waveFinal(fold.stage)) return waveInputOf(await lookWave(fold.id, openWaves), fold.isBuilt);
   const cachePath = join(factoryHome(), "cache", "brainstorm-waves", `${fold.id}.json`);
   const removedTasks = fold.tasks.filter((task) => task.started && !recordedTasks.has(task.id)).map((task) => task.id);
@@ -121,7 +121,7 @@ async function waveInput({ fold }: WaveFile, openWaves: readonly WaveFile[], rec
 }
 
 /** The upstreams of each of `files` that is not final, by wave id; `known`: every wave read already. */
-async function openWaveUpstreams(files: readonly WaveFile[], known: readonly WaveFile[]): Promise<Map<string, WaveUpstream[]>> {
+async function openWaveUpstreams(files: readonly FoldedWave[], known: readonly FoldedWave[]): Promise<Map<string, WaveUpstream[]>> {
   const openFiles = files.filter(({ fold }) => !waveFinal(fold.stage));
   return new Map(await Promise.all(openFiles.map(async ({ fold }) => [fold.id, await waveUpstreams(fold, known)] as const)));
 }

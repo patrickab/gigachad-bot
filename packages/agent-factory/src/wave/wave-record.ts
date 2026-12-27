@@ -259,10 +259,14 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K>
 /** An event to append; `at` defaults to now. */
 export type NewWaveEvent = DistributiveOmit<WaveEvent, "at"> & { at?: string };
 
-export interface WaveFile {
+/** A wave as its kept fold tells it, its events not read. */
+export interface FoldedWave {
   declaration: WaveDeclaration;
-  events: WaveEvent[];
   fold: WaveFold;
+}
+
+export interface WaveFile extends FoldedWave {
+  events: WaveEvent[];
 }
 
 /**
