@@ -25,7 +25,7 @@
  * `browserStream`) and picks the handler, also for client frames (an engine socket's resume frame).
  *
  * The tool server (`tools/host.ts`) runs on its own port for genai-host's lifetime, over the engine bridge's connection, and
- * owns the life of the sessions' browsers, terminals and messages to each other: it is told here of each deleted session;
+ * runs its tools' lifecycle hooks: it is told here when turns can start and of each deleted session;
  * the bridge issues threads' tool grants on it and, before a thread's turn, reads the thread's record from the backend
  * to refresh its place (adopting a thread without record by its bound grant's role). agent-factory's grants genai-host bound
  * and each thread's last applied config version are kept beside its token state, in the tool state dir of this
@@ -68,9 +68,9 @@ import {
 import { childEnv } from "./tools/childEnv.ts";
 import { browserSessions } from "./tools/browserSessions.ts";
 import { BackendError, createBackendRequest, type BackendRequest } from "./tools/backend.ts";
-import { endSessionTerminals, endTerminals, runningTerminal } from "./tools/process.ts";
+import { runningTerminal } from "./tools/process.ts";
 import { startToolHost, TOOL_SERVER_STATE_PATH, type ToolHost } from "./tools/host.ts";
-import { reportLostNotes } from "./tools/zettelkasten.ts";
+import { TOOL_FACTORIES } from "./tools/index.ts";
 
 /** What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. */
 export type Health = { ok: true; piVersion: string };
@@ -235,9 +235,8 @@ if (import.meta.main) {
     tools = await startToolHost({
       engine: engine.connection,
       backendToken: tokens.full,
+      factories: TOOL_FACTORIES,
       statePath: toolsStatePath,
-      browsers: browserSessions,
-      terminals: { endSession: endSessionTerminals, endAll: () => endTerminals() },
     });
   } catch (error) {
     console.error(`genai-host: ${error instanceof Error ? error.message : String(error)}`);
@@ -246,7 +245,7 @@ if (import.meta.main) {
   const requestBackend = createBackendRequest(tokens.full);
   engine.serveTools(tools.server, { records: backendThreadRecords(requestBackend) });
   engine.onSessionDeleted(tools.sessionDeleted);
-  reportLostNotes().catch((error) => console.error("genai-host: reporting lost zettelkasten notes failed:", error));
+  tools.started();
   /** Stop the tool server, the engine connection and what the completion bridge started, then exit. */
   async function shutdown(): Promise<never> {
     await tools.close();

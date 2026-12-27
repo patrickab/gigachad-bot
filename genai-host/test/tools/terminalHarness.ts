@@ -67,24 +67,30 @@ export async function endRecordedRun(stateDirectory: string, name: string, exit:
   await rename(`${path}.exit-draft`, `${path}.exit`);
 }
 
-export async function startTerminal(
-  overrides: ToolDepsOverrides = {},
-  recordedRuns: RecordedRun[] = [],
-  processOptions: Pick<ProcessToolsOptions, "hangupGraceMs"> = {},
-): Promise<TerminalHarness> {
+/** Options of a `terminal` tool in a folder of its own; `cleanUpTerminals` ends its tmux server and removes the folder. */
+export async function temporaryTerminalOptions(): Promise<{ options: ProcessToolsOptions; workspace: string }> {
   const root = await mkdtemp(join(tmpdir(), "terminal-test-"));
-  const stateDirectory = join(root, "state");
   const workspace = join(root, "workspace");
-  await Bun.write(join(workspace, ".keep"), "");
+  await mkdir(workspace);
   const tmuxSocketPath = join(root, "tmux.sock");
   onCleanUp(async () => {
     spawnSync("tmux", ["-S", tmuxSocketPath, "kill-server"]);
     await rm(root, { recursive: true, force: true });
   });
+  const options = { stateDirectory: join(root, "state"), tmuxSocketPath, pollIntervalMs: POLL_INTERVAL_MS, isolateFromService: false };
+  return { options, workspace };
+}
+
+export async function startTerminal(
+  overrides: ToolDepsOverrides = {},
+  recordedRuns: RecordedRun[] = [],
+  processOptions: Pick<ProcessToolsOptions, "hangupGraceMs"> = {},
+): Promise<TerminalHarness> {
+  const { options, workspace } = await temporaryTerminalOptions();
+  const { stateDirectory, tmuxSocketPath } = options;
   for (const run of recordedRuns) await recordRun(stateDirectory, run);
   const deps = fakeToolDeps({ sessionWorkspace: async () => workspace, ...overrides });
-  const options = { stateDirectory, tmuxSocketPath, pollIntervalMs: POLL_INTERVAL_MS, isolateFromService: false, ...processOptions };
-  const processTools = createProcessTools(deps, options);
+  const processTools = createProcessTools(deps, { ...options, ...processOptions });
   onCleanUp(async () => processTools.close());
   const server = await startToolServer({ tools: processTools.tools });
   onCleanUp(() => server.close());

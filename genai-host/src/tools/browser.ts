@@ -18,7 +18,8 @@ import { FAILURE_SNAPSHOT_ARGS, withPageAfterFailure } from "harness-bridge/fail
 import type { Tool, ToolContext, ToolImage, ToolResult } from "harness-bridge/tools";
 import { type AgentBrowser, type BrowserCommandOutput, browserSessions, parseJsonResponse } from "./browserSessions";
 import { BackendError, threadPath } from "./backend";
-import type { ToolFactory } from "./deps";
+import { canUseUserScope } from "./childEnv";
+import type { ToolDeps, ToolFactory } from "./deps";
 
 export type ScreenshotLevel = "low" | "medium" | "high";
 
@@ -34,6 +35,8 @@ const JPEG_QUALITY = 80;
 const MAX_FULL_PAGE_VIEWPORTS = 2;
 const MAX_TEXT_CHARS = 6_000;
 const KEPT_OUTPUTS_PER_SESSION = 10;
+/** How often idle browsers are looked for; a browser lives at most this long past its idle window. */
+const IDLE_CHECK_INTERVAL_MS = 60_000;
 const SNAPSHOT_DEFAULT_FLAGS = ["-i", "-c"];
 
 /** Flags that would point a command at another session, profile or browser, or change how it launches. */
@@ -83,10 +86,25 @@ const DESCRIPTION = [
 ].join(" ");
 
 /** The `browser` tool over the shared production `browserSessions`. */
-export const browserTools: ToolFactory = ({ requestBackend }) =>
-  createBrowserTools(browserSessions, (session, url, signal) =>
+export const browserTools: ToolFactory = (deps) => registerBrowserTools(deps, browserSessions);
+
+/** The `browser` tool over `browser`, whose browsers end when idle, with their session and, without a user scope to outlive it, with genai-host. */
+export function registerBrowserTools({ lifecycle, requestBackend }: ToolDeps, browser: AgentBrowser, hasUserScope = canUseUserScope()): Tool[] {
+  let idleCheck: ReturnType<typeof setInterval> | undefined;
+  lifecycle.onStarted(async () => {
+    idleCheck = setInterval(() => {
+      browser.releaseIdle().catch((error) => console.error(`genai-host: releasing idle browsers failed: ${String(error)}`));
+    }, IDLE_CHECK_INTERVAL_MS);
+  });
+  lifecycle.onSessionDeleted((session) => browser.close(session));
+  lifecycle.onClose(async () => {
+    clearInterval(idleCheck);
+    if (!hasUserScope) await browser.releaseAll();
+  });
+  return createBrowserTools(browser, (session, url, signal) =>
     requestBackend("POST", threadPath(session, "workspace/preview/open"), { body: { url }, signal }),
   );
+}
 
 export function createBrowserTools(browser: AgentBrowser, openPreview: OpenPreview): Tool[] {
   const outputsBySession = new Map<SessionId, Map<string, string>>();

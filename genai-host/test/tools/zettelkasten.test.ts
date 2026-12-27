@@ -1,10 +1,9 @@
-/** The zettelkasten tools (`src/tools/zettelkasten.ts`) through the MCP endpoint and the app's routes, on a temp folder of notes. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cheapModel } from "../../src/gateway/cheapModel.ts";
-import { createZettelkastenTools, type ZettelkastenTools } from "../../src/tools/zettelkasten.ts";
+import { createZettelkastenTools } from "../../src/tools/zettelkasten.ts";
 import { handleZettelkasten } from "../../src/zettelkasten/routes.ts";
 import { fakeToolDeps, startToolServer, TEST_SESSION, type FakeToolDeps, type TestToolServer } from "../support/toolServer.ts";
 
@@ -12,7 +11,6 @@ const ANSWER = "# CRDTs: merging without a server\n\nReplicas converge without c
 
 let folder: string;
 let stateFolder: string;
-let zettelkasten: ZettelkastenTools;
 let previousFolder: string | undefined;
 let deps: FakeToolDeps;
 let server: TestToolServer;
@@ -41,8 +39,7 @@ beforeEach(async () => {
       return sorted();
     },
   });
-  zettelkasten = createZettelkastenTools(deps, join(stateFolder, "writes.json"));
-  server = await startToolServer({ tools: zettelkasten.tools });
+  server = await startToolServer({ tools: createZettelkastenTools(deps, join(stateFolder, "writes.json")) });
 });
 afterEach(async () => {
   await server.close();
@@ -174,12 +171,16 @@ test("the next start clears the status line of a note a restart lost, and report
   answer = () => new Promise(() => undefined);
   await server.callTool("zettelkasten_write", { topic: "CRDTs" });
   while (deps.statuses.length === 0) await Bun.sleep(1);
-  await zettelkasten.reportLostNotes();
+  const runStartedHook = () => deps.startedHooks.pop()!();
+  await runStartedHook();
   expect(deps.errorNotices).toEqual([]);
 
-  const restarted = () => createZettelkastenTools(deps, join(stateFolder, "writes.json"));
-  await restarted().reportLostNotes();
-  await restarted().reportLostNotes();
+  const restart = async () => {
+    createZettelkastenTools(deps, join(stateFolder, "writes.json"));
+    await runStartedHook();
+  };
+  await restart();
+  await restart();
   expect(deps.statuses.at(-1)).toEqual({ ...deps.statuses[0]!, text: null });
   expect(deps.errorNotices).toHaveLength(1);
   expect(deps.wakes).toHaveLength(1);

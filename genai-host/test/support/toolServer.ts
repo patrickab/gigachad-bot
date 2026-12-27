@@ -9,7 +9,6 @@
 import { EngineError, type Engine, type InjectedContext, type Json, type SessionId, type SessionSummary, type TurnId } from "harness-bridge";
 import { createToolServer, type RunningToolServer, type Tool, type ToolServer } from "harness-bridge/tools";
 import type { BackendRequest } from "../../src/tools/backend";
-import type { ToolHostOptions } from "../../src/tools/host";
 import type { PublishedUiPart, SecretStore, ToolDeps } from "../../src/tools/deps";
 
 const SERVER_NAME = "gigachad";
@@ -18,12 +17,6 @@ const CLIENT_INFO = { name: "genai-host-tool-test", version: "0.0.0" };
 
 export const TEST_SESSION = "tool-test-session" as SessionId;
 export const TEST_ROLE = "worker";
-
-/** Browsers and terminals of a tool host whose test has none: nothing on the machine is touched. */
-export const NO_SESSION_PROCESSES: Pick<ToolHostOptions, "browsers" | "terminals"> = {
-  browsers: { releaseIdle: async () => [], close: async () => undefined, releaseAll: async () => undefined },
-  terminals: { endSession: async () => undefined, endAll: async () => undefined },
-};
 
 export type ListedTool = { name: string; description?: string; inputSchema?: Json };
 /** `images`: the base64 data of each image, left out without one. */
@@ -148,6 +141,8 @@ export type FakeToolDeps = ToolDeps & {
   publishedUiParts: PublishedUiPart[];
   errorNotices: { session: SessionId; text: string }[];
   statuses: { session: SessionId; key: string; text: string | null }[];
+  /** What tools registered with `lifecycle.onStarted`; nothing runs them but the test. */
+  startedHooks: (() => Promise<void>)[];
 };
 
 export type ToolDepsOverrides = Partial<Omit<ToolDeps, "secrets">> & { secrets?: Partial<SecretStore> };
@@ -167,7 +162,8 @@ export function fakeBackendRequest(routes: BackendRoutes): BackendRequest {
 /**
  * A `ToolDeps` that records wakes, injections, published UI-only parts, status lines and error notices; every part a
  * test passes replaces the default.
- * Defaults: no known session (`sessionWorkspace` undefined, not read-only), secrets reject as not faked.
+ * Defaults: no known session (`sessionWorkspace` undefined, not read-only), secrets reject as not faked, hooks for a
+ * deleted session and for closing are dropped.
  */
 export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
   const wakes: FakeToolDeps["wakes"] = [];
@@ -175,6 +171,7 @@ export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
   const publishedUiParts: FakeToolDeps["publishedUiParts"] = [];
   const errorNotices: FakeToolDeps["errorNotices"] = [];
   const statuses: FakeToolDeps["statuses"] = [];
+  const startedHooks: FakeToolDeps["startedHooks"] = [];
   const { secrets: secretOverrides, ...depsOverrides } = overrides;
   return {
     wakes,
@@ -182,6 +179,7 @@ export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
     publishedUiParts,
     errorNotices,
     statuses,
+    startedHooks,
     sessionWorkspace: async () => undefined,
     isReadOnlySession: async () => false,
     wake: async (session, line) => {
@@ -202,6 +200,11 @@ export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
     askAside: async () => notFaked("askAside"),
     askCheapModel: async () => notFaked("askCheapModel"),
     requestBackend: fakeBackendRequest({}),
+    lifecycle: {
+      onStarted: (hook) => void startedHooks.push(hook),
+      onSessionDeleted: () => undefined,
+      onClose: () => undefined,
+    },
     ...depsOverrides,
     secrets: {
       request: async () => notFaked("secrets.request"),

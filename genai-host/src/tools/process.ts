@@ -50,7 +50,7 @@ import { EngineError, type InjectedContext, type Json, type SessionId } from "ha
 import type { Tool, ToolContext } from "harness-bridge/tools";
 import { stateDir } from "../auth";
 import { readIfPresent } from "../json";
-import { childEnv, inUserScope } from "./childEnv";
+import { canUseUserScope, childEnv, inUserScope } from "./childEnv";
 import type { ToolDeps, ToolFactory } from "./deps";
 
 export type ProcessToolsOptions = {
@@ -113,17 +113,18 @@ const SHELL_CONNECTED_MARK = "\n";
 
 const execFileAsync = promisify(execFile);
 
-let productionTools: ProcessTools | undefined;
+/** The `terminal` tool with the production state directory and tmux socket. */
+export const processTools: ToolFactory = (deps) => registerProcessTools(deps, DEFAULT_OPTIONS);
 
-/** The `terminal` tool with the production state directory and tmux socket; its watcher runs for genai-host's lifetime. */
-export const processTools: ToolFactory = (deps) => {
-  productionTools = createProcessTools(deps, DEFAULT_OPTIONS);
-  return productionTools.tools;
-};
-
-/** `ProcessTools.endSession` of the production `terminal` tool. */
-export async function endSessionTerminals(session: SessionId): Promise<void> {
-  await productionTools?.endSession(session);
+/** The `terminal` tool over `options`; its processes end with their session and, without a user scope to outlive it, with genai-host. */
+export function registerProcessTools(deps: ToolDeps, options: ProcessToolsOptions, hasUserScope = canUseUserScope()): Tool[] {
+  const { tools, endSession, close } = createProcessTools(deps, options);
+  deps.lifecycle.onSessionDeleted(endSession);
+  deps.lifecycle.onClose(async () => {
+    close();
+    if (!hasUserScope) await endTerminals(options.tmuxSocketPath);
+  });
+  return tools;
 }
 
 /** End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine. */

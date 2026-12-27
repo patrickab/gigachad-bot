@@ -1,22 +1,15 @@
-// The `zettelkasten_search` and `zettelkasten_write` tools of gigachad's MCP tool server: agents write
-// notes the user reads later in the app (`zettelkasten/store.ts`).
-// - Agents read and revise a note's file with their own file tools: `zettelkasten_search` answers its path as
-//   `$ZK_ROOT/...`, which `extensions/zettelkasten.ts` resolves for them; it also marks what they changed as unread
-// - `zettelkasten_write` writes new notes only and answers at once: the calling thread's model writes the note beside its conversation
-//   (`deps.askAside`), so neither the chat nor the agent's context holds its text and the agent works on meanwhile
-// - The cheap model tags a new note and sorts it into a folder (`zettelkasten/sortNote.ts`), unless the user named one
-// - The thread shows a status line while it is written, then a UI-only part `{name, title, summary}` that opens the note; a
-//   failure is an error notice, and the agent is told too, since it already said the note is on its way
-// - A genai-host that restarts meanwhile loses the note. The notes being written stand in a state file, so the next start
-//   clears their status lines, which the backend keeps, and tells the user and the agent (`reportLostNotes`)
+/**
+ * The `zettelkasten_search` and `zettelkasten_write` tools: agents find the user's notes, to work on with their own file
+ * tools, and have the thread's model write new ones in the background. The thread links a finished note.
+ */
 import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
-import type { Tool, ToolResult } from "harness-bridge/tools";
+import type { ToolResult } from "harness-bridge/tools";
 import { jsonFileRecord, type JsonFileFormat } from "../json.ts";
 import { canBeFolder, listNotes, saveNote, searchNotes, zettelkastenDir } from "../zettelkasten/store.ts";
 import { sortNote } from "../zettelkasten/sortNote.ts";
 import { noteIn, writeRequest } from "../zettelkasten/writeRequest.ts";
-import type { ToolDeps, ToolFactory } from "./deps.ts";
+import type { AppThreadTool, ToolDeps, ToolFactory } from "./deps.ts";
 import { toolsStateDir } from "./process.ts";
 
 const WRITE_TOOL = "zettelkasten_write";
@@ -53,26 +46,10 @@ async function write(deps: ToolDeps, { session, role, topic, focus, folder }: Wr
     .then(() => "", (error) => `was written as ${name}, but its link could not be shown (${reasonOf(error)})`);
 }
 
-export type ZettelkastenTools = {
-  tools: Tool[];
-  /** Clear the status lines of the notes an earlier genai-host did not finish, and tell the user and the agent. */
-  reportLostNotes(): Promise<void>;
-};
-
-let productionTools: ZettelkastenTools | undefined;
-
-export const zettelkastenTools: ToolFactory = (deps) => {
-  productionTools = createZettelkastenTools(deps, join(toolsStateDir, "zettelkasten-writes.json"));
-  return productionTools.tools;
-};
-
-/** `ZettelkastenTools.reportLostNotes` of the production tools; call it once the tool server runs. */
-export async function reportLostNotes(): Promise<void> {
-  await productionTools?.reportLostNotes();
-}
+export const zettelkastenTools: ToolFactory = (deps) => createZettelkastenTools(deps, join(toolsStateDir, "zettelkasten-writes.json"));
 
 /** The tools, with the notes being written kept in the file `writesPath`. */
-export function createZettelkastenTools(deps: ToolDeps, writesPath: string): ZettelkastenTools {
+export function createZettelkastenTools(deps: ToolDeps, writesPath: string): AppThreadTool[] {
   const writes = jsonFileRecord(writesPath, WRITES_FORMAT);
   /** The keys of this process's writes: every other one in the file is lost. */
   const ownKeys = new Set<string>();
@@ -112,7 +89,10 @@ export function createZettelkastenTools(deps: ToolDeps, writesPath: string): Zet
     }
   }
 
-  const search: Tool = {
+  deps.lifecycle.onStarted(reportLost);
+
+  const search: AppThreadTool = {
+    isForAppThreadsOnly: true,
     name: "zettelkasten_search",
     description:
       `Find notes in ${ZETTELKASTEN}. Returns their paths: pass them to your file tools as they are, to read and edit a note.`,
@@ -130,12 +110,13 @@ export function createZettelkastenTools(deps: ToolDeps, writesPath: string): Zet
       const query = textOf(input.query);
       const notes = query ? await searchNotes(query) : await listNotes();
       if (notes.length === 0) return { text: "No notes." };
-      // `extensions/zettelkasten.ts` expands the variable for file tools, with the engine's value: a preview's differs.
+      // The agents' file tools expand the variable with the engine's value: a preview's differs
       const root = process.env.GIGACHAD_ZK_ABSOLUTE_PATHS ? zettelkastenDir() : "$ZK_ROOT";
       return { text: notes.map(({ name, folder }) => `${root}/${folder && `${folder}/`}${name}.md`).join("\n") };
     },
   };
-  const writeNote: Tool = {
+  const writeNote: AppThreadTool = {
+    isForAppThreadsOnly: true,
     name: WRITE_TOOL,
     description:
       "STRICT: call this only when the user or another agent explicitly instructs you to write a note; never on your own initiative. " +
@@ -163,5 +144,5 @@ export function createZettelkastenTools(deps: ToolDeps, writesPath: string): Zet
       return { text: "The note is being written. The user gets a link to it in this thread." };
     },
   };
-  return { tools: [search, writeNote], reportLostNotes: reportLost };
+  return [search, writeNote];
 }

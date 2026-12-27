@@ -2,8 +2,8 @@
  * genai-host's tool server end to end (contract gigachad-tool-server, "Threads get their tools"): the engine bridge over
  * a fake `Engine` creates a thread from a role listing server tools, the thread reaches exactly those over `/mcp` with
  * the token of its definition, and loses them on `deleteSession`. UI-only parts and status lines reach a fake backend; a secret value
- * pushed through `PUT /tools/secret-values/{id}` resolves by its handle. A deleted session and, without a user scope, closing
- * the host end browsers (a fake agent-browser) and real terminals. Publishes refused by a closed backend port arrive once it listens.
+ * pushed through `PUT /tools/secret-values/{id}` resolves by its handle. The host runs the hooks its factories registered: a
+ * deleted session and, without a user scope, closing the host end browsers (a fake agent-browser) and real terminals. Publishes refused by a closed backend port arrive once it listens.
  * Intercom messages nobody received yet arrive through a second host on the same state; unreadable state fails the start.
  */
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
@@ -14,12 +14,14 @@ import { join } from "node:path";
 import { EngineError, type AgentDefinition, type Engine, type Json, type McpServer, type SessionId } from "harness-bridge";
 import type { Tool } from "harness-bridge/tools";
 import { createEngineBridge, type EngineBridge } from "../../src/engine/index.ts";
-import type { ToolDeps } from "../../src/tools/deps.ts";
+import { registerBrowserTools } from "../../src/tools/browser.ts";
+import type { ToolDeps, ToolFactory, ToolLifecycle } from "../../src/tools/deps.ts";
 import { createBrowserSessions, type BrowserCommandRunner } from "../../src/tools/browserSessions.ts";
-import { startToolHost, type ToolHost, type ToolHostOptions } from "../../src/tools/host.ts";
-import { endTerminals, runningTerminal } from "../../src/tools/process.ts";
-import { connectSession, connectTerminal, fakeSession, FakeSessionEngine, NO_SESSION_PROCESSES, TEST_SESSION } from "../support/toolServer.ts";
-import { callTerminal, cleanUpTerminals, startTerminal, waitFor } from "./terminalHarness.ts";
+import { startToolHost, type ToolHost } from "../../src/tools/host.ts";
+import { registerProcessTools, runningTerminal } from "../../src/tools/process.ts";
+import { createZettelkastenTools } from "../../src/tools/zettelkasten.ts";
+import { connectSession, connectTerminal, fakeSession, FakeSessionEngine, TEST_SESSION } from "../support/toolServer.ts";
+import { cleanUpTerminals, temporaryTerminalOptions, waitFor } from "./terminalHarness.ts";
 
 const BACKEND_TOKEN = "full-token";
 const TERMINAL_TOKEN = "terminal-token";
@@ -99,9 +101,7 @@ async function closedPort(): Promise<number> {
 
 type Setup = { bridge: EngineBridge; host: ToolHost; deps: ToolDeps; definitions: AgentDefinition[]; address: string };
 
-type SessionProcesses = Pick<ToolHostOptions, "browsers" | "terminals" | "hasUserScope">;
-
-async function setUp(backendUrl = "http://127.0.0.1:9", sessionProcesses: SessionProcesses = NO_SESSION_PROCESSES): Promise<Setup> {
+async function setUp(backendUrl = "http://127.0.0.1:9", factories: ToolFactory[] = []): Promise<Setup> {
   const rolesDirectory = temporaryFolder();
   writeFileSync(join(rolesDirectory, "worker.role.md"), WORKER_ROLE);
   const definitions: AgentDefinition[] = [];
@@ -114,17 +114,18 @@ async function setUp(backendUrl = "http://127.0.0.1:9", sessionProcesses: Sessio
     factories: [
       (given) => {
         deps = given;
-        return [echoTool("alpha"), echoTool("beta"), echoTool("gamma"), echoTool("zettelkasten_search")];
+        return [echoTool("alpha"), echoTool("beta"), echoTool("gamma")];
       },
+      ...factories,
     ],
     port: 0,
     statePath: join(temporaryFolder(), "tool-server.json"),
     fixedToken: TERMINAL_TOKEN,
     rolesDirectory,
-    ...sessionProcesses,
   });
   bridge.serveTools(host.server);
   bridge.onSessionDeleted(host.sessionDeleted);
+  host.started();
   cleanups.push(() => bridge.close(), () => host.close());
   const server: Server<undefined> = Bun.serve({
     hostname: "127.0.0.1",
@@ -188,7 +189,10 @@ test("a role's thread sees exactly its listed tools, is refused others and loses
 });
 
 test("terminal Pi's token reaches every tool but the zettelkasten's", async () => {
-  const thread = await createWorkerThread(await setUp());
+  const writesPath = join(temporaryFolder(), "writes.json");
+  const setup = await setUp(undefined, [(deps) => createZettelkastenTools(deps, writesPath)]);
+  expect([...setup.host.server.toolNames]).toContain("zettelkasten_search");
+  const thread = await createWorkerThread(setup);
   const endpoint = await initialized({ ...thread, headers: { Authorization: `Bearer ${TERMINAL_TOKEN}` } });
 
   const listed = await mcp(endpoint, "tools/list");
@@ -320,7 +324,6 @@ describe("the intercom's state", () => {
       statePath: join(folder, "tool-server.json"),
       fixedToken: FIXED_TOKEN,
       rolesDirectory: folder,
-      ...NO_SESSION_PROCESSES,
     });
     cleanups.push(() => host.close());
     return host;
@@ -409,16 +412,16 @@ describe("the browser and terminals of a session", () => {
   /** A host over TEST_SESSION's running browser and process, both this test's own. */
   async function hostWithRunningSession(hasUserScope: boolean) {
     const { runningNames, browsers } = fakeBrowsers();
-    const terminal = await startTerminal();
-    const terminals = {
-      endSession: terminal.processTools.endSession,
-      endAll: () => endTerminals(terminal.tmuxSocketPath),
-    };
-    const setup = await setUp(undefined, { browsers, terminals, hasUserScope });
+    const { options, workspace } = await temporaryTerminalOptions();
+    const setup = await setUp(fakeBackend(), [
+      (deps) => registerBrowserTools(deps, browsers, hasUserScope),
+      (deps) => registerProcessTools(deps, options, hasUserScope),
+    ]);
     await browsers.run(TEST_SESSION, ["open", "example.com"], { isAction: true });
-    await callTerminal(terminal, { op: "start", name: "nap", command: "sleep 600" });
+    const session = await connectSession(setup.host.server, TEST_SESSION);
+    await session.callTool("terminal", { op: "start", name: "nap", command: "sleep 600", cwd: workspace });
     const isBrowserRunning = () => runningNames.size > 0;
-    const isTerminalRunning = async () => (await runningTerminal(TEST_SESSION, terminal.tmuxSocketPath)) !== null;
+    const isTerminalRunning = async () => (await runningTerminal(TEST_SESSION, options.tmuxSocketPath)) !== null;
     expect([isBrowserRunning(), await isTerminalRunning()]).toEqual([true, true]);
     return { ...setup, isBrowserRunning, isTerminalRunning };
   }
@@ -439,6 +442,35 @@ describe("the browser and terminals of a session", () => {
   });
 });
 
+describe("the hooks of a tool factory", () => {
+  /** A host whose first factory's hooks all reject and whose second one's record what they were run for. */
+  async function hostWithHooks() {
+    const consoleError = spyOn(console, "error").mockImplementation(() => undefined);
+    cleanups.push(() => consoleError.mockRestore());
+    const runs: string[] = [];
+    const register = (run: (occasion: string) => Promise<void>) => ({ lifecycle }: { lifecycle: ToolLifecycle }) => {
+      lifecycle.onStarted(() => run("started"));
+      lifecycle.onSessionDeleted((session) => run(`deleted ${session}`));
+      lifecycle.onClose(() => run("closed"));
+      return [];
+    };
+    const failing = register(async (occasion) => Promise.reject(new Error(occasion)));
+    const recording = register(async (occasion) => void runs.push(occasion));
+    const setup = await setUp(undefined, [failing, recording]);
+    return { ...setup, runs, consoleError };
+  }
+
+  test("run at the start, for a deleted session and at close, though another's reject", async () => {
+    const { address, host, runs, consoleError } = await hostWithHooks();
+    expect((await engineCall(address, "deleteSession", [THREAD_ID])).status).toBe(200);
+    await waitFor("the hook of the deleted session", () => runs[1]);
+    await host.close();
+
+    expect(runs).toEqual(["started", `deleted ${THREAD_ID}`, "closed"]);
+    expect(consoleError).toHaveBeenCalledTimes(3);
+  });
+});
+
 test("a chat lists and calls the chat tools alone, under the chat it names, and gets their structured result", async () => {
   const sessions: SessionId[] = [];
   const plot: Tool = {
@@ -456,7 +488,6 @@ test("a chat lists and calls the chat tools alone, under the chat it names, and 
     port: 0,
     statePath: join(temporaryFolder(), "tool-server.json"),
     fixedToken: TERMINAL_TOKEN,
-    ...NO_SESSION_PROCESSES,
   });
   cleanups.push(() => host.close());
   const send = async (method: string, params: Json, hostAccess: Record<string, string> = {}): Promise<string> => {
