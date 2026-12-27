@@ -278,6 +278,9 @@ Deeper behavior from here on.
       refuses a browser without Tailnet headers in production
     - `start` gives up 15 s before the factory's `ready_timeout_s` and then leaves nothing; `stop` frees processes,
       ports, database and directory, and exits 0 when nothing runs
+  - a made-up plan in a claimed app (`factory/preview_sample_plan.py`, `add_sample_plan`): a running, a blocked and a merged wave
+    of the sample repository, through the same folders and stand-in as the owner's plans, whose feeding replaces it
+    - The board shows it at once; a thread's Factory panel once `brainstorm.open` ran for the thread, then under Global
   - the owner's plans in a preview (`src/lib/previews/preview_plans.py`): `factory/preview.sh plans <preview url>` feeds a running
     task, review or workspace preview or a claimed app; `start` feeds the review preview, a failure is only reported
     - To see them: start a thread (role `coding`) in the folder the command prints, `<data dir>/plans/repositories/gigachad-bot`,
