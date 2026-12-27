@@ -61,28 +61,28 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`BrainstormGraphNode`](#interface-BrainstormGraphNode) | type | ×5 | ×53 |  | `src/frontend/lib/domain/brainstorm.ts:73` |
 | [`BrainstormSpecification`](#interface-BrainstormSpecification) | type | ×5 | ×9 |  | `src/frontend/lib/domain/brainstorm.ts:61` |
-| [`Brainstorm`](#interface-Brainstorm) | type | ×4 | ×20 | The factory's `brainstorm.get` answer with each log's items narrowed to their record's fields and its graph's tokens… | `src/frontend/lib/domain/brainstorm.ts:76-85` |
+| [`Brainstorm`](#interface-Brainstorm) | type | ×4 | ×20 | The factory's `brainstorm.get` answer with each log's items narrowed to their record's fields and its graph's tokens… | `src/frontend/lib/domain/brainstorm.ts:76-83` |
 | [`BrainstormItem`](#interface-BrainstormItem) | type | ×4 | ×7 | An item of record `R`: meta always, record fields only when the factory wrote them (an old item lacks newer ones). | `src/frontend/lib/domain/brainstorm.ts:53-56` |
 | [`BrainstormPoint`](#interface-BrainstormPoint) | type | ×4 | ×13 |  | `src/frontend/lib/domain/brainstorm.ts:62` |
 | [`BrainstormDecision`](#interface-BrainstormDecision) | type | ×3 | ×12 |  | `src/frontend/lib/domain/brainstorm.ts:59` |
-| [`BrainstormRef`](#interface-BrainstormRef) | type | ×3 | ×3 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:95` |
-| [`BrainstormDetails`](#interface-BrainstormDetails) | type | ×2 | ×3 | The factory's `brainstorm.details` answer with its parts narrowed. | `src/frontend/lib/domain/brainstorm.ts:93` |
+| [`BrainstormRef`](#interface-BrainstormRef) | type | ×3 | ×3 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:93` |
+| [`BrainstormDetails`](#interface-BrainstormDetails) | type | ×2 | ×4 | The factory's `brainstorm.details` answer with its parts narrowed. | `src/frontend/lib/domain/brainstorm.ts:91` |
 | [`BrainstormFields`](#interface-BrainstormFields) | interface | ×2 | ×3 | The fields per record, the factory's items narrowed to what the frontend reads. Refs are item ids; `from` (parent ids)… | `src/frontend/lib/domain/brainstorm.ts:34-51` |
 | [`BrainstormGraphTokens`](#interface-BrainstormGraphTokens) | type | ×2 | ×2 | A graph node's tokens; `cacheRead` and `cacheWrite` absent from an older factory (unknown). | `src/frontend/lib/domain/brainstorm.ts:72` |
 | [`BrainstormIdea`](#interface-BrainstormIdea) | type | ×2 | ×4 |  | `src/frontend/lib/domain/brainstorm.ts:57` |
 | [`EditableRecordKind`](#interface-EditableRecordKind) | type | ×2 | ×4 | The records a card edits; plan notes are only shown. | `src/frontend/lib/domain/brainstorm.ts:23` |
-| [`BRAINSTORM_DIFF_TYPE`](#interface-BRAINSTORM_DIFF_TYPE) | constant | ×1 | ×1 | The Pi custom message type of the diff the supervisor received at a turn. | `src/frontend/lib/domain/brainstorm.ts:101` |
+| [`BRAINSTORM_DIFF_TYPE`](#interface-BRAINSTORM_DIFF_TYPE) | constant | ×1 | ×1 | The Pi custom message type of the diff the supervisor received at a turn. | `src/frontend/lib/domain/brainstorm.ts:99` |
 | [`BrainstormFeedback`](#interface-BrainstormFeedback) | type | ×1 | ×1 |  | `src/frontend/lib/domain/brainstorm.ts:63` |
 | [`BrainstormPlan`](#interface-BrainstormPlan) | type | ×1 | ×4 |  | `src/frontend/lib/domain/brainstorm.ts:60` |
-| [`BrainstormPlanPart`](#interface-BrainstormPlanPart) | type | ×1 | ×2 | What hangs under one ended plan, narrowed like `Brainstorm`. | `src/frontend/lib/domain/brainstorm.ts:87-91` |
+| [`BrainstormPlanPart`](#interface-BrainstormPlanPart) | type | ×1 | ×1 | What hangs under one ended plan, narrowed like `Brainstorm`. | `src/frontend/lib/domain/brainstorm.ts:85-89` |
 | [`BrainstormQuestion`](#interface-BrainstormQuestion) | type | ×1 | ×1 |  | `src/frontend/lib/domain/brainstorm.ts:58` |
-| [`DIFF_RECORDS`](#interface-DIFF_RECORDS) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/brainstorm.ts:106` |
-| [`EDITABLE_FIELDS`](#interface-EDITABLE_FIELDS) | constant | ×1 | ×3 | The one table of what a card edits: its title field and its text fields. | `src/frontend/lib/domain/brainstorm.ts:115-128` |
+| [`DIFF_RECORDS`](#interface-DIFF_RECORDS) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/brainstorm.ts:104` |
+| [`EDITABLE_FIELDS`](#interface-EDITABLE_FIELDS) | constant | ×1 | ×3 | The one table of what a card edits: its title field and its text fields. | `src/frontend/lib/domain/brainstorm.ts:113-126` |
 | [`BrainstormStatus`](#interface-BrainstormStatus) | type | ×0 | ×0 | A graph node's status. "cancelled": a plan whose factory plans had waves, all cancelled, none landed; or a… | `src/frontend/lib/domain/brainstorm.ts:69` |
-| [`EditableFields`](#interface-EditableFields) | type | ×0 | ×0 |  | `src/frontend/lib/domain/brainstorm.ts:110` |
-| [`EditableText`](#interface-EditableText) | interface | ×0 | ×0 | A text field of a card; `isLines`: a string[] field edited one line per entry. | `src/frontend/lib/domain/brainstorm.ts:109` |
+| [`EditableFields`](#interface-EditableFields) | type | ×0 | ×0 |  | `src/frontend/lib/domain/brainstorm.ts:108` |
+| [`EditableText`](#interface-EditableText) | interface | ×0 | ×0 | A text field of a card; `isLines`: a string[] field edited one line per entry. | `src/frontend/lib/domain/brainstorm.ts:107` |
 | [`PlanNoteRecord`](#interface-PlanNoteRecord) | type | ×0 | ×0 | Records a plan's stores report back under its plan record: open points of merged waves and the agents' feedback. | `src/frontend/lib/domain/brainstorm.ts:21` |
-| [`narrowBrainstorm`](#interface-narrowBrainstorm) | constant | ×0 | ×0 | Reads the answer's items by their record's fields: the factory writes them, the frontend trusts it without checking… | `src/frontend/lib/domain/brainstorm.ts:98` |
+| [`narrowBrainstorm`](#interface-narrowBrainstorm) | constant | ×0 | ×0 | Reads the answer's items by their record's fields: the factory writes them, the frontend trusts it without checking… | `src/frontend/lib/domain/brainstorm.ts:96` |
 
 <a id="interface-BrainstormGraphNode"></a>
 
@@ -102,7 +102,7 @@ export type BrainstormSpecification
 
 <a id="interface-Brainstorm"></a>
 
-**`Brainstorm`** · `src/frontend/lib/domain/brainstorm.ts:76-85` · type · ×4 files · ×20 uses
+**`Brainstorm`** · `src/frontend/lib/domain/brainstorm.ts:76-83` · type · ×4 files · ×20 uses
 
 ```ts
 export type Brainstorm
@@ -138,7 +138,7 @@ export type BrainstormDecision
 
 <a id="interface-BrainstormRef"></a>
 
-**`BrainstormRef`** · `src/frontend/lib/domain/brainstorm.ts:95` · type · ×3 files · ×3 uses
+**`BrainstormRef`** · `src/frontend/lib/domain/brainstorm.ts:93` · type · ×3 files · ×3 uses
 
 ```ts
 export type BrainstormRef
@@ -148,7 +148,7 @@ The repository and store of a session's brainstorm.
 
 <a id="interface-BrainstormDetails"></a>
 
-**`BrainstormDetails`** · `src/frontend/lib/domain/brainstorm.ts:93` · type · ×2 files · ×3 uses
+**`BrainstormDetails`** · `src/frontend/lib/domain/brainstorm.ts:91` · type · ×2 files · ×4 uses
 
 ```ts
 export type BrainstormDetails
@@ -202,7 +202,7 @@ The records a card edits; plan notes are only shown.
 
 <a id="interface-BRAINSTORM_DIFF_TYPE"></a>
 
-**`BRAINSTORM_DIFF_TYPE`** · `src/frontend/lib/domain/brainstorm.ts:101` · constant · ×1 files · ×1 uses
+**`BRAINSTORM_DIFF_TYPE`** · `src/frontend/lib/domain/brainstorm.ts:99` · constant · ×1 files · ×1 uses
 
 ```ts
 export const BRAINSTORM_DIFF_TYPE
@@ -228,7 +228,7 @@ export type BrainstormPlan
 
 <a id="interface-BrainstormPlanPart"></a>
 
-**`BrainstormPlanPart`** · `src/frontend/lib/domain/brainstorm.ts:87-91` · type · ×1 files · ×2 uses
+**`BrainstormPlanPart`** · `src/frontend/lib/domain/brainstorm.ts:85-89` · type · ×1 files · ×1 uses
 
 ```ts
 export type BrainstormPlanPart
@@ -246,7 +246,7 @@ export type BrainstormQuestion
 
 <a id="interface-DIFF_RECORDS"></a>
 
-**`DIFF_RECORDS`** · `src/frontend/lib/domain/brainstorm.ts:106` · constant · ×1 files · ×1 uses
+**`DIFF_RECORDS`** · `src/frontend/lib/domain/brainstorm.ts:104` · constant · ×1 files · ×1 uses
 
 ```ts
 export const DIFF_RECORDS
@@ -254,7 +254,7 @@ export const DIFF_RECORDS
 
 <a id="interface-EDITABLE_FIELDS"></a>
 
-**`EDITABLE_FIELDS`** · `src/frontend/lib/domain/brainstorm.ts:115-128` · constant · ×1 files · ×3 uses
+**`EDITABLE_FIELDS`** · `src/frontend/lib/domain/brainstorm.ts:113-126` · constant · ×1 files · ×3 uses
 
 ```ts
 export const EDITABLE_FIELDS: EditableFields
@@ -275,7 +275,7 @@ whose only plan is so.
 
 <a id="interface-EditableFields"></a>
 
-**`EditableFields`** · `src/frontend/lib/domain/brainstorm.ts:110` · type · ×0 files · ×0 uses
+**`EditableFields`** · `src/frontend/lib/domain/brainstorm.ts:108` · type · ×0 files · ×0 uses
 
 ```ts
 export type EditableFields
@@ -283,7 +283,7 @@ export type EditableFields
 
 <a id="interface-EditableText"></a>
 
-**`EditableText`** · `src/frontend/lib/domain/brainstorm.ts:109` · interface · ×0 files · ×0 uses
+**`EditableText`** · `src/frontend/lib/domain/brainstorm.ts:107` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface EditableText<R extends BrainstormRecordName>
@@ -303,7 +303,7 @@ Records a plan's stores report back under its plan record: open points of merged
 
 <a id="interface-narrowBrainstorm"></a>
 
-**`narrowBrainstorm`** · `src/frontend/lib/domain/brainstorm.ts:98` · constant · ×0 files · ×0 uses
+**`narrowBrainstorm`** · `src/frontend/lib/domain/brainstorm.ts:96` · constant · ×0 files · ×0 uses
 
 ```ts
 export const narrowBrainstorm

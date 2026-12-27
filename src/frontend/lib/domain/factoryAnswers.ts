@@ -31,7 +31,7 @@ export interface FactoryAnswers {
 }
 /** The answer version this frontend understands, per action. */
 export const KNOWN_ANSWER_VERSIONS: Record<FactoryAnswerAction, number> = {
-  "waves.list": 1, "brainstorm.get": 1, "brainstorm.details": 1, "plans.get": 1, insights: 1, "release.status": 1, "tasks.list": 1,
+  "waves.list": 1, "brainstorm.get": 1, "brainstorm.details": 2, "plans.get": 1, insights: 1, "release.status": 1, "tasks.list": 1,
   "map.agentView": 1,
 }
 export type ParsedAnswer<T> = { ok: true; answer: T } | { ok: false; problem: string }
@@ -302,10 +302,8 @@ const SETTLED_PLAN: Spec<BrainstormSettledPlan> = {
   },
 }
 
-/** A brainstorm as the factory answers it: `unloadedTextIds` is the reader's own. */
-type AnsweredBrainstorm = Omit<Brainstorm, "unloadedTextIds">
 /** A log's check: its items' meta and the fields its record declares (`BrainstormFields`). */
-const BRAINSTORM: Spec<AnsweredBrainstorm> = {
+const BRAINSTORM: Spec<Brainstorm> = {
   fields: {
     version: VERSION, repo: "string", store: "string",
     logs: {
@@ -376,7 +374,6 @@ const BRAINSTORM_DETAILS: Spec<BrainstormDetails> = {
         },
       },
     },
-    texts: { values: { fields: { seq: "number", fields: { values: "unknown" } } } },
   },
 }
 
@@ -389,7 +386,7 @@ const WAVE_LIST_ROW: Spec<WaveListRow> = {
   },
 }
 /** The parts of `waves.list` as checked: its brainstorm's items narrowed like `brainstorm.get`'s. */
-type CheckedWaveListParts = Required<Omit<FactoryWaveListParts, "version" | "brainstorm">> & { brainstorm: AnsweredBrainstorm | null }
+type CheckedWaveListParts = Required<Omit<FactoryWaveListParts, "version" | "brainstorm">> & { brainstorm: Brainstorm | null }
 const WAVE_LIST_PARTS: FieldSpecs<CheckedWaveListParts> = {
   waves: { array: WAVE },
   orchestrators: { array: ORCHESTRATOR },

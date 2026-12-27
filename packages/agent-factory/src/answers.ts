@@ -9,7 +9,7 @@
  *   and a removed or retyped key path raises it (`answer-shapes.json` holds the committed shapes)
  */
 /** The current version of each published answer; a break of `brainstorm.get` raises `waves.list` too, which nests it. */
-export const ANSWER_VERSIONS = { "waves.list": 1, "brainstorm.get": 1, "brainstorm.details": 1, "plans.get": 1, insights: 1, "workspaces.get": 1 } as const;
+export const ANSWER_VERSIONS = { "waves.list": 1, "brainstorm.get": 1, "brainstorm.details": 2, "plans.get": 1, insights: 1, "workspaces.get": 1 } as const;
 /** A brainstorm record's item as memory-store stores it: its record's fields beside these. */
 export type BrainstormItem = { id: string; seq: number; at: string; by: string } & Record<string, unknown>;
 
@@ -1262,12 +1262,6 @@ export interface OrchestratorView {
 }
 /** The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs, its relation graph and the work of its plans. */
 export type BrainstormAnswer = BrainstormLook & { version: number; graph: BrainstormGraph; work: WorkGraph };
-/** The item fields a slim answer leaves out, per record. */
-export const BRAINSTORM_TEXT_FIELDS = {
-  idea: ["text"],
-  decision: ["text"],
-  specification: ["today", "requirements", "constraints"],
-} as const satisfies Partial<Record<BrainstormRecordName, readonly string[]>>;
 /** An ended plan as its closed row shows it. */
 export type BrainstormSettledPlan = {
   /** Hash of the plan's part: changes whenever the part does. */
@@ -1282,8 +1276,7 @@ export type BrainstormSettledPlan = {
   cost: number | null;
 };
 /**
- * The answer of `brainstorm.get` with `slim`: without the fields of `BRAINSTORM_TEXT_FIELDS` and without what hangs under
- * ended plans (`BrainstormPlanPart`), which `brainstorm.details` answers.
+ * The answer of `brainstorm.get` with `foldEnded`: without what hangs under ended plans (`BrainstormPlanPart`), which `brainstorm.details` answers.
  * - `settledPlans`: every ended plan by its record's id
  * - `work` keeps a wave or task of an ended plan that a node outside the plan's part names in `after`, with its wave: the part holds it too
  */
@@ -1295,8 +1288,6 @@ export type BrainstormDetails = {
   version: number;
   /** By plan id. */
   plans: Record<string, { key: string; part: BrainstormPlanPart }>;
-  /** By item id: the item's `seq` and its fields of `BRAINSTORM_TEXT_FIELDS`. */
-  texts: Record<string, { seq: number; fields: Record<string, unknown> }>;
 };
 /**
  * The answer of `waves.list`.

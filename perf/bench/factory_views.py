@@ -1,7 +1,7 @@
 """Measures the first read of what the factory's Plans view and its task board load for a repository.
 
 - Read-only, and without `If-None-Match`, so each answer comes whole, as on a page's first load
-- The reads repeat `FACTORY_VIEWS` of `src/frontend/lib/client/state/factoryViews.ts` and the `slim` that
+- The reads repeat `FACTORY_VIEWS` of `src/frontend/lib/client/state/factoryViews.ts` and the `foldEnded` that
   `brainstormReader.ts` beside it adds: change them together
 - The table shows each view with its reads sent at once, and each read alone, which tells the slow one of a view
 """
@@ -19,7 +19,7 @@ def main() -> None:
     backend = measured_backend(parser, arguments)
     repo = str(arguments.repo or main_checkout())
 
-    plans = factory_read("brainstorm.get", {"repo": repo, "slim": True})
+    plans = factory_read("brainstorm.get", {"repo": repo, "foldEnded": True})
     tasks = factory_read("tasks.list", {"repo": repo, "rows": True})
     waves = factory_read("waves.list", {"repo": repo, "parts": ["waveRows"]})
     reads_by_variant = {

@@ -1,7 +1,7 @@
-/** The split of a brainstorm answer (`brainstorm-settled.ts`) into its slim answer, the parts of ended plans and the long texts. */
+/** The split of a brainstorm answer (`brainstorm-settled.ts`) into its slim answer and the parts of ended plans. */
 import { expect, test } from "bun:test";
 import { BRAINSTORM_RECORDS, type BrainstormAnswer, type BrainstormItem, type BrainstormSlimAnswer, type GraphNode, type WorkNode } from "../answers.ts";
-import { itemTexts, planDetails, slimAnswer } from "./brainstorm-settled.ts";
+import { planDetails, slimAnswer } from "./brainstorm-settled.ts";
 
 const item = (id: string, from: string[], fields: object = {}): BrainstormItem => ({ id, seq: 1, at: "2025-01-02T09:00:00.000Z", by: "user", from, ...fields });
 const workNode = (kind: WorkNode["kind"], id: string, parent: string | null, state: WorkNode["state"], after: string[] = []): WorkNode =>
@@ -64,15 +64,13 @@ const contentsOf = ({ logs, graph, work, ...rest }: BrainstormAnswer) => ({
   logs: BRAINSTORM_RECORDS.map((name) => ({ name, seq: logs[name].seq, items: byId(logs[name].items) })),
 });
 
-test("the slim answer, every plan part and every text together are the whole answer", () => {
+test("the slim answer and every plan part together are the whole answer", () => {
   const whole = wholeAnswer();
   const { settledPlans, ...slim } = slimAnswer(whole);
   const parts = Object.values(planDetails(whole, Object.keys(settledPlans))).map(({ part }) => part);
-  const texts = itemTexts(whole.logs, BRAINSTORM_RECORDS.flatMap((name) => whole.logs[name].items.map(({ id }) => id)));
   const logs = structuredClone(slim.logs);
   logs.point.items.push(...parts.flatMap((part) => part.points));
   logs.feedback.items.push(...parts.flatMap((part) => part.feedback));
-  for (const name of BRAINSTORM_RECORDS) for (const entry of logs[name].items) Object.assign(entry, texts[entry.id]!.fields);
   const graph = { ...slim.graph, nodes: [...slim.graph.nodes, ...parts.flatMap((part) => part.graphNodes)] };
   const work = { nodes: [...slim.work.nodes, ...parts.flatMap((part) => part.workNodes)] };
 
@@ -83,12 +81,10 @@ test("the slim answer, every plan part and every text together are the whole ans
   expect(work.nodes).toHaveLength(whole.work.nodes.length + 1);
 });
 
-test("the slim answer lacks the long texts and what hangs under ended plans, and keeps a question's text", () => {
-  const { logs, graph } = slimAnswer(wholeAnswer());
-  expect(logs.idea.items[0]).not.toHaveProperty("text");
-  expect(logs.decision.items[0]).not.toHaveProperty("text");
-  expect(Object.keys(logs.specification.items[0]!).sort()).toEqual(["at", "by", "from", "id", "seq", "title"]);
-  expect(logs.question.items[0]).toHaveProperty("text", "shown at once");
+test("the slim answer lacks what hangs under ended plans and keeps every text", () => {
+  const whole = wholeAnswer();
+  const { logs, graph } = slimAnswer(whole);
+  for (const name of ["idea", "question", "decision", "specification"] as const) expect(logs[name]).toEqual(whole.logs[name]);
   expect([ids(logs.point.items), ids(logs.feedback.items)]).toEqual([["point-new"], []]);
   expect(ids(graph.nodes.filter(({ kind }) => ["wave", "task", "agent"].includes(kind)))).toEqual(["new-coder", "new-task", "new-wave"]);
 });
@@ -137,5 +133,4 @@ test("figures are unknown where one agent's are, and a span is open while one of
 test("details leave out unknown ids and plans that have not ended", () => {
   const whole = wholeAnswer();
   expect(planDetails(whole, ["new", "nope", "idea-1"])).toEqual({});
-  expect(itemTexts(whole.logs, ["nope", "decision-1", "question-1"])).toEqual({ "decision-1": { seq: 1, fields: { text: "long decision" } }, "question-1": { seq: 1, fields: {} } });
 });

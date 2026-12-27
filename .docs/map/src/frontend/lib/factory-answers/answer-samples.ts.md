@@ -34,11 +34,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ANSWER_SAMPLES`](#interface-ANSWER_SAMPLES) | constant | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answer-samples.ts:9-5466` |
+| [`ANSWER_SAMPLES`](#interface-ANSWER_SAMPLES) | constant | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answer-samples.ts:9-5444` |
 
 <a id="interface-ANSWER_SAMPLES"></a>
 
-**`ANSWER_SAMPLES`** · `src/frontend/lib/factory-answers/answer-samples.ts:9-5466` · constant · ×0 files · ×0 uses
+**`ANSWER_SAMPLES`** · `src/frontend/lib/factory-answers/answer-samples.ts:9-5444` · constant · ×0 files · ×0 uses
 
 ```ts
 export const ANSWER_SAMPLES: {

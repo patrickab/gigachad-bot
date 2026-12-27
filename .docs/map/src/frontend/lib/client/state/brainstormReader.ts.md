@@ -36,7 +36,6 @@ Facts:
 - [`src/frontend/lib/client/api/index.ts`](../api/index.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../../domain/brainstorm.ts.md)
 - [`src/frontend/lib/domain/factoryAnswers.ts`](../../domain/factoryAnswers.ts.md)
-- [`src/frontend/lib/factory-answers/answers.ts`](../../factory-answers/answers.ts.md)
 
 ## Imported by
 
@@ -46,12 +45,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createBrainstormReader`](#interface-createBrainstormReader) | function | ×1 | ×1 | The reader of the repository `params` names; `show` takes each brainstorm that gained loaded texts or parts. | `src/frontend/lib/client/state/brainstormReader.ts:104-193` |
-| [`BrainstormReader`](#interface-BrainstormReader) | interface | ×0 | ×0 | The reads of one repository's brainstorm. | `src/frontend/lib/client/state/brainstormReader.ts:18-25` |
+| [`createBrainstormReader`](#interface-createBrainstormReader) | function | ×1 | ×1 | The reader of the repository `params` names; `show` takes each brainstorm that gained loaded parts. | `src/frontend/lib/client/state/brainstormReader.ts:98-146` |
+| [`BrainstormReader`](#interface-BrainstormReader) | interface | ×0 | ×0 | The reads of one repository's brainstorm. | `src/frontend/lib/client/state/brainstormReader.ts:12-19` |
 
 <a id="interface-createBrainstormReader"></a>
 
-**`createBrainstormReader`** · `src/frontend/lib/client/state/brainstormReader.ts:104-193` · function · ×1 files · ×1 uses
+**`createBrainstormReader`** · `src/frontend/lib/client/state/brainstormReader.ts:98-146` · function · ×1 files · ×1 uses
 
 ```ts
 export function createBrainstormReader(
@@ -59,11 +58,11 @@ export function createBrainstormReader(
 ): BrainstormReader
 ```
 
-The reader of the repository `params` names; `show` takes each brainstorm that gained loaded texts or parts.
+The reader of the repository `params` names; `show` takes each brainstorm that gained loaded parts.
 
 <a id="interface-BrainstormReader"></a>
 
-**`BrainstormReader`** · `src/frontend/lib/client/state/brainstormReader.ts:18-25` · interface · ×0 files · ×0 uses
+**`BrainstormReader`** · `src/frontend/lib/client/state/brainstormReader.ts:12-19` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface BrainstormReader

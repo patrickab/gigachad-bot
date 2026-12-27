@@ -39,6 +39,20 @@ describe("InlineText", () => {
     expect(onDone).toHaveBeenCalledTimes(1)
   })
 
+  it.each([
+    { typed: "typed", saved: [["typed", ""]] },
+    { typed: "Old", saved: [] },
+  ])("keeps \"$typed\" in an open editor while the value changes, and saves only what was changed", async ({ typed, saved }) => {
+    const onSave = vi.fn().mockResolvedValue(true)
+    const { rerender } = render(<InlineText value="Old" label="Title" onSave={onSave} />)
+    fireEvent.click(screen.getByRole("button", { name: "Title" }))
+    fireEvent.change(editor(), { target: { value: typed } })
+    rerender(<InlineText value="Newer" label="Title" onSave={onSave} />)
+    expect(editor().value).toBe(typed)
+    await press("Enter")
+    expect(onSave.mock.calls).toEqual(saved)
+  })
+
   it("keeps Shift+Enter as a newline in multiline", async () => {
     const onSave = vi.fn().mockResolvedValue(true)
     render(<InlineText value="a" label="Title" multiline onSave={onSave} />)

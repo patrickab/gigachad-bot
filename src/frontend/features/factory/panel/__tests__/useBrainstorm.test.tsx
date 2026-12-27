@@ -40,7 +40,7 @@ describe("useBrainstorm", () => {
     act(() => changes.listeners[0]())
     await waitFor(() => expect(result.current.readError).toBe("down"))
     expect(brainstormReads()).toHaveLength(2)
-    expect(brainstormReads()[1][1]).toEqual({ repo: REF.repo, slim: true })
+    expect(brainstormReads()[1][1]).toEqual({ repo: REF.repo, foldEnded: true })
     expect(result.current.brainstorm).toEqual(BRAINSTORM)
 
     const refusal = new Error("stale edit")
@@ -65,7 +65,7 @@ describe("useBrainstorm", () => {
     const data = { title: "Yes", text: "", from: ["question-1", IDEA.id] }
 
     await act(() => result.current.add("decision", data, reason))
-    expect(api.callFactory).toHaveBeenLastCalledWith("brainstorm.get", { repo: REF.repo, slim: true })
+    expect(api.callFactory).toHaveBeenLastCalledWith("brainstorm.get", { repo: REF.repo, foldEnded: true })
     expect(api.callFactory).toHaveBeenCalledWith("brainstorm.call", { repo: REF.repo, record: "decision", op: "add", data, ...sentReason }, { origin: "session-1" })
 
     const refusal = new Error("refused")
@@ -180,12 +180,11 @@ describe("useBrainstorm", () => {
     let isPlanLoadFailing = true
     api.callFactory.mockImplementation(async (action: string, params: { plans?: string[] }) => {
       if (action === "brainstorm.get") return ANSWER_SAMPLES["brainstorm.get slim"]
-      if (params.plans === undefined) return { ...DETAILS, plans: {} }
       if (isPlanLoadFailing) throw new Error("down")
-      return { ...DETAILS, texts: {} }
+      return DETAILS
     })
     const { result } = renderHook(() => useBrainstorm(REF, "session-1"))
-    await waitFor(() => expect(result.current.brainstorm?.unloadedTextIds?.size).toBe(0))
+    await waitFor(() => expect(result.current.brainstorm?.settledPlans).toHaveProperty("plan-1"))
     await expect(act(() => result.current.loadPlan("plan-1"))).rejects.toThrow("down")
     expect(result.current.brainstorm?.settledPlans).toHaveProperty("plan-1")
     expect(result.current.readError).toBeNull()

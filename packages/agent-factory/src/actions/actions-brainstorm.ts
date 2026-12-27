@@ -20,7 +20,7 @@ import { performUserCall } from "../plan/plan-approval.ts";
 import { FactoryError } from "../base/util.ts";
 import { sessionBrainstorm } from "./brainstorm-session.ts";
 import { brainstormAnswer } from "../views/brainstorm-answer.ts";
-import { itemTexts, planDetails, slimAnswer } from "../views/brainstorm-settled.ts";
+import { planDetails, slimAnswer } from "../views/brainstorm-settled.ts";
 
 async function brainstormOf(repoParam: string | undefined, cwd: string | undefined): Promise<Brainstorm> {
   return requireBrainstorm(await primaryOf(repoParam as string, cwd));
@@ -64,40 +64,35 @@ export const BRAINSTORM = namespace({
         "    - `state`: `draft` (a plan not approved), `parked` (such a plan set aside), `waiting` (goes on by itself once the `after` that hold it back are fulfilled), `ready`, `running`, `done`, `cancelled` or `stuck` (does not go on by itself); `why`: what it waits for or needs",
         "    - `after`: `{id, reason, fulfilled}[]`, what it waits for: of a task tasks of its wave; of a wave the waves its goals link to, also of other plans; of a plan the plans its goals link to, before it can land. `fulfilled`: it no longer holds back the next step",
         "    - `actions`: what `brainstorm.call` takes for the plan now: `approve`, `withdraw`, `park`, `unpark` (an edit of `parked`)",
-        "- With `slim` two things are left out, which `brainstorm.details` answers:",
-        "  - The long texts of items: an idea's and a decision's `text`, a specification's `today`, `requirements` and `constraints`",
-        "  - What hangs under ended plans (`work` state `done` or `cancelled`): their waves, tasks, agents, points and feedback. A wave or task that a node outside its plan's part names in `after` stays in `work`, with its wave",
+        "- With `foldEnded` it leaves out what hangs under ended plans (`work` state `done` or `cancelled`), which `brainstorm.details` answers: their waves, tasks, agents, points and feedback",
+        "  - A wave or task that a node outside its plan's part names in `after` stays in `work`, with its wave",
         "  - `settledPlans` comes with it: per ended plan `{key, span, tasksDone, tasksTotal, openPoints, tokens, cost}`; `key` changes whenever what was left out under the plan does",
         "- Refused (`not_found`) when the repository has no brainstorm store",
       ].join("\n"),
-      params: { repo: REPO, slim: opt(bool({ description: "true: without the long texts and what hangs under ended plans" })) },
+      params: { repo: REPO, foldEnded: opt(bool({ description: "true: without what hangs under ended plans" })) },
       mutates: false,
-      run: async ({ repo, slim }, { cwd }): Promise<BrainstormAnswer | BrainstormSlimAnswer> => {
+      run: async ({ repo, foldEnded }, { cwd }): Promise<BrainstormAnswer | BrainstormSlimAnswer> => {
         const answer = await brainstormAnswer(await lookBrainstorm(await brainstormOf(repo, cwd)));
-        return slim ? slimAnswer(answer) : answer;
+        return foldEnded ? slimAnswer(answer) : answer;
       },
     }),
     "brainstorm.details": action({
-      summary: "Read what a slim `brainstorm.get` leaves out: ended plans and long texts",
+      summary: "Read what `brainstorm.get` with `foldEnded` leaves out under ended plans",
       help: [
-        "- Answers `{version, plans, texts}`, each by the ids asked for; an id that is unknown, or no ended plan, is left out",
+        "- Answers `{version, plans}`, by the ids asked for; an id that is unknown, or no ended plan, is left out",
         "  - `plans`: per ended plan `{key, part: {graphNodes, workNodes, points, feedback}}`, each list in the order of the whole `brainstorm.get`; `key` as in its `settledPlans`",
-        "  - `texts`: per item `{seq, fields}`: its `seq` and the long texts it has; an item of a record without long texts has empty `fields`",
         "- Refused (`not_found`) when the repository has no brainstorm store",
       ].join("\n"),
       params: {
         repo: REPO,
-        plans: opt(arr(str(), { description: "Record ids of ended plans, `plan-<n>`" })),
-        texts: opt(arr(str(), { description: "Record ids of items, `<record>-<n>`" })),
+        plans: arr(str(), { description: "Record ids of ended plans, `plan-<n>`" }),
       },
       mutates: false,
-      run: async ({ repo, plans = [], texts = [] }, { cwd }): Promise<BrainstormDetails> => {
-        const look = await lookBrainstorm(await brainstormOf(repo, cwd));
+      run: async ({ repo, plans }, { cwd }): Promise<BrainstormDetails> => {
+        const answer = await brainstormAnswer(await lookBrainstorm(await brainstormOf(repo, cwd)));
         return {
           version: ANSWER_VERSIONS["brainstorm.details"],
-          // The graph reads every wave: texts alone do without it.
-          plans: plans.length === 0 ? {} : planDetails(await brainstormAnswer(look), plans),
-          texts: itemTexts(look.logs, texts),
+          plans: planDetails(answer, plans),
         };
       },
     }),
