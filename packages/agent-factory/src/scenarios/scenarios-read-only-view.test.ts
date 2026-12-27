@@ -4,11 +4,13 @@
  * - Each call's effect is read outside the view, from the recorded state and the repository
  * - Skipped without bubblewrap or a user manager
  */
-import { afterAll, expect } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
+import { afterAll, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
+import { closeSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AGENT_VALUE } from "../base/agent-values.ts";
-import { inReadOnlyView, isReadOnlyViewTestable, withoutFakeSystemd } from "../base/base-test-kit.ts";
+import { inReadOnlyView, isReadOnlyViewTestable, until, withoutFakeSystemd } from "../base/base-test-kit.ts";
 import { userRuntimeDirectory } from "../base/control-group.ts";
 import { CLI_ENTRY } from "../base/release-call.ts";
 import { ownFactoryRoot } from "../base/release-roots.ts";
@@ -28,6 +30,7 @@ const RELAYED = JSON.stringify({ done: "nothing to pass on" });
 
 /** The first round of the task `ASK` writes a file and waits for an answer; a task `HOLD` waits for one at once. */
 let hasAsked = false;
+const isViewTestable = await isReadOnlyViewTestable();
 const script: Script = ({ role, prompt }) => {
   if (role === "reviewer") return verdict();
   if (role === "orchestrator") {
@@ -106,8 +109,7 @@ scenario(
     expect(diff.files).toEqual([{ path: "asked.txt", added: 1, removed: 0 }]);
 
     await actInView(c, "tasks.cancel", { id });
-    // The task's runner records it, after the answer.
-    await c.until(async () => (await stateOf(id)) === "cancelled", RECORDED_MS);
+    expect(await stateOf(id)).toBe("cancelled");
     const task = (await listTasks()).find((record) => record.id === id)!;
     await c.until(() => runnerEnded(task));
 
@@ -135,5 +137,41 @@ scenario(
     });
     expect(c.git("show", "main:planned.txt")).toBe("planned.txt");
   },
-  { afterTool, isSkipped: !(await isReadOnlyViewTestable()) },
+  { afterTool, isSkipped: !isViewTestable },
 );
+
+/** The factory's command lines that run with `marker` in their environment. */
+function callsMarked(marker: string): number[] {
+  const isMarkedCall = (pid: string): boolean => {
+    try {
+      const commandLine = readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0");
+      return commandLine[1]?.endsWith(CLI_ENTRY) === true && readFileSync(`/proc/${pid}/environ`, "utf8").split("\0").includes(marker);
+    } catch {
+      return false; // ended, or another user's
+    }
+  };
+  return readdirSync("/proc").filter((name) => /^\d+$/.test(name) && isMarkedCall(name)).map(Number);
+}
+
+test.skipIf(!isViewTestable)("a call made in a read-only view ends with its caller, also a killed one", async () => {
+  const name = "VIEW_CALLER_TEST";
+  const value = crypto.randomUUID();
+  // The call waits for its parameters on a FIFO this test holds open; `exec` makes the printed pid the caller's.
+  const command = ["sh", "-c", 'echo $$; exec "$@"', "sh", "bun", join(ownFactoryRoot, CLI_ENTRY), "tasks.get", "-", "--call"];
+  const env = { ...process.env, PATH: withoutFakeSystemd(process.env.PATH!), [name]: value };
+  const fifoDir = mkdtempSync(join(tmpdir(), "view-caller-"));
+  execFileSync("mkfifo", [join(fifoDir, "params")]);
+  const params = openSync(join(fifoDir, "params"), "r+");
+  const shell = Bun.spawn(inReadOnlyView(tmpdir(), command), { env, stdin: params, stdout: "pipe" });
+  try {
+    const callerPid = Number(new TextDecoder().decode((await shell.stdout.getReader().read()).value));
+    const outsideCalls = () => callsMarked(`${name}=${value}`).filter((pid) => pid !== callerPid);
+    await until(() => outsideCalls().length === 1);
+
+    process.kill(callerPid, "SIGKILL");
+    await until(() => outsideCalls().length === 0, 10_000);
+  } finally {
+    closeSync(params);
+    rmSync(fifoDir, { recursive: true });
+  }
+}, 60_000);
