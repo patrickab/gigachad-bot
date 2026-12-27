@@ -3,7 +3,7 @@
 //   draft, a picked session opens its thread (`threadItem`). Without a folder a message starts a plain chat, which has no agent
 //   and no branch, so neither has a picker here
 // - A coding session takes images only: a folder picked with any other file attached is refused with a notice, the draft stays
-// - Works with useTabChat (the chat's state), WorkspaceSurface (the item's surface) and TabContext
+// - Works with useTabChat (the chat's state), useTabRecording (performance records), WorkspaceSurface (the item's surface) and TabContext
 "use client"
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -30,6 +30,7 @@ import { useStore } from "@/hooks/useStore"
 import type { ThreadSummary } from "@/lib/client"
 import { useUserSetting } from "@/lib/settings/userSettings"
 import { useTabChat } from "./useTabChat"
+import { useTabRecording } from "./useTabRecording"
 import { WorkspaceSurface, type ModelProps } from "./WorkspaceSurface"
 // The tool renderers a feature's rows need from another feature, loaded where both are known: a chat memory call
 // renders as Pi's memory row (`features/pi/MemoryTool.tsx`), without the chat importing Pi.
@@ -83,6 +84,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
   const openBranch = useCallback((historyFile: string) => onOpenChat(historyFile, tab.id), [onOpenChat, tab.id])
   const { chatProps, isEmptyChat, chatConfig, reasoningLevels, reasoningEffort, filePicker, docs, turns, saveAs } = useTabChat({ onOpenChat: openBranch, onOpenItem })
   const { chat, chatInputRef, draftKey: chatDraftKey } = chatProps
+  useTabRecording(mainArea, { isEmptyChat, isChatLoading: chatProps.historyLoading && chatProps.loadFailure === null })
   const { models } = chatConfig
   const modelProps: ModelProps = { models, loadError: chatConfig.modelLoadError, onProvidersChange: chatConfig.saveModelProviders, onTabOrderChange: chatConfig.saveModelTabOrder, onDefaultsChange: chatConfig.saveModelDefaults, placement: "below" }
 
