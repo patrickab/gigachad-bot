@@ -108,7 +108,9 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
   const openFolder = (picked: string | null, draft: CarriedDraft) => {
     const folder = picked === null ? null : picked.replace(/\/+$/, "") || "/"
     const fromKey = shown?.pi ? piDraftKey(newThreadSessionKey(shown.pi.repo)) : chatDraftKey
-    moveComposerDraft(fromKey, folder === null ? chatDraftKey : piDraftKey(newThreadSessionKey(folder)))
+    // A video of the launcher is a local file the chat cannot send
+    if (folder === null) moveComposerDraft(fromKey, chatDraftKey, imagesAmong)
+    else moveComposerDraft(fromKey, piDraftKey(newThreadSessionKey(folder)))
     if (folder === null) {
       returningImages.current = imagesAmong(draft.attachments)
       dropItem()

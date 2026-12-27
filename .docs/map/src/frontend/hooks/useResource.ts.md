@@ -77,10 +77,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`useResource`](#interface-useResource) | function | ×19 | ×22 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:46-48` |
 | [`useResourceOnMount`](#interface-useResourceOnMount) | function | ×19 | ×31 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:51-70` |
-| [`useResource`](#interface-useResource) | function | ×18 | ×21 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:46-48` |
 | [`useResourceFamily`](#interface-useResourceFamily) | function | ×4 | ×4 | Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while… | `src/frontend/hooks/useResource.ts:95-101` |
 | [`useResourceState`](#interface-useResourceState) | function | ×3 | ×3 | `resource`'s value, undefined until loaded, and why its first read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:39-43` |
+
+<a id="interface-useResource"></a>
+
+**`useResource`** · `src/frontend/hooks/useResource.ts:46-48` · function · ×19 files · ×22 uses
+
+```ts
+export function useResource<T>(label: string | null, resource: Resource<T>, enabled = true): T | undefined
+```
+
+`resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded.
 
 <a id="interface-useResourceOnMount"></a>
 
@@ -91,16 +101,6 @@ export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undef
 ```
 
 `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds, `retry` loads again.
-
-<a id="interface-useResource"></a>
-
-**`useResource`** · `src/frontend/hooks/useResource.ts:46-48` · function · ×18 files · ×21 uses
-
-```ts
-export function useResource<T>(label: string | null, resource: Resource<T>, enabled = true): T | undefined
-```
-
-`resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded.
 
 <a id="interface-useResourceFamily"></a>
 

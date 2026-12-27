@@ -23,7 +23,7 @@ const FINDING_TOOL = "report_finding";
 // Only coding remembers.
 const USER_MEMORY_TOOLS = ["memory_tree", "memory_read", "memory_remember", "memory_edit"];
 // Only coding works in a workspace of its own, which these review, merge and open again.
-const WORKSPACE_TOOLS = ["review_fix_merge", "merge_now", "hold_merge", "resume_merge", "request_worktree"];
+const WORKSPACE_TOOLS = ["review_fix_merge", "report_fixes", "merge_now", "hold_merge", "resume_merge", "request_worktree"];
 const USER_MEMORY_EXTENSION = resolve(import.meta.dir, "../extensions/user-memory.ts");
 const ZETTELKASTEN_EXTENSION = resolve(import.meta.dir, "../extensions/zettelkasten.ts");
 // Only threads started in the app's composer, which are coding ones, write notes for the user.

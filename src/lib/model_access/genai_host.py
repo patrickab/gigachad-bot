@@ -18,6 +18,7 @@
 - Provides `running_terminal`: the tmux server and session a thread's `terminal` tool processes run in, which only genai-host knows
 - Provides the Memory window's calls (`memory_tree`, `memory_topic`, `memory_edit`): genai-host's `/memory/*` routes on
   memory-store's user memory plugin (contract user-memory-wiring); a refusal keeps genai-host's `{code, message}` body
+- Provides `ask_cheap_model`: one question to the cheap tier's model, through genai-host's `/cheap/answers`
 - Provides the zettelkasten's calls (`zettelkasten_*`): genai-host's `/zettelkasten/*` routes on the user's folder of notes
 - Provides the Findings panel's reads and writes: genai-host's `/explorations` routes on memory-store's explorations
   (contract findings-panel)
@@ -493,6 +494,20 @@ Level = Literal["high", "medium", "small"]
 FindingImpact = Literal["critical", "high", "medium"]
 ExplanationState = Literal["none", "waiting", "failed", "explained"]
 PanelSection = Literal["medium", "closedByExplainer"]
+
+
+# genai-host gives the model up after 30 s.
+CHEAP_ANSWER_SECONDS = 35.0
+
+
+class _CheapAnswer(ContractModel):
+    text: str
+
+
+async def ask_cheap_model(request: str) -> str:
+    """The answer of the agent factory's cheap model to *request*: for small one-shot chores, no agent."""
+    answer = await _request("POST", "/cheap/answers", _CheapAnswer, json={"request": request}, timeout=CHEAP_ANSWER_SECONDS)
+    return answer.text
 
 
 class ZettelkastenEntry(ContractModel):

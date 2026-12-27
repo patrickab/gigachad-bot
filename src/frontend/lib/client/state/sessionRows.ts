@@ -61,10 +61,14 @@ export interface SessionStatus {
   unread: boolean
   /** Until when the prompt cache is likely warm (epoch ms), absent while running. */
   cachedUntil?: number
-  /** Known only to lists that watch their sessions' workspaces (`useWorkspaceJobs`). */
+  /** Known only to lists that watch their sessions' workspaces (`useHeldWorkspaces`). */
   workspaceJob?: WorkspaceJob
+  /** Why the merge of its work stands still until the user acts; known like `workspaceJob`. */
+  mergeFailure?: string
   /** Absent while no wave of the session is at work; known only to lists that read the waves (`useSupervisedWork`). */
   factoryWork?: FactoryWork
+  /** Whether subagents it started still work, which may outlast its own turn; absent where nothing reads them. */
+  hasSubagents?: boolean
 }
 
 export const IDLE_SESSION_STATUS: SessionStatus = { running: false, waiting: false, failed: false, unread: false }

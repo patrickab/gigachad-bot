@@ -499,6 +499,12 @@ def get_unmerged(owners: Owners, pool: Pool) -> list[str]:
     return [thread_id for thread_id in owners.listed() if thread_id in unmerged]
 
 
+@http_router.get("/subagents")
+async def get_with_subagents(owners: Owners) -> list[str]:
+    """The listed threads a subagent of the factory still works for: a turn's own subagents end with it."""
+    return await user_threads.with_running_subagents(owners)
+
+
 @http_router.get("/skills")
 async def get_skills() -> list[engine.SkillSummary]:
     """The user's skill library: a message opening with `$<name>` hands that skill to the agent."""

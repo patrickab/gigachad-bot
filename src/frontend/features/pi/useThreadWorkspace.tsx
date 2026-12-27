@@ -1,10 +1,10 @@
 // A thread's workspace in the Pi tab (contract thread-workspaces): its controls in the composer row and its `Diff` pinned tab.
 // - `controls` (./ThreadWorkspaceControls) go into the composer's leading row after the repo label, `panel` into `ThreadView`'s
 //   `aside`; both read the thread's shared workspace state and show nothing without a workspace
-// - Diff opens the `Diff` tab and reads the workspace's diff again (`readThreadWorkspaceDiff`: its worktree, uncommitted changes
+// - The key `d` opens the `Diff` tab and reads the workspace's diff again (`readThreadWorkspaceDiff`: its worktree, uncommitted changes
 //   included, against where its branch left the target or, chosen, the commit it started on); closing the tab, shutting the sidebar on its
 //   changed files or the workspace ending drops it
-// - The key `d` toggles; closed by the key, the tab or the left sidebar, the file panel stands as before (`usePanelView`)
+// - Closed by the key, the tab or the left sidebar, the file panel stands as before (`usePanelView`)
 // - Review comments on the diff go to the thread as one message: steering a running turn, else as a new prompt
 "use client"
 
@@ -80,21 +80,21 @@ function WorkspaceDiffTab({ threadId, revision, onRefresh, onClose }: { threadId
 }
 
 export function useThreadWorkspace(threadId: string): ThreadWorkspace {
-  // The Diff tab's read count, null while the tab is closed; each Diff click reads again and shows the tab
+  // The Diff tab's read count, null while the tab is closed; each opening reads again
   const [diffRevision, setDiffRevision] = useState<number | null>(null)
   const readDiff = useCallback(() => setDiffRevision((revision) => (revision ?? 0) + 1), [])
   const dropDiff = useCallback(() => {
     cancelInteraction("open_diff")
     setDiffRevision(null)
   }, [])
-  const { isShown, open, close, toggle } = usePanelView(DIFF_TAB_ID, readDiff, dropDiff)
+  const { isShown, close, toggle } = usePanelView(DIFF_TAB_ID, readDiff, dropDiff)
   const controls = useMemo(() => {
     const timed = (show: () => void) => () => {
       if (!isShown) startInteraction("open_diff")
       show()
     }
-    return <ThreadWorkspaceControls threadId={threadId} onDiff={timed(open)} onToggleDiff={timed(toggle)} />
-  }, [threadId, isShown, open, toggle])
+    return <ThreadWorkspaceControls threadId={threadId} onToggleDiff={timed(toggle)} />
+  }, [threadId, isShown, toggle])
   const panel = diffRevision === null ? null
     : <WorkspaceDiffTab threadId={threadId} revision={diffRevision} onRefresh={readDiff} onClose={close} />
   return { controls, panel }

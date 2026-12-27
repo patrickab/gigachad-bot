@@ -72,7 +72,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factory_result`](#interface-factory_result) | function | ×3 | ×15 | Await a factory call, its refusals as `{"detail": {"code", "message", "detail"?}}`, other failures escape to… | `src/backend/routes/factory.py:117-125` |
+| [`factory_result`](#interface-factory_result) | function | ×3 | ×16 | Await a factory call, its refusals as `{"detail": {"code", "message", "detail"?}}`, other failures escape to… | `src/backend/routes/factory.py:117-125` |
 | [`factory_task_ref`](#interface-factory_task_ref) | function | ×1 | ×2 | Where the code of the task *task_id* (id or unique prefix) is, from one core call. | `src/backend/routes/factory.py:267-273` |
 | [`FACTORY_ERROR_STATUS`](#interface-FACTORY_ERROR_STATUS) | constant | ×0 | ×0 |  | `src/backend/routes/factory.py:71-77` |
 | [`FactoryActionSpec`](#interface-FactoryActionSpec) | class | ×0 | ×0 | One core action; the core's other keys (`help`, `repair`, ...) pass through unchanged. | `src/backend/routes/factory.py:90-97` |
@@ -93,7 +93,7 @@ Facts:
 
 <a id="interface-factory_result"></a>
 
-**`factory_result`** · `src/backend/routes/factory.py:117-125` · function · ×3 files · ×15 uses
+**`factory_result`** · `src/backend/routes/factory.py:117-125` · function · ×3 files · ×16 uses
 
 ```python
 async def factory_result[Result](request: Awaitable[Result]) -> Result

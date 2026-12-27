@@ -15,7 +15,7 @@ import { useThreadWorkspace } from "../useThreadWorkspace"
 
 const OPEN: ThreadWorkspace = {
   id: "w1", title: "Session", repo: "/w/repo", branch: "ws/session", target: "master", path: "/w/worktrees/repo/1",
-  state: "open", behind: 0, conflict: null, last_land: null, review: null, follow_up: null, has_uncommitted_changes: false, has_unmerged_work: true,
+  state: "open", behind: 0, conflict: null, last_land: null, review: null, review_rounds: [], follow_up: null, has_uncommitted_changes: false, has_unmerged_work: true,
 }
 
 function Session({ threadId, tabs }: { threadId: string; tabs: string[] }) {

@@ -126,7 +126,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── 0047_thread_workspace_told_reading.sql  What a thread's agent was last told of reading the main checkout (contract reading-session): the workspace and how its…
 │       ├── 0048_thread_spares.sql                Threads prepared ahead of use, so that a new one starts at once. Written only by `lib/threads/spare_threads.py` and…
 │       ├── 0049_thread_spare_start.sql           What a ready spare's process was started with (`lib/threads/spare_threads.py`): a claim compares it with now.
-│       └── 0050_scheduled_tasks_biweekly.sql     A weekly cron schedule that skips every other week (`lib/threads/scheduled_tasks.py`), which cron itself cannot say.
+│       ├── 0050_scheduled_tasks_biweekly.sql     A weekly cron schedule that skips every other week (`lib/threads/scheduled_tasks.py`), which cron itself cannot say.
+│       └── 0051_workspace_reviews.sql            Every review of a workspace with what its agent made of the findings (contract workspace-reviews): the factory keeps…
 ├── deploy/                                       Runs the app in production: its system services, their launch scripts and access over the private network.
 │   ├── addresses.json                            The one list of local addresses and ports of the app's services, for development, production and shared ones.
 │   ├── gigachad-bot-catch-up.service             One-shot systemd service that deploys on this host what other hosts landed.
@@ -383,7 +384,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── central.ts                    Defines what a central branch is and how the kinds that use one (plan, wave, chat workspace) differ.
 │   │   │   │   ├── fork.ts                       Creates and cleans up a central branch with its worktree, as plans, waves and workspaces need it.
 │   │   │   │   ├── land.ts                       Lands a central branch on its target (contract central-branch), and does what follows a landing: tells what lands on…
-│   │   │   │   ├── proof.ts                      Runs a branch's blocking checks on its tip in the background and records whether work may build on it.
+│   │   │   │   ├── proof.ts                      The gate proof of a central branch or a target: `merge_gates` of the branch's `factory.yaml` run on its tip in a…
 │   │   │   │   └── sync.ts                       How a central branch follows its target and its sources (contracts central-branch, central-sources and target-sync),…
 │   │   │   ├── cli.ts                            The `factory` command: runs any factory action from the shell and answers as text or JSON.
 │   │   │   ├── core.ts                           The factory's public programming interface: the package's main export, for running factory actions from code.
@@ -482,6 +483,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── commitmsg.ts                  Defines the rules for the factory's commit messages and changelog entries: format, limits, prompts, parsing, fallback.
 │   │   │   │   ├── core-test-kit.ts              Shared test kit for the factory's process tests: temporary git repos, factory homes and helpers.
 │   │   │   │   ├── diff-pages.ts                 A diff or another long text as an agent reads it: numbered parts, each below what one tool answer may hold.
+│   │   │   │   ├── gate-progress.ts              How far the gates of a landing are, while they run (contract gate-progress).
 │   │   │   │   ├── gates.ts                      Runs a repository's gate commands (checks such as tests and lint) on a worktree and decides pass, flaky or fail.
 │   │   │   │   ├── land-hook.ts                  Does what follows a landing on a target branch: pushes it upstream and runs the repository's after-landing commands.
 │   │   │   │   ├── landing-commit.ts             Builds the commit a landing puts on the target from the gated head: a branch's merge commit or its one commit, with the…
@@ -1959,6 +1961,9 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── threads/                          Gives desktop and phone views the live state of agent threads and the actions a user can take on them.
 │   │   │   │   ├── PendingMessages.tsx           The list of messages an agent has not read yet, shown above the message box, each to edit, remove or send now.
 │   │   │   │   ├── SecretRequestCard.tsx         The card in which a user answers or declines an agent's request for a secret such as a password or token.
+│   │   │   │   ├── WorkspaceProgress.tsx         How far the gates of a workspace's merge or full run are, for desktop and phone: the share and time left, a circle that…
+│   │   │   │   ├── WorkspaceSteps.tsx            A workspace's way into its target as a chain of steps (./mergeSteps), for desktop and phone: one line per step, opened…
+│   │   │   │   ├── mergeSteps.ts                 The way of a workspace's work into its target as a chain of steps, for desktop and phone: Review, Fix, as many rounds…
 │   │   │   │   ├── renderers.ts                  The registry through which features add their own rendering for special items in an agent thread's transcript.
 │   │   │   │   ├── sessionCheckouts.ts           Decides which checkout, folder and worktree an agent session is shown under, on desktop and phone.
 │   │   │   │   ├── skillText.ts                  Recognises the skill text a sent message starts with and shows it as the short `/skill:` call the user typed.
@@ -2411,7 +2416,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │           ├── workbench_chats.py                The agent chats of a workbench file: opening, resuming and listing them (contract workbench-chat).
 │           ├── workbench_prompts.py              Names the kinds of workbench chat: LaTeX, Markdown, PDF, canvas and notebook.
 │           ├── workspace_follow_up_store.py      What the backend still has to do for a thread's workspace, as stored, and the locks its steps run under.
-│           └── workspace_follow_ups.py           Background rounds that finish reviews and merges of thread workspaces, follow targets and park unused ones.
+│           ├── workspace_follow_ups.py           Background rounds that finish reviews and merges of thread workspaces, follow targets and park unused ones.
+│           └── workspace_reviews.py              Every review of a workspace and what its agent made of the findings (contract workspace-reviews).
 ├── templates/                                    Texts and documents the app starts from: LaTeX templates, selectable chat prompts and prompts for document agents.
 │   ├── latex/                                    Starting templates for the LaTeX documents users create in the app: draft talks, polished slide decks and letters.
 │   │   ├── AGENTS.md                             Rules for changing the LaTeX template sets: what a set contains, how slides are named and what to rebuild.

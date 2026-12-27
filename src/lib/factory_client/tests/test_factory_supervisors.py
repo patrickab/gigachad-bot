@@ -1,6 +1,8 @@
 """`lib.factory_client.factory_supervisors`: the sessions that started a wave, read from the waves' logs."""
 
 import json
+import os
+from pathlib import Path
 
 import pytest
 
@@ -30,3 +32,17 @@ def test_the_declaring_sessions_are_supervisors_and_a_broken_log_is_read_again(w
 
     _write_wave(waves, "three", json.dumps({"op": "declared", "data": {"id": "three", "origin": "pi-b"}}))
     assert factory_supervisors.supervisor_session_ids() == {"pi-a", "pi-b"}
+
+
+def test_a_subagent_counts_for_its_session_while_its_process_runs(tmp_path, waves):
+    started = Path(f"/proc/{os.getpid()}/stat").read_text().rpartition(")")[2].split()[19]
+    for scout, lock in {
+        "session-pi-a/runs": f"{os.getpid()} {started}\n",
+        "session-pi-b/reused-pid": f"{os.getpid()} 1\n",
+        "session-pi-c/torn": "",
+        "wave-w1/not-a-session": f"{os.getpid()} {started}\n",
+    }.items():
+        (tmp_path / "scouts" / scout).mkdir(parents=True)
+        (tmp_path / "scouts" / scout / "lock").write_text(lock)
+
+    assert factory_supervisors.sessions_with_subagents() == {"pi-a"}

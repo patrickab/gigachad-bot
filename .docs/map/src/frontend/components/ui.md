@@ -174,7 +174,7 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`PRIMARY_BUTTON_CLASS`](ui/controlClasses.ts.md#interface-PRIMARY_BUTTON_CLASS) | constant | ×6 | ×7 |  | `src/frontend/components/ui/controlClasses.ts:5` |
 | [`usePillPopover`](ui/PillPopover.tsx.md#interface-usePillPopover) | function | ×6 | ×6 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:50-72` |
 | [`PickerGroup`](ui/CommandPicker.tsx.md#interface-PickerGroup) | interface | ×5 | ×7 | Headed section of a picker list, `label` omitted for a list without headings. | `src/frontend/components/ui/CommandPicker.tsx:32` |
-| [`PillPopover`](ui/PillPopover.tsx.md#interface-PillPopover) | function | ×5 | ×10 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:96-175` |
+| [`PillPopover`](ui/PillPopover.tsx.md#interface-PillPopover) | function | ×5 | ×10 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:102-183` |
 | [`SidePanel`](ui/SidePanel.tsx.md#interface-SidePanel) | function | ×5 | ×10 | A sidebar card floating at the `side` edge of the window, the app's one sidebar shape. | `src/frontend/components/ui/SidePanel.tsx:135-187` |
 | [`Switch`](ui/Switch.tsx.md#interface-Switch) | function | ×5 | ×5 | An on/off switch. Off: a recessed track (paper under surface-elevated). On: a filled ink track with a paper knob,… | `src/frontend/components/ui/Switch.tsx:9-25` |
 | [`TopBarSlotProvider`](ui/top-bar/TopBarSlots.tsx.md#interface-TopBarSlotProvider) | function | ×5 | ×10 | A scope of top-bar slots: consumers below see only the slots registered inside it, so a nested provider hides the outer… | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:24-32` |
@@ -558,7 +558,7 @@ export interface PickerGroup<T>
 
 Headed section of a picker list, `label` omitted for a list without headings.
 
-**`PillPopover`** · `src/frontend/components/ui/PillPopover.tsx:96-175` · function · ×5 files · ×10 uses
+**`PillPopover`** · `src/frontend/components/ui/PillPopover.tsx:102-183` · function · ×5 files · ×10 uses
 
 ```tsx
 export function PillPopover({
@@ -596,7 +596,7 @@ onKeyDown : ((event: KeyboardEvent<HTMLDivElement>) => void) | undefined
     Keys pressed on the trigger or inside the panel.
 portal : "trigger" | "docked" | undefined
     Set -> the panel renders in `document.body` (`fixed`, z-85), above the floating views and layers the top bar sits under.
-    "trigger" -> placed at the trigger.
+    "trigger" -> placed at the trigger; `--panel-space` holds the height free there, for a `max-h` of a long panel.
     "docked" -> placed by `panelClassName` alone.
 align : "start" | "end" | "center"
     Which trigger edge the panel lines up with: "start" (default) its left, "end" its right, for a trigger at the right of a bar.

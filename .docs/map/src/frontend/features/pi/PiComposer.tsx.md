@@ -82,7 +82,7 @@ Facts:
 | [`PiSubmit`](#interface-PiSubmit) | interface | ×2 | ×9 | One composer send: what it does, its images, and how it queues while a run streams (Ctrl+Enter steers, Alt+Enter… | `src/frontend/features/pi/PiComposer.tsx:57-63` |
 | [`PiSubmitResult`](#interface-PiSubmitResult) | type | ×1 | ×3 | Whether a submit went out; `withoutComments`: it did as `textWithoutComments`, so the comments keep waiting. | `src/frontend/features/pi/PiComposer.tsx:66` |
 | [`imageRefusal`](#interface-imageRefusal) | function | ×1 | ×1 | Why a send with images was refused; `what` names the command that has no place for them. | `src/frontend/features/pi/PiComposer.tsx:87-89` |
-| [`imagesAmong`](#interface-imagesAmong) | function | ×1 | ×2 |  | `src/frontend/features/pi/PiComposer.tsx:82-84` |
+| [`imagesAmong`](#interface-imagesAmong) | function | ×1 | ×3 |  | `src/frontend/features/pi/PiComposer.tsx:82-84` |
 | [`returnedMessage`](#interface-returnedMessage) | function | ×1 | ×1 | A message that could not be sent, as the insertion that puts it back into a composer: its text and its images as chips. | `src/frontend/features/pi/PiComposer.tsx:133-135` |
 | [`takenBackMessage`](#interface-takenBackMessage) | function | ×1 | ×1 | A waiting message taken off the queue to be changed, as the insertion that puts it into the composer; `text` as the… | `src/frontend/features/pi/PiComposer.tsx:138-144` |
 | [`AttachedImage`](#interface-AttachedImage) | interface | ×0 | ×0 | An image block with the attachment it was read from, which shows it as a composer chip again when its message fails. | `src/frontend/features/pi/PiComposer.tsx:52-54` |
@@ -151,7 +151,7 @@ Why a send with images was refused; `what` names the command that has no place f
 
 <a id="interface-imagesAmong"></a>
 
-**`imagesAmong`** · `src/frontend/features/pi/PiComposer.tsx:82-84` · function · ×1 files · ×2 uses
+**`imagesAmong`** · `src/frontend/features/pi/PiComposer.tsx:82-84` · function · ×1 files · ×3 uses
 
 ```tsx
 export function imagesAmong(attachments: Attachment[]): Attachment[]

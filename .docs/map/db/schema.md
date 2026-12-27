@@ -81,3 +81,4 @@ Later steps change, replace or drop what earlier ones made, so a single file doe
 | [`0048_thread_spares.sql`](schema/0048_thread_spares.sql.md)                                         | Threads prepared ahead of use, so that a new one starts at once. Written only by `lib/threads/spare_threads.py` and… |
 | [`0049_thread_spare_start.sql`](schema/0049_thread_spare_start.sql.md)                               | What a ready spare's process was started with (`lib/threads/spare_threads.py`): a claim compares it with now. |
 | [`0050_scheduled_tasks_biweekly.sql`](schema/0050_scheduled_tasks_biweekly.sql.md)                   | A weekly cron schedule that skips every other week (`lib/threads/scheduled_tasks.py`), which cron itself cannot say. |
+| [`0051_workspace_reviews.sql`](schema/0051_workspace_reviews.sql.md)                                 | Every review of a workspace with what its agent made of the findings (contract workspace-reviews): the factory keeps… |

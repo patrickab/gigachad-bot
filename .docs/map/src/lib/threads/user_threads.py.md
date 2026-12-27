@@ -54,7 +54,8 @@ Facts:
 | [`start_in_resolved_place`](#interface-start_in_resolved_place) | function | ×0 | ×0 | Start a thread in *cwd*, or in a factory workspace of its own when its resolved place sets `worktree`. | `src/lib/threads/user_threads.py:77-105` |
 | [`start_side_question`](#interface-start_side_question) | function | ×0 | ×0 | A hidden fork of the thread at its latest checkpoint for a /btw question; the thread itself is untouched. | `src/lib/threads/user_threads.py:151-173` |
 | [`with_record`](#interface-with_record) | function | ×0 | ×0 | The summary with the record's agent and its role, the latter only when it is another one than `coding`. | `src/lib/threads/user_threads.py:69-74` |
-| [`with_records`](#interface-with_records) | function | ×0 | ×0 | The summaries with the role and agent of each thread's record, read in one query. | `src/lib/threads/user_threads.py:243-246` |
+| [`with_records`](#interface-with_records) | function | ×0 | ×0 | The summaries with the role and agent of each thread's record, read in one query. | `src/lib/threads/user_threads.py:252-255` |
+| [`with_running_subagents`](#interface-with_running_subagents) | function | ×0 | ×0 | The user's listed threads a subagent still works for, also after their turn ended. | `src/lib/threads/user_threads.py:243-249` |
 
 <a id="interface-delete"></a>
 
@@ -199,10 +200,20 @@ The summary with the record's agent and its role, the latter only when it is ano
 
 <a id="interface-with_records"></a>
 
-**`with_records`** · `src/lib/threads/user_threads.py:243-246` · function · ×0 files · ×0 uses
+**`with_records`** · `src/lib/threads/user_threads.py:252-255` · function · ×0 files · ×0 uses
 
 ```python
 async def with_records(configs: ThreadConfigs, summaries: list[engine.ThreadSummary]) -> list[engine.ThreadSummary]
 ```
 
 The summaries with the role and agent of each thread's record, read in one query.
+
+<a id="interface-with_running_subagents"></a>
+
+**`with_running_subagents`** · `src/lib/threads/user_threads.py:243-249` · function · ×0 files · ×0 uses
+
+```python
+async def with_running_subagents(owners: ThreadOwners) -> list[str]
+```
+
+The user's listed threads a subagent still works for, also after their turn ended.

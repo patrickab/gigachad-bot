@@ -15,6 +15,11 @@ export function readUnmergedThreads(signal?: AbortSignal): Promise<ThreadId[]> {
   return dataOf(apiClient.GET("/api/threads/unmerged", { signal }))
 }
 
+/** The ids of the user's threads whose subagents (the factory's scouts and explainers) still work, also while the thread itself is idle. */
+export function readSubagentThreads(signal?: AbortSignal): Promise<ThreadId[]> {
+  return dataOf(apiClient.GET("/api/threads/subagents", { signal }))
+}
+
 /** Start the review of the thread's workspace. */
 export function reviewThreadWorkspace(threadId: ThreadId): Promise<ThreadWorkspaceState> {
   return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/review", { params: { path: { thread_id: threadId } } }))
@@ -23,6 +28,11 @@ export function reviewThreadWorkspace(threadId: ThreadId): Promise<ThreadWorkspa
 /** Land the thread's workspace on its target branch. */
 export function landThreadWorkspace(threadId: ThreadId): Promise<ThreadWorkspaceState> {
   return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/land", { params: { path: { thread_id: threadId } } }))
+}
+
+/** Merge the workspace again after a failed merge, checks included. */
+export function retryThreadWorkspace(threadId: ThreadId): Promise<ThreadWorkspaceState> {
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/retry", { params: { path: { thread_id: threadId } } }))
 }
 
 /** Rename the branch of the thread's workspace; the factory refuses a taken or invalid name and a workspace that lands or is reviewed. */

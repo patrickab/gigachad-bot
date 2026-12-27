@@ -25,6 +25,8 @@ Facts:
 - [`src/frontend/features/editor/diff/useBranchDiff.ts`](../../editor/diff/useBranchDiff.ts.md)
 - [`src/frontend/features/mobile/review/DiffView.tsx`](../review/DiffView.tsx.md)
 - [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
+- [`src/frontend/features/threads/WorkspaceSteps.tsx`](../../threads/WorkspaceSteps.tsx.md)
+- [`src/frontend/features/threads/mergeSteps.ts`](../../threads/mergeSteps.ts.md)
 - [`src/frontend/features/threads/threadWorkspace.ts`](../../threads/threadWorkspace.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../../lib/domain/threads.ts.md)

@@ -7,7 +7,7 @@ import type { ThreadSummary, ThreadWorkspace, ThreadWorkspaceState } from "@/lib
 import { inboxOrder, SessionInbox } from "../SessionInbox"
 
 const MINUTE = 60_000
-const api = vi.hoisted(() => ({ threads: [] as ThreadSummary[], workspaces: {} as Record<string, ThreadWorkspace>, waves: [] as object[], unmerged: [] as string[], unmergedFailure: null as Error | null, unmergedHangs: false, factory: vi.fn<(action: string, params: object) => void>(), archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(), rename: vi.fn<(threadId: string, title: string) => Promise<void>>() }))
+const api = vi.hoisted(() => ({ threads: [] as ThreadSummary[], workspaces: {} as Record<string, ThreadWorkspace>, waves: [] as object[], unmerged: [] as string[], subagents: [] as string[], unmergedFailure: null as Error | null, unmergedHangs: false, factory: vi.fn<(action: string, params: object) => void>(), archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(), rename: vi.fn<(threadId: string, title: string) => Promise<void>>() }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchThreads: async () => api.threads,
@@ -22,6 +22,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
     if (api.unmergedFailure) throw api.unmergedFailure
     return api.unmerged
   },
+  readSubagentThreads: async () => api.subagents,
   renameThread: (threadId: string, title: string) => api.rename(threadId, title),
   archiveThread: (threadId: string, archived: boolean) => api.archive(threadId, archived),
 }))
@@ -57,6 +58,7 @@ afterEach(() => {
   api.workspaces = {}
   api.waves = []
   api.unmerged = []
+  api.subagents = []
   api.unmergedFailure = null
   api.unmergedHangs = false
   api.factory.mockReset()
@@ -161,7 +163,7 @@ it("marks the dot of a session that started a wave", async () => {
 
 const workspace = (state: ThreadWorkspace["state"], followUp: ThreadWorkspace["follow_up"] = null): ThreadWorkspace => ({
   id: "w", title: "Work", repo: "/git/proj", branch: "ws/work", target: "master", path: "/git/worktrees/proj/1",
-  state, behind: 0, conflict: null, last_land: null, review: null, follow_up: followUp, has_uncommitted_changes: false, has_unmerged_work: false,
+  state, behind: 0, conflict: null, last_land: null, review: null, review_rounds: [], follow_up: followUp, has_uncommitted_changes: false, has_unmerged_work: false,
 })
 
 it("keeps a running session past the hour, and lists an older one whose merge began in its tab", async () => {
@@ -185,6 +187,45 @@ it("groups sessions by what they need, a review or merge of their work with the 
   expect(group("Needs you").getAllByRole("img").map((dot) => dot.getAttribute("aria-label"))).toEqual(["Failed", "Waiting"])
   expect(group("Running").getAllByRole("img").map((dot) => dot.getAttribute("aria-label"))).toEqual(["Running", "Reviewing", "Merging", "Merge scheduled"])
   expect(group("Recent").getAllByRole("button", { name: /^Archive / })).toHaveLength(1)
+})
+
+it("counts an idle session whose subagents still work as running, one that waits or failed as needing the user", async () => {
+  api.threads = [thread("scouting", 300 * MINUTE), { ...thread("asking", 300 * MINUTE), status: "waiting" }, { ...thread("broken", 300 * MINUTE), status: "failed" }, thread("older", 300 * MINUTE)]
+  api.subagents = ["scouting", "asking", "broken"]
+  await renderInbox(["asking", "broken", "scouting"])
+  expect(within(screen.getByRole("region", { name: "Running" })).getByRole("img", { name: "Running subagents" })).toBeInTheDocument()
+  expect((await inboxOrder()).map((row) => row.key)).toEqual(cards())
+})
+
+it("says why a session needs the user, a failed merge nobody works on included", async () => {
+  const failed = (followUp: ThreadWorkspace["follow_up"] = null) => ({ ...workspace("open", followUp), last_land: { ok: false, commit: null, reason: "gates", detail: null } })
+  api.threads = [thread("stuck", MINUTE), thread("stuck long", 300 * MINUTE), { ...thread("asking", 2 * MINUTE), status: "waiting" }, thread("repairing", 3 * MINUTE)]
+  api.workspaces = { stuck: failed(), repairing: failed({ kind: "fix", attempt: 1, waits_for: [] }) }
+  await renderInbox(["stuck", "asking", "repairing"])
+  api.workspaces["stuck long"] = failed()
+  act(() => threadWorkspaceResource("stuck long").set({ workspace: failed(), preview: null }))
+  await waitFor(() => expect(cards()).toEqual(["stuck", "asking", "stuck long", "repairing"]))
+  const needs = within(screen.getByRole("region", { name: "Needs you" }))
+  expect(needs.getAllByText("Merge failed: The gates failed")).toHaveLength(2)
+  expect(needs.getByText("Waits for your answer")).toBeInTheDocument()
+  expect(within(screen.getByRole("region", { name: "Recent" })).queryByText(/Merge failed/)).toBeNull()
+})
+
+it("does not ask for the user when there was nothing to merge", async () => {
+  api.threads = [thread("empty", MINUTE)]
+  api.workspaces = { empty: { ...workspace("open"), last_land: { ok: false, commit: null, reason: "empty", detail: null } } }
+  await renderInbox(["empty"])
+  expect(screen.queryByRole("region", { name: "Needs you" })).toBeNull()
+  expect(screen.queryByText(/Merge failed/)).toBeNull()
+})
+
+it("shows a merge's circle and time left in place of the project", async () => {
+  api.threads = [thread("merging", MINUTE)]
+  const gate_progress = { gates: ["npm test"], finished: 0, started_at: null, usual_ms: [180_000], took_ms: [null], tests: null, status: null }
+  api.workspaces = { merging: { ...workspace("landing"), gate_progress } }
+  await renderInbox(["merging"])
+  expect(await screen.findByText("~3 min")).toBeInTheDocument()
+  expect(screen.queryByText("proj")).toBeNull()
 })
 
 const wave = (origin: string | null, stage: string, running = true) => ({

@@ -1,5 +1,5 @@
 // Tests of a thread's workspace Diff tab (useThreadWorkspace) with the API, the file panel and the diff view faked:
-// Diff and Reload read the diff again, review comments go to the thread (`steer` while it runs, else `prompt`) and are then
+// opening and Reload read the diff again, review comments go to the thread (`steer` while it runs, else `prompt`) and are then
 // cleared, and the tab hides once the workspace ended. Also the poll (`watchThreadWorkspace`): fast while a follow-up is pending, and
 // none for a thread in an app tab behind another one, which is read at once when its tab comes to the front.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -26,14 +26,14 @@ vi.mock("@/features/editor/FilePanel", () => ({
 vi.mock("@/features/editor/diff/BranchDiff", () => ({ BranchDiff: ({ root, start }: { root: string; start?: { onChange: (start: string) => void } }) => <><p>diff of {root}</p>{start && <button type="button" onClick={() => start.onChange("session")}>Session start</button>}</> }))
 vi.mock("@/features/threads/useThread", () => ({ useThreadSelector: () => fakes.running }))
 vi.mock("../ThreadWorkspaceControls", () => ({
-  ThreadWorkspaceControls: ({ onDiff }: { onDiff: () => void }) => <button type="button" onClick={onDiff}>Diff</button>,
+  ThreadWorkspaceControls: ({ onToggleDiff }: { onToggleDiff: () => void }) => <button type="button" onClick={onToggleDiff}>Diff</button>,
 }))
 
 import { useThreadWorkspace } from "../useThreadWorkspace"
 
 const OPEN: ThreadWorkspace = {
   id: "w1", title: "Session", repo: "/w/repo", branch: "ws/session", target: "master", path: "/w/worktrees/repo/1",
-  state: "open", behind: 0, conflict: null, last_land: null, review: null, follow_up: null, has_uncommitted_changes: false, has_unmerged_work: false,
+  state: "open", behind: 0, conflict: null, last_land: null, review: null, review_rounds: [], follow_up: null, has_uncommitted_changes: false, has_unmerged_work: false,
 }
 
 function Harness({ threadId }: { threadId: string }) {
@@ -114,13 +114,11 @@ describe("useThreadWorkspace", () => {
     await waitFor(() => expect(api.readThreadWorkspaceDiff).toHaveBeenLastCalledWith(threadId, "session"))
   })
 
-  it("reads the diff again on each Diff click and on Reload", async () => {
+  it("reads the diff again on Reload", async () => {
     await openDiffTab(OPEN)
     await vi.waitFor(() => expect(api.readThreadWorkspaceDiff).toHaveBeenCalledTimes(1))
-    fireEvent.click(screen.getByRole("button", { name: "Diff" }))
-    await vi.waitFor(() => expect(api.readThreadWorkspaceDiff).toHaveBeenCalledTimes(2))
     fireEvent.click(screen.getByRole("button", { name: "Reload the diff" }))
-    await vi.waitFor(() => expect(api.readThreadWorkspaceDiff).toHaveBeenCalledTimes(3))
+    await vi.waitFor(() => expect(api.readThreadWorkspaceDiff).toHaveBeenCalledTimes(2))
   })
 
   it.each([

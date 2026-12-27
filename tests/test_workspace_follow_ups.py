@@ -24,9 +24,18 @@ from lib.foundation.background import BackgroundJobs
 from lib.foundation.git import run_git
 from lib.model_access import genai_host
 from lib.previews import workspace_preview
-from lib.threads import engine, thread_sends, thread_shell, thread_workspaces, workspace_follow_up_store, workspace_follow_ups
+from lib.threads import (
+    engine,
+    thread_sends,
+    thread_shell,
+    thread_workspaces,
+    workspace_follow_up_store,
+    workspace_follow_ups,
+    workspace_reviews,
+)
 from lib.threads.thread_owners import ThreadOwners, owner_of
 from lib.threads.thread_ui_parts import ThreadUiParts
+from lib.threads.workspace_reviews import FindingOutcome, NoReviewToAnswer, ReviewFix, ReviewRound
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.routes import route_client
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
@@ -343,6 +352,41 @@ def test_the_agent_gets_a_reviews_findings_once_it_ended(client, pool, factory, 
     assert workspace_follow_up_store.pending_follow_ups(pool) == {}
 
 
+def test_every_review_stays_with_its_summary_and_what_the_agent_made_of_it(client, pool, factory, fake_engine, monkeypatch):
+    async def answer(request: str) -> str:
+        return "One real bug.\n1: The lock leaks" if FINDINGS[0] in request else "Fine now."
+
+    monkeypatch.setattr(workspace_reviews.genai_host, "ask_cheap_model", answer)
+    too_early = ReviewFix(summary="Nothing", outcomes=[FindingOutcome(finding=1, is_fixed=True, note="Done")])
+    with pytest.raises(NoReviewToAnswer):
+        asyncio.run(thread_workspaces.report_fixes(pool, THREAD, too_early))
+    _start_review(pool)
+    running = _workspace(client)["review_rounds"]
+    factory.finish_review()
+    _advance(pool, rounds=2)
+    with pytest.raises(NoReviewToAnswer, match="from 1 to 3"):
+        asyncio.run(thread_workspaces.report_fixes(pool, THREAD, too_early))
+    outcomes = [FindingOutcome(finding=number, is_fixed=number < 3, note=f"note {number}") for number in (1, 2, 3)]
+    fix = ReviewFix(summary="Two fixed.", outcomes=outcomes)
+    asyncio.run(thread_workspaces.report_fixes(pool, THREAD, fix))
+    _start_review(pool)
+    factory.finish_review("approve", FINDINGS[1:])
+    _advance(pool, rounds=2)
+
+    async def shown_once_summarized() -> list[ReviewRound]:
+        for _ in range(200):
+            rounds = await workspace_reviews.shown_rounds(pool, f"ws-{THREAD}", None)
+            if all(shown.summary for shown in rounds):
+                return rounds
+            await asyncio.sleep(0.01)
+        raise AssertionError("No summary was stored")
+
+    first, second = asyncio.run(shown_once_summarized())
+    assert [(shown["number"], shown["state"]) for shown in running] == [(1, "running")]
+    assert (first.verdict, first.summary, first.findings[0].title, first.fix) == ("changes", "One real bug.", "The lock leaks", fix)
+    assert (second.verdict, second.summary, len(second.findings), second.fix) == ("approve", "Fine now.", 2, None)
+
+
 def test_a_conflict_found_at_the_reviews_end_is_told_with_its_result(client, pool, factory, fake_engine):
     _start_review(pool)
     factory.finish_review()
@@ -542,6 +586,20 @@ def test_the_third_review_returns_to_the_user_whose_message_allows_new_ones(clie
     asyncio.run(thread_sends.send(pool, THREAD, "go on"))
 
     assert _start_review(pool) == 1
+
+
+def test_an_approval_that_still_holds_adds_no_round(client, pool, factory):
+    _start_review(pool)
+    factory.finish_review("approve", [])
+    _advance(pool)
+    before = _workspace(client)["review_rounds"]
+    asyncio.run(workspace_follow_up_store.end_follow_up(pool, THREAD))
+    factory.is_still_approved = True
+    _start_review(pool)
+    _advance(pool)
+
+    after = _workspace(client)["review_rounds"]
+    assert [(shown["number"], shown["verdict"], shown["ended_at"]) for shown in after] == [(1, "approve", before[0]["ended_at"])]
 
 
 def test_a_refused_review_counts_for_nothing(client, pool, factory):
@@ -793,6 +851,33 @@ def test_a_review_step_its_worker_died_in_is_not_repeated(
     pending = workspace_follow_up_store.pending_follow_ups(pool).get(THREAD)
     assert (fake_engine.told, len(factory.reviews), len(_notices(pool))) == ([], 1, notice_count)
     assert (pending and pending.step) == pending_step
+
+
+def _recorded_rounds(pool) -> list[tuple[int, bool, str | None]]:
+    with pool.connection() as connection:
+        return connection.execute("SELECT number, ended_at IS NOT NULL, verdict FROM workspace_reviews ORDER BY number").fetchall()
+
+
+@pytest.mark.parametrize("is_recorded", [True, False])
+def test_a_review_whose_worker_died_while_it_started_has_one_round(client, pool, factory, fake_engine, is_recorded):
+    _start_review(pool)
+    if not is_recorded:
+        with pool.connection() as connection:
+            connection.execute("DELETE FROM workspace_reviews")
+    assert asyncio.run(workspace_follow_up_store.move_follow_up(pool, THREAD, "reviewing", "starting"))
+
+    _advance(pool, rounds=1)
+
+    assert _recorded_rounds(pool) == [(1, False, None)]
+
+
+def test_a_review_ends_only_the_latest_round(client, pool, factory, fake_engine):
+    workspace_reviews.record_start(pool, f"ws-{THREAD}", THREAD)
+    workspace_reviews.record_start(pool, f"ws-{THREAD}", THREAD)
+
+    workspace_reviews.record_end(pool, f"ws-{THREAD}", None)
+
+    assert _recorded_rounds(pool) == [(1, False, None), (2, True, None)]
 
 
 def test_a_preview_leaves_a_foreign_threads_follow_up_alone(client, pool, factory, fake_engine, monkeypatch, tmp_path: Path):
@@ -1200,6 +1285,15 @@ def test_the_agents_tools_reach_their_workspace_and_get_refusals_as_text(client,
     factory.view_of("ws-thread-2")
     asyncio.run(workspace_follow_up_store.end_follow_up(pool, OTHER_THREAD))
     assert ask(OTHER_THREAD, "review") == (409, {"detail": "nothing to review"})
+
+
+def test_a_failed_merge_is_tried_again_with_its_gates(client, pool, factory):
+    factory.view_of(f"ws-{THREAD}")["lastLand"] = {"ok": False, "reason": "gates", "detail": GATE_FAILURE}
+
+    response = client.post(f"/api/threads/{THREAD}/workspace/retry")
+
+    assert (response.status_code, response.json()["workspace"]["state"]) == (200, "landing")
+    assert factory.landings == [{"id": f"ws-{THREAD}"}]
 
 
 def _click_merge(client) -> dict[str, Any]:

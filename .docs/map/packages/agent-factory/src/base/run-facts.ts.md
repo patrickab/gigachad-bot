@@ -77,6 +77,7 @@ Facts:
 - [`packages/agent-factory/src/stats/insights.ts`](../stats/insights.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/task/coder-inbox.ts`](../task/coder-inbox.ts.md)
+- [`packages/agent-factory/src/task/gate-progress.ts`](../task/gate-progress.ts.md)
 - [`packages/agent-factory/src/task/gates.ts`](../task/gates.ts.md)
 - [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](../task/ops.ts.md)
@@ -102,6 +103,7 @@ Facts:
 | [`OrchestratorTurnFact`](#interface-OrchestratorTurnFact) | type | ×2 | ×4 | One launched turn of a wave's orchestrator, its changelog entry included. | `packages/agent-factory/src/base/run-facts.ts:77-89` |
 | [`PromptPartInput`](#interface-PromptPartInput) | type | ×2 | ×2 | A part of an agent's first context as its writer has it; the store keeps its text once by hash. | `packages/agent-factory/src/base/run-facts.ts:124` |
 | [`TimeWindow`](#interface-TimeWindow) | type | ×2 | ×11 | ISO times; `from` belongs to it, `to` does not. | `packages/agent-factory/src/base/run-facts.ts:121` |
+| [`readRecentCommands`](#interface-readRecentCommands) | function | ×2 | ×2 | The commands of all scopes that ended since `sinceMs`, read only from the ends of the files written since then. | `packages/agent-factory/src/base/run-facts.ts:359-364` |
 | [`readRunFacts`](#interface-readRunFacts) | function | ×2 | ×3 | The recorded facts of one wave (plus the spec inputs of the plan its `wave` fact names, and its sessions' context… | `packages/agent-factory/src/base/run-facts.ts:385-401` |
 | [`MergeFact`](#interface-MergeFact) | type | ×1 | ×1 |  | `packages/agent-factory/src/base/run-facts.ts:97` |
 | [`PlanSpecInputs`](#interface-PlanSpecInputs) | type | ×1 | ×2 |  | `packages/agent-factory/src/base/run-facts.ts:91-95` |
@@ -109,7 +111,6 @@ Facts:
 | [`TokenPrices`](#interface-TokenPrices) | type | ×1 | ×1 |  | `packages/agent-factory/src/base/run-facts.ts:35` |
 | [`launchedSubject`](#interface-launchedSubject) | function | ×1 | ×1 | Whom the last recorded launch of `session` works for, its task by id; null: no factory agent. | `packages/agent-factory/src/base/run-facts.ts:238-246` |
 | [`machineName`](#interface-machineName) | function | ×1 | ×1 | The name of this machine on every fact it writes. | `packages/agent-factory/src/base/run-facts.ts:164-166` |
-| [`readRecentCommands`](#interface-readRecentCommands) | function | ×1 | ×1 | The commands of all scopes that ended since `sinceMs`, read only from the ends of the files written since then. | `packages/agent-factory/src/base/run-facts.ts:359-364` |
 | [`storeText`](#interface-storeText) | function | ×1 | ×1 | Stores `value` once per sha256 hash and answers the hash; a failed write is logged, the hash still answered. | `packages/agent-factory/src/base/run-facts.ts:215-222` |
 | [`toolFailureLog`](#interface-toolFailureLog) | function | ×1 | ×1 | The tool failures of the plan store `store`, or with null of the factory home. | `packages/agent-factory/src/base/run-facts.ts:178-180` |
 | [`ContextChange`](#interface-ContextChange) | type | ×0 | ×0 |  | `packages/agent-factory/src/base/run-facts.ts:99` |
@@ -220,6 +221,16 @@ export type TimeWindow
 
 ISO times; `from` belongs to it, `to` does not.
 
+<a id="interface-readRecentCommands"></a>
+
+**`readRecentCommands`** · `packages/agent-factory/src/base/run-facts.ts:359-364` · function · ×2 files · ×2 uses
+
+```ts
+export async function readRecentCommands(sinceMs: number): Promise<CommandFact[]>
+```
+
+The commands of all scopes that ended since `sinceMs`, read only from the ends of the files written since then.
+
 <a id="interface-readRunFacts"></a>
 
 **`readRunFacts`** · `packages/agent-factory/src/base/run-facts.ts:385-401` · function · ×2 files · ×3 uses
@@ -285,16 +296,6 @@ export function machineName(): string
 ```
 
 The name of this machine on every fact it writes.
-
-<a id="interface-readRecentCommands"></a>
-
-**`readRecentCommands`** · `packages/agent-factory/src/base/run-facts.ts:359-364` · function · ×1 files · ×1 uses
-
-```ts
-export async function readRecentCommands(sinceMs: number): Promise<CommandFact[]>
-```
-
-The commands of all scopes that ended since `sinceMs`, read only from the ends of the files written since then.
 
 <a id="interface-storeText"></a>
 

@@ -11,7 +11,7 @@ from backend.routes import thread_workspace, threads
 from lib.factory_client import factory_cli
 from lib.previews import workspace_preview
 from lib.previews.workspace_preview import WorkspacePreview
-from lib.threads import engine, thread_shell
+from lib.threads import engine, thread_shell, user_threads
 from lib.threads.thread_configs import Deviations, ThreadConfig, ThreadConfigs
 from lib.threads.thread_owners import ThreadOwners
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
@@ -42,6 +42,7 @@ CHANGING_ROUTES = [
     ("POST", "/rewind", {"checkpointId": "cp-1", "restoreFiles": True}),
     ("POST", "/workspace/review", None),
     ("POST", "/workspace/land", None),
+    ("POST", "/workspace/retry", None),
     ("POST", "/workspace/rename", {"branch": "ws/renamed"}),
 ]
 READS = ["", "/items", "/configuration", "/pending", "/checkpoints", "/ui-parts", "/side-questions", "/workspace"]
@@ -250,3 +251,15 @@ def test_without_the_switch_every_thread_can_be_sent_to(client, effects, monkeyp
 
     assert response.status_code == 204
     assert "send" in effects
+
+
+@pytest.mark.parametrize("session_id", [OWN, "pi-own"], ids=["thread id", "harness session id"])
+def test_a_thread_with_a_working_subagent_is_found_by_either_id(client, monkeypatch, tmp_path, session_id):
+    async def list_threads(thread_ids: list[str]) -> list[engine.ThreadSummary]:
+        harness_ids = {OWN: "pi-own", FOREIGN: "pi-foreign"}
+        return [_summary(each, tmp_path).model_copy(update={"harness_session_id": harness_ids[each]}) for each in thread_ids]
+
+    monkeypatch.setattr(engine, "list_threads", list_threads)
+    monkeypatch.setattr(user_threads, "sessions_with_subagents", lambda: {session_id, "pi-of-nobody"})
+
+    assert client.get("/api/threads/subagents").json() == [OWN]

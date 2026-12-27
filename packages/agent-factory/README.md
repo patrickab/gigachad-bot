@@ -187,6 +187,12 @@ The repository's contract with the factory, read from a target-branch commit, `s
 
 Other keys are refused by name. A gate step exits 0 to pass, 75 for a broken environment, else fails; a failed step reruns once (then `flaky`), unless its last output line, the trailer `gate-reruns: {"flaky": [...], "reran": [...]}`, names what it reran itself. Task gate runs get `FACTORY_BASE` and `FACTORY_CHANGED` (a file of the changed paths; both or neither), a wave task's merge also `FACTORY_OWN_TESTS=1` (only the changed test files); other gate runs run the whole suite.
 
+**Progress of a gate**: whoever watches a landing or full run sees each gate fill up (`src/task/gate-progress.ts`). Nothing has to be set up for that:
+
+- A gate that runs pytest is read from its output
+- Any other one can overwrite the file named by the variable `FACTORY_PROGRESS` with one line `<done>/<total>[ <unit>]` while it runs, e.g. `120/340 test files`
+- One that does neither is estimated by how long it usually takes
+
 ## Core budget
 
 Every gate step, `factory slot` and `factory borrow` command books cores from one budget per machine (`src/pool/core-budget.ts`), waits until they are free and cannot use more (see **Limit**). It gets their number as `FACTORY_TEST_JOBS`; a command inside a booked one books nothing.
@@ -268,6 +274,7 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 | `<home>/agents/<caller>.jsonl` | per agent launch, per task, wave, workspace, plan store or session |
 | `<home>/agents.yaml` | per-machine `agents` override |
 | `<home>/core-budget/` | the core budget's bookings, held and waiting, and the recorded sizes of commands |
+| `<home>/gate-progress/<id>.json` | how far the gates of a running landing (workspace id) or full run (proof id) are; removed at its end, what a killed run left after a week |
 | `<home>/run-facts/` | what runs recorded for the statistics: launches, spans, gates, provider events, orchestrator turns; `machine/` the machine facts (below) |
 | `<home>/repos/`, `releases/` | registered repositories; releases (`current`, previous; `users/<commit>/<pid>` marks a process that loaded the plugin from one) |
 | `<root>/<repo>/` (map store) | its map; per plan `owner-notes.md` (appended once per wave at landing) and `run/` (`plan.jsonl`, `plan.fold`, `contract/`, `report.md`) |

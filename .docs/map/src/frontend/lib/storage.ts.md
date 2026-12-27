@@ -31,6 +31,7 @@ Facts:
 - [`src/frontend/components/ui/file-tree/useFileTree.ts`](../components/ui/file-tree/useFileTree.ts.md)
 - [`src/frontend/features/conversation/composer/composerChips.ts`](../features/conversation/composer/composerChips.ts.md)
 - [`src/frontend/features/conversation/composer/useComposerDraft.ts`](../features/conversation/composer/useComposerDraft.ts.md)
+- [`src/frontend/features/conversation/composer/useDraftAttachments.ts`](../features/conversation/composer/useDraftAttachments.ts.md)
 - [`src/frontend/features/editor/canvas/FileCanvasEditor.tsx`](../features/editor/canvas/FileCanvasEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/oldScratch.ts`](../features/editor/canvas/oldScratch.ts.md)
 - [`src/frontend/features/editor/diff/review.ts`](../features/editor/diff/review.ts.md)
@@ -56,8 +57,8 @@ Facts:
 | [`readStorage`](#interface-readStorage) | function | ×13 | ×17 | `localStorage.getItem(key)`, null when storage is unavailable. | `src/frontend/lib/storage.ts:9-15` |
 | [`writeStorage`](#interface-writeStorage) | function | ×10 | ×12 | `localStorage.setItem(key, value)`, silently skipped when storage is unavailable or full. | `src/frontend/lib/storage.ts:18-24` |
 | [`removeStorage`](#interface-removeStorage) | function | ×6 | ×7 | `localStorage.removeItem(key)`, silently skipped when storage is unavailable. | `src/frontend/lib/storage.ts:27-33` |
-| [`readStorageOrMemory`](#interface-readStorageOrMemory) | function | ×4 | ×4 | The value under `key`: the one this tab could not store, else the stored one. | `src/frontend/lib/storage.ts:49-51` |
-| [`writeStorageOrMemory`](#interface-writeStorageOrMemory) | function | ×4 | ×4 | Store `value` under `key` (null removes it); kept in memory for this tab when `localStorage` refuses it. | `src/frontend/lib/storage.ts:54-61` |
+| [`readStorageOrMemory`](#interface-readStorageOrMemory) | function | ×5 | ×5 | The value under `key`: the one this tab could not store, else the stored one. | `src/frontend/lib/storage.ts:49-51` |
+| [`writeStorageOrMemory`](#interface-writeStorageOrMemory) | function | ×5 | ×5 | Store `value` under `key` (null removes it); kept in memory for this tab when `localStorage` refuses it. | `src/frontend/lib/storage.ts:54-61` |
 | [`readUnsavedEdit`](#interface-readUnsavedEdit) | function | ×2 | ×4 |  | `src/frontend/lib/storage.ts:69-72` |
 | [`storeUnsavedEdit`](#interface-storeUnsavedEdit) | function | ×2 | ×4 | Keep `edit` as the unsaved one of `path`, null forgets it. | `src/frontend/lib/storage.ts:75-77` |
 | [`UnsavedEdit`](#interface-UnsavedEdit) | interface | ×1 | ×1 | An unsaved edit of a file and the stored text it began from. | `src/frontend/lib/storage.ts:64` |
@@ -96,7 +97,7 @@ export function removeStorage(key: string): void
 
 <a id="interface-readStorageOrMemory"></a>
 
-**`readStorageOrMemory`** · `src/frontend/lib/storage.ts:49-51` · function · ×4 files · ×4 uses
+**`readStorageOrMemory`** · `src/frontend/lib/storage.ts:49-51` · function · ×5 files · ×5 uses
 
 ```ts
 export function readStorageOrMemory(key: string): string | null
@@ -106,7 +107,7 @@ The value under `key`: the one this tab could not store, else the stored one.
 
 <a id="interface-writeStorageOrMemory"></a>
 
-**`writeStorageOrMemory`** · `src/frontend/lib/storage.ts:54-61` · function · ×4 files · ×4 uses
+**`writeStorageOrMemory`** · `src/frontend/lib/storage.ts:54-61` · function · ×5 files · ×5 uses
 
 ```ts
 export function writeStorageOrMemory(key: string, value: string | null): void

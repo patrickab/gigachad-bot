@@ -699,7 +699,7 @@ describe("PiTab", () => {
     const preview = { state: "stopped", url: null, agent_url: "http://127.0.0.1:8150", error: null, app: false }
     const workspace = {
       id: "w1", title: "Work", repo: "/w/repo", branch: "work", target: "master", path: "/w/worktree",
-      state: "open", behind: 0, conflict: null, last_land: null, review: null, follow_up: null,
+      state: "open", behind: 0, conflict: null, last_land: null, review: null, review_rounds: [], follow_up: null,
     }
     answerRoutes((path) => path === "/threads/t9/workspace" ? Response.json({ workspace, preview }) : null)
     render(<PiTab view={{ repo: "/w/repo", threadId: "t9" }} onViewChange={vi.fn()} {...TAB_PROPS} />)

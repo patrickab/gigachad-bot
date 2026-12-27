@@ -53,7 +53,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`BackendError`](#interface-BackendError) | class | ×10 | ×16 | A backend answer other than success; `status` tells the cases of the contract apart, `detail` is the backend's text… | `genai-host/src/tools/backend.ts:28-36` |
-| [`threadPath`](#interface-threadPath) | function | ×6 | ×13 | The path of a thread's `route`, e.g. `workspace/review`. | `genai-host/src/tools/backend.ts:81-83` |
+| [`threadPath`](#interface-threadPath) | function | ×6 | ×14 | The path of a thread's `route`, e.g. `workspace/review`. | `genai-host/src/tools/backend.ts:81-83` |
 | [`BackendRequest`](#interface-BackendRequest) | type | ×4 | ×6 | Calls `path` below `/api/internal/tools` and answers its JSON, undefined for an answer without content. | `genai-host/src/tools/backend.ts:49-53` |
 | [`createBackendRequest`](#interface-createBackendRequest) | function | ×2 | ×2 |  | `genai-host/src/tools/backend.ts:55-69` |
 | [`SecretValues`](#interface-SecretValues) | class | ×1 | ×2 | Secrets answered by value, pushed by the backend, held in memory by request id. | `genai-host/src/tools/backend.ts:93-113` |
@@ -73,7 +73,7 @@ A backend answer other than success; `status` tells the cases of the contract ap
 
 <a id="interface-threadPath"></a>
 
-**`threadPath`** · `genai-host/src/tools/backend.ts:81-83` · function · ×6 files · ×13 uses
+**`threadPath`** · `genai-host/src/tools/backend.ts:81-83` · function · ×6 files · ×14 uses
 
 ```ts
 export function threadPath(threadId: string, route: string): string

@@ -17,7 +17,7 @@ import { runCommand, type Exec } from "../base/run.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { errorText, FactoryError } from "../base/util.ts";
 import type { CommitMessage } from "../task/commitmsg.ts";
-import { blockingGates, type GateRecord } from "../task/gates.ts";
+import { blockingGates, type GateRecord, type GateTree } from "../task/gates.ts";
 import { pushLanded, startLandHook, type PushOutcome } from "../task/land-hook.ts";
 import type { ChangelogEntry, MergeLanding } from "../task/landing-commit.ts";
 import { mergeTask, type GateRequirement, type MergeOutcome, type MergeResult, type WhatLands } from "../task/merge.ts";
@@ -53,6 +53,8 @@ export interface CentralLanding {
   renderFailed?: (reason: string) => void;
   /** Called with what the landing does next. */
   status?: (text: string) => void;
+  /** Told how far the merge gates are. */
+  onProgress?: GateTree["onProgress"];
   /** Runs the commands a cancel may stop. */
   exec?: Exec;
   /** Runs the commands a cancel must not stop. */
@@ -72,7 +74,7 @@ export async function landCentral(central: CentralBranch, landing: CentralLandin
   const { repo, branch, target, rules } = central;
   const root = landing.root ?? central.worktree;
   if (root === null) throw new Error(`${branch} has no central worktree: its landing needs a folder`);
-  const { base, config, recordAs, changelog, acceptanceTests, beforeMove, status, stop } = landing;
+  const { base, config, recordAs, changelog, acceptanceTests, beforeMove, status, onProgress, stop } = landing;
   const renderFailed = landing.renderFailed ?? ((reason: string) => console.error(`${branch}: ${reason}`));
   const isMapRendered = await isAmong(rules.rendersMap, central);
   const outcome = await mergeTask({
@@ -87,6 +89,7 @@ export async function landCentral(central: CentralBranch, landing: CentralLandin
     gates: gateOptions(central, landing),
     intent: beforeMove ?? (() => undefined),
     status,
+    onProgress,
     stop,
     changelog,
     acceptanceTests,

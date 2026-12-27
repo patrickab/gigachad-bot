@@ -26,7 +26,7 @@ from contextlib import suppress
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from lib.factory_client.factory_supervisors import supervisor_session_ids
+from lib.factory_client.factory_supervisors import sessions_with_subagents, supervisor_session_ids
 from lib.foundation import perf
 from lib.threads import engine, thread_imports, thread_workspaces
 from lib.threads.thread_configs import Deviations, ThreadConfig
@@ -238,6 +238,15 @@ async def side_questions(owners: ThreadOwners, secrets: ThreadSecrets, thread_id
     """The thread's side questions, oldest first."""
     side_question_ids = await asyncio.to_thread(owners.side_questions, thread_id)
     return await _summaries(side_question_ids, {}, secrets)
+
+
+async def with_running_subagents(owners: ThreadOwners) -> list[str]:
+    """The user's listed threads a subagent still works for, also after their turn ended."""
+    session_ids = await asyncio.to_thread(sessions_with_subagents)
+    if not session_ids:
+        return []
+    summaries = await engine.list_threads(await asyncio.to_thread(owners.listed))
+    return [summary.thread_id for summary in summaries if session_ids & {summary.thread_id, summary.harness_session_id}]
 
 
 async def with_records(configs: ThreadConfigs, summaries: list[engine.ThreadSummary]) -> list[engine.ThreadSummary]:

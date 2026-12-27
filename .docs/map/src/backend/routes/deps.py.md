@@ -117,7 +117,7 @@ Facts:
 | [`FOREIGN_THREAD`](#interface-FOREIGN_THREAD) | constant | ×2 | ×2 |  | `src/backend/routes/deps.py:60-62` |
 | [`ToolStatus`](#interface-ToolStatus) | constant | ×2 | ×2 |  | `src/backend/routes/deps.py:100` |
 | [`UiParts`](#interface-UiParts) | constant | ×2 | ×7 |  | `src/backend/routes/deps.py:93` |
-| [`changes_thread`](#interface-changes_thread) | constant | ×2 | ×19 |  | `src/backend/routes/deps.py:126` |
+| [`changes_thread`](#interface-changes_thread) | constant | ×2 | ×20 |  | `src/backend/routes/deps.py:126` |
 | [`get_architecture_store`](#interface-get_architecture_store) | function | ×2 | ×6 | The project's architecture: its linked file mount's ``docs/architecture`` when present, else the database copy. | `src/backend/routes/deps.py:251-257` |
 | [`get_chat_cleanup`](#interface-get_chat_cleanup) | function | ×2 | ×4 |  | `src/backend/routes/deps.py:183-187` |
 | [`get_extraction_publisher`](#interface-get_extraction_publisher) | function | ×2 | ×2 | List a finished extraction `(slug, pdf path, markdown)` in a project's files. | `src/backend/routes/deps.py:202-210` |
@@ -283,7 +283,7 @@ UiParts
 
 <a id="interface-changes_thread"></a>
 
-**`changes_thread`** · `src/backend/routes/deps.py:126` · constant · ×2 files · ×19 uses
+**`changes_thread`** · `src/backend/routes/deps.py:126` · constant · ×2 files · ×20 uses
 
 ```python
 changes_thread

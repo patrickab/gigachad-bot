@@ -15,6 +15,8 @@
   - The answers are remembered per process
 - After a landing the factory runs the full gates on the landed commit (`full_run`, contract workspace-full-run); a factory
   release without them answers no `fullRun`, read as None
+- `gate_progress` reads how far the gates of a landing or full run are from the file the factory rewrites every second
+  (contract gate-progress), without a factory process
 - Knows no threads and no database: `lib.threads.thread_workspaces` ties a thread to its workspace
 """
 
@@ -96,7 +98,9 @@ class WorkspaceLanding(BaseModel):
 
 
 class WorkspaceReview(BaseModel):
-    """The workspace's review: running, or done with its verdict and findings; `has_brief`: the agent's brief went with it."""
+    """The workspace's review: running, or done with its verdict and findings; `has_brief`: the agent's brief went with it.
+
+    """
 
     state: Literal["running", "done"]
     verdict: Literal["approve", "changes"] | None
@@ -116,11 +120,42 @@ class WorkspaceFullRun(BaseModel):
 
     - `state`: `failed` when a gate failed, `error` when the run itself broke, which starts no fix task
     - `failing`: the failed gate's command or what broke
+    - `proof`: the id of the factory's gate proof
     """
 
     state: Literal["running", "passed", "failed", "error"]
     failing: str | None
     fix_task: WorkspaceFixTask | None
+    proof: str | None = None
+
+
+class GateTests(BaseModel):
+    """What the running gate did of its tests; `unit` is what it counts, `%` when it tells only a share."""
+
+    done: int
+    total: int
+    unit: str
+
+
+class GateProgress(BaseModel):
+    """How far the gates of a landing or full run are.
+
+    - `gates`: all of them as command lines, in the order they run; the first `finished` ones are done
+    - `started_at`: when the next one started, None while it waits
+    - `usual_ms`: how long each usually takes, None when unknown
+    - `took_ms`: how long each finished one took, None when unknown
+    - `status`: what the landing does while no gate runs
+    """
+
+    model_config = ConfigDict(validate_by_name=True, validate_by_alias=True, serialize_by_alias=False)
+
+    gates: list[str]
+    finished: int
+    started_at: str | None = Field(validation_alias="startedAt")
+    usual_ms: list[float | None] = Field(validation_alias="usualMs")
+    took_ms: list[float | None] = Field(validation_alias="tookMs")
+    tests: GateTests | None
+    status: str | None
 
 
 class WorkspaceBase(BaseModel):
@@ -203,9 +238,12 @@ async def sync_workspace(workspace_id: str) -> RecordedConflict | None:
         raise UpstreamContractError(f"The factory answered a sync of an unknown shape: {exc}") from exc
 
 
-async def start_review(workspace_id: str, brief: str) -> None:
-    """Have the factory's reviewer judge the workspace, told the agent's *brief*."""
-    await _call("workspaces.review", {"id": workspace_id, "brief": brief})
+async def start_review(workspace_id: str, brief: str) -> Workspace:
+    """Have the factory's reviewer judge the workspace, told the agent's *brief*.
+
+    The answer is not `reviewing` when no review started because the last approval still holds.
+    """
+    return _workspace(await _call("workspaces.review", {"id": workspace_id, "brief": brief}))
 
 
 async def store_changelog(workspace_id: str, *, text: str | None = None, author_thread_id: str | None = None) -> None:
@@ -280,6 +318,24 @@ async def get_workspace(workspace_id: str) -> Workspace:
         remembered = _RememberedWorkspace(workspace, sources, asked_at)
     _remember(remembered)
     return remembered.workspace
+
+
+def gate_progress(workspace: WorkspaceBase) -> GateProgress | None:
+    """How far the gates of *workspace*'s landing or full run are; None while neither runs or nothing is known."""
+    full_run = workspace.full_run
+    if workspace.state == "landing":
+        run_id: str | None = workspace.id
+    elif full_run is not None and full_run.state == "running":
+        run_id = full_run.proof
+    else:
+        run_id = None
+    if run_id is None:
+        return None
+    file = factory_changes.factory_home() / "gate-progress" / f"{run_id}.json"
+    try:
+        return GateProgress.model_validate_json(file.read_bytes())
+    except (OSError, ValidationError):  # not written yet, or by a factory of another release
+        return None
 
 
 def _remember(remembered: _RememberedWorkspace) -> None:
@@ -361,6 +417,7 @@ def _workspace(view: dict[str, Any]) -> Workspace:
                 state=full_run["state"],
                 failing=full_run["failing"],
                 fix_task=full_run["fixTask"],
+                proof=full_run.get("proof"),
             ),
         )
     except (KeyError, TypeError, ValidationError) as exc:

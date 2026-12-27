@@ -3138,6 +3138,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/subagents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get With Subagents
+         * @description The listed threads a subagent of the factory still works for: a turn's own subagents end with it.
+         */
+        get: operations["get_with_subagents_api_threads_subagents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/skills": {
         parameters: {
             query?: never;
@@ -3984,6 +4004,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/workspace/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Retry
+         * @description Try a failed merge again, with its gates, once no session works in the worktree.
+         */
+        post: operations["post_retry_api_threads__thread_id__workspace_retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/workspace/rename": {
         parameters: {
             query?: never;
@@ -4259,6 +4299,26 @@ export interface paths {
          * @description Start the review; its result reaches the agent and the merge follows by themselves (`lib.threads.workspace_follow_ups`).
          */
         post: operations["post_workspace_review_api_internal_tools_threads__thread_id__workspace_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/internal/tools/threads/{thread_id}/workspace/fixes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Workspace Fixes
+         * @description Store which findings the agent fixed or rejected, for the user's view of the review.
+         */
+        post: operations["post_workspace_fixes_api_internal_tools_threads__thread_id__workspace_fixes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6067,6 +6127,18 @@ export interface components {
             closedReason: string;
         };
         /**
+         * FindingOutcome
+         * @description What the agent did about the finding of this number: fixed it, or rejected it, and how or why in a few words.
+         */
+        FindingOutcome: {
+            /** Finding */
+            finding: number;
+            /** Is Fixed */
+            is_fixed: boolean;
+            /** Note */
+            note: string;
+        };
+        /**
          * FindingRef
          * @description One finding: its id is only unique within its exploration (`<repository>/explorations/<name>`).
          */
@@ -6130,6 +6202,28 @@ export interface components {
             findings: components["schemas"]["FindingRef"][];
         };
         /**
+         * FixReportBody
+         * @description What the agent made of its latest review's findings.
+         */
+        FixReportBody: {
+            /** Summary */
+            summary: string;
+            /** Fixes */
+            fixes: components["schemas"]["FixedFinding"][];
+        };
+        /**
+         * FixedFinding
+         * @description The outcome of the finding of this number, and how it was fixed or why it was rejected in a few words.
+         */
+        FixedFinding: {
+            /** Finding */
+            finding: number;
+            /** Isfixed */
+            isFixed: boolean;
+            /** Note */
+            note: string;
+        };
+        /**
          * FollowUp
          * @description What the backend does next by itself: `merge` once no session works in the worktree, or `fix` a failed landing.
          *
@@ -6152,6 +6246,43 @@ export interface components {
         ForkBody: {
             /** Checkpointid */
             checkpointId: string;
+        };
+        /**
+         * GateProgress
+         * @description How far the gates of a landing or full run are.
+         *
+         *     - `gates`: all of them as command lines, in the order they run; the first `finished` ones are done
+         *     - `started_at`: when the next one started, None while it waits
+         *     - `usual_ms`: how long each usually takes, None when unknown
+         *     - `took_ms`: how long each finished one took, None when unknown
+         *     - `status`: what the landing does while no gate runs
+         */
+        GateProgress: {
+            /** Gates */
+            gates: string[];
+            /** Finished */
+            finished: number;
+            /** Started At */
+            started_at: string | null;
+            /** Usual Ms */
+            usual_ms: (number | null)[];
+            /** Took Ms */
+            took_ms: (number | null)[];
+            tests: components["schemas"]["GateTests"] | null;
+            /** Status */
+            status: string | null;
+        };
+        /**
+         * GateTests
+         * @description What the running gate did of its tests; `unit` is what it counts, `%` when it tells only a share.
+         */
+        GateTests: {
+            /** Done */
+            done: number;
+            /** Total */
+            total: number;
+            /** Unit */
+            unit: string;
         };
         /** Gpu */
         Gpu: {
@@ -7536,6 +7667,63 @@ export interface components {
             /** Value */
             value: string;
         };
+        /**
+         * ReviewFinding
+         * @description One finding. `place`: file with its line; `title`: the problem in a few words, None until the cheap model wrote it.
+         */
+        ReviewFinding: {
+            /** Severity */
+            severity: ("blocker" | "major" | "minor") | null;
+            /** Place */
+            place: string | null;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string | null;
+        };
+        /** ReviewFix */
+        ReviewFix: {
+            /** Summary */
+            summary: string;
+            /** Outcomes */
+            outcomes: components["schemas"]["FindingOutcome"][];
+        };
+        /**
+         * ReviewRound
+         * @description One review with the fix that followed it.
+         *
+         *     - `state`: `failed` when the review broke off
+         *     - `summary`: the review in one sentence; `is_summarizing` while the cheap model writes it
+         *     - `fix`: None until the agent reported it, for good when it never does
+         *     - Times are None for a review of before rounds were recorded
+         */
+        ReviewRound: {
+            /** Number */
+            number: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "done" | "failed";
+            /** Verdict */
+            verdict: ("approve" | "changes") | null;
+            /** Started At */
+            started_at: string | null;
+            /** Ended At */
+            ended_at: string | null;
+            /** Summary */
+            summary?: string | null;
+            /**
+             * Is Summarizing
+             * @default false
+             */
+            is_summarizing: boolean;
+            /** Findings */
+            findings: components["schemas"]["ReviewFinding"][];
+            fix?: components["schemas"]["ReviewFix"] | null;
+            /** Fixed At */
+            fixed_at?: string | null;
+        };
         /** RewindBody */
         RewindBody: {
             /** Checkpointid */
@@ -8521,6 +8709,8 @@ export interface components {
          *
          *     - `has_uncommitted_changes`: its folder holds changed or new files no commit holds. Filled by `as_shown` for the UI only
          *     - `has_unmerged_work`: its target lacks commits of its branch or uncommitted files. Filled by `as_shown` for the UI only
+         *     - `gate_progress`: how far the gates of its landing or full run are. Filled by `as_shown` for the UI only
+         *     - `review_rounds`: every review with its fix, the oldest first. Filled by `as_shown` for the UI only
          */
         ThreadWorkspace: {
             /** Id */
@@ -8559,6 +8749,12 @@ export interface components {
              * @default false
              */
             has_unmerged_work: boolean;
+            gate_progress?: components["schemas"]["GateProgress"] | null;
+            /**
+             * Review Rounds
+             * @default []
+             */
+            review_rounds: components["schemas"]["ReviewRound"][];
         };
         /**
          * ThreadWorkspaceState
@@ -8942,6 +9138,7 @@ export interface components {
          *
          *     - `state`: `failed` when a gate failed, `error` when the run itself broke, which starts no fix task
          *     - `failing`: the failed gate's command or what broke
+         *     - `proof`: the id of the factory's gate proof
          */
         WorkspaceFullRun: {
             /**
@@ -8952,6 +9149,8 @@ export interface components {
             /** Failing */
             failing: string | null;
             fix_task: components["schemas"]["WorkspaceFixTask"] | null;
+            /** Proof */
+            proof?: string | null;
         };
         /**
          * WorkspaceLanding
@@ -15725,6 +15924,39 @@ export interface operations {
             };
         };
     };
+    get_with_subagents_api_threads_subagents_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_skills_api_threads_skills_get: {
         parameters: {
             query?: never;
@@ -17351,6 +17583,41 @@ export interface operations {
             };
         };
     };
+    post_retry_api_threads__thread_id__workspace_retry_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadWorkspaceState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     post_rename_api_threads__thread_id__workspace_rename_post: {
         parameters: {
             query?: never;
@@ -17949,6 +18216,41 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["StartedReview"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_workspace_fixes_api_internal_tools_threads__thread_id__workspace_fixes_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixReportBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

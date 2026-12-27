@@ -120,7 +120,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   accept,
   onRefused,
 }, ref) {
-  const drafts = useDraftAttachments(chatId, slug)
+  const drafts = useDraftAttachments(chatId, slug, draftKey)
   const { attachments, upload } = drafts
   /** A send waits for running uploads, it would go out without them. */
   const isUploading = drafts.pendingUploads.length > 0

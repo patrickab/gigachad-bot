@@ -11,10 +11,13 @@ import { heldSupervisedWork, useSupervisedWork } from "@/features/threads/useSup
 import { piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import { useUnmergedConfirmation } from "./useUnmergedConfirmation"
-import { useUnmergedThreads, useWatchedThreadWorkspace, useWorkspaceJobs, workspaceJob } from "@/features/threads/threadWorkspace"
+import { useUnmergedThreads, useHeldWorkspaces, useWatchedThreadWorkspace, workspaceJob } from "@/features/threads/threadWorkspace"
+import { LoadingCircle, TimeLeft, timeLeftMs } from "@/features/threads/WorkspaceProgress"
+import { mergeFailure } from "@/features/threads/mergeSteps"
 import { useNowMs } from "@/hooks/useNowMs"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
-import { archiveSessionRow, currentReadMarks, IDLE_SESSION_STATUS, renameSessionRow, sessionRowList, sessionStatus, threadWorkspaceResource, unmergedThreadsResource, type SessionRow, type SessionStatus } from "@/lib/client"
+import { archiveSessionRow, currentReadMarks, IDLE_SESSION_STATUS, renameSessionRow, sessionRowList, sessionStatus, subagentThreadsResource, threadWorkspaceResource, unmergedThreadsResource, type SessionRow, type SessionStatus } from "@/lib/client"
+import type { ThreadWorkspace } from "@/lib/domain/threads"
 import { shortPath } from "@/lib/paths"
 import { cn, errorMessage } from "@/lib/utils"
 import { PiStatusDot } from "./usePiSidebar"
@@ -25,17 +28,30 @@ const INBOX_AGE_MS = 60 * 60_000
 const INBOX_GROUPS = ["Needs you", "Running", "Pinned", "Recent"] as const
 type InboxGroup = typeof INBOX_GROUPS[number]
 
-/** The group of a session; a review or merge and the session's waves run without the user, so they count as running. */
-function inboxGroup({ waiting, failed, running, workspaceJob, factoryWork }: SessionStatus, pinned: boolean): InboxGroup {
+/** The group of a session; a review or merge, the session's waves and its subagents run without the user, so they count as running. */
+function inboxGroup({ waiting, failed, running, workspaceJob, mergeFailure, factoryWork, hasSubagents }: SessionStatus, pinned: boolean): InboxGroup {
   if (waiting) return "Needs you"
   if (running || workspaceJob) return "Running"
-  if (failed) return "Needs you"
-  if (factoryWork) return "Running"
+  if (failed || mergeFailure) return "Needs you"
+  if (factoryWork || hasSubagents) return "Running"
   return pinned ? "Pinned" : "Recent"
 }
 
-function isInboxDue(row: SessionRow, { waiting, unread, running, workspaceJob, factoryWork }: SessionStatus, isUnmerged: boolean, now: number): boolean {
-  return row.pinned || waiting || unread || running || workspaceJob !== undefined || factoryWork !== undefined || isUnmerged || now - Date.parse(row.updatedAt) < INBOX_AGE_MS
+/** What the session waits for the user with, null outside "Needs you". */
+function needOf(status: SessionStatus, group: InboxGroup): string | null {
+  if (group !== "Needs you") return null
+  if (status.waiting) return "Waits for your answer"
+  return status.failed ? "The last turn failed" : `Merge failed: ${status.mergeFailure}`
+}
+
+/** What a list that holds the session's workspace adds to its status. */
+function workspaceStanding(workspace: ThreadWorkspace | null | undefined): Pick<SessionStatus, "workspaceJob" | "mergeFailure"> {
+  return workspace ? { workspaceJob: workspaceJob(workspace) ?? undefined, mergeFailure: mergeFailure(workspace) ?? undefined } : {}
+}
+
+function isInboxDue(row: SessionRow, { waiting, unread, running, workspaceJob, mergeFailure, factoryWork, hasSubagents }: SessionStatus, isUnmerged: boolean, now: number): boolean {
+  const isUnderWay = running || workspaceJob !== undefined || factoryWork !== undefined || hasSubagents === true
+  return row.pinned || waiting || unread || isUnderWay || mergeFailure !== undefined || isUnmerged || now - Date.parse(row.updatedAt) < INBOX_AGE_MS
 }
 
 const ORDER_READ_MS = 5_000
@@ -52,6 +68,7 @@ export async function inboxOrder(): Promise<SessionRow[]> {
     unmergedThreadsResource.get() ?? unmergedThreadsResource.load(signal).catch(() => []),
   ])
   const unmerged = new Set(unmergedIds)
+  const withSubagents = new Set(subagentThreadsResource.get())
   const marks = currentReadMarks()
   const factoryWorkOf = heldSupervisedWork()
   const now = Date.now()
@@ -59,7 +76,7 @@ export async function inboxOrder(): Promise<SessionRow[]> {
   for (const row of listed) {
     if (row.thread.archived) continue
     const workspace = threadWorkspaceResource(row.key).get()?.workspace
-    const status = { ...sessionStatus(row, marks[row.key]), workspaceJob: (workspace && workspaceJob(workspace)) ?? undefined, factoryWork: factoryWorkOf(row) }
+    const status = { ...sessionStatus(row, marks[row.key]), ...workspaceStanding(workspace), factoryWork: factoryWorkOf(row), hasSubagents: withSubagents.has(row.key) }
     if (isInboxDue(row, status, unmerged.has(row.key), now)) groups.get(inboxGroup(status, row.pinned))?.push(row)
   }
   return [...groups.values()].flat()
@@ -78,10 +95,10 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
   useResetOnChange(JSON.stringify([...archived]), () => setArchiving((current) => new Set([...current].filter((key) => !archived.has(key)))))
   const [error, setError] = useState("")
   // Of every session, so one whose merge began in its tab is listed too, and watched from then on
-  const jobs = useWorkspaceJobs(listed.map((row) => row.key).sort())
+  const workspaces = useHeldWorkspaces(listed.map((row) => row.key).sort())
   const unmerged = useUnmergedThreads()
   const factoryWorkOf = useSupervisedWork(listed.filter((row) => !row.thread.archived))
-  const statusOf = (row: SessionRow): SessionStatus => ({ ...(statuses.get(row.key) ?? IDLE_SESSION_STATUS), workspaceJob: jobs.get(row.key), factoryWork: factoryWorkOf(row) })
+  const statusOf = (row: SessionRow): SessionStatus => ({ ...(statuses.get(row.key) ?? IDLE_SESSION_STATUS), ...workspaceStanding(workspaces.get(row.key)), factoryWork: factoryWorkOf(row) })
   // The row whose name is being typed stays listed in the group it had: another list would remount it and lose the text
   const [renaming, setRenaming] = useState<{ key: string; group: InboxGroup } | null>(null)
   const groupOf = (row: SessionRow) => renaming?.key === row.key ? renaming.group : inboxGroup(statusOf(row), row.pinned)
@@ -126,7 +143,7 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
       return members && <section key={group} aria-label={group}>
         <h2 className="flex h-7 items-center px-2 text-xs font-medium text-ink-subtle">{group}</h2>
         <ul>
-          {members.map((row) => <InboxRow key={row.key} row={row} status={statusOf(row)} isUnmerged={unmerged.has(row.key)} now={now} isFront={piThreadOf(tab) === row.key}
+          {members.map((row) => <InboxRow key={row.key} row={row} status={statusOf(row)} need={needOf(statusOf(row), group)} workspace={workspaces.get(row.key) ?? null} isUnmerged={unmerged.has(row.key)} now={now} isFront={piThreadOf(tab) === row.key}
             project={piSessionRepository(row, repositories)?.name ?? shortPath(row.cwd)}
             onOpen={() => onOpenItem?.(threadItem(row.thread, null))} isRenaming={renaming?.key === row.key}
             onStartRename={() => setRenaming({ key: row.key, group })} onRename={(title) => rename(row, title)}
@@ -140,6 +157,9 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
 interface InboxRowProps {
   row: SessionRow
   status: SessionStatus
+  /** Why the session needs the user, on a second line. */
+  need: string | null
+  workspace: ThreadWorkspace | null
   isUnmerged: boolean
   project: string
   now: number
@@ -154,10 +174,14 @@ interface InboxRowProps {
 
 const ROW_BUTTON_CLASS = "rounded p-1 text-ink-faint transition-colors hover:text-ink"
 
-/** A session on one line, on the grid of the project tree below; rename and archive cover its end on hover and focus. */
-function InboxRow({ row, status, isUnmerged, project, now, isFront, isRenaming, onOpen, onStartRename, onRename, onEndRename, onArchive }: InboxRowProps) {
+/** A session on one line, on the grid of the project tree below, with what it needs from the user on a second; a merge shows its circle and time left. Rename and archive cover its end on hover and focus. */
+function InboxRow({ row, status, need, workspace, isUnmerged, project, now, isFront, isRenaming, onOpen, onStartRename, onRename, onEndRename, onArchive }: InboxRowProps) {
   useWatchedThreadWorkspace(row.key)
-  const mark = <PiStatusDot status={status} isSupervisor={row.thread.isSupervisor} />
+  const isMerging = workspace?.state === "landing"
+  const progress = isMerging ? workspace.gate_progress ?? null : null
+  const mark = isMerging
+    ? <span role="img" aria-label="Merging" className="flex"><LoadingCircle progress={progress} className="h-3 w-3" /></span>
+    : <PiStatusDot status={status} isSupervisor={row.thread.isSupervisor} />
   if (isRenaming) {
     return <li className="flex h-7 items-center gap-2 px-2">
       <span className="flex w-3 shrink-0 justify-center">{mark}</span>
@@ -166,11 +190,14 @@ function InboxRow({ row, status, isUnmerged, project, now, isFront, isRenaming, 
   }
   return <li className={cn("group/card relative rounded-md text-xs transition-colors hover:bg-surface-elevated hover:text-ink has-[:focus-visible]:bg-surface-elevated", isFront ? "bg-surface-elevated text-ink" : "text-ink-muted")}>
     <button onClick={onOpen} aria-current={isFront || undefined}
-      className="flex h-7 w-full min-w-0 items-center rounded-md px-2 text-left">
+      className="w-full min-w-0 rounded-md px-2 text-left">
+      <span className="flex h-7 min-w-0 items-center">
       <SessionCard density="compact" title={row.title} mark={mark} at={Date.parse(row.updatedAt)} now={now}
-        place={<>{row.pinned && <Pin role="img" aria-label="Pinned" className="mr-1 inline h-3 w-3" />}{isUnmerged && <GitBranch role="img" aria-label="Unmerged changes" className="mr-1 inline h-3 w-3" />}{project}</>} />
+        place={<>{row.pinned && <Pin role="img" aria-label="Pinned" className="mr-1 inline h-3 w-3" />}{isUnmerged && <GitBranch role="img" aria-label="Unmerged changes" className="mr-1 inline h-3 w-3" />}{progress && timeLeftMs(progress, now) !== null ? <TimeLeft progress={progress} /> : project}</>} />
+      </span>
+      {need && <span className="block truncate pb-1.5 pl-6 text-ink-subtle">{need}</span>}
     </button>
-    <span className="absolute right-1.5 top-1/2 flex -translate-y-1/2 rounded bg-surface-elevated pl-3 opacity-0 transition-opacity group-hover/card:opacity-100 group-has-[:focus-visible]/card:opacity-100">
+    <span className="absolute right-1.5 top-3.5 flex -translate-y-1/2 rounded bg-surface-elevated pl-3 opacity-0 transition-opacity group-hover/card:opacity-100 group-has-[:focus-visible]/card:opacity-100">
       <button onClick={onStartRename} aria-label={`Rename ${row.title}`} className={ROW_BUTTON_CLASS}><Pencil className="h-3 w-3" /></button>
       <button onClick={onArchive} aria-label={`Archive ${row.title}`} className={ROW_BUTTON_CLASS}><Archive className="h-3 w-3" /></button>
     </span>

@@ -45,6 +45,9 @@ Facts:
 
 - [`src/frontend/components/ui/PillPopover.tsx`](../../components/ui/PillPopover.tsx.md)
 - [`src/frontend/features/factory/panel/agentWindow.ts`](../factory/panel/agentWindow.ts.md)
+- [`src/frontend/features/threads/WorkspaceProgress.tsx`](../threads/WorkspaceProgress.tsx.md)
+- [`src/frontend/features/threads/WorkspaceSteps.tsx`](../threads/WorkspaceSteps.tsx.md)
+- [`src/frontend/features/threads/mergeSteps.ts`](../threads/mergeSteps.ts.md)
 - [`src/frontend/features/threads/threadWorkspace.ts`](../threads/threadWorkspace.ts.md)
 - [`src/frontend/features/threads/useThread.ts`](../threads/useThread.ts.md)
 - [`src/frontend/hooks/usePlainKeys.ts`](../../hooks/usePlainKeys.ts.md)
@@ -60,14 +63,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadWorkspaceControls`](#interface-ThreadWorkspaceControls) | function | ×1 | ×1 | The thread's workspace state and actions; nothing while it has no workspace or before its first read. | `src/frontend/features/pi/ThreadWorkspaceControls.tsx:95-172` |
+| [`ThreadWorkspaceControls`](#interface-ThreadWorkspaceControls) | function | ×1 | ×1 | The thread's workspace state and steps; nothing while it has no workspace or before its first read. | `src/frontend/features/pi/ThreadWorkspaceControls.tsx:69-132` |
 
 <a id="interface-ThreadWorkspaceControls"></a>
 
-**`ThreadWorkspaceControls`** · `src/frontend/features/pi/ThreadWorkspaceControls.tsx:95-172` · function · ×1 files · ×1 uses
+**`ThreadWorkspaceControls`** · `src/frontend/features/pi/ThreadWorkspaceControls.tsx:69-132` · function · ×1 files · ×1 uses
 
 ```tsx
-export function ThreadWorkspaceControls({ threadId, onDiff, onToggleDiff }: ThreadWorkspaceControlsProps)
+export function ThreadWorkspaceControls({ threadId, onToggleDiff }: ThreadWorkspaceControlsProps)
 ```
 
-The thread's workspace state and actions; nothing while it has no workspace or before its first read.
+The thread's workspace state and steps; nothing while it has no workspace or before its first read.

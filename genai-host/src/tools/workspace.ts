@@ -1,8 +1,9 @@
-// The `review_fix_merge`, `merge_now`, `hold_merge`, `resume_merge` and `request_worktree` tools of gigachad's MCP tool server:
+// The `review_fix_merge`, `report_fixes`, `merge_now`, `hold_merge`, `resume_merge` and `request_worktree` tools of gigachad's MCP tool server:
 // the agent of an interactive thread has its own workspace reviewed and merged by the factory, as the workspace menu's buttons
 // do, and asks for a worktree when it only reads the main checkout.
 // - All only ask the backend (`lib.threads.thread_workspaces`), which owns the limits and carries on after the call: a review's
 //   result comes back as injected context, a merge starts once the agent's turn ended, since it deletes its folder.
+//   `report_fixes` tells per finding of the review what became of it, for the steps the user sees above the composer.
 //   `hold_merge` stops a merge that did not start yet, for a user who objects; `resume_merge` lifts that during a review.
 //   `request_worktree` opens the worktree after the turn too and wakes the agent there with its task
 // - Granted by role `coding`; the other roles work in no workspace and lack them, factory agents never have this tool server
@@ -55,7 +56,7 @@ export const workspaceTools: ToolFactory = ({ requestBackend }) => {
       "\"rfm\" from the user is short for review, fix & merge and asks for this. " +
       "Have this session's finished work reviewed by an independent reviewer and then merged into its target branch; a merge " +
       "may deploy. Commit first. The review's result " +
-      "arrives by itself: end your turn, do not poll. Changes requested: fix the valid findings and call this again, up to the " +
+      "arrives by itself: end your turn, do not poll. Changes requested: fix the valid findings, call `report_fixes` and then this again, up to the " +
       "limit of reviews. Approved: the merge runs the gates and follows by itself after your next turn. " +
       "A task the user wants merged in several steps is one request for all of its merges: call this after each step and name " +
       "the rest in `after_merge`, with `new_worktree` true. You are woken once it landed.",
@@ -100,6 +101,40 @@ export const workspaceTools: ToolFactory = ({ requestBackend }) => {
         return `Review ${number} of ${limit} started. Its result arrives by itself: end your turn now.`;
       });
     },
+  };
+  const reportFixes: Tool = {
+    name: "report_fixes",
+    description:
+      "Tell the user what became of each finding of this session's latest review, shown beside the finding. Call it once after you " +
+      "worked through a review's findings and committed, before `review_fix_merge` or the end of your turn. Name every finding, also the rejected ones.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        summary: { type: "string", description: "What you fixed, in one short plain sentence for a busy reader." },
+        fixes: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              finding: { type: "integer", description: "The finding's number in the review's result." },
+              is_fixed: { type: "boolean", description: "false: you rejected it" },
+              note: { type: "string", description: "At most 12 plain words: what holds now that it is fixed, or why you rejected it." },
+            },
+            required: ["finding", "is_fixed", "note"],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ["summary", "fixes"],
+      additionalProperties: false,
+    },
+    call: (input, { session }) =>
+      answered(async () => {
+        const fixes = (Array.isArray(input.fixes) ? input.fixes : []) as { finding: number; is_fixed: boolean; note: string }[];
+        const body = { summary: input.summary, fixes: fixes.map(({ finding, is_fixed, note }) => ({ finding, isFixed: is_fixed, note })) };
+        await requestBackend("POST", threadPath(session, "workspace/fixes"), { body });
+        return "Reported. The user sees it beside the review.";
+      }),
   };
   const mergeNow: Tool = {
     name: "merge_now",
@@ -169,5 +204,5 @@ export const workspaceTools: ToolFactory = ({ requestBackend }) => {
       });
     },
   };
-  return [reviewFixMerge, mergeNow, holdMerge, resumeMerge, requestWorktree];
+  return [reviewFixMerge, reportFixes, mergeNow, holdMerge, resumeMerge, requestWorktree];
 };

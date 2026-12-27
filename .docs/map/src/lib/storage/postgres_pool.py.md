@@ -35,7 +35,7 @@ The process-wide PostgreSQL connection pool, and listening to a NOTIFY channel o
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`get_postgres_pool`](#interface-get_postgres_pool) | function | ×15 | ×54 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:111-125` |
+| [`get_postgres_pool`](#interface-get_postgres_pool) | function | ×15 | ×55 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:111-125` |
 | [`listen`](#interface-listen) | function | ×3 | ×4 | Listen to *channel* of the pool's database on one dedicated connection; yields the payloads committed from now on. | `src/lib/storage/postgres_pool.py:137-144` |
 | [`close_postgres_pool`](#interface-close_postgres_pool) | function | ×1 | ×1 | Release database connections during backend shutdown. | `src/lib/storage/postgres_pool.py:128-133` |
 | [`COMMENTS_AND_STRINGS`](#interface-COMMENTS_AND_STRINGS) | constant | ×0 | ×0 |  | `src/lib/storage/postgres_pool.py:32` |
@@ -45,7 +45,7 @@ The process-wide PostgreSQL connection pool, and listening to a NOTIFY channel o
 
 <a id="interface-get_postgres_pool"></a>
 
-**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:111-125` · function · ×15 files · ×54 uses
+**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:111-125` · function · ×15 files · ×55 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool

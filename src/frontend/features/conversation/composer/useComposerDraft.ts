@@ -5,10 +5,12 @@
 "use client"
 
 import { useCallback, useState, useSyncExternalStore, type SetStateAction } from "react"
+import type { Attachment } from "@/lib/domain/types"
 import { readStorageOrMemory, writeStorageOrMemory } from "@/lib/storage"
 import { clearComments, commentsFor, moveComments } from "@/components/content/passages/commentStore"
 import { commentsMessage } from "@/components/content/passages/passage"
 import { clearChips, moveChips, stagedChips, withChips } from "./composerChips"
+import { clearDraftAttachments, moveDraftAttachments } from "./useDraftAttachments"
 
 const DRAFT_STORAGE_PREFIX = "gigachad:draft:"
 
@@ -43,10 +45,11 @@ export function tabDraftKey(tabId: string, projectSlug: string | null, historyFi
   return historyFile ? `chat:${projectSlug ?? ""}:${historyFile}` : newChatDraftKey(tabId)
 }
 
-/** Drop the stored draft, chips and comments of `draftKey`, e.g. a new chat's once its tab is closed. */
+/** Drop the stored draft, chips, attachments and comments of `draftKey`, e.g. a new chat's once its tab is closed. */
 export function forgetComposerDraft(draftKey: string): void {
   writeDraft(`${DRAFT_STORAGE_PREFIX}${draftKey}`, "")
   clearChips(draftKey)
+  clearDraftAttachments(draftKey)
   clearComments(draftKey)
 }
 
@@ -56,13 +59,14 @@ export function appendComposerDraft(draftKey: string, text: string): void {
   writeDraft(storageKey, [readDraft(storageKey), text].filter(Boolean).join("\n\n"))
 }
 
-/** Move the unsent text, chips and comments of `from` behind those of `to`, e.g. when a new chat gets its file. */
-export function moveComposerDraft(from: string, to: string): void {
+/** Move the unsent text, chips, attachments and comments of `from` behind those of `to`, e.g. when a new chat gets its file. Attachments `fitting` leaves out are dropped: not every composer can send what another took. */
+export function moveComposerDraft(from: string, to: string, fitting?: (attachments: Attachment[]) => Attachment[]): void {
   if (from === to) return
   const source = `${DRAFT_STORAGE_PREFIX}${from}`
   appendComposerDraft(to, readDraft(source))
   writeDraft(source, "")
   moveChips(from, to)
+  moveDraftAttachments(from, to, fitting)
   moveComments(from, to)
 }
 
