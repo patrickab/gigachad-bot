@@ -45,16 +45,16 @@ A reader can ask for the index of all directories, or for single paths at three 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`DirectoryMapView`](views/types.ts.md#interface-DirectoryMapView) | interface | ×4 | ×4 |  | `packages/memory-store/ts/repo_map/views/types.ts:68-80` |
-| [`directoryMapViewOf`](views/views.ts.md#interface-directoryMapViewOf) | function | ×4 | ×3 | The view of `directory` at `detail`, full only from the whole snapshot; unknown when it is no directory of the read. | `packages/memory-store/ts/repo_map/views/views.ts:126-130` |
+| [`directoryMapViewOf`](views/views.ts.md#interface-directoryMapViewOf) | function | ×4 | ×3 | The view of `directory` at `detail`, full only from the whole snapshot; unknown when it is no directory of the read. | `packages/memory-store/ts/repo_map/views/views.ts:132-136` |
 | [`DirectoryFull`](views/types.ts.md#interface-DirectoryFull) | interface | ×3 | ×5 |  | `packages/memory-store/ts/repo_map/views/types.ts:54-66` |
 | [`FileMapView`](views/types.ts.md#interface-FileMapView) | interface | ×2 | ×1 |  | `packages/memory-store/ts/repo_map/views/types.ts:38-52` |
 | [`IndexDirectory`](views/types.ts.md#interface-IndexDirectory) | interface | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/views/types.ts:23-31` |
 | [`IndexFile`](views/types.ts.md#interface-IndexFile) | interface | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/views/types.ts:15-21` |
 | [`MapViewEntry`](views/types.ts.md#interface-MapViewEntry) | type | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/views/types.ts:88` |
 | [`MapViewRequest`](views/types.ts.md#interface-MapViewRequest) | type | ×2 | ×1 |  | `packages/memory-store/ts/repo_map/views/types.ts:90` |
-| [`interfacesOfFile`](views/views.ts.md#interface-interfacesOfFile) | function | ×2 | ×2 | The rows of the file `path`, most imported first, then by name. | `packages/memory-store/ts/repo_map/views/views.ts:146-149` |
+| [`interfacesOfFile`](views/views.ts.md#interface-interfacesOfFile) | function | ×2 | ×2 | The rows of the file `path`, most imported first, then by name. | `packages/memory-store/ts/repo_map/views/views.ts:152-155` |
 | [`readMapViews`](views/views.ts.md#interface-readMapViews) | function | ×2 | ×1 | One entry per requested path, in request order; a path that is no directory (resp. file) of the map is unknown. | `packages/memory-store/ts/repo_map/views/views.ts:54-58` |
-| [`renderMapViews`](views/render.ts.md#interface-renderMapViews) | function | ×2 | ×1 | Each entry in order, separated by a blank line; each shows exactly what its detail level holds. | `packages/memory-store/ts/repo_map/views/render.ts:215-217` |
+| [`renderMapViews`](views/render.ts.md#interface-renderMapViews) | function | ×2 | ×1 | Each entry in order, separated by a blank line; each shows exactly what its detail level holds. | `packages/memory-store/ts/repo_map/views/render.ts:222-224` |
 | [`repositoryIndexOf`](views/views.ts.md#interface-repositoryIndexOf) | function | ×2 | ×1 | Every directory of the read, sorted by path; with `files`, which needs the whole snapshot, each with its own files. | `packages/memory-store/ts/repo_map/views/views.ts:114` |
 | [`DirectoryState`](views/types.ts.md#interface-DirectoryState) | type | ×1 | ×0 | State of a directory's overview: unexplored = none written; stale = Overview.stale non-empty; else current. | `packages/memory-store/ts/repo_map/views/types.ts:11` |
 | [`MapDetail`](views/types.ts.md#interface-MapDetail) | type | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/views/types.ts:13` |
@@ -62,10 +62,11 @@ A reader can ask for the index of all directories, or for single paths at three 
 | [`UnknownMapPath`](views/types.ts.md#interface-UnknownMapPath) | interface | ×1 | ×0 | A path of the request that is no directory (resp. file) of the map at the read. | `packages/memory-store/ts/repo_map/views/types.ts:83-86` |
 | [`directoryStateOf`](views/views.ts.md#interface-directoryStateOf) | function | ×1 | ×1 | The state of a directory by its overview; the one home of this rule. | `packages/memory-store/ts/repo_map/views/views.ts:108-111` |
 | [`fullFileMapViewOf`](views/views.ts.md#interface-fullFileMapViewOf) | function | ×1 | ×1 | The full view of the file `noteRead` reads, with its rows among `interfaces`. | `packages/memory-store/ts/repo_map/views/views.ts:83-85` |
-| [`interfaceLocation`](views/render.ts.md#interface-interfaceLocation) | function | ×1 | ×2 | Where a row is defined: `&lt;path>:&lt;start>-&lt;end>` across lines, `&lt;path>:&lt;line>` on one, `&lt;path>` without a line; also the… | `packages/memory-store/ts/repo_map/views/render.ts:126-130` |
+| [`interfaceLocation`](views/render.ts.md#interface-interfaceLocation) | function | ×1 | ×2 | Where a row is defined: `&lt;path>:&lt;start>-&lt;end>` across lines, `&lt;path>:&lt;line>` on one, `&lt;path>` without a line; also the… | `packages/memory-store/ts/repo_map/views/render.ts:133-137` |
 | [`readRepositoryIndex`](views/views.ts.md#interface-readRepositoryIndex) | function | ×1 | ×0 | The repository's directories, each with state and summary, optionally with its own files. | `packages/memory-store/ts/repo_map/views/views.ts:44-51` |
-| [`renderOverview`](views/render.ts.md#interface-renderOverview) | function | ×1 | ×0 | A directory's whole overview under its name and summary line. | `packages/memory-store/ts/repo_map/views/render.ts:181-184` |
-| [`renderRepositoryIndex`](views/render.ts.md#interface-renderRepositoryIndex) | function | ×1 | ×0 | The index as a tree: the root first, each directory under its parent, its own files right below it. | `packages/memory-store/ts/repo_map/views/render.ts:117-120` |
+| [`renderOverview`](views/render.ts.md#interface-renderOverview) | function | ×1 | ×0 | A directory's whole overview under its name and summary line. | `packages/memory-store/ts/repo_map/views/render.ts:188-191` |
+| [`renderRepositoryIndex`](views/render.ts.md#interface-renderRepositoryIndex) | function | ×1 | ×0 | The index as a tree: its top directory first, named by its full path, each directory under its parent, its own files… | `packages/memory-store/ts/repo_map/views/render.ts:123-127` |
+| [`subtreeIndexOf`](views/views.ts.md#interface-subtreeIndexOf) | function | ×1 | ×0 | `index` cut down to `directory` and the directories below it; unknown when it is no directory of the index. | `packages/memory-store/ts/repo_map/views/views.ts:126-129` |
 
 **`DirectoryMapView`** · `packages/memory-store/ts/repo_map/views/types.ts:68-80` · interface · ×4 files · ×4 uses
 
@@ -73,7 +74,7 @@ A reader can ask for the index of all directories, or for single paths at three 
 export interface DirectoryMapView
 ```
 
-**`directoryMapViewOf`** · `packages/memory-store/ts/repo_map/views/views.ts:126-130` · function · ×4 files · ×3 uses
+**`directoryMapViewOf`** · `packages/memory-store/ts/repo_map/views/views.ts:132-136` · function · ×4 files · ×3 uses
 
 ```ts
 export function directoryMapViewOf(
@@ -121,7 +122,7 @@ export type MapViewEntry
 export type MapViewRequest
 ```
 
-**`interfacesOfFile`** · `packages/memory-store/ts/repo_map/views/views.ts:146-149` · function · ×2 files · ×2 uses
+**`interfacesOfFile`** · `packages/memory-store/ts/repo_map/views/views.ts:152-155` · function · ×2 files · ×2 uses
 
 ```ts
 export function interfacesOfFile(interfaces: readonly FileInterface[], path: string): FileInterface[]
@@ -137,7 +138,7 @@ export async function readMapViews(repositoryDir: string, request: MapViewReques
 
 One entry per requested path, in request order; a path that is no directory (resp. file) of the map is unknown.
 
-**`renderMapViews`** · `packages/memory-store/ts/repo_map/views/render.ts:215-217` · function · ×2 files · ×1 uses
+**`renderMapViews`** · `packages/memory-store/ts/repo_map/views/render.ts:222-224` · function · ×2 files · ×1 uses
 
 ```ts
 export function renderMapViews(entries: MapViewEntry[]): string
@@ -197,7 +198,7 @@ export function fullFileMapViewOf(noteRead: NoteRead, interfaces: readonly FileI
 
 The full view of the file `noteRead` reads, with its rows among `interfaces`.
 
-**`interfaceLocation`** · `packages/memory-store/ts/repo_map/views/render.ts:126-130` · function · ×1 files · ×2 uses
+**`interfaceLocation`** · `packages/memory-store/ts/repo_map/views/render.ts:133-137` · function · ×1 files · ×2 uses
 
 ```ts
 export function interfaceLocation(row: Pick<FileInterface, "path" | "line" | "endLine">): string
@@ -216,7 +217,7 @@ export async function readRepositoryIndex(
 
 The repository's directories, each with state and summary, optionally with its own files.
 
-**`renderOverview`** · `packages/memory-store/ts/repo_map/views/render.ts:181-184` · function · ×1 files · ×0 uses
+**`renderOverview`** · `packages/memory-store/ts/repo_map/views/render.ts:188-191` · function · ×1 files · ×0 uses
 
 ```ts
 export function renderOverview(directory: DirectoryPath, overview: Overview): string
@@ -224,10 +225,19 @@ export function renderOverview(directory: DirectoryPath, overview: Overview): st
 
 A directory's whole overview under its name and summary line.
 
-**`renderRepositoryIndex`** · `packages/memory-store/ts/repo_map/views/render.ts:117-120` · function · ×1 files · ×0 uses
+**`renderRepositoryIndex`** · `packages/memory-store/ts/repo_map/views/render.ts:123-127` · function · ×1 files · ×0 uses
 
 ```ts
 export function renderRepositoryIndex(index: RepositoryIndex): string
 ```
 
-The index as a tree: the root first, each directory under its parent, its own files right below it.
+The index as a tree: its top directory first, named by its full path, each directory under its parent, its own files
+right below it. The top is the root, or the directory a subtree starts at.
+
+**`subtreeIndexOf`** · `packages/memory-store/ts/repo_map/views/views.ts:126-129` · function · ×1 files · ×0 uses
+
+```ts
+export function subtreeIndexOf(index: RepositoryIndex, directory: DirectoryPath): RepositoryIndex | UnknownMapPath
+```
+
+`index` cut down to `directory` and the directories below it; unknown when it is no directory of the index.

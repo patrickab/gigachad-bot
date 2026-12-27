@@ -170,10 +170,10 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`useLaunchHarness`](pi/PiTab.tsx.md#interface-useLaunchHarness) | function | ×1 | ×1 | The harness and model a new thread starts on, picked in the model dropdown's Manage models. | `src/frontend/features/pi/PiTab.tsx:98-117` |
 | [`usePiSidebar`](pi/usePiSidebar.tsx.md#interface-usePiSidebar) | function | ×1 | ×1 | Sidebar rows for Pi coding sessions. Workbench `document` chats stay with their file (G5). | `src/frontend/features/pi/usePiSidebar.tsx:84-169` |
 | [`usePiThreadUnread`](pi/usePiSidebar.tsx.md#interface-usePiThreadUnread) | function | ×1 | ×1 | Whether thread `threadId` changed since the user last read it; false for null. | `src/frontend/features/pi/usePiSidebar.tsx:58-60` |
-| [`usePreviewControl`](pi/useWorkspacePreview.ts.md#interface-usePreviewControl) | function | ×1 | ×1 | Starting and stopping the thread's preview for the user. | `src/frontend/features/pi/useWorkspacePreview.ts:51-71` |
+| [`usePreviewControl`](pi/useWorkspacePreview.ts.md#interface-usePreviewControl) | function | ×1 | ×1 | Starting and stopping the thread's preview for the user. | `src/frontend/features/pi/useWorkspacePreview.ts:80-133` |
 | [`useThreadWork`](pi/useThreadWork.ts.md#interface-useThreadWork) | function | ×1 | ×1 | The factory work recorded under any id of thread `threadId`; empty for a thread that supervises none. | `src/frontend/features/pi/useThreadWork.ts:75-91` |
 | [`useUnmergedConfirmation`](pi/useUnmergedConfirmation.tsx.md#interface-useUnmergedConfirmation) | function | ×1 | ×1 |  | `src/frontend/features/pi/useUnmergedConfirmation.tsx:12-45` |
-| [`useWorkspacePreview`](pi/useWorkspacePreview.ts.md#interface-useWorkspacePreview) | function | ×1 | ×1 | The thread's preview, kept running while `isInView`; undefined until the workspace is read (`readError` says why that… | `src/frontend/features/pi/useWorkspacePreview.ts:74-83` |
+| [`useWorkspacePreview`](pi/useWorkspacePreview.ts.md#interface-useWorkspacePreview) | function | ×1 | ×1 | The thread's preview, kept running while `isInView`; undefined until the workspace is read (`readError` says why that… | `src/frontend/features/pi/useWorkspacePreview.ts:136-145` |
 
 **`PiInsertion`** · `src/frontend/features/pi/PiComposer.tsx:114-120` · interface · ×4 files · ×5 uses
 
@@ -537,7 +537,7 @@ export function usePiThreadUnread(threadId: string | null): boolean
 
 Whether thread `threadId` changed since the user last read it; false for null.
 
-**`usePreviewControl`** · `src/frontend/features/pi/useWorkspacePreview.ts:51-71` · function · ×1 files · ×1 uses
+**`usePreviewControl`** · `src/frontend/features/pi/useWorkspacePreview.ts:80-133` · function · ×1 files · ×1 uses
 
 ```ts
 export function usePreviewControl(threadId: string): PreviewControl
@@ -563,7 +563,7 @@ export function useUnmergedConfirmation(): {
 }
 ```
 
-**`useWorkspacePreview`** · `src/frontend/features/pi/useWorkspacePreview.ts:74-83` · function · ×1 files · ×1 uses
+**`useWorkspacePreview`** · `src/frontend/features/pi/useWorkspacePreview.ts:136-145` · function · ×1 files · ×1 uses
 
 ```ts
 export function useWorkspacePreview(threadId: string, isInView: boolean): { preview: WorkspacePreview | null | undefined; readError: string | null }

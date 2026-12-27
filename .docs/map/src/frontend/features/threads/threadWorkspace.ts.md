@@ -52,7 +52,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadWorkspaceState`](#interface-useThreadWorkspaceState) | function | ×6 | ×6 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:16-20` |
+| [`useThreadWorkspaceState`](#interface-useThreadWorkspaceState) | function | ×6 | ×7 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:16-20` |
 | [`ACTION_LABELS`](#interface-ACTION_LABELS) | constant | ×2 | ×4 |  | `src/frontend/features/threads/threadWorkspace.ts:75` |
 | [`ACTION_REQUESTS`](#interface-ACTION_REQUESTS) | constant | ×2 | ×2 |  | `src/frontend/features/threads/threadWorkspace.ts:70-73` |
 | [`LANDING_FAILURES`](#interface-LANDING_FAILURES) | constant | ×2 | ×2 | Why a landing failed, by the factory's `last_land.reason`. | `src/frontend/features/threads/threadWorkspace.ts:78-84` |
@@ -67,7 +67,7 @@ Facts:
 
 <a id="interface-useThreadWorkspaceState"></a>
 
-**`useThreadWorkspaceState`** · `src/frontend/features/threads/threadWorkspace.ts:16-20` · function · ×6 files · ×6 uses
+**`useThreadWorkspaceState`** · `src/frontend/features/threads/threadWorkspace.ts:16-20` · function · ×6 files · ×7 uses
 
 ```ts
 export function useThreadWorkspaceState(threadId: string): { state: ThreadWorkspaceState | null; error: string | null }

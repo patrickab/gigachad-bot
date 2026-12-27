@@ -49,13 +49,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BrowserView`](#interface-BrowserView) | interface | ×1 | ×3 | What the browser panel shows and does. | `src/frontend/features/pi/useThreadBrowser.tsx:29-45` |
+| [`BrowserView`](#interface-BrowserView) | interface | ×1 | ×2 | What the browser panel shows and does. | `src/frontend/features/pi/useThreadBrowser.tsx:29-45` |
 | [`DeviceSize`](#interface-DeviceSize) | interface | ×1 | ×8 |  | `src/frontend/features/pi/useThreadBrowser.tsx:23-26` |
-| [`useThreadBrowser`](#interface-useThreadBrowser) | function | ×1 | ×1 | The thread's browser for the file panel: its tab while open and its button. | `src/frontend/features/pi/useThreadBrowser.tsx:168-174` |
+| [`useThreadBrowser`](#interface-useThreadBrowser) | function | ×1 | ×1 | The thread's browser for the file panel: its tab while open and its button. | `src/frontend/features/pi/useThreadBrowser.tsx:171-177` |
 
 <a id="interface-BrowserView"></a>
 
-**`BrowserView`** · `src/frontend/features/pi/useThreadBrowser.tsx:29-45` · interface · ×1 files · ×3 uses
+**`BrowserView`** · `src/frontend/features/pi/useThreadBrowser.tsx:29-45` · interface · ×1 files · ×2 uses
 
 ```tsx
 export interface BrowserView
@@ -73,10 +73,10 @@ export interface DeviceSize
 
 <a id="interface-useThreadBrowser"></a>
 
-**`useThreadBrowser`** · `src/frontend/features/pi/useThreadBrowser.tsx:168-174` · function · ×1 files · ×1 uses
+**`useThreadBrowser`** · `src/frontend/features/pi/useThreadBrowser.tsx:171-177` · function · ×1 files · ×1 uses
 
 ```tsx
-export function useThreadBrowser(threadId: string): ReactNode
+export function useThreadBrowser(threadId: string, pageButton?: PageButton): ReactNode
 ```
 
 The thread's browser for the file panel: its tab while open and its button.

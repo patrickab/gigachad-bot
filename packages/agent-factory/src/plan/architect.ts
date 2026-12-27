@@ -28,7 +28,7 @@ import { readPlanState } from "./plan-state.ts";
 import { type Job, type JobKind, startJob } from "../base/job.ts";
 import { isBusy } from "../base/util.ts";
 import { compose } from "../agents/context-launcher.ts";
-import { deliveredUses, goalMapWithFiles } from "../agents/context-map.ts";
+import { deliveredUses, goalMap } from "../agents/context-map.ts";
 import { recordMapUse } from "../agents/map-use.ts";
 import type { Json } from "harness-bridge";
 import { Log, record } from "memory-store";
@@ -137,7 +137,7 @@ async function contractsSection(store: string): Promise<string[]> {
 
 /** The architect's brief in `worktree`; the overviews its map holds are recorded for the session `sessionId`. */
 async function architectBrief(input: ArchitectInput, worktree: string, sessionId: string): Promise<ComposedPrompt> {
-  const map = await goalMapWithFiles(worktree, input.planDocument);
+  const map = await goalMap(worktree, input.planDocument);
   await recordMapUse(input.plan, deliveredUses(map.delivered, "architect", sessionId));
   const context = await compose("architect", {
     root: worktree,
