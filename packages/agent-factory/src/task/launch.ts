@@ -53,7 +53,7 @@ export async function localBranchExists(repo: string, branch: string): Promise<b
 export async function requireTarget(repo: string, branch: string): Promise<void> {
   if (!(await localBranchExists(repo, branch))) throw new FactoryError("not_found", `${repo} has no local branch ${branch}`);
   if ((await runCommand(["git", "cat-file", "-e", `refs/heads/${branch}:factory.yaml`], { cwd: repo })).exitCode !== 0) {
-    throw new FactoryError("refused", `${repo}: branch ${branch} has no factory.yaml (write one with /factory init or the config.write action, and commit it)`);
+    throw new FactoryError("refused", `${repo}: branch ${branch} has no factory.yaml (write one with /factory init or the config.save action)`, { noWorktree: "unconfigured" });
   }
 }
 

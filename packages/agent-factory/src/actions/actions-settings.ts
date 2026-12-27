@@ -2,16 +2,17 @@
  * The settings namespace: what a repository is set up with: models, repositories, branches, settings, `factory.yaml`.
  * - A repo's settings live in the `settings` section of its `factory.yaml` on its default branch (`config.ts`):
  *   `settings.get` reads them there; `settings.set` stays declared for clients that read its params, and refuses
- * - `config.write` checks the text before it writes it, and never commits
+ * - `config.write` checks the text before it writes it, and never commits; `config.form` and `config.save` are the setup form,
+ *   whose save commits (`config-form.ts`)
  */
 import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { arr, bool, opt, str } from "harness-bridge/schema";
+import { arr, bool, obj, opt, str, unknown } from "harness-bridge/schema";
 import { renderChangelog } from "memory-store/changelog";
 import { repoStoreName } from "memory-store/repo-map";
-import { action, namespace, primaryOf, REPO } from "./action.ts";
-import type { SettingsSource, StoredSettings } from "../answers.ts";
+import { action, namespace, primaryOf, primaryWithCheckout, REPO } from "./action.ts";
+import type { FormChange, SettingsSource, StoredSettings } from "../answers.ts";
 import { fenced } from "../views/cards.ts";
 import { card, type CardRow } from "../base/card.ts";
 import { parseFactoryYaml, committedSettings } from "../base/config.ts";
@@ -22,6 +23,7 @@ import { runCommand } from "../base/run.ts";
 import { registeredRepos, registerRepo } from "../base/home.ts";
 import { resolveSettings, settingsSchema } from "../base/settings.ts";
 import type { ResolvedSettings } from "../answers.ts";
+import { committedText, readForm, saveForm } from "../workspace/config-form.ts";
 import { errorText, FactoryError, ifMissing, plural } from "../base/util.ts";
 
 type SettingsAnswer = { stored: StoredSettings; resolved: ResolvedSettings; defaults: ResolvedSettings; source: SettingsSource | null };
@@ -152,22 +154,50 @@ export const SETTINGS = namespace({
     "config.get": action({
       summary: "The repository's factory.yaml, or a draft when it has none",
       help: [
-        "- Reads `factory.yaml` of the primary checkout's working copy",
+        "- Reads `factory.yaml` of the primary checkout's working copy, or where that has none the one committed on the default branch",
         "- Answers `{exists, text, draft, source}`: with a file `text` holds it; without one `draft` holds a drafted factory.yaml and `source` what it was drafted from",
       ].join("\n"),
       params: { repo: REPO },
       mutates: false,
       run: async (params, { cwd }) => {
         const repo = await primaryOf(params.repo, cwd);
-        const text = await ifMissing(readFile(join(repo, "factory.yaml"), "utf8"), null);
+        const text = await ifMissing(readFile(join(repo, "factory.yaml"), "utf8"), null) ?? (await committedText(repo));
         if (text !== null) return { exists: true, text, draft: null, source: [] };
         const draft = initDraft(repo);
         return { exists: false, text: null, draft: draft.text, source: draft.source === "" ? [] : [draft.source] };
       },
       view: (result) =>
         result.exists
-          ? card("action", "quiet", "factory.yaml", { rows: [{ label: "from", text: "working copy" }], text: fenced(result.text, "yaml") })
+          ? card("action", "quiet", "factory.yaml", { text: fenced(result.text, "yaml") })
           : card("action", "quiet", "no factory.yaml: a draft", { rows: result.source.length > 0 ? [{ label: "from", text: result.source.join(", ") }] : [], text: fenced(result.draft, "yaml") }),
+    }),
+    "config.form": action({
+      summary: "The setup form of the repository's factory.yaml: every key with its value, default and explanation",
+      help: [
+        "- `repo` need not be registered",
+        "- Answers `{repo, exists, branch, text, values, fields, sections, hasUncommitted, unpushed, blocked}`: `text` the file or a draft of one, `fields` `{path, title, help, group, control, choices?, isMain?, default}[]`, `unpushed` the commits a push would take along, `blocked` why config.save would refuse",
+      ].join("\n"),
+      params: { repo: REPO },
+      mutates: false,
+      run: async (params, { cwd }) => readForm(await primaryWithCheckout(params.repo, cwd)),
+      view: (result) => card("action", "quiet", result.exists ? "factory.yaml" : "no factory.yaml: a draft", { text: fenced(result.text, "yaml") }),
+    }),
+    "config.save": action({
+      summary: "Change values of the repository's factory.yaml and commit that file alone on the default branch",
+      help: [
+        "- `text`: the text config.form answered; `changes`: `{path, value}` or, for a whole section, `{path, yaml}`; a null `value` takes the key out. Comments and other keys stay",
+        "- Registers the repository; pushes nothing; other changes in the checkout, staged ones included, stay as they are",
+        "- Answers `{repo, branch, commit}`",
+        "- Refused: invalid with detail `{field}` for a wrong value; refused when the file changed since config.form or the default branch cannot be committed to",
+      ].join("\n"),
+      params: {
+        repo: REPO,
+        text: str({ description: "The text config.form answered" }),
+        changes: arr(obj({ path: arr(str(), { minItems: 1 }), value: opt(unknown()), yaml: opt(str()) }), { description: "The changed values, each by its path in the file" }),
+      },
+      mutates: true,
+      run: async (params, { cwd }) => saveForm(await primaryWithCheckout(params.repo, cwd), params.text, params.changes as FormChange[]),
+      view: (result) => card("action", "quiet", `factory.yaml committed on ${result.branch} (${result.commit.slice(0, 7)})`),
     }),
     "config.write": action({
       summary: "Check factory.yaml text and write it into a registered repository's checkout",

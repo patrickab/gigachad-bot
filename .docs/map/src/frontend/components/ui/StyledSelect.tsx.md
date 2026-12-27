@@ -37,6 +37,7 @@ Facts:
 - [`src/frontend/features/factory/FactorySettingsDialog.tsx`](../../features/factory/FactorySettingsDialog.tsx.md)
 - [`src/frontend/features/factory/NewTaskDialog.tsx`](../../features/factory/NewTaskDialog.tsx.md)
 - [`src/frontend/features/factory/panel/WaveAnalytics.tsx`](../../features/factory/panel/WaveAnalytics.tsx.md)
+- [`src/frontend/features/factory/panel/setup/FactorySetupForm.tsx`](../../features/factory/panel/setup/FactorySetupForm.tsx.md)
 - [`src/frontend/features/navigation/UsageDashboard.tsx`](../../features/navigation/UsageDashboard.tsx.md)
 - [`src/frontend/features/pi/findings/FindingSections.tsx`](../../features/pi/findings/FindingSections.tsx.md)
 - [`src/frontend/features/schedules/TaskForm.tsx`](../../features/schedules/TaskForm.tsx.md)
@@ -48,11 +49,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StyledSelect`](#interface-StyledSelect) | function | ×12 | ×20 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:27-77` |
+| [`StyledSelect`](#interface-StyledSelect) | function | ×13 | ×21 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:27-77` |
 
 <a id="interface-StyledSelect"></a>
 
-**`StyledSelect`** · `src/frontend/components/ui/StyledSelect.tsx:27-77` · function · ×12 files · ×20 uses
+**`StyledSelect`** · `src/frontend/components/ui/StyledSelect.tsx:27-77` · function · ×13 files · ×21 uses
 
 ```tsx
 export function StyledSelect({ options, value, onChange, ariaLabel = "Select option", variant = "box", className, disabled = false, quiet = false }: StyledSelectProps)

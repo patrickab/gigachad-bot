@@ -42,6 +42,7 @@ Facts:
 - [`src/lib/content/project_rename.py`](lib/content/project_rename.py.md)
 - [`src/lib/content/references.py`](lib/content/references.py.md)
 - [`src/lib/factory_client/factory_changes.py`](lib/factory_client/factory_changes.py.md)
+- [`src/lib/factory_client/mounted_repositories.py`](lib/factory_client/mounted_repositories.py.md)
 - [`src/lib/foundation/file_lock.py`](lib/foundation/file_lock.py.md)
 - [`src/lib/foundation/heavy_jobs.py`](lib/foundation/heavy_jobs.py.md)
 - [`src/lib/host_files/host_access.py`](lib/host_files/host_access.py.md)
@@ -72,9 +73,9 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`pi_agent_dir`](#interface-pi_agent_dir) | function | ×7 | ×9 | Pi's agent folder, `PI_CODING_AGENT_DIR` or `~/.pi/agent`, resolved on every call. | `src/config.py:28-30` |
 | [`state_dir`](#interface-state_dir) | function | ×7 | ×10 | Gigachad's state directory under `XDG_STATE_HOME`, resolved on every call. | `src/config.py:23-25` |
+| [`is_preview`](#interface-is_preview) | function | ×4 | ×6 | Whether this backend runs in a preview, beside the instance that owns the real state. | `src/config.py:64-66` |
 | [`APP_ORIGINS`](#interface-APP_ORIGINS) | constant | ×3 | ×3 |  | `src/config.py:78` |
 | [`CORS_ORIGINS`](#interface-CORS_ORIGINS) | constant | ×3 | ×7 |  | `src/config.py:20` |
-| [`is_preview`](#interface-is_preview) | function | ×3 | ×5 | Whether this backend runs in a preview, beside the instance that owns the real state. | `src/config.py:64-66` |
 | [`memory_store_root`](#interface-memory_store_root) | function | ×3 | ×3 | The memory store's folder, `MEMORY_STORE_ROOT` or `~/.pi/memory_store`, resolved on every call. | `src/config.py:33-35` |
 | [`DOCUMENTS`](#interface-DOCUMENTS) | constant | ×2 | ×3 |  | `src/config.py:13` |
 | [`OLLAMA_BASE_URL`](#interface-OLLAMA_BASE_URL) | constant | ×2 | ×4 |  | `src/config.py:95` |
@@ -112,6 +113,16 @@ def state_dir() -> Path
 
 Gigachad's state directory under `XDG_STATE_HOME`, resolved on every call.
 
+<a id="interface-is_preview"></a>
+
+**`is_preview`** · `src/config.py:64-66` · function · ×4 files · ×6 uses
+
+```python
+def is_preview() -> bool
+```
+
+Whether this backend runs in a preview, beside the instance that owns the real state.
+
 <a id="interface-APP_ORIGINS"></a>
 
 **`APP_ORIGINS`** · `src/config.py:78` · constant · ×3 files · ×3 uses
@@ -127,16 +138,6 @@ APP_ORIGINS
 ```python
 CORS_ORIGINS
 ```
-
-<a id="interface-is_preview"></a>
-
-**`is_preview`** · `src/config.py:64-66` · function · ×3 files · ×5 uses
-
-```python
-def is_preview() -> bool
-```
-
-Whether this backend runs in a preview, beside the instance that owns the real state.
 
 <a id="interface-memory_store_root"></a>
 

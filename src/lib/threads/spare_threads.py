@@ -200,17 +200,19 @@ async def _claim(
     try:
         config = await asyncio.to_thread(configs.get, spare.thread_id)
         agent = AgentRef(id=place.agent) if place.agent else None
-        resolution, summary, workspace = await asyncio.gather(
+        resolution, summary, workspace, targets = await asyncio.gather(
             engine.resolve(Path(place.cwd), place.role, Deviations.of_model(place.model), agent),
             engine.get_thread(spare.thread_id),
             thread_workspaces.workspace_of(pool, spare.thread_id),
+            _targets_of(spare),
         )
         is_same_setup = (
             config is not None
             and config.agent == resolution.agent
-            # Not whether it has a workspace: a folder in no registered repository gets none though its role asks for one
+            # Not whether it has a workspace: a repository without a setup gives none though its role asks for one
             and resolution.worktree == spare.asks_worktree
             and _is_untouched(summary, workspace)
+            and _fits_worktrees(workspace, targets)
         )
         is_current = is_same_setup and await asyncio.to_thread(
             _has_current_instructions, spare, Path(summary.cwd), workspace
@@ -230,6 +232,19 @@ async def _claim(
         return None
     await asyncio.to_thread(ThreadOwners(pool, place.user_id).reveal_spare, spare.thread_id)
     return user_threads.with_record(thread, config)
+
+
+async def _targets_of(spare: _Spare) -> factory_workspaces.WorkspaceTargets | None:
+    return await thread_workspaces.workspace_targets(Path(spare.place.cwd)) if spare.asks_worktree else None
+
+
+def _fits_worktrees(workspace: ThreadWorkspace | None, targets: factory_workspaces.WorkspaceTargets | None) -> bool:
+    """Whether a new thread would have a workspace or none as the spare does: the user may have changed the setup since it started."""
+    if targets is None:
+        return True
+    if workspace is not None:
+        return targets.no_worktree != "off"  # without a setup on the default branch a picked one still gives worktrees
+    return targets.current is None or targets.no_worktree is not None
 
 
 def _is_untouched(thread: engine.ThreadSummary, workspace: ThreadWorkspace | None) -> bool:

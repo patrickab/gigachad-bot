@@ -571,6 +571,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── wave-views.ts                 Builds what clients see of a wave: its stage, tasks, agents, cost, allowed actions and whether it needs attention.
 │   │   │   │   └── wave-wait.ts                  Lets a supervisor wait until chosen tasks, waves, gate proofs or workspaces are finished or need attention.
 │   │   │   └── workspace/                        Gives agents outside the factory a long-lived branch and folder, keeps it current, reviews it and lands it.
+│   │   │       ├── config-form.ts                The setup form of a repository's `factory.yaml`: what it shows (`readForm`) and what saving does (`saveForm`).
 │   │   │       ├── runner-test-kit.ts            Test helper that runs the factory's background processes inside the test process, so tests need not boot them.
 │   │   │       ├── target-moved-runner.ts        Background process started when a branch moved; syncs the plans, waves and workspaces that build on it.
 │   │   │       ├── workspace-full-run.ts         Runs the repository's full checks after a workspace landed and starts a repair task when they fail.
@@ -1403,6 +1404,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       │   ├── markdownDraft.ts          The markdown editing setup shared by the message box and the in-place editing of rendered text.
 │   │   │       │   ├── markdownEditing.ts        Typing aids for the message draft: list continuation and indenting, bracket pairs, wrapping and code fences.
 │   │   │       │   └── markdownLanguage.ts       The markdown language of the draft fields, which loads the grammar of a code fence or HTML tag only when one appears.
+│   │   │       ├── controlClasses.ts             Class strings of form controls, shared so that they keep one shape.
 │   │   │       ├── file-tree/                    The shared tree widget for projects, files, sessions and diffs, with its open branches and in-place renaming.
 │   │   │       │   ├── FileTree.tsx              The app's shared tree of projects, files, sessions and diffs, with drag, rename, create and row menus.
 │   │   │       │   ├── useFileTree.ts            Remembers which branches of a file tree are open, across tabs and reloads.
@@ -1626,7 +1628,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── AgentPanel.tsx                Side panel of a factory task: what its coding agent did, and a box to send that agent a message
 │   │   │   │   ├── AgentWindow.tsx               Floating window that shows one factory agent: its overview, and on request its session transcripts
 │   │   │   │   ├── ChangelogView.tsx             Shows a repository's changelog: what each factory merge into its default branch changed, newest first.
-│   │   │   │   ├── ConfigDraft.tsx               Editor for the generated factory.yaml of a repository that does not have one yet
 │   │   │   │   ├── FactoryBoard.tsx              Board of a repository's factory tasks and waves in the columns Working, Merging and Finished
 │   │   │   │   ├── FactorySettingsDialog.tsx     Dialog that shows a repository's factory settings read-only and edits the user's list of factory models
 │   │   │   │   ├── FactorySurface.tsx            The factory tab of a repository: shows its task board, or one task's screen when the tab names a task
@@ -1680,6 +1681,12 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   │   ├── planGraphLayout.ts    Computes where each card of the plan graph lies: dependencies run left to right, an open card frames its contents.
 │   │   │   │   │   │   └── planGraphModel.ts     The plan graph's model: what of the factory's `work` graph (`WorkGraph` of the brainstorm answer) is drawn, and what…
 │   │   │   │   │   ├── planTree.ts               A plan card's tree: the model between the brainstorm graph and the plan card's view (contract plan-tree-model).
+│   │   │   │   │   ├── setup/                    ?
+│   │   │   │   │   │   ├── FactorySetupDialog.tsx  The setup form of a repository over the page: at the first session of a repository without a `factory.yaml`, and from…
+│   │   │   │   │   │   ├── FactorySetupForm.tsx  The form of a repository's `factory.yaml` (`config.form`, `config.save`): every key the factory knows, the main ones…
+│   │   │   │   │   │   ├── commandLines.ts       Commands of `factory.yaml` (argv lists) as lines of text and back. Quotes and backslashes group words as in a shell;…
+│   │   │   │   │   │   ├── setupValues.ts        The setup form's values: what a field shows for the file's value and what it sends when changed.
+│   │   │   │   │   │   └── useSetupQuestion.ts   The setup form as a question before a session starts: `ask` waits until the user saved the form, put it off or closed…
 │   │   │   │   │   ├── sortedByValue.ts          Sorts table rows by one value, ascending or descending, for the Factory sidebar's tables.
 │   │   │   │   │   ├── useBrainstorm.ts          Loads a factory session's brainstorm, keeps it current and sends the owner's additions, edits and deletions.
 │   │   │   │   │   ├── useFastLaneTasks.ts       Gives the Plans tab a repository's fast-lane factory tasks and the time they were read.
@@ -1687,7 +1694,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   └── waveAnalytics.ts          Defines the columns, cell texts and sorting of the table showing what each agent of a factory wave used and cost.
 │   │   │   │   ├── requestImages.tsx             Attaching images to a factory request or message: picking, pasting, listing and sending them
 │   │   │   │   ├── states.ts                     Decides which state a factory task shows, its colour and its column on the board
-│   │   │   │   ├── styles.ts                     Shared styles for the fields and buttons of the factory screens, so controls keep one shape
 │   │   │   │   ├── taskBrief.ts                  Writes a factory task up as readable text: its request, final message and what was said to and by its coder
 │   │   │   │   ├── taskReview.ts                 Holds a factory task's diff and the user's review comments on it, and sends them to its coder as one message
 │   │   │   │   ├── usage.ts                      Writes the token and spend lines of factory tasks and waves
@@ -1871,6 +1877,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── ThreadWidgets.tsx             Shows the HTML widgets and files an agent presents to the user, as transcript rows and tabs of the file panel.
 │   │   │   │   ├── ThreadWorkspaceControls.tsx   Branch button in a thread's composer row: shows where the session is, its workspace's state and review, merge, rename.
 │   │   │   │   ├── VideoPreview.tsx              Shows the video frames a model was given for a pasted video, with their times and the file's metadata
+│   │   │   │   ├── WorktreeNote.tsx              The note in the composer row of a session that works in the main checkout because its repository gives no worktrees:…
 │   │   │   │   ├── btw.ts                        Rules of `/btw` side questions: recognises the command and rebuilds questions and answers from a hidden forked thread
 │   │   │   │   ├── composerInput.ts              Decides what a message typed to a Pi agent means and suggests `/` commands, `$` skills and `@` files while typing
 │   │   │   │   ├── contextUsage.ts               Computes what fills an agent thread's context window: labelled parts, their details and the shares of the usage bar
@@ -1960,6 +1967,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── threadWorkspace.ts            Gives components the state of an agent thread's workspace, its status label and actions, and the unmerged threads.
 │   │   │   │   ├── useSupervisedWork.ts          Tells the session inbox which supervising sessions have factory waves building, reviewing or merging.
 │   │   │   │   ├── useThread.ts                  Connects a view to one agent thread: its live transcript and status, and the actions a user can take on it.
+│   │   │   │   ├── useThreadBranches.ts          The branches a new session in a folder can start from, for the desktop's and the phone's start screen. They change…
 │   │   │   │   ├── useThreadFollowUps.ts         Sends a view's message or holds it in the browser, and sends held ones one by one as the agent's turns end.
 │   │   │   │   ├── useThreadSecrets.ts           Keeps the list of secrets an agent thread is asking for and sends the user's answers.
 │   │   │   │   └── useThreadShell.ts             Runs a shell command the user typed with `!` or `!!` in an agent thread's folder.
@@ -2271,6 +2279,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   ├── factory_supervisors.py            Finds which sessions started a factory wave, which the app marks as supervisors.
 │       │   ├── factory_task_code.py              Finds a factory task's current code and computes its diff or exports it, without touching the task's worktree.
 │       │   ├── factory_workspaces.py             The backend's typed calls for the factory's workspaces: open, read, sync, review, land and release.
+│       │   ├── mounted_repositories.py           Registers the git repositories the user mounted with the factory, so that their setup form and board work at once.
 │       │   ├── plan_starts.py                    Background sweep that lets the factory resume missed work: due plans and finding explainers.
 │       │   └── pyproject.toml                    ?
 │       ├── foundation/                           Small helpers without knowledge of the app: running git, locks, safe file writes, text merging, child processes.

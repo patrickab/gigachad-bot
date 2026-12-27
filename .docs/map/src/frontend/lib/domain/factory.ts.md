@@ -73,6 +73,8 @@ Facts:
 - [`src/frontend/features/factory/panel/fastLaneCards.ts`](../../features/factory/panel/fastLaneCards.ts.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx`](../../features/factory/panel/planGraph/PlanGraphDetails.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/planGraphModel.ts`](../../features/factory/panel/planGraph/planGraphModel.ts.md)
+- [`src/frontend/features/factory/panel/setup/FactorySetupForm.tsx`](../../features/factory/panel/setup/FactorySetupForm.tsx.md)
+- [`src/frontend/features/factory/panel/setup/setupValues.ts`](../../features/factory/panel/setup/setupValues.ts.md)
 - [`src/frontend/features/factory/panel/useFastLaneTasks.ts`](../../features/factory/panel/useFastLaneTasks.ts.md)
 - [`src/frontend/features/factory/panel/useSessionWaves.ts`](../../features/factory/panel/useSessionWaves.ts.md)
 - [`src/frontend/features/factory/panel/waveAnalytics.ts`](../../features/factory/panel/waveAnalytics.ts.md)
@@ -116,6 +118,7 @@ Facts:
 | [`FactoryPlan`](#interface-FactoryPlan) | type | ×3 | ×5 | `plans.get {plan: &lt;store>}`. | `src/frontend/lib/domain/factory.ts:221` |
 | [`FactoryTaskDetail`](#interface-FactoryTaskDetail) | type | ×3 | ×5 | `tasks.get`: the whole task, also a row of it. | `src/frontend/lib/domain/factory.ts:118` |
 | [`compactStateLabel`](#interface-compactStateLabel) | function | ×3 | ×4 | A task state's words in lower case for compact views; text that names no task state stays as it is. | `src/frontend/lib/domain/factory.ts:105-107` |
+| [`ConfigForm`](../factory-answers/answers.ts.md#interface-ConfigForm) | re-export | ×2 | ×5 | from src/frontend/lib/factory-answers/answers.ts | `src/frontend/lib/domain/factory.ts:77` |
 | [`FactoryPreview`](#interface-FactoryPreview) | type | ×2 | ×4 |  | `src/frontend/lib/domain/factory.ts:147` |
 | [`FactoryPromotion`](#interface-FactoryPromotion) | type | ×2 | ×2 | A promotion of the factory's release to its master's head (`release.promote`, `ReleaseStatus.lastPromotion`). | `src/frontend/lib/domain/factory.ts:33` |
 | [`FactoryReleaseStatus`](#interface-FactoryReleaseStatus) | type | ×2 | ×4 | `release.status`: the release the factory runs against its master, what runs, the last promotion. | `src/frontend/lib/domain/factory.ts:35` |
@@ -125,10 +128,12 @@ Facts:
 | [`FactoryWave`](#interface-FactoryWave) | type | ×2 | ×2 | A wave as every client sees it: tasks on one branch, reviewed and merged as a whole. | `src/frontend/lib/domain/factory.ts:183` |
 | [`FactoryWaveList`](#interface-FactoryWaveList) | type | ×2 | ×2 | `waves.list`; `brainstorm` is null outside a factory session. | `src/frontend/lib/domain/factory.ts:201` |
 | [`FactoryWaveListParts`](#interface-FactoryWaveListParts) | type | ×2 | ×6 | `waves.list` read with `parts`: only the parts asked for are there. | `src/frontend/lib/domain/factory.ts:207` |
+| [`FormChange`](../factory-answers/answers.ts.md#interface-FormChange) | re-export | ×2 | ×2 | from src/frontend/lib/factory-answers/answers.ts | `src/frontend/lib/domain/factory.ts:77` |
+| [`ShownField`](../factory-answers/answers.ts.md#interface-ShownField) | re-export | ×2 | ×7 | from src/frontend/lib/factory-answers/answers.ts | `src/frontend/lib/domain/factory.ts:77` |
 | [`FACTORY_REPO`](#interface-FACTORY_REPO) | constant | ×1 | ×2 | The factory's own repository: `release.status` and `release.promote` compare and promote its master. | `src/frontend/lib/domain/factory.ts:30` |
 | [`FACTORY_TIERS`](#interface-FACTORY_TIERS) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:55` |
 | [`FactoryActionName`](../factory-answers/action-names.ts.md#interface-FactoryActionName) | re-export | ×1 | ×2 | from src/frontend/lib/factory-answers/action-names.ts | `src/frontend/lib/domain/factory.ts:24` |
-| [`FactoryConfig`](#interface-FactoryConfig) | interface | ×1 | ×2 | `config.get`: the repo's `factory.yaml`, or a draft of one with the files it was drawn from. | `src/frontend/lib/domain/factory.ts:77-82` |
+| [`FactoryConfig`](#interface-FactoryConfig) | interface | ×1 | ×2 | `config.get`: whether the repo has a `factory.yaml`. | `src/frontend/lib/domain/factory.ts:80-82` |
 | [`FactoryModelList`](#interface-FactoryModelList) | interface | ×1 | ×2 | `models.get` and `models.set`: the user's factory models (`provider/model` ids), the only ones a task may use. | `src/frontend/lib/domain/factory.ts:44-46` |
 | [`FactoryOrchestrator`](#interface-FactoryOrchestrator) | type | ×1 | ×1 | A wave's orchestrator; `wave` (its wave's id) is its key. | `src/frontend/lib/domain/factory.ts:197` |
 | [`FactoryPlanSpecification`](#interface-FactoryPlanSpecification) | type | ×1 | ×1 | A specification of a plan with what it cost (dollars) and its waves' tags, oldest first. | `src/frontend/lib/domain/factory.ts:223` |
@@ -312,6 +317,12 @@ export function compactStateLabel(state: string): string
 
 A task state's words in lower case for compact views; text that names no task state stays as it is.
 
+<a id="interface-ConfigForm"></a>
+
+**`ConfigForm`** · `src/frontend/lib/domain/factory.ts:77` · re-export · ×2 files · ×5 uses
+
+Defined in [`src/frontend/lib/factory-answers/answers.ts`](../factory-answers/answers.ts.md#interface-ConfigForm)
+
 <a id="interface-FactoryPreview"></a>
 
 **`FactoryPreview`** · `src/frontend/lib/domain/factory.ts:147` · type · ×2 files · ×4 uses
@@ -398,6 +409,18 @@ export type FactoryWaveListParts
 
 `waves.list` read with `parts`: only the parts asked for are there.
 
+<a id="interface-FormChange"></a>
+
+**`FormChange`** · `src/frontend/lib/domain/factory.ts:77` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/lib/factory-answers/answers.ts`](../factory-answers/answers.ts.md#interface-FormChange)
+
+<a id="interface-ShownField"></a>
+
+**`ShownField`** · `src/frontend/lib/domain/factory.ts:77` · re-export · ×2 files · ×7 uses
+
+Defined in [`src/frontend/lib/factory-answers/answers.ts`](../factory-answers/answers.ts.md#interface-ShownField)
+
 <a id="interface-FACTORY_REPO"></a>
 
 **`FACTORY_REPO`** · `src/frontend/lib/domain/factory.ts:30` · constant · ×1 files · ×2 uses
@@ -424,13 +447,13 @@ Defined in [`src/frontend/lib/factory-answers/action-names.ts`](../factory-answe
 
 <a id="interface-FactoryConfig"></a>
 
-**`FactoryConfig`** · `src/frontend/lib/domain/factory.ts:77-82` · interface · ×1 files · ×2 uses
+**`FactoryConfig`** · `src/frontend/lib/domain/factory.ts:80-82` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface FactoryConfig
 ```
 
-`config.get`: the repo's `factory.yaml`, or a draft of one with the files it was drawn from.
+`config.get`: whether the repo has a `factory.yaml`.
 
 <a id="interface-FactoryModelList"></a>
 

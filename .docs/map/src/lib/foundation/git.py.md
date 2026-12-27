@@ -61,6 +61,7 @@ Facts:
 - [`src/lib/content/architecture_workspace.py`](../content/architecture_workspace.py.md)
 - [`src/lib/factory_client/factory_task_code.py`](../factory_client/factory_task_code.py.md)
 - [`src/lib/factory_client/factory_workspaces.py`](../factory_client/factory_workspaces.py.md)
+- [`src/lib/factory_client/mounted_repositories.py`](../factory_client/mounted_repositories.py.md)
 - [`src/lib/foundation/git_worktree.py`](git_worktree.py.md)
 - [`src/lib/foundation/heavy_jobs.py`](heavy_jobs.py.md)
 - [`src/lib/host_files/checkout_watch.py`](../host_files/checkout_watch.py.md)
@@ -81,8 +82,8 @@ Facts:
 | [`git_text`](#interface-git_text) | function | ×9 | ×22 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/foundation/git.py:71-84` |
 | [`run_git`](#interface-run_git) | function | ×6 | ×9 | Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment, *stdin* as its input. | `src/lib/foundation/git.py:45-64` |
 | [`main_checkout`](#interface-main_checkout) | function | ×4 | ×6 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/foundation/git.py:129-141` |
+| [`remembered_main_checkout`](#interface-remembered_main_checkout) | function | ×4 | ×4 | `main_checkout`, which asks git again only when *directory* belongs to another git dir than at its last answer. | `src/lib/foundation/git.py:148-173` |
 | [`git_ok`](#interface-git_ok) | function | ×3 | ×4 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/foundation/git.py:120-126` |
-| [`remembered_main_checkout`](#interface-remembered_main_checkout) | function | ×2 | ×2 | `main_checkout`, which asks git again only when *directory* belongs to another git dir than at its last answer. | `src/lib/foundation/git.py:148-173` |
 | [`repository_top`](#interface-repository_top) | function | ×2 | ×4 | The top of the work tree holding *directory*, None outside one. | `src/lib/foundation/git.py:187-192` |
 | [`snapshot_tree`](#interface-snapshot_tree) | function | ×2 | ×2 | Tree of the work tree *folder*'s files as they are, uncommitted and untracked ones included. | `src/lib/foundation/git.py:87-104` |
 | [`DEFAULT_TIMEOUT_SECONDS`](#interface-DEFAULT_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/foundation/git.py:25` |
@@ -147,19 +148,9 @@ The primary checkout of the repository whose work tree holds *directory*, None o
 - A linked worktree maps to the clone it branched off, so every worktree of a repository shares one answer
 - A repository without a `.git` folder (bare clone, separate git dir) has no primary checkout: its own top answers
 
-<a id="interface-git_ok"></a>
-
-**`git_ok`** · `src/lib/foundation/git.py:120-126` · function · ×3 files · ×4 uses
-
-```python
-def git_ok(directory: Path, *args: str) -> bool
-```
-
-Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe.
-
 <a id="interface-remembered_main_checkout"></a>
 
-**`remembered_main_checkout`** · `src/lib/foundation/git.py:148-173` · function · ×2 files · ×2 uses
+**`remembered_main_checkout`** · `src/lib/foundation/git.py:148-173` · function · ×4 files · ×4 uses
 
 ```python
 def remembered_main_checkout(directory: Path) -> Path | None
@@ -169,6 +160,16 @@ def remembered_main_checkout(directory: Path) -> Path | None
 
 - Failures are not remembered: a timeout must not hide a repository until the worker restarts
 - An edited `core.bare` or `core.worktree` goes unnoticed
+
+<a id="interface-git_ok"></a>
+
+**`git_ok`** · `src/lib/foundation/git.py:120-126` · function · ×3 files · ×4 uses
+
+```python
+def git_ok(directory: Path, *args: str) -> bool
+```
+
+Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe.
 
 <a id="interface-repository_top"></a>
 

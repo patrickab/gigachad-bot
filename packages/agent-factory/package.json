@@ -37,6 +37,7 @@
     "harness-bridge": "workspace:*",
     "machine-settings": "workspace:*",
     "memory-store": "workspace:*",
-    "merge-queue": "workspace:*"
+    "merge-queue": "workspace:*",
+    "yaml": "^2.9.0"
   }
 }

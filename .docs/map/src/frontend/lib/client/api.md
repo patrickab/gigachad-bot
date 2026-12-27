@@ -76,7 +76,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`callFactory`](api/factory.ts.md#interface-callFactory) | function | ×22 | ×36 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:20-30` |
+| [`callFactory`](api/factory.ts.md#interface-callFactory) | function | ×22 | ×37 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:20-30` |
 | [`loadFileViewerText`](api/fileroots.ts.md#interface-loadFileViewerText) | function | ×11 | ×18 | Read a file's text content (markdown / unknown-treated-as-text). | `src/frontend/lib/client/api/fileroots.ts:83-86` |
 | [`sendToThread`](api/threads.ts.md#interface-sendToThread) | function | ×7 | ×9 |  | `src/frontend/lib/client/api/threads.ts:158-160` |
 | [`writeRootFile`](api/fileroots.ts.md#interface-writeRootFile) | function | ×7 | ×7 | Write a mounted file. | `src/frontend/lib/client/api/fileroots.ts:77-80` |
@@ -86,6 +86,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`CanvasEndpoint`](api/canvases.ts.md#interface-CanvasEndpoint) | type | ×4 | ×9 | API path of one canvas's snapshot and `/mutations` routes: the owner's by key, or a share link's (with `/stream`). | `src/frontend/lib/client/api/canvases.ts:16` |
 | [`ZettelkastenEntry`](api/zettelkasten.ts.md#interface-ZettelkastenEntry) | type | ×4 | ×13 | A note as the list shows it; `name` identifies it and is what `[[name]]` links to. | `src/frontend/lib/client/api/zettelkasten.ts:6` |
 | [`attachReference`](api/references.ts.md#interface-attachReference) | function | ×4 | ×5 | Attach any document as a live reference, re-read on every send. | `src/frontend/lib/client/api/references.ts:26-32` |
+| [`fetchThreadBranches`](api/threads.ts.md#interface-fetchThreadBranches) | function | ×4 | ×5 | The branches a new thread in `cwd` can start from; null when it gets no workspace of its own. | `src/frontend/lib/client/api/threads.ts:64-66` |
 | [`loadChatHistory`](api/chat.ts.md#interface-loadChatHistory) | function | ×4 | ×6 |  | `src/frontend/lib/client/api/chat.ts:51-55` |
 | [`mediaSource`](api/uploads.ts.md#interface-mediaSource) | function | ×4 | ×7 | The source to show an attachment from: the uploaded file while this page has it, else `url`. | `src/frontend/lib/client/api/uploads.ts:60-63` |
 | [`uploadFile`](api/uploads.ts.md#interface-uploadFile) | function | ×4 | ×5 |  | `src/frontend/lib/client/api/uploads.ts:81-88` |
@@ -127,7 +128,6 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`fetchPrompts`](api/models.ts.md#interface-fetchPrompts) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/models.ts:33-36` |
 | [`fetchRootDiffFiles`](api/git.ts.md#interface-fetchRootDiffFiles) | function | ×2 | ×2 | Files of the git working tree at a mounted root that differ from HEAD. | `src/frontend/lib/client/api/git.ts:35-39` |
 | [`fetchThread`](api/threads.ts.md#interface-fetchThread) | function | ×2 | ×3 |  | `src/frontend/lib/client/api/threads.ts:81-83` |
-| [`fetchThreadBranches`](api/threads.ts.md#interface-fetchThreadBranches) | function | ×2 | ×4 | The branches a new thread in `cwd` can start from; null when it gets no workspace of its own. | `src/frontend/lib/client/api/threads.ts:64-66` |
 | [`fetchThreadCommands`](api/threads.ts.md#interface-fetchThreadCommands) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:195-199` |
 | [`fetchThreadDefaults`](api/threads.ts.md#interface-fetchThreadDefaults) | function | ×2 | ×2 | The harness, model and thinking a new coding thread in `cwd`, with `agent` if given, starts on when created without a… | `src/frontend/lib/client/api/threads.ts:53-55` |
 | [`fetchThreadHistory`](api/threads.ts.md#interface-fetchThreadHistory) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
@@ -412,7 +412,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`zettelkastenFolders`](api/zettelkasten.ts.md#interface-zettelkastenFolders) | function | ×1 | ×1 | The names of all folders, the empty ones too. | `src/frontend/lib/client/api/zettelkasten.ts:43-45` |
 | [`zettelkastenNotes`](api/zettelkasten.ts.md#interface-zettelkastenNotes) | function | ×1 | ×2 | The notes that hold every word of `query`, the last changed first; all of them for an empty one. | `src/frontend/lib/client/api/zettelkasten.ts:11-13` |
 
-**`callFactory`** · `src/frontend/lib/client/api/factory.ts:20-30` · function · ×22 files · ×36 uses
+**`callFactory`** · `src/frontend/lib/client/api/factory.ts:20-30` · function · ×22 files · ×37 uses
 
 ```ts
 export function callFactory<T>(
@@ -500,6 +500,14 @@ Attach any document as a live reference, re-read on every send.
 - Mount files (absolute paths) go through the attach route, which follows moved files
 - So do library PDFs (`PDFs/<name>`) and stored project PDFs, whose extracted text it answers
 - Other app documents (logical keys) are read by key, text only
+
+**`fetchThreadBranches`** · `src/frontend/lib/client/api/threads.ts:64-66` · function · ×4 files · ×5 uses
+
+```ts
+export function fetchThreadBranches(cwd: string, signal?: AbortSignal): Promise<ThreadBranches | null>
+```
+
+The branches a new thread in `cwd` can start from; null when it gets no workspace of its own.
 
 **`loadChatHistory`** · `src/frontend/lib/client/api/chat.ts:51-55` · function · ×4 files · ×6 uses
 
@@ -777,14 +785,6 @@ Files of the git working tree at a mounted root that differ from HEAD.
 ```ts
 export function fetchThread(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadSummary>
 ```
-
-**`fetchThreadBranches`** · `src/frontend/lib/client/api/threads.ts:64-66` · function · ×2 files · ×4 uses
-
-```ts
-export function fetchThreadBranches(cwd: string, signal?: AbortSignal): Promise<ThreadBranches | null>
-```
-
-The branches a new thread in `cwd` can start from; null when it gets no workspace of its own.
 
 **`fetchThreadCommands`** · `src/frontend/lib/client/api/threads.ts:195-199` · function · ×2 files · ×2 uses
 

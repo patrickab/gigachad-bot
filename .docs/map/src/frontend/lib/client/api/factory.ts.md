@@ -38,7 +38,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`callFactory`](#interface-callFactory) | function | ×22 | ×36 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:20-30` |
+| [`callFactory`](#interface-callFactory) | function | ×22 | ×37 | Run the core's action `action` with `params` and answer its result as is. A refusal throws `ApiError` with the core's… | `src/frontend/lib/client/api/factory.ts:20-30` |
 | [`uploadFactoryImage`](#interface-uploadFactoryImage) | function | ×2 | ×2 | Store an image for a task's request or message on the host, resolves to its absolute path. | `src/frontend/lib/client/api/factory.ts:58-63` |
 | [`getFactoryPreview`](#interface-getFactoryPreview) | function | ×1 | ×1 | The task's preview, null when none was started. | `src/frontend/lib/client/api/factory.ts:45-47` |
 | [`getFactoryTaskDiff`](#interface-getFactoryTaskDiff) | function | ×1 | ×1 | The backend's diff of the task's code (its branch, or its worktree while that still holds the branch) against its… | `src/frontend/lib/client/api/factory.ts:35-37` |
@@ -48,7 +48,7 @@ Facts:
 
 <a id="interface-callFactory"></a>
 
-**`callFactory`** · `src/frontend/lib/client/api/factory.ts:20-30` · function · ×22 files · ×36 uses
+**`callFactory`** · `src/frontend/lib/client/api/factory.ts:20-30` · function · ×22 files · ×37 uses
 
 ```ts
 export function callFactory<T>(

@@ -12,6 +12,8 @@
 #
 # The factory makes the worktree of gates.prove itself, not with agent-worktree. Nothing copies packages into it:
 # it gets them only from after_create, so install them there.
+# worktree: false leaves chat sessions of this repo in the main checkout instead of a worktree of their own. Default true.
+# worktree: true
 hooks:
   after_create: []
   # after_create:

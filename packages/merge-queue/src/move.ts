@@ -72,6 +72,11 @@ async function underMergeLock(run: LockedRun, gitDir: string, argv: string[]): P
   }
 }
 
+/** Runs `argv` in `cwd` under the repository's merge lock, for a caller that moves a branch in its own way. */
+export async function runUnderMergeLock(run: LockedRun, argv: string[]): Promise<CommandResult> {
+  return underMergeLock(run, await gitCommonDir(run.exec, run.cwd), argv);
+}
+
 function moveResult(result: CommandResult): MoveResult {
   // The script separates conflicting paths by NUL, which not every store of the output takes (PostgreSQL's jsonb).
   const output = result.output.replaceAll("\0", " ");

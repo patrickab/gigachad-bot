@@ -42,14 +42,15 @@ Facts:
 - [`src/frontend/components/ui/IconButton.tsx`](../../components/ui/IconButton.tsx.md)
 - [`src/frontend/components/ui/InlineConfirm.tsx`](../../components/ui/InlineConfirm.tsx.md)
 - [`src/frontend/components/ui/StatusDot.tsx`](../../components/ui/StatusDot.tsx.md)
+- [`src/frontend/components/ui/controlClasses.ts`](../../components/ui/controlClasses.ts.md)
 - [`src/frontend/components/ui/top-bar/TopBarSlots.tsx`](../../components/ui/top-bar/TopBarSlots.tsx.md)
 - [`src/frontend/contexts/tabWorkingDirectory.ts`](../../contexts/tabWorkingDirectory.ts.md)
-- [`src/frontend/features/factory/ConfigDraft.tsx`](ConfigDraft.tsx.md)
 - [`src/frontend/features/factory/FactorySettingsDialog.tsx`](FactorySettingsDialog.tsx.md)
 - [`src/frontend/features/factory/NewTaskDialog.tsx`](NewTaskDialog.tsx.md)
 - [`src/frontend/features/factory/WaveTree.tsx`](WaveTree.tsx.md)
+- [`src/frontend/features/factory/panel/setup/FactorySetupDialog.tsx`](panel/setup/FactorySetupDialog.tsx.md)
+- [`src/frontend/features/factory/panel/setup/FactorySetupForm.tsx`](panel/setup/FactorySetupForm.tsx.md)
 - [`src/frontend/features/factory/states.ts`](states.ts.md)
-- [`src/frontend/features/factory/styles.ts`](styles.ts.md)
 - [`src/frontend/features/factory/usage.ts`](usage.ts.md)
 - [`src/frontend/features/factory/useFactoryTasks.ts`](useFactoryTasks.ts.md)
 - [`src/frontend/features/factory/waveTree.ts`](waveTree.ts.md)
@@ -71,12 +72,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryBoard`](#interface-FactoryBoard) | function | ×1 | ×1 | Kanban board of the tasks of the repo at path `repo`: what waits on the user first, then what runs, then what is… | `src/frontend/features/factory/FactoryBoard.tsx:269-477` |
-| [`formatAge`](#interface-formatAge) | function | ×0 | ×0 | Age of a task as the card shows it: minutes under an hour, hours under a day, days under a week, then weeks. | `src/frontend/features/factory/FactoryBoard.tsx:122-129` |
+| [`FactoryBoard`](#interface-FactoryBoard) | function | ×1 | ×1 | Kanban board of the tasks of the repo at path `repo`: what waits on the user first, then what runs, then what is… | `src/frontend/features/factory/FactoryBoard.tsx:270-482` |
+| [`formatAge`](#interface-formatAge) | function | ×0 | ×0 | Age of a task as the card shows it: minutes under an hour, hours under a day, days under a week, then weeks. | `src/frontend/features/factory/FactoryBoard.tsx:123-130` |
 
 <a id="interface-FactoryBoard"></a>
 
-**`FactoryBoard`** · `src/frontend/features/factory/FactoryBoard.tsx:269-477` · function · ×1 files · ×1 uses
+**`FactoryBoard`** · `src/frontend/features/factory/FactoryBoard.tsx:270-482` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh, onOpenTask, onOpenSession }: {
@@ -101,7 +102,7 @@ are cards in the columns of their states, naming the wave.
 
 <a id="interface-formatAge"></a>
 
-**`formatAge`** · `src/frontend/features/factory/FactoryBoard.tsx:122-129` · function · ×0 files · ×0 uses
+**`formatAge`** · `src/frontend/features/factory/FactoryBoard.tsx:123-130` · function · ×0 files · ×0 uses
 
 ```tsx
 export function formatAge(createdAt: string, now = Date.now()): string

@@ -49,12 +49,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadWorkspace`](#interface-useThreadWorkspace) | function | ×1 | ×1 |  | `src/frontend/features/pi/useThreadWorkspace.tsx:81-102` |
-| [`ThreadWorkspace`](#interface-ThreadWorkspace) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useThreadWorkspace.tsx:28-33` |
+| [`useThreadWorkspace`](#interface-useThreadWorkspace) | function | ×1 | ×1 |  | `src/frontend/features/pi/useThreadWorkspace.tsx:82-113` |
+| [`ThreadWorkspace`](#interface-ThreadWorkspace) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useThreadWorkspace.tsx:29-34` |
 
 <a id="interface-useThreadWorkspace"></a>
 
-**`useThreadWorkspace`** · `src/frontend/features/pi/useThreadWorkspace.tsx:81-102` · function · ×1 files · ×1 uses
+**`useThreadWorkspace`** · `src/frontend/features/pi/useThreadWorkspace.tsx:82-113` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useThreadWorkspace(threadId: string): ThreadWorkspace
@@ -62,7 +62,7 @@ export function useThreadWorkspace(threadId: string): ThreadWorkspace
 
 <a id="interface-ThreadWorkspace"></a>
 
-**`ThreadWorkspace`** · `src/frontend/features/pi/useThreadWorkspace.tsx:28-33` · interface · ×0 files · ×0 uses
+**`ThreadWorkspace`** · `src/frontend/features/pi/useThreadWorkspace.tsx:29-34` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface ThreadWorkspace

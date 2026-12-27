@@ -21,8 +21,8 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/ui/controlClasses.ts`](../../components/ui/controlClasses.ts.md)
 - [`src/frontend/features/factory/ReviewStep.tsx`](ReviewStep.tsx.md)
-- [`src/frontend/features/factory/styles.ts`](styles.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 

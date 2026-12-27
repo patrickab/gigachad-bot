@@ -75,6 +75,7 @@ class FakeFactory:
         self.reopened = 0
         self.fresh_folder = worktree.parent / "fresh"
         self.open_refusal: FactoryCallError | None = None
+        self.is_off = False
         self.is_workspace_known = True
         self.release_refusals: list[FactoryCallError] = []  # one per call, before it succeeds
         self.conflict: dict[str, Any] | None = None
@@ -110,7 +111,7 @@ class FakeFactory:
         if action == "workspaces.open":
             if "from" in params and not self.is_workspace_known:
                 raise FactoryCallError("not_found", f"No workspace {params['from']}")
-            if self.open_refusal is not None:
+            if self.open_refusal is not None and not (self.is_off and "from" in params):
                 raise self.open_refusal
             self.view["owner"] = params["owner"]
             if self.view["state"] in ("landed", "released"):
@@ -511,6 +512,38 @@ def test_a_folder_in_no_registered_repository_starts_the_thread_there(client, fo
     assert fake_engine.created == [(str(folders[0]), fake_engine.created[0][1])]
     assert fake_engine.created[0][1].context_files is None
     assert client.get(f"/api/threads/{thread_id}/workspace").json()["workspace"] is None
+
+
+@pytest.mark.parametrize("reason", ["unconfigured", "off"])
+def test_a_repository_without_worktrees_starts_the_thread_in_its_checkout(client, folders, fake_engine, factory, reason):
+    factory.open_refusal = FactoryCallError("refused", "no worktree here", {"noWorktree": reason})
+
+    _start(client, folders)
+
+    assert [cwd for cwd, _ in fake_engine.created] == [str(folders[0])]
+
+
+def test_the_branches_say_why_a_session_gets_no_worktree(folders, monkeypatch):
+    async def call(_action, _params):
+        return {"current": None, "branches": [], "noWorktree": "off"}
+
+    async def not_registered(_action, _params):
+        raise FactoryCallError("not_found", "not registered")
+
+    monkeypatch.setattr(factory_cli, "factory_call", call)
+    assert asyncio.run(thread_workspaces.workspace_targets(folders[0])).no_worktree == "off"
+    monkeypatch.setattr(factory_cli, "factory_call", not_registered)
+    monkeypatch.setattr(thread_workspaces, "remembered_main_checkout", lambda folder: folder)
+    marker = folders[0] / ".git"
+    marker.mkdir(exist_ok=True)
+    assert asyncio.run(thread_workspaces.workspace_targets(folders[0])).no_worktree == "unconfigured"
+    # A submodule's marker is a file
+    monkeypatch.setattr(thread_workspaces, "remembered_main_checkout", lambda folder: folder / "submodule")
+    (folders[0] / "submodule").mkdir()
+    (folders[0] / "submodule" / ".git").write_text("gitdir: elsewhere")
+    assert asyncio.run(thread_workspaces.workspace_targets(folders[0])) is None
+    monkeypatch.setattr(thread_workspaces, "remembered_main_checkout", lambda _folder: None)
+    assert asyncio.run(thread_workspaces.workspace_targets(folders[0])) is None
 
 
 def test_a_busy_factory_fails_the_start(client, folders, fake_engine, factory):
@@ -990,7 +1023,8 @@ def test_an_ended_workspace_gives_its_session_back_to_the_repository(client, fol
 
 def test_a_thread_starts_on_the_picked_branch_and_continues_on_it(client, folders, fake_engine, factory):
     repo = str(folders[0])
-    assert client.get("/api/threads/branches", params={"cwd": repo}).json() == {"current": "work", "branches": ["work", "master"]}
+    offered = client.get("/api/threads/branches", params={"cwd": repo}).json()
+    assert offered == {"current": "work", "branches": ["work", "master"], "no_worktree": None}
     factory.view["target"] = "work"
     thread_id = client.post("/api/threads", json={"cwd": repo, "branch": "work"}).json()["threadId"]
     factory.end("released")
@@ -1074,6 +1108,20 @@ def test_a_landed_workspace_is_not_gone_on_with(client, folders, factory, pool):
 
     assert factory.reopened == 1
     assert all("from" not in params for action, params in factory.calls if action == "workspaces.open")
+
+
+def test_a_landed_session_goes_on_after_worktrees_were_switched_off(client, folders, factory, pool):
+    thread_id = _start(client, folders)
+    factory.end("landed")
+    client.get(f"/api/threads/{thread_id}/workspace")
+    factory.is_off = True
+    factory.open_refusal = FactoryCallError("refused", "worktree: false", {"noWorktree": "off"})
+    _request(pool, thread_id)
+    _advance(pool)
+
+    assert factory.reopened == 1
+    [*_, reopened] = [params for action, params in factory.calls if action == "workspaces.open"]
+    assert (reopened["from"], reopened["target"]) == (WORKSPACE_ID, "master")
 
 
 PARK_NOTICE = "Your next message continues there."

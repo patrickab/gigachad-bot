@@ -4,14 +4,15 @@
 // - Diff opens the `Diff` tab and reads the workspace's diff again (`readThreadWorkspaceDiff`: its worktree, uncommitted changes
 //   included, against where its branch left the target or, chosen, the commit it started on); closing the tab, shutting the sidebar on its
 //   changed files or the workspace ending drops it
+// - The key `d` toggles: with the diff in front it closes it and puts the file panel back as it was before
 // - Review comments on the diff go to the thread as one message: steering a running turn, else as a new prompt
 "use client"
 
 import { GitCompare, RefreshCw } from "lucide-react"
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
-import { PinnedPanel, useFreePanelFront, usePanelTabShown } from "@/features/editor/FilePanel"
+import { PinnedPanel, useFreePanelFront, usePanelTabShown, useRememberPanelView } from "@/features/editor/FilePanel"
 import { LazyBranchDiff } from "@/features/editor/diff/LazyDiffViewer"
 import { useBranchDiff, useBranchReview } from "@/features/editor/diff/useBranchDiff"
 import { useThreadSelector } from "@/features/threads/useThread"
@@ -82,20 +83,30 @@ export function useThreadWorkspace(threadId: string): ThreadWorkspace {
   // The Diff tab's read count, null while the tab is closed; each Diff click reads again and shows the tab
   const [diffRevision, setDiffRevision] = useState<number | null>(null)
   const freePanelFront = useFreePanelFront()
+  const rememberPanelView = useRememberPanelView()
+  const restorePanelView = useRef<(() => void) | null>(null)
   const showDiff = useCallback(() => {
     freePanelFront()
     setDiffRevision((revision) => (revision ?? 0) + 1)
   }, [freePanelFront])
   const isDiffShown = usePanelTabShown(DIFF_TAB_ID)
   const openDiff = useCallback(() => {
-    if (!isDiffShown) startInteraction("open_diff")
+    if (!isDiffShown) {
+      startInteraction("open_diff")
+      restorePanelView.current = rememberPanelView()
+    }
     showDiff()
-  }, [isDiffShown, showDiff])
+  }, [isDiffShown, showDiff, rememberPanelView])
   const closeDiff = useCallback(() => {
     cancelInteraction("open_diff")
     setDiffRevision(null)
   }, [])
-  const controls = useMemo(() => <ThreadWorkspaceControls threadId={threadId} onDiff={openDiff} />, [threadId, openDiff])
+  const toggleDiff = useCallback(() => {
+    if (!isDiffShown) return openDiff()
+    closeDiff()
+    restorePanelView.current?.()
+  }, [isDiffShown, openDiff, closeDiff])
+  const controls = useMemo(() => <ThreadWorkspaceControls threadId={threadId} onDiff={openDiff} onToggleDiff={toggleDiff} />, [threadId, openDiff, toggleDiff])
   const panel = diffRevision === null ? null
     : <WorkspaceDiffTab threadId={threadId} revision={diffRevision} onRefresh={showDiff} onClose={closeDiff} />
   return { controls, panel }

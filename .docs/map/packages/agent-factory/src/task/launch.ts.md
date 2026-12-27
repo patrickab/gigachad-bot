@@ -103,6 +103,7 @@ Facts:
 - [`packages/agent-factory/src/wave/wave-task-steps.ts`](../wave/wave-task-steps.ts.md)
 - [`packages/agent-factory/src/wave/wave-test-kit.ts`](../wave/wave-test-kit.ts.md)
 - [`packages/agent-factory/src/wave/wave-update.ts`](../wave/wave-update.ts.md)
+- [`packages/agent-factory/src/workspace/config-form.ts`](../workspace/config-form.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-sync.ts`](../workspace/workspace-sync.ts.md)
 - [`packages/agent-factory/src/workspace/workspaces.ts`](../workspace/workspaces.ts.md)
 
@@ -111,8 +112,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`RunnerEnv`](../base/spawn.ts.md#interface-RunnerEnv) | re-export | ×16 | ×39 | from packages/agent-factory/src/base/spawn.ts | `packages/agent-factory/src/task/launch.ts:45` |
+| [`localBranchExists`](#interface-localBranchExists) | function | ×9 | ×17 |  | `packages/agent-factory/src/task/launch.ts:47-50` |
 | [`liveRunners`](#interface-liveRunners) | function | ×8 | ×9 | The task's live runner: the holder of its lock (`lockRunner`), named by the task's session id, but no user's Pi; as a… | `packages/agent-factory/src/task/launch.ts:431-434` |
-| [`localBranchExists`](#interface-localBranchExists) | function | ×8 | ×16 |  | `packages/agent-factory/src/task/launch.ts:47-50` |
 | [`messageTask`](#interface-messageTask) | function | ×5 | ×5 | The text `text` for the task's coder, past its message pool. A live runner holds the task: one line in its inbox, which… | `packages/agent-factory/src/task/launch.ts:361-423` |
 | [`requireTarget`](#interface-requireTarget) | function | ×5 | ×5 | Refuses a `branch` that does not exist in `repo` or holds no committed `factory.yaml`. | `packages/agent-factory/src/task/launch.ts:53-58` |
 | [`DONE_REFUSAL`](#interface-DONE_REFUSAL) | constant | ×3 | ×3 | A done task of a wave takes no message: more work for the wave is `waves.add`; a cancelled one keeps what it did. | `packages/agent-factory/src/task/launch.ts:346` |
@@ -126,6 +127,7 @@ Facts:
 | [`launchTask`](#interface-launchTask) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/launch.ts:190-266` |
 | [`refusesDone`](#interface-refusesDone) | constant | ×2 | ×2 | The one rule for a message to a done task, sent by an action or typed into its session: refused in a wave, else it runs… | `packages/agent-factory/src/task/launch.ts:348` |
 | [`sendCommand`](#interface-sendCommand) | function | ×2 | ×2 | Starts `bun runner.ts` of the task's factory root (`taskFactoryRoot`) for `message` (`startLoggedRunner`), output… | `packages/agent-factory/src/task/launch.ts:320-337` |
+| [`worktreeOfBranch`](#interface-worktreeOfBranch) | function | ×2 | ×2 | The path of the worktree that has `branch` checked out, if any. | `packages/agent-factory/src/task/launch.ts:78-86` |
 | [`UnmergedWork`](#interface-UnmergedWork) | interface | ×1 | ×1 | What removing the task would drop: commits on its branch that `target` lacks. | `packages/agent-factory/src/task/launch.ts:442-444` |
 | [`createWorktree`](#interface-createWorktree) | function | ×1 | ×1 | The new worktree's path. A failure removes what the attempt left (a worktree on `name`, the branch `name`). | `packages/agent-factory/src/task/launch.ts:96-113` |
 | [`requireRunnerStarted`](#interface-requireRunnerStarted) | function | ×1 | ×1 | After a command that starts the task's runner: waits until the session has more than `statesBefore` `factory-state`… | `packages/agent-factory/src/task/launch.ts:300-312` |
@@ -134,7 +136,6 @@ Facts:
 | [`startLoggedRunner`](#interface-startLoggedRunner) | function | ×1 | ×1 | `startRunner` with this start's output under a heading of its own in the log. | `packages/agent-factory/src/task/launch.ts:272-280` |
 | [`storedStartPayload`](#interface-storedStartPayload) | function | ×1 | ×1 | What the task's stored start command would start it with. | `packages/agent-factory/src/task/launch.ts:68-70` |
 | [`unmergedWork`](#interface-unmergedWork) | function | ×1 | ×1 | The task's unmerged work. Without a `target` (the task never recorded one) its commits are those no other local branch… | `packages/agent-factory/src/task/launch.ts:450-461` |
-| [`worktreeOfBranch`](#interface-worktreeOfBranch) | function | ×1 | ×1 | The path of the worktree that has `branch` checked out, if any. | `packages/agent-factory/src/task/launch.ts:78-86` |
 | [`DEFAULT_CODER_THINKING`](#interface-DEFAULT_CODER_THINKING) | constant | ×0 | ×0 | A coder's thinking level unless its task names one: not Pi's own default, which a user may set high for their own… | `packages/agent-factory/src/task/launch.ts:38` |
 | [`taskInboxPath`](#interface-taskInboxPath) | function | ×0 | ×0 | The messages for a task's live runner, one JSON `{"text"}` per line; the runner stores how far it sent them in… | `packages/agent-factory/src/task/launch.ts:340-342` |
 
@@ -143,6 +144,14 @@ Facts:
 **`RunnerEnv`** · `packages/agent-factory/src/task/launch.ts:45` · re-export · ×16 files · ×39 uses
 
 Defined in [`packages/agent-factory/src/base/spawn.ts`](../base/spawn.ts.md#interface-RunnerEnv)
+
+<a id="interface-localBranchExists"></a>
+
+**`localBranchExists`** · `packages/agent-factory/src/task/launch.ts:47-50` · function · ×9 files · ×17 uses
+
+```ts
+export async function localBranchExists(repo: string, branch: string): Promise<boolean>
+```
 
 <a id="interface-liveRunners"></a>
 
@@ -153,14 +162,6 @@ export async function liveRunners(record: Pick<TaskRecord, "id" | "sessionId">):
 ```
 
 The task's live runner: the holder of its lock (`lockRunner`), named by the task's session id, but no user's Pi; as a list.
-
-<a id="interface-localBranchExists"></a>
-
-**`localBranchExists`** · `packages/agent-factory/src/task/launch.ts:47-50` · function · ×8 files · ×16 uses
-
-```ts
-export async function localBranchExists(repo: string, branch: string): Promise<boolean>
-```
 
 <a id="interface-messageTask"></a>
 
@@ -299,6 +300,16 @@ to the task's log, with `env` (default `process.env`) plus the lock path, the ta
 runner pokes when it ends with the task at rest). The caller holds the task lock (`lockTask`): it passes to the
 runner, which removes it when it exits.
 
+<a id="interface-worktreeOfBranch"></a>
+
+**`worktreeOfBranch`** · `packages/agent-factory/src/task/launch.ts:78-86` · function · ×2 files · ×2 uses
+
+```ts
+export async function worktreeOfBranch(repo: string, branch: string): Promise<string | undefined>
+```
+
+The path of the worktree that has `branch` checked out, if any.
+
 <a id="interface-UnmergedWork"></a>
 
 **`UnmergedWork`** · `packages/agent-factory/src/task/launch.ts:442-444` · interface · ×1 files · ×1 uses
@@ -382,16 +393,6 @@ export async function unmergedWork(record: TaskRecord, target: string | undefine
 
 The task's unmerged work. Without a `target` (the task never recorded one) its commits are those no other local
 branch has.
-
-<a id="interface-worktreeOfBranch"></a>
-
-**`worktreeOfBranch`** · `packages/agent-factory/src/task/launch.ts:78-86` · function · ×1 files · ×1 uses
-
-```ts
-export async function worktreeOfBranch(repo: string, branch: string): Promise<string | undefined>
-```
-
-The path of the worktree that has `branch` checked out, if any.
 
 <a id="interface-DEFAULT_CODER_THINKING"></a>
 

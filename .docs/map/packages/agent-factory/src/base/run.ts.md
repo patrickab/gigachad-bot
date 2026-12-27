@@ -116,6 +116,7 @@ Facts:
 - [`packages/agent-factory/src/wave/wave-sync.ts`](../wave/wave-sync.ts.md)
 - [`packages/agent-factory/src/wave/wave-task-start.ts`](../wave/wave-task-start.ts.md)
 - [`packages/agent-factory/src/wave/wave-task-steps.ts`](../wave/wave-task-steps.ts.md)
+- [`packages/agent-factory/src/workspace/config-form.ts`](../workspace/config-form.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-land.ts`](../workspace/workspace-land.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review-runner.ts`](../workspace/workspace-review-runner.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review.ts`](../workspace/workspace-review.ts.md)
@@ -126,8 +127,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runCommand`](#interface-runCommand) | constant | ×60 | ×306 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:194` |
-| [`Exec`](#interface-Exec) | type | ×20 | ×106 |  | `packages/agent-factory/src/base/run.ts:87` |
+| [`runCommand`](#interface-runCommand) | constant | ×61 | ×317 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:194` |
+| [`Exec`](#interface-Exec) | type | ×21 | ×107 |  | `packages/agent-factory/src/base/run.ts:87` |
 | [`CommandResult`](#interface-CommandResult) | interface | ×7 | ×13 |  | `packages/agent-factory/src/base/run.ts:71-85` |
 | [`timedOut`](#interface-timedOut) | function | ×7 | ×7 | Records that `what` ran into its limit `ms`; answers it as text for the step's error. | `packages/agent-factory/src/base/run.ts:101-104` |
 | [`isSandboxCall`](#interface-isSandboxCall) | function | ×6 | ×8 | Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. | `packages/agent-factory/src/base/run.ts:35-37` |
@@ -144,7 +145,7 @@ Facts:
 
 <a id="interface-runCommand"></a>
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:194` · constant · ×60 files · ×306 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:194` · constant · ×61 files · ×317 uses
 
 ```ts
 export const runCommand: Exec
@@ -154,7 +155,7 @@ Runs one command in its own process group, nothing can cancel it. For callers th
 
 <a id="interface-Exec"></a>
 
-**`Exec`** · `packages/agent-factory/src/base/run.ts:87` · type · ×20 files · ×106 uses
+**`Exec`** · `packages/agent-factory/src/base/run.ts:87` · type · ×21 files · ×107 uses
 
 ```ts
 export type Exec

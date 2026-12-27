@@ -11,13 +11,14 @@ so FastAPI runs them in its threadpool instead of blocking the event loop.
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, Query
 from pydantic import BaseModel
 
 from backend.http_plumbing import http_errors
 from backend.identity import host_access_only
 from backend.routes.deps import get_disk_files, get_file_roots
 from backend.routes.schemas import FileContent, OkResponse, RootFile, RootFileWrite, RootFileWritten
+from lib.factory_client import mounted_repositories
 from lib.foundation import git_worktree
 from lib.foundation.git import GitError
 from lib.foundation.text_merge import TextMergeConflict, TextMergeError
@@ -128,20 +129,26 @@ _MOUNTING = host_access_only("mounting host folders")
 
 
 @router.post("/roots", response_model=OkResponse, dependencies=[_MOUNTING])
-def add_root(body: RootBody, roots: Annotated[FileRoots, Depends(get_file_roots)]) -> dict[str, bool]:
+def add_root(
+    body: RootBody, roots: Annotated[FileRoots, Depends(get_file_roots)], after_answer: BackgroundTasks
+) -> dict[str, bool]:
     with http_errors((ValueError, 400, None)):
         folder = roots.add_root(body.path)
     repository_index.add(folder)  # a mounted folder holds Pi sessions
+    after_answer.add_task(mounted_repositories.register, [str(folder)])
     return {"ok": True}
 
 
 @router.post("/clone", response_model=OkResponse, dependencies=[_MOUNTING])
-def clone_root(body: CloneBody, roots: Annotated[FileRoots, Depends(get_file_roots)]) -> dict[str, bool]:
+def clone_root(
+    body: CloneBody, roots: Annotated[FileRoots, Depends(get_file_roots)], after_answer: BackgroundTasks
+) -> dict[str, bool]:
     """Clone an https or ssh repository link into `~/git/<repository>`, mount it and offer it to Pi sessions."""
     with http_errors((GitError, 400, None)):
         folder = git_worktree.clone_repository(body.url)
     roots.add_root(str(folder))
     repository_index.add(folder)
+    after_answer.add_task(mounted_repositories.register, [str(folder)])
     return {"ok": True}
 
 

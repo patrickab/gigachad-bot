@@ -45,7 +45,7 @@ const VERBS: Record<string, string> = {
   "tasks.wait": "wait", "tasks.timeline": "timeline", "tasks.diff": "diff",
   "tasks.retry": "retry task", "tasks.cancel": "cancel task", "tasks.remove": "remove task",
   "settings.get": "settings", "settings.set": "set settings", "models.get": "models", "models.set": "set models",
-  "config.get": "config", "config.write": "write config", "repos.list": "repos", "repos.add": "add repo",
+  "config.get": "config", "config.write": "write config", "config.form": "setup form", "config.save": "save setup", "repos.list": "repos", "repos.add": "add repo",
   "branches.list": "branches",
 }
 

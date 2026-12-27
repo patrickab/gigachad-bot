@@ -91,7 +91,8 @@ async def start_in_resolved_place(
 
     - The thread's record gets the *agent* the place resolved with, also none
     - The workspace forks from and merges into *branch*, None is the repository's default branch
-    - A folder in no repository registered with the factory starts as without `worktree`; any other refusal fails
+    - A repository unknown to the factory, without a committed `factory.yaml` or with `worktree: false` in it starts as without
+      `worktree`; any other refusal fails
     """
     resolution = await engine.resolve(cwd, config.role, config.deviations, agent)
     config = config.model_copy(update={"agent": resolution.agent})

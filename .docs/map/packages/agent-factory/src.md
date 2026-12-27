@@ -83,7 +83,7 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`AnswerShapes`](src/views/view-fixtures.ts.md#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:680` |
 | [`Brainstorm`](src/plan/brainstorm.ts.md#interface-Brainstorm) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/brainstorm.ts:370-385` |
 | [`EntryDraft`](src/task/state.ts.md#interface-EntryDraft) | type | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:180` |
-| [`FactoryError`](src/base/util.ts.md#interface-FactoryError) | class | ×1 | ×1 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
+| [`FactoryError`](src/base/util.ts.md#interface-FactoryError) | class | ×1 | ×1 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:39-48` |
 | [`NewWaveEvent`](src/wave/wave-record.ts.md#interface-NewWaveEvent) | type | ×1 | ×3 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:260` |
 | [`PiEvent`](src/base/pi-events.ts.md#interface-PiEvent) | type | ×1 | ×1 | One object of an agent's event stream. | `packages/agent-factory/src/base/pi-events.ts:9` |
 | [`PlanSpecification`](src/answers.ts.md#interface-PlanSpecification) | interface | ×1 | ×1 | One brainstorm specification of the plan, as stored on its record; ids `specification-&lt;n>`. | `packages/agent-factory/src/answers.ts:622-633` |
@@ -106,7 +106,7 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`lockFile`](src/base/lock.ts.md#interface-lockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockTask`](src/task/tasks.ts.md#interface-lockTask) | function | ×1 | ×1 | Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it. | `packages/agent-factory/src/task/tasks.ts:261-263` |
 | [`memoryStoreRoot`](src/base/store.ts.md#interface-memoryStoreRoot) | function | ×1 | ×2 | Where memory-store keeps its stores: `MEMORY_STORE_ROOT`, else `~/.pi/memory_store`. | `packages/agent-factory/src/base/store.ts:19-21` |
-| [`nonEmpty`](src/base/util.ts.md#interface-nonEmpty) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/util.ts:179-181` |
+| [`nonEmpty`](src/base/util.ts.md#interface-nonEmpty) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/util.ts:186-188` |
 | [`openBrainstorm`](src/plan/brainstorm.ts.md#interface-openBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:461-466` |
 | [`planChat`](src/plan/report-finding.ts.md#interface-planChat) | function | ×1 | ×1 | The chat the plan of the store `plan` came from; undefined when the store is no plan or its records name none. | `packages/agent-factory/src/plan/report-finding.ts:149-155` |
 | [`regeneratedShapes`](src/views/view-fixtures.ts.md#interface-regeneratedShapes) | function | ×1 | ×1 | The shape file after regenerating it from the samples' shapes (contract `answer-version`): | `packages/agent-factory/src/views/view-fixtures.ts:711-719` |
@@ -184,7 +184,7 @@ export type Brainstorm
 export type EntryDraft
 ```
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×1 files · ×1 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:39-48` · class · ×1 files · ×1 uses
 
 ```ts
 export class FactoryError extends Error
@@ -359,7 +359,7 @@ export function memoryStoreRoot(): string
 
 Where memory-store keeps its stores: `MEMORY_STORE_ROOT`, else `~/.pi/memory_store`.
 
-**`nonEmpty`** · `packages/agent-factory/src/base/util.ts:179-181` · function · ×1 files · ×1 uses
+**`nonEmpty`** · `packages/agent-factory/src/base/util.ts:186-188` · function · ×1 files · ×1 uses
 
 ```ts
 export function nonEmpty(value: unknown): string | undefined

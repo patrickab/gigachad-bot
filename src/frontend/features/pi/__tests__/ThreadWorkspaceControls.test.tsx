@@ -30,13 +30,13 @@ const openAgentWindow = vi.fn()
 let threadCount = 0
 
 /** Render the controls of a fresh thread whose workspace reads as `workspace`; the visible state once read. */
-async function renderControls(workspace: ThreadWorkspace | null, onDiff = () => {}) {
+async function renderControls(workspace: ThreadWorkspace | null, onDiff = () => {}, onToggleDiff = () => {}) {
   threadCount += 1
   const state: ThreadWorkspaceState = { workspace, preview: null }
   api.readThreadWorkspace.mockResolvedValue(state)
   const threadId = `t${threadCount}`
   const view = render(
-    <AgentWindowContext.Provider value={openAgentWindow}><ThreadWorkspaceControls threadId={threadId} onDiff={onDiff} /></AgentWindowContext.Provider>,
+    <AgentWindowContext.Provider value={openAgentWindow}><ThreadWorkspaceControls threadId={threadId} onDiff={onDiff} onToggleDiff={onToggleDiff} /></AgentWindowContext.Provider>,
   )
   await vi.waitFor(() => expect(threadWorkspaceResource(threadId).get()).toEqual(state))
   if (workspace) await screen.findByRole("button", { name: /^Workspace / })
@@ -254,12 +254,11 @@ describe("ThreadWorkspaceControls", () => {
     expect(onDiff).toHaveBeenCalledOnce()
   })
 
-  it("runs the keys only while the details are open and outside a text field", async () => {
+  it("runs the keys of the review and the merge only while the details are open, none in a text field", async () => {
     const onDiff = vi.fn()
     api.reviewThreadWorkspace.mockResolvedValue({ workspace: REVIEWED, preview: null })
-    await renderControls(OPEN, onDiff)
-    for (const key of ["d", "r", "m"]) fireEvent.keyDown(document.body, { key })
-    expect(onDiff).not.toHaveBeenCalled()
+    await renderControls(OPEN, undefined, onDiff)
+    for (const key of ["r", "m"]) fireEvent.keyDown(document.body, { key })
     expect(api.reviewThreadWorkspace).not.toHaveBeenCalled()
     expect(api.landThreadWorkspace).not.toHaveBeenCalled()
 
@@ -274,6 +273,31 @@ describe("ThreadWorkspaceControls", () => {
     openDetails()
     fireEvent.keyDown(document.body, { key: "r" })
     await vi.waitFor(() => expect(api.reviewThreadWorkspace).toHaveBeenCalledOnce())
+  })
+
+  it("opens the diff by its key with the details closed, but not from a text field or behind a dialog", async () => {
+    const onDiff = vi.fn()
+    await renderControls(OPEN, undefined, onDiff)
+    const field = document.createElement("textarea")
+    const dialog = document.createElement("div")
+    dialog.setAttribute("aria-modal", "true")
+    document.body.append(field, dialog)
+    fireEvent.keyDown(field, { key: "d" })
+    fireEvent.keyDown(document.body, { key: "d" })
+    field.remove()
+    expect(onDiff).not.toHaveBeenCalled()
+    // A window of a background tab
+    dialog.hidden = true
+    fireEvent.keyDown(document.body, { key: "d" })
+    dialog.remove()
+    expect(onDiff).toHaveBeenCalledOnce()
+  })
+
+  it("does not offer the diff key of a landed workspace", async () => {
+    const onDiff = vi.fn()
+    await renderControls(LANDED, undefined, onDiff)
+    fireEvent.keyDown(document.body, { key: "d" })
+    expect(onDiff).not.toHaveBeenCalled()
   })
 
   it("does not offer the merge key of a landed workspace", async () => {

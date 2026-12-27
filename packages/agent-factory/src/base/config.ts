@@ -2,7 +2,8 @@
  * The repo's side of a factory task: `factory.yaml` and the role prompts `.factory/agents/<role>.md`, as the task's
  * base commit holds them. The working tree is the coder's to edit, so it is never the source of the rules the coder
  * is held to.
- * - `KEYS` is the one table of the top-level keys: schema and default; rules between keys are code
+ * - `KEYS` is the one table of the top-level keys: schema, default and how the setup form shows it (`config-form.ts`); rules between
+ *   keys are code
  * - `preview` belongs to the backend and is accepted unchecked, `app_slots` alone reads its `apps`; `review_preview` is
  *   the factory's own (contract review-preview)
  * - `settings` is checked strictly against the repo settings (`settings.ts`), so a wrong key fails the branch's launch
@@ -22,13 +23,15 @@ import { defaultBranch, readCommittedFile } from "harness-bridge";
 import { arr, bool, compile, int, nullable, obj, opt, type Schema, str, unknown, unsafe, type Validator } from "harness-bridge/schema";
 import { checkedCategories, type FindingCategories } from "memory-store/report-finding";
 import { isRenderedPath } from "memory-store/repo-map";
-import type { SettingsSource, StoredSettings } from "../answers.ts";
+import type { FormFields, SettingsSource, StoredSettings } from "../answers.ts";
 import { CONFIG_PATH, git } from "./git.ts";
 import { timedOut, type Exec } from "./run.ts";
 import { checkSettings } from "./settings.ts";
 import { checked, errorText, FactoryError, isRecord, outputTail } from "./util.ts";
 
 export interface FactoryConfig {
+  /** Whether a chat session of the repository gets a worktree of its own; `worktree: false` leaves it in the main checkout. Read from the target branch. */
+  worktree: boolean;
   /**
    * `after_create`: once, in a new task worktree (`launch.ts`). `after_land`: detached, in the main checkout once
    * per fast-forward of a target: a plan's landing (`plans.finish`), a wave's or workspace's on the default branch and
@@ -124,32 +127,92 @@ const ARGV = arr(NAME, { minItems: 1 });
  * Every top-level key of `factory.yaml`, once: its schema and its default, which also stands for `null`. Any other key
  * is an error (a misspelt `task_gates` must not pass unnoticed).
  */
-const KEYS: Record<string, { schema: Schema; default?: unknown }> = {
-  hooks: { schema: obj({ after_create: opt(ARGV_LISTS), after_merge: opt(ARGV_LISTS), after_land: opt(ARGV_LISTS) }), default: {} },
-  gates: { schema: ARGV_LISTS, default: [] },
+export const KEYS: Record<string, { schema: Schema; default?: unknown; form: FormFields }> = {
+  worktree: {
+    schema: bool(),
+    default: true,
+    form: { "": { title: "Own worktree per session", help: "Each coding session works in its own copy of the repository and lands its work by a merge. Off: sessions edit the main checkout.", group: "Sessions", control: "switch", isMain: true } },
+  },
+  hooks: {
+    schema: obj({ after_create: opt(ARGV_LISTS), after_merge: opt(ARGV_LISTS), after_land: opt(ARGV_LISTS) }),
+    default: {},
+    form: {
+      after_create: { title: "Prepare a new worktree", help: "Run once in every new worktree, e.g. to install packages.", group: "Sessions", control: "commands", isMain: true },
+      after_merge: { title: "After a merge", help: "Run after each merge, within 10 minutes.", group: "Landing", control: "commands" },
+      after_land: { title: "After landing", help: "Run in the main checkout once work landed on its target, e.g. to redeploy.", group: "Landing", control: "commands" },
+    },
+  },
+  gates: {
+    schema: ARGV_LISTS,
+    default: [],
+    form: { "": { title: "Quick checks", help: "Run after every coder turn and before a merge: lint, types.", group: "Checks", control: "commands", isMain: true } },
+  },
   // No default: only an absent `merge_gates` falls back to `gates`, `null` means none.
-  merge_gates: { schema: ARGV_LISTS },
-  task_gates: { schema: ARGV_LISTS, default: [] },
-  protected: { schema: arr(NAME), default: DEFAULT_PROTECTED },
-  push: { schema: bool(), default: true },
-  render_map: { schema: bool(), default: true },
-  changelog: { schema: bool(), default: false },
-  gates_at_task_merge: { schema: bool(), default: true },
-  merge_batch: { schema: int({ minimum: 1 }), default: 1 },
+  merge_gates: {
+    schema: ARGV_LISTS,
+    form: { "": { title: "Full tests before a merge", help: "Run on the work as it will land. Not set: the quick checks are used.", group: "Checks", control: "commands", isMain: true } },
+  },
+  task_gates: {
+    schema: ARGV_LISTS,
+    default: [],
+    form: { "": { title: "Tests of the change", help: "Run before a task or session merges, for the tests its change reaches (FACTORY_BASE, FACTORY_CHANGED).", group: "Checks", control: "commands", isMain: true } },
+  },
+  protected: {
+    schema: arr(NAME),
+    default: DEFAULT_PROTECTED,
+    form: { "": { title: "Protected files", help: "Path patterns no task may change.", group: "Checks", control: "words" } },
+  },
+  push: {
+    schema: bool(),
+    default: true,
+    form: { "": { title: "Push after a merge", help: "Work that landed is pushed to the branch's upstream, with every local commit before it.", group: "Landing", control: "switch", isMain: true } },
+  },
+  render_map: {
+    schema: bool(),
+    default: true,
+    form: { "": { title: "Keep the module map", help: "Each landing renders the repository's map into .docs.", group: "Landing", control: "switch" } },
+  },
+  changelog: {
+    schema: bool(),
+    default: false,
+    form: { "": { title: "Keep CHANGELOG.md", help: "Each landing adds its entry to the committed CHANGELOG.md.", group: "Landing", control: "switch" } },
+  },
+  gates_at_task_merge: {
+    schema: bool(),
+    default: true,
+    form: { "": { title: "Quick checks at a task's merge", help: "Off: a task that has tests of its change runs only those when it merges into its wave.", group: "Checks", control: "switch" } },
+  },
+  merge_batch: {
+    schema: int({ minimum: 1 }),
+    default: 1,
+    form: { "": { title: "Merges per check run", help: "How many waiting merges may share one run of the checks.", group: "Landing", control: "number" } },
+  },
   // The backend's section.
-  preview: { schema: unknown() },
-  review_preview: { schema: obj({ start: ARGV, stop: ARGV, user_visible: ARGV, ready_timeout_s: opt(nullable(int({ minimum: 1 }))) }) },
-  app_slots: { schema: ARGV },
+  preview: {
+    schema: unknown(),
+    form: { "": { title: "App preview", help: "How the app of a worktree is started for its preview: processes, ports, environment.", group: "Preview", control: "yaml" } },
+  },
+  review_preview: {
+    schema: obj({ start: ARGV, stop: ARGV, user_visible: ARGV, ready_timeout_s: opt(nullable(int({ minimum: 1 }))) }),
+    form: { "": { title: "Preview for reviewers", help: "Commands that start and stop a preview for a reviewer, and the paths that make a change visible to users.", group: "Preview", control: "yaml" } },
+  },
+  app_slots: {
+    schema: ARGV,
+    form: { "": { title: "Apps agents may claim", help: "The command that hands out running apps; needs apps in the preview section.", group: "Preview", control: "words" } },
+  },
   // Checked by `checkedCategories`.
-  categories_findings: { schema: unknown() },
-  // Checked by `checkSettings`.
-  settings: { schema: unknown() },
+  categories_findings: {
+    schema: unknown(),
+    form: { "": { title: "Finding categories", help: "The categories agents report findings under, in place of the defaults.", group: "More", control: "yaml" } },
+  },
+  // Checked by `checkSettings`; its fields are those of `SETTINGS`.
+  settings: { schema: unknown(), form: {} },
 };
 
 type ArgvLists = (string | number)[][] | null;
 
 /** A document that passed the schemas of `KEYS`, its defaults filled in. */
-type Declared = Pick<FactoryConfig, "protected" | "push" | "render_map" | "changelog" | "gates_at_task_merge" | "merge_batch"> & {
+type Declared = Pick<FactoryConfig, "worktree" | "protected" | "push" | "render_map" | "changelog" | "gates_at_task_merge" | "merge_batch"> & {
   hooks: Partial<Record<keyof FactoryConfig["hooks"], ArgvLists>>;
   gates: ArgvLists;
   merge_gates?: ArgvLists;

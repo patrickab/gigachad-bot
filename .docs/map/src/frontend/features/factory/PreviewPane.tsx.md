@@ -29,7 +29,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
-- [`src/frontend/features/factory/styles.ts`](styles.ts.md)
+- [`src/frontend/components/ui/controlClasses.ts`](../../components/ui/controlClasses.ts.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
 - [`src/frontend/hooks/usePolling.ts`](../../hooks/usePolling.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)

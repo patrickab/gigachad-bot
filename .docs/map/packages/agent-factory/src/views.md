@@ -76,7 +76,7 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`decision`](views/cards.ts.md#interface-decision) | function | ×3 | ×12 | A supervisor's action on a card's subject as a decision: no findings, `text` what was sent or changed, `rows` (given)… | `packages/agent-factory/src/views/cards.ts:607-610` |
 | [`factoryToolError`](views/agent-view.ts.md#interface-factoryToolError) | function | ×3 | ×3 | A failed tool call as the agent's one line; an error that is not a `FactoryError` is `failed`. | `packages/agent-factory/src/views/agent-view.ts:68-71` |
 | [`agentError`](views/agent-view.ts.md#interface-agentError) | function | ×2 | ×2 | An error as one line: `code: message · next: the way out`. | `packages/agent-factory/src/views/agent-view.ts:63-65` |
-| [`fenced`](views/cards.ts.md#interface-fenced) | function | ×2 | ×3 | `text` as a fenced block (output, logs): code, never markdown. | `packages/agent-factory/src/views/cards.ts:43-46` |
+| [`fenced`](views/cards.ts.md#interface-fenced) | function | ×2 | ×4 | `text` as a fenced block (output, logs): code, never markdown. | `packages/agent-factory/src/views/cards.ts:43-46` |
 | [`landPlanStore`](views/plan-card.ts.md#interface-landPlanStore) | constant | ×2 | ×2 | Lands one store of a plan (`finishPlan`), with the plan's report and landing card. | `packages/agent-factory/src/views/plan-card.ts:24` |
 | [`planAnswer`](views/plan-answer.ts.md#interface-planAnswer) | function | ×2 | ×2 | The plan's standing, its specifications with their state and every wave of the plan with its tasks, computed from the… | `packages/agent-factory/src/views/plan-answer.ts:89-108` |
 | [`planMarkdown`](views/plan-answer.ts.md#interface-planMarkdown) | function | ×2 | ×2 | The plan as one markdown document: per specification what was asked, then where it stands. | `packages/agent-factory/src/views/plan-answer.ts:119-130` |
@@ -189,12 +189,12 @@ A failed tool call as the agent's one line; an error that is not a `FactoryError
 **`agentError`** · `packages/agent-factory/src/views/agent-view.ts:63-65` · function · ×2 files · ×2 uses
 
 ```ts
-export function agentError(error: { code: string; message: string; detail?: { force?: boolean } }): string
+export function agentError(error: { code: string; message: string; detail?: FactoryErrorDetail }): string
 ```
 
 An error as one line: `code: message · next: the way out`.
 
-**`fenced`** · `packages/agent-factory/src/views/cards.ts:43-46` · function · ×2 files · ×3 uses
+**`fenced`** · `packages/agent-factory/src/views/cards.ts:43-46` · function · ×2 files · ×4 uses
 
 ```ts
 export function fenced(text: string | null | undefined, lang = ""): string | undefined

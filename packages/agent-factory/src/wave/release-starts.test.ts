@@ -161,8 +161,8 @@ describe("a start from an older release", () => {
     const chatRoot = makeCurrentRelease(COMMIT_A);
     changeSource(chatRoot, "src/actions/actions-tasks.ts", '"no tasks"', '"no tasks, says A"');
     const chat = await openChat(chatRoot, repo);
-    const keysTable = "const KEYS: Record<string, { schema: Schema; default?: unknown }> = {";
-    changeSource(makeCurrentRelease(COMMIT_B), "src/base/config.ts", keysTable, `${keysTable} ${NEW_KEY}: { schema: bool() },`);
+    const keysTable = "export const KEYS: Record<string, { schema: Schema; default?: unknown; form: FormFields }> = {";
+    changeSource(makeCurrentRelease(COMMIT_B), "src/base/config.ts", keysTable, `${keysTable} ${NEW_KEY}: { schema: bool(), form: {} },`);
     commitNewKey(repo);
 
     expect(await chat.factory({ action: "tasks.list" })).toContain("no tasks, says A");

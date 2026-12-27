@@ -89,12 +89,14 @@ Facts:
 - [`src/lib/content/architecture_workspace.py`](../lib/content/architecture_workspace.py.md)
 - [`src/lib/content/c4_service.py`](../lib/content/c4_service.py.md)
 - [`src/lib/content/extract_queue.py`](../lib/content/extract_queue.py.md)
+- [`src/lib/factory_client/mounted_repositories.py`](../lib/factory_client/mounted_repositories.py.md)
 - [`src/lib/factory_client/plan_starts.py`](../lib/factory_client/plan_starts.py.md)
 - [`src/lib/foundation/background.py`](../lib/foundation/background.py.md)
 - [`src/lib/foundation/heavy_jobs.py`](../lib/foundation/heavy_jobs.py.md)
 - [`src/lib/foundation/perf.py`](../lib/foundation/perf.py.md)
 - [`src/lib/foundation/process_owner.py`](../lib/foundation/process_owner.py.md)
 - [`src/lib/foundation/upstream.py`](../lib/foundation/upstream.py.md)
+- [`src/lib/host_files/file_roots_repository.py`](../lib/host_files/file_roots_repository.py.md)
 - [`src/lib/host_programs/jupyter_service.py`](../lib/host_programs/jupyter_service.py.md)
 - [`src/lib/host_programs/plugin_service.py`](../lib/host_programs/plugin_service.py.md)
 - [`src/lib/machine_sync/login_sync.py`](../lib/machine_sync/login_sync.py.md)
@@ -117,22 +119,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DEFAULT_EXECUTOR_WORKERS`](#interface-DEFAULT_EXECUTOR_WORKERS) | constant | ×0 | ×0 |  | `src/backend/server.py:101` |
-| [`MALLOC_ARENAS`](#interface-MALLOC_ARENAS) | constant | ×0 | ×0 |  | `src/backend/server.py:115` |
-| [`MALLOC_TRIM_THRESHOLD_BYTES`](#interface-MALLOC_TRIM_THRESHOLD_BYTES) | constant | ×0 | ×0 |  | `src/backend/server.py:116` |
-| [`M_ARENA_MAX`](#interface-M_ARENA_MAX) | constant | ×0 | ×0 |  | `src/backend/server.py:113` |
-| [`M_TRIM_THRESHOLD`](#interface-M_TRIM_THRESHOLD) | constant | ×0 | ×0 |  | `src/backend/server.py:112` |
-| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:195` |
-| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:230-231` |
-| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:161-191` |
-| [`limit_retained_memory`](#interface-limit_retained_memory) | function | ×0 | ×0 | Make glibc return memory freed after large answers instead of keeping it in an arena per thread. | `src/backend/server.py:119-129` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:91` |
-| [`start_background_jobs`](#interface-start_background_jobs) | function | ×0 | ×0 | Start the periodic jobs this backend runs, beside what it does for requests. | `src/backend/server.py:132-157` |
-| [`widen_default_executor`](#interface-widen_default_executor) | function | ×0 | ×0 | Give the running loop a default executor that long-lived blocking work cannot exhaust. | `src/backend/server.py:104-108` |
+| [`DEFAULT_EXECUTOR_WORKERS`](#interface-DEFAULT_EXECUTOR_WORKERS) | constant | ×0 | ×0 |  | `src/backend/server.py:103` |
+| [`MALLOC_ARENAS`](#interface-MALLOC_ARENAS) | constant | ×0 | ×0 |  | `src/backend/server.py:117` |
+| [`MALLOC_TRIM_THRESHOLD_BYTES`](#interface-MALLOC_TRIM_THRESHOLD_BYTES) | constant | ×0 | ×0 |  | `src/backend/server.py:118` |
+| [`MOUNT_REGISTRATION_RETRY_S`](#interface-MOUNT_REGISTRATION_RETRY_S) | constant | ×0 | ×0 |  | `src/backend/server.py:135` |
+| [`M_ARENA_MAX`](#interface-M_ARENA_MAX) | constant | ×0 | ×0 |  | `src/backend/server.py:115` |
+| [`M_TRIM_THRESHOLD`](#interface-M_TRIM_THRESHOLD) | constant | ×0 | ×0 |  | `src/backend/server.py:114` |
+| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:210` |
+| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:245-246` |
+| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:176-206` |
+| [`limit_retained_memory`](#interface-limit_retained_memory) | function | ×0 | ×0 | Make glibc return memory freed after large answers instead of keeping it in an arena per thread. | `src/backend/server.py:121-131` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:93` |
+| [`start_background_jobs`](#interface-start_background_jobs) | function | ×0 | ×0 | Start the periodic jobs this backend runs, beside what it does for requests. | `src/backend/server.py:146-172` |
+| [`widen_default_executor`](#interface-widen_default_executor) | function | ×0 | ×0 | Give the running loop a default executor that long-lived blocking work cannot exhaust. | `src/backend/server.py:106-110` |
 
 <a id="interface-DEFAULT_EXECUTOR_WORKERS"></a>
 
-**`DEFAULT_EXECUTOR_WORKERS`** · `src/backend/server.py:101` · constant · ×0 files · ×0 uses
+**`DEFAULT_EXECUTOR_WORKERS`** · `src/backend/server.py:103` · constant · ×0 files · ×0 uses
 
 ```python
 DEFAULT_EXECUTOR_WORKERS
@@ -140,7 +143,7 @@ DEFAULT_EXECUTOR_WORKERS
 
 <a id="interface-MALLOC_ARENAS"></a>
 
-**`MALLOC_ARENAS`** · `src/backend/server.py:115` · constant · ×0 files · ×0 uses
+**`MALLOC_ARENAS`** · `src/backend/server.py:117` · constant · ×0 files · ×0 uses
 
 ```python
 MALLOC_ARENAS
@@ -148,15 +151,23 @@ MALLOC_ARENAS
 
 <a id="interface-MALLOC_TRIM_THRESHOLD_BYTES"></a>
 
-**`MALLOC_TRIM_THRESHOLD_BYTES`** · `src/backend/server.py:116` · constant · ×0 files · ×0 uses
+**`MALLOC_TRIM_THRESHOLD_BYTES`** · `src/backend/server.py:118` · constant · ×0 files · ×0 uses
 
 ```python
 MALLOC_TRIM_THRESHOLD_BYTES
 ```
 
+<a id="interface-MOUNT_REGISTRATION_RETRY_S"></a>
+
+**`MOUNT_REGISTRATION_RETRY_S`** · `src/backend/server.py:135` · constant · ×0 files · ×0 uses
+
+```python
+MOUNT_REGISTRATION_RETRY_S
+```
+
 <a id="interface-M_ARENA_MAX"></a>
 
-**`M_ARENA_MAX`** · `src/backend/server.py:113` · constant · ×0 files · ×0 uses
+**`M_ARENA_MAX`** · `src/backend/server.py:115` · constant · ×0 files · ×0 uses
 
 ```python
 M_ARENA_MAX
@@ -164,7 +175,7 @@ M_ARENA_MAX
 
 <a id="interface-M_TRIM_THRESHOLD"></a>
 
-**`M_TRIM_THRESHOLD`** · `src/backend/server.py:112` · constant · ×0 files · ×0 uses
+**`M_TRIM_THRESHOLD`** · `src/backend/server.py:114` · constant · ×0 files · ×0 uses
 
 ```python
 M_TRIM_THRESHOLD
@@ -172,7 +183,7 @@ M_TRIM_THRESHOLD
 
 <a id="interface-app"></a>
 
-**`app`** · `src/backend/server.py:195` · constant · ×0 files · ×0 uses
+**`app`** · `src/backend/server.py:210` · constant · ×0 files · ×0 uses
 
 ```python
 app
@@ -180,7 +191,7 @@ app
 
 <a id="interface-healthz"></a>
 
-**`healthz`** · `src/backend/server.py:230-231` · function · ×0 files · ×0 uses
+**`healthz`** · `src/backend/server.py:245-246` · function · ×0 files · ×0 uses
 
 ```python
 async def healthz() -> dict[str, str]
@@ -188,7 +199,7 @@ async def healthz() -> dict[str, str]
 
 <a id="interface-lifespan"></a>
 
-**`lifespan`** · `src/backend/server.py:161-191` · function · ×0 files · ×0 uses
+**`lifespan`** · `src/backend/server.py:176-206` · function · ×0 files · ×0 uses
 
 ```python
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]
@@ -196,7 +207,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]
 
 <a id="interface-limit_retained_memory"></a>
 
-**`limit_retained_memory`** · `src/backend/server.py:119-129` · function · ×0 files · ×0 uses
+**`limit_retained_memory`** · `src/backend/server.py:121-131` · function · ×0 files · ×0 uses
 
 ```python
 def limit_retained_memory() -> None
@@ -208,7 +219,7 @@ Set by call, not by `MALLOC_*` variables: those would reach every program the ba
 
 <a id="interface-log"></a>
 
-**`log`** · `src/backend/server.py:91` · constant · ×0 files · ×0 uses
+**`log`** · `src/backend/server.py:93` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -216,7 +227,7 @@ log
 
 <a id="interface-start_background_jobs"></a>
 
-**`start_background_jobs`** · `src/backend/server.py:132-157` · function · ×0 files · ×0 uses
+**`start_background_jobs`** · `src/backend/server.py:146-172` · function · ×0 files · ×0 uses
 
 ```python
 def start_background_jobs() -> BackgroundJobs
@@ -226,7 +237,7 @@ Start the periodic jobs this backend runs, beside what it does for requests.
 
 <a id="interface-widen_default_executor"></a>
 
-**`widen_default_executor`** · `src/backend/server.py:104-108` · function · ×0 files · ×0 uses
+**`widen_default_executor`** · `src/backend/server.py:106-110` · function · ×0 files · ×0 uses
 
 ```python
 def widen_default_executor() -> None

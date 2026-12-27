@@ -80,6 +80,7 @@ Facts:
 - [`src/frontend/features/schedules/TaskForm.tsx`](../../features/schedules/TaskForm.tsx.md)
 - [`src/frontend/features/threads/SecretRequestCard.tsx`](../../features/threads/SecretRequestCard.tsx.md)
 - [`src/frontend/features/threads/threadWorkspace.ts`](../../features/threads/threadWorkspace.ts.md)
+- [`src/frontend/features/threads/useThreadBranches.ts`](../../features/threads/useThreadBranches.ts.md)
 - [`src/frontend/features/threads/useThreadFollowUps.ts`](../../features/threads/useThreadFollowUps.ts.md)
 - [`src/frontend/features/threads/useThreadSecrets.ts`](../../features/threads/useThreadSecrets.ts.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../../features/workbench/DocumentChat.tsx.md)
@@ -156,6 +157,7 @@ Facts:
 | [`NoticeLevel`](#interface-NoticeLevel) | type | ×2 | ×1 |  | `src/frontend/lib/domain/threads.ts:44` |
 | [`PREVIEW_UI_PART_TOOL`](#interface-PREVIEW_UI_PART_TOOL) | constant | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:390` |
 | [`SHELL_UI_PART_TOOL`](#interface-SHELL_UI_PART_TOOL) | constant | ×2 | ×2 | The tool name of the UI-only part a thread's `!`/`!!` run records. | `src/frontend/lib/domain/threads.ts:362` |
+| [`ThreadBranches`](#interface-ThreadBranches) | type | ×2 | ×4 | The branches a new thread can start from, `current` preselected. | `src/frontend/lib/domain/threads.ts:97` |
 | [`ToolNotice`](#interface-ToolNotice) | interface | ×2 | ×2 | A tool server's notice as the `tool_notice` frame relays it; `id` is unique per notice. | `src/frontend/lib/domain/threads.ts:74-80` |
 | [`WIDGET_ERROR_UI_PART_TOOL`](#interface-WIDGET_ERROR_UI_PART_TOOL) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:419` |
 | [`WIDGET_UI_PART_TOOL`](#interface-WIDGET_UI_PART_TOOL) | constant | ×2 | ×3 | The tool whose UI-only parts are widgets: HTML pages the agent shows the user. | `src/frontend/lib/domain/threads.ts:389` |
@@ -181,7 +183,6 @@ Facts:
 | [`TERMINAL_UI_PART_TOOL`](#interface-TERMINAL_UI_PART_TOOL) | constant | ×1 | ×2 | The tool name of the UI-only parts of the `terminal` tool, among them each ended background process's `processExit`… | `src/frontend/lib/domain/threads.ts:462` |
 | [`ThinkingLevel`](#interface-ThinkingLevel) | type | ×1 | ×0 |  | `src/frontend/lib/domain/threads.ts:41` |
 | [`ThreadActivity`](#interface-ThreadActivity) | type | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:56` |
-| [`ThreadBranches`](#interface-ThreadBranches) | type | ×1 | ×2 | The branches a new thread can start from, `current` preselected. | `src/frontend/lib/domain/threads.ts:97` |
 | [`ThreadClientFrame`](#interface-ThreadClientFrame) | type | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:275-277` |
 | [`ThreadConfiguration`](#interface-ThreadConfiguration) | type | ×1 | ×2 | A thread's record and what it resolves to now; `agent` is the record's, `issues` are today's. | `src/frontend/lib/domain/threads.ts:109` |
 | [`ThreadServerFrame`](#interface-ThreadServerFrame) | type | ×1 | ×5 |  | `src/frontend/lib/domain/threads.ts:279-300` |
@@ -716,6 +717,16 @@ export const SHELL_UI_PART_TOOL
 
 The tool name of the UI-only part a thread's `!`/`!!` run records.
 
+<a id="interface-ThreadBranches"></a>
+
+**`ThreadBranches`** · `src/frontend/lib/domain/threads.ts:97` · type · ×2 files · ×4 uses
+
+```ts
+export type ThreadBranches
+```
+
+The branches a new thread can start from, `current` preselected.
+
 <a id="interface-ToolNotice"></a>
 
 **`ToolNotice`** · `src/frontend/lib/domain/threads.ts:74-80` · interface · ×2 files · ×2 uses
@@ -953,16 +964,6 @@ export type ThinkingLevel
 ```ts
 export type ThreadActivity
 ```
-
-<a id="interface-ThreadBranches"></a>
-
-**`ThreadBranches`** · `src/frontend/lib/domain/threads.ts:97` · type · ×1 files · ×2 uses
-
-```ts
-export type ThreadBranches
-```
-
-The branches a new thread can start from, `current` preselected.
 
 <a id="interface-ThreadClientFrame"></a>
 

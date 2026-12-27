@@ -8,7 +8,7 @@
  * - `run`, `view` and `decides` are functions: the JSON of an action (CLI `--json`, genai-host) carries only its spec
  * - A `repo` param is a path inside the repository, relative to the caller's `cwd`; `primaryOf` is its primary checkout
  */
-import { isAbsolute, resolve } from "node:path";
+import { basename, isAbsolute, resolve } from "node:path";
 import { arr, bool, obj, oneOf, opt, type Properties, type StaticObject, str } from "harness-bridge/schema";
 import { TASK_ROLES } from "../answers.ts";
 import type { FactoryCard } from "../base/card.ts";
@@ -135,7 +135,7 @@ export const PARAM_DESCRIPTIONS: Readonly<Record<string, string>> = {
   contracts: "Contracts of the plan: names for a wave (run/contract/<name>/ or run/contract/<name>.md), {name, fact?} for a task, fact = the path of one fact inside it",
   overrides: "Settings over the repository's stored ones",
   role: "The agent role the action is about",
-  from: "What it starts from. tasks.start: brainstorm ids the task comes from; workspaces.open: id of the released workspace to go on with; insights: ISO time the machine section starts at",
+  from: "What it starts from. tasks.start: brainstorm ids the task comes from; workspaces.open: id of the released or landed workspace to go on with; insights: ISO time the machine section starts at",
   message: "tasks.retry: sent to the task after the retry; workspaces.commitMessage: the commit message, title, then optionally a blank line and the body",
   all: "true: the whole history, not only what is unfinished or ended recently",
   brief: "waves.list: true names only the session's brainstorm, without its content; workspaces.review: text for the reviewer, what the user wanted and which choices were deliberate",
@@ -189,6 +189,17 @@ export async function primaryOf(repo: string, cwd: string | undefined): Promise<
   } catch {
     throw new FactoryError("not_found", `${path} is not inside a git repository`);
   }
+}
+
+/**
+ * `primaryOf` where that folder is a checkout; `refused` for a submodule or a bare repository, whose git dir lies elsewhere: git run
+ * in the folder above it would act on the repository around it.
+ */
+export async function primaryWithCheckout(repo: string, cwd: string | undefined): Promise<string> {
+  const primary = await primaryOf(repo, cwd);
+  const { gitDir } = await primaryCheckout(runCommand, repoPath(repo, cwd));
+  if (basename(gitDir) === ".git") return primary;
+  throw new FactoryError("refused", `${repoPath(repo, cwd)} is a submodule or has no checkout of its own: the factory cannot be set up there`);
 }
 
 /** A tag param, `invalid` unless it is segments joined by `/` (`isTaskTag`). */

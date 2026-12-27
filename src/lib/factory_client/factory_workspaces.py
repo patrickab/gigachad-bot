@@ -27,7 +27,7 @@ from pathlib import Path
 import time
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from lib.factory_client import factory_changes, factory_cli
 from lib.factory_client.factory_cli import FactoryCallError
@@ -54,6 +54,10 @@ UNANSWERED_FIELDS = ("announcesTurns",)
 
 class UnknownToFactory(FactoryCallError):
     """The factory knows no such repository, target branch or workspace: it answers `not_found` for all three."""
+
+
+class NoWorktreeHere(FactoryCallError):
+    """The repository's sessions work in its main checkout: no committed `factory.yaml`, or one with `worktree: false`."""
 
 
 class FactoryBusy(FactoryCallError):
@@ -144,10 +148,16 @@ class Workspace(WorkspaceBase):
 
 
 class WorkspaceTargets(BaseModel):
-    """The branches a workspace can fork from and land on; `current` is the checkout's own, preselected."""
+    """The branches a workspace can fork from and land on; `current` is the checkout's own, preselected.
+
+    `no_worktree` says why a session gets none: no committed `factory.yaml`, or one with `worktree: false`.
+    """
+
+    model_config = ConfigDict(validate_by_name=True, validate_by_alias=True, serialize_by_alias=False)
 
     current: str | None
     branches: list[str]
+    no_worktree: Literal["unconfigured", "off"] | None = Field(default=None, validation_alias="noWorktree")
 
 
 async def list_targets(repo: Path) -> WorkspaceTargets:
@@ -160,12 +170,12 @@ async def list_targets(repo: Path) -> WorkspaceTargets:
 
 
 async def open_workspace(
-    repo: Path, title: str, owner: str, target: str | None = None, released_id: str | None = None
+    repo: Path, title: str, owner: str, target: str | None = None, earlier_id: str | None = None
 ) -> Workspace:
-    """Open a workspace on the branch *target*, else the default branch; it goes on with the released one *released_id*."""
+    """Open a workspace on the branch *target*, else the default branch; it goes on with the ended one *earlier_id*."""
     params = {"repo": str(repo), "title": title, "owner": owner}
     params |= {"target": target} if target else {}
-    params |= {"from": released_id} if released_id else {}
+    params |= {"from": earlier_id} if earlier_id else {}
     asked_at = time.monotonic()
     view = await _call("workspaces.open", params)
     workspace = _workspace(view)
@@ -313,6 +323,8 @@ async def _call(action: str, params: dict[str, Any]) -> Any:  # noqa: ANN401 - t
                 raise UnknownToFactory(exc.code, exc.message, exc.detail) from exc
             case "busy":
                 raise FactoryBusy(exc.code, exc.message, exc.detail) from exc
+            case "refused" if exc.detail and "noWorktree" in exc.detail:
+                raise NoWorktreeHere(exc.code, exc.message, exc.detail) from exc
         raise
 
 

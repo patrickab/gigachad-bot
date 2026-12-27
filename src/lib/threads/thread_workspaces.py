@@ -64,8 +64,9 @@
   the engine keeps it from writing there anyway. A fork and a rewound thread are told anew, for they may lack the note
 - `park` releases a workspace nobody uses, so that its slot serves other work; `lib.threads.workspace_follow_ups` decides when
 - A bound workspace the factory no longer knows counts as released, described by what the row kept from its opening
-- A factory refusal escapes as `lib.factory_client.factory_cli.FactoryCallError`, except on open in no registered repository, which
-  answers None; callers check thread ownership themselves
+- A factory refusal escapes as `lib.factory_client.factory_cli.FactoryCallError`, except on open where sessions work in the main
+  checkout (no registered repository, no committed `factory.yaml`, `worktree: false`), which answers None; callers
+  check thread ownership themselves
 """
 
 from __future__ import annotations
@@ -93,6 +94,7 @@ from lib.factory_client.factory_workspaces import (
     SYNCABLE_STATES,
     WORKING_STATES,
     FactoryBusy,
+    NoWorktreeHere,
     RecordedConflict,
     UnknownToFactory,
     Workspace,
@@ -100,7 +102,7 @@ from lib.factory_client.factory_workspaces import (
     WorkspaceConflict,
     WorkspaceTargets,
 )
-from lib.foundation.git import GitError, git_text
+from lib.foundation.git import GitError, git_text, remembered_main_checkout
 from lib.foundation.git_worktree import branches_with_unmerged_work
 from lib.foundation.upstream import UpstreamContractError
 from lib.previews import workspace_preview
@@ -325,27 +327,36 @@ class _Binding:
 
 
 async def workspace_targets(cwd: Path) -> WorkspaceTargets | None:
-    """The branches a new thread in *cwd* can start from; None when it lies in no repository registered with the factory."""
+    """The branches a new thread in *cwd* can start from, or why it gets no worktree; None when *cwd* lies outside git
+    or in a submodule.
+
+    A repository the factory does not know yet is one without a setup.
+    """
     try:
         return await factory_workspaces.list_targets(cwd)
     except UnknownToFactory:
-        return None
+        checkout = await asyncio.to_thread(remembered_main_checkout, cwd)
+        # A submodule cannot be set up: its git dir lies in its superproject's
+        if checkout is None or not (checkout / ".git").is_dir():
+            return None
+        return WorkspaceTargets(current=None, branches=[], no_worktree="unconfigured")
 
 
 async def open_workspace(
-    cwd: Path, title: str, owner: str, target: str | None = None, released_id: str | None = None
+    cwd: Path, title: str, owner: str, target: str | None = None, earlier_id: str | None = None
 ) -> OpenedWorkspace | None:
     """Open a workspace for a new thread in *cwd*, prepare its preview (it runs nothing yet) and write its context file.
 
-    It forks from and lands on the branch *target*, the repository's default branch without one. With *released_id* it goes
-    on with that released workspace, on its branch.
+    It forks from and lands on the branch *target*, the repository's default branch without one. With *earlier_id* it goes
+    on with that ended workspace: on its branch after a release, afresh after a landing.
 
-    None when *cwd* lies in no repository registered with the factory. A failure after the open releases the workspace.
+    None when the factory does not know the repository of *cwd* or its sessions work in the main checkout. A failure after
+    the open releases the workspace.
     """
     try:
-        opened = await factory_workspaces.open_workspace(cwd, title, owner, target, released_id)
-    except UnknownToFactory:
-        if target is None and released_id is None:
+        opened = await factory_workspaces.open_workspace(cwd, title, owner, target, earlier_id)
+    except (UnknownToFactory, NoWorktreeHere):
+        if target is None and earlier_id is None:
             return None
         raise
     workspace = _thread_workspace(opened)
@@ -600,12 +611,18 @@ async def _continue_in_fresh_workspace(pool: ConnectionPool, thread_id: str, end
 async def _open_next_workspace(ended: ThreadWorkspace, owner: str) -> OpenedWorkspace | None:
     """A workspace on the target of the *ended* one, on the default branch when that target was deleted since.
 
-    None when the factory no longer knows the repository or the released workspace.
+    None when the factory no longer knows the repository or the released workspace. The session has a worktree already, so
+    it gets the next one also where new sessions get none.
     """
-    released_id = ended.id if ended.state == "released" else None
+    repo = Path(ended.repo)
     for target in (ended.target, None):
         with suppress(UnknownToFactory):
-            return await open_workspace(Path(ended.repo), ended.title, owner, target, released_id)
+            if ended.state == "landed":
+                # Named only where it has to be: a landed workspace the factory forgot is no reason to refuse
+                with suppress(NoWorktreeHere):
+                    if opened := await open_workspace(repo, ended.title, owner, target):
+                        return opened
+            return await open_workspace(repo, ended.title, owner, target, ended.id)
     return None
 
 

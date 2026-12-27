@@ -83,16 +83,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`action`](#interface-action) | function | ×20 | ×79 | An action; its JSON keeps the key order clients print: summary, help, params, mutates, repair. | `packages/agent-factory/src/actions/action.ts:82-96` |
+| [`action`](#interface-action) | function | ×20 | ×81 | An action; its JSON keeps the key order clients print: summary, help, params, mutates, repair. | `packages/agent-factory/src/actions/action.ts:82-96` |
 | [`namespace`](#interface-namespace) | function | ×20 | ×20 | `declared` as it is, its action names and types inferred for `ActionName` and `ActionResult`. | `packages/agent-factory/src/actions/action.ts:108-110` |
 | [`primaryOf`](#interface-primaryOf) | function | ×14 | ×31 | The primary checkout of the repository `repo` is in. | `packages/agent-factory/src/actions/action.ts:185-192` |
-| [`REPO`](#interface-REPO) | constant | ×11 | ×24 |  | `packages/agent-factory/src/actions/action.ts:148` |
+| [`REPO`](#interface-REPO) | constant | ×11 | ×26 |  | `packages/agent-factory/src/actions/action.ts:148` |
 | [`ActionContext`](#interface-ActionContext) | interface | ×3 | ×5 | `cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the… | `packages/agent-factory/src/actions/action.ts:34-40` |
 | [`AnyAction`](#interface-AnyAction) | type | ×3 | ×7 | An action as the core and the `factory` tool call it: params checked by the schema, result plain JSON. | `packages/agent-factory/src/actions/action.ts:66` |
 | [`TAG`](#interface-TAG) | constant | ×2 | ×3 |  | `packages/agent-factory/src/actions/action.ts:170` |
 | [`WAVE_ID`](#interface-WAVE_ID) | constant | ×2 | ×9 |  | `packages/agent-factory/src/actions/action.ts:150` |
 | [`repoPath`](#interface-repoPath) | function | ×2 | ×2 | `repo` resolved against `cwd`; a relative one without `cwd` is `invalid`. | `packages/agent-factory/src/actions/action.ts:178-182` |
-| [`tagParam`](#interface-tagParam) | function | ×2 | ×5 | A tag param, `invalid` unless it is segments joined by `/` (`isTaskTag`). | `packages/agent-factory/src/actions/action.ts:195-198` |
+| [`tagParam`](#interface-tagParam) | function | ×2 | ×5 | A tag param, `invalid` unless it is segments joined by `/` (`isTaskTag`). | `packages/agent-factory/src/actions/action.ts:206-209` |
 | [`ActionSpec`](#interface-ActionSpec) | interface | ×1 | ×0 | What an action's JSON holds. | `packages/agent-factory/src/actions/action.ts:46-54` |
 | [`ID`](#interface-ID) | constant | ×1 | ×7 |  | `packages/agent-factory/src/actions/action.ts:149` |
 | [`JsonSchema`](#interface-JsonSchema) | type | ×1 | ×5 | A JSON schema as an action's spec holds it: read by the help text and the `factory` tool's merged parameters. | `packages/agent-factory/src/actions/action.ts:43` |
@@ -102,12 +102,13 @@ Facts:
 | [`TASK_REVIEW`](#interface-TASK_REVIEW) | constant | ×1 | ×1 | What a wave task's `review` says, wherever one is written or changed. | `packages/agent-factory/src/actions/action.ts:152` |
 | [`WAIT_TIMEOUT_MS`](#interface-WAIT_TIMEOUT_MS) | constant | ×1 | ×5 |  | `packages/agent-factory/src/actions/action.ts:175` |
 | [`WAVE_TASK_ITEM`](#interface-WAVE_TASK_ITEM) | constant | ×1 | ×2 | One task of `waves.start` / `waves.add`. | `packages/agent-factory/src/actions/action.ts:169` |
-| [`agentActions`](#interface-agentActions) | function | ×1 | ×2 | The action list, one line per action: `name {params} - summary`. With `name`: that action's summary and every param in… | `packages/agent-factory/src/actions/action.ts:237-244` |
+| [`agentActions`](#interface-agentActions) | function | ×1 | ×2 | The action list, one line per action: `name {params} - summary`. With `name`: that action's summary and every param in… | `packages/agent-factory/src/actions/action.ts:248-255` |
+| [`primaryWithCheckout`](#interface-primaryWithCheckout) | function | ×1 | ×2 | `primaryOf` where that folder is a checkout; `refused` for a submodule or a bare repository, whose git dir lies… | `packages/agent-factory/src/actions/action.ts:198-203` |
 | [`Action`](#interface-Action) | interface | ×0 | ×0 | Methods, so an action of any params and result is an `AnyAction`. | `packages/agent-factory/src/actions/action.ts:57-63` |
 
 <a id="interface-action"></a>
 
-**`action`** · `packages/agent-factory/src/actions/action.ts:82-96` · function · ×20 files · ×79 uses
+**`action`** · `packages/agent-factory/src/actions/action.ts:82-96` · function · ×20 files · ×81 uses
 
 ```ts
 export function action<const P extends Properties, R>(declared: ActionDeclaration<P, R>): Action<StaticObject<P>, R>
@@ -137,7 +138,7 @@ The primary checkout of the repository `repo` is in.
 
 <a id="interface-REPO"></a>
 
-**`REPO`** · `packages/agent-factory/src/actions/action.ts:148` · constant · ×11 files · ×24 uses
+**`REPO`** · `packages/agent-factory/src/actions/action.ts:148` · constant · ×11 files · ×26 uses
 
 ```ts
 export const REPO
@@ -193,7 +194,7 @@ export function repoPath(repo: string, cwd: string | undefined): string
 
 <a id="interface-tagParam"></a>
 
-**`tagParam`** · `packages/agent-factory/src/actions/action.ts:195-198` · function · ×2 files · ×5 uses
+**`tagParam`** · `packages/agent-factory/src/actions/action.ts:206-209` · function · ×2 files · ×5 uses
 
 ```ts
 export function tagParam(name: ActionName, tag: string | undefined): string | undefined
@@ -287,7 +288,7 @@ One task of `waves.start` / `waves.add`.
 
 <a id="interface-agentActions"></a>
 
-**`agentActions`** · `packages/agent-factory/src/actions/action.ts:237-244` · function · ×1 files · ×2 uses
+**`agentActions`** · `packages/agent-factory/src/actions/action.ts:248-255` · function · ×1 files · ×2 uses
 
 ```ts
 export function agentActions(actions: Readonly<Record<string, ActionSpec>>, name?: string): string
@@ -295,6 +296,17 @@ export function agentActions(actions: Readonly<Record<string, ActionSpec>>, name
 
 The action list, one line per action: `name {params} - summary`. With `name`: that action's summary and every param
 in full (type, bounds, description, nested fields), then its `help` text.
+
+<a id="interface-primaryWithCheckout"></a>
+
+**`primaryWithCheckout`** · `packages/agent-factory/src/actions/action.ts:198-203` · function · ×1 files · ×2 uses
+
+```ts
+export async function primaryWithCheckout(repo: string, cwd: string | undefined): Promise<string>
+```
+
+`primaryOf` where that folder is a checkout; `refused` for a submodule or a bare repository, whose git dir lies elsewhere: git run
+in the folder above it would act on the repository around it.
 
 <a id="interface-Action"></a>
 

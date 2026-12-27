@@ -1556,3 +1556,52 @@ export interface MapAgentView {
   totalTokens: number;
   note?: string;
 }
+
+/** `yaml`: a section without a sensible field, edited as YAML text. `commands`: argv lists, `words`: one argv or a list of strings. */
+export type FormControl = "switch" | "number" | "commands" | "words" | "choice" | "choices" | "text" | "yaml";
+export type FormGroup = "Sessions" | "Landing" | "Checks" | "Agents" | "Preview" | "More";
+
+/** How a value of `factory.yaml` is shown in the setup form; every row of the factory's tables of keys and settings has to say it. */
+export interface FormField {
+  title: string;
+  /** One sentence for a user who does not know the key. */
+  help: string;
+  group: FormGroup;
+  control: FormControl;
+  choices?: readonly string[];
+  /** Shown at once; the others wait in their collapsed group. */
+  isMain?: true;
+}
+
+/** The fields of one key by their path below it, `""` being the key itself. */
+export type FormFields = Record<string, FormField>;
+
+/** One field: where it stands in the file, how it is shown and what holds while it is not set (null: nothing). */
+export type ShownField = FormField & { path: string[]; default: unknown };
+
+/** One changed value: `yaml` is a section's text, `value` any other; neither or null takes the key out of the file. */
+export interface FormChange {
+  path: string[];
+  value?: unknown;
+  yaml?: string;
+}
+
+export interface ConfigForm {
+  repo: string;
+  /** The repository has a `factory.yaml` already; else `text` is a draft with what was found in the checkout. */
+  exists: boolean;
+  /** The branch a save commits to; null: none, see `blocked`. */
+  branch: string | null;
+  text: string;
+  /** The file as a value; null when `text` is no valid YAML mapping. */
+  values: Record<string, unknown> | null;
+  fields: ShownField[];
+  /** The text of each section edited as YAML that is set, by its path joined by dots, comments included. */
+  sections: Record<string, string>;
+  /** The working copy's file differs from the committed one: a save commits that too. */
+  hasUncommitted: boolean;
+  /** How many commits of `branch` its upstream lacks, which a push would take along; null without an upstream. */
+  unpushed: number | null;
+  /** Why nothing can be saved. */
+  blocked: string | null;
+}

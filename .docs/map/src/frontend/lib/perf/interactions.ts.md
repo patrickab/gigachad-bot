@@ -34,7 +34,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cancelInteraction`](#interface-cancelInteraction) | function | ×36 | ×61 | Drop a running `name`, e.g. of a picker closed before its preview came. | `src/frontend/lib/perf/interactions.ts:153-155` |
+| [`cancelInteraction`](#interface-cancelInteraction) | function | ×36 | ×62 | Drop a running `name`, e.g. of a picker closed before its preview came. | `src/frontend/lib/perf/interactions.ts:153-155` |
 | [`interactionPainted`](#interface-interactionPainted) | function | ×27 | ×43 | Record `step` of a running `name` after the next paint, once; call it from an effect that committed the step's content. | `src/frontend/lib/perf/interactions.ts:114-123` |
 | [`startInteraction`](#interface-startInteraction) | function | ×22 | ×30 | Start `name` at the press being handled, else now, in place of a running one; `key` tells two targets apart. | `src/frontend/lib/perf/interactions.ts:91-100` |
 | [`InteractionName`](#interface-InteractionName) | type | ×4 | ×3 |  | `src/frontend/lib/perf/interactions.ts:13-14` |
@@ -49,7 +49,7 @@ Facts:
 
 <a id="interface-cancelInteraction"></a>
 
-**`cancelInteraction`** · `src/frontend/lib/perf/interactions.ts:153-155` · function · ×36 files · ×61 uses
+**`cancelInteraction`** · `src/frontend/lib/perf/interactions.ts:153-155` · function · ×36 files · ×62 uses
 
 ```ts
 export function cancelInteraction(name: InteractionName): void

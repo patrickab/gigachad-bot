@@ -176,6 +176,7 @@ The repository's contract with the factory, read from a target-branch commit, `s
 | `merge_batch` | How many merges waiting for the same target, with the same gates, share one gate run at most (default `1`: each runs its own). A failed batch falls back to a run each |
 | `merge_gates` | every check and suite: once per wave, after its review approved (default: `gates`) |
 | `protected` | globs the coder must not touch (default `.factory/**`) |
+| `worktree` | `false`: sessions of this repository work in the main checkout instead of a worktree of their own (default `true`). A repository without a committed `factory.yaml` gives none either |
 | `push` | push a landed target upstream, on the same landings as `after_land` (default `true`) |
 | `render_map` | landings commit the rendered map, a wave's and a workspace's only on the default branch (default `true`) |
 | `changelog` | landings add to `CHANGELOG.md` (default `false`) |

@@ -40,6 +40,7 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`threadWorkspace.ts`](threads/threadWorkspace.ts.md)       | Gives components the state of an agent thread's workspace, its status label and actions, and the unmerged threads. |
 | [`useSupervisedWork.ts`](threads/useSupervisedWork.ts.md)   | Tells the session inbox which supervising sessions have factory waves building, reviewing or merging. |
 | [`useThread.ts`](threads/useThread.ts.md)                   | Connects a view to one agent thread: its live transcript and status, and the actions a user can take on it. |
+| [`useThreadBranches.ts`](threads/useThreadBranches.ts.md)   | The branches a new session in a folder can start from, for the desktop's and the phone's start screen. They change… |
 | [`useThreadFollowUps.ts`](threads/useThreadFollowUps.ts.md) | Sends a view's message or holds it in the browser, and sends held ones one by one as the agent's turns end. |
 | [`useThreadSecrets.ts`](threads/useThreadSecrets.ts.md)     | Keeps the list of secrets an agent thread is asking for and sends the user's answers. |
 | [`useThreadShell.ts`](threads/useThreadShell.ts.md)         | Runs a shell command the user typed with `!` or `!!` in an agent thread's folder. |
@@ -71,8 +72,8 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`usePiRepositories`](threads/sessionCheckouts.ts.md#interface-usePiRepositories) | function | ×11 | ×12 | The checkouts under `~/git`, empty until read. | `src/frontend/features/threads/sessionCheckouts.ts:21-23` |
 | [`piSessionRepository`](threads/sessionCheckouts.ts.md#interface-piSessionRepository) | function | ×10 | ×10 | The checkout a session ran in: the deepest one holding its cwd, or whose worktree holds it (`~` never shadows… | `src/frontend/features/threads/sessionCheckouts.ts:31-39` |
 | [`useSessionRows`](threads/threadSessions.ts.md#interface-useSessionRows) | function | ×10 | ×12 | The rows of `filter`, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:20-24` |
+| [`useThreadWorkspaceState`](threads/threadWorkspace.ts.md#interface-useThreadWorkspaceState) | function | ×7 | ×8 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:16-20` |
 | [`useSessionStatuses`](threads/threadSessions.ts.md#interface-useSessionStatuses) | function | ×6 | ×6 | The dot of every row in `rows`, keyed by row key. | `src/frontend/features/threads/threadSessions.ts:97-100` |
-| [`useThreadWorkspaceState`](threads/threadWorkspace.ts.md#interface-useThreadWorkspaceState) | function | ×6 | ×7 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:16-20` |
 | [`sessionStatusMark`](threads/threadSessions.ts.md#interface-sessionStatusMark) | function | ×4 | ×4 | The dot of a session's state at `now`, null while idle, read and cold. | `src/frontend/features/threads/threadSessions.ts:56-73` |
 | [`useHarnessCatalog`](threads/threadLists.ts.md#interface-useHarnessCatalog) | function | ×4 | ×5 | The harness catalog with its read's state: `isSettled` once it answered a value or failed (`error`). | `src/frontend/features/threads/threadLists.ts:13-16` |
 | [`useThreadActions`](threads/useThread.ts.md#interface-useThreadActions) | function | ×4 | ×4 | The actions on `threadId`, stable for the thread. | `src/frontend/features/threads/useThread.ts:124-127` |
@@ -89,9 +90,11 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`registerItemRenderer`](threads/renderers.ts.md#interface-registerItemRenderer) | function | ×2 | ×2 | Render harness items matching `match` with `render`, ahead of every earlier registration. | `src/frontend/features/threads/renderers.ts:30-32` |
 | [`registerUiPartRenderer`](threads/renderers.ts.md#interface-registerUiPartRenderer) | function | ×2 | ×6 | Render UI-only parts of `tool` with `render`, in place of an earlier registration of that tool. | `src/frontend/features/threads/renderers.ts:41-43` |
 | [`splitSkill`](threads/skillText.ts.md#interface-splitSkill) | function | ×2 | ×4 | A prompt's text split into the skill block it opens with, if any, and the text after it. | `src/frontend/features/threads/skillText.ts:14-17` |
+| [`startBranchOf`](threads/useThreadBranches.ts.md#interface-startBranchOf) | function | ×2 | ×4 | The branch to start from: the picked one while it is still offered, else the current one. | `src/frontend/features/threads/useThreadBranches.ts:21-24` |
 | [`typedPrompt`](threads/skillText.ts.md#interface-typedPrompt) | function | ×2 | ×3 | A prompt as the user typed it: a skill it loaded as its call. | `src/frontend/features/threads/skillText.ts:20-23` |
 | [`unmergedWarning`](threads/threadWorkspace.ts.md#interface-unmergedWarning) | function | ×2 | ×3 | What to tell the user before the thread is archived or deleted, null without unmerged work. Both release the worktree,… | `src/frontend/features/threads/threadWorkspace.ts:45-49` |
 | [`usePiRepositoriesRead`](threads/sessionCheckouts.ts.md#interface-usePiRepositoriesRead) | function | ×2 | ×2 | The checkouts under `~/git` (`/api/pi/repos`), empty until read; `isSettled` once a read answered or failed. | `src/frontend/features/threads/sessionCheckouts.ts:15-18` |
+| [`useThreadBranches`](threads/useThreadBranches.ts.md#interface-useThreadBranches) | function | ×2 | ×2 |  | `src/frontend/features/threads/useThreadBranches.ts:13-18` |
 | [`useThreadCapabilities`](threads/useThread.ts.md#interface-useThreadCapabilities) | function | ×2 | ×2 | The capabilities of the thread's harness; empty until both the harness catalog and the thread's summary are read. | `src/frontend/features/threads/useThread.ts:133-140` |
 | [`useThreadConfiguration`](threads/useThread.ts.md#interface-useThreadConfiguration) | function | ×2 | ×2 | The thread's configuration, read on mount and by `readAgain`; undefined meanwhile, after a failure and for a null id. | `src/frontend/features/threads/useThread.ts:23-28` |
 | [`useThreadFollowUps`](threads/useThreadFollowUps.ts.md#interface-useThreadFollowUps) | function | ×2 | ×2 | The thread's held follow-ups, shared by every view of the thread. | `src/frontend/features/threads/useThreadFollowUps.ts:248-255` |
@@ -157,6 +160,14 @@ export function useSessionRows(filter: ThreadListFilter = {}): { rows: SessionRo
 
 The rows of `filter`, newest first, kept live.
 
+**`useThreadWorkspaceState`** · `src/frontend/features/threads/threadWorkspace.ts:16-20` · function · ×7 files · ×8 uses
+
+```ts
+export function useThreadWorkspaceState(threadId: string): { state: ThreadWorkspaceState | null; error: string | null }
+```
+
+The thread's workspace and preview, null until read (`error` says why when the first read failed).
+
 **`useSessionStatuses`** · `src/frontend/features/threads/threadSessions.ts:97-100` · function · ×6 files · ×6 uses
 
 ```ts
@@ -164,14 +175,6 @@ export function useSessionStatuses(rows: readonly SessionRow[]): ReadonlyMap<str
 ```
 
 The dot of every row in `rows`, keyed by row key.
-
-**`useThreadWorkspaceState`** · `src/frontend/features/threads/threadWorkspace.ts:16-20` · function · ×6 files · ×7 uses
-
-```ts
-export function useThreadWorkspaceState(threadId: string): { state: ThreadWorkspaceState | null; error: string | null }
-```
-
-The thread's workspace and preview, null until read (`error` says why when the first read failed).
 
 **`sessionStatusMark`** · `src/frontend/features/threads/threadSessions.ts:56-73` · function · ×4 files · ×4 uses
 
@@ -295,6 +298,14 @@ export function splitSkill(text: string): { skill?: SkillBlock; text: string }
 
 A prompt's text split into the skill block it opens with, if any, and the text after it.
 
+**`startBranchOf`** · `src/frontend/features/threads/useThreadBranches.ts:21-24` · function · ×2 files · ×4 uses
+
+```ts
+export function startBranchOf(branches: ThreadBranches | null | undefined, picked: string | null): string | null
+```
+
+The branch to start from: the picked one while it is still offered, else the current one.
+
 **`typedPrompt`** · `src/frontend/features/threads/skillText.ts:20-23` · function · ×2 files · ×3 uses
 
 ```ts
@@ -318,6 +329,12 @@ export function usePiRepositoriesRead(): { repositories: PiRepository[]; isSettl
 ```
 
 The checkouts under `~/git` (`/api/pi/repos`), empty until read; `isSettled` once a read answered or failed.
+
+**`useThreadBranches`** · `src/frontend/features/threads/useThreadBranches.ts:13-18` · function · ×2 files · ×2 uses
+
+```ts
+export function useThreadBranches(cwd: string | null): { branches: ThreadBranches | null | undefined; readAgain: () => void }
+```
 
 **`useThreadCapabilities`** · `src/frontend/features/threads/useThread.ts:133-140` · function · ×2 files · ×2 uses
 

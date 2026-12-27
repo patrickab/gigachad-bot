@@ -44,6 +44,7 @@ Facts:
 - [`src/frontend/features/mobile/thread/ThreadScreen.tsx`](../mobile/thread/ThreadScreen.tsx.md)
 - [`src/frontend/features/pi/SessionInbox.tsx`](../pi/SessionInbox.tsx.md)
 - [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](../pi/ThreadWorkspaceControls.tsx.md)
+- [`src/frontend/features/pi/WorktreeNote.tsx`](../pi/WorktreeNote.tsx.md)
 - [`src/frontend/features/pi/useThreadWorkspace.tsx`](../pi/useThreadWorkspace.tsx.md)
 - [`src/frontend/features/pi/useUnmergedConfirmation.tsx`](../pi/useUnmergedConfirmation.tsx.md)
 - [`src/frontend/features/pi/useWorkspacePreview.ts`](../pi/useWorkspacePreview.ts.md)
@@ -52,7 +53,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadWorkspaceState`](#interface-useThreadWorkspaceState) | function | ×6 | ×7 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:16-20` |
+| [`useThreadWorkspaceState`](#interface-useThreadWorkspaceState) | function | ×7 | ×8 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:16-20` |
 | [`ACTION_LABELS`](#interface-ACTION_LABELS) | constant | ×2 | ×4 |  | `src/frontend/features/threads/threadWorkspace.ts:75` |
 | [`ACTION_REQUESTS`](#interface-ACTION_REQUESTS) | constant | ×2 | ×2 |  | `src/frontend/features/threads/threadWorkspace.ts:70-73` |
 | [`LANDING_FAILURES`](#interface-LANDING_FAILURES) | constant | ×2 | ×2 | Why a landing failed, by the factory's `last_land.reason`. | `src/frontend/features/threads/threadWorkspace.ts:78-84` |
@@ -67,7 +68,7 @@ Facts:
 
 <a id="interface-useThreadWorkspaceState"></a>
 
-**`useThreadWorkspaceState`** · `src/frontend/features/threads/threadWorkspace.ts:16-20` · function · ×6 files · ×7 uses
+**`useThreadWorkspaceState`** · `src/frontend/features/threads/threadWorkspace.ts:16-20` · function · ×7 files · ×8 uses
 
 ```ts
 export function useThreadWorkspaceState(threadId: string): { state: ThreadWorkspaceState | null; error: string | null }

@@ -113,6 +113,7 @@ Facts:
 - [`packages/agent-factory/src/wave/wave-review.ts`](../wave/wave-review.ts.md)
 - [`packages/agent-factory/src/wave/wave-sync.ts`](../wave/wave-sync.ts.md)
 - [`packages/agent-factory/src/wave/wave-task-steps.ts`](../wave/wave-task-steps.ts.md)
+- [`packages/agent-factory/src/workspace/config-form.ts`](../workspace/config-form.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-land.ts`](../workspace/workspace-land.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review-runner.ts`](../workspace/workspace-review-runner.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review.ts`](../workspace/workspace-review.ts.md)
@@ -123,9 +124,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`git`](#interface-git) | function | ×49 | ×204 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:34-41` |
+| [`git`](#interface-git) | function | ×50 | ×209 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:34-41` |
 | [`isAncestor`](#interface-isAncestor) | function | ×18 | ×33 | Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. | `packages/agent-factory/src/base/git.ts:296-300` |
-| [`primaryCheckout`](#interface-primaryCheckout) | function | ×13 | ×20 | Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). | `packages/agent-factory/src/base/git.ts:213-216` |
+| [`primaryCheckout`](#interface-primaryCheckout) | function | ×13 | ×21 | Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). | `packages/agent-factory/src/base/git.ts:213-216` |
 | [`nulList`](#interface-nulList) | function | ×9 | ×12 |  | `packages/agent-factory/src/base/git.ts:60-62` |
 | [`checkedOutBranch`](#interface-checkedOutBranch) | function | ×7 | ×7 | The short name of the branch checked out in `cwd`: a linked worktree answers its own. | `packages/agent-factory/src/base/git.ts:53-58` |
 | [`snapshotCommit`](#interface-snapshotCommit) | function | ×7 | ×8 | The working tree of `root` (`snapshotTree`) as a commit on HEAD; no branch, index or file is touched. | `packages/agent-factory/src/base/git.ts:263-267` |
@@ -135,9 +136,9 @@ Facts:
 | [`treeDiff`](#interface-treeDiff) | function | ×6 | ×8 | The tree `tree` (`snapshotTree`: untracked files included) against `base`. `LOCKFILES` go last in the patch. | `packages/agent-factory/src/base/git.ts:428-440` |
 | [`TaskDiff`](#interface-TaskDiff) | interface | ×5 | ×11 |  | `packages/agent-factory/src/base/git.ts:418-425` |
 | [`removeWorktree`](#interface-removeWorktree) | function | ×5 | ×7 | Removes the worktree `path` of `repo` whatever it holds: its package snapshots, its folder (also one git left behind)… | `packages/agent-factory/src/base/git.ts:544-552` |
+| [`CONFIG_PATH`](#interface-CONFIG_PATH) | constant | ×4 | ×23 | The factory's configuration of a repository, read from its commits (`config.ts`). | `packages/agent-factory/src/base/git.ts:28` |
 | [`mergeCommit`](#interface-mergeCommit) | function | ×4 | ×4 | The commit merging `theirs` into `ours` (first parent `ours`), built without a worktree; null with the conflicting… | `packages/agent-factory/src/base/git.ts:148-152` |
 | [`worktreeChanges`](#interface-worktreeChanges) | function | ×4 | ×8 | True when tracked files in `root` differ from HEAD, staged or not; with `untracked`, also untracked files that are not… | `packages/agent-factory/src/base/git.ts:403-405` |
-| [`CONFIG_PATH`](#interface-CONFIG_PATH) | constant | ×3 | ×15 | The factory's configuration of a repository, read from its commits (`config.ts`). | `packages/agent-factory/src/base/git.ts:28` |
 | [`abortLeftoverRebase`](#interface-abortLeftoverRebase) | function | ×3 | ×4 | Aborts a rebase that a killed merge left behind in `root`. `exec` must be one a cancel does not stop. | `packages/agent-factory/src/base/git.ts:413-416` |
 | [`assertCheckoutReady`](#interface-assertCheckoutReady) | function | ×3 | ×4 | Throws unless `root` is on `branch` with no merge, cherry-pick, revert or rebase in progress. | `packages/agent-factory/src/base/git.ts:384-390` |
 | [`conflictMarkerFiles`](#interface-conflictMarkerFiles) | function | ×3 | ×4 | The files of `base..head` whose added lines hold a merge's conflict markers, sorted: `git diff --check` reports a… | `packages/agent-factory/src/base/git.ts:459-470` |
@@ -146,6 +147,7 @@ Facts:
 | [`stackInHistory`](#interface-stackInHistory) | function | ×3 | ×4 | The stack commit the task started on (`baseSha`) while it is in HEAD's history and not on the target, also after the… | `packages/agent-factory/src/base/git.ts:319-329` |
 | [`worktreePath`](#interface-worktreePath) | function | ×3 | ×3 | Where a worktree named `name` of `repo` lies when `agent-worktree` does not choose. | `packages/agent-factory/src/base/git.ts:560-562` |
 | [`CHANGELOG_FILE`](#interface-CHANGELOG_FILE) | constant | ×2 | ×5 | The changelog a landing writes into its commit. | `packages/agent-factory/src/base/git.ts:25` |
+| [`changedTree`](#interface-changedTree) | function | ×2 | ×3 | The tree of `source` (a commit or tree) with `change` made to it in a scratch index: no worktree, index or branch is… | `packages/agent-factory/src/base/git.ts:158-168` |
 | [`commitSubjects`](#interface-commitSubjects) | function | ×2 | ×2 | The subjects of `base..tip`'s commits on `files` as bullets, at most `SUBJECTS_SHOWN`. | `packages/agent-factory/src/base/git.ts:288-293` |
 | [`factoryPackageDir`](#interface-factoryPackageDir) | function | ×2 | ×4 | The folder of the factory's package in `commit` of `repo`: the nearest package.json up to two folders deep named… | `packages/agent-factory/src/base/git.ts:71-86` |
 | [`heldTargetCommit`](#interface-heldTargetCommit) | function | ×2 | ×2 | The latest commit of the target branch that `head` holds. | `packages/agent-factory/src/base/git.ts:311-313` |
@@ -158,7 +160,6 @@ Facts:
 | [`TaskGit`](#interface-TaskGit) | type | ×1 | ×1 |  | `packages/agent-factory/src/base/git.ts:210` |
 | [`addAllArgs`](#interface-addAllArgs) | function | ×1 | ×1 | `git add -A` arguments that leave out untracked nested repositories: one without a commit makes `add` fail, one with a… | `packages/agent-factory/src/base/git.ts:222-225` |
 | [`changeId`](#interface-changeId) | function | ×1 | ×1 | The patch id of `tree` against `base` (`git patch-id --stable`): the same for the same change whatever `base` is, so a… | `packages/agent-factory/src/base/git.ts:476-481` |
-| [`changedTree`](#interface-changedTree) | function | ×1 | ×2 | The tree of `source` (a commit or tree) with `change` made to it in a scratch index: no worktree, index or branch is… | `packages/agent-factory/src/base/git.ts:158-168` |
 | [`commitTitlesIfPresent`](#interface-commitTitlesIfPresent) | function | ×1 | ×1 | The short hash and subject line of each of `commits` (full hashes) still in the repository, by full hash: at most one… | `packages/agent-factory/src/base/git.ts:521-529` |
 | [`diffFileCounts`](#interface-diffFileCounts) | function | ×1 | ×2 | Added and removed lines per changed path of `tree` against `base`, no renames. | `packages/agent-factory/src/base/git.ts:491-497` |
 | [`diffFileCountsIfPresent`](#interface-diffFileCountsIfPresent) | function | ×1 | ×2 | `diffFileCounts`, or null when the repository, `base` or `tree` is gone. | `packages/agent-factory/src/base/git.ts:515-518` |
@@ -176,7 +177,7 @@ Facts:
 
 <a id="interface-git"></a>
 
-**`git`** · `packages/agent-factory/src/base/git.ts:34-41` · function · ×49 files · ×204 uses
+**`git`** · `packages/agent-factory/src/base/git.ts:34-41` · function · ×50 files · ×209 uses
 
 ```ts
 export async function git(exec: Exec, cwd: string, args: string[], env?: Record<string, string>): Promise<string>
@@ -196,7 +197,7 @@ Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails oth
 
 <a id="interface-primaryCheckout"></a>
 
-**`primaryCheckout`** · `packages/agent-factory/src/base/git.ts:213-216` · function · ×13 files · ×20 uses
+**`primaryCheckout`** · `packages/agent-factory/src/base/git.ts:213-216` · function · ×13 files · ×21 uses
 
 ```ts
 export async function primaryCheckout(exec: Exec, cwd: string): Promise<{ primary: string; gitDir: string }>
@@ -297,6 +298,16 @@ Removes the worktree `path` of `repo` whatever it holds: its package snapshots, 
 and git's note of it. A path that does not exist is no error; throws when the folder or the note stays.
 - Refuses a repository's main working tree (its `.git` is a directory): the folder would go with its repository
 
+<a id="interface-CONFIG_PATH"></a>
+
+**`CONFIG_PATH`** · `packages/agent-factory/src/base/git.ts:28` · constant · ×4 files · ×23 uses
+
+```ts
+export const CONFIG_PATH
+```
+
+The factory's configuration of a repository, read from its commits (`config.ts`).
+
 <a id="interface-mergeCommit"></a>
 
 **`mergeCommit`** · `packages/agent-factory/src/base/git.ts:148-152` · function · ×4 files · ×4 uses
@@ -319,16 +330,6 @@ export async function worktreeChanges(exec: Exec, root: string, untracked: boole
 
 True when tracked files in `root` differ from HEAD, staged or not; with `untracked`, also untracked files that are not
 ignored (explicit: porcelain follows `status.showUntrackedFiles` and `git clean` does not).
-
-<a id="interface-CONFIG_PATH"></a>
-
-**`CONFIG_PATH`** · `packages/agent-factory/src/base/git.ts:28` · constant · ×3 files · ×15 uses
-
-```ts
-export const CONFIG_PATH
-```
-
-The factory's configuration of a repository, read from its commits (`config.ts`).
 
 <a id="interface-abortLeftoverRebase"></a>
 
@@ -412,6 +413,17 @@ export const CHANGELOG_FILE
 ```
 
 The changelog a landing writes into its commit.
+
+<a id="interface-changedTree"></a>
+
+**`changedTree`** · `packages/agent-factory/src/base/git.ts:158-168` · function · ×2 files · ×3 uses
+
+```ts
+export async function changedTree(exec: Exec, repo: string, source: string, change: (env: Record<string, string>, scratchDir: string) => Promise<unknown>): Promise<string>
+```
+
+The tree of `source` (a commit or tree) with `change` made to it in a scratch index: no worktree, index or branch is
+touched. `change` runs git with `env`; `scratchDir` is removed afterwards.
 
 <a id="interface-commitSubjects"></a>
 
@@ -535,17 +547,6 @@ export async function changeId(exec: Exec, root: string, base: string, tree: str
 
 The patch id of `tree` against `base` (`git patch-id --stable`): the same for the same change whatever `base` is,
 so a rebase without conflict keeps it.
-
-<a id="interface-changedTree"></a>
-
-**`changedTree`** · `packages/agent-factory/src/base/git.ts:158-168` · function · ×1 files · ×2 uses
-
-```ts
-export async function changedTree(exec: Exec, repo: string, source: string, change: (env: Record<string, string>, scratchDir: string) => Promise<unknown>): Promise<string>
-```
-
-The tree of `source` (a commit or tree) with `change` made to it in a scratch index: no worktree, index or branch is
-touched. `change` runs git with `env`; `scratchDir` is removed afterwards.
 
 <a id="interface-commitTitlesIfPresent"></a>
 

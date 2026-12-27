@@ -41,7 +41,7 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   useSettings: () => stable.settings,
   useNeovimSetting: () => stable.neovim,
 }))
-vi.mock("@/features/editor/FilePanel", () => ({ useFreePanelFront: () => () => {}, useOpenFile: () => () => {}, useRevealPanelTab: () => () => {}, usePanelTabShown: () => false, PanelLauncher: () => null }))
+vi.mock("@/features/editor/FilePanel", () => ({ useRememberPanelView: () => () => () => {}, useFreePanelFront: () => () => {}, useOpenFile: () => () => {}, useRevealPanelTab: () => () => {}, usePanelTabShown: () => false, PanelLauncher: () => null }))
 
 // The top bar's model dropdown and the composer, counted around the real components
 vi.mock("@/features/settings/ModelDropdown", async (importOriginal) => {

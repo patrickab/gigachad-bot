@@ -104,8 +104,8 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`isFinal`](task/state.ts.md#interface-isFinal) | constant | ×14 | ×16 |  | `packages/agent-factory/src/task/state.ts:29` |
 | [`tasksWithIds`](task/tasks.ts.md#interface-tasksWithIds) | function | ×13 | ×14 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:215-217` |
 | [`readTask`](task/tasks.ts.md#interface-readTask) | function | ×9 | ×15 | The record in `&lt;id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid. | `packages/agent-factory/src/task/tasks.ts:160-170` |
+| [`localBranchExists`](task/launch.ts.md#interface-localBranchExists) | function | ×8 | ×16 |  | `packages/agent-factory/src/task/launch.ts:47-50` |
 | [`listTasks`](task/tasks.ts.md#interface-listTasks) | function | ×7 | ×7 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`,… | `packages/agent-factory/src/task/tasks.ts:209-212` |
-| [`localBranchExists`](task/launch.ts.md#interface-localBranchExists) | function | ×7 | ×15 |  | `packages/agent-factory/src/task/launch.ts:47-50` |
 | [`sessionSummary`](task/task-views.ts.md#interface-sessionSummary) | function | ×6 | ×6 | The summary of the session (none: empty), from `cachedSummary`. | `packages/agent-factory/src/task/task-views.ts:195-197` |
 | [`liveRunners`](task/launch.ts.md#interface-liveRunners) | function | ×5 | ×6 | The task's live runner: the holder of its lock (`lockRunner`), named by the task's session id, but no user's Pi; as a… | `packages/agent-factory/src/task/launch.ts:431-434` |
 | [`messageTask`](task/launch.ts.md#interface-messageTask) | function | ×5 | ×5 | The text `text` for the task's coder, past its message pool. A live runner holds the task: one line in its inbox, which… | `packages/agent-factory/src/task/launch.ts:361-423` |
@@ -313,6 +313,7 @@ Launching creates the branch and starts `runner.ts` as a detached process, which
 | [`taskLogPath`](task/tasks.ts.md#interface-taskLogPath) | function | ×1 | ×1 | Where the detached runner of a task writes its stdout and stderr. | `packages/agent-factory/src/task/tasks.ts:108-110` |
 | [`taskSpan`](task/task-views.ts.md#interface-taskSpan) | function | ×1 | ×1 | From its launch to its last state entry while it rests (done, cancelled or blocked, not interrupted), else open. | `packages/agent-factory/src/task/task-views.ts:299-302` |
 | [`taskStart`](task/tasks.ts.md#interface-taskStart) | function | ×1 | ×1 | The task's `/factory start ...` command, sent again by a retry of a task without a state: the record's own `start`,… | `packages/agent-factory/src/task/tasks.ts:189-194` |
+| [`worktreeOfBranch`](task/launch.ts.md#interface-worktreeOfBranch) | function | ×1 | ×1 | The path of the worktree that has `branch` checked out, if any. | `packages/agent-factory/src/task/launch.ts:78-86` |
 | [`worktreeRefusal`](task/worktree-sync.ts.md#interface-worktreeRefusal) | function | ×1 | ×1 | Why the call of `tool` with `input` must not run: it writes outside the worktree `cwd`; null when it may. | `packages/agent-factory/src/task/worktree-sync.ts:126-131` |
 | [`worktreeSection`](task/ops.ts.md#interface-worktreeSection) | function | ×1 | ×1 | The task worktree section of the coder's context: where its work goes. | `packages/agent-factory/src/task/ops.ts:130-133` |
 | [`writeCommitMessage`](task/commit-writer.ts.md#interface-writeCommitMessage) | function | ×1 | ×1 | One run of the committer on `input.diff`: its message, the launch it ran with and the usage of its messages. | `packages/agent-factory/src/task/commit-writer.ts:59-85` |
@@ -351,6 +352,12 @@ export async function readTask(id: string): Promise<TaskRecord>
 
 The record in `<id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid.
 
+**`localBranchExists`** · `packages/agent-factory/src/task/launch.ts:47-50` · function · ×8 files · ×16 uses
+
+```ts
+export async function localBranchExists(repo: string, branch: string): Promise<boolean>
+```
+
 **`listTasks`** · `packages/agent-factory/src/task/tasks.ts:209-212` · function · ×7 files · ×7 uses
 
 ```ts
@@ -358,12 +365,6 @@ export async function listTasks(repo?: string): Promise<TaskRecord[]>
 ```
 
 Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`, to choose them by origin, wave, repo or tag `indexedTasks`.
-
-**`localBranchExists`** · `packages/agent-factory/src/task/launch.ts:47-50` · function · ×7 files · ×15 uses
-
-```ts
-export async function localBranchExists(repo: string, branch: string): Promise<boolean>
-```
 
 **`sessionSummary`** · `packages/agent-factory/src/task/task-views.ts:195-197` · function · ×6 files · ×6 uses
 
@@ -2041,6 +2042,14 @@ export async function taskStart(record: Pick<TaskRecord, "id" | "start">): Promi
 ```
 
 The task's `/factory start ...` command, sent again by a retry of a task without a state: the record's own `start`, else the content of `<id>.start`; an empty one counts as missing.
+
+**`worktreeOfBranch`** · `packages/agent-factory/src/task/launch.ts:78-86` · function · ×1 files · ×1 uses
+
+```ts
+export async function worktreeOfBranch(repo: string, branch: string): Promise<string | undefined>
+```
+
+The path of the worktree that has `branch` checked out, if any.
 
 **`worktreeRefusal`** · `packages/agent-factory/src/task/worktree-sync.ts:126-131` · function · ×1 files · ×1 uses
 

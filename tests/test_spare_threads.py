@@ -4,15 +4,17 @@ import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
 import subprocess
+from typing import cast
 from uuid import UUID
 
 import pytest
 
 from lib.factory_client.factory_cli import FactoryCallError
-from lib.factory_client.factory_workspaces import FactoryBusy
+from lib.factory_client.factory_workspaces import FactoryBusy, WorkspaceTargets
 from lib.threads import engine, spare_threads, thread_workspaces
 from lib.threads.thread_configs import ThreadConfigs
 from lib.threads.thread_owners import ThreadOwners
+from lib.threads.thread_workspaces import ThreadWorkspace
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
@@ -248,11 +250,27 @@ def test_a_folder_in_no_registered_repository_uses_its_spare(start, fake, postgr
     async def open_workspace(*_args):
         return None
 
+    async def workspace_targets(_cwd):
+        return targets
+
     monkeypatch.setattr(thread_workspaces, "open_workspace", open_workspace)
+    monkeypatch.setattr(thread_workspaces, "workspace_targets", workspace_targets)
     fake.worktree = True
+    targets = WorkspaceTargets(current=None, branches=[], no_worktree="unconfigured")
     start()
     _keep(postgres_pool)
     assert start().thread_id == "thread-2"
+    # Set up meanwhile, the next session gets a worktree, which the spare has not
+    _keep(postgres_pool)
+    targets = WorkspaceTargets(current="main", branches=["main"])
+    assert start().thread_id == "thread-4"
+
+
+@pytest.mark.parametrize(("no_worktree", "is_used"), [("off", False), ("unconfigured", True), (None, True)])
+def test_a_spare_with_a_worktree_is_not_used_once_they_are_off(no_worktree, is_used):
+    workspace = cast("ThreadWorkspace", object())
+    targets = WorkspaceTargets(current=None, branches=["feature"], no_worktree=no_worktree)
+    assert spare_threads._fits_worktrees(workspace, targets) is is_used
 
 
 def test_a_spare_of_a_place_that_now_asks_for_a_worktree_is_not_used(start, fake, postgres_pool, monkeypatch):

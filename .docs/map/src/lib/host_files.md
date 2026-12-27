@@ -45,6 +45,7 @@ These modules are how the app works with real files on the host's disk: the fold
 ## Imported by
 
 - [`factory/`](../../factory.md)
+- [`src/backend/`](../backend.md)
 - [`src/backend/routes/`](../backend/routes.md)
 - [`src/lib/content/`](content.md)
 - [`src/lib/host_programs/`](host_programs.md)
@@ -59,10 +60,11 @@ These modules are how the app works with real files on the host's disk: the fold
 | [`DiskFiles`](host_files/disk_files.py.md#interface-DiskFiles) | class | ×6 | ×13 | Creates and overwrites files under the file roots and records the change. | `src/lib/host_files/disk_files.py:23-68` |
 | [`project_folder`](host_files/project_folder.py.md#interface-project_folder) | function | ×4 | ×4 | The project's linked root, else the first mount named like it, else None. | `src/lib/host_files/project_folder.py:24-28` |
 | [`FileWatcher`](host_files/file_watch.py.md#interface-FileWatcher) | class | ×2 | ×4 | Reports changed paths to *on_change* for one watch set that `replace` swaps as a whole. | `src/lib/host_files/file_watch.py:131-213` |
-| [`PostgresFileRootRepository`](host_files/file_roots_repository.py.md#interface-PostgresFileRootRepository) | class | ×2 | ×2 | The registry is ``vault_roots`` rows for one authenticated user. | `src/lib/host_files/file_roots_repository.py:33-91` |
+| [`PostgresFileRootRepository`](host_files/file_roots_repository.py.md#interface-PostgresFileRootRepository) | class | ×2 | ×2 | The registry is ``vault_roots`` rows for one authenticated user. | `src/lib/host_files/file_roots_repository.py:41-99` |
 | [`belongs_to`](host_files/project_folder.py.md#interface-belongs_to) | function | ×2 | ×2 | Whether the project is linked to *folder*, or is unlinked and named like it. | `src/lib/host_files/project_folder.py:17-21` |
 | [`CheckoutReport`](host_files/checkout_watch.py.md#interface-CheckoutReport) | class | ×1 | ×1 | What the watch tells of a checkout. | `src/lib/host_files/checkout_watch.py:55-60` |
 | [`CheckoutWatcher`](host_files/checkout_watch.py.md#interface-CheckoutWatcher) | class | ×1 | ×2 | Tells *on_report* of the checkouts of one watch set, by the paths the caller gave; `replace` swaps the set. | `src/lib/host_files/checkout_watch.py:265-308` |
+| [`all_mounted_folders`](host_files/file_roots_repository.py.md#interface-all_mounted_folders) | function | ×1 | ×1 | The mounted folders of every user, as registered: `~` may stand for the home directory. | `src/lib/host_files/file_roots_repository.py:18-22` |
 | [`build_tree`](host_files/file_walk.py.md#interface-build_tree) | function | ×1 | ×1 | Folder and file nodes below *directory*, folders without listed files pruned. | `src/lib/host_files/file_walk.py:193-214` |
 | [`fill_placeholder`](host_files/tex_source.py.md#interface-fill_placeholder) | function | ×1 | ×1 | *line* with its first `PLACEHOLDER` replaced by *path* taken literally, None without one. | `src/lib/host_files/tex_source.py:82-85` |
 | [`folders_shown`](host_files/file_roots.py.md#interface-folders_shown) | function | ×1 | ×1 | Which folders `FileRoots.tree` lists: the *expanded* ones, everything in the *whole* ones, and the way to both. | `src/lib/host_files/file_roots.py:67-82` |
@@ -109,7 +111,7 @@ Reports changed paths to *on_change* for one watch set that `replace` swaps as a
 Every watch blocks a thread of its own, started here and never taken from the event loop's executor or anyio's shared
 pool, which sync routes depend on. A watch ends within a polling step of its folder leaving the set or `close`.
 
-**`PostgresFileRootRepository`** · `src/lib/host_files/file_roots_repository.py:33-91` · class · ×2 files · ×2 uses
+**`PostgresFileRootRepository`** · `src/lib/host_files/file_roots_repository.py:41-99` · class · ×2 files · ×2 uses
 
 ```python
 class PostgresFileRootRepository
@@ -144,6 +146,14 @@ class CheckoutWatcher
 ```
 
 Tells *on_report* of the checkouts of one watch set, by the paths the caller gave; `replace` swaps the set.
+
+**`all_mounted_folders`** · `src/lib/host_files/file_roots_repository.py:18-22` · function · ×1 files · ×1 uses
+
+```python
+def all_mounted_folders(pool: ConnectionPool) -> list[str]
+```
+
+The mounted folders of every user, as registered: `~` may stand for the home directory.
 
 **`build_tree`** · `src/lib/host_files/file_walk.py:193-214` · function · ×1 files · ×1 uses
 

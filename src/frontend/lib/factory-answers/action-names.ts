@@ -9,6 +9,8 @@ export type FactoryActionName =
   | "settings.get"
   | "settings.set"
   | "config.get"
+  | "config.form"
+  | "config.save"
   | "config.write"
   | "tasks.list"
   | "tasks.get"

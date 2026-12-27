@@ -3085,7 +3085,9 @@ export interface paths {
         };
         /**
          * Get Branches
-         * @description The branches a new thread in *cwd* can start from; null when it would get no workspace of its own.
+         * @description The branches a new thread in *cwd* can start from, or why it gets no worktree (`no_worktree`).
+         *
+         *     Null outside git, and where the place itself sets no worktree.
          */
         get: operations["get_branches_api_threads_branches_get"];
         put?: never;
@@ -9042,12 +9044,16 @@ export interface components {
         /**
          * WorkspaceTargets
          * @description The branches a workspace can fork from and land on; `current` is the checkout's own, preselected.
+         *
+         *     `no_worktree` says why a session gets none: no committed `factory.yaml`, or one with `worktree: false`.
          */
         WorkspaceTargets: {
             /** Current */
             current: string | null;
             /** Branches */
             branches: string[];
+            /** No Worktree */
+            no_worktree?: ("unconfigured" | "off") | null;
         };
         /**
          * WorktreeEntry

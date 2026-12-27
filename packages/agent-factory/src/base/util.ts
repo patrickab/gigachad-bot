@@ -25,8 +25,15 @@ export const ERROR_TAIL_CHARS = 1000;
 export const FACTORY_ERROR_CODES = ["invalid", "not_found", "busy", "refused", "failed"] as const;
 export type FactoryErrorCode = (typeof FACTORY_ERROR_CODES)[number];
 
-/** `{force: true}`: a refused `tasks.remove` that `force: true` would carry out. */
-export type FactoryErrorDetail = { force: true };
+/** Why a repository's sessions get no worktree: its target branch holds no `factory.yaml`, or that says `worktree: false`. */
+export type NoWorktree = "unconfigured" | "off";
+
+/**
+ * - `force`: a refused `tasks.remove` that `force: true` would carry out
+ * - `field`: the field of the setup form an invalid value stands in, its path joined by dots
+ * - `noWorktree`: a refused `workspaces.open` whose session belongs in the main checkout
+ */
+export type FactoryErrorDetail = { force: true } | { field: string } | { noWorktree: NoWorktree };
 
 /** One sentence with a code (`core.ts` names them). */
 export class FactoryError extends Error {

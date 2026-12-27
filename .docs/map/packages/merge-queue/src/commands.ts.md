@@ -30,9 +30,9 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Commands`](#interface-Commands) | interface | ×3 | ×5 |  | `packages/merge-queue/src/commands.ts:17-24` |
-| [`CommandResult`](#interface-CommandResult) | interface | ×2 | ×2 | The commands the package runs through its caller, which decides how they are spawned and cancelled. The types are… | `packages/merge-queue/src/commands.ts:5-13` |
+| [`CommandResult`](#interface-CommandResult) | interface | ×2 | ×3 | The commands the package runs through its caller, which decides how they are spawned and cancelled. The types are… | `packages/merge-queue/src/commands.ts:5-13` |
 | [`Exec`](#interface-Exec) | type | ×2 | ×1 |  | `packages/merge-queue/src/commands.ts:15` |
-| [`gitCommonDir`](#interface-gitCommonDir) | function | ×2 | ×3 |  | `packages/merge-queue/src/commands.ts:40-42` |
+| [`gitCommonDir`](#interface-gitCommonDir) | function | ×2 | ×4 |  | `packages/merge-queue/src/commands.ts:40-42` |
 | [`isSuccess`](#interface-isSuccess) | function | ×2 | ×3 |  | `packages/merge-queue/src/commands.ts:26-28` |
 | [`MAX_STDOUT_CHARS`](#interface-MAX_STDOUT_CHARS) | constant | ×1 | ×1 | The most output a git command of the package may answer. | `packages/merge-queue/src/commands.ts:31` |
 | [`git`](#interface-git) | function | ×1 | ×2 | The trimmed output of a git command that must pass. | `packages/merge-queue/src/commands.ts:34-38` |
@@ -47,7 +47,7 @@ export interface Commands
 
 <a id="interface-CommandResult"></a>
 
-**`CommandResult`** · `packages/merge-queue/src/commands.ts:5-13` · interface · ×2 files · ×2 uses
+**`CommandResult`** · `packages/merge-queue/src/commands.ts:5-13` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface CommandResult
@@ -66,7 +66,7 @@ export type Exec
 
 <a id="interface-gitCommonDir"></a>
 
-**`gitCommonDir`** · `packages/merge-queue/src/commands.ts:40-42` · function · ×2 files · ×3 uses
+**`gitCommonDir`** · `packages/merge-queue/src/commands.ts:40-42` · function · ×2 files · ×4 uses
 
 ```ts
 export function gitCommonDir(exec: Exec, cwd: string): Promise<string>

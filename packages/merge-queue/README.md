@@ -22,7 +22,8 @@ flowchart TB
 
 Dashed: a callback, whose content is the caller's. Everything else is the package's.
 
-`merge` is one merge in the queue of its target branch; `moveBranch` and `replaceHead` move a branch without a turn. The
+`merge` is one merge in the queue of its target branch; `moveBranch` and `replaceHead` move a branch without a turn, and
+`runUnderMergeLock` runs a caller's own move under the same lock. The
 types in `src/` are the reference for signatures.
 
 ## Ownership

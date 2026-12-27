@@ -25,6 +25,7 @@ import { SignInControl } from "@/features/sign-in/SignInControl"
 import { piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { useHarnessCatalog } from "@/features/threads/threadLists"
 import { useSessionRows } from "@/features/threads/threadSessions"
+import { startBranchOf, useThreadBranches } from "@/features/threads/useThreadBranches"
 import { useLoaded } from "@/hooks/useLoaded"
 import { useResourceOnMount } from "@/hooks/useResource"
 import { agentsResource, createThread, fetchThreadBranches, fetchThreadDefaults, harnessesResource, hostKey, hostsResource, modelsResource, projectsResource, sendToThread, uploadFactoryImage, type ModelRef } from "@/lib/client"
@@ -190,7 +191,7 @@ function NewAgent({ repo, handedRepo }: RepoProps) {
   const { harnesses, isSettled: isCatalogRead } = useHarnessCatalog()
   const fetchDefaults = useCallback((cwd: string) => fetchThreadDefaults(cwd, agent || null), [agent])
   const { value: defaults } = useLoaded(folder, fetchDefaults)
-  const { value: branches } = useLoaded(folder, fetchThreadBranches)
+  const { branches, readAgain: readBranchesAgain } = useThreadBranches(folder)
   const [pickedBranch, setPickedBranch] = useState<string | null>(null)
   const [pickedModel, setPickedModel] = useState<ModelRef | null>(null)
   const [lastModel] = useUserSetting("last_model")
@@ -220,10 +221,13 @@ function NewAgent({ repo, handedRepo }: RepoProps) {
       pickedModel || (isCatalogRead && harnesses.length > 0) ? harnesses : harnessesResource.load(),
     ])
     const model = ownModelFor(folderDefaults, catalog)
-    const branch = pickedBranch ?? offered?.current
+    const branch = startBranchOf(offered, pickedBranch)
     const setup = JSON.stringify([agent, folder, branch, model])
     if (created.current?.setup !== setup) {
-      const thread = await createThread({ cwd: folder, ...(agent && { agent }), ...(model && { model }), ...(branch && { branch }) })
+      const thread = await createThread({ cwd: folder, ...(agent && { agent }), ...(model && { model }), ...(branch && { branch }) }).catch((reason: unknown) => {
+        readBranchesAgain()
+        throw reason
+      })
       created.current = { setup, threadId: thread.threadId }
     }
     const { threadId } = created.current
@@ -240,7 +244,7 @@ function NewAgent({ repo, handedRepo }: RepoProps) {
       <ChoicePill label="Project" icon={Folder} value={folder} choices={choices.map((path) => ({ value: path, label: baseName(path), detail: shortPath(path) }))}
         onChange={(path) => { setPickedFolder(path); setPickedBranch(null) }} />
       {branches && branches.branches.length > 0 && (
-        <ChoicePill label="Branch" icon={GitBranch} value={pickedBranch ?? branches.current} choices={branches.branches.map((branch) => ({ value: branch, label: branch }))} onChange={setPickedBranch} />
+        <ChoicePill label="Branch" icon={GitBranch} value={startBranchOf(branches, pickedBranch)} choices={branches.branches.map((branch) => ({ value: branch, label: branch }))} onChange={setPickedBranch} />
       )}
       <HostPill kind="agent" project={folder} />
     </div>

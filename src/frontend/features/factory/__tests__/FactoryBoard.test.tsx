@@ -604,25 +604,27 @@ describe("FactoryBoard", () => {
 })
 
 describe("a repo without factory.yaml", () => {
-  it("shows the draft, keeps New task disabled and enables it once the draft is saved", async () => {
+  it("shows the setup form and enables New task once it is saved", async () => {
     api.handlers["config.get"] = async () => ({ exists: false, text: null, draft: "gates: []\n", source: ["package.json"] })
+    api.handlers["config.form"] = async () => ({
+      repo: REPO, branch: "master", blocked: null, hasUncommitted: false, unpushed: null, text: "push: true\n", values: { push: true }, sections: {},
+      fields: [{ path: ["push"], title: "Push merges", help: "Pushes the target", group: "Merging", isMain: true, control: "switch", default: true }],
+    })
+    api.handlers["config.save"] = async () => ({ commit: "0123456789" })
     const { view } = renderBoard([])
-    const editor = await view.findByLabelText("factory.yaml")
-    expect(editor).toHaveProperty("value", "gates: []\n")
-    const newTask = view.getByRole("button", { name: "New task" })
-    expect(newTask).toHaveProperty("disabled", true)
+    fireEvent.click(await view.findByRole("switch", { name: "Push merges" }))
+    expect(view.getByRole("button", { name: "New task" })).toHaveProperty("disabled", true)
 
-    fireEvent.change(editor, { target: { value: "gates:\n  - [make, lint]\n" } })
     fireEvent.click(view.getByRole("button", { name: "Save" }))
-    await waitFor(() => expect(called("config.write")).toEqual([{ repo: REPO, text: "gates:\n  - [make, lint]\n" }]))
+    await waitFor(() => expect(called("config.save")).toEqual([{ repo: REPO, text: "push: true\n", changes: [{ path: ["push"], value: false }] }]))
     await waitFor(() => expect(view.getByRole("button", { name: "New task" })).toHaveProperty("disabled", false))
-    expect(view.queryByLabelText("factory.yaml")).toBeNull()
+    expect(view.queryByRole("switch", { name: "Push merges" })).toBeNull()
   })
 
-  it("shows no draft for a repo that has the file", async () => {
+  it("shows no setup form for a repo that has the file", async () => {
     const { view } = renderBoard([])
     await waitFor(() => expect(called("config.get")).toEqual([{ repo: REPO }]))
-    expect(view.queryByLabelText("factory.yaml")).toBeNull()
+    expect(called("config.form")).toEqual([])
     expect(view.getByRole("button", { name: "New task" })).toHaveProperty("disabled", false)
   })
 })

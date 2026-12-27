@@ -105,6 +105,8 @@ interface FilePanelContextValue {
   /** Forget that `id` held the front, once it is gone. */
   forgetHeld: (id: string) => void
   freeFront: () => void
+  /** Remember the tab in front and whether the panel is collapsed; the returned function puts both back. */
+  rememberView: () => () => void
   /** Id of the shown tab's content, the tabs point at it. */
   panelId: string
   openFile: (path: string, line?: number) => void
@@ -142,6 +144,11 @@ export function useRevealPanelTab(): (id: string) => void {
 /** Expand the panel and take the front from its pinned tab, for a click that opens something there: a `bare` `FilePanel`, a `PinnedPanel` or `useRevealPanelTab`. What opens by itself must not call it. */
 export function useFreePanelFront(): () => void {
   return useFilePanelContext().freeFront
+}
+
+/** Remembers how the panel stands (tab in front, collapsed) before something opens in it; the function it answers puts that back. A tab closed meanwhile is not opened again. */
+export function useRememberPanelView(): () => () => void {
+  return useFilePanelContext().rememberView
 }
 
 /** Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content asks here before it loads. */
@@ -212,6 +219,10 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
     setFront(null)
     setCollapsed(false)
   }, [])
+  const rememberView = useCallback(() => () => {
+    setFront(front)
+    setCollapsed(collapsed)
+  }, [front, collapsed])
   const pin = useCallback((tab: PinnedTab) => {
     const others = (tabs: PinnedTab[]) => tabs.filter((pinned) => pinned.id !== tab.id)
     setPinnedTabs((tabs) => [...others(tabs), tab].sort((first, second) => first.order - second.order))
@@ -255,8 +266,8 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
     setOpenedByUser(!isExpanded)
   }, [isExpanded, hasContent])
   const value = useMemo(
-    () => ({ slot, setSlot, pinnedSlot, setPinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, panelId, openFile, onOpenInWorkbench, collapsed, shown, isAvailable, toggleExpanded, launchers, addLauncher, forgetHeld, freeFront }),
-    [slot, pinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, panelId, openFile, onOpenInWorkbench, collapsed, shown, isAvailable, toggleExpanded, launchers, addLauncher, forgetHeld, freeFront],
+    () => ({ slot, setSlot, pinnedSlot, setPinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, panelId, openFile, onOpenInWorkbench, collapsed, shown, isAvailable, toggleExpanded, launchers, addLauncher, forgetHeld, freeFront, rememberView }),
+    [slot, pinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, panelId, openFile, onOpenInWorkbench, collapsed, shown, isAvailable, toggleExpanded, launchers, addLauncher, forgetHeld, freeFront, rememberView],
   )
   return (
     <FilePanelContext.Provider value={value}>

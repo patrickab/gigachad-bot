@@ -28,8 +28,12 @@ import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { loadMarkdownRenderer } from "@/components/content/markdown/loadRenderer"
 import { CommandPicker } from "@/components/ui/CommandPicker"
 import { useLoaded } from "@/hooks/useLoaded"
+import { FactorySetupDialog } from "@/features/factory/panel/setup/FactorySetupDialog"
+import { useSetupQuestion } from "@/features/factory/panel/setup/useSetupQuestion"
+import { WorktreeNote } from "./WorktreeNote"
 import { createThread, fetchThreadBranches, fetchThreadDefaults, type LiveThreadState, type Harness, type ModelRef, type ThreadSummary } from "@/lib/client"
 import { piSessionFolder, usePiRepositories } from "@/features/threads/sessionCheckouts"
+import { startBranchOf, useThreadBranches } from "@/features/threads/useThreadBranches"
 import { useHarnessCatalog } from "@/features/threads/threadLists"
 import { choiceOnServedHarness, firstNamedModel, isModelSetByPlace, modelRefFor, PI_HARNESS, selectableHarnesses, type AgentChoice, type ThreadDefaults } from "@/lib/domain/threads"
 import { useThreadSelector } from "@/features/threads/useThread"
@@ -230,7 +234,7 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
         files={{ repo }}
         layout="tab"
         renderHeader={(header) => <PiTopBar slots={slots} header={withFactoryHeader(header, factory.header)} modelProps={modelProps} />}
-        composerLeading={(header) => <span className="flex min-w-0 items-center"><ThreadAgentLabel threadId={threadId} /><PiRepoLabel repo={piSessionFolder({ cwd: repo }, repositories)} tone={header.tone} />{workspace.controls}{preview.button}</span>}
+        composerLeading={(header) => <span className="flex min-w-0 items-center"><ThreadAgentLabel threadId={threadId} /><PiRepoLabel repo={piSessionFolder({ cwd: repo }, repositories)} tone={header.tone} />{workspace.controls}<WorktreeNote threadId={threadId} cwd={cwd} />{preview.button}</span>}
         composerTrailing={() => <ThreadComposerUsage threadId={threadId} subCost={factory.header.cost} />}
         firstSubmit={firstSubmit}
         onFirstSubmitted={onFirstSubmitted}
@@ -307,7 +311,7 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
   const agentId = agent?.id
   const loadDefaults = useCallback((cwd: string) => fetchThreadDefaults(cwd, agentId), [agentId])
   const { value: threadDefaults } = useLoaded(repo, loadDefaults)
-  const { value: branches } = useLoaded(repo, fetchThreadBranches)
+  const { branches, readAgain: readBranchesAgain } = useThreadBranches(repo)
   const [pickedBranch, setPickedBranch] = useState<string | null>(null)
   const folder = piSessionFolder({ cwd: repo }, usePiRepositories())
   const [picked, setPicked] = useState<ModelRef | null>(carried?.launchModel ?? null)
@@ -334,21 +338,32 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
     onFolder(next, { ...carried, attachments: inputRef.current?.attachments() ?? [], launchModel: picked, agent })
   }
 
+  const setup = useSetupQuestion(repo)
   const start = async (submit: PiSubmit): Promise<boolean> => {
+    // Before the first wait: a second message sent meanwhile would start a second thread
+    setStarting(true)
+    // Asked before anything is timed or marked: the answer may take the user minutes
+    const known = branches === undefined ? await fetchThreadBranches(repo).catch(() => null) : branches
+    // A picked branch has a setup of its own
+    const answer = known?.no_worktree === "unconfigured" && pickedBranch === null ? await setup.ask() : "later"
+    if (answer === "cancelled") {
+      setStarting(false)
+      cancelInteraction("send")
+      return false
+    }
     startInteraction("new_session")
     // Only the last used model depends on what the defaults set
     const needsDefaults = !threadDefaults && !pickedModel && lastUsedModel !== null
     markActivity()
     setError(null)
-    setStarting(true)
     try {
-      // Sent before the branches or defaults were read: wait for them, so the thread starts as the composer would show it
+      // Sent before the defaults were read: wait for them, so the thread starts as the composer would show it
       const [offered, defaults] = await Promise.all([
-        branches === undefined ? fetchThreadBranches(repo).catch(() => null) : branches,
+        answer === "saved" ? fetchThreadBranches(repo) : known,
         needsDefaults ? loadDefaults(repo) : threadDefaults,
       ])
       const model = defaults ? ownModelFor(defaults) : pickedModel
-      const branch = pickedBranch ?? offered?.current
+      const branch = startBranchOf(offered, pickedBranch)
       const thread = await createThread({ cwd: repo, ...(agent && { agent: agent.id }), ...(model && { model }), ...(branch && { branch }) })
       onStarted(thread.threadId, submit)
       return true
@@ -356,6 +371,7 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
       cancelInteraction("new_session")
       cancelInteraction("send")
       setError(describeError(reason))
+      readBranchesAgain()
       return false
     } finally {
       setStarting(false)
@@ -365,6 +381,7 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
   return (
     <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       <PiTopBar slots={slots} header={null} controls={controls} harnessChoice={harnessChoice} modelProps={modelProps} />
+      <FactorySetupDialog {...setup.dialog} />
       <ComposerDock dock={dock} animate={false}>
         <PiComposer
           inputRef={inputRef}
@@ -382,7 +399,7 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
           leading={<span className="flex min-w-0 items-center">
             <AgentPicker agent={agent} onChange={setAgent} />
             <PiWorkspacePicker folder={folder} onChange={switchFolder} onOpenThread={onOpenThread} />
-            {branches && branches.branches.length > 0 && <BranchSelector branches={branches.branches} selected={pickedBranch ?? branches.current} onSelect={setPickedBranch} />}
+            {branches && branches.branches.length > 0 && <BranchSelector branches={branches.branches} selected={startBranchOf(branches, pickedBranch)} onSelect={setPickedBranch} />}
             <HostPicker repo={folder} draftKey={piDraftKey(newThreadSessionKey(repo))} />
           </span>}
           onSubmit={start}

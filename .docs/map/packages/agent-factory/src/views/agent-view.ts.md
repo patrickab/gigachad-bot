@@ -66,7 +66,7 @@ A failed tool call as the agent's one line; an error that is not a `FactoryError
 **`agentError`** · `packages/agent-factory/src/views/agent-view.ts:63-65` · function · ×2 files · ×2 uses
 
 ```ts
-export function agentError(error: { code: string; message: string; detail?: { force?: boolean } }): string
+export function agentError(error: { code: string; message: string; detail?: FactoryErrorDetail }): string
 ```
 
 An error as one line: `code: message · next: the way out`.

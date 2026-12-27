@@ -15,7 +15,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 import { arr, bool, compile, int, obj, oneOf, opt, type Schema, str, type Validator } from "harness-bridge/schema";
-import { MODEL_ROLES, type ModelRole, type ModelSettings, type ResolvedSettings, type StoredSettings, type TaskRole, type Tier, TIERS } from "../answers.ts";
+import { type FormField, type FormFields, MODEL_ROLES, type ModelRole, type ModelSettings, type ResolvedSettings, type StoredSettings, type TaskRole, type Tier, TIERS } from "../answers.ts";
 import { factoryHome } from "./home.ts";
 import { checked, errorText, FactoryError, isRecord } from "./util.ts";
 
@@ -33,32 +33,45 @@ const MODEL = opt(str({ pattern: MODEL_ID_PATTERN, description: "provider/model;
 const TIER = oneOf(WAVE_TIERS);
 const ALL: Scope[] = ["repo", "task", "wave"];
 
-/** Every setting, once: its schema, its default (none: resolved elsewhere), the scopes that take it. */
-export const SETTINGS: Record<string, { schema: Schema; default?: unknown; scopes: Scope[] }> = {
-  maxRounds: { schema: int({ minimum: 1, maximum: MAX_ROUNDS_LIMIT }), default: 2, scopes: ALL },
-  models: { schema: obj(Object.fromEntries(TIERS.map((tier) => [tier, MODEL]))), scopes: ALL },
+const agentField = (title: string, help: string, control: FormField["control"], choices?: readonly string[]): FormField => ({ title, help, group: "Agents", control, ...(choices && { choices }) });
+
+/** Every setting, once: its schema, its default (none: resolved elsewhere), the scopes that take it, its fields in the setup form. */
+export const SETTINGS: Record<string, { schema: Schema; default?: unknown; scopes: Scope[]; form: FormFields }> = {
+  maxRounds: { schema: int({ minimum: 1, maximum: MAX_ROUNDS_LIMIT }), default: 2, scopes: ALL, form: { "": agentField("Review rounds", "How often a task may go back to its coder.", "number") } },
+  models: {
+    schema: obj(Object.fromEntries(TIERS.map((tier) => [tier, MODEL]))),
+    scopes: ALL,
+    form: Object.fromEntries(TIERS.map((tier) => [tier, agentField(`Model: ${tier}`, `The provider/model the ${tier} tier runs on.`, "text")])),
+  },
   roles: {
     schema: obj(
       { coder: opt(arr(TIER)), reviewer: opt(TIER), orchestrator: opt(TIER), scout: opt(TIER), architect: opt(TIER), explainer: opt(TIER) },
       { description: "The tier each role runs on; coder: the tiers a task's model may name, the last one its default" },
     ),
     scopes: ALL,
+    form: {
+      coder: agentField("Coder tiers", "The tiers a task may name for its coder, the last one being the default.", "choices", WAVE_TIERS),
+      ...Object.fromEntries(MODEL_ROLES.filter((role) => role !== "coder").map((role) => [role, agentField(`Tier: ${role}`, `The model tier the ${role} runs on.`, "choice", WAVE_TIERS)])),
+    },
   },
   outputReportTokens: {
     schema: int({ minimum: 0, description: "Output tokens of a task's agent since its last file change or report before it is told once to report; 0: off" }),
     default: 25000,
     scopes: ["repo"],
+    form: { "": agentField("Tokens before a reminder", "Output tokens without progress before an agent is told to report; 0: off.", "number") },
   },
   outputStopTokens: {
     schema: int({ minimum: 0, description: "Output tokens of a task's agent in one round before it writes its handoff and the task rests blocked (output limit); 0: off" }),
     default: 100000,
     scopes: ["repo"],
+    form: { "": agentField("Tokens per round", "Output tokens in one round before an agent hands off and stops; 0: off.", "number") },
   },
-  preview: { schema: bool(), default: false, scopes: ["repo"] },
+  preview: { schema: bool(), default: false, scopes: ["repo"], form: { "": { title: "Preview (unused)", help: "Kept for older clients, it has no effect.", group: "More", control: "switch" } } },
   fixMinors: {
     schema: bool({ description: "Minors tasks (small model) for a plan's open minor findings: a merged wave's go to the plan's next wave, the plan's last wave gets one closing task before it merges; false: neither is added" }),
     default: true,
     scopes: ["repo"],
+    form: { "": agentField("Fix minor findings", "A plan gets small tasks for the minor findings its reviews left open.", "switch") },
   },
 };
 

@@ -10,8 +10,16 @@ from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
     from psycopg import Connection
+    from psycopg_pool import ConnectionPool
 
     from lib.storage.changes import UserScope
+
+
+def all_mounted_folders(pool: ConnectionPool) -> list[str]:
+    """The mounted folders of every user, as registered: `~` may stand for the home directory."""
+    with pool.connection() as connection:
+        rows = connection.execute("SELECT DISTINCT path FROM vault_roots ORDER BY path").fetchall()
+    return [path for (path,) in rows]
 
 
 class FileRootRepository(Protocol):

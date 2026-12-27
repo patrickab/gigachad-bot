@@ -81,8 +81,11 @@ Facts:
 | [`AgentRow`](#interface-AgentRow) | interface | ×3 | ×7 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `src/frontend/lib/factory-answers/answers.ts:1270-1286` |
 | [`BrainstormAnswer`](#interface-BrainstormAnswer) | type | ×3 | ×5 | The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs, its relation graph and the… | `src/frontend/lib/factory-answers/answers.ts:1310` |
 | [`BrainstormRecordName`](#interface-BrainstormRecordName) | type | ×3 | ×15 |  | `src/frontend/lib/factory-answers/answers.ts:647` |
+| [`ConfigForm`](#interface-ConfigForm) | interface | ×3 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:1590-1608` |
+| [`FormChange`](#interface-FormChange) | interface | ×3 | ×2 | One changed value: `yaml` is a section's text, `value` any other; neither or null takes the key out of the file. | `src/frontend/lib/factory-answers/answers.ts:1584-1588` |
 | [`MapAgentView`](#interface-MapAgentView) | interface | ×3 | ×6 | `note` only when the map cannot be read: then `parts` is empty. | `src/frontend/lib/factory-answers/answers.ts:1551-1559` |
 | [`OrchestratorView`](#interface-OrchestratorView) | interface | ×3 | ×3 | A wave's orchestrator as clients see it: a row under its wave's row, and as its detail what it wrote, in order of… | `src/frontend/lib/factory-answers/answers.ts:1291-1308` |
+| [`ShownField`](#interface-ShownField) | type | ×3 | ×7 | One field: where it stands in the file, how it is shown and what holds while it is not set (null: nothing). | `src/frontend/lib/factory-answers/answers.ts:1581` |
 | [`WavesListPart`](#interface-WavesListPart) | type | ×3 | ×6 |  | `src/frontend/lib/factory-answers/answers.ts:1357` |
 | [`BrainstormDetails`](#interface-BrainstormDetails) | type | ×2 | ×2 | The answer of `brainstorm.details`; an id asked for that is unknown, or no ended plan, is left out. | `src/frontend/lib/factory-answers/answers.ts:1333-1337` |
 | [`BrainstormItem`](#interface-BrainstormItem) | type | ×2 | ×2 | A brainstorm record's item as memory-store stores it: its record's fields beside these. | `src/frontend/lib/factory-answers/answers.ts:15` |
@@ -203,6 +206,10 @@ Facts:
 | [`FEEDBACK_KINDS`](#interface-FEEDBACK_KINDS) | constant | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:238` |
 | [`FINAL_SCOUT_STATES`](#interface-FINAL_SCOUT_STATES) | constant | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:248` |
 | [`FolderWaits`](#interface-FolderWaits) | type | ×0 | ×0 | Per role with a `slot_wait` span in scope: how long its launches waited for their folder. `peakInUse` and `cap`: the… | `src/frontend/lib/factory-answers/answers.ts:962` |
+| [`FormControl`](#interface-FormControl) | type | ×0 | ×0 | `yaml`: a section without a sensible field, edited as YAML text. `commands`: argv lists, `words`: one argv or a list of… | `src/frontend/lib/factory-answers/answers.ts:1562` |
+| [`FormField`](#interface-FormField) | interface | ×0 | ×0 | How a value of `factory.yaml` is shown in the setup form; every row of the factory's tables of keys and settings has to… | `src/frontend/lib/factory-answers/answers.ts:1566-1575` |
+| [`FormFields`](#interface-FormFields) | type | ×0 | ×0 | The fields of one key by their path below it, `""` being the key itself. | `src/frontend/lib/factory-answers/answers.ts:1578` |
+| [`FormGroup`](#interface-FormGroup) | type | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:1563` |
 | [`GateData`](#interface-GateData) | type | ×0 | ×0 | A gate step of a round (`gates`), a merge (`merge_gates`) or an `after_merge` hook, as the session stores it. | `src/frontend/lib/factory-answers/answers.ts:135` |
 | [`GateStep`](#interface-GateStep) | interface | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:95-107` |
 | [`GraphAgent`](#interface-GraphAgent) | type | ×0 | ×0 | An agent node's launch (null while none is recorded), first-request cache share and its `contexts.get` handle. | `src/frontend/lib/factory-answers/answers.ts:659` |
@@ -367,6 +374,24 @@ The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainst
 export type BrainstormRecordName
 ```
 
+<a id="interface-ConfigForm"></a>
+
+**`ConfigForm`** · `src/frontend/lib/factory-answers/answers.ts:1590-1608` · interface · ×3 files · ×5 uses
+
+```ts
+export interface ConfigForm
+```
+
+<a id="interface-FormChange"></a>
+
+**`FormChange`** · `src/frontend/lib/factory-answers/answers.ts:1584-1588` · interface · ×3 files · ×2 uses
+
+```ts
+export interface FormChange
+```
+
+One changed value: `yaml` is a section's text, `value` any other; neither or null takes the key out of the file.
+
 <a id="interface-MapAgentView"></a>
 
 **`MapAgentView`** · `src/frontend/lib/factory-answers/answers.ts:1551-1559` · interface · ×3 files · ×6 uses
@@ -387,6 +412,16 @@ export interface OrchestratorView
 
 A wave's orchestrator as clients see it: a row under its wave's row, and as its detail what it wrote, in order of
 writing. `context`: the tokens its session holds now.
+
+<a id="interface-ShownField"></a>
+
+**`ShownField`** · `src/frontend/lib/factory-answers/answers.ts:1581` · type · ×3 files · ×7 uses
+
+```ts
+export type ShownField
+```
+
+One field: where it stands in the file, how it is shown and what holds while it is not set (null: nothing).
 
 <a id="interface-WavesListPart"></a>
 
@@ -1537,6 +1572,44 @@ export type FolderWaits
 Per role with a `slot_wait` span in scope: how long its launches waited for their folder. `peakInUse` and `cap`: the
 most reading folders in use when one of them got its folder, and the latest cap; null for a role that waits for a
 pi-slot (coders).
+
+<a id="interface-FormControl"></a>
+
+**`FormControl`** · `src/frontend/lib/factory-answers/answers.ts:1562` · type · ×0 files · ×0 uses
+
+```ts
+export type FormControl
+```
+
+`yaml`: a section without a sensible field, edited as YAML text. `commands`: argv lists, `words`: one argv or a list of strings.
+
+<a id="interface-FormField"></a>
+
+**`FormField`** · `src/frontend/lib/factory-answers/answers.ts:1566-1575` · interface · ×0 files · ×0 uses
+
+```ts
+export interface FormField
+```
+
+How a value of `factory.yaml` is shown in the setup form; every row of the factory's tables of keys and settings has to say it.
+
+<a id="interface-FormFields"></a>
+
+**`FormFields`** · `src/frontend/lib/factory-answers/answers.ts:1578` · type · ×0 files · ×0 uses
+
+```ts
+export type FormFields
+```
+
+The fields of one key by their path below it, `""` being the key itself.
+
+<a id="interface-FormGroup"></a>
+
+**`FormGroup`** · `src/frontend/lib/factory-answers/answers.ts:1563` · type · ×0 files · ×0 uses
+
+```ts
+export type FormGroup
+```
 
 <a id="interface-GateData"></a>
 

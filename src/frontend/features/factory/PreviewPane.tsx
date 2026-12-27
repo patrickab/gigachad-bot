@@ -10,7 +10,7 @@ import { usePolling } from "@/hooks/usePolling"
 import { getFactoryPreview, startFactoryPreview, stopFactoryPreview } from "@/lib/client"
 import type { FactoryPreview } from "@/lib/domain/factory"
 import { errorMessage } from "@/lib/utils"
-import { ICON_BUTTON_CLASS, PRIMARY_BUTTON_CLASS } from "./styles"
+import { ICON_BUTTON_CLASS, PRIMARY_BUTTON_CLASS } from "@/components/ui/controlClasses"
 
 export const PREVIEW_POLL_MS = 2000
 
