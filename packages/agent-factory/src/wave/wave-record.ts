@@ -4,6 +4,8 @@
  * - Invariant 8, a wave never waits silently: a `stage` event may carry `detail`, one sentence on why
  * - `WaveFold.mergeHold` opens at a `building` stage event with `built`, or with the `detail` by which a release before
  *   `built` told the hold; the next event that changes the stage or adds a task closes it
+ * - The `detail` of a wait for the gate proof (`gateProofWaitDetail`) is the only trace of that wait in a log: the
+ *   standstill figure reads it from past waves, so its wording stays
  * - A `gate` event stores the `GateStep`s of its run as `gates.ts` gives them; the fold maps them to `WaveGate`
  * - A change of `applyWaveEvent` or `WaveFold` raises `WAVE_FOLD.version` in `wave-store.ts`
  */
@@ -201,6 +203,14 @@ export type WaveEvent =
   | ({ at: string; kind: "timeout" } & Timeout)
   /** The wave's runs and task facts, recorded once it reached a final stage (`recordWaveKept`). */
   | ({ at: string; kind: "kept" } & Kept);
+
+const GATE_PROOF_WAIT_START = "its tasks start once the gate proof ";
+const GATE_PROOF_WAIT_END = " passed";
+
+/** The `detail` of a `building` stage event whose tasks wait for the gate proof `proof` of `target`. */
+export const gateProofWaitDetail = (proof: string, target: string): string => `${GATE_PROOF_WAIT_START}${proof} of ${target}${GATE_PROOF_WAIT_END}`;
+
+export const isGateProofWaitDetail = (detail: string): boolean => detail.startsWith(GATE_PROOF_WAIT_START) && detail.endsWith(GATE_PROOF_WAIT_END);
 
 /** The orchestrator's ruling turns at most on one task's blocks, and on one wave's rejections and failed suites together; then the supervisor rules. */
 const ORCHESTRATOR_RULINGS = 2;

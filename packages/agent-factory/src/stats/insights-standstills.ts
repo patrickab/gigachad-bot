@@ -3,7 +3,9 @@
  * per plan, week and cause. Computed from the wave's log and the run facts alone, never from a recorded duration, so
  * waves of every release are measured alike.
  * - A standstill is a stretch of at least `SHORTEST_STANDSTILL_MS` without a recorded span or gate and without a rest on
- *   purpose: queued, held for an upstream's merge, reviewing, merging, or an open question of its orchestrator or a coder
+ *   purpose: queued, held for an upstream's merge, reviewing, merging, an open question of its orchestrator or a coder,
+ *   or the wait for the gate proof of its base, which the next stage event ends, or the first span or gate after it that
+ *   is not the orchestrator's: the proof holds back the tasks, not its turns
  * - The runner writes the stage event that names the cause just after the last work ended, so a stretch takes the cause
  *   in force for most of it, not the one at its first moment
  * - A coder's question passed on to the supervisor has no answer in the log: the coder's next span closes it
@@ -11,9 +13,9 @@
  * - Pure: `insights.ts` reads the logs, `insights-runtime.ts` gives the sweep
  */
 import type { StandstillFigure, StandstillInsight } from "../answers.ts";
-import type { RunFacts, RuntimeSpan } from "../base/run-facts.ts";
+import type { GateFact, RunFacts, RuntimeSpan } from "../base/run-facts.ts";
 import { isOrchestratorQuestionOpenAt } from "../wave/wave-questions.ts";
-import { applyWaveEvent, initialFold, type WaveEvent, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
+import { applyWaveEvent, initialFold, isGateProofWaitDetail, type WaveEvent, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
 import type { InsightWave } from "./insights.ts";
 import { clip, segmentsOf, type Interval, type Window } from "./insights-runtime.ts";
 
@@ -25,8 +27,11 @@ type StageEvent = Extract<WaveEvent, { kind: "stage" }>;
 
 /** What a wave's log says of the times nothing of it runs; times ISO. */
 export type WaveRests = {
-  /** From `at` until the next one: the cause of a standstill then, null while the wave rests on purpose. */
-  phases: { at: string; cause: Cause | null }[];
+  /**
+   * From `at` until the next one: the cause of a standstill then, null while the wave rests on purpose. `isProofWait`:
+   * until a task is at work it rests on purpose too, for the gate proof of its base.
+   */
+  phases: { at: string; cause: Cause | null; isProofWait?: true }[];
   /** `task`: the id of the task whose coder asked, null for the orchestrator's own; `answeredAt` null: the log names no answer. */
   questions: { askedAt: string; answeredAt: string | null; task: string | null }[];
   /** It ended, or stands still, is blocked or interrupted now: no work of it goes on that the run facts do not show yet. */
@@ -43,12 +48,15 @@ export function restsOf({ declaration, events }: Pick<WaveFile, "declaration" | 
 function phasesOf({ declaration, events }: Pick<WaveFile, "declaration" | "events">): WaveRests["phases"] {
   const fold = initialFold(declaration);
   let stageEvent: StageEvent | null = null;
-  const phases = [{ at: declaration.createdAt, cause: causeOf(fold, stageEvent) }];
+  const phases: WaveRests["phases"] = [{ at: declaration.createdAt, cause: causeOf(fold, stageEvent) }];
   for (const event of events) {
     applyWaveEvent(fold, declaration, event);
     if (event.kind === "stage") stageEvent = event;
     const cause = causeOf(fold, stageEvent);
-    if (cause !== phases.at(-1)!.cause) phases.push({ at: event.at, cause });
+    const isProofWait = isGateProofWaitDetail(stageEvent?.detail ?? "");
+    const last = phases.at(-1)!;
+    if (cause === last.cause && isProofWait === (last.isProofWait ?? false)) continue;
+    phases.push({ at: event.at, cause, ...(isProofWait && { isProofWait }) });
   }
   return phases;
 }
@@ -100,22 +108,23 @@ export function standingsByWave(waves: readonly InsightWave[], facts: RunFacts, 
   const gatesByWave = Map.groupBy(facts.gates, (gate) => gate.wave);
   return waves.map((wave) => {
     const spans = spansByWave.get(wave.id) ?? [];
-    const work = [
-      ...spans.map(({ startedAt, endedAt }) => busy(startedAt, endedAt)),
-      ...(gatesByWave.get(wave.id) ?? []).map(({ queuedAt, endedAt }) => busy(queuedAt, endedAt)),
-    ];
-    return { wave, standings: standingsOf(wave, spans, work, at) };
+    return { wave, standings: standingsOf(wave, spans, gatesByWave.get(wave.id) ?? [], at) };
   });
 }
 
-function standingsOf(wave: InsightWave, spans: readonly RuntimeSpan[], work: readonly Interval<"busy">[], at: string): Standing[] {
+function standingsOf(wave: InsightWave, spans: readonly RuntimeSpan[], gates: readonly GateFact[], at: string): Standing[] {
   const { phases, questions, isAtRest } = wave.rests;
+  const gateWork = gates.map(({ queuedAt, endedAt }) => busy(queuedAt, endedAt));
+  const work = [...spans.map(({ startedAt, endedAt }) => busy(startedAt, endedAt)), ...gateWork];
+  const taskSpans = spans.filter(({ agent }) => agent?.startsWith("orchestrator:") !== true);
+  const taskWork = [...taskSpans.map(({ startedAt, endedAt }) => busy(startedAt, endedAt)), ...gateWork];
   const wall = { startMs: Date.parse(wave.began), endMs: Date.parse(wave.ended ?? at) };
-  const causes = phases.map(({ at: from, cause }, index) => ({ part: cause, startMs: Date.parse(from), endMs: Date.parse(phases[index + 1]?.at ?? at) }));
+  const causes = phases.map(({ at: from, cause, isProofWait }, index) => ({ part: cause, isProofWait, startMs: Date.parse(from), endMs: Date.parse(phases[index + 1]?.at ?? at) }));
+  const proofWaits = causes.flatMap(({ isProofWait, startMs, endMs }) => (isProofWait ? [untilFirstWork({ part: "busy", startMs, endMs }, taskWork)] : []));
   const onPurpose = causes.flatMap(({ part, startMs, endMs }) => (part === null ? [{ part: "busy" as const, startMs, endMs }] : []));
   const asked = questions.map(({ askedAt, answeredAt, task }) => busy(askedAt, answeredAt ?? nextSpanOf(task, spans, askedAt) ?? at));
 
-  const idle = segmentsOf([...work, ...onPurpose, ...asked], ["busy"], wall).filter(({ part }) => part === null);
+  const idle = segmentsOf([...work, ...onPurpose, ...proofWaits, ...asked], ["busy"], wall).filter(({ part }) => part === null);
   return idle.flatMap(({ startMs, endMs }) => {
     const isStillOpen = wave.ended === null && endMs === wall.endMs;
     const isTooShort = endMs - startMs < SHORTEST_STANDSTILL_MS;
@@ -123,6 +132,12 @@ function standingsOf(wave: InsightWave, spans: readonly RuntimeSpan[], work: rea
     if (cause === null || isTooShort || (isStillOpen && !isAtRest)) return [];
     return [{ startMs, endMs, cause }];
   });
+}
+
+/** `wait` cut at the start of the first work that begins in it. */
+function untilFirstWork(wait: Interval<"busy">, work: readonly Interval<"busy">[]): Interval<"busy"> {
+  const laterStarts = work.map(({ startMs }) => startMs).filter((startMs) => startMs >= wait.startMs);
+  return { ...wait, endMs: Math.min(wait.endMs, ...laterStarts) };
 }
 
 function busy(from: string, to: string): Interval<"busy"> {

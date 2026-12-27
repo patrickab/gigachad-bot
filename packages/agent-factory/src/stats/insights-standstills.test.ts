@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import type { StandstillFigure, WaveDeclaration } from "../answers.ts";
 import type { GateFact, RunFacts, RuntimeSpan } from "../base/run-facts.ts";
-import type { WaveEvent } from "../wave/wave-record.ts";
+import { gateProofWaitDetail, type WaveEvent } from "../wave/wave-record.ts";
 import { declaration } from "../wave/wave-test-kit.ts";
 import type { InsightWave } from "./insights.ts";
 import { restsOf, standstillsOf } from "./insights-standstills.ts";
@@ -16,8 +16,8 @@ const at = (minutes: number): string => new Date(START_MS + minutes * MINUTE).to
 
 type WaveCase = {
   events?: WaveEvent[];
-  /** `[from, to]` of an agent's spans, in minutes. */
-  spans?: [number, number][];
+  /** `[from, to]` of an agent's spans, in minutes; the coder's unless named. */
+  spans?: [number, number, string?][];
   /** `[queued, ended]`. */
   gates?: [number, number][];
   /** null: it is live, at minute 60. */
@@ -46,7 +46,7 @@ function factsOf(coveredWaves: string[], spans: RuntimeSpan[], gates: GateFact[]
 
 /** `[cause, count, minutes]` of the one wave's figures. */
 function standstillsOfCase(given: WaveCase): [StandstillFigure["cause"], number, number][] {
-  const spans = (given.spans ?? []).map(([from, to]) => span("w", from, to));
+  const spans = (given.spans ?? []).map(([from, to, agent]) => span("w", from, to, agent));
   const gates = (given.gates ?? []).map(([queued, ended]) => gate("w", queued, ended));
   const { figures } = standstillsOf([waveOf("w", given)], factsOf(["w"], spans, gates), at(60));
   return figures.map(({ cause, count, ms }) => [cause, count, ms / MINUTE]);
@@ -67,6 +67,9 @@ describe("standstillsOf", () => {
     ["orchestrating has no recorded cause", { spans: [[30, 60]], declared: { goal: "Build it" } }, [["unrecorded", 1, 30]]],
     ["none while queued", { spans: [[40, 60]], events: [{ at: at(38), kind: "start", base: "c" }], declared: { isQueued: true } }, []],
     ["none while held for another wave's merge", { spans: [[0, 20]], events: [stage(20.1, { built: true })] }, []],
+    ["none while the tasks wait for the gate proof of the base", { spans: [[0, 20], [30, 60]], events: [stage(20, { detail: gateProofWaitDetail("abcd1234", "main") })] }, []],
+    ["the wait for a gate proof ends with the first work, also with no later stage event", { spans: [[10, 20]], events: [stage(0, { detail: gateProofWaitDetail("abcd1234", "main") })], ended: 80 }, [["unrecorded", 1, 60]]],
+    ["an orchestrator's turn does not end the wait for a gate proof", { spans: [[0, 20], [21, 25, "orchestrator:w"], [40, 60]], events: [stage(20, { detail: gateProofWaitDetail("abcd1234", "main") })] }, []],
     ["none in review or merging", { spans: [[0, 20]], events: [stage(20, { stage: "reviewing" }), stage(40, { stage: "merging" })] }, []],
     ["none while the orchestrator's question is open, then from its answer on", { spans: [[0, 20]], events: [question(19, { message: "q" }), { at: at(50), kind: "answered", question: "q" }] }, [["unrecorded", 1, 10]]],
     ["a question answered before it was recorded is not open", { spans: [[0, 20]], events: [{ at: at(18), kind: "answered", question: "q" }, question(19, { message: "q" })] }, [["unrecorded", 1, 40]]],

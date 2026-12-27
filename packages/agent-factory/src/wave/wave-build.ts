@@ -45,7 +45,7 @@ import { dueReviews, handOverVerdicts } from "./review-each.ts";
 import type { Finding, Standstill, WakeReason, WaveReason, WaveStage } from "../answers.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
 import { awaitedCoderQuestions, awaitsOrchestratorAnswer, type CoderQuestion, hasRestingQuestion, openOrchestratorQuestion, postOlderQuestions, questionsLeftOpen, untoldAnswerCount, wakesOrchestrator } from "./wave-questions.ts";
-import { awaitsRuling, awaitsStandstillTurn, givenTaskCount, isPlanComplete, isRoundsBlock, orchestratedGoal, waveFinal, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
+import { awaitsRuling, awaitsStandstillTurn, gateProofWaitDetail, givenTaskCount, isPlanComplete, isRoundsBlock, orchestratedGoal, waveFinal, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
 import { appendWaveEvents, readWave, listWaves, noteToSupervisor } from "./wave-store.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { cancelTask } from "./wave-task-steps.ts";
@@ -259,7 +259,7 @@ async function startTasks(fold: WaveFold, upstreams: readonly WaveUpstream[]): P
   const gate = await proofGate(fold);
   if (gate.state === "failed") return isBuilding ? { reason: "gates", detail: gate.detail } : false;
   if (gate.state === "running") {
-    const proofDetail = `its tasks start once the gate proof ${short(gate.id)} of ${fold.target} passed`;
+    const proofDetail = gateProofWaitDetail(short(gate.id), fold.target);
     if (isBuilding && (await sayWhileBuilding(id, proofDetail))) log(id, proofDetail);
     return false;
   }
