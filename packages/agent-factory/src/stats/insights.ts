@@ -23,6 +23,7 @@ import { computeWaveTable } from "../wave/wave-table.ts";
 import { lookWave, type WaveLook } from "../wave/wave-views.ts";
 import { comparisonOf, measuresOf } from "./insights-comparison.ts";
 import { errorsOf, failuresOf, probesOf } from "./insights-errors.ts";
+import { handOversOf } from "./insights-hand-overs.ts";
 import { machineInsightOf } from "./insights-machine.ts";
 import { contextOf, folderWaitsOf, overheadOf, parallelismOf, toolInputOf, waitingOf } from "./insights-roles.ts";
 import { runtimeOf } from "./insights-runtime.ts";
@@ -116,6 +117,7 @@ export function insightsOf(input: InsightsInput): Insights {
     measures,
     comparison: split === undefined ? null : comparisonOf(measures, facts, split),
     standstills: standstillsOf(waves, facts, at),
+    handOvers: handOversOf(waves, facts, input.scope),
   };
 }
 

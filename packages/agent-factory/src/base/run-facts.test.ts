@@ -90,7 +90,7 @@ test("a recorded orchestrator turn is read back for its wave and over all waves"
 });
 
 test("an empty store answers empty lists", async () => {
-  const empty = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], orchestratorTurns: [], commands: [], agentReadings: [], machineSamples: [] };
+  const empty = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], orchestratorTurns: [], handOvers: [], commands: [], agentReadings: [], machineSamples: [] };
   expect(await readRunFacts("all")).toEqual(empty);
   expect(await readRunFacts({ wave: WAVE })).toEqual(empty);
 });

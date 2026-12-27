@@ -13,7 +13,7 @@
 
 import {
   CONTEXT_PART_KINDS, GATE_KINDS, MODEL_ROLES, PROVIDER_EVENT_KINDS, RUNTIME_PARTS, TASK_ROLES, type AgentLaunch, type AgentRow,
-  type AgentType, type ArchitectView, type ComparedGroup, type MapAgentView, type BrainstormItem as FactoryBrainstormItem, type BrainstormSettledPlan, type FiveNumbers, type Insights, type InsightSummary,
+  type AgentType, type ArchitectView, type ComparedGroup, type MapAgentView, type BrainstormItem as FactoryBrainstormItem, type BrainstormSettledPlan, type FiveNumbers, type HandOverCounts, type Insights, type InsightSummary,
   type MachineInsight, type MachineUsage, type Spread, type TaskTime, type UsageSum,
   type OrchestratorView, type PlanView, type WavesListPart, WAVES_LIST_FULL_PARTS, type WaveListRow, type RoleContext, type RoleInsight, type RuntimeBreakdown, type SpecificationOutcome,
   type TreeRow, type TypeTotal, type Unknown, type Usage, type WaveComparison, type WaveMeasures, type WaveView, type WorkGraph, type WorkNode,
@@ -640,6 +640,14 @@ const WAVE_COMPARISON: Spec<WaveComparison> = {
   },
 }
 
+const HAND_OVER_COUNTS: Spec<HandOverCounts> = {
+  fields: {
+    expected: NULLABLE_NUMBER, accepted: NULLABLE_NUMBER, missing: NULLABLE_NUMBER, malformed: NULLABLE_NUMBER,
+    refused: NULLABLE_NUMBER, failed: NULLABLE_NUMBER,
+  },
+}
+const NULLABLE_HAND_OVER_COUNTS = { nullable: HAND_OVER_COUNTS } as const
+
 // `version` is required here: the insights type declares it, unlike the older answers' optional one.
 const INSIGHTS: Spec<FactoryInsights> = {
   fields: {
@@ -763,6 +771,11 @@ const INSIGHTS: Spec<FactoryInsights> = {
       },
     },
     specifications: { nullable: { array: SPECIFICATION_OUTCOME } },
+    handOvers: {
+      optional: {
+        fields: keyedFields(AGENT_TYPES, { optional: { fields: { text: NULLABLE_HAND_OVER_COUNTS, tool: NULLABLE_HAND_OVER_COUNTS } } } as const),
+      },
+    },
   },
 }
 
