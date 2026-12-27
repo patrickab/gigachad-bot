@@ -3,7 +3,9 @@
 // plus xhigh / max where its `thinkingLevelMap` maps them, minus levels it maps to null).
 // - Asked of a short-lived Pi process (`--mode rpc --no-session`, the user's agent dir, cwd the state dir) that is
 //   closed right after; the answer is kept for the service's lifetime, a failed attempt is not
-// - Specific to models: the process is started and closed inside `listModels`
+// - That Pi loads all of the user's extensions, since one of them may offer models: it needs seconds on a busy machine.
+//   So the service asks as it starts, before anyone waits, and no answer waits for the process to end
+// - `close` ends a process still running, so that none outlives the service
 // Used by the session methods (`sessionMethods.ts`) for `harnesses` and `createSession`'s model check.
 import { EngineError, type Model, type ModelId, type ThinkingLevel } from "harness-bridge";
 
@@ -26,12 +28,14 @@ type PiAvailableModel = {
 
 export class ModelList {
   private models: Promise<Model[]> | null = null;
+  /** The Pi process of the latest attempt, still running or ended. */
+  private piProcess: PiProcess | null = null;
 
   constructor(private readonly settings: ServiceSettings) {}
 
   /** Pi's available models; rejects `unavailable` when Pi cannot be asked. */
   list(): Promise<Model[]> {
-    this.models ??= listModels(this.settings).catch((error: unknown) => {
+    this.models ??= this.askPi().catch((error: unknown) => {
       this.models = null;
       const reason = error instanceof Error ? error.message : String(error);
       throw new EngineError("unavailable", `Pi's models cannot be listed: ${reason}`);
@@ -45,22 +49,32 @@ export class ModelList {
     if (model === undefined) throw new EngineError("invalid_input", `Pi offers no model ${id}`);
     return model;
   }
+
+  /** Resolves once no process that was asked for the models runs any more. */
+  async close(): Promise<void> {
+    await this.piProcess?.close();
+  }
+
+  private async askPi(): Promise<Model[]> {
+    const piProcess = startModelLister(this.settings);
+    this.piProcess = piProcess;
+    try {
+      const { models } = await piProcess.request<{ models: PiAvailableModel[] }>({ type: "get_available_models" });
+      return models.map(modelOf);
+    } finally {
+      void piProcess.close();
+    }
+  }
 }
 
-async function listModels(settings: ServiceSettings): Promise<Model[]> {
-  const [command, ...commandArguments] = settings.piCommand;
-  const piProcess = PiProcess.start({
+function startModelLister({ piCommand, agentDir, stateDir }: ServiceSettings): PiProcess {
+  const [command, ...commandArguments] = piCommand;
+  return PiProcess.start({
     command: command!,
-    args: [...commandArguments, "--mode", "rpc", "--no-session", "--agent-dir", settings.agentDir],
+    args: [...commandArguments, "--mode", "rpc", "--no-session", "--agent-dir", agentDir],
     env: definedValues(process.env),
-    cwd: settings.stateDir,
+    cwd: stateDir,
   });
-  try {
-    const { models } = await piProcess.request<{ models: PiAvailableModel[] }>({ type: "get_available_models" });
-    return models.map(modelOf);
-  } finally {
-    await piProcess.close();
-  }
 }
 
 function modelOf(model: PiAvailableModel): Model {

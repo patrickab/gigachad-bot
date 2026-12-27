@@ -19,7 +19,7 @@ import { boolean, line, Log, number, record, type Item } from "memory-store";
 import { confirmMessages, pendingMessages, pendingPosts } from "../agents/message-client.ts";
 import type { PendingMessage } from "../agents/message-host.ts";
 import { parsePost, type PostRef } from "../agents/messages.ts";
-import { factoryHome } from "../base/home.ts";
+import { factoryHome, messageMark, messageMarksDir } from "../base/home.ts";
 import { procAlive, procStart } from "../base/lock.ts";
 import { FactoryError, writeAtomic } from "../base/util.ts";
 import { supervisorIn } from "../plan/message-kinds.ts";
@@ -60,14 +60,6 @@ export async function isBeingDeliveredTo(session: string): Promise<boolean> {
   const claims = await claimsLog().query((claim) => claim.session === session);
   return (await Promise.all(claims.map(isLiveClaim))).includes(true);
 }
-
-/** Holds a marker file per session a message arrived for, rewritten at each and watched by the session's notifiers. */
-export function messageMarksDir(): string {
-  return join(factoryHome(), "message-marks");
-}
-
-/** The name of the session's marker in `messageMarksDir`. */
-export const messageMark = (session: string): string => `${session}.changed`;
 
 /** Has the open notifiers of `session` look now. A hint: a repeated look finds the same messages without it. */
 export async function markMessageFor(session: string): Promise<void> {

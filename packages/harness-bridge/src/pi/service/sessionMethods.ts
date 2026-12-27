@@ -92,6 +92,9 @@ export function sessionMethods(extraGroups: readonly OperationGroup[] = []): Ser
     await copyEngineExtensions(service.stateDir);
     const catalogue = await SessionCatalogue.open(service);
     const models = new ModelList(service);
+    // A failure here reaches no one: whoever needs the models next asks again
+    models.list().catch(() => {});
+    service.onStop(() => models.close());
     const sessions = new Sessions(service, catalogue, models);
 
     service.registerMethod(SESSION_METHODS.harnesses, async () => [

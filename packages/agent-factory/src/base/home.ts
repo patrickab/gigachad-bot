@@ -5,6 +5,8 @@
  * - One empty file per repository under `<factoryHome>/repos`, named after its URI-encoded path, is its registration
  *   (`registeredRepos`); its content is never read
  * - `wavesDir` and `waveLockPath` live here: `release-roots.ts` needs them and task/ may not import wave/
+ * - `wavePath`, `messageMarksDir` and `messageMark` live here: the notifier of every Pi session needs them at its start, and
+ *   the modules that write these files load most of the factory
  */
 import { existsSync, realpathSync } from "node:fs";
 import { readdir } from "node:fs/promises";
@@ -30,6 +32,19 @@ export function releasesDir(): string {
 export function wavesDir(): string {
   return join(factoryHome(), "waves");
 }
+
+/** The wave's log, behind the link `<wavesDir>/<id>` to its home. */
+export function wavePath(id: string): string {
+  return join(wavesDir(), id, "wave.jsonl");
+}
+
+/** Holds a marker file per session a message arrived for, rewritten at each and watched by the session's notifiers. */
+export function messageMarksDir(): string {
+  return join(factoryHome(), "message-marks");
+}
+
+/** The name of the session's marker in `messageMarksDir`. */
+export const messageMark = (session: string): string => `${session}.changed`;
 
 /** The wave runner's lock: whoever holds it is the wave's one runner. */
 export function waveLockPath(id: string): string {

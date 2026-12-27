@@ -13,7 +13,8 @@
  *   from its own lockfile: every one when it is prepared, only the cloned ones at a refresh. Without the file the clone is
  *   trusted to match the primary's lockfile
  * - npm takes most of a second to find nothing to do, so its install is skipped while `npmInstallStamp` is what the last
- *   one left; bun's is quick and always runs
+ *   one left in the folder, or what one found complete in an earlier clone of the primary (`<repo>/.git/pi-slot.npm-stamps.json`:
+ *   a clone keeps the times the stamp reads); bun's is quick and always runs
  * - A package directory leaves the record before it is cloned: a clone, install or hook that fails is done anew next time
  * - Preparing and refreshing look at the same package directories, the record's and the primary's current ones: a
  *   `node_modules` the primary no longer has is dropped from the slot folder too
@@ -34,7 +35,7 @@ import { runAfterCreate } from "../base/config.ts";
 import { linkDependencies } from "../base/dependency-checkouts.ts";
 import { type CommandResult, runCommand } from "../base/run.ts";
 import { onPath } from "../base/spawn.ts";
-import { errorText, FactoryError, outputTail } from "../base/util.ts";
+import { errorText, FactoryError, outputTail, writeAtomic } from "../base/util.ts";
 
 export type SlotCheckout = { branch: string } | { commit: string };
 /** The cross-repository dependencies a slot folder links, as shared checkouts of the plan `plan` (its name). */
@@ -45,13 +46,21 @@ const PACKAGE_LOCKFILES = ["bun.lock", "bun.lockb", "package-lock.json", "pnpm-l
 /** What preparing installs into a slot folder, as `git clean` patterns a reset keeps. */
 const INSTALLED_PATHS = ["/.venv", "node_modules"];
 const PACKAGES_RECORD = "pi-slot.packages.json";
-/** Beside the packages record: per package directory the `npmInstallStamp` its last npm install left. */
+/** Several git processes write the files: a new folder of about 5500 took a third of the time. */
+const PARALLEL_CHECKOUT = ["-c", "checkout.workers=8"];
+/**
+ * Per package directory an `npmInstallStamp` with which npm has nothing to do.
+ * - Beside the packages record: what the folder's last npm install left
+ * - In the primary's git directory: the last clone npm found complete, for every folder cloned after it
+ */
 const NPM_STAMPS = "pi-slot.npm-stamps.json";
 /** Lockfile to the install that brings an existing `node_modules` to it, in place and without changing the lockfile. */
 const LOCKED_INSTALLS: Record<string, string[]> = {
   "bun.lock": ["bun", "install", "--frozen-lockfile", "--ignore-scripts"],
   "package-lock.json": ["npm", "install", "--no-save", "--ignore-scripts", "--prefer-offline", "--no-audit", "--no-fund"],
 };
+/** What npm answers when it changed nothing. `npmInstallStamp` cannot tell: it does not see a repaired nested package. */
+const NPM_UNCHANGED = /^up to date\b/m;
 /** What bun answers when a manifest asks for other packages than its `bun.lock` records. */
 const BUN_FROZEN_LOCKFILE_REFUSAL = "lockfile is frozen";
 /** How long a clone waits for an install in the primary checkout. */
@@ -68,8 +77,10 @@ const REV_PARSE_STDOUT_CHARS = 16_000;
 const INDEX_LOCK_WAIT_MS = 3000;
 const INDEX_LOCK_POLL_MS = 100;
 
-/** Package directory (relative, "." for the root) to the sha1 of the lockfile its `node_modules` matches. */
-type PackagesRecord = Record<string, string>;
+/** A hash per package directory (relative, "." for the root). */
+type PerPackageDir = Record<string, string>;
+/** The sha1 of the lockfile each package directory's `node_modules` matches. */
+type PackagesRecord = PerPackageDir;
 
 /** When a folder's packages are brought up to date: when it is prepared, new or reused, or while it is in use. */
 type PackagesOccasion = "new folder" | "reused folder" | "refresh";
@@ -95,7 +106,7 @@ async function checkOutFolder(repo: string, dir: string, checkout: SlotCheckout,
   if (isNewFolder) {
     // Also git's note of a folder that is gone, which would refuse the `worktree add`.
     await step("remove leftover directory", () => removeWorktree(runCommand, repo, dir));
-    await step("git worktree add", () => git(runCommand, repo, ["worktree", "add", "--quiet", ...checkoutArgs(checkout), dir, checkoutRef(checkout)]));
+    await step("git worktree add", () => git(runCommand, repo, [...PARALLEL_CHECKOUT, "worktree", "add", "--quiet", ...checkoutArgs(checkout), dir, checkoutRef(checkout)]));
     await step("copy submodule files", () => copySubmoduleFiles(repo, dir));
   } else {
     await step("abort leftover rebase", () => retryWhileIndexLocked(() => abortLeftoverRebase(runCommand, dir)));
@@ -177,7 +188,7 @@ async function resetToCheckout(repo: string, dir: string, checkout: SlotCheckout
   const excluded = ["/.deps", ...keptPaths, ...(await submodulePaths(repo)).map((path) => `/${path}`)];
   await git(runCommand, dir, ["clean", "-ffdxq", ...excluded.flatMap((path) => ["-e", path])]);
   const target = "branch" in checkout ? [checkout.branch] : ["--detach", checkout.commit];
-  await git(runCommand, dir, ["checkout", "--quiet", "--force", ...target]);
+  await git(runCommand, dir, [...PARALLEL_CHECKOUT, "checkout", "--quiet", "--force", ...target]);
 }
 
 async function createOverlayVenv(repo: string, dir: string): Promise<void> {
@@ -242,6 +253,7 @@ async function lockfileHash(packageDir: string): Promise<string> {
  * Changes with whatever makes an npm install of the package directory do something; null when npm does not install it.
  * - The manifest, the lockfile and npm's own record of what it installed, which every npm install rewrites
  * - The times of `node_modules` and its scope folders, which change when a package is added or removed by hand
+ * - Not the folder's own path: a clone has the stamp of what it was cloned from
  */
 async function npmInstallStamp(packageDir: string): Promise<string | null> {
   const modules = join(packageDir, "node_modules");
@@ -250,7 +262,7 @@ async function npmInstallStamp(packageDir: string): Promise<string | null> {
   const hash = createHash("sha1");
   for (const file of [join(packageDir, "package.json"), join(packageDir, "package-lock.json"), installedRecord]) hash.update(await readFile(file));
   const scopes = readdirSync(modules).filter((name) => name.startsWith("@")).sort();
-  for (const folder of [modules, ...scopes.map((name) => join(modules, name))]) hash.update(`${folder}:${statSync(folder).mtimeMs};`);
+  for (const name of ["", ...scopes]) hash.update(`${name}:${statSync(join(modules, name)).mtimeMs};`);
   return hash.digest("hex");
 }
 
@@ -274,7 +286,7 @@ async function slotPackagesFolder(dir: string): Promise<PackagesFolder | null> {
   return isSlotFolder ? { repo: dirname(commonDir), dir, recordPath } : null;
 }
 
-async function readPackagesRecord(recordPath: string): Promise<PackagesRecord> {
+async function readPerPackageDir(recordPath: string): Promise<PerPackageDir> {
   return existsSync(recordPath) ? JSON.parse(await readFile(recordPath, "utf8")) : {};
 }
 
@@ -292,7 +304,7 @@ async function packageDirsOf(repo: string, record: PackagesRecord): Promise<stri
 /** Clones anew each package directory's `node_modules` that the record says no longer matches its lockfile and drops those the primary no longer has; the directories cloned. */
 async function refreshPackages(folder: PackagesFolder, occasion: PackagesOccasion): Promise<string[]> {
   const { repo, dir, recordPath } = folder;
-  const record = await readPackagesRecord(recordPath);
+  const record = await readPerPackageDir(recordPath);
   const packageDirs = await packageDirsOf(repo, record);
   const present: string[] = [];
   const cloned: string[] = [];
@@ -313,26 +325,18 @@ async function refreshPackages(folder: PackagesFolder, occasion: PackagesOccasio
     if (!existsSync(modules) || record[packageDir] !== (await lockfileHash(join(dir, packageDir)))) {
       cloned.push(packageDir);
       delete record[packageDir];
-      await writeFile(recordPath, JSON.stringify(record));
-      await cloneModules(repo, packageDir, modules);
-      record[packageDir] = await lockfileHash(join(repo, packageDir));
     }
+  }
+  if (cloned.length > 0) {
+    await writeFile(recordPath, JSON.stringify(record));
+    await cloneAllModules(folder, cloned);
+    for (const packageDir of cloned) record[packageDir] = await lockfileHash(join(repo, packageDir));
   }
   // After every clone: an install in a workspace root also writes the node_modules of its members
   if (existsSync(packagesLock(repo))) {
-    const stampsPath = join(dirname(recordPath), NPM_STAMPS);
-    const stamps = await readPackagesRecord(stampsPath);
     for (const packageDir of occasion === "refresh" ? cloned : present) {
-      const folderPath = join(dir, packageDir);
-      const stamp = await npmInstallStamp(folderPath);
-      const isUnchanged = stamp !== null && stamp === stamps[packageDir] && !cloned.includes(packageDir);
-      if (isUnchanged) continue;
-      const isInstalled = await installLockedPackages(folderPath);
-      if (isInstalled) record[packageDir] = await lockfileHash(folderPath);
-      const installedStamp = await npmInstallStamp(folderPath);
-      if (installedStamp === null) continue;
-      stamps[packageDir] = installedStamp;
-      await writeFile(stampsPath, JSON.stringify(stamps));
+      const isInstalled = await bringToLockfile(folder, packageDir, cloned.includes(packageDir));
+      if (isInstalled) record[packageDir] = await lockfileHash(join(dir, packageDir));
     }
   }
   const mismatched: string[] = [];
@@ -350,6 +354,28 @@ async function refreshPackages(folder: PackagesFolder, occasion: PackagesOccasio
   return cloned;
 }
 
+/** Installs what the package directory lacks of its lockfile, unless npm is known to find nothing; false when no install knows its lockfile. */
+async function bringToLockfile({ repo, dir, recordPath }: PackagesFolder, packageDir: string, isCloned: boolean): Promise<boolean> {
+  const ownStampsPath = join(dirname(recordPath), NPM_STAMPS);
+  const cloneStampsPath = join(repo, ".git", NPM_STAMPS);
+  const ownStamps = await readPerPackageDir(ownStampsPath);
+  const cloneStamps = await readPerPackageDir(cloneStampsPath);
+  const folderPath = join(dir, packageDir);
+  const stamp = await npmInstallStamp(folderPath);
+  // Not the own stamp for a clone: it may be of a folder in which npm repaired what the primary still lacks.
+  const knownStamp = (isCloned ? cloneStamps : ownStamps)[packageDir];
+  const isComplete = stamp !== null && stamp === knownStamp;
+  const outcome = isComplete ? "unchanged" : await installLockedPackages(folderPath);
+  if (outcome === "no install") return false;
+
+  const installedStamp = await npmInstallStamp(folderPath);
+  if (installedStamp === null) return true;
+  if (installedStamp !== ownStamps[packageDir]) await writeAtomic(ownStampsPath, JSON.stringify({ ...ownStamps, [packageDir]: installedStamp }));
+  const isCloneFoundComplete = isCloned && !isComplete && outcome === "unchanged";
+  if (isCloneFoundComplete) await writeAtomic(cloneStampsPath, JSON.stringify({ ...cloneStamps, [packageDir]: installedStamp }));
+  return true;
+}
+
 /** Removes `modules`, a snapshot or a plain directory, when it exists. */
 async function dropModules(modules: string): Promise<void> {
   if (!existsSync(modules)) return;
@@ -359,6 +385,16 @@ async function dropModules(modules: string): Promise<void> {
 
 /** The file installs in the primary checkout hold a `flock` on, in a repository that follows this convention. */
 const packagesLock = (repo: string): string => join(repo, ".git", "packages.lock");
+
+/**
+ * Clones the `node_modules` of every one of `packageDirs`, at once: each btrfs snapshot waits for the disk, together they wait
+ * about once. A failure is thrown only when all have ended, since the caller then removes the folder.
+ */
+async function cloneAllModules({ repo, dir }: PackagesFolder, packageDirs: string[]): Promise<void> {
+  const clones = packageDirs.map((packageDir) => cloneModules(repo, packageDir, join(dir, packageDir, "node_modules")));
+  const failure = (await Promise.allSettled(clones)).find((clone) => clone.status === "rejected");
+  if (failure !== undefined) throw failure.reason;
+}
 
 /** Drops `modules` (a snapshot, or the plain directory `agent-subvol drop` leaves) and clones the primary's anew. */
 async function cloneModules(repo: string, packageDir: string, modules: string): Promise<void> {
@@ -377,15 +413,15 @@ async function runBetweenInstalls(repo: string, argv: string[], cwd: string): Pr
   assertSucceeded(argv, result);
 }
 
-/** Brings the `node_modules` of `packageDir` to its lockfile; false when `LOCKED_INSTALLS` has no install for it. */
-async function installLockedPackages(packageDir: string): Promise<boolean> {
+/** Brings the `node_modules` of `packageDir` to its lockfile; "no install" when `LOCKED_INSTALLS` has none for it, "unchanged" only when npm says so. */
+async function installLockedPackages(packageDir: string): Promise<"no install" | "installed" | "unchanged"> {
   const install = LOCKED_INSTALLS[lockfileName(packageDir) ?? ""];
-  if (install === undefined) return false;
+  if (install === undefined) return "no install";
   const result = await runCommand(install, { cwd: packageDir });
   if (result.output.includes(BUN_FROZEN_LOCKFILE_REFUSAL)) {
     const repair = "a package.json and bun.lock disagree: repair them on the branch with `bun install` and commit bun.lock";
     throw new Error(`${install.join(" ")}: ${repair}\n${outputTail(result.output)}`);
   }
   assertSucceeded(install, result);
-  return true;
+  return NPM_UNCHANGED.test(result.output) ? "unchanged" : "installed";
 }
