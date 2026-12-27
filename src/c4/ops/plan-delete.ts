@@ -1,5 +1,5 @@
-// Planners that delete elements and connections, or clean up after a hand edit that did, taking every
-// use of a removed element along. A reference that never named one (a typo) stays, as an error to report.
+// Deletes elements and connections, or cleans up after a hand edit that did, taking every use of
+// a removed element along. A reference that never named one, like a typo, stays as an error.
 import { AstUtils, type AstNode, type ReferenceInfo } from 'langium'
 import { isElementName, isExtend, isRelation, isView, writtenName, type ElementNameNode, type ViewNode } from '../ast.ts'
 import { isWithin } from '../fqn.ts'
@@ -9,10 +9,7 @@ import { OperationError, type Op, type Plan } from './operation.ts'
 import { dropEntries, predicates } from './plan-views.ts'
 import type { Span, TextEdit } from './text.ts'
 
-/**
- * Removes whole-line `spans` (one inside another goes with it) and applies the
- * entry `edits` that do not fall inside a removed span.
- */
+/** Removes `spans` and applies those `edits` that fall outside them. */
 function cut(c: PlanContext, spans: Span[], edits: TextEdit[]): Plan {
   const outermost = spans.filter((span) => !spans.some((other) => other !== span && other.file === span.file
     && other.start <= span.start && other.end >= span.end && (other.start !== span.start || other.end !== span.end)))
@@ -27,10 +24,7 @@ const inside = (node: AstNode, ancestor: AstNode | undefined) => {
   return false
 }
 
-/**
- * Everything holding a reference that `namesGone`: connections, a `view x of gone`,
- * an `extend gone` block (cut whole) and `include`/`exclude` entries (dropped from their rules).
- */
+/** The spans to cut and the `include`/`exclude` edits that remove every reference matching `namesGone`. */
 function uses(c: PlanContext, namesGone: (info: ReferenceInfo) => boolean): { spans: Span[], edits: TextEdit[] } {
   const dangling: AstNode[] = []
   const views: ViewNode[] = []
@@ -60,10 +54,6 @@ function uses(c: PlanContext, namesGone: (info: ReferenceInfo) => boolean): { sp
   return { spans: [...spans.values()], edits }
 }
 
-/**
- * Deleting takes every use of the deleted elements along: their connections and the
- * view entries, views and `extend` blocks naming them.
- */
 export function deleteElements(c: PlanContext, op: Op<'delete'>): Plan {
   const selected = [...op.elements.map((fqn) => c.element(fqn)), ...op.relations.map((id) => c.relation(id))]
     .map((node) => ({ file: c.ws.documentPath(node), start: cst(node).offset, end: cst(node).end }))
@@ -75,10 +65,10 @@ export function deleteElements(c: PlanContext, op: Op<'delete'>): Plan {
   return cut(c, [...selected, ...spans], edits)
 }
 
-/** What the sources before a hand edit declared, and which elements their references named. */
+/** What the sources declared before a hand edit. */
 interface Former {
   ids: Set<string>
-  /** `<file> <name as written>` -> the elements it named; a short name means different ones in different places. */
+  /** `<file> <name as written>` -> the elements it named: a short name means different ones in different places. */
   named: Map<string, Set<string>>
 }
 
@@ -104,10 +94,9 @@ async function readFormer(sources: Sources): Promise<Former> {
 }
 
 /**
- * Takes the uses of the elements a hand edit removed along, as deleting them in the diagram does.
- * An unresolved reference is such a use when it is written as the full id of a removed element,
- * or when the same name in the same file named only removed ones before.
- * An element whose id changed counts as removed.
+ * Removes the uses of elements a hand edit removed; a changed id counts as removed.
+ * An unresolved reference is such a use when it is a removed element's full id,
+ * or the same name in the same file named only removed ones before.
  */
 export async function pruneDangling(c: PlanContext, op: Op<'pruneDangling'>): Promise<Plan> {
   if (c.ws.errors.length === 0) return { edits: [] }

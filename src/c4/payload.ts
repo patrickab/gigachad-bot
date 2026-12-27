@@ -1,4 +1,4 @@
-// Projects a parsed workspace into the plain JSON the backend and UI consume.
+// Turns a parsed workspace into the plain JSON the backend and the diagram editor read.
 import type { LayoutedElementView } from '@likec4/core/types'
 import { parentOf, nameOf, topLevelOf } from './fqn.ts'
 import { edgeKey, pinView, snapshotPath, snapshotText, type Pins, type Snapshots, type ViewPins } from './layout.ts'
@@ -35,7 +35,7 @@ interface EdgePayload {
   target: string
   label: string | null
   relations: string[]
-  /** Saved curve offset, null when the connection is drawn straight. */
+  /** Saved curve offset, null when the view saves none. */
   bend: number | null
 }
 
@@ -44,20 +44,22 @@ interface ViewPayload {
   title: string
   /** The source file declaring the view; null for views LikeC4 generates, like a default `index`. */
   file: string | null
-  /** Element the view is scoped to (`view x of shop`), null for landscape views. */
+  /** Element of `view x of shop`, null for landscape views. */
   scope: string | null
   /** Only views made of element includes and excludes map drawing gestures onto the source unambiguously. */
   editable: boolean
-  /** Whether positions are saved (a `.likec4/<id>.likec4.snap` exists); otherwise LikeC4 lays it out afresh. */
+  /** Whether positions are saved; otherwise LikeC4 lays the view out afresh. */
   manual: boolean
   nodes: NodePayload[]
   edges: EdgePayload[]
 }
 
 /**
- * How the UI lists a source file, from what it declares (never from its name):
- * a system declares one top-level element, a module one element nested in
- * another file's, a view file only views; anything else is a plain file.
+ * How the UI lists a source file, by what it declares, never by its name.
+ * - system: one top-level element
+ * - module: one element nested in another file's
+ * - view: only views
+ * - file: anything else
  */
 interface TreeEntry {
   path: string
@@ -82,7 +84,7 @@ interface Rendered {
   snapshots: Snapshots
 }
 
-/** LikeC4 rich text is `{ txt }` or `{ md }`. A bare string passes through. */
+// LikeC4 rich text is `{ txt }`, `{ md }` or a bare string.
 const markdownText = (value: unknown): string => {
   if (!value || typeof value !== 'object') return typeof value === 'string' ? value : ''
   const record = value as { txt?: string, md?: string }
@@ -131,7 +133,6 @@ function tree(ws: Workspace, views: ViewPayload[]): TreeEntry[] {
   })
 }
 
-/** The model as the UI draws it, with `pins` applied, plus the snapshot file of every pinned view. */
 export async function renderModel(ws: Workspace, pins: Pins): Promise<Rendered> {
   const layouted = await ws.layoutedModel()
   const kinds = Object.keys(layouted.specification.elements).sort()
