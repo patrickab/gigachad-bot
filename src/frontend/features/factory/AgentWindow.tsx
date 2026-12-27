@@ -137,12 +137,7 @@ const isTaskRole = (role: string): boolean => (TASK_AGENT_ROLES as readonly stri
 /** The live transcript of session `sessionId`, read again on its news. */
 function SessionView({ sessionId, isActive }: { sessionId: string; isActive: boolean }) {
   const session = useTaskSession(sessionId, isActive)
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      {session.error && <ErrorText className="px-6 py-2">{session.error}</ErrorText>}
-      <div className="min-h-0 flex-1"><TaskSession transcript={session.transcript} /></div>
-    </div>
-  )
+  return <div className="min-h-0 flex-1"><TaskSession session={session} /></div>
 }
 
 const HEADER_BUTTON_CLASS = "shrink-0 rounded-lg px-2 py-1 text-ink-muted hover:bg-surface-elevated hover:text-ink"
