@@ -9,6 +9,8 @@ import { isAgentBrowser } from "./requestHeaders"
 
 const SEND_INTERVAL_MS = 30_000
 const MAX_BATCH_RECORDS = 200
+/** The browser keeps at most 64 KiB alive in all; the rest is left for what wraps the records. */
+const MAX_KEEPALIVE_BYTES = 60 * 1024
 
 let isSendingPlanned = false
 
@@ -47,12 +49,25 @@ function sendAtPageEnd(): void {
 }
 
 function sendBuffered({ isPageEnding = false } = {}): void {
-  const records = takeRecords()
-  for (let start = 0; start < records.length; start += MAX_BATCH_RECORDS) {
-    // The browser keeps at most 64 KiB alive in all, about one batch: a further one arrives only if the page lives on
-    const keepalive = isPageEnding && start === 0
-    void sendBatch(records.slice(start, start + MAX_BATCH_RECORDS), keepalive)
+  let records = takeRecords()
+  // Only the first batch can be kept alive: a further one arrives only if the page lives on
+  let keepalive = isPageEnding
+  while (records.length > 0) {
+    const length = keepalive ? keepaliveBatchLength(records) : MAX_BATCH_RECORDS
+    void sendBatch(records.slice(0, length), keepalive)
+    records = records.slice(length)
+    keepalive = false
   }
+}
+
+/** How many of `records`, from the first, fit into one request that outlives the page. Their texts are ASCII: a character is a byte. */
+function keepaliveBatchLength(records: PageRecord[]): number {
+  let bytes = 0
+  const firstTooMany = records.slice(0, MAX_BATCH_RECORDS).findIndex((record) => {
+    bytes += JSON.stringify(record).length + 1
+    return bytes > MAX_KEEPALIVE_BYTES
+  })
+  return firstTooMany === -1 ? MAX_BATCH_RECORDS : firstTooMany
 }
 
 async function sendBatch(records: PageRecord[], keepalive: boolean): Promise<void> {

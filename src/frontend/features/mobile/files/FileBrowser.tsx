@@ -70,8 +70,9 @@ function FileSearch({ folder, children }: { folder: string | null; children: Rea
   const next = needle ? hits ?? shown : null
   if (next !== shown) setShown(next)
   useEffect(() => {
-    if (hits) interactionPainted("search_files", "results", { count: hits.length })
-  }, [hits])
+    if (error) cancelInteraction("search_files")
+    else if (hits) interactionPainted("search_files", "results", { count: hits.length })
+  }, [hits, error])
   const changeQuery = (text: string) => {
     const nextNeedle = text.trim()
     if (!nextNeedle) cancelInteraction("search_files")

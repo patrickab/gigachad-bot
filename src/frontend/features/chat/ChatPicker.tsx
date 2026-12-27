@@ -112,6 +112,7 @@ function ChatPickerPanel({ onOpenChat, onClose }: { onOpenChat: OpenChat; onClos
     label="Chats"
     kind="chats"
     isLoading={chats === null || loading}
+    hasSearchFailed={!!search.error}
     onClose={onClose}
     groups={groups}
     itemKey={entryKey}

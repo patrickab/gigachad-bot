@@ -107,6 +107,42 @@ it("records rows without a preview that are there at once, also when React repea
   expect(newRecords()).toEqual(["picker_tabs.shown"])
 })
 
+/** A picker whose search of every query fails after `LOAD_MS`. */
+function FailingSearchPicker() {
+  const [query, setQuery] = useState("")
+  const [failedQuery, setFailedQuery] = useState("")
+  useEffect(() => {
+    const timer = setTimeout(() => setFailedQuery(query), LOAD_MS)
+    return () => clearTimeout(timer)
+  }, [query])
+  const hasFailed = query !== "" && failedQuery === query
+  return <CommandPicker<string>
+    kind="chats"
+    triggerLabel="Open"
+    triggerContent="Open"
+    label="Chats"
+    searchPlaceholder="Search"
+    groups={[{ key: "rows", items: ["alpha"] }]}
+    itemKey={(row) => row}
+    renderItem={(row) => row}
+    onPick={() => true}
+    query={query}
+    onQueryChange={setQuery}
+    isLoading={query !== "" && !hasFailed}
+    hasSearchFailed={hasFailed}
+  />
+}
+
+it("records no results for a search that failed", async () => {
+  render(<FailingSearchPicker />)
+  toggle()
+  await wait(LOAD_MS)
+  newRecords()
+  fireEvent.change(screen.getByRole("combobox"), { target: { value: "al" } })
+  await wait(2 * LOAD_MS)
+  expect(newRecords()).toEqual([])
+})
+
 it("records nothing for a picker closed before its rows", async () => {
   render(<Picker />)
   toggle()

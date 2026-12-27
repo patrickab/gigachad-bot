@@ -98,6 +98,19 @@ it("sends at once when the page gets hidden, in a request that outlives it, unco
   expect(sendings()).toMatchObject([{ keepalive: true, records: { length: MAX_BATCH_RECORDS } }])
 })
 
+it("keeps the request of an ending page within what the browser keeps alive", async () => {
+  const longName = "x".repeat(80)
+  for (let index = 0; index < MAX_BATCH_RECORDS; index++) {
+    addPageRecord({ area: "browser.long_frame", name: "session", detail: { script: longName, function: longName, invoker: longName } })
+  }
+  await hidePage()
+
+  const [kept, ...further] = sendings()
+  expect(String(fetchMock.mock.calls[0][1]!.body).length).toBeLessThanOrEqual(64 * 1024)
+  expect([kept, ...further].map(({ keepalive }) => keepalive)).toEqual([true, false])
+  expect(kept.records.length + further[0].records.length).toBe(MAX_BATCH_RECORDS)
+})
+
 it("says that an agent's browser measured", async () => {
   vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 HeadlessChrome/140.0")
   addRecords(1)

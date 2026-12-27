@@ -11,7 +11,7 @@ import { createPortal } from "react-dom"
 import { ChevronDown, ChevronRight, X, type LucideIcon } from "lucide-react"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { liveThread } from "@/lib/client"
-import { interactionPainted, showSurface, startInteraction, type Surface } from "@/lib/perf"
+import { cancelInteraction, interactionPainted, showSurface, startInteraction, type Surface } from "@/lib/perf"
 import { cn } from "@/lib/utils"
 
 /** How far (px) a pull on the header must go to close the sheet. */
@@ -31,8 +31,11 @@ export function useShownSurface(surface: Surface, { count, isReady }: { count?: 
   useEffect(() => { if (isReady) interactionPainted("app_load", "ready", { count }) }, [isReady, count])
 }
 
-/** A file's content is painted: the end of its opening, or of the app's load. */
-export function useFilePainted(isPainted: boolean) {
+/** A file's content is painted: the end of its opening, or of the app's load. A failed load drops the opening. */
+export function useFilePainted(isPainted: boolean, hasFailed = false) {
+  useEffect(() => {
+    if (hasFailed) cancelInteraction("open_file")
+  }, [hasFailed])
   useEffect(() => {
     if (!isPainted) return
     interactionPainted("open_file", "shown")

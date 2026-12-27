@@ -10,7 +10,6 @@ import { useCallback, useEffect, useState } from "react"
 import { loadFileViewerText } from "@/lib/client"
 import { fileContentOf } from "@/lib/domain/fileContent"
 import type { PlotFigure } from "@/lib/domain/types"
-import { cancelInteraction } from "@/lib/perf"
 import { dirName } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"
 import { useFollowFiles } from "@/hooks/useFollowFiles"
@@ -51,11 +50,7 @@ function useFollowedDocument(path: string): { document: DocumentContent | null; 
 /** A document at full width: rendered markdown, or the figure of a plot document. */
 export function MarkdownFileView({ path }: { path: string }) {
   const { document, error } = useFollowedDocument(path)
-  useFilePainted(document !== null)
-  const isUnreadable = document === null && error !== null
-  useEffect(() => {
-    if (isUnreadable) cancelInteraction("open_file")
-  }, [isUnreadable])
+  useFilePainted(document !== null, document === null && error !== null)
   return (
     <>
       {error !== null && <p role="alert" className="px-4 py-6 text-center text-sm text-ink-faint">{errorMessage(error, "Could not load the document")}</p>}

@@ -118,13 +118,14 @@ async function send(request: Request): Promise<Response> {
   if (!(request instanceof ApiRequest)) throw new Error("The API client sends only the requests it built (ApiRequest)")
   const { retryOffline, headers: initHeaders, body: initBody, ...init } = request.init
   const headers = new Headers(initHeaders)
-  for (const [name, value] of Object.entries(clientPlatform().requestHeaders?.() ?? {})) headers.set(name, value)
   // Awaited only when compressing: every other request reaches `fetch` in the caller's tick, as callers and tests expect
   let body = initBody
   if (!init.keepalive && isWorthGzip(initBody, headers)) {
     body = await gzip(initBody)
     headers.set("Content-Encoding", "gzip")
   }
+  // After the compression: the performance records take these marks to be made right before `fetch`
+  for (const [name, value] of Object.entries(clientPlatform().requestHeaders?.() ?? {})) headers.set(name, value)
   const retries = retryOffline || IDEMPOTENT_METHODS.has(request.method)
   const deadline = Date.now() + OFFLINE_RETRY_WINDOW_MS
   for (let delay = OFFLINE_RETRY_MIN_MS; ; delay = Math.min(delay * 2, OFFLINE_RETRY_MAX_MS)) {

@@ -523,8 +523,9 @@ class _LegacySession:
 def _find_legacy_session(session_id: str, roots: tuple[Path, ...]) -> _LegacySession:
     recorded = factory_agent_sessions.recorded_session(session_id)
     if recorded is None or not recorded.thread_ids:
-        # A recorded session's file lies in its folder: no walk of the roots for it
-        own_file = recorded.own_file if recorded else pi_session_files.find_session_file(session_id, roots)
+        # A recorded session's file lies in its folder: the roots are walked only when it is not there, e.g. a moved folder
+        own_file = recorded.own_file if recorded else None
+        own_file = own_file or pi_session_files.find_session_file(session_id, roots)
         if own_file is None:
             raise HTTPException(status_code=404, detail=SESSION_NOT_FOUND)
         return _LegacySession(own_file, thread_files=[])

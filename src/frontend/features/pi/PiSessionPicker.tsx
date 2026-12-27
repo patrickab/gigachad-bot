@@ -292,6 +292,7 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
     label="Agents"
     kind="sessions"
     isLoading={isListLoading || (isSearching && search.hits === null)}
+    hasSearchFailed={!!search.error}
     onClose={close}
     groups={groups}
     itemKey={entryKey}

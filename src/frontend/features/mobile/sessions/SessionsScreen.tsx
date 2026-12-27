@@ -180,8 +180,9 @@ export function SessionsScreen() {
   const { hits } = search
   const hitCount = entries.length
   useEffect(() => {
-    if (hits) interactionPainted("search_sessions", "results", { count: hitCount })
-  }, [hits, hitCount])
+    if (search.error) cancelInteraction("search_sessions")
+    else if (hits) interactionPainted("search_sessions", "results", { count: hitCount })
+  }, [hits, search.error, hitCount])
 
   return <MobileScreen title="Sessions" actions={<>{platform.kind === "desktop" && <ServerButton />}<HeaderPicker label="Project" choices={choices} current={project} onChange={pickProject} /></>}><div className="flex flex-col pb-4">
     <SearchField query={query} onChange={setQuery} />

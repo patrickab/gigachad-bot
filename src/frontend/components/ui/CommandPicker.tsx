@@ -73,6 +73,8 @@ export interface PickerGroup<T> { key: string; label?: string; items: T[] }
  *     true -> rows of the query are still being read, so there are no search results yet.
  *     false -> a list without rows is empty, its opening is not recorded.
  *     undefined -> unknown, rows may still arrive.
+ * hasSearchFailed : boolean | undefined
+ *     true -> the query's search failed, so it is not recorded.
  */
 interface PickerListProps<T> {
   label: string
@@ -95,6 +97,7 @@ interface PickerListProps<T> {
   onPick: (item: T) => boolean
   kind?: PickerKind
   isLoading?: boolean
+  hasSearchFailed?: boolean
 }
 
 const PreviewReportContext = createContext<() => void>(() => {})
@@ -123,11 +126,12 @@ function cancelAfterPaint(name: `picker_${PickerKind}`): () => void {
  * Record a picker's opening, from its mount to its rows, and each search, from the typed query to its results.
  * The preview is reported by `useReportPreview`. `onQueryTyped` takes every change of the search field.
  */
-function usePickerRecords({ kind, isOpen, query, isLoading, rowCount, hasPreview }: {
+function usePickerRecords({ kind, isOpen, query, isLoading, hasSearchFailed, rowCount, hasPreview }: {
   kind: PickerKind
   isOpen: boolean
   query: string
   isLoading: boolean | undefined
+  hasSearchFailed: boolean | undefined
   rowCount: number
   /** The highlighted row shows a preview. */
   hasPreview: boolean
@@ -159,6 +163,8 @@ function usePickerRecords({ kind, isOpen, query, isLoading, rowCount, hasPreview
   const reportPreview = useCallback(() => setHasPreviewContent(true), [])
   useEffect(() => { if (hasPreviewContent) interactionPainted(opening, "preview") }, [hasPreviewContent, opening])
 
+  // Before the results are marked: a failed search has rows too, those the caller filters by itself
+  useEffect(() => { if (search && hasSearchFailed) cancelInteraction(search) }, [search, hasSearchFailed])
   const markResults = useEffectEvent(() => {
     if (search && query.trim()) interactionPainted(search, "results", { key: query, count: rowCount })
   })
@@ -283,7 +289,7 @@ function PickerPreview({ finder, aspect, hasControls, onClose, children }: { fin
 /** The search field, list and preview of an open picker, `close` ends it. Remounted per opening, so each starts unfiltered. */
 function PickerList<T>({
   label, groups, itemKey, renderItem, searchPlaceholder, searchText, query: controlledQuery, onQueryChange, header, emptyText = "Nothing to select",
-  renderPreview, previewAspect, previewHasControls, failure, searchAction, initialKey, onKeyDown, onPick, kind = "other", isLoading, close,
+  renderPreview, previewAspect, previewHasControls, failure, searchAction, initialKey, onKeyDown, onPick, kind = "other", isLoading, hasSearchFailed, close,
 }: PickerListProps<T> & { close: () => void }) {
   // A closed list fades out in place: unreachable meanwhile, its preview and dimmed page gone at once
   const present = useIsPresent()
@@ -319,7 +325,7 @@ function PickerList<T>({
   const pick = (item: T) => { if (onPick(item)) close() }
   const preview = activeItem !== undefined ? renderPreview?.(activeItem, neighbours) : null
   const { onQueryTyped, reportPreview } = usePickerRecords({
-    kind, isOpen: present, query, isLoading, rowCount: shownItems.length, hasPreview: Boolean(preview),
+    kind, isOpen: present, query, isLoading, hasSearchFailed, rowCount: shownItems.length, hasPreview: Boolean(preview),
   })
 
   useLayoutEffect(() => {

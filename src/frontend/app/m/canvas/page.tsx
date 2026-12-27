@@ -35,7 +35,7 @@ function CanvasScreen() {
 function LoadedCanvas({ canvasKey }: { canvasKey: string }) {
   const { document, error, retry } = useCanvasDocument(canvasKey)
   useShownSurface("canvas", { isReady: false })
-  useFilePainted(!!document)
+  useFilePainted(!!document, !!error)
   if (error) return <LoadFailure message={error} onRetry={retry} />
   if (!document) return <LoadingPlaceholder />
   return <CanvasViewer document={document} />

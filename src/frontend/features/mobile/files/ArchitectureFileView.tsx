@@ -30,7 +30,7 @@ function viewForSource(workspace: ArchitectureWorkspace, source: string): Archit
 /** An architecture window's saved view, read-only, at full size. */
 export function ArchitectureFileView({ path }: { path: string }) {
   const { value: workspace, error } = useLoaded(architectureSlug(path), readArchitecture)
-  useFilePainted(!!workspace)
+  useFilePainted(!!workspace, !!error)
   if (error) return <Notice text={errorMessage(error, "Could not load the architecture")} />
   if (!workspace) return <LoadingPlaceholder />
   const view = viewForSource(workspace, architectureSource(path))
