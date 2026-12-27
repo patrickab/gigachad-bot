@@ -33,12 +33,6 @@ const isHigh = (percent: number) => percent >= HIGH_USAGE_PERCENT
 
 const windowLabel = (percent: number) => cn("tabular-nums", isHigh(Math.round(percent)) && "text-danger")
 
-/** A report's windows as a row shows them: Anthropic omits the five-hour one while no session runs, which is nothing used. */
-const shownWindows = (report: ProviderUsageReport) =>
-  report.provider === "anthropic" && report.windows.length > 0 && !report.windows.some((window) => window.id === "5h")
-    ? [{ id: "5h", percent: 0, resets_in_minutes: null }, ...report.windows]
-    : report.windows
-
 /** One provider's row: its name, then a line per limit with meter, window and share, joined by the reset time once opened, which also shows `children`. `actions` sit beside the name, `nested` shows right below them, opened or not. */
 function AccountRow({ report, actions, nested, children }: { report: ProviderUsageReport; actions?: ReactNode; nested?: ReactNode; children?: ReactNode }) {
   const [open, setOpen] = useState(false)
@@ -55,10 +49,10 @@ function AccountRow({ report, actions, nested, children }: { report: ProviderUsa
         {actions && <span className="relative z-10 flex shrink-0 items-center">{actions}</span>}
         {report.unavailable && <span className="ml-auto text-[11px] text-ink-faint">unavailable</span>}
       </div>
-      {nested && <div className="relative z-10 -mx-2">{nested}</div>}
-      {!report.unavailable && <ul className="text-[10px] leading-[0.875rem] text-ink-faint">
+      {nested && <div className="relative z-10 -mx-2 mb-1 mt-1.5">{nested}</div>}
+      {!report.unavailable && <ul className="mt-0.5 text-[10px] leading-[0.875rem] text-ink-faint">
         {/* Columns of fixed widths, so that the limits of all providers line up. */}
-        {shownWindows(report).map((window) => <li key={window.id} className={cn("grid items-center gap-x-2", open ? "grid-cols-[1fr_1.75rem_1.5rem_2.75rem]" : "grid-cols-[1fr_1.75rem_1.5rem]")}>
+        {report.windows.map((window) => <li key={window.id} className={cn("grid items-center gap-x-2", open ? "grid-cols-[1fr_1.75rem_1.5rem_2.75rem]" : "grid-cols-[1fr_1.75rem_1.5rem]")}>
           <Meter percent={window.percent} />
           <span className="whitespace-nowrap text-right">{window.id}</span>
           <span className={cn("text-right text-ink-subtle", windowLabel(window.percent))}>{Math.round(window.percent)}%</span>
@@ -150,7 +144,7 @@ export function ProviderUsage() {
     {dashboard && <FloatingWindow label="Usage dashboard" onClose={() => setDashboard(false)}>
       <LazyUsageDashboard />
     </FloatingWindow>}
-    {open && <div className="max-h-48 overflow-y-auto">{(reports ?? []).map((report, index) => {
+    {open && <div className="max-h-48 space-y-1.5 overflow-y-auto">{(reports ?? []).map((report, index) => {
       const key = `${report.provider}:${report.account ?? index}`
       return hostAccess && report.provider === "anthropic" ? <ClaudeRow key={key} report={report} /> : <AccountRow key={key} report={report} />
     })}</div>}

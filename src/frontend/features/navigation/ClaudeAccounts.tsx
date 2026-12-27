@@ -91,7 +91,7 @@ async function refreshAccounts() {
   await Promise.all([refresh(claudeAccountsResource), refreshProviderUsage()])
 }
 
-/** The accounts below Anthropic's row, a level deeper than its limits. */
+/** The accounts below Anthropic's name, on one left edge with it and the limits. */
 export function ClaudeAccounts() {
   const { value: accounts, error: readError } = useResourceOnMount(claudeAccountsResource)
   const [busy, setBusy] = useState<string | null>(null)
@@ -113,12 +113,12 @@ export function ClaudeAccounts() {
     }
   }
 
-  return <div role="group" aria-label="Claude accounts" className="mb-1 pl-5 pr-1 text-[11px] text-ink-subtle">
+  return <div role="group" aria-label="Claude accounts" className="pl-2 text-[10px] text-ink-subtle">
     {accounts?.active && <div aria-current="true" className={`${ROW_CLASS} text-ink`}>
       <span className="min-w-0 flex-1 truncate" title={accounts.active}>{accounts.active}</span><Check aria-hidden className="h-3 w-3 shrink-0" />
     </div>}
     {accounts?.others.map((account) => removing === account
-      ? <div key={account} className="px-1"><InlineConfirm question={`Remove ${account}?`} busy={busy !== null} onYes={() => void change(account, removeClaudeAccount)} onNo={() => setRemoving(null)} /></div>
+      ? <div key={account} className="px-2"><InlineConfirm question={`Remove ${account}?`} busy={busy !== null} onYes={() => void change(account, removeClaudeAccount)} onNo={() => setRemoving(null)} /></div>
       : <div key={account} className="group/account flex items-center">
         <button aria-label={`Use ${account}`} disabled={busy !== null} onClick={() => void change(account, switchClaudeAccount)} className={`${ROW_CLASS} hover:bg-hover hover:text-ink disabled:opacity-50`}>
           <span className="min-w-0 flex-1 truncate" title={account}>{account}</span>
@@ -131,7 +131,7 @@ export function ClaudeAccounts() {
     <button disabled={busy !== null} onClick={() => setAdding(true)} className={`${ROW_CLASS} w-full text-ink-faint hover:bg-hover hover:text-ink`}>
       <Plus className="h-3 w-3 shrink-0" />Add account
     </button>
-    <ErrorText className="px-2 text-[11px]">{error ?? readError}</ErrorText>
+    <ErrorText className="px-2 text-[10px]">{error ?? readError}</ErrorText>
     {adding && <SignInDialog login="claude:account" onClose={() => setAdding(false)} onDone={() => {
       setAdding(false)
       void refreshAccounts()
