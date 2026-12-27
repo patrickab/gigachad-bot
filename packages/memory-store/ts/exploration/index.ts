@@ -134,7 +134,7 @@ async function changedAt(file: string): Promise<number | null> {
 type SessionScope = { sessions?: readonly string[] };
 
 /** Whether anything can be kept for `repository`: a folder name such as `.os` cannot be a memory store. */
-async function canHoldExplorations(repository: string, options: StoreOptions): Promise<boolean> {
+export async function canHoldExplorations(repository: string, options: StoreOptions = {}): Promise<boolean> {
   const folder = await unlessCode("invalid_path", explorationFolder(`${repository}/explorations`, options));
   return folder !== undefined;
 }
@@ -333,8 +333,9 @@ export async function requestCleanUp(repository: string, options: StoreOptions =
   return requestedOn;
 }
 
-/** The time of the unfinished clean-up of `repository`, null without one; throws `invalid_path` for a name that cannot be a memory store. */
+/** The time of the unfinished clean-up of `repository`, null without one. */
 export async function requestedCleanUp(repository: string, options: StoreOptions = {}): Promise<string | null> {
+  if (!(await canHoldExplorations(repository, options))) return null;
   const started = await unlessCode("not_found", openExploration(reportedPath(repository), options));
   // An exploration stored before the field existed lacks it.
   return started?.exploration.clean_up_requested_on || null;
@@ -351,7 +352,7 @@ export async function finishCleanUp(repository: string, options: StoreOptions = 
 
 /** Whether a clean-up is requested and not finished. */
 export async function isCleanUpRunning(repository: string, options: StoreOptions = {}): Promise<boolean> {
-  return (await canHoldExplorations(repository, options)) && (await requestedCleanUp(repository, options)) !== null;
+  return (await requestedCleanUp(repository, options)) !== null;
 }
 
 /** The explainer's whole request: instructions, the given findings in full, one line per other open finding. */

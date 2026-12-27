@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   addFindings, explorationTool, isCleanUpRunning, listExplorations, findingProposal, isJudgementDue, readFindings, renderReport, reopenFindings, reportFinding, resolveFindings,
-  applyExplainerReport, startExploration, type Evidence, type ExplorationRole, type FindingOutcome, type FindingProposal, type Resolution,
+  applyExplainerReport, canHoldExplorations, requestedCleanUp, startExploration, type Evidence, type ExplorationRole, type FindingOutcome, type FindingProposal, type Resolution,
 } from "./index.ts";
 import { FINDING_RECORD, type Finding } from "./records.ts";
 
@@ -341,6 +341,12 @@ test("a start with a blank field creates nothing", async () => {
 
 test("isCleanUpRunning answers false for the repository name .os", async () => {
   expect(await isCleanUpRunning(".os", { root })).toBe(false);
+});
+
+test("only a repository name such as .os can hold no explorations, and it has no requested clean-up", async () => {
+  expect(await canHoldExplorations(".os", { root })).toBe(false);
+  expect(await requestedCleanUp(".os", { root })).toBeNull();
+  expect(await canHoldExplorations("unexplored", { root })).toBe(true);
 });
 
 test("a path without an exploration is not_found and stays absent", async () => {
