@@ -51,6 +51,10 @@ STALLED_SHARES = {
     "io stalled": "io_stalled_share",
 }
 EVENT_COLUMNS = ("ended", "time", "area", "name", "instance", "trace")
+ENDED_COMMANDS_NOTE = (
+    "A command that ended between two samples counts for the kind that waited for it; "
+    "the backend's own are under the areas child.git and child.factory"
+)
 
 
 def moment_report(moment: datetime, selection: Selection) -> str:
@@ -175,7 +179,8 @@ def _process_kinds_section(machine_detail: dict) -> str:
         "written": lambda kind: _figure(kind, "write_bytes", format_bytes),
         "read with cache": lambda kind: _figure(kind, "read_call_bytes", format_bytes),
     }
-    return _section("Processes by kind", _by_cpu(machine_detail.get("kinds", [])), columns, left_aligned={0})
+    table = _section("Processes by kind", _by_cpu(machine_detail.get("kinds", [])), columns, left_aligned={0})
+    return f"{table}\n{ENDED_COMMANDS_NOTE}"
 
 
 def _busiest_outside_section(machine_detail: dict) -> str:
