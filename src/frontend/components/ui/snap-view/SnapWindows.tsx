@@ -147,7 +147,7 @@ function SnapWindow({ view, kind, level, onLand, onDragOver }: {
         zIndex: level,
       } as MotionStyle}
     >
-      <div className="group/window relative flex min-h-0 flex-1 flex-col" onPointerDownCapture={() => placeView(view.id)}>
+      <div data-find-area className="group/window relative flex min-h-0 flex-1 flex-col" onPointerDownCapture={() => placeView(view.id)}>
         <SnapBar view={view} kind={kind} onPress={(event) => drag(event, "grabbing", movedBy, true)}>
           {kind.tabItem && <BarButton icon={Maximize2} label="Open as tab" onClick={() => onLand("tab", currentRect())} />}
           <BarButton icon={PanelLeft} label="Move to sidebar" onClick={() => onLand("sidebar", currentRect())} />

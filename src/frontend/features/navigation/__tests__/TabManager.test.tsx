@@ -9,6 +9,7 @@ import { TabStripContext, filesOfTabs, nextTab, type TabStripValue } from "@/fea
 import { showingItem, tabSurface, useTab, type Tab, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
 import { PUT_AWAY, closeView, dockView, floatOwnView, openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
 import { announceFileRemoval, liveThread, onFileClosed } from "@/lib/client"
+import { MAIN_OPENED_EVENT } from "@/lib/findInPage"
 import { cancelInteraction, interactionPainted, startInteraction } from "@/lib/perf"
 
 vi.mock("@/lib/client/streams/changes", () => ({ subscribeToChanges: () => () => {} }))
@@ -369,5 +370,35 @@ describe("a workbench whose document left the tab", () => {
     act(() => dockView(view, SIDEBAR_DOCK))
     act(() => manager.current!.showItem(note))
     expect(openViews.get()).toMatchObject([{ id: view, dockedIn: SIDEBAR_DOCK }])
+  })
+})
+
+describe("the find bar's return to the main area", () => {
+  it("follows what the user opens, not a first save, a rename or a new thread's id", () => {
+    const manager = createRef<TabManagerHandle>()
+    const probe: { tab?: TabContextValue } = {}
+    function Probe() {
+      const tab = useTab()
+      if (tab.isActive) probe.tab = tab
+      return null
+    }
+    const opened = vi.fn()
+    window.addEventListener(MAIN_OPENED_EVENT, opened)
+    render(<TabManager ref={manager}><Probe /></TabManager>)
+    act(() => probe.tab!.setHistoryFile("chat.json"))
+    expect(opened).not.toHaveBeenCalled()
+    act(() => manager.current!.showItem(doc))
+    expect(opened).toHaveBeenCalledTimes(1)
+    act(() => manager.current!.relocateDocument(doc.path, "/work/b.md"))
+    expect(opened).toHaveBeenCalledTimes(1)
+    // Also what is in front already
+    act(() => manager.current!.showItem({ ...doc, path: "/work/b.md" }))
+    expect(opened).toHaveBeenCalledTimes(2)
+    const launcher: WorkspaceItem = { kind: "pi", path: "repo", projectSlug: null, pi: { threadId: null, repo: "/repo" } }
+    act(() => probe.tab!.setWorkspaceItem(launcher))
+    expect(opened).toHaveBeenCalledTimes(3)
+    act(() => probe.tab!.setWorkspaceItem({ ...launcher, pi: { threadId: "t1", repo: "/repo" } }))
+    expect(opened).toHaveBeenCalledTimes(3)
+    window.removeEventListener(MAIN_OPENED_EVENT, opened)
   })
 })

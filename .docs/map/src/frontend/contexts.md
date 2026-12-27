@@ -93,7 +93,7 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | [`useNeovimSetting`](contexts/SettingsContext.tsx.md#interface-useNeovimSetting) | function | ×9 | ×9 | Neovim editor setting, unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:63-65` |
 | [`fileItem`](contexts/TabContext.tsx.md#interface-fileItem) | function | ×6 | ×5 | The item that shows the file `path`: in the workbench when it is available and the file is one of its kinds, else in… | `src/frontend/contexts/TabContext.tsx:69-71` |
 | [`piThreadOf`](contexts/TabContext.tsx.md#interface-piThreadOf) | function | ×6 | ×15 | The agent thread the tab shows, null on any other surface or before its first message. | `src/frontend/contexts/TabContext.tsx:107-109` |
-| [`shownItem`](contexts/TabContext.tsx.md#interface-shownItem) | function | ×6 | ×11 | The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). | `src/frontend/contexts/TabContext.tsx:90-92` |
+| [`shownItem`](contexts/TabContext.tsx.md#interface-shownItem) | function | ×6 | ×12 | The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). | `src/frontend/contexts/TabContext.tsx:90-92` |
 | [`useTabId`](contexts/TabContext.tsx.md#interface-useTabId) | function | ×6 | ×7 | Id of the enclosing tab, for the app's chrome the tab in front, null outside both. | `src/frontend/contexts/TabContext.tsx:165-167` |
 | [`Tab`](contexts/TabContext.tsx.md#interface-Tab) | interface | ×5 | ×57 |  | `src/frontend/contexts/TabContext.tsx:73-87` |
 | [`useTabWorkingDirectory`](contexts/tabWorkingDirectory.ts.md#interface-useTabWorkingDirectory) | function | ×5 | ×5 | Make `directory` the enclosing tab's working directory while the calling surface is mounted (the Pi session's cwd, a… | `src/frontend/contexts/tabWorkingDirectory.ts:34-44` |
@@ -218,7 +218,7 @@ export function piThreadOf(tab: Tab): string | null
 
 The agent thread the tab shows, null on any other surface or before its first message.
 
-**`shownItem`** · `src/frontend/contexts/TabContext.tsx:90-92` · function · ×6 files · ×11 uses
+**`shownItem`** · `src/frontend/contexts/TabContext.tsx:90-92` · function · ×6 files · ×12 uses
 
 ```tsx
 export function shownItem(tab: Tab): WorkspaceItem | null
