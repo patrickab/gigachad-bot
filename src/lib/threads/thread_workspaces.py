@@ -95,15 +95,13 @@ from lib.factory_client.factory_workspaces import (
     SYNCABLE_STATES,
     WORKING_STATES,
     FactoryBusy,
-    GateProgress,
     NoWorktreeHere,
-    RecordedConflict,
     UnknownToFactory,
-    Workspace,
-    WorkspaceBase,
     WorkspaceConflict,
-    WorkspaceTargets,
+    WorkspaceLanding,
+    WorkspaceReview,
 )
+from lib.factory_client.generated_models import GateProgress, RecordedConflict, Workspace, WorkspaceBase, WorkspaceTargets
 from lib.foundation.git import GitError, git_text, remembered_main_checkout
 from lib.foundation.git_worktree import branches_with_unmerged_work
 from lib.foundation.upstream import UpstreamContractError
@@ -255,6 +253,8 @@ class ThreadWorkspace(WorkspaceBase):
     """
 
     conflict: WorkspaceConflict | None
+    last_land: WorkspaceLanding | None
+    review: WorkspaceReview | None
     follow_up: FollowUp | None
     has_uncommitted_changes: bool = False
     has_unmerged_work: bool = False
@@ -1223,7 +1223,11 @@ def _way_on(workspace: ThreadWorkspace) -> str:
 
 def _thread_workspace(workspace: Workspace) -> ThreadWorkspace:
     """The factory's *workspace* as a thread's, without follow-up."""
-    return ThreadWorkspace.model_validate(workspace.model_dump() | {"follow_up": None})
+    reshaped = {
+        "last_land": None if workspace.last_land is None else WorkspaceLanding.of(workspace.last_land),
+        "review": None if workspace.review is None else WorkspaceReview.of(workspace.review),
+    }
+    return ThreadWorkspace.model_validate(workspace.model_dump() | reshaped | {"follow_up": None})
 
 
 def _context_file_of(workspace_id: str) -> Path:
@@ -1397,7 +1401,7 @@ def _mark_told(pool: ConnectionPool, thread_id: str, conflict: RecordedConflict)
         if row is None:
             return False
         before = None if row[0] is None else RecordedConflict.model_validate(row[0])
-        known = set(conflict.told_files)
+        known = set(conflict.told_files or [])
         if before is not None and (before.target, before.since) == (conflict.target, conflict.since):
             known.update(before.files)
         told = conflict.model_copy(update={"files": sorted(known.union(conflict.files))})

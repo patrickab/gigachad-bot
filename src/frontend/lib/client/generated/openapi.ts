@@ -6470,12 +6470,6 @@ export interface components {
         /**
          * GateProgress
          * @description How far the gates of a landing or full run are.
-         *
-         *     - `gates`: all of them as command lines, in the order they run; the first `finished` ones are done
-         *     - `started_at`: when the next one started, None while it waits
-         *     - `usual_ms`: how long each usually takes, None when unknown
-         *     - `took_ms`: how long each finished one took, None when unknown
-         *     - `status`: what the landing does while no gate runs
          */
         GateProgress: {
             /** Gates */
@@ -6494,7 +6488,7 @@ export interface components {
         };
         /**
          * GateTests
-         * @description What the running gate did of its tests; `unit` is what it counts, `%` when it tells only a share.
+         * @description What the running gate did of its tests.
          */
         GateTests: {
             /** Done */
@@ -8988,10 +8982,10 @@ export interface components {
         ThreadWorkspace: {
             /** Id */
             id: string;
-            /** Title */
-            title: string;
             /** Repo */
             repo: string;
+            /** Title */
+            title: string;
             /** Branch */
             branch: string;
             /** Target */
@@ -9003,14 +8997,14 @@ export interface components {
              * @enum {string}
              */
             state: "open" | "conflict" | "landing" | "reviewing" | "landed" | "released";
-            /** Behind */
-            behind: number;
             /** Start Commit */
             start_commit?: string | null;
-            last_land: components["schemas"]["WorkspaceLanding"] | null;
-            review: components["schemas"]["WorkspaceReview"] | null;
+            /** Behind */
+            behind: number;
             full_run?: components["schemas"]["WorkspaceFullRun"] | null;
             conflict: components["schemas"]["WorkspaceConflict"] | null;
+            last_land: components["schemas"]["WorkspaceLanding"] | null;
+            review: components["schemas"]["WorkspaceReview"] | null;
             follow_up: components["schemas"]["FollowUp"] | null;
             /**
              * Has Uncommitted Changes
@@ -9383,7 +9377,7 @@ export interface components {
         };
         /**
          * WorkspaceConflict
-         * @description The files that conflict with the workspace's target branch.
+         * @description The files that conflict with the workspace's target branch, as the browser gets them.
          */
         WorkspaceConflict: {
             /** Files */
@@ -9404,12 +9398,10 @@ export interface components {
         /**
          * WorkspaceFullRun
          * @description The full gates on the landed commit.
-         *
-         *     - `state`: `failed` when a gate failed, `error` when the run itself broke, which starts no fix task
-         *     - `failing`: the failed gate's command or what broke
-         *     - `proof`: the id of the factory's gate proof
          */
         WorkspaceFullRun: {
+            /** Proof */
+            proof?: string | null;
             /**
              * State
              * @enum {string}
@@ -9418,13 +9410,11 @@ export interface components {
             /** Failing */
             failing: string | null;
             fix_task: components["schemas"]["WorkspaceFixTask"] | null;
-            /** Proof */
-            proof?: string | null;
         };
         /**
          * WorkspaceLanding
-         * @description The outcome of the workspace's last landing: `reason` and `detail` say why one failed, `detail` of a successful one
-         *     what stayed on the branch.
+         * @description The outcome of the workspace's last landing as one flat object: `reason` and `detail` say why one failed, `detail`
+         *     of a successful one what stayed on the branch.
          */
         WorkspaceLanding: {
             /** Ok */

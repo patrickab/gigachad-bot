@@ -1,8 +1,9 @@
 """Client of the factory's `workspaces.*` actions (contract factory-workspaces): one typed function per action the backend uses.
 
 - A workspace is a worktree on a branch of its own that the factory keeps up to its target branch, reviews and lands
-- Consumes `lib.factory_client.factory_cli.factory_call`; provides the answers as models in the backend's snake_case. An answer of an
-  unknown shape is an `UpstreamContractError`
+- Consumes `lib.factory_client.factory_cli.factory_call`; provides the answers as the models generated from the
+  factory's schemas, and hand-written ones where the browser gets another shape. An answer of an unknown shape is an
+  `UpstreamContractError`
 - Errors: a refusal is a `FactoryCallError`, as `UnknownToFactory` or `FactoryBusy` where callers act on its code; no
   startable CLI is `FactoryPluginMissing`
 - `get_workspace` starts a factory process only when its answer can have changed: the answer comes from the record file
@@ -27,17 +28,29 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 import time
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ValidationError
 
 from lib.factory_client import factory_changes, factory_cli
 from lib.factory_client.factory_cli import FactoryCallError
-from lib.factory_client.generated_models import WorkspaceTargets
+from lib.factory_client.generated_models import (
+    GateProgress,
+    RecordedConflict,
+    Workspace,
+    WorkspaceBase,
+    WorkspaceLanded,
+    WorkspaceLandFailure,
+    WorkspaceReviewDone,
+    WorkspaceReviewRunning,
+    WorkspacesListAnswer,
+    WorkspaceState,
+    WorkspaceSync,
+    WorkspaceTargets,
+)
 from lib.foundation.git import GitError, git_text
 from lib.foundation.upstream import UpstreamContractError
 
-WorkspaceState = Literal["open", "conflict", "landing", "reviewing", "landed", "released"]
 ENDED_STATES: frozenset[WorkspaceState] = frozenset({"landed", "released"})
 # The factory's job already runs: the state says so, whatever follow-up led to it.
 WORKING_STATES: frozenset[WorkspaceState] = frozenset({"landing", "reviewing"})
@@ -68,29 +81,25 @@ class FactoryBusy(FactoryCallError):
 
 
 class WorkspaceConflict(BaseModel):
-    """The files that conflict with the workspace's target branch."""
+    """The files that conflict with the workspace's target branch, as the browser gets them."""
 
     files: list[str]
     target: str
 
 
-class RecordedConflict(WorkspaceConflict):
-    """A conflict as the factory records it."""
-
-    # The target commit it was found with: another one is another conflict, whatever its files.
-    since: str | None = None
-    # Those the factory told a running agent itself.
-    told_files: list[str] = Field(default=[], validation_alias="toldFiles")
-
-
 class WorkspaceLanding(BaseModel):
-    """The outcome of the workspace's last landing: `reason` and `detail` say why one failed, `detail` of a successful one
-    what stayed on the branch."""
+    """The outcome of the workspace's last landing as one flat object: `reason` and `detail` say why one failed, `detail`
+    of a successful one what stayed on the branch."""
 
     ok: bool
     commit: str | None
     reason: str | None
     detail: str | None
+
+    @classmethod
+    def of(cls, last_land: WorkspaceLanded | WorkspaceLandFailure) -> Self:
+        """The factory's *last_land* with None for what its outcome lacks."""
+        return cls.model_validate({"commit": None, "reason": None} | last_land.model_dump())
 
     @property
     def is_fixable(self) -> bool:
@@ -108,88 +117,16 @@ class WorkspaceReview(BaseModel):
     findings: list[str]
     has_brief: bool
 
-
-class WorkspaceFixTask(BaseModel):
-    """The factory task that repairs the target after a failed full run."""
-
-    id: str
-    title: str
-
-
-class WorkspaceFullRun(BaseModel):
-    """The full gates on the landed commit.
-
-    - `state`: `failed` when a gate failed, `error` when the run itself broke, which starts no fix task
-    - `failing`: the failed gate's command or what broke
-    - `proof`: the id of the factory's gate proof
-    """
-
-    state: Literal["running", "passed", "failed", "error"]
-    failing: str | None
-    fix_task: WorkspaceFixTask | None
-    proof: str | None = None
-
-
-class GateTests(BaseModel):
-    """What the running gate did of its tests; `unit` is what it counts, `%` when it tells only a share."""
-
-    done: int
-    total: int
-    unit: str
-
-
-class GateProgress(BaseModel):
-    """How far the gates of a landing or full run are.
-
-    - `gates`: all of them as command lines, in the order they run; the first `finished` ones are done
-    - `started_at`: when the next one started, None while it waits
-    - `usual_ms`: how long each usually takes, None when unknown
-    - `took_ms`: how long each finished one took, None when unknown
-    - `status`: what the landing does while no gate runs
-    """
-
-    model_config = ConfigDict(validate_by_name=True, validate_by_alias=True, serialize_by_alias=False)
-
-    gates: list[str]
-    finished: int
-    started_at: str | None = Field(validation_alias="startedAt")
-    usual_ms: list[float | None] = Field(validation_alias="usualMs")
-    took_ms: list[float | None] = Field(validation_alias="tookMs")
-    tests: GateTests | None
-    status: str | None
-
-
-class WorkspaceBase(BaseModel):
-    """A workspace's branch, folder (None once released) and state; its conflict is left to the models built on it."""
-
-    id: str
-    title: str
-    repo: str
-    branch: str
-    target: str
-    path: str | None
-    state: WorkspaceState
-    behind: int
-    # None for a workspace an older factory release opened.
-    start_commit: str | None = None
-    last_land: WorkspaceLanding | None
-    review: WorkspaceReview | None
-    full_run: WorkspaceFullRun | None = None
-
-
-class Workspace(WorkspaceBase):
-    """A workspace as the factory reports it."""
-
-    conflict: RecordedConflict | None
+    @classmethod
+    def of(cls, review: WorkspaceReviewRunning | WorkspaceReviewDone) -> Self:
+        """The factory's *review*, without a verdict and findings while it runs."""
+        unfinished = {"verdict": None, "findings": []}
+        return cls.model_validate(unfinished | review.model_dump() | {"has_brief": review.brief is not None})
 
 
 async def list_targets(repo: Path) -> WorkspaceTargets:
     """The branches a workspace of the repository *repo* lies in can start from."""
-    targets = await _call("workspaces.targets", {"repo": str(repo)})
-    try:
-        return WorkspaceTargets.model_validate(targets)
-    except ValidationError as exc:
-        raise UpstreamContractError(f"The factory answered targets of an unknown shape: {exc}") from exc
+    return _validated(WorkspaceTargets, await _call("workspaces.targets", {"repo": str(repo)}))
 
 
 async def open_workspace(
@@ -201,7 +138,7 @@ async def open_workspace(
     params |= {"from": earlier_id} if earlier_id else {}
     asked_at = time.monotonic()
     view = await _call("workspaces.open", params)
-    workspace = _workspace(view)
+    workspace = _validated(Workspace, view)
     sources = await asyncio.to_thread(_answer_sources, workspace.id)
     if sources is not None and _is_still_answered_by(sources, view):
         _remember(_RememberedWorkspace(workspace, sources, asked_at))
@@ -210,20 +147,12 @@ async def open_workspace(
 
 async def list_workspaces() -> list[Workspace]:
     """Every workspace that holds a worktree; landed and released ones are left out."""
-    answer = await _call("workspaces.list", {})
-    try:
-        return [_workspace(view) for view in answer["workspaces"]]
-    except (KeyError, TypeError) as exc:
-        raise UpstreamContractError(f"The factory answered a workspace list of an unknown shape: {exc!r}") from exc
+    return _validated(WorkspacesListAnswer, await _call("workspaces.list", {})).workspaces
 
 
 async def sync_workspace(workspace_id: str) -> RecordedConflict | None:
     """Merge the target into the worktree; the conflict that left."""
-    sync = await _call("workspaces.sync", {"id": workspace_id})
-    try:
-        return _recorded_conflict(sync.get("conflict"))
-    except (AttributeError, ValidationError) as exc:
-        raise UpstreamContractError(f"The factory answered a sync of an unknown shape: {exc}") from exc
+    return _validated(WorkspaceSync, await _call("workspaces.sync", {"id": workspace_id})).conflict
 
 
 async def start_review(workspace_id: str, brief: str) -> Workspace:
@@ -231,7 +160,7 @@ async def start_review(workspace_id: str, brief: str) -> Workspace:
 
     The answer is not `reviewing` when no review started because the last approval still holds.
     """
-    return _workspace(await _call("workspaces.review", {"id": workspace_id, "brief": brief}))
+    return _validated(Workspace, await _call("workspaces.review", {"id": workspace_id, "brief": brief}))
 
 
 async def store_changelog(workspace_id: str, *, text: str | None = None, author_thread_id: str | None = None) -> None:
@@ -244,17 +173,17 @@ async def store_changelog(workspace_id: str, *, text: str | None = None, author_
 async def land_workspace(workspace_id: str, *, skips_gates: bool) -> Workspace:
     """Start the landing; `FactoryBusy`, with nothing changed, while a session's turn runs in the worktree."""
     params = {"id": workspace_id} | ({"skipGates": True} if skips_gates else {})
-    return _workspace(await _call("workspaces.land", params))
+    return _validated(Workspace, await _call("workspaces.land", params))
 
 
 async def rename_workspace(workspace_id: str, branch: str) -> Workspace:
     """Rename the workspace's branch."""
-    return _workspace(await _call("workspaces.rename", {"id": workspace_id, "branch": branch}))
+    return _validated(Workspace, await _call("workspaces.rename", {"id": workspace_id, "branch": branch}))
 
 
 async def release_workspace(workspace_id: str) -> Workspace:
     """End the workspace and give its folder back; its work stays on its branch."""
-    return _workspace(await _call("workspaces.release", {"id": workspace_id}))
+    return _validated(Workspace, await _call("workspaces.release", {"id": workspace_id}))
 
 
 async def report_moved_target(repo: str, target: str) -> None:
@@ -300,7 +229,7 @@ async def get_workspace(workspace_id: str) -> Workspace:
     remembered = _remembered_workspaces.pop(workspace_id, None)
     if sources is None or remembered is None or not remembered.holds(sources):
         asked_at = time.monotonic()
-        workspace = _workspace(await _call("workspaces.get", {"id": workspace_id}))
+        workspace = _validated(Workspace, await _call("workspaces.get", {"id": workspace_id}))
         if sources is None:
             return workspace
         remembered = _RememberedWorkspace(workspace, sources, asked_at)
@@ -308,7 +237,7 @@ async def get_workspace(workspace_id: str) -> Workspace:
     return remembered.workspace
 
 
-def gate_progress(workspace: WorkspaceBase) -> GateProgress | None:
+def gate_progress(workspace: Workspace | WorkspaceBase) -> GateProgress | None:
     """How far the gates of *workspace*'s landing or full run are; None while neither runs or nothing is known."""
     full_run = workspace.full_run
     if workspace.state == "landing":
@@ -372,45 +301,9 @@ async def _call(action: str, params: dict[str, Any]) -> Any:  # noqa: ANN401 - t
         raise
 
 
-def _workspace(view: dict[str, Any]) -> Workspace:
-    """The factory's camelCase `WorkspaceView` as the backend's model."""
+def _validated[Answer: BaseModel](model: type[Answer], answer: object) -> Answer:
+    """The factory's *answer* as *model*."""
     try:
-        last_land = view["lastLand"]
-        review = view["review"]
-        full_run = view.get("fullRun")
-        return Workspace(
-            id=view["id"],
-            title=view["title"],
-            repo=view["repo"],
-            branch=view["branch"],
-            target=view["target"],
-            path=view["path"],
-            state=view["state"],
-            behind=view["behind"],
-            start_commit=view.get("startCommit"),
-            conflict=_recorded_conflict(view["conflict"]),
-            last_land=None if last_land is None else WorkspaceLanding(
-                ok=last_land["ok"],
-                commit=last_land.get("commit"),
-                reason=last_land.get("reason"),
-                detail=last_land.get("detail"),
-            ),
-            review=None if review is None else WorkspaceReview(
-                state=review["state"],
-                verdict=review.get("verdict"),
-                findings=review.get("findings", []),
-                has_brief=review.get("brief") is not None,
-            ),
-            full_run=None if full_run is None else WorkspaceFullRun(
-                state=full_run["state"],
-                failing=full_run["failing"],
-                fix_task=full_run["fixTask"],
-                proof=full_run.get("proof"),
-            ),
-        )
-    except (KeyError, TypeError, ValidationError) as exc:
-        raise UpstreamContractError(f"The factory answered a workspace of an unknown shape: {exc}") from exc
-
-
-def _recorded_conflict(conflict: dict[str, Any] | None) -> RecordedConflict | None:
-    return None if conflict is None else RecordedConflict.model_validate(conflict)
+        return model.model_validate(answer)
+    except ValidationError as exc:
+        raise UpstreamContractError(f"The factory answered a {model.__name__} of an unknown shape: {exc}") from exc

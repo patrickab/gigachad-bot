@@ -18,3 +18,146 @@ class WorkspaceTargets(AnswerModel):
     branches: list[str]
     # Why a session gets no worktree here: no committed `factory.yaml`, or one with `worktree: false` ("off", then `branches` is empty); null when it gets one, absent in an answer of an older release.
     no_worktree: Literal["unconfigured", "off"] | None = None
+
+
+WorkspaceState = Literal["open", "conflict", "landing", "reviewing", "landed", "released"]
+
+
+class RecordedConflict(AnswerModel):
+    files: list[str]
+    target: str
+    # The proven target commit it was found with, the same until it is resolved or grows; absent for markers alone.
+    since: str | None = None
+    # The files the factory told a running agent itself, resolved ones included; absent when none.
+    told_files: list[str] | None = None
+
+
+class WorkspaceLanded(AnswerModel):
+    ok: Literal[True]
+    commit: str
+    # Set only when `branch` stays with work that did not land.
+    detail: str | None = None
+
+
+class WorkspaceLandFailure(AnswerModel):
+    ok: Literal[False]
+    # `failed`: any other refusal (a git operation in progress, uncommitted protected paths, the primary checkout's files collide); `detail` says what and the way out.
+    reason: Literal["conflict", "gates", "empty", "moved", "failed"]
+    detail: str
+
+
+class WorkspaceReviewRunning(AnswerModel):
+    state: Literal["running"]
+    # The user's intent as the outside agent wrote it for this review; absent when it gave none.
+    brief: str | None = None
+
+
+class WorkspaceReviewDone(AnswerModel):
+    state: Literal["done"]
+    verdict: Literal["approve", "changes"]
+    findings: list[str]
+    # The user's intent as the outside agent wrote it for this review; absent when it gave none.
+    brief: str | None = None
+
+
+class WorkspaceFixTask(AnswerModel):
+    """The factory task that repairs the target after a failed full run."""
+
+    id: str
+    title: str
+
+
+class WorkspaceFullRun(AnswerModel):
+    """The full gates on the landed commit."""
+
+    # The proof's id; absent in an answer of an older release.
+    proof: str | None = None
+    # `failed`: a gate failed. `error`: the run itself broke (environment, worktree, interrupted runner): no fix task. A flaky pass is `passed`.
+    state: Literal["running", "passed", "failed", "error"]
+    # The command of the failed gate, or what broke; null while running or passed.
+    failing: str | None
+    # The task that repairs the target; null unless `failed`, and when its start failed.
+    fix_task: WorkspaceFixTask | None
+
+
+class WorkspaceBase(AnswerModel):
+    """What a workspace of the factory and one shown in the browser have in common."""
+
+    # Opaque, stable, unique per machine.
+    id: str
+    # The repository's name as `repos.list` knows it.
+    repo: str
+    title: str
+    branch: str
+    # The branch it forked from and lands on.
+    target: str
+    # The absolute worktree path the outside agent works in; null once released.
+    path: str | None
+    state: WorkspaceState
+    # The commit its branch started on, kept when a released workspace is gone on with; absent in one opened by an older release.
+    start_commit: str | None = None
+    # Commits on `target` not yet merged in.
+    behind: int
+    # Null before the landing and when the repository has no `merge_gates`, absent in an answer of an older release. It moves on after `state` is `landed`.
+    full_run: WorkspaceFullRun | None = None
+
+
+class Workspace(AnswerModel):
+    """A workspace as the factory reports it, without what only its other clients read."""
+
+    # Opaque, stable, unique per machine.
+    id: str
+    # The repository's name as `repos.list` knows it.
+    repo: str
+    title: str
+    branch: str
+    # The branch it forked from and lands on.
+    target: str
+    # The absolute worktree path the outside agent works in; null once released.
+    path: str | None
+    state: WorkspaceState
+    # The commit its branch started on, kept when a released workspace is gone on with; absent in one opened by an older release.
+    start_commit: str | None = None
+    # Commits on `target` not yet merged in.
+    behind: int
+    # Null before the landing and when the repository has no `merge_gates`, absent in an answer of an older release. It moves on after `state` is `landed`.
+    full_run: WorkspaceFullRun | None = None
+    # Set while the worktree holds conflict markers from a sync, or the branch's commits conflict with `target`.
+    conflict: RecordedConflict | None
+    last_land: WorkspaceLanded | WorkspaceLandFailure | None
+    review: WorkspaceReviewRunning | WorkspaceReviewDone | None
+
+
+class WorkspacesListAnswer(AnswerModel):
+    workspaces: list[Workspace]
+
+
+class WorkspaceSync(AnswerModel):
+    conflict: RecordedConflict | None
+
+
+class GateTests(AnswerModel):
+    """What the running gate did of its tests."""
+
+    done: int
+    total: int
+    # What is counted: `tests`, `test files`, or `%` when only a share is known.
+    unit: str
+
+
+class GateProgress(AnswerModel):
+    """How far the gates of a landing or full run are."""
+
+    # Every gate as its command line, in the order they run.
+    gates: list[str]
+    # How many of the gates are done.
+    finished: int
+    # When the next gate started; null while it waits for cores, or when none is left.
+    started_at: str | None
+    # How long each gate usually takes; null when no run of it is on record.
+    usual_ms: list[float | None]
+    # How long each finished gate took; null when it was not seen running.
+    took_ms: list[float | None]
+    tests: GateTests | None
+    # What the landing does while no gate runs, e.g. `queued for merge, 2 ahead`.
+    status: str | None
