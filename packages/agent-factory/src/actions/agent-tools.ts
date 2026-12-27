@@ -37,7 +37,7 @@
  *   session's brainstorm digest at its head once (`threadSupervisorDigest`), told only when the tool did not throw
  */
 import { readFileSync } from "node:fs";
-import { arr, map, obj, oneOf, opt, str, unknown, type Schema, type Static } from "harness-bridge/schema";
+import { arr, int, map, obj, oneOf, opt, str, unknown, type Schema, type Static } from "harness-bridge/schema";
 import { headCommit } from "memory-store/repo-map";
 import { findingCategories } from "memory-store/report-finding";
 import { readScout } from "../agents/scouts.ts";
@@ -214,17 +214,20 @@ function mapTool<Params extends Record<string, unknown>>(name: string, { run, ..
   };
 }
 
-const READ_DIFF_PARAMS = obj({ paths: opt(arr(str(), { description: "Only these files or directories" })) });
+const READ_DIFF_PARAMS = obj({
+  paths: opt(arr(str(), { description: "Only these files or directories" })),
+  part: opt(int({ minimum: 1, description: "Which part of the diff; default 1, which starts with every changed file and the part it is in" })),
+});
 const READ_DIFF_TOOL: AgentTool = {
   name: "read_diff",
   label: "Read diff",
-  description: "The diff under review: every changed path first, then the patch (lockfiles last). paths: only these files or directories.",
+  description: "The diff under review in parts: part 1 lists every changed file, then the patch starts (lockfiles last). A long diff has more parts: read all of them, several calls at once if you like. paths: only these files or directories.",
   promptSnippet: "Read the diff under review",
   parameters: READ_DIFF_PARAMS,
-  async execute({ paths }: Static<typeof READ_DIFF_PARAMS>) {
+  async execute({ paths, part }: Static<typeof READ_DIFF_PARAMS>) {
     const diffFile = agentValue(AGENT_VALUE.reviewDiff);
     if (!diffFile) return { text: "read_diff: this agent reviews no diff", isError: true };
-    return { text: readDiffText(readFileSync(diffFile, "utf8"), paths), isError: false };
+    return { text: readDiffText(readFileSync(diffFile, "utf8"), paths, part), isError: false };
   },
 };
 

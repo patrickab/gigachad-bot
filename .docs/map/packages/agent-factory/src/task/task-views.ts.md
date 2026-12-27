@@ -92,7 +92,7 @@ Facts:
 | [`scoutLastFacts`](#interface-scoutLastFacts) | function | ×2 | ×2 | The end of each scout that ended, by agent handle. | `packages/agent-factory/src/task/task-views.ts:221-223` |
 | [`summarize`](#interface-summarize) | function | ×2 | ×2 | The plugin's reducer (`rebuild`), and what no custom entry holds: usage, the coder's last message and its last report… | `packages/agent-factory/src/task/task-views.ts:94-142` |
 | [`taskLastFacts`](#interface-taskLastFacts) | function | ×2 | ×2 | The last fact its records hold of each run of the task, by agent handle: its coder's last state entry, its scouts' ends. | `packages/agent-factory/src/task/task-views.ts:226-229` |
-| [`taskTimeline`](#interface-taskTimeline) | function | ×2 | ×2 | The task's entries after the cursor `since` (0: from the start), oldest first; `next` is the cursor behind them. | `packages/agent-factory/src/task/task-views.ts:456-463` |
+| [`taskTimeline`](#interface-taskTimeline) | function | ×2 | ×3 | The task's entries after the cursor `since` (0: from the start), oldest first; `next` is the cursor behind them. | `packages/agent-factory/src/task/task-views.ts:456-463` |
 | [`tasksIn`](#interface-tasksIn) | function | ×2 | ×2 | The tasks of `repo` (every repository's without), only those in the tag group `tag` when given. | `packages/agent-factory/src/task/task-views.ts:486-489` |
 | [`ScoutRead`](#interface-ScoutRead) | type | ×1 | ×4 | A scout's view, its own usage (contract runs: null once it began running without a session file), the tokens its… | `packages/agent-factory/src/task/task-views.ts:201` |
 | [`cachedSummary`](#interface-cachedSummary) | function | ×1 | ×1 | What `summarizeEntries` makes of the session's entries (none: of an empty list), run again only when its file's size or… | `packages/agent-factory/src/task/task-views.ts:167-198` |
@@ -223,7 +223,7 @@ The last fact its records hold of each run of the task, by agent handle: its cod
 
 <a id="interface-taskTimeline"></a>
 
-**`taskTimeline`** · `packages/agent-factory/src/task/task-views.ts:456-463` · function · ×2 files · ×2 uses
+**`taskTimeline`** · `packages/agent-factory/src/task/task-views.ts:456-463` · function · ×2 files · ×3 uses
 
 ```ts
 export async function taskTimeline(record: TaskRecord, since: number): Promise<{ entries: TimelineEntry[]; next: number }>

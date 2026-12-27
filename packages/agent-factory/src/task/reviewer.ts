@@ -18,17 +18,17 @@ import { UI_CHECK_RESULTS, type AgentLaunch, type Finding, type Severity, type U
 import type { GateData, ReviewStatus } from "../answers.ts";
 import { addUsage, FactoryError, isRecord, NO_USAGE, piUsage } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
+import { diffPage, sections } from "./diff-pages.ts";
 
 export const VERDICT_TOOL = "submit_verdict";
 const SEVERITIES: readonly Severity[] = ["blocker", "major", "minor"];
-const PATCH_MAX_CHARS = 200_000;
 const PATHS_MAX = 500;
 
 /**
- * The patch as the reviewer gets it: every changed path first, then the patch cut at `maxChars`.
+ * The patch as the committer's prompt holds it: every changed path first, then the patch cut at `maxChars`.
  * - The header list survives any cut, capped at `PATHS_MAX`
  * - A cut adds a marker naming, uncapped, the file the cut falls in (its left-out and total lines) and every later
- *   file with its section's line count, so the reviewer knows exactly what it has not seen
+ *   file with its section's line count, so its reader knows exactly what it has not seen
  */
 export function reviewPatch(diff: Pick<TaskDiff, "paths" | "patch">, maxChars: number): string {
   const listed = diff.paths.slice(0, PATHS_MAX).map((path) => `- ${path}`);
@@ -60,39 +60,15 @@ function cutMarker(patch: string, maxChars: number): string {
   return (
     `[PATCH TRUNCATED: ${patch.length - maxChars} more characters not shown.]\n` +
     `Left out of the patch:\n${leftOut.join("\n")}\n` +
-    `Read these files in the worktree, or call read_diff with \`paths\` for them.\n`
+    `Read these files in the worktree.\n`
   );
 }
 
-/** The file sections of a `git diff` patch with the path each names (`diff --git a/<path> b/<path>`), in order. */
-function sections(patch: string): { path: string; text: string }[] {
-  const parts = patch.split(/^(?=diff --git )/m).filter((part) => part !== "");
-  return parts.map((text) => {
-    const head = text.slice(0, text.indexOf("\n") === -1 ? text.length : text.indexOf("\n"));
-    const match = / b\/(.*)$/.exec(head);
-    return { path: match?.[1] ?? "", text };
-  });
-}
-
-function wanted(path: string, paths: readonly string[]): boolean {
-  return paths.some((want) => {
-    const clean = want.replace(/^\.\//, "").replace(/\/+$/, "");
-    return path === clean || path.startsWith(`${clean}/`);
-  });
-}
-
-/** `read_diff`'s text of the diff file `json` (`{paths, patch}`): all of it, or only `paths` when given. */
-export function readDiffText(json: string, paths?: readonly string[]): string {
+/** `read_diff`'s text of the diff file `json` (`{paths, patch}`): one part of it (`diffPage`), of only `paths` when given. */
+export function readDiffText(json: string, paths?: readonly string[], part?: number): string {
   const diff = JSON.parse(json) as { paths: string[]; patch: string };
   if (diff.patch.trim() === "") return "Nothing changed since the tree you judged last.";
-  if (paths === undefined || paths.length === 0) return reviewPatch(diff, PATCH_MAX_CHARS);
-  const chosen = diff.paths.filter((path) => wanted(path, paths));
-  const patch = sections(diff.patch)
-    .filter((section) => wanted(section.path, paths))
-    .map((section) => section.text)
-    .join("");
-  if (chosen.length === 0) return `None of ${paths.join(", ")} changed. Changed: ${diff.paths.join(", ")}`;
-  return reviewPatch({ paths: chosen, patch }, PATCH_MAX_CHARS);
+  return diffPage(diff, { paths, part });
 }
 
 /** The reviewer's answer format: `submit_verdict`'s parameters and a thread's output schema. */

@@ -11,7 +11,8 @@ Consumes:
 
 Provides:
 - `Factory*` aliases of the published types, with the timeline values only an older factory stored added
-- The part of a listed task the answer parser checks (`FactoryListedTask`)
+- A listed task as its row (`FactoryTask`), all the answer parser checks, apart from the whole one of `tasks.get` (`FactoryTaskDetail`)
+- A wave's row with the fields the board needs and an older factory lacks (`FactoryBoardWave`)
 - The one cost, duration and token format of the factory views; an unknown number shows as `?`
 - The words for each task state, and their lower-case form for compact views
 - The label of a wave's stage, with interruption and block reason
@@ -20,7 +21,7 @@ Invariants:
 - Shapes the release publishes are aliases of it, never copies; a value only an older factory sends is added and named as such
 - Only types are imported from the factory package, so the bundle carries nothing of the release
 - A null or absent cost, time or token count means unknown and must never be shown as 0
-- The coder's last message is typed only on the answer of `tasks.get`: the factory leaves it out of listed tasks
+- Branch, session and last message are typed only on the answer of `tasks.get`: a row lacks them
 
 Facts:
 - Answers the release does not publish (settings and config answers, repo and model lists, task start and removal, wave detail and wave message) are hand-written: no type check catches their drift

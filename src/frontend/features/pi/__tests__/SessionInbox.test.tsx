@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { TabContext, type Tab } from "@/contexts/TabContext"
 import { markThreadRead, resetResources, sessionRowList, threadWorkspaceResource } from "@/lib/client"
 import type { ThreadSummary, ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
-import { SessionInbox } from "../SessionInbox"
+import { inboxOrder, SessionInbox } from "../SessionInbox"
 
 const MINUTE = 60_000
 const api = vi.hoisted(() => ({ threads: [] as ThreadSummary[], workspaces: {} as Record<string, ThreadWorkspace>, waves: [] as object[], unmerged: [] as string[], unmergedFailure: null as Error | null, unmergedHangs: false, factory: vi.fn<(action: string, params: object) => void>(), archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(), rename: vi.fn<(threadId: string, title: string) => Promise<void>>() }))
@@ -272,4 +272,12 @@ it.each(["fails", "hangs"])("goes by the last known answer when the check for un
   await archiveCard("parked")
   await screen.findByText(/has unmerged changes/)
   expect(api.archive).not.toHaveBeenCalled()
+})
+
+it("gives the stepping keys the order the sidebar shows", async () => {
+  api.threads = [thread("newer", MINUTE), thread("older", 5 * MINUTE), thread("past", 300 * MINUTE), thread("shelved", MINUTE, true),
+    { ...thread("kept", 300 * MINUTE), pinned: true }, { ...thread("asking", 300 * MINUTE), status: "waiting" }, thread("unmerged", 301 * MINUTE)]
+  api.unmerged = ["unmerged"]
+  await renderInbox(["asking", "kept", "newer", "older", "unmerged"])
+  expect((await inboxOrder()).map((row) => row.key)).toEqual(cards())
 })

@@ -8,7 +8,7 @@
  */
 import { getMarkdownTheme, type ExtensionContext, type Theme } from "@earendil-works/pi-coding-agent";
 import { Markdown, matchesKey, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
-import type { TreeRow, WaveView } from "../answers.ts";
+import type { TaskView, TreeRow, WaveView } from "../answers.ts";
 import { factoryCall } from "../actions/factory-call.ts";
 import { readArchitectLog } from "../plan/architect.ts";
 import { architectDetail, orchestratorDetail, reviewerDetail, taskDetail } from "../views/task-detail.ts";
@@ -65,7 +65,7 @@ async function loadArchitect(store: string): Promise<Shown> {
 }
 
 async function loadTask(id: string, cwd: string, name?: string): Promise<Shown> {
-  const view = await factoryCall("tasks.get", { id }, { cwd });
+  const view = (await factoryCall("tasks.get", { id }, { cwd })) as TaskView;
   const { entries } = await factoryCall("tasks.timeline", { id: view.id }, { cwd });
   return { title: view.title, text: taskDetail(view, entries, name) };
 }

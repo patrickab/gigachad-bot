@@ -2,6 +2,27 @@
 
 # 2026-12-27
 
+## feat: open any host file, whole diffs for agents, inbox keys
+
+*Interactive session*
+
+- **Files:** open any file on the machine, such as agents' reports in `/tmp`. Credentials and system folders stay blocked, now including `~/.bws-token` and the Claude and Codex logins
+- **Keys:** `r`, `d` and `m` in the open workspace popover start review and merge, the diff, or the merge. In an agent tab, `Ctrl+Enter` and `Alt+Enter` on an empty composer open the next and previous inbox session
+- **Reading:** sending a message while you read older ones no longer scrolls or collapses cards
+- **Diff:** the file header is part of its card, and closing a workspace diff on one side closes both
+- **Factory:** reviewers can read the whole diff, and orchestrators, planners and architects can look up any wave or task
+
+<details><summary>What changed</summary>
+
+- `read_diff`, `tasks.diff` and `map_read` answer in numbered parts below 18 KB, because Pi cuts longer tool answers in the middle
+- `tasks.get` takes `part` (`brief`, `messages`, `checks`, `files`), `round`, and `page` for long parts
+- `tasks.diff` works for merged tasks and includes a running coder's uncommitted work
+- Map views no longer pad their columns, which made long ones up to 43% smaller
+- Rarely used tools removed: `help` and `tasks.list` for coders and documenters, `factory` and `scout` for reviewers, `insights` and `waves.table` for orchestrators
+- Supervisors no longer see `scouts.start` and 8 `workspaces` actions listed, but can still call them
+
+</details>
+
 ## feat(chat): add a tool route for chats with public-only page fetch
 
 *Interactive session*

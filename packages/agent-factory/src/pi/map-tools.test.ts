@@ -298,3 +298,24 @@ test("a batch that is empty, too long, names a file twice or mixes modes is refu
   expect((await readNote(repo, "src/a.ts", { store: "repo" })).note).toBeNull();
   expect(await noteUses()).toEqual([]);
 });
+
+test("a long map_read answer comes in parts that hold every line, logged as one read", async () => {
+  const repo = repoWithSource();
+  const names = Array.from({ length: 400 }, (_, index) => `file-with-a-rather-long-name-to-fill-the-answer-${index}.ts`);
+  for (const name of names) writeFileSync(join(repo, "src", name), "export const a = 1;\n");
+  git(repo, "add", "-A");
+  git(repo, "commit", "--quiet", "-m", "many");
+  const tools = mapTools(await mapToolContext(repo, await headCommit(repo), CODER));
+
+  const first = (await tools.read({ directories: ["src"] })).content[0].text;
+  const count = Number(/\[Part 1 of (\d+)\. Not shown yet/.exec(first)![1]);
+  const parts = [first];
+  for (let part = 2; part <= count; part++) parts.push((await tools.read({ directories: ["src"], part })).content[0].text);
+  const beyond = await tools.read({ directories: ["src"], part: count + 1 });
+
+  for (const text of parts) expect(Buffer.byteLength(text)).toBeLessThanOrEqual(18_000);
+  for (const name of names) expect(parts.join("\n")).toContain(name);
+  expect(beyond.isError).toBe(true);
+  expect(beyond.content[0].text).toContain(`this answer has ${count} parts`);
+  expect((await readMapUse(PLAN)).filter((use) => use.kind === "read")).toHaveLength(1);
+});

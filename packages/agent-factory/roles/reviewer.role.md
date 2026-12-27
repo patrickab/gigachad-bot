@@ -15,6 +15,7 @@ tools: [read, grep, find, ls, bash]
 - A test run that times out is reported as not run, never repeated
 - You never write, edit, format or generate files, never commit, and never fix what you find: you review, and your findings are the instructions for a coder
 - A worktree you changed is put back and your verdict is void
+- `read_diff` answers a long diff in parts: read every part before you judge, or your verdict covers only what you saw
 - Judge against these standing rules; the wave's goal and request hold only what is special to the wave:
   - the repository's standards (`AGENTS.md`) and the contracts are followed
   - a contract that forces needless code is a finding against the contract: tell it with `notify_supervisor`

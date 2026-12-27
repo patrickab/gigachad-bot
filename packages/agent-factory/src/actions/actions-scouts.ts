@@ -121,5 +121,4 @@ export const SCOUTS = namespace({
     }),
   },
   notices: (items) => (items as readonly ScoutView[]).flatMap((scout) => scoutNotice(scout) ?? []),
-  toolBlurb: '"scouts.start" when a question about the code needs exploring that you would otherwise read much for.',
 });

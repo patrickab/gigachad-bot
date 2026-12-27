@@ -39,7 +39,7 @@ The diff view itself: the changed files beside per-file diff sections with revie
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DiffSurface`](#interface-DiffSurface) | function | ×2 | ×2 | Changed files as a tree and one section per file, unified or split. | `src/frontend/features/editor/diff/DiffSurface.tsx:83-194` |
+| [`DiffSurface`](#interface-DiffSurface) | function | ×2 | ×2 | Changed files as a tree and one section per file, unified or split. | `src/frontend/features/editor/diff/DiffSurface.tsx:83-196` |
 | [`DiffReview`](#interface-DiffReview) | interface | ×1 | ×1 | The pending review comments, the open draft, what edits them, and the patches they are anchored in. | `src/frontend/features/editor/diff/DiffSurface.tsx:44-50` |
 | [`FOCUS_RING`](#interface-FOCUS_RING) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/DiffSurface.tsx:34` |
 | [`DiffEditing`](#interface-DiffEditing) | interface | ×0 | ×0 | Editing files from the diff; while a file opens or is edited, file selection is blocked. | `src/frontend/features/editor/diff/DiffSurface.tsx:60-69` |
@@ -47,10 +47,10 @@ The diff view itself: the changed files beside per-file diff sections with revie
 
 <a id="interface-DiffSurface"></a>
 
-**`DiffSurface`** · `src/frontend/features/editor/diff/DiffSurface.tsx:83-194` · function · ×2 files · ×2 uses
+**`DiffSurface`** · `src/frontend/features/editor/diff/DiffSurface.tsx:83-196` · function · ×2 files · ×2 uses
 
 ```tsx
-export function DiffSurface({ files, root, review, unavailable, editing, footer, renderAsk }: {
+export function DiffSurface({ files, root, review, unavailable, editing, footer, renderAsk, onClose }: {
   files: DiffSurfaceFile[] | undefined
   root: string
   review: DiffReview
@@ -59,6 +59,8 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
   footer?: ReactNode
   /** Answers a question about selected code, absent where nobody does. */
   renderAsk?: (props: AskProps) => ReactNode
+  /** Closes the diff when the user shuts the sidebar on its changed files; without it only the files hide. Keep it stable. */
+  onClose?: () => void
 })
 ```
 

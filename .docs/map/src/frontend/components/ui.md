@@ -271,8 +271,8 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`SIDEBAR_DOCK`](ui/snap-view/openViews.ts.md#interface-SIDEBAR_DOCK) | constant | ×1 | ×2 | `dockedIn` of the view in the left sidebar. | `src/frontend/components/ui/snap-view/openViews.ts:35` |
 | [`SaveAsModal`](ui/SaveAsModal.tsx.md#interface-SaveAsModal) | function | ×1 | ×1 | Modal with one text input; Enter submits the trimmed value. | `src/frontend/components/ui/SaveAsModal.tsx:23-57` |
 | [`SelectionCard`](ui/SelectionCard.tsx.md#interface-SelectionCard) | function | ×1 | ×4 | A card at the selection's `bounds`, closed by Escape; `onPressOutside` (default: close) takes any press beside it, also… | `src/frontend/components/ui/SelectionCard.tsx:27-61` |
-| [`SidebarTakeoverContent`](ui/SidebarTakeover.tsx.md#interface-SidebarTakeoverContent) | function | ×1 | ×2 | `children` filling the claimed sidebar under a bar with `title`, which leads back to the app's navigation. | `src/frontend/components/ui/SidebarTakeover.tsx:123-141` |
-| [`SidebarTakeoverSlot`](ui/SidebarTakeover.tsx.md#interface-SidebarTakeoverSlot) | function | ×1 | ×1 | The claimed content's place in the sidebar. | `src/frontend/components/ui/SidebarTakeover.tsx:113-120` |
+| [`SidebarTakeoverContent`](ui/SidebarTakeover.tsx.md#interface-SidebarTakeoverContent) | function | ×1 | ×2 | `children` filling the claimed sidebar under a bar with `title`, which leads back to the app's navigation. | `src/frontend/components/ui/SidebarTakeover.tsx:126-144` |
+| [`SidebarTakeoverSlot`](ui/SidebarTakeover.tsx.md#interface-SidebarTakeoverSlot) | function | ×1 | ×1 | The claimed content's place in the sidebar. | `src/frontend/components/ui/SidebarTakeover.tsx:116-123` |
 | [`SidebarView`](ui/snap-view/SidebarView.tsx.md#interface-SidebarView) | function | ×1 | ×1 | `view` filling the left sidebar under its bar. `onCollapse` shuts the sidebar, whose own button it hides. | `src/frontend/components/ui/snap-view/SidebarView.tsx:17-29` |
 | [`SnapContentLayer`](ui/snap-view/SnapContent.tsx.md#interface-SnapContentLayer) | function | ×1 | ×1 | The content of every open view. Rendered once, inside the providers the views need. | `src/frontend/components/ui/snap-view/SnapContent.tsx:145-154` |
 | [`SnapControls`](ui/snap-view/SnapContent.tsx.md#interface-SnapControls) | function | ×1 | ×1 | Where a frame's bar shows the controls of view `id`. | `src/frontend/components/ui/snap-view/SnapContent.tsx:124-136` |
@@ -298,7 +298,7 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`toolButton`](ui/ToolbarButtons.tsx.md#interface-toolButton) | constant | ×1 | ×2 |  | `src/frontend/components/ui/ToolbarButtons.tsx:10` |
 | [`uncoverSidebar`](ui/SidebarTakeover.tsx.md#interface-uncoverSidebar) | function | ×1 | ×1 | Opens a claimed sidebar on what lies under the claimed content, e.g. for a view just docked there. | `src/frontend/components/ui/SidebarTakeover.tsx:44-46` |
 | [`useOffersSidebar`](ui/SidebarTakeover.tsx.md#interface-useOffersSidebar) | function | ×1 | ×1 | Says that the app's sidebar is there to be claimed, for the component that draws it. | `src/frontend/components/ui/SidebarTakeover.tsx:49-54` |
-| [`useSidebarTakeover`](ui/SidebarTakeover.tsx.md#interface-useSidebarTakeover) | function | ×1 | ×1 | The sidebar claimed while `view` is on screen and `isInFront`, null where the app has none. | `src/frontend/components/ui/SidebarTakeover.tsx:73-97` |
+| [`useSidebarTakeover`](ui/SidebarTakeover.tsx.md#interface-useSidebarTakeover) | function | ×1 | ×1 | The sidebar claimed while `view` is on screen and `isInFront`, null where the app has none. With `onClose` (keep it… | `src/frontend/components/ui/SidebarTakeover.tsx:73-100` |
 | [`useSidebarView`](ui/snap-view/SidebarView.tsx.md#interface-useSidebarView) | function | ×1 | ×1 | The view docked in the left sidebar, null without one. | `src/frontend/components/ui/snap-view/SidebarView.tsx:12-14` |
 | [`watchOpenViews`](ui/snap-view/openViews.ts.md#interface-watchOpenViews) | function | ×1 | ×1 | Bring back the views open before a reload and follow renamed and deleted files until the returned function runs. | `src/frontend/components/ui/snap-view/openViews.ts:195-213` |
 
@@ -1526,7 +1526,7 @@ export function SelectionCard({ bounds, label, quote, onClose, onPressOutside = 
 A card at the selection's `bounds`, closed by Escape; `onPressOutside` (default: close) takes any press beside it, also the one
 that starts the next selection. Portaled: native key and pointer events inside must not reach the selection listeners.
 
-**`SidebarTakeoverContent`** · `src/frontend/components/ui/SidebarTakeover.tsx:123-141` · function · ×1 files · ×2 uses
+**`SidebarTakeoverContent`** · `src/frontend/components/ui/SidebarTakeover.tsx:126-144` · function · ×1 files · ×2 uses
 
 ```tsx
 export function SidebarTakeoverContent({ claim, title, detail, children }: {
@@ -1540,7 +1540,7 @@ export function SidebarTakeoverContent({ claim, title, detail, children }: {
 
 `children` filling the claimed sidebar under a bar with `title`, which leads back to the app's navigation.
 
-**`SidebarTakeoverSlot`** · `src/frontend/components/ui/SidebarTakeover.tsx:113-120` · function · ×1 files · ×1 uses
+**`SidebarTakeoverSlot`** · `src/frontend/components/ui/SidebarTakeover.tsx:116-123` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SidebarTakeoverSlot({ host }: { host: HTMLElement })
@@ -1786,13 +1786,13 @@ export function useOffersSidebar()
 
 Says that the app's sidebar is there to be claimed, for the component that draws it.
 
-**`useSidebarTakeover`** · `src/frontend/components/ui/SidebarTakeover.tsx:73-97` · function · ×1 files · ×1 uses
+**`useSidebarTakeover`** · `src/frontend/components/ui/SidebarTakeover.tsx:73-100` · function · ×1 files · ×1 uses
 
 ```tsx
-export function useSidebarTakeover(view: RefObject<HTMLElement | null>, isInFront: boolean): SidebarClaim | null
+export function useSidebarTakeover(view: RefObject<HTMLElement | null>, isInFront: boolean, onClose?: () => void): SidebarClaim | null
 ```
 
-The sidebar claimed while `view` is on screen and `isInFront`, null where the app has none.
+The sidebar claimed while `view` is on screen and `isInFront`, null where the app has none. With `onClose` (keep it stable) shutting the sidebar on the view's content closes the view instead of only hiding the content.
 
 **`useSidebarView`** · `src/frontend/components/ui/snap-view/SidebarView.tsx:12-14` · function · ×1 files · ×1 uses
 

@@ -4,7 +4,8 @@
  *   description and schema from `factory --tool-spec` and imports no core module
  * - Description and schema are functions of the actions offered: the caller's role declares them (`agentActions`),
  *   the supervisor's without the repair actions (`offeredActions`); those stay callable, reached by `help` and the CLI
- * - The orchestrator's task and wave actions act on its own wave only: its wave is set whatever it passed, a task named by its key or id in it, and a decision
+ * - What an orchestrator only reads (`waves.get`, `tasks.get`, `tasks.diff`) may be of any wave: its own when it names none.
+ *   Its other task and wave actions act on its own wave only: its wave is set whatever it passed, a task named by its key or id in it, and a decision
  *   it settles is recorded under the wave's declaring session, as if that session took it; a message it sends a task
  *   is from the orchestrator, every other caller's from the supervisor
  * - `actionView` never throws: the agent must not retry what already happened
@@ -13,7 +14,7 @@
 import { PARAM_DESCRIPTIONS, type AnyAction, type JsonSchema } from "./action.ts";
 import { present, type Keeps } from "../views/cards.ts";
 import type { FactoryCard } from "../base/card.ts";
-import { ROLES, roleTools, SUPERVISOR_TOOLS, type AgentRole, type ToolRole } from "../agents/agent-roles.ts";
+import { ROLES, roleTools, SUPERVISOR_TOOLS, SUPERVISOR_UNLISTED, type AgentRole, type ToolRole } from "../agents/agent-roles.ts";
 import { appendDecision, type Cause } from "../notify/decisions.ts";
 import { ACTIONS, callAction, NAMESPACES, type ActionName, type CallOptions } from "./namespaces.ts";
 import { findWave } from "../wave/wave-store.ts";
@@ -48,10 +49,10 @@ export function agentActions(role: ToolRole): ActionName[] {
   return [...declared];
 }
 
-/** The actions the `factory` tool offers `role`: its callable ones, the supervisor's but the repair actions. */
+/** The actions the `factory` tool offers `role`: its callable ones, the supervisor's but the repair actions and `SUPERVISOR_UNLISTED`. */
 export function offeredActions(role: ToolRole): ActionName[] {
   if (role !== "supervisor") return agentActions(role);
-  return agentActions(role).filter((name) => ACTIONS[name].repair !== true);
+  return agentActions(role).filter((name) => ACTIONS[name].repair !== true && !SUPERVISOR_UNLISTED.has(name));
 }
 
 const withoutDescription = ({ description: _description, ...shape }: JsonSchema): JsonSchema => shape;
@@ -108,13 +109,19 @@ export async function callFactoryTool(params: unknown, role: ToolRole, options: 
 async function onOwnWave(name: string, params: Record<string, unknown>, options: ToolCallOptions): Promise<{ rest: Record<string, unknown>; callOptions: CallOptions }> {
   const { wave } = options;
   if (wave === undefined) throw new FactoryError("refused", "an orchestrator's call needs its wave");
+  const { origin } = (await findWave(wave)).declaration;
+  const callOptions: CallOptions = { cwd: options.cwd, signal: options.signal, env: options.env, origin: origin ?? undefined, sender: "orchestrator" };
+  if (name === "waves.get") return { rest: { ...params, id: params.id ?? wave }, callOptions };
+  if (name === "tasks.get" || name === "tasks.diff") {
+    const isInOwnWave = params.key !== undefined && params.wave === undefined;
+    return { rest: isInOwnWave ? { ...params, wave } : params, callOptions };
+  }
   const { id, wave: _wave, ...named } = params;
   const declared = ACTIONS[name as ActionName].params.properties;
   const taskInWave = Object.hasOwn(declared, "id") && id !== undefined ? { id } : {};
   const ownWave = name === "waves.add" ? { id: wave } : Object.hasOwn(declared, "wave") ? { wave, ...taskInWave } : {};
   const rest = { ...named, ...ownWave };
-  const { origin } = (await findWave(wave)).declaration;
-  return { rest, callOptions: { cwd: options.cwd, signal: options.signal, env: options.env, origin: origin ?? undefined, sender: "orchestrator" } };
+  return { rest, callOptions };
 }
 
 /** The cause `name` settles (its `decides`), read before it runs; null when it is no decision. */
@@ -128,9 +135,10 @@ async function causeOf(name: string, params: Record<string, unknown>, options: C
   }
 }
 
-/** `repos.*` answers paths the agent passes back; `graph.goal` specification and contract. */
-function keptByAnswer(name: string): Keeps {
+/** `repos.*` answers paths the agent passes back; `graph.goal` specification and contract; a task's code, brief and messages are read as written. */
+function keptByAnswer(name: string, params: unknown): Keeps {
   if (name === "graph.goal") return "everything";
+  if ((name === "tasks.diff" || name === "tasks.get") && isRecord(params) && (params.part !== undefined || params.paths !== undefined)) return "everything";
   return name.startsWith("repos.") ? "paths" : "files";
 }
 
@@ -152,5 +160,5 @@ export function actionView(name: string, params: unknown, result: unknown, cause
     const [first, ...more] = [built].flat();
     const { answers: _answers, ...rest } = first;
     return [{ ...rest, kind: "decision", ...(cause.answers === undefined ? {} : { answers: cause.answers }) }, ...more];
-  }, failed, keptByAnswer(name), sent);
+  }, failed, keptByAnswer(name, params), sent);
 }

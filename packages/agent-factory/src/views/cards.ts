@@ -604,8 +604,11 @@ function cardHead({ title, id, state, progress, tag, cost }: FactoryCard): strin
   return head.filter((part) => typeof part === "string" && part !== "").join("  ");
 }
 
-/** A task as the agent reads it: its title, its state unless done. */
-const taskLine = ({ title, state }: CardTask): string => (state === "done" ? title : `${title}  ${state}`);
+/** A task as the agent reads it: its title, its state unless done; with `id` its key and id first, which name it in a call. */
+function taskLine({ key, id, title, state }: CardTask): string {
+  const line = state === "done" ? title : `${title}  ${state}`;
+  return id === undefined ? line : `${key}  ${id}  ${line}`;
+}
 
 /** A specification as the agent reads it: `<id>: <title>  $<cost>`, then its repository, landed subjects and task commits one level deeper. */
 function specificationLines({ id, title, cost, repo, landed = [], tasks = [] }: CardSpecification): string[] {

@@ -80,7 +80,7 @@ function Placeholder({ children }: { children: string }) {
  * - Selected code offers a question (`renderAsk`) and a comment on its line; comments show under their line, those whose line or file left the diff
  *   above their file or under the tree
  */
-export function DiffSurface({ files, root, review, unavailable, editing, footer, renderAsk }: {
+export function DiffSurface({ files, root, review, unavailable, editing, footer, renderAsk, onClose }: {
   files: DiffSurfaceFile[] | undefined
   root: string
   review: DiffReview
@@ -89,6 +89,8 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
   footer?: ReactNode
   /** Answers a question about selected code, absent where nobody does. */
   renderAsk?: (props: AskProps) => ReactNode
+  /** Closes the diff when the user shuts the sidebar on its changed files; without it only the files hide. Keep it stable. */
+  onClose?: () => void
 }) {
   const scrollContainer = useRef<HTMLDivElement>(null)
   const shown = files ?? NO_FILES
@@ -104,7 +106,7 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
 
   const isTabActive = useTabActive()
   const surface = useRef<HTMLDivElement>(null)
-  const claim = useSidebarTakeover(surface, isTabActive)
+  const claim = useSidebarTakeover(surface, isTabActive, onClose)
   const [asked, setAsked] = useState<SelectedComment | null>(null)
   /** The selected code grown to whole words; the selection is given up for the card or note opened on it. */
   const takeSelection = (seen: SelectedComment): SelectedComment => {
@@ -153,7 +155,7 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
           className={cn("flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-ink-muted transition-colors hover:bg-hover hover:text-ink", FOCUS_RING)}>
           <ListTree aria-hidden className="h-3 w-3" />Changed files
         </button>}
-        <span className="min-w-0 flex-1 truncate">{activePath ?? ""}</span>
+        <span className="min-w-0 flex-1 truncate">{editedPath ?? ""}</span>
         {isEditing ? <span>HEAD · working file · :w saves · :qa returns</span> : <ViewSwitch label="Diff layout" value={layout} onChange={chooseLayout} options={LAYOUTS.map((option) => [option, option] as const)} className="flex shrink-0 gap-0.5" buttonClass={cn("rounded px-1.5 py-0.5 capitalize", FOCUS_RING)} activeClass="text-ink" inactiveClass="hover:text-ink" />}
       </div>
       <ErrorText className="px-3 py-1">{editing?.error}</ErrorText>
