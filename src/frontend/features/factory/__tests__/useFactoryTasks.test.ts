@@ -39,7 +39,7 @@ vi.mock("@/lib/client/streams/factoryChanges", () => ({
   },
 }))
 
-import { launchTask, useFactoryLaunches, useFactoryTasks, useOpenedTask } from "@/features/factory/useFactoryTasks"
+import { launchTask, RETRY_FAILED_DETAIL_MS, useFactoryLaunches, useFactoryTasks, useOpenedTask } from "@/features/factory/useFactoryTasks"
 import { useFastLaneTasks } from "@/features/factory/panel/useFastLaneTasks"
 import { FACTORY_VIEWS } from "@/lib/client"
 
@@ -316,6 +316,18 @@ describe("useOpenedTask", () => {
     core.listTasks.mockResolvedValue([moved])
     core.getTask.mockResolvedValue(detailOf(moved, "back"))
     await act(() => result.current.list.refresh())
+    await waitFor(() => expect(result.current.one).toMatchObject({ detail: { lastMessage: "back" }, error: null }))
+  })
+
+  it("reads a failed detail again after a while, though its row never moves", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const done = task("task0011", { state: "done", running: false })
+    core.listTasks.mockResolvedValue([done])
+    const { result } = renderHook(() => ({ list: useFactoryTasks(repo), one: useOpenedTask("task0011") }))
+    await waitFor(() => expect(result.current.one.error).toBe("factory: not found"))
+
+    core.getTask.mockResolvedValue(detailOf(done, "back"))
+    await act(async () => { await vi.advanceTimersByTimeAsync(RETRY_FAILED_DETAIL_MS) })
     await waitFor(() => expect(result.current.one).toMatchObject({ detail: { lastMessage: "back" }, error: null }))
   })
 
