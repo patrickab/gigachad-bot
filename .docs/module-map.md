@@ -724,6 +724,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── toolHooks.ts              Holds an agent's tool calls until a client allows or denies them.
 │   │   │   │   │   ├── toolLimit.ts              Operation group of a definition's tool limits, `AgentDefinition.toolLimit` (capability `toolLimit`) and…
 │   │   │   │   │   ├── turnControl.ts            Handles messages sent to a session: start a turn, steer the running one, queue a follow-up or interrupt.
+│   │   │   │   │   ├── visibility.ts             Operation group of a session's visibility (capability `visibility`): the calls that bring one into the service.
 │   │   │   │   │   └── writerLock.ts             Makes those who write a session file under its lock take turns and refuses sessions open in another Pi.
 │   │   │   │   ├── sessionFile.ts                Parses a Pi session file into its header and entries and picks out the conversation branch that is active.
 │   │   │   │   ├── shellDescriptionExtension.ts  Adds a short description input to the shell tool of engine sessions, so clients can title each command.

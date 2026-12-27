@@ -52,11 +52,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:93-277` |
+| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:95-288` |
 
 <a id="interface-PiEngine"></a>
 
-**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:93-277` · class · ×1 files · ×1 uses
+**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:95-288` · class · ×1 files · ×1 uses
 
 ```ts
 export class PiEngine implements Engine

@@ -103,7 +103,7 @@ const PROCESS_STARTING_METHODS: ReadonlySet<string> = new Set(["send", "injectCo
  * Typed as `Engine` keys so the types gate fails when the pinned harness-bridge lacks one.
  */
 const CALLABLE_METHOD_NAMES: readonly (keyof Engine)[] = [
-  "harnesses", "createSession", "getSession", "list", "search", "archive", "pin", "rename", "send", "interrupt",
+  "harnesses", "createSession", "getSession", "list", "search", "archive", "pin", "setVisibility", "rename", "send", "interrupt",
   "awaitTurn", "sessionUsage", "transcript", "contextUsage", "checkpoints", "rewind", "fork", "setModel", "commands", "runCommand",
   "pendingDialogs", "answerDialog", "deleteSession", "pendingMessages", "takeBackPending", "steerPending", "removeTurn", "contextBreakdown", "moveSession",
   "injectContext", "btw", "handoff",

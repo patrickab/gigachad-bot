@@ -11,7 +11,7 @@
 //   holds that lock until it ends, and the service is then the source's one writer. No Pi process is started
 // - The fork gets a fresh id and the source's stored setup; workspace, model and thinking level are what its copied
 //   entries name, i.e. those at the cut: no `model_change` is appended. The fork of a read-only session is read-only
-// - Not copied: the source's marks (they are keyed by session id, a fork starts unmarked)
+// - Not copied: the source's marks (they are keyed by session id, a fork starts unmarked but for a `visibility` given)
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `FORK_METHODS`. The cut is `checkpoints.ts`'s.
 import { writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -19,6 +19,7 @@ import { dirname, join } from "node:path";
 import type { SessionId, SessionSummary } from "harness-bridge";
 
 import type { CatalogueEntry } from "../catalogue";
+import { markNewSession } from "../marks";
 import { activeBranch, type PiEntry, type PiSessionHeader } from "../sessionFile";
 import { TURN_MARKER_TYPE } from "../transcriptItems";
 import { FORK_METHODS, OPERATIONS, type ForkInput } from "../wire/operations";
@@ -40,7 +41,7 @@ export default fork;
  * Writes the fork of `input.id` at its cut as a new session and announces it. Rejects `not_found` for an unknown
  * session or checkpoint, `conflict` / `open_elsewhere` while a Pi outside the service holds the source.
  */
-async function forkSession(service: ServiceApi, sessions: Sessions, input: ForkInput): Promise<SessionSummary> {
+export async function forkSession(service: ServiceApi, sessions: Sessions, input: ForkInput): Promise<SessionSummary> {
   const source = await sessions.sessionOnDisk(input.id);
   const writeForkFile = () => writeFork(service, sessions, source, input);
   const isTurnRunningHere = sessions.runningTurnOf(input.id) !== undefined;
@@ -73,6 +74,7 @@ async function writeFork(
   const setup = await sessions.setupOf(input.id);
   await service.withSessionWriter({ id, file, workspace: sourceHeader.cwd, createdAt }, async () => {
     if (setup !== undefined) await sessions.storeSetup(id, setup);
+    await markNewSession(service.stateDir, id, input.visibility);
     await writeFile(file, sessionFileContent(header, conversation), { flag: "wx" });
   });
   return file;

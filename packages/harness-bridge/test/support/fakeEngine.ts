@@ -81,6 +81,7 @@ export class FakeEngine implements Engine {
       status: "idle",
       archived: false,
       pinned: false,
+      visibility: input.visibility ?? "listed",
     };
   }
 
@@ -131,6 +132,7 @@ export class FakeEngine implements Engine {
   list = unsupported<Engine["list"]>("list");
   search = unsupported<Engine["search"]>("search");
   archive = unsupported<Engine["archive"]>("archive");
+  setVisibility = unsupported<Engine["setVisibility"]>("setVisibility");
   pin = unsupported<Engine["pin"]>("pin");
   rename = unsupported<Engine["rename"]>("rename");
   interrupt = unsupported<Engine["interrupt"]>("interrupt");

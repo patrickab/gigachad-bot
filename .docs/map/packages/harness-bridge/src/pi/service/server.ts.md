@@ -59,6 +59,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/liveProgress.ts`](liveProgress.ts.md)
 - [`packages/harness-bridge/src/pi/service/liveSession.ts`](liveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/main.ts`](main.ts.md)
+- [`packages/harness-bridge/src/pi/service/marks.ts`](marks.ts.md)
 - [`packages/harness-bridge/src/pi/service/moveSession.ts`](moveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/recordedChange.ts`](recordedChange.ts.md)
 - [`packages/harness-bridge/src/pi/service/runUsage.ts`](runUsage.ts.md)
@@ -72,7 +73,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ServiceApi`](#interface-ServiceApi) | type | ×13 | ×16 | What session code gets inside the service. | `packages/harness-bridge/src/pi/service/server.ts:48-72` |
+| [`ServiceApi`](#interface-ServiceApi) | type | ×14 | ×17 | What session code gets inside the service. | `packages/harness-bridge/src/pi/service/server.ts:48-72` |
 | [`ServiceModule`](#interface-ServiceModule) | type | ×2 | ×3 |  | `packages/harness-bridge/src/pi/service/server.ts:74` |
 | [`MethodHandler`](#interface-MethodHandler) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/server.ts:45` |
 | [`RunningService`](#interface-RunningService) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/server.ts:76-80` |
@@ -80,7 +81,7 @@ Facts:
 
 <a id="interface-ServiceApi"></a>
 
-**`ServiceApi`** · `packages/harness-bridge/src/pi/service/server.ts:48-72` · type · ×13 files · ×16 uses
+**`ServiceApi`** · `packages/harness-bridge/src/pi/service/server.ts:48-72` · type · ×14 files · ×17 uses
 
 ```ts
 export type ServiceApi

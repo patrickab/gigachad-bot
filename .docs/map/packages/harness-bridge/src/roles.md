@@ -41,16 +41,16 @@ Loading merges the file with the base roles it includes, using the parser and me
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Role`](roles/role.ts.md#interface-Role) | type | ×3 | ×6 |  | `packages/harness-bridge/src/roles/role.ts:26-59` |
-| [`RoleError`](roles/role.ts.md#interface-RoleError) | class | ×2 | ×6 | A role file that is missing or invalid; `issues` lists every problem, each naming its field. | `packages/harness-bridge/src/roles/role.ts:90-99` |
+| [`Role`](roles/role.ts.md#interface-Role) | type | ×3 | ×6 |  | `packages/harness-bridge/src/roles/role.ts:27-60` |
+| [`RoleError`](roles/role.ts.md#interface-RoleError) | class | ×2 | ×6 | A role file that is missing or invalid; `issues` lists every problem, each naming its field. | `packages/harness-bridge/src/roles/role.ts:93-102` |
 
-**`Role`** · `packages/harness-bridge/src/roles/role.ts:26-59` · type · ×3 files · ×6 uses
+**`Role`** · `packages/harness-bridge/src/roles/role.ts:27-60` · type · ×3 files · ×6 uses
 
 ```ts
 export type Role<H = unknown>
 ```
 
-**`RoleError`** · `packages/harness-bridge/src/roles/role.ts:90-99` · class · ×2 files · ×6 uses
+**`RoleError`** · `packages/harness-bridge/src/roles/role.ts:93-102` · class · ×2 files · ×6 uses
 
 ```ts
 export class RoleError extends Error

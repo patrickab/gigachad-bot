@@ -33,11 +33,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerSessionListingSuite`](#interface-registerSessionListingSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/sessionListing.ts:21-183` |
+| [`registerSessionListingSuite`](#interface-registerSessionListingSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/sessionListing.ts:21-219` |
 
 <a id="interface-registerSessionListingSuite"></a>
 
-**`registerSessionListingSuite`** · `packages/harness-bridge/src/conformance/sessionListing.ts:21-183` · function · ×1 files · ×1 uses
+**`registerSessionListingSuite`** · `packages/harness-bridge/src/conformance/sessionListing.ts:21-219` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerSessionListingSuite(subject: ConformanceSubject): void

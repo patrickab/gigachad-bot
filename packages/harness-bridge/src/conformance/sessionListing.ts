@@ -1,4 +1,4 @@
-// Conformance suite: `list` (order, paging, filters), `archive` and `pin` (flags in `getSession` and `list`) and
+// Conformance suite: `list` (order, paging, filters), `archive`, `pin` and visibility (flags in `getSession` and `list`) and
 // `search` (finds a session by a word of its turn). Each test runs on sessions in workspaces of its own, so other
 // suites' sessions never show in a workspace-filtered list.
 import { describe, expect, test } from "bun:test";
@@ -127,6 +127,41 @@ export function registerSessionListingSuite(subject: ConformanceSubject): void {
     );
 
     test(
+      "a session created or forked hidden is hidden from its first event on, until set listed",
+      async () => {
+        if (!harnessCapabilities().has("visibility")) return;
+        const workspace = await subject.workspace();
+        const [listed] = await createSessions(workspace, 1);
+        expect(listed!.visibility).toBe("listed");
+        const hidden = await engine().createSession({
+          agent: EMPTY_AGENT,
+          harness: subject.harness,
+          model: subject.model,
+          workspace,
+          visibility: "hidden",
+        });
+        expect(hidden.visibility).toBe("hidden");
+        expect(await engine().getSession(hidden.id)).toEqual(hidden);
+        const events = engine().events({ session: hidden.id }, undefined)[Symbol.asyncIterator]();
+
+        expect(idsOf((await engine().list({ workspace, visibility: "listed" })).items)).toEqual([listed!.id]);
+        expect(idsOf((await engine().list({ workspace, visibility: "hidden" })).items)).toEqual([hidden.id]);
+        expect(idsOf((await engine().list({ workspace })).items).sort()).toEqual([listed!.id, hidden.id].sort());
+
+        if (harnessCapabilities().has("fork")) {
+          expect((await engine().fork(hidden.id)).visibility).toBe("listed");
+          expect((await engine().fork(listed!.id, undefined, { visibility: "hidden" })).visibility).toBe("hidden");
+        }
+
+        await engine().setVisibility(hidden.id, "listed");
+        expect((await events.next()).value).toMatchObject({ type: "session.updated", summary: { visibility: "listed" } });
+        await events.return?.();
+        expect(await engine().getSession(hidden.id)).toEqual({ ...hidden, visibility: "listed" });
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    test(
       "rename sets the title, seen by getSession and list, and a blank name rejects invalid_input",
       async () => {
         if (!harnessCapabilities().has("rename")) return;
@@ -143,11 +178,12 @@ export function registerSessionListingSuite(subject: ConformanceSubject): void {
       TEST_TIMEOUT_MS,
     );
 
-    test("archive, pin and rename of an unknown session reject not_found", async () => {
+    test("archive, pin, setVisibility and rename of an unknown session reject not_found", async () => {
       // Each operation starts only when awaited: a rejection never waits unhandled behind the other one.
       const operations = [
         harnessCapabilities().has("archive") && (() => engine().archive(UNKNOWN_SESSION, true)),
         harnessCapabilities().has("pin") && (() => engine().pin(UNKNOWN_SESSION, true)),
+        harnessCapabilities().has("visibility") && (() => engine().setVisibility(UNKNOWN_SESSION, "hidden")),
         harnessCapabilities().has("rename") && (() => engine().rename(UNKNOWN_SESSION, "A name")),
       ].filter((operation) => operation !== false);
       for (const operation of operations) {

@@ -40,6 +40,7 @@ import {
   RUN_USAGE_METHODS,
   STEP_HOOK_METHODS,
   TOOL_LIMIT_METHODS,
+  VISIBILITY_METHODS,
   type NextAskInput,
   type RunUsageReport,
 } from "../../src/pi/wire/operations";
@@ -467,6 +468,24 @@ test(
     await expect(creation).rejects.toMatchObject({ code: "outdated" });
     const replacement = engine.setAgent(session, listingAgent);
     await expect(replacement).rejects.toMatchObject({ code: "outdated" });
+    expect((await engine.list()).items.map((summary) => summary.id)).toEqual([session]);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "on a service from before visibility nothing is hidden, forked hidden or filtered by it",
+  async () => {
+    const engine = await engineWithoutMethods(await newDirectories(), Object.values(VISIBILITY_METHODS));
+    const session = await newSession(engine);
+
+    const refused = [
+      () => engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace, visibility: "hidden" }),
+      () => engine.fork(session, undefined, { visibility: "hidden" }),
+      () => engine.list({ visibility: "listed" }),
+      () => engine.setVisibility(session, "hidden"),
+    ];
+    for (const call of refused) await expect(call()).rejects.toMatchObject({ code: "outdated" });
     expect((await engine.list()).items.map((summary) => summary.id)).toEqual([session]);
   },
   TURN_TIMEOUT_MS,

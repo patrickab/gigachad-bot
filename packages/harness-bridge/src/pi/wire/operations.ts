@@ -8,7 +8,7 @@
 // - A group may declare no method: its capabilities then cover what other operations serve
 // - A method of its own exists for what an older service would ignore as an unknown field, so that one rejects
 //   `outdated` instead: `STEP_HOOK_METHODS.createSession`, `TOOL_LIMIT_METHODS`, `moveSessionReadOnly`,
-//   `injectContextOnce`, the `WithConnectors` pair of `SET_AGENT_METHODS`
+//   `injectContextOnce`, the `WithConnectors` pair of `SET_AGENT_METHODS`, `VISIBILITY_METHODS`
 // - The inputs and outputs are those of the `Engine` operation of the same name unless noted
 // Loaded into every program that connects: imports nothing of the service.
 import type {
@@ -38,6 +38,7 @@ import type {
   SearchMatch,
   SessionId,
   SessionSummary,
+  SessionVisibility,
   StepDecision,
   ThinkingLevel,
   ToolCallRequest,
@@ -73,9 +74,10 @@ export type CreateSessionInput = {
   toolGate?: ToolGate;
   /** Set for a session created with `afterStep`. */
   hasStepHook?: boolean;
+  visibility?: SessionVisibility;
 };
 
-export type ListOptions = { workspace?: string; archived?: boolean; pinned?: boolean; cursor?: Cursor; limit?: number };
+export type ListOptions = { workspace?: string; archived?: boolean; pinned?: boolean; visibility?: SessionVisibility; cursor?: Cursor; limit?: number };
 
 /** What the sessions themselves answer, in no operation group. */
 export const SESSION_METHODS = {
@@ -202,6 +204,17 @@ export const MARK_METHODS = {
   pin: serviceMethod<{ id: SessionId; pinned: boolean }, void>("sessions.pin"),
 };
 
+/**
+ * `createSession` and `fork` of a hidden session and `list` with `visibility`, whatever else they are given; inputs and
+ * outputs as without it.
+ */
+export const VISIBILITY_METHODS = {
+  setVisibility: serviceMethod<{ id: SessionId; visibility: SessionVisibility }, void>("sessions.setVisibility"),
+  createHiddenSession: serviceMethod<CreateSessionInput, SessionSummary>("sessions.createHidden"),
+  forkHidden: serviceMethod<ForkInput, SessionSummary>("sessions.forkHidden"),
+  listByVisibility: serviceMethod<ListOptions, Page<SessionSummary>>("sessions.listByVisibility"),
+};
+
 export const RENAME_METHODS = {
   rename: serviceMethod<{ id: SessionId; title: string }, void>("sessions.rename"),
 };
@@ -223,7 +236,7 @@ export const CHECKPOINT_METHODS = {
 };
 
 /** Without `checkpoint` the fork is of the whole session. */
-export type ForkInput = { id: SessionId; checkpoint?: CheckpointId };
+export type ForkInput = { id: SessionId; checkpoint?: CheckpointId; visibility?: SessionVisibility };
 
 export const FORK_METHODS = {
   fork: serviceMethod<ForkInput, SessionSummary>("sessions.fork"),
@@ -294,6 +307,7 @@ export const OPERATIONS = {
   lifecycle: { capabilities: [], methods: LIFECYCLE_METHODS },
   runUsage: { capabilities: [], methods: RUN_USAGE_METHODS },
   marks: { capabilities: ["archive", "pin"], methods: MARK_METHODS },
+  visibility: { capabilities: ["visibility"], methods: VISIBILITY_METHODS },
   rename: { capabilities: ["rename"], methods: RENAME_METHODS },
   search: { capabilities: ["search"], methods: SEARCH_METHODS },
   checkpoints: { capabilities: ["checkpoints"], methods: CHECKPOINT_METHODS },

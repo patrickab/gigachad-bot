@@ -1,15 +1,15 @@
-// `archive` and `pin` on the Pi engine, on the fake Pi's native mode with throwaway agent and state dirs: the marks
+// `archive`, `pin` and visibility on the Pi engine, on the fake Pi's native mode with throwaway agent and state dirs: the marks
 // show in `getSession` and `list` with its filters, hold across a service restart, leave the session file's bytes as
 // they were, and are gone once forgotten.
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type { AgentDefinition, Engine, HarnessId, ModelId, SessionId } from "harness-bridge";
 
 import { stopService } from "../../src/pi/client";
-import { forgetMarks } from "../../src/pi/marks";
+import { forgetMarks, readMarks } from "../../src/pi/marks";
 import { FAKE_PI_MODEL } from "../support/fakePi";
 import { connectQuietPi } from "../support/quietService";
 
@@ -118,3 +118,57 @@ test("a session's marks are gone once forgotten, other sessions' marks stay", as
   expect(await marksOf(forgotten)).toEqual({ archived: false, pinned: false });
   expect(await marksOf(kept)).toEqual({ archived: true, pinned: true });
 }, TEST_TIMEOUT_MS);
+
+test(
+  "a hidden session never shows as listed in the events, holds across a restart and is gone with its marks",
+  async () => {
+    const workspace = await newWorkspace();
+    const events = engine.events({ all: true })[Symbol.asyncIterator]();
+    const { id } = await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace, visibility: "hidden" });
+    expect((await events.next()).value).toMatchObject({ type: "session.updated", session: id, summary: { visibility: "hidden" } });
+    await events.return?.();
+
+    await engine.archive(id, true);
+    await engine.archive(id, false);
+    await engine.close();
+    await stopService(stateDir);
+    engine = await connectEngine();
+    expect(await engine.getSession(id)).toMatchObject({ visibility: "hidden", archived: false });
+
+    await engine.setVisibility(id, "listed");
+    expect(await readFile(join(stateDir, "marks.json"), "utf8")).not.toContain(id);
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test("an entry written before visibility existed reads as listed", async () => {
+  const oldStateDir = await mkdtemp(join(root, "old-state-"));
+  const session = "old-session" as SessionId;
+  await writeFile(join(oldStateDir, "marks.json"), JSON.stringify({ [session]: { archived: true, pinned: false } }));
+  expect((await readMarks(oldStateDir))(session)).toEqual({ archived: true, pinned: false, visibility: "listed" });
+});
+
+test(
+  "no list overlapping the creation of hidden sessions answers one as listed",
+  async () => {
+    const workspace = await newWorkspace();
+    // Many sessions make each look at the catalogue slow enough for others to queue behind it.
+    await Promise.all(Array.from({ length: 150 }, () => createSession(workspace)));
+    let isCreating = true;
+    const seenListed = new Set<SessionId>();
+    const lister = async () => {
+      while (isCreating) for (const { id } of (await engine.list({ workspace, visibility: "listed" })).items) seenListed.add(id);
+    };
+    const listers = Array.from({ length: 4 }, lister);
+    const hidden: SessionId[] = [];
+    for (let index = 0; index < 20; index++) {
+      const session = await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace, visibility: "hidden" });
+      hidden.push(session.id);
+    }
+    isCreating = false;
+    await Promise.all(listers);
+    expect(seenListed.size).toBe(150);
+    expect(hidden.filter((id) => seenListed.has(id))).toEqual([]);
+  },
+  TEST_TIMEOUT_MS,
+);

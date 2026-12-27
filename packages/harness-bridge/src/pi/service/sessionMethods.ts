@@ -40,6 +40,7 @@ import { Sessions } from "./sessions";
 import structuredOutput from "./structuredOutput";
 import toolHooks from "./toolHooks";
 import toolLimit from "./toolLimit";
+import visibility from "./visibility";
 import turnControl, { TurnControl } from "./turnControl";
 
 /** What an operation group gets inside the service: the service and the state the groups share. */
@@ -79,6 +80,7 @@ const OPERATION_GROUPS: Readonly<Record<keyof typeof OPERATIONS, OperationGroup>
   btw,
   toolHooks,
   toolLimit,
+  visibility,
   modelRequests,
   resourceUsage,
   stepHooks,
