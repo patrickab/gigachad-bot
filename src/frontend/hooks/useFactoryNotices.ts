@@ -5,7 +5,7 @@
 "use client"
 
 import { useEffect, useEffectEvent, useRef } from "react"
-import { useTabActive } from "@/contexts/TabContext"
+import { useIsInFront } from "@/contexts/TabContext"
 import { usePageVisible } from "@/hooks/usePolling"
 import { NOTICE_REST_MS, observeFactoryChanges, pacedRuns, type FactoryTopic, type PacedRuns } from "@/lib/client"
 
@@ -21,7 +21,7 @@ interface FactoryNoticesOptions {
 }
 
 /**
- * Run `read` once when the reader becomes visible (page visible, app tab in front, `isShown`), then after each notice of
+ * Run `read` once when the reader becomes visible (page visible, app tab or view in front, `isShown`), then after each notice of
  * its topics, never twice at the same time.
  *
  * - `read` must return its promise: the next run waits for it
@@ -33,8 +33,8 @@ export function useFactoryNotices(
   { topics, isShown = true, fallbackMs = null }: FactoryNoticesOptions,
 ): void {
   const isPageVisible = usePageVisible()
-  const isTabActive = useTabActive()
-  const isVisible = isPageVisible && isTabActive && isShown
+  const isInFront = useIsInFront()
+  const isVisible = isPageVisible && isInFront && isShown
   const topicsKey = JSON.stringify(topics)
   const onRead = useEffectEvent(read)
   const runsRef = useRef<PacedRuns | null>(null)

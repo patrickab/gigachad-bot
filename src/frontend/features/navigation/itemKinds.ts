@@ -29,6 +29,10 @@ export interface ItemKind {
 /** The name a canvas or document item shows: its project's display name, else its file name. */
 const itemName = (item: WorkspaceItem, { shownName }: NameContext) => shownName(item.projectSlug, item.path) ?? baseName(item.path)
 const piName = (item: WorkspaceItem, { title }: NameContext) => title ?? (item.pi ? baseName(item.pi.repo) : "Pi")
+const viewName = (item: WorkspaceItem) => item.viewName ?? item.viewTitle ?? baseName(item.path)
+
+/** Whether `item` holds a file: by its kind, or as a view of one. */
+export const holdsFile = (item: WorkspaceItem): boolean => ITEM_KINDS[item.kind].holdsFile || item.isFileView === true
 
 export const ITEM_KINDS: Record<WorkspaceItem["kind"], ItemKind> = {
   canvas: {
@@ -87,5 +91,11 @@ export const ITEM_KINDS: Record<WorkspaceItem["kind"], ItemKind> = {
     activity: null,
     location: (item) => ({ category: "plugins", file: item.pluginTitle ?? item.path }),
     label: (item) => item.pluginTitle ?? item.path,
+  },
+  view: {
+    holdsFile: false,
+    activity: null,
+    location: (item) => ({ category: "views", file: viewName(item) }),
+    label: viewName,
   },
 }

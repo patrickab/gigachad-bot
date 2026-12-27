@@ -20,6 +20,7 @@ Facts:
 - [`src/frontend/features/factory/FactoryBoard.tsx`](../features/factory/FactoryBoard.tsx.md)
 - [`src/frontend/features/factory/panel/DecideInbox.tsx`](../features/factory/panel/DecideInbox.tsx.md)
 - [`src/frontend/features/factory/panel/DecidedForYou.tsx`](../features/factory/panel/DecidedForYou.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](../features/factory/panel/FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/PlanTree.tsx`](../features/factory/panel/PlanTree.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraph.tsx`](../features/factory/panel/planGraph/PlanGraph.tsx.md)
 - [`src/frontend/features/mobile/factory/FactoryHome.tsx`](../features/mobile/factory/FactoryHome.tsx.md)
@@ -30,7 +31,7 @@ Facts:
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../features/pi/PiSessionPicker.tsx.md)
 - [`src/frontend/features/pi/SessionInbox.tsx`](../features/pi/SessionInbox.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
-- [`src/frontend/features/schedules/ScheduleWindow.tsx`](../features/schedules/ScheduleWindow.tsx.md)
+- [`src/frontend/features/schedules/ScheduledTasks.tsx`](../features/schedules/ScheduledTasks.tsx.md)
 - [`src/frontend/features/threads/WorkspaceProgress.tsx`](../features/threads/WorkspaceProgress.tsx.md)
 - [`src/frontend/features/threads/WorkspaceSteps.tsx`](../features/threads/WorkspaceSteps.tsx.md)
 
@@ -38,11 +39,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useNowMs`](#interface-useNowMs) | function | ×19 | ×21 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
+| [`useNowMs`](#interface-useNowMs) | function | ×20 | ×23 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
 
 <a id="interface-useNowMs"></a>
 
-**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×19 files · ×21 uses
+**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×20 files · ×23 uses
 
 ```ts
 export function useNowMs(intervalMs = 60_000, active = true): number

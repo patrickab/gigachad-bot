@@ -18,18 +18,15 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
-- [`src/frontend/components/ui/Disclosure.tsx`](../../components/ui/Disclosure.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/IconButton.tsx`](../../components/ui/IconButton.tsx.md)
 - [`src/frontend/components/ui/InlineText.tsx`](../../components/ui/InlineText.tsx.md)
-- [`src/frontend/components/ui/MenuPopover.tsx`](../../components/ui/MenuPopover.tsx.md)
-- [`src/frontend/features/zettelkasten/NoteEditor.tsx`](NoteEditor.tsx.md)
+- [`src/frontend/components/ui/Library.tsx`](../../components/ui/Library.tsx.md)
+- [`src/frontend/components/ui/StatusDot.tsx`](../../components/ui/StatusDot.tsx.md)
+- [`src/frontend/features/zettelkasten/MoveMenu.tsx`](MoveMenu.tsx.md)
 - [`src/frontend/features/zettelkasten/NoteGraph.tsx`](NoteGraph.tsx.md)
-- [`src/frontend/features/zettelkasten/noteLinks.ts`](noteLinks.ts.md)
 - [`src/frontend/features/zettelkasten/useZettelkasten.ts`](useZettelkasten.ts.md)
 - [`src/frontend/hooks/useDebouncedValue.ts`](../../hooks/useDebouncedValue.ts.md)
-- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -40,14 +37,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Zettelkasten`](#interface-Zettelkasten) | function | ×0 | ×0 | The note `note` beside the folders, or the folders alone for null; `onOpen` goes to another note or back to them. | `src/frontend/features/zettelkasten/Zettelkasten.tsx:29-75` |
+| [`Zettelkasten`](#interface-Zettelkasten) | function | ×0 | ×0 | The folders with the notes that match `query`; `onOpen` shows a note, `shownNote` is the one on screen. | `src/frontend/features/zettelkasten/Zettelkasten.tsx:23-62` |
 
 <a id="interface-Zettelkasten"></a>
 
-**`Zettelkasten`** · `src/frontend/features/zettelkasten/Zettelkasten.tsx:29-75` · function · ×0 files · ×0 uses
+**`Zettelkasten`** · `src/frontend/features/zettelkasten/Zettelkasten.tsx:23-62` · function · ×0 files · ×0 uses
 
 ```tsx
-export function Zettelkasten({ note, onOpen }: { note: string | null; onOpen: (name: string | null) => void })
+export function Zettelkasten({ isShown, query, onQuery, shownNote, onOpen }: {
+  isShown: boolean
+  query: string
+  onQuery: (query: string) => void
+  shownNote: string | null
+  onOpen: (name: string, title?: string) => void
+})
 ```
 
-The note `note` beside the folders, or the folders alone for null; `onOpen` goes to another note or back to them.
+The folders with the notes that match `query`; `onOpen` shows a note, `shownNote` is the one on screen.

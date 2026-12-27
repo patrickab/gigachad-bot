@@ -1,4 +1,4 @@
-// What blocks the factory, for the Analytics tab: failed calls, waiting share per role and the error log (contract insights-metrics-ui).
+// What blocks the factory, for its analytics page: failed calls, waiting share per role and the error log (contract insights-metrics-ui).
 // - Reads `failures`, `waiting` and `errors` of the `insights` answer; computes no figure, only formats and scales the answer's
 //   shares onto bars (the error count is the length of its rows, which hold every event in scope)
 // - `failures` or `errors` null (no tool-failure log or no recorded wave covers the scope) reads NOT_RECORDED

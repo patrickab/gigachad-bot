@@ -50,7 +50,7 @@ Facts:
 - [`src/frontend/features/pi/PiTopBar.tsx`](../../features/pi/PiTopBar.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../../features/pi/ThreadView.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../../features/pi/usePiSidebar.tsx.md)
-- [`src/frontend/features/schedules/ScheduleWindow.tsx`](../../features/schedules/ScheduleWindow.tsx.md)
+- [`src/frontend/features/schedules/ScheduledTasks.tsx`](../../features/schedules/ScheduledTasks.tsx.md)
 - [`src/frontend/features/settings/NetworkMap.tsx`](../../features/settings/NetworkMap.tsx.md)
 - [`src/frontend/features/sign-in/SignInControl.tsx`](../../features/sign-in/SignInControl.tsx.md)
 - [`src/frontend/features/sign-in/SignInDialog.tsx`](../../features/sign-in/SignInDialog.tsx.md)
@@ -58,21 +58,24 @@ Facts:
 - [`src/frontend/features/threads/WorkspaceSteps.tsx`](../../features/threads/WorkspaceSteps.tsx.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../../features/threads/threadSessions.ts.md)
 - [`src/frontend/features/threads/threadWorkspace.ts`](../../features/threads/threadWorkspace.ts.md)
+- [`src/frontend/features/zettelkasten/Zettelkasten.tsx`](../../features/zettelkasten/Zettelkasten.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StatusDot`](#interface-StatusDot) | function | ×29 | ×37 | Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user,… | `src/frontend/components/ui/StatusDot.tsx:50-76` |
+| [`StatusDot`](#interface-StatusDot) | function | ×30 | ×38 | Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user,… | `src/frontend/components/ui/StatusDot.tsx:50-79` |
 | [`StatusTone`](#interface-StatusTone) | type | ×11 | ×14 |  | `src/frontend/components/ui/StatusDot.tsx:6` |
 
 <a id="interface-StatusDot"></a>
 
-**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:50-76` · function · ×29 files · ×37 uses
+**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:50-79` · function · ×30 files · ×38 uses
 
 ```tsx
-export function StatusDot({ tone, hollow = false, large = false, share = 0, icon: Icon, className }: {
+export function StatusDot({ tone, hollow = false, large = false, share = 0, label, icon: Icon, className }: {
   tone: StatusTone; hollow?: boolean; large?: boolean; share?: number; icon?: LucideIcon; className?: string
+  /** Says the state to a screen reader, where no text beside the dot does. */
+  label?: string
 })
 ```
 

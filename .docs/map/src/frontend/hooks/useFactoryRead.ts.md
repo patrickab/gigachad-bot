@@ -46,21 +46,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useFactoryRead`](#interface-useFactoryRead) | function | ×7 | ×10 | The answer of a view's declared read (null reads nothing), kept current while the reader is visible: page visible, app… | `src/frontend/hooks/useFactoryRead.ts:25-42` |
+| [`useFactoryRead`](#interface-useFactoryRead) | function | ×7 | ×10 | The answer of a view's declared read (null reads nothing), kept current while the reader is visible: page visible, app… | `src/frontend/hooks/useFactoryRead.ts:29-46` |
 
 <a id="interface-useFactoryRead"></a>
 
-**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:25-42` · function · ×7 files · ×10 uses
+**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:29-46` · function · ×7 files · ×10 uses
 
 ```ts
 export function useFactoryRead<A extends FactoryReadAction>(
   declared: FactoryViewRead<A> | null,
   { isShown = true }: FactoryReadOptions = {},
-): { answer: FactoryReadAnswers[A] | undefined; error: string | null; refresh: () => Promise<void> }
+): { answer: FactoryReadAnswers[A] | undefined; error: string | null; errorCode: string | null; refresh: () => Promise<void> }
 ```
 
 The answer of a view's declared read (null reads nothing), kept current while the reader is visible: page visible, app
-tab in front, `isShown`.
+tab or view in front, `isShown`.
 
-- A failed read keeps the last `answer` and sets `error`, the next good one clears it
+- A failed read keeps the last `answer` and sets `error`, with the factory's own word for it in `errorCode`; the next good one clears both
 - `refresh` settles once a read begun after the call ended, and never rejects

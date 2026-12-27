@@ -60,8 +60,8 @@ For each call the transcript asks the registry in `renderers.ts` whether a featu
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ToolRun`](tools/types.ts.md#interface-ToolRun) | interface | ×4 | ×4 | Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events. | `src/frontend/features/conversation/tools/types.ts:15-23` |
+| [`registerToolRenderer`](tools/renderers.ts.md#interface-registerToolRenderer) | function | ×4 | ×3 | Render `toolName`'s calls with `render`, in place of an earlier registration of that name. | `src/frontend/features/conversation/tools/renderers.ts:23-25` |
 | [`ToolCall`](tools/types.ts.md#interface-ToolCall) | interface | ×3 | ×3 | `nestedCalls`: the calls the tool made while it ran (a codemode script's), as the thread transcript carries them. | `src/frontend/features/conversation/tools/types.ts:12` |
-| [`registerToolRenderer`](tools/renderers.ts.md#interface-registerToolRenderer) | function | ×3 | ×2 | Render `toolName`'s calls with `render`, in place of an earlier registration of that name. | `src/frontend/features/conversation/tools/renderers.ts:23-25` |
 | [`renderToolCall`](tools/renderers.ts.md#interface-renderToolCall) | function | ×3 | ×2 | `call` through its tool's renderer, which gets `fallback` (the default row) as `next`; `fallback()` without one. | `src/frontend/features/conversation/tools/renderers.ts:28-31` |
 | [`ImageContent`](tools/types.ts.md#interface-ImageContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:5` |
 | [`PairedResult`](tools/DiffView.tsx.md#interface-PairedResult) | function | ×2 | ×3 | A tool's text output; `isError`: all of it is the error message. A long one shows its `keep` end first. | `src/frontend/features/conversation/tools/DiffView.tsx:170-182` |
@@ -83,6 +83,14 @@ export interface ToolRun
 
 Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events.
 
+**`registerToolRenderer`** · `src/frontend/features/conversation/tools/renderers.ts:23-25` · function · ×4 files · ×3 uses
+
+```ts
+export function registerToolRenderer(toolName: string, render: ToolRenderer): void
+```
+
+Render `toolName`'s calls with `render`, in place of an earlier registration of that name.
+
 **`ToolCall`** · `src/frontend/features/conversation/tools/types.ts:12` · interface · ×3 files · ×3 uses
 
 ```ts
@@ -90,14 +98,6 @@ export interface ToolCall
 ```
 
 `nestedCalls`: the calls the tool made while it ran (a codemode script's), as the thread transcript carries them.
-
-**`registerToolRenderer`** · `src/frontend/features/conversation/tools/renderers.ts:23-25` · function · ×3 files · ×2 uses
-
-```ts
-export function registerToolRenderer(toolName: string, render: ToolRenderer): void
-```
-
-Render `toolName`'s calls with `render`, in place of an earlier registration of that name.
 
 **`renderToolCall`** · `src/frontend/features/conversation/tools/renderers.ts:28-31` · function · ×3 files · ×2 uses
 

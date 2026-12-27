@@ -1,4 +1,4 @@
-// Tests of a plan's tree as drawn: rows and their figures, the timeline view, collapsing, and opening an agent's window.
+// Tests of a plan's tree as drawn: rows and their figures, the timeline view, collapsing, and opening an agent's page.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { ReactNode } from "react"

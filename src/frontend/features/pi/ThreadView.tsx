@@ -332,7 +332,7 @@ export interface ThreadViewProps {
   search?: ThreadTranscriptSearch
   /** What the context is made of; the header's context readout opens it. */
   contextBreakdown?: ContextBreakdown | null
-  /** Panels beside the thread's column (the factory panel, /btw). */
+  /** Panels beside the thread's column (/btw, browser, preview). */
   aside?: ReactNode
 }
 

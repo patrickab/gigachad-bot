@@ -36,6 +36,7 @@ Facts:
 
 - [`src/frontend/features/factory/panel/BrainstormCards.tsx`](../../features/factory/panel/BrainstormCards.tsx.md)
 - [`src/frontend/features/factory/panel/BrainstormDocument.tsx`](../../features/factory/panel/BrainstormDocument.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](../../features/factory/panel/FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](../../features/factory/panel/FactorySidebar.tsx.md)
 - [`src/frontend/features/factory/panel/PlanTree.tsx`](../../features/factory/panel/PlanTree.tsx.md)
 - [`src/frontend/features/factory/panel/brainstormDocument.ts`](../../features/factory/panel/brainstormDocument.ts.md)
@@ -46,6 +47,7 @@ Facts:
 - [`src/frontend/features/factory/panel/useBrainstorm.ts`](../../features/factory/panel/useBrainstorm.ts.md)
 - [`src/frontend/features/factory/panel/useSessionWaves.ts`](../../features/factory/panel/useSessionWaves.ts.md)
 - [`src/frontend/features/pi/BrainstormDiffNotice.tsx`](../../features/pi/BrainstormDiffNotice.tsx.md)
+- [`src/frontend/features/pi/factory/factoryPaths.ts`](../../features/pi/factory/factoryPaths.ts.md)
 - [`src/frontend/lib/client/state/brainstormReader.ts`](../client/state/brainstormReader.ts.md)
 - [`src/frontend/lib/domain/factoryAnswers.ts`](factoryAnswers.ts.md)
 
@@ -54,12 +56,12 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`BrainstormGraphNode`](#interface-BrainstormGraphNode) | type | ×5 | ×53 |  | `src/frontend/lib/domain/brainstorm.ts:73` |
+| [`BrainstormRef`](#interface-BrainstormRef) | type | ×5 | ×6 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:93` |
 | [`BrainstormSpecification`](#interface-BrainstormSpecification) | type | ×5 | ×9 |  | `src/frontend/lib/domain/brainstorm.ts:61` |
 | [`Brainstorm`](#interface-Brainstorm) | type | ×4 | ×20 | The factory's `brainstorm.get` answer with each log's items narrowed to their record's fields and its graph's tokens… | `src/frontend/lib/domain/brainstorm.ts:76-83` |
 | [`BrainstormItem`](#interface-BrainstormItem) | type | ×4 | ×7 | An item of record `R`: meta always, record fields only when the factory wrote them (an old item lacks newer ones). | `src/frontend/lib/domain/brainstorm.ts:53-56` |
 | [`BrainstormPoint`](#interface-BrainstormPoint) | type | ×4 | ×13 |  | `src/frontend/lib/domain/brainstorm.ts:62` |
 | [`BrainstormDecision`](#interface-BrainstormDecision) | type | ×3 | ×12 |  | `src/frontend/lib/domain/brainstorm.ts:59` |
-| [`BrainstormRef`](#interface-BrainstormRef) | type | ×3 | ×3 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:93` |
 | [`BrainstormDetails`](#interface-BrainstormDetails) | type | ×2 | ×4 | The factory's `brainstorm.details` answer with its parts narrowed. | `src/frontend/lib/domain/brainstorm.ts:91` |
 | [`BrainstormFields`](#interface-BrainstormFields) | interface | ×2 | ×3 | The fields per record, the factory's items narrowed to what the frontend reads. Refs are item ids; `from` (parent ids)… | `src/frontend/lib/domain/brainstorm.ts:34-51` |
 | [`BrainstormGraphTokens`](#interface-BrainstormGraphTokens) | type | ×2 | ×2 | A graph node's tokens; `cacheRead` and `cacheWrite` absent from an older factory (unknown). | `src/frontend/lib/domain/brainstorm.ts:72` |
@@ -85,6 +87,16 @@ Facts:
 ```ts
 export type BrainstormGraphNode
 ```
+
+<a id="interface-BrainstormRef"></a>
+
+**`BrainstormRef`** · `src/frontend/lib/domain/brainstorm.ts:93` · type · ×5 files · ×6 uses
+
+```ts
+export type BrainstormRef
+```
+
+The repository and store of a session's brainstorm.
 
 <a id="interface-BrainstormSpecification"></a>
 
@@ -129,16 +141,6 @@ export type BrainstormPoint
 ```ts
 export type BrainstormDecision
 ```
-
-<a id="interface-BrainstormRef"></a>
-
-**`BrainstormRef`** · `src/frontend/lib/domain/brainstorm.ts:93` · type · ×3 files · ×3 uses
-
-```ts
-export type BrainstormRef
-```
-
-The repository and store of a session's brainstorm.
 
 <a id="interface-BrainstormDetails"></a>
 

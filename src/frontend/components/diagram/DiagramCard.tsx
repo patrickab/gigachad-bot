@@ -30,7 +30,7 @@ export function DiagramCard({ kind, header, selected = false, emphasis = "normal
       isFrame ? "bg-ink/4" : "bg-surface-elevated",
       // Thickens the border outwards, where a thicker border would move the content
       "shadow-[0_0_0_calc(var(--diagram-card-weight,1px)*var(--diagram-stroke-scale,1)-1px)_var(--diagram-card-ink,var(--ink-faint)),var(--shadow-md)]",
-      emphasis === "lit" && "border-ink ring-1 ring-ink [--diagram-card-ink:var(--ink)]",
+      emphasis === "lit" && "diagram-card-lit",
       emphasis === "dimmed" && "opacity-30",
       selected && "diagram-card-selected",
       className,

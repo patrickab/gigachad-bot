@@ -5,7 +5,7 @@ import { useState } from "react"
 import { Archive, GitBranch, Pencil, Pin } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { InlineText } from "@/components/ui/InlineText"
-import { SessionCard } from "@/components/ui/SessionCard"
+import { ListRow } from "@/components/ui/ListRow"
 import { piThreadOf, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { heldSupervisedWork, useSupervisedWork } from "@/features/threads/useSupervisedWork"
 import { piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
@@ -19,7 +19,7 @@ import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { archiveSessionRow, currentReadMarks, IDLE_SESSION_STATUS, renameSessionRow, sessionRowList, sessionStatus, subagentThreadsResource, threadWorkspaceResource, unmergedThreadsResource, type SessionRow, type SessionStatus } from "@/lib/client"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
 import { shortPath } from "@/lib/paths"
-import { cn, errorMessage } from "@/lib/utils"
+import { compactElapsed, errorMessage } from "@/lib/utils"
 import { PiStatusDot } from "./usePiSidebar"
 
 /** How long after its last change a session stays in the inbox, unless it waits for the user, is unread, is under way or holds unmerged work. */
@@ -172,9 +172,7 @@ interface InboxRowProps {
   onArchive: () => void
 }
 
-const ROW_BUTTON_CLASS = "rounded p-1 text-ink-faint transition-colors hover:text-ink"
-
-/** A session on one line, on the grid of the project tree below, with what it needs from the user on a second; a merge shows its share as an arc around the dot, and its time left. Rename and archive cover its end on hover and focus. */
+/** A session on one line, on the grid of the project tree below, with what it needs from the user on a second; a merge shows its share as an arc around the dot, and its time left. Rename and archive take the place of its end on hover and focus. */
 function InboxRow({ row, status, need, workspace, isUnmerged, project, now, isFront, isRenaming, onOpen, onStartRename, onRename, onEndRename, onArchive }: InboxRowProps) {
   useWatchedThreadWorkspace(row.key)
   const progress = workspace?.state === "landing" ? workspace.gate_progress ?? null : null
@@ -185,18 +183,9 @@ function InboxRow({ row, status, need, workspace, isUnmerged, project, now, isFr
       <InlineText value={row.title} label={`Name of ${row.title}`} startEditing onSave={onRename} onDone={onEndRename} />
     </li>
   }
-  return <li className={cn("group/card relative rounded-md text-xs transition-colors hover:bg-surface-elevated hover:text-ink has-[:focus-visible]:bg-surface-elevated", isFront ? "bg-surface-elevated text-ink" : "text-ink-muted")}>
-    <button onClick={onOpen} aria-current={isFront || undefined}
-      className="w-full min-w-0 rounded-md px-2 text-left">
-      <span className="flex h-7 min-w-0 items-center">
-      <SessionCard density="compact" title={row.title} mark={mark} at={Date.parse(row.updatedAt)} now={now}
-        place={<>{row.pinned && <Pin role="img" aria-label="Pinned" className="mr-1 inline h-3 w-3" />}{isUnmerged && <GitBranch role="img" aria-label="Unmerged changes" className="mr-1 inline h-3 w-3" />}{progress && timeLeftMs(progress, now) !== null ? <TimeLeft progress={progress} /> : project}</>} />
-      </span>
-      {need && <span className="block truncate pb-1.5 pl-6 text-ink-subtle">{need}</span>}
-    </button>
-    <span className="absolute right-1.5 top-3.5 flex -translate-y-1/2 rounded bg-surface-elevated pl-3 opacity-0 transition-opacity group-hover/card:opacity-100 group-has-[:focus-visible]/card:opacity-100">
-      <button onClick={onStartRename} aria-label={`Rename ${row.title}`} className={ROW_BUTTON_CLASS}><Pencil className="h-3 w-3" /></button>
-      <button onClick={onArchive} aria-label={`Archive ${row.title}`} className={ROW_BUTTON_CLASS}><Archive className="h-3 w-3" /></button>
-    </span>
+  return <li>
+    <ListRow title={row.title} mark={mark} isShown={isFront} onOpen={onOpen} note={need} end={compactElapsed(Date.parse(row.updatedAt), now)}
+      meta={<>{row.pinned && <Pin role="img" aria-label="Pinned" className="mr-1 inline h-3 w-3" />}{isUnmerged && <GitBranch role="img" aria-label="Unmerged changes" className="mr-1 inline h-3 w-3" />}{progress && timeLeftMs(progress, now) !== null ? <TimeLeft progress={progress} /> : project}</>}
+      actions={[{ icon: Pencil, label: `Rename ${row.title}`, onClick: onStartRename }, { icon: Archive, label: `Archive ${row.title}`, onClick: onArchive }]} />
   </li>
 }

@@ -7,6 +7,7 @@
 
 import { memo, useCallback } from "react"
 import { SidebarView, useSidebarView } from "@/components/ui/snap-view/SidebarView"
+import { isSidebarTool } from "@/components/ui/snap-view/sidebarTools"
 import { sidebarTakeover, SidebarTakeoverSlot } from "@/components/ui/SidebarTakeover"
 import { Sidebar } from "@/features/navigation/Sidebar"
 import { useSidebar } from "@/features/navigation/SidebarContext"
@@ -59,6 +60,7 @@ export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRen
   return (
     <Sidebar
       cover={cover}
+      coverHasHead={Boolean(takeoverHost || view && !isSidebarTool(view))}
       onProjectSelect={onOpenProject}
       onProjectRenamed={onProjectRenamed}
       onNewChat={onNewChat}

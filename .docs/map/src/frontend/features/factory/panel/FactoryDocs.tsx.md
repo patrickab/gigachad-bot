@@ -1,6 +1,6 @@
 # `src/frontend/features/factory/panel/FactoryDocs.tsx`
 
-The Factory sidebar's Docs tab (./FactorySidebar.tsx): what an agent of the chosen role loads of the session repo's map…
+The agent docs page, opened from the factory overview: what an agent of the chosen role loads of the session repo's map…
 
 ## Directory
 
@@ -20,20 +20,20 @@ The Factory sidebar's Docs tab (./FactorySidebar.tsx): what an agent of the chos
 
 ## Imported by
 
-- [`src/frontend/features/factory/panel/FactorySidebar.tsx`](FactorySidebar.tsx.md)
+- [`src/frontend/features/pi/factory/snapFactoryView.tsx`](../../pi/factory/snapFactoryView.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryDocs`](#interface-FactoryDocs) | function | ×1 | ×1 | The Docs tab of `repo`: its map as an agent of the chosen role loads it, or the map's explorer. | `src/frontend/features/factory/panel/FactoryDocs.tsx:154-185` |
+| [`FactoryDocs`](#interface-FactoryDocs) | function | ×0 | ×0 | The agent docs page of `repo`: its map as an agent of the chosen role loads it, or the map's explorer. | `src/frontend/features/factory/panel/FactoryDocs.tsx:154-185` |
 
 <a id="interface-FactoryDocs"></a>
 
-**`FactoryDocs`** · `src/frontend/features/factory/panel/FactoryDocs.tsx:154-185` · function · ×1 files · ×1 uses
+**`FactoryDocs`** · `src/frontend/features/factory/panel/FactoryDocs.tsx:154-185` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FactoryDocs({ repo }: { repo: string })
 ```
 
-The Docs tab of `repo`: its map as an agent of the chosen role loads it, or the map's explorer.
+The agent docs page of `repo`: its map as an agent of the chosen role loads it, or the map's explorer.

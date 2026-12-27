@@ -47,15 +47,15 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/factory/panel/FactorySidebar.tsx`](FactorySidebar.tsx.md)
-- [`src/frontend/features/pi/useThreadFactory.tsx`](../../pi/useThreadFactory.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](FactoryItemPage.tsx.md)
+- [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](../../pi/factory/ThreadItemPage.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PlanDiscussion`](#interface-PlanDiscussion) | interface | ×2 | ×3 | The chat beside the document: who gets its comments, and how a question about it is answered. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:39-43` |
-| [`BrainstormDocument`](#interface-BrainstormDocument) | function | ×1 | ×1 | The document of an idea or plan on tab `tab`; `actions` and `refusal` belong to its card. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:226-301` |
+| [`BrainstormDocument`](#interface-BrainstormDocument) | function | ×1 | ×1 | The document of an idea or plan on tab `tab`; `actions` and `refusal` belong to its card. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:226-304` |
 
 <a id="interface-PlanDiscussion"></a>
 
@@ -69,16 +69,18 @@ The chat beside the document: who gets its comments, and how a question about it
 
 <a id="interface-BrainstormDocument"></a>
 
-**`BrainstormDocument`** · `src/frontend/features/factory/panel/BrainstormDocument.tsx:226-301` · function · ×1 files · ×1 uses
+**`BrainstormDocument`** · `src/frontend/features/factory/panel/BrainstormDocument.tsx:226-304` · function · ×1 files · ×1 uses
 
 ```tsx
-export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDismissRefusal, actions, discussion = null, isShown = true }: {
+export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDismissRefusal, actions, belowHeader, discussion = null, isShown = true }: {
   document: BrainstormDocumentModel
   tab: DocumentTab
   onSelectTab: (tab: DocumentTab) => void
   refusal: string | null
   onDismissRefusal: () => void
   actions: OverviewActions
+  /** What is known of the record beside its texts. */
+  belowHeader?: ReactNode
   discussion?: PlanDiscussion | null
   /** Whether the panel is in sight: the cards at its passages hide with it. */
   isShown?: boolean

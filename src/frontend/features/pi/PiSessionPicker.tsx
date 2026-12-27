@@ -164,7 +164,7 @@ function SessionRowView({ entry: { row, hit, first = true }, status, repositorie
   if (hit && !first) {
     return <span className={cn("ml-3.5 truncate py-0.5 text-[10px] text-ink-subtle", SESSION_TEXT_WIDTH)}>{snippetText(hit)}</span>
   }
-  return <SessionCard density="spacious" title={row.title} mark={status ? <PiStatusDot status={status} isSupervisor={row.thread.isSupervisor} /> : null} at={Date.parse(row.updatedAt)} now={now}
+  return <SessionCard title={row.title} mark={status ? <PiStatusDot status={status} isSupervisor={row.thread.isSupervisor} /> : null} at={Date.parse(row.updatedAt)} now={now}
     snippet={hit && snippetText(hit)}
     place={<>
       {row.pinned && <Pin role="img" aria-label="Pinned" className="h-3 w-3 shrink-0 self-center" />}

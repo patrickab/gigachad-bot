@@ -11,7 +11,7 @@ import { isEditableTarget } from "@/lib/utils"
 import { PICKER_PANEL_RADIUS_PX } from "@/components/ui/CommandPicker"
 import { returnClosedView } from "@/components/ui/snap-view/openViews"
 import { DEFAULT_TAB_CONFIG, type TabConfig } from "@/contexts/SettingsContext"
-import { piThreadOf, ChromeTabContext, TabActivityContext, TabContext, TabPeekContext, chatProjectOf, showingItem, shownItem, type Tab, type TabActions, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
+import { piThreadOf, ChromeTabContext, ShowTabContext, TabActivityContext, TabContext, TabPeekContext, chatProjectOf, showingItem, shownItem, type Tab, type TabActions, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
 import { useDisplayName } from "@/contexts/ProjectContext"
 import { parseHistoryFile } from "@/lib/domain/historyFile"
 import { useEventListener } from "@/hooks/useEventListener"
@@ -488,11 +488,11 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
 
   return (
     <TabStripContext.Provider value={strip}>
-      <TabActivityContext.Provider value={markActivity}>
+      <ShowTabContext.Provider value={switchToTab}><TabActivityContext.Provider value={markActivity}>
         <TabPeekContext.Provider value={peekedTabId}>
           {chrome ? <ActiveTabScope tab={front} updateTab={updateTab} replaceItem={replaceItem} setMode={setMode}>{chrome(stack)}</ActiveTabScope> : stack}
         </TabPeekContext.Provider>
-      </TabActivityContext.Provider>
+      </TabActivityContext.Provider></ShowTabContext.Provider>
     </TabStripContext.Provider>
   )
 }

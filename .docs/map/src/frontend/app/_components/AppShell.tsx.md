@@ -45,8 +45,10 @@ Facts:
 - [`src/frontend/components/ui/SidebarTakeover.tsx`](../../components/ui/SidebarTakeover.tsx.md)
 - [`src/frontend/components/ui/snap-view/SnapContent.tsx`](../../components/ui/snap-view/SnapContent.tsx.md)
 - [`src/frontend/components/ui/snap-view/SnapWindows.tsx`](../../components/ui/snap-view/SnapWindows.tsx.md)
+- [`src/frontend/components/ui/snap-view/content.ts`](../../components/ui/snap-view/content.ts.md)
 - [`src/frontend/components/ui/snap-view/defineSnapView.ts`](../../components/ui/snap-view/defineSnapView.ts.md)
 - [`src/frontend/components/ui/snap-view/openViews.ts`](../../components/ui/snap-view/openViews.ts.md)
+- [`src/frontend/components/ui/snap-view/sidebarTools.ts`](../../components/ui/snap-view/sidebarTools.ts.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/ambient/AmbientBackdrop.tsx`](../../features/ambient/AmbientBackdrop.tsx.md)
@@ -56,8 +58,9 @@ Facts:
 - [`src/frontend/features/editor/canvas/oldScratch.ts`](../../features/editor/canvas/oldScratch.ts.md)
 - [`src/frontend/features/editor/openDocuments.ts`](../../features/editor/openDocuments.ts.md)
 - [`src/frontend/features/editor/snapViews.tsx`](../../features/editor/snapViews.tsx.md)
-- [`src/frontend/features/memory/MemoryViewer.tsx`](../../features/memory/MemoryViewer.tsx.md)
-- [`src/frontend/features/memory/MemoryViewerContext.tsx`](../../features/memory/MemoryViewerContext.tsx.md)
+- [`src/frontend/features/factory/panel/agentWindow.ts`](../../features/factory/panel/agentWindow.ts.md)
+- [`src/frontend/features/factory/snapAgentView.tsx`](../../features/factory/snapAgentView.tsx.md)
+- [`src/frontend/features/memory/snapMemoryView.tsx`](../../features/memory/snapMemoryView.tsx.md)
 - [`src/frontend/features/navigation/BranchContext.tsx`](../../features/navigation/BranchContext.tsx.md)
 - [`src/frontend/features/navigation/ProviderUsage.tsx`](../../features/navigation/ProviderUsage.tsx.md)
 - [`src/frontend/features/navigation/SidebarContext.tsx`](../../features/navigation/SidebarContext.tsx.md)
@@ -66,11 +69,12 @@ Facts:
 - [`src/frontend/features/notebook/useKernelShutdown.ts`](../../features/notebook/useKernelShutdown.ts.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/composerInput.ts`](../../features/pi/composerInput.ts.md)
+- [`src/frontend/features/pi/factory/snapFactoryView.tsx`](../../features/pi/factory/snapFactoryView.tsx.md)
+- [`src/frontend/features/pi/findings/snapFindingsView.tsx`](../../features/pi/findings/snapFindingsView.tsx.md)
 - [`src/frontend/features/pi/notifications.ts`](../../features/pi/notifications.ts.md)
 - [`src/frontend/features/plugins/snapPluginView.tsx`](../../features/plugins/snapPluginView.tsx.md)
 - [`src/frontend/features/projects/LazyProjectDashboard.ts`](../../features/projects/LazyProjectDashboard.ts.md)
-- [`src/frontend/features/schedules/ScheduleViewer.tsx`](../../features/schedules/ScheduleViewer.tsx.md)
-- [`src/frontend/features/schedules/ScheduleViewerContext.tsx`](../../features/schedules/ScheduleViewerContext.tsx.md)
+- [`src/frontend/features/schedules/snapScheduleView.tsx`](../../features/schedules/snapScheduleView.tsx.md)
 - [`src/frontend/features/workbench/snapWorkbenchView.tsx`](../../features/workbench/snapWorkbenchView.tsx.md)
 - [`src/frontend/features/zettelkasten/snapZettelkastenView.tsx`](../../features/zettelkasten/snapZettelkastenView.tsx.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
@@ -92,11 +96,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 | Keep project navigation and memory shared while each tab retains its own workspace. | `src/frontend/app/_components/AppShell.tsx:60-310` |
+| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 | Keep project navigation and memory shared while each tab retains its own workspace. | `src/frontend/app/_components/AppShell.tsx:64-312` |
 
 <a id="interface-AppShell"></a>
 
-**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:60-310` · function · ×1 files · ×1 uses
+**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:64-312` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AppShell()

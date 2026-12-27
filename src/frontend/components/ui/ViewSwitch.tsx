@@ -1,9 +1,10 @@
 import { cn } from "@/lib/utils"
 
-/** The look of a switch at the end of a panel's tab row. */
+/** The look of a switch in the row of a sidebar: text alone, the chosen option brighter. */
 export const ROW_SWITCH_CLASSES = {
-  className: "flex shrink-0 gap-px rounded-full bg-surface p-0.5 font-sans",
-  buttonClass: "rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors",
+  className: "flex shrink-0 font-sans",
+  buttonClass: "px-1.5 py-0.5 text-[11px] font-medium transition-colors",
+  activeClass: "text-ink",
 }
 
 /** A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`. */

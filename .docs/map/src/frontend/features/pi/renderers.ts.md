@@ -41,14 +41,15 @@ Facts:
 - [`src/frontend/features/pi/ShellNotices.tsx`](ShellNotices.tsx.md)
 - [`src/frontend/features/pi/SubagentMessages.tsx`](SubagentMessages.tsx.md)
 - [`src/frontend/features/pi/VideoPreview.tsx`](VideoPreview.tsx.md)
+- [`src/frontend/features/pi/ZettelkastenEdit.tsx`](ZettelkastenEdit.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`registerMessageRenderer`](#interface-registerMessageRenderer) | function | ×5 | ×6 | Render `custom` messages of `customType` with `render`, in place of an earlier registration of that type. | `src/frontend/features/pi/renderers.ts:23-25` |
+| [`registerToolRenderer`](../conversation/tools/renderers.ts.md#interface-registerToolRenderer) | re-export | ×3 | ×3 | from src/frontend/features/conversation/tools/renderers.ts | `src/frontend/features/pi/renderers.ts:18` |
 | [`textOf`](#interface-textOf) | function | ×3 | ×4 | Plain text of a user or custom message's content. | `src/frontend/features/pi/renderers.ts:36-39` |
-| [`registerToolRenderer`](../conversation/tools/renderers.ts.md#interface-registerToolRenderer) | re-export | ×2 | ×2 | from src/frontend/features/conversation/tools/renderers.ts | `src/frontend/features/pi/renderers.ts:18` |
 | [`MessageRenderer`](#interface-MessageRenderer) | type | ×0 | ×0 |  | `src/frontend/features/pi/renderers.ts:20` |
 | [`renderToolCall`](../conversation/tools/renderers.ts.md#interface-renderToolCall) | re-export | ×0 | ×0 | from src/frontend/features/conversation/tools/renderers.ts | `src/frontend/features/pi/renderers.ts:18` |
 
@@ -62,6 +63,12 @@ export function registerMessageRenderer(customType: string, render: MessageRende
 
 Render `custom` messages of `customType` with `render`, in place of an earlier registration of that type.
 
+<a id="interface-registerToolRenderer"></a>
+
+**`registerToolRenderer`** · `src/frontend/features/pi/renderers.ts:18` · re-export · ×3 files · ×3 uses
+
+Defined in [`src/frontend/features/conversation/tools/renderers.ts`](../conversation/tools/renderers.ts.md#interface-registerToolRenderer)
+
 <a id="interface-textOf"></a>
 
 **`textOf`** · `src/frontend/features/pi/renderers.ts:36-39` · function · ×3 files · ×4 uses
@@ -71,12 +78,6 @@ export function textOf(content: string | { type: string; text?: string }[]): str
 ```
 
 Plain text of a user or custom message's content.
-
-<a id="interface-registerToolRenderer"></a>
-
-**`registerToolRenderer`** · `src/frontend/features/pi/renderers.ts:18` · re-export · ×2 files · ×2 uses
-
-Defined in [`src/frontend/features/conversation/tools/renderers.ts`](../conversation/tools/renderers.ts.md#interface-registerToolRenderer)
 
 <a id="interface-MessageRenderer"></a>
 

@@ -29,7 +29,7 @@ A diagram feature brings its own content; what every such diagram needs beneath 
 
 | Name                                                          | Description |
 | ------------------------------------------------------------- | --- |
-| [`DiagramCard.css`](diagram/DiagramCard.css.md)               | Outlines of a diagram card. In an editable diagram the keyboard focus sits on React Flow's node, the card's parent. |
+| [`DiagramCard.css`](diagram/DiagramCard.css.md)               | Selection and keyboard focus of a diagram card. In an editable diagram the keyboard focus sits on React Flow's node,… |
 | [`DiagramCard.tsx`](diagram/DiagramCard.tsx.md)               | The frame of one card in a diagram drawn with React Flow: border, fill and state, the same for every diagram; what it… |
 | [`DiagramDetails.tsx`](diagram/DiagramDetails.tsx.md)         | Shows a diagram with a details panel for the selection, beside it when wide and as a bottom sheet when narrow. |
 | [`DiagramLine.css`](diagram/DiagramLine.css.md)               | Looks of a diagram's connections (DiagramLine.tsx): widths, halo, dashes and travelling dots, in ink that follows the… |
@@ -67,13 +67,13 @@ A diagram feature brings its own content; what every such diagram needs beneath 
 | --- | --- | --- | --- | --- | --- |
 | [`useDiagramDetail`](diagram/useDiagramDetail.ts.md#interface-useDiagramDetail) | constant | ×3 | ×3 | The detail level of the surrounding `DiagramSurface`, `full` outside of one. | `src/frontend/components/diagram/useDiagramDetail.ts:24` |
 | [`DiagramCard`](diagram/DiagramCard.tsx.md#interface-DiagramCard) | function | ×2 | ×4 |  | `src/frontend/components/diagram/DiagramCard.tsx:25-42` |
-| [`DiagramDetails`](diagram/DiagramDetails.tsx.md#interface-DiagramDetails) | function | ×2 | ×4 | Lays a diagram out with the details of what is selected; fills its parent's box. | `src/frontend/components/diagram/DiagramDetails.tsx:93-136` |
 | [`DiagramLine`](diagram/DiagramLine.tsx.md#interface-DiagramLine) | function | ×2 | ×3 |  | `src/frontend/components/diagram/DiagramLine.tsx:65-102` |
 | [`DiagramSurface`](diagram/DiagramSurface.tsx.md#interface-DiagramSurface) | function | ×2 | ×3 | A diagram on a canvas to pan and zoom; fills its parent's box. | `src/frontend/components/diagram/DiagramSurface.tsx:69-131` |
 | [`DiagramSurfaceHandle`](diagram/DiagramSurface.tsx.md#interface-DiagramSurfaceHandle) | interface | ×2 | ×2 |  | `src/frontend/components/diagram/DiagramSurface.tsx:25-37` |
 | [`nestCards`](diagram/nestedNodes.ts.md#interface-nestCards) | function | ×2 | ×2 | React Flow nodes for the cards, parents before their children; `contentOf` gives what placement does not decide, such… | `src/frontend/components/diagram/nestedNodes.ts:33-50` |
 | [`DiagramConnection`](diagram/useConnectionRoutes.ts.md#interface-DiagramConnection) | interface | ×1 | ×3 |  | `src/frontend/components/diagram/useConnectionRoutes.ts:24-30` |
 | [`DiagramDetail`](diagram/useDiagramDetail.ts.md#interface-DiagramDetail) | type | ×1 | ×1 | - `full`: text at its normal size is readable | `src/frontend/components/diagram/useDiagramDetail.ts:10` |
+| [`DiagramDetails`](diagram/DiagramDetails.tsx.md#interface-DiagramDetails) | function | ×1 | ×2 | Lays a diagram out with the details of what is selected; fills its parent's box. | `src/frontend/components/diagram/DiagramDetails.tsx:93-136` |
 | [`FALLBACK_SIZE`](diagram/nestedNodes.ts.md#interface-FALLBACK_SIZE) | constant | ×1 | ×1 | The size of a card React Flow has not measured yet, and of a card's first render. | `src/frontend/components/diagram/nestedNodes.ts:9` |
 | [`MAX_ZOOM`](diagram/useSurfaceCamera.ts.md#interface-MAX_ZOOM) | constant | ×1 | ×1 |  | `src/frontend/components/diagram/useSurfaceCamera.ts:23` |
 | [`MIN_ZOOM`](diagram/useSurfaceCamera.ts.md#interface-MIN_ZOOM) | constant | ×1 | ×1 | The zoom range at a host scale of 1; a surface's limits are these times its `hostScale`. | `src/frontend/components/diagram/useSurfaceCamera.ts:22` |
@@ -97,14 +97,6 @@ The detail level of the surrounding `DiagramSurface`, `full` outside of one.
 ```tsx
 export function DiagramCard({ kind, header, selected = false, emphasis = "normal", className, children, ...domProps }: DiagramCardProps)
 ```
-
-**`DiagramDetails`** · `src/frontend/components/diagram/DiagramDetails.tsx:93-136` · function · ×2 files · ×4 uses
-
-```tsx
-export function DiagramDetails({ children, details, title, actions, onClose, label, focusAfterClose }: DiagramDetailsProps): ReactElement
-```
-
-Lays a diagram out with the details of what is selected; fills its parent's box.
 
 **`DiagramLine`** · `src/frontend/components/diagram/DiagramLine.tsx:65-102` · function · ×2 files · ×3 uses
 
@@ -151,6 +143,14 @@ export type DiagramDetail
 - `full`: text at its normal size is readable
 - `compact`: only a title and one or two marks stay readable
 - `minimal`: no text is readable, show a state mark or colour only
+
+**`DiagramDetails`** · `src/frontend/components/diagram/DiagramDetails.tsx:93-136` · function · ×1 files · ×2 uses
+
+```tsx
+export function DiagramDetails({ children, details, title, actions, onClose, label, focusAfterClose }: DiagramDetailsProps): ReactElement
+```
+
+Lays a diagram out with the details of what is selected; fills its parent's box.
 
 **`FALLBACK_SIZE`** · `src/frontend/components/diagram/nestedNodes.ts:9` · constant · ×1 files · ×1 uses
 

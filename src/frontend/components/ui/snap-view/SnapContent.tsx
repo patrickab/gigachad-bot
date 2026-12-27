@@ -5,12 +5,14 @@
 // - Events bubble through React to the layer, not to the frame: the content raises its window itself
 "use client"
 
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from "react"
+import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useRef, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
 import { KeyScope } from "@/contexts/KeyScope"
+import { ContentShownContext, type WorkspaceItem } from "@/contexts/TabContext"
 import { useStore } from "@/hooks/useStore"
 import { createStore } from "@/lib/store"
+import { useIsContentShown } from "./content"
 import { snapViewKind } from "./defineSnapView"
 import { openViews, placeView, type OpenView } from "./openViews"
 
@@ -67,6 +69,11 @@ export function SnapSlot({ id, isFront = false, className }: { id: string; isFro
   return <div ref={ref} className={className ?? "relative min-h-0 flex-1"} />
 }
 
+/** Tells what `children` read whether the view `id` can be seen. Its own component: a tab switch renders only who asks. */
+function ContentShown({ id, children }: { id: string; children: ReactNode }) {
+  return <ContentShownContext value={useIsContentShown(id)}>{children}</ContentShownContext>
+}
+
 const SnapContent = memo(function SnapContent({ view }: { view: OpenView }) {
   const { id } = view
   useEffect(() => () => {
@@ -78,7 +85,7 @@ const SnapContent = memo(function SnapContent({ view }: { view: OpenView }) {
   return createPortal(
     // Capture: a press inside raises the window before the content takes the pointer
     <KeyScope name={id} className="flex min-h-0 flex-1 flex-col" onPointerDownCapture={() => { if (view.dockedIn === null) placeView(id) }}>
-      <ErrorBoundary resetLabel="Try again">{snapViewKind(view.kind)?.render?.(view)}</ErrorBoundary>
+      <ContentShown id={id}><ErrorBoundary resetLabel="Try again">{snapViewKind(view.kind)?.render?.(view)}</ErrorBoundary></ContentShown>
     </KeyScope>,
     hostOf(id),
   )
@@ -141,14 +148,25 @@ export function InSnapBar({ id, children }: { id: string; children: ReactNode })
   return place ? createPortal(children, place) : null
 }
 
+const openNothing = () => {}
+const OpenItemContext = createContext<(item: WorkspaceItem) => void>(openNothing)
+
+/** Gives the views that fill a tab what `SnapContentLayer` gives the others. */
+export const OpenItemProvider = OpenItemContext.Provider
+
+/** Shows an item in the tabs, for a view's content, which lies outside of them. */
+export function useOpenItem(): (item: WorkspaceItem) => void {
+  return useContext(OpenItemContext)
+}
+
 /** The content of every open view. Rendered once, inside the providers the views need. */
-export function SnapContentLayer() {
+export function SnapContentLayer({ onOpenItem = openNothing }: { onOpenItem?: (item: WorkspaceItem) => void }) {
   const views = useStore(openViews)
   return (
-    <>
+    <OpenItemContext value={onOpenItem}>
       <div ref={(element) => { parking = element }} hidden />
       {/* In a fixed order: the stacking order changes with every press */}
       {views.filter((view) => !view.owner).sort((first, second) => first.id < second.id ? -1 : 1).map((view) => <SnapContent key={view.id} view={view} />)}
-    </>
+    </OpenItemContext>
   )
 }

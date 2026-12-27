@@ -1,19 +1,22 @@
-// What a user does with findings in the Findings view, against a faked backend that keeps which findings are open.
+// What a user does with findings in the findings overview, against a faked backend that keeps which findings are open.
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { frontTab, showContent } from "@/components/ui/snap-view/content"
+import { closeView, openViews } from "@/components/ui/snap-view/openViews"
+import { SnapContentLayer, SnapSlot } from "@/components/ui/snap-view/SnapContent"
 import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
 import type { Explanation, FindingDetails, FindingHead, FindingRef, FindingSection, FindingsPanel, PanelSection } from "@/lib/client"
-import { FindingsView } from "../useThreadFindings"
+import { FindingsOverview } from "../findings/FindingsOverview"
+import { FindingPage } from "../findings/FindingPage"
+import { findingPath } from "../findings/findingLevels"
+import { findingsView } from "../findings/snapFindingsView"
+import { frontThread } from "../frontThread"
 
 const client = vi.hoisted(() => ({
   readFindingsPanel: vi.fn(), readFindingDetails: vi.fn(), dismissFindings: vi.fn(), reopenFindings: vi.fn(), startFindingsCleanUp: vi.fn(),
   fetchPiRepositories: vi.fn(async () => [{ name: "shop", path: "/git/shop" }]),
 }))
 vi.mock("@/lib/client", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/client")>(), ...client }))
-vi.mock("@/contexts/TabContext", async (importOriginal) => ({ ...await importOriginal<typeof import("@/contexts/TabContext")>(), useTabActive: () => true }))
-vi.mock("@/features/editor/FilePanel", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/features/editor/FilePanel")>(), usePanelTabShown: () => true, useOpenFile: () => vi.fn(),
-}))
 
 const REPO = "/git/shop"
 const REPORTED = "shop/explorations/reported"
@@ -41,7 +44,8 @@ const LOCK = head("2", "Lock leaks")
 const SLOW = head("3", "Slow list", { impact: "medium" })
 const LABEL = head("4", "Odd label", { impact: "medium" })
 const EXPLORED = head("1", "Twice parsed", { exploration: SEARCH, category: "speed" })
-const ALL_OPEN = [LOST, LOCK, SLOW, LABEL, EXPLORED]
+const REPORTED_OPEN = [LOST, LOCK, SLOW, LABEL]
+const ALL_OPEN = [...REPORTED_OPEN, EXPLORED]
 
 /** What the faked backend holds, changed by its dismissals and reopenings. */
 let open: FindingHead[]
@@ -94,7 +98,8 @@ async function giveReason(title: string, reason = "") {
 
 async function renderView() {
   const onFix = vi.fn<(message: string) => void>()
-  render(<FindingsView repo={REPO} ownIds={["thread-1"]} onFix={onFix} />, { wrapper: UndoDeleteProvider })
+  frontThread.set({ threadId: "thread-1", repo: REPO, insert: onFix, openFile: vi.fn() })
+  render(<FindingsOverview isShown shownPath={null} onOpen={vi.fn()} />, { wrapper: UndoDeleteProvider })
   await settle()
   return onFix
 }
@@ -125,20 +130,21 @@ afterEach(() => { vi.useRealTimers() })
 
 it("hands on one finding by its number, with how to read and close it", async () => {
   const onFix = await renderView()
-  await press("Fix finding 1", within(screen.getByRole("list", { name: "Reported findings" })))
+  await press("Fix finding 1", within(screen.getByRole("list", { name: "Critical findings" })))
   expect(onFix).toHaveBeenCalledTimes(1)
   const [message] = onFix.mock.calls[0]
   for (const part of [`Fix findings [1] of \`${REPORTED}\`.`, "exploration list", "exploration settle"]) expect(message).toContain(part)
 })
 
-it("hands on all findings of the panel, collapsed ones included, one line per exploration", async () => {
+it("hands on all findings of the kind shown", async () => {
   const onFix = await renderView()
   select("Select all findings")
   await press("Fix", selection())
-  expect(onFix).toHaveBeenCalledTimes(1)
-  const [message] = onFix.mock.calls[0]
-  expect(message).toContain(`Fix findings [1, 2, 3, 4] of \`${REPORTED}\`.`)
-  expect(message).toContain(`Fix findings [1] of \`${SEARCH}\`.`)
+  await press("Explored 1")
+  select("Select all findings")
+  await press("Fix", selection())
+  expect(onFix.mock.calls[0][0]).toContain(`Fix findings [1, 2, 3, 4] of \`${REPORTED}\`.`)
+  expect(onFix.mock.calls[1][0]).toContain(`Fix findings [1] of \`${SEARCH}\`.`)
 })
 
 it("dismisses one finding with an empty reason once its undo has run out", async () => {
@@ -155,37 +161,41 @@ it("dismisses one finding with an empty reason once its undo has run out", async
 
 it("dismisses a selection with one reason", async () => {
   await renderView()
-  select("Select all speed findings")
+  select("Select all medium findings")
   select("Select finding 2")
   await press("Dismiss", selection())
-  await giveReason("Dismiss 2 findings", "Known")
+  await giveReason("Dismiss 3 findings", "Known")
   await settle(UNDO_MS)
-  expect(client.dismissFindings).toHaveBeenCalledExactlyOnceWith(REPO, [LOCK, EXPLORED].map(refOf), "Known")
+  expect(client.dismissFindings).toHaveBeenCalledExactlyOnceWith(REPO, [LOCK, SLOW, LABEL].map(refOf), "Known")
 })
 
-it("dismisses all of the panel, the collapsed medium ones included, asked once with the number", async () => {
+it("dismisses all that the filters leave, asked once with the number", async () => {
   await renderView()
   select("Select all findings")
   await press("Dismiss", selection())
-  await giveReason("Dismiss 5 findings")
-  expect(screen.queryByRole("button", { name: /^Medium/ })).toBeNull()
+  await giveReason("Dismiss 4 findings")
   await settle(UNDO_MS)
-  expect(client.dismissFindings).toHaveBeenCalledExactlyOnceWith(REPO, ALL_OPEN.map(refOf), "")
+  expect(client.dismissFindings).toHaveBeenCalledExactlyOnceWith(REPO, REPORTED_OPEN.map(refOf), "")
 })
 
-it("sends nothing on undo and brings the findings back, an opened one with its present details", async () => {
+it("leaves out of a selection what a filter hides", async () => {
+  const onFix = await renderView()
+  select("Select all findings")
+  await press("1 Critical")
+  await press("Fix", selection())
+  expect(onFix.mock.calls[0][0]).toContain(`Fix findings [1] of \`${REPORTED}\`.`)
+})
+
+it("sends nothing on undo and brings the findings back", async () => {
   await renderView()
-  await press(/Lock leaks/)
   select("Select all high findings")
   await press("Dismiss", selection())
   await giveReason("Dismiss finding 2")
   expect(screen.queryByText("Lock leaks")).toBeNull()
-  client.readFindingDetails.mockImplementation(async (_repo: string, refs: FindingRef[]) => refs.map((ref) => ({ ...detailsOf(ref), problem: "Now worse." })))
   await press("Undo")
   await settle(REFRESH_MS)
   expect(client.dismissFindings).not.toHaveBeenCalled()
   expect(screen.getByText("Lock leaks")).toBeInTheDocument()
-  expect(screen.getByText("Now worse.")).toBeInTheDocument()
 })
 
 it("reads the panel again after a refused dismissal and shows what is still open, next to why", async () => {
@@ -197,23 +207,22 @@ it("reads the panel again after a refused dismissal and shows what is still open
   })
   select("Select all findings")
   await press("Dismiss", selection())
-  await giveReason("Dismiss 5 findings")
+  await giveReason("Dismiss 4 findings")
   await settle(UNDO_MS)
   expect(screen.getByRole("status")).toHaveTextContent("The exploration is locked")
-  expect(screen.getByText("Twice parsed")).toBeInTheDocument()
   expect(screen.queryByText("Lock leaks")).toBeNull()
-  expect(screen.queryByRole("button", { name: /^Medium/ })).toBeNull()
+  expect(screen.getByRole("button", { name: "Explored 1" })).toBeInTheDocument()
 })
 
 it("keeps a finding selected that moves to another group, and drops one that is no longer open", async () => {
   await renderView()
   select("Select finding 2")
-  select("Select all speed findings")
+  select("Select finding 4")
   open = [{ ...LOCK, impact: "critical" }, SLOW]
   await settle(REFRESH_MS)
   expect(selection().getByText("1 selected")).toBeInTheDocument()
   expect(screen.getByRole("checkbox", { name: "Select finding 2" })).toBeChecked()
-  open = [...open, EXPLORED]
+  open = [...open, LABEL]
   await settle(REFRESH_MS)
   expect(selection().getByText("1 selected")).toBeInTheDocument()
 })
@@ -244,28 +253,65 @@ it("shows why a clean-up was refused and keeps the findings", async () => {
   expect(screen.getByText("Lock leaks")).toBeInTheDocument()
 })
 
-it("reopens a finding the explainer closed, which moves to the open ones and stays unfolded", async () => {
-  const flag = head("7", "Unused flag", { closedReason: "The deploy script reads it." })
-  closed = [flag]
-  await renderView()
-  await press("Closed by the explainer 1")
-  await press(/Unused flag/)
-  client.readFindingDetails.mockImplementation(async (_repo: string, refs: FindingRef[]) => refs.map((ref) => ({ ...detailsOf(ref), problem: "Open again." })))
+it("reopens a finding the explainer closed on its page, which then can be fixed", async () => {
+  closed = [head("7", "Unused flag", { closedReason: "The deploy script reads it." })]
+  frontTab.set("tab-a")
+  const finding = { exploration: REPORTED, id: "finding-7" }
+  const id = showContent({ ...findingsView, kind: "finding" }, { path: findingPath(REPO, { ...finding, closedReason: "The deploy script reads it." }) })
+  render(<><SnapSlot id={id} /><SnapContentLayer /></>, { wrapper: UndoDeleteProvider })
+  await act(() => vi.dynamicImportSettled())
+  await settle()
+  expect(screen.getByText("The deploy script reads it.")).toBeInTheDocument()
   await press("Reopen finding 7")
-  expect(client.reopenFindings).toHaveBeenCalledExactlyOnceWith(REPO, [refOf(flag)])
-  const reported = within(screen.getByRole("list", { name: "Reported findings" }))
-  expect(reported.getByText("Unused flag")).toBeInTheDocument()
-  expect(reported.getByText("Open again.")).toBeInTheDocument()
+  expect(client.reopenFindings).toHaveBeenCalledExactlyOnceWith(REPO, [{ exploration: REPORTED, id: "finding-7" }])
+  expect(screen.getByRole("button", { name: "Fix finding 7" })).toBeInTheDocument()
+  // Stored, so a reload shows it open too, and the overview marks it
+  expect(openViews.get()[0].path).toBe(findingPath(REPO, { ...finding, closedReason: "" }))
+  act(() => closeView(id))
+  frontTab.set(null)
 })
 
-it("reads the panel again after a refused reopening and says why", async () => {
+it("says on the page why a reopening was refused", async () => {
   closed = [head("7", "Unused flag")]
-  await renderView()
-  await press("Closed by the explainer 1")
   client.reopenFindings.mockRejectedValue(new Error("The log is locked"))
-  client.readFindingsPanel.mockClear()
+  render(<FindingPage onReopened={vi.fn()} isShown repo={REPO} exploration={REPORTED} id="finding-7" closedReason="The deploy script reads it." onDismissed={vi.fn()} />, { wrapper: UndoDeleteProvider })
+  await settle()
   await press("Reopen finding 7")
-  expect(client.readFindingsPanel).toHaveBeenCalled()
   expect(screen.getByRole("alert")).toHaveTextContent("The log is locked")
-  expect(screen.getByText("Unused flag")).toBeInTheDocument()
+})
+
+it("closes the page of a dismissed finding, but not the one that took its place meanwhile", async () => {
+  const onDismissed = vi.fn()
+  const page = (id: string) => <FindingPage onReopened={vi.fn()} key={id} isShown repo={REPO} exploration={LOCK.exploration} id={id} closedReason="" onDismissed={onDismissed} />
+  const dismissShown = async () => {
+    await press(/^Dismiss finding/)
+    await press("Dismiss", within(screen.getByRole("textbox", { name: "Reason (optional)" }).closest("form")!))
+  }
+  const { rerender } = render(page(LOCK.id), { wrapper: UndoDeleteProvider })
+  await settle()
+  await dismissShown()
+  rerender(page(SLOW.id))
+  await settle(UNDO_MS)
+  expect(client.dismissFindings).toHaveBeenCalledTimes(1)
+  expect(onDismissed).not.toHaveBeenCalled()
+
+  await dismissShown()
+  await settle(UNDO_MS)
+  expect(client.dismissFindings).toHaveBeenCalledTimes(2)
+  expect(onDismissed).toHaveBeenCalledTimes(1)
+})
+
+it("offers Fix on a page only while a thread of its repository is in front", async () => {
+  const insert = vi.fn()
+  const threadIn = (repo: string) => act(() => frontThread.set({ threadId: "thread-1", repo, insert, openFile: vi.fn() }))
+  act(() => frontThread.set(null))
+  render(<FindingPage onReopened={vi.fn()} isShown repo={REPO} exploration={LOCK.exploration} id={LOCK.id} closedReason="" onDismissed={vi.fn()} />, { wrapper: UndoDeleteProvider })
+  await settle()
+  const fix = () => screen.getByRole("button", { name: /^Fix finding/ })
+  expect(fix()).toBeDisabled()
+  threadIn("/git/another")
+  expect(fix()).toBeDisabled()
+  threadIn(REPO)
+  fireEvent.click(fix())
+  expect(insert).toHaveBeenCalledTimes(1)
 })

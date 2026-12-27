@@ -1,7 +1,7 @@
-/** The Memory window lists topics with their descriptors, opens a topic's facts and writes hand edits as the plugin's edits. */
+/** A memory library lists topics with their descriptors, opens a topic's facts and writes hand edits as the plugin's edits. */
 import { act, renderHook, waitFor } from "@testing-library/react"
-import { beforeEach, expect, it, vi } from "vitest"
-import { useMemoryLibrary, WINDOW_EDIT_REASON } from "@/features/memory/useMemoryLibrary"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { useMemoryLibrary, WINDOW_EDIT_REASON, writeError } from "@/features/memory/useMemoryLibrary"
 import type { TopicEdit, TopicFact, TopicNode } from "@/lib/domain/memory"
 
 const api = vi.hoisted(() => ({
@@ -9,7 +9,7 @@ const api = vi.hoisted(() => ({
   readTopic: vi.fn(),
   editTopics: vi.fn(),
 }))
-vi.mock("@/lib/client/api", () => api)
+const SOURCE = { tree: () => api.topicTree(), read: api.readTopic, edit: api.editTopics }
 const undo = vi.hoisted(() => ({
   schedule: vi.fn((_key: string, _label: string, run: () => Promise<void>) => { void run() }),
   pending: vi.fn<(key: string) => boolean>(() => false),
@@ -23,6 +23,7 @@ const TREE = [node("coding", "How the user codes", 0, [node("coding/python", "Py
 
 beforeEach(() => {
   vi.clearAllMocks()
+  writeError.set(null)
   api.topicTree.mockResolvedValue(TREE)
   api.readTopic.mockResolvedValue({
     path: "coding/python",
@@ -33,9 +34,7 @@ beforeEach(() => {
 })
 
 async function openPython() {
-  const hook = renderHook(() => useMemoryLibrary())
-  await waitFor(() => expect(hook.result.current.tree).not.toBeNull())
-  act(() => hook.result.current.openTopic("coding/python"))
+  const hook = renderHook(() => useMemoryLibrary(SOURCE, "coding/python", true))
   await waitFor(() => expect(hook.result.current.page).not.toBeNull())
   return hook
 }
@@ -51,7 +50,7 @@ it("opens a topic with its facts, newest change first", async () => {
 })
 
 it("writes a new topic as a create edit, shows it at once and reads the tree again", async () => {
-  const { result } = renderHook(() => useMemoryLibrary())
+  const { result } = renderHook(() => useMemoryLibrary(SOURCE, null, true))
   await waitFor(() => expect(result.current.tree).not.toBeNull())
 
   act(() => result.current.createTopic("coding/rust", "Rust habits"))
@@ -68,7 +67,7 @@ it("writes add, update and remove as edits in order, the update expecting the te
 
   act(() => result.current.add("likes pytest"))
   expect(shownFacts(result.current.page)?.[0]).toBe("likes pytest")
-  act(() => result.current.update("a1", "uses uv always"))
+  act(() => result.current.update("a1", "uses uv always", "uses uv"))
   expect(shownFacts(result.current.page)).toContain("uses uv always")
   act(() => result.current.remove("b2"))
   expect(shownFacts(result.current.page)).not.toContain("prefers ruff")
@@ -88,7 +87,7 @@ it("an edit of a fact added meanwhile uses the id its add stored", async () => {
 
   act(() => result.current.add("likes pytest"))
   const localId = result.current.page!.facts[0]!.id
-  act(() => result.current.update(localId, "likes pytest a lot"))
+  act(() => result.current.update(localId, "likes pytest a lot", "likes pytest"))
 
   await waitFor(() => expect(api.editTopics).toHaveBeenCalledTimes(2))
   expect(api.editTopics).toHaveBeenLastCalledWith([
@@ -100,9 +99,23 @@ it("shows a failed edit's message as the window's error", async () => {
   const { result } = await openPython()
   api.editTopics.mockResolvedValueOnce([{ ok: false, code: "conflict", message: "the fact changed meanwhile" }])
 
-  act(() => result.current.update("a1", "uses uv always"))
+  act(() => result.current.update("a1", "uses uv always", "uses uv"))
 
   await waitFor(() => expect(result.current.error).toBe("Could not save memory: the fact changed meanwhile"))
+})
+
+it("shows why an edit was refused also when its topic was left meanwhile, until dismissed", async () => {
+  const { result, unmount } = await openPython()
+  let refuse = (_results: unknown) => {}
+  api.editTopics.mockReturnValueOnce(new Promise((resolve) => { refuse = resolve }))
+  act(() => result.current.update("a1", "uses uv always", "uses uv"))
+  unmount()
+
+  const next = await openPython()
+  await act(async () => refuse([{ ok: false, code: "conflict", message: "the fact changed meanwhile" }]))
+  await waitFor(() => expect(next.result.current.error).toContain("the fact changed meanwhile"))
+  act(() => next.result.current.dismissError())
+  expect(next.result.current.error).toBeNull()
 })
 
 it("a read during the undo window keeps the removed fact hidden", async () => {
@@ -115,4 +128,37 @@ it("a read during the undo window keeps the removed fact hidden", async () => {
 
   await waitFor(() => expect(api.readTopic).toHaveBeenCalledTimes(2))
   await waitFor(() => expect(shownFacts(result.current.page)).toEqual(["uses uv"]))
+})
+
+describe("facts an agent writes meanwhile", () => {
+  const read = (...facts: TopicFact[]) => ({ path: "coding/python", descriptor: "Python habits", facts })
+  const old = fact("a1", "uses uv", "2026-01-01T00:00:00Z")
+  const added = fact("c3", "likes ty", "2026-01-03T00:00:00Z")
+  beforeEach(() => { vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers() })
+  const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+
+  it("show while the topic can be seen, and are not read while it cannot", async () => {
+    const { result, rerender } = renderHook(({ isShown }) => useMemoryLibrary(SOURCE, "coding/python", isShown), { initialProps: { isShown: true } })
+    await pass(0)
+    api.readTopic.mockResolvedValue(read(old, added))
+    await pass(10_000)
+    expect(shownFacts(result.current.page)).toEqual(["likes ty", "uses uv"])
+    rerender({ isShown: false })
+    const reads = api.readTopic.mock.calls.length
+    await pass(60_000)
+    expect(api.readTopic).toHaveBeenCalledTimes(reads)
+  })
+
+  it("do not take back an edit made while they were read", async () => {
+    const { result } = renderHook(() => useMemoryLibrary(SOURCE, "coding/python", true))
+    await pass(0)
+    let answer = (_topic: ReturnType<typeof read>) => {}
+    api.readTopic.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+    await pass(10_000)
+    api.editTopics.mockImplementationOnce(() => new Promise(() => {}))
+    act(() => result.current.update("a1", "uses uv always", "uses uv"))
+    await act(async () => answer(read(old)))
+    expect(shownFacts(result.current.page)).toContain("uses uv always")
+  })
 })

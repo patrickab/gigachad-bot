@@ -3,7 +3,8 @@
 //   or when zooming reaches another level of detail
 // - Zoomed out it shows less in larger type: first title and state, then the state's sign and the title, on a tint where
 //   somebody is needed
-// - The frame around it, with selection and emphasis, is the shared DiagramCard
+// - The frame around it is the shared DiagramCard. In a sidebar, a selection never fills: the selected card has the bright title, those of its chain
+//   a muted one, all others are dimmed
 // - The level shows in the outline alone, readable at every zoom: a plan is the roundest and heaviest, a task square and thin.
 //   The state colours the outline and never changes its shape
 // - An opened plan that is still loading says so in place of its detail, zoomed out of its state; after a failed load the open control loads again
@@ -58,9 +59,9 @@ const LEVEL_CLASS: Record<WorkKind, string> = {
 }
 const BORDER_CLASS: Record<StateTone, string> = {
   done: "",
-  running: "border-ink-muted [--diagram-card-ink:var(--ink-muted)]",
-  review: "border-ink-muted [--diagram-card-ink:var(--ink-muted)]",
-  merging: "border-ink-muted [--diagram-card-ink:var(--ink-muted)]",
+  running: "border-ink-faint",
+  review: "border-ink-faint",
+  merging: "border-ink-faint",
   waiting: "border-dashed border-ink-subtle",
   owner: "border-warning [--diagram-card-ink:var(--warning)]",
   blocked: "border-danger [--diagram-card-ink:var(--danger)]",
@@ -103,7 +104,7 @@ export const PlanGraphCard = memo(function PlanGraphCard({ data: { card, summary
   }
 
   return (
-    <DiagramCard data-plan-graph-card={id} onFocus={handleFocus} kind={isOpen ? "frame" : "card"} selected={isSelected} emphasis={emphasis}
+    <DiagramCard data-plan-graph-card={id} onFocus={handleFocus} kind={isOpen ? "frame" : "card"} emphasis={emphasis === "dimmed" ? "dimmed" : "normal"}
       className={cn(LEVEL_CLASS[node.kind], !isOpen && detail === "minimal" && FAR_FILL_CLASS[issueTone ?? tone], emphasis !== "lit" && BORDER_CLASS[issueTone ?? tone])}>
       {/* React Flow draws no edge without them; where a connection meets the card follows from its route */}
       <Handle type="target" position={Position.Left} isConnectable={false} className="invisible" />
@@ -119,7 +120,7 @@ export const PlanGraphCard = memo(function PlanGraphCard({ data: { card, summary
         )}
         <button type="button" aria-pressed={isSelected} onClick={() => onSelect(id)}
           className={cn(BUTTON_CLASS, "flex min-w-0 flex-1 flex-col overflow-hidden py-2 pr-3 text-left", hasOpenControl ? "pl-0.5" : "pl-3",
-            isOpen && detail !== "full" && "justify-center py-0")}>
+            isOpen && detail !== "full" && "justify-center py-0", emphasis === "lit" && "[&_[data-card-title]]:text-ink-muted", isSelected && "[&_[data-card-title]]:text-ink")}>
           <Content title={shortTitle(node)} summary={summary} isOpen={isOpen} partLoad={partLoad} />
         </button>
       </div>
@@ -173,13 +174,13 @@ function FullContent({ title, summary: { label, tone, issueTone, detail, progres
 
   // What runs in an open card is in sight below its header, a cause deeper down may not be
   if (isOpen) return <>
-    <span className={cn("w-full truncate", titleClass)}>{title}</span>
+    <span data-card-title className={cn("w-full truncate", titleClass)}>{title}</span>
     <span className="mt-auto flex w-full min-w-0 gap-4 leading-4">{state}{isDetailIssue && detailLine}{figuresLine}</span>
   </>
   return (
     <span className="flex h-full w-full min-w-0 flex-col leading-4">
       {state}
-      <span className={cn("mt-1 line-clamp-2 break-words", titleClass)}>{title}</span>
+      <span data-card-title className={cn("mt-1 line-clamp-2 break-words", titleClass)}>{title}</span>
       {/* A title of one line leaves room for a second one here */}
       <span className="my-0.5 min-h-0 flex-1 [container-type:size]">{detailLine}</span>
       {figuresLine}
@@ -226,7 +227,7 @@ function ReducedTitle({ title, tones, isOpen, className, dotClassName }: {
   title: string; tones: readonly StateTone[]; isOpen: boolean; className: string; dotClassName: string
 }) {
   return (
-    <span className={cn("w-full font-medium", isOpen ? "truncate" : "line-clamp-2 break-words", TITLE_CLASS[tones[0]], className)}>
+    <span data-card-title className={cn("w-full font-medium", isOpen ? "truncate" : "line-clamp-2 break-words", TITLE_CLASS[tones[0]], className)}>
       {tones.map((tone) => <StateDot key={tone} tone={tone} className={cn("mr-2 align-[-0.1em]", dotClassName)} />)}
       {title}
     </span>

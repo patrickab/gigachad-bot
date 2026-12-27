@@ -29,7 +29,7 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/factory/AgentWindow.tsx`](AgentWindow.tsx.md)
+- [`src/frontend/features/factory/AgentPage.tsx`](AgentPage.tsx.md)
 - [`src/frontend/features/factory/TaskView.tsx`](TaskView.tsx.md)
 - [`src/frontend/features/mobile/factory/TaskScreen.tsx`](../mobile/factory/TaskScreen.tsx.md)
 

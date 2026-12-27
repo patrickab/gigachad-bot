@@ -8,7 +8,7 @@ Scheduled tasks as their form shows them: the choices of a person ("Weekdays at 
 
 ## Imported by
 
-- [`src/frontend/features/schedules/ScheduleWindow.tsx`](../../features/schedules/ScheduleWindow.tsx.md)
+- [`src/frontend/features/schedules/ScheduledTasks.tsx`](../../features/schedules/ScheduledTasks.tsx.md)
 - [`src/frontend/features/schedules/TaskForm.tsx`](../../features/schedules/TaskForm.tsx.md)
 - [`src/frontend/lib/client/api/schedules.ts`](../client/api/schedules.ts.md)
 
@@ -16,14 +16,14 @@ Scheduled tasks as their form shows them: the choices of a person ("Weekdays at 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ScheduledTask`](#interface-ScheduledTask) | type | ×3 | ×10 |  | `src/frontend/lib/domain/schedules.ts:7` |
+| [`ScheduledTask`](#interface-ScheduledTask) | type | ×3 | ×22 |  | `src/frontend/lib/domain/schedules.ts:7` |
 | [`TaskDefinition`](#interface-TaskDefinition) | type | ×2 | ×3 |  | `src/frontend/lib/domain/schedules.ts:8` |
 | [`TaskRun`](#interface-TaskRun) | type | ×2 | ×3 |  | `src/frontend/lib/domain/schedules.ts:9` |
 | [`Frequency`](#interface-Frequency) | type | ×1 | ×2 |  | `src/frontend/lib/domain/schedules.ts:12` |
 | [`MONTH_DAYS`](#interface-MONTH_DAYS) | constant | ×1 | ×1 | The days every month has: cron skips the months without a 29th, 30th or 31st. | `src/frontend/lib/domain/schedules.ts:39` |
-| [`ScheduleDraft`](#interface-ScheduleDraft) | interface | ×1 | ×3 | What the form holds; only the fields of its `frequency` count. | `src/frontend/lib/domain/schedules.ts:15-29` |
+| [`ScheduleDraft`](#interface-ScheduleDraft) | interface | ×1 | ×4 | What the form holds; only the fields of its `frequency` count. | `src/frontend/lib/domain/schedules.ts:15-29` |
 | [`browserTimezone`](#interface-browserTimezone) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/schedules.ts:43` |
-| [`dayAndTime`](#interface-dayAndTime) | function | ×1 | ×3 | `Today 08:00`, `Tomorrow 08:00`, `Mon 08:00` within six days, else `12 May 08:00`, on this browser's clocks. | `src/frontend/lib/domain/schedules.ts:93-103` |
+| [`dayAndTime`](#interface-dayAndTime) | function | ×1 | ×4 | `Today 08:00`, `Tomorrow 08:00`, `Mon 08:00` within six days, else `12 May 08:00`, on this browser's clocks. | `src/frontend/lib/domain/schedules.ts:93-103` |
 | [`draftOf`](#interface-draftOf) | function | ×1 | ×1 |  | `src/frontend/lib/domain/schedules.ts:56-74` |
 | [`newScheduleDraft`](#interface-newScheduleDraft) | function | ×1 | ×1 |  | `src/frontend/lib/domain/schedules.ts:50-54` |
 | [`scheduleOf`](#interface-scheduleOf) | function | ×1 | ×1 | The schedule a draft stands for, null while a field it needs is empty. | `src/frontend/lib/domain/schedules.ts:77-90` |
@@ -32,7 +32,7 @@ Scheduled tasks as their form shows them: the choices of a person ("Weekdays at 
 
 <a id="interface-ScheduledTask"></a>
 
-**`ScheduledTask`** · `src/frontend/lib/domain/schedules.ts:7` · type · ×3 files · ×10 uses
+**`ScheduledTask`** · `src/frontend/lib/domain/schedules.ts:7` · type · ×3 files · ×22 uses
 
 ```ts
 export type ScheduledTask
@@ -74,7 +74,7 @@ The days every month has: cron skips the months without a 29th, 30th or 31st.
 
 <a id="interface-ScheduleDraft"></a>
 
-**`ScheduleDraft`** · `src/frontend/lib/domain/schedules.ts:15-29` · interface · ×1 files · ×3 uses
+**`ScheduleDraft`** · `src/frontend/lib/domain/schedules.ts:15-29` · interface · ×1 files · ×4 uses
 
 ```ts
 export interface ScheduleDraft
@@ -92,7 +92,7 @@ export const browserTimezone
 
 <a id="interface-dayAndTime"></a>
 
-**`dayAndTime`** · `src/frontend/lib/domain/schedules.ts:93-103` · function · ×1 files · ×3 uses
+**`dayAndTime`** · `src/frontend/lib/domain/schedules.ts:93-103` · function · ×1 files · ×4 uses
 
 ```ts
 export function dayAndTime(iso: string, now: number): string

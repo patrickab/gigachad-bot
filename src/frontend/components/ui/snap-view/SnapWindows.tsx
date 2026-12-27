@@ -13,7 +13,7 @@ import { FloatingPanel } from "@/components/ui/FloatingWindow"
 import { useStore } from "@/hooks/useStore"
 import { capturePointerDrag } from "@/lib/pointer"
 import { cn } from "@/lib/utils"
-import { snapViewKind, type SnapViewKind } from "./defineSnapView"
+import { snapViewKind, type SnapViewKind, viewTabItem } from "./defineSnapView"
 import { freeDrag } from "./detachDrag"
 import { BAR_PX, FRAME_RESIZE_TICKS, VIEW_CARD_CLASS } from "./frame"
 import { DROP_TARGETS, LANDING, landingPlaces, magnetAt, PULL_SPRING, type DropTarget } from "./magnet"
@@ -57,6 +57,7 @@ function SnapWindow({ view, kind, level, onLand, onDragOver }: {
   }, [onDragOver])
   const rect = draft ?? view.rect
 
+  const canFillTab = viewTabItem(kind, view) !== null
   const currentRect = (): SnapRect => {
     // From where the window is shown: a small browser window holds it back from its stored place
     const box = panelRef.current?.getBoundingClientRect()
@@ -94,7 +95,7 @@ function SnapWindow({ view, kind, level, onLand, onDragOver }: {
         last = rectAt(start, dx, dy)
         setDraft(last)
         if (!snaps) return
-        const magnet = magnetAt(last, dx, dy, kind.tabItem !== undefined)
+        const magnet = magnetAt(last, dx, dy, canFillTab)
         target = magnet.target
         if (magnet.pull > 0) setSide(magnet.side)
         pullTo(magnet.pull)
@@ -149,7 +150,7 @@ function SnapWindow({ view, kind, level, onLand, onDragOver }: {
     >
       <div data-find-area className="group/window relative flex min-h-0 flex-1 flex-col" onPointerDownCapture={() => placeView(view.id)}>
         <SnapBar view={view} kind={kind} onPress={(event) => drag(event, "grabbing", movedBy, true)}>
-          {kind.tabItem && <BarButton icon={Maximize2} label="Open as tab" onClick={() => onLand("tab", currentRect())} />}
+          {canFillTab && <BarButton icon={Maximize2} label="Open as tab" onClick={() => onLand("tab", currentRect())} />}
           <BarButton icon={PanelLeft} label="Move to sidebar" onClick={() => onLand("sidebar", currentRect())} />
           <BarButton icon={PanelRight} label="Move to side panel" onClick={() => onLand("panel", currentRect())} />
         </SnapBar>

@@ -350,8 +350,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
           {!(branch && item.onSelect) && (branch ? disclosure : <span className="w-3 shrink-0" />)}
           <span
             data-workspace-highlight={item.type === "element" && item.isActive || selected || undefined}
-            className={cn("flex min-w-0 items-center gap-2 rounded px-1 transition-colors motion-reduce:transition-none",
-              (item.type === "element" && item.isActive || selected) && "bg-surface-elevated/70")}
+            className={cn("flex min-w-0 items-center gap-2 rounded px-1 transition-colors motion-reduce:transition-none", selected && "font-medium text-ink")}
           >
             {item.prefix && <span className="-mr-1 min-w-0 shrink-[2] truncate text-ink-faint">{`${item.prefix} `}</span>}
             <span className={cn("truncate", item.git && GIT_TONE[item.git])}>{item.label}</span>
@@ -419,7 +418,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
             onClick={() => choose(section)}
             {...dropTarget(section)}
             className={cn("relative shrink-0 rounded-md p-1 transition-colors motion-reduce:transition-none",
-              isOpen ? "bg-surface-elevated text-ink" : section.children?.length === 0 ? "text-ink-faint/50 hover:text-ink" : "text-ink-faint hover:text-ink",
+              isOpen ? "text-ink" : section.children?.length === 0 ? "text-ink-faint/50 hover:text-ink" : "text-ink-faint hover:text-ink",
               dragOverId === section.id && "ring-1 ring-ink-muted bg-surface-elevated")}>
             <Icon aria-hidden className="h-3 w-3" />
             {section.signal && <span className="absolute right-0 top-0">{section.signal}</span>}

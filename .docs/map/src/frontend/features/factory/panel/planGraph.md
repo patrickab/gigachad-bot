@@ -13,7 +13,7 @@
 | [`LazyPlanGraph.ts`](planGraph/LazyPlanGraph.ts.md)           | Loads the factory panel's plan graph only when it is first shown, and only in the browser. |
 | [`PlanGraph.tsx`](planGraph/PlanGraph.tsx.md)                 | The plan graph of the factory panel: the drawing of plans, waves and tasks with a details panel for the selected card. |
 | [`PlanGraphCard.tsx`](planGraph/PlanGraphCard.tsx.md)         | Draws one card of the plan graph: a plan, wave or task with its state, title, what goes on in it, progress and figures. |
-| [`PlanGraphDetails.tsx`](planGraph/PlanGraphDetails.tsx.md)   | What the details panel of the plan graph says about the selected card, and what the owner can do there: everything the… |
+| [`PlanGraphDetails.tsx`](planGraph/PlanGraphDetails.tsx.md)   | What the plan graph knows of a node, on the page of its card (../FactoryItemPage): everything the card leaves out in… |
 | [`PlanGraphSurface.tsx`](planGraph/PlanGraphSurface.tsx.md)   | The plan graph's drawing: shows plans left to right, opens them in place, highlights what a selected card depends on. |
 | [`StateDot.tsx`](planGraph/StateDot.tsx.md)                   | The shared state dot in the plan graph's tones, for the card, the toolbar and the details, so that a state has one look. |
 | [`planGraphCrossings.ts`](planGraph/planGraphCrossings.ts.md) | Leads the plan graph's connections through the borders of open cards: a wave can wait for a wave of another plan, while… |
@@ -38,8 +38,17 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`KIND_LABELS`](planGraph/PlanGraphDetails.tsx.md#interface-KIND_LABELS) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx:27` |
 | [`LazyPlanGraph`](planGraph/LazyPlanGraph.ts.md#interface-LazyPlanGraph) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/LazyPlanGraph.ts:7-10` |
-| [`PlanChanges`](planGraph/PlanGraphDetails.tsx.md#interface-PlanChanges) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx:31` |
+| [`PlanGraphDetails`](planGraph/PlanGraphDetails.tsx.md#interface-PlanGraphDetails) | function | ×1 | ×1 | The node's details, most pressing first. | `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx:56-93` |
+| [`nodeFacts`](planGraph/planGraphModel.ts.md#interface-nodeFacts) | function | ×1 | ×1 | The facts of every node of `work`; the figures of a node missing in the graph are unknown. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:269-311` |
+| [`pathTo`](planGraph/planGraphModel.ts.md#interface-pathTo) | function | ×1 | ×1 | The item and all that hold it, the outermost first; empty for an unknown id. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:87-91` |
+
+**`KIND_LABELS`** · `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx:27` · constant · ×1 files · ×1 uses
+
+```tsx
+export const KIND_LABELS: Record<WorkKind, string>
+```
 
 **`LazyPlanGraph`** · `src/frontend/features/factory/panel/planGraph/LazyPlanGraph.ts:7-10` · constant · ×1 files · ×1 uses
 
@@ -47,8 +56,31 @@
 export const LazyPlanGraph
 ```
 
-**`PlanChanges`** · `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx:31` · interface · ×1 files · ×1 uses
+**`PlanGraphDetails`** · `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx:56-93` · function · ×1 files · ×1 uses
 
 ```tsx
-export interface PlanChanges
+export function PlanGraphDetails({
+  work, node, factsById, nowMs, onSelect, renderDecisions, hasTitle = true, unloadedPart = null,
+}: PlanGraphDetailsProps): ReactElement
 ```
+
+The node's details, most pressing first.
+
+**`nodeFacts`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:269-311` · function · ×1 files · ×1 uses
+
+```ts
+export function nodeFacts(
+  work: WorkGraph, graphNodes: readonly BrainstormGraphNode[], decisionsByNodeId: ReadonlyMap<string, readonly DecisionItem[]> = NO_DECISIONS,
+  settledPlans: SettledPlans = NO_SETTLED_PLANS,
+): ReadonlyMap<string, NodeFacts>
+```
+
+The facts of every node of `work`; the figures of a node missing in the graph are unknown.
+
+**`pathTo`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:87-91` · function · ×1 files · ×1 uses
+
+```ts
+export function pathTo<Item extends Nested>(id: string | null, itemById: ReadonlyMap<string, Item>): Item[]
+```
+
+The item and all that hold it, the outermost first; empty for an unknown id.

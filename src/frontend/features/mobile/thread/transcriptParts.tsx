@@ -10,6 +10,7 @@
 // - A tool call's nested calls (contract codemode-calls) list inside its one row, below its output, indented by depth as on the desktop; a codemode call shows
 //   its script as its input
 // - A run of tool calls and thoughts is one row (`StepGroup`): how many, how many failed, and the step under way
+// - Images a tool call returned never hide: they stand below its row, or below the closed or open row of its steps
 // - Touch targets are at least 44 px (`min-h-11`); every fold opens on tap, nothing waits on hover
 "use client"
 
@@ -179,7 +180,7 @@ function NestedCallList({ calls }: { calls: readonly NestedToolCall[] }) {
 export function ToolCallRow({ name, input, output, shortened, isError = false, isRunning = false, images = [], nestedCalls = [] }: ToolCallRowProps) {
   const icon = isRunning ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-label="Running" /> : null
   const script = codemodeScriptOf(name, input)
-  return (
+  const row = (
     <FoldRow label={name} detail={argumentPreview(input)} tone={isError ? "error" : "quiet"} icon={icon}>
       <section aria-label={script === null ? "Input" : "Script"}><pre className={PRE_CLASS}>{script ?? formattedInput(input)}</pre></section>
       {output !== undefined && (
@@ -187,12 +188,12 @@ export function ToolCallRow({ name, input, output, shortened, isError = false, i
           <WholeOutput text={output} shortened={shortened}>
             {(text) => <pre className={cn(PRE_CLASS, isError && "text-danger")}>{text || "(no output)"}</pre>}
           </WholeOutput>
-          <ImageStrip images={images} />
         </section>
       )}
       {nestedCalls.length > 0 && <NestedCallList calls={nestedCalls} />}
     </FoldRow>
   )
+  return images.length === 0 ? row : <div className="flex flex-col gap-2">{row}<ImageStrip images={images} /></div>
 }
 
 type UiPartItem = Extract<ThreadItem, { kind: "uiPart" }>
@@ -264,10 +265,12 @@ function InjectedContextView({ item }: { item: Extract<ThreadItem, { kind: "cont
 export const NOTICE_TONE = { info: "text-ink-subtle", warning: "text-ink-muted", error: "text-danger" } as const
 
 /** One thread item at phone width; `isThreadRunning` marks a tool call without answer as running. */
-export const TranscriptItemView = memo(function TranscriptItemView({ item, isStreaming = false, isThreadRunning = false }: {
+export const TranscriptItemView = memo(function TranscriptItemView({ item, isStreaming = false, isThreadRunning = false, hidesImages = false }: {
   item: ThreadItem
   isStreaming?: boolean
   isThreadRunning?: boolean
+  /** The images of a tool call are shown by the row around it. */
+  hidesImages?: boolean
 }) {
   switch (item.kind) {
     case "user":
@@ -285,7 +288,7 @@ export const TranscriptItemView = memo(function TranscriptItemView({ item, isStr
           shortened={item.result?.shortened}
           isError={item.result?.isError}
           isRunning={!item.result && isThreadRunning}
-          images={item.result?.images}
+          images={hidesImages ? [] : item.result?.images}
           nestedCalls={item.nestedCalls}
         />
       )
@@ -324,20 +327,23 @@ interface StepGroupProps {
 
 /** Consecutive tool calls and thoughts as one row; a single one shows as itself. */
 export const StepGroup = memo(function StepGroup({ steps, isThreadRunning, isLatest }: StepGroupProps) {
-  const views = steps.map((step) => <TranscriptItemView key={step.itemId} item={step} isThreadRunning={isThreadRunning} />)
-  if (steps.length === 1) return views[0]
+  if (steps.length === 1) return <TranscriptItemView item={steps[0]} isThreadRunning={isThreadRunning} />
   const calls = steps.filter((step) => step.kind === "toolCall")
   const failedCount = calls.filter((call) => call.result?.isError).length
   const newest = steps[steps.length - 1]
   const toolNames = [...new Set(calls.map((call) => call.toolName))].join(", ")
   const detail = !isLatest ? toolNames : newest.kind === "toolCall" ? `${newest.toolName} ${argumentPreview(newest.args)}` : "Thinking"
-  return (
+  const images = calls.flatMap((call) => call.result?.images ?? [])
+  const row = (
     <FoldRow
       label={failedCount > 0 ? `${steps.length} steps, ${failedCount} failed` : `${steps.length} steps`}
       detail={detail}
       icon={isLatest ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin motion-reduce:animate-none" aria-label="Running" /> : null}
     >
-      <div className="-ml-4 flex flex-col">{views}</div>
+      <div className="-ml-4 flex flex-col">
+        {steps.map((step) => <TranscriptItemView key={step.itemId} item={step} isThreadRunning={isThreadRunning} hidesImages />)}
+      </div>
     </FoldRow>
   )
+  return images.length === 0 ? row : <div className="flex flex-col gap-2">{row}<ImageStrip images={images} /></div>
 }, hasSameSteps)

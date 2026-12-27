@@ -33,18 +33,21 @@ Facts:
 
 - [`src/frontend/features/factory/panel/BrainstormCards.tsx`](BrainstormCards.tsx.md)
 - [`src/frontend/features/factory/panel/BrainstormDocument.tsx`](BrainstormDocument.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](FactorySidebar.tsx.md)
+- [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](../../pi/factory/ThreadItemPage.tsx.md)
+- [`src/frontend/features/pi/factory/factoryPaths.ts`](../../pi/factory/factoryPaths.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OVERVIEW_TAB`](#interface-OVERVIEW_TAB) | constant | ×3 | ×5 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:10` |
-| [`DocumentTarget`](#interface-DocumentTarget) | interface | ×2 | ×9 | What the panel shows instead of the list: the document of card `documentId` on tab `tab`. | `src/frontend/features/factory/panel/brainstormDocument.ts:14` |
+| [`DocumentTarget`](#interface-DocumentTarget) | interface | ×5 | ×8 | What the panel shows instead of the list: the document of card `documentId` on tab `tab`. | `src/frontend/features/factory/panel/brainstormDocument.ts:14` |
+| [`OVERVIEW_TAB`](#interface-OVERVIEW_TAB) | constant | ×5 | ×10 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:10` |
+| [`DocumentTab`](#interface-DocumentTab) | type | ×4 | ×9 | OVERVIEW_TAB or a specification's record id. | `src/frontend/features/factory/panel/brainstormDocument.ts:12` |
 | [`BrainstormDocument`](#interface-BrainstormDocument) | type | ×1 | ×2 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:30` |
 | [`BuiltOnLine`](#interface-BuiltOnLine) | interface | ×1 | ×1 | A specification of another plan in this plan's chain; planId: the card id of the plan with its plan_name, null when… | `src/frontend/features/factory/panel/brainstormDocument.ts:17` |
 | [`DocumentSectionKey`](#interface-DocumentSectionKey) | type | ×1 | ×3 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:32-34` |
-| [`DocumentTab`](#interface-DocumentTab) | type | ×1 | ×4 | OVERVIEW_TAB or a specification's record id. | `src/frontend/features/factory/panel/brainstormDocument.ts:12` |
 | [`IdeaDocument`](#interface-IdeaDocument) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:29` |
 | [`PlanDocument`](#interface-PlanDocument) | interface | ×1 | ×2 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:19-28` |
 | [`documentHeadings`](#interface-documentHeadings) | function | ×1 | ×1 | The headings of `resolvedTab(document, tab)`; a section without content gets none, except a specification's three text… | `src/frontend/features/factory/panel/brainstormDocument.ts:121-125` |
@@ -52,23 +55,33 @@ Facts:
 | [`resolvedTab`](#interface-resolvedTab) | function | ×1 | ×1 | `tab` when the document has it (a plan's OVERVIEW_TAB or one of its specification ids), else OVERVIEW_TAB. An idea has… | `src/frontend/features/factory/panel/brainstormDocument.ts:77-81` |
 | [`DocumentHeading`](#interface-DocumentHeading) | interface | ×0 | ×0 | One heading of a tab, in page order: `key` names the section and the outline's jump target, `title` its text. | `src/frontend/features/factory/panel/brainstormDocument.ts:36` |
 
-<a id="interface-OVERVIEW_TAB"></a>
-
-**`OVERVIEW_TAB`** · `src/frontend/features/factory/panel/brainstormDocument.ts:10` · constant · ×3 files · ×5 uses
-
-```ts
-export const OVERVIEW_TAB
-```
-
 <a id="interface-DocumentTarget"></a>
 
-**`DocumentTarget`** · `src/frontend/features/factory/panel/brainstormDocument.ts:14` · interface · ×2 files · ×9 uses
+**`DocumentTarget`** · `src/frontend/features/factory/panel/brainstormDocument.ts:14` · interface · ×5 files · ×8 uses
 
 ```ts
 export interface DocumentTarget
 ```
 
 What the panel shows instead of the list: the document of card `documentId` on tab `tab`.
+
+<a id="interface-OVERVIEW_TAB"></a>
+
+**`OVERVIEW_TAB`** · `src/frontend/features/factory/panel/brainstormDocument.ts:10` · constant · ×5 files · ×10 uses
+
+```ts
+export const OVERVIEW_TAB
+```
+
+<a id="interface-DocumentTab"></a>
+
+**`DocumentTab`** · `src/frontend/features/factory/panel/brainstormDocument.ts:12` · type · ×4 files · ×9 uses
+
+```ts
+export type DocumentTab
+```
+
+OVERVIEW_TAB or a specification's record id.
 
 <a id="interface-BrainstormDocument"></a>
 
@@ -95,16 +108,6 @@ A specification of another plan in this plan's chain; planId: the card id of the
 ```ts
 export type DocumentSectionKey
 ```
-
-<a id="interface-DocumentTab"></a>
-
-**`DocumentTab`** · `src/frontend/features/factory/panel/brainstormDocument.ts:12` · type · ×1 files · ×4 uses
-
-```ts
-export type DocumentTab
-```
-
-OVERVIEW_TAB or a specification's record id.
 
 <a id="interface-IdeaDocument"></a>
 

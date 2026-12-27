@@ -1,4 +1,4 @@
-// The factory work of an agent thread, for the Pi tab's factory part (./useThreadFactory) and the phone's thread screen.
+// The factory work of an agent thread, for the Pi tab, the sidebar's factory overview and its analytics (./factory/) and the phone's thread screen.
 // - The factory's origin is the harness's own session id (`summary.harnessSessionId`), the thread id until the harness started. The
 //   thread id is read as well (a brainstorm opened before the start), and for a thread imported from a Pi session that session's
 //   id (its old waves), taken from the session file's name `<timestamp>_<session id>.jsonl`

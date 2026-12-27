@@ -18,7 +18,7 @@ The user's zettelkasten, a folder of notes on the host, through the backend rela
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ZettelkastenEntry`](#interface-ZettelkastenEntry) | type | ×4 | ×13 | A note as the list shows it; `name` identifies it and is what `[[name]]` links to. | `src/frontend/lib/client/api/zettelkasten.ts:6` |
+| [`ZettelkastenEntry`](#interface-ZettelkastenEntry) | type | ×5 | ×11 | A note as the list shows it; `name` identifies it and is what `[[name]]` links to. | `src/frontend/lib/client/api/zettelkasten.ts:6` |
 | [`markZettelkastenNoteRead`](#interface-markZettelkastenNoteRead) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/zettelkasten.ts:19-21` |
 | [`zettelkastenNote`](#interface-zettelkastenNote) | function | ×2 | ×3 |  | `src/frontend/lib/client/api/zettelkasten.ts:15-17` |
 | [`ZettelkastenNote`](#interface-ZettelkastenNote) | type | ×1 | ×1 | A note with its Markdown text. | `src/frontend/lib/client/api/zettelkasten.ts:8` |
@@ -34,7 +34,7 @@ The user's zettelkasten, a folder of notes on the host, through the backend rela
 
 <a id="interface-ZettelkastenEntry"></a>
 
-**`ZettelkastenEntry`** · `src/frontend/lib/client/api/zettelkasten.ts:6` · type · ×4 files · ×13 uses
+**`ZettelkastenEntry`** · `src/frontend/lib/client/api/zettelkasten.ts:6` · type · ×5 files · ×11 uses
 
 ```ts
 export type ZettelkastenEntry

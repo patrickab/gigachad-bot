@@ -1,7 +1,7 @@
 /**
  * The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory, plugin).
  * - Provides the conversation bar's measured fit (`TopBarFitContext`) to the bar's controls and the chat column
- * - Provides the factory agent window's opener (`AgentWindowContext`) and mounts that one window (`AgentWindow`)
+ * - Provides what opens a factory agent's page (`AgentWindowContext`)
  * - Trap: a card bar (its controls cover the column) moves a conversation's surface below the bar; otherwise it runs under the bar
  * - The item's kind alone picks the surface: a `canvas` item its document editor
  * - A canvas runs on under the floating sidebar cards: `useSidebarInsets` alone sets its `left` and `right`, never a style prop
@@ -25,9 +25,10 @@ import { LazyPdfAssistant } from "@/features/editor/pdf/LazyPdfAssistant"
 import { LazyAnnotatedPdfViewer } from "@/features/editor/pdf/LazyAnnotatedPdfViewer"
 import { CanvasCaptureContext } from "@/features/editor/canvas/LazyCanvas"
 import { LazyArchitectureWindow } from "@/features/editor/architecture/LazyArchitectureWindow"
-import { LazyAgentWindow, LazyChangelogView, LazyFactorySurface } from "@/features/factory/LazyFactory"
+import { LazyChangelogView, LazyFactorySurface } from "@/features/factory/LazyFactory"
 import { LazyPluginTab } from "@/features/plugins/LazyPlugin"
 import { AgentWindowContext } from "@/features/factory/panel/agentWindow"
+import { openAgent } from "@/features/factory/snapAgentView"
 import { LazyLatexWorkbench } from "@/features/latex/LazyLatexWorkbench"
 import { LazyFileChat, LazyMarkdownWorkbench, LazyNotebookWorkbench } from "@/features/workbench/LazyWorkbench"
 import { usePreparedWorkbench } from "@/features/workbench/usePreparedWorkbench"
@@ -50,6 +51,8 @@ import type { ChatStore } from "@/features/chat/chatStore"
 import { workbenchKindOf } from "@/lib/domain/workbench"
 import { IconButton } from "@/components/ui/IconButton"
 import { closeView, navigateView, openViews, ownedViewId, PUT_AWAY, returnView } from "@/components/ui/snap-view/openViews"
+import { snapViewKind } from "@/components/ui/snap-view/defineSnapView"
+import { TabView } from "@/components/ui/snap-view/TabView"
 import { useStore } from "@/hooks/useStore"
 import { workbenchView } from "@/features/workbench/snapWorkbenchView"
 import { canvasView, diagramView, documentView } from "@/features/editor/snapViews"
@@ -195,8 +198,6 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
   const [pdfChatOpen, setPdfChatOpen] = useState(false)
   /** How the conversation bar fits against the chat column (collapsed names, or a card), see `TopBarFit`. */
   const [barFit, setBarFit] = useState<TopBarFit>(NO_TOP_BAR_FIT)
-  /** The handle of the factory agent whose window floats over the surface (`AgentWindowContext`). */
-  const [agentHandle, setAgentHandle] = useState<string | null>(null)
   // The workbench's Pi chats need host access, other logins keep the PDF's local assistant
   const hostAccess = useHostAccess()
   // A document opened from an agent's chat has that one beside it already: just opening it attaches nothing
@@ -463,6 +464,15 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
         runsUnderTopBar: false,
         body: <LazyFactorySurface item={shown} />,
       }
+      case "view": {
+        const kind = snapViewKind(shown.view ?? "")
+        return {
+          left: null,
+          right: <>{kind && <TopBarPill><FloatViewButton kind={kind} path={shown.path} title={shown.viewTitle} /></TopBarPill>}{closeFile}{filePanelToggle}</>,
+          runsUnderTopBar: false,
+          body: <TabView item={shown} />,
+        }
+      }
       case "plugin": return {
         left: null,
         right: <><TopBarPill><FloatViewButton kind={pluginView} path={shown.path} title={shown.pluginTitle} /></TopBarPill>{closeFile}{filePanelToggle}</>,
@@ -482,7 +492,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
   useEventListener(bodyRef, "keydown", (event) => { if (isKeystroke(event)) markActivity() }, { active: activityKind === "keystroke", capture: true })
   useEventListener(bodyRef, "beforeinput", markActivity, { active: activityKind === "edit", capture: true })
 
-  return <TopBarFitContext.Provider value={barFit}><AgentWindowContext.Provider value={setAgentHandle}>
+  return <TopBarFitContext.Provider value={barFit}><AgentWindowContext.Provider value={openAgent}>
     <TopBar
       left={<><TopBarTransparent><div className="flex items-center gap-3"><SidebarOpenButton /></div></TopBarTransparent>{surface.left}</>}
       center={surface.center}
@@ -501,6 +511,5 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
     >
       {surface.body}
     </div>
-    {agentHandle && <LazyAgentWindow key={agentHandle} handle={agentHandle} onClose={() => setAgentHandle(null)} />}
   </AgentWindowContext.Provider></TopBarFitContext.Provider>
 }

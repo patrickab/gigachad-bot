@@ -45,6 +45,7 @@ Facts:
 
 - [`src/frontend/features/factory/panel/BrainstormCards.tsx`](BrainstormCards.tsx.md)
 - [`src/frontend/features/factory/panel/DecideInbox.tsx`](DecideInbox.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](FactorySidebar.tsx.md)
 - [`src/frontend/features/factory/panel/UnloadedPlan.tsx`](UnloadedPlan.tsx.md)
 
@@ -52,12 +53,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BrainstormData`](#interface-BrainstormData) | interface | ×3 | ×3 |  | `src/frontend/features/factory/panel/useBrainstorm.ts:19-35` |
-| [`useBrainstorm`](#interface-useBrainstorm) | function | ×1 | ×1 | The brainstorm of `brainstormRef`; null until the first answer and for a null ref. | `src/frontend/features/factory/panel/useBrainstorm.ts:55-103` |
+| [`BrainstormData`](#interface-BrainstormData) | interface | ×3 | ×3 |  | `src/frontend/features/factory/panel/useBrainstorm.ts:19-39` |
+| [`useBrainstorm`](#interface-useBrainstorm) | function | ×2 | ×2 | The brainstorm of `brainstormRef`; null until the first answer and for a null ref. | `src/frontend/features/factory/panel/useBrainstorm.ts:59-109` |
 
 <a id="interface-BrainstormData"></a>
 
-**`BrainstormData`** · `src/frontend/features/factory/panel/useBrainstorm.ts:19-35` · interface · ×3 files · ×3 uses
+**`BrainstormData`** · `src/frontend/features/factory/panel/useBrainstorm.ts:19-39` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface BrainstormData
@@ -65,7 +66,7 @@ export interface BrainstormData
 
 <a id="interface-useBrainstorm"></a>
 
-**`useBrainstorm`** · `src/frontend/features/factory/panel/useBrainstorm.ts:55-103` · function · ×1 files · ×1 uses
+**`useBrainstorm`** · `src/frontend/features/factory/panel/useBrainstorm.ts:59-109` · function · ×2 files · ×2 uses
 
 ```ts
 export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: string | null, isShown = true): BrainstormData

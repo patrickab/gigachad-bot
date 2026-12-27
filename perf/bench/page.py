@@ -363,17 +363,14 @@ def run_desktop(page: Page, sample: Sample) -> None:
 
 
 def open_plans(page: Page) -> None:
-    """Open the plans of the session in front, and leave them so that the next round has to read them anew."""
-    if page.shows('[aria-label="Open file panel"]'):
-        page.click_label("Open file panel")
-    page.click('[role="tab"]', "Factory")
-    page.click('[role="tab"]', "Plans")
+    """Open the plans of the session in front in the sidebar, and close them so that the next round has to read them anew."""
+    page.click_label("factory")
     # The choice between tree and graph comes with the plans, also where the session has none of its own
-    page.wait_for('button', "Graph")
-    page.click("button", "Global")
+    page.wait_for("button", "Graph")
+    if page.shows('[aria-label="Plans of"]'):
+        page.click("button", "Global")
     page.wait_for("[data-plan-graph-card]")
-    # The user's settings keep the tab: the next round reads the plans at its click on them, not while the session opens
-    page.click('[role="tab"]', "Analytics")
+    page.click_label("factory")
 
 
 def run_phone(page: Page, sample: Sample) -> None:

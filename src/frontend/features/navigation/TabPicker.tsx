@@ -154,7 +154,7 @@ export function TabPicker() {
       <Plus aria-hidden className="h-3.5 w-3.5" />
     </button>}
     renderItem={(entry) => <>
-      <SessionCard density="spacious" title={entry.title} mark={<UnreadMark threadId={piThreadOf(entry.tab)} />} at={entry.at || null} now={now}
+      <SessionCard title={entry.title} mark={<UnreadMark threadId={piThreadOf(entry.tab)} />} at={entry.at || null} now={now}
         place={<>
           <span className="min-w-0 truncate">{entry.detail}</span>
           {entry.tab.id === strip.activeTabId && <span className="shrink-0">current</span>}

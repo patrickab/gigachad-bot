@@ -91,12 +91,10 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 - [`src/frontend/features/conversation/composer/`](conversation/composer.md)
 - [`src/frontend/features/conversation/preview/`](conversation/preview.md)
 - [`src/frontend/features/factory/`](factory.md)
-- [`src/frontend/features/factory/panel/`](factory/panel.md)
 - [`src/frontend/features/mobile/files/`](mobile/files.md)
 - [`src/frontend/features/mobile/review/`](mobile/review.md)
 - [`src/frontend/features/mobile/thread/`](mobile/thread.md)
 - [`src/frontend/features/pi/`](pi.md)
-- [`src/frontend/features/pi/findings/`](pi/findings.md)
 - [`src/frontend/features/workbench/`](workbench.md)
 - [`src/frontend/features/zettelkasten/`](zettelkasten.md)
 
@@ -104,28 +102,28 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PinnedPanel`](editor/FilePanel.tsx.md#interface-PinnedPanel) | function | ×7 | ×16 | Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the… | `src/frontend/features/editor/FilePanel.tsx:572-611` |
 | [`useFreePanelFront`](editor/FilePanel.tsx.md#interface-useFreePanelFront) | function | ×6 | ×7 | Expand the panel and take the front from its pinned tab, for a click that opens something there: a `bare` `FilePanel`,… | `src/frontend/features/editor/FilePanel.tsx:153-155` |
 | [`FilePanel`](editor/FilePanel.tsx.md#interface-FilePanel) | function | ×5 | ×10 | Show `children` in the tab's file panel. The header holds the collapse toggle in the panel's top-left corner, then… | `src/frontend/features/editor/FilePanel.tsx:529-560` |
-| [`usePanelTabShown`](editor/FilePanel.tsx.md#interface-usePanelTabShown) | function | ×5 | ×5 | Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content… | `src/frontend/features/editor/FilePanel.tsx:184-187` |
-| [`PanelLauncher`](editor/FilePanel.tsx.md#interface-PanelLauncher) | function | ×4 | ×4 | Keep the tab of pinned panel `id` in the row while mounted. `onOpen` runs on every click, also while the panel is open;… | `src/frontend/features/editor/FilePanel.tsx:614-620` |
+| [`PinnedPanel`](editor/FilePanel.tsx.md#interface-PinnedPanel) | function | ×5 | ×12 | Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the… | `src/frontend/features/editor/FilePanel.tsx:572-611` |
 | [`useOpenFile`](editor/FilePanel.tsx.md#interface-useOpenFile) | function | ×4 | ×4 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:138-140` |
-| [`usePanelView`](editor/FilePanel.tsx.md#interface-usePanelView) | function | ×4 | ×4 | Pinned tab `id` as a view to open and leave again: `show` mounts its `PinnedPanel`, `unmount` takes it away. Without… | `src/frontend/features/editor/FilePanel.tsx:169-181` |
 | [`BranchDiffFile`](editor/diff/branchPatch.ts.md#interface-BranchDiffFile) | interface | ×3 | ×5 | One file of a branch's diff, shaped like a changed file of a root diff. | `src/frontend/features/editor/diff/branchPatch.ts:9-20` |
 | [`NeovimEditor`](editor/NeovimEditor.tsx.md#interface-NeovimEditor) | function | ×3 | ×3 | Show `terminal` here. Keys stop at this element, so app shortcuts never steal them. | `src/frontend/features/editor/NeovimEditor.tsx:358-371` |
 | [`useBranchDiff`](editor/diff/useBranchDiff.ts.md#interface-useBranchDiff) | function | ×3 | ×3 | The files of the diff `read` answers, undefined until the first answer. | `src/frontend/features/editor/diff/useBranchDiff.ts:22-56` |
 | [`useBranchReview`](editor/diff/useBranchDiff.ts.md#interface-useBranchReview) | function | ×3 | ×3 | The review of `files` as the diff views take it: comments kept under `key`, sent to `target`. | `src/frontend/features/editor/diff/useBranchDiff.ts:59-64` |
+| [`usePanelView`](editor/FilePanel.tsx.md#interface-usePanelView) | function | ×3 | ×3 | Pinned tab `id` as a view to open and leave again: `show` mounts its `PinnedPanel`, `unmount` takes it away. Without… | `src/frontend/features/editor/FilePanel.tsx:169-181` |
 | [`InsertVisual`](editor/InsertVisual.tsx.md#interface-InsertVisual) | function | ×2 | ×2 |  | `src/frontend/features/editor/InsertVisual.tsx:37-84` |
 | [`NeovimCommand`](editor/neovimProtocol.ts.md#interface-NeovimCommand) | type | ×2 | ×2 | What the app asks of a running session. | `src/frontend/features/editor/neovimProtocol.ts:4-24` |
+| [`PanelLauncher`](editor/FilePanel.tsx.md#interface-PanelLauncher) | function | ×2 | ×2 | Keep the tab of pinned panel `id` in the row while mounted. `onOpen` runs on every click, also while the panel is open;… | `src/frontend/features/editor/FilePanel.tsx:614-620` |
 | [`canvasView`](editor/snapViews.tsx.md#interface-canvasView) | constant | ×2 | ×3 |  | `src/frontend/features/editor/snapViews.tsx:31-38` |
 | [`loadDiagram`](editor/InsertVisual.tsx.md#interface-loadDiagram) | function | ×2 | ×2 | The Markdown of the saved diagram at `path`. | `src/frontend/features/editor/InsertVisual.tsx:33-35` |
 | [`saveOpenDocument`](editor/openDocuments.ts.md#interface-saveOpenDocument) | function | ×2 | ×2 | Save what the open editors of `path` hold unsaved. False when one could not: the document then has to stay where it is. | `src/frontend/features/editor/openDocuments.ts:22-25` |
 | [`useNeovimTerminal`](editor/NeovimEditor.tsx.md#interface-useNeovimTerminal) | function | ×2 | ×2 | Run one backend Neovim session for `document`, which is its first buffer. | `src/frontend/features/editor/NeovimEditor.tsx:103-349` |
+| [`usePanelTabShown`](editor/FilePanel.tsx.md#interface-usePanelTabShown) | function | ×2 | ×2 | Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content… | `src/frontend/features/editor/FilePanel.tsx:184-187` |
 | [`ARTIFACT_FILL`](editor/useEditorView.ts.md#interface-ARTIFACT_FILL) | constant | ×1 | ×1 | Classes that give a diagram its container's whole height (`PictureFrame`) instead of its size in a chat, below the… | `src/frontend/features/editor/useEditorView.ts:19` |
 | [`BranchDiff`](editor/diff/BranchDiff.tsx.md#interface-BranchDiff) | function | ×1 | ×1 | A branch's changes. `files` come parsed by `parseBranchDiff` (undefined while the first read runs), `root` names the… | `src/frontend/features/editor/diff/BranchDiff.tsx:14-21` |
 | [`CanvasCaptureContext`](editor/canvas/LazyCanvas.ts.md#interface-CanvasCaptureContext) | constant | ×1 | ×2 | Receives every canvas screenshot as a PNG, beside the clipboard copy, e.g. to attach it to the canvas's chat. Here, not… | `src/frontend/features/editor/canvas/LazyCanvas.ts:7` |
 | [`ConsoleEditor`](editor/ConsoleEditor.tsx.md#interface-ConsoleEditor) | function | ×1 | ×1 | Code editor made of a transparent textarea over a Shiki-highlighted backdrop with line numbers. | `src/frontend/features/editor/ConsoleEditor.tsx:42-138` |
-| [`DockedViews`](editor/DockedViews.tsx.md#interface-DockedViews) | function | ×1 | ×1 |  | `src/frontend/features/editor/DockedViews.tsx:29-37` |
+| [`DockedViews`](editor/DockedViews.tsx.md#interface-DockedViews) | function | ×1 | ×1 |  | `src/frontend/features/editor/DockedViews.tsx:32-40` |
 | [`DocumentPicker`](editor/DocumentPicker.tsx.md#interface-DocumentPicker) | function | ×1 | ×1 | Searchable document list scoped to the project or all documents. Left arrow toggles scope. | `src/frontend/features/editor/DocumentPicker.tsx:23-73` |
 | [`Draft`](editor/diff/useReviewSession.ts.md#interface-Draft) | type | ×1 | ×1 | New note when noteId is null, otherwise an existing note. | `src/frontend/features/editor/diff/useReviewSession.ts:17` |
 | [`FilePanelProvider`](editor/FilePanel.tsx.md#interface-FilePanelProvider) | function | ×1 | ×2 | Own one tab's right file panel, which shares the width with the chat. | `src/frontend/features/editor/FilePanel.tsx:209-382` |
@@ -165,32 +163,6 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`useReviewSession`](editor/diff/useReviewSession.ts.md#interface-useReviewSession) | function | ×1 | ×1 | Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard. | `src/frontend/features/editor/diff/useReviewSession.ts:29-81` |
 | [`useWorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-useWorkbenchEditor) | function | ×1 | ×1 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:81-275` |
 
-**`PinnedPanel`** · `src/frontend/features/editor/FilePanel.tsx:572-611` · function · ×7 files · ×16 uses
-
-```tsx
-export function PinnedPanel({ id, label, icon, order, isActive = false, onClose, isHeld = false, detach, revealKey = null, children }: {
-  id: string
-  label: string
-  icon: LucideIcon
-  order: number
-  isActive?: boolean
-  onClose?: () => void
-  isHeld?: boolean
-  detach?: TabDetach
-  revealKey?: string | null
-  children: ReactNode
-})
-```
-
-Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the same card with only its tab.
-
-- Pinned tabs sort by `order`; with `onClose` the tab has a close button
-- Opening a file switches to the file's tab, the pinned tabs stay one click away
-- A new non-null `revealKey` (the newest `/btw` question) shows this tab and expands the panel
-- `isHeld` keeps it in front of what opens by itself, once revealed, picked or pressed. The others also mount again with an old `revealKey`, so a click outside the panel that opens one calls `useFreePanelFront`
-- Unmounted while in front it puts back what it covered
-- `detach` lets the user take the content out, by the header's button or by dragging the tab
-
 **`useFreePanelFront`** · `src/frontend/features/editor/FilePanel.tsx:153-155` · function · ×6 files · ×7 uses
 
 ```tsx
@@ -218,21 +190,31 @@ Show `children` in the tab's file panel. The header holds the collapse toggle in
 - `bare` keeps only the toggle and `actions`, the toggle then closes through `onClose`, for owners with their own reopen control (PDF chat, workbench chat). It may open by itself, so a held tab stays in front: a click that opens it calls `useFreePanelFront`
 - Beside pinned tabs a `bare` one gets the tab row too, with its `actions` in a row below while it shows
 
-**`usePanelTabShown`** · `src/frontend/features/editor/FilePanel.tsx:184-187` · function · ×5 files · ×5 uses
+**`PinnedPanel`** · `src/frontend/features/editor/FilePanel.tsx:572-611` · function · ×5 files · ×12 uses
 
 ```tsx
-export function usePanelTabShown(id: string): boolean
+export function PinnedPanel({ id, label, icon, order, isActive = false, onClose, isHeld = false, detach, revealKey = null, children }: {
+  id: string
+  label: string
+  icon: LucideIcon
+  order: number
+  isActive?: boolean
+  onClose?: () => void
+  isHeld?: boolean
+  detach?: TabDetach
+  revealKey?: string | null
+  children: ReactNode
+})
 ```
 
-Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content asks here before it loads.
+Keep `children` in the tab's file panel as pinned tab `id`, before whatever `FilePanel` shows. Alone it shows in the same card with only its tab.
 
-**`PanelLauncher`** · `src/frontend/features/editor/FilePanel.tsx:614-620` · function · ×4 files · ×4 uses
-
-```tsx
-export function PanelLauncher({ id, label, icon, order, onOpen }: Launcher)
-```
-
-Keep the tab of pinned panel `id` in the row while mounted. `onOpen` runs on every click, also while the panel is open; an open one is shown by the row itself.
+- Pinned tabs sort by `order`; with `onClose` the tab has a close button
+- Opening a file switches to the file's tab, the pinned tabs stay one click away
+- A new non-null `revealKey` (the newest `/btw` question) shows this tab and expands the panel
+- `isHeld` keeps it in front of what opens by itself, once revealed, picked or pressed. The others also mount again with an old `revealKey`, so a click outside the panel that opens one calls `useFreePanelFront`
+- Unmounted while in front it puts back what it covered
+- `detach` lets the user take the content out, by the header's button or by dragging the tab
 
 **`useOpenFile`** · `src/frontend/features/editor/FilePanel.tsx:138-140` · function · ×4 files · ×4 uses
 
@@ -241,14 +223,6 @@ export function useOpenFile(): (path: string, line?: number) => void
 ```
 
 Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim).
-
-**`usePanelView`** · `src/frontend/features/editor/FilePanel.tsx:169-181` · function · ×4 files · ×4 uses
-
-```tsx
-export function usePanelView(id: string, show: () => void, unmount?: () => void): PanelView
-```
-
-Pinned tab `id` as a view to open and leave again: `show` mounts its `PinnedPanel`, `unmount` takes it away. Without `unmount` closing only hides the tab, for one whose content goes on.
 
 **`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:9-20` · interface · ×3 files · ×5 uses
 
@@ -291,6 +265,14 @@ export function useBranchReview(key: string, files: BranchDiffFile[] | undefined
 
 The review of `files` as the diff views take it: comments kept under `key`, sent to `target`.
 
+**`usePanelView`** · `src/frontend/features/editor/FilePanel.tsx:169-181` · function · ×3 files · ×3 uses
+
+```tsx
+export function usePanelView(id: string, show: () => void, unmount?: () => void): PanelView
+```
+
+Pinned tab `id` as a view to open and leave again: `show` mounts its `PinnedPanel`, `unmount` takes it away. Without `unmount` closing only hides the tab, for one whose content goes on.
+
 **`InsertVisual`** · `src/frontend/features/editor/InsertVisual.tsx:37-84` · function · ×2 files · ×2 uses
 
 ```tsx
@@ -304,6 +286,14 @@ export type NeovimCommand
 ```
 
 What the app asks of a running session.
+
+**`PanelLauncher`** · `src/frontend/features/editor/FilePanel.tsx:614-620` · function · ×2 files · ×2 uses
+
+```tsx
+export function PanelLauncher({ id, label, icon, order, onOpen }: Launcher)
+```
+
+Keep the tab of pinned panel `id` in the row while mounted. `onOpen` runs on every click, also while the panel is open; an open one is shown by the row itself.
 
 **`canvasView`** · `src/frontend/features/editor/snapViews.tsx:31-38` · constant · ×2 files · ×3 uses
 
@@ -355,6 +345,14 @@ Run one backend Neovim session for `document`, which is its first buffer.
 - `saveUnsaved(path)` saves that buffer like `:w`. It rejects with the reason when the text was not stored, without a session there is nothing to save
 - App events (`NeovimEvent`) go to their handler in `options.on`
 
+**`usePanelTabShown`** · `src/frontend/features/editor/FilePanel.tsx:184-187` · function · ×2 files · ×2 uses
+
+```tsx
+export function usePanelTabShown(id: string): boolean
+```
+
+Whether pinned tab `id` is the shown one and the panel is not collapsed. A hidden tab stays mounted, so its content asks here before it loads.
+
 **`ARTIFACT_FILL`** · `src/frontend/features/editor/useEditorView.ts:19` · constant · ×1 files · ×1 uses
 
 ```ts
@@ -402,7 +400,7 @@ export function ConsoleEditor({
 
 Code editor made of a transparent textarea over a Shiki-highlighted backdrop with line numbers.
 
-**`DockedViews`** · `src/frontend/features/editor/DockedViews.tsx:29-37` · function · ×1 files · ×1 uses
+**`DockedViews`** · `src/frontend/features/editor/DockedViews.tsx:32-40` · function · ×1 files · ×1 uses
 
 ```tsx
 export function DockedViews()

@@ -54,29 +54,29 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TabStripContext`](#interface-TabStripContext) | constant | ×3 | ×4 |  | `src/frontend/features/navigation/tabs.ts:219` |
-| [`TabStripValue`](#interface-TabStripValue) | interface | ×2 | ×2 | Tab state and actions shared by the top bar's tab picker. | `src/frontend/features/navigation/tabs.ts:202-218` |
+| [`TabStripContext`](#interface-TabStripContext) | constant | ×3 | ×4 |  | `src/frontend/features/navigation/tabs.ts:220` |
+| [`TabStripValue`](#interface-TabStripValue) | interface | ×2 | ×2 | Tab state and actions shared by the top bar's tab picker. | `src/frontend/features/navigation/tabs.ts:203-219` |
 | [`nextTab`](#interface-nextTab) | function | ×2 | ×7 | A fresh chat tab with `config` over the default tab config. | `src/frontend/features/navigation/tabs.ts:13-15` |
-| [`tabShowingItem`](#interface-tabShowingItem) | function | ×2 | ×3 | The tab already showing file, plugin or Pi thread `item`, the active one first: opening it again switches there instead… | `src/frontend/features/navigation/tabs.ts:96-103` |
-| [`TabPeek`](#interface-TabPeek) | interface | ×1 | ×1 | The tab the tab picker previews and the box in its card the tab is scaled into. | `src/frontend/features/navigation/tabs.ts:196-199` |
-| [`filesOfTabs`](#interface-filesOfTabs) | function | ×1 | ×1 | The paths of the files `tabs` hold: a tab holds its file item's file whether or not its editor is open, until the tab… | `src/frontend/features/navigation/tabs.ts:140-146` |
+| [`tabShowingItem`](#interface-tabShowingItem) | function | ×2 | ×3 | The tab already showing file, plugin or Pi thread `item`, the active one first: opening it again switches there instead… | `src/frontend/features/navigation/tabs.ts:96-104` |
+| [`TabPeek`](#interface-TabPeek) | interface | ×1 | ×1 | The tab the tab picker previews and the box in its card the tab is scaled into. | `src/frontend/features/navigation/tabs.ts:197-200` |
+| [`filesOfTabs`](#interface-filesOfTabs) | function | ×1 | ×1 | The paths of the files `tabs` hold: a tab holds its file item's file whether or not its editor is open, until the tab… | `src/frontend/features/navigation/tabs.ts:141-147` |
 | [`opensBesideWorkbench`](#interface-opensBesideWorkbench) | function | ×1 | ×1 | Whether `item` opens in a new tab, not in `active`: an image from a LaTeX workbench tab, so its Neovim session and… | `src/frontend/features/navigation/tabs.ts:78-81` |
-| [`parseSavedTabs`](#interface-parseSavedTabs) | function | ×1 | ×1 | The tabs `raw` (a `JSON.stringify(SavedTabs)`) holds with current config defaults, or null when it holds none or is… | `src/frontend/features/navigation/tabs.ts:118-137` |
+| [`parseSavedTabs`](#interface-parseSavedTabs) | function | ×1 | ×1 | The tabs `raw` (a `JSON.stringify(SavedTabs)`) holds with current config defaults, or null when it holds none or is… | `src/frontend/features/navigation/tabs.ts:119-138` |
 | [`projectOfMovedFile`](#interface-projectOfMovedFile) | function | ×1 | ×1 | The project that stores the file `path`, null for a loose note. A file on disk names none and stays in `currentSlug`. | `src/frontend/features/navigation/tabs.ts:43-46` |
 | [`relocatedTab`](#interface-relocatedTab) | function | ×1 | ×1 | `tab` with its project references moved from `oldSlug` to `newSlug`, or `tab` itself when it has none. A file in the… | `src/frontend/features/navigation/tabs.ts:18-40` |
 | [`renamedTab`](#interface-renamedTab) | function | ×1 | ×1 | `tab` with its file item moved from `oldPath` to `newPath` by a rename or a move, or `tab` itself. Reads the held item,… | `src/frontend/features/navigation/tabs.ts:54-60` |
-| [`tabAfterClosing`](#interface-tabAfterClosing) | function | ×1 | ×1 | Id of the tab that takes over when `id` closes: the one before it, else the new first tab. | `src/frontend/features/navigation/tabs.ts:175-180` |
-| [`tabLabel`](#interface-tabLabel) | function | ×1 | ×1 | Activity description of `tab` for screen readers; a chat shows its latest mode label. | `src/frontend/features/navigation/tabs.ts:190-193` |
-| [`tabLocation`](#interface-tabLocation) | function | ×1 | ×1 | Describe the visible surface, not a background item retained by the tab; `shownName` resolves project display names. | `src/frontend/features/navigation/tabs.ts:183-187` |
-| [`tabsAfterRemoval`](#interface-tabsAfterRemoval) | function | ×1 | ×1 | `tabs` without the ones showing the deleted `path`, and the tab to show: `activeId` while it stays, else the nearest… | `src/frontend/features/navigation/tabs.ts:159-172` |
+| [`tabAfterClosing`](#interface-tabAfterClosing) | function | ×1 | ×1 | Id of the tab that takes over when `id` closes: the one before it, else the new first tab. | `src/frontend/features/navigation/tabs.ts:176-181` |
+| [`tabLabel`](#interface-tabLabel) | function | ×1 | ×1 | Activity description of `tab` for screen readers; a chat shows its latest mode label. | `src/frontend/features/navigation/tabs.ts:191-194` |
+| [`tabLocation`](#interface-tabLocation) | function | ×1 | ×1 | Describe the visible surface, not a background item retained by the tab; `shownName` resolves project display names. | `src/frontend/features/navigation/tabs.ts:184-188` |
+| [`tabsAfterRemoval`](#interface-tabsAfterRemoval) | function | ×1 | ×1 | `tabs` without the ones showing the deleted `path`, and the tab to show: `activeId` while it stays, else the nearest… | `src/frontend/features/navigation/tabs.ts:160-173` |
 | [`texBufferShown`](#interface-texBufferShown) | function | ×1 | ×2 | `tab` showing the file at `path` as another buffer of its workbench item: the editor session, chat and project folder… | `src/frontend/features/navigation/tabs.ts:71-75` |
 | [`texProjectTab`](#interface-texProjectTab) | function | ×1 | ×1 | The tab to show LaTeX file `item` in as another buffer: a workbench tab whose project folder holds it, the active one… | `src/frontend/features/navigation/tabs.ts:63-68` |
-| [`SavedTabs`](#interface-SavedTabs) | interface | ×0 | ×0 | Open tabs saved across a reload of this browser tab. | `src/frontend/features/navigation/tabs.ts:106` |
-| [`showsRemoved`](#interface-showsRemoved) | function | ×0 | ×0 | Whether `tab` shows the deleted `path` (a file or a folder): its file item lies inside it, or it is a workbench of a… | `src/frontend/features/navigation/tabs.ts:149-153` |
+| [`SavedTabs`](#interface-SavedTabs) | interface | ×0 | ×0 | Open tabs saved across a reload of this browser tab. | `src/frontend/features/navigation/tabs.ts:107` |
+| [`showsRemoved`](#interface-showsRemoved) | function | ×0 | ×0 | Whether `tab` shows the deleted `path` (a file or a folder): its file item lies inside it, or it is a workbench of a… | `src/frontend/features/navigation/tabs.ts:150-154` |
 
 <a id="interface-TabStripContext"></a>
 
-**`TabStripContext`** · `src/frontend/features/navigation/tabs.ts:219` · constant · ×3 files · ×4 uses
+**`TabStripContext`** · `src/frontend/features/navigation/tabs.ts:220` · constant · ×3 files · ×4 uses
 
 ```ts
 export const TabStripContext
@@ -84,7 +84,7 @@ export const TabStripContext
 
 <a id="interface-TabStripValue"></a>
 
-**`TabStripValue`** · `src/frontend/features/navigation/tabs.ts:202-218` · interface · ×2 files · ×2 uses
+**`TabStripValue`** · `src/frontend/features/navigation/tabs.ts:203-219` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface TabStripValue
@@ -104,7 +104,7 @@ A fresh chat tab with `config` over the default tab config.
 
 <a id="interface-tabShowingItem"></a>
 
-**`tabShowingItem`** · `src/frontend/features/navigation/tabs.ts:96-103` · function · ×2 files · ×3 uses
+**`tabShowingItem`** · `src/frontend/features/navigation/tabs.ts:96-104` · function · ×2 files · ×3 uses
 
 ```ts
 export function tabShowingItem(tabs: Tab[], item: WorkspaceItem, activeId: string): Tab | undefined
@@ -114,7 +114,7 @@ The tab already showing file, plugin or Pi thread `item`, the active one first: 
 
 <a id="interface-TabPeek"></a>
 
-**`TabPeek`** · `src/frontend/features/navigation/tabs.ts:196-199` · interface · ×1 files · ×1 uses
+**`TabPeek`** · `src/frontend/features/navigation/tabs.ts:197-200` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface TabPeek
@@ -124,7 +124,7 @@ The tab the tab picker previews and the box in its card the tab is scaled into.
 
 <a id="interface-filesOfTabs"></a>
 
-**`filesOfTabs`** · `src/frontend/features/navigation/tabs.ts:140-146` · function · ×1 files · ×1 uses
+**`filesOfTabs`** · `src/frontend/features/navigation/tabs.ts:141-147` · function · ×1 files · ×1 uses
 
 ```ts
 export function filesOfTabs(tabs: readonly Tab[]): Set<string>
@@ -144,7 +144,7 @@ Whether `item` opens in a new tab, not in `active`: an image from a LaTeX workbe
 
 <a id="interface-parseSavedTabs"></a>
 
-**`parseSavedTabs`** · `src/frontend/features/navigation/tabs.ts:118-137` · function · ×1 files · ×1 uses
+**`parseSavedTabs`** · `src/frontend/features/navigation/tabs.ts:119-138` · function · ×1 files · ×1 uses
 
 ```ts
 export function parseSavedTabs(raw: string | null): SavedTabs | null
@@ -183,11 +183,11 @@ export function renamedTab(tab: Tab, oldPath: string, newPath: string): Tab
 `tab` with its file item moved from `oldPath` to `newPath` by a rename or a move, or `tab` itself. Reads the held item, shown or not.
 
 - The item takes the project of `newPath`: editors save by project and file name. The tab takes it too unless its chat covers the item
-- A workbench item keeps its editor session
+- A workbench item keeps its editor session; a view names itself again once it shows
 
 <a id="interface-tabAfterClosing"></a>
 
-**`tabAfterClosing`** · `src/frontend/features/navigation/tabs.ts:175-180` · function · ×1 files · ×1 uses
+**`tabAfterClosing`** · `src/frontend/features/navigation/tabs.ts:176-181` · function · ×1 files · ×1 uses
 
 ```ts
 export function tabAfterClosing(tabs: Tab[], id: string): string
@@ -197,7 +197,7 @@ Id of the tab that takes over when `id` closes: the one before it, else the new 
 
 <a id="interface-tabLabel"></a>
 
-**`tabLabel`** · `src/frontend/features/navigation/tabs.ts:190-193` · function · ×1 files · ×1 uses
+**`tabLabel`** · `src/frontend/features/navigation/tabs.ts:191-194` · function · ×1 files · ×1 uses
 
 ```ts
 export function tabLabel(tab: Tab, modeLabel: string | undefined, shownName: ShownName): string
@@ -207,7 +207,7 @@ Activity description of `tab` for screen readers; a chat shows its latest mode l
 
 <a id="interface-tabLocation"></a>
 
-**`tabLocation`** · `src/frontend/features/navigation/tabs.ts:183-187` · function · ×1 files · ×1 uses
+**`tabLocation`** · `src/frontend/features/navigation/tabs.ts:184-188` · function · ×1 files · ×1 uses
 
 ```ts
 export function tabLocation(tab: Tab, shownName: ShownName)
@@ -217,7 +217,7 @@ Describe the visible surface, not a background item retained by the tab; `shownN
 
 <a id="interface-tabsAfterRemoval"></a>
 
-**`tabsAfterRemoval`** · `src/frontend/features/navigation/tabs.ts:159-172` · function · ×1 files · ×1 uses
+**`tabsAfterRemoval`** · `src/frontend/features/navigation/tabs.ts:160-173` · function · ×1 files · ×1 uses
 
 ```ts
 export function tabsAfterRemoval(tabs: Tab[], path: string, activeId: string, fresh: () => Tab): { tabs: Tab[]; activeId: string }
@@ -248,7 +248,7 @@ The tab to show LaTeX file `item` in as another buffer: a workbench tab whose pr
 
 <a id="interface-SavedTabs"></a>
 
-**`SavedTabs`** · `src/frontend/features/navigation/tabs.ts:106` · interface · ×0 files · ×0 uses
+**`SavedTabs`** · `src/frontend/features/navigation/tabs.ts:107` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface SavedTabs
@@ -258,7 +258,7 @@ Open tabs saved across a reload of this browser tab.
 
 <a id="interface-showsRemoved"></a>
 
-**`showsRemoved`** · `src/frontend/features/navigation/tabs.ts:149-153` · function · ×0 files · ×0 uses
+**`showsRemoved`** · `src/frontend/features/navigation/tabs.ts:150-154` · function · ×0 files · ×0 uses
 
 ```ts
 export function showsRemoved(tab: Tab, path: string): boolean

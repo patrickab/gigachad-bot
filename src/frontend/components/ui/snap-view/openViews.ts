@@ -29,6 +29,8 @@ export interface OpenView extends SnapParams {
   owner?: string
   /** Counts how often it was docked: each time its tab comes to the front. */
   shown?: number
+  /** Opened from an overview and not taken elsewhere since: the next thing opened there replaces it (`showBeside`). */
+  isPreview?: boolean
 }
 
 /** `dockedIn` of the view in the left sidebar. */
@@ -110,7 +112,7 @@ function raise(id: string, change: (view: OpenView) => OpenView) {
 
 /** Show the open view as a window on top, at `rect` or its last place. Returns its id. */
 export function floatView(id: string, rect?: SnapRect): string {
-  raise(id, (view) => ({ ...view, rect: rect ?? view.rect, dockedIn: null }))
+  raise(id, (view) => ({ ...view, rect: rect ?? view.rect, dockedIn: null, isPreview: undefined }))
   return id
 }
 
@@ -123,14 +125,52 @@ export function dockView(id: string, dock: string) {
   update([...others, { ...view, dockedIn: dock, shown: (view.shown ?? 0) + 1 }])
 }
 
+/**
+ * Show a view of `kind` in front in the side panel of tab `tabId`, or as a window for null. Returns its id.
+ *
+ * - One already open comes to the front, a window stays one
+ * - Else it takes the place of the last preview of its kind there, so browsing leaves no pile of tabs
+ */
+export function showBeside(kind: string, params: SnapParams, tabId: string | null): string {
+  const open = findView(kind, params)
+  if (open?.dockedIn === null || (open && tabId === null)) placeView(open.id)
+  else if (open && tabId !== null) dockView(open.id, tabId)
+  if (open) return open.id
+  const preview = openViews.get().find((view) => view.isPreview && view.kind === kind && view.dockedIn === tabId)
+  if (preview && tabId !== null) {
+    raise(preview.id, (view) => ({ ...view, title: undefined, ...params, shown: (view.shown ?? 0) + 1 }))
+    return preview.id
+  }
+  const id = crypto.randomUUID()
+  update([...openViews.get(), { ...params, id, kind, rect: floatingRect(undefined), dockedIn: tabId, shown: 1, isPreview: true }])
+  return id
+}
+
 /** Put the window on top, optionally at a new place. */
 export function placeView(id: string, rect?: SnapRect) {
   if (!rect && openViews.get().at(-1)?.id === id) return
   raise(id, (view) => rect ? { ...view, rect } : view)
 }
 
+/** What acts on a view that fills a tab: it is no open view, the tab holds it. */
+interface TabViewActions { navigate: (params: Partial<SnapParams>) => void; close: () => void }
+const tabViews = new Map<string, TabViewActions>()
+
+/** Id of the view that fills tab `tabId`. */
+export function tabViewId(tabId: string): string {
+  return `tab:${tabId}`
+}
+
+/** Let `navigateView` and `closeView` reach the view that fills a tab until the returned function runs. */
+export function holdTabView(id: string, actions: TabViewActions): () => void {
+  tabViews.set(id, actions)
+  return () => { if (tabViews.get(id) === actions) tabViews.delete(id) }
+}
+
 /** Point the view at something else of its kind; its content stays mounted. */
 export function navigateView(id: string, params: Partial<SnapParams>) {
+  const inTab = tabViews.get(id)
+  if (inTab) return inTab.navigate(params)
   update(openViews.get().map((view) => view.id === id ? { ...view, ...params } : view))
 }
 
@@ -141,6 +181,8 @@ function closing(views: readonly OpenView[], isClosed: (view: OpenView) => boole
 
 /** Close the view's window or panel; what it shows stays. */
 export function closeView(id: string) {
+  const inTab = tabViews.get(id)
+  if (inTab) return inTab.close()
   update(closing(openViews.get(), (view) => view.id === id))
 }
 

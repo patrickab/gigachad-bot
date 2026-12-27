@@ -1,4 +1,4 @@
-// The Analytics tab over the release's `insights` sample and the answers captured from a running factory: scopes,
+// The factory's analytics page over the release's `insights` sample and the answers captured from a running factory: scopes,
 // problem lines, outlier clicks, unknown figures and the placement of the context, runtime, blocker and specification views;
 // and the columns, sorting and cell texts of a wave's agents table.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"

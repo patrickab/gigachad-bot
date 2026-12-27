@@ -5,10 +5,12 @@
 import { useCallback, useState } from "react"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { usePolling } from "@/hooks/usePolling"
+import { useStore } from "@/hooks/useStore"
 import {
   createZettelkastenFolder, deleteZettelkastenFolder, deleteZettelkastenNote, editZettelkastenNote, moveZettelkastenNote, renameZettelkastenFolder,
   zettelkastenFolders, zettelkastenNotes, type ZettelkastenEntry,
 } from "@/lib/client"
+import { createStore } from "@/lib/store"
 import { errorMessage } from "@/lib/utils"
 import { dropDraft } from "./NoteEditor"
 
@@ -16,8 +18,8 @@ const REFRESH_MS = 10_000
 
 const deleteKey = (name: string) => `zettelkasten:${name}`
 
-/** What `read` last answered, read again while shown and when `version` changes; `key` names what it reads. A failure keeps the earlier value of the same key. */
-export function useRefreshed<T>(key: string, read: (signal: AbortSignal) => Promise<T>, version = 0): { value: T | undefined; error: string | null } {
+/** What `read` last answered, read again while `isShown` and when `version` changes; `key` names what it reads. A failure keeps the earlier value of the same key. */
+export function useRefreshed<T>(key: string, read: (signal: AbortSignal) => Promise<T>, isShown: boolean, version = 0): { value: T | undefined; error: string | null } {
   const [held, setHeld] = useState<{ key: string; value?: T; error: string | null }>({ key, error: null })
   usePolling(async (signal) => {
     try {
@@ -26,7 +28,7 @@ export function useRefreshed<T>(key: string, read: (signal: AbortSignal) => Prom
     } catch (cause) {
       if (!signal.aborted) setHeld((earlier) => ({ ...(earlier.key === key ? earlier : {}), key, error: errorMessage(cause, "Could not read the zettelkasten") }))
     }
-  }, { intervalMs: REFRESH_MS, refreshOnFocus: true, restartKey: `${version}:${key}` })
+  }, { intervalMs: REFRESH_MS, active: isShown, refreshOnFocus: true, restartKey: `${version}:${key}` })
   return held.key === key ? { value: held.value, error: held.error } : { value: undefined, error: null }
 }
 
@@ -57,14 +59,18 @@ export interface ZettelkastenLibrary {
   deleteNote: (note: ZettelkastenEntry) => void
 }
 
-/** Every note and folder, and the notes that match `query`: all of them for "". */
-export function useZettelkasten(query: string): ZettelkastenLibrary {
-  const [version, setVersion] = useState(0)
+/** Counts the changes made here, so the overview and an open note show each other's at once. */
+const changeCount = createStore(0)
+const noteChange = () => changeCount.set(changeCount.get() + 1)
+
+/** Every note and folder, and the notes that match `query`: all of them for "". Reads only while `isShown`. */
+export function useZettelkasten(query: string, isShown: boolean): ZettelkastenLibrary {
+  const version = useStore(changeCount)
   const [changeError, setChangeError] = useState<string | null>(null)
   const { schedule, pending } = useUndoDelete()
-  const notes = useRefreshed("notes", (signal) => zettelkastenNotes("", signal), version)
-  const matches = useRefreshed(`matches:${query}`, async (signal) => (query ? zettelkastenNotes(query, signal) : null), version)
-  const folders = useRefreshed("folders", zettelkastenFolders, version)
+  const notes = useRefreshed("notes", (signal) => zettelkastenNotes("", signal), isShown, version)
+  const matches = useRefreshed(`matches:${query}`, async (signal) => (query ? zettelkastenNotes(query, signal) : null), isShown, version)
+  const folders = useRefreshed("folders", zettelkastenFolders, isShown, version)
 
   const change = useCallback(async (run: () => Promise<void>) => {
     try {
@@ -75,7 +81,7 @@ export function useZettelkasten(query: string): ZettelkastenLibrary {
       setChangeError(errorMessage(cause, "Could not change the zettelkasten"))
       return false
     } finally {
-      setVersion((current) => current + 1)
+      noteChange()
     }
   }, [])
 
@@ -93,12 +99,12 @@ export function useZettelkasten(query: string): ZettelkastenLibrary {
     moveNote: (name, folder) => change(() => moveZettelkastenNote(name, folder)),
     editNote: async (name, source, replaced) => {
       await editZettelkastenNote(name, source, replaced)
-      setVersion((current) => current + 1)
+      noteChange()
     },
     deleteNote: ({ name, title }) => schedule(deleteKey(name), title, async () => {
       await deleteZettelkastenNote(name)
       dropDraft(name)
-      setVersion((current) => current + 1)
+      noteChange()
     }),
   }
 }

@@ -1,9 +1,9 @@
-// The Factory sidebar's release indicator: whether the running factory is behind its repository's master, and promoting it.
+// The factory overview's release indicator: whether the running factory is behind its repository's master, and promoting it.
 // - Reads `release.status` of `FACTORY_REPO` once shown and after factory notices of topic `release`, at most every 30 s:
 //   each read starts a factory process
 // - While a promotion runs, its notices are read without that rest, and a slow repeat covers a killed promotion, which
 //   writes nothing
-// - Reads nothing while `isShown` is false: a hidden Factory panel keeps the row mounted, a collapsed one even its width
+// - Reads nothing while `isShown` is false: a hidden overview keeps the row mounted, a collapsed one even its width
 // - `FactoryReleaseRow` wraps the sidebar's tab row: a warm tint and the promote button only while behind or promoting;
 //   otherwise it renders the row exactly as before
 // - The button promotes only when the status says `canPromote`; else its tooltip says why. A refused promotion, a failed

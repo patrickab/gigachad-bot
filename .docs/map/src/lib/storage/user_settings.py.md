@@ -16,8 +16,8 @@ Per-user settings: what follows a user to every device, kept in the `users.setti
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UserSettings`](#interface-UserSettings) | class | ×2 | ×8 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/storage/user_settings.py:75-94` |
-| [`UserSettingsStore`](#interface-UserSettingsStore) | class | ×2 | ×4 | One user's settings. | `src/lib/storage/user_settings.py:110-130` |
+| [`UserSettings`](#interface-UserSettings) | class | ×2 | ×8 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/storage/user_settings.py:75-93` |
+| [`UserSettingsStore`](#interface-UserSettingsStore) | class | ×2 | ×4 | One user's settings. | `src/lib/storage/user_settings.py:109-129` |
 | [`CustomTheme`](#interface-CustomTheme) | class | ×0 | ×0 | The user's own colors; the frontend derives every color from these (`src/frontend/lib/theme/customTheme.ts`). | `src/lib/storage/user_settings.py:63-72` |
 | [`DarkLevels`](#interface-DarkLevels) | class | ×0 | ×0 |  | `src/lib/storage/user_settings.py:53-55` |
 | [`EnabledTools`](#interface-EnabledTools) | class | ×0 | ×0 | The chat tools enabled for new chats, and every tool known when they were saved, so a newly added default tool starts… | `src/lib/storage/user_settings.py:32-36` |
@@ -26,7 +26,7 @@ Per-user settings: what follows a user to every device, kept in the `users.setti
 
 <a id="interface-UserSettings"></a>
 
-**`UserSettings`** · `src/lib/storage/user_settings.py:75-94` · class · ×2 files · ×8 uses
+**`UserSettings`** · `src/lib/storage/user_settings.py:75-93` · class · ×2 files · ×8 uses
 
 ```python
 class UserSettings(BaseModel)
@@ -36,7 +36,7 @@ Every per-user setting; None means unset, the frontend's default applies.
 
 <a id="interface-UserSettingsStore"></a>
 
-**`UserSettingsStore`** · `src/lib/storage/user_settings.py:110-130` · class · ×2 files · ×4 uses
+**`UserSettingsStore`** · `src/lib/storage/user_settings.py:109-129` · class · ×2 files · ×4 uses
 
 ```python
 class UserSettingsStore

@@ -15,7 +15,7 @@
 //   them as one row before the next shown turn; a search revealing a hidden turn opens the folds over it
 // - Pruned context (`PrunedContext.tsx`, `contextPruned` items of any harness): calls a prune summary covers, and the reasoning
 //   of their message, hide while the summary is closed and show boxed while open; "Show in N answers" jumps to the first call
-// - Browser screenshots never hide: closed "Process details" and a collapsed turn show them below their counts, and those of a
+// - Images a tool call returned never hide, whatever the tool: closed "Process details" and a collapsed turn show them below their counts, and those of a
 //   pruned call stay in a pruned box while its summary is closed
 // - Injected context (`InjectedContext.tsx`, `contextInjected` items, e.g. an ended background process): one thin row where it
 //   happened in its turn's answer, never a prompt or a turn of its own. Neighbouring factory notices share one row (`FactoryNoticeRows.tsx`);
@@ -60,6 +60,7 @@ import { FoldRow, foldIndex, foldRows, foldsCovering, hiddenTurns } from "./Fold
 import { FactoryNoticeRows, WaveSummary } from "./FactoryNoticeRows"
 import { InjectedContextRow } from "./InjectedContext"
 import "./MemoryTool"
+import "./ZettelkastenEdit"
 import { OpenFileContext } from "./openFile"
 import { createPrunedStore, PrunedBox, PrunedProvider, prunedIndex, PrunedSummaryRow, usePrunedStates, type PrunedState, type PrunedStore } from "./PrunedContext"
 import "./ShellOutput"
@@ -67,7 +68,7 @@ import "./ThreadWidgets"
 import "./SubagentMessages"
 import "./VideoPreview"
 import { isSilentShellNotice } from "./ShellNotices"
-import { isBrowserTool, piCustomText, PLOT_UI_PART_TOOL } from "@/lib/domain/threads"
+import { piCustomText, PLOT_UI_PART_TOOL } from "@/lib/domain/threads"
 import type { Attachment } from "@/lib/domain/types"
 import { useSmoothText } from "@/hooks/useSmoothText"
 import { resolveLocalFileHref } from "@/lib/fileLinks"
@@ -149,8 +150,9 @@ function isActivity(item: ThreadItem): boolean {
   return item.kind === "reasoning" || (item.kind === "toolCall" && !ALWAYS_VISIBLE_TOOLS.has(item.toolName))
 }
 
-function imageAttachments(images: ThreadImage[], name: string): Attachment[] {
-  return images.map((image, index) => ({ name: `${name}-${index + 1}`, mime: image.mimeType, url: image.url, thumbUrl: image.thumbUrl, active: true }))
+/** Numbered across the whole strip: its images are told apart by their names. */
+function imageAttachments(images: readonly (ThreadImage & { source?: string })[]): Attachment[] {
+  return images.map((image, index) => ({ name: `${image.source ?? "image"}-${index + 1}`, mime: image.mimeType, url: image.url, thumbUrl: image.thumbUrl, active: true }))
 }
 
 /** A thread's tool call as the tool rows read it: Pi's call and run shapes. */
@@ -242,15 +244,17 @@ function assistantMessageKeys(items: readonly ThreadItem[]): Map<string, string>
   return keys
 }
 
-/** The screenshots a browser call returned, none for every other item. */
-function screenshotsOf(item: ThreadItem): ThreadImage[] {
-  return item.kind === "toolCall" && isBrowserTool(item.toolName) ? item.result?.images ?? [] : []
+/** The images a tool call returned, none for every other item. */
+function toolImagesOf(item: ThreadItem): ThreadImage[] {
+  return item.kind === "toolCall" ? item.result?.images ?? [] : []
 }
+
+const isPlotCall = (item: ThreadItem) => item.kind === "toolCall" && toolBaseName(item.toolName) === PLOT_UI_PART_TOOL
 
 /**
  * The agent's view of `items`: a pruned call and the reasoning of its message are left out while their
- * summary is closed; open, they stay and `pruned` names them, so they render boxed. A left out call with browser
- * screenshots stays too, as `isHiddenCall`: only its screenshots show.
+ * summary is closed; open, they stay and `pruned` names them, so they render boxed. A left out call with
+ * images stays too, as `isHiddenCall`: only its images show.
  */
 function usePrunedItems(items: ThreadItem[]): { items: ThreadItem[]; pruned: PrunedItems } {
   const callIds = items.flatMap((item) => (item.kind === "toolCall" ? [item.callId] : []))
@@ -270,7 +274,7 @@ function usePrunedItems(items: ThreadItem[]): { items: ThreadItem[]; pruned: Pru
     const state = item.kind === "reasoning" ? stateByMessage.get(messageKeys.get(item.itemId)!) : undefined
     if (state) pruned.set(item.itemId, state)
   }
-  return { items: items.filter((item) => !isHiddenCall(item, pruned) || screenshotsOf(item).length > 0), pruned }
+  return { items: items.filter((item) => !isHiddenCall(item, pruned) || toolImagesOf(item).length > 0), pruned }
 }
 
 /** The item is pruned and its summary closed. */
@@ -306,11 +310,22 @@ function ItemImages({ attachments }: { attachments: Attachment[] }) {
   return attachments.length > 0 ? <MessageAttachments attachments={attachments} onClick={open} /> : null
 }
 
-/** The browser screenshots of `items` in one strip, those of pruned calls in one box per summary. */
-function Screenshots({ items, pruned }: { items: readonly ThreadItem[]; pruned: PrunedItems }) {
-  const callsBySummary = Map.groupBy(items.filter((item) => screenshotsOf(item).length > 0), (item) => pruned.get(item.itemId)?.summary)
+/** The images `calls` returned in one strip, plot drafts as plots. */
+function CallImages({ calls }: { calls: readonly ThreadItem[] }) {
+  const [plots, others] = [calls.filter(isPlotCall), calls.filter((call) => !isPlotCall(call))]
+  return (
+    <>
+      <ItemImages attachments={imageAttachments(others.flatMap((call) => toolImagesOf(call).map((image) => ({ ...image, source: call.kind === "toolCall" ? call.toolName : undefined }))))} />
+      {plots.flatMap(toolImagesOf).map((image) => <PlotDraft key={image.url} url={image.url} name="plot draft" />)}
+    </>
+  )
+}
+
+/** The tool images of `items` below their fold, those of pruned calls in one box per summary. */
+function ToolImages({ items, pruned }: { items: readonly ThreadItem[]; pruned: PrunedItems }) {
+  const callsBySummary = Map.groupBy(items.filter((item) => toolImagesOf(item).length > 0), (item) => pruned.get(item.itemId)?.summary)
   return [...callsBySummary].map(([summary, calls]) => {
-    const strip = <div className="mb-2"><ItemImages attachments={imageAttachments(calls.flatMap(screenshotsOf), "screenshot")} /></div>
+    const strip = <div className="mb-2"><CallImages calls={calls} /></div>
     if (summary === undefined) return <Fragment key="shown">{strip}</Fragment>
     return <PrunedBox key={summary} callIds={calls.flatMap((call) => pruned.get(call.itemId)?.callId ?? [])}>{strip}</PrunedBox>
   })
@@ -362,9 +377,7 @@ function renderItem(item: ThreadItem, { live, fileLinks, openFile }: ItemContext
       return (
         <Fragment key={item.itemId}>
           {renderToolCall(call, run, row)}
-          {toolBaseName(item.toolName) === PLOT_UI_PART_TOOL
-            ? item.result?.images.map((image) => <PlotDraft key={image.url} url={image.url} name="plot draft" />)
-            : <ItemImages attachments={imageAttachments(item.result?.images ?? [], item.toolName)} />}
+          <CallImages calls={[item]} />
         </Fragment>
       )
     }
@@ -387,7 +400,7 @@ function processCounts(items: ThreadItem[]): { messageCount: number; toolCallCou
   return { messageCount: Math.max(1, items.length - toolCallCount), toolCallCount }
 }
 
-/** The answer: text and browser screenshots stay visible, each run of activity folds into "Process details"; a live turn keeps its last run open. */
+/** The answer: text and tool images stay visible, each run of activity folds into "Process details"; a live turn keeps its last run open. */
 function ThreadAnswer({ items: allItems, context }: { items: ThreadItem[]; context: ItemContext }) {
   const { items, pruned } = usePrunedItems(allItems)
   const render = (item: ThreadItem) => renderItem(item, context)
@@ -412,13 +425,13 @@ function ThreadAnswer({ items: allItems, context }: { items: ThreadItem[]; conte
           key={`activity-${group[0].itemId}`}
           {...processCounts(group)}
           forceOpen={group.some((item) => pruned.has(item.itemId))}
-          folded={<Screenshots items={group} pruned={pruned} />}
+          folded={<ToolImages items={group} pruned={pruned} />}
         >
           {() => renderBoxed(group, pruned, render)}
         </ProcessDetails>,
       )
     }
-    if (hidden.length > 0) rendered.push(<Screenshots key={`screenshots-${hidden[0].itemId}`} items={hidden} pruned={pruned} />)
+    if (hidden.length > 0) rendered.push(<ToolImages key={`images-${hidden[0].itemId}`} items={hidden} pruned={pruned} />)
   }
   for (const item of items) {
     const itemNotices = item.kind === "contextInjected" ? factoryNoticesOf(item) : null
@@ -461,7 +474,7 @@ const ThreadTurnPreview = memo(function ThreadTurnPreview({ turn, fileLinks }: {
   return (
     <TurnPreview tools={[]}>
       {process.length > 0 && <ProcessSummary {...processCounts(process)} />}
-      <Screenshots items={items} pruned={pruned} />
+      <ToolImages items={items} pruned={pruned} />
       {items.flatMap(waveSummariesOf).map((summary, index) => <WaveSummary key={index} {...summary} />)}
       {text && <LaTeXMarkdown content={previewHead(text, PREVIEW_HEAD_CHARS)} fileLinks={fileLinks} />}
     </TurnPreview>
@@ -496,7 +509,7 @@ const ThreadTurnBody = memo(function ThreadTurnBody({ turn, streaming, fileLinks
           {skill && <SkillFold skill={skill} fileLinks={fileLinks} />}
           {(promptText || !skill) && <div className="contents"><LaTeXMarkdown content={promptText} fileLinks={fileLinks} /></div>}
           {prompt.contextLabels.length > 0 && <p className="my-1 text-xs text-ink-faint">{prompt.contextLabels.join(" · ")}</p>}
-          <ItemImages attachments={imageAttachments(prompt.images, "image")} />
+          <ItemImages attachments={imageAttachments(prompt.images)} />
         </TurnQuestion>
       )}
       {items.length > 0 && (

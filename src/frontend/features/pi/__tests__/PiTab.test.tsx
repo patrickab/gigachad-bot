@@ -11,6 +11,8 @@ import { setUserSetting } from "@/lib/settings/userSettings"
 import type { Attachment, ModelsResponse, PiView } from "@/lib/domain/types"
 import { keepLocalFile } from "@/lib/client"
 import { cancelInteraction, startPageRecording } from "@/lib/perf"
+import { openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
+import { frontThread } from "../frontThread"
 import { PiTab, useLaunchHarness, type CarriedDraft } from "../PiTab"
 import { PiWorkspacePicker } from "../PiWorkspacePicker"
 import { ThreadView, type ThreadViewProps } from "../ThreadView"
@@ -692,7 +694,7 @@ describe("PiTab", () => {
     expect(props).toHaveProperty("contextBreakdown", null)
   })
 
-  it("offers the findings, the agent's browser and the preview in the side panel", async () => {
+  it("offers the agent's browser and the preview in the side panel, and names its thread to the sidebar's overviews", async () => {
     const { id, turn, at } = userItem("i1", "turn-1", "")
     const browserCall: TranscriptItem = { id, turn, at, type: "tool_call", callId: "c1", name: "mcp__gigachad__browser", input: {} }
     backend.threads.set("t9", { summary: threadSummary("t9"), items: [browserCall] })
@@ -707,7 +709,12 @@ describe("PiTab", () => {
 
     expect(await screen.findByRole("button", { name: "Panel: Browser" })).toBeInTheDocument()
     expect(await screen.findByRole("button", { name: "Panel: Preview" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Panel: Findings" })).toBeInTheDocument()
+    expect(frontThread.get()).toMatchObject({ threadId: "t9", repo: "/w/repo" })
+    const isFindingsOpen = () => openViews.get().some((view) => view.kind === "findings" && view.dockedIn === SIDEBAR_DOCK)
+    fireEvent.keyDown(document.body, { key: "i" })
+    expect(isFindingsOpen()).toBe(true)
+    fireEvent.keyDown(document.body, { key: "i" })
+    expect(isFindingsOpen()).toBe(false)
   })
 
   it("opens a forked turn's thread in the tab's place", async () => {

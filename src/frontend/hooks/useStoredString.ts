@@ -16,7 +16,7 @@ function subscribe(callback: () => void) {
 }
 
 /** Store `value` under `key` (null removes it) and notify every `useStoredString` reader in this tab. */
-function writeStoredString(key: string, value: string | null): void {
+export function writeStoredString(key: string, value: string | null): void {
   if (value === null) removeStorage(key)
   else writeStorage(key, value)
   window.dispatchEvent(new Event(STORED_STRING_EVENT))

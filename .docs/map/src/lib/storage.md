@@ -86,8 +86,8 @@ The backend and the other packages of the backend's library reach the database t
 | [`PROJECT`](storage/storage_namespace.py.md#interface-PROJECT) | constant | ×2 | ×6 |  | `src/lib/storage/storage_namespace.py:16` |
 | [`PROJECTS_META`](storage/storage_namespace.py.md#interface-PROJECTS_META) | constant | ×2 | ×7 |  | `src/lib/storage/storage_namespace.py:34` |
 | [`PROJECT_JSON`](storage/storage_namespace.py.md#interface-PROJECT_JSON) | constant | ×2 | ×4 |  | `src/lib/storage/storage_namespace.py:31` |
-| [`UserSettings`](storage/user_settings.py.md#interface-UserSettings) | class | ×2 | ×8 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/storage/user_settings.py:75-94` |
-| [`UserSettingsStore`](storage/user_settings.py.md#interface-UserSettingsStore) | class | ×2 | ×4 | One user's settings. | `src/lib/storage/user_settings.py:110-130` |
+| [`UserSettings`](storage/user_settings.py.md#interface-UserSettings) | class | ×2 | ×8 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/storage/user_settings.py:75-93` |
+| [`UserSettingsStore`](storage/user_settings.py.md#interface-UserSettingsStore) | class | ×2 | ×4 | One user's settings. | `src/lib/storage/user_settings.py:109-129` |
 | [`WORKBENCH_CHATS`](storage/storage_namespace.py.md#interface-WORKBENCH_CHATS) | constant | ×2 | ×4 |  | `src/lib/storage/storage_namespace.py:30` |
 | [`architecture_prefix`](storage/storage_namespace.py.md#interface-architecture_prefix) | function | ×2 | ×2 | One LikeC4 workspace per project: its `.c4` sources plus `.likec4/` saved layouts. | `src/lib/storage/storage_namespace.py:90-92` |
 | [`chat_upload_prefix`](storage/storage_namespace.py.md#interface-chat_upload_prefix) | function | ×2 | ×2 | Attachment prefix for a chat, project-scoped when *slug* is given. | `src/lib/storage/storage_namespace.py:95-100` |
@@ -386,7 +386,7 @@ PROJECTS_META
 PROJECT_JSON
 ```
 
-**`UserSettings`** · `src/lib/storage/user_settings.py:75-94` · class · ×2 files · ×8 uses
+**`UserSettings`** · `src/lib/storage/user_settings.py:75-93` · class · ×2 files · ×8 uses
 
 ```python
 class UserSettings(BaseModel)
@@ -394,7 +394,7 @@ class UserSettings(BaseModel)
 
 Every per-user setting; None means unset, the frontend's default applies.
 
-**`UserSettingsStore`** · `src/lib/storage/user_settings.py:110-130` · class · ×2 files · ×4 uses
+**`UserSettingsStore`** · `src/lib/storage/user_settings.py:109-129` · class · ×2 files · ×4 uses
 
 ```python
 class UserSettingsStore

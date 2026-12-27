@@ -25,8 +25,8 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/zettelkasten/Note.tsx`](Note.tsx.md)
 - [`src/frontend/features/zettelkasten/NoteGraph.tsx`](NoteGraph.tsx.md)
-- [`src/frontend/features/zettelkasten/Zettelkasten.tsx`](Zettelkasten.tsx.md)
 
 ## Interfaces
 

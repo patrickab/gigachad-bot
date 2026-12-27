@@ -49,7 +49,7 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/factory/AgentWindow.tsx`](AgentWindow.tsx.md)
+- [`src/frontend/features/factory/AgentPage.tsx`](AgentPage.tsx.md)
 - [`src/frontend/features/factory/FactoryBoard.tsx`](FactoryBoard.tsx.md)
 - [`src/frontend/features/factory/FactorySurface.tsx`](FactorySurface.tsx.md)
 - [`src/frontend/features/factory/NewTaskDialog.tsx`](NewTaskDialog.tsx.md)

@@ -223,13 +223,15 @@ function SpecificationTabs({ document, tab, onSelectTab, idPrefix, panelId }: {
 }
 
 /** The document of an idea or plan on tab `tab`; `actions` and `refusal` belong to its card. */
-export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDismissRefusal, actions, discussion = null, isShown = true }: {
+export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDismissRefusal, actions, belowHeader, discussion = null, isShown = true }: {
   document: BrainstormDocumentModel
   tab: DocumentTab
   onSelectTab: (tab: DocumentTab) => void
   refusal: string | null
   onDismissRefusal: () => void
   actions: OverviewActions
+  /** What is known of the record beside its texts. */
+  belowHeader?: ReactNode
   discussion?: PlanDiscussion | null
   /** Whether the panel is in sight: the cards at its passages hide with it. */
   isShown?: boolean
@@ -258,7 +260,7 @@ export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDism
     </section>
   ))
   return (
-    <article ref={setPage} aria-label={card.title} className="flex min-w-0 flex-col gap-3 px-2 text-[11px] text-ink-muted">
+    <article ref={setPage} aria-label={card.title} className="flex min-w-0 flex-col gap-3 px-4 text-xs text-ink-muted">
       <header className="flex min-w-0 flex-col gap-1">
         <RecordRow entry={recordOf(card)} actions={actions}
           extraButtons={<ParkToggle card={card} actions={actions} />}>
@@ -273,6 +275,7 @@ export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDism
         {refusal !== null && <RefusalNotice refusal={refusal} onDismiss={onDismissRefusal} />}
         {document.kind === "idea" && <RecordTexts entry={{ record: "idea", item: document.card.idea }} actions={actions} />}
       </header>
+      {belowHeader}
       {headings.length > 0 && (
         <nav aria-label="Outline" className="flex min-w-0 flex-wrap gap-x-3 gap-y-0.5">
           {headings.map((heading) => (

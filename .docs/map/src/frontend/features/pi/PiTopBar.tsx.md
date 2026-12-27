@@ -64,7 +64,6 @@ Facts:
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](PiTab.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](ThreadView.tsx.md)
-- [`src/frontend/features/pi/useThreadFactory.tsx`](useThreadFactory.tsx.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../workbench/DocumentChat.tsx.md)
 - [`src/frontend/features/workbench/FileChat.tsx`](../workbench/FileChat.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchChat.tsx`](../workbench/WorkbenchChat.tsx.md)
@@ -76,8 +75,8 @@ Facts:
 | [`PiCatalogProps`](#interface-PiCatalogProps) | type | ×4 | ×7 | The app's model dropdown as chats get it: the user's catalog, its saves, Manage models and default models. | `src/frontend/features/pi/PiTopBar.tsx:57` |
 | [`HarnessChoice`](../settings/ModelDropdown.tsx.md#interface-HarnessChoice) | re-export | ×2 | ×6 | from src/frontend/features/settings/ModelDropdown.tsx | `src/frontend/features/pi/PiTopBar.tsx:19` |
 | [`PiModelControls`](#interface-PiModelControls) | interface | ×2 | ×3 | The session's model and thinking level as a header shows and changes them, with every model Pi offers it… | `src/frontend/features/pi/PiTopBar.tsx:46-54` |
-| [`PiPanelHeader`](#interface-PiPanelHeader) | interface | ×2 | ×2 | What a Pi tab's top bar or a side panel's bar shows: a Pi session's header or an agent thread's, which adds its harness… | `src/frontend/features/pi/PiTopBar.tsx:60-66` |
 | [`PiPanelBar`](#interface-PiPanelBar) | function | ×1 | ×1 | The header of a session or thread in a side panel (a workbench chat), one pill per control like a Pi tab's top bar:… | `src/frontend/features/pi/PiTopBar.tsx:346-359` |
+| [`PiPanelHeader`](#interface-PiPanelHeader) | interface | ×1 | ×1 | What a Pi tab's top bar or a side panel's bar shows: a Pi session's header or an agent thread's, which adds its harness… | `src/frontend/features/pi/PiTopBar.tsx:60-66` |
 | [`PiRepoLabel`](#interface-PiRepoLabel) | function | ×1 | ×1 | The mount a composer runs in, after its state: a `tone` dot, or `mark` (e.g. the session's live dot) when given. | `src/frontend/features/pi/PiTopBar.tsx:324-340` |
 | [`PiThinkingSelector`](#interface-PiThinkingSelector) | function | ×1 | ×1 | The session's thinking level: the model's ladder as a labelled pill, `◐ high`, so it reads like the harness and model… | `src/frontend/features/pi/PiTopBar.tsx:72-75` |
 | [`PiTopBar`](#interface-PiTopBar) | function | ×1 | ×3 | A Pi tab's controls in the tab's top bar, one pill per control: harness, thinking, model, then the context readout at… | `src/frontend/features/pi/PiTopBar.tsx:300-316` |
@@ -115,16 +114,6 @@ export interface PiModelControls
 
 The session's model and thinking level as a header shows and changes them, with every model Pi offers it (`get_available_models`).
 
-<a id="interface-PiPanelHeader"></a>
-
-**`PiPanelHeader`** · `src/frontend/features/pi/PiTopBar.tsx:60-66` · interface · ×2 files · ×2 uses
-
-```tsx
-export interface PiPanelHeader
-```
-
-What a Pi tab's top bar or a side panel's bar shows: a Pi session's header or an agent thread's, which adds its harness choice.
-
 <a id="interface-PiPanelBar"></a>
 
 **`PiPanelBar`** · `src/frontend/features/pi/PiTopBar.tsx:346-359` · function · ×1 files · ×1 uses
@@ -135,6 +124,16 @@ export function PiPanelBar({ header, modelProps, actions }: { header: PiPanelHea
 
 The header of a session or thread in a side panel (a workbench chat), one pill per control like a Pi tab's top bar: live dot, harness
 (a thread's, when it has a choice), thinking, model, then the context readout and `actions`.
+
+<a id="interface-PiPanelHeader"></a>
+
+**`PiPanelHeader`** · `src/frontend/features/pi/PiTopBar.tsx:60-66` · interface · ×1 files · ×1 uses
+
+```tsx
+export interface PiPanelHeader
+```
+
+What a Pi tab's top bar or a side panel's bar shows: a Pi session's header or an agent thread's, which adds its harness choice.
 
 <a id="interface-PiRepoLabel"></a>
 

@@ -1,6 +1,6 @@
 # `src/frontend/components/diagram/DiagramCard.css`
 
-Outlines of a diagram card. In an editable diagram the keyboard focus sits on React Flow's node, the card's parent.
+Selection and keyboard focus of a diagram card. In an editable diagram the keyboard focus sits on React Flow's node,…
 
 ## Directory
 

@@ -1,10 +1,11 @@
 import { useState } from "react"
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
 import { ListChecks } from "lucide-react"
 import { FilePanel, FilePanelProvider, FilePanelSlot, FilePanelToggle, PinnedPanel, useOpenFile, usePanelTabShown, useFreePanelFront } from "@/features/editor/FilePanel"
+import { frontTab, useIsContentShown } from "@/components/ui/snap-view/content"
 import { openSnapView } from "@/components/ui/snap-view/defineSnapView"
-import { dockView, openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
+import { dockView, floatView, openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
 import { SidebarView, useSidebarView } from "@/components/ui/snap-view/SidebarView"
 import { SnapContentLayer } from "@/components/ui/snap-view/SnapContent"
 import { DockedViews } from "../DockedViews"
@@ -159,4 +160,22 @@ it("fills the left sidebar under its bar, one at a time", () => {
   expect(onCollapse).toHaveBeenCalled()
   press("Float canvas")
   expect(screen.getByText("navigation")).toBeInTheDocument()
+})
+
+it("tells its content that it cannot be seen behind another panel tab or in a closed panel", () => {
+  show({ chat: true })
+  dock()
+  act(() => frontTab.set("t1"))
+  const [{ id }] = openViews.get()
+  const { result } = renderHook(() => useIsContentShown(id))
+  expect(result.current).toBe(true)
+  pick("Chat")
+  expect(result.current).toBe(false)
+  pick("ideas")
+  expect(result.current).toBe(true)
+  press("Close file panel")
+  expect(result.current).toBe(false)
+  act(() => floatView(id))
+  expect(result.current).toBe(true)
+  act(() => frontTab.set(null))
 })

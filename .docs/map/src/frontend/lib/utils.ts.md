@@ -46,12 +46,15 @@ Facts:
 - [`src/frontend/components/ui/ConnectionStatus.tsx`](../components/ui/ConnectionStatus.tsx.md)
 - [`src/frontend/components/ui/ContainerCard.tsx`](../components/ui/ContainerCard.tsx.md)
 - [`src/frontend/components/ui/Disclosure.tsx`](../components/ui/Disclosure.tsx.md)
+- [`src/frontend/components/ui/EditorPage.tsx`](../components/ui/EditorPage.tsx.md)
 - [`src/frontend/components/ui/ElevatedContainer.tsx`](../components/ui/ElevatedContainer.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/FindBar.tsx`](../components/ui/FindBar.tsx.md)
 - [`src/frontend/components/ui/FloatingWindow.tsx`](../components/ui/FloatingWindow.tsx.md)
 - [`src/frontend/components/ui/IconButton.tsx`](../components/ui/IconButton.tsx.md)
 - [`src/frontend/components/ui/InlineText.tsx`](../components/ui/InlineText.tsx.md)
+- [`src/frontend/components/ui/Library.tsx`](../components/ui/Library.tsx.md)
+- [`src/frontend/components/ui/ListRow.tsx`](../components/ui/ListRow.tsx.md)
 - [`src/frontend/components/ui/MenuPopover.tsx`](../components/ui/MenuPopover.tsx.md)
 - [`src/frontend/components/ui/ModalBackdrop.tsx`](../components/ui/ModalBackdrop.tsx.md)
 - [`src/frontend/components/ui/PillPopover.tsx`](../components/ui/PillPopover.tsx.md)
@@ -127,7 +130,7 @@ Facts:
 - [`src/frontend/features/editor/useOcrStream.ts`](../features/editor/useOcrStream.ts.md)
 - [`src/frontend/features/editor/usePreviewEdits.ts`](../features/editor/usePreviewEdits.ts.md)
 - [`src/frontend/features/editor/useWorkbenchEditor.ts`](../features/editor/useWorkbenchEditor.ts.md)
-- [`src/frontend/features/factory/AgentWindow.tsx`](../features/factory/AgentWindow.tsx.md)
+- [`src/frontend/features/factory/AgentPage.tsx`](../features/factory/AgentPage.tsx.md)
 - [`src/frontend/features/factory/ChangelogView.tsx`](../features/factory/ChangelogView.tsx.md)
 - [`src/frontend/features/factory/FactoryBoard.tsx`](../features/factory/FactoryBoard.tsx.md)
 - [`src/frontend/features/factory/FactorySettingsDialog.tsx`](../features/factory/FactorySettingsDialog.tsx.md)
@@ -150,7 +153,7 @@ Facts:
 - [`src/frontend/features/factory/panel/PlanTree.tsx`](../features/factory/panel/PlanTree.tsx.md)
 - [`src/frontend/features/factory/panel/UnloadedPlan.tsx`](../features/factory/panel/UnloadedPlan.tsx.md)
 - [`src/frontend/features/factory/panel/WaveAnalytics.tsx`](../features/factory/panel/WaveAnalytics.tsx.md)
-- [`src/frontend/features/factory/panel/planGraph/PlanGraph.tsx`](../features/factory/panel/planGraph/PlanGraph.tsx.md)
+- [`src/frontend/features/factory/panel/cardRuns.ts`](../features/factory/panel/cardRuns.ts.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx`](../features/factory/panel/planGraph/PlanGraphCard.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx`](../features/factory/panel/planGraph/PlanGraphDetails.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraphSurface.tsx`](../features/factory/panel/planGraph/PlanGraphSurface.tsx.md)
@@ -165,7 +168,7 @@ Facts:
 - [`src/frontend/features/latex/useSynctex.ts`](../features/latex/useSynctex.ts.md)
 - [`src/frontend/features/latex/useTexProject.ts`](../features/latex/useTexProject.ts.md)
 - [`src/frontend/features/memory/EditableText.tsx`](../features/memory/EditableText.tsx.md)
-- [`src/frontend/features/memory/Overview.tsx`](../features/memory/Overview.tsx.md)
+- [`src/frontend/features/memory/MemoryLibrary.tsx`](../features/memory/MemoryLibrary.tsx.md)
 - [`src/frontend/features/memory/useMemoryLibrary.ts`](../features/memory/useMemoryLibrary.ts.md)
 - [`src/frontend/features/mobile/MobileComposer.tsx`](../features/mobile/MobileComposer.tsx.md)
 - [`src/frontend/features/mobile/MobileScreen.tsx`](../features/mobile/MobileScreen.tsx.md)
@@ -230,17 +233,15 @@ Facts:
 - [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](../features/pi/ThreadWorkspaceControls.tsx.md)
 - [`src/frontend/features/pi/factoryCard.ts`](../features/pi/factoryCard.ts.md)
 - [`src/frontend/features/pi/factoryView.tsx`](../features/pi/factoryView.tsx.md)
-- [`src/frontend/features/pi/findings/Finding.tsx`](../features/pi/findings/Finding.tsx.md)
 - [`src/frontend/features/pi/findings/FindingActions.tsx`](../features/pi/findings/FindingActions.tsx.md)
-- [`src/frontend/features/pi/findings/FindingSections.tsx`](../features/pi/findings/FindingSections.tsx.md)
+- [`src/frontend/features/pi/findings/FindingPage.tsx`](../features/pi/findings/FindingPage.tsx.md)
+- [`src/frontend/features/pi/findings/FindingsOverview.tsx`](../features/pi/findings/FindingsOverview.tsx.md)
 - [`src/frontend/features/pi/openFile.tsx`](../features/pi/openFile.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
-- [`src/frontend/features/pi/useThreadFactory.tsx`](../features/pi/useThreadFactory.tsx.md)
-- [`src/frontend/features/pi/useThreadFindings.tsx`](../features/pi/useThreadFindings.tsx.md)
 - [`src/frontend/features/pi/useThreadSideQuestion.tsx`](../features/pi/useThreadSideQuestion.tsx.md)
 - [`src/frontend/features/pi/useThreadTurnActions.ts`](../features/pi/useThreadTurnActions.ts.md)
 - [`src/frontend/features/projects/ProjectDashboard.tsx`](../features/projects/ProjectDashboard.tsx.md)
-- [`src/frontend/features/schedules/ScheduleWindow.tsx`](../features/schedules/ScheduleWindow.tsx.md)
+- [`src/frontend/features/schedules/ScheduledTasks.tsx`](../features/schedules/ScheduledTasks.tsx.md)
 - [`src/frontend/features/settings/MachinesWindow.tsx`](../features/settings/MachinesWindow.tsx.md)
 - [`src/frontend/features/settings/ModelDropdown.tsx`](../features/settings/ModelDropdown.tsx.md)
 - [`src/frontend/features/settings/ModelSettingsPanel.tsx`](../features/settings/ModelSettingsPanel.tsx.md)
@@ -275,6 +276,7 @@ Facts:
 - [`src/frontend/features/workbench/Workbench.tsx`](../features/workbench/Workbench.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchFrame.tsx`](../features/workbench/WorkbenchFrame.tsx.md)
 - [`src/frontend/features/workbench/usePreparedWorkbench.ts`](../features/workbench/usePreparedWorkbench.ts.md)
+- [`src/frontend/features/zettelkasten/Note.tsx`](../features/zettelkasten/Note.tsx.md)
 - [`src/frontend/features/zettelkasten/NoteEditor.tsx`](../features/zettelkasten/NoteEditor.tsx.md)
 - [`src/frontend/features/zettelkasten/NoteGraph.tsx`](../features/zettelkasten/NoteGraph.tsx.md)
 - [`src/frontend/features/zettelkasten/Zettelkasten.tsx`](../features/zettelkasten/Zettelkasten.tsx.md)
@@ -298,14 +300,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×148 | ×426 |  | `src/frontend/lib/utils.ts:8-10` |
-| [`errorMessage`](#interface-errorMessage) | function | ×64 | ×92 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:34-36` |
-| [`describeError`](#interface-describeError) | function | ×54 | ×70 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:29-31` |
+| [`cn`](#interface-cn) | function | ×151 | ×436 |  | `src/frontend/lib/utils.ts:8-10` |
+| [`errorMessage`](#interface-errorMessage) | function | ×64 | ×90 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:34-36` |
+| [`describeError`](#interface-describeError) | function | ×52 | ×68 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:29-31` |
 | [`isRecord`](#interface-isRecord) | function | ×18 | ×57 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:80-82` |
 | [`isModKey`](#interface-isModKey) | function | ×17 | ×17 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:46-48` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×8 | ×8 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:39-43` |
 | [`isTerminalKeyEvent`](#interface-isTerminalKeyEvent) | function | ×8 | ×8 | True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. | `src/frontend/lib/utils.ts:24-26` |
-| [`compactElapsed`](#interface-compactElapsed) | function | ×4 | ×5 | Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d". | `src/frontend/lib/utils.ts:56-62` |
+| [`compactElapsed`](#interface-compactElapsed) | function | ×5 | ×6 | Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d". | `src/frontend/lib/utils.ts:56-62` |
 | [`blobToDataUrl`](#interface-blobToDataUrl) | function | ×3 | ×3 | Read `blob` as a `data:` URL. | `src/frontend/lib/utils.ts:85-92` |
 | [`formatCount`](#interface-formatCount) | function | ×3 | ×13 | `950`, `11.5k`, `388k`, `1.05M`: three significant digits at most. | `src/frontend/lib/utils.ts:65-70` |
 | [`isAltOnly`](#interface-isAltOnly) | function | ×3 | ×4 | True when Alt is the only modifier held, the modifier of the shell's shortcuts (Alt+T, Alt+A). | `src/frontend/lib/utils.ts:51-53` |
@@ -315,7 +317,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×148 files · ×426 uses
+**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×151 files · ×436 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -323,7 +325,7 @@ export function cn(...inputs: ClassValue[])
 
 <a id="interface-errorMessage"></a>
 
-**`errorMessage`** · `src/frontend/lib/utils.ts:34-36` · function · ×64 files · ×92 uses
+**`errorMessage`** · `src/frontend/lib/utils.ts:34-36` · function · ×64 files · ×90 uses
 
 ```ts
 export function errorMessage(cause: unknown, fallback: string): string
@@ -333,7 +335,7 @@ Message of `cause` when it is an `Error` with a non-empty message, else `fallbac
 
 <a id="interface-describeError"></a>
 
-**`describeError`** · `src/frontend/lib/utils.ts:29-31` · function · ×54 files · ×70 uses
+**`describeError`** · `src/frontend/lib/utils.ts:29-31` · function · ×52 files · ×68 uses
 
 ```ts
 export function describeError(error: unknown): string
@@ -383,7 +385,7 @@ True for key events typed into a terminal (`data-terminal`: Neovim, the shell), 
 
 <a id="interface-compactElapsed"></a>
 
-**`compactElapsed`** · `src/frontend/lib/utils.ts:56-62` · function · ×4 files · ×5 uses
+**`compactElapsed`** · `src/frontend/lib/utils.ts:56-62` · function · ×5 files · ×6 uses
 
 ```ts
 export function compactElapsed(thenMs: number, nowMs: number): string

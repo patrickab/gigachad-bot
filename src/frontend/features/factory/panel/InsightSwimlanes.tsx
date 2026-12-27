@@ -1,9 +1,9 @@
-// Swimlanes of one wave's agents on a shared time axis, grouped by role, for the Analytics tab's "Where the time went".
+// Swimlanes of one wave's agents on a shared time axis, grouped by role, for the analytics page's "Where the time went".
 // - Each lane is a bar from `startMs` to `endMs`, ms since the wave began (the `insights` answer's lanes); the axis runs from
 //   the wave's start to the latest lane end
 // - `endMs` null: the time at work is unknown, the lane is a tick at its start and its figure reads "unknown"
 // - Lanes keep the answer's order; roles appear in the order of their first lane
-// - A lane opens its agent window (./agentWindow) when a window host exists, else it is inert
+// - A lane opens its agent page (./agentWindow) when a window host exists, else it is inert
 // - The answer records no gate runs per wave: the gate lane reads "not recorded"
 // - Own drawing in ink tones (contract insights-ui)
 "use client"

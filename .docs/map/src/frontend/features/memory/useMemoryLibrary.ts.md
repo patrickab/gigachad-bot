@@ -35,51 +35,67 @@ Facts:
 
 - [`src/frontend/contexts/UndoDeleteContext.tsx`](../../contexts/UndoDeleteContext.tsx.md)
 - [`src/frontend/features/memory/memoryUtils.ts`](memoryUtils.ts.md)
-- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+- [`src/frontend/features/memory/snapMemoryView.tsx`](snapMemoryView.tsx.md)
+- [`src/frontend/hooks/useIsMounted.ts`](../../hooks/useIsMounted.ts.md)
+- [`src/frontend/hooks/usePolling.ts`](../../hooks/usePolling.ts.md)
+- [`src/frontend/hooks/useStore.ts`](../../hooks/useStore.ts.md)
 - [`src/frontend/lib/domain/memory.ts`](../../lib/domain/memory.ts.md)
+- [`src/frontend/lib/store.ts`](../../lib/store.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
-- [`src/frontend/features/memory/MemoryWindow.tsx`](MemoryWindow.tsx.md)
+- [`src/frontend/features/memory/MemoryLibrary.tsx`](MemoryLibrary.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useMemoryLibrary`](#interface-useMemoryLibrary) | function | ×1 | ×1 | The topic tree and the open topic, with hand edits. | `src/frontend/features/memory/useMemoryLibrary.ts:29-157` |
-| [`MemoryPage`](#interface-MemoryPage) | type | ×0 | ×0 |  | `src/frontend/features/memory/useMemoryLibrary.ts:17` |
-| [`WINDOW_EDIT_REASON`](#interface-WINDOW_EDIT_REASON) | constant | ×0 | ×0 | The `why` every hand edit records: the plugin keeps it with the change. | `src/frontend/features/memory/useMemoryLibrary.ts:13` |
-
-<a id="interface-useMemoryLibrary"></a>
-
-**`useMemoryLibrary`** · `src/frontend/features/memory/useMemoryLibrary.ts:29-157` · function · ×1 files · ×1 uses
-
-```ts
-export function useMemoryLibrary()
-```
-
-The topic tree and the open topic, with hand edits.
-
-- Edits show at once and are written in order, one batch at a time; once no write is pending the open topic, or the
-  tree when none is open, is read again
-- A removal waits out the undo window, undo brings the fact back; a read meanwhile keeps the fact hidden
-- A failed edit (e.g. a `conflict` with a change made elsewhere) shows its message as the window's error
+| [`MemoryPage`](#interface-MemoryPage) | type | ×1 | ×1 |  | `src/frontend/features/memory/useMemoryLibrary.ts:24` |
+| [`useMemoryLibrary`](#interface-useMemoryLibrary) | function | ×1 | ×3 | The page of `topic`, or the topic tree for null, with hand edits. A component shows one topic for its life. | `src/frontend/features/memory/useMemoryLibrary.ts:43-150` |
+| [`WINDOW_EDIT_REASON`](#interface-WINDOW_EDIT_REASON) | constant | ×0 | ×0 | The `why` every hand edit records: the plugin keeps it with the change. | `src/frontend/features/memory/useMemoryLibrary.ts:17` |
+| [`writeError`](#interface-writeError) | constant | ×0 | ×0 | Why the last write failed, until dismissed. Outlives the page: leaving a topic is what commits an edit in it. | `src/frontend/features/memory/useMemoryLibrary.ts:32` |
 
 <a id="interface-MemoryPage"></a>
 
-**`MemoryPage`** · `src/frontend/features/memory/useMemoryLibrary.ts:17` · type · ×0 files · ×0 uses
+**`MemoryPage`** · `src/frontend/features/memory/useMemoryLibrary.ts:24` · type · ×1 files · ×1 uses
 
 ```ts
 export type MemoryPage
 ```
 
+<a id="interface-useMemoryLibrary"></a>
+
+**`useMemoryLibrary`** · `src/frontend/features/memory/useMemoryLibrary.ts:43-150` · function · ×1 files · ×3 uses
+
+```ts
+export function useMemoryLibrary(source: MemoryStoreSource, topic: string | null, isShown: boolean)
+```
+
+The page of `topic`, or the topic tree for null, with hand edits. A component shows one topic for its life.
+
+- Read again every few seconds while `isShown`, as agents write too
+- Edits show at once and are written in order, one batch at a time; once no write is pending every
+  open library is read again
+- A removal waits out the undo window, undo brings the fact back; a read meanwhile keeps the fact hidden
+- A failed edit (e.g. a `conflict` with a change made elsewhere) shows its message in every open library, also once its topic was left
+
 <a id="interface-WINDOW_EDIT_REASON"></a>
 
-**`WINDOW_EDIT_REASON`** · `src/frontend/features/memory/useMemoryLibrary.ts:13` · constant · ×0 files · ×0 uses
+**`WINDOW_EDIT_REASON`** · `src/frontend/features/memory/useMemoryLibrary.ts:17` · constant · ×0 files · ×0 uses
 
 ```ts
 export const WINDOW_EDIT_REASON
 ```
 
 The `why` every hand edit records: the plugin keeps it with the change.
+
+<a id="interface-writeError"></a>
+
+**`writeError`** · `src/frontend/features/memory/useMemoryLibrary.ts:32` · constant · ×0 files · ×0 uses
+
+```ts
+export const writeError
+```
+
+Why the last write failed, until dismissed. Outlives the page: leaving a topic is what commits an edit in it.

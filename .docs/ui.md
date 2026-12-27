@@ -12,6 +12,9 @@ Clean, calm UI that lets the user focus on the content (chat, document, canvas).
 - **Stable**: adding a control must not shift or resize existing ones.
 - **Shared primitives**: reuse the components in `src/frontend/components/ui/` before writing custom markup. Extend a primitive if it falls short, rather than forking a one-off.
 - **Main actions**: the button of a main action wears `button-primary` (`app/globals.css`). No button is filled with `bg-ink`: on a dark theme that is a white button on a dark background.
+- **Selection**: never a white or light border, ring or outline.
+  - In a sidebar the open entry and a chosen option only have the brighter text (`text-ink`), all others are muted; the background never changes (`entryTitleClass` in `components/ui/ListRow.tsx`).
+  - Elsewhere a soft fill (`bg-hover-strong` on a card).
 - **Focus**: quiet, never an `ink` or `ink-muted` outline or border, which reads as a white border on a dark theme.
   - The keyboard ring is defined once (`:focus-visible` in `app/globals.css`): a control never gives it a color and adds no outline class, only an offset or a 2px width where it needs one.
   - A text field shows focus by its caret, at most with a `divider-strong` border, so a resting border is weaker (`divider`). A row of a list shows it by a soft fill, like its hover.
@@ -24,9 +27,12 @@ Clean, calm UI that lets the user focus on the content (chat, document, canvas).
   - A small pop-up is a `FloatingWindow` too: variant `dialog` for a question or a few fields, `form` for a wider one. A yes/no question is `ConfirmDialog`.
 - **Sidebars**: every sidebar is a `SidePanel` with a `SidePanelScroll` for its scrolling content. No hand-rolled `<aside>` panels.
   - One surface; sections are parted by the thin line (`SIDEBAR_LINE_CLASS`), which also cuts scrolling content. No fades.
+  - What the left sidebar's head opens (memory, zettelkasten, factory, scheduled tasks, findings) is a sidebar tool: it fills the sidebar, its lit button closes it, and it can be taken out as a window (`components/ui/snap-view/README.md`).
+  - Its entries are one of three: a line (`ListRow`: state dot, title, details, icon buttons) by default, a card headed by such a line (`StatusCard`) when more belongs below it, a `LibraryCard` when the entry needs a summary to be recognized: larger title, a summary of up to four lines, a quiet last line, no box and no line, only generous space between two entries.
+  - An entry edited in place opens as an `EditorPage`: title, one line per property, content, without boxes around the fields.
   - What the right sidebar can open is a tab in its row, there before it is opened (`PanelLauncher`).
   - Closing a pinned tab there, by any button or key, leaves the sidebar as it was before the tab came to the front; a file opened from a link does not (`PinnedPanel` does it; open and toggle through `usePanelView`). A view that also fills the left sidebar closes on both sides at once.
-  - A view with a navigation of its own (the diff's changed files) takes over the left sidebar while it shows (`components/ui/SidebarTakeover.tsx`), instead of a second list beside it. An arrow leads back to the app's navigation, and the user's open or shut sidebar returns with it.
+  - A view with a navigation of its own (the diff's changed files) takes over the left sidebar while it shows (`components/ui/SidebarTakeover.tsx`), instead of a second list beside it. Its bar has a way back to the navigation.
 - **Accessible**: icon-only buttons have an `aria-label`. Keyboard focus is always visible.
 
 ## Hints

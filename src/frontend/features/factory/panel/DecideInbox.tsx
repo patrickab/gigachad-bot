@@ -1,4 +1,4 @@
-// The Factory sidebar's Decide inbox: one collapsed row per item that waits on the owner (model ./decideInbox), expanding to the
+// The factory overview's Decide inbox: one collapsed row per item that waits on the owner (model ./decideInbox), expanding to the
 // full text as markdown and the control that answers it.
 // - A row: kind marker, one-line title, what it belongs to, how long it waits; its button toggles it, the caller holds which is open
 //   so a card's link (`onShowDecision` of ./BrainstormCards) can open and reveal it (`data-decision-id` marks the row)
@@ -19,7 +19,7 @@ import { useNowMs } from "@/hooks/useNowMs"
 import { answerAsk } from "@/lib/client"
 import type { Ask, AskAnswerChoice } from "@/lib/domain/decisions"
 import { cn, describeError } from "@/lib/utils"
-import { AnswerField, answerQuestion } from "./BrainstormCards"
+import { AnswerField, answerQuestion, READ_ONLY_HINT } from "./BrainstormCards"
 import { ageLabel, answerOptions, recommendedIndex, type DecisionItem, type DecisionKind } from "./decideInbox"
 import type { BrainstormData } from "./useBrainstorm"
 
@@ -92,7 +92,7 @@ function DecisionRow({ item, ageText, isExpanded, onToggle, ...controlProps }: C
     <li data-decision-id={item.id} className="min-w-0">
       <button type="button" aria-expanded={isExpanded} onClick={onToggle} className={ROW_CLASS}>
         <KindMarker kind={item.kind} />
-        <span className={cn("min-w-0 flex-1 text-ink", isExpanded ? "break-words" : "truncate")}>{item.title}</span>
+        <span className={cn("min-w-0 flex-1", isExpanded ? "break-words text-ink" : "truncate text-ink-muted")}>{item.title}</span>
         <span className="min-w-0 max-w-[40%] truncate text-ink-faint">{item.context}</span>
         <span className="shrink-0 tabular-nums text-ink-faint">{ageText}</span>
       </button>
@@ -111,6 +111,7 @@ function DecisionRow({ item, ageText, isExpanded, onToggle, ...controlProps }: C
 function DecisionControl({ item, run, brainstorm, onOpenPlan, onAskAnswered }: ControlProps & { item: DecisionItem; run: RunAction }) {
   switch (item.kind) {
     case "brainstormQuestion":
+      if (brainstorm.isReadOnly) return <p className="text-ink-faint">{READ_ONLY_HINT}</p>
       return <AnswerField choices={answerOptions(item.text)} onSend={(answer) => answerQuestion(item.line, { brainstorm, run }, answer)} />
     case "structuredAsk":
       return <AskControls ask={item.ask} run={run} onAnswered={onAskAnswered} />

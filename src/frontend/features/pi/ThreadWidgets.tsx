@@ -21,13 +21,14 @@ import { PinnedPanel, useRevealPanelTab, useFreePanelFront } from "@/features/ed
 import { registerUiPartRenderer } from "@/features/threads/renderers"
 import { useThreadSelector } from "@/features/threads/useThread"
 import { liveThread, reportWidgetError, threadWidgetPageUrl, type LiveThreadState } from "@/lib/client"
+import { LibraryCard } from "@/components/ui/Library"
 import { openSnapView } from "@/components/ui/snap-view/defineSnapView"
 import { useDetachDrag } from "@/components/ui/snap-view/detachDrag"
 import type { SnapRect } from "@/components/ui/snap-view/openViews"
 import { fileView } from "@/features/editor/snapViews"
 import { VisualOutputs } from "@/components/content/VisualActions"
 import { ThreadPlot } from "./ThreadPlot"
-import { openZettelkasten } from "@/features/zettelkasten/snapZettelkastenView"
+import { openZettelkastenNote } from "@/features/zettelkasten/snapZettelkastenView"
 import { filePreviewOf, newestWidgets, PLOT_UI_PART_TOOL, plotTitleOf, PREVIEW_UI_PART_TOOL, shownFiles, WIDGET_ERROR_UI_PART_TOOL, WIDGET_UI_PART_TOOL, widgetErrorOf, widgetOf, writtenNoteOf, ZETTELKASTEN_UI_PART_TOOL, type UiPart } from "@/lib/domain/threads"
 
 // Loaded with the first file shown: Neovim and the notebook sync stay out of the start page's bundle.
@@ -186,7 +187,12 @@ registerUiPartRenderer(PREVIEW_UI_PART_TOOL, (part, next) => {
 
 registerUiPartRenderer(ZETTELKASTEN_UI_PART_TOOL, (part, next) => {
   const note = writtenNoteOf(part.content)
-  return note ? <ShownRow onOpen={() => openZettelkasten(note.name)} title={note.title} icon={LibraryBig} /> : next()
+  return note ? (
+    <div className="my-2 max-w-md">
+      <LibraryCard title={note.title} summary={note.summary} onOpen={() => openZettelkastenNote(note.name, note.title)}
+        footer={<span className="flex items-center gap-1.5"><LibraryBig aria-hidden className="h-3 w-3" />Zettelkasten</span>} />
+    </div>
+  ) : next()
 })
 
 registerUiPartRenderer(WIDGET_ERROR_UI_PART_TOOL, (part, next) => {

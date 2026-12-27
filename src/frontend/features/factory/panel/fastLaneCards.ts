@@ -1,4 +1,4 @@
-// The Plans tab's cards of fast-lane tasks: tasks started outside a plan's wave (`tasks.start`), from the parsed `tasks.list`.
+// The factory overview's cards of fast-lane tasks: tasks started outside a plan's wave (`tasks.start`), from the parsed `tasks.list`.
 // Pure, no React. Placement by state (contract fast-lane-cards):
 // - running, reviewing, merging, waiting_answer, blocked, cancelled, interrupted and not yet started: Building, the state shown
 // - done and merged: Landed
@@ -21,7 +21,7 @@ export interface FastLaneCard {
   /** The task's state in words: "interrupted" when no runner lives, "launching session" before its first state. */
   stateLabel: string
   cost: number | null
-  /** The task's coder, whose handle opens its agent window. */
+  /** The task's coder, whose handle opens its agent page. */
   agent: AgentEntry
   changedAt: string
   /** The task as a plan tree without branches: its coder is the tree's one agent. */

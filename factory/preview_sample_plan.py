@@ -8,7 +8,7 @@
 - The stand-in runs the factory code of this checkout. The sample repository is registered in the factory home for reads
   alone, not in the one for changes: a new thread in it starts without a workspace, as in an app without the sample
 - The brainstorm can be changed, but no plan approved: the repository has a `factory.yaml`, so its plan would begin to start
-- A thread shows the plan in its Factory panel once the sample's brainstorm was opened for it (`brainstorm.open` with the
+- A thread shows the plan in the sidebar's factory overview once the sample's brainstorm was opened for it (`brainstorm.open` with the
   thread's id as origin)
 """
 

@@ -24,6 +24,35 @@ openSnapView(plotView, { path, projectSlug })
 - `hasControls` gives the bar a place for the content's own buttons (`InSnapBar`)
 - A surface that shows the same content offers `FloatViewButton` (`app/_components`) or a `PinnedPanel` with `detach`
 
+## A tool of the sidebar
+
+`sidebarTool: { order, windowSize }` gives a kind a button in the sidebar's head (`sidebarTools.ts`): memory, zettelkasten, scheduled tasks, findings, factory.
+
+- Its button opens it in the sidebar, is lit while the tool is open anywhere, and closes it. The head itself never changes
+- A shortcut opens it with `toggleToolByKey`, also in a shut or covered sidebar; closing the tool puts that back
+- One tool takes the place of another, which closes and later opens again at its `path`. Any other view in the sidebar floats again
+- Its content is made of `components/ui/Library.tsx` (search, sections, cards) and `ListRow.tsx`, a page to edit of `EditorPage.tsx`, so it looks alike in the sidebar and in a window
+- It opens tabs with `useOpenItem()`
+- A memory-store plugin becomes a tool through `defineMemoryStoreView` (`features/memory/snapMemoryView.tsx`), which needs only its `tree`, `read` and, to be editable, `edit`. A tool with other data, like the zettelkasten, calls `defineSnapView` itself
+
+## Views and workspaces
+
+- **View**: one thing to look at, defined once with `defineSnapView`
+- **Workspace**: a tab. Its center is one view, its side panel holds what was opened beside it
+- **Overview**: a view with a button in the sidebar's head. An entry opens beside the workspace in front
+
+Every view with a `render` can fill a tab: `viewTabItem` makes the item, `TabView` shows it. A kind with a surface of its own (canvas, document, workbench, plugin) names it in `tabItem`. In a tab the view's `id` belongs to no open view, yet `navigateView`, `closeView` and `useIsContentShown` work with it.
+
+## Overview left, content right
+
+The app's pattern for anything one browses: a tool of the sidebar lists the entries, and a click opens one beside the tab in front (`content.ts`).
+
+- The overview's kind has a `sidebarTool`, the entry's own kind has none. The overview calls `showContent(entryView, { path, title })`
+- The next entry takes the place of the last one, until that is taken out as a window
+- `useShownContent(entryView)` is the `path` on screen: the overview brightens that entry (`isShown` of `ListRow` and `LibraryCard`)
+- An overview reads again only while `useIsToolShown(id)`, a page only while `useIsContentShown(id)` (also false behind another tab of the side panel or in a closed one), both with the `id` of the view `render` gets. `useFactoryRead` and `useFactoryNotices` know the latter by themselves
+- Both lie outside every tab. What belongs to the thread in front comes from `features/pi/frontThread.ts`; a page that changes something keeps its thread in its `path`
+
 ## Content that must keep living in its tab
 
 The workbench's document holds unsaved Neovim text, which ends with its component. So its tab renders it wherever it shows (`features/workbench/snapWorkbenchView.tsx`):
@@ -40,7 +69,10 @@ The workbench's document holds unsaved Neovim text, which ends with its componen
 | `SnapContent.tsx` | The one place that renders content, and the slots it moves between |
 | `SnapWindows.tsx`, `SnapBar.tsx` | Floating windows, landing shapes, the flight into place |
 | `magnet.ts`, `detachDrag.ts` | Snap areas, stretch, resistance, dragging out: the window opens under the pointer and goes on with the same drag |
-| `SidebarView.tsx` | The left sidebar; the side panel's tabs are `features/editor/DockedViews.tsx` |
+| `sidebarTools.ts` | The sidebar's tools: opening, closing, taking each other's place |
+| `content.ts` | Opening an overview's entry beside the tab in front, and which one is on screen |
+| `TabView.tsx` | A view as the center of a tab |
+| `SidebarView.tsx` | The left sidebar and its head; the side panel's tabs are `features/editor/DockedViews.tsx` |
 
 ## The frame's look
 

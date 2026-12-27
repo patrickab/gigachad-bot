@@ -1,109 +1,101 @@
-// The Memory window's state over the host's user memory (memory-store's user_memory plugin, through the backend relay):
+// The state of a memory library over the memory-store plugin behind its source (snapMemoryView.tsx):
 // the topic tree, the open topic, and hand edits written as the plugin's `TopicEdit`s in order, removals undoable.
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
-import { editTopics, readTopic, topicTree } from "@/lib/client"
 import type { EditResult, Topic, TopicEdit, TopicFact, TopicNode } from "@/lib/domain/memory"
+import { useIsMounted } from "@/hooks/useIsMounted"
+import { usePolling } from "@/hooks/usePolling"
+import { useStore } from "@/hooks/useStore"
+import { createStore } from "@/lib/store"
 import { errorMessage } from "@/lib/utils"
 import { newestFirst, withTopic } from "@/features/memory/memoryUtils"
+import type { MemoryStoreSource } from "@/features/memory/snapMemoryView"
 
 /** The `why` every hand edit records: the plugin keeps it with the change. */
 export const WINDOW_EDIT_REASON = "Edited by the user in the Memory window"
 /** Who a fact added here is shown as until the topic is read again; the backend records the same actor. */
 const WINDOW_ACTOR = "user"
 
+/** What agents save meanwhile shows without a reload. */
+const REFRESH_MS = 10_000
+
 export type MemoryPage = Pick<Topic, "descriptor" | "facts">
 
 const removeKey = (topic: string, id: string) => `memory-fact:${topic}:${id}`
 
+/** Counts the batches written here, so the overview and an open topic show each other's changes. */
+const changeCount = createStore(0)
+
+/** Why the last write failed, until dismissed. Outlives the page: leaving a topic is what commits an edit in it. */
+export const writeError = createStore<string | null>(null)
+
 /**
- * The topic tree and the open topic, with hand edits.
+ * The page of `topic`, or the topic tree for null, with hand edits. A component shows one topic for its life.
  *
- * - Edits show at once and are written in order, one batch at a time; once no write is pending the open topic, or the
- *   tree when none is open, is read again
+ * - Read again every few seconds while `isShown`, as agents write too
+ * - Edits show at once and are written in order, one batch at a time; once no write is pending every
+ *   open library is read again
  * - A removal waits out the undo window, undo brings the fact back; a read meanwhile keeps the fact hidden
- * - A failed edit (e.g. a `conflict` with a change made elsewhere) shows its message as the window's error
+ * - A failed edit (e.g. a `conflict` with a change made elsewhere) shows its message in every open library, also once its topic was left
  */
-export function useMemoryLibrary() {
+export function useMemoryLibrary(source: MemoryStoreSource, topic: string | null, isShown: boolean) {
   const { schedule, pending } = useUndoDelete()
   const [tree, setTree] = useState<TopicNode[] | null>(null)
-  const [topic, setTopic] = useState<string | null>(null)
   const [storedPage, setPage] = useState<MemoryPage | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const error = useStore(writeError)
+  /** Why it could not be read, until the next good read. */
+  const [readError, setReadError] = useState<string | null>(null)
 
-  const openTopicPath = useRef<string | null>(null)
+  const changes = useStore(changeCount)
   const writes = useRef<Promise<unknown>>(Promise.resolve())
   const pendingWrites = useRef(0)
+  const writeCount = useRef(0)
   // A fact added here is shown under a local id while its add is written; this maps it to the id the plugin gave it.
   const [storedIds] = useState(() => new Map<string, string>())
   const localIds = useRef(0)
 
-  const loadTree = useCallback(async () => {
+  const isMounted = useIsMounted()
+  const reread = useCallback(async () => {
+    // A write under way, or begun while reading, reads again itself once it is through: this read may lack it
+    if (pendingWrites.current > 0) return
+    const writesBefore = writeCount.current
+    const isWanted = () => isMounted.current && writeCount.current === writesBefore
     try {
-      const loaded = await topicTree()
-      if (openTopicPath.current === null) setTree(loaded)
+      if (topic === null) {
+        const loaded = await source.tree()
+        if (isWanted()) setTree(loaded)
+      } else {
+        const read = await source.read(topic)
+        if (isWanted()) setPage({ descriptor: read.descriptor, facts: newestFirst(read.facts) })
+      }
+      if (isMounted.current) setReadError(null)
     } catch (e) {
-      setError(errorMessage(e, "Failed to load memory"))
+      if (isMounted.current) setReadError(errorMessage(e, "Failed to load memory"))
     }
-  }, [])
-
-  const loadTopic = useCallback(async (path: string) => {
-    try {
-      const read = await readTopic(path)
-      if (openTopicPath.current === path) setPage({ descriptor: read.descriptor, facts: newestFirst(read.facts) })
-    } catch (e) {
-      if (openTopicPath.current === path) setError(errorMessage(e, "Failed to load memory"))
-    }
-  }, [])
-
-  useEffect(() => {
-    let isCancelled = false
-    topicTree()
-      .then((loaded) => { if (!isCancelled) setTree(loaded) })
-      .catch((e) => { if (!isCancelled) setError(errorMessage(e, "Failed to load memory")) })
-    return () => { isCancelled = true }
-  }, [])
-
-  /** Read again what is shown: the open topic, else the tree. */
-  const reread = useCallback(() => {
-    const path = openTopicPath.current
-    return path === null ? loadTree() : loadTopic(path)
-  }, [loadTree, loadTopic])
-
-  const openTopic = useCallback((path: string) => {
-    openTopicPath.current = path
-    setPage(null)
-    setTopic(path)
-    void loadTopic(path)
-  }, [loadTopic])
-
-  /** Leave the open topic for the tree. */
-  const back = useCallback(() => {
-    openTopicPath.current = null
-    setTopic(null)
-    setPage(null)
-    void loadTree()
-  }, [loadTree])
+  }, [source, topic, isMounted])
+  usePolling(reread, { intervalMs: REFRESH_MS, active: isShown, refreshOnFocus: true, restartKey: changes })
 
   /** Queue a batch; `edits` is built when the batch runs, so local ids resolve to the ids stored meanwhile. Rejects when an edit fails. */
   const write = useCallback((edits: () => TopicEdit[], onResults?: (results: EditResult[]) => void): Promise<void> => {
     pendingWrites.current += 1
+    writeCount.current += 1
     const run = writes.current.then(async () => {
-      const results = await editTopics(edits())
+      if (!source.edit) throw new Error("This memory cannot be edited")
+      const results = await source.edit(edits())
       onResults?.(results)
       const failed = results.find((result) => !result.ok)
       if (failed && !failed.ok) throw new Error(failed.message)
     }).finally(() => {
       pendingWrites.current -= 1
-      if (pendingWrites.current === 0) void reread()
+      if (pendingWrites.current === 0) changeCount.set(changeCount.get() + 1)
     })
     writes.current = run.catch(() => {})
     return run
-  }, [reread])
+  }, [source])
 
-  const reportError = useCallback((e: unknown) => setError(`Could not save memory: ${errorMessage(e, "unknown error")}`), [])
+  const reportError = useCallback((e: unknown) => writeError.set(`Could not save memory: ${errorMessage(e, "unknown error")}`), [])
   const storedId = (id: string) => storedIds.get(id) ?? id
   const patchPage = (change: (page: MemoryPage) => MemoryPage) => setPage((current) => current && change(current))
 
@@ -124,9 +116,9 @@ export function useMemoryLibrary() {
     }).catch(reportError)
   }
 
-  const update = (id: string, text: string) => {
+  /** `seenText` is what the user changed: if somebody else changed the fact since, the edit is refused. */
+  const update = (id: string, text: string, seenText: string) => {
     if (!topic) return
-    const seenText = storedPage?.facts.find((fact) => fact.id === id)?.text
     const at = new Date().toISOString()
     patchPage((page) => ({ ...page, facts: newestFirst(page.facts.map((fact) => fact.id === id ? { ...fact, text, at } : fact)) }))
     write(() => [{ op: "update", topic, id: storedId(id), text, why: WINDOW_EDIT_REASON, expect: seenText }]).catch(reportError)
@@ -137,7 +129,7 @@ export function useMemoryLibrary() {
     patchPage((page) => ({ ...page, facts: page.facts.filter((fact) => fact.id !== id) }))
     schedule(removeKey(topic, id), "fact",
       () => write(() => [{ op: "remove", topic, id: storedId(id), why: WINDOW_EDIT_REASON }]),
-      () => void loadTopic(topic))
+      () => void reread())
   }
 
   const describe = (descriptor: string) => {
@@ -153,5 +145,6 @@ export function useMemoryLibrary() {
     ? { ...storedPage, facts: storedPage.facts.filter((fact) => !isHidden(fact)) }
     : storedPage
 
-  return { tree, topic, page, error, setError, openTopic, back, createTopic, add, update, remove, describe }
+  const dismissError = () => { writeError.set(null); setReadError(null) }
+  return { tree, page, error: error ?? readError, dismissError, createTopic, add, update, remove, describe }
 }

@@ -26,7 +26,7 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/factory/AgentWindow.tsx`](../features/factory/AgentWindow.tsx.md)
+- [`src/frontend/features/factory/AgentPage.tsx`](../features/factory/AgentPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryRelease.tsx`](../features/factory/panel/FactoryRelease.tsx.md)
 - [`src/frontend/features/factory/useTaskSession.ts`](../features/factory/useTaskSession.ts.md)
 - [`src/frontend/features/factory/useTaskTimeline.ts`](../features/factory/useTaskTimeline.ts.md)
@@ -36,7 +36,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`RUNNING_FALLBACK_MS`](#interface-RUNNING_FALLBACK_MS) | constant | ×4 | ×4 | The slow repeat of views of running work: a killed runner writes nothing, so no notice tells that its work stopped. | `src/frontend/hooks/useFactoryNotices.ts:13` |
-| [`useFactoryNotices`](#interface-useFactoryNotices) | function | ×3 | ×3 | Run `read` once when the reader becomes visible (page visible, app tab in front, `isShown`), then after each notice of… | `src/frontend/hooks/useFactoryNotices.ts:31-72` |
+| [`useFactoryNotices`](#interface-useFactoryNotices) | function | ×3 | ×3 | Run `read` once when the reader becomes visible (page visible, app tab or view in front, `isShown`), then after each… | `src/frontend/hooks/useFactoryNotices.ts:31-72` |
 
 <a id="interface-RUNNING_FALLBACK_MS"></a>
 
@@ -59,7 +59,7 @@ export function useFactoryNotices(
 ): void
 ```
 
-Run `read` once when the reader becomes visible (page visible, app tab in front, `isShown`), then after each notice of
+Run `read` once when the reader becomes visible (page visible, app tab or view in front, `isShown`), then after each notice of
 its topics, never twice at the same time.
 
 - `read` must return its promise: the next run waits for it

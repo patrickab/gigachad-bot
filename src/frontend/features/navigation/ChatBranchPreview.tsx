@@ -120,7 +120,7 @@ function BranchRow({ node, activeFile, activeQaIndex }: Active & { node: Node })
       <div className="absolute left-[11px] top-2 h-px w-[10px] bg-divider pointer-events-none" />
       <div className={cn(
         "group ml-6 flex items-center gap-1.5 py-0.5 pr-1 rounded-sm transition-colors relative z-[1]",
-        isActive ? "bg-surface-elevated" : "hover:bg-surface-elevated/50"
+        !isActive && "hover:bg-surface-elevated/50"
       )}>
         <button
           onClick={() => onFileClick(node.file)}

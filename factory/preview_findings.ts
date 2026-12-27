@@ -1,5 +1,5 @@
 /**
- * Write sample findings into the memory store of a running preview or claimed app, so that the Findings panel is judged
+ * Write sample findings into the memory store of a running preview or claimed app, so that the findings overview is judged
  * on real-looking ones.
  *
  * - Run as `factory/preview.sh findings <preview url>`, which names the interpreter in `PREVIEW_PYTHON`;
@@ -368,7 +368,7 @@ async function feedFindings(url: string): Promise<string> {
   await writeExploration(root);
   if (existsSync(threadFolder)) await copySampleFiles(threadFolder);
   const count = REPORTED_SAMPLES.length + EXPLORED_SAMPLES.length;
-  return `${count} sample findings of ${REPOSITORY} are in the preview. Open the Findings panel of a thread in a ${REPOSITORY} folder to see them.`;
+  return `${count} sample findings of ${REPOSITORY} are in the preview. Open a thread in a ${REPOSITORY} folder, then the findings from the sidebar's head or with i.`;
 }
 
 const [url, ...extraArguments] = process.argv.slice(2);

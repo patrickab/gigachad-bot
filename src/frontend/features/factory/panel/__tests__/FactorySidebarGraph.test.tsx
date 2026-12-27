@@ -1,5 +1,6 @@
-// Tests of the Plans tab's Tree/Graph switch and of what the factory panel hands to the plan graph: which plans, the owner's open decisions, and the owner's changes.
-// - Only the drawing surface is faked (React Flow lays nothing out in jsdom); the details strip and the edit behind it are real
+// Tests of the factory overview's Tree/Graph switch and of what the factory panel hands to the plan graph: which plans, the owner's open decisions, and the owner's changes.
+// - Only the drawing surface is faked (React Flow lays nothing out in jsdom); the page of a card and the edit behind it are real
+import { useState } from "react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
@@ -33,9 +34,18 @@ vi.mock("../planGraph/PlanGraphSurface", () => ({
   ),
 }))
 
-import { TabContext, type TabContextValue } from "@/contexts/TabContext"
-import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
+import { FactoryItemPage } from "../FactoryItemPage"
 import { FactorySidebar } from "../FactorySidebar"
+
+/** The overview at the left and the page of what was opened in it at the right. */
+function Factory() {
+  const [itemId, setItemId] = useState<string | null>(null)
+  const open = ({ documentId }: { documentId: string }) => setItemId(documentId)
+  return <>
+    <FactorySidebar brainstormRef={REF} hasBrainstorm origin="mine" isShown onOpenItem={open} selectedId={itemId} />
+    {itemId && <section aria-label="Page"><FactoryItemPage onSelectTab={() => {}} key={itemId} brainstormRef={REF} origin="mine" itemId={itemId} onOpenItem={open} onShowDecision={() => {}} /></section>}
+  </>
+}
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
 const SAMPLE = narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"])
@@ -61,11 +71,9 @@ const WITHOUT_WORK: Brainstorm = {
 const WITH_WORK: Brainstorm = { ...WITHOUT_WORK, work: { nodes: [planWork("my-plan"), planWork("other-plan")] } }
 
 let storedEntries: Map<string, string>
-let refusal: string | null
 
 beforeEach(() => {
   storedEntries = new Map()
-  refusal = null
   vi.stubGlobal("localStorage", {
     getItem: (key: string) => storedEntries.get(key) ?? null,
     setItem: (key: string, value: string) => { storedEntries.set(key, value) },
@@ -83,22 +91,18 @@ afterEach(() => {
 const renderPlans = (answer: Brainstorm) => {
   api.callFactory.mockImplementation(async (action: string) => {
     if (action === "brainstorm.get") return answer
-    if (action === "brainstorm.call" && refusal === null) return {}
-    throw new api.ApiError(refusal ?? "unknown", 409, "refused")
+    if (action === "brainstorm.call") return {}
+    throw new api.ApiError("unknown", 404, "not_found")
   })
-  render(
-    <TabContext.Provider value={{ tab: { id: "tab-1" } } as TabContextValue}>
-      <FilePanelProvider>
-        <FactorySidebar factory={{ brainstorm: REF, waves: [] }} origin="mine" />
-        <FilePanelSlot />
-      </FilePanelProvider>
-    </TabContext.Provider>,
-  )
+  render(<Factory />)
 }
 const viewSwitch = () => screen.queryByRole("group", { name: "Show plans as" })
 const findGraph = () => screen.findByRole("group", { name: "Plan graph" })
 const findList = () => screen.findByRole("region", { name: "Planning" })
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }))
+const page = () => within(screen.getByRole("region", { name: "Page" }))
+const openPlan = async (name: string) => fireEvent.click(within(await findGraph()).getByRole("button", { name }))
+const approve = () => fireEvent.click(page().getAllByRole("button", { name: "Approve" })[0])
 const sentEdits = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.call").map(([, params]) => params)
 
 it("shows the graph first; the switch leads to the list and is remembered", async () => {
@@ -173,28 +177,13 @@ it("hands the graph each open decision at the node it belongs to", async () => {
   })
 })
 
-it("sends an approval as an edit of the plan's item", async () => {
+it("opens a card as its page, where approving edits of the plan's item", async () => {
   renderPlans(WITH_WORK)
   await findGraph()
-  press("my-plan")
-  press("Approve")
+  await openPlan("my-plan")
+  approve()
 
   await waitFor(() => expect(sentEdits()).toEqual([
     { repo: REF.repo, record: "plan", op: "edit", id: "my-plan", based_on_seq: 7, data: { approved: "yes" } },
   ]))
-})
-
-it("holds a running change's lock and its refusal while another card is selected", async () => {
-  refusal = "An open question holds the plan"
-  renderPlans(WITH_WORK)
-  await findGraph()
-  press("Global")
-  press("my-plan")
-  press("Approve")
-  press("other-plan")
-  press("my-plan")
-  expect(screen.getByRole("button", { name: "Approve" })).toBeDisabled()
-
-  expect(await screen.findByText(refusal)).toBeVisible()
-  expect(sentEdits()).toHaveLength(1)
 })

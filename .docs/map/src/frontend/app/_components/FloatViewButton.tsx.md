@@ -26,12 +26,12 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FloatViewButton`](#interface-FloatViewButton) | function | ×1 | ×4 | Take what the tab shows, as the view `kind`, out of it into a floating window, by a click or by dragging the button out. | `src/frontend/app/_components/FloatViewButton.tsx:22-56` |
+| [`FloatViewButton`](#interface-FloatViewButton) | function | ×1 | ×5 | Take what the tab shows, as the view `kind`, out of it into a floating window, by a click or by dragging the button out. | `src/frontend/app/_components/FloatViewButton.tsx:22-56` |
 | [`FloatWorkbenchButton`](#interface-FloatWorkbenchButton) | function | ×1 | ×1 | Take the document of the tab's workbench out into a window, by a click or by dragging the button out; its chat then… | `src/frontend/app/_components/FloatViewButton.tsx:59-64` |
 
 <a id="interface-FloatViewButton"></a>
 
-**`FloatViewButton`** · `src/frontend/app/_components/FloatViewButton.tsx:22-56` · function · ×1 files · ×4 uses
+**`FloatViewButton`** · `src/frontend/app/_components/FloatViewButton.tsx:22-56` · function · ×1 files · ×5 uses
 
 ```tsx
 export function FloatViewButton({ kind, path, title, className }: { kind: SnapViewKind; path: string; title?: string; className?: string })

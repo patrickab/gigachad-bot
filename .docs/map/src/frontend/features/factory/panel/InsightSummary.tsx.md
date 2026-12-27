@@ -1,6 +1,6 @@
 # `src/frontend/features/factory/panel/InsightSummary.tsx`
 
-The top of the Factory sidebar's Analytics tab: the answer's `summary` of the recent waves against those before.
+The top of the factory's analytics page: the answer's `summary` of the recent waves against those before.
 
 ## Directory
 

@@ -1,4 +1,4 @@
-// The Analytics tab's view of standstills: how often and how long waves stood still while nobody was asked (contract standstill).
+// The analytics page's view of standstills: how often and how long waves stood still while nobody was asked (contract standstill).
 // - Reads `standstills` of the `insights` answer; computes only sums of its figures per week and per plan and week
 // - Weeks newest first: one bar per week over all plans, then a table of each plan's causes with their number and time
 // - A section that is absent (an older factory release) or covers no wave reads NOT_RECORDED, one without figures says so; never 0

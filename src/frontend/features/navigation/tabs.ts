@@ -5,7 +5,7 @@
 import { createContext } from "react"
 import { DEFAULT_TAB_CONFIG, type TabConfig } from "@/contexts/SettingsContext"
 import { chatProjectOf, showingItem, shownItem, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
-import { ITEM_KINDS, type ShownName } from "@/features/navigation/itemKinds"
+import { holdsFile, ITEM_KINDS, type ShownName } from "@/features/navigation/itemKinds"
 import { relocatedWorkbenchPath, workbenchKindOf } from "@/lib/domain/workbench"
 import { baseName, isInside, kindOf } from "@/lib/paths"
 
@@ -49,13 +49,13 @@ export function projectOfMovedFile(path: string, currentSlug: string | null): st
  * `tab` with its file item moved from `oldPath` to `newPath` by a rename or a move, or `tab` itself. Reads the held item, shown or not.
  *
  * - The item takes the project of `newPath`: editors save by project and file name. The tab takes it too unless its chat covers the item
- * - A workbench item keeps its editor session
+ * - A workbench item keeps its editor session; a view names itself again once it shows
  */
 export function renamedTab(tab: Tab, oldPath: string, newPath: string): Tab {
   const item = tab.workspaceItem
-  if (!item || item.path !== oldPath || !ITEM_KINDS[item.kind].holdsFile) return tab
+  if (!item || item.path !== oldPath || !holdsFile(item)) return tab
   const sessionKey = item.kind === "workbench" ? { sessionKey: item.sessionKey ?? oldPath } : {}
-  const movedItem = { ...item, path: newPath, projectSlug: projectOfMovedFile(newPath, item.projectSlug), ...sessionKey }
+  const movedItem = { ...item, path: newPath, projectSlug: projectOfMovedFile(newPath, item.projectSlug), viewName: undefined, ...sessionKey }
   return { ...tab, projectSlug: tab.itemHidden ? tab.projectSlug : movedItem.projectSlug, workspaceItem: movedItem }
 }
 
@@ -96,9 +96,10 @@ function isSamePiTarget(item: WorkspaceItem | null, target: { threadId: string }
 export function tabShowingItem(tabs: Tab[], item: WorkspaceItem, activeId: string): Tab | undefined {
   const piTarget = piTargetOf(item)
   const isPlugin = item.kind === "plugin"
-  if (!piTarget && !isPlugin && !ITEM_KINDS[item.kind].holdsFile) return undefined
+  const isView = item.kind === "view"
+  if (!piTarget && !isPlugin && !isView && !holdsFile(item)) return undefined
   const shows = ({ workspaceItem }: Tab) => workspaceItem?.kind === item.kind
-    && (piTarget ? isSamePiTarget(workspaceItem, piTarget) : workspaceItem.path === item.path && (!isPlugin || workspaceItem.projectSlug === item.projectSlug))
+    && (piTarget ? isSamePiTarget(workspaceItem, piTarget) : workspaceItem.path === item.path && (!isPlugin || workspaceItem.projectSlug === item.projectSlug) && workspaceItem.view === item.view)
   return tabs.find((tab) => tab.id === activeId && shows(tab)) ?? tabs.find(shows)
 }
 
@@ -140,7 +141,7 @@ export function parseSavedTabs(raw: string | null): SavedTabs | null {
 export function filesOfTabs(tabs: readonly Tab[]): Set<string> {
   const files = new Set<string>()
   for (const { workspaceItem } of tabs) {
-    if (workspaceItem && ITEM_KINDS[workspaceItem.kind].holdsFile) files.add(workspaceItem.path)
+    if (workspaceItem && holdsFile(workspaceItem)) files.add(workspaceItem.path)
   }
   return files
 }
@@ -148,7 +149,7 @@ export function filesOfTabs(tabs: readonly Tab[]): Set<string> {
 /** Whether `tab` shows the deleted `path` (a file or a folder): its file item lies inside it, or it is a workbench of a LaTeX project folder inside it. */
 export function showsRemoved(tab: Tab, path: string): boolean {
   const item = tab.workspaceItem
-  if (!item || !ITEM_KINDS[item.kind].holdsFile) return false
+  if (!item || !holdsFile(item)) return false
   return isInside(item.path, path) || (item.kind === "workbench" && !!item.texFolder && isInside(item.texFolder, path))
 }
 

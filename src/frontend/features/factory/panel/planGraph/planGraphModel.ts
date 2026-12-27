@@ -16,7 +16,7 @@
 
 import type { BrainstormGraphNode } from "@/lib/domain/brainstorm"
 import { formatCost, formatDuration } from "@/lib/domain/factory"
-import type { AgentType, BrainstormSettledPlan, WorkAction, WorkGraph, WorkLink, WorkNode, WorkState } from "agent-factory/answers"
+import type { AgentType, BrainstormSettledPlan, WorkGraph, WorkLink, WorkNode, WorkState } from "agent-factory/answers"
 import { agentEntry, type AgentEntry } from "../brainstormOverview"
 import type { DecisionItem } from "../decideInbox"
 
@@ -189,9 +189,6 @@ export function relationsOf(work: WorkGraph, id: string): { waitsFor: GraphRelat
   const neededBy = work.nodes.flatMap((node) => node.after.filter((link) => link.id === id).map((link) => relation(node, link)))
   return { waitsFor, neededBy }
 }
-
-/** What the owner may do to the node now. An earlier release still names `edit_links`, but a plan has no links of its own to edit. */
-export const offeredActions = (node: WorkNode): WorkAction[] => node.actions.filter((action) => action !== "edit_links")
 
 /** `owner`: the owner has to decide. `blocked`: does not go on by itself, first the affair of its wave's orchestrator. */
 export type StateTone = "done" | "running" | "review" | "merging" | "waiting" | "owner" | "blocked" | "quiet"

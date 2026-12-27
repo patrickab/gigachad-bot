@@ -1,4 +1,4 @@
-// The top of the Factory sidebar's Analytics tab: the answer's `summary` of the recent waves against those before.
+// The top of the factory's analytics page: the answer's `summary` of the recent waves against those before.
 // - Every sentence and figure is the answer's (`insights-summary.ts` of the factory holds the rules); this file only lays them out
 // - A wave named by a finding or as costly opens that wave's own analytics through `onOpenWave`
 // - Without a finding it says so, or that too little ran to compare: an empty list never reads as "all is well" by itself

@@ -21,30 +21,26 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/ui/ElevatedContainer.tsx`](../../../components/ui/ElevatedContainer.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
-- [`src/frontend/components/ui/PillTabs.tsx`](../../../components/ui/PillTabs.tsx.md)
+- [`src/frontend/components/ui/Library.tsx`](../../../components/ui/Library.tsx.md)
 - [`src/frontend/components/ui/SidePanel.tsx`](../../../components/ui/SidePanel.tsx.md)
 - [`src/frontend/components/ui/ViewSwitch.tsx`](../../../components/ui/ViewSwitch.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../../contexts/TabContext.tsx.md)
-- [`src/frontend/features/editor/FilePanel.tsx`](../../editor/FilePanel.tsx.md)
 - [`src/frontend/features/factory/panel/BrainstormCards.tsx`](BrainstormCards.tsx.md)
-- [`src/frontend/features/factory/panel/BrainstormDocument.tsx`](BrainstormDocument.tsx.md)
 - [`src/frontend/features/factory/panel/DecideInbox.tsx`](DecideInbox.tsx.md)
 - [`src/frontend/features/factory/panel/DecidedForYou.tsx`](DecidedForYou.tsx.md)
-- [`src/frontend/features/factory/panel/FactoryDocs.tsx`](FactoryDocs.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryRelease.tsx`](FactoryRelease.tsx.md)
-- [`src/frontend/features/factory/panel/WaveAnalytics.tsx`](WaveAnalytics.tsx.md)
 - [`src/frontend/features/factory/panel/agentWindow.ts`](agentWindow.ts.md)
 - [`src/frontend/features/factory/panel/brainstormDocument.ts`](brainstormDocument.ts.md)
 - [`src/frontend/features/factory/panel/brainstormOverview.ts`](brainstormOverview.ts.md)
+- [`src/frontend/features/factory/panel/cardRuns.ts`](cardRuns.ts.md)
 - [`src/frontend/features/factory/panel/decideInbox.ts`](decideInbox.ts.md)
-- [`src/frontend/features/factory/panel/factoryTab.ts`](factoryTab.ts.md)
+- [`src/frontend/features/factory/panel/decisionsByNodeId.ts`](decisionsByNodeId.ts.md)
 - [`src/frontend/features/factory/panel/fastLaneCards.ts`](fastLaneCards.ts.md)
 - [`src/frontend/features/factory/panel/planGraph/LazyPlanGraph.ts`](planGraph/LazyPlanGraph.ts.md)
-- [`src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx`](planGraph/PlanGraphDetails.tsx.md)
 - [`src/frontend/features/factory/panel/useBrainstorm.ts`](useBrainstorm.ts.md)
 - [`src/frontend/features/factory/panel/useFastLaneTasks.ts`](useFastLaneTasks.ts.md)
-- [`src/frontend/features/factory/panel/useSessionWaves.ts`](useSessionWaves.ts.md)
 - [`src/frontend/hooks/useFactoryRead.ts`](../../../hooks/useFactoryRead.ts.md)
 - [`src/frontend/hooks/useOpenAsks.ts`](../../../hooks/useOpenAsks.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
@@ -52,83 +48,62 @@ Facts:
 - [`src/frontend/lib/factory-answers/answers.ts`](../../../lib/factory-answers/answers.ts.md)
 - [`src/frontend/lib/perf/index.ts`](../../../lib/perf/index.ts.md)
 - [`src/frontend/lib/settings/deviceSettings.ts`](../../../lib/settings/deviceSettings.ts.md)
-- [`src/frontend/lib/settings/userSettings.ts`](../../../lib/settings/userSettings.ts.md)
 - [`src/frontend/lib/storage.ts`](../../../lib/storage.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
 
-- [`src/frontend/features/pi/useThreadFactory.tsx`](../../pi/useThreadFactory.tsx.md)
+- [`src/frontend/features/pi/factory/FactoryOverview.tsx`](../../pi/factory/FactoryOverview.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryBrainstorm`](#interface-FactoryBrainstorm) | function | ×0 | ×0 | The read error, the Decide inbox and the brainstorm's groups of cards or plan graph, or the open document with the way… | `src/frontend/features/factory/panel/FactorySidebar.tsx:372-611` |
-| [`FactoryPanelContent`](#interface-FactoryPanelContent) | type | ×0 | ×0 | What the factory panel shows of the session's factory. | `src/frontend/features/factory/panel/FactorySidebar.tsx:95` |
-| [`FactorySidebar`](#interface-FactorySidebar) | function | ×0 | ×0 | The session's factory as the first tab of the tab's file panel; a new non-null `revealKey` shows it and expands the… | `src/frontend/features/factory/panel/FactorySidebar.tsx:186-260` |
-| [`listedCards`](#interface-listedCards) | function | ×0 | ×0 | A section's cards: brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed… | `src/frontend/features/factory/panel/FactorySidebar.tsx:168-175` |
-
-<a id="interface-FactoryBrainstorm"></a>
-
-**`FactoryBrainstorm`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:372-611` · function · ×0 files · ×0 uses
-
-```tsx
-export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwnerIds = null, view = "tree", isShown = true, discussion = null }: {
-  brainstormRef: BrainstormRef
-  /** The session the owner's changes are made from. */
-  origin: string | null
-  scrollerRef: RefObject<HTMLDivElement | null>
-  /** The list and the graph show only what these sessions own; null: everything. */
-  shownOwnerIds?: ReadonlySet<string> | null
-  /** `graph` falls back to the list while the answer has no `work`. */
-  view?: PlanView
-  /** False while mounted but hidden: the brainstorm, the fast-lane tasks and the open asks are then not read. */
-  isShown?: boolean
-  discussion?: PlanDiscussion | null
-})
-```
-
-The read error, the Decide inbox and the brainstorm's groups of cards or plan graph, or the open document with the way back in their place.
-`scrollerRef` is the panel's scrolling element, whose position the way to a document and back saves and restores.
-
-<a id="interface-FactoryPanelContent"></a>
-
-**`FactoryPanelContent`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:95` · type · ×0 files · ×0 uses
-
-```tsx
-export type FactoryPanelContent
-```
-
-What the factory panel shows of the session's factory.
+| [`FactorySidebar`](#interface-FactorySidebar) | function | ×1 | ×2 | The factory of `repo` for the session `origin`. | `src/frontend/features/factory/panel/FactorySidebar.tsx:128-170` |
+| [`FactoryBrainstorm`](#interface-FactoryBrainstorm) | function | ×0 | ×0 | The read error, the Decide inbox and the brainstorm's groups of cards or plan graph. `scrollerRef` is the scrolling… | `src/frontend/features/factory/panel/FactorySidebar.tsx:262-436` |
+| [`listedCards`](#interface-listedCards) | function | ×0 | ×0 | A section's cards: brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed… | `src/frontend/features/factory/panel/FactorySidebar.tsx:115-122` |
 
 <a id="interface-FactorySidebar"></a>
 
-**`FactorySidebar`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:186-260` · function · ×0 files · ×0 uses
+**`FactorySidebar`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:128-170` · function · ×1 files · ×2 uses
 
 ```tsx
-export function FactorySidebar({ factory, origin = null, otherOwnIds = NO_IDS, revealKey = null, error = null, discussion = null }: {
-  factory: FactoryPanelContent
-  /** The factory session's id: the brainstorm is changed as it, and "Decided for you" lists its factory decisions. */
-  origin?: string | null
+export function FactorySidebar({ brainstormRef, hasBrainstorm, origin, otherOwnIds = NO_IDS, isShown, error = null, planHere, pages, ...items }: {
+  brainstormRef: BrainstormRef
+  /** Whether the session itself plans; else the repository's plans show in full. */
+  hasBrainstorm: boolean
+  /** The session's id: the brainstorm is changed as it, and "Decided for you" lists its factory decisions. Null without a started session. */
+  origin: string | null
   /** Further ids the session's records and tasks may carry as their owner. */
   otherOwnIds?: readonly string[]
-  revealKey?: string | null
-  /** Why the panel is not up to date, shown above the tabs. */
+  isShown: boolean
+  /** Why the overview is not up to date. */
   error?: string | null
-  /** The chat beside the panel, which a document's selected text is discussed with. */
-  discussion?: PlanDiscussion | null
-})
+  /** Offers to plan in the session, for one that does not yet. */
+  planHere?: ReactNode
+  /** The buttons of the factory's other pages. */
+  pages?: ReactNode
+} & Pick<FactoryBrainstormProps, "onOpenItem" | "selectedId" | "revealDecisionId" | "onRevealed">)
 ```
 
-The session's factory as the first tab of the tab's file panel; a new non-null `revealKey` shows it and expands the panel.
+The factory of `repo` for the session `origin`.
 
-- Plans: the brainstorm; Analytics: all waves of the machine, or one; Docs: the agents' view of the brainstorm repo's map; each says so
-  when it has nothing to show
+<a id="interface-FactoryBrainstorm"></a>
+
+**`FactoryBrainstorm`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:262-436` · function · ×0 files · ×0 uses
+
+```tsx
+export function FactoryBrainstorm({
+  brainstormRef, origin, scrollerRef, onOpenItem, selectedId = null, revealDecisionId = null, onRevealed, shownOwnerIds = null, view = "tree", isShown = true,
+}: FactoryBrainstormProps)
+```
+
+The read error, the Decide inbox and the brainstorm's groups of cards or plan graph.
+`scrollerRef` is the scrolling element around it.
 
 <a id="interface-listedCards"></a>
 
-**`listedCards`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:168-175` · function · ×0 files · ×0 uses
+**`listedCards`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:115-122` · function · ×0 files · ×0 uses
 
 ```tsx
 export function listedCards({ section, fastLaneCards }: ListedSection): ListedCard[]

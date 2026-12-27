@@ -17,7 +17,7 @@ A note's whole file as text, its YAML header included, saved by the button or Ct
 
 ## Imported by
 
-- [`src/frontend/features/zettelkasten/Zettelkasten.tsx`](Zettelkasten.tsx.md)
+- [`src/frontend/features/zettelkasten/Note.tsx`](Note.tsx.md)
 - [`src/frontend/features/zettelkasten/useZettelkasten.ts`](useZettelkasten.ts.md)
 
 ## Interfaces

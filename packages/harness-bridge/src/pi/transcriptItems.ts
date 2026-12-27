@@ -16,6 +16,8 @@
 //   calling call's tool result message, live and stored alike, as a `tool_call` item and, unless `unfinished`, a
 //   `tool_result` item (empty output, or the kept error text) each with `parentCallId`, placed before that message's
 //   `tool_result` item. They take no position: their ids name the nested call (`ids.ts`)
+// - A tool result's `images` are its content's, then its details' `nestedImages`: images of nested calls that the tool
+//   did not return
 // - A tool result's `diff` and `card` are its details' `patch` and `card`, its other details are dropped; a `card` of
 //   `null` counts as none
 // - `at` = the given time: the message's own `timestamp` for user, assistant and toolResult messages; for a custom
@@ -83,6 +85,7 @@ import {
   type PiCustomMessage,
   type PiEntry,
   type PiImageBlock,
+  type PiToolResultMessage,
   type PiMessage,
   type PiNestedCallRecord,
   type PiStopReason,
@@ -383,8 +386,8 @@ export class Conversation {
           return [{ ...blockHeader, type: "tool_call", callId: block.id, name: block.name, input: block.arguments }];
         });
       case "toolResult": {
-        const output = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n");
-        const images = this.#imageRefsOf(id, message.content);
+        const output = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).concat(leftOutImagesNote(message)).join("\n");
+        const images = this.#imageRefsOf(id, resultImagesOf(message));
         const imageField = images.length === 0 ? {} : { images };
         const { patch, card } = isPlainObject(message.details) ? message.details : {};
         const diffField = typeof patch === "string" && patch !== "" ? { diff: patch } : {};
@@ -441,7 +444,7 @@ export class Conversation {
       case "toolResult":
         turn.lastAssistant = undefined;
         if (message.usage !== undefined) addUsage(turn.usage, message.usage);
-        this.#keepImages(messageItemId(placement.key, placement.position), message.content);
+        this.#keepImages(messageItemId(placement.key, placement.position), resultImagesOf(message));
         return;
       case "assistant":
         turn.lastAssistant = message;
@@ -648,6 +651,19 @@ function injectionOf(message: PiCustomMessage): Injection | undefined {
   if (!isInjection) return undefined;
   const context = { text, summary, outcome: outcome as InjectionOutcome, source, react };
   return { turnKey: turn, context: typeof key === "string" ? { ...context, key } : context };
+}
+
+/** Tells the reader of images of nested calls that were not kept; the model never saw this line. */
+function leftOutImagesNote({ details }: PiToolResultMessage): string[] {
+  const count = isPlainObject(details) ? details.nestedImagesLeftOut : undefined;
+  if (typeof count !== "number") return [];
+  return [`[${count} earlier ${count === 1 ? "image" : "images"} of this script not kept, only the latest are shown]`];
+}
+
+/** The images of a tool result, then those of its nested calls it did not return (`piExtension.ts` keeps them). */
+function resultImagesOf({ content, details }: PiToolResultMessage): PiImageBlock[] {
+  const nested = isPlainObject(details) && Array.isArray(details.nestedImages) ? details.nestedImages : [];
+  return [...imageBlocksOf(content), ...(nested as PiImageBlock[])];
 }
 
 function imageBlocksOf(blocks: readonly (PiTextBlock | PiImageBlock)[]): PiImageBlock[] {

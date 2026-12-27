@@ -133,9 +133,9 @@ function CompareButton({ theme, onHold }: { theme: CustomTheme | null; onHold: (
 function PresetButton({ name, theme, mode, selected, onSelect }: { name: string; theme: CustomTheme; mode: ThemeName; selected: boolean; onSelect: () => void }) {
   const { surfaces: [paper, , elevated], accent } = themeColors(theme, mode)
   return (
-    <button type="button" aria-pressed={selected} onClick={onSelect} className={cn("group min-w-0 rounded-lg", FOCUS_RING)}>
+    <button type="button" aria-pressed={selected} onClick={onSelect} className={cn("group min-w-0 rounded-xl p-1 transition-colors hover:bg-hover aria-pressed:bg-hover-strong", FOCUS_RING)}>
       <span
-        className={cn("flex h-9 items-end rounded-lg border p-1", selected ? "border-ink" : "border-divider group-hover:border-divider-strong")}
+        className="flex h-9 items-end rounded-lg border border-divider p-1"
         style={{ background: toCss(paper) }}
       >
         <span className="flex h-3.5 w-full items-center justify-end rounded px-1" style={{ background: toCss(elevated) }}>
@@ -203,7 +203,7 @@ export function ThemeSection() {
               aria-label={accent.name}
               aria-pressed={chroma > 0 && hue === accent.hue}
               onClick={() => setHue(accent.hue)}
-              className={cn("size-5 rounded-full transition-transform hover:scale-110 motion-reduce:transition-none aria-pressed:ring-[1.5px] aria-pressed:ring-ink aria-pressed:ring-offset-2 aria-pressed:ring-offset-surface-elevated", FOCUS_RING)}
+              className={cn("size-5 rounded-full transition-transform hover:scale-110 motion-reduce:transition-none aria-pressed:scale-125", FOCUS_RING)}
               style={{ background: toCss(accentFill(mode, chroma || PASTEL_CHROMA, accent.hue)) }}
             />
           ))}
