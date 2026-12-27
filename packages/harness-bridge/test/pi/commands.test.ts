@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -8,18 +8,15 @@ import {
   type AgentDefinition,
   type Engine,
   type EngineEvent,
-  type HarnessId,
-  type ModelId,
   type SessionId,
 } from "harness-bridge";
 
 import { stopService } from "../../src/pi/client";
 import registerHarnessBridge, { INJECT_COMMAND, TURN_MARKER_COMMAND, TURN_REFUSED_COMMAND } from "../../src/pi/piExtension";
-import { busyUntilAborted, FAKE_PI_COMMANDS, FAKE_PI_MODEL, fakePiPrompt, reply, streamedText } from "../support/fakePi";
+import { busyUntilAborted, FAKE_PI_COMMANDS, fakePiPrompt, reply, streamedText } from "../support/fakePi";
 import { connectQuietPi, whileTerminalPiHolds } from "../support/quietService";
+import { createFakeSession, findSessionFile } from "../support/piSessions";
 
-const PI_BARE = "pi-bare" as HarnessId;
-const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const TURN_TIMEOUT_MS = 30_000;
 /** Records its arguments as a `custom` entry of `RECORD_TYPE`. */
 const RECORD_COMMAND = "record-args";
@@ -82,16 +79,10 @@ afterAll(async () => {
 });
 
 async function newSession(): Promise<SessionId> {
-  return (await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace })).id;
+  return createFakeSession(engine, { agent, workspace });
 }
 
-async function sessionFileOf(session: SessionId): Promise<string> {
-  const sessionsDirectory = join(agentDir, "sessions");
-  const files = await readdir(sessionsDirectory, { recursive: true });
-  const file = files.find((name) => name.endsWith(`_${session}.jsonl`));
-  if (file === undefined) throw new Error(`No session file of ${session} below ${sessionsDirectory}`);
-  return join(sessionsDirectory, file);
-}
+const sessionFileOf = (session: SessionId) => findSessionFile(agentDir, session);
 
 async function customEntries(session: SessionId, customType: string): Promise<{ data?: unknown }[]> {
   const lines = (await readFile(await sessionFileOf(session), "utf8")).split("\n").filter((line) => line !== "");

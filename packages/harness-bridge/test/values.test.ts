@@ -1,5 +1,3 @@
-// The package's one offset-cursor paging helper: page contents, the cursor that continues a page, and the rejection
-// of a cursor that is no decimal offset or a limit that is no positive integer.
 import { expect, test } from "bun:test";
 import { EngineError, type Cursor } from "harness-bridge";
 

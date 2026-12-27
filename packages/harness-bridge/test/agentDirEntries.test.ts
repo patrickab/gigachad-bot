@@ -1,5 +1,3 @@
-// Checks the agent dir path rules imported from the package entry: `agentDirEntryIssue` for linked entries,
-// `agentDirFileIssue` for copied files and `overlappingAgentDirEntry` for copies that touch a link.
 import { expect, test } from "bun:test";
 import { agentDirEntryIssue, agentDirFileIssue, overlappingAgentDirEntry } from "harness-bridge";
 

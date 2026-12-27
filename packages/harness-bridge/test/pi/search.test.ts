@@ -1,9 +1,3 @@
-// `search` on the Pi engine, on the fake Pi's native mode with throwaway agent and state dirs: a word of a turn's user
-// or assistant text finds its session with a snippet and a transcript item id, an abandoned branch never matches,
-// the workspace filter, the wanted sessions and the limit hold, and a session file a terminal Pi wrote is found. The search group's handler
-// on a faked listing: what ripgrep (`rg`, needed on the PATH) must not drop, namely other letter case, text JSON
-// escapes, a query taken literally and a hidden, binary-looking file; a running session is read live; a file removed
-// after the listing or during the search is skipped, while a missing `rg` or an unreadable file rejects.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { chmod, mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -57,7 +51,6 @@ async function newWorkspace(): Promise<string> {
   return workspace;
 }
 
-/** A session of the engine in `workspace` that ran one turn of `prompt`. */
 async function sessionWithTurn(workspace: string, prompt: string): Promise<SessionId> {
   const { id } = await engine.createSession({ agent: EMPTY_AGENT, harness: PI_BARE, model: MODEL, workspace });
   const turn = await engine.send(id, { message: [{ type: "text", text: prompt }] });
@@ -65,7 +58,6 @@ async function sessionWithTurn(workspace: string, prompt: string): Promise<Sessi
   return id;
 }
 
-/** The type of the transcript item `match` names, failing when the session's transcript has no such item. */
 async function itemTypeOf(match: SearchMatch): Promise<string> {
   const { items } = await engine.transcript(match.session);
   const item = items.find((candidate) => candidate.id === match.item);
@@ -75,7 +67,6 @@ async function itemTypeOf(match: SearchMatch): Promise<string> {
 
 type Fields = { [key: string]: Json };
 
-/** Writes a session file as a terminal Pi does, without the engine: one entry per line, each chained to the leaf. */
 class TerminalSessionFile {
   readonly id = crypto.randomUUID() as SessionId;
   private readonly lines: Fields[];
@@ -96,12 +87,10 @@ class TerminalSessionFile {
     return this.message({ role: "assistant", ...fields });
   }
 
-  /** Moves the leaf: the next entry continues from `entryId`, leaving the entries after it on an abandoned branch. */
   branchFrom(entryId: string): void {
     this.leafId = entryId;
   }
 
-  /** Writes the file below the engine's agent dir; answers its path. */
   async write(): Promise<string> {
     const folder = join(agentDir, "sessions", "--terminal--");
     await mkdir(folder, { recursive: true });
@@ -204,20 +193,14 @@ test("a wanted session older than 50 other matching ones is found when the searc
   expect(await sessionsFound()).toHaveLength(50);
 });
 
-/** A catalogue entry for a session file at `file`, as the listing returns it. */
 function listedSession(file: string, updatedAt: string): CatalogueEntry {
   const id = crypto.randomUUID() as SessionId;
   const times = { createdAt: updatedAt, updatedAt };
   return { id, file, workspace: root, isReadOnly: false, ...times, title: "", model: null, thinking: null, lastTurn: null };
 }
 
-/** A session running a turn: its file, and what reading its live conversation answers. */
 type RunningSession = { file: string; readLiveText: () => Promise<string> };
 
-/**
- * Runs the search group's handler on a session listing that names `files`, oldest first, whichever of them exist on
- * disk; the session of `running`, when given, is the newest.
- */
 async function searchListing(files: string[], word: string, running?: RunningSession): Promise<SearchMatch[]> {
   const listed = files.map((file, index) => listedSession(file, new Date(Date.UTC(2030, 0, 1, 0, index)).toISOString()));
   const runningEntry = running && listedSession(running.file, "2031-01-01T00:00:00.000Z");
@@ -236,7 +219,6 @@ async function searchListing(files: string[], word: string, running?: RunningSes
   return handler!({ query: word });
 }
 
-/** Writes a session file with `text` in its only reply; answers its path. */
 async function sessionFileWith(text: string): Promise<string> {
   const file = new TerminalSessionFile(root);
   file.user("question");
@@ -244,7 +226,6 @@ async function sessionFileWith(text: string): Promise<string> {
   return file.write();
 }
 
-/** Runs `action` with the process's environment variable `name` set to `value`. */
 async function withEnvironment<Result>(name: string, value: string, action: () => Promise<Result>): Promise<Result> {
   const previous = process.env[name];
   process.env[name] = value;

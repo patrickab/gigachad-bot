@@ -17,6 +17,7 @@ import {
   revealConversation,
   sendCustomMessage,
 } from "../support/fakePi";
+import { sendText } from "../support/piSessions";
 
 const TURN_TIMEOUT_MS = 20_000;
 const TURN_STOP_LIMIT_MS = 1_000;
@@ -55,7 +56,7 @@ afterAll(async () => {
 });
 
 async function send(session: SessionId, text: string): Promise<TurnId> {
-  return engine.send(session, { message: [{ type: "text", text }] });
+  return sendText(engine, session, text);
 }
 
 /** The events up to the first `session.updated` after the end of `turn`. */

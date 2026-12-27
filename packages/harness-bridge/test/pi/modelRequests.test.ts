@@ -1,5 +1,3 @@
-// The model requests Pi's session file holds, read as for a session that ran before: a retried attempt Pi omitted
-// from the model's context still counts, and a request without reported usage has none.
 import { expect, test } from "bun:test";
 import type { SessionId } from "harness-bridge";
 

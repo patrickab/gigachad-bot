@@ -1,32 +1,21 @@
-// Starts the Pi service of a test without what costs a test CPU time and shows it nothing:
-// - The search for a Pi outside the service, which reads every process of the machine before each session write
-// - Bun's garbage collection timer, which keeps every idle process awake: the service and each session's fake Pi, which
-//   live on until the service stops. Both inherit the setting from this process
-// Traps:
-// - Every later `connectPi` / `connectService` of the state dir uses this service, until it is stopped; a service
-//   started after that reads `/proc` as usual
-// - It finds only the processes a test shows it (`showProcess`). Tests that rely on the search of the real `/proc` must
-//   not use it: `lifecycle.test.ts`, `openElsewhere.test.ts`, and `moveSession.test.ts`, where a Pi left behind is found
-// Works with `ServiceSettings.processDirectory` of `src/pi/service/server.ts`.
+// Starts a test's Pi service without the CPU costs of searching `/proc` for a Pi outside it and of Bun's GC timer.
+// It finds only the processes a test shows it (`showProcess`), so a test of that search must not use it.
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
 import type { Engine } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
 
 import { connectService } from "../../src/pi/client";
 import { fakePiNativeCommand } from "./fakePi";
+import { connectFakePi, waitFor } from "./piSessions";
 
 const execFileAsync = promisify(execFile);
-const PROCESS_POLL_INTERVAL_MS = 50;
-/** What the stand-in for a terminal Pi runs: nothing, until it is killed. */
 const STAND_IN_CODE = "setInterval(() => {}, 1000)";
 
 type Directories = { agentDir: string; stateDir: string };
 
-/** Starts the service of `stateDir`, running Pi with `piCommand` (default: the fake Pi); it sees a machine without processes. */
 export async function startQuietService({ agentDir, stateDir, piCommand = fakePiNativeCommand() }: Directories & { piCommand?: string[] }): Promise<void> {
   const processDirectory = processDirectoryOf(stateDir);
   await mkdir(processDirectory, { recursive: true });
@@ -36,21 +25,15 @@ export async function startQuietService({ agentDir, stateDir, piCommand = fakePi
   await connection.close();
 }
 
-/** An engine on the quiet service of `stateDir`, started when none runs. */
 export async function connectQuietPi({ agentDir, stateDir }: Directories): Promise<Engine> {
   await startQuietService({ agentDir, stateDir });
-  return connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  return connectFakePi({ agentDir, stateDir });
 }
 
-/** Lets the quiet service of `stateDir` see the running process `pid`. */
 export async function showProcess(stateDir: string, pid: number): Promise<void> {
   await symlink(`/proc/${pid}`, join(processDirectoryOf(stateDir), String(pid)));
 }
 
-/**
- * Runs `action` while an orphaned stand-in for a terminal Pi in `workspace` holds the session file `file` by argv, seen
- * by the quiet service of `stateDir`.
- */
 export async function whileTerminalPiHolds(
   { file, workspace, stateDir }: { file: string; workspace: string; stateDir: string },
   action: () => Promise<void>,
@@ -77,10 +60,6 @@ export async function whileTerminalPiHolds(
 
 async function commandLineOf(pid: number): Promise<string> {
   return readFile(`/proc/${pid}/cmdline`, "utf8").catch(() => "");
-}
-
-async function waitFor(condition: () => Promise<boolean>): Promise<void> {
-  while (!(await condition())) await Bun.sleep(PROCESS_POLL_INTERVAL_MS);
 }
 
 function processDirectoryOf(stateDir: string): string {

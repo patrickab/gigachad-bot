@@ -1,8 +1,3 @@
-// The Pi service core on throwaway directories: one detached service per state dir, the request protocol with
-// `EngineError` carried whole, the replacement rules (protocol version, sources) and the durable event log with scoped
-// cursors.
-// Methods and events come from `serviceCoreModule.ts`, loaded into the service as an extra module; the turns that keep
-// a service from being replaced run on the fake Pi.
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
@@ -62,10 +57,8 @@ async function newLaunch(stateDir?: string): Promise<ServiceLaunch> {
   return { agentDir, stateDir: stateDir ?? join(caseDirectory, "state"), piCommand: ["true"], extraModules: [TEST_MODULE] };
 }
 
-/** For the tests that only talk to a running service: one stays up for all of them, `afterAll` stops it. */
 const sharedLaunch = await newLaunch();
 
-/** A launch whose service is stopped after its test. */
 async function throwawayLaunch(stateDir?: string): Promise<ServiceLaunch> {
   const launch = await newLaunch(stateDir);
   launchedStateDirs.push(launch.stateDir);
@@ -84,7 +77,6 @@ function connectReplacingOutdatedSources(launch: ServiceLaunch): Promise<Service
   return connection;
 }
 
-/** The launch with one more source, which gives its service another fingerprint; rewriting `source` changes it again. */
 async function withExtraSource(launch: ServiceLaunch): Promise<{ launch: ServiceLaunch; source: string }> {
   const source = join(launch.agentDir, "extraSource.ts");
   await writeFile(source, "export default () => {};\n");
@@ -99,7 +91,6 @@ async function serviceProcessesOf(directory: string): Promise<string[]> {
   return stdout.split("\n").filter((line) => line !== "");
 }
 
-/** Leaves the socket file of a process that was killed while it listened. */
 async function leaveStaleSocket(socketPath: string): Promise<void> {
   const listenAndDie = `require("node:net").createServer().listen(process.argv[1], () => process.kill(process.pid, "SIGKILL"))`;
   await execFileAsync(process.execPath, ["-e", listenAndDie, socketPath]).catch(() => {});
@@ -153,12 +144,10 @@ async function take(iterator: AsyncIterator<EngineEvent>, count: number): Promis
   return events;
 }
 
-/** What identifies a logged event: its type, session and turn. */
 function identify(event: EngineEvent): string {
   return `${event.type} ${event.session}${"turn" in event ? ` ${event.turn}` : ""}`;
 }
 
-/** A session on the fake Pi, whose service the connection's launch gave `fakePiNativeCommand()`. */
 async function createFakePiSession(connection: ServiceClient, workspace: string): Promise<SessionId> {
   const input: CreateSessionInput = {
     agent: { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] },
@@ -183,7 +172,7 @@ async function rejection(promise: Promise<unknown>): Promise<EngineError> {
   return error;
 }
 
-/** Waits for connections a timed-out test left starting: their service listens too late for `stopService` to find it. */
+// A timed-out test leaves connections starting, whose service listens too late for `stopService` to find it.
 afterEach(async () => {
   const connections = await Promise.allSettled(openConnections.splice(0));
   await Promise.all(connections.map((outcome) => (outcome.status === "fulfilled" ? outcome.value.close() : null)));

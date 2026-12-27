@@ -38,13 +38,14 @@ import {
   streamedText,
 } from "../support/fakePi";
 import { connectQuietPi, whileTerminalPiHolds } from "../support/quietService";
+import { readEvents as readStream } from "../../src/conformance/subject";
+import { createFakeSession, findSessionFile, sendText, waitFor } from "../support/piSessions";
 
 const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TURN_TIMEOUT_MS = 30_000;
-const PROCESS_POLL_INTERVAL_MS = 50;
 const INJECTION: InjectedContext = {
   text: "the build finished green",
   summary: "Build finished",
@@ -75,31 +76,16 @@ afterAll(async () => {
 });
 
 async function newSession(): Promise<SessionId> {
-  return (await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace })).id;
+  return createFakeSession(engine, { agent: AGENT, workspace });
 }
 
 function send(session: SessionId, text: string): Promise<TurnId> {
-  return engine.send(session, { message: [{ type: "text", text }] });
+  return sendText(engine, session, text);
 }
 
 /** A session's events read on demand: `until` pulls only as far as it needs, `seen` holds everything pulled. */
 function readEvents(session: SessionId) {
-  const iterator = engine.events({ session })[Symbol.asyncIterator]();
-  const seen: EngineEvent[] = [];
-  return {
-    seen,
-    async until(isWanted: (event: EngineEvent) => boolean): Promise<EngineEvent> {
-      const earlier = seen.find(isWanted);
-      if (earlier !== undefined) return earlier;
-      while (true) {
-        const step = await iterator.next();
-        if (step.done) throw new Error(`The events ended early: ${JSON.stringify(seen)}`);
-        seen.push(step.value);
-        if (isWanted(step.value)) return step.value;
-      }
-    },
-    close: async () => void (await iterator.return?.()),
-  };
+  return readStream(engine.events({ session }));
 }
 
 const isInjectedItemAdded = (event: EngineEvent) => event.type === "item.added" && event.item.type === "context_injected";
@@ -121,8 +107,8 @@ async function assistantTextOf(session: SessionId, turn: TurnId): Promise<string
 
 /** The session's conversation as its file alone gives it, as once its process is gone. */
 async function fileConversationOf(session: SessionId): Promise<Conversation> {
-  const [file] = await Array.fromAsync(new Bun.Glob(`sessions/**/*_${session}.jsonl`).scan({ cwd: agentDir, absolute: true }));
-  const { entries } = parseSessionFile(await Bun.file(file!).bytes());
+  const file = await sessionFileOf(session);
+  const { entries } = parseSessionFile(await Bun.file(file).bytes());
   return readConversation(session, activeBranch(entries));
 }
 
@@ -142,10 +128,7 @@ async function replaceKilledService(): Promise<void> {
   engine = await connectQuietPi({ agentDir, stateDir });
 }
 
-async function sessionFileOf(session: SessionId): Promise<string> {
-  const [file] = await Array.fromAsync(new Bun.Glob(`sessions/**/*_${session}.jsonl`).scan({ cwd: agentDir, absolute: true }));
-  return file!;
-}
+const sessionFileOf = (session: SessionId) => findSessionFile(agentDir, session);
 
 /** How many entries of the session's file, on whichever branch, hold an injection with `key`. */
 async function storedCountOf(session: SessionId, key: string): Promise<number> {
@@ -412,24 +395,20 @@ test(
   TURN_TIMEOUT_MS,
 );
 
-async function waitFor(condition: () => Promise<boolean>): Promise<void> {
-  while (!(await condition())) await Bun.sleep(PROCESS_POLL_INTERVAL_MS);
-}
-
 test(
   "an idle injection with react false on a session a terminal Pi holds rejects open_elsewhere and leaves its file",
   async () => {
     const session = await newSession();
-    const [file] = await Array.fromAsync(new Bun.Glob(`sessions/**/*_${session}.jsonl`).scan({ cwd: agentDir, absolute: true }));
-    const bytesBefore = await readFile(file!);
+    const file = await sessionFileOf(session);
+    const bytesBefore = await readFile(file);
 
-    await whileTerminalPiHolds({ file: file!, workspace, stateDir }, async () => {
+    await whileTerminalPiHolds({ file: file, workspace, stateDir }, async () => {
       const refusal = await engine.injectContext(session, INJECTION).catch((error: unknown) => error);
       expect(refusal).toBeInstanceOf(EngineError);
       expect(refusal).toMatchObject({ code: "conflict", conflict: "open_elsewhere" });
     });
 
-    expect(await readFile(file!)).toEqual(bytesBefore);
+    expect(await readFile(file)).toEqual(bytesBefore);
     expect(injectedItemsOf(await storedItems(session))).toEqual([]);
   },
   TURN_TIMEOUT_MS,

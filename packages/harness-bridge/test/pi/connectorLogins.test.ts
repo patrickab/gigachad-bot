@@ -1,5 +1,3 @@
-// The connector logins over a temporary agent dir and a local OAuth MCP server: what lands in `mcp-auth.json`, that a
-// login is renewed once, what a failed sign-in or renewal leaves, and where a key arrives.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -40,7 +38,6 @@ function serverOf(connector: Connector): McpServer {
 
 type Owner = SignInInteraction & { questions: SignInQuestion[] };
 
-/** An owner who opens the page in a browser on this machine and answers text questions with `answers`, in turn. */
 function owner({ answers = [], opensPage = true, signal = new AbortController().signal }: { answers?: string[]; opensPage?: boolean; signal?: AbortSignal } = {}): Owner {
   const questions: SignInQuestion[] = [];
   return {

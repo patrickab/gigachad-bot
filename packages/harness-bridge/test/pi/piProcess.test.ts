@@ -1,6 +1,3 @@
-// How long a Pi process and a child its tool detached live, started from transient systemd user units of this test's
-// own: a unit with `KillMode=process` (the production engine unit) ends neither, one that ends its whole group ends
-// both, however it is ended. A stand-in for Pi: it detaches a child, then lives until its stdin ends.
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -48,7 +45,6 @@ describe.skipIf(!hasUserManager)(`Pi processes and the unit of their starter${sk
   });
 });
 
-/** Starts a unit whose detached starter, as the engine's service, runs one Pi process. */
 async function startFromUnit(killMode: "process" | "control-group"): Promise<StartedUnit> {
   const directory = mkdtempSync(join(tmpdir(), "pi-process-"));
   const pidFile = join(directory, "pids");
@@ -74,7 +70,7 @@ setInterval(() => {}, 1000);
   return startedUnit;
 }
 
-/** As the factory ends a test run's or command's unit: no stop job, every process of its group killed at once. */
+// As the factory ends a unit: no stop job, every process of its group killed at once.
 function killControlGroup(group: string): void {
   if (existsSync(group)) writeFileSync(join(group, "cgroup.kill"), "1");
 }
@@ -95,7 +91,6 @@ function run(command: string[], allowFailure = false): { success: boolean; outpu
   return { success, output: stdout.toString() };
 }
 
-/** Whether `pid` still runs; a zombie does not. */
 function isAlive(pid: number): boolean {
   try {
     return !/\) Z /.test(readFileSync(`/proc/${pid}/stat`, "utf8"));

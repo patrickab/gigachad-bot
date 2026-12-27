@@ -1,7 +1,3 @@
-// The operation group seam of the Pi engine, on the fake Pi's native mode with throwaway agent and state dirs:
-// `pi-bare`, the only harness, declares exactly the capabilities written out here, a group added as an extra module
-// (`operationGroupModule.ts`) answers its method and shows its capability, and a service lacking a group's method is
-// replaced once it is idle.
 import { afterAll, afterEach, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
@@ -33,10 +29,7 @@ const BUSY_MODULE = join(import.meta.dir, "serviceCoreModule.ts");
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
-/**
- * Written out instead of read from the groups: the conformance suites skip silently what a harness does not declare, so
- * a capability lost by accident shows only here.
- */
+// Written out, not read from the groups: the conformance suites silently skip a capability lost by accident.
 const PI_BARE_CAPABILITIES: Capability[] = [
   "archive",
   "btw",
@@ -76,7 +69,6 @@ const stateDirs: string[] = [];
 const openEngines: Engine[] = [];
 const openConnections: ServiceClient[] = [];
 
-/** A throwaway agent dir and state dir of one test. */
 type Directories = { agentDir: string; stateDir: string };
 
 async function newDirectories(): Promise<Directories> {
@@ -87,7 +79,7 @@ async function newDirectories(): Promise<Directories> {
   return directories;
 }
 
-async function connectEngine(): Promise<Engine> {
+async function connectFreshEngine(): Promise<Engine> {
   const engine = await connectPi({ ...(await newDirectories()), piCommand: fakePiNativeCommand() });
   openEngines.push(engine);
   return engine;
@@ -147,7 +139,7 @@ afterAll(async () => {
 });
 
 test("pi-bare is the only harness and declares exactly the written-out capabilities, on the service and the client", async () => {
-  const engine = await connectEngine();
+  const engine = await connectFreshEngine();
 
   expect((await engine.harnesses()).map((harness) => harness.id)).toEqual([PI_BARE]);
   expect(await piBareCapabilities(engine)).toEqual(PI_BARE_CAPABILITIES);

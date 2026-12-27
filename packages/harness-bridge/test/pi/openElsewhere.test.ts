@@ -1,11 +1,6 @@
-// The open_elsewhere refusal of the Pi service (contract `pi-open-elsewhere`): the pure decision over tables of
-// process lists, then `SessionWriterLocks.withWriter` against a real stand-in Pi process outside this process tree, then
-// a service of its own on the fake Pi beside a stand-in terminal Pi: neither a run Pi started itself nor the start-up
-// entries of a Pi started for something else than a turn (listing the commands, a side question) block a later write,
-// nor does what an idle Pi appends by itself, which yet hides no outside write before it; and queued messages whose turn is refused leave a notice each.
 import { afterAll, describe, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { appendFile, mkdir, mkdtemp, readdir, readFile, rm, symlink, utimes, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, mkdtemp, readFile, rm, symlink, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -25,6 +20,7 @@ import {
 } from "../../src/pi/service/outsideWriters";
 import { SessionWriterLocks, type SessionOnDisk } from "../../src/pi/service/writerLock";
 import { askDialog, FAKE_PI_COMMANDS, FAKE_PI_MODEL, fakePiNativeCommand, reply, streamedText } from "../support/fakePi";
+import { findSessionFile, sendText, waitFor } from "../support/piSessions";
 
 const execFileAsync = promisify(execFile);
 
@@ -52,7 +48,6 @@ const serviceProcess: ProcessEntry = {
   startedAtMs: HEADER_TIMESTAMP_MS - 10 * MINUTE_MS,
 };
 
-/** A process outside the service, started a minute before the session's header, in the session's cwd. */
 function piProcess(argv: string[], overrides: Partial<ProcessEntry> = {}): ProcessEntry {
   return { pid: 500, parentPid: INIT_PID, argv, cwd: "/work", startedAtMs: HEADER_TIMESTAMP_MS - MINUTE_MS, ...overrides };
 }
@@ -61,7 +56,6 @@ type DecisionCase = {
   name: string;
   processes: ProcessEntry[];
   facts?: Partial<SessionFacts>;
-  /** The pid of the holding process, `null` when nobody holds the session. */
   holder: number | null;
 };
 
@@ -195,15 +189,13 @@ describe("outside writer decision", () => {
 
 const STAND_IN_CODE = "setInterval(() => {}, 1000)";
 const STAND_IN_PI_COMMAND = [process.execPath, "-e", STAND_IN_CODE];
-/** Longer than any read buffer worth having, below Linux's limit of 128 KiB for one argument. */
+// Longer than any read buffer worth having, below Linux's limit of 128 KiB for one argument.
 const LONG_ARGUMENT_LENGTH = 100_000;
 const PROCESS_POLL_INTERVAL_MS = 20;
-const PROCESS_POLL_LIMIT = 250;
 
 const root = await mkdtemp(join(tmpdir(), "pi-open-elsewhere-"));
 const standInPids: number[] = [];
 
-/** Starts `argv` in `cwd` as an orphan, so it is no descendant of this process (as a terminal Pi is not). */
 async function startOrphan(argv: string[], cwd: string): Promise<number> {
   const { stdout } = await execFileAsync("sh", ["-c", '"$@" </dev/null >/dev/null 2>&1 & echo $!', "sh", ...argv], { cwd });
   const pid = Number(stdout.trim());
@@ -215,14 +207,6 @@ async function commandLineOf(pid: number): Promise<string> {
   return readFile(`/proc/${pid}/cmdline`, "utf8").catch(() => "");
 }
 
-async function waitFor(condition: () => Promise<boolean>, what: string): Promise<void> {
-  for (let attempt = 0; attempt < PROCESS_POLL_LIMIT; attempt++) {
-    if (await condition()) return;
-    await Bun.sleep(PROCESS_POLL_INTERVAL_MS);
-  }
-  throw new Error(`Timed out waiting until ${what}`);
-}
-
 afterAll(async () => {
   for (const pid of standInPids) {
     if ((await commandLineOf(pid)) !== "") process.kill(pid, "SIGKILL");
@@ -231,7 +215,6 @@ afterAll(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-/** A header-only session file in a fresh workspace below `root`, last written a minute ago. */
 async function sessionOnDiskInNewWorkspace(): Promise<SessionOnDisk> {
   const id = crypto.randomUUID() as SessionId;
   const workspace = await mkdtemp(join(root, "workspace-"));
@@ -344,7 +327,6 @@ describe("withWriter with a session on disk", () => {
 });
 
 const TURN_TIMEOUT_MS = 30_000;
-/** The test extension's command that starts a run with its arguments as a message of the extension. */
 const SELF_START_COMMAND = "self-start";
 const SELF_START_EXTENSION = `export default function (pi) {
   pi.registerCommand(${JSON.stringify(SELF_START_COMMAND)}, {
@@ -353,10 +335,9 @@ const SELF_START_EXTENSION = `export default function (pi) {
   });
 }
 `;
-/** Keeps the run going past the command's own answer, so its last write is the run's and not the command's. */
+// Keeps the run going past the command's own answer, so its last write is the run's and not the command's.
 const SLOW_REPLY = streamedText(["started ", "by the ", "extension"], { pauseMs: 100 });
 
-/** The test extension's command that appends a message without a run once the file its arguments name exists. */
 const QUIET_APPEND_COMMAND = "quiet-append";
 const QUIET_APPEND_EXTENSION = `import { existsSync } from "node:fs";
 export default function (pi) {
@@ -373,7 +354,6 @@ export default function (pi) {
 }
 `;
 
-/** Reads `events` to the end of the running turn; answers how it ended. */
 async function nextTurnEnd(events: AsyncIterator<EngineEvent>): Promise<EngineEvent> {
   while (true) {
     const { value, done } = await events.next();
@@ -382,7 +362,6 @@ async function nextTurnEnd(events: AsyncIterator<EngineEvent>): Promise<EngineEv
   }
 }
 
-/** A new session of a service of its own on the fake Pi, whose workspace `startTerminalPi` starts a terminal Pi in. */
 async function startServiceWithSession(extensionCode?: string) {
   const testDirectory = await mkdtemp(join(root, "service-"));
   const agentDir = join(testDirectory, "agent");
@@ -415,16 +394,11 @@ async function startServiceWithSession(extensionCode?: string) {
       const terminalPid = await startOrphan([terminalPi, "-e", STAND_IN_CODE], workspace);
       await waitFor(async () => (await commandLineOf(terminalPid)) !== "", "the terminal stand-in runs");
     };
-    /** Opens this session in a terminal Pi, which blocks every later turn. */
     const openInTerminalPi = async () => {
       const terminalPid = await startOrphan([terminalPi, "-e", STAND_IN_CODE, "--session", id], workspace);
       await waitFor(async () => (await commandLineOf(terminalPid)).includes(id), "the session is open in the stand-in");
     };
-    const sessionFile = async () => {
-      const sessionsDirectory = join(agentDir, "sessions");
-      const files = await readdir(sessionsDirectory, { recursive: true });
-      return join(sessionsDirectory, files.find((file) => file.endsWith(`_${id}.jsonl`))!);
-    };
+    const sessionFile = () => findSessionFile(agentDir, id);
     return { engine, id, testDirectory, runUserTurn, startTerminalPi, openInTerminalPi, sessionFile, stop };
   } catch (error) {
     await stop();
@@ -499,8 +473,7 @@ test(
   async () => {
     const { engine, id, openInTerminalPi, stop } = await startServiceWithSession();
     try {
-      const send = (text: string, delivery?: "queue") =>
-        engine.send(id, { message: [{ type: "text", text }], ...(delivery === undefined ? {} : { delivery }) });
+      const send = (text: string, delivery?: "queue") => sendText(engine, id, text, delivery);
       const runningTurn = await send(askDialog({ kind: "confirm", title: "Go on?", message: "" }));
       const queuedTexts = ["first queued message", "second queued message"];
       const queuedResults: Promise<TurnResult>[] = [];

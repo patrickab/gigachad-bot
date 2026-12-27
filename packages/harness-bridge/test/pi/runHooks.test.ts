@@ -58,6 +58,7 @@ import {
   writeFileToolCall,
 } from "../support/fakePi";
 import { startQuietService } from "../support/quietService";
+import { createFakeSession, sendText } from "../support/piSessions";
 
 const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
@@ -118,11 +119,11 @@ async function processesUnder(directory: string): Promise<string[]> {
 }
 
 async function newSession(engine: Engine, hooks?: RunHooks): Promise<SessionId> {
-  return (await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace, hooks })).id;
+  return createFakeSession(engine, { agent: AGENT, workspace, hooks });
 }
 
 function send(engine: Engine, session: SessionId, prompt: string, delivery?: "queue"): Promise<TurnId> {
-  return engine.send(session, { message: [{ type: "text", text: prompt }], ...(delivery === undefined ? {} : { delivery }) });
+  return sendText(engine, session, prompt, delivery);
 }
 
 /** Entries recorded by a hook, awaited by count. */

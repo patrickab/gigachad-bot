@@ -1,8 +1,3 @@
-// The fake Pi, driven over its RPC stdin and stdout as the Pi engine drives it: the session file it
-// writes (Pi's header, one entry per message, chained by parentId), the conversation a second process loads from it,
-// its queues, abort and failure, its extension host with Pi's tree navigation, a message's live usage as Pi streams
-// it, usage that follows the active branch, the tool loadout Pi records and restores, and a scripted codemode call
-// with its nested calls.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -45,7 +40,6 @@ afterAll(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-/** The fake Pi run as its own process, spoken to over its RPC stdin and stdout. */
 class FakePiProcess {
   private readonly process: ReturnType<typeof Bun.spawn<"pipe", "pipe", "inherit">>;
   private readonly records: PiRecord[] = [];
@@ -57,7 +51,6 @@ class FakePiProcess {
     void this.readRecords();
   }
 
-  /** The native fake with a throwaway agent dir, plus `argv`. */
   static async native(argv: string[] = []): Promise<{ fakePi: FakePiProcess; cwd: string; agentDir: string }> {
     const cwd = await mkdtemp(join(root, "cwd-"));
     const agentDir = await mkdtemp(join(root, "agent-"));
@@ -75,7 +68,6 @@ class FakePiProcess {
     return (await this.request({ type: "get_state" })).data as PiRecord;
   }
 
-  /** Plays `message` as a turn; resolves the records it emitted once it settled. */
   async playTurn(message: string): Promise<PiRecord[]> {
     this.takeBuffered();
     await this.request({ type: "prompt", message });
@@ -91,13 +83,11 @@ class FakePiProcess {
     return this.records.splice(0);
   }
 
-  /** Closes stdin; resolves the exit code. */
   async stop(): Promise<number> {
     this.process.stdin.end();
     return this.process.exited;
   }
 
-  /** The first record so far, or still to come, that `matches`; taken out of the buffer. */
   async next(matches: (record: PiRecord) => boolean): Promise<PiRecord> {
     while (true) {
       const index = this.records.findIndex(matches);
@@ -132,7 +122,6 @@ function textOf(message: Message): string {
   return message.content.map((part) => part.text ?? "").join("");
 }
 
-/** Each entry as its type, with the role of a message and the custom type of a custom one. */
 function kindsOf(entries: Entry[]): string[] {
   return entries.map((entry) => {
     if (entry.type === "message") return `message:${(entry.message as Message).role}`;
@@ -198,7 +187,6 @@ test("a first prompt creates the session file with Pi's header and one chained e
   }
 });
 
-/** The `usage` of each assistant message's `message_update`s, one list per message. */
 function updateUsagesByMessage(records: PiRecord[]): PiRecord[][] {
   const usagesByMessage: PiRecord[][] = [];
   for (const record of records) {
@@ -424,7 +412,6 @@ export default function tree(pi) {
 }
 `;
 
-/** The native fake with the tree extension loaded, and its session file. */
 async function nativeWithTreeExtension(): Promise<{ fakePi: FakePiProcess; sessionFile: string }> {
   const extensionDirectory = await mkdtemp(join(root, "extension-"));
   const extensionPath = join(extensionDirectory, "tree.ts");
@@ -433,7 +420,6 @@ async function nativeWithTreeExtension(): Promise<{ fakePi: FakePiProcess; sessi
   return { fakePi, sessionFile: String((await fakePi.state()).sessionFile) };
 }
 
-/** Runs `/tree-move <targetId>`, which must be handled; answers the record its handler appended. */
 async function moveLeaf(fakePi: FakePiProcess, targetId: string): Promise<Entry> {
   const answer = await fakePi.request({ type: "prompt", message: `/tree-move ${targetId}` });
   expect(answer.data).toEqual({ disposition: "handled" });
@@ -620,7 +606,6 @@ export default function gate(pi) {
 `;
 const CODEMODE_LAUNCH = ["--extension", "builtin:codemode", "--no-builtin-tools", "--tools", "+read,+write,+codemode"];
 
-/** A native fake whose gate extension records every `tool_call` event it gets and blocks writes to `blocked.txt`. */
 async function nativeWithGate(argv: string[]): Promise<{ fakePi: FakePiProcess; cwd: string; sessionFile: string }> {
   const extensionDirectory = await mkdtemp(join(root, "extension-"));
   const extensionPath = join(extensionDirectory, "gate.ts");
@@ -629,7 +614,6 @@ async function nativeWithGate(argv: string[]): Promise<{ fakePi: FakePiProcess; 
   return { fakePi, cwd, sessionFile: String((await fakePi.state()).sessionFile) };
 }
 
-/** Usage with `tokens` input and output tokens costing `costUsd`. */
 function usageOf(tokens: number, costUsd: number): FakePiUsage {
   const cost = { input: costUsd, output: 0, cacheRead: 0, cacheWrite: 0, total: costUsd };
   return { input: tokens, output: tokens, cacheRead: 0, cacheWrite: 0, totalTokens: 2 * tokens, cost };
@@ -642,13 +626,11 @@ function codemodeCallerIdOf(records: PiRecord[]): string {
   return String(start!.toolCallId);
 }
 
-/** The `tool_call` events the gate extension recorded. */
 function gatedEventsOf(records: PiRecord[]): PiRecord[] {
   const appended = records.filter((record) => record.type === "entry_appended").map((record) => record.entry as Entry);
   return appended.filter((entry) => entry.customType === "seen-tool-call").map((entry) => entry.data as PiRecord);
 }
 
-/** The `tool_execution_*` events of calls made by `callerId`, as `[type, toolCallId]`. */
 function nestedExecutionsOf(records: PiRecord[], callerId: string): [unknown, unknown][] {
   const nested = records.filter((record) => record.parentToolCallId === callerId);
   return nested.map((record) => [record.type, record.toolCallId]);

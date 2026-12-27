@@ -1,4 +1,3 @@
-// A turn whose answer pi-context-prune followed with a step that only prunes, on the entries Pi stores for it.
 import { expect, test } from "bun:test";
 
 import type { SessionId } from "harness-bridge";

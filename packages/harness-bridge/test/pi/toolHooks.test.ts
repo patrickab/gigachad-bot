@@ -1,13 +1,3 @@
-// `beforeTool` of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: what a
-// gated session's decision lets reach the workspace, asserted on the files; an allowance with `input` runs the tool
-// with it. A hook whose connection closed before the
-// call and a service stopped while a call waits leave the file unwritten; the gate holds from the session's
-// announcement on, across a Pi process restart and a service restart. A plain allow, denial and throwing hook, and
-// that an approval shows as no dialog, are the conformance kit's (`src/conformance/runHooks.ts`); an ungated session
-// writing without asking is checked in `runHooks.test.ts`. With codemode on, each call of a script is put
-// to the hook on its own under the script's call, and a script reaches the definition's MCP tools but no built-in
-// the definition leaves out. A gated session starts with the extensions its service started with, also when a deploy
-// changed their source files since. No process is left after the services stop.
 import { afterAll, expect, test } from "bun:test";
 import { execFile, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -19,8 +9,6 @@ import { promisify } from "node:util";
 import type {
   AgentDefinition,
   Engine,
-  HarnessId,
-  ModelId,
   RunHooks,
   SessionId,
   ToolCallRequest,
@@ -34,19 +22,16 @@ import { connectService, stopService, type ServiceClient } from "../../src/pi/cl
 import { LIFECYCLE_METHODS, TOOL_HOOK_METHODS, type NextAskInput } from "../../src/pi/wire/operations";
 import {
   codemodeToolCall,
-  FAKE_PI_MODEL,
   fakePiNativeCommand,
   writeFileToolCall,
   type CodemodeNestedCall,
 } from "../support/fakePi";
 import { startQuietService } from "../support/quietService";
+import { createFakeSession } from "../support/piSessions";
 
 const execFileAsync = promisify(execFile);
-const PI_BARE = "pi-bare" as HarnessId;
-const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TURN_TIMEOUT_MS = 30_000;
-/** How long a waiting call is watched to stay unrun. */
 const UNDECIDED_WATCH_MS = 1_000;
 const DENIAL: ToolDecision = { allow: false, reason: "denied by the test" };
 const CODEMODE_AGENT: AgentDefinition = { ...AGENT, tools: ["write"], extras: { extensions: [], codemode: true } };
@@ -58,7 +43,6 @@ const stateDirs: string[] = [];
 const openEngines: Engine[] = [];
 const openConnections: ServiceClient[] = [];
 
-/** One test's throwaway agent dir, state dir and workspace. */
 type Directories = { agentDir: string; stateDir: string; workspace: string };
 
 const sharedDirectories = await newDirectories();
@@ -77,7 +61,6 @@ async function newDirectories(): Promise<Directories> {
   return directories;
 }
 
-/** The directories of a test that leaves its service running: one service for all of them, a workspace of its own. */
 async function directoriesOnSharedService(): Promise<Directories> {
   return { ...sharedDirectories, workspace: await mkdtemp(join(root, "workspace-")) };
 }
@@ -111,7 +94,7 @@ async function processesUnder(directory: string): Promise<string[]> {
 }
 
 async function newSession(engine: Engine, workspace: string, hooks?: RunHooks, agent = AGENT): Promise<SessionId> {
-  return (await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace, hooks })).id;
+  return createFakeSession(engine, { agent, workspace, hooks });
 }
 
 test(
@@ -136,7 +119,6 @@ function sendScript(engine: Engine, session: SessionId, calls: CodemodeNestedCal
   return engine.send(session, { message: [{ type: "text", text: codemodeToolCall({ calls }) }] });
 }
 
-/** The `tool_result` of the turn's codemode call: the script's own result. */
 async function scriptResultOf(engine: Engine, session: SessionId, turn: TurnId): Promise<ToolResultItem> {
   const { items } = await engine.transcript(session);
   const scriptCall = items.find((item) => item.turn === turn && item.type === "tool_call" && item.name === "codemode");
@@ -146,12 +128,10 @@ async function scriptResultOf(engine: Engine, session: SessionId, turn: TurnId):
   return result;
 }
 
-/** Allows the codemode call itself and decides each call of its script with `decideNested`. */
 function nestedCallsDecidedBy(decideNested: (call: ToolCallRequest) => ToolDecision) {
   return recordingHook((call) => (call.name === "codemode" ? { allow: true } : decideNested(call)));
 }
 
-/** An HTTP MCP server with one tool `echo` that records the inputs of its calls. */
 function startEchoMcpServer() {
   const receivedInputs: unknown[] = [];
   const server = Bun.serve({
@@ -176,7 +156,6 @@ function sendWrite(engine: Engine, session: SessionId, path: string, content: st
   return engine.send(session, { message: [{ type: "text", text: writeFileToolCall(path, content) }] });
 }
 
-/** A `beforeTool` that records every call and answers each with `decisionOf` its call. */
 function recordingHook(decisionOf: (call: ToolCallRequest) => ToolDecision | Promise<ToolDecision>) {
   const calls: ToolCallRequest[] = [];
   const beforeTool: NonNullable<RunHooks["beforeTool"]> = {
@@ -188,13 +167,11 @@ function recordingHook(decisionOf: (call: ToolCallRequest) => ToolDecision | Pro
   return { calls, beforeTool };
 }
 
-/** Allows writes to `allowed.txt` only. */
 function allowedFileOnly(call: ToolCallRequest): ToolDecision {
   const isAllowedFile = Array.isArray(call.writes) && call.writes.every((path) => path.endsWith("allowed.txt"));
   return isAllowedFile ? { allow: true } : DENIAL;
 }
 
-/** The session's oldest call waiting for a decision, read from the service without deciding it. */
 async function waitingCall(directories: Directories, session: SessionId): Promise<ToolCallRequest> {
   const connection = await connectToService(directories);
   const query: NextAskInput = { id: session, deciding: [] };

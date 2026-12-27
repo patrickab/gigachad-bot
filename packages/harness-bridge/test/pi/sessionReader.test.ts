@@ -1,7 +1,3 @@
-// Reading Pi session files into turns and transcript items (`src/pi/sessionFile.ts`, `transcriptItems.ts`, `ids.ts`):
-// files written here in Pi's format, read through the stored path, and the same messages fed through the live path.
-// Folds and prunes, and a codemode result's `nestedCalls` record, are checked against the items (and turn usage) they
-// must give.
 import { crc32, deflateSync } from "node:zlib";
 import { afterAll, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -31,7 +27,6 @@ afterAll(() => rm(temporaryDirectory, { recursive: true, force: true }));
 
 type Fields = { [key: string]: Json };
 
-/** Writes a session file as Pi does: one entry per line, each chained to the leaf, the leaf moved by `branchFrom`. */
 class PiSessionWriter {
   readonly sessionId = crypto.randomUUID() as SessionId;
   readonly lines: Fields[] = [
@@ -41,7 +36,6 @@ class PiSessionWriter {
   #entryCount = 0;
   #clockMs = SESSION_START_MS;
 
-  /** Appends an entry of `type`; answers its id. */
   append(type: string, fields: Fields, timestampMs = this.tick()): string {
     const id = (++this.#entryCount).toString(16).padStart(8, "0");
     this.lines.push({ type, id, parentId: this.#leafId, timestamp: new Date(timestampMs).toISOString(), ...fields });
@@ -72,7 +66,6 @@ class PiSessionWriter {
     return this.message({ role: "toolResult", toolCallId, toolName: "bash", content, isError });
   }
 
-  /** A codemode call's result, carrying Pi's record of the script's calls and what the script used. */
   codemodeResult(toolCallId: string, nestedCalls: Fields[], usage: Fields): string {
     const content = [text("Script completed")];
     const record = { calls: nestedCalls, complete: true };
@@ -96,12 +89,10 @@ class PiSessionWriter {
     return this.customMessage(INJECTED_CONTEXT_TYPE, `<injected>${text}</injected>`, details);
   }
 
-  /** Moves the leaf: the next entry continues from `entryId`. */
   branchFrom(entryId: string): void {
     this.#leafId = entryId;
   }
 
-  /** The `timestamp` of the message of entry `entryId`. */
   messageTimestampOf(entryId: string): number {
     const entry = this.lines.find((line) => line.id === entryId) as { message: { timestamp: number } };
     return entry.message.timestamp;
@@ -152,7 +143,6 @@ test("only the active branch gives items, Pi's system message none", async () =>
   expect(items.flatMap((item) => (item.type === "assistant" ? [item.text] : []))).toEqual(["1", "2"]);
 });
 
-/** A marker-started turn with a tool call and a steer, a terminal turn, and injections running, started and idle. */
 function turnsSession() {
   const writer = new PiSessionWriter();
   writer.marker("engine-turn");
@@ -240,7 +230,6 @@ test("item ids are unique and equal on a second read", async () => {
   expect(secondIds).toEqual(firstIds);
 });
 
-/** The prefixes of an assistant message as Pi streams it: each block growing, then the next one appearing. */
 function growingVersions(message: PiMessage): PiMessage[] {
   if (message.role !== "assistant") return [];
   return message.content.flatMap((block, index) => {
@@ -250,7 +239,6 @@ function growingVersions(message: PiMessage): PiMessage[] {
   });
 }
 
-/** Feeds `branch` as the live path does; answers its conversation and the last announced version of each item. */
 function feedLive(session: SessionId, branch: readonly PiEntry[]) {
   const live = new Conversation(session);
   const announced = new Map<string, TranscriptItem>();
@@ -463,7 +451,6 @@ test("a tool result carries the card in its tool's details, and none when the to
   expect(results.map((item) => ("card" in item ? item.card : "absent"))).toEqual([card, "absent", "absent", "absent"]);
 });
 
-/** A turn whose codemode call carries `nestedCalls` (none when `undefined`), then a bash call and a final answer. */
 function codemodeSession(nestedCalls: Fields[] | undefined) {
   const writer = new PiSessionWriter();
   writer.marker("script-turn");
@@ -543,7 +530,6 @@ test("a turn's usage adds a tool result's usage once to its assistant messages'"
   expect(conversation.contextTokens()).toBe(2);
 });
 
-/** The extension's `tool_result` handler. */
 function toolResultHandler() {
   type Handler = (event: unknown, context: unknown) => Promise<{ details: { nestedImages?: Json[] } & Fields } | undefined>;
   const handlers = new Map<string, Handler>();

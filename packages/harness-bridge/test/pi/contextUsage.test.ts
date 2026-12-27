@@ -7,7 +7,6 @@ import type {
   AgentDefinition,
   ContextBreakdown,
   Engine,
-  HarnessId,
   ModelId,
   SessionId,
   TokenCount,
@@ -17,8 +16,8 @@ import { stopService } from "../../src/pi/client";
 import { breakdownOf, readPiContextUsage } from "../../src/pi/contextBreakdown";
 import { FAKE_PI_MESSAGE_USAGE, FAKE_PI_MODEL, fakePiPrompt, reply, reportContextUsage } from "../support/fakePi";
 import { connectQuietPi } from "../support/quietService";
+import { createFakeSession } from "../support/piSessions";
 
-const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const CONTEXT_FILE_CONTENT = "Answer briefly.\n";
 const CHARACTERS_PER_TOKEN = 4;
@@ -48,7 +47,7 @@ afterAll(async () => {
 });
 
 async function newSession(agent: AgentDefinition): Promise<SessionId> {
-  return (await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace })).id;
+  return createFakeSession(engine, { agent, workspace });
 }
 
 function estimated(characters: number): TokenCount {

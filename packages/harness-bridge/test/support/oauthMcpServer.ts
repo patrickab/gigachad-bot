@@ -1,6 +1,5 @@
-// A local MCP server behind OAuth, with its authorization server on the same port: it registers clients, grants every
-// authorization at once, and rotates the refresh token at each renewal, refusing one used twice. `/mcp` answers the
-// headers it was sent (or `mcpReply`) to a request with a valid token, and 401 to any other; `/open` answers them always.
+// A local MCP server behind OAuth, with its authorization server on the same port. `/mcp` answers requests with a valid
+// token, `/open` every request.
 export type OAuthMcpServer = {
   url: string;
   openUrl: string;
@@ -12,9 +11,7 @@ export type OAuthMcpServer = {
   mcpReply: ((request: Request) => Promise<Response>) | undefined;
   /** False: the authorization server's metadata addresses answer 502. */
   isMetadataPublished: boolean;
-  /** Renewals granted so far. */
   renewalCount: number;
-  /** Client credentials of the last token request. */
   lastClient: { id: string; secret: string } | undefined;
   /** The server no longer takes the access tokens granted so far. */
   revokeAccessTokens(): void;

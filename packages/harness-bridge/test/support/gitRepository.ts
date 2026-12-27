@@ -1,6 +1,4 @@
-// Temp directories and git commands for tests that build real repositories.
-// - Every git command gives its identity and ignores global/system config, so the owner's git setup never leaks in
-// - Directories live until `removeTemporaryDirectories`, which each test file calls from its own `afterAll`
+// Temporary directories and git commands for tests on real repositories; the owner's git setup never leaks in.
 import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -10,7 +8,7 @@ const IDENTITY = ["-c", "user.name=Test", "-c", "user.email=test@example.com"];
 
 const temporaryDirectories: string[] = [];
 
-/** A new directory under the OS temp dir, symlinks resolved so paths compare equal to git's. */
+// Symlinks are resolved so that paths compare equal to git's.
 export async function temporaryDirectory(prefix: string): Promise<string> {
   const directory = await realpath(await mkdtemp(join(tmpdir(), `${prefix}-`)));
   temporaryDirectories.push(directory);
@@ -26,7 +24,7 @@ export async function writeText(path: string, text: string): Promise<void> {
   await writeFile(path, text);
 }
 
-/** Runs git in `directory`; answers its trimmed stdout, throws on a non-zero exit. */
+/** Answers git's trimmed stdout; throws on a non-zero exit. */
 export function git(directory: string, ...args: string[]): string {
   const result = Bun.spawnSync(["git", "-C", directory, ...IDENTITY, ...args], { env: GIT_ENVIRONMENT });
   if (result.exitCode !== 0) throw new Error(`git ${args.join(" ")} failed: ${result.stderr.toString()}`);

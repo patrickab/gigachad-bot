@@ -14,8 +14,6 @@ import {
   type AgentDefinition,
   type Engine,
   type EngineEvent,
-  type HarnessId,
-  type ModelId,
   type PendingMessage,
   type SessionId,
   type TranscriptItem,
@@ -28,7 +26,6 @@ import { stopService } from "../../src/pi/client";
 import {
   busyUntilAborted,
   failingTurn,
-  FAKE_PI_MODEL,
   fakePiNativeCommand,
   fakePiPrompt,
   heldInput,
@@ -39,11 +36,11 @@ import {
   streamedText,
 } from "../support/fakePi";
 import { startQuietService } from "../support/quietService";
+import { readEvents as readStream } from "../../src/conformance/subject";
+import { createFakeSession, sendText } from "../support/piSessions";
 
 const execFileAsync = promisify(execFile);
 
-const PI_BARE = "pi-bare" as HarnessId;
-const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TURN_TIMEOUT_MS = 30_000;
 const STEER_TEXT = "steered in while the turn runs";
@@ -74,11 +71,11 @@ afterAll(async () => {
 });
 
 async function newSession(): Promise<SessionId> {
-  return (await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace })).id;
+  return createFakeSession(engine, { agent: AGENT, workspace });
 }
 
 function send(session: SessionId, text: string, delivery?: "steer" | "queue"): Promise<TurnId> {
-  return engine.send(session, { message: [{ type: "text", text }], ...(delivery === undefined ? {} : { delivery }) });
+  return sendText(engine, session, text, delivery);
 }
 
 /** A reply streamed slowly enough for a message to be queued while it runs. */
@@ -88,22 +85,7 @@ function slowReply(): string {
 
 /** A session's events read on demand: `until` pulls only as far as it needs, `seen` holds everything pulled. */
 function readEvents(session: SessionId) {
-  const iterator = engine.events({ session })[Symbol.asyncIterator]();
-  const seen: EngineEvent[] = [];
-  return {
-    seen,
-    async until(isWanted: (event: EngineEvent) => boolean): Promise<EngineEvent> {
-      const earlier = seen.find(isWanted);
-      if (earlier !== undefined) return earlier;
-      while (true) {
-        const step = await iterator.next();
-        if (step.done) throw new Error(`The events ended early: ${JSON.stringify(seen)}`);
-        seen.push(step.value);
-        if (isWanted(step.value)) return step.value;
-      }
-    },
-    close: async () => void (await iterator.return?.()),
-  };
+  return readStream(engine.events({ session }));
 }
 
 function isPendingList(expected: Pick<PendingMessage, "delivery" | "text">[]): (event: EngineEvent) => boolean {
