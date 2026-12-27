@@ -104,7 +104,7 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 | [`harnessesResource`](state/threadLists.ts.md#interface-harnessesResource) | constant | ×2 | ×3 | Every harness and its models: feeds the model picker, `capabilities` gate optional controls. | `src/frontend/lib/client/state/threadLists.ts:11` |
 | [`hostsResource`](state/resources.ts.md#interface-hostsResource) | constant | ×2 | ×2 | The hosts of the network; each read asks them again whether they answer. | `src/frontend/lib/client/state/resources.ts:116` |
 | [`piCatalogResource`](state/resources.ts.md#interface-piCatalogResource) | constant | ×2 | ×2 | Models the Pi gateway serves, with each one's context window and thinking ladder. | `src/frontend/lib/client/state/resources.ts:73` |
-| [`refreshProviderUsage`](state/resources.ts.md#interface-refreshProviderUsage) | function | ×2 | ×2 | Read usage past the server's cache into `providerUsageResource`. | `src/frontend/lib/client/state/resources.ts:111-113` |
+| [`refreshProviderUsage`](state/resources.ts.md#interface-refreshProviderUsage) | function | ×2 | ×3 | Read usage past the server's cache into `providerUsageResource`. | `src/frontend/lib/client/state/resources.ts:111-113` |
 | [`refreshRootTree`](state/resources.ts.md#interface-refreshRootTree) | function | ×2 | ×3 | Read the file mount tree again, after this device mounted, unmounted or changed files on disk. | `src/frontend/lib/client/state/resources.ts:189-191` |
 | [`resourceFamily`](state/resource.ts.md#interface-resourceFamily) | function | ×2 | ×2 | One resource per key, created on first use with `options`, e.g. the reasoning levels of each model. | `src/frontend/lib/client/state/resource.ts:193-207` |
 | [`revalidateMounts`](state/resources.ts.md#interface-revalidateMounts) | function | ×2 | ×2 | Read every loaded mount tree and every mount's loaded worktrees again, which change without a change event. | `src/frontend/lib/client/state/resources.ts:215-217` |
@@ -130,7 +130,7 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 | [`announceFileClosed`](state/fileEvents.ts.md#interface-announceFileClosed) | function | ×1 | ×1 | Tell every `onFileClosed` listener that no tab shows the file at `path` any more. | `src/frontend/lib/client/state/fileEvents.ts:74-76` |
 | [`backendConfigResource`](state/resources.ts.md#interface-backendConfigResource) | constant | ×1 | ×1 | The backend's config for this login: default models, host access, Neovim, the animated background. | `src/frontend/lib/client/state/resources.ts:31` |
 | [`cacheHitRateOf`](state/threadUsage.ts.md#interface-cacheHitRateOf) | function | ×1 | ×1 | Share of the prompt tokens served from cache, null while there are none. | `src/frontend/lib/client/state/threadUsage.ts:57-60` |
-| [`claudeAccountsResource`](state/resources.ts.md#interface-claudeAccountsResource) | constant | ×1 | ×2 | The Claude subscriptions Pi can use; a switch on another host shows with the next read. | `src/frontend/lib/client/state/resources.ts:108` |
+| [`claudeAccountsResource`](state/resources.ts.md#interface-claudeAccountsResource) | constant | ×1 | ×3 | The Claude subscriptions Pi can use; a switch on another host shows with the next read. | `src/frontend/lib/client/state/resources.ts:108` |
 | [`forgetProjectDocuments`](state/resources.ts.md#interface-forgetProjectDocuments) | function | ×1 | ×2 | Empty project `slug`'s documents and read all documents again, once the project was deleted or renamed away. | `src/frontend/lib/client/state/resources.ts:183-186` |
 | [`forkListedThread`](state/threadLists.ts.md#interface-forkListedThread) | function | ×1 | ×1 | A new thread holding `threadId`'s transcript up to the checkpoint, registered to the current user. | `src/frontend/lib/client/state/threadLists.ts:21-25` |
 | [`heldFactoryAnswers`](state/factoryReads.ts.md#interface-heldFactoryAnswers) | function | ×1 | ×1 | The held answers of `action`, whatever their params, the last read first: an entry in several is the newest there. | `src/frontend/lib/client/state/factoryReads.ts:221-224` |
@@ -467,7 +467,7 @@ export const piCatalogResource
 
 Models the Pi gateway serves, with each one's context window and thinking ladder.
 
-**`refreshProviderUsage`** · `src/frontend/lib/client/state/resources.ts:111-113` · function · ×2 files · ×2 uses
+**`refreshProviderUsage`** · `src/frontend/lib/client/state/resources.ts:111-113` · function · ×2 files · ×3 uses
 
 ```ts
 export async function refreshProviderUsage(): Promise<void>
@@ -672,7 +672,7 @@ export function cacheHitRateOf(usage: ThreadUsage): number | null
 
 Share of the prompt tokens served from cache, null while there are none.
 
-**`claudeAccountsResource`** · `src/frontend/lib/client/state/resources.ts:108` · constant · ×1 files · ×2 uses
+**`claudeAccountsResource`** · `src/frontend/lib/client/state/resources.ts:108` · constant · ×1 files · ×3 uses
 
 ```ts
 export const claudeAccountsResource: Resource<ClaudeAccounts>

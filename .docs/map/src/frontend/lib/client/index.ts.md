@@ -442,7 +442,7 @@ Facts:
 | [`piCatalogResource`](state/resources.ts.md#interface-piCatalogResource) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
 | [`postSideQuestion`](api/threads.ts.md#interface-postSideQuestion) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`readThreadWorkspaceDiff`](api/threadWorkspace.ts.md#interface-readThreadWorkspaceDiff) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:11` |
-| [`refreshProviderUsage`](state/resources.ts.md#interface-refreshProviderUsage) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
+| [`refreshProviderUsage`](state/resources.ts.md#interface-refreshProviderUsage) | re-export | ×2 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
 | [`refreshRootTree`](state/resources.ts.md#interface-refreshRootTree) | re-export | ×2 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
 | [`reportWidgetError`](api/threads.ts.md#interface-reportWidgetError) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`resourceFamily`](state/resource.ts.md#interface-resourceFamily) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/resource.ts | `src/frontend/lib/client/index.ts:27` |
@@ -510,6 +510,7 @@ Facts:
 | [`ThreadStatus`](../domain/threads.ts.md#interface-ThreadStatus) | re-export | ×1 | ×2 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:31` |
 | [`ThreadUsage`](../domain/threads.ts.md#interface-ThreadUsage) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:31` |
 | [`TurnId`](../domain/threads.ts.md#interface-TurnId) | re-export | ×1 | ×2 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:31` |
+| [`UsageReset`](api/system.ts.md#interface-UsageReset) | re-export | ×1 | ×3 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`WorkspaceJob`](state/sessionRows.ts.md#interface-WorkspaceJob) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:29` |
 | [`ZettelkastenNote`](api/zettelkasten.ts.md#interface-ZettelkastenNote) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/zettelkasten.ts | `src/frontend/lib/client/index.ts:11` |
 | [`addDocument`](api/documents.ts.md#interface-addDocument) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:11` |
@@ -529,7 +530,7 @@ Facts:
 | [`cancelSignIn`](api/logins.ts.md#interface-cancelSignIn) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/logins.ts | `src/frontend/lib/client/index.ts:11` |
 | [`chatFileUrl`](urls.ts.md#interface-chatFileUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`chooseTexRoot`](api/latex.ts.md#interface-chooseTexRoot) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
-| [`claudeAccountsResource`](state/resources.ts.md#interface-claudeAccountsResource) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
+| [`claudeAccountsResource`](state/resources.ts.md#interface-claudeAccountsResource) | re-export | ×1 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
 | [`cloneFileRoot`](api/fileroots.ts.md#interface-cloneFileRoot) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`connectionState`](streams/connection.ts.md#interface-connectionState) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/connection.ts | `src/frontend/lib/client/index.ts:15` |
 | [`createArchitectureSource`](api/architecture.ts.md#interface-createArchitectureSource) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/architecture.ts | `src/frontend/lib/client/index.ts:11` |
@@ -670,6 +671,7 @@ Facts:
 | [`reopenFindings`](api/findings.ts.md#interface-reopenFindings) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
 | [`replaceScheduledTask`](api/schedules.ts.md#interface-replaceScheduledTask) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/schedules.ts | `src/frontend/lib/client/index.ts:11` |
 | [`repoMapExplorerUrl`](urls.ts.md#interface-repoMapExplorerUrl) | re-export | ×1 | ×2 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
+| [`resetProviderUsage`](api/system.ts.md#interface-resetProviderUsage) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`retryWhenStale`](state/resource.ts.md#interface-retryWhenStale) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resource.ts | `src/frontend/lib/client/index.ts:27` |
 | [`revalidateCheckout`](state/resources.ts.md#interface-revalidateCheckout) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
 | [`revalidateOnActivation`](state/resources.ts.md#interface-revalidateOnActivation) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
@@ -1464,7 +1466,7 @@ Defined in [`src/frontend/lib/client/api/threadWorkspace.ts`](api/threadWorkspac
 
 <a id="interface-refreshProviderUsage"></a>
 
-**`refreshProviderUsage`** · `src/frontend/lib/client/index.ts:28` · re-export · ×2 files · ×2 uses
+**`refreshProviderUsage`** · `src/frontend/lib/client/index.ts:28` · re-export · ×2 files · ×3 uses
 
 Defined in [`src/frontend/lib/client/state/resources.ts`](state/resources.ts.md#interface-refreshProviderUsage)
 
@@ -1870,6 +1872,12 @@ Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interf
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-TurnId)
 
+<a id="interface-UsageReset"></a>
+
+**`UsageReset`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×3 uses
+
+Defined in [`src/frontend/lib/client/api/system.ts`](api/system.ts.md#interface-UsageReset)
+
 <a id="interface-WorkspaceJob"></a>
 
 **`WorkspaceJob`** · `src/frontend/lib/client/index.ts:29` · re-export · ×1 files · ×2 uses
@@ -1986,7 +1994,7 @@ Defined in [`src/frontend/lib/client/api/latex.ts`](api/latex.ts.md#interface-ch
 
 <a id="interface-claudeAccountsResource"></a>
 
-**`claudeAccountsResource`** · `src/frontend/lib/client/index.ts:28` · re-export · ×1 files · ×2 uses
+**`claudeAccountsResource`** · `src/frontend/lib/client/index.ts:28` · re-export · ×1 files · ×3 uses
 
 Defined in [`src/frontend/lib/client/state/resources.ts`](state/resources.ts.md#interface-claudeAccountsResource)
 
@@ -2829,6 +2837,12 @@ Defined in [`src/frontend/lib/client/api/schedules.ts`](api/schedules.ts.md#inte
 **`repoMapExplorerUrl`** · `src/frontend/lib/client/index.ts:6` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/urls.ts`](urls.ts.md#interface-repoMapExplorerUrl)
+
+<a id="interface-resetProviderUsage"></a>
+
+**`resetProviderUsage`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/system.ts`](api/system.ts.md#interface-resetProviderUsage)
 
 <a id="interface-retryWhenStale"></a>
 

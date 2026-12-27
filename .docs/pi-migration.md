@@ -50,12 +50,12 @@ genai-host owns the routes (`genai-host/src/gateway/`), `packages/completion-bri
 - **Credentials:** `ModelRuntime.create()` from `@earendil-works/pi-coding-agent`, the same version as the installed Pi (`run-genai-host.sh` installs the SDK of `pi --version` at each start): Pi's registry, `auth.json` locking and token refresh, shared with the Pi engine's threads. `pi-ai` alone has no file-backed store. The same runtime serves `/usage`
 - **Tools:** OpenAI JSON Schema passes through unchanged, no TypeBox. `tool_choice` supports only `auto` and `none`, `required` or a named function degrade to `auto`. `temperature` is dropped while thinking is on
 - **Thinking:** `reasoning_effort` is clamped per model. `/v1/models` lists each model's `thinking_levels`. Signed `thinking_blocks` go out next to `reasoning_content` (a stream chunk with blocks only also carries `reasoning_content: ""`, LiteLLM drops it otherwise). `src/lib/assistant/toolcalling.py` must collect `delta.thinking_blocks` and send them back, else turns after a tool call run without thinking
-- **Errors:** on the Pi adapter, upstream status is parsed from `pi-ai`'s error text and kept (400, 404, 429). The first stream event is awaited so an early error gets a real status. `Retry-After` is lost, `pi-ai` does not retry. A streamed `anthropic/*` request the provider refuses through OMP is a 200 stream that ends with an error frame, without a status
+- **Errors:** on the Pi adapter, upstream status is parsed from `pi-ai`'s error text and kept (400, 404, 429). The first stream event is awaited so an early error gets a real status. `Retry-After` is lost, `pi-ai` does not retry.
 - **Models:** filtered to D13's providers, the runtime otherwise lists every provider with a key in the environment
 - **Threads:** every role loads `genai-host/extensions/gateway-provider.ts`, which registers provider `gateway` (the gateway's `/v1/models` minus providers the thread runs itself: Anthropic login, `ollama`), so threads reach other providers without their keys
-- **Subscription identity:** `pi-ai` alone sends the OAuth token as a third-party client ("Third-party apps now draw from extra usage"), so `anthropic/*` chat completions go through the OMP gateway (`packages/completion-bridge/src/omp/`): `omp auth-gateway` shapes them as OMP did. The adapter starts `omp auth-broker` (127.0.0.1:8765) and `omp auth-gateway` (127.0.0.1:4000) on first use, reuses ones already listening and stops its own when genai-host exits. `/v1/models` and every other provider stay on Pi. Inactive without `omp` on PATH and `~/.omp/agent/agent.db`. `GENAI_HOST_OMP_GATEWAY=0` opts out, `GENAI_HOST_OMP_BROKER_BIND` / `GENAI_HOST_OMP_GATEWAY_BIND` move the ports
+- **Billing:** every completion runs on Pi's login, so switching the Claude account moves billing at once (Pi reads `auth.json` again for each request). `pi-ai` sends the OAuth token in Claude Code's shape, so it counts on the subscription. The OMP adapter is not wired in: OMP holds a login of its own that no switch reaches
 - Bun's idle timeout is off (`idleTimeout: 0`), else silent non-stream turns are cut
-- Tests use `pi-ai`'s faux provider and a local stub of OMP's gateway, never a real model
+- Tests use `pi-ai`'s faux provider, never a real model
 
 ## Extensions
 
@@ -70,9 +70,8 @@ genai-host owns the routes (`genai-host/src/gateway/`), `packages/completion-bri
 
 ## Open risks
 
-- The `/api/oauth/usage` and `/v1/billing/budget` endpoints are undocumented.
+- The `/api/oauth/usage`, `/api/oauth/profile`, `reset_rate_limits` and `/v1/billing/budget` endpoints are undocumented.
 - `Retry-After` is lost in the gateway; `pi-ai` does not retry.
-- Subscription chat completions depend on the `omp` binary and `~/.omp/agent/agent.db` (Gateway, "Subscription identity").
 - Pi is not pinned: `run-genai-host.sh` installs the Pi SDK of the version `pi --version` names at every start; `redeploy.sh` restarts genai-host when `pi --version` changes.
 
 ## Future

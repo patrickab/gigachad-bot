@@ -2,7 +2,7 @@
 
 - Consumes Pi's `auth.json` (`lib.machine_sync.login_sync`), which also names the account of a login, and genai-host's
   renewal
-- Provides `accounts`, `switch`, `add_login` and `remove` for the routes. They block, and run in FastAPI's threadpool:
+- Provides `accounts`, `switch`, `add_login`, `remove` and `while_active` for the routes. They block, and run in FastAPI's threadpool:
   genai-host's calls go back to the event loop. The sign-in itself is the shared one (login `claude:account`), at whose
   end genai-host posts the login to `add_login`'s route
 - The login Pi uses stays at `anthropic`; the others are parked beside it as `anthropic@<name>`, where Pi ignores them and
@@ -12,7 +12,7 @@
 
 from __future__ import annotations
 
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 from datetime import timedelta
 import time
 from typing import TYPE_CHECKING, Any
@@ -38,6 +38,8 @@ from lib.machine_sync.login_sync import (
 from lib.model_access import genai_host
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from psycopg import Connection
     from psycopg_pool import ConnectionPool
 
@@ -80,6 +82,15 @@ def accounts(pool: ConnectionPool) -> ClaudeAccounts:
         active = _active_name(connection)
     parked = {name.removeprefix(PARKED_PREFIX) for name in read_logins() if name.startswith(PARKED_PREFIX)}
     return ClaudeAccounts(active=active, others=sorted(parked - {active}))
+
+
+@contextmanager
+def while_active(pool: ConnectionPool, name: str) -> Iterator[None]:
+    """Hold off a switch during the block, which acts for *name*: refused when Pi uses another account."""
+    with unchanging_logins(pool) as connection:
+        if _active_name(connection) != name:
+            raise AccountRefused(f"Pi does not use {name} now")
+        yield
 
 
 def switch(pool: ConnectionPool, name: str) -> None:

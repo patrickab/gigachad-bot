@@ -195,3 +195,10 @@ def test_genai_host_down_without_a_last_report_is_unavailable(genai_host_usage, 
     monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", "/nonexistent/genai-host.token")
     with pytest.raises(UsageUnavailable, match="genai-host"):
         usage.provider_usage()
+
+
+def test_banked_resets_are_passed_on():
+    reset = {"id": "launch-1", "kind": "full", "count": 2, "endsAt": None}
+    payload = {"fetchedAt": None, "reports": [{"provider": "anthropic", "limits": [], "resets": [reset]}]}
+    report = usage.parse_usage(payload, 0.0)["reports"][0]
+    assert report["resets"] == [{"id": "launch-1", "kind": "full", "count": 2, "ends_at": None}]

@@ -161,6 +161,19 @@ def test_the_routes_need_host_access(setup: Setup) -> None:
     assert setup.client.post("/api/claude-accounts/switch", json={"account": "b"}, headers=login).status_code == 403
 
 
+def test_a_reset_is_spent_only_for_the_account_pi_uses(setup: Setup, monkeypatch: pytest.MonkeyPatch) -> None:
+    setup.write(**{"anthropic": _login("a"), "anthropic@b": _login("b")})
+    spent: list[tuple[str, str]] = []
+    monkeypatch.setattr("backend.routes.models.redeem_reset", lambda *ids: spent.append(ids) or "reset")
+    body = {"grant_id": "launch-1", "request_id": "r1"}
+
+    refused = setup.client.post("/api/provider-usage/reset", json={**body, "account": "b"}, headers=OWNER)
+    assert (refused.status_code, spent) == (409, [])
+
+    answer = setup.client.post("/api/provider-usage/reset", json={**body, "account": "a"}, headers=OWNER)
+    assert (answer.json(), spent) == ({"result": "reset"}, [("launch-1", "r1")])
+
+
 GENAI_HOST_TOKEN = "genai-host-full-token"
 
 

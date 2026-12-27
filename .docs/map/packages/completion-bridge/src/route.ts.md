@@ -34,11 +34,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`routeCompletions`](#interface-routeCompletions) | function | ×1 | ×0 | One bridge over Pi and, when present, OMP. | `packages/completion-bridge/src/route.ts:14-28` |
+| [`routeCompletions`](#interface-routeCompletions) | function | ×1 | ×0 | One bridge over Pi and, when present, OMP. | `packages/completion-bridge/src/route.ts:14-29` |
 
 <a id="interface-routeCompletions"></a>
 
-**`routeCompletions`** · `packages/completion-bridge/src/route.ts:14-28` · function · ×1 files · ×0 uses
+**`routeCompletions`** · `packages/completion-bridge/src/route.ts:14-29` · function · ×1 files · ×0 uses
 
 ```ts
 export function routeCompletions({ pi, omp }: { pi: CompletionBridge; omp?: Completer }): CompletionBridge

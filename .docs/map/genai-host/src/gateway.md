@@ -32,7 +32,6 @@ A request arrives at the routes in `index.ts`, which hand its body on to the one
 
 ## Imports from
 
-- [`deploy/`](../../deploy.md)
 - [`genai-host/src/`](../src.md)
 
 ## Imported by
@@ -47,8 +46,8 @@ A request arrives at the routes in `index.ts`, which hand its body on to the one
 | --- | --- | --- | --- | --- | --- |
 | [`PREVIEW_MODEL`](gateway/previewModel.ts.md#interface-PREVIEW_MODEL) | constant | ×2 | ×2 | This genai-host's pinned model, undefined when not pinned. | `genai-host/src/gateway/previewModel.ts:34` |
 | [`askCheapModel`](gateway/cheapModel.ts.md#interface-askCheapModel) | function | ×1 | ×1 | The cheap model's answer to `request`; rejects when there is none. | `genai-host/src/gateway/cheapModel.ts:30-36` |
-| [`completionBridge`](gateway/completionBridge.ts.md#interface-completionBridge) | constant | ×1 | ×1 | Pi's models and quota; Anthropic completions through OMP when it is installed, every other one through Pi. | `genai-host/src/gateway/completionBridge.ts:23-26` |
-| [`handleGateway`](gateway/index.ts.md#interface-handleGateway) | constant | ×1 | ×1 | The gateway routes of this genai-host. | `genai-host/src/gateway/index.ts:110` |
+| [`completionBridge`](gateway/completionBridge.ts.md#interface-completionBridge) | constant | ×1 | ×1 | Everything runs on Pi, so a completion is billed to the account Pi is switched to (OMP would keep its own). | `genai-host/src/gateway/completionBridge.ts:14` |
+| [`handleGateway`](gateway/index.ts.md#interface-handleGateway) | constant | ×1 | ×1 | The gateway routes of this genai-host. | `genai-host/src/gateway/index.ts:121` |
 
 **`PREVIEW_MODEL`** · `genai-host/src/gateway/previewModel.ts:34` · constant · ×2 files · ×2 uses
 
@@ -66,15 +65,15 @@ export async function askCheapModel(request: string): Promise<string>
 
 The cheap model's answer to `request`; rejects when there is none.
 
-**`completionBridge`** · `genai-host/src/gateway/completionBridge.ts:23-26` · constant · ×1 files · ×1 uses
+**`completionBridge`** · `genai-host/src/gateway/completionBridge.ts:14` · constant · ×1 files · ×1 uses
 
 ```ts
 export const completionBridge: CompletionBridge
 ```
 
-Pi's models and quota; Anthropic completions through OMP when it is installed, every other one through Pi.
+Everything runs on Pi, so a completion is billed to the account Pi is switched to (OMP would keep its own).
 
-**`handleGateway`** · `genai-host/src/gateway/index.ts:110` · constant · ×1 files · ×1 uses
+**`handleGateway`** · `genai-host/src/gateway/index.ts:121` · constant · ×1 files · ×1 uses
 
 ```ts
 export const handleGateway: GatewayHandler

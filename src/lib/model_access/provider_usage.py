@@ -1,12 +1,14 @@
 """Subscription quota usage of Pi's logins, read from genai-host's `/usage`.
 
-- Consumes `GET /usage` on genai-host:
-  `{fetchedAt, reports: [{provider, limits?: [{window, label?, usedPercent, resetsAt}], error?: {message, status}}]}`,
+- Consumes `GET /usage` and `POST /usage/reset` on genai-host:
+  `{fetchedAt, reports: [{provider, limits?: [{window, label?, usedPercent, resetsAt}], resets?: [{id, kind, count,
+  endsAt}], error?: {message, status}}]}`,
   which genai-host caches for 60 s (`?refresh=1` bypasses it); a provider without a credential has no report, one whose
   quota endpoint refuses carries `error` instead of `limits`
 - Provides `provider_usage(refresh)`, the route's shape: per provider the worst limit per window, with the last
   good report standing in for an hour while the provider's usage endpoint fails (a rate-limited usage API is
-  common), then an `unavailable` report; and `forget_report(provider)` for a login that now is another account's
+  common), then an `unavailable` report; `redeem_reset` for a banked rate-limit reset; and `forget_report(provider)`
+  for a login whose usage no longer is what was read
 """
 
 from __future__ import annotations
@@ -22,6 +24,9 @@ from lib.foundation.upstream import tls_context
 from lib.model_access import genai_host
 
 _REQUEST_TIMEOUT_SECONDS = 30.0
+# Above genai-host's own limits for a redemption (token renewal, profile, 25 s for the claim): giving up first
+# would release the account lock while the reset is still being spent.
+_REDEEM_TIMEOUT_SECONDS = 90.0
 _STALE_REPORT_SECONDS = 60 * 60
 # Anthropic's windows, then Mistral's budget windows (the Vibe budget's month/week/5h, the API budget's `api`).
 _WINDOW_ORDER = ("5h", "7d", "week", "month", "api")
@@ -64,6 +69,37 @@ def _fetch(refresh: bool) -> object:
         raise UsageUnavailable("genai-host usage returned invalid JSON") from exc
 
 
+def redeem_reset(grant_id: str, request_id: str) -> str:
+    """Spend one banked reset of the Claude login Pi uses; returns Anthropic's result (`reset`, `cooldown`, ...).
+
+    Raises `UsageUnavailable`. A repeated *request_id* redeems once.
+    """
+    try:
+        response = httpx.post(
+            f"{genai_host.base_url()}/usage/reset",
+            json={"grant_id": grant_id, "request_id": request_id},
+            headers=genai_host.request_headers(),
+            timeout=_REDEEM_TIMEOUT_SECONDS,
+            verify=tls_context(),
+        )
+    except (genai_host.GenaiHostUnavailable, httpx.HTTPError) as exc:
+        raise UsageUnavailable(f"genai-host does not answer ({exc})") from exc
+    if not response.is_success:
+        raise UsageUnavailable(_error_message(response))
+    try:
+        return str(response.json()["result"])
+    except (ValueError, KeyError, TypeError) as exc:
+        raise UsageUnavailable("genai-host answered the reset unreadably") from exc
+
+
+def _resets(resets: object) -> list[dict[str, Any]]:
+    return [
+        {"id": reset["id"], "kind": reset["kind"], "count": reset["count"], "ends_at": reset.get("endsAt")}
+        for reset in (resets if isinstance(resets, list) else [])
+        if isinstance(reset, dict) and {"id", "kind", "count"} <= reset.keys()
+    ]
+
+
 def _minutes_until(resets_at: object, now: float) -> int | None:
     if not isinstance(resets_at, str):
         return None
@@ -100,9 +136,10 @@ def parse_usage(payload: object, now: float) -> dict[str, Any]:
             continue
         if isinstance(entry.get("limits"), list):
             windows = _windows(entry["limits"], now)
-            reports.append(
-                {"provider": entry["provider"], "account": None, "no_limits": not windows, "windows": windows}
-            )
+            report = {"provider": entry["provider"], "account": None, "no_limits": not windows, "windows": windows}
+            if resets := _resets(entry.get("resets")):
+                report["resets"] = resets
+            reports.append(report)
         else:
             # Not `no_limits`: the frontend hides providers without limits, a refused one has to stay visible.
             reports.append(

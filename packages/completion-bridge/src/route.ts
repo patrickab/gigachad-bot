@@ -20,6 +20,7 @@ export function routeCompletions({ pi, omp }: { pi: CompletionBridge; omp?: Comp
     models: () => pi.models(),
     serves: (model) => pi.serves(model),
     usage: (options) => pi.usage(options),
+    redeemUsageReset: (redemption) => pi.redeemUsageReset(redemption),
     close() {
       omp?.close();
       pi.close();

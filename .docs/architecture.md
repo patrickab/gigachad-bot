@@ -225,7 +225,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 - The backend's completions go through `lib/model_access/completions.py` to genai-host's gateway, Ollama models included. Provider logins and keys live in Pi, not in the backend.
 - Stored model selectors keep their historical spelling and are translated by `pi_models.gateway_model_id` and its frontend mirror `gatewayModelId` (`lib/models.ts`): change both together. A model the gateway does not serve fails with its name; nothing falls back silently.
 - The backend's only write into Pi's agent directory is the `ollama` entry of `models.json` (`lib/model_access/pi_models_json.py`).
-- Anthropic completions run through OMP when it is installed: genai-host starts or reuses its `omp auth-broker` and `omp auth-gateway` (`packages/completion-bridge/src/omp/services.ts`).
+- All completions run through Pi with Pi's own logins, so a switched Claude account is billed from the next request.
 - `/api/chat` streams one turn as SSE. A request on a dead connection is sent again, so a reply may be generated twice.
 - A stopped chat or OCR stream closes its gateway request, which stops the model, and cancels the running tool. This holds only while every generator on the way is read inside `aclosing`.
 - The local chat has no tools of its own: `lib/assistant/chat_tools.py` lists and calls those of the agents' tool server through genai-host's `POST /tools/chat`, without an agent session.
@@ -267,7 +267,7 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/threads/engine.py
 
 - Only `lib/model_access/genai_host.py` knows its URL and token, only `lib/threads/engine.py` speaks its engine routes. Engine errors are mapped by their code, never by status.
 - Two tokens: the full one opens every route, the gateway one only `/v1/*`. Sandboxes and containers only ever get the gateway token.
-- The gateway's routes sit on one `CompletionBridge` (`packages/completion-bridge`), which runs the completions and reads catalogue and quota. genai-host picks its adapters (Pi, OMP) when it creates the bridge and knows nothing else of them. It imports nothing of harness-bridge, which runs the threads.
+- The gateway's routes sit on one `CompletionBridge` (`packages/completion-bridge`), which runs the completions and reads catalogue and quota. genai-host creates the bridge with the Pi adapter and knows nothing else of it (the OMP adapter is not wired). It imports nothing of harness-bridge, which runs the threads.
 - genai-host holds no runs: they continue across restarts of genai-host and the backend, and without any client.
 - Thread events resume from a cursor sent as the socket's first frame, never in the URL.
 - A transcript's images travel as ids and are fetched one by one. Only the send that attaches an image carries it as base64.
@@ -513,6 +513,7 @@ any writer -> WS /api/files/watch -> every open view follows -> Neovim merges
 - `GET /api/provider-usage` relays genai-host's `/usage`: the limits of Anthropic (subscription) and Mistral (budget), when Pi holds their login. Other providers have no report.
 - A failing provider keeps its last good report for up to an hour, then shows as unavailable.
 - A weekly value never stands in for a missing five-hour limit.
+- `POST /api/provider-usage/reset` spends a banked Claude limit reset. It holds the account lock during the call, a request id is repeated until the claim is settled, and the backend's timeout stays above genai-host's own limits.
 
 ## Redeploy
 

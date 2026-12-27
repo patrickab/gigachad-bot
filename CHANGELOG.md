@@ -2,6 +2,22 @@
 
 # 2026-12-27
 
+## feat(usage): redeem Claude limit resets and bill chats to active account
+
+*Interactive session*
+
+- Spend a banked Claude limit reset from the Usage panel: ⚡ marks `anthropic` when the active account has one
+- Switching the Claude account now applies to chat billing from the next request
+- Usage rows show every limit (e.g. `5h 55% 7d 96%`), and the collapsed header no longer shows a percentage
+- An account icon beside `anthropic` opens the account list below the row
+
+<details><summary>What changed</summary>
+
+- genai-host sends all completions through Pi instead of routing Anthropic through OMP's separate login
+- New `POST /api/provider-usage/reset`, refused if the account was switched in the meantime; an unconfirmed reset is retried under the same request id
+
+</details>
+
 ## feat(ui): widen light theme levels and soften the composer's edge
 
 *Interactive session*
