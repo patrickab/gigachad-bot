@@ -1,11 +1,11 @@
 /**
  * A scout's read-only `git` tool: runs `git <args>` without a shell, for the history the read tools cannot see.
- * - Which commands it refuses is the read-only guard's rule (`gitRefusal`, `read-only-bash.ts`), which its shell shares
+ * - Which commands it refuses stands in `base/git-rules.ts` (`gitRefusal`)
  * - A definition of the agent tool table (`agent-tools.ts`): it runs in the call's `cwd`, on Pi and on a thread
  */
 import { arr, obj, str, type Static } from "harness-bridge/schema";
 import type { AgentTool, AgentToolResult } from "./agent-tools.ts";
-import { ALLOWED_GIT_TEXT, gitRefusal } from "../base/read-only-bash.ts";
+import { ALLOWED_GIT_TEXT, gitRefusal } from "../base/git-rules.ts";
 import { agentChildEnv } from "../base/agent-values.ts";
 
 const MAX_OUTPUT_CHARACTERS = 50_000;

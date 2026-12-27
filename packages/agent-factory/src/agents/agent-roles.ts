@@ -68,7 +68,6 @@ const WRITER_INSTRUCTIONS: ContextPart = { input: "writerInstructions", heading:
 const TASK_FIRST: readonly ContextPart[] = [MAP_INDEX, TASK_MAP_VIEWS, MAP_READ_LINE, { input: "contracts" }, { input: "request", heading: "## Your task" }, CODER_REQUEST_LINE];
 const REVIEWER_SYSTEM: readonly ContextPart[] = [PROMPT_REVIEWER, PROMPT_READ_ONLY_SHELL, ROLE_PROMPT, REPOSITORY_RULES];
 
-// `bash` is behind the read-only guard of these roles (`base/read-only-bash.ts`)
 const READING_AND_BASH_TOOLS = ["read", "grep", "find", "ls", "bash"];
 // pi-context-prune's tools: only the long-lived orchestrator prunes its context; the other roles' sessions are short
 export const PRUNING_TOOLS = ["context_prune", "context_fold", "context_tree_query"];

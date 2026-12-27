@@ -136,7 +136,7 @@ export const PROMPT_SCOUT = roleFileBody("scout");
 /** The explainer's role and how it may work; what to do comes with its concern. */
 export const PROMPT_EXPLAINER = roleFileBody("explainer");
 
-// The roles that never write: their `bash` refuses a writing command (`base/read-only-bash.ts`), this says why.
+// The roles that never write. Their `bash` runs any command: this text and `role-child.ts`'s put-back hold the rule.
 export const PROMPT_READ_ONLY_SHELL = `${readFileSync(join(ROLES_DIR, "read-only-shell.md"), "utf8").trim()}\n${PROMPT_NO_FULL_SUITES}`;
 
 export const PROMPT_FAST_LANE = `## Fast lane
