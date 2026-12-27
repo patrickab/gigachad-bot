@@ -1,6 +1,6 @@
 // A workspace thread's Preview panel and "open as app" (`useThreadPreview.tsx`) over a faked thread workspace API.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { ThreadWorkspaceState, WorkspacePreview } from "@/lib/domain/threads"
 
 const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), selectThreadPreview: vi.fn(), keepThreadPreview: vi.fn(), stopThreadPreview: vi.fn() }))
@@ -10,6 +10,7 @@ vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ availa
 
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { FilePanelProvider, FilePanelSlot, FilePanelToggle } from "@/features/editor/FilePanel"
+import { threadWorkspaceResource } from "@/lib/client"
 import { useThreadPreview } from "../useThreadPreview"
 import { KEEP_ALIVE_MS } from "../useWorkspacePreview"
 
@@ -90,6 +91,43 @@ describe("useThreadPreview", () => {
     await waitFor(() => expect(open).toBeEnabled())
     fireEvent.click(open)
     expect(screen.getByTitle("Workspace preview")).not.toBe(frame)
+  })
+
+  it("opens the agent's page of a preview whose own address says localhost", async () => {
+    agentPage = "http://127.0.0.1:8150/app/notes"
+    answer({ workspace: OPEN_WORKSPACE, preview: preview({ agent_url: "http://localhost:8150" }) })
+    renderThreadTab()
+    expect(await screen.findByRole("button", { name: "Open this page" })).toBeInTheDocument()
+  })
+
+  it("keeps the page opened right after closing when the stop answers late", async () => {
+    agentPage = "http://127.0.0.1:8150/app/notes"
+    const running = { workspace: OPEN_WORKSPACE, preview: preview() }
+    answer(running)
+    let answerStop = (_state: ThreadWorkspaceState) => {}
+    api.stopThreadPreview.mockReturnValue(new Promise((resolve) => { answerStop = resolve }))
+    renderThreadTab()
+    await screen.findByTitle("Workspace preview")
+    fireEvent.click(screen.getByRole("button", { name: "Close Preview" }))
+    expect(screen.queryByTitle("Workspace preview")).not.toBeInTheDocument()
+    const openPage = screen.getByRole("button", { name: "Open this page" })
+    fireEvent.click(openPage)
+    await act(async () => answerStop(running))
+    await waitFor(() => expect(openPage).toBeEnabled())
+    expect(screen.getByTitle("Workspace preview")).toHaveAttribute("src", "http://preview.test/app/notes")
+  })
+
+  it("shows a closed preview again when the agent starts it after it stopped", async () => {
+    const running = { workspace: OPEN_WORKSPACE, preview: preview() }
+    answer(running)
+    api.stopThreadPreview.mockResolvedValue(running)
+    renderThreadTab()
+    await screen.findByTitle("Workspace preview")
+    fireEvent.click(screen.getByRole("button", { name: "Close Preview" }))
+    await waitFor(() => expect(screen.queryByTitle("Workspace preview")).not.toBeInTheDocument())
+    act(() => threadWorkspaceResource(threadId).set({ workspace: OPEN_WORKSPACE, preview: preview({ state: "stopped", url: null }) }))
+    act(() => threadWorkspaceResource(threadId).set(running))
+    expect(await screen.findByTitle("Workspace preview")).toBeInTheDocument()
   })
 
   it("offers no page of another site", async () => {

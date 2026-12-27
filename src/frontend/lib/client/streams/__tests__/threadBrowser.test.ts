@@ -252,4 +252,11 @@ describe("openThreadBrowser", () => {
       { id: "t2", title: "", url: "https://b.example/", isActive: false },
     ]])
   })
+
+  it("follows the active page when it navigates without a command of the agent", () => {
+    const { socket } = open()
+    socket.receive({ type: "tabs", tabs: [{ tabId: "t1", url: "https://a.example/", active: true }, { tabId: "t2", url: "https://b.example/", active: false }] })
+    socket.receive({ type: "url", url: "https://a.example/late?id=3" })
+    expect(pages.at(-1)!.map((page) => page.url)).toEqual(["https://a.example/late?id=3", "https://b.example/"])
+  })
 })

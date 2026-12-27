@@ -41,12 +41,18 @@ function useKeepAlive(isKept: boolean, keep: () => void): void {
   }, [isKept, keep])
 }
 
+/** The origin of `url`, the same for `localhost` and `127.0.0.1`. */
+function originOf(url: string): string {
+  const parsed = new URL(url)
+  if (parsed.hostname === "localhost") parsed.hostname = "127.0.0.1"
+  return parsed.origin
+}
+
 /** The address of the preview's page the agent has open at `agentPage`, for the user's browser; null for a page of another site. */
 export function previewPageUrl(preview: WorkspacePreview, agentPage: string): string | null {
   if (preview.url === null || !URL.canParse(agentPage)) return null
+  if (originOf(agentPage) !== originOf(preview.agent_url)) return null
   const page = new URL(agentPage)
-  if (page.hostname === "localhost") page.hostname = "127.0.0.1"
-  if (page.origin !== new URL(preview.agent_url).origin) return null
   // Both addresses lead to the same app under the same path, through different gates
   const url = new URL(preview.url)
   url.pathname = page.pathname
@@ -58,7 +64,7 @@ export function previewPageUrl(preview: WorkspacePreview, agentPage: string): st
 export interface PreviewControl extends PreviewStart {
   /** Close the preview: it stops unless the agent's browser has it open. */
   stop: () => void
-  /** The user closed the preview and it runs on for the agent. */
+  /** The user closed the preview and it has not stopped since: it runs on for the agent, or the stop is under way. */
   isClosed: boolean
   /** Open the preview at `url`, one of its pages. */
   openPage: (url: string) => void
@@ -76,14 +82,19 @@ export function usePreviewControl(threadId: string): PreviewControl {
   const [isClosed, setIsClosed] = useState(false)
   const [pageUrl, setPageUrl] = useState<string | null>(null)
   const [pageRound, setPageRound] = useState(0)
+  const { state } = useThreadWorkspaceState(threadId)
+  // Once it stopped, a later start by the agent shows it again
+  if (isClosed && state?.preview?.state === "stopped") setIsClosed(false)
   const selectPreview = useCallback(async () => {
     threadWorkspaceResource(threadId).set(await selectThreadPreview(threadId))
   }, [threadId])
   const stopPreview = useCallback(async () => {
-    const answer = await stopThreadPreview(threadId)
-    setIsClosed(answer.preview !== null && answer.preview.state !== "stopped")
-    setPageUrl(null)
-    threadWorkspaceResource(threadId).set(answer)
+    try {
+      threadWorkspaceResource(threadId).set(await stopThreadPreview(threadId))
+    } catch (error) {
+      setIsClosed(false)
+      throw error
+    }
   }, [threadId])
   const { run: runSelection, pending: isStarting, error: startError, setError: setStartError } = useAsyncAction(selectPreview, "Could not start the preview")
   const { run: runStop, error: stopError } = useAsyncAction(stopPreview, "Could not stop the preview")
@@ -99,6 +110,9 @@ export function usePreviewControl(threadId: string): PreviewControl {
   }, [start])
   const stop = useCallback(() => {
     setStartError("")
+    // Set at the click, not at the answer, which could come after the user opened the preview again
+    setIsClosed(true)
+    setPageUrl(null)
     void runStop()
   }, [runStop, setStartError])
   const error = startError || stopError
