@@ -27,18 +27,19 @@ Facts:
 - [`src/frontend/features/mobile/thread/ThreadModelPicker.tsx`](../mobile/thread/ThreadModelPicker.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../pi/ThreadView.tsx.md)
+- [`src/frontend/features/schedules/TaskForm.tsx`](../schedules/TaskForm.tsx.md)
 - [`src/frontend/features/threads/useThread.ts`](useThread.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useHarnessCatalog`](#interface-useHarnessCatalog) | function | ×3 | ×4 | The harness catalog with its read's state: `isSettled` once it answered a value or failed (`error`). | `src/frontend/features/threads/threadLists.ts:13-16` |
+| [`useHarnessCatalog`](#interface-useHarnessCatalog) | function | ×4 | ×5 | The harness catalog with its read's state: `isSettled` once it answered a value or failed (`error`). | `src/frontend/features/threads/threadLists.ts:13-16` |
 | [`useHarnesses`](#interface-useHarnesses) | function | ×2 | ×2 | Every harness and its models, empty until read: feeds the model picker, `capabilities` gate optional controls. | `src/frontend/features/threads/threadLists.ts:8-10` |
 
 <a id="interface-useHarnessCatalog"></a>
 
-**`useHarnessCatalog`** · `src/frontend/features/threads/threadLists.ts:13-16` · function · ×3 files · ×4 uses
+**`useHarnessCatalog`** · `src/frontend/features/threads/threadLists.ts:13-16` · function · ×4 files · ×5 uses
 
 ```ts
 export function useHarnessCatalog(): { harnesses: Harness[]; error: string | null; isSettled: boolean }

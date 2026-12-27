@@ -113,6 +113,7 @@ vi.mock("@/contexts/ProjectContext", async () => {
     useDisplayName: () => (slug: string | null, path: string) => displayName(fixtures.projects, slug, path),
   }
 })
+vi.mock("@/features/schedules/ScheduleViewerContext", () => ({ useScheduleViewer: () => ({ setOpen: vi.fn() }) }))
 vi.mock("@/features/memory/MemoryViewerContext", () => ({ useMemoryViewer: () => ({ openMemoryViewer: vi.fn() }) }))
 const undo = vi.hoisted(() => ({ schedule: vi.fn<(key: string, label: string, run: () => Promise<void>) => void>() }))
 vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => ({ schedule: undo.schedule, pending: () => false }) }))

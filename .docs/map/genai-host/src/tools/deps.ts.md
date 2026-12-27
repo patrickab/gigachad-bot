@@ -43,6 +43,7 @@ Facts:
 - [`genai-host/src/tools/preview.ts`](preview.ts.md)
 - [`genai-host/src/tools/process.ts`](process.ts.md)
 - [`genai-host/src/tools/runners.ts`](runners.ts.md)
+- [`genai-host/src/tools/schedule.ts`](schedule.ts.md)
 - [`genai-host/src/tools/secrets.ts`](secrets.ts.md)
 - [`genai-host/src/tools/web.ts`](web.ts.md)
 - [`genai-host/src/tools/widget.ts`](widget.ts.md)
@@ -53,14 +54,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolFactory`](#interface-ToolFactory) | type | ×15 | ×15 | Every tool module exports one: `processTools`, `webTools`, `secretTools`. | `genai-host/src/tools/deps.ts:55` |
+| [`ToolFactory`](#interface-ToolFactory) | type | ×16 | ×16 | Every tool module exports one: `processTools`, `webTools`, `secretTools`. | `genai-host/src/tools/deps.ts:55` |
 | [`ToolDeps`](#interface-ToolDeps) | type | ×8 | ×11 | What a tool module gets; one instance per genai-host process. | `genai-host/src/tools/deps.ts:15-40` |
 | [`PublishedUiPart`](#interface-PublishedUiPart) | type | ×1 | ×2 | A UI-only part a tool publishes by itself, outside a call's result (so without a call id). | `genai-host/src/tools/deps.ts:43` |
 | [`SecretStore`](#interface-SecretStore) | type | ×1 | ×1 |  | `genai-host/src/tools/deps.ts:45-52` |
 
 <a id="interface-ToolFactory"></a>
 
-**`ToolFactory`** · `genai-host/src/tools/deps.ts:55` · type · ×15 files · ×15 uses
+**`ToolFactory`** · `genai-host/src/tools/deps.ts:55` · type · ×16 files · ×16 uses
 
 ```ts
 export type ToolFactory

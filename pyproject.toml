@@ -201,7 +201,7 @@ type = "packages"
 [tool.importlinter.contracts.packages.foundation]
 interface = [
   "lib.foundation.addresses", "lib.foundation.async_utils", "lib.foundation.atomic_write", "lib.foundation.background",
-  "lib.foundation.clock", "lib.foundation.file_lock", "lib.foundation.git", "lib.foundation.git_worktree",
+  "lib.foundation.clock", "lib.foundation.cron", "lib.foundation.file_lock", "lib.foundation.git", "lib.foundation.git_worktree",
   "lib.foundation.heavy_jobs", "lib.foundation.json_io", "lib.foundation.llm_json", "lib.foundation.machine_settings", "lib.foundation.mime",
   "lib.foundation.naming", "lib.foundation.perf", "lib.foundation.process_owner", "lib.foundation.text_merge", "lib.foundation.ttl_cache",
   "lib.foundation.upstream",
@@ -298,7 +298,8 @@ uses_config = true
 [tool.importlinter.contracts.packages.threads]
 interface = [
   "lib.threads.decision_asks", "lib.threads.engine", "lib.threads.factory_sessions", "lib.threads.own_threads",
-  "lib.threads.pi_pastes", "lib.threads.repository_index", "lib.threads.secret_allow_list", "lib.threads.spare_threads", "lib.threads.thread_configs",
+  "lib.threads.pi_pastes", "lib.threads.repository_index", "lib.threads.scheduled_tasks", "lib.threads.secret_allow_list",
+  "lib.threads.spare_threads", "lib.threads.task_scheduler", "lib.threads.thread_configs",
   "lib.threads.thread_imports", "lib.threads.thread_owners", "lib.threads.thread_secrets", "lib.threads.thread_sends",
   "lib.threads.thread_shell", "lib.threads.thread_tool_status", "lib.threads.thread_ui_parts", "lib.threads.thread_workspaces",
   "lib.threads.user_threads", "lib.threads.workspace_follow_up_store", "lib.threads.workspace_follow_ups",

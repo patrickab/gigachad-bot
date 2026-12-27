@@ -53,6 +53,7 @@ A finding is a problem an agent noticed in a repository while working on somethi
 | [`process.ts`](tools/process.ts.md)                 | The agent tool for long-running and interactive terminal processes in tmux, telling the agent when one ends. |
 | [`publicFetch.ts`](tools/publicFetch.ts.md)         | `fetchPublic`: a GET that reaches the public internet only, for callers who may not read what this host can (chats). |
 | [`runners.ts`](tools/runners.ts.md)                 | The `request_gpu_runner`, `request_cpu_runner` and `request_ci_runner` tools of gigachad's MCP tool server: a place for… |
+| [`schedule.ts`](tools/schedule.ts.md)               | The `schedule_task`, `list_scheduled_tasks` and `delete_scheduled_task` tools of gigachad's MCP tool server: an agent… |
 | [`secrets.ts`](tools/secrets.ts.md)                 | The agent tools that ask the user for a secret and list the secret names a role may use, never showing values. |
 | [`web.ts`](tools/web.ts.md)                         | The agent tools for searching the web and reading a web page as Markdown. |
 | [`widget.ts`](tools/widget.ts.md)                   | The agent tool that shows the user a small HTML page beside the chat, such as a chart or mock-up, and edits it. |

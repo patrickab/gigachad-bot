@@ -21,16 +21,17 @@ Provides:
 - [`src/frontend/features/memory/MemoryViewerContext.tsx`](../features/memory/MemoryViewerContext.tsx.md)
 - [`src/frontend/features/navigation/BranchContext.tsx`](../features/navigation/BranchContext.tsx.md)
 - [`src/frontend/features/navigation/SidebarContext.tsx`](../features/navigation/SidebarContext.tsx.md)
+- [`src/frontend/features/schedules/ScheduleViewerContext.tsx`](../features/schedules/ScheduleViewerContext.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useRequiredContext`](#interface-useRequiredContext) | function | ×7 | ×8 | Value of `context`, throwing `message` when used outside its provider. | `src/frontend/hooks/useRequiredContext.ts:6-10` |
+| [`useRequiredContext`](#interface-useRequiredContext) | function | ×8 | ×9 | Value of `context`, throwing `message` when used outside its provider. | `src/frontend/hooks/useRequiredContext.ts:6-10` |
 
 <a id="interface-useRequiredContext"></a>
 
-**`useRequiredContext`** · `src/frontend/hooks/useRequiredContext.ts:6-10` · function · ×7 files · ×8 uses
+**`useRequiredContext`** · `src/frontend/hooks/useRequiredContext.ts:6-10` · function · ×8 files · ×9 uses
 
 ```ts
 export function useRequiredContext<T>(context: Context<T | null>, message: string): T

@@ -69,7 +69,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FileRoots`](lib/host_files/file_roots.py.md#interface-FileRoots) | class | ×16 | ×75 | All access to the user's file-root roots goes through this class. | `src/lib/host_files/file_roots.py:85-327` |
-| [`get_postgres_pool`](lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×13 | ×37 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:21-33` |
+| [`get_postgres_pool`](lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×13 | ×39 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:21-33` |
 | [`AssetStore`](lib/storage/asset_store.py.md#interface-AssetStore) | class | ×9 | ×28 | A binary asset store permanently scoped to one authenticated user. | `src/lib/storage/asset_store.py:51-186` |
 | [`ProjectStore`](lib/content/project_store.py.md#interface-ProjectStore) | class | ×9 | ×33 | Owns all project-catalog reads/writes, slug generation, kanban CRUD, and tab management. | `src/lib/content/project_store.py:103-482` |
 | [`UpstreamUnavailable`](lib/foundation/upstream.py.md#interface-UpstreamUnavailable) | class | ×9 | ×9 | The upstream service does not answer. | `src/lib/foundation/upstream.py:25-26` |
@@ -81,18 +81,19 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`DiskFiles`](lib/host_files/disk_files.py.md#interface-DiskFiles) | class | ×5 | ×11 | Creates and overwrites files under the file roots and records the change. | `src/lib/host_files/disk_files.py:23-68` |
 | [`StorageConflictError`](lib/storage/data_store.py.md#interface-StorageConflictError) | class | ×5 | ×8 | A file changed after the caller read the revision it is trying to save. | `src/lib/storage/data_store.py:25-26` |
 | [`ThreadImports`](lib/threads/thread_imports.py.md#interface-ThreadImports) | class | ×5 | ×6 | The `imported_threads` record of every user; ownership stays with `lib.threads.thread_owners`. | `src/lib/threads/thread_imports.py:68-106` |
-| [`ThreadNotOwned`](lib/threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×8 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:87-88` |
+| [`ThreadNotOwned`](lib/threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×9 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:87-88` |
 | [`UserScope`](lib/storage/changes.py.md#interface-UserScope) | class | ×5 | ×24 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/storage/changes.py:29-63` |
 | [`ArchitectureStore`](lib/content/architecture_workspace.py.md#interface-ArchitectureStore) | class | ×4 | ×11 | Reads and commits the workspace rooted at one location of *files*. | `src/lib/content/architecture_workspace.py:164-258` |
+| [`ContractModel`](lib/model_access/genai_host.py.md#interface-ContractModel) | class | ×4 | ×60 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/model_access/genai_host.py:98-101` |
 | [`GitError`](lib/foundation/git.py.md#interface-GitError) | class | ×4 | ×5 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:67-68` |
 | [`ModelProviderStore`](lib/model_access/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 | Persists the editable provider catalog, defaults and tab order in the ``model`` namespace. | `src/lib/model_access/model_provider_store.py:164-247` |
 | [`UpstreamContractError`](lib/foundation/upstream.py.md#interface-UpstreamContractError) | class | ×4 | ×6 | The upstream service answered with a shape the adapter does not know. | `src/lib/foundation/upstream.py:29-30` |
+| [`is_foreign_thread`](lib/threads/own_threads.py.md#interface-is_foreign_thread) | function | ×4 | ×4 | Whether this process is a preview that did not create the thread. | `src/lib/threads/own_threads.py:19-30` |
 | [`validate_key`](lib/storage/data_store.py.md#interface-validate_key) | function | ×4 | ×4 | Normalize a logical key and reject paths outside the storage root. | `src/lib/storage/data_store.py:147-164` |
 | [`ArchitectureError`](lib/content/architecture_workspace.py.md#interface-ArchitectureError) | class | ×3 | ×3 | A request the workspace cannot honour. | `src/lib/content/architecture_workspace.py:50-51` |
 | [`CanvasMutationStore`](lib/content/canvas_store.py.md#interface-CanvasMutationStore) | class | ×3 | ×9 | Serialize one user's canvas mutations and materialize them atomically. | `src/lib/content/canvas_store.py:274-361` |
 | [`ChatCleanup`](lib/assistant/chat_cleanup.py.md#interface-ChatCleanup) | class | ×3 | ×6 | Runs a chat-deleting store call, then releases what it deleted and clears each deleted chat's sandbox state. | `src/lib/assistant/chat_cleanup.py:13-39` |
 | [`ChatStore`](lib/content/chat_store.py.md#interface-ChatStore) | class | ×3 | ×16 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/content/chat_store.py:93-611` |
-| [`ContractModel`](lib/model_access/genai_host.py.md#interface-ContractModel) | class | ×3 | ×57 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/model_access/genai_host.py:98-101` |
 | [`PluginNotFound`](lib/host_programs/plugins.py.md#interface-PluginNotFound) | class | ×3 | ×4 | No such plugin, or it has no page. | `src/lib/host_programs/plugins.py:56-57` |
 | [`PreviewError`](lib/previews/preview_runtime.py.md#interface-PreviewError) | class | ×3 | ×3 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/previews/preview_runtime.py:102-103` |
 | [`References`](lib/content/references.py.md#interface-References) | class | ×3 | ×6 | One user's references, and the release of derived data nothing uses any more. | `src/lib/content/references.py:299-510` |
@@ -100,7 +101,6 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`TextMergeConflict`](lib/foundation/text_merge.py.md#interface-TextMergeConflict) | class | ×3 | ×3 | Both sides changed the same lines, or a file that is never merged. | `src/lib/foundation/text_merge.py:27-28` |
 | [`TextMergeError`](lib/foundation/text_merge.py.md#interface-TextMergeError) | class | ×3 | ×3 | `git` is missing or `git merge-file` failed. | `src/lib/foundation/text_merge.py:23-24` |
 | [`WorkspaceEnded`](lib/threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×8 | The thread's workspace ended and no turn or `!` command can start now; the message says why. | `src/lib/threads/thread_workspaces.py:144-145` |
-| [`is_foreign_thread`](lib/threads/own_threads.py.md#interface-is_foreign_thread) | function | ×3 | ×3 | Whether this process is a preview that did not create the thread. | `src/lib/threads/own_threads.py:19-30` |
 | [`stop_owned`](lib/foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids. | `src/lib/foundation/process_owner.py:142-145` |
 | [`AccountRefused`](lib/machine_sync/claude_accounts.py.md#interface-AccountRefused) | class | ×2 | ×2 | The change is not possible with the logins as they are; the text says why. | `src/lib/machine_sync/claude_accounts.py:59-60` |
 | [`ArchitectureNotFound`](lib/content/architecture_workspace.py.md#interface-ArchitectureNotFound) | class | ×2 | ×2 | The project has no architecture workspace yet. | `src/lib/content/architecture_workspace.py:54-55` |
@@ -131,10 +131,13 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`PromptStore`](lib/model_access/prompt_store.py.md#interface-PromptStore) | class | ×2 | ×3 | Reads, resolves, and manages stored prompt definitions. The library is read on first use. | `src/lib/model_access/prompt_store.py:77-183` |
 | [`SandboxRunner`](lib/assistant/agent_sandbox_adapter.py.md#interface-SandboxRunner) | class | ×2 | ×3 |  | `src/lib/assistant/agent_sandbox_adapter.py:15-18` |
 | [`SandboxService`](lib/assistant/sandbox_service.py.md#interface-SandboxService) | class | ×2 | ×4 | Architecture & Behavior. | `src/lib/assistant/sandbox_service.py:170-514` |
+| [`ScheduledTask`](lib/threads/scheduled_tasks.py.md#interface-ScheduledTask) | class | ×2 | ×8 | `next_run_at` is None while the task is paused and once a single run is over. | `src/lib/threads/scheduled_tasks.py:98-105` |
+| [`ScheduledTasks`](lib/threads/scheduled_tasks.py.md#interface-ScheduledTasks) | class | ×2 | ×5 | One user's scheduled tasks. | `src/lib/threads/scheduled_tasks.py:209-343` |
 | [`SecretReferenceRefused`](lib/threads/thread_secrets.py.md#interface-SecretReferenceRefused) | class | ×2 | ×2 | A reference that cannot be used: malformed, of another scheme, or not resolvable now. | `src/lib/threads/thread_secrets.py:61-62` |
 | [`SecretRequestNotFound`](lib/threads/thread_secrets.py.md#interface-SecretRequestNotFound) | class | ×2 | ×2 | No such request for the thread, or it is not in the state the operation needs. | `src/lib/threads/thread_secrets.py:53-54` |
 | [`ShareLinks`](lib/content/share_links.py.md#interface-ShareLinks) | class | ×2 | ×5 | The owner's side: create, inspect and revoke the links of their own resources. | `src/lib/content/share_links.py:96-131` |
 | [`TaskCodeUnavailable`](lib/factory_client/factory_task_code.py.md#interface-TaskCodeUnavailable) | class | ×2 | ×3 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_client/factory_task_code.py:45-46` |
+| [`TaskDefinition`](lib/threads/scheduled_tasks.py.md#interface-TaskDefinition) | class | ×2 | ×5 | Either `cwd`, the folder each run starts a new thread in (on `model`, None for the default one), or `thread_id`. | `src/lib/threads/scheduled_tasks.py:75-83` |
 | [`TaskDiff`](lib/factory_client/factory_task_code.py.md#interface-TaskDiff) | class | ×2 | ×2 | *files* are all changed files, *omitted* those of them that `diff` leaves out to stay within its size limit. | `src/lib/factory_client/factory_task_code.py:69-77` |
 | [`ThreadSecrets`](lib/threads/thread_secrets.py.md#interface-ThreadSecrets) | class | ×2 | ×4 | The secret requests of every thread; callers check thread ownership themselves (`lib.threads.thread_owners`). | `src/lib/threads/thread_secrets.py:85-234` |
 | [`ThreadToolStatus`](lib/threads/thread_tool_status.py.md#interface-ThreadToolStatus) | class | ×2 | ×5 | Every thread's tool-server status lines and notices; callers check thread ownership themselves. | `src/lib/threads/thread_tool_status.py:61-110` |
@@ -222,6 +225,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`OverruleRequest`](lib/threads/decision_asks.py.md#interface-OverruleRequest) | class | ×1 | ×1 |  | `src/lib/threads/decision_asks.py:194-202` |
 | [`PDFS`](lib/storage/storage_namespace.py.md#interface-PDFS) | constant | ×1 | ×2 |  | `src/lib/storage/storage_namespace.py:24` |
 | [`PREVIEW_PORTS`](lib/foundation/addresses.py.md#interface-PREVIEW_PORTS) | constant | ×1 | ×1 |  | `src/lib/foundation/addresses.py:34` |
+| [`PROMPT_MAX_LENGTH`](lib/threads/scheduled_tasks.py.md#interface-PROMPT_MAX_LENGTH) | constant | ×1 | ×1 |  | `src/lib/threads/scheduled_tasks.py:39` |
 | [`ParentDiverged`](lib/content/chat_store.py.md#interface-ParentDiverged) | class | ×1 | ×1 | The parent chat gained pairs after the branch point, so a merge would interleave histories. | `src/lib/content/chat_store.py:39-40` |
 | [`PathNotAllowed`](lib/threads/workbench_chats.py.md#interface-PathNotAllowed) | class | ×1 | ×1 | The path lies outside the user's file roots. | `src/lib/threads/workbench_chats.py:46-47` |
 | [`PlotFailed`](lib/assistant/plots.py.md#interface-PlotFailed) | class | ×1 | ×1 | The script failed or printed no figure; the message says why. | `src/lib/assistant/plots.py:66-67` |
@@ -244,6 +248,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`RunnerRequest`](lib/machine_sync/machines.py.md#interface-RunnerRequest) | class | ×1 | ×1 | What a task needs. | `src/lib/machine_sync/machines.py:170-180` |
 | [`SYS_OCR_TEXT_EXTRACTION`](lib/assistant/non_user_prompts.py.md#interface-SYS_OCR_TEXT_EXTRACTION) | constant | ×1 | ×1 |  | `src/lib/assistant/non_user_prompts.py:57-77` |
 | [`SandboxRuntimeState`](lib/assistant/sandbox_service.py.md#interface-SandboxRuntimeState) | class | ×1 | ×1 | Per-slot locks and the asset lock of this process. | `src/lib/assistant/sandbox_service.py:106-112` |
+| [`Schedule`](lib/threads/scheduled_tasks.py.md#interface-Schedule) | class | ×1 | ×2 | Exactly one of `cron`, `every_minutes` and `run_at`; a `run_at` without an offset is a wall time of `timezone`. | `src/lib/threads/scheduled_tasks.py:66-72` |
 | [`SecretHandleUnusable`](lib/threads/thread_secrets.py.md#interface-SecretHandleUnusable) | class | ×1 | ×1 | The thread's request holds no reference to fetch: still open, declined, or answered with a value. | `src/lib/threads/thread_secrets.py:57-58` |
 | [`SecretNameUnknown`](lib/threads/secret_allow_list.py.md#interface-SecretNameUnknown) | class | ×1 | ×1 | The name is not on the allow list. | `src/lib/threads/secret_allow_list.py:31-32` |
 | [`SecretRequest`](lib/threads/thread_secrets.py.md#interface-SecretRequest) | class | ×1 | ×1 |  | `src/lib/threads/thread_secrets.py:70-74` |
@@ -259,6 +264,11 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`StoreItemDetail`](lib/model_access/genai_host.py.md#interface-StoreItemDetail) | class | ×1 | ×3 |  | `src/lib/model_access/genai_host.py:404-408` |
 | [`StoreItemPage`](lib/model_access/genai_host.py.md#interface-StoreItemPage) | class | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:411-414` |
 | [`THUMBNAIL_MIME`](lib/model_access/completions.py.md#interface-THUMBNAIL_MIME) | constant | ×1 | ×1 |  | `src/lib/model_access/completions.py:201` |
+| [`TITLE_MAX_LENGTH`](lib/threads/scheduled_tasks.py.md#interface-TITLE_MAX_LENGTH) | constant | ×1 | ×1 |  | `src/lib/threads/scheduled_tasks.py:38` |
+| [`TaskNotFound`](lib/threads/scheduled_tasks.py.md#interface-TaskNotFound) | class | ×1 | ×1 | The user has no such task. | `src/lib/threads/scheduled_tasks.py:58-59` |
+| [`TaskRefused`](lib/threads/scheduled_tasks.py.md#interface-TaskRefused) | class | ×1 | ×1 | The task cannot be as asked; the message says why. | `src/lib/threads/scheduled_tasks.py:54-55` |
+| [`TaskRun`](lib/threads/scheduled_tasks.py.md#interface-TaskRun) | class | ×1 | ×1 | `thread_id` is None until the run reached a thread. | `src/lib/threads/scheduled_tasks.py:86-95` |
+| [`TaskRunning`](lib/threads/scheduled_tasks.py.md#interface-TaskRunning) | class | ×1 | ×1 | The task's last run has not ended yet. | `src/lib/threads/scheduled_tasks.py:62-63` |
 | [`ThreadConfig`](lib/threads/thread_configs.py.md#interface-ThreadConfig) | class | ×1 | ×3 | A thread's role (file `roles/&lt;role>.role.md`), its agent and its deviations. | `src/lib/threads/thread_configs.py:98-101` |
 | [`ThreadConfigs`](lib/threads/thread_configs.py.md#interface-ThreadConfigs) | class | ×1 | ×3 | The configuration record of every thread; callers check thread ownership themselves. | `src/lib/threads/thread_configs.py:104-174` |
 | [`ThreadWorkspace`](lib/threads/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×1 | ×3 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/threads/thread_workspaces.py:242-257` |
@@ -306,7 +316,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`library_pdf`](lib/storage/storage_namespace.py.md#interface-library_pdf) | function | ×1 | ×1 | A PDF in the user's shared library. | `src/lib/storage/storage_namespace.py:69-71` |
 | [`list_directories`](lib/host_files/host_access.py.md#interface-list_directories) | function | ×1 | ×1 | Resolve *path* (`~` expanded) and list its subdirectory names, hidden ones included. | `src/lib/host_files/host_access.py:101-112` |
 | [`load_json`](lib/foundation/json_io.py.md#interface-load_json) | function | ×1 | ×1 | Parse a stored document. ValueError when it is malformed. | `src/lib/foundation/json_io.py:12-18` |
-| [`main_checkout`](lib/foundation/git.py.md#interface-main_checkout) | function | ×1 | ×1 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/foundation/git.py:129-141` |
+| [`main_checkout`](lib/foundation/git.py.md#interface-main_checkout) | function | ×1 | ×3 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/foundation/git.py:129-141` |
 | [`may_move_project_folders`](lib/content/project_store.py.md#interface-may_move_project_folders) | function | ×1 | ×1 | Whether a rename by *user_id* of project *slug* may take the host's folders of that name along. | `src/lib/content/project_store.py:94-100` |
 | [`mime_for`](lib/foundation/mime.py.md#interface-mime_for) | function | ×1 | ×3 | Best-effort MIME for a document path: PDF and registered types by suffix, everything else is text. | `src/lib/foundation/mime.py:9-18` |
 | [`new_folder`](lib/content/workbench.py.md#interface-new_folder) | function | ×1 | ×2 | Create *folder* with its missing parents. When the block raises, the topmost folder it created is removed with… | `src/lib/content/workbench.py:64-74` |
@@ -323,6 +333,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`remove_fed_data`](lib/previews/preview_plans.py.md#interface-remove_fed_data) | function | ×1 | ×1 | Remove all a feeding wrote, the stand-in last: while fed data is there, it guards it. | `src/lib/previews/preview_plans.py:194-201` |
 | [`render_theme_css`](lib/host_files/os_theme.py.md#interface-render_theme_css) | function | ×1 | ×1 | CSS overriding the fallback scheme, or None when there is no usable palette file. | `src/lib/host_files/os_theme.py:16-28` |
 | [`repeat`](lib/foundation/background.py.md#interface-repeat) | function | ×1 | ×1 | Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed. | `src/lib/foundation/background.py:22-34` |
+| [`repository_top`](lib/foundation/git.py.md#interface-repository_top) | function | ×1 | ×1 | The top of the work tree holding *directory*, None outside one. | `src/lib/foundation/git.py:187-192` |
 | [`request_runner`](lib/machine_sync/machines.py.md#interface-request_runner) | function | ×1 | ×1 | Reserve a place on the best machine for *request*. Raises `NoRunner`. | `src/lib/machine_sync/machines.py:265-299` |
 | [`require_diffable`](lib/factory_client/factory_task_code.py.md#interface-require_diffable) | function | ×1 | ×1 | Raise `TaskCodeUnavailable` unless the task is merged, or has a target and a branch with a commit. | `src/lib/factory_client/factory_task_code.py:122-131` |
 | [`require_kind`](lib/content/workbench.py.md#interface-require_kind) | function | ×1 | ×1 | `kind_of` *path*, `UnsupportedPath` for a file the workbench does not edit. | `src/lib/content/workbench.py:40-45` |
@@ -357,7 +368,7 @@ class FileRoots
 
 All access to the user's file-root roots goes through this class.
 
-**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:21-33` · function · ×13 files · ×37 uses
+**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:21-33` · function · ×13 files · ×39 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool
@@ -453,7 +464,7 @@ class ThreadImports
 
 The `imported_threads` record of every user; ownership stays with `lib.threads.thread_owners`.
 
-**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:87-88` · class · ×5 files · ×8 uses
+**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:87-88` · class · ×5 files · ×9 uses
 
 ```python
 class ThreadNotOwned(LookupError)
@@ -476,6 +487,14 @@ class ArchitectureStore
 ```
 
 Reads and commits the workspace rooted at one location of *files*.
+
+**`ContractModel`** · `src/lib/model_access/genai_host.py:98-101` · class · ×4 files · ×60 uses
+
+```python
+class ContractModel(BaseModel)
+```
+
+genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes).
 
 **`GitError`** · `src/lib/foundation/git.py:67-68` · class · ×4 files · ×5 uses
 
@@ -500,6 +519,14 @@ class UpstreamContractError(Exception)
 ```
 
 The upstream service answered with a shape the adapter does not know.
+
+**`is_foreign_thread`** · `src/lib/threads/own_threads.py:19-30` · function · ×4 files · ×4 uses
+
+```python
+def is_foreign_thread(thread_id: str) -> bool
+```
+
+Whether this process is a preview that did not create the thread.
 
 **`validate_key`** · `src/lib/storage/data_store.py:147-164` · function · ×4 files · ×4 uses
 
@@ -540,14 +567,6 @@ class ChatStore
 ```
 
 Owns all chat-file reads, writes, deletes, branching, merging, and indexing.
-
-**`ContractModel`** · `src/lib/model_access/genai_host.py:98-101` · class · ×3 files · ×57 uses
-
-```python
-class ContractModel(BaseModel)
-```
-
-genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes).
 
 **`PluginNotFound`** · `src/lib/host_programs/plugins.py:56-57` · class · ×3 files · ×4 uses
 
@@ -602,14 +621,6 @@ class WorkspaceEnded(Exception)
 ```
 
 The thread's workspace ended and no turn or `!` command can start now; the message says why.
-
-**`is_foreign_thread`** · `src/lib/threads/own_threads.py:19-30` · function · ×3 files · ×3 uses
-
-```python
-def is_foreign_thread(thread_id: str) -> bool
-```
-
-Whether this process is a preview that did not create the thread.
 
 **`stop_owned`** · `src/lib/foundation/process_owner.py:142-145` · function · ×3 files · ×3 uses
 
@@ -834,6 +845,22 @@ Persistence:
 Safety:
     Contain native failures, remove restore files, and release every native run.
 
+**`ScheduledTask`** · `src/lib/threads/scheduled_tasks.py:98-105` · class · ×2 files · ×8 uses
+
+```python
+class ScheduledTask(TaskDefinition)
+```
+
+`next_run_at` is None while the task is paused and once a single run is over.
+
+**`ScheduledTasks`** · `src/lib/threads/scheduled_tasks.py:209-343` · class · ×2 files · ×5 uses
+
+```python
+class ScheduledTasks
+```
+
+One user's scheduled tasks.
+
 **`SecretReferenceRefused`** · `src/lib/threads/thread_secrets.py:61-62` · class · ×2 files · ×2 uses
 
 ```python
@@ -865,6 +892,14 @@ class TaskCodeUnavailable(LookupError)
 ```
 
 The task's code or its base cannot be found any more (or yet).
+
+**`TaskDefinition`** · `src/lib/threads/scheduled_tasks.py:75-83` · class · ×2 files · ×5 uses
+
+```python
+class TaskDefinition(ContractModel)
+```
+
+Either `cwd`, the folder each run starts a new thread in (on `model`, None for the default one), or `thread_id`.
 
 **`TaskDiff`** · `src/lib/factory_client/factory_task_code.py:69-77` · class · ×2 files · ×2 uses
 
@@ -1528,6 +1563,12 @@ PDFS
 PREVIEW_PORTS
 ```
 
+**`PROMPT_MAX_LENGTH`** · `src/lib/threads/scheduled_tasks.py:39` · constant · ×1 files · ×1 uses
+
+```python
+PROMPT_MAX_LENGTH
+```
+
 **`ParentDiverged`** · `src/lib/content/chat_store.py:39-40` · class · ×1 files · ×1 uses
 
 ```python
@@ -1713,6 +1754,14 @@ class SandboxRuntimeState
 
 Per-slot locks and the asset lock of this process.
 
+**`Schedule`** · `src/lib/threads/scheduled_tasks.py:66-72` · class · ×1 files · ×2 uses
+
+```python
+class Schedule(ContractModel)
+```
+
+Exactly one of `cron`, `every_minutes` and `run_at`; a `run_at` without an offset is a wall time of `timezone`.
+
 **`SecretHandleUnusable`** · `src/lib/threads/thread_secrets.py:57-58` · class · ×1 files · ×1 uses
 
 ```python
@@ -1837,6 +1886,44 @@ class StoreItemPage(ContractModel)
 ```python
 THUMBNAIL_MIME
 ```
+
+**`TITLE_MAX_LENGTH`** · `src/lib/threads/scheduled_tasks.py:38` · constant · ×1 files · ×1 uses
+
+```python
+TITLE_MAX_LENGTH
+```
+
+**`TaskNotFound`** · `src/lib/threads/scheduled_tasks.py:58-59` · class · ×1 files · ×1 uses
+
+```python
+class TaskNotFound(LookupError)
+```
+
+The user has no such task.
+
+**`TaskRefused`** · `src/lib/threads/scheduled_tasks.py:54-55` · class · ×1 files · ×1 uses
+
+```python
+class TaskRefused(ValueError)
+```
+
+The task cannot be as asked; the message says why.
+
+**`TaskRun`** · `src/lib/threads/scheduled_tasks.py:86-95` · class · ×1 files · ×1 uses
+
+```python
+class TaskRun(ContractModel)
+```
+
+`thread_id` is None until the run reached a thread.
+
+**`TaskRunning`** · `src/lib/threads/scheduled_tasks.py:62-63` · class · ×1 files · ×1 uses
+
+```python
+class TaskRunning(Exception)
+```
+
+The task's last run has not ended yet.
 
 **`ThreadConfig`** · `src/lib/threads/thread_configs.py:98-101` · class · ×1 files · ×3 uses
 
@@ -2228,7 +2315,7 @@ def load_json(content: bytes) -> Any
 
 Parse a stored document. ValueError when it is malformed.
 
-**`main_checkout`** · `src/lib/foundation/git.py:129-141` · function · ×1 files · ×1 uses
+**`main_checkout`** · `src/lib/foundation/git.py:129-141` · function · ×1 files · ×3 uses
 
 ```python
 def main_checkout(directory: Path) -> Path | None
@@ -2375,6 +2462,14 @@ async def repeat(
 ```
 
 Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed.
+
+**`repository_top`** · `src/lib/foundation/git.py:187-192` · function · ×1 files · ×1 uses
+
+```python
+def repository_top(directory: Path) -> Path | None
+```
+
+The top of the work tree holding *directory*, None outside one.
 
 **`request_runner`** · `src/lib/machine_sync/machines.py:265-299` · function · ×1 files · ×1 uses
 

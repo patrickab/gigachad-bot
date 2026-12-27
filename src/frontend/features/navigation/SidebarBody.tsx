@@ -5,7 +5,7 @@
 "use client"
 
 import { useMemo } from "react"
-import { Brain, FolderPlus, LibraryBig } from "lucide-react"
+import { Brain, CalendarClock, FolderPlus, LibraryBig } from "lucide-react"
 import { PanelToggleButton } from "@/components/ui/PanelToggleButton"
 import { ConnectionStatus } from "@/components/ui/ConnectionStatus"
 import { ErrorText } from "@/components/ui/ErrorText"
@@ -18,6 +18,7 @@ import { fileItem, itemOf, tabSurface, useTab, type WorkspaceItem } from "@/cont
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { SessionInbox } from "@/features/pi/SessionInbox"
 import { useMemoryViewer } from "@/features/memory/MemoryViewerContext"
+import { useScheduleViewer } from "@/features/schedules/ScheduleViewerContext"
 import { openZettelkasten } from "@/features/zettelkasten/snapZettelkastenView"
 import {
   createTexProjectFile, pluginsResource, refreshDocumentLists, refreshRootTree,
@@ -69,6 +70,7 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
   const branches = useBranches()
   const { projects, createProject } = useProject()
   const { openMemoryViewer } = useMemoryViewer()
+  const { setOpen: setSchedulesOpen } = useScheduleViewer()
   const { pending } = useUndoDelete()
   const deleteChat = useDeleteChat()
   const defaultExpanded = useMemo(() => [
@@ -140,6 +142,9 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
         </button>
         <button onClick={() => openZettelkasten()} aria-label="Open zettelkasten" className={HEAD_BUTTON_CLASS}>
           <LibraryBig className="h-4 w-4" />
+        </button>
+        <button onClick={() => setSchedulesOpen(true)} aria-label="Open scheduled tasks" className={HEAD_BUTTON_CLASS}>
+          <CalendarClock className="h-4 w-4" />
         </button>
       </div> : <span />}
       <PanelToggleButton side="left" open onClick={toggleCollapsed} openLabel="Open sidebar" closeLabel="Close sidebar" />
