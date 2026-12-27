@@ -4,6 +4,7 @@ import { createServer, type Server } from "node:http";
 import { connect, type AddressInfo } from "node:net";
 import { readMapViews, readNote, resolveStore, writeNote, type KnownRepository } from "../index.ts";
 import { cleanUpTestWorld, commitAll, createCommittedRepository, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
+import { FILE_TIME_STEP_MS } from "../file-reads.ts";
 import * as snapshotModule from "../notes/snapshot.ts";
 import { loadViewerAssets } from "./assets.ts";
 import { summarizeGraph } from "./client-lib.ts";
@@ -432,6 +433,8 @@ test("a page asked again of an unchanged repository is answered without a read; 
     return fileView as NodePage;
   };
 
+  // A snapshot of files written this moment is not kept
+  await Bun.sleep(2 * FILE_TIME_STEP_MS);
   try {
     const firstPage = await fetchPage(viewer, "alpha", "src/b.ts");
     const secondPage = await fetchPage(viewer, "alpha", "src/b.ts");

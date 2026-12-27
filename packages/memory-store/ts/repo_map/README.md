@@ -672,9 +672,9 @@ Measured on an i7-12700 in headless Chrome 158 (agent-browser), software rasteri
 - No loop, no timer, no event stream on the server: each request lists or reads at its moment, so an idle server reads nothing and a new or changed repository needs no restart
   - `/api/repositories` always reads fresh
   - `/api/graph`, `/api/summary`, `/api/page` and `/api/search-index` answer from the last snapshot of the repository, one kept per repository and shared by the four, while a check at the request shows it unchanged; else the server reads the whole map again and keeps that. The answer equals a fresh read's
-    - The check compares inode, size, mtime and ctime of the git index, `.repomapignore`, every tree file, every note log, the overview logs of the tree's directories and the legacy `overviews.jsonl`
+    - The check compares inode, size, mtime and ctime of every file and listed directory the read opened (`ts/repo_map/file-reads.ts` records them): the git index, `.repomapignore`, the tree files, the logs of notes and overviews
     - Requests arriving during a read share it; a failed read is not kept
-  - Trap: a write within the file system's timestamp granularity that keeps the size, during a read, goes unseen in all four answers; fetching again does not correct it, only the next change the check sees does
+    - A snapshot whose files changed within 20 ms before its read, or during it, serves only the requests waiting for it: a second change could leave the same file times
 - While a repository's graph is shown, the page fetches it again in a loop, one fetch at a time
   - Pause after each fetch: at least 10 seconds and at least ten times that fetch's duration, so an open page costs a bounded share of one core
   - The start page holds each summary it got with its revision and sends that when shown again; an unchanged repository is answered 304

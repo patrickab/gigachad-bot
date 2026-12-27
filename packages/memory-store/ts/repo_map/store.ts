@@ -5,6 +5,7 @@
 import { mkdir, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createMemoryStore, defaultRoot, ifMissing, isMemoryStore, MemoryStoreError, writeAtomic, type Action, type Field, type Item, type Log } from "../plugin-kit.ts";
+import { recordFileRead } from "./file-reads.ts";
 import { GitCommandError, primaryCheckoutDir, repoStoreName } from "./git.ts";
 import { RepoMapError, type StoreOptions } from "./types.ts";
 
@@ -107,6 +108,7 @@ export async function prepareStoreForAppend(store: ResolvedStore): Promise<void>
 
 /** The items of a store log, none for a missing file; throws `store_malformed` naming file and line for a damaged one. */
 export function readStoreLog<F extends Record<string, Field>>(log: Log<F>): Promise<Item<F>[]> {
+  recordFileRead(log.file);
   return refusingDamage(() => log.state());
 }
 

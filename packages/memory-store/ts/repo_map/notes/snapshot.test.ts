@@ -1,4 +1,3 @@
-/** Tests of ./snapshot.ts on a temporary git repository: the whole read of a map and the read of its directories alone. */
 import { afterEach, describe, expect, test } from "bun:test";
 import { appendFileSync, rmSync } from "node:fs";
 import { join } from "node:path";

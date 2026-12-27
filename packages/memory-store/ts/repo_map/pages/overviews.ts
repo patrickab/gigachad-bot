@@ -98,11 +98,6 @@ function storedOverview(directory: DirectoryPath, item: VersionItem): StoredOver
 const inOrderStored = <T extends { seq: number }>(items: readonly T[]): T[] =>
   [...items].sort((first, second) => first.seq - second.seq);
 
-/** The absolute path of every log `overviewVersions` reads for `directories`, whether it exists or not. */
-export function overviewLogFiles(store: ResolvedStore, directories: readonly DirectoryPath[]): string[] {
-  return [legacyLog(store).file, ...directories.map((directory) => directoryLog(store, directory).file)];
-}
-
 /** Every version of each of `directories` that has one, oldest first; creates nothing. */
 export async function overviewVersions(
   store: ResolvedStore,

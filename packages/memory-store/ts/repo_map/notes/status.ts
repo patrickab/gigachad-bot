@@ -1,27 +1,15 @@
-/**
- * The single state rule of a file of the map, by content only; pure, no I/O.
- *
- * - Consumes the NoteBaseline of ts/notes/versions.ts and the FileStatus of ts/notes/types.ts; used by ts/notes/read.ts
- * - Only direct imports count; a path absent from `contentHashes` (no file of the tree, or without content) counts as changed
- * - No commit is compared: content unchanged by a rebase or an amend keeps its state
- */
+/** Decides the state of a file of the map by comparing contents, never commits: a rebase that changes no content changes no state. */
 import type { NoteBaseline } from "./versions.ts";
 import type { ContentHash, FileStatus } from "./types.ts";
 
-/** A file of the read as the rule needs it. */
 export interface FileFacts {
   hasHeader: boolean;
   /** Null: the file has no content (missing on disk, no regular file). */
   contentHash: ContentHash | null;
-  /** The files of the tree it imports now. */
   imports: readonly string[];
 }
 
-/**
- * The state of a file from the baseline of the note its read shows (null: no note).
- *
- * `contentHashes` maps each path of the baseline's and the current imports that has content now to its hash.
- */
+/** The state of a file whose note has `baseline` (null: no note); an import missing from `contentHashes`, its hash now, counts as changed. */
 export function fileStatus(
   file: FileFacts,
   baseline: NoteBaseline | null,
@@ -34,7 +22,6 @@ export function fileStatus(
   return { state: "current" };
 }
 
-/** The baseline's imports whose hash differs now, plus the imports the baseline lacks; sorted. */
 function changedImportsOf(
   imports: readonly string[],
   baseline: NoteBaseline,

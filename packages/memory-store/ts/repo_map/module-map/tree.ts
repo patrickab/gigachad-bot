@@ -2,13 +2,14 @@
  * Decides which files belong to a repository's map: the tracked ones without submodules, tests, `.docs/` and what the
  * default ignore list and the repository's own `.repomapignore` exclude. The own list can bring a file back with `!pattern`.
  */
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, lstatSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { directoriesAbove } from "../analysis/languages/unit.ts";
+import { recordFileRead } from "../file-reads.ts";
 import { ignoredFilesAt, ignoredTrackedFiles, repositoryRoot, trackedFiles, trackedFilesAt } from "../git.ts";
 
 /** The repository's own ignore file, in its root. */
-export const IGNORE_FILE_NAME = ".repomapignore";
+const IGNORE_FILE_NAME = ".repomapignore";
 const DEFAULT_IGNORE_FILE = join(import.meta.dirname, "default.repomapignore");
 const TEST_FILE_NAMES = [/\.test\./, /\.spec\./, /_test\./, /^test_.*\.py$/];
 const TEST_FOLDER_NAMES = new Set(["test", "tests", "__tests__"]);
@@ -45,7 +46,18 @@ function foldersAbove(files: string[]): Set<string> {
 
 function ownIgnoreFiles(root: string): string[] {
   const ignoreFile = join(root, IGNORE_FILE_NAME);
+  recordFileRead(ignoreFile);
   return existsSync(ignoreFile) ? [ignoreFile] : [];
+}
+
+/** The git index of the checkout at `root`, in `.git/` or where the `.git` file of a linked worktree points. */
+function indexFileOf(root: string): string {
+  const gitEntry = join(root, ".git");
+  const isPointer = lstatSync(gitEntry, { throwIfNoEntry: false })?.isFile() ?? false;
+  if (!isPointer) return join(gitEntry, "index");
+  recordFileRead(gitEntry);
+  const gitDirectory = /^gitdir: (.+)$/m.exec(readFileSync(gitEntry, "utf8"))?.[1];
+  return join(resolve(root, gitDirectory?.trim() ?? gitEntry), "index");
 }
 
 /** Whether `file` is a test: named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, or inside a test folder. */
@@ -73,6 +85,7 @@ function moduleTreeOf(files: string[], ignoredFiles: Iterable<string>): ModuleTr
 /** The module tree of the files in the index. */
 export async function readTree(repositoryDir: string): Promise<ModuleTree> {
   const root = await repositoryRoot(repositoryDir);
+  recordFileRead(indexFileOf(root));
   const ignoreFiles = [DEFAULT_IGNORE_FILE, ...ownIgnoreFiles(root)];
   const [files, ignoredFiles] = await Promise.all([trackedFiles(root), ignoredTrackedFiles(root, ignoreFiles)]);
   return moduleTreeOf(files, ignoredFiles);
