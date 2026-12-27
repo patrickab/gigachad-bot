@@ -1,6 +1,21 @@
 # `packages/harness-bridge/src/library/claudeBundle.ts`
 
-Claude's plugin bundle (a folder with `.claude-plugin/plugin.json`) as one general agent with the skills and connectors…
+Reads Claude's plugin bundle as one agent with the skills and connectors it brings.
+
+Consumes:
+- A folder with `.claude-plugin/plugin.json`, the Claude agent file reader and the MCP server reader
+
+Provides:
+- The agent, its skills and connectors, and an `unapplied` entry for everything without effect here
+
+Invariants:
+- Files are never rewritten: the prompt says which folder `${CLAUDE_PLUGIN_ROOT}` stands for
+- A place `plugin.json` names outside the bundle is not read
+
+Facts:
+- One agent file gives the agent's prompt and layers; with several, they and all commands stay files the prompt lists
+- A bundle whose only agent file has unreadable frontmatter is refused: running it without its limits is not what the bundle says
+- Facts about the bundle such as version and author are not reported as unapplied, since they have no effect in Claude either
 
 ## Directory
 
