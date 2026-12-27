@@ -11,6 +11,8 @@
  * - The final review (fit pass) runs for a wave given two or more tasks, with a task no reviewer judged (the default,
  *   without `review: true`), or whose UI check is due (`isUiCheckDue`: the
  *   central branch's `review_preview` and its change against the target); its `review` event records its UI checks
+ * - A final review after an approved one judges only the wave's own change since the approved commit (`changeSinceApproval`);
+ *   without such a change the approval holds for the new tip and no reviewer runs. A changed contract makes it whole again
  * - The suite runs after the approval, once, never before a review
  * - The wave holds no pi-slot while its reviewer runs: the review folder is released before and taken again for the
  *   suite, which runs only while the branch's tip is still the reviewed commit
@@ -25,7 +27,7 @@ import { join } from "node:path";
 import { loadTaskFiles, type FactoryConfig } from "../base/config.ts";
 import { isUiCheckDue } from "./review-preview.ts";
 import { git, isAncestor, treeDiff, worktreeChanges } from "../base/git.ts";
-import { cleanUpCentral, followLanding, landCentral, ownChangeBase, recordedTargetGate, tipOf, type CentralBranch, type CentralSource, type SyncConflict } from "../central-worktree/central.ts";
+import { cleanUpCentral, followLanding, landCentral, ownChangeBase, ownChangeBaseSince, recordedTargetGate, tipOf, type CentralBranch, type CentralSource, type SyncConflict } from "../central-worktree/central.ts";
 import { failingTests, innerReruns, runGates } from "../task/gates.ts";
 import type { GateData, GateStep } from "../answers.ts";
 import { ownSubjects, type MergeLanding } from "../task/landing-commit.ts";
@@ -38,9 +40,9 @@ import type { WaveUpstream } from "./wave-links.ts";
 import { centralWithSources } from "./wave-queue.ts";
 import { conflictLabel, mergeSources } from "./wave-sync.ts";
 import { isWaveMerge } from "./wave-proof-gate.ts";
-import { fitFix, reviewFit } from "./review-each.ts";
+import { contractsSection, fitFix, judgedReviews, reviewFit, type SinceApproval } from "./review-each.ts";
 import { CONFLICT_TASKS } from "../task/state.ts";
-import { errorText, ifMissing, oneLine } from "../base/util.ts";
+import { errorText, ifMissing, NO_USAGE, oneLine } from "../base/util.ts";
 import { recordRunFact } from "../base/run-facts.ts";
 import { givenTaskCount, hasClosingMinorsTask, waveCentral, waveLanding, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
 import { waveDir, appendWaveEvents, noteToSupervisor, readWave } from "./wave-store.ts";
@@ -123,6 +125,29 @@ function isFitPassWanted(fold: WaveFold, isUiCheckWanted: boolean): boolean {
 }
 
 /**
+ * What the wave's last final review, an approval, left to judge at `tip`: the wave's own change since. Null when the
+ * whole change is to be judged: no approval, one after which a contract changed (`contractsHash`), one that is no
+ * longer in the branch's history, or one after which a conflict was resolved that no diff shows (`ownChangeBaseSince`).
+ */
+async function changeSinceApproval(fold: WaveFold, central: CentralBranch, tip: string, contractsHash: string | null): Promise<SinceApproval | null> {
+  const approval = judgedReviews(fold.reviews).at(-1);
+  if (approval?.verdict !== "approved" || approval.commit === undefined || approval.contracts !== contractsHash) return null;
+  const { commit } = approval;
+  if (!(await isAncestor(runner.run, fold.repo, commit, tip))) return null;
+  const base = await ownChangeBaseSince(central, commit);
+  if (base === null) return null;
+  const tree = await git(runner.run, fold.repo, ["rev-parse", `${tip}^{tree}`]);
+  return { approval: { ...approval, commit }, diff: await treeDiff(runner.run, fold.repo, base, tree) };
+}
+
+type FinalReviewEvent = Extract<NewWaveEvent, { kind: "review" }>;
+
+/** The `review` event that lets `approval` hold for `tip` too, whose own change is the approved one: no reviewer ran. */
+function approvedAgain({ contracts, sessionId, agent, status, findings }: SinceApproval["approval"], round: number, tip: string): FinalReviewEvent {
+  return { kind: "review", round, scope: "unchanged", commit: tip, contracts, sessionId, agent, verdict: "approved", status, findings, usage: NO_USAGE, wallMs: 0 };
+}
+
+/**
  * The closing minors task of the wave, its plan's last wave about to merge: the task's key and the events adding it;
  * null when its plan wants none. Built from the wave as it stands, without its log lock; `pending`: the events the
  * stage choice appends with it (the approving `review`), whose minor findings the task includes.
@@ -191,7 +216,8 @@ export async function review(fold: WaveFold, upstreams: readonly WaveUpstream[],
     // The target's .gitignore came in: a file it stopped ignoring is no gate output.
     if (await worktreeChanges(runner.run, root, true)) return choice("blocked", "dirty", await dirtyDetail(root));
     const tip = await git(runner.run, root, ["rev-parse", "HEAD"]);
-    const base = await ownChangeBase(await reviewedCentral(fold, upstreams));
+    const central = await reviewedCentral(fold, upstreams);
+    const base = await ownChangeBase(central);
     const diff = await treeDiff(runner.run, root, base, await git(runner.run, root, ["rev-parse", "HEAD^{tree}"]));
     // Nothing differs from the target: nothing to review, but its merge is made and recorded, as what builds on it waits
     // for that. Unless a conflict of an earlier release (no `from`) moved the branch onto the target
@@ -212,19 +238,28 @@ export async function review(fold: WaveFold, upstreams: readonly WaveUpstream[],
     const approval: NewWaveEvent[] = [];
     if (!isApproved && isFitPassWanted(fold, isUiCheckDue(waveConfig.review_preview, diff.paths))) {
       const round = fold.reviews.length + 1;
-      log(id, `review round ${round}`);
-      await releaseReviewSlot();
-      const fit = await reviewFit(fold, { commit: tip, round, diff }, { ...reviewEachDeps, log: (text) => log(id, text) });
-      // Cut short: the step runs again (or the stage moved on, or the runner stops).
-      if (fit === null) return null;
-      const { sessionId, agent, verdict, status, findings, uiChecks, usage, wallMs } = fit;
-      const event: Extract<NewWaveEvent, { kind: "review" }> = { kind: "review", round, scope: "whole", commit: tip, sessionId, agent, verdict, status, findings, ...(uiChecks === undefined ? {} : { uiChecks }), usage, wallMs };
-      if (verdict === "failed") {
-        const why = fit.edited.length > 0 ? `the reviewer changed its worktree (${fit.edited.join(", ")}), its verdict is void` : `the reviewer gave no verdict (${fit.error === undefined ? status : oneLine(fit.error)})`;
-        return choice("blocked", "review_failed", why, [event]);
+      const contracts = await contractsSection(fold);
+      const since = await changeSinceApproval(fold, central, tip, contracts.hashWithoutDecisions);
+      const isUnchanged = since !== null && since.diff.paths.length === 0;
+      if (isUnchanged) {
+        log(id, `review round ${round}: the wave's change is the one approved in round ${since.approval.round}`);
+        approval.push(approvedAgain(since.approval, round, tip));
+      } else {
+        log(id, `review round ${round}`);
+        await releaseReviewSlot();
+        const fit = await reviewFit(fold, { commit: tip, round, diff, contracts, since }, { ...reviewEachDeps, log: (text) => log(id, text) });
+        // Cut short: the step runs again (or the stage moved on, or the runner stops).
+        if (fit === null) return null;
+        const { sessionId, agent, verdict, status, findings, uiChecks, usage, wallMs } = fit;
+        const scope = since === null ? "whole" : "since_approval";
+        const event: FinalReviewEvent = { kind: "review", round, scope, commit: tip, contracts: contracts.hashWithoutDecisions, sessionId, agent, verdict, status, findings, ...(uiChecks === undefined ? {} : { uiChecks }), usage, wallMs };
+        if (verdict === "failed") {
+          const why = fit.edited.length > 0 ? `the reviewer changed its worktree (${fit.edited.join(", ")}), its verdict is void` : `the reviewer gave no verdict (${fit.error === undefined ? status : oneLine(fit.error)})`;
+          return choice("blocked", "review_failed", why, [event]);
+        }
+        if (verdict === "rejected") return (now) => rejectedFit(now, round, event);
+        approval.push(event);
       }
-      if (verdict === "rejected") return (now) => rejectedFit(now, round, event);
-      approval.push(event);
     }
     // The closing minors task changes the branch again: the suite waits for it.
     const closing = hasClosingMinorsTask(fold) ? null : await closingMinorsTask(fold, approval);
@@ -291,7 +326,7 @@ async function suite(fold: WaveFold, tip: string, config: FactoryConfig, closing
  * with the cap used up the wave blocks, `rejected`. A supervisor's `waves.add` during the pass moves the wave to
  * `building` itself, so no choice is recorded then (`moveStage`).
  */
-function rejectedFit(now: WaveFold, round: number, event: Extract<NewWaveEvent, { kind: "review" }>): StageChoice {
+function rejectedFit(now: WaveFold, round: number, event: FinalReviewEvent): StageChoice {
   const found = `the final review found ${rejecting(event.findings)}`;
   const fix = reviewerFixEvents(now, fitFix(round, event.findings));
   if (fix === null) return { to: "blocked", reason: "rejected", detail: `${found}; the wave's ${REVIEWER_FIX_CAP} fix tasks are used up`, events: [event] };

@@ -14,7 +14,7 @@ import { lookPiSlots } from "../pool/pi-slots.ts";
 import { appendWaveEvent, createWave, listWaves, pokeWave, readWave } from "./wave-store.ts";
 import { REVIEWER_FIX_CAP } from "./wave-fixes.ts";
 import { runWave } from "./wave-runner.ts";
-import { addGoal, approveBranch, BRANCH, caseDir, commit, eachWave, expectLandedAsOne, getWave, goalWave, REVIEWER, setBuilt, setState, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveHeldSlots, waveRepo } from "./wave-test-kit.ts";
+import { addGoal, approveBranch, BRANCH, TAG, caseDir, commit, eachWave, expectLandedAsOne, getWave, goalWave, REVIEWER, setBuilt, setState, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveHeldSlots, waveRepo } from "./wave-test-kit.ts";
 import { listTasks, writeTask } from "../task/tasks.ts";
 import { sessionThreads } from "../agents/agent-runs.ts";
 import { announceSession } from "../workspace/workspace-turns.ts";
@@ -26,10 +26,13 @@ import { create, memoryStoreRoot } from "../base/store.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import { appendPoints, planPoints, pointId } from "../plan/plan-points.ts";
-import type { Finding, UiCheck, WaveStage } from "../answers.ts";
+import type { Finding, ReviewScope, UiCheck, WaveStage } from "../answers.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { useFakePiModels, useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import { readDiffText } from "../task/reviewer.ts";
+import type { TaskDiff } from "../base/git.ts";
+import { waveContractName, writeWaveContract } from "./contracts.ts";
+import type { WaveFinalReview } from "./wave-record.ts";
 import * as merges from "../task/merge.ts";
 import * as reviews from "./review-each.ts";
 import { proofView, proveCentral } from "../central-worktree/central.ts";
@@ -287,6 +290,48 @@ describe("the wave runner", () => {
     const recorded = events.flatMap((event) => (event.kind === "review" ? [event.scope] : []));
     expect([recorded, fold.reviews.map((review) => review.scope)]).toEqual([["whole"], ["whole"]]);
   }, 30_000);
+
+  describe("the scope of a second final review", () => {
+    type SecondReview = { scope: ReviewScope; reviewedPaths: string[] | null };
+    const writeFact = (plan: string, contract: string, path: string, text: string) =>
+      writeWaveContract(WAVE(), plan, contract, { op: "add", path, description: path, text });
+    const fix = (repo: string) => waveCommit(repo, "fix.txt", "fix\n", "fix: c");
+    const cases: [string, Partial<WaveFinalReview>, (repo: string, plan: string) => unknown, SecondReview][] = [
+      ["an approval and a fix", {}, fix, { scope: "since_approval", reviewedPaths: ["fix.txt"] }],
+      ["an approval and a closing that only wrote the wave's decisions", {}, async (repo, plan) => {
+        await writeFact(plan, waveContractName(TAG), "decisions", "keep c");
+        fix(repo);
+      }, { scope: "since_approval", reviewedPaths: ["fix.txt"] }],
+      ["an approval and a moved target", {}, (repo) => commit(repo, "main.txt", "main\n", "feat: main"), { scope: "unchanged", reviewedPaths: null }],
+      ["a rejection", { verdict: "rejected" }, fix, { scope: "whole", reviewedPaths: ["b.txt", "c.txt", "fix.txt"] }],
+      ["an approval and a changed contract", {}, async (repo, plan) => {
+        await writeFact(plan, "api", "error", "answers 404");
+        fix(repo);
+      }, { scope: "whole", reviewedPaths: ["b.txt", "c.txt", "fix.txt"] }],
+      ["an approval without a contracts hash", { contracts: undefined }, fix, { scope: "whole", reviewedPaths: ["b.txt", "c.txt", "fix.txt"] }],
+    ];
+    for (const [name, firstReview, change, expected] of cases) {
+      test(`after ${name}: ${expected.scope}`, async () => {
+        standInLanding();
+        const plan = `plan-${crypto.randomUUID()}`;
+        await create(plan, ["run"]);
+        const repo = await waveRepo(undefined, "done", {}, plan);
+        await writeFact(plan, "api", "answer", "answers 200");
+        const { hashWithoutDecisions } = await reviews.contractsSection((await readWave(WAVE())).fold);
+        await appendWaveEvent(WAVE(), { kind: "review", round: 1, commit: git(repo, "rev-parse", BRANCH), contracts: hashWithoutDecisions, sessionId: null, agent: REVIEWER, verdict: "approved", status: "ok", findings: [], usage: NO_USAGE, wallMs: 0, ...firstReview });
+        await change(repo, plan);
+
+        await runWave(WAVE());
+
+        const { fold } = await readWave(WAVE());
+        const diffs = noted<{ diff: string }>("reviewed").map(({ diff }) => (JSON.parse(diff) as TaskDiff).paths);
+        const { scope, verdict, commit: reviewedCommit } = fold.reviews[1]!;
+        expect([fold.stage, fold.reviews.length, scope, verdict]).toEqual(["merged", 2, expected.scope, "approved"]);
+        expect(reviewedCommit).not.toBe(fold.reviews[0]!.commit);
+        expect(diffs).toEqual(expected.reviewedPaths === null ? [] : [expected.reviewedPaths]);
+      }, 30_000);
+    }
+  });
 
   const withoutVerdict: [string, () => void][] = [
     ["whose reviewer never answers", () => Object.assign(process.env, { FAKE_RATE_LIMIT: "99", FACTORY_RATE_LIMIT_WAIT_MS: "1" })],

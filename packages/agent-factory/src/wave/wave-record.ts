@@ -98,6 +98,11 @@ export const DEFAULT_THINKING: ThinkingLevel = "medium";
  * `base`: a later round with the same change takes an approval over unreviewed. `error`: why a failed run failed.
  */
 export type WaveTaskReview = WaveReview & { key: string; taskId: string; tree: string; base: string; change: string; contracts: string | null; error?: string };
+/**
+ * One final review of the wave. `contracts`: the hash of the contracts it was given under, without the wave's own
+ * `decisions` (null: none; absent: recorded by an earlier release, unknown).
+ */
+export type WaveFinalReview = WaveReview & { contracts?: string | null };
 /** A passed `round` of a task without a review of its own: `tree` on `base` goes on to its merge as it is, and tasks stack on it. */
 export type WaveTaskPass = { at: string; key: string; taskId: string; round: number; tree: string; base: string };
 /**
@@ -136,7 +141,7 @@ export type WaveEvent =
   | { at: string; kind: "changelog"; text: string }
   /** The `GateStep`s of a suite (`review`, on `commit`) or a merge's gates. */
   | { at: string; kind: "gate"; phase: WaveGate["phase"]; steps: GateStep[]; commit?: string }
-  | ({ kind: "review" } & WaveReview)
+  | ({ kind: "review" } & WaveFinalReview)
   | ({ kind: "task_review" } & WaveTaskReview)
   | ({ kind: "task_pass" } & WaveTaskPass)
   | ({ kind: "merge" } & WaveMerge)
@@ -277,7 +282,7 @@ export interface WaveFold extends WaveDeclaration {
   /** Why the wave is at its stage, when the last `stage` event says (invariant 8); null otherwise. */
   detail: string | null;
   tasks: FoldedTask[];
-  reviews: WaveReview[];
+  reviews: WaveFinalReview[];
   gates: WaveGate[];
   merge: WaveMerge | null;
   points: PointsSummary | null;
