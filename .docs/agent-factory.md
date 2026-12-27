@@ -316,7 +316,9 @@ Deeper behavior from here on.
     each part asked for.
     `brainstorm.get` is read `slim`, without long texts and without what hangs under ended plans, most of its megabytes. The page
     then loads by `brainstorm.details` the texts that are new or changed, and an ended plan's part once a view asks for it
-    (`lib/client/state/brainstormReader.ts`).
+    (`lib/client/state/brainstormReader.ts`). The Plans tab shows a closed ended plan from the figures the answer gives for it and
+    loads it where it is opened (`features/factory/panel/UnloadedPlan.tsx`); a text not loaded yet offers no editor, which would
+    save an empty text over the stored one.
   - `tasks.list` answers the current tasks (its help names the window); only the board's "Show all" and the phone's factory
     channel read the whole history with `all`. Its window for tasks outside waves and the Plans tab's are two constants that must
     agree: `RECENT_TASKS_MS` (`task/task-views.ts` of the package) and `RECENT_DAYS` (`features/factory/panel/fastLaneCards.ts`)
