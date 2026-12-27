@@ -38,6 +38,7 @@ import { paddedStyle, provideMarkdownRenderer, type FileLinks, type MarkdownProp
 import { FileImage } from "@/components/content/MissingFile"
 import { PictureFrame } from "@/components/diagram/PictureFrame"
 import { apiRoot, fileViewerRawUrl } from "@/lib/client"
+import { copyText } from "@/lib/copyText"
 import { remarkInlineCodeFileLinks, resolveLocalFileHref } from "@/lib/fileLinks"
 import { baseName } from "@/lib/paths"
 import "katex/dist/katex.min.css"
@@ -112,13 +113,26 @@ function rehypePluginsFor(imageDirectory: string | undefined, fileLinks: FileLin
 }
 
 const COPIED_MS = 1200
+const COPY_FAILED_MS = 4000
 
-/** Copies the LaTeX of the display equation `target` lies in and marks it for a moment. */
+/** Says in `equation` for a moment that it was not copied. An element of its own, as screen readers do not announce a mark. */
+function showCopyFailure(equation: HTMLElement) {
+  const notice = document.createElement("span")
+  notice.role = "alert"
+  notice.className = "gc-copy-failed"
+  notice.textContent = "Could not copy"
+  equation.append(notice)
+  window.setTimeout(() => notice.remove(), COPY_FAILED_MS)
+}
+
+/** Copies the LaTeX of the display equation `target` lies in and shows for a moment whether that worked. */
 async function copyEquation(target: Element) {
   const equation = target.closest<HTMLElement>(".katex-display")
   const latex = equation?.querySelector('annotation[encoding="application/x-tex"]')?.textContent
   if (!equation || !latex || window.getSelection()?.isCollapsed === false) return
-  await navigator.clipboard.writeText(latex)
+  const isCopied = await copyText(latex).then(() => true, () => false)
+  equation.querySelector(".gc-copy-failed")?.remove()
+  if (!isCopied) return showCopyFailure(equation)
   equation.dataset.copied = ""
   window.setTimeout(() => { delete equation.dataset.copied }, COPIED_MS)
 }

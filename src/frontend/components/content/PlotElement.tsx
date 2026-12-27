@@ -9,13 +9,15 @@
 
 import dynamic from "next/dynamic"
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Download, Maximize2, Minimize2 } from "lucide-react"
+import { useActionFeedback } from "@gigachad/chat-ui/useActionFeedback"
+import { CircleAlert, Download, Maximize2, Minimize2 } from "lucide-react"
 import { PLOT_EXTENSION } from "@/components/content/visualFiles"
 import { useEventListener } from "@/hooks/useEventListener"
 import { usePaletteKey } from "@/hooks/usePaletteKey"
 import { useThemeName } from "@/hooks/useThemeName"
 import { useTwoFingerGesture } from "@/hooks/useTwoFingerGesture"
-import { VisualActions, VISUAL_BUTTON, type Visual } from "@/components/content/VisualActions"
+import { FAILED_BUTTON, VisualActions, VISUAL_BUTTON, type Visual } from "@/components/content/VisualActions"
+import { ErrorText } from "@/components/ui/ErrorText"
 import type { PlotFigure } from "@/lib/domain/types"
 import { saveBlob } from "@/lib/download"
 import { cn } from "@/lib/utils"
@@ -157,9 +159,12 @@ export const PlotElement = memo(function PlotElement({ figure, fill = false, nam
       await navigator.clipboard.write([new ClipboardItem({ "image/png": await reportImage() })])
     },
   }), [figure, name, reportImage])
+  const { outcome: downloadOutcome, run: runDownload } = useActionFeedback()
+  const hasDownloadFailed = downloadOutcome === "failed"
+  const DownloadIcon = hasDownloadFailed ? CircleAlert : Download
   const downloadPng = () => {
-    // Nothing to download before the plot is drawn
-    reportImage().then((png) => saveBlob(png, `${visual.name}.png`)).catch(() => {})
+    const isDrawn = graphRef.current !== null
+    if (isDrawn) runDownload(async () => saveBlob(await reportImage(), `${visual.name}.png`))
   }
 
   // A scroll gesture zooms the plot, inline and fullscreen alike. Trackpad pinches arrive as trusted
@@ -234,16 +239,17 @@ export const PlotElement = memo(function PlotElement({ figure, fill = false, nam
           onInitialized={(_figure, graph) => { graphRef.current = graph }}
         />
       )}
-      <div className="absolute right-2 top-2 z-10 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:opacity-100">
+      <div className="absolute right-2 top-2 z-10 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 has-[[aria-expanded=true]]:opacity-100 has-[[role=alert]]:opacity-100 [@media(hover:none)]:opacity-100">
         <VisualActions visual={visual} />
         <button
           type="button"
-          onClick={() => void downloadPng()}
+          onClick={downloadPng}
           aria-label="Download plot"
-          className={VISUAL_BUTTON}
+          className={cn(VISUAL_BUTTON, hasDownloadFailed && FAILED_BUTTON)}
         >
-          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+          <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
+        <ErrorText className="sr-only">{hasDownloadFailed && "Could not download the plot"}</ErrorText>
         {/* A frame without the fullscreen permission cannot enter it */}
         {dimensions && document.fullscreenEnabled !== false && (
           <button
