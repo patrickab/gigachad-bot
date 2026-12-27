@@ -2,6 +2,12 @@
 
 # 2026-12-27
 
+## docs(agents): drop the rule on checks before work is done
+
+*Interactive session*
+
+- Agents working in this repository are no longer told to run lint, type checks and tests before they call work done
+
 ## feat(ui): open sidebar tools as overviews with entries at the right
 
 *Interactive session*
