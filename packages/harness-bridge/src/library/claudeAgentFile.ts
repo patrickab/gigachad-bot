@@ -4,7 +4,8 @@ import { readFile, stat } from "node:fs/promises";
 import { basename } from "node:path";
 import type { AgentLayers } from "../agents/types";
 import { EngineError, type BuiltinTool } from "../contract";
-import { isThinkingLevel, splitFrontmatter } from "../places/layerFile";
+import { parseFrontmatter, splitFrontmatter } from "../places/frontmatter";
+import { isThinkingLevel } from "../places/layerFile";
 import { isFilledString } from "../values";
 import type { AgentFormat, LibraryItem } from "./types";
 
@@ -12,7 +13,6 @@ export type UnappliedField = LibraryItem["unapplied"][number];
 export type AgentFormatResult = NonNullable<Awaited<ReturnType<AgentFormat["read"]>>>;
 export type ClaudeFile = { fields: Record<string, unknown>; body: string };
 
-const FRONTMATTER = /^---[ \t]*\r?\n(?:[\s\S]*?\r?\n)?---[ \t]*(?=\r?\n|$)/;
 /** A one-line value that is plain text to a person: it holds a colon YAML takes for a mapping, or goes on behind a list. */
 const UNQUOTED_VALUE = /^([\w-]+):[ \t]+([^\s"'[{|>&*!%@`#].*:(?:[ \t].*)?|\[[^\]]*\][ \t]*[^\s#].*)$/gm;
 /** A comma that does not stand inside the parentheses of a pattern. */
@@ -66,10 +66,10 @@ export async function readClaudeAgentFile(path: string): Promise<AgentFormatResu
  * as absent.
  */
 export function parseClaudeFile(text: string, path: string): ClaudeFile | null {
-  if (!FRONTMATTER.test(text)) return null;
-  const { frontmatter, body } = splitLeniently(text, path);
-  const writtenFields = Object.entries(frontmatter).filter(([, value]) => value !== null);
-  return { fields: Object.fromEntries(writtenFields), body: body.trim() };
+  const file = splitFrontmatter(text);
+  if (file === null) return null;
+  const writtenFields = Object.entries(parseLeniently(file.yaml, path)).filter(([, value]) => value !== null);
+  return { fields: Object.fromEntries(writtenFields), body: file.body.trim() };
 }
 
 /** `connectors`: the names of those that come with the agent. */
@@ -108,19 +108,21 @@ async function isFile(path: string): Promise<boolean> {
   return stat(path).then((entry) => entry.isFile(), () => false);
 }
 
-function splitLeniently(text: string, path: string): { frontmatter: Record<string, unknown>; body: string } {
-  const invalid = (issues: string[]) =>
-    new EngineError("invalid_input", `The file ${basename(path)} cannot be read: ${issues.join("; ")}`);
+function parseLeniently(yaml: string, path: string): Record<string, unknown> {
   try {
-    return splitFrontmatter(text, "agent", invalid);
+    return parseFrontmatter(yaml);
   } catch {
     // The second reading reports whatever quoting does not repair.
-    return splitFrontmatter(text.replace(FRONTMATTER, quotePlainValues), "agent", invalid);
+  }
+  try {
+    return parseFrontmatter(quotePlainValues(yaml));
+  } catch (error) {
+    throw new EngineError("invalid_input", `The file ${basename(path)} cannot be read: ${(error as Error).message}`);
   }
 }
 
-function quotePlainValues(frontmatter: string): string {
-  return frontmatter.replace(UNQUOTED_VALUE, (_line, key: string, value: string) => {
+function quotePlainValues(yaml: string): string {
+  return yaml.replace(UNQUOTED_VALUE, (_line, key: string, value: string) => {
     return `${key}: ${JSON.stringify(value.trimEnd())}`;
   });
 }

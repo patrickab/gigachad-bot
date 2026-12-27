@@ -1,7 +1,4 @@
-// Tests `runRole` with and without `RoleRunInput.places` (contract `places`, section "`runRole`") against the fake
-// engine: the role passed is the role layer between a temp global file and a project file committed in a temp git
-// repository. Tool servers are object literals of the `ToolServer` type that record what they issue.
-// The Pi extras of a place are tested on the Pi engine with the fake Pi, since the engine refuses what is not completed.
+// The Pi extras of a place are tested on the Pi engine with the fake Pi: it refuses extras that are not completed.
 import { afterAll, describe, expect, spyOn, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -54,7 +51,6 @@ async function repositoryCommitting(placeText: string): Promise<string> {
   return repository;
 }
 
-/** A `ToolServer` that records the tools of every grant it issues. */
 function recordingToolServer(name: string): ToolServer & { issuedTools: (readonly string[])[] } {
   const issuedTools: (readonly string[])[] = [];
   return {

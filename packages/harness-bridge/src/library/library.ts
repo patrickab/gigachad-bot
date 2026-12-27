@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, isAbsolute, join, resolve } from "node:path";
-import { builtinLayerKinds, checkAgent } from "../agents/layerKinds";
+import { agentProblems } from "../agents/layerKinds";
 import type { AgentId, AgentIssue, AgentLayers, GeneralAgent, LayerRef } from "../agents/types";
 import { isSameConnectorName, parseConnector, sameConnection, type Connector } from "../connectors/connector";
 import { EngineError } from "../contract";
@@ -25,8 +25,6 @@ import type { AgentFormat, InstallContent, Library, LibraryItem, LibraryItemKind
 const SOURCE_ID = "library";
 const DEFAULT_DIRECTORY = join(homedir(), ".local/share/gigachad/library");
 const SKILL_FILE = "SKILL.md";
-/** For their check of a value alone, which depends on no option. */
-const CHECKED_KINDS = builtinLayerKinds({ harnesses: [] });
 
 /** `directory`: by default the machine's library. `formats`: by default Claude's; the first that knows a path reads it. */
 export type LibraryOptions = { directory?: string; formats?: readonly AgentFormat[] };
@@ -350,7 +348,7 @@ async function readAgentContent(path: string, formats: readonly AgentFormat[]): 
     if (read === null) continue;
 
     const { agent, skills, unapplied } = read;
-    const { problems } = checkAgent(agent, CHECKED_KINDS);
+    const problems = agentProblems(agent);
     if (problems.length > 0) throw invalidInput(`Invalid agent: ${problems.join("; ")}`);
     const connectors = read.connectors.map(parseConnector);
     refuseRepeatedName("skills", skills);
