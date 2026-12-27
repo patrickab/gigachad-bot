@@ -5,7 +5,8 @@
 // - Desktop renderer registrations (`features/threads/renderers`) are not consulted: their renderers live in desktop features
 // - An injected context (e.g. an ended background process) is one fold row worded as on the desktop (`injectedContextLabel`),
 //   opening to the process's output or the injected text; an ended process without a paired output part does not open
-// - The factory's notices are the exception: worded by `factoryNoticesLabel`, opening to each notice's title, facts and text
+// - The factory's notices are the exception: worded by `factoryNoticesLabel`, opening to each notice's title, facts and text;
+//   a merged wave's summary stands below the row without a tap
 // - A tool call's nested calls (contract codemode-calls) list inside its one row, below its output, indented by depth as on the desktop; a codemode call shows
 //   its script as its input
 // - A run of tool calls and thoughts is one row (`StepGroup`): how many, how many failed, and the step under way
@@ -18,7 +19,7 @@ import { ArrowDownToLine, ChevronRight, Factory, Loader2, TerminalSquare } from 
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import "@/components/content/markdown/MarkdownRenderer"
 import { WholeOutput } from "@/components/content/WholeOutput"
-import { FactoryNoticeBody } from "@/features/pi/FactoryNoticeRows"
+import { FactoryNoticeBody, WaveSummaries } from "@/features/pi/FactoryNoticeRows"
 import { ThreadPlot } from "@/features/pi/ThreadPlot"
 import type { Json, NestedToolCall, ThreadImage, ThreadItem } from "@/lib/client"
 import { factoryNoticesLabel, factoryNoticesOf } from "@/lib/domain/factoryNotices"
@@ -236,14 +237,17 @@ function InjectedContextView({ item }: { item: Extract<ThreadItem, { kind: "cont
   const notices = factoryNoticesOf(item)
   if (notices) {
     return (
-      <FoldRow label={factoryNoticesLabel(notices)} icon={<Factory className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}>
-        {notices.map((notice, index) => (
-          <div key={index}>
-            <p className="break-words text-xs text-ink">{notice.title}</p>
-            <FactoryNoticeBody notice={notice} />
-          </div>
-        ))}
-      </FoldRow>
+      <>
+        <FoldRow label={factoryNoticesLabel(notices)} icon={<Factory className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}>
+          {notices.map((notice, index) => (
+            <div key={index}>
+              <p className="break-words text-xs text-ink">{notice.title}</p>
+              <FactoryNoticeBody notice={notice} />
+            </div>
+          ))}
+        </FoldRow>
+        <WaveSummaries notices={notices} />
+      </>
     )
   }
   const isProcess = item.source.kind === "process"

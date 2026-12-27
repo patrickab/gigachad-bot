@@ -321,6 +321,7 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
         const uses = confirmed.map((path) => ({ kind: "note" as const, role: author.role, session: deps.sessionId(), author: author.id, path, outcome: "confirm" as const }));
         await recordMapUse(record.plan, uses).catch(() => undefined);
       }
+      if (session.snapshot?.mapReturned) return { headerless: [], staleOverviews: [], staleNotes: [] };
       const commit = await snapshotCommit(runner.run, root, "factory: map gaps");
       return mapGaps(root, paths, { store, commit });
     },

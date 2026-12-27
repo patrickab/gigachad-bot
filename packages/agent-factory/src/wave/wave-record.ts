@@ -138,8 +138,11 @@ export type WaveEvent =
    * `plan_complete`: the wave needs no further task as far as the orchestrator knows; absent in an event of an older release: false.
    */
   | { at: string; kind: "orchestrated"; summary: string; goal: string; deviations?: string[]; owner_changes?: string[]; breaking?: string[]; follow_ups?: string[]; limits?: string[]; owner_notes?: OwnerNote[]; plan_complete?: boolean }
-  /** The wave's changelog entry as its orchestrator wrote it once the review passed, "" when that turn gave none. */
-  | { at: string; kind: "changelog"; text: string }
+  /**
+   * What the wave's orchestrator wrote once the review passed; the last one counts. `text`: its changelog entry, "" when it
+   * gave none or the repository keeps no changelog. `summary`: its Markdown for the user, absent when it gave none.
+   */
+  | { at: string; kind: "changelog"; text: string; summary?: string }
   /** The `GateStep`s of a suite (`review`, on `commit`) or a merge's gates. */
   | { at: string; kind: "gate"; phase: WaveGate["phase"]; steps: GateStep[]; commit?: string }
   | ({ kind: "review" } & WaveFinalReview)
@@ -582,9 +585,9 @@ export function untoldContractChanges(events: readonly WaveEvent[], waveId: stri
 }
 
 /** The `syncs` with a message (the wave's, oldest first) no turn of its orchestrator was told yet; a silent sync (null) is never told. */
-export function untoldSyncMessages(events: readonly WaveEvent[], syncs: readonly { at: string; message: string | null }[]): { at: string; message: string }[] {
+export function untoldSyncMessages(events: readonly WaveEvent[], syncs: readonly { at: string; message: string | null; hasConflict?: boolean }[]): { at: string; message: string; hasConflict: boolean }[] {
   const told = events.reduce((sum, event) => sum + (event.kind === "told" ? (event.syncs ?? 0) : 0), 0);
-  return syncs.flatMap(({ at, message }) => (message === null ? [] : [{ at, message }])).slice(told);
+  return syncs.flatMap(({ at, message, hasConflict = true }) => (message === null ? [] : [{ at, message, hasConflict }])).slice(told);
 }
 
 /**

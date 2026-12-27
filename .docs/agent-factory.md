@@ -418,7 +418,7 @@ What a task's merge does with the queue:
 - `merge_batch` above 1 lets merges with the same gates share one run. Only the whole stack is tested, so a merge can land
   that needs a later one of its batch.
 - A process that dies frees its place: a crashed one cannot block the queue.
-- Rounds a merge opens count against `maxRounds` like any other. `conflict` and `map` rounds never do: each has its own limit in a row.
+- Rounds a merge opens count against `maxRounds` like any other. `conflict` and `map` rounds never do: conflict rounds have a limit in a row, a `map` round comes once per task.
 - Two parallel tasks editing the same file cost a conflict round each. Order them (`after`) when you declare the wave.
 
 ## Review

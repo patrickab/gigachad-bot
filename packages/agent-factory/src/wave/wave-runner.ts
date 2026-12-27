@@ -4,7 +4,7 @@
  * - Holds the wave's lock for its life (one runner per wave) and loops: clear the poke marker, read the log, act on the
  *   stage (`step`: `build` for orchestrating and building, `review`, `merge`)
  * - Resumable from the log: a stopping runner records no stage change, the next one runs that step again from its start
- * - Each look at a reviewing wave starts its map update beside the review (`wave-map-update.ts`); a failure is only logged
+ * - A review that has its tip starts the wave's map update beside it (`wave-map-update.ts`); a failure is only logged
  * - Never rests while a background job (an orchestrator turn, a task review, the start of the map update) runs, and awaits them before it ends
  * - A ruling that only the unreachable message pools hold back is noted to the supervisor once per block, whose notice
  *   waits for that ruling; the stage's detail cannot say it, as a new stage event would start the block anew
@@ -138,8 +138,10 @@ async function step(id: string, reported: Reported): Promise<Next> {
   }
   if (fold.stage === "orchestrating" || fold.stage === "building") return build(fold, upstreams, surroundingsText);
   if (fold.stage === "merging") await recordChangelog(fold, events);
-  if (fold.stage === "reviewing") startMapUpdate(fold, upstreams);
-  const choose = fold.stage === "reviewing" ? await whileAt(id, "reviewing", () => review(fold, upstreams, closingMinorsTask)) : await merge(fold, upstreams, recordWavePoints);
+  const choose =
+    fold.stage === "reviewing"
+      ? await whileAt(id, "reviewing", () => review(fold, upstreams, closingMinorsTask, () => startMapUpdate(fold, upstreams)))
+      : await merge(fold, upstreams, recordWavePoints);
   const chosen = await moveStage(fold, fold.stage, choose);
   if (chosen?.to === "merged") {
     await rewritePlanReport(id);

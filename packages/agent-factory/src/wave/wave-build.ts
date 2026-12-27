@@ -7,7 +7,7 @@
  * - The turn picked: a ruling on a blocked task, the orchestrating turn (stage `orchestrating`, not while it awaits the
  *   supervisor's answer or a conflict is open), a relay turn once a pool message wakes it (also during those two waits:
  *   its supervisor may ask back, the conflict's coder may ask) or what is untold needs a decision
- *   (`relayReason`; coders' handoffs: contracts coder-handoffs and handoff-open-points, branch syncs with a message: contract target-sync); none when
+ *   (`relayReason`; coders' handoffs: contracts coder-handoffs and handoff-open-points, branch syncs: contract sync-notices); none when
  *   the recorded stage left the look's (a turn that ended during the look blocked the wave)
  * - A turn that throws runs again; one that throws the same error twice in a row blocks the wave (`blockedOnRepeat`)
  * - Pool messages (contract pool-inboxes): each look without a running turn fetches them. A plain one makes no turn due and
@@ -30,7 +30,7 @@
  */
 import type { PendingMessage } from "../agents/message-host.ts";
 import { parsePost } from "../agents/messages.ts";
-import { PoolsUnreachableError, reachPools, relayChanges, ruleOn, runOrchestrator, waitingPoolMessages, writeChangelog, untoldItems, type UntoldItems, type OrchestratingSituation, type TurnDeps, type WakeUp } from "./orchestrator.ts";
+import { PoolsUnreachableError, reachPools, relayChanges, ruleOn, runOrchestrator, waitingPoolMessages, writeChangelog, untoldItems, type UntoldItems, type OrchestratingSituation, type TurnDeps, type WakeUp, type WaveTexts } from "./orchestrator.ts";
 import { waveTaskViews } from "./wave-views.ts";
 import { upstreamsHolding, upstreamText } from "../wave-graph/upstreams.ts";
 import type { WaveUpstream } from "./wave-links.ts";
@@ -403,12 +403,22 @@ function wakingHandoffs(fold: WaveFold, states: TaskStates, events: readonly Wav
 }
 
 /**
+ * The untold syncs that wake the orchestrator (contract sync-notices): those with a predicted conflict, and every one
+ * while the wave's runner would rest on tasks that can never start.
+ */
+function wakingSyncs(fold: WaveFold, states: TaskStates, { syncMessages }: UntoldItems): UntoldItems["syncMessages"] {
+  const isWaveStuck = stuckKeys(fold, states).length > 0;
+  return isWaveStuck ? syncMessages : syncMessages.filter(({ hasConflict }) => hasConflict);
+}
+
+/**
  * Why the orchestrator of a building wave is woken for its `untold` items, null while they stay queued: a turn costs the
  * whole session's context, and one that decides nothing is wasted.
  * - An answer to a question without a pool message, a message in the log or another wave's contract change wakes it at
  *   once: coders at work may build on what it changes
  * - So does a slow test a coder repeats without a pass: the coder goes on spending time until someone steps in
- * - Handoffs that need no decision (`wakingHandoffs`) wake it neither now nor later: they go with the next turn
+ * - Handoffs and syncs that need no decision (`wakingHandoffs`, `wakingSyncs`) wake it neither now nor later: they go
+ *   with the next turn
  * - The other handoffs and syncs wait until a decision nears: every task a pending one waits for has handed off (its gates and
  *   review still run, so the brief can change before it starts), or no coder is at work, so nothing else would wake it
  * - A coder at work whose task waited for such a handoff releases it: a predecessor that passed its review without
@@ -422,7 +432,7 @@ export function relayReason(fold: WaveFold, states: TaskStates, events: readonly
   if (untold.contractChanges.length > 0) return { reason: "contract_changed", because: "a contract the wave lists changed" };
   if (untold.stuckTests.length > 0) return { reason: "test_stuck", because: "a coder runs the same slow test again and again without a pass" };
   const waking = wakingHandoffs(fold, states, events, untold);
-  if (waking.length === 0 && untold.syncMessages.length === 0) return null;
+  if (waking.length === 0 && wakingSyncs(fold, states, untold).length === 0) return null;
   const told = events.flatMap((event) => (event.kind === "told" ? (event.handoffs ?? []) : []));
   const handedOff = new Set([...told, ...untold.handoffs.map(({ key }) => key)]);
   const working = new Set(fold.tasks.filter((task) => !handedOff.has(task.key) && !["done", "cancelled"].includes(waveTaskState(task, states))).map((task) => task.key));
@@ -525,21 +535,34 @@ export async function rule(fold: WaveFold, task: { id: string; key: string } | n
   await appendWaveEvents(fold.id, [...orchestrated, { kind: "ruling", key: task?.key ?? null }]);
 }
 
+/** Whether a task of the wave merged into its branch after `at`. */
+async function hasTaskMergedSince(fold: WaveFold, at: string): Promise<boolean> {
+  const { views } = await waveTaskViews(fold);
+  return [...views.values()].some((task) => task.state === "done" && task.at !== null && Date.parse(task.at) > Date.parse(at));
+}
+
 /**
- * Has the orchestrator write the changelog entry of its reviewed wave, once: a failure is logged and leaves the entry to
- * `waveLanding`'s fallback, it never holds back the merge. Nothing for a wave without an orchestrator, nor where
- * `factory.yaml` keeps no changelog.
+ * Has the orchestrator write the changelog entry of its reviewed wave and its summary for the user, the summary alone where
+ * `factory.yaml` keeps no changelog. Asked once, and again after a further task merged into the wave's branch.
+ * - A failure is logged and never holds back the merge: the entry is then the one written before, else `waveLanding`'s
+ *   fallback; the summary is absent
+ * - Nothing for a wave without an orchestrator
  */
 export async function recordChangelog(fold: WaveFold, events: readonly WaveEvent[]): Promise<void> {
   const { plan } = fold;
-  if (plan === null || fold.goal === undefined || events.some((event) => event.kind === "changelog")) return;
-  let text: string | null;
+  if (plan === null || fold.goal === undefined) return;
+  const earlier = events.findLast((event): event is Extract<WaveEvent, { kind: "changelog" }> => event.kind === "changelog");
+  let texts: WaveTexts | null;
   try {
-    if (!(await targetConfig(fold, fold.repo)).config.changelog) return;
-    text = await writeChangelog({ ...fold, plan }, turnDeps(fold.id));
+    if (earlier !== undefined && !(await hasTaskMergedSince(fold, earlier.at))) return;
+    const { config } = await targetConfig(fold, fold.repo);
+    texts = await writeChangelog({ ...fold, plan }, turnDeps(fold.id), config.changelog);
   } catch (error) {
-    log(fold.id, `writing the changelog entry failed: ${errorText(error)}`);
-    text = "";
+    log(fold.id, `writing the changelog entry and the summary failed: ${errorText(error)}`);
+    texts = { entry: "" };
   }
-  if (text !== null) await appendWaveEvents(fold.id, [{ kind: "changelog", text }]);
+  if (texts === null) return;
+  const { entry, summary } = texts;
+  const text = entry === "" ? (earlier?.text ?? "") : entry;
+  await appendWaveEvents(fold.id, [{ kind: "changelog", text, ...(summary === undefined ? {} : { summary }) }]);
 }

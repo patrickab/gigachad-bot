@@ -5,10 +5,13 @@
  * - The role's configured fragment files (`agentConfig().prompts`, `fastPrompts` for the fast lane) lead its system
  *   prompt; a missing file or a key naming no role fails the compose, never an empty part
  * - The map inputs come from `context-map.ts`
+ * - `storyFormat`: the user's format for texts to them, which whoever asks an agent for one puts into the question
  * - `factParts`: each part's `ContextPartKind` for the run facts (contract run-facts), by its name and stability
  * - Imports only `node:`, plain modules, `settings.ts` and packages: the scout runner and the coder's Pi load it
  */
 import { existsSync, readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import * as prompts from "./prompts.ts";
 import { AGENT_ROLES, ROLES, type AgentRole, type ContextRole, type RoleRow } from "./agent-roles.ts";
@@ -17,6 +20,12 @@ import { agentConfig, agentConfigPath } from "../base/settings.ts";
 import type { Settings } from "../answers.ts";
 import type { ContextPartKind } from "../answers.ts";
 import type { PromptPartInput } from "../base/run-facts.ts";
+import { ifMissing } from "../base/util.ts";
+
+/** The text of `~/.agents/prompts/story-format.md`, null when the file is missing. */
+export function storyFormat(): Promise<string | null> {
+  return ifMissing(readFile(join(homedir(), ".agents", "prompts", "story-format.md"), "utf8"), null);
+}
 
 /** The named inputs a launcher supplies. */
 export type ContextInput =

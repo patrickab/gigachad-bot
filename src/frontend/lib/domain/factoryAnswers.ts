@@ -129,6 +129,7 @@ const WAVE: Spec<WaveView> = {
               array: { fields: { check: "string", result: "string", screenshot: { optional: "string" }, detail: { optional: "string" } } },
             },
           },
+          report: { optional: "string" },
           usage: USAGE, wallMs: "number",
         },
       },

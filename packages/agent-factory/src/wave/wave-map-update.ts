@@ -6,6 +6,8 @@
  *   new field or choice value in their record would be refused by running processes of older releases
  * - The scouts' declared commit says which tip an update is for: a running one for the same tip is left alone, one for
  *   an older tip is cancelled before the stale pages are read, so that a page it still wrote counts
+ * - All overviews go to one scout, with the directories above them: an overview rewritten by one scout makes a parent
+ *   that another one had confirmed stale again
  * - It writes the map's store only, through its scouts, and never changes the wave: a failure is the caller's to log
  * - A page no scout reached stays stale for repo-map; nothing here remembers it
  */
@@ -16,7 +18,7 @@ import { runCommand } from "../base/run.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { errorText } from "../base/util.ts";
 import { ownChangeBase } from "../central-worktree/central.ts";
-import { mapGaps } from "../task/map-gaps.ts";
+import { mapGaps, overviewsUpFrom } from "../task/map-gaps.ts";
 import type { WaveUpstream } from "./wave-links.ts";
 import { centralWithSources } from "./wave-queue.ts";
 import type { WaveFold } from "./wave-record.ts";
@@ -72,28 +74,38 @@ async function ownChange(fold: WaveFold, upstreams: readonly WaveUpstream[]): Pr
   }
 }
 
-/** The stale pages of the change by path, so that a directory's pages lie together. */
+/** The stale pages of the change: the notes, then the overviews, each by path so that a directory's pages lie together. */
 async function stalePages(repo: string, { tip, base }: OwnChange): Promise<StalePage[]> {
   const changedPaths = await diffPaths(runCommand, repo, base, tip);
   if (changedPaths.length === 0) return [];
   const gaps = await mapGaps(repo, changedPaths, { store: await repoStoreName(repo), commit: tip });
   const notes = gaps.staleNotes.map((path): StalePage => ({ kind: "note", path }));
   const overviews = gaps.staleOverviews.map(({ directory }): StalePage => ({ kind: "overview", path: directory }));
-  return [...notes, ...overviews].sort((first, second) => first.path.localeCompare(second.path));
+  const byPath = (first: StalePage, second: StalePage) => first.path.localeCompare(second.path);
+  return [...notes.sort(byPath), ...overviews.sort(byPath)];
 }
 
-/** `pages` split evenly among as few scouts as their number asks for, each page in one share. */
+/**
+ * `pages`, notes before overviews, split among as few scouts as their number asks for, each page in one share: evenly,
+ * but the last share holds every overview.
+ */
 function sharesOf(pages: readonly StalePage[]): StalePage[][] {
   if (pages.length === 0) return [];
   const scoutCount = Math.min(MAX_UPDATE_SCOUTS, Math.ceil(pages.length / PAGES_PER_SCOUT));
   const shareSize = Math.ceil(pages.length / scoutCount);
-  return Array.from({ length: scoutCount }, (_, index) => pages.slice(index * shareSize, (index + 1) * shareSize)).filter((share) => share.length > 0);
+  const noteCount = pages.filter((page) => page.kind === "note").length;
+  const lastShareStart = Math.min(noteCount, (scoutCount - 1) * shareSize);
+  const earlierShares = Array.from({ length: Math.ceil(lastShareStart / shareSize) }, (_, index) =>
+    pages.slice(index * shareSize, Math.min((index + 1) * shareSize, lastShareStart)),
+  );
+  return [...earlierShares, pages.slice(lastShareStart)];
 }
 
 async function sendUpdateScout(fold: WaveFold, change: OwnChange, pages: readonly StalePage[], env: RunnerEnv | undefined): Promise<void> {
   const pathsOf = (kind: StalePage["kind"]) => pages.filter((page) => page.kind === kind).map((page) => page.path);
   const notes = pathsOf("note");
   const overviews = pathsOf("overview");
+  const writes = await overviewsUpFrom(fold.repo, overviews, { store: await repoStoreName(fold.repo), commit: change.tip });
   const request = {
     caller: { kind: "wave" as const, id: fold.id },
     plan: fold.plan,
@@ -103,7 +115,7 @@ async function sendUpdateScout(fold: WaveFold, change: OwnChange, pages: readonl
     commit: change.tip,
     concern: updateConcern(fold, change, notes, overviews),
     questions: [],
-    writes: overviews,
+    writes,
     length: "brief" as const,
   };
   await sendScout(request, env);
@@ -124,6 +136,7 @@ ${list(overviews)}
 - Work page by page, the notes first, then the overviews, the deepest directory first
 - See what changed with your git tool, one file or directory at a time: \`git diff ${base} ${tip} -- <path>\`; read the source only where the diff does not settle whether the page still holds
 - Read the page with map_read; confirm it with map_write when it still holds, else rewrite it
+- A rewritten overview makes the one above it stale: confirm or rewrite that one too, up to the root
 - Explore nothing else and write no other page, also not of a file you read: other scouts own the other pages of this change
 - Your report is RESULT alone: how many pages you confirmed and rewrote, and each page you did not reach`;
 }

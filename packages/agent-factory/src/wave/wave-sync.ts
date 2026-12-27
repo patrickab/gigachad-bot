@@ -5,6 +5,7 @@
  *   run may spend minutes on other branches after listing the wave
  * - Every new tip of its central branch (a source merge or a task's merge moved it) gets one `WaveSync`; its message names
  *   the wave's other unmerged tasks the move affects and pokes the wave's runner, null (nobody told) when none is
+ * - Only a message with a predicted conflict carries the diff, the others the command that shows it (contract sync-notices)
  * - A conflict of a sync becomes one task of the wave at once (`settleConflicts`, `wave-fixes.ts`)
  * - `syncedTips`: by them a wave's runner sees that something moved a sync run has to look at
  */
@@ -145,13 +146,13 @@ async function recordWaveSync(wave: WaveFold, records: SyncRecords, env: RunnerE
   const tip = await tipOf(wave.repo, wave.branch);
   const last = (await readWaveSyncs(wave.id)).at(-1)?.commit ?? wave.base;
   if (tip === last) return;
-  const message = await orchestratorMessage(wave, last, tip, records);
-  await appendWaveSync(wave.id, { at: new Date().toISOString(), commit: tip, message });
-  if (message !== null) await pokeWave(wave.id, env);
+  const notice = await orchestratorNotice(wave, last, tip, records);
+  await appendWaveSync(wave.id, { at: new Date().toISOString(), commit: tip, ...(notice ?? { message: null }) });
+  if (notice !== null) await pokeWave(wave.id, env);
 }
 
-/** The orchestrator's message of the central branch's move `from..to`: its affected tasks, then the sync message; null when none is. */
-async function orchestratorMessage(wave: WaveFold, from: string, to: string, records: SyncRecords): Promise<string | null> {
+/** What the orchestrator is told of the central branch's move `from..to`: its affected tasks, then the sync message; null when none is. */
+async function orchestratorNotice(wave: WaveFold, from: string, to: string, records: SyncRecords): Promise<{ message: string; hasConflict: boolean } | null> {
   const changed = await changedFiles(wave.repo, from, to);
   const { views } = await waveTaskViews(wave);
   const affected: AffectedTask[] = [];
@@ -165,8 +166,10 @@ async function orchestratorMessage(wave: WaveFold, from: string, to: string, rec
     const conflictPart = conflicts.length === 0 ? "" : `; merging the branch would conflict on ${conflicts.join(", ")}`;
     return `- ${key}: ${files.join(", ")}${conflictPart}`;
   });
-  const body = await syncMessage({ cwd: wave.repo, from, to, files, conflicts: [] }, records);
-  return `The wave's central branch ${wave.branch} moved to ${short(to)}. The tasks it affects (task: files; predicted conflicts):\n${taskLines.join("\n")}\n\n${body}`;
+  const hasConflict = affected.some(({ conflicts }) => conflicts.length > 0);
+  const body = await syncMessage({ cwd: wave.repo, from, to, files, conflicts: [], isDiffIncluded: hasConflict }, records);
+  const message = `The wave's central branch ${wave.branch} moved to ${short(to)}. The tasks it affects (task: files; predicted conflicts):\n${taskLines.join("\n")}\n\n${body}`;
+  return { message, hasConflict };
 }
 
 /**

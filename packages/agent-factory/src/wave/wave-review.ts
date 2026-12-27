@@ -191,10 +191,11 @@ async function reviewedCentral(fold: WaveFold, upstreams: readonly WaveUpstream[
  * blocks, `gates`, and an orchestrated wave's orchestrator rules on it (`suiteFailed`). A wave whose plan wants its closing
  * minors task builds that first, untested; asked again after the suite, as the plan's other waves may have ended meanwhile. The gate event names the commit it passed on: the merge tests again only
  * another one.
+ * - `onTipFixed` runs once the branch holds its sources and the target, so that `tip` is the commit under review
  * - The review folder is released before the reviewer runs: until `suite` holds it again, `root` is somebody else's
  * - Null, so the step runs again from its start: cut short, or the branch moved off the reviewed commit
  */
-export async function review(fold: WaveFold, upstreams: readonly WaveUpstream[], closingMinorsTask: ClosingMinorsTask): Promise<Chooser | null> {
+export async function review(fold: WaveFold, upstreams: readonly WaveUpstream[], closingMinorsTask: ClosingMinorsTask, onTipFixed: () => void): Promise<Chooser | null> {
   const { id } = fold;
   const hold = await upstreamHold(fold, upstreams);
   if (hold !== null) return hold;
@@ -216,6 +217,7 @@ export async function review(fold: WaveFold, upstreams: readonly WaveUpstream[],
     // The target's .gitignore came in: a file it stopped ignoring is no gate output.
     if (await worktreeChanges(runner.run, root, true)) return choice("blocked", "dirty", await dirtyDetail(root));
     const tip = await git(runner.run, root, ["rev-parse", "HEAD"]);
+    onTipFixed();
     const central = await reviewedCentral(fold, upstreams);
     const base = await ownChangeBase(central);
     const diff = await treeDiff(runner.run, root, base, await git(runner.run, root, ["rev-parse", "HEAD^{tree}"]));
@@ -250,9 +252,9 @@ export async function review(fold: WaveFold, upstreams: readonly WaveUpstream[],
         const fit = await reviewFit(fold, { commit: tip, round, diff, contracts, since }, { ...reviewEachDeps, log: (text) => log(id, text) });
         // Cut short: the step runs again (or the stage moved on, or the runner stops).
         if (fit === null) return null;
-        const { sessionId, agent, verdict, status, findings, uiChecks, usage, wallMs } = fit;
+        const { sessionId, agent, verdict, status, findings, uiChecks, report, usage, wallMs } = fit;
         const scope = since === null ? "whole" : "since_approval";
-        const event: FinalReviewEvent = { kind: "review", round, scope, commit: tip, contracts: contracts.hashWithoutDecisions, sessionId, agent, verdict, status, findings, ...(uiChecks === undefined ? {} : { uiChecks }), usage, wallMs };
+        const event: FinalReviewEvent = { kind: "review", round, scope, commit: tip, contracts: contracts.hashWithoutDecisions, sessionId, agent, verdict, status, findings, ...(uiChecks === undefined ? {} : { uiChecks }), ...(report === undefined ? {} : { report }), usage, wallMs };
         if (verdict === "failed") {
           const why = fit.edited.length > 0 ? `the reviewer changed its worktree (${fit.edited.join(", ")}), its verdict is void` : `the reviewer gave no verdict (${fit.error === undefined ? status : oneLine(fit.error)})`;
           return choice("blocked", "review_failed", why, [event]);

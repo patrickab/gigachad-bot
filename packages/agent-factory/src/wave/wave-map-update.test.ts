@@ -97,6 +97,16 @@ test("the stale pages of a wave's own change belong to exactly one scout each, a
   expect(sent.length).toBeLessThan(SCOUT_LIMIT);
 });
 
+test("all overviews go to one scout, which may also write those above them", async () => {
+  const repo = await mappedRepo(30);
+  await writeOverview({ store: STORE, repositoryDir: repo, directory: "", base: null, author: AUTHOR, text: "The repository." });
+  const id = await reviewingWave(repo, Array.from({ length: 30 }, (_, index) => sourcePath(index)));
+  await update(id);
+  const writes = (await scouts()).map(({ declaration }) => declaration.writes);
+  expect(writes.filter((directories) => directories.length > 0).map((directories) => directories.toSorted())).toEqual([["", "src"]]);
+  expect(writes).toHaveLength(2);
+});
+
 test("a wave whose change leaves no page stale sends no scout", async () => {
   const id = await reviewingWave(await mappedRepo(1), []);
   expect(await update(id)).toEqual([]);

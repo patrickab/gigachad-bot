@@ -42,12 +42,16 @@ beforeEach(() => {
   });
 });
 
-test("decisions keep their line breaks, also lines that look like the fact's own marks", () => {
-  const decisions = ["The lines for factory.yaml:\n- a: 1\n\n  Why: b\n    deeper", "SECOND"];
+test("decisions are read without key and reason, also with several lines and lines that look like the fact's own marks", () => {
+  const decisions = ["The lines for factory.yaml:\n- a: 1\n\n  Why: b\n    deeper", "[not-a-key] SECOND"];
 
-  const text = decisionsFactText(decisions.map((decision) => ({ decision, reason: "FIRST-LINE\n- SECOND-LINE" })));
+  const text = decisionsFactText(decisions.map((decision, index) => ({ key: `key-${index}`, decision, reason: "FIRST-LINE\n- [x] SECOND-LINE" })));
 
   expect(decisionsOfFact(text)).toEqual(decisions);
+});
+
+test("decisions an earlier release stored without keys are read without their reasons", () => {
+  expect(decisionsOfFact("- FIRST\n    further line\n  Why: a\n- SECOND\n  Why: b")).toEqual(["FIRST\nfurther line", "SECOND"]);
 });
 
 describe("reading a contract", () => {

@@ -12,8 +12,10 @@
  * - The orchestrator's notice (`dueOrchestratorNotice`, for `wave/orchestrator.ts`): told once
  *   per crossing of `ORCHESTRATOR_NOTICE_TOKENS` since its last prompt or call that returns a result; no stop
  * - `boundaryDrafts` is what an agent is told at a step boundary: a sync of its worktree, then its limit
+ * - The stop asks for the same handoff as the task agent's prompt does (`agents/prompts.ts`)
  */
 import type { Settings } from "../answers.ts";
+import { PROMPT_HANDOFF_CONTENT } from "../agents/prompts.ts";
 import { isRecord } from "../base/util.ts";
 import { FILE_CHANGE_TOOLS, isMessageAsk } from "../agents/session-figures.ts";
 
@@ -111,7 +113,7 @@ export function tellingDraft(telling: OutputTelling, settings: Settings) {
   const text =
     telling === "report"
       ? `You have written ${settings.outputReportTokens} output tokens since your last file change or report. Report now: ask your partner through factory_message, without a default: where you are, what is unclear, what you would do next.`
-      : `This round reached its output limit of ${settings.outputStopTokens} tokens. Write your report now as text, with no tool call. It ends with a handoff for the tasks after yours, at most ten lines: what you found that the request did not say, where you deviated from a contract and why, what a later task should not repeat. Since your task is stopped, add the state of each file and the next steps. Do no further work: every tool call is refused.`;
+      : `This round reached its output limit of ${settings.outputStopTokens} tokens. Write your report now as text, with no tool call. It ends with a handoff, opened by a line \`Handoff\`: ${PROMPT_HANDOFF_CONTENT}. Since your task is stopped, add the state of each file and the next steps. Do no further work: every tool call is refused.`;
   return { type: "custom_message" as const, customType: telling === "report" ? OUTPUT_REPORT_TYPE : OUTPUT_STOP_TYPE, content: text, display: true };
 }
 
