@@ -1372,7 +1372,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── MenuPopover.tsx               A button with a dropdown menu that closes on an outside press or Escape and flips upward when space is short.
 │   │   │       ├── Meter.tsx                     Hairline bar filled to `percent`, in muted ink.
 │   │   │       ├── ModalBackdrop.tsx             The fading, dimmed full-window layer behind dialogs, floating windows and picker previews.
-│   │   │       ├── PageChrome.tsx                The parts a window with a list and pages below it shares: the way back and the loading sign (memory, scheduled tasks).
+│   │   │       ├── PageChrome.tsx                The loading sign of a window with a list and pages below it (memory, scheduled tasks). The way back is in the window's…
 │   │   │       ├── PanelToggleButton.tsx         Icon button that opens or closes a side panel, its icon and name following side and state.
 │   │   │       ├── PillPopover.tsx               A pill-shaped button that opens an animated panel above or below it; the base of the app's pickers.
 │   │   │       ├── PillTabs.tsx                  A row of pill buttons to choose one option, usable as plain toggles or as accessible tabs.

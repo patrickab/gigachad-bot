@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent } from "rea
 import { BarChart3, Loader2, RefreshCw } from "lucide-react"
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable"
 import { ErrorText } from "@/components/ui/ErrorText"
+import { WindowHeader } from "@/components/ui/FloatingWindow"
 import { IconButton } from "@/components/ui/IconButton"
 import { Meter } from "@/components/ui/Meter"
 import { StyledSelect } from "@/components/ui/StyledSelect"
@@ -236,13 +237,11 @@ export function UsageDashboard() {
   }, [load])
 
   return <>
-    <div className="flex flex-wrap items-center gap-2 px-4 pb-1 pt-3">
-      <BarChart3 className="h-4 w-4 shrink-0 text-ink" />
-      <h2 className="flex-1 text-sm font-medium text-ink">Usage</h2>
+    <WindowHeader title="Usage" icon={BarChart3} actions={<>
       <ViewSwitch label="Chart by" value={granularity} onChange={setGranularity} options={GRANULARITIES} />
       <div className="w-32"><StyledSelect quiet ariaLabel="Time range" value={timeRange} onChange={(range) => setTimeRange(range as UsageTimeRange)} options={TIME_RANGES} /></div>
       <IconButton icon={RefreshCw} label="Refresh usage data" disabled={loading} onClick={() => void load(true)} className={cn(loading && report && "animate-spin motion-reduce:animate-none")} />
-    </div>
+    </>} />
     {error && <ErrorText className="px-4 pt-3">Could not load usage data: {error}</ErrorText>}
     <div aria-busy={loading} className={cn("min-h-0 flex-1 overflow-y-auto transition-opacity", loading && report && "opacity-60")}>
       {report

@@ -27,8 +27,8 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/components/ui/Dialog.tsx`](../../components/ui/Dialog.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
+- [`src/frontend/components/ui/FloatingWindow.tsx`](../../components/ui/FloatingWindow.tsx.md)
 - [`src/frontend/components/ui/StatusDot.tsx`](../../components/ui/StatusDot.tsx.md)
 - [`src/frontend/features/sign-in/loginsResource.ts`](loginsResource.ts.md)
 - [`src/frontend/features/sign-in/useSignInFlow.ts`](useSignInFlow.ts.md)
@@ -46,11 +46,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SignInDialog`](#interface-SignInDialog) | function | ×3 | ×3 | The shared sign-in dialog for `login`, open while mounted. | `src/frontend/features/sign-in/SignInDialog.tsx:155-183` |
+| [`SignInDialog`](#interface-SignInDialog) | function | ×3 | ×3 | The shared sign-in dialog for `login`, open while mounted. | `src/frontend/features/sign-in/SignInDialog.tsx:132-160` |
 
 <a id="interface-SignInDialog"></a>
 
-**`SignInDialog`** · `src/frontend/features/sign-in/SignInDialog.tsx:155-183` · function · ×3 files · ×3 uses
+**`SignInDialog`** · `src/frontend/features/sign-in/SignInDialog.tsx:132-160` · function · ×3 files · ×3 uses
 
 ```tsx
 export function SignInDialog({ login: loginId, onClose, onDone }: {

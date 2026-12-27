@@ -84,7 +84,7 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`renderToolCall`](conversation/tools/renderers.ts.md#interface-renderToolCall) | function | ×3 | ×2 | `call` through its tool's renderer, which gets `fallback` (the default row) as `next`; `fallback()` without one. | `src/frontend/features/conversation/tools/renderers.ts:28-31` |
 | [`useComposerDock`](conversation/ComposerDock.tsx.md#interface-useComposerDock) | function | ×3 | ×3 | The layout of a conversation column's floating composer, shared by chats and Pi sessions. | `src/frontend/features/conversation/ComposerDock.tsx:39-65` |
 | [`AttachMenuItem`](conversation/composer/ChatInput.tsx.md#interface-AttachMenuItem) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:79-83` |
-| [`AttachmentPreview`](conversation/preview/AttachmentPreview.tsx.md#interface-AttachmentPreview) | function | ×2 | ×2 | Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel. | `src/frontend/features/conversation/preview/AttachmentPreview.tsx:97-105` |
+| [`AttachmentPreview`](conversation/preview/AttachmentPreview.tsx.md#interface-AttachmentPreview) | function | ×2 | ×2 | Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel. | `src/frontend/features/conversation/preview/AttachmentPreview.tsx:86-94` |
 | [`ChatInput`](conversation/composer/ChatInput.tsx.md#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:98-357` |
 | [`ImageContent`](conversation/tools/types.ts.md#interface-ImageContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:5` |
 | [`PairedResult`](conversation/tools/DiffView.tsx.md#interface-PairedResult) | function | ×2 | ×3 | A tool's text output; `isError`: all of it is the error message. A long one shows its `keep` end first. | `src/frontend/features/conversation/tools/DiffView.tsx:170-182` |
@@ -250,7 +250,7 @@ The layout of a conversation column's floating composer, shared by chats and Pi 
 export interface AttachMenuItem
 ```
 
-**`AttachmentPreview`** · `src/frontend/features/conversation/preview/AttachmentPreview.tsx:97-105` · function · ×2 files · ×2 uses
+**`AttachmentPreview`** · `src/frontend/features/conversation/preview/AttachmentPreview.tsx:86-94` · function · ×2 files · ×2 uses
 
 ```tsx
 export function AttachmentPreview({ attachment, onClose, onContentChange }: {

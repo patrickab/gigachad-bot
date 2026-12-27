@@ -8,8 +8,8 @@ What a user does with findings of the Findings panel: select, fix, dismiss and r
 
 ## Imports
 
-- [`src/frontend/components/ui/Dialog.tsx`](../../../components/ui/Dialog.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
+- [`src/frontend/components/ui/FloatingWindow.tsx`](../../../components/ui/FloatingWindow.tsx.md)
 - [`src/frontend/contexts/UndoDeleteContext.tsx`](../../../contexts/UndoDeleteContext.tsx.md)
 - [`src/frontend/features/pi/findings/fixMessage.ts`](fixMessage.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)

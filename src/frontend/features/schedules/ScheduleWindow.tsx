@@ -5,7 +5,7 @@
 "use client"
 
 import { useState } from "react"
-import { Loader2, Play, Plus, Trash2, X } from "lucide-react"
+import { CalendarClock, Loader2, Play, Plus, Trash2 } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { IconButton } from "@/components/ui/IconButton"
@@ -13,10 +13,9 @@ import { InlineConfirm } from "@/components/ui/InlineConfirm"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
 import { Switch } from "@/components/ui/Switch"
 import { threadItem, type WorkspaceItem } from "@/contexts/TabContext"
-import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useNowMs } from "@/hooks/useNowMs"
 import { usePolling } from "@/hooks/usePolling"
-import { PageHeader, Spinner } from "@/components/ui/PageChrome"
+import { Spinner } from "@/components/ui/PageChrome"
 import { deleteScheduledTask, enableScheduledTask, fetchScheduledTasks, fetchTaskRuns, fetchThread, runScheduledTask } from "@/lib/client"
 import { dayAndTime, type ScheduledTask, type TaskRun } from "@/lib/domain/schedules"
 import { baseName } from "@/lib/paths"
@@ -40,7 +39,6 @@ export function ScheduleWindow({ onOpenItem, onClose }: { onOpenItem: (item: Wor
   const [error, setError] = useState<string | null>(null)
   const [readError, setReadError] = useState<string | null>(null)
   const back = () => { setOpenId(null); setError(null) }
-  useEscapeLayer(back, openId !== null)
 
   const refresh = async (signal?: AbortSignal) => {
     try {
@@ -74,22 +72,14 @@ export function ScheduleWindow({ onOpenItem, onClose }: { onOpenItem: (item: Wor
   const task = tasks?.find((candidate) => candidate.id === openId)
   const isFormOpen = openId === NEW_TASK || task !== undefined
   return (
-    <FloatingWindow onClose={onClose} label="Scheduled tasks" overlayClassName="z-[95]"
-      panelClassName="h-auto max-h-[min(86vh,840px)] max-w-4xl bg-surface">
-      <div className="flex shrink-0 items-center justify-between gap-4 px-6 pb-2 pt-5">
-        {isFormOpen
-          ? <PageHeader parent="Scheduled tasks" current={task?.title ?? "New"} onBack={back} />
-          : <h2 className="text-base font-semibold text-ink">Scheduled tasks</h2>}
-        <div className="flex items-center gap-1">
-          {!isFormOpen && <IconButton icon={Plus} label="New scheduled task" onClick={() => { setError(null); setOpenId(NEW_TASK) }} />}
-          <IconButton icon={X} label="Close scheduled tasks" onClick={onClose} />
-        </div>
-      </div>
+    <FloatingWindow onClose={onClose} title="Scheduled tasks" icon={CalendarClock}
+      page={isFormOpen ? task?.title ?? "New" : undefined} onBack={isFormOpen ? back : undefined}
+      actions={!isFormOpen && <IconButton icon={Plus} label="New scheduled task" onClick={() => { setError(null); setOpenId(NEW_TASK) }} />}>
       {!isFormOpen && (tasks
         ? <TaskList tasks={tasks} onOpen={(id) => { setError(null); setOpenId(id) }} onOpenThread={openThread} onChange={change} />
         : !readError && <Spinner label="Loading scheduled tasks" />)}
       {isFormOpen && (
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
           <TaskForm key={openId} task={task} onSave={async (save) => { if (await change(save)) back() }} />
           {task && <Runs key={`runs-${task.id}`} task={task} onOpenThread={openThread} />}
         </div>
@@ -108,7 +98,7 @@ interface TaskListProps {
 
 function TaskList({ tasks, onOpen, onOpenThread, onChange }: TaskListProps) {
   return (
-    <ul aria-label="Scheduled tasks" className="min-h-0 flex-1 overflow-y-auto px-3 pb-6">
+    <ul aria-label="Scheduled tasks" className="min-h-0 flex-1 overflow-y-auto px-3 pb-6 pt-2">
       {!tasks.length && <li className="px-3 py-2.5 text-sm text-ink-faint">No scheduled tasks yet</li>}
       {tasks.map((task) => <TaskRow key={task.id} task={task} onOpen={onOpen} onOpenThread={onOpenThread} onChange={onChange} />)}
     </ul>

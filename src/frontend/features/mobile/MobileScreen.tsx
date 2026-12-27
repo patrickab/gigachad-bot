@@ -119,7 +119,7 @@ function ChannelNav() {
     <nav aria-label="Channels" className="flex shrink-0 items-center border-t border-divider bg-surface pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
       {CHANNELS_BEFORE_NEW.map((channel) => <ChannelLink key={channel.href} channel={channel} />)}
       <Link href={NEW_HREF} aria-label="New session" className="flex min-h-14 flex-1 items-center justify-center">
-        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-ink text-paper shadow-[var(--shadow-md)] active:opacity-80">
+        <span className="button-primary flex h-11 w-11 items-center justify-center rounded-full shadow-[var(--shadow-md)] active:opacity-80">
           <Plus className="h-5 w-5" aria-hidden="true" />
         </span>
       </Link>

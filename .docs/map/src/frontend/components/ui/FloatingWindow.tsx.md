@@ -22,50 +22,68 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/ui/IconButton.tsx`](IconButton.tsx.md)
 - [`src/frontend/components/ui/ModalBackdrop.tsx`](ModalBackdrop.tsx.md)
+- [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
 - [`src/frontend/components/ui/CommandPicker.tsx`](CommandPicker.tsx.md)
+- [`src/frontend/components/ui/Dialog.tsx`](Dialog.tsx.md)
+- [`src/frontend/components/ui/SaveAsModal.tsx`](SaveAsModal.tsx.md)
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](file-tree/FileTree.tsx.md)
 - [`src/frontend/components/ui/snap-view/SnapWindows.tsx`](snap-view/SnapWindows.tsx.md)
+- [`src/frontend/features/conversation/composer/DrawingCanvas.tsx`](../../features/conversation/composer/DrawingCanvas.tsx.md)
 - [`src/frontend/features/conversation/preview/AttachmentPreview.tsx`](../../features/conversation/preview/AttachmentPreview.tsx.md)
 - [`src/frontend/features/editor/ShellTerminal.tsx`](../../features/editor/ShellTerminal.tsx.md)
+- [`src/frontend/features/editor/architecture/RemoveReferenceDialog.tsx`](../../features/editor/architecture/RemoveReferenceDialog.tsx.md)
 - [`src/frontend/features/factory/AgentWindow.tsx`](../../features/factory/AgentWindow.tsx.md)
+- [`src/frontend/features/factory/FactorySettingsDialog.tsx`](../../features/factory/FactorySettingsDialog.tsx.md)
+- [`src/frontend/features/factory/NewTaskDialog.tsx`](../../features/factory/NewTaskDialog.tsx.md)
 - [`src/frontend/features/memory/MemoryWindow.tsx`](../../features/memory/MemoryWindow.tsx.md)
+- [`src/frontend/features/navigation/FileMountPicker.tsx`](../../features/navigation/FileMountPicker.tsx.md)
 - [`src/frontend/features/navigation/ProviderUsage.tsx`](../../features/navigation/ProviderUsage.tsx.md)
+- [`src/frontend/features/navigation/UsageDashboard.tsx`](../../features/navigation/UsageDashboard.tsx.md)
+- [`src/frontend/features/pi/findings/FindingActions.tsx`](../../features/pi/findings/FindingActions.tsx.md)
 - [`src/frontend/features/projects/ProjectDashboard.tsx`](../../features/projects/ProjectDashboard.tsx.md)
 - [`src/frontend/features/schedules/ScheduleWindow.tsx`](../../features/schedules/ScheduleWindow.tsx.md)
 - [`src/frontend/features/settings/MachinesWindow.tsx`](../../features/settings/MachinesWindow.tsx.md)
 - [`src/frontend/features/settings/PromptEditor.tsx`](../../features/settings/PromptEditor.tsx.md)
+- [`src/frontend/features/sign-in/SignInDialog.tsx`](../../features/sign-in/SignInDialog.tsx.md)
 - [`src/frontend/features/store/StoreWindow.tsx`](../../features/store/StoreWindow.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FloatingWindow`](#interface-FloatingWindow) | function | ×11 | ×22 | Modal overlay with a panel centered in the app window. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:59-82` |
-| [`FloatingPanel`](#interface-FloatingPanel) | function | ×2 | ×4 | A floating window's panel: fades and grows in, instantly under reduced motion or when `isInstant`. | `src/frontend/components/ui/FloatingWindow.tsx:22-51` |
-| [`FLOATING_PANEL_CLASS`](#interface-FLOATING_PANEL_CLASS) | constant | ×1 | ×1 | Look of a floating window's panel, shared by `FloatingWindow` and the picker preview. | `src/frontend/components/ui/FloatingWindow.tsx:19` |
+| [`FloatingWindow`](#interface-FloatingWindow) | function | ×20 | ×42 | Modal overlay with a panel centered in the app window. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:175-177` |
+| [`FloatingPanel`](#interface-FloatingPanel) | function | ×2 | ×4 | A floating window's panel: fades and grows in, instantly under reduced motion or when `isInstant`. | `src/frontend/components/ui/FloatingWindow.tsx:113-142` |
+| [`WindowHeader`](#interface-WindowHeader) | function | ×2 | ×2 | The header every floating window shares: icon, title, the window's controls, then maximize and close. | `src/frontend/components/ui/FloatingWindow.tsx:79-81` |
+| [`FLOATING_PANEL_CLASS`](#interface-FLOATING_PANEL_CLASS) | constant | ×1 | ×1 | Look of a floating window's panel, shared by `FloatingWindow` and the picker preview. | `src/frontend/components/ui/FloatingWindow.tsx:52` |
+| [`WindowHeaderProps`](#interface-WindowHeaderProps) | interface | ×0 | ×0 | What the shared header shows. The window adds maximize and close itself. | `src/frontend/components/ui/FloatingWindow.tsx:14-23` |
 
 <a id="interface-FloatingWindow"></a>
 
-**`FloatingWindow`** · `src/frontend/components/ui/FloatingWindow.tsx:59-82` · function · ×11 files · ×22 uses
+**`FloatingWindow`** · `src/frontend/components/ui/FloatingWindow.tsx:175-177` · function · ×20 files · ×42 uses
 
 ```tsx
-export function FloatingWindow({ children, onClose, label, overlayClassName, panelClassName }: FloatingWindowProps)
+export function FloatingWindow(props: FloatingWindowProps)
 ```
 
 Modal overlay with a panel centered in the app window. Backdrop click and Escape call `onClose`.
 
+- A caller says what the window is, never how it looks: there is no class to pass
+- Lies in the body, so no column or sidebar clips it, and of two windows the one opened last is on top. Leaves with its tab
+- A `dialog` or `form` lies above the other windows, and the window pads its content
 - Takes focus on open unless a child already focused itself, so Escape and keys reach it
 - The panel fades and grows in, instantly under reduced motion
+- Text fields inside are filled by the window: give one a background only to make it seamless (search bar, inline editor)
 
 <a id="interface-FloatingPanel"></a>
 
-**`FloatingPanel`** · `src/frontend/components/ui/FloatingWindow.tsx:22-51` · function · ×2 files · ×4 uses
+**`FloatingPanel`** · `src/frontend/components/ui/FloatingWindow.tsx:113-142` · function · ×2 files · ×4 uses
 
 ```tsx
 export function FloatingPanel({ children, className, style, ref, onClick, isInstant = false, ...aria }: {
@@ -85,12 +103,35 @@ export function FloatingPanel({ children, className, style, ref, onClick, isInst
 
 A floating window's panel: fades and grows in, instantly under reduced motion or when `isInstant`.
 
+<a id="interface-WindowHeader"></a>
+
+**`WindowHeader`** · `src/frontend/components/ui/FloatingWindow.tsx:79-81` · function · ×2 files · ×2 uses
+
+```tsx
+export function WindowHeader(props: WindowHeaderProps)
+```
+
+The header every floating window shares: icon, title, the window's controls, then maximize and close.
+
+- `FloatingWindow` renders it for a window with a `title`
+- Content that owns what the header shows renders it itself. Outside a window it has no close button
+
 <a id="interface-FLOATING_PANEL_CLASS"></a>
 
-**`FLOATING_PANEL_CLASS`** · `src/frontend/components/ui/FloatingWindow.tsx:19` · constant · ×1 files · ×1 uses
+**`FLOATING_PANEL_CLASS`** · `src/frontend/components/ui/FloatingWindow.tsx:52` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const FLOATING_PANEL_CLASS
 ```
 
 Look of a floating window's panel, shared by `FloatingWindow` and the picker preview.
+
+<a id="interface-WindowHeaderProps"></a>
+
+**`WindowHeaderProps`** · `src/frontend/components/ui/FloatingWindow.tsx:14-23` · interface · ×0 files · ×0 uses
+
+```tsx
+export interface WindowHeaderProps
+```
+
+What the shared header shows. The window adds maximize and close itself.

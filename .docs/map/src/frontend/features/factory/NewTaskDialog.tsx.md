@@ -30,9 +30,9 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/components/ui/Dialog.tsx`](../../components/ui/Dialog.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/Field.tsx`](../../components/ui/Field.tsx.md)
+- [`src/frontend/components/ui/FloatingWindow.tsx`](../../components/ui/FloatingWindow.tsx.md)
 - [`src/frontend/components/ui/StyledSelect.tsx`](../../components/ui/StyledSelect.tsx.md)
 - [`src/frontend/features/factory/FactorySettingsDialog.tsx`](FactorySettingsDialog.tsx.md)
 - [`src/frontend/features/factory/requestImages.tsx`](requestImages.tsx.md)
@@ -54,12 +54,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NewTaskDialog`](#interface-NewTaskDialog) | function | ×1 | ×1 | Modal that starts a factory task in the repo at path `repo` from a title and a request, in its own worktree. | `src/frontend/features/factory/NewTaskDialog.tsx:51-157` |
+| [`NewTaskDialog`](#interface-NewTaskDialog) | function | ×1 | ×1 | Modal that starts a factory task in the repo at path `repo` from a title and a request, in its own worktree. | `src/frontend/features/factory/NewTaskDialog.tsx:51-156` |
 | [`changedOverrides`](#interface-changedOverrides) | function | ×0 | ×0 | The overrides of a new task: only the choices that differ from the repo's `settings`. | `src/frontend/features/factory/NewTaskDialog.tsx:35-40` |
 
 <a id="interface-NewTaskDialog"></a>
 
-**`NewTaskDialog`** · `src/frontend/features/factory/NewTaskDialog.tsx:51-157` · function · ×1 files · ×1 uses
+**`NewTaskDialog`** · `src/frontend/features/factory/NewTaskDialog.tsx:51-156` · function · ×1 files · ×1 uses
 
 ```tsx
 export function NewTaskDialog({ repo, open, onClose }: {

@@ -27,8 +27,8 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/components/ui/Dialog.tsx`](../../components/ui/Dialog.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
+- [`src/frontend/components/ui/FloatingWindow.tsx`](../../components/ui/FloatingWindow.tsx.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
 - [`src/frontend/hooks/useResetOnChange.ts`](../../hooks/useResetOnChange.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
@@ -44,12 +44,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileMountPicker`](#interface-FileMountPicker) | function | ×1 | ×1 | Pick a backend directory to add as file mount. | `src/frontend/features/navigation/FileMountPicker.tsx:46-202` |
+| [`FileMountPicker`](#interface-FileMountPicker) | function | ×1 | ×1 | Pick a backend directory to add as file mount. | `src/frontend/features/navigation/FileMountPicker.tsx:46-203` |
 | [`splitPath`](#interface-splitPath) | function | ×0 | ×0 | The directory a typed path lists and the fragment after its last `/` that filters it: `~/git/gi` is `~/git/` and `gi`. | `src/frontend/features/navigation/FileMountPicker.tsx:25-30` |
 
 <a id="interface-FileMountPicker"></a>
 
-**`FileMountPicker`** · `src/frontend/features/navigation/FileMountPicker.tsx:46-202` · function · ×1 files · ×1 uses
+**`FileMountPicker`** · `src/frontend/features/navigation/FileMountPicker.tsx:46-203` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FileMountPicker({ open, onClose, onConfirm, onClone }: {

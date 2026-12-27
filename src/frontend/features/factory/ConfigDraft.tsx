@@ -25,7 +25,7 @@ export function ConfigDraft({ repo, draft, onSaved }: { repo: string; draft: str
         spellCheck={false}
         value={text}
         onChange={(event) => setText(event.target.value)}
-        className={`${FIELD_CLASS} min-h-0 flex-1 resize-none font-mono text-xs leading-relaxed`}
+        className={`${FIELD_CLASS} bg-surface/60 min-h-0 flex-1 resize-none font-mono text-xs leading-relaxed`}
       />
       <ErrorText>{error}</ErrorText>
       <div className="flex justify-end">

@@ -7,7 +7,7 @@
 
 import { useCallback, useState } from "react"
 import { Settings, X } from "lucide-react"
-import { Dialog } from "@/components/ui/Dialog"
+import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { StyledSelect } from "@/components/ui/StyledSelect"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
@@ -178,8 +178,8 @@ export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; o
   }
 
   return (
-    <Dialog open={open} onClose={onClose} icon={Settings} title="Factory settings" widthClassName="max-w-lg">
-      <form onSubmit={(event) => { event.preventDefault(); save() }} className="flex flex-col gap-4 px-5 pb-5">
+    <FloatingWindow open={open} variant="form" onClose={onClose} icon={Settings} title="Factory settings">
+      <form onSubmit={(event) => { event.preventDefault(); save() }} className="flex flex-col gap-4">
         {isLoadingSettings && <div role="status" className="py-8 text-center text-xs text-ink-faint">Loading settings</div>}
         {settings && <RepoSettings settings={settings} />}
         <ErrorText>{settingsError}</ErrorText>
@@ -192,6 +192,6 @@ export function FactorySettingsDialog({ repo, open, onClose }: { repo: string; o
           <button type="submit" disabled={isSaving} className={PRIMARY_BUTTON_CLASS}>Save</button>
         </div>
       </form>
-    </Dialog>
+    </FloatingWindow>
   )
 }

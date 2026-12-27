@@ -2,6 +2,23 @@
 
 # 2026-12-27
 
+## feat(ui): unify floating windows and pop-ups, drop white buttons
+
+*Interactive session*
+
+- Every window and pop-up now has the same header: icon, title and a close button.
+- Large windows take the shape of your app window, on any screen. This includes Memory, Scheduled tasks and gigachad network.
+- Text fields look the same in every window, so Scheduled tasks no longer shows black fields on grey.
+- No more white buttons: main actions have a dark raised fill with light text.
+
+<details><summary>What changed</summary>
+
+- `FloatingWindow` is the one base of windows and pop-ups: callers give a title, icon and actions and pick a named variant, without style classes.
+- The `Dialog` component is gone. `ConfirmDialog` is built on `FloatingWindow`.
+- New `button-primary` style in `globals.css` for main actions.
+
+</details>
+
 ## feat(factory): agents resume when the rate limit resets
 
 *Interactive session*

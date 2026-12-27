@@ -34,7 +34,7 @@ const PREFERENCES: { value: Machine["preference"]; label: string }[] = [
   { value: "manual", label: "Only when named" },
 ]
 const POLL_MS = 30_000
-const INPUT_CLASS = "min-w-0 flex-1 rounded-md border border-divider bg-surface px-2 py-1.5 text-xs text-ink outline-none placeholder:text-ink-faint focus:border-divider-strong"
+const INPUT_CLASS = "min-w-0 flex-1 rounded-md border border-divider px-2 py-1.5 text-xs text-ink outline-none placeholder:text-ink-faint focus:border-divider-strong"
 
 /** The backend's `Machine.id`. */
 const machineId = ({ address, ssh, name }: Machine) => address ?? ssh ?? name
@@ -153,13 +153,9 @@ export function MachinesWindow({ onClose }: { onClose: () => void }) {
   )), [machines, statuses, hosts])
 
   return (
-    <FloatingWindow onClose={onClose} label="gigachad network" panelClassName="h-auto max-w-5xl">
-      <div className="flex items-center gap-2 border-b border-divider/50 px-4 py-3">
-        <Network className="h-4 w-4 shrink-0 text-ink" />
-        <span className="flex-1 text-sm font-medium text-ink">gigachad network</span>
-        <IconButton icon={RefreshCw} label="Check machines again" onClick={() => void check()} />
-      </div>
-      <div className="h-[min(26rem,50vh)] shrink-0">
+    <FloatingWindow onClose={onClose} title="gigachad network" icon={Network}
+      actions={<IconButton icon={RefreshCw} label="Check machines again" onClick={() => void check()} />}>
+      <div className="min-h-64 flex-1">
         <NetworkMap machines={mapMachines} selectedId={selected ? selectedId : null} onSelect={setSelectedId} />
       </div>
       {machines && selected && (

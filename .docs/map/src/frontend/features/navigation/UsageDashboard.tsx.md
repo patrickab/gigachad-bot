@@ -29,6 +29,7 @@ Facts:
 
 - [`src/frontend/components/ui/DataTable.tsx`](../../components/ui/DataTable.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
+- [`src/frontend/components/ui/FloatingWindow.tsx`](../../components/ui/FloatingWindow.tsx.md)
 - [`src/frontend/components/ui/IconButton.tsx`](../../components/ui/IconButton.tsx.md)
 - [`src/frontend/components/ui/Meter.tsx`](../../components/ui/Meter.tsx.md)
 - [`src/frontend/components/ui/StyledSelect.tsx`](../../components/ui/StyledSelect.tsx.md)
@@ -45,11 +46,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UsageDashboard`](#interface-UsageDashboard) | function | ×0 | ×0 | Content of the usage window: a fixed header over one scrolling report. | `src/frontend/features/navigation/UsageDashboard.tsx:207-253` |
+| [`UsageDashboard`](#interface-UsageDashboard) | function | ×0 | ×0 | Content of the usage window: a fixed header over one scrolling report. | `src/frontend/features/navigation/UsageDashboard.tsx:208-252` |
 
 <a id="interface-UsageDashboard"></a>
 
-**`UsageDashboard`** · `src/frontend/features/navigation/UsageDashboard.tsx:207-253` · function · ×0 files · ×0 uses
+**`UsageDashboard`** · `src/frontend/features/navigation/UsageDashboard.tsx:208-252` · function · ×0 files · ×0 uses
 
 ```tsx
 export function UsageDashboard()

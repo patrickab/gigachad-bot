@@ -39,7 +39,7 @@ export function Overview({ tree, onOpenTopic, onCreateTopic }: {
   )
 }
 
-const INPUT_CLASS = "min-w-0 rounded bg-transparent px-2 py-1 text-sm text-ink outline-none ring-1 ring-divider placeholder:text-ink-faint focus:ring-divider-strong"
+const INPUT_CLASS = "min-w-0 rounded px-2 py-1 text-sm text-ink outline-none ring-1 ring-divider placeholder:text-ink-faint focus:ring-divider-strong"
 
 /** "New topic", opening a form for its path and one-line descriptor; Enter creates, Esc cancels. */
 function NewTopic({ onCreate }: { onCreate: (path: string, descriptor: string) => void }) {

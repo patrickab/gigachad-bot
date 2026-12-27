@@ -26,22 +26,20 @@ Facts:
 ## Imported by
 
 - [`src/frontend/components/ui/CommandPicker.tsx`](CommandPicker.tsx.md)
-- [`src/frontend/components/ui/Dialog.tsx`](Dialog.tsx.md)
 - [`src/frontend/components/ui/FloatingWindow.tsx`](FloatingWindow.tsx.md)
-- [`src/frontend/features/conversation/composer/DrawingCanvas.tsx`](../../features/conversation/composer/DrawingCanvas.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModalBackdrop`](#interface-ModalBackdrop) | function | ×4 | ×8 | Full-screen fading overlay that centers its children in the app window and calls `onClose` when the backdrop itself is… | `src/frontend/components/ui/ModalBackdrop.tsx:8-22` |
+| [`ModalBackdrop`](#interface-ModalBackdrop) | function | ×2 | ×4 | Full-screen fading overlay that centers its children in the app window and calls `onClose` when the backdrop itself is… | `src/frontend/components/ui/ModalBackdrop.tsx:8-23` |
 
 <a id="interface-ModalBackdrop"></a>
 
-**`ModalBackdrop`** · `src/frontend/components/ui/ModalBackdrop.tsx:8-22` · function · ×4 files · ×8 uses
+**`ModalBackdrop`** · `src/frontend/components/ui/ModalBackdrop.tsx:8-23` · function · ×2 files · ×4 uses
 
 ```tsx
-export function ModalBackdrop({ onClose, className, isInstant = false, children }: { onClose?: () => void; className?: string; isInstant?: boolean; children?: ReactNode })
+export function ModalBackdrop({ onClose, className, isInstant = false, hidden, children }: { onClose?: () => void; className?: string; isInstant?: boolean; hidden?: boolean; children?: ReactNode })
 ```
 
-Full-screen fading overlay that centers its children in the app window and calls `onClose` when the backdrop itself is clicked. Fades instantly under reduced motion, and in at once when `isInstant`.
+Full-screen fading overlay that centers its children in the app window and calls `onClose` when the backdrop itself is clicked. Fades instantly under reduced motion, and in at once when `isInstant`. `hidden` takes it off screen while it stays mounted.

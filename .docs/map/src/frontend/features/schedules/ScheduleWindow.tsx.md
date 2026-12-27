@@ -17,7 +17,6 @@ The Scheduled tasks window (sidebar's clock button): every task of the user, als
 - [`src/frontend/components/ui/Switch.tsx`](../../components/ui/Switch.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/schedules/TaskForm.tsx`](TaskForm.tsx.md)
-- [`src/frontend/hooks/useEscapeLayer.ts`](../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useNowMs.ts`](../../hooks/useNowMs.ts.md)
 - [`src/frontend/hooks/usePolling.ts`](../../hooks/usePolling.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
@@ -33,11 +32,11 @@ The Scheduled tasks window (sidebar's clock button): every task of the user, als
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ScheduleWindow`](#interface-ScheduleWindow) | function | ×0 | ×0 |  | `src/frontend/features/schedules/ScheduleWindow.tsx:35-100` |
+| [`ScheduleWindow`](#interface-ScheduleWindow) | function | ×0 | ×0 |  | `src/frontend/features/schedules/ScheduleWindow.tsx:34-90` |
 
 <a id="interface-ScheduleWindow"></a>
 
-**`ScheduleWindow`** · `src/frontend/features/schedules/ScheduleWindow.tsx:35-100` · function · ×0 files · ×0 uses
+**`ScheduleWindow`** · `src/frontend/features/schedules/ScheduleWindow.tsx:34-90` · function · ×0 files · ×0 uses
 
 ```tsx
 export function ScheduleWindow({ onOpenItem, onClose }: { onOpenItem: (item: WorkspaceItem) => void; onClose: () => void })

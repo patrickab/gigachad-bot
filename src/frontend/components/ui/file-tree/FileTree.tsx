@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useId, useRef, useState, type ElementType, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react"
-import { createPortal } from "react-dom"
 import { ChevronDown, ChevronRight, Ellipsis, Plus, Trash2 } from "lucide-react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { Collapse, COLLAPSE_TRANSITION } from "@/components/ui/Collapse"
@@ -623,8 +622,7 @@ function ChoiceWindow({ choice, initial, onConfirm, onCancel }: {
     if (event.key === "Enter") onConfirm(selected)
     else setSelected(choice.options[(choice.options.indexOf(selected) + (backwards ? -1 : 1) + choice.options.length) % choice.options.length])
   }, { capture: true })
-  // Portaled: inside the sidebar the fixed backdrop is contained by it and the panel is squeezed to no width.
-  return createPortal(<FloatingWindow label={choice.label} onClose={onCancel} panelClassName="h-auto w-60 max-w-full rounded-2xl p-2">
+  return <FloatingWindow label={choice.label} onClose={onCancel} variant="menu">
     <div role="listbox" aria-label={choice.label} className="flex flex-col">
       {choice.options.map((option) => <div key={option} role="option" aria-selected={option === selected}
         onClick={() => onConfirm(option)}
@@ -632,7 +630,7 @@ function ChoiceWindow({ choice, initial, onConfirm, onCancel }: {
         {option}
       </div>)}
     </div>
-  </FloatingWindow>, document.body)
+  </FloatingWindow>
 }
 
 /** A row's label while it is renamed: Enter saves, leaving saves a changed name, Escape keeps the old one. */

@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { Package } from "lucide-react"
 import type { ReactNode } from "react"
 import { expect, it, vi } from "vitest"
-import { Dialog } from "@/components/ui/Dialog"
+import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { MenuPopover } from "@/components/ui/MenuPopover"
 import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
 
@@ -24,7 +24,7 @@ function Pill({ children = entry }: { children?: ReactNode }) {
 
 function openInDialog(popover: ReactNode) {
   const onClose = vi.fn()
-  render(<Dialog open onClose={onClose} icon={Package} title="New task">{popover}</Dialog>)
+  render(<FloatingWindow variant="dialog" onClose={onClose} icon={Package} title="New task">{popover}</FloatingWindow>)
   const trigger = screen.getByRole("button", { name: "Open" })
   fireEvent.click(trigger)
   return onClose
