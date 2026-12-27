@@ -141,6 +141,50 @@ def test_a_write_from_an_older_checkout_keeps_the_newer_columns_of_other_rows() 
     assert_stored(RUNS, rows_of(RUNS, newer_row, run_row("b", cost=1.5)))
 
 
+def checks_table(step: pl.Struct) -> Table:
+    return Table("checks", pl.Schema({"id": pl.String, "last": step, "steps": pl.List(step)}), ("id",), False)
+
+
+OLDER_CHECKS = checks_table(pl.Struct({"name": pl.String}))
+CHECKS = checks_table(pl.Struct({"name": pl.String, "exit": pl.Int64}))
+
+
+def check_row(row_id: str, **step: object) -> dict[str, object]:
+    return {"id": row_id, "last": step, "steps": [step]}
+
+
+def test_a_struct_field_an_older_file_lacks_is_null_and_new_rows_keep_theirs() -> None:
+    upsert(OLDER_CHECKS, rows_of(OLDER_CHECKS, check_row("a", name="lint")))
+    old_row = check_row("a", name="lint", exit=None)
+    assert_stored(CHECKS, rows_of(CHECKS, old_row))
+
+    new_row = check_row("b", name="types", exit=1)
+    upsert(CHECKS, rows_of(CHECKS, new_row))
+
+    assert_stored(CHECKS, rows_of(CHECKS, old_row, new_row))
+
+
+def test_a_write_from_an_older_checkout_keeps_the_newer_struct_fields_of_other_rows() -> None:
+    newer_row = check_row("a", name="lint", exit=1)
+    upsert(CHECKS, rows_of(CHECKS, newer_row))
+
+    upsert(OLDER_CHECKS, rows_of(OLDER_CHECKS, check_row("b", name="types")))
+
+    assert_stored(CHECKS, rows_of(CHECKS, newer_row, check_row("b", name="types", exit=None)))
+    assert_stored(OLDER_CHECKS, rows_of(OLDER_CHECKS, check_row("a", name="lint"), check_row("b", name="types")))
+
+
+def test_a_stored_struct_field_of_another_type_is_refused_and_the_rows_stay() -> None:
+    stored_rows = rows_of(CHECKS, check_row("a", name="lint", exit=1))
+    upsert(CHECKS, stored_rows)
+    retyped = checks_table(pl.Struct({"name": pl.String, "exit": pl.Float64}))
+
+    with pytest.raises(ValueError):
+        upsert(retyped, rows_of(retyped, check_row("b", name="types", exit=0.5)))
+
+    assert_stored(CHECKS, stored_rows)
+
+
 def test_a_scan_answers_the_rows_of_its_time_despite_a_later_write() -> None:
     first_rows = rows_of(RUNS, run_row("a"))
     upsert(RUNS, first_rows)
