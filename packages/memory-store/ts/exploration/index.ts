@@ -86,7 +86,15 @@ const EXPLORATION_SCHEMAS = {
   }),
 };
 const FINDING_SCHEMAS = {
-  finder: schema({ fields: FINDING_FIELDS, ops: ["add", "list"], writable: { add: PROPOSAL_FIELDS } }),
+  finder: schema({
+    fields: FINDING_FIELDS,
+    ops: ["add", "list"],
+    writable: { add: PROPOSAL_FIELDS },
+    indexExtra: (finding) => {
+      const places = placesLine(finding as typeof finding & Pick<Finding, "evidence">);
+      return places && `places: ${places}`;
+    },
+  }),
 };
 
 type ExplorationLog = Log<typeof EXPLORATION_RECORD.fields>;
@@ -114,19 +122,8 @@ class FindingLog extends Log<FindingFields> {
     // Refuses a wrong filter before it is used to count.
     const index = super.listIndex(schemaName, listed, filters);
     const matching = findings.filter((finding) => Object.entries(filters).every(([field, value]) => finding[field as keyof Finding] === value));
-    return [withPlaces(index, findings), ...categoryCounts(matching, findings)].join("\n");
+    return [index, ...categoryCounts(matching, findings)].join("\n");
   }
-}
-
-/** `index` with the places of each finding, which the log's index leaves out: it shows only one-line fields. */
-function withPlaces(index: string, findings: readonly Finding[]): string {
-  const findingById = new Map(findings.map((finding) => [finding.id, finding]));
-  const indexLines = index.split("\n").map((indexLine) => {
-    const finding = findingById.get(indexLine.split(" ", 1)[0]!);
-    const places = finding && placesLine(finding);
-    return places ? `${indexLine} | places: ${places}` : indexLine;
-  });
-  return indexLines.join("\n");
 }
 
 async function explorationFolder(path: string, options: StoreOptions): Promise<string> {

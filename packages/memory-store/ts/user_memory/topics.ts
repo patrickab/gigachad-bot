@@ -16,6 +16,7 @@ import {
   MemoryStoreError,
   ifMissing,
   insideRoot,
+  nextIdNumber,
   record,
   resolveRoot,
   splitPath,
@@ -77,7 +78,6 @@ export type TopicState = {
   addedFactIds: Set<string>;
   /** Last seq of the log, 0 when empty or missing. */
   seq: number;
-  /** The number of the id the log's next add gets (`fact-<n>`). */
   nextFactNumber: number;
 };
 
@@ -137,11 +137,10 @@ export async function readTopicState(file: string): Promise<TopicState> {
 
 /** The topic's state after `actions`, in seq order (contract user-memory-storage, reduction). */
 export function reduceTopic(actions: readonly Action[]): TopicState {
-  const state: TopicState = { descriptor: undefined, pinned: false, facts: [], addedFactIds: new Set(), seq: 0, nextFactNumber: 1 };
+  const state: TopicState = { descriptor: undefined, pinned: false, facts: [], addedFactIds: new Set(), seq: 0, nextFactNumber: nextIdNumber(actions) };
   const live = new Map<string, TopicFact>();
   for (const action of actions) {
     state.seq = action.seq;
-    if (action.id !== undefined) state.nextFactNumber = Math.max(state.nextFactNumber, factNumber(action.id) + 1);
     if (action.op === "event") applyDescriptorEvent(state, action.data ?? {});
     if (action.op === "add") {
       live.set(action.id as string, factOf(action));
@@ -169,10 +168,6 @@ function factOf(action: Action): TopicFact {
   const factText = action.data?.text;
   if (typeof factText !== "string") throw new UserMemoryError("corrupt", `topic log line seq ${action.seq} (${action.op} ${action.id}) has no text`);
   return { id: action.id as string, text: factText, at: action.at, by: action.by, why: action.reason ?? "" };
-}
-
-function factNumber(id: string): number {
-  return Number(id.slice(id.lastIndexOf("-") + 1)) || 0;
 }
 
 export function isExistingTopic(state: TopicState): boolean {

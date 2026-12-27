@@ -5,7 +5,7 @@
  *   the others `aborted`. Edits are checked in call order against the state earlier applied edits leave, so a failed
  *   group is taken out and the call checked again from the start until no new group fails
  * - The applied changes of one topic's log land in one `appendWith` batch; its fact ids are predicted while checking
- *   (`fact-<n>`, as the Log numbers them) and the batch refuses a log that changed since it was read
+ *   and the batch refuses a log that changed since it was read
  * - Write order: batches in the order the call first changed their topic, except that a fact move's target is written
  *   before its source, so a crash between two logs leaves the fact in both, never in neither. A fact move that would
  *   need its source written before its target (moves in both directions between topics) is refused as `invalid`
@@ -25,6 +25,7 @@ import {
   ifMissing,
   isBusy,
   isMemoryStore,
+  itemId,
   resolveRoot,
   shown,
   withLock,
@@ -412,9 +413,9 @@ function setDescriptor(plan: Plan, topic: PlannedTopic, descriptor: string | und
   plan.write(topic, { op: "event", data });
 }
 
-/** Records a new fact in `topic`; answers its id as the Log will number it. */
+/** Records a new fact in `topic`; answers the id it will have once written. */
 function appendFact(plan: Plan, topic: PlannedTopic, text: string, why: string): string {
-  const id = `${factRecord.name}-${topic.state.nextFactNumber++}`;
+  const id = itemId(factRecord.name, topic.state.nextFactNumber++);
   topic.state.facts.push({ id, text, at: "", by: "", why });
   topic.state.addedFactIds.add(id);
   plan.write(topic, { op: "add", data: { text }, reason: why });
