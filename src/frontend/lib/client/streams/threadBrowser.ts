@@ -46,6 +46,12 @@ export interface BrowserPage {
   isActive: boolean
 }
 
+/** The shown page's address and `sessionStorage`: what a copy of it in another browser starts from. */
+export interface BrowserPageCopy {
+  url: string
+  session: Record<string, string>
+}
+
 export type MouseButton = "left" | "middle" | "right"
 
 /** Owner input in page coordinates, the shapes agent-browser's stream takes. */
@@ -84,6 +90,8 @@ export interface ThreadBrowserSession {
   setViewport(size: { width: number; height: number }): void
   /** Start the browser when none runs; kept until the socket is open. */
   start(): void
+  /** Read the page the agent's browser shows; null when it cannot be read or no answer comes in time. */
+  readPage(): Promise<BrowserPageCopy | null>
   /** Close the socket and stop reconnecting. */
   close(): void
 }
@@ -91,6 +99,7 @@ export interface ThreadBrowserSession {
 const WATCHING_MAX_FPS = 15
 /** agent-browser's `maxFps` for no limit. */
 const UNLIMITED_FPS = 0
+const READ_PAGE_LIMIT_MS = 5_000
 const INITIAL_BACKOFF_MS = 1_000
 const MAX_BACKOFF_MS = 30_000
 const POLICY_VIOLATION_CODE = 1008
@@ -135,6 +144,12 @@ function parseStatus(message: Record<string, unknown>): BrowserStatus | null {
   return { holder, isHeldByYou, isAgentActing, lastAgentActionAt, isRunning: typeof isRunning === "boolean" ? isRunning : null }
 }
 
+function parsePageCopy({ page }: Record<string, unknown>): BrowserPageCopy | null {
+  if (!isRecord(page) || typeof page.url !== "string" || !isRecord(page.session)) return null
+  const entries = Object.entries(page.session).filter((entry): entry is [string, string] => typeof entry[1] === "string")
+  return { url: page.url, session: Object.fromEntries(entries) }
+}
+
 /** Open `threadId`'s browser stream and keep it open, reconnecting, until `close()`. */
 export function openThreadBrowser(threadId: string, listener: ThreadBrowserListener): ThreadBrowserSession {
   let socket: WebSocket | null = null
@@ -148,6 +163,14 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
   /** The drawn frame of the current socket whose ack waits for the app to be visible. */
   let heldAckSeq: number | undefined
   let pages: BrowserPage[] = []
+  /** Those waiting for the next `gigachad.page`. */
+  let pageReaders: ((page: BrowserPageCopy | null) => void)[] = []
+
+  function answerPageReaders(page: BrowserPageCopy | null): void {
+    const readers = pageReaders
+    pageReaders = []
+    for (const answer of readers) answer(page)
+  }
 
   function sendStart(): void {
     if (!isStartDue || !isOpen) return
@@ -196,6 +219,8 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
       isHeldByYou = status.isHeldByYou
       if (isControlChanged) sendFrameRate()
       listener.onStatus(status)
+    } else if (message?.type === "gigachad.page") {
+      answerPageReaders(parsePageCopy(message))
     } else if (message?.type === "tabs") {
       pages = parsePages(message)
       listener.onPages(pages)
@@ -213,6 +238,7 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
     isHeldByYou = false
     heldAckSeq = undefined
     pages = []
+    answerPageReaders(null)
     listener.onStatus(null)
     const closeReason = reason || null
     if (FINAL_CLOSE_CODES.has(code)) {
@@ -269,9 +295,21 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
       isStartDue = true
       sendStart()
     },
+    readPage() {
+      if (!isOpen) return Promise.resolve(null)
+      return new Promise((resolve) => {
+        const limit = setTimeout(() => answerPageReaders(null), READ_PAGE_LIMIT_MS)
+        pageReaders.push((page) => {
+          clearTimeout(limit)
+          resolve(page)
+        })
+        send({ type: "gigachad.read_page" })
+      })
+    },
     close() {
       if (isClosed) return
       isClosed = true
+      answerPageReaders(null)
       stopForeground()
       heldAckSeq = undefined
       clearTimeout(reconnectTimer)

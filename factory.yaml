@@ -120,6 +120,8 @@ preview:
     GIGACHAD_BASE_DIR: "{data_dir}"
     NEXT_PUBLIC_BASE_PATH: "/preview/{port.frontend}"
     NEXT_PUBLIC_API_BASE: "/preview-api/{port.backend}/api"
+    # Tells the previews apart in the browser storage they share (sessionKey in src/frontend/lib/paths.ts).
+    NEXT_PUBLIC_PREVIEW_ID: "{data_dir}"
     GIGACHAD_GENAI_HOST_URL: "http://127.0.0.1:{port.genai_host}"
     GENAI_HOST_PORT: "{port.genai_host}"
     GENAI_HOST_TOKEN_FILE: "{data_dir}/genai-host.token"

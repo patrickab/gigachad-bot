@@ -1,5 +1,7 @@
+import { EditorView } from "@codemirror/view"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import "@/components/content/markdown/MarkdownRenderer"
 import type { ScheduledTask } from "@/lib/domain/schedules"
 import { ScheduleWindow } from "../ScheduleWindow"
 
@@ -30,6 +32,7 @@ const onOpenItem = vi.fn()
 
 beforeEach(() => {
   vi.resetAllMocks()
+  sessionStorage.clear()
   catalog.harnesses = []
   preview.picked = []
   preview.isPreview = false
@@ -66,7 +69,14 @@ it("creates a task from the form and returns to the list", async () => {
   api.createScheduledTask.mockResolvedValue(TASK)
   fireEvent.click(screen.getByLabelText("New scheduled task"))
   fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Weekly" } })
-  fireEvent.change(screen.getByLabelText("Prompt"), { target: { value: "Go." } })
+  // The blank prompt takes a click and typing, kept when the field is left
+  const field = await waitFor(() => { // The editing layer loads on first use
+    fireEvent.click(screen.getByRole("group", { name: "Prompt" }).querySelector("[data-markdown-root]")!)
+    return screen.getByLabelText("Block")
+  })
+  const editor = EditorView.findFromDOM(field)!
+  act(() => editor.dispatch({ changes: { from: 0, insert: "Go." } }))
+  fireEvent.blur(editor.contentDOM)
   expect(screen.getByText("Create")).toHaveProperty("disabled", true)
   fireEvent.click(screen.getByLabelText("Folder"))
   fireEvent.click(screen.getByRole("option", { name: "app" }))
@@ -113,6 +123,13 @@ it("resumes a single run paused before its time, and offers no switch once it is
   expect(screen.getByText("Paused")).toBeTruthy()
   expect(screen.getByText("Expired")).toBeTruthy()
   expect(screen.queryByRole("switch", { name: "Past enabled" })).toBeNull()
+})
+
+it("opens at the task that was open before a reload", async () => {
+  fireEvent.click(await screen.findByLabelText("Open Report"))
+  cleanup()
+  render(<ScheduleWindow onClose={onClose} onOpenItem={onOpenItem} />)
+  expect(await screen.findByDisplayValue("Report")).toBeTruthy()
 })
 
 it("registers a model picked in a preview and shows what runs", async () => {

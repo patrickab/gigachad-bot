@@ -2,6 +2,26 @@
 
 # 2026-12-27
 
+## feat(previews): open a copy of the agent's page and edit task prompts
+
+*Interactive session*
+
+- "Open this page" in an agent's Browser panel now opens your own copy of its page, with the same open tabs and windows. What you click there no longer affects the agent; saved data stays shared
+- Previews no longer restore each other's tabs, which caused "Chat history not found"
+- A scheduled task's prompt is now rendered markdown with LaTeX that you edit in place, and it fills the window
+- The scheduled tasks window and its open task come back after a reload
+- Markdown in the task prompt and in attachment previews has equal space on all sides
+
+<details><summary>What changed</summary>
+
+- `LaTeXMarkdown` takes a `padding` in px
+- A click below the text, or into a blank document, starts editing in every editable markdown view
+- The preview gate serves `/preview-copy`, which takes a page's state only from the app's own origins
+- The browser stream answers `gigachad.read_page` with the shown page's address and `sessionStorage`
+- `sessionKey` keeps browser storage apart per preview, by `NEXT_PUBLIC_PREVIEW_ID` from `factory.yaml`
+
+</details>
+
 ## fix(usage): highlight only the provider name on hover
 
 *Interactive session*

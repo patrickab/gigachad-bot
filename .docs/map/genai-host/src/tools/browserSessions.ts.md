@@ -54,21 +54,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentBrowser`](#interface-AgentBrowser) | type | ×2 | ×4 | What the `browser` tool needs beyond the contract's seam. | `genai-host/src/tools/browserSessions.ts:73-81` |
-| [`browserSessions`](#interface-browserSessions) | constant | ×2 | ×3 | Production instance, lazy: starts nothing until first used. | `genai-host/src/tools/browserSessions.ts:123-127` |
-| [`BrowserCommandOutput`](#interface-BrowserCommandOutput) | type | ×1 | ×1 |  | `genai-host/src/tools/browserSessions.ts:67` |
-| [`parseJsonResponse`](#interface-parseJsonResponse) | function | ×1 | ×2 | The `data` of agent-browser's `--json` answer; throws with its `error` when it failed. | `genai-host/src/tools/browserSessions.ts:382-392` |
-| [`BrowserCommandRunner`](#interface-BrowserCommandRunner) | type | ×0 | ×0 | Runs agent-browser with `args` (everything after the binary name). | `genai-host/src/tools/browserSessions.ts:70` |
+| [`AgentBrowser`](#interface-AgentBrowser) | type | ×2 | ×4 | What the `browser` tool needs beyond the contract's seam. | `genai-host/src/tools/browserSessions.ts:78-86` |
+| [`browserSessions`](#interface-browserSessions) | constant | ×2 | ×3 | Production instance, lazy: starts nothing until first used. | `genai-host/src/tools/browserSessions.ts:130-134` |
+| [`BrowserCommandOutput`](#interface-BrowserCommandOutput) | type | ×1 | ×1 |  | `genai-host/src/tools/browserSessions.ts:72` |
+| [`parseJsonResponse`](#interface-parseJsonResponse) | function | ×1 | ×2 | The `data` of agent-browser's `--json` answer; throws with its `error` when it failed. | `genai-host/src/tools/browserSessions.ts:395-405` |
+| [`BrowserCommandRunner`](#interface-BrowserCommandRunner) | type | ×0 | ×0 | Runs agent-browser with `args` (everything after the binary name). | `genai-host/src/tools/browserSessions.ts:75` |
 | [`BrowserControl`](#interface-BrowserControl) | type | ×0 | ×0 |  | `genai-host/src/tools/browserSessions.ts:31-38` |
-| [`BrowserSessions`](#interface-BrowserSessions) | type | ×0 | ×0 |  | `genai-host/src/tools/browserSessions.ts:40-65` |
-| [`BrowserSessionsOptions`](#interface-BrowserSessionsOptions) | type | ×0 | ×0 |  | `genai-host/src/tools/browserSessions.ts:83-95` |
-| [`chromeSettings`](#interface-chromeSettings) | function | ×0 | ×0 | agent-browser's Chrome arguments: reduced motion always, GPU drawing where this user can open a render device. | `genai-host/src/tools/browserSessions.ts:130-142` |
-| [`createBrowserSessions`](#interface-createBrowserSessions) | function | ×0 | ×0 |  | `genai-host/src/tools/browserSessions.ts:153-377` |
-| [`scopedAgentBrowserRunner`](#interface-scopedAgentBrowserRunner) | function | ×0 | ×0 | Runs `binary` in its own scope of the browser slice where available, with the child allowlist plus agent-browser's… | `genai-host/src/tools/browserSessions.ts:145-151` |
+| [`BrowserPageCopy`](#interface-BrowserPageCopy) | type | ×0 | ×0 | What another browser needs to open the same page in the same state. | `genai-host/src/tools/browserSessions.ts:41` |
+| [`BrowserSessions`](#interface-BrowserSessions) | type | ×0 | ×0 |  | `genai-host/src/tools/browserSessions.ts:43-70` |
+| [`BrowserSessionsOptions`](#interface-BrowserSessionsOptions) | type | ×0 | ×0 |  | `genai-host/src/tools/browserSessions.ts:88-100` |
+| [`chromeSettings`](#interface-chromeSettings) | function | ×0 | ×0 | agent-browser's Chrome arguments: reduced motion always, GPU drawing where this user can open a render device. | `genai-host/src/tools/browserSessions.ts:137-149` |
+| [`createBrowserSessions`](#interface-createBrowserSessions) | function | ×0 | ×0 |  | `genai-host/src/tools/browserSessions.ts:160-390` |
+| [`scopedAgentBrowserRunner`](#interface-scopedAgentBrowserRunner) | function | ×0 | ×0 | Runs `binary` in its own scope of the browser slice where available, with the child allowlist plus agent-browser's… | `genai-host/src/tools/browserSessions.ts:152-158` |
 
 <a id="interface-AgentBrowser"></a>
 
-**`AgentBrowser`** · `genai-host/src/tools/browserSessions.ts:73-81` · type · ×2 files · ×4 uses
+**`AgentBrowser`** · `genai-host/src/tools/browserSessions.ts:78-86` · type · ×2 files · ×4 uses
 
 ```ts
 export type AgentBrowser
@@ -78,7 +79,7 @@ What the `browser` tool needs beyond the contract's seam.
 
 <a id="interface-browserSessions"></a>
 
-**`browserSessions`** · `genai-host/src/tools/browserSessions.ts:123-127` · constant · ×2 files · ×3 uses
+**`browserSessions`** · `genai-host/src/tools/browserSessions.ts:130-134` · constant · ×2 files · ×3 uses
 
 ```ts
 export const browserSessions: AgentBrowser
@@ -88,7 +89,7 @@ Production instance, lazy: starts nothing until first used.
 
 <a id="interface-BrowserCommandOutput"></a>
 
-**`BrowserCommandOutput`** · `genai-host/src/tools/browserSessions.ts:67` · type · ×1 files · ×1 uses
+**`BrowserCommandOutput`** · `genai-host/src/tools/browserSessions.ts:72` · type · ×1 files · ×1 uses
 
 ```ts
 export type BrowserCommandOutput
@@ -96,7 +97,7 @@ export type BrowserCommandOutput
 
 <a id="interface-parseJsonResponse"></a>
 
-**`parseJsonResponse`** · `genai-host/src/tools/browserSessions.ts:382-392` · function · ×1 files · ×2 uses
+**`parseJsonResponse`** · `genai-host/src/tools/browserSessions.ts:395-405` · function · ×1 files · ×2 uses
 
 ```ts
 export function parseJsonResponse(output: BrowserCommandOutput, args: string[]): JsonResponseData
@@ -106,7 +107,7 @@ The `data` of agent-browser's `--json` answer; throws with its `error` when it f
 
 <a id="interface-BrowserCommandRunner"></a>
 
-**`BrowserCommandRunner`** · `genai-host/src/tools/browserSessions.ts:70` · type · ×0 files · ×0 uses
+**`BrowserCommandRunner`** · `genai-host/src/tools/browserSessions.ts:75` · type · ×0 files · ×0 uses
 
 ```ts
 export type BrowserCommandRunner
@@ -122,9 +123,19 @@ Runs agent-browser with `args` (everything after the binary name).
 export type BrowserControl
 ```
 
+<a id="interface-BrowserPageCopy"></a>
+
+**`BrowserPageCopy`** · `genai-host/src/tools/browserSessions.ts:41` · type · ×0 files · ×0 uses
+
+```ts
+export type BrowserPageCopy
+```
+
+What another browser needs to open the same page in the same state.
+
 <a id="interface-BrowserSessions"></a>
 
-**`BrowserSessions`** · `genai-host/src/tools/browserSessions.ts:40-65` · type · ×0 files · ×0 uses
+**`BrowserSessions`** · `genai-host/src/tools/browserSessions.ts:43-70` · type · ×0 files · ×0 uses
 
 ```ts
 export type BrowserSessions
@@ -132,7 +143,7 @@ export type BrowserSessions
 
 <a id="interface-BrowserSessionsOptions"></a>
 
-**`BrowserSessionsOptions`** · `genai-host/src/tools/browserSessions.ts:83-95` · type · ×0 files · ×0 uses
+**`BrowserSessionsOptions`** · `genai-host/src/tools/browserSessions.ts:88-100` · type · ×0 files · ×0 uses
 
 ```ts
 export type BrowserSessionsOptions
@@ -140,7 +151,7 @@ export type BrowserSessionsOptions
 
 <a id="interface-chromeSettings"></a>
 
-**`chromeSettings`** · `genai-host/src/tools/browserSessions.ts:130-142` · function · ×0 files · ×0 uses
+**`chromeSettings`** · `genai-host/src/tools/browserSessions.ts:137-149` · function · ×0 files · ×0 uses
 
 ```ts
 export function chromeSettings(deviceDirectory = GPU_DEVICE_DIRECTORY): Record<string, string>
@@ -150,7 +161,7 @@ agent-browser's Chrome arguments: reduced motion always, GPU drawing where this 
 
 <a id="interface-createBrowserSessions"></a>
 
-**`createBrowserSessions`** · `genai-host/src/tools/browserSessions.ts:153-377` · function · ×0 files · ×0 uses
+**`createBrowserSessions`** · `genai-host/src/tools/browserSessions.ts:160-390` · function · ×0 files · ×0 uses
 
 ```ts
 export function createBrowserSessions(options: BrowserSessionsOptions): AgentBrowser
@@ -158,7 +169,7 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
 
 <a id="interface-scopedAgentBrowserRunner"></a>
 
-**`scopedAgentBrowserRunner`** · `genai-host/src/tools/browserSessions.ts:145-151` · function · ×0 files · ×0 uses
+**`scopedAgentBrowserRunner`** · `genai-host/src/tools/browserSessions.ts:152-158` · function · ×0 files · ×0 uses
 
 ```ts
 export function scopedAgentBrowserRunner(binary: string): BrowserCommandRunner

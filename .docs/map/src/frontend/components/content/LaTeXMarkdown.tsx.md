@@ -71,6 +71,7 @@ Facts:
 - [`src/frontend/features/pi/openFile.tsx`](../../features/pi/openFile.tsx.md)
 - [`src/frontend/features/pi/useThreadSideQuestion.tsx`](../../features/pi/useThreadSideQuestion.tsx.md)
 - [`src/frontend/features/plugins/hostApi.ts`](../../features/plugins/hostApi.ts.md)
+- [`src/frontend/features/schedules/TaskForm.tsx`](../../features/schedules/TaskForm.tsx.md)
 - [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../../features/workbench/MarkdownWorkbench.tsx.md)
 - [`src/frontend/features/zettelkasten/Zettelkasten.tsx`](../../features/zettelkasten/Zettelkasten.tsx.md)
 
@@ -78,12 +79,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×43 | ×72 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:13-18` |
+| [`LaTeXMarkdown`](#interface-LaTeXMarkdown) | constant | ×44 | ×73 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:13-18` |
 | [`FileLinks`](markdown/loadRenderer.ts.md#interface-FileLinks) | re-export | ×9 | ×17 | from src/frontend/components/content/markdown/loadRenderer.ts | `src/frontend/components/content/LaTeXMarkdown.tsx:10` |
 
 <a id="interface-LaTeXMarkdown"></a>
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:13-18` · constant · ×43 files · ×72 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:13-18` · constant · ×44 files · ×73 uses
 
 ```tsx
 export const LaTeXMarkdown

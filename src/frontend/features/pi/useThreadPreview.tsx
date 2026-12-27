@@ -1,20 +1,23 @@
 // A thread's workspace preview in the Pi tab (contract thread-workspaces): the pinned `Preview` panel, its tab in the file panel, its button in the composer row and "open as app".
 // - `useWorkspacePreview.ts` reads the preview, keeps a running one in view and starts and stops it. The panel is there while the
 //   preview is not stopped; closing it stops the preview, or only hides it while the agent's browser has it open
-// - `pageButton` goes into the agent's browser panel: it opens the page the agent is on in this preview
+// - `pageButton` goes into the agent's browser panel: it opens the page the agent is on in this preview, as a copy with the same open
+//   tabs and windows, which then goes its own way; when the state cannot be read only the address opens
 // - `PiTab.tsx`'s `ThreadTab` puts `panel` into `ThreadView`'s `aside` and `button` beside the workspace's controls; the whole-window view is a portal of the same node
 "use client"
 
 import { Eye } from "lucide-react"
-import { useMemo, useState, type ReactNode } from "react"
+import { useCallback, useMemo, useState, type ReactNode } from "react"
 import { useTabActive } from "@/contexts/TabContext"
 import { IconButton } from "@/components/ui/IconButton"
 import { PanelLauncher, useFreePanelFront } from "@/features/editor/FilePanel"
+import { useAsyncAction } from "@/hooks/useAsyncAction"
 import type { WorkspacePreview } from "@/lib/domain/threads"
 import { PANEL_BUTTON_CLASS } from "./BrowserPanel"
 import { PreviewAppView } from "./PreviewAppView"
 import { PreviewBody, type PreviewActions } from "./PreviewBody"
 import { PREVIEW_TAB_ID, PreviewTab } from "./ThreadPreviewPanel"
+import type { BrowserView, PageButton } from "./useThreadBrowser"
 import { previewPageUrl, usePreviewControl, useWorkspacePreview, type PreviewControl } from "./useWorkspacePreview"
 
 /** Among the file panel's lasting tabs after the browser (1). */
@@ -38,6 +41,7 @@ function ThreadPreviewTab({ threadId, control }: { threadId: string; control: Pr
     error: control.error,
     close: control.stop,
     revealKey: control.openCount > 0 ? String(control.openCount) : null,
+    pageCopy: control.pageCopy,
     openApp: preview.app ? () => setAppOpen(true) : null,
   }
   return (
@@ -75,16 +79,22 @@ function PreviewButton({ threadId, control }: { threadId: string; control: Previ
 }
 
 /** Opens the page the agent's browser shows in the user's own preview; nothing for a page that is not the preview's. */
-function OpenPageButton({ threadId, control, agentPage }: { threadId: string; control: PreviewControl; agentPage: string }) {
+function OpenPageButton({ threadId, control, agentPage, readPage }: { threadId: string; control: PreviewControl; agentPage: string; readPage: BrowserView["readPage"] }) {
   const { preview } = useWorkspacePreview(threadId, false)
   const freePanelFront = useFreePanelFront()
   const url = preview ? previewPageUrl(preview, agentPage) : null
-  if (url === null) return null
-  const open = () => {
+  const { openPage } = control
+  const openCopy = useCallback(async () => {
+    if (!preview || url === null) return
+    const page = await readPage()
+    const copyUrl = page && previewPageUrl(preview, page.url)
     freePanelFront()
-    control.openPage(url)
-  }
-  return <button type="button" onClick={open} disabled={control.isStarting} className={PANEL_BUTTON_CLASS}>Open this page</button>
+    if (page && copyUrl) openPage(copyUrl, page.session)
+    else openPage(url)
+  }, [preview, url, readPage, openPage, freePanelFront])
+  const { run, pending } = useAsyncAction(openCopy, "Could not open the page")
+  if (url === null) return null
+  return <button type="button" onClick={() => void run()} disabled={pending || control.isStarting} className={PANEL_BUTTON_CLASS}>Open this page</button>
 }
 
 export interface ThreadPreview {
@@ -92,8 +102,8 @@ export interface ThreadPreview {
   panel: ReactNode
   /** For the composer row. */
   button: ReactNode
-  /** For the agent's browser panel, given the address of the page it shows. */
-  pageButton: (agentPage: string) => ReactNode
+  /** For the agent's browser panel. */
+  pageButton: PageButton
 }
 
 /** The thread's preview; both parts show nothing for a thread without one. */
@@ -105,6 +115,6 @@ export function useThreadPreview(threadId: string): ThreadPreview {
       <ThreadPreviewTab threadId={threadId} control={control} />
     </>,
     button: <PreviewButton threadId={threadId} control={control} />,
-    pageButton: (agentPage) => <OpenPageButton threadId={threadId} control={control} agentPage={agentPage} />,
+    pageButton: (agentPage, readPage) => <OpenPageButton threadId={threadId} control={control} agentPage={agentPage} readPage={readPage} />,
   }), [threadId, control])
 }

@@ -246,3 +246,19 @@ def test_preview_urls_move_onto_the_gate(monkeypatch):
     # Not a preview port, and a preview that never got a URL.
     assert preview_runtime.through_gate(f"{BACKEND.url}/api") == f"{BACKEND.url}/api"
     assert preview_runtime.through_gate("") == ""
+
+
+def test_copy_page_is_the_gates_own_and_names_the_apps_origins(upstream, monkeypatch):
+    monkeypatch.setattr(preview_gate, "CORS_ORIGINS", ["https://app.example", "</script>"])
+    navigation = TAILNET | {"sec-fetch-site": "cross-site", "sec-fetch-mode": "navigate"}
+    del navigation["origin"]
+
+    response = _request("GET", preview_gate.COPY_PATH, navigation)
+
+    assert response.status_code == 200
+    assert '"https://app.example"' in response.text
+    assert response.text.count("</script>") == 1
+    assert upstream == []
+    without_login = {name: value for name, value in navigation.items() if name != "tailscale-user-login"}
+    assert _request("GET", preview_gate.COPY_PATH, without_login).status_code == 403
+    assert _request("GET", preview_gate.COPY_PATH, navigation | {"sec-fetch-mode": "cors"}).status_code == 403

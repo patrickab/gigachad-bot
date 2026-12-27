@@ -12,7 +12,7 @@
 import { Globe } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import {
-  openThreadBrowser, type BrowserConnection, type BrowserFrame, type BrowserInput, type BrowserPage, type BrowserStatus, type LiveThreadState,
+  openThreadBrowser, type BrowserConnection, type BrowserPageCopy, type BrowserFrame, type BrowserInput, type BrowserPage, type BrowserStatus, type LiveThreadState,
   type ThreadBrowserSession,
 } from "@/lib/client"
 import { isBrowserTool } from "@/lib/domain/threads"
@@ -42,6 +42,8 @@ export interface BrowserView {
   setViewport: (size: DeviceSize) => void
   /** Start the browser when none runs. */
   start: () => void
+  /** Read the shown page for a copy of it; null when that fails. */
+  readPage: () => Promise<BrowserPageCopy | null>
 }
 
 /** Among the file panel's lasting tabs after the findings (0). */
@@ -123,7 +125,8 @@ function useBrowserStream(threadId: string, isWanted: boolean, isStarted: boolea
     isStartDue.current = true
     session.current?.start()
   }, [])
-  return { connection, status, deviceSize, pages, canvasRef, sendInput, setControl, setViewport, start }
+  const readPage = useCallback(() => session.current?.readPage() ?? Promise.resolve(null), [])
+  return { connection, status, deviceSize, pages, canvasRef, sendInput, setControl, setViewport, start, readPage }
 }
 
 const selectIsRunning = (state: LiveThreadState) => state.summary?.status === "running"
@@ -131,8 +134,8 @@ const selectIsRunning = (state: LiveThreadState) => state.summary?.status === "r
 /** Who opened the browser tab, null while it is closed. */
 type Opener = "agent" | "user" | null
 
-/** What the user can do with the page the agent is on, given its address. */
-type PageButton = (agentPage: string) => ReactNode
+/** What the user can do with the page the agent is on, given its address and how to read its state. */
+export type PageButton = (agentPage: string, readPage: BrowserView["readPage"]) => ReactNode
 
 /** The open browser tab; connected while shown. */
 function OpenBrowserTab({ threadId, isActing, opener, onClose, pageButton }: { threadId: string; isActing: boolean; opener: Opener; onClose: () => void; pageButton?: PageButton }) {

@@ -17,7 +17,7 @@ import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
 import { PinnedPanel } from "@/features/editor/FilePanel"
 import { useEventListener } from "@/hooks/useEventListener"
 import type { BrowserPage, BrowserStatus, MouseButton } from "@/lib/client"
-import type { BrowserView, DeviceSize } from "./useThreadBrowser"
+import type { BrowserView, DeviceSize, PageButton } from "./useThreadBrowser"
 
 export const BROWSER_TAB_ID = "browser"
 /** The file panel's pinned tab after the factory (0) and /btw (1). */
@@ -29,8 +29,7 @@ const VIEWPORT_DEBOUNCE_MS = 250
 const MOUSE_BUTTONS: Record<number, MouseButton> = { 0: "left", 1: "middle", 2: "right" }
 export const PANEL_BUTTON_CLASS = "rounded-md px-2 py-0.5 text-xs text-ink-muted hover:bg-surface-elevated hover:text-ink disabled:opacity-40"
 
-/** `pageButton`: what the user can do with the page the agent is on, given its address. */
-type BrowserProps = { browser: BrowserView; onShownChange: (isShown: boolean) => void; pageButton?: (agentPage: string) => ReactNode }
+type BrowserProps = { browser: BrowserView; onShownChange: (isShown: boolean) => void; pageButton?: PageButton }
 
 /** The size of the element `ref` points at, kept current. */
 function useElementSize<T extends HTMLElement>(): [RefObject<T | null>, DeviceSize] {
@@ -90,7 +89,7 @@ function StatusBar({ browser, pageButton }: Pick<BrowserProps, "browser" | "page
           {connectionLabel ?? (status ? controlLabel(status) : null)}
           {activity && <span className="text-ink-subtle"> · {activity}</span>}
         </span>
-        {page && pageButton?.(page.url)}
+        {page && pageButton?.(page.url, browser.readPage)}
         <button type="button" className={PANEL_BUTTON_CLASS} disabled={!canControl} onClick={() => setControl(!status?.isHeldByYou)}>
           {status?.isHeldByYou ? "Release control" : "Take control"}
         </button>

@@ -21,12 +21,21 @@ export interface MarkdownProps {
   /** Hands an open block to `onContentChange` while it is typed, for a file others follow (Neovim); else once it is left. */
   savesWhileTyping?: boolean
   style?: CSSProperties
+  /** Free space around the text in px, seen as the same on every side. The host's scroller then needs none: a longer text runs to its edge. */
+  padding?: number
   /** Host folder relative image paths resolve against, the document's own. Without it they stay blocked. */
   imageDirectory?: string
   /** Opens local file links and inline-code paths in the shell instead of navigating. */
   fileLinks?: FileLinks
   /** Shows an outline beside a text with several headings; needs a free margin at its right. */
   outline?: boolean
+}
+
+/** The root's `style` with `padding`. Above and below, the space a line of text has over its letters is taken off, so all sides look alike. */
+export function paddedStyle(style: CSSProperties | undefined, padding: number | undefined): CSSProperties | undefined {
+  if (!padding) return style
+  // markdown.css places the block editor and the gutter by the variable
+  return { ...style, padding: `max(0px, ${padding}px - 0.4em) ${padding}px`, "--markdown-padding": `${padding}px` } as CSSProperties
 }
 
 let renderer: ComponentType<MarkdownProps> | null = null

@@ -4,7 +4,7 @@
 // - A row's session opens as a tab, which closes the window
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { CalendarClock, Loader2, Play, Plus, Trash2 } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
@@ -20,6 +20,7 @@ import { deleteScheduledTask, enableScheduledTask, fetchScheduledTasks, fetchTas
 import { dayAndTime, type ScheduledTask, type TaskRun } from "@/lib/domain/schedules"
 import { baseName } from "@/lib/paths"
 import { cn } from "@/lib/utils"
+import { OPEN_TASK_KEY } from "./ScheduleViewerContext"
 import { TaskForm } from "./TaskForm"
 
 const REFRESH_MS = 4_000
@@ -34,7 +35,8 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 export function ScheduleWindow({ onOpenItem, onClose }: { onOpenItem: (item: WorkspaceItem) => void; onClose: () => void }) {
   const [tasks, setTasks] = useState<ScheduledTask[] | null>(null)
   /** The open task's id, `NEW_TASK` for the empty form, null for the list. */
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(() => sessionStorage.getItem(OPEN_TASK_KEY) || null)
+  useEffect(() => sessionStorage.setItem(OPEN_TASK_KEY, openId ?? ""), [openId])
   /** Why the last change was refused, and why the list could not be read: the next good read clears only the latter. */
   const [error, setError] = useState<string | null>(null)
   const [readError, setReadError] = useState<string | null>(null)
@@ -79,7 +81,7 @@ export function ScheduleWindow({ onOpenItem, onClose }: { onOpenItem: (item: Wor
         ? <TaskList tasks={tasks} onOpen={(id) => { setError(null); setOpenId(id) }} onOpenThread={openThread} onChange={change} />
         : !readError && <Spinner label="Loading scheduled tasks" />)}
       {isFormOpen && (
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-6">
           <TaskForm key={openId} task={task} onSave={async (save) => { if (await change(save)) back() }} />
           {task && <Runs key={`runs-${task.id}`} task={task} onOpenThread={openThread} />}
         </div>
@@ -158,7 +160,7 @@ function Runs({ task, onOpenThread }: { task: ScheduledTask; onOpenThread: (thre
   if (!runs) return <Loader2 className="mt-6 h-3.5 w-3.5 animate-spin text-ink-faint" aria-label="Loading runs" />
   if (!runs.length) return null
   return (
-    <section aria-label="Runs" className="mt-6">
+    <section aria-label="Runs" className="mt-6 max-h-40 shrink-0 overflow-y-auto">
       <h3 className="text-[11px] text-ink-subtle">Runs</h3>
       <ul className="mt-1">
         {runs.map((run) => <li key={run.id}>

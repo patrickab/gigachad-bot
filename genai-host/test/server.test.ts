@@ -21,6 +21,7 @@ const TOKENS = { full: "full-token", gateway: "gateway-token" };
 const idleSessions: BrowserStreamSessions = {
   streamPort: () => new Promise(() => undefined),
   runningStreamPort: () => new Promise(() => undefined),
+  readPage: async () => ({ url: "about:blank", session: {} }),
   setViewport: async () => undefined,
   takeControl: () => undefined,
   releaseControl: () => undefined,

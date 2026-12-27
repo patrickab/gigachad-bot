@@ -27,6 +27,7 @@ Facts:
 
 - [`factory/preview_seed.py`](../factory/preview_seed.py.md)
 - [`src/backend/identity.py`](backend/identity.py.md)
+- [`src/backend/preview_gate.py`](backend/preview_gate.py.md)
 - [`src/backend/routes/chat.py`](backend/routes/chat.py.md)
 - [`src/backend/routes/pi.py`](backend/routes/pi.py.md)
 - [`src/backend/routes/workbench.py`](backend/routes/workbench.py.md)
@@ -71,10 +72,10 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`pi_agent_dir`](#interface-pi_agent_dir) | function | ×7 | ×9 | Pi's agent folder, `PI_CODING_AGENT_DIR` or `~/.pi/agent`, resolved on every call. | `src/config.py:28-30` |
 | [`state_dir`](#interface-state_dir) | function | ×7 | ×10 | Gigachad's state directory under `XDG_STATE_HOME`, resolved on every call. | `src/config.py:23-25` |
+| [`APP_ORIGINS`](#interface-APP_ORIGINS) | constant | ×3 | ×3 |  | `src/config.py:78` |
+| [`CORS_ORIGINS`](#interface-CORS_ORIGINS) | constant | ×3 | ×7 |  | `src/config.py:20` |
 | [`is_preview`](#interface-is_preview) | function | ×3 | ×5 | Whether this backend runs in a preview, beside the instance that owns the real state. | `src/config.py:64-66` |
 | [`memory_store_root`](#interface-memory_store_root) | function | ×3 | ×3 | The memory store's folder, `MEMORY_STORE_ROOT` or `~/.pi/memory_store`, resolved on every call. | `src/config.py:33-35` |
-| [`APP_ORIGINS`](#interface-APP_ORIGINS) | constant | ×2 | ×2 |  | `src/config.py:78` |
-| [`CORS_ORIGINS`](#interface-CORS_ORIGINS) | constant | ×2 | ×6 |  | `src/config.py:20` |
 | [`DOCUMENTS`](#interface-DOCUMENTS) | constant | ×2 | ×3 |  | `src/config.py:13` |
 | [`OLLAMA_BASE_URL`](#interface-OLLAMA_BASE_URL) | constant | ×2 | ×4 |  | `src/config.py:95` |
 | [`is_development`](#interface-is_development) | function | ×2 | ×2 | Whether this process runs as a local development checkout. | `src/config.py:43-45` |
@@ -111,6 +112,22 @@ def state_dir() -> Path
 
 Gigachad's state directory under `XDG_STATE_HOME`, resolved on every call.
 
+<a id="interface-APP_ORIGINS"></a>
+
+**`APP_ORIGINS`** · `src/config.py:78` · constant · ×3 files · ×3 uses
+
+```python
+APP_ORIGINS
+```
+
+<a id="interface-CORS_ORIGINS"></a>
+
+**`CORS_ORIGINS`** · `src/config.py:20` · constant · ×3 files · ×7 uses
+
+```python
+CORS_ORIGINS
+```
+
 <a id="interface-is_preview"></a>
 
 **`is_preview`** · `src/config.py:64-66` · function · ×3 files · ×5 uses
@@ -130,22 +147,6 @@ def memory_store_root() -> Path
 ```
 
 The memory store's folder, `MEMORY_STORE_ROOT` or `~/.pi/memory_store`, resolved on every call.
-
-<a id="interface-APP_ORIGINS"></a>
-
-**`APP_ORIGINS`** · `src/config.py:78` · constant · ×2 files · ×2 uses
-
-```python
-APP_ORIGINS
-```
-
-<a id="interface-CORS_ORIGINS"></a>
-
-**`CORS_ORIGINS`** · `src/config.py:20` · constant · ×2 files · ×6 uses
-
-```python
-CORS_ORIGINS
-```
 
 <a id="interface-DOCUMENTS"></a>
 

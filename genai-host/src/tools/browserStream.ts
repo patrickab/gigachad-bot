@@ -16,6 +16,8 @@
  * further frame and the panel keeps the last one; the agent acting, a control change, a resize or the client's
  * `gigachad.resume` (its viewer is back, the last frame may be outdated) lets it go on. While a human holds control the
  * stream never pauses.
+ * `gigachad.read_page` is answered with `gigachad.page` `{page: {url, session}}`, the shown page's address and
+ * `sessionStorage`, for a copy of it in the client's own preview; `page` is null when it cannot be read.
  * Client messages sent before the upstream opened wait for it. A failed start closes the client with 1011, the
  * upstream closing later (idle shutdown, crash) with 1012.
  */
@@ -37,6 +39,7 @@ export type BrowserStreamSessions = {
   setViewport(session: SessionId, width: number, height: number): Promise<void>;
   takeControl(session: SessionId, holderId: string): void;
   releaseControl(session: SessionId, holderId: string): void;
+  readPage(session: SessionId): Promise<{ url: string; session: Record<string, string> }>;
   viewerOpened(session: SessionId): void;
   viewerClosed(session: SessionId): void;
   control(session: SessionId): BrowserControl;
@@ -179,6 +182,15 @@ export function createBrowserStream(sessions: BrowserStreamSessions, { quietMs =
     });
   }
 
+  async function sendPage(ws: BrowserSocket): Promise<void> {
+    const { session } = ws.data.browserStream;
+    const page = await sessions.readPage(session).catch((error: unknown) => {
+      console.error(`genai-host: page of session ${session} not read: ${error instanceof Error ? error.message : String(error)}`);
+      return null;
+    });
+    if (!ws.data.browserStream.isClosed) ws.send(JSON.stringify({ type: "gigachad.page", page }));
+  }
+
   function forwardUpstream(stream: BrowserStreamSocketData["browserStream"], message: string, isInput: boolean): void {
     if (stream.upstream?.readyState === WebSocket.OPEN) stream.upstream.send(message);
     else stream.pending.push({ message, isInput });
@@ -230,6 +242,10 @@ export function createBrowserStream(sessions: BrowserStreamSessions, { quietMs =
         if (parsed.type === "gigachad.viewport") {
           resizePage(stream.session, parsed.width, parsed.height);
           wake(stream);
+          return;
+        }
+        if (parsed.type === "gigachad.read_page") {
+          void sendPage(ws);
           return;
         }
         if (parsed.type === "gigachad.resume") {
