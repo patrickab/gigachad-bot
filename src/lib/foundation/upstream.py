@@ -1,7 +1,7 @@
 """Shared HTTP plumbing of the server-to-server adapters (the factory engine, C4, the Jupyter Server).
 
 - Each adapter owns its URL, headers and contract models, this module owns the request, the error mapping and the validation
-- `AnswerModel` is the base of the models generated from another service's schemas (contract generated-models)
+- `AnswerModel` and `ContractModel` are the bases of the models generated from another service's schemas (contract generated-models)
 - Failures are one of three exceptions the routes map to HTTP: unreachable 503, unknown shape 502, refusal passed through
 """
 
@@ -21,6 +21,7 @@ HOP_BY_HOP_HEADERS = frozenset(
     {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade"}
 )
 TIMEOUT_SECONDS = 10.0
+MAX_NAMED_FAULTS = 3
 _CLIENTS: list["UpstreamClient"] = []
 
 
@@ -50,6 +51,12 @@ class AnswerModel(BaseModel):
         validate_by_alias=True,
         extra="ignore",
     )
+
+
+class ContractModel(BaseModel):
+    """A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields."""
+
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="ignore", frozen=True)
 
 
 @cache
@@ -95,13 +102,16 @@ def _adapter[Result](result: type[Result]) -> TypeAdapter[Result]:
 
 
 def validate_answer[Result](result: type[Result], content: bytes, *, label: str, path: str) -> Result:
-    """The JSON *content* of *label*'s answer to *path* as *result*, `UpstreamContractError` naming the first bad field otherwise."""
+    """The JSON *content* of *label*'s answer to *path* as *result*, `UpstreamContractError` naming the first bad fields otherwise."""
     try:
         return _adapter(result).validate_json(content)
     except ValidationError as exc:
-        first = exc.errors()[0]
-        field = ".".join(str(part) for part in first["loc"]) or "<root>"
-        raise UpstreamContractError(f"{label} {path}: field `{field}` {first['msg'].lower()}") from exc
+        # More than one: a union reports the fault of every member, and the member that was meant need not come first.
+        faults = [
+            f"field `{'.'.join(str(part) for part in error['loc']) or '<root>'}` {error['msg'].lower()}"
+            for error in exc.errors()[:MAX_NAMED_FAULTS]
+        ]
+        raise UpstreamContractError(f"{label} {path}: {'; '.join(faults)}") from exc
 
 
 class UpstreamClient:

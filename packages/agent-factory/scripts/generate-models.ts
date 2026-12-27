@@ -30,6 +30,13 @@ const PYTHON_MODULES: PythonModule[] = [
     baseClass: "AnswerModel",
     writes: "attribute names",
   },
+  {
+    output: "src/lib/model_access/generated_models.py",
+    holds: "What genai-host answers",
+    sources: ["genai-host/src/answer-schemas.ts"],
+    baseClass: "ContractModel",
+    writes: "source names",
+  },
 ];
 const PUBLISHED_TYPES_SOURCE = "packages/agent-factory/src/answer-schemas.ts";
 const PUBLISHED_TYPES_OUTPUT = "packages/agent-factory/src/generated-answers.ts";

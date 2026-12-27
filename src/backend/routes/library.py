@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from backend.http_plumbing import http_errors
 from backend.identity import host_access_only
 from lib.model_access import genai_host
-from lib.model_access.genai_host import StoreItemDetail, StoreItemPage
+from lib.model_access.generated_models import StoreItemDetail, StoreItemPage
 
 _CLIENT_CLOSED_REQUEST = 499
 

@@ -48,9 +48,14 @@ from pydantic import Field, JsonValue, TypeAdapter, ValidationError
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed, ConnectionClosedError, InvalidStatus, WebSocketException
 
-from lib.foundation.upstream import TIMEOUT_SECONDS, UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
+from lib.foundation.upstream import (
+    TIMEOUT_SECONDS,
+    ContractModel,
+    UpstreamContractError,
+    UpstreamRequestFailed,
+    UpstreamUnavailable,
+)
 from lib.model_access import genai_host
-from lib.model_access.genai_host import ContractModel
 from lib.threads.thread_configs import AgentRef, Deviations, ThreadAgent
 
 log = logging.getLogger(__name__)

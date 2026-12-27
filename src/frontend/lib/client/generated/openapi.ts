@@ -6031,8 +6031,6 @@ export interface components {
             ok: true;
             /** Id */
             id?: string | null;
-        } & {
-            [key: string]: unknown;
         };
         /** EditFailed */
         EditFailed: {
@@ -6045,15 +6043,11 @@ export interface components {
             code: string;
             /** Message */
             message: string;
-        } & {
-            [key: string]: unknown;
         };
         /** EditResults */
         EditResults: {
             /** Results */
             results: (components["schemas"]["EditApplied"] | components["schemas"]["EditFailed"])[];
-        } & {
-            [key: string]: unknown;
         };
         /** EnabledBody */
         EnabledBody: {
@@ -6376,7 +6370,7 @@ export interface components {
         };
         /**
          * FindingSection
-         * @description `refs` holds every finding of the section in order; `findings` is None for a collapsed one nobody asked for.
+         * @description `refs` holds every finding of the section in order; `findings` is null for a collapsed one nobody asked for.
          */
         FindingSection: {
             /** Refs */
@@ -8264,8 +8258,8 @@ export interface components {
             /** Message */
             message: string;
             /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
+             * Type
+             * @constant
              */
             type: "select";
             /** Options */
@@ -8373,7 +8367,7 @@ export interface components {
              */
             state: "running" | "done" | "failed" | "cancelled";
             /** Question */
-            question: (components["schemas"]["TypedQuestion"] | components["schemas"]["SelectQuestion"]) | null;
+            question: components["schemas"]["TypedQuestion"] | components["schemas"]["SelectQuestion"] | null;
             page: components["schemas"]["SignInPage"] | null;
             deviceCode: components["schemas"]["DeviceCode"] | null;
             /** Progress */
@@ -9125,10 +9119,10 @@ export interface components {
             path: string;
             /** Descriptor */
             descriptor: string;
+            /** Pinned */
+            pinned: boolean;
             /** Facts */
             facts: components["schemas"]["TopicFact"][];
-        } & {
-            [key: string]: unknown;
         };
         /** TopicFact */
         TopicFact: {
@@ -9142,8 +9136,6 @@ export interface components {
             by: string;
             /** Why */
             why: string;
-        } & {
-            [key: string]: unknown;
         };
         /** TopicNode */
         TopicNode: {
@@ -9153,10 +9145,10 @@ export interface components {
             descriptor: string;
             /** Factcount */
             factCount: number;
+            /** Pinned */
+            pinned: boolean;
             /** Children */
             children: components["schemas"]["TopicNode"][];
-        } & {
-            [key: string]: unknown;
         };
         /** TypedQuestion */
         TypedQuestion: {
@@ -9165,10 +9157,10 @@ export interface components {
             /** Message */
             message: string;
             /**
-             * @description discriminator enum property added by openapi-typescript
+             * Type
              * @enum {string}
              */
-            type: "pasted_address" | "secret" | "text";
+            type: "text" | "secret" | "pasted_address";
             /** Placeholder */
             placeholder?: string | null;
         };
@@ -9655,11 +9647,7 @@ export interface components {
         };
         /**
          * ZettelkastenEntry
-         * @description A note of the zettelkasten as its list shows it.
-         *
-         *     - `name` is its file name without `.md`, `folder` "" while it is unsorted
-         *     - `links` are the names its text links to, existing notes or not; `created` is a date, "" when unknown
-         *     - `length` counts the characters of its text without the header
+         * @description A note as the list shows it: `name` is its file name without `.md`, `folder` "" while it is unsorted.
          */
         ZettelkastenEntry: {
             /** Name */
