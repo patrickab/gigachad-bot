@@ -27,9 +27,9 @@ function AppSidebar() {
   </aside>
 }
 
-function View({ name, isInFront }: { name: string; isInFront: boolean }) {
+function View({ name, isInFront, onClose }: { name: string; isInFront: boolean; onClose?: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
-  const claim = useSidebarTakeover(ref, isInFront)
+  const claim = useSidebarTakeover(ref, isInFront, onClose)
   const [count, setCount] = useState(0)
   const content = <button onClick={() => setCount(count + 1)}>{name} {count}</button>
   return <div ref={ref}>
@@ -68,6 +68,19 @@ describe("SidebarTakeover", () => {
     app.rerender(<App front="first" />)
     expect(screen.getByTestId("sidebar")).toHaveTextContent("first 1")
     expect(screen.getByTestId("sidebar")).not.toHaveTextContent("second")
+  })
+
+  it("closes a closable view when the sidebar is shut on its content, not on the navigation", () => {
+    const onClose = vi.fn()
+    render(<SidebarProvider><AppSidebar /><View name="diff" isInFront onClose={onClose} /></SidebarProvider>)
+    fireEvent.click(screen.getByRole("button", { name: "Back to navigation" }))
+    fireEvent.click(screen.getByText("toggle"))
+    expect(isCollapsed()).toBe(true)
+    expect(onClose).not.toHaveBeenCalled()
+
+    act(() => sidebarTakeover.get()!.show({ isOpen: true, isCovering: true }))
+    fireEvent.click(screen.getByRole("button", { name: "Close sidebar" }))
+    expect(onClose).toHaveBeenCalledOnce()
   })
 
   it("leads back to the navigation and to the view again", () => {

@@ -1,7 +1,7 @@
 /**
  * The tasks namespace: every `tasks.*` action over the task's steps (`task-steps.ts`, `wave/wave-task-steps.ts`), the
  * change of a wave's task (`wave-update.ts`) and the supervisor's completion signal `tasks.wait` (`wave-wait.ts`).
- * - `tasks.retry`, `tasks.cancel` and `tasks.message` name their task by `id`, or by `wave` and its `key` or `id` (`namedTaskId`)
+ * - `tasks.get`, `tasks.diff`, `tasks.retry`, `tasks.cancel` and `tasks.message` name their task by `id`, or by `wave` and its `key` or `id` (`namedTaskId`)
  * - `tasks.message` to a wave's pending task waits in its coder's pool until it starts (`queueMessage`)
  * - `tasks.message` and `tasks.retry`'s message are said by the call's speaker (`speakerOf`)
  * - `tasks.start` checks its params here; `startLoneTask` checks its models and target and launches it
@@ -13,7 +13,7 @@
  */
 import { arr, bool, int, oneOf, opt, str } from "harness-bridge/schema";
 import { action, ID, namespace, primaryOf, REPO, TAG, TAG_FILTER, tagParam, TASK_REVIEW, WAIT_TIMEOUT_MS } from "./action.ts";
-import { TASK_ROLES, THINKING_LEVELS, TIERS } from "../answers.ts";
+import { TASK_ROLES, THINKING_LEVELS, TIERS, type TaskView } from "../answers.ts";
 import { decision, proofCard, taskCard, taskState, waveCard, waveState, workspaceCard } from "../views/cards.ts";
 import { card } from "../base/card.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
@@ -24,7 +24,9 @@ import { currentFactoryRoot, taskFactoryRoot } from "../base/release-roots.ts";
 import { settingsSchema, TASK_TIERS, WAVE_TIERS } from "../base/settings.ts";
 import { isFinal } from "../task/state.ts";
 import { TASK_BODY_PROPERTIES } from "../task/task-shape.ts";
+import { ANSWER_MAX_BYTES, diffPage, textPage } from "../task/diff-pages.ts";
 import { taskDiff } from "../task/task-steps.ts";
+import { briefText, messageBlocks, type MessageBlock } from "../detail-text.ts";
 import { currentTasks, taskTimeline, tasksIn } from "../task/task-views.ts";
 import { fromParam } from "../plan/brainstorm.ts";
 import {
@@ -42,6 +44,7 @@ import {
   startLoneTask,
 } from "../wave/wave-task-steps.ts";
 import { FactoryError, nonEmpty, plural, short } from "../base/util.ts";
+import { waveDetail } from "../views/wave-answers.ts";
 import { findWave, listReadableWaves } from "../wave/wave-store.ts";
 import { updateTask } from "../wave/wave-update.ts";
 import { listedTasks, taskView } from "../wave/wave-views.ts";
@@ -66,6 +69,70 @@ const TASK_BY_KEY = {
   wave: opt(str({ description: "With key, or with id: the task of that wave whose key or id it is" })),
   key: opt(str({ description: "A task's key in its wave" })),
 };
+
+const TASK_ID = opt(ID);
+
+/** The parts of a task `tasks.get` reads besides its card. */
+const TASK_PARTS = ["brief", "messages", "checks", "files"] as const;
+type TaskPart = (typeof TASK_PARTS)[number];
+/** What `tasks.get` answers with `part`: its text, short enough for one tool answer. */
+type TaskPartText = { id: string; part: TaskPart; text: string };
+
+/** The newest of `blocks` that one answer holds, oldest first; what is left out or cut is named with the round that reads it. */
+function newestBlocks(blocks: readonly MessageBlock[]): string {
+  if (blocks.length === 0) return "none";
+  const kept: string[] = [];
+  let left = ANSWER_MAX_BYTES - 500;
+  for (const { text } of blocks.toReversed()) {
+    const size = Buffer.byteLength(text) + 10;
+    if (size > left) break;
+    kept.unshift(text);
+    left -= size;
+  }
+  const older = blocks.slice(0, blocks.length - kept.length);
+  // The newest alone is too long: its round answers it whole, in pages
+  if (kept.length === 0) return `The newest is too long for this answer: read round ${older.at(-1)!.round} with \`round\``;
+  const rounds = [...new Set(older.map((block) => block.round))];
+  const leftOut = older.length === 0 ? [] : [`[${older.length} older left out, of ${plural(rounds.length, "round")} ${rounds.join(", ")}: read one with \`round\`]`];
+  return [...leftOut, ...kept].join(BLOCK_GAP);
+}
+
+const BLOCK_GAP = "\n\n---\n\n";
+const roundBlocks = (blocks: readonly MessageBlock[], round: number): string =>
+  blocks.filter((block) => block.round === round).map((block) => block.text).join(BLOCK_GAP) || `none in round ${round}`;
+
+async function taskPart(id: string, part: TaskPart, { round, page }: { round?: number; page?: number }): Promise<TaskPartText> {
+  const paged = (text: string) => textPage(text, page, "page");
+  const found = await findTaskOrPending(id);
+  if (isPending(found)) {
+    if (part !== "brief") throw new FactoryError("refused", `task ${short(found.id)} (${found.key}) has not started, so it has only its brief`);
+    const pending = (await waveDetail(found.wave)).wave.tasks.find((task) => task.key === found.key);
+    return { id: found.id, part, text: paged(pending?.request ?? "") };
+  }
+  if (part === "files") return { id: found.id, part, text: paged(filesText((await taskDiff(found)).files)) };
+  const { entries } = await taskTimeline(found, 0);
+  if (part === "brief") return { id: found.id, part, text: paged(briefText(entries)) };
+  const isCheck = (block: MessageBlock) => block.kind === "gate" || block.kind === "review";
+  const blocks = messageBlocks(entries, found.role ?? "coder").filter((block) => isCheck(block) === (part === "checks"));
+  if (round !== undefined) return { id: found.id, part, text: paged(roundBlocks(blocks, round)) };
+  if (page !== undefined) throw new FactoryError("invalid", `tasks.get: \`page\` of ${part} needs \`round\``);
+  return { id: found.id, part, text: newestBlocks(blocks) };
+}
+
+/** The most files `tasks.diff` lists: more would pass what one tool answer holds. */
+const DIFF_FILES_SHOWN = 100;
+
+type FileCount = { path: string; added: number; removed: number };
+
+function countsText(files: readonly FileCount[]): string {
+  const sum = (key: "added" | "removed") => files.reduce((total, file) => total + file[key], 0);
+  return `${plural(files.length, "file")}  +${sum("added")} -${sum("removed")}`;
+}
+
+function filesText(files: readonly FileCount[]): string {
+  if (files.length === 0) return "no changes";
+  return [countsText(files), ...files.map((file) => `+${file.added} -${file.removed}  ${file.path}`)].join("\n");
+}
 
 export const TASKS = namespace({
   name: "tasks",
@@ -101,11 +168,25 @@ export const TASKS = namespace({
     }),
     "tasks.get": action({
       summary: "Show one task",
-      help: ["- Answers the task's TaskView: state, round, the agents (tier, model, thinking) each round ran with, their contexts.get handles (contextHandles), the actions it takes now", "- Refused (not_found) for an unknown or ambiguous id"].join("\n"),
-      params: { id: ID },
+      help: ["- Answers the task's TaskView: state, round, the agents (tier, model, thinking) each round ran with, their contexts.get handles (contextHandles), the actions it takes now", "- Name the task by `id`, or by `wave` and its `key`", "- part: answers {id, part, text} instead: brief (its request, also before it started), messages (said to and by its agent), checks (failed gates and rejecting reviews), files (changed files with line counts; tasks.diff reads the code)", "- round: only that round's messages or checks; without it the newest that fit, naming the rounds left out", "- page: a long part comes in pages, its last line names those left", "- Refused (not_found) for an unknown or ambiguous id"].join("\n"),
+      params: {
+        id: TASK_ID,
+        ...TASK_BY_KEY,
+        part: opt(oneOf(TASK_PARTS, { description: "Read this part of the task instead of its summary" })),
+        round: opt(int({ minimum: 1, description: "Only this round's messages or checks" })),
+        page: opt(int({ minimum: 1, description: "Which page of a long part; default 1" })),
+      },
       mutates: false,
-      run: async (params) => taskView(await findTask(params.id)),
-      view: (result) => taskCard(result, `task ${short(result.id)}`),
+      run: async (params): Promise<TaskView | TaskPartText> => {
+        const id = await namedTaskId(params, "tasks.get");
+        return params.part === undefined ? taskView(await findTask(id)) : taskPart(id, params.part, params);
+      },
+      view: (result) => {
+        if ("part" in result) return card("action", "quiet", `${result.part} of task ${short(result.id)}`, { text: result.text });
+        const built = taskCard(result, `task ${short(result.id)}`);
+        const rows = built.rows ?? [];
+        return { ...built, rows: [...rows.slice(0, -1), { label: "more", text: `part: ${TASK_PARTS.join(" | ")}` }, ...rows.slice(-1)] };
+      },
     }),
     "tasks.timeline": action({
       summary: "Read a task's session as entries",
@@ -115,16 +196,28 @@ export const TASKS = namespace({
       run: async (params) => taskTimeline(await findTask(params.id), params.since ?? 0),
     }),
     "tasks.diff": action({
-      summary: "Diff a task's branch against where it branched off its target",
-      help: ["- Answers {base: the commit the diff starts at, diff: the patch, files: {path, added, removed}[]}", "- A task stacked on unmerged predecessors is compared with its stack commit: their changes are not in its diff", "- Refused when the task has not started yet or its branch does not exist"].join("\n"),
-      params: { id: ID },
+      summary: "List the files a task changed, or read their code with paths or part",
+      help: ["- Answers {base: the commit the diff starts at, diff: the patch, paths, files: {path, added, removed}[]}; an agent reads the file list, with paths or part one part of the patch", "- Name the task by `id`, or by `wave` and its `key`", "- A merged task: its merge commit. Any other: its worktree with uncommitted work, without one its branch", "- A task stacked on unmerged predecessors is compared with its stack commit: their changes are not in its diff", "- Refused when the task has not started yet or its branch does not exist"].join("\n"),
+      params: {
+        id: TASK_ID,
+        ...TASK_BY_KEY,
+        paths: opt(arr(str(), { description: "Read the patch of only these files or directories" })),
+        part: opt(int({ minimum: 1, description: "Read this part of the patch; a long one has several" })),
+      },
       mutates: false,
-      run: async (params) => taskDiff(await findTask(params.id)),
-      view: (result) => {
+      run: async (params) => {
+        const { paths, part } = params;
+        const diff = await taskDiff(await findTask(await namedTaskId(params, "tasks.diff")));
+        const page = paths === undefined && part === undefined ? undefined : diffPage({ paths: diff.paths, patch: diff.diff }, { paths, part });
+        return page === undefined ? diff : { ...diff, page };
+      },
+      view: (result: Awaited<ReturnType<typeof taskDiff>> & { page?: string }) => {
         if (result.files.length === 0) return card("action", "quiet", "no changes");
-        const added = result.files.reduce((sum, file) => sum + file.added, 0);
-        const removed = result.files.reduce((sum, file) => sum + file.removed, 0);
-        return card("action", "quiet", `${plural(result.files.length, "file")}  +${added} -${removed}`, { rows: result.files.map((file) => ({ label: `+${file.added} -${file.removed}`, text: file.path })) });
+        if (result.page !== undefined) return card("action", "quiet", "diff", { text: result.page });
+        const shown = result.files.slice(0, DIFF_FILES_SHOWN);
+        const left = result.files.length - shown.length;
+        const more = left === 0 ? [] : [{ label: "more", text: `${plural(left, "file")}: tasks.get with part: files lists all` }];
+        return card("action", "quiet", countsText(result.files), { rows: [...shown.map((file) => ({ label: `+${file.added} -${file.removed}`, text: file.path })), ...more] });
       },
     }),
     "tasks.start": action({

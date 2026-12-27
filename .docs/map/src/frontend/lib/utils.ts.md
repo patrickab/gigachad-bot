@@ -292,12 +292,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×144 | ×401 |  | `src/frontend/lib/utils.ts:8-10` |
+| [`cn`](#interface-cn) | function | ×144 | ×402 |  | `src/frontend/lib/utils.ts:8-10` |
 | [`errorMessage`](#interface-errorMessage) | function | ×64 | ×92 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:34-36` |
 | [`describeError`](#interface-describeError) | function | ×52 | ×65 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:29-31` |
 | [`isRecord`](#interface-isRecord) | function | ×18 | ×57 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:80-82` |
 | [`isModKey`](#interface-isModKey) | function | ×17 | ×17 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:46-48` |
-| [`isEditableTarget`](#interface-isEditableTarget) | function | ×8 | ×8 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:39-43` |
+| [`isEditableTarget`](#interface-isEditableTarget) | function | ×9 | ×9 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:39-43` |
 | [`isTerminalKeyEvent`](#interface-isTerminalKeyEvent) | function | ×7 | ×7 | True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. | `src/frontend/lib/utils.ts:24-26` |
 | [`compactElapsed`](#interface-compactElapsed) | function | ×4 | ×5 | Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d". | `src/frontend/lib/utils.ts:56-62` |
 | [`blobToDataUrl`](#interface-blobToDataUrl) | function | ×3 | ×3 | Read `blob` as a `data:` URL. | `src/frontend/lib/utils.ts:85-92` |
@@ -309,7 +309,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×144 files · ×401 uses
+**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×144 files · ×402 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -357,7 +357,7 @@ True when Ctrl or Cmd is held, the platform-neutral shortcut modifier.
 
 <a id="interface-isEditableTarget"></a>
 
-**`isEditableTarget`** · `src/frontend/lib/utils.ts:39-43` · function · ×8 files · ×8 uses
+**`isEditableTarget`** · `src/frontend/lib/utils.ts:39-43` · function · ×9 files · ×9 uses
 
 ```ts
 export function isEditableTarget(target: EventTarget | null, { includeSelect = false }: { includeSelect?: boolean } = {}): boolean

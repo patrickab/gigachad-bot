@@ -73,6 +73,27 @@ describe("ConversationColumn window", () => {
   })
 })
 
+describe("ConversationColumn when a new turn arrives", () => {
+  const isOpen = (index: number) => screen.queryByText(`Prompt ${index}`, { selector: "p" }) !== null
+
+  it("keeps the view and the open card of a reader away from the end", () => {
+    const { container, rerender } = render(<Column turns={turnsOf(3)} />)
+    const scroller = container.firstElementChild as HTMLElement
+    scroller.scrollTop = 0
+    fireEvent.scroll(scroller)
+    rerender(<Column turns={turnsOf(4)} />)
+    expect(isOpen(2)).toBe(true)
+    expect(scroller.scrollTop).toBe(0)
+  })
+
+  it("collapses the card before it for a reader at the end", () => {
+    const { rerender } = render(<Column turns={turnsOf(3)} />)
+    rerender(<Column turns={turnsOf(4)} />)
+    expect(isOpen(2)).toBe(false)
+    expect(isOpen(3)).toBe(true)
+  })
+})
+
 describe("ConversationColumn with turns not loaded yet", () => {
   // jsdom has none, and a reveal scrolls to its turn
   beforeEach(() => { Element.prototype.scrollIntoView = vi.fn() })

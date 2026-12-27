@@ -54,7 +54,7 @@
 | [`AskProps`](passages/Passages.tsx.md#interface-AskProps) | interface | ×6 | ×7 | What an ask surface draws at the passage, `AskCard` with its own way to an answer. | `src/frontend/components/content/passages/Passages.tsx:34` |
 | [`Passages`](passages/Passages.tsx.md#interface-Passages) | function | ×6 | ×6 |  | `src/frontend/components/content/passages/Passages.tsx:68-183` |
 | [`CommentTray`](passages/CommentTray.tsx.md#interface-CommentTray) | function | ×4 | ×4 |  | `src/frontend/components/content/passages/CommentTray.tsx:15-53` |
-| [`commentsFor`](passages/commentStore.ts.md#interface-commentsFor) | function | ×4 | ×5 |  | `src/frontend/components/content/passages/commentStore.ts:32-39` |
+| [`commentsFor`](passages/commentStore.ts.md#interface-commentsFor) | function | ×4 | ×6 |  | `src/frontend/components/content/passages/commentStore.ts:32-39` |
 | [`ReadPassage`](passages/Passages.tsx.md#interface-ReadPassage) | interface | ×3 | ×3 | What a surface knows about a selected range. | `src/frontend/components/content/passages/Passages.tsx:23-29` |
 | [`commentsMessage`](passages/passage.ts.md#interface-commentsMessage) | function | ×3 | ×3 | `comments` as one message to an agent. | `src/frontend/components/content/passages/passage.ts:162-169` |
 | [`useSendComments`](passages/useSendComments.ts.md#interface-useSendComments) | function | ×3 | ×3 | `prepare` runs first, e.g. to save the text the lines count in; `submit` answers whether the agent has the message. | `src/frontend/components/content/passages/useSendComments.ts:10-31` |
@@ -112,7 +112,7 @@ export function CommentTray({ recipient, onSend, isSending = false, className }:
 })
 ```
 
-**`commentsFor`** · `src/frontend/components/content/passages/commentStore.ts:32-39` · function · ×4 files · ×5 uses
+**`commentsFor`** · `src/frontend/components/content/passages/commentStore.ts:32-39` · function · ×4 files · ×6 uses
 
 ```ts
 export function commentsFor(recipient: string): readonly PassageComment[]

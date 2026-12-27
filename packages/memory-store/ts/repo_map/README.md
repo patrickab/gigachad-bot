@@ -454,7 +454,7 @@ The contract `repo-map-map-views` (memory-store `run/contract/repo-map-map-views
 - Text renderers, pure, compact markdown to embed and never parse:
   - `renderRepositoryIndex`: nested bullets like the module map, each line a name, its state marker (`?` unexplored, `!` stale; a file's note markers) and its summary; a file's entry line in parentheses
   - `renderMapViews`: one block per entry separated by a blank line, showing what its detail holds; a full file view renders as `renderNote`, a full directory view with its overview's version, author, time and stale reasons, without import information (`importsFrom`, `importedBy`, counts; agents ask ast-grep, the data keeps the fields); an unknown entry is one line naming the path as unknown
-    - A view with interfaces adds a heading and one line per row, `<location>  <name>  <kind>  <signature on one line>  <description>`, columns aligned by spaces; a view without renders as it did without them
+    - A view with interfaces adds a heading and one line per row, `<location>  <name>  <kind>  <signature on one line>  <description>`, not aligned (padding was up to 40 % of a long view); a view without renders as it did without them
     - Location, here and on rendered pages: `<path>:<start>-<end>` when the row spans lines, `<path>:<start>` on one line, `<path>` without line
 
 ```ts

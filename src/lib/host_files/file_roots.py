@@ -11,8 +11,8 @@ are not filtered, only validated against the roots. A root that is a git clone a
 
 Root files are used as **live references**: attaching one to a chat stores its path, never a copy. Edits through the
 app replace the actual file whole (``atomic_write``) and keep its CRLF line endings. All paths handed to the UI are
-absolute, and every read/write is validated to live under one of the roots. Logins with host access also reach their
-home directory outside the roots, except credential stores (``host_access``).
+absolute, and every read/write is validated to live under one of the roots. Logins with host access also reach the
+rest of the file system, except credential stores and system runtime folders (``host_access``).
 """
 
 from __future__ import annotations
@@ -118,11 +118,13 @@ class FileRoots:
         """Mount the primary checkout (`main_checkout`) of each git repository holding one of *folders*, return the new mounts.
 
         - Several folders of one repository, its worktrees included, share one mount; a mounted checkout stays as it is
-        - A folder outside every git work tree, or a checkout host access cannot read, is never mounted
+        - A folder outside every git work tree, or a checkout outside the home directory or in a credential store, is never mounted
         - A checkout the user unmounted stays so until `add_root` mounts it
         """
         checkouts = {remembered_main_checkout(Path(folder)) for folder in set(folders)}
-        mountable = {checkout.resolve() for checkout in checkouts if checkout is not None and host_readable(checkout.resolve())}
+        home = Path.home().resolve()
+        resolved = {checkout.resolve() for checkout in checkouts if checkout is not None}
+        mountable = {checkout for checkout in resolved if checkout.is_relative_to(home) and host_readable(checkout)}
         missing = sorted(mountable - set(self._roots))
         if not missing:
             return []
@@ -175,13 +177,13 @@ class FileRoots:
         return max(holding, key=lambda root: len(root.parts))
 
     def ceiling_of(self, path: Path) -> Path:
-        """`root_of` *path*, else the home folder when only host access reaches it
-        (host access is limited to home), else ValueError."""
+        """`root_of` *path*, else the home directory or the file system's root when only host access reaches it, else ValueError."""
         try:
             return self.root_of(str(path))
         except ValueError:
-            self._root_for(str(path))
-            return Path.home()
+            target = self._root_for(str(path))
+            home = Path.home()
+            return home if target.is_relative_to(home.resolve()) else Path(target.anchor)
 
     def notebook_directory(self, notebook: Path) -> Path:
         """Where the kernel and the chat of *notebook* run: the root or worktree holding it (`root_of`), so repo-relative

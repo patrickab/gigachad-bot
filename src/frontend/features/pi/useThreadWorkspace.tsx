@@ -2,7 +2,8 @@
 // - `controls` (./ThreadWorkspaceControls) go into the composer's leading row after the repo label, `panel` into `ThreadView`'s
 //   `aside`; both read the thread's shared workspace state and show nothing without a workspace
 // - Diff opens the `Diff` tab and reads the workspace's diff again (`readThreadWorkspaceDiff`: its worktree, uncommitted changes
-//   included, against where its branch left the target); closing the tab or the workspace ending drops it
+//   included, against where its branch left the target); closing the tab, shutting the sidebar on its
+//   changed files or the workspace ending drops it
 // - Review comments on the diff go to the thread as one message: steering a running turn, else as a new prompt
 "use client"
 
@@ -60,7 +61,7 @@ function WorkspaceDiffTab({ threadId, revision, onRefresh, onClose }: { threadId
         </div>
         <ErrorText className="px-3 py-1">{error || review.sendError}</ErrorText>
         <div className="min-h-0 flex-1">
-          <LazyBranchDiff files={files} root={workspace.branch} review={review} />
+          <LazyBranchDiff files={files} root={workspace.branch} review={review} onClose={onClose} />
         </div>
       </div>
     </PinnedPanel>

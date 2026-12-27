@@ -35,7 +35,7 @@ Except for the agent browser's stream, each one supplies how to open its connect
 | [`pacedRuns.ts`](streams/pacedRuns.ts.md)           | Paces a repeated read that change notices trigger: never two at once, and a rest between them. |
 | [`pluginLive.ts`](streams/pluginLive.ts.md)         | Tells an open plugin page when its data or its files changed, and keeps the plugin's server running. |
 | [`threadBrowser.ts`](streams/threadBrowser.ts.md)   | Streams the web browser an agent uses as live images and sends the user's mouse and keyboard input to it. |
-| [`threadSocket.ts`](streams/threadSocket.ts.md)     | The page's one WebSocket for agent threads, carrying live events of every open thread and list changes. |
+| [`threadSocket.ts`](streams/threadSocket.ts.md)     | The page's one WebSocket for agent threads, carrying live events of every open thread and change signals. |
 
 ## Imports from
 

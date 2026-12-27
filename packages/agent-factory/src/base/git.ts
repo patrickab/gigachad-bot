@@ -427,9 +427,9 @@ export interface TaskDiff {
 /** The tree `tree` (`snapshotTree`: untracked files included) against `base`. `LOCKFILES` go last in the patch. */
 export async function treeDiff(exec: Exec, root: string, base: string, tree: string): Promise<TaskDiff> {
   const paths = await diffPaths(exec, root, base, tree);
-  // Fixed prefixes and no external diff tool: the patch must not depend on the user's git config.
+  // Fixed prefixes, plain non-ASCII paths and no external diff tool: the patch must not depend on the user's git config.
   const patchOf = async (pathspecs: string[]) => {
-    const argv = ["git", "diff", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", base, tree, "--", ...pathspecs];
+    const argv = ["git", "-c", "core.quotePath=false", "diff", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", base, tree, "--", ...pathspecs];
     const result = await exec(argv, { cwd: root, maxStdoutChars: PATCH_KEEP_CHARS });
     if (result.exitCode !== 0 || result.killed) throw new Error(`git diff: ${outputTail(result.output)}`);
     return result.stdout;
