@@ -24,6 +24,7 @@ from lib.previews.preview_runtime import PreviewError
 from lib.previews.workspace_preview import WorkspacePreview
 from lib.threads import engine, thread_sends, thread_workspaces, workspace_follow_up_store, workspace_follow_ups
 from lib.threads.thread_configs import ThreadConfigs
+from lib.threads.thread_owners import ThreadOwners
 from lib.threads.thread_ui_parts import ThreadUiParts
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.git import git
@@ -153,6 +154,8 @@ class FakeEngine:
         self.is_outdated = False
         self.on_move: "Callable[[str], None]" = lambda _thread_id: None
         self.send_failure: Exception | None = None
+        self.delete_refusal: Exception | None = None
+        self.deleted: list[str] = []
         self.cwd_by_thread: dict[str, str] = {}
         self.reading: set[str] = set()
 
@@ -239,8 +242,12 @@ class FakeEngine:
     async def set_archived(self, thread_id, archived) -> None:
         pass
 
+    async def require_deletable(self, thread_id) -> None:
+        if self.delete_refusal is not None:
+            raise self.delete_refusal
+
     async def delete_thread(self, thread_id) -> None:
-        pass
+        self.deleted.append(thread_id)
 
 
 class FakePreview:
@@ -307,6 +314,7 @@ def fake_engine(monkeypatch) -> FakeEngine:
         "command",
         "set_model",
         "set_archived",
+        "require_deletable",
         "delete_thread",
     ):
         monkeypatch.setattr(engine, name, getattr(fake, name))
@@ -1529,6 +1537,21 @@ def test_archive_and_delete_are_refused_while_a_fork_works_in_the_workspace(
     assert (refused.status_code, released_while_working, interrupted_while_working) == (409, False, [])
     assert "an untitled session" in refused.json()["detail"]
     assert client.request(method, f"/api/threads/{thread_id}{path}", json=body).status_code == 204
+
+
+def test_a_delete_the_engine_would_refuse_changes_nothing(client, folders, fake_engine, factory, pool, user):
+    thread_id = _start(client, folders)
+    side_question_id = client.post(f"/api/threads/{thread_id}/side-questions").json()["threadId"]
+    fake_engine.running_threads = {thread_id}
+    message = "the session is open in a terminal Pi"
+    fake_engine.delete_refusal = engine.EngineRejected(409, message, "conflict")
+
+    refused = client.delete(f"/api/threads/{thread_id}")
+
+    assert (refused.status_code, refused.json()["detail"]) == (409, message)
+    assert "workspaces.release" not in factory.actions()
+    assert (fake_engine.interrupted, fake_engine.deleted) == ([], [])
+    assert ThreadOwners(pool, user).side_questions(thread_id) == [side_question_id]
 
 
 @pytest.mark.parametrize(("method", "path", "body"), [("POST", "/archive", {"archived": True}), ("DELETE", "", None)])

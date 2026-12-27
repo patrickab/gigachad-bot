@@ -11,7 +11,7 @@
 - Only the start in a workspace undoes something: a thread that does not start there releases the workspace opened for it.
   Every other step that fails leaves what the steps before it made
 - Side questions are owned but in no list or search (`ThreadOwners.listed`). Deleting a thread deletes them first, so a
-  failure on the way leaves the thread to delete again
+  failure on the way leaves the thread to delete again. The engine is asked before any of it whether it would refuse
 - Lists and search leave out import originals their import shows (`lib.threads.thread_imports`)
 - Knows nothing of HTTP and announces nothing: callers check ownership, map the errors and announce. Errors are those of the
   engine, of `lib.factory_client.factory_cli` and `thread_workspaces.SessionsAtWork` and `WorkspaceEnded`
@@ -193,16 +193,30 @@ async def set_archived(pool: ConnectionPool, imports: ThreadImports, thread_id: 
 async def delete(pool: ConnectionPool, owners: ThreadOwners, imports: ThreadImports, thread_id: str) -> None:
     """Delete the thread and its side questions.
 
+    - A deletion the engine would refuse changes nothing
     - Forgetting the owner drops an import's record too; a read-only import has no engine thread to delete
     - Deleting the thread a workspace was opened for ends its turn and releases the workspace first; a refused release, as
       while a fork or side question works in it, fails the delete
     """
+    imported = await asyncio.to_thread(imports.by_thread, thread_id)
+    has_engine_thread = imported is None or not imported.is_read_only
+    if has_engine_thread:
+        await _require_deletable(thread_id)
     await thread_workspaces.release_opened(pool, thread_id)
     await _delete_side_questions(owners, thread_id)
-    imported = await asyncio.to_thread(imports.by_thread, thread_id)
-    if imported is None or not imported.is_read_only:
+    if has_engine_thread:
         await engine.delete_thread(thread_id)
     await asyncio.to_thread(owners.forget, thread_id)
+
+
+async def _require_deletable(thread_id: str) -> None:
+    """Raise the engine's refusal to delete the thread before anything of it is removed.
+
+    A thread the engine lost passes, so that its workspace is still released; so does any thread while the engine is too
+    old to be asked.
+    """
+    with suppress(engine.ThreadNotFound, engine.EngineOutdated):
+        await engine.require_deletable(thread_id)
 
 
 async def _delete_side_questions(owners: ThreadOwners, thread_id: str) -> None:
