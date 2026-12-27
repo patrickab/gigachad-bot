@@ -31,8 +31,10 @@ def write_record(area: str, name: str, *, end_ms: float = 0, process: str = "bac
         file.write(json.dumps(record | fields) + "\n")
 
 
-def served(area: str, start_ms: float, end_ms: float, *, process: str = "backend", ms: float | None = None) -> ServerRecord:
-    return ServerRecord(area, f"{process}-1-abcd.jsonl", end_ms, end_ms - start_ms if ms is None else ms)
+def served(
+    area: str, start_ms: float, end_ms: float, *, process: str = "backend", ms: float | None = None, name: str = ""
+) -> ServerRecord:
+    return ServerRecord(area, f"{process}-1-abcd.jsonl", end_ms, end_ms - start_ms if ms is None else ms, name)
 
 
 def total_of(split: WaitSplit) -> float:
@@ -85,6 +87,24 @@ SPLITS = {
     "the browser tells no request time": (
         (1000, None, [served("http.request", 0, 300)]),
         WaitSplit(page=700, network=None, backend=300, engine=0, model=0),
+    ),
+    "a process woken behind the answer": (
+        (1000, 200, [
+            served("http.request", 0, 100),
+            served("engine.call", 80, 900, process="genai-host", name="commands"),
+            served("pi.call", 90, 890, process="pi-service", name="commands"),
+            served("session", 90, 500, process="pi-service", name="process_spawn"),
+            served("session", 500, 880, process="pi-service", name="agent_ready"),
+        ]),
+        WaitSplit(page=800, network=100, backend=100, engine=0, model=0),
+    ),
+    "a commands call a request waited for": (
+        (1000, 200, [
+            served("http.request", 0, 150),
+            served("engine.call", 20, 120, process="genai-host", name="commands"),
+            served("pi.call", 30, 110, process="pi-service", name="commands"),
+        ]),
+        WaitSplit(page=800, network=50, backend=50, engine=100, model=0),
     ),
     "no request at all": ((80, 0, []), WaitSplit(page=80, network=0, backend=0, engine=0, model=0)),
 }

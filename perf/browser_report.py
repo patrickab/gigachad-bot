@@ -5,6 +5,8 @@
 - Provides the report as text, and to the default report the table of the longest waits
 - The split of a wait compares no clock of a browser with one of the server. It uses durations the browser measured, and
   intervals of server records among each other: all of them come from the clock of this one machine
+- Work that wakes a thread's agent process (`commands` calls, the start steps of the Pi service) also runs behind an answer,
+  under the trace of the interaction, without anyone waiting for it. It takes a share only when it lies within a request
 """
 
 from collections import Counter
@@ -46,6 +48,10 @@ INPUT_ROWS = 5
 SCRIPTS_PER_SURFACE = 2
 
 HTTP_AREA = "http.request"
+ENGINE_CALL_AREAS = ("engine.call", "pi.call")
+PROCESS_START_STEPS = ("process_spawn", "agent_ready")
+# Records tell their end to the ms only, so work inside a request can seem to begin or end just outside it.
+RECORD_PRECISION_MS = 1
 SOCKET_AREA = "browser.socket"
 CAUSES = ("user", "background", "unmarked")
 PARTS = ("page", "network", "backend", "engine", "model")
@@ -60,6 +66,7 @@ class ServerRecord(NamedTuple):
     source: str
     end_ms: float
     ms: float
+    name: str = ""
 
 
 @dataclass(frozen=True)
@@ -194,7 +201,7 @@ def _server_records_by_trace(server_records: pl.LazyFrame, traces: list[str]) ->
     end_ms = pl.col("at").dt.epoch("ms").cast(pl.Float64)
     found = server_records.filter(is_of_server & is_single_time & pl.col("trace").is_in(traces))
     records_by_trace: dict[str, list[ServerRecord]] = {}
-    for trace, *fields in found.select("trace", "area", "source", end_ms, "ms").collect().iter_rows():
+    for trace, *fields in found.select("trace", "area", "source", end_ms, "ms", "name").collect().iter_rows():
         records_by_trace.setdefault(trace, []).append(ServerRecord(*fields))
     return records_by_trace
 
@@ -204,17 +211,35 @@ def _part_of(record: ServerRecord) -> str:
     if record.area.startswith("model."):
         return "model"
     is_engine_step = record.area == "session" and record.source.startswith("pi-service-")
-    return "engine" if is_engine_step or record.area in ("engine.call", "pi.call") else "backend"
+    return "engine" if is_engine_step or record.area in ENGINE_CALL_AREAS else "backend"
+
+
+def _wakes_process(record: ServerRecord) -> bool:
+    is_commands_call = record.area in ENGINE_CALL_AREAS and record.name == "commands"
+    is_process_start_step = record.area == "session" and record.name in PROCESS_START_STEPS
+    return is_commands_call or is_process_start_step
+
+
+def _is_within(span: _Span, requests: Sequence[_Span]) -> bool:
+    return any(
+        request.start - RECORD_PRECISION_MS <= span.start and span.end <= request.end + RECORD_PRECISION_MS
+        for request in requests
+    )
 
 
 def _spans(server_records: Sequence[ServerRecord]) -> list[_Span]:
-    """Place the records on the server's clock."""
+    """Place the records on the server's clock, without the work no request waited for."""
     spans = []
     for record in server_records:
         is_request = record.area == HTTP_AREA
         start = _request_start(record, server_records) if is_request else record.end_ms - record.ms
         spans.append(_Span(start, record.end_ms, _part_of(record), is_request))
-    return spans
+    requests = [span for span in spans if span.is_request]
+    return [
+        span
+        for record, span in zip(server_records, spans, strict=True)
+        if not _wakes_process(record) or _is_within(span, requests)
+    ]
 
 
 def _request_start(request: ServerRecord, server_records: Sequence[ServerRecord]) -> float:
