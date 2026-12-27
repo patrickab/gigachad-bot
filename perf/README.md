@@ -192,6 +192,17 @@ slowest = (
 - Against a preview, `session_start` shows no start with a spare (previews keep none) and `open_session` needs `--thread`
 - The records carry the commit of the measured checkout, so `perf.report --area bench --against-commit <commit>` compares two
 
+One benchmark is a vitest file and records nothing: what a frame batch of streamed events costs the browser's main thread in a long agent session. From `src/frontend`, no backend needed:
+
+```bash
+NODE_ENV=production npx vitest bench --run features/pi/__tests__/streaming.bench.tsx
+```
+
+- It prints p50 and p95 ms per batch, text deltas and tool updates apart, in total and for the reducer (`applyThreadEvents`) alone, for a short, a long and two special long transcripts
+- `long minus short` is what the transcript's length costs: the most an optimization of it could save
+- An upper bound of the script time, to compare commits and not to read the absolute cost: the app's build applies the React Compiler, vitest does not. It runs in Node on jsdom, so the browser's layout and paint are missing
+- Other work on the machine can more than double the figures: compare the medians of several runs at a similar, low load average, which the output shows
+
 ## Add a measurement
 
 `area` is namespaced, `name` comes from a fixed set. The rules of [What is recorded](#what-is-recorded) hold.
