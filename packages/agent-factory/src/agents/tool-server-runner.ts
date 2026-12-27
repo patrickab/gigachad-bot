@@ -26,7 +26,8 @@
  *   exits, logging why
  * - Serves the control protocol of `tool-server.ts` on `server.sock`: issue (the server picked by the grant's role),
  *   bind (a supervisor grant also writes the session's supervisor binding), revoke a grant, bound or not (the binding goes
- *   with the session's last supervisor token), revoke a session (on both servers, dropping its binding), wake (the
+ *   with the session's last supervisor token), revoke a session (on both servers, dropping its grants and binding; a
+ *   bind of it still under way is refused), wake (the
  *   agents' server's threads), messages (the message host). Which token a grant id names is known to the process that
  *   issued it only
  * - A supervisor is known by gigachad's id of its thread (`session`: tokens, binding file, agent calls); every engine
@@ -209,7 +210,7 @@ const serverOf = (role: string) => (role === SUPERVISOR_ROLE ? supervisorServer 
 
 /** Grants issued and not yet bound or revoked, by their id in the control protocol. */
 const grants = new Map<string, { role: string; grant: ToolGrant }>();
-/** Grants a bind was asked for and not yet revoked by id; `binding` settles with that bind. */
+/** Grants a bind was asked for and not yet revoked, by id or with their session; `binding` settles with that bind. */
 const boundGrants = new Map<string, { role: string; grant: ToolGrant; session: SessionId; binding: Promise<void> }>();
 
 const bindSupervisor = async (grant: ToolGrant, session: SessionId, engineSession: SessionId): Promise<void> => {
@@ -258,6 +259,9 @@ async function answer(request: ControlRequest): Promise<ControlAnswer> {
   }
   if (request.op === "revoke") {
     const session = request.session as SessionId;
+    const idsOfSession = [...boundGrants].filter(([, bound]) => bound.session === session).map(([id]) => id);
+    await Promise.all(idsOfSession.map(revokeIssuedGrant));
+    // Also drops the tokens an earlier tool server bound, which have no id here.
     await Promise.all(servers.map(({ kit }) => kit.revoke(session)));
     await rm(supervisorBindingPath(session), { force: true });
     return done;
