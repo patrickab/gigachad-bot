@@ -116,6 +116,18 @@ def test_figures_are_compared_with_earlier_ones(capsys, arguments) -> None:
     assert changes == {"route": 3 if is_total_compared else 2, "new": 0}
 
 
+def test_bytes_are_compared_per_event(capsys) -> None:
+    write_records(DAY_BEFORE, "page", [None], area="bench.bundle_size", bytes=1_000)
+    write_records(DAY, "page", [None] * 3, area="bench.bundle_size", bytes=2_000, commit="bbbbbbbbbbbb")
+
+    [[page]] = printed_tables(capsys, "--against-commit", "aaaaaaa")
+    summaries = store.scan_summary(DAY_BEFORE, DAY).collect()
+    steps = follow.follow_figure(summaries, "bytes-per-event", by_week=False, end=DAY)
+
+    assert "+100%" in page
+    assert [(step.period.value, step.jump_commits) for step in steps] == [(1_000, None), (2_000, ["bbbbbbbbbbbb"])]
+
+
 def test_routes_show_their_share_of_not_modified_answers(capsys) -> None:
     write_records(DAY, "route", [10] * 3)
     write_records(DAY, "route", [1], outcome="not_modified")

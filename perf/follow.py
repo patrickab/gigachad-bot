@@ -4,6 +4,7 @@
 - Provides one line per day or week as text, with the formats of `perf/report.py`
 - A summary holds one percentile per day, instance and commit. Several of them are averaged, weighted by their count:
   close to the real percentile, not equal to it
+- `count`, `bytes` and `total` are sums over a period; `bytes-per-event` does not grow with how often something happened
 """
 
 import argparse
@@ -32,6 +33,7 @@ JUMP_FACTOR = 1.3
 MAX_COMMITS_NAMED = 3
 
 PERCENTILES = ("p50", "p95", "p99")
+SUMS = ("count", "bytes", "total")
 FORMATS: dict[str, Callable[[float | None], str]] = {
     "p50": format_ms,
     "p95": format_ms,
@@ -39,6 +41,7 @@ FORMATS: dict[str, Callable[[float | None], str]] = {
     "count": format_count,
     "bytes": format_bytes,
     "total": format_ms,
+    "bytes-per-event": format_bytes,
 }
 
 
@@ -119,7 +122,9 @@ def _periods_of(summaries: pl.DataFrame, figure: str, *, by_week: bool, end: dat
 
 
 def _figure_of(summaries: pl.DataFrame, figure: str) -> float | None:
-    if figure not in PERCENTILES:
+    if figure == "bytes-per-event":
+        return _sum_of(summaries, "bytes") / _sum_of(summaries, "count") or None
+    if figure in SUMS:
         # A summary holds 0 where no record had a value.
         return _sum_of(summaries, "total_ms" if figure == "total" else figure) or None
     timed_summaries = summaries.drop_nulls(figure)
@@ -135,8 +140,10 @@ def _is_jump(previous: Period, period: Period, figure: str) -> bool:
     """Tell a real jump from too few events, and for a sum from a period only partly covered."""
     if figure in PERCENTILES:
         is_comparable = min(previous.events, period.events) >= MIN_EVENTS_FOR_PERCENTILES
-    else:
+    elif figure in SUMS:
         is_comparable = previous.is_complete and period.is_complete
+    else:
+        is_comparable = True
     return is_comparable and _jump_direction(previous.value, period.value) != 0
 
 
@@ -153,11 +160,11 @@ def _commits_behind_jump(previous: Period, period: Period, first_starts: dict[st
     """Return the new commits that explain the jump, sorted.
 
     - A sum depends on how long a commit ran: every commit first seen in the period counts
-    - A percentile: the commits whose own one jumped the same way against the other commits before. One first seen in the
-      previous period counts too, as it may have arrived there so late that the effect shows only now
+    - A percentile or bytes per event: the commits whose own one jumped the same way against the other commits before.
+      One first seen in the previous period counts too, as it may have arrived there so late that the effect shows only now
     """
     commits = period.summaries["commit"].unique().sort().to_list()
-    if figure not in PERCENTILES:
+    if figure in SUMS:
         return [commit for commit in commits if first_starts[commit] == period.start]
 
     direction = _jump_direction(previous.value, period.value)
