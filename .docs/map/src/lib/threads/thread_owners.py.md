@@ -40,6 +40,7 @@ Facts:
 - [`src/backend/thread_feed.py`](../../backend/thread_feed.py.md)
 - [`src/lib/threads/decision_asks.py`](decision_asks.py.md)
 - [`src/lib/threads/factory_sessions.py`](factory_sessions.py.md)
+- [`src/lib/threads/scheduled_tasks.py`](scheduled_tasks.py.md)
 - [`src/lib/threads/spare_threads.py`](spare_threads.py.md)
 - [`src/lib/threads/thread_configs.py`](thread_configs.py.md)
 - [`src/lib/threads/thread_imports.py`](thread_imports.py.md)
@@ -54,8 +55,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadOwners`](#interface-ThreadOwners) | class | ×11 | ×29 | One user's view of thread ownership. | `src/lib/threads/thread_owners.py:121-291` |
-| [`ThreadNotOwned`](#interface-ThreadNotOwned) | class | ×10 | ×13 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:87-88` |
+| [`ThreadOwners`](#interface-ThreadOwners) | class | ×12 | ×30 | One user's view of thread ownership. | `src/lib/threads/thread_owners.py:121-291` |
+| [`ThreadNotOwned`](#interface-ThreadNotOwned) | class | ×11 | ×15 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:87-88` |
 | [`announce_change`](#interface-announce_change) | function | ×1 | ×1 | Tell every worker of the thread's new or changed entry in the lists once *connection*'s transaction commits. | `src/lib/threads/thread_owners.py:91-93` |
 | [`created_thread_ids`](#interface-created_thread_ids) | function | ×1 | ×1 | The ids in the record; empty when there is none yet, `OSError` when it exists but cannot be read. | `src/lib/threads/thread_owners.py:68-73` |
 | [`thread_changes`](#interface-thread_changes) | function | ×1 | ×1 | Listen on one dedicated connection; yields the ids `announce_change` was given, of every user, on any worker. | `src/lib/threads/thread_owners.py:97-100` |
@@ -67,7 +68,7 @@ Facts:
 
 <a id="interface-ThreadOwners"></a>
 
-**`ThreadOwners`** · `src/lib/threads/thread_owners.py:121-291` · class · ×11 files · ×29 uses
+**`ThreadOwners`** · `src/lib/threads/thread_owners.py:121-291` · class · ×12 files · ×30 uses
 
 ```python
 class ThreadOwners
@@ -77,7 +78,7 @@ One user's view of thread ownership.
 
 <a id="interface-ThreadNotOwned"></a>
 
-**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:87-88` · class · ×10 files · ×13 uses
+**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:87-88` · class · ×11 files · ×15 uses
 
 ```python
 class ThreadNotOwned(LookupError)

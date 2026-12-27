@@ -126,6 +126,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 - [`src/frontend/features/pi/findings/`](features/pi/findings.md)
 - [`src/frontend/features/plugins/`](features/plugins.md)
 - [`src/frontend/features/projects/`](features/projects.md)
+- [`src/frontend/features/schedules/`](features/schedules.md)
 - [`src/frontend/features/settings/`](features/settings.md)
 - [`src/frontend/features/sharing/`](features/sharing.md)
 - [`src/frontend/features/sign-in/`](features/sign-in.md)
@@ -139,10 +140,10 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](lib/utils.ts.md#interface-cn) | function | ×146 | ×419 |  | `src/frontend/lib/utils.ts:8-10` |
+| [`cn`](lib/utils.ts.md#interface-cn) | function | ×147 | ×422 |  | `src/frontend/lib/utils.ts:8-10` |
 | [`errorMessage`](lib/utils.ts.md#interface-errorMessage) | function | ×63 | ×90 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:34-36` |
 | [`describeError`](lib/utils.ts.md#interface-describeError) | function | ×53 | ×67 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:29-31` |
-| [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×44 | ×72 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
+| [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×46 | ×74 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
 | [`cancelInteraction`](lib/perf/interactions.ts.md#interface-cancelInteraction) | re-export | ×35 | ×61 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:17` |
 | [`cancelInteraction`](lib/perf/interactions.ts.md#interface-cancelInteraction) | function | ×35 | ×61 | Drop a running `name`, e.g. of a picker closed before its preview came. | `src/frontend/lib/perf/interactions.ts:153-155` |
 | [`interactionPainted`](lib/perf/interactions.ts.md#interface-interactionPainted) | re-export | ×26 | ×43 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:17` |
@@ -191,13 +192,14 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`useDeviceSetting`](lib/settings/deviceSettings.ts.md#interface-useDeviceSetting) | function | ×9 | ×13 | One device setting's value and its setter, in sync across components and tabs. | `src/frontend/lib/settings/deviceSettings.ts:112-116` |
 | [`FACTORY_VIEWS`](lib/client/state/factoryViews.ts.md#interface-FACTORY_VIEWS) | re-export | ×8 | ×14 | from src/frontend/lib/client/state/factoryViews.ts | `src/frontend/lib/client/index.ts:24` |
 | [`FACTORY_VIEWS`](lib/client/state/factoryViews.ts.md#interface-FACTORY_VIEWS) | constant | ×8 | ×14 |  | `src/frontend/lib/client/state/factoryViews.ts:43-75` |
+| [`ModelRef`](lib/domain/threads.ts.md#interface-ModelRef) | type | ×8 | ×19 | The model a thread runs: harness, model id and thinking level. | `src/frontend/lib/domain/threads.ts:92` |
 | [`ProjectDocument`](lib/domain/projects.ts.md#interface-ProjectDocument) | type | ×8 | ×17 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:13-16` |
 | [`ProjectListItem`](lib/domain/projects.ts.md#interface-ProjectListItem) | type | ×8 | ×15 | A listed project; `file_names` holds the display names it gives its files, by path (a file shown under its own name has… | `src/frontend/lib/domain/projects.ts:28` |
 | [`ThreadSummary`](lib/domain/threads.ts.md#interface-ThreadSummary) | re-export | ×8 | ×14 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:31` |
 | [`WorkGraph`](lib/factory-answers/answers.ts.md#interface-WorkGraph) | type | ×8 | ×14 |  | `src/frontend/lib/factory-answers/answers.ts:684` |
 | [`isDiskPath`](lib/paths.ts.md#interface-isDiskPath) | constant | ×8 | ×12 | Disk paths are absolute, a stored key like `project/notes.md` is not and gets its change events from the sync feed. | `src/frontend/lib/paths.ts:61` |
 | [`EdgeStyle`](lib/domain/edgeRouting.ts.md#interface-EdgeStyle) | type | ×7 | ×9 | How connections are drawn: a preference of the window or canvas hosting the graph. | `src/frontend/lib/domain/edgeRouting.ts:15` |
-| [`ModelRef`](lib/domain/threads.ts.md#interface-ModelRef) | type | ×7 | ×17 | The model a thread runs: harness, model id and thinking level. | `src/frontend/lib/domain/threads.ts:92` |
+| [`ModelRef`](lib/domain/threads.ts.md#interface-ModelRef) | re-export | ×7 | ×17 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:31` |
 | [`ModelsResponse`](lib/domain/types.ts.md#interface-ModelsResponse) | type | ×7 | ×15 |  | `src/frontend/lib/domain/types.ts:172` |
 | [`TakenBackMessage`](lib/domain/threads.ts.md#interface-TakenBackMessage) | re-export | ×7 | ×8 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:31` |
 | [`TakenBackMessage`](lib/domain/threads.ts.md#interface-TakenBackMessage) | type | ×7 | ×8 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:89` |
@@ -213,7 +215,6 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`writeRootFile`](lib/client/api/fileroots.ts.md#interface-writeRootFile) | function | ×7 | ×7 | Write a mounted file. | `src/frontend/lib/client/api/fileroots.ts:77-80` |
 | [`writeRootFile`](lib/client/api/fileroots.ts.md#interface-writeRootFile) | re-export | ×7 | ×7 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`FileTreeNode`](lib/domain/files.ts.md#interface-FileTreeNode) | type | ×6 | ×20 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:14` |
-| [`ModelRef`](lib/domain/threads.ts.md#interface-ModelRef) | re-export | ×6 | ×15 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:31` |
 | [`OutgoingImage`](lib/domain/threads.ts.md#interface-OutgoingImage) | re-export | ×6 | ×10 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:31` |
 | [`OutgoingImage`](lib/domain/threads.ts.md#interface-OutgoingImage) | type | ×6 | ×10 | An image the user attaches to a message, its bytes base64-encoded. | `src/frontend/lib/domain/threads.ts:264` |
 | [`PATH_COLLATOR`](lib/paths.ts.md#interface-PATH_COLLATOR) | constant | ×6 | ×7 | Natural, case-insensitive order for paths and file names ("file2" before "file10"). | `src/frontend/lib/paths.ts:64` |
@@ -256,12 +257,14 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`fetchBytes`](lib/client/http/bytes.ts.md#interface-fetchBytes) | function | ×5 | ×5 | The bytes behind `url`; rejects with `ApiError` on a non-2xx. | `src/frontend/lib/client/http/bytes.ts:13-15` |
 | [`fetchBytes`](lib/client/http/bytes.ts.md#interface-fetchBytes) | re-export | ×5 | ×5 | from src/frontend/lib/client/http/bytes.ts | `src/frontend/lib/client/index.ts:7` |
 | [`isTurnInProgress`](lib/domain/threads.ts.md#interface-isTurnInProgress) | constant | ×5 | ×6 | A turn that waits for an answer still runs: the user can stop it, steer it or queue a follow-up. | `src/frontend/lib/domain/threads.ts:129` |
+| [`modelRefFor`](lib/domain/threads.ts.md#interface-modelRefFor) | function | ×5 | ×7 | `model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without… | `src/frontend/lib/domain/threads.ts:316-319` |
 | [`onFileMove`](lib/client/state/fileEvents.ts.md#interface-onFileMove) | re-export | ×5 | ×6 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:25` |
 | [`onFileMove`](lib/client/state/fileEvents.ts.md#interface-onFileMove) | function | ×5 | ×6 | Call `listener` for every file moved by this device (`announceFileMove`) or by another one (a `moved_to` change event).… | `src/frontend/lib/client/state/fileEvents.ts:24-33` |
 | [`parseHistoryFile`](lib/domain/historyFile.ts.md#interface-parseHistoryFile) | function | ×5 | ×7 | Split `slug/filename` (project chat) into parts. A bare filename has no slug. | `src/frontend/lib/domain/historyFile.ts:2-8` |
 | [`pointsBounds`](lib/drawing.ts.md#interface-pointsBounds) | function | ×5 | ×5 | Bounding box of `[x, y, ...]` points, or null when there are none. | `src/frontend/lib/drawing.ts:118-127` |
 | [`projectsResource`](lib/client/state/resources.ts.md#interface-projectsResource) | re-export | ×5 | ×8 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
 | [`projectsResource`](lib/client/state/resources.ts.md#interface-projectsResource) | constant | ×5 | ×8 | The projects, kept current by `watchDocumentLists`. | `src/frontend/lib/client/state/resources.ts:119` |
+| [`selectableHarnesses`](lib/domain/threads.ts.md#interface-selectableHarnesses) | function | ×5 | ×6 | Harnesses a thread may start on or switch to: bare, available, with models. | `src/frontend/lib/domain/threads.ts:336-338` |
 | [`setUserSetting`](lib/settings/userSettings.ts.md#interface-setUserSetting) | function | ×5 | ×5 | Changes one setting for the user: shown at once, stored on the server; a failed store reloads the server's value. | `src/frontend/lib/settings/userSettings.ts:167-180` |
 | [`strokePath`](lib/drawing.ts.md#interface-strokePath) | function | ×5 | ×7 | Outline path of a committed stroke, cached per stroke object. | `src/frontend/lib/drawing.ts:89-96` |
 | [`threadWorkspaceResource`](lib/client/state/threadWorkspace.ts.md#interface-threadWorkspaceResource) | re-export | ×5 | ×11 | from src/frontend/lib/client/state/threadWorkspace.ts | `src/frontend/lib/client/index.ts:33` |
@@ -309,7 +312,6 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`mediaSource`](lib/client/api/uploads.ts.md#interface-mediaSource) | function | ×4 | ×7 | The source to show an attachment from: the uploaded file while this page has it, else `url`. | `src/frontend/lib/client/api/uploads.ts:60-63` |
 | [`mediaSource`](lib/client/api/uploads.ts.md#interface-mediaSource) | re-export | ×4 | ×7 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`modelGroups`](lib/models.ts.md#interface-modelGroups) | function | ×4 | ×6 | The served models, one group per provider (Pi's split by Pi provider) in the saved tab order, sorted by display name,… | `src/frontend/lib/models.ts:75-84` |
-| [`modelRefFor`](lib/domain/threads.ts.md#interface-modelRefFor) | function | ×4 | ×6 | `model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without… | `src/frontend/lib/domain/threads.ts:316-319` |
 | [`modelsResource`](lib/client/state/resources.ts.md#interface-modelsResource) | re-export | ×4 | ×5 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
 | [`modelsResource`](lib/client/state/resources.ts.md#interface-modelsResource) | constant | ×4 | ×5 |  | `src/frontend/lib/client/state/resources.ts:70` |
 | [`notesResource`](lib/client/state/resources.ts.md#interface-notesResource) | re-export | ×4 | ×5 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
@@ -323,7 +325,6 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`rootTreeKey`](lib/client/state/resources.ts.md#interface-rootTreeKey) | constant | ×4 | ×6 | The key of `rootTreeResource`; the same folders in another order are the same key. | `src/frontend/lib/client/state/resources.ts:139-140` |
 | [`rootTreeResource`](lib/client/state/resources.ts.md#interface-rootTreeResource) | re-export | ×4 | ×6 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
 | [`rootTreeResource`](lib/client/state/resources.ts.md#interface-rootTreeResource) | constant | ×4 | ×6 | The file mounts' tree by `rootTreeKey`. A folder without `children` is not listed yet: its key names it once it is… | `src/frontend/lib/client/state/resources.ts:143` |
-| [`selectableHarnesses`](lib/domain/threads.ts.md#interface-selectableHarnesses) | function | ×4 | ×5 | Harnesses a thread may start on or switch to: bare, available, with models. | `src/frontend/lib/domain/threads.ts:336-338` |
 | [`splitHighlights`](lib/drawing.ts.md#interface-splitHighlights) | function | ×4 | ×4 | Strokes split into the translucent highlight layer and the pen ink drawn over it. | `src/frontend/lib/drawing.ts:38-40` |
 | [`syncCursorReady`](lib/client/streams/changes.ts.md#interface-syncCursorReady) | re-export | ×4 | ×4 | from src/frontend/lib/client/streams/changes.ts | `src/frontend/lib/client/index.ts:14` |
 | [`syncCursorReady`](lib/client/streams/changes.ts.md#interface-syncCursorReady) | function | ×4 | ×4 | Resolve once the change feed knows the head it starts from, opening the feed if needed. | `src/frontend/lib/client/streams/changes.ts:109-115` |
@@ -470,6 +471,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`HostChoice`](lib/client/api/system.ts.md#interface-HostChoice) | re-export | ×2 | ×3 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`IDLE_SESSION_STATUS`](lib/client/state/sessionRows.ts.md#interface-IDLE_SESSION_STATUS) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:29` |
 | [`IDLE_SESSION_STATUS`](lib/client/state/sessionRows.ts.md#interface-IDLE_SESSION_STATUS) | constant | ×2 | ×2 |  | `src/frontend/lib/client/state/sessionRows.ts:70` |
+| [`INHERITED_MODEL`](lib/domain/threads.ts.md#interface-INHERITED_MODEL) | constant | ×2 | ×2 | The model id a harness lists for "its own pick" (Pi's default): names no model, so it is never offered or chosen by… | `src/frontend/lib/domain/threads.ts:325` |
 | [`KernelSpecInfo`](lib/domain/jupyter.ts.md#interface-KernelSpecInfo) | type | ×2 | ×2 | One kernel environment the backend offers for a notebook; `needs_ipykernel`: starting a kernel in it installs ipykernel… | `src/frontend/lib/domain/jupyter.ts:8` |
 | [`KernelSpecs`](lib/domain/jupyter.ts.md#interface-KernelSpecs) | type | ×2 | ×5 | `default`: the spec a notebook opens with when it names none. | `src/frontend/lib/domain/jupyter.ts:11` |
 | [`LatexIssue`](lib/domain/latex.ts.md#interface-LatexIssue) | type | ×2 | ×2 | A TeX error: `file` (absolute) and `line` are null when the log names none. | `src/frontend/lib/domain/latex.ts:12` |
@@ -502,6 +504,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`Routes`](lib/domain/edgeRouting.ts.md#interface-Routes) | type | ×2 | ×6 | Routes by connection id; a connection that cannot be routed is missing. | `src/frontend/lib/domain/edgeRouting.ts:57` |
 | [`SHELL_UI_PART_TOOL`](lib/domain/threads.ts.md#interface-SHELL_UI_PART_TOOL) | constant | ×2 | ×2 | The tool name of the UI-only part a thread's `!`/`!!` run records. | `src/frontend/lib/domain/threads.ts:362` |
 | [`SKILL_CALL`](lib/domain/threads.ts.md#interface-SKILL_CALL) | constant | ×2 | ×2 | A text opening with a skill call, `$&lt;name>`; whether a skill has that name is for the library or the session to say. | `src/frontend/lib/domain/threads.ts:249` |
+| [`ScheduledTask`](lib/domain/schedules.ts.md#interface-ScheduledTask) | type | ×2 | ×5 |  | `src/frontend/lib/domain/schedules.ts:7` |
 | [`SendMode`](lib/domain/threads.ts.md#interface-SendMode) | re-export | ×2 | ×2 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:31` |
 | [`SendMode`](lib/domain/threads.ts.md#interface-SendMode) | type | ×2 | ×2 | `prompt` starts a turn, `steer` lands in the running one, `followUp` waits for it to end. | `src/frontend/lib/domain/threads.ts:261` |
 | [`SignInFlow`](lib/client/api/logins.ts.md#interface-SignInFlow) | type | ×2 | ×6 |  | `src/frontend/lib/client/api/logins.ts:9` |
@@ -778,11 +781,11 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`FindingSection`](lib/client/api/findings.ts.md#interface-FindingSection) | type | ×1 | ×2 |  | `src/frontend/lib/client/api/findings.ts:9` |
 | [`FindingSection`](lib/client/api/findings.ts.md#interface-FindingSection) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
 | [`FiveNumbers`](lib/factory-answers/answers.ts.md#interface-FiveNumbers) | type | ×1 | ×1 | Five-number summary of `n` known values; quartiles interpolated linearly between closest ranks (numpy's default). | `src/frontend/lib/factory-answers/answers.ts:848` |
+| [`Frequency`](lib/domain/schedules.ts.md#interface-Frequency) | type | ×1 | ×2 |  | `src/frontend/lib/domain/schedules.ts:12` |
 | [`GateKind`](lib/factory-answers/answers.ts.md#interface-GateKind) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:873` |
 | [`GateTime`](lib/factory-answers/answers.ts.md#interface-GateTime) | type | ×1 | ×1 | Summed over gate facts; parallel gates overlap, so not part of the partition. `failed`: runs a check failed, not those… | `src/frontend/lib/factory-answers/answers.ts:896` |
 | [`GraphNodeKind`](lib/factory-answers/answers.ts.md#interface-GraphNodeKind) | type | ×1 | ×3 |  | `src/frontend/lib/factory-answers/answers.ts:623` |
 | [`GraphSpan`](lib/factory-answers/answers.ts.md#interface-GraphSpan) | type | ×1 | ×2 | ISO times; `end` null while it runs or does not rest, never earlier than `start`. | `src/frontend/lib/factory-answers/answers.ts:628` |
-| [`INHERITED_MODEL`](lib/domain/threads.ts.md#interface-INHERITED_MODEL) | constant | ×1 | ×1 | The model id a harness lists for "its own pick" (Pi's default): names no model, so it is never offered or chosen by… | `src/frontend/lib/domain/threads.ts:325` |
 | [`InsightFinding`](lib/factory-answers/answers.ts.md#interface-InsightFinding) | type | ×1 | ×2 | One notable fact of the recent waves in words, with the comparison behind it. `worse`/`better`: against the baseline;… | `src/frontend/lib/factory-answers/answers.ts:1100` |
 | [`InsightLane`](lib/factory-answers/answers.ts.md#interface-InsightLane) | type | ×1 | ×6 | One run of a wave on its timeline: ms since the wave began; `endMs` null when its time at work is unknown. | `src/frontend/lib/factory-answers/answers.ts:955` |
 | [`InsightOutlier`](lib/factory-answers/answers.ts.md#interface-InsightOutlier) | type | ×1 | ×4 | An agent row strictly above its role's `threshold` (Q3 + 1.5 × IQR within the scope); `agent`: its `&lt;type>:&lt;id>`… | `src/frontend/lib/factory-answers/answers.ts:852` |
@@ -859,6 +862,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`SESSION_WAVE_PARTS`](lib/client/state/factoryViews.ts.md#interface-SESSION_WAVE_PARTS) | constant | ×1 | ×1 | The parts of `waves.list` a session's readers show. | `src/frontend/lib/client/state/factoryViews.ts:20` |
 | [`STROKE_OPTIONS`](lib/drawing.ts.md#interface-STROKE_OPTIONS) | constant | ×1 | ×1 |  | `src/frontend/lib/drawing.ts:42-47` |
 | [`SandboxOutputRecord`](lib/domain/types.ts.md#interface-SandboxOutputRecord) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/types.ts:138-143` |
+| [`ScheduleDraft`](lib/domain/schedules.ts.md#interface-ScheduleDraft) | interface | ×1 | ×3 | What the form holds; only the fields of its `frequency` count. | `src/frontend/lib/domain/schedules.ts:15-27` |
 | [`SearchKind`](lib/perf/interactions.ts.md#interface-SearchKind) | re-export | ×1 | ×1 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:18` |
 | [`SearchKind`](lib/perf/interactions.ts.md#interface-SearchKind) | type | ×1 | ×1 |  | `src/frontend/lib/perf/interactions.ts:12` |
 | [`SessionFigures`](lib/factory-answers/answers.ts.md#interface-SessionFigures) | interface | ×1 | ×1 | What an agent's session files give, summed over its sessions. | `src/frontend/lib/factory-answers/answers.ts:701-722` |
@@ -883,6 +887,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`SummaryWave`](lib/factory-answers/answers.ts.md#interface-SummaryWave) | type | ×1 | ×1 | A wave a finding or the costliest list names; `figure`: its own figure in words. | `src/frontend/lib/factory-answers/answers.ts:1098` |
 | [`TEXT_DEFAULT_HEIGHT`](lib/domain/canvasDocument.ts.md#interface-TEXT_DEFAULT_HEIGHT) | constant | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:13` |
 | [`TEXT_DEFAULT_WIDTH`](lib/domain/canvasDocument.ts.md#interface-TEXT_DEFAULT_WIDTH) | constant | ×1 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:12` |
+| [`TaskDefinition`](lib/domain/schedules.ts.md#interface-TaskDefinition) | type | ×1 | ×1 |  | `src/frontend/lib/domain/schedules.ts:8` |
+| [`TaskRun`](lib/domain/schedules.ts.md#interface-TaskRun) | type | ×1 | ×2 |  | `src/frontend/lib/domain/schedules.ts:9` |
 | [`ThreadBrowserSession`](lib/client/streams/threadBrowser.ts.md#interface-ThreadBrowserSession) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/threadBrowser.ts | `src/frontend/lib/client/index.ts:20` |
 | [`ThreadBrowserSession`](lib/client/streams/threadBrowser.ts.md#interface-ThreadBrowserSession) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:78-89` |
 | [`ThreadCommand`](lib/domain/threads.ts.md#interface-ThreadCommand) | re-export | ×1 | ×1 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:31` |
@@ -947,6 +953,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`bendThrough`](lib/domain/edgeBend.ts.md#interface-bendThrough) | re-export | ×1 | ×3 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`browseDirectories`](lib/client/api/fileroots.ts.md#interface-browseDirectories) | function | ×1 | ×1 | List a backend directory for picking a workspace; `~` is the backend user's home. | `src/frontend/lib/client/api/fileroots.ts:61-63` |
 | [`browseDirectories`](lib/client/api/fileroots.ts.md#interface-browseDirectories) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
+| [`browserTimezone`](lib/domain/schedules.ts.md#interface-browserTimezone) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/schedules.ts:34` |
 | [`buildLatex`](lib/client/api/latex.ts.md#interface-buildLatex) | function | ×1 | ×1 | Compile the `.tex` file at *path*. A TeX error resolves with `ok: false`, a missing TeX install rejects with ApiError… | `src/frontend/lib/client/api/latex.ts:9-11` |
 | [`buildLatex`](lib/client/api/latex.ts.md#interface-buildLatex) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
 | [`buildPathTree`](lib/pathTree.ts.md#interface-buildPathTree) | function | ×1 | ×1 | `paths` are file paths split on "/". Each file lands in its parent directory node. Returns the collapsed root. | `src/frontend/lib/pathTree.ts:39-59` |
@@ -979,6 +986,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`createProject`](lib/client/api/projects.ts.md#interface-createProject) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
 | [`createPrompt`](lib/client/api/models.ts.md#interface-createPrompt) | function | ×1 | ×1 | Store the new prompt `slug`, rejected with 409 when the slug is taken. | `src/frontend/lib/client/api/models.ts:51-53` |
 | [`createPrompt`](lib/client/api/models.ts.md#interface-createPrompt) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:11` |
+| [`createScheduledTask`](lib/client/api/schedules.ts.md#interface-createScheduledTask) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/schedules.ts:11-13` |
+| [`createScheduledTask`](lib/client/api/schedules.ts.md#interface-createScheduledTask) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/schedules.ts | `src/frontend/lib/client/index.ts:11` |
 | [`createShare`](lib/client/api/shareLinks.ts.md#interface-createShare) | function | ×1 | ×1 | Issue the target's link secret, replacing any previous link. The backend never shows it again. | `src/frontend/lib/client/api/shareLinks.ts:29-31` |
 | [`createShare`](lib/client/api/shareLinks.ts.md#interface-createShare) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/shareLinks.ts | `src/frontend/lib/client/index.ts:11` |
 | [`createTexProjectFile`](lib/client/api/latex.ts.md#interface-createTexProjectFile) | function | ×1 | ×1 | Create file *name* in LaTeX project *folder*, a `.tex` starts with its `% !TEX root` line. Resolves to its path. | `src/frontend/lib/client/api/latex.ts:40-43` |
@@ -991,6 +1000,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`createZettelkastenFolder`](lib/client/api/zettelkasten.ts.md#interface-createZettelkastenFolder) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/zettelkasten.ts | `src/frontend/lib/client/index.ts:11` |
 | [`currentConnectionPool`](lib/client/http/request.ts.md#interface-currentConnectionPool) | function | ×1 | ×1 |  | `src/frontend/lib/client/http/request.ts:56-58` |
 | [`currentConnectionPool`](lib/client/http/request.ts.md#interface-currentConnectionPool) | re-export | ×1 | ×1 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:11` |
+| [`dayAndTime`](lib/domain/schedules.ts.md#interface-dayAndTime) | function | ×1 | ×3 | `Today 08:00`, `Tomorrow 08:00`, `Mon 08:00` within six days, else `12 May 08:00`, on this browser's clocks. | `src/frontend/lib/domain/schedules.ts:81-91` |
 | [`declineThreadSecret`](lib/client/api/threads.ts.md#interface-declineThreadSecret) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:318-321` |
 | [`declineThreadSecret`](lib/client/api/threads.ts.md#interface-declineThreadSecret) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`deleteArchitectureSources`](lib/client/api/architecture.ts.md#interface-deleteArchitectureSources) | function | ×1 | ×1 | Deletes the files together, rejected while the remaining files still use what they declare. | `src/frontend/lib/client/api/architecture.ts:45-49` |
@@ -1003,6 +1013,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`deleteProjectCard`](lib/client/api/projects.ts.md#interface-deleteProjectCard) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:11` |
 | [`deletePrompt`](lib/client/api/models.ts.md#interface-deletePrompt) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:60-63` |
 | [`deletePrompt`](lib/client/api/models.ts.md#interface-deletePrompt) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:11` |
+| [`deleteScheduledTask`](lib/client/api/schedules.ts.md#interface-deleteScheduledTask) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/schedules.ts:27-29` |
+| [`deleteScheduledTask`](lib/client/api/schedules.ts.md#interface-deleteScheduledTask) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/schedules.ts | `src/frontend/lib/client/index.ts:11` |
 | [`deleteWorktreeBranch`](lib/client/api/git.ts.md#interface-deleteWorktreeBranch) | function | ×1 | ×1 | Throws ApiError 409 when the branch is not fully merged and `force` is off. | `src/frontend/lib/client/api/git.ts:29-32` |
 | [`deleteWorktreeBranch`](lib/client/api/git.ts.md#interface-deleteWorktreeBranch) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/index.ts:11` |
 | [`deleteZettelkastenFolder`](lib/client/api/zettelkasten.ts.md#interface-deleteZettelkastenFolder) | function | ×1 | ×1 | Delete an empty folder; one that holds anything is refused. | `src/frontend/lib/client/api/zettelkasten.ts:56-58` |
@@ -1015,11 +1027,14 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`dismissFindings`](lib/client/api/findings.ts.md#interface-dismissFindings) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/findings.ts:36-38` |
 | [`dismissFindings`](lib/client/api/findings.ts.md#interface-dismissFindings) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
 | [`displayName`](lib/domain/projects.ts.md#interface-displayName) | function | ×1 | ×1 | The display name project `slug` gives its file `path`, undefined when it has none. | `src/frontend/lib/domain/projects.ts:34-36` |
+| [`draftOf`](lib/domain/schedules.ts.md#interface-draftOf) | function | ×1 | ×1 |  | `src/frontend/lib/domain/schedules.ts:47-63` |
 | [`edgeAttachments`](lib/domain/edgeRouting.ts.md#interface-edgeAttachments) | function | ×1 | ×2 | Slot points for every edge, keyed by edge id. An edge with an endpoint missing from `cards` is omitted. | `src/frontend/lib/domain/edgeRouting.ts:248-281` |
 | [`editTopics`](lib/client/api/memory.ts.md#interface-editTopics) | function | ×1 | ×1 | Apply `edits` as the user; edits on one topic are all-or-nothing, each reports its result in order. | `src/frontend/lib/client/api/memory.ts:17-20` |
 | [`editTopics`](lib/client/api/memory.ts.md#interface-editTopics) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/memory.ts | `src/frontend/lib/client/index.ts:11` |
 | [`editZettelkastenNote`](lib/client/api/zettelkasten.ts.md#interface-editZettelkastenNote) | function | ×1 | ×1 | Replace a note's whole file, header included; refused when it no longer is `replaced`, the `source` it was read with. | `src/frontend/lib/client/api/zettelkasten.ts:28-30` |
 | [`editZettelkastenNote`](lib/client/api/zettelkasten.ts.md#interface-editZettelkastenNote) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/zettelkasten.ts | `src/frontend/lib/client/index.ts:11` |
+| [`enableScheduledTask`](lib/client/api/schedules.ts.md#interface-enableScheduledTask) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/schedules.ts:19-21` |
+| [`enableScheduledTask`](lib/client/api/schedules.ts.md#interface-enableScheduledTask) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/schedules.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchHosts`](lib/client/api/system.ts.md#interface-fetchHosts) | function | ×1 | ×1 | The hosts of the network, each asked now whether its gigachad answers. | `src/frontend/lib/client/api/system.ts:93-95` |
 | [`fetchHosts`](lib/client/api/system.ts.md#interface-fetchHosts) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchKernelSpecs`](lib/client/api/jupyter.ts.md#interface-fetchKernelSpecs) | function | ×1 | ×1 | The kernel environments for the notebook at absolute `path`, and the one it opens with. | `src/frontend/lib/client/api/jupyter.ts:6-8` |
@@ -1052,6 +1067,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`fetchRootDiffContent`](lib/client/api/git.ts.md#interface-fetchRootDiffContent) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchRootFileDiff`](lib/client/api/git.ts.md#interface-fetchRootFileDiff) | function | ×1 | ×1 | Unified patch of one changed file, `supported` is false for binary or oversized files. | `src/frontend/lib/client/api/git.ts:42-44` |
 | [`fetchRootFileDiff`](lib/client/api/git.ts.md#interface-fetchRootFileDiff) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/index.ts:11` |
+| [`fetchScheduledTasks`](lib/client/api/schedules.ts.md#interface-fetchScheduledTasks) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/schedules.ts:7-9` |
+| [`fetchScheduledTasks`](lib/client/api/schedules.ts.md#interface-fetchScheduledTasks) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/schedules.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchSideQuestions`](lib/client/api/threads.ts.md#interface-fetchSideQuestions) | function | ×1 | ×1 | The thread's side-question forks, oldest first. | `src/frontend/lib/client/api/threads.ts:281-284` |
 | [`fetchSideQuestions`](lib/client/api/threads.ts.md#interface-fetchSideQuestions) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchSignIn`](lib/client/api/logins.ts.md#interface-fetchSignIn) | function | ×1 | ×2 |  | `src/frontend/lib/client/api/logins.ts:22-24` |
@@ -1062,6 +1079,10 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`fetchStoreItem`](lib/client/api/library.ts.md#interface-fetchStoreItem) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/library.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchStoreItems`](lib/client/api/library.ts.md#interface-fetchStoreItems) | function | ×1 | ×1 | `source`: a catalogue's id, `installed` or `own`; absent: everything but the catalogues that only their own search… | `src/frontend/lib/client/api/library.ts:16-20` |
 | [`fetchStoreItems`](lib/client/api/library.ts.md#interface-fetchStoreItems) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/library.ts | `src/frontend/lib/client/index.ts:11` |
+| [`fetchTaskRuns`](lib/client/api/schedules.ts.md#interface-fetchTaskRuns) | function | ×1 | ×1 | The task's last runs, newest first. | `src/frontend/lib/client/api/schedules.ts:32-34` |
+| [`fetchTaskRuns`](lib/client/api/schedules.ts.md#interface-fetchTaskRuns) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/schedules.ts | `src/frontend/lib/client/index.ts:11` |
+| [`fetchThread`](lib/client/api/threads.ts.md#interface-fetchThread) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:81-83` |
+| [`fetchThread`](lib/client/api/threads.ts.md#interface-fetchThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchThreadConfiguration`](lib/client/api/threads.ts.md#interface-fetchThreadConfiguration) | function | ×1 | ×1 | What the thread runs on now; rejects with 404 or 400 once its agent was deleted or became invalid. | `src/frontend/lib/client/api/threads.ts:58-61` |
 | [`fetchThreadConfiguration`](lib/client/api/threads.ts.md#interface-fetchThreadConfiguration) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`fetchThreadContextBreakdown`](lib/client/api/threads.ts.md#interface-fetchThreadContextBreakdown) | function | ×1 | ×1 | Where the thread's context tokens go; 409 when the harness cannot tell. | `src/frontend/lib/client/api/threads.ts:256-258` |
@@ -1162,6 +1183,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`moveZettelkastenNote`](lib/client/api/zettelkasten.ts.md#interface-moveZettelkastenNote) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/zettelkasten.ts | `src/frontend/lib/client/index.ts:11` |
 | [`neovimSessionUrl`](lib/client/urls.ts.md#interface-neovimSessionUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`neovimSessionUrl`](lib/client/urls.ts.md#interface-neovimSessionUrl) | function | ×1 | ×1 | WebSocket for one Neovim terminal session, see `backend/routes/neovim.py`. | `src/frontend/lib/client/urls.ts:92-94` |
+| [`newScheduleDraft`](lib/domain/schedules.ts.md#interface-newScheduleDraft) | function | ×1 | ×1 |  | `src/frontend/lib/domain/schedules.ts:41-45` |
 | [`objectUrlOf`](lib/client/api/uploads.ts.md#interface-objectUrlOf) | function | ×1 | ×1 | The `blob:` URL of `file`, the same one on every call until `releaseObjectUrl`. | `src/frontend/lib/client/api/uploads.ts:26-32` |
 | [`objectUrlOf`](lib/client/api/uploads.ts.md#interface-objectUrlOf) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`observeSessionThreads`](lib/client/state/sessionRows.ts.md#interface-observeSessionThreads) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:29` |
@@ -1259,6 +1281,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`renderStrokesToJpeg`](lib/canvasExport.ts.md#interface-renderStrokesToJpeg) | function | ×1 | ×1 |  | `src/frontend/lib/canvasExport.ts:219-226` |
 | [`reopenFindings`](lib/client/api/findings.ts.md#interface-reopenFindings) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/findings.ts:40-42` |
 | [`reopenFindings`](lib/client/api/findings.ts.md#interface-reopenFindings) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:11` |
+| [`replaceScheduledTask`](lib/client/api/schedules.ts.md#interface-replaceScheduledTask) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/schedules.ts:15-17` |
+| [`replaceScheduledTask`](lib/client/api/schedules.ts.md#interface-replaceScheduledTask) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/schedules.ts | `src/frontend/lib/client/index.ts:11` |
 | [`repoMapExplorerUrl`](lib/client/urls.ts.md#interface-repoMapExplorerUrl) | re-export | ×1 | ×2 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
 | [`repoMapExplorerUrl`](lib/client/urls.ts.md#interface-repoMapExplorerUrl) | function | ×1 | ×2 | The repo-map explorer's page on `repository`, by its name in the repo map. | `src/frontend/lib/client/urls.ts:68-70` |
 | [`requestRoutes`](lib/domain/edgeRouting.ts.md#interface-requestRoutes) | function | ×1 | ×1 | Routes in the background, in the order asked; null when routing is unavailable or failed. A router's worker starts with… | `src/frontend/lib/domain/edgeRouting.ts:67-71` |
@@ -1276,6 +1300,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`revokeShare`](lib/client/api/shareLinks.ts.md#interface-revokeShare) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:33-36` |
 | [`revokeShare`](lib/client/api/shareLinks.ts.md#interface-revokeShare) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/shareLinks.ts | `src/frontend/lib/client/index.ts:11` |
 | [`roundedPath`](lib/domain/edgeRouting.ts.md#interface-roundedPath) | function | ×1 | ×2 | A polyline with each corner rounded off by up to `radius`, never more than half of either adjoining segment. | `src/frontend/lib/domain/edgeRouting.ts:284-299` |
+| [`runScheduledTask`](lib/client/api/schedules.ts.md#interface-runScheduledTask) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/schedules.ts:23-25` |
+| [`runScheduledTask`](lib/client/api/schedules.ts.md#interface-runScheduledTask) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/schedules.ts | `src/frontend/lib/client/index.ts:11` |
 | [`runThreadShell`](lib/client/api/threads.ts.md#interface-runThreadShell) | function | ×1 | ×1 | Run a shell command in the thread's folder, recorded as a UI part; with `context` (`!`) its output goes with the next… | `src/frontend/lib/client/api/threads.ts:166-169` |
 | [`runThreadShell`](lib/client/api/threads.ts.md#interface-runThreadShell) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`sandboxAssetUrl`](lib/client/urls.ts.md#interface-sandboxAssetUrl) | re-export | ×1 | ×2 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
@@ -1292,6 +1318,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`savePrompt`](lib/client/api/models.ts.md#interface-savePrompt) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:11` |
 | [`savePromptOrder`](lib/client/api/models.ts.md#interface-savePromptOrder) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:65-67` |
 | [`savePromptOrder`](lib/client/api/models.ts.md#interface-savePromptOrder) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:11` |
+| [`scheduleOf`](lib/domain/schedules.ts.md#interface-scheduleOf) | function | ×1 | ×1 | The schedule a draft stands for, null while a field it needs is empty. | `src/frontend/lib/domain/schedules.ts:66-78` |
 | [`searchRootFiles`](lib/client/api/fileroots.ts.md#interface-searchRootFiles) | function | ×1 | ×2 | The files that match `query` best, ranked on the host; only those in `folder` when given. A blank query prepares the… | `src/frontend/lib/client/api/fileroots.ts:15-18` |
 | [`searchRootFiles`](lib/client/api/fileroots.ts.md#interface-searchRootFiles) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`section`](lib/factory-answers/detail-text.ts.md#interface-section) | function | ×1 | ×1 |  | `src/frontend/lib/factory-answers/detail-text.ts:20-22` |
@@ -1401,7 +1428,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`zettelkastenNotes`](lib/client/api/zettelkasten.ts.md#interface-zettelkastenNotes) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/zettelkasten.ts | `src/frontend/lib/client/index.ts:11` |
 | [`zoomCamera`](lib/domain/viewport.ts.md#interface-zoomCamera) | function | ×1 | ×2 | Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cursor` fixed on screen. | `src/frontend/lib/domain/viewport.ts:42-58` |
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×146 files · ×419 uses
+**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×147 files · ×422 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -1423,7 +1450,7 @@ export function describeError(error: unknown): string
 
 Message of an `Error`, else the string form of `error`.
 
-**`baseName`** · `src/frontend/lib/paths.ts:2-5` · function · ×44 files · ×72 uses
+**`baseName`** · `src/frontend/lib/paths.ts:2-5` · function · ×46 files · ×74 uses
 
 ```ts
 export function baseName(path: string): string
@@ -1753,6 +1780,14 @@ Defined in [`src/frontend/lib/client/state/factoryViews.ts`](lib/client/state/fa
 export const FACTORY_VIEWS
 ```
 
+**`ModelRef`** · `src/frontend/lib/domain/threads.ts:92` · type · ×8 files · ×19 uses
+
+```ts
+export type ModelRef
+```
+
+The model a thread runs: harness, model id and thinking level.
+
 **`ProjectDocument`** · `src/frontend/lib/domain/projects.ts:13-16` · type · ×8 files · ×17 uses
 
 ```ts
@@ -1798,13 +1833,9 @@ export type EdgeStyle
 
 How connections are drawn: a preference of the window or canvas hosting the graph.
 
-**`ModelRef`** · `src/frontend/lib/domain/threads.ts:92` · type · ×7 files · ×17 uses
+**`ModelRef`** · `src/frontend/lib/client/index.ts:31` · re-export · ×7 files · ×17 uses
 
-```ts
-export type ModelRef
-```
-
-The model a thread runs: harness, model id and thinking level.
+Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-ModelRef)
 
 **`ModelsResponse`** · `src/frontend/lib/domain/types.ts:172` · type · ×7 files · ×15 uses
 
@@ -1907,10 +1938,6 @@ export type FileTreeNode
 ```
 
 A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown.
-
-**`ModelRef`** · `src/frontend/lib/client/index.ts:31` · re-export · ×6 files · ×15 uses
-
-Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-ModelRef)
 
 **`OutgoingImage`** · `src/frontend/lib/client/index.ts:31` · re-export · ×6 files · ×10 uses
 
@@ -2194,6 +2221,14 @@ export const isTurnInProgress
 
 A turn that waits for an answer still runs: the user can stop it, steer it or queue a follow-up.
 
+**`modelRefFor`** · `src/frontend/lib/domain/threads.ts:316-319` · function · ×5 files · ×7 uses
+
+```ts
+export function modelRefFor(harness: Harness, model: Model, thinking: string | null): ModelRef
+```
+
+`model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without reasoning.
+
 **`onFileMove`** · `src/frontend/lib/client/index.ts:25` · re-export · ×5 files · ×6 uses
 
 Defined in [`src/frontend/lib/client/state/fileEvents.ts`](lib/client/state/fileEvents.ts.md#interface-onFileMove)
@@ -2233,6 +2268,14 @@ export const projectsResource
 ```
 
 The projects, kept current by `watchDocumentLists`.
+
+**`selectableHarnesses`** · `src/frontend/lib/domain/threads.ts:336-338` · function · ×5 files · ×6 uses
+
+```ts
+export function selectableHarnesses(harnesses: Harness[]): Harness[]
+```
+
+Harnesses a thread may start on or switch to: bare, available, with models.
 
 **`setUserSetting`** · `src/frontend/lib/settings/userSettings.ts:167-180` · function · ×5 files · ×5 uses
 
@@ -2565,14 +2608,6 @@ export function modelGroups(catalog: ModelsResponse): ModelGroup[]
 
 The served models, one group per provider (Pi's split by Pi provider) in the saved tab order, sorted by display name, without empty groups.
 
-**`modelRefFor`** · `src/frontend/lib/domain/threads.ts:316-319` · function · ×4 files · ×6 uses
-
-```ts
-export function modelRefFor(harness: Harness, model: Model, thinking: string | null): ModelRef
-```
-
-`model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without reasoning.
-
 **`modelsResource`** · `src/frontend/lib/client/index.ts:28` · re-export · ×4 files · ×5 uses
 
 Defined in [`src/frontend/lib/client/state/resources.ts`](lib/client/state/resources.ts.md#interface-modelsResource)
@@ -2658,14 +2693,6 @@ export const rootTreeResource
 ```
 
 The file mounts' tree by `rootTreeKey`. A folder without `children` is not listed yet: its key names it once it is shown.
-
-**`selectableHarnesses`** · `src/frontend/lib/domain/threads.ts:336-338` · function · ×4 files · ×5 uses
-
-```ts
-export function selectableHarnesses(harnesses: Harness[]): Harness[]
-```
-
-Harnesses a thread may start on or switch to: bare, available, with models.
 
 **`splitHighlights`** · `src/frontend/lib/drawing.ts:38-40` · function · ×4 files · ×4 uses
 
@@ -3658,6 +3685,14 @@ Defined in [`src/frontend/lib/client/state/sessionRows.ts`](lib/client/state/ses
 export const IDLE_SESSION_STATUS: SessionStatus
 ```
 
+**`INHERITED_MODEL`** · `src/frontend/lib/domain/threads.ts:325` · constant · ×2 files · ×2 uses
+
+```ts
+export const INHERITED_MODEL
+```
+
+The model id a harness lists for "its own pick" (Pi's default): names no model, so it is never offered or chosen by itself.
+
 **`KernelSpecInfo`** · `src/frontend/lib/domain/jupyter.ts:8` · type · ×2 files · ×2 uses
 
 ```ts
@@ -3871,6 +3906,12 @@ export const SKILL_CALL
 ```
 
 A text opening with a skill call, `$<name>`; whether a skill has that name is for the library or the session to say.
+
+**`ScheduledTask`** · `src/frontend/lib/domain/schedules.ts:7` · type · ×2 files · ×5 uses
+
+```ts
+export type ScheduledTask
+```
 
 **`SendMode`** · `src/frontend/lib/client/index.ts:31` · re-export · ×2 files · ×2 uses
 
@@ -5740,6 +5781,12 @@ export type FiveNumbers
 
 Five-number summary of `n` known values; quartiles interpolated linearly between closest ranks (numpy's default).
 
+**`Frequency`** · `src/frontend/lib/domain/schedules.ts:12` · type · ×1 files · ×2 uses
+
+```ts
+export type Frequency
+```
+
 **`GateKind`** · `src/frontend/lib/factory-answers/answers.ts:873` · type · ×1 files · ×1 uses
 
 ```ts
@@ -5767,14 +5814,6 @@ export type GraphSpan
 ```
 
 ISO times; `end` null while it runs or does not rest, never earlier than `start`.
-
-**`INHERITED_MODEL`** · `src/frontend/lib/domain/threads.ts:325` · constant · ×1 files · ×1 uses
-
-```ts
-export const INHERITED_MODEL
-```
-
-The model id a harness lists for "its own pick" (Pi's default): names no model, so it is never offered or chosen by itself.
 
 **`InsightFinding`** · `src/frontend/lib/factory-answers/answers.ts:1100` · type · ×1 files · ×2 uses
 
@@ -6267,6 +6306,14 @@ export const STROKE_OPTIONS
 export interface SandboxOutputRecord
 ```
 
+**`ScheduleDraft`** · `src/frontend/lib/domain/schedules.ts:15-27` · interface · ×1 files · ×3 uses
+
+```ts
+export interface ScheduleDraft
+```
+
+What the form holds; only the fields of its `frequency` count.
+
 **`SearchKind`** · `src/frontend/lib/perf/index.ts:18` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/perf/interactions.ts`](lib/perf/interactions.ts.md#interface-SearchKind)
@@ -6409,6 +6456,18 @@ export const TEXT_DEFAULT_HEIGHT
 
 ```ts
 export const TEXT_DEFAULT_WIDTH
+```
+
+**`TaskDefinition`** · `src/frontend/lib/domain/schedules.ts:8` · type · ×1 files · ×1 uses
+
+```ts
+export type TaskDefinition
+```
+
+**`TaskRun`** · `src/frontend/lib/domain/schedules.ts:9` · type · ×1 files · ×2 uses
+
+```ts
+export type TaskRun
 ```
 
 **`ThreadBrowserSession`** · `src/frontend/lib/client/index.ts:20` · re-export · ×1 files · ×1 uses
@@ -6821,6 +6880,12 @@ List a backend directory for picking a workspace; `~` is the backend user's home
 
 Defined in [`src/frontend/lib/client/api/fileroots.ts`](lib/client/api/fileroots.ts.md#interface-browseDirectories)
 
+**`browserTimezone`** · `src/frontend/lib/domain/schedules.ts:34` · constant · ×1 files · ×1 uses
+
+```ts
+export const browserTimezone
+```
+
 **`buildLatex`** · `src/frontend/lib/client/api/latex.ts:9-11` · function · ×1 files · ×1 uses
 
 ```ts
@@ -7019,6 +7084,16 @@ Store the new prompt `slug`, rejected with 409 when the slug is taken.
 
 Defined in [`src/frontend/lib/client/api/models.ts`](lib/client/api/models.ts.md#interface-createPrompt)
 
+**`createScheduledTask`** · `src/frontend/lib/client/api/schedules.ts:11-13` · function · ×1 files · ×1 uses
+
+```ts
+export function createScheduledTask(task: TaskDefinition): Promise<ScheduledTask>
+```
+
+**`createScheduledTask`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/schedules.ts`](lib/client/api/schedules.ts.md#interface-createScheduledTask)
+
 **`createShare`** · `src/frontend/lib/client/api/shareLinks.ts:29-31` · function · ×1 files · ×1 uses
 
 ```ts
@@ -7089,6 +7164,14 @@ export function currentConnectionPool(): number
 
 Defined in [`src/frontend/lib/client/http/request.ts`](lib/client/http/request.ts.md#interface-currentConnectionPool)
 
+**`dayAndTime`** · `src/frontend/lib/domain/schedules.ts:81-91` · function · ×1 files · ×3 uses
+
+```ts
+export function dayAndTime(iso: string, now: number): string
+```
+
+`Today 08:00`, `Tomorrow 08:00`, `Mon 08:00` within six days, else `12 May 08:00`, on this browser's clocks.
+
 **`declineThreadSecret`** · `src/frontend/lib/client/api/threads.ts:318-321` · function · ×1 files · ×1 uses
 
 ```ts
@@ -7150,6 +7233,16 @@ export async function deletePrompt(slug: string): Promise<void>
 **`deletePrompt`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/models.ts`](lib/client/api/models.ts.md#interface-deletePrompt)
+
+**`deleteScheduledTask`** · `src/frontend/lib/client/api/schedules.ts:27-29` · function · ×1 files · ×1 uses
+
+```ts
+export async function deleteScheduledTask(taskId: string): Promise<void>
+```
+
+**`deleteScheduledTask`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/schedules.ts`](lib/client/api/schedules.ts.md#interface-deleteScheduledTask)
 
 **`deleteWorktreeBranch`** · `src/frontend/lib/client/api/git.ts:29-32` · function · ×1 files · ×1 uses
 
@@ -7226,6 +7319,12 @@ export function displayName(projects: ProjectDisplayNames[], slug: string | null
 
 The display name project `slug` gives its file `path`, undefined when it has none.
 
+**`draftOf`** · `src/frontend/lib/domain/schedules.ts:47-63` · function · ×1 files · ×1 uses
+
+```ts
+export function draftOf(schedule: Schedule, now: number): ScheduleDraft
+```
+
 **`edgeAttachments`** · `src/frontend/lib/domain/edgeRouting.ts:248-281` · function · ×1 files · ×2 uses
 
 ```ts
@@ -7258,6 +7357,16 @@ Replace a note's whole file, header included; refused when it no longer is `repl
 **`editZettelkastenNote`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/zettelkasten.ts`](lib/client/api/zettelkasten.ts.md#interface-editZettelkastenNote)
+
+**`enableScheduledTask`** · `src/frontend/lib/client/api/schedules.ts:19-21` · function · ×1 files · ×1 uses
+
+```ts
+export function enableScheduledTask(taskId: string, enabled: boolean): Promise<ScheduledTask>
+```
+
+**`enableScheduledTask`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/schedules.ts`](lib/client/api/schedules.ts.md#interface-enableScheduledTask)
 
 **`fetchHosts`** · `src/frontend/lib/client/api/system.ts:93-95` · function · ×1 files · ×1 uses
 
@@ -7435,6 +7544,16 @@ Unified patch of one changed file, `supported` is false for binary or oversized 
 
 Defined in [`src/frontend/lib/client/api/git.ts`](lib/client/api/git.ts.md#interface-fetchRootFileDiff)
 
+**`fetchScheduledTasks`** · `src/frontend/lib/client/api/schedules.ts:7-9` · function · ×1 files · ×1 uses
+
+```ts
+export function fetchScheduledTasks(signal?: AbortSignal): Promise<ScheduledTask[]>
+```
+
+**`fetchScheduledTasks`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/schedules.ts`](lib/client/api/schedules.ts.md#interface-fetchScheduledTasks)
+
 **`fetchSideQuestions`** · `src/frontend/lib/client/api/threads.ts:281-284` · function · ×1 files · ×1 uses
 
 ```ts
@@ -7492,6 +7611,28 @@ export async function fetchStoreItems(
 **`fetchStoreItems`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/library.ts`](lib/client/api/library.ts.md#interface-fetchStoreItems)
+
+**`fetchTaskRuns`** · `src/frontend/lib/client/api/schedules.ts:32-34` · function · ×1 files · ×1 uses
+
+```ts
+export function fetchTaskRuns(taskId: string, signal?: AbortSignal): Promise<TaskRun[]>
+```
+
+The task's last runs, newest first.
+
+**`fetchTaskRuns`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/schedules.ts`](lib/client/api/schedules.ts.md#interface-fetchTaskRuns)
+
+**`fetchThread`** · `src/frontend/lib/client/api/threads.ts:81-83` · function · ×1 files · ×1 uses
+
+```ts
+export function fetchThread(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadSummary>
+```
+
+**`fetchThread`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/threads.ts`](lib/client/api/threads.ts.md#interface-fetchThread)
 
 **`fetchThreadConfiguration`** · `src/frontend/lib/client/api/threads.ts:58-61` · function · ×1 files · ×1 uses
 
@@ -8115,6 +8256,12 @@ export function neovimSessionUrl(): string
 
 WebSocket for one Neovim terminal session, see `backend/routes/neovim.py`.
 
+**`newScheduleDraft`** · `src/frontend/lib/domain/schedules.ts:41-45` · function · ×1 files · ×1 uses
+
+```ts
+export function newScheduleDraft(now: number): ScheduleDraft
+```
+
 **`objectUrlOf`** · `src/frontend/lib/client/api/uploads.ts:26-32` · function · ×1 files · ×1 uses
 
 ```ts
@@ -8728,6 +8875,16 @@ export async function reopenFindings(repo: string, findings: readonly FindingRef
 
 Defined in [`src/frontend/lib/client/api/findings.ts`](lib/client/api/findings.ts.md#interface-reopenFindings)
 
+**`replaceScheduledTask`** · `src/frontend/lib/client/api/schedules.ts:15-17` · function · ×1 files · ×1 uses
+
+```ts
+export function replaceScheduledTask(taskId: string, task: TaskDefinition): Promise<ScheduledTask>
+```
+
+**`replaceScheduledTask`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/schedules.ts`](lib/client/api/schedules.ts.md#interface-replaceScheduledTask)
+
 **`repoMapExplorerUrl`** · `src/frontend/lib/client/index.ts:6` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/urls.ts`](lib/client/urls.ts.md#interface-repoMapExplorerUrl)
@@ -8844,6 +9001,16 @@ export function roundedPath(points: readonly Point[], radius: number): string
 
 A polyline with each corner rounded off by up to `radius`, never more than half of either adjoining segment.
 
+**`runScheduledTask`** · `src/frontend/lib/client/api/schedules.ts:23-25` · function · ×1 files · ×1 uses
+
+```ts
+export function runScheduledTask(taskId: string): Promise<ScheduledTask>
+```
+
+**`runScheduledTask`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/schedules.ts`](lib/client/api/schedules.ts.md#interface-runScheduledTask)
+
 **`runThreadShell`** · `src/frontend/lib/client/api/threads.ts:166-169` · function · ×1 files · ×1 uses
 
 ```ts
@@ -8929,6 +9096,14 @@ export async function savePromptOrder(order: string[]): Promise<void>
 **`savePromptOrder`** · `src/frontend/lib/client/index.ts:11` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/models.ts`](lib/client/api/models.ts.md#interface-savePromptOrder)
+
+**`scheduleOf`** · `src/frontend/lib/domain/schedules.ts:66-78` · function · ×1 files · ×1 uses
+
+```ts
+export function scheduleOf(draft: ScheduleDraft): Schedule | null
+```
+
+The schedule a draft stands for, null while a field it needs is empty.
 
 **`searchRootFiles`** · `src/frontend/lib/client/api/fileroots.ts:15-18` · function · ×1 files · ×2 uses
 

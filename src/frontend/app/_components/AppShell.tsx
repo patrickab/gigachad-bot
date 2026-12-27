@@ -15,6 +15,8 @@ import { BranchProvider } from "@/features/navigation/BranchContext"
 import { appendComposerDraft, forgetComposerDraft, newChatDraftKey } from "@/features/conversation/composer/useComposerDraft"
 import { piDraftKey } from "@/features/pi/composerInput"
 import { MemoryViewerProvider } from "@/features/memory/MemoryViewerContext"
+import { ScheduleViewer } from "@/features/schedules/ScheduleViewer"
+import { ScheduleViewerProvider } from "@/features/schedules/ScheduleViewerContext"
 import { openSnapView, snapViewKind } from "@/components/ui/snap-view/defineSnapView"
 import { uncoverSidebar } from "@/components/ui/SidebarTakeover"
 import { closeView, closeViewsOfTab, dockView, findView, floatViewsOfTab, openViews, relocateViewProject, returnView, SIDEBAR_DOCK, watchOpenViews, type OpenView } from "@/components/ui/snap-view/openViews"
@@ -269,6 +271,7 @@ export function AppShell() {
       <BranchProvider onFileClick={handleOpenChat} onHistoriesMoved={handleHistoriesMoved}>
         <SidebarProvider>
           <MemoryViewerProvider>
+          <ScheduleViewerProvider>
             <TabManager
               ref={tabManagerRef}
               onTabsChange={handleTabsChange}
@@ -294,9 +297,11 @@ export function AppShell() {
             {dashboardSlug && <LazyProjectDashboard key={dashboardSlug} slug={dashboardSlug} onClose={closeDashboard} />}
             <ProviderUsagePoll />
             <MemoryViewer />
+            <ScheduleViewer onOpenItem={handleOpenItem} />
             <SnapContentLayer />
             <SnapWindows activeTabId={activeTabId} onOpenAsTab={(view) => void openViewAsTab(view)} onDockInSidebar={showInSidebar} onDocked={attachToChat} />
             <ShellTerminals activeTabId={activeTabId} tabIds={tabIds} />
+          </ScheduleViewerProvider>
           </MemoryViewerProvider>
         </SidebarProvider>
       </BranchProvider>

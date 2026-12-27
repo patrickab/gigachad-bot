@@ -41,6 +41,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`pi/`](features/pi.md)                     | The coding-agent tab: shows and steers an agent's conversation, with panels such as browser, preview and diff. |
 | [`plugins/`](features/plugins.md)           | Shows a project's plugins, small apps with a page and backend actions of their own, each in a tab of the app. |
 | [`projects/`](features/projects.md)         | A project's kanban board in a floating window, with cards in Backlog, Doing and Done. |
+| [`schedules/`](features/schedules.md)       | ? |
 | [`settings/`](features/settings.md)         | The app's settings: models, reasoning, providers, system prompts, theme, server address and machines. |
 | [`sharing/`](features/sharing.md)           | Public share links: the panel that creates or revokes a resource's link, and the lookup of what a link opens. |
 | [`sign-in/`](features/sign-in.md)           | The shared sign-in: shows whether something is signed in, and the dialog that signs in to any service. |
@@ -182,6 +183,8 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`ProjectScreen`](features/mobile/files/FileBrowser.tsx.md#interface-ProjectScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:185-210` |
 | [`ProviderUsagePoll`](features/navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:87-91` |
 | [`ReasoningSelector`](features/settings/ReasoningSelector.tsx.md#interface-ReasoningSelector) | function | ×1 | ×1 |  | `src/frontend/features/settings/ReasoningSelector.tsx:49-65` |
+| [`ScheduleViewer`](features/schedules/ScheduleViewer.tsx.md#interface-ScheduleViewer) | function | ×1 | ×1 |  | `src/frontend/features/schedules/ScheduleViewer.tsx:10-13` |
+| [`ScheduleViewerProvider`](features/schedules/ScheduleViewerContext.tsx.md#interface-ScheduleViewerProvider) | function | ×1 | ×2 | Owns whether the scheduled tasks' window is open. | `src/frontend/features/schedules/ScheduleViewerContext.tsx:18-22` |
 | [`ServerAddressGate`](features/settings/ServerAddress.tsx.md#interface-ServerAddressGate) | function | ×1 | ×2 | The phone UI, or the prompt while the app has no server address; for the browser only, the prerender knows no platform. | `src/frontend/features/settings/ServerAddress.tsx:60-62` |
 | [`ServerAddressPrompt`](features/settings/ServerAddress.tsx.md#interface-ServerAddressPrompt) | function | ×1 | ×1 | Full-window prompt for the server address, shown by the desktop app before it reaches any backend. | `src/frontend/features/settings/ServerAddress.tsx:65-78` |
 | [`SessionsScreen`](features/mobile/sessions/SessionsScreen.tsx.md#interface-SessionsScreen) | function | ×1 | ×1 | Agent sessions and chats under their groups, newest first in each, searchable across both and narrowed by kind and… | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:143-209` |
@@ -938,6 +941,20 @@ Read the usage at once and every five minutes while the sidebar is open, for eve
 ```tsx
 export function ReasoningSelector({ levels, reasoningEffort, onReasoningChange, placement = "above" }: ReasoningSelectorProps)
 ```
+
+**`ScheduleViewer`** · `src/frontend/features/schedules/ScheduleViewer.tsx:10-13` · function · ×1 files · ×1 uses
+
+```tsx
+export function ScheduleViewer({ onOpenItem }: { onOpenItem: (item: WorkspaceItem) => void })
+```
+
+**`ScheduleViewerProvider`** · `src/frontend/features/schedules/ScheduleViewerContext.tsx:18-22` · function · ×1 files · ×2 uses
+
+```tsx
+export function ScheduleViewerProvider({ children }: { children: ReactNode })
+```
+
+Owns whether the scheduled tasks' window is open.
 
 **`ServerAddressGate`** · `src/frontend/features/settings/ServerAddress.tsx:60-62` · function · ×1 files · ×2 uses
 

@@ -55,6 +55,7 @@ Facts:
 | [`interruptThread`](#interface-interruptThread) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/threads.ts:171-173` |
 | [`ThreadListFilter`](#interface-ThreadListFilter) | interface | ×2 | ×5 |  | `src/frontend/lib/client/api/threads.ts:18-23` |
 | [`fetchLegacySessionItems`](#interface-fetchLegacySessionItems) | function | ×2 | ×3 | The active-branch transcript of a Pi or OMP session file that is not a thread (contract legacy-session-transcript). | `src/frontend/lib/client/api/threads.ts:141-149` |
+| [`fetchThread`](#interface-fetchThread) | function | ×2 | ×3 |  | `src/frontend/lib/client/api/threads.ts:81-83` |
 | [`fetchThreadBranches`](#interface-fetchThreadBranches) | function | ×2 | ×4 | The branches a new thread in `cwd` can start from; null when it gets no workspace of its own. | `src/frontend/lib/client/api/threads.ts:64-66` |
 | [`fetchThreadCommands`](#interface-fetchThreadCommands) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:195-199` |
 | [`fetchThreadDefaults`](#interface-fetchThreadDefaults) | function | ×2 | ×2 | The harness, model and thinking a new coding thread in `cwd`, with `agent` if given, starts on when created without a… | `src/frontend/lib/client/api/threads.ts:53-55` |
@@ -73,7 +74,6 @@ Facts:
 | [`fetchHarnesses`](#interface-fetchHarnesses) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:48-50` |
 | [`fetchSideQuestions`](#interface-fetchSideQuestions) | function | ×1 | ×1 | The thread's side-question forks, oldest first. | `src/frontend/lib/client/api/threads.ts:281-284` |
 | [`fetchSkills`](#interface-fetchSkills) | function | ×1 | ×1 | The user's skill library; it belongs to no thread. | `src/frontend/lib/client/api/threads.ts:202-204` |
-| [`fetchThread`](#interface-fetchThread) | function | ×1 | ×2 |  | `src/frontend/lib/client/api/threads.ts:81-83` |
 | [`fetchThreadCheckpoints`](#interface-fetchThreadCheckpoints) | function | ×1 | ×1 | The turns the thread can return to, one checkpoint per completed turn, oldest first. | `src/frontend/lib/client/api/threads.ts:216-218` |
 | [`fetchThreadConfiguration`](#interface-fetchThreadConfiguration) | function | ×1 | ×1 | What the thread runs on now; rejects with 404 or 400 once its agent was deleted or became invalid. | `src/frontend/lib/client/api/threads.ts:58-61` |
 | [`fetchThreadContextBreakdown`](#interface-fetchThreadContextBreakdown) | function | ×1 | ×1 | Where the thread's context tokens go; 409 when the harness cannot tell. | `src/frontend/lib/client/api/threads.ts:256-258` |
@@ -162,6 +162,14 @@ The active-branch transcript of a Pi or OMP session file that is not a thread (c
 
 With the items `held` of an earlier read only what follows those that can no longer change is sent: up to the first tool call
 without a result, which fills in later. The answer is the whole transcript either way.
+
+<a id="interface-fetchThread"></a>
+
+**`fetchThread`** · `src/frontend/lib/client/api/threads.ts:81-83` · function · ×2 files · ×3 uses
+
+```ts
+export function fetchThread(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadSummary>
+```
 
 <a id="interface-fetchThreadBranches"></a>
 
@@ -326,14 +334,6 @@ export function fetchSkills(): Promise<SkillSummary[]>
 ```
 
 The user's skill library; it belongs to no thread.
-
-<a id="interface-fetchThread"></a>
-
-**`fetchThread`** · `src/frontend/lib/client/api/threads.ts:81-83` · function · ×1 files · ×2 uses
-
-```ts
-export function fetchThread(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadSummary>
-```
 
 <a id="interface-fetchThreadCheckpoints"></a>
 

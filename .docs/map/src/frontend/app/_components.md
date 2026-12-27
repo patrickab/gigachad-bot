@@ -68,6 +68,7 @@ The features (chat, canvas, documents, agent sessions, factory and others) are b
 - [`src/frontend/features/pi/`](../features/pi.md)
 - [`src/frontend/features/plugins/`](../features/plugins.md)
 - [`src/frontend/features/projects/`](../features/projects.md)
+- [`src/frontend/features/schedules/`](../features/schedules.md)
 - [`src/frontend/features/settings/`](../features/settings.md)
 - [`src/frontend/features/sharing/`](../features/sharing.md)
 - [`src/frontend/features/workbench/`](../features/workbench.md)

@@ -61,20 +61,21 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 - [`src/frontend/features/mobile/thread/`](mobile/thread.md)
 - [`src/frontend/features/navigation/`](navigation.md)
 - [`src/frontend/features/pi/`](pi.md)
+- [`src/frontend/features/schedules/`](schedules.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useThreadSelector`](threads/useThread.ts.md#interface-useThreadSelector) | function | ×16 | ×62 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:107-112` |
-| [`usePiRepositories`](threads/sessionCheckouts.ts.md#interface-usePiRepositories) | function | ×10 | ×11 | The checkouts under `~/git`, empty until read. | `src/frontend/features/threads/sessionCheckouts.ts:21-23` |
-| [`piSessionRepository`](threads/sessionCheckouts.ts.md#interface-piSessionRepository) | function | ×9 | ×9 | The checkout a session ran in: the deepest one holding its cwd, or whose worktree holds it (`~` never shadows… | `src/frontend/features/threads/sessionCheckouts.ts:31-39` |
-| [`useSessionRows`](threads/threadSessions.ts.md#interface-useSessionRows) | function | ×9 | ×11 | The rows of `filter`, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:20-24` |
+| [`usePiRepositories`](threads/sessionCheckouts.ts.md#interface-usePiRepositories) | function | ×11 | ×12 | The checkouts under `~/git`, empty until read. | `src/frontend/features/threads/sessionCheckouts.ts:21-23` |
+| [`piSessionRepository`](threads/sessionCheckouts.ts.md#interface-piSessionRepository) | function | ×10 | ×10 | The checkout a session ran in: the deepest one holding its cwd, or whose worktree holds it (`~` never shadows… | `src/frontend/features/threads/sessionCheckouts.ts:31-39` |
+| [`useSessionRows`](threads/threadSessions.ts.md#interface-useSessionRows) | function | ×10 | ×12 | The rows of `filter`, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:20-24` |
 | [`useSessionStatuses`](threads/threadSessions.ts.md#interface-useSessionStatuses) | function | ×6 | ×6 | The dot of every row in `rows`, keyed by row key. | `src/frontend/features/threads/threadSessions.ts:97-100` |
 | [`useThreadWorkspaceState`](threads/threadWorkspace.ts.md#interface-useThreadWorkspaceState) | function | ×6 | ×7 | The thread's workspace and preview, null until read (`error` says why when the first read failed). | `src/frontend/features/threads/threadWorkspace.ts:16-20` |
 | [`sessionStatusMark`](threads/threadSessions.ts.md#interface-sessionStatusMark) | function | ×4 | ×4 | The dot of a session's state at `now`, null while idle, read and cold. | `src/frontend/features/threads/threadSessions.ts:56-73` |
+| [`useHarnessCatalog`](threads/threadLists.ts.md#interface-useHarnessCatalog) | function | ×4 | ×5 | The harness catalog with its read's state: `isSettled` once it answered a value or failed (`error`). | `src/frontend/features/threads/threadLists.ts:13-16` |
 | [`useThreadActions`](threads/useThread.ts.md#interface-useThreadActions) | function | ×4 | ×4 | The actions on `threadId`, stable for the thread. | `src/frontend/features/threads/useThread.ts:124-127` |
-| [`useHarnessCatalog`](threads/threadLists.ts.md#interface-useHarnessCatalog) | function | ×3 | ×4 | The harness catalog with its read's state: `isSettled` once it answered a value or failed (`error`). | `src/frontend/features/threads/threadLists.ts:13-16` |
 | [`ACTION_LABELS`](threads/threadWorkspace.ts.md#interface-ACTION_LABELS) | constant | ×2 | ×4 |  | `src/frontend/features/threads/threadWorkspace.ts:75` |
 | [`ACTION_REQUESTS`](threads/threadWorkspace.ts.md#interface-ACTION_REQUESTS) | constant | ×2 | ×2 |  | `src/frontend/features/threads/threadWorkspace.ts:70-73` |
 | [`HarnessItem`](threads/renderers.ts.md#interface-HarnessItem) | type | ×2 | ×3 |  | `src/frontend/features/threads/renderers.ts:10` |
@@ -132,7 +133,7 @@ Hold `threadId` live while mounted and read what `select` picks of its state; re
 
 `select` must answer the same value for an unchanged state: a field of it, or a primitive derived from it, never a new object.
 
-**`usePiRepositories`** · `src/frontend/features/threads/sessionCheckouts.ts:21-23` · function · ×10 files · ×11 uses
+**`usePiRepositories`** · `src/frontend/features/threads/sessionCheckouts.ts:21-23` · function · ×11 files · ×12 uses
 
 ```ts
 export function usePiRepositories(): PiRepository[]
@@ -140,7 +141,7 @@ export function usePiRepositories(): PiRepository[]
 
 The checkouts under `~/git`, empty until read.
 
-**`piSessionRepository`** · `src/frontend/features/threads/sessionCheckouts.ts:31-39` · function · ×9 files · ×9 uses
+**`piSessionRepository`** · `src/frontend/features/threads/sessionCheckouts.ts:31-39` · function · ×10 files · ×10 uses
 
 ```ts
 export function piSessionRepository(session: { cwd: string }, repositories: readonly PiRepository[]): PiRepository | undefined
@@ -148,7 +149,7 @@ export function piSessionRepository(session: { cwd: string }, repositories: read
 
 The checkout a session ran in: the deepest one holding its cwd, or whose worktree holds it (`~` never shadows `~/git/x`).
 
-**`useSessionRows`** · `src/frontend/features/threads/threadSessions.ts:20-24` · function · ×9 files · ×11 uses
+**`useSessionRows`** · `src/frontend/features/threads/threadSessions.ts:20-24` · function · ×10 files · ×12 uses
 
 ```ts
 export function useSessionRows(filter: ThreadListFilter = {}): { rows: SessionRow[]; loading: boolean; error: string | null; retry: () => void }
@@ -184,6 +185,14 @@ The dot of a session's state at `now`, null while idle, read and cold.
 - The session's waves count like its own work, but hide no failure of the session: both at once pulse in turns
 - Otherwise filled means unread, hollow read; green means ready: the prompt cache is warm, so going on is cheap
 
+**`useHarnessCatalog`** · `src/frontend/features/threads/threadLists.ts:13-16` · function · ×4 files · ×5 uses
+
+```ts
+export function useHarnessCatalog(): { harnesses: Harness[]; error: string | null; isSettled: boolean }
+```
+
+The harness catalog with its read's state: `isSettled` once it answered a value or failed (`error`).
+
 **`useThreadActions`** · `src/frontend/features/threads/useThread.ts:124-127` · function · ×4 files · ×4 uses
 
 ```ts
@@ -191,14 +200,6 @@ export function useThreadActions(threadId: string): ThreadActions
 ```
 
 The actions on `threadId`, stable for the thread.
-
-**`useHarnessCatalog`** · `src/frontend/features/threads/threadLists.ts:13-16` · function · ×3 files · ×4 uses
-
-```ts
-export function useHarnessCatalog(): { harnesses: Harness[]; error: string | null; isSettled: boolean }
-```
-
-The harness catalog with its read's state: `isSettled` once it answered a value or failed (`error`).
 
 **`ACTION_LABELS`** · `src/frontend/features/threads/threadWorkspace.ts:75` · constant · ×2 files · ×4 uses
 

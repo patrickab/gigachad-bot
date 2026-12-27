@@ -1,8 +1,9 @@
+// The parts a window with a list and pages below it shares: the way back and the loading sign (memory, scheduled tasks).
 "use client"
 
 import { ArrowLeft, Loader2 } from "lucide-react"
 
-/** Centered loading indicator of a memory view. */
+/** Centered loading indicator of a window's content. */
 export function Spinner({ label }: { label: string }) {
   return (
     <div className="flex items-center justify-center py-16">

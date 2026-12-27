@@ -154,6 +154,7 @@ vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: () => null
 vi.mock("@/features/pi/notifications", () => ({ startPiNotifications: () => () => {} }))
 vi.mock("@/features/navigation/ProviderUsage", () => ({ ProviderUsagePoll: () => null, ProviderUsage: () => null }))
 vi.mock("@/features/memory/MemoryViewer", () => ({ MemoryViewer: () => null }))
+vi.mock("@/features/schedules/ScheduleViewer", () => ({ ScheduleViewer: () => null }))
 vi.mock("@/features/editor/ShellTerminal", () => ({ ShellTerminals: () => null }))
 vi.mock("@/features/ambient/AmbientBackdrop", () => ({ AmbientBackdrop: () => null }))
 vi.mock("@/features/notebook/useKernelShutdown", () => ({ useKernelShutdown: () => {} }))

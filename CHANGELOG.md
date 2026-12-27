@@ -2,6 +2,27 @@
 
 # 2026-12-27
 
+## feat(scheduled-tasks): run prompts on a schedule, with view and tools
+
+*Interactive session*
+
+- **Scheduled tasks**: let a prompt run by itself, once, at an interval, daily, on weekdays, weekly or by cron
+- Click the clock icon in the sidebar to create, edit, pause, run or delete tasks, see their next and last runs, and open a run's session
+- Each run starts a new session in a folder you choose, or continues one existing session
+- Ask an agent in chat, e.g. "run the tests every weekday at 8", and it schedules the task for you
+- Runs missed while the machine was off are caught up by one late run
+
+<details><summary>What changed</summary>
+
+- The backend's new `task_scheduler` job starts due tasks; PostgreSQL makes sure that no run starts twice
+- Agents get the tools `schedule_task`, `list_scheduled_tasks` and `delete_scheduled_task`
+- Runs of a task are at least 5 minutes apart, with at most 50 tasks per user and the last 50 runs kept
+- Development and production keep separate tasks, and previews start none by themselves
+- `scripts/dev-db-from-prod.sh` pauses all scheduled tasks in the copy, so no prompt goes out twice
+- `.docs/system-overview.md` and `.docs/architecture.md` describe scheduled tasks
+
+</details>
+
 ## feat(settings): add a theme picker with accent and surface levels
 
 *Interactive session*
