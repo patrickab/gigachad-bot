@@ -389,6 +389,29 @@ describe("read_diff", () => {
     expect(readDiffText(json, ["z.ts"])).toContain("None of z.ts changed");
   });
 
+  test("a long diff comes in parts below Pi's cut that together hold every line", () => {
+    const section = (path: string, lines: number, width = 40) =>
+      `diff --git a/${path} b/${path}\n@@ -0,0 +1,${lines} @@\n${Array.from({ length: lines }, (_, line) => `+${path}:${line} ${"ä".repeat(width)}\n`).join("")}`;
+    const paths = [...Array.from({ length: 300 }, (_, file) => `src/a/rather/long/folder/name/file-${file}.ts`), "big.ts", "minified.js"];
+    const patch = [...paths.slice(0, 300).map((path) => section(path, 3)), section("big.ts", 900), section("minified.js", 2, 30_000)].join("");
+    const json = JSON.stringify({ paths, patch });
+    const count = Number(/Part 1 of (\d+)/.exec(readDiffText(json))![1]);
+    const parts = Array.from({ length: count }, (_, index) => readDiffText(json, undefined, index + 1));
+    expect(parts.filter((part) => Buffer.byteLength(part) > 18_000)).toEqual([]);
+    const all = parts.join("\n");
+    const missing = patch.split("\n").filter((line) => line.length < 1_000 && !all.includes(line));
+    expect(missing).toEqual([]);
+    expect(all.split("ä").length).toBe(patch.split("ä").length);
+    expect(() => readDiffText(json, undefined, count + 1)).toThrow(`part ${count + 1} does not exist, this diff has ${count} parts`);
+  });
+
+  test("part 1 stays below its limit when many changed paths have no section in the patch", () => {
+    const renamed = Array.from({ length: 50 }, (_, file) => `old/file-${file}.ts`);
+    const small = Array.from({ length: 60 }, (_, file) => `new/file-${file}.ts`);
+    const patch = small.map((path) => `diff --git a/${path} b/${path}\n@@ -0,0 +1,20 @@\n${"+a line of a small file\n".repeat(20)}`).join("");
+    expect(Buffer.byteLength(readDiffText(JSON.stringify({ paths: [...renamed, ...small], patch })))).toBeLessThanOrEqual(18_000);
+  });
+
   test("a verdict whose hand-overs all fail blocks the wave (infra) once; waves.retry hands the recorded verdict over again", async () => {
     await eachWave(["a"]);
     const taskId = (await listTasks())[0]!.id;

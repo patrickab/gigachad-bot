@@ -69,8 +69,8 @@ function useIsOnScreen(view: RefObject<HTMLElement | null>): boolean {
   return isOnScreen
 }
 
-/** The sidebar claimed while `view` is on screen and `isInFront`, null where the app has none. */
-export function useSidebarTakeover(view: RefObject<HTMLElement | null>, isInFront: boolean): SidebarClaim | null {
+/** The sidebar claimed while `view` is on screen and `isInFront`, null where the app has none. With `onClose` (keep it stable) shutting the sidebar on the view's content closes the view instead of only hiding the content. */
+export function useSidebarTakeover(view: RefObject<HTMLElement | null>, isInFront: boolean, onClose?: () => void): SidebarClaim | null {
   const isOnScreen = useIsOnScreen(view)
   const hasSidebar = useStore(mountedSidebars, (count) => count > 0)
   const [shown, setShown] = useState<Shown>({ isOpen: true, isCovering: true })
@@ -81,8 +81,11 @@ export function useSidebarTakeover(view: RefObject<HTMLElement | null>, isInFron
     return element
   })
   const claim = useMemo(() => host && {
-    ...shown, host, show: (next: Partial<Shown>) => setShown((current) => ({ ...current, ...next })),
-  }, [host, shown])
+    ...shown, host, show: (next: Partial<Shown>) => {
+      if (onClose && next.isOpen === false && shown.isCovering) onClose()
+      else setShown((current) => ({ ...current, ...next }))
+    },
+  }, [host, shown, onClose])
 
   const isClaiming = hasSidebar && isInFront && isOnScreen
   useLayoutEffect(() => {

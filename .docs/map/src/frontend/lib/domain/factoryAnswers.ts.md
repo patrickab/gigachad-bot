@@ -25,6 +25,8 @@ Facts:
 - A `waves.list` answer also has its nested brainstorm's version checked
 - The tree row table refers to itself through a getter; a plain property would read it before it exists
 - For `tasks.list` only the fields of `FactoryListedTask` are checked, so an older factory's answer passes
+- A slim `brainstorm.get` answer passes the same check as a whole one: `settledPlans` and every item field but the meta are optional
+- A record by id (settled plans, details, provider counts) is checked value by value, whatever its keys
 
 ## Directory
 

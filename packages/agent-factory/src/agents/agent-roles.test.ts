@@ -12,7 +12,7 @@ import { restoreEnv } from "../base/base-test-kit.ts";
 const READING_TOOLS = ["symbol_search", "module_report", "read_symbol", "read_enclosing", "project_report"];
 const HIDDEN_TOOLS = ["pi_lens_activate_tools", "agent_browser_web_search"];
 const TODAYS_TOOLS: Record<string, string[]> = {
-  reviewer: ["read", "grep", "find", "ls", "bash", "factory", "read_diff", "app", "browser", "scout", "report_finding", "notify_supervisor", "submit_verdict"],
+  reviewer: ["read", "grep", "find", "ls", "bash", "read_diff", "app", "browser", "report_finding", "notify_supervisor", "submit_verdict"],
   scout: ["read", "grep", "find", "ls", "bash", "git", "map_read", "map_write", "report_finding"],
   orchestrator: ["read", "grep", "find", "ls", "bash", "factory", "scout", "report_finding", "contract_write", "map_read", "factory_message", "app", "browser", "orchestration_done"],
   architect: ["read", "grep", "find", "ls", "bash", "factory", "map_read", "contract_write", "report_finding", "architect_done"],

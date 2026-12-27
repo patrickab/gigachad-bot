@@ -9,12 +9,14 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState, type KeyboardEven
 import { Loader2, X } from "lucide-react"
 import { openAgentTerminal } from "@/features/editor/ShellTerminal"
 import { ChatInput, type ChatInputHandle } from "@/features/conversation/composer/ChatInput"
+import { itemOf, threadItem, useTabValue } from "@/contexts/TabContext"
 import type { DraftPicker } from "@/features/conversation/composer/CompletionMenu"
 import { commentsFor, restoreComments } from "@/components/content/passages/commentStore"
 import { commentsMessage, type PassageComment } from "@/components/content/passages/passage"
 import { stageChip, useComposerChips, type ComposerChip } from "@/features/conversation/composer/composerChips"
 import { useComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { piDraftKey } from "./composerInput"
+import { inboxOrder } from "./SessionInbox"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useLoaded } from "@/hooks/useLoaded"
 import { fetchBytes, fetchPiFiles, keepLocalFile, localFile, pastePiVideo, type PiFileScope, type TakenBackMessage } from "@/lib/client"
@@ -193,6 +195,7 @@ interface PiComposerProps {
  * gigachad's composer driving Pi: `/` lists Pi's commands and the user's skill library (expanded by the backend at send), `@` the files of `files`, `!cmd`/`!!cmd` run in the shell, `/compact` compacts.
  *
  * - While a run streams Ctrl+Enter steers, Alt+Enter queues a follow-up, Esc (or Stop) aborts and takes queued messages back into the draft
+ * - On an empty composer Ctrl+Enter opens the next session of the inbox in this tab, Alt+Enter the previous one
  * - Composer chips join prompts, a `!` command leaves them staged for the next message
  * - `insertion` goes into the composer once, as soon as it is enabled (`PiInsertion`), `onInserted` follows
  * - `select`/`confirm` dialogs pick in the composer's menu, `input`/`editor` dialogs take the next send as their answer
@@ -210,13 +213,14 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
   // A launcher's key holds its repo's path, and the backend refuses slashes in an upload's conversation
   const uploadFolder = draftKey.replaceAll("/", "-")
   const chips = useComposerChips(draftKey)
-  const [, setDraft] = useComposerDraft(draftKey)
+  const [draft, setDraft] = useComposerDraft(draftKey)
   const files = useScopeFiles(fileScope)
   const { complete, commandNames, completionNote } = useSkillCommands(commands, files, areCommandsLoading)
   const picker = useMemo(() => dialogPicker(dialog, onAnswerDialog), [dialog, onAnswerDialog])
   const textDialog = dialog && (dialog.method === "input" || dialog.method === "editor") ? dialog : undefined
   /** Set while an Alt+Enter keydown passes through `ChatInput`, so its send queues a follow-up. */
   const followUpRef = useRef(false)
+  const tabValue = useTabValue()
   useInsertion(insertion, !disabled, draftKey, onInserted, inputRef)
   const [refusal, setRefusal] = useState<string | null>(null)
   const refuse = (refused: File[]) => setRefusal(`Pi takes images and videos only, not ${refused.map((file) => file.name || "this file").join(", ")}`)
@@ -307,9 +311,32 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
     if (restored.length > 0) inputRef.current?.updateText((current) => [...restored, current].filter(Boolean).join("\n\n"))
   }
 
+  /** What the tab shows when that is an agent session; null for the chat docked at a document, whose tab must stay. */
+  const piItem = tabValue && itemOf(tabValue.tab, "pi")
+  /** Leaving the session would lose a running upload. */
+  const isUploading = () => inputRef.current?.isUploading() ?? false
+  const isComposerEmpty = () => !draft.trim() && !isUploading() && chips.chips.length === 0 && (inputRef.current?.attachments().length ?? 0) === 0 && commentsFor(draftKey).length === 0
+
+  /** Opens the inbox's next (`step` 1) or previous (-1) session in this tab; from a session the inbox does not list, the first or the last. */
+  const openNeighbour = async (step: 1 | -1) => {
+    const inbox = await inboxOrder()
+    const index = inbox.findIndex((row) => row.key === piItem?.pi?.threadId)
+    const target = index < 0 ? (step > 0 ? inbox[0] : inbox.at(-1)) : inbox[index + step]
+    if (target && !isUploading()) tabValue?.setWorkspaceItem(threadItem(target.thread, null))
+  }
+
   // Before `ChatInput`'s own keys: open menus and dialogs take Escape first through their escape layers, so a free Escape aborts the run
   const handleKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.nativeEvent.isComposing) return
+    // On an empty composer Ctrl+Enter steps to the next session of the inbox, Alt+Enter to the previous one
+    // An open dialog of the agent takes every Enter
+    if (event.key === "Enter" && (event.ctrlKey || event.altKey) && !event.metaKey && !event.shiftKey && piItem && !dialog && isComposerEmpty()) {
+      event.preventDefault()
+      event.stopPropagation()
+      // Held on after a send, the key must not leave the session just messaged
+      if (!event.repeat) void openNeighbour(event.altKey ? -1 : 1)
+      return
+    }
     if (event.key === "Enter" && event.altKey && !event.shiftKey) followUpRef.current = true
     if (event.key === "Escape" && running) {
       event.preventDefault()

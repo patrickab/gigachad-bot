@@ -9,6 +9,7 @@ Consumes:
 - Backend settings, above all the allowed browser origins and whether this backend runs in production, development or a preview
 - The checks for unknown hosts and untrusted origins in `src/backend/websocket_origin.py`
 - PostgreSQL, the engine and the Jupyter and plugin services
+- The recording middleware, event loop watch and compaction job of `src/backend/request_records.py`
 
 Provides:
 - The FastAPI app with every router, `/healthz`, and the static web app mounted last
@@ -21,8 +22,10 @@ Invariants:
 - The transfer middleware stays inside CORS, so that 304 and gzipped answers carry the CORS headers
 - The host and origin checks stay inside CORS: CORS answers preflights before them and adds its headers to a refusal
 - The UI mount stays after every router, since it takes every path left
-- A preview's backend does not start the preview cleanup, the app slot upkeep, the periodic usage refresh, the exchange with other hosts or due factory plans
+- A preview's backend does not start the preview cleanup, the app slot upkeep, the periodic usage refresh, the compaction of performance records, the exchange with other hosts or due factory plans
 - The malloc limits are set before the worker's threads start
+- The recording middleware is added last, so it is the outermost: it counts compressed bytes and sees what the other middlewares refuse
+- Performance recording starts before any child process: its start removes GIGACHAD_PERF_INSTANCE from the environment children inherit
 
 Facts:
 - The periodic jobs and the environments each runs in are listed in one function here; shutdown cancels all of them with one call

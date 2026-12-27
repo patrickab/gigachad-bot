@@ -12,12 +12,14 @@ Provides:
 - At most one match per session: its first matching user or assistant text on the active branch, with a snippet and the item's id
 - A search restricted to a workspace or to named sessions, narrowed before the match limit applies; an empty list of sessions matches nothing
 - A search error `unavailable` naming rg when rg is missing or fails on anything but a vanished file
+- One performance record per phase of a search (list, scan, parse), its batches summed
 
 Invariants:
 - The rg check must never drop a file the item match would find: files passed by name, --text, --no-config, case-folded fixed string as JSON writes it, after `--`
 - rg is never run without files, else it searches the working directory
 - Which sessions run a turn is asked once before rg runs, so a turn ending meanwhile drops no session
 - Files that pass the raw check are parsed one after another, never at once
+- The searched text and file names never reach a performance record, only counts
 
 State:
 - A process-wide count of the text parsed since the last forced garbage collection

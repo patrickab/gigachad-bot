@@ -8,10 +8,12 @@ Consumes:
 - The document model, which decides the sections of a tab, their order and headings, and which tab is valid
 - The record pieces of the brainstorm cards for every editable part
 - The open tab, held by the caller
+- The caller's actions with the loaded brainstorm in them: it tells which texts are still to come, and loads an ended plan
 
 Provides:
 - The document view with its header, outline, tabs and sections
 - Edits and refusals reported against the document's card through the caller's actions
+- Showing an ended plan that is not loaded loads it; a line above the tab panel says so, or why it failed with a Retry
 
 Invariants:
 - A section shows only when the model lists a heading for it; content prepared for an unlisted section is never drawn
@@ -23,6 +25,7 @@ Facts:
 - Switching tabs discards an editor still open in the tab panel, with its unsaved text; the plan's header editors stay
 - The document prop shadows the browser's global document, so DOM access needs globalThis.document
 - A new section needs both a heading in the model and a content entry here; with only the heading it shows an empty section
+- The sections for work, points and feedback are missing until an ended plan is loaded, then they appear
 - A question on a plan is marked as waiting on the owner only when it is the plan's own open question and the plan's card needs the owner
 
 ## Directory

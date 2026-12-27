@@ -62,12 +62,17 @@ function field<T>(data: object, key: string): T | undefined {
   return (data as Record<string, T | undefined>)[key];
 }
 
-/** The messages section's blocks: heading line, then text. */
-function messageBlocks(entries: readonly ShownEntry[], role: TaskRole): string[] {
-  const blocks: string[] = [];
-  const block = (entry: ShownEntry, who: string, text: string) => blocks.push(`**${who}**${clock(entry.at)}\n\n${text.trim()}`);
+/** One block of a task's messages section: heading line, then text; `round` 0 before its first round. */
+export type MessageBlock = { kind: TimelineKind; round: number; text: string };
+
+/** What was said to and by a task's agent, each failed gate and each rejecting review, oldest first. */
+export function messageBlocks(entries: readonly ShownEntry[], role: TaskRole): MessageBlock[] {
+  const blocks: MessageBlock[] = [];
+  let round = 0;
+  const block = (entry: ShownEntry, who: string, text: string) => blocks.push({ kind: entry.kind, round, text: `**${who}**${clock(entry.at)}\n\n${text.trim()}` });
   let users = 0;
   entries.forEach((entry, index) => {
+    if (entry.kind === "round") round = field<number>(entry.data, "round") ?? round;
     const text = field<string>(entry.data, "text") ?? "";
     if (entry.kind === "user") {
       // the first one is the request: the brief
@@ -88,6 +93,12 @@ function messageBlocks(entries: readonly ShownEntry[], role: TaskRole): string[]
   return blocks;
 }
 
+/** The request a task's agent started with. */
+export function briefText(entries: readonly ShownEntry[]): string {
+  const request = entries.find((entry) => entry.kind === "task");
+  return (request && field<string>(request.data, "request")) || "_not recorded yet_";
+}
+
 /**
  * A task's brief, final message and open question, then what was said to and by its agent, oldest first: every message
  * to it but the request (`→`), its questions and the message that ended each of its turns (`←`), each failed gate and
@@ -100,12 +111,11 @@ export function taskText(task: {
   finalMessage: string | null;
   openQuestion: string | null;
 }): string {
-  const request = task.entries.find((entry) => entry.kind === "task");
   return [
     "## Brief",
-    (request && field<string>(request.data, "request")) || "_not recorded yet_",
+    briefText(task.entries),
     ...(task.finalMessage ? ["## Final message", task.finalMessage] : []),
     ...(task.openQuestion ? ["## Open question", task.openQuestion] : []),
-    section("Messages", messageBlocks(task.entries, task.role), "\n\n---\n\n"),
+    section("Messages", messageBlocks(task.entries, task.role).map((block) => block.text), "\n\n---\n\n"),
   ].join("\n\n");
 }

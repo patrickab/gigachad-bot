@@ -1,20 +1,27 @@
 # `src/lib/threads/spare_threads.py`
 
-Threads prepared ahead of use: a new thread takes one over instead of waiting for its worktree and its agent's process.
+Threads prepared ahead of use, so a new thread need not wait for its worktree and its agent's process.
 
-A spare is a whole hidden thread with its process running. One is kept per place used recently, and a background job replaces claimed or outdated ones.
+A spare is a whole hidden thread with its process running, which a new thread takes over. One is kept per place used recently, and a background job replaces claimed or outdated ones.
 
 Consumes:
 - The agent engine, thread workspaces and owners
-- PostgreSQL table of spares and places
+- PostgreSQL tables of spares and start places
+- The performance recorder
 
 Provides:
 - Starting a user's thread from a fitting spare, else the slow way
-- The background job `keep_forever`
+- Starting the agent process of a thread made the slow way behind the answer
+- The background job that keeps the spares
+- A `session` `start` performance record per thread start, with whether a spare was used or why not
 
 Facts:
-- The upkeep runs once a minute and at once after a claim in the same worker
-- Previews neither keep nor claim spares
+- The upkeep runs once a minute and at once after a start in the same worker
+- Previews neither keep nor claim spares, but do start a new thread's process early
+- A failed early process start is only logged; the first message starts the process
+- The `session` `start` record does not include the early process start, which the caller does not wait for
+- Recorded refusals: `outdated` means changed instruction files, `changed` a different resolved setup or a touched thread or workspace, `none` also a spare that does not fit the model
+- A start that raises may be recorded without a `spare` reason or thread
 
 ## Directory
 
