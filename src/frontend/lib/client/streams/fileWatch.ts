@@ -3,6 +3,8 @@
 // - Built on the shared stream core (`connection.ts`): backoff, connection state, close when nothing is watched
 // - Cursorless: every reopen after a drop sends the watch set again, then resyncs by announcing every watched path once;
 //   the first open does not
+// - The server says once per connection that it does not watch a checkout: remembered for listeners that join later, until the
+//   connection breaks or the checkout leaves the watch set
 import { announceFileChange } from "../state/fileEvents"
 import { fileWatchUrl } from "../urls"
 import { createReconnectingStream, type ConnectionStateSource, type StreamLink, type StreamTransport } from "./connection"
@@ -20,8 +22,23 @@ const SET_DEBOUNCE_MS = 50
 const fileHolders = new Map<string, number>()
 const folderHolders = new Map<string, number>()
 
+/** What a registration hears of its checkouts beside a change of their git state. */
+interface CheckoutListeners {
+  /** A file that already counts as changed was saved again. */
+  onSaved?: (path: string) => void
+  /** Nothing will be reported of this checkout: its reader has to ask by itself. Told at once to a listener that joins later. */
+  onUnwatched?: (path: string) => void
+}
+
+/** One `watchCheckouts` call. */
+interface CheckoutRegistration extends CheckoutListeners {
+  onChange: (path: string) => void
+}
+
 /** Who hears of each watched checkout. */
-const checkoutListeners = new Map<string, Set<(path: string) => void>>()
+const checkoutRegistrations = new Map<string, Set<CheckoutRegistration>>()
+/** The checkouts the server told this connection it does not watch. */
+const unwatchedCheckouts = new Set<string>()
 
 // The open socket, null while connecting or disconnected.
 let openSocket: WebSocket | null = null
@@ -44,35 +61,40 @@ function drop(holders: Map<string, number>, paths: Iterable<string>): void {
 }
 
 function sendSet(current: WebSocket): void {
-  const checkouts = [...checkoutListeners.keys()].sort()
+  const checkouts = [...checkoutRegistrations.keys()].sort()
   const frame = JSON.stringify({
     type: "watch", files: [...fileHolders.keys()].sort(), folders: [...folderHolders.keys()].sort(), ...(checkouts.length > 0 && { checkouts }),
   })
   if (frame === sentFrame) return
   current.send(frame)
   sentFrame = frame
+  // A checkout that left the set is looked at anew when it returns
+  for (const path of unwatchedCheckouts) if (!checkoutRegistrations.has(path)) unwatchedCheckouts.delete(path)
 }
 
-function announceCheckout(path: string): void {
-  for (const listener of checkoutListeners.get(path) ?? []) listener(path)
+function announceCheckout(path: string, listener: keyof CheckoutRegistration = "onChange"): void {
+  for (const registration of checkoutRegistrations.get(path) ?? []) registration[listener]?.(path)
 }
 
 /** Report every watched path once: files by their own path, folders by the folder path (something below may have changed). */
 function announceWatched(): void {
-  for (const path of checkoutListeners.keys()) announceCheckout(path)
+  for (const path of checkoutRegistrations.keys()) announceCheckout(path)
   for (const path of [...fileHolders.keys(), ...folderHolders.keys()]) announceFileChange(path)
 }
 
-interface ChangedFrame {
-  type: "changed" | "checkout_changed"
+const REPORT_TYPES = ["changed", "checkout_changed", "checkout_saved", "checkout_unwatched"] as const
+
+interface ReportFrame {
+  type: (typeof REPORT_TYPES)[number]
   path: string
 }
 
-function parseChanged(data: unknown): ChangedFrame | null {
+function parseReport(data: unknown): ReportFrame | null {
   if (typeof data !== "string") return null
   try {
-    const { type, path } = JSON.parse(data) as { type?: unknown; path?: unknown }
-    return (type === "changed" || type === "checkout_changed") && typeof path === "string" ? { type, path } : null
+    const frame = JSON.parse(data) as { type?: unknown; path?: unknown }
+    const type = REPORT_TYPES.find((known) => known === frame.type)
+    return type && typeof frame.path === "string" ? { type, path: frame.path } : null
   } catch {
     return null
   }
@@ -82,9 +104,10 @@ function forgetSocket(socket: WebSocket): void {
   if (openSocket !== socket) return
   openSocket = null
   sentFrame = null
+  unwatchedCheckouts.clear()
 }
 
-function openWatchSocket(_cursor: null, link: StreamLink<ChangedFrame, never>): StreamTransport {
+function openWatchSocket(_cursor: null, link: StreamLink<ReportFrame, never>): StreamTransport {
   const socket = new WebSocket(fileWatchUrl())
   socket.onopen = () => {
     openSocket = socket
@@ -93,7 +116,7 @@ function openWatchSocket(_cursor: null, link: StreamLink<ChangedFrame, never>): 
     link.opened()
   }
   socket.onmessage = (event) => {
-    const frame = parseChanged(event.data)
+    const frame = parseReport(event.data)
     if (frame !== null) link.deliver(frame)
   }
   socket.onclose = () => {
@@ -109,18 +132,24 @@ function openWatchSocket(_cursor: null, link: StreamLink<ChangedFrame, never>): 
   }
 }
 
-const fileWatchStream = createReconnectingStream<ChangedFrame>({ connect: openWatchSocket })
+const fileWatchStream = createReconnectingStream<ReportFrame>({ connect: openWatchSocket })
 
 /** The file watch socket's connection state. */
 export const fileWatchConnection: ConnectionStateSource = fileWatchStream
 
-function announce({ type, path }: ChangedFrame): void {
-  if (type === "checkout_changed") announceCheckout(path)
-  else announceFileChange(path)
+function announce({ type, path }: ReportFrame): void {
+  switch (type) {
+    case "changed": return announceFileChange(path)
+    case "checkout_changed": return announceCheckout(path)
+    case "checkout_saved": return announceCheckout(path, "onSaved")
+    case "checkout_unwatched":
+      unwatchedCheckouts.add(path)
+      return announceCheckout(path, "onUnwatched")
+  }
 }
 
 function flush(): void {
-  const isWatchingAnything = fileHolders.size > 0 || folderHolders.size > 0 || checkoutListeners.size > 0
+  const isWatchingAnything = fileHolders.size > 0 || folderHolders.size > 0 || checkoutRegistrations.size > 0
   if (!isWatchingAnything) {
     // Closing the socket drops the server's watch set too.
     releaseStream?.()
@@ -166,17 +195,20 @@ export function watchFiles({ files, folders }: WatchTargets): () => void {
  *
  * - Also called once per checkout when its watch runs and after a reconnect, since nobody saw the changes before
  * - A folder outside a git repository is never reported
+ * - Further saves of changed files and checkouts the server does not watch are told only to `listeners`
  */
-export function watchCheckouts(checkouts: readonly string[], onChange: (path: string) => void): () => void {
-  // An own function per registration, so one leaving never takes another's
-  const listener = (path: string) => onChange(path)
-  for (const path of checkouts) checkoutListeners.set(path, (checkoutListeners.get(path) ?? new Set()).add(listener))
+export function watchCheckouts(checkouts: readonly string[], onChange: (path: string) => void, listeners: CheckoutListeners = {}): () => void {
+  const registration: CheckoutRegistration = { ...listeners, onChange }
+  for (const path of checkouts) {
+    checkoutRegistrations.set(path, (checkoutRegistrations.get(path) ?? new Set()).add(registration))
+    if (unwatchedCheckouts.has(path)) registration.onUnwatched?.(path)
+  }
   scheduleFlush()
   return () => {
     for (const path of checkouts) {
-      const listeners = checkoutListeners.get(path)
-      listeners?.delete(listener)
-      if (listeners?.size === 0) checkoutListeners.delete(path)
+      const registrations = checkoutRegistrations.get(path)
+      registrations?.delete(registration)
+      if (registrations?.size === 0) checkoutRegistrations.delete(path)
     }
     scheduleFlush()
   }

@@ -1,17 +1,17 @@
 // The open decision asks (contract decision-asks-api), one shared read for every view of them: the factory panel's inbox and
-// the phone's list. Asks are not pushed, so they are polled, only while a view is visible: page, app tab and `isShown`.
-// - One visible view at a time polls (`usePolling`); a view joining it reads at once
+// the phone's list. A view is visible while the page, its app tab and `isShown` are.
+// - Read when a view becomes visible and, while one is, on the thread socket's `asks_changed` and on each open of that socket
+//   (contract decision-push): never on a timer. A hidden view holds no socket and causes no read
 // - A failed read keeps the asks shown
 // - An answered ask is filtered from every later answer, so a read begun before the answer cannot bring it back
 "use client"
 
-import { useEffect, useState, useSyncExternalStore } from "react"
+import { useEffect, useSyncExternalStore } from "react"
 import { useTabActive } from "@/contexts/TabContext"
-import { usePageVisible, usePolling } from "@/hooks/usePolling"
-import { createResource, KEEP_EQUAL, listOpenAsks, onResourcesReset } from "@/lib/client"
+import { usePageVisible } from "@/hooks/usePolling"
+import { createResource, KEEP_EQUAL, listOpenAsks, observeThreadSocket, onResourcesReset } from "@/lib/client"
 import type { Ask } from "@/lib/domain/decisions"
 
-const POLL_MS = 10_000
 const NO_ASKS: readonly Ask[] = []
 const answeredIds = new Set<string>()
 onResourcesReset(() => answeredIds.clear())
@@ -23,38 +23,15 @@ const openAsksResource = createResource<readonly Ask[]>(
   KEEP_EQUAL,
 )
 
-const readOpenAsks = () => openAsksResource.load().then(() => {}, () => {})
+/** Read the asks as they are from now on; the calls of all views for one change share one request. */
+function readOpenAsks(): void {
+  openAsksResource.invalidate()
+  openAsksResource.load().catch(() => {})
+}
 
 function markAnswered(askId: string): void {
   answeredIds.add(askId)
   openAsksResource.set((openAsksResource.get() ?? NO_ASKS).filter(isUnanswered))
-  void readOpenAsks()
-}
-
-/** The visible readers in the order they showed; the first one polls. */
-const visibleReaders = new Set<symbol>()
-const pollerListeners = new Set<() => void>()
-
-function subscribePoller(listener: () => void): () => void {
-  pollerListeners.add(listener)
-  return () => { pollerListeners.delete(listener) }
-}
-
-/** Whether this reader is the one of the visible readers that polls. */
-function useIsPoller(isVisible: boolean): boolean {
-  const [reader] = useState(() => Symbol("open-asks-reader"))
-  useEffect(() => {
-    if (!isVisible) return
-    // The first reader's polling starts with a read of its own
-    if (visibleReaders.size > 0) void readOpenAsks()
-    visibleReaders.add(reader)
-    pollerListeners.forEach((listener) => listener())
-    return () => {
-      visibleReaders.delete(reader)
-      pollerListeners.forEach((listener) => listener())
-    }
-  }, [isVisible, reader])
-  return useSyncExternalStore(subscribePoller, () => visibleReaders.values().next().value === reader, () => false)
 }
 
 /** The open asks, oldest first; call `markAnswered` once an answer was stored. */
@@ -65,7 +42,11 @@ export function useOpenAsks({ isShown = true }: { isShown?: boolean } = {}): {
   const asks = useSyncExternalStore(openAsksResource.subscribe, openAsksResource.get, () => undefined)
   const isPageVisible = usePageVisible()
   const isTabActive = useTabActive()
-  const isPoller = useIsPoller(isPageVisible && isTabActive && isShown)
-  usePolling(readOpenAsks, { intervalMs: POLL_MS, active: isPoller, refreshOnFocus: true })
+  const isVisible = isPageVisible && isTabActive && isShown
+  useEffect(() => {
+    if (!isVisible) return
+    readOpenAsks()
+    return observeThreadSocket({ onAsksChanged: readOpenAsks, onOpen: readOpenAsks }, { hold: true })
+  }, [isVisible])
   return { asks: asks ?? NO_ASKS, markAnswered }
 }

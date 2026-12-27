@@ -122,6 +122,36 @@ describe("observeFactoryChanges", () => {
     stop()
   })
 
+  it.each([
+    { frame: "holding a followed topic", topics: ["other", "task:1"], isHeard: true },
+    { frame: "of other topics", topics: ["task:2", "release"], isHeard: false },
+    { frame: "with an empty topic list", topics: [], isHeard: false },
+    { frame: "without topics", topics: undefined, isHeard: true },
+    { frame: "whose topics are no list", topics: "task:2", isHeard: true },
+    { frame: "whose topics are not all strings", topics: ["task:2", 7], isHeard: true },
+  ])("runs a listener with topics by them on a frame $frame, one without topics always", ({ topics, isHeard }) => {
+    const withTopics = vi.fn()
+    const withoutTopics = vi.fn()
+    const stops = [observeFactoryChanges(withTopics, ["task:1", "decisions"]), observeFactoryChanges(withoutTopics)]
+    latestSocket().open()
+
+    latestSocket().receive(JSON.stringify({ type: "factory_changed", topics }))
+    expect(withTopics).toHaveBeenCalledTimes(isHeard ? 1 : 0)
+    expect(withoutTopics).toHaveBeenCalledTimes(1)
+    stops.forEach((stop) => stop())
+  })
+
+  it("runs a listener with topics on the resync after a drop", () => {
+    const listener = vi.fn()
+    const stop = observeFactoryChanges(listener, ["task:1"])
+    latestSocket().open()
+    latestSocket().drop()
+    vi.runOnlyPendingTimers()
+    latestSocket().open()
+    expect(listener).toHaveBeenCalledTimes(1)
+    stop()
+  })
+
   it("closes the socket a while after the last listener left, and keeps it for one that comes back meanwhile", () => {
     const stop = observeFactoryChanges(() => {})
     const socket = latestSocket()

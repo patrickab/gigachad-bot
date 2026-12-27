@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { EngineEvent, ThreadId } from "@/lib/domain/threads"
 import type { ConnectionState } from "../connection"
-import { subscribeThread, type ThreadSubscriber } from "../threadSocket"
+import { observeThreadSocket, subscribeThread, type ThreadSubscriber } from "../threadSocket"
 
 vi.mock("../../urls", () => ({ threadsSocketUrl: () => "ws://backend/threads/ws" }))
 
@@ -208,6 +208,24 @@ describe("the thread socket", () => {
     expect(failed.events).toEqual(["e1", "e2"])
     expect(failed.reloads).toBe(1)
     expect(failed.connection.at(-1)).toBe("open")
+  })
+
+  it("tells observers, and no thread subscriber, of changed asks and decided entries", () => {
+    const thread = watch("d")
+    const heard: string[] = []
+    releases.push(observeThreadSocket({
+      onAsksChanged: () => heard.push("asks"),
+      onDecidedChanged: () => heard.push("decided"),
+    }))
+    const socket = currentSocket()
+    socket.open()
+    const threadHeard = structuredClone(thread)
+
+    socket.emit({ type: "asks_changed" })
+    socket.emit({ type: "decided_changed" })
+
+    expect(heard).toEqual(["asks", "decided"])
+    expect(thread).toEqual(threadHeard)
   })
 
   it("does not retry a thread the server answered with 404", () => {

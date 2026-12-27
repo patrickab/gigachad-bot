@@ -151,5 +151,6 @@ async def test_the_reads_of_open_pages_cause_no_notice(tmp_path):
 
         write_as_one_event(task_record, task_record.read_text().replace("feat: Task a", "feat: Task b"), tmp_path)
         assert await notices.quiet_count() == 1
+        assert notices.topics == {f"task:{TASK_ID}"}
     finally:
         notices.close()

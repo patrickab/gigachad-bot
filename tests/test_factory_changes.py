@@ -14,7 +14,7 @@ from backend import websocket_origin
 from backend.identity import get_request_identity
 from backend.routes.factory import get_factory_changes, router
 from lib.factory_client import factory_changes
-from lib.factory_client.factory_changes import FactoryChanges, WatchSet, scan
+from lib.factory_client.factory_changes import FactoryChanges, Topics, WatchSet, scan
 from tests.support.routes import request_identity, route_client
 
 WINDOW_SECONDS = 0.1
@@ -34,26 +34,53 @@ NOTICE_TIMEOUT_SECONDS = 10.0
 FAST_WINDOW_SECONDS = 0.02
 
 ID = "3b6f0c1a-0d5e-4c55-9a59-0f3f7f1c2d4e"
-TRANSCRIPT = f"2026-01-02T03-04-05-678Z_{ID}.jsonl"
-NOTICED_PATHS = [
-    f"factory/tasks/{ID}.json",
-    f"factory/tasks/{ID}.lock",
-    f"factory/waves/{ID}.lock",
-    f"factory/waves/{ID}.changed",
-    f"factory/workspaces/{ID}.json",
-    f"factory/workspaces/{ID}.full-run.lock",
-    f"factory/workspace-lands/{ID}.lock",
-    f"factory/workspace-reviews/{ID}/runner.lock",
-    f"factory/proofs/{ID}.runner.lock",
-    f"factory/scouts/session-1/{ID}/lock",
-    f"factory/scouts/session-1/{ID}/scout.jsonl",
-    "factory/architects/repo%2Fplan/lock",
-    f"factory/pi-slots/waiting/12-34-56-{ID}",
-    f"factory/core-budget/bookings/{ID}.json",
-    "factory/waves/w1/wave.jsonl",
-    f"factory/waves/w1/sessions/{TRANSCRIPT}",
-    "memory_store/repo/brainstorm/run/idea.jsonl",
-]
+SESSION_ID = "7c1e04ec-23c9-4fcd-acd3-b1aaaf038310"
+TRANSCRIPT = f"2026-01-02T03-04-05-678Z_{SESSION_ID}.jsonl"
+# A wave's folder, which is a link into the memory store: its changes come under the target's path.
+WAVE_HOME = f"factory/waves/{ID}"
+TASK_TOPIC = f"task:{ID}"
+WAVE_TOPIC = f"wave:{ID[:8]}"
+SESSION_TOPIC = f"session:{SESSION_ID}"
+# None: a path of no known kind, whose notice names no topics.
+TOPICS_BY_NOTICED_PATH: dict[str, set[str] | None] = {
+    f"factory/tasks/{ID}.json": {TASK_TOPIC},
+    f"factory/tasks/{ID}.inbox.read": {TASK_TOPIC},
+    f"factory/tasks/{ID}.lock": {TASK_TOPIC, "release"},
+    "factory/tasks/index/repo.json": {"other"},
+    f"factory/waves/{ID}.lock": {WAVE_TOPIC, "release"},
+    f"factory/waves/{ID}.changed": {WAVE_TOPIC},
+    "factory/waves/index/repo.json": {"other"},
+    f"{WAVE_HOME}/wave.jsonl": {WAVE_TOPIC},
+    f"{WAVE_HOME}/reviews/thread.json": {WAVE_TOPIC},
+    f"{WAVE_HOME}/sessions/{TRANSCRIPT}": {SESSION_TOPIC},
+    f"{WAVE_HOME}/orchestrator/{SESSION_ID}.btw.jsonl": {SESSION_TOPIC},
+    f"factory/homes/tag/{ID[:8]}/wave.jsonl": {WAVE_TOPIC},
+    f"factory/sessions/repo/{TRANSCRIPT}": {SESSION_TOPIC},
+    f"factory/thread-activity/{SESSION_ID}": {SESSION_TOPIC},
+    f"factory/thread-news/{SESSION_ID}": {SESSION_TOPIC},
+    "factory/promotions/last.json": {"release"},
+    "factory/promotions/last.runner.lock": {"release"},
+    "factory/land-hooks/0a1b.exit": {"release"},
+    f"factory/workspaces/{ID}.json": {"workspace"},
+    f"factory/workspaces/{ID}.full-run.lock": {"workspace"},
+    f"factory/workspace-lands/{ID}.lock": {"workspace"},
+    f"factory/workspace-reviews/{ID}/runner.lock": {"workspace"},
+    f"factory/decisions/{SESSION_ID}.jsonl": {"decisions"},
+    "factory/brainstorms/repo": {"brainstorm"},
+    f"factory/brainstorm-sessions/{SESSION_ID}.json": {"brainstorm"},
+    "memory_store/repo/brainstorm/run/idea.jsonl": {"brainstorm"},
+    f"factory/proofs/{ID}.runner.lock": {"other"},
+    f"factory/scouts/session-1/{ID}/lock": {"other"},
+    f"factory/scouts/session-1/{ID}/scout.jsonl": {"other"},
+    "factory/architects/repo%2Fplan/lock": {"other"},
+    f"factory/pi-slots/waiting/12-34-56-{ID}": {"other"},
+    f"factory/core-budget/bookings/{ID}.json": {"other"},
+    "factory/notified.jsonl": {"other"},
+    "factory/new-folder/record.json": None,
+    "factory/new-file.json": None,
+    "factory/tasks/no-task-id.json": None,
+    "factory/waves/no-wave-id.changed": None,
+}
 SILENT_PATHS = [
     f"factory/tasks/{ID}.json.12.{ID}.tmp",
     f"factory/tasks/{ID}.lock.12.{ID}.stale",
@@ -74,10 +101,12 @@ SILENT_PATHS = [
     "factory/tasks/index/records.jsonl",
     "factory/waves/index/origins.jsonl",
     "factory/waves/index/ended.jsonl",
-    "factory/waves/w1/wave.fold",
-    "factory/waves/w1/wave.lock",
-    "factory/waves/w1/plan.lock",
-    "factory/waves/w1/orchestrator/turn.lock",
+    f"{WAVE_HOME}/wave.fold",
+    f"{WAVE_HOME}/wave.lock",
+    f"{WAVE_HOME}/plan.lock",
+    f"{WAVE_HOME}/orchestrator/turn.lock",
+    "factory/promotions/last.log",
+    "factory/land-hooks/0a1b.log",
     "memory_store/repo/brainstorm/run/idea.lock",
     "memory_store/repo/brainstorm/run/idea.fold",
 ]
@@ -85,15 +114,15 @@ SILENT_PATHS = [
 
 @pytest.fixture
 def roots(tmp_path) -> tuple[Path, Path]:
-    """A factory folder whose `waves/w1` links into a memory store, as the factory keeps its wave folders."""
+    """A factory folder whose `waves/<ID>` links into a memory store, as the factory keeps its wave folders."""
     factory_root = tmp_path / "factory"
     memory_store_root = tmp_path / "memory_store"
     (factory_root / "tasks").mkdir(parents=True)
     (factory_root / "waves").mkdir()
-    wave_folder = memory_store_root / "repo" / "store" / "run" / "waves" / "w1"
+    wave_folder = memory_store_root / "repo" / "store" / "run" / "waves" / "tag" / ID[:8]
     wave_folder.mkdir(parents=True)
     (memory_store_root / "repo" / "brainstorm" / "run").mkdir(parents=True)
-    (factory_root / "waves" / "w1").symlink_to(wave_folder)
+    (tmp_path / WAVE_HOME).symlink_to(wave_folder)
     return factory_root, memory_store_root
 
 
@@ -105,16 +134,21 @@ def write_as_one_event(path: Path, text: str, unwatched_folder: Path) -> None:
 
 
 class Notices:
-    """Counts the notices of *changes*, whose own window *window_seconds* must equal: the quiet time follows from it."""
+    """Counts the notices of *changes*, whose own window *window_seconds* must equal: the quiet time follows from it.
+
+    `topics` are those of the latest notice.
+    """
 
     def __init__(self, changes: FactoryChanges, window_seconds: float = WINDOW_SECONDS) -> None:
         self.count = 0
+        self.topics: Topics = None
         self._noticed = asyncio.Event()
         self._quiet_seconds = window_seconds + QUIET_MARGIN_SECONDS
         self._stop = changes.listen(self._notice)
 
-    def _notice(self) -> None:
+    def _notice(self, topics: Topics) -> None:
         self.count += 1
+        self.topics = topics
         self._noticed.set()
 
     async def comes_within(self, seconds: float) -> bool:
@@ -150,11 +184,12 @@ class Notices:
         self._stop()
 
 
-async def test_records_and_runner_locks_are_noticed_temporary_files_and_other_locks_not(tmp_path, roots):
-    for path in NOTICED_PATHS + SILENT_PATHS:
+async def test_records_and_runner_locks_are_noticed_with_their_topics_temporary_files_and_other_locks_not(
+    tmp_path, roots,
+):
+    for path in [*TOPICS_BY_NOTICED_PATH, *SILENT_PATHS]:
         (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
-    changes = FactoryChanges(*roots, window_seconds=FAST_WINDOW_SECONDS, transcript_interval_seconds=FAST_WINDOW_SECONDS)
-    notices = Notices(changes, FAST_WINDOW_SECONDS)
+    notices = Notices(FactoryChanges(*roots, window_seconds=FAST_WINDOW_SECONDS), FAST_WINDOW_SECONDS)
     try:
         await notices.running(tmp_path / "factory" / "tasks" / "probe.json")
 
@@ -162,12 +197,12 @@ async def test_records_and_runner_locks_are_noticed_temporary_files_and_other_lo
             (tmp_path / path).write_text("{}")
         assert await notices.quiet_count() == 0
 
-        unnoticed = []
-        for path in NOTICED_PATHS:
+        noticed_topics = {}
+        for path in TOPICS_BY_NOTICED_PATH:
             write_as_one_event(tmp_path / path, "{}", tmp_path)
-            if not await notices.comes_within(NOTICE_TIMEOUT_SECONDS):
-                unnoticed.append(path)
-        assert unnoticed == []
+            is_noticed = await notices.comes_within(NOTICE_TIMEOUT_SECONDS)
+            noticed_topics[path] = notices.topics if is_noticed else "unnoticed"
+        assert noticed_topics == TOPICS_BY_NOTICED_PATH
     finally:
         notices.close()
 
@@ -179,19 +214,13 @@ def append_to_transcript(transcript: Path) -> None:
 
 @pytest.mark.parametrize(
     ("written_path", "write"),
-    [(f"waves/w1/{TRANSCRIPT}", append_to_transcript), (f"thread-activity/{ID}", Path.touch)],
-    ids=["transcript", "activity-marker"],
+    [(f"waves/{ID}/{TRANSCRIPT}", append_to_transcript), (f"thread-news/{SESSION_ID}", Path.touch)],
+    ids=["transcript", "news-marker"],
 )
-async def test_agent_activity_is_noticed_at_once_then_once_per_interval_without_holding_records_back(
-    tmp_path, roots, written_path, write,
-):
-    interval_seconds = 2.5
-    # Many windows long, so a write that is not held back is noticed in it.
-    held_back_seconds = 0.6
+async def test_agent_activity_is_noticed_again_and_again(roots, written_path, write):
     factory_root, _ = roots
     written = factory_root / written_path
-    changes = FactoryChanges(*roots, window_seconds=WINDOW_SECONDS, transcript_interval_seconds=interval_seconds)
-    notices = Notices(changes)
+    notices = Notices(FactoryChanges(*roots, window_seconds=WINDOW_SECONDS))
 
     async def keep_writing() -> None:
         while True:
@@ -204,23 +233,36 @@ async def test_agent_activity_is_noticed_at_once_then_once_per_interval_without_
     await notices.quiet_count()
     writing = asyncio.create_task(keep_writing())
     try:
-        assert await notices.comes_within(NOTICE_TIMEOUT_SECONDS)
-        rest_began = time.monotonic()
-        assert not await notices.comes_within(held_back_seconds)
-
-        write_as_one_event(factory_root / "tasks" / "t1.json", "{}", tmp_path)
-        assert await notices.comes_within(NOTICE_TIMEOUT_SECONDS)
-        rest_began_again = time.monotonic()
-        assert rest_began_again - rest_began < interval_seconds
-        assert not await notices.comes_within(held_back_seconds)
-        writing.cancel()
-
-        # The writes stopped long before the interval's end: the last one is still told.
-        assert await notices.comes_within(NOTICE_TIMEOUT_SECONDS)
-        assert time.monotonic() - rest_began_again >= interval_seconds - 0.1
-        assert not await notices.comes_within(WINDOW_SECONDS + QUIET_MARGIN_SECONDS)
+        for _ in range(3):
+            assert await notices.comes_within(WINDOW_SECONDS + QUIET_MARGIN_SECONDS)
+            assert notices.topics == {SESSION_TOPIC}
     finally:
         writing.cancel()
+        notices.close()
+
+
+@pytest.mark.parametrize(
+    ("changed_paths", "topics"),
+    [
+        ([f"tasks/{ID}.json", f"decisions/{SESSION_ID}.jsonl"], {TASK_TOPIC, "decisions"}),
+        ([f"tasks/{ID}.json", "new-file.json", f"decisions/{SESSION_ID}.jsonl"], None),
+    ],
+    ids=["union", "an-unknown-path-among-them"],
+)
+async def test_changes_of_one_window_are_one_notice_with_all_their_topics(tmp_path, roots, changed_paths, topics):
+    factory_root, _ = roots
+    (factory_root / "decisions").mkdir()
+    notices = Notices(FactoryChanges(*roots, window_seconds=BURST_WINDOW_SECONDS), BURST_WINDOW_SECONDS)
+    try:
+        await notices.running(factory_root / "tasks" / "probe.json")
+
+        for path in changed_paths:
+            write_as_one_event(factory_root / path, "{}", tmp_path)
+            await asyncio.sleep(BURST_GAP_SECONDS)
+
+        assert await notices.quiet_count() == 1
+        assert notices.topics == topics
+    finally:
         notices.close()
 
 
@@ -390,7 +432,7 @@ def test_scan_skips_releases_and_links_leaving_the_roots(tmp_path, roots):
 
     watched = scan(factory_root, memory_store_root).folders
 
-    assert str(memory_store_root / "repo" / "store" / "run" / "waves" / "w1") in watched
+    assert str((tmp_path / WAVE_HOME).resolve()) in watched
     skipped = (str(factory_root / "releases"), str(tmp_path / "worktree"))
     assert not any(folder.startswith(skipped) for folder in watched)
 
@@ -431,7 +473,7 @@ def test_a_refused_socket_closes_without_listening(monkeypatch, has_host_access,
     assert changes.mock_calls == []
 
 
-def test_socket_sends_factory_changed(roots, monkeypatch):
+def test_socket_sends_topics_and_leaves_them_out_when_everything_may_have_changed(roots, monkeypatch):
     monkeypatch.setattr(websocket_origin, "CORS_ORIGINS", ["*"])
     factory_root, memory_store_root = roots
     changes = FactoryChanges(factory_root, memory_store_root, window_seconds=WINDOW_SECONDS)
@@ -441,13 +483,15 @@ def test_socket_sends_factory_changed(roots, monkeypatch):
     def write_until_received() -> None:
         deadline = time.monotonic() + NOTICE_TIMEOUT_SECONDS
         while time.monotonic() < deadline and not received.wait(PROBE_INTERVAL_SECONDS):
-            (factory_root / "tasks" / "t1.json").write_text("{}")
+            (factory_root / "tasks" / f"{ID}.lock").write_text("{}")
 
     with client.websocket_connect("/api/factory/changes", headers={"origin": "http://localhost:2999"}) as socket:
         writer = threading.Thread(target=write_until_received)
         writer.start()
         try:
+            # The catch-up of the new watch comes first, then the writes alone.
             assert socket.receive_json() == {"type": "factory_changed"}
+            assert socket.receive_json() == {"type": "factory_changed", "topics": ["release", TASK_TOPIC]}
         finally:
             received.set()
             writer.join()

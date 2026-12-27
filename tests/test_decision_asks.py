@@ -6,6 +6,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from backend.identity import get_request_identity
+from backend.routes import threads
 from backend.routes.decisions import router
 from lib.factory_client import factory_cli
 from lib.threads import engine
@@ -15,6 +16,7 @@ from tests.support.routes import request_identity, route_client
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 SESSION = "session-1"
+ORIGIN = "http://localhost:2999"
 FACTORY_DECISIONS = [
     {
         "at": "2025-01-02T09:00:00.000Z",
@@ -119,7 +121,8 @@ def client(postgres_pool, clean_database, monkeypatch, factory, fake_engine):
     with postgres_pool.connection() as connection:
         connection.execute("TRUNCATE decision_asks, decided_entries, decision_overrules")
     monkeypatch.setattr("lib.threads.decision_asks.get_postgres_pool", lambda: postgres_pool)
-    return route_client(router, overrides={get_request_identity: request_identity()})
+    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
+    return route_client(router, threads.router, overrides={get_request_identity: request_identity()})
 
 
 def _ask(**changes: Any) -> dict[str, Any]:
@@ -203,6 +206,31 @@ def test_an_answer_that_does_not_fit_is_refused(client, body):
     ask = client.post("/api/decisions/asks", json=_ask()).json()
     assert client.post(f"/api/decisions/asks/{ask['id']}/answer", json=body).status_code == 422
     assert client.get(f"/api/decisions/asks/{ask['id']}").json()["answer"] is None
+
+
+def test_every_change_of_the_lists_reaches_a_socket_without_subscriptions(client):
+    with client.websocket_connect("/api/threads/ws", headers={"origin": ORIGIN}) as socket:
+        # Answered once the socket handles frames, so its LISTENs stand.
+        socket.send_json({"type": "subscribe", "threadId": "nobody's"})
+        assert socket.receive_json()["type"] == "error"
+
+        ask = client.post("/api/decisions/asks", json=_ask()).json()
+        assert socket.receive_json() == {"type": "asks_changed"}
+
+        answer_path = f"/api/decisions/asks/{ask['id']}/answer"
+        assert client.post(answer_path, json={"option": 0}).status_code == 200
+        assert socket.receive_json() == {"type": "asks_changed"}
+        assert client.post(answer_path, json={"option": 1}).status_code == 409
+
+        decided = {"what": "Used Postgres", "decidedBy": "pi", "decider": {"task": "task-1"}}
+        entry = client.post("/api/decisions/decided", json=decided).json()
+        # Frames are in order: the refused answer announced nothing.
+        assert socket.receive_json() == {"type": "decided_changed"}
+
+        overrule = {"id": entry["id"], "correction": "Use files", "decider": entry["decider"]}
+        assert client.post("/api/decisions/decided/overrule", json=overrule).status_code == 200
+        # The stored correction, then its delivery.
+        assert [socket.receive_json(), socket.receive_json()] == [{"type": "decided_changed"}] * 2
 
 
 def test_unknown_ask_is_404(client):

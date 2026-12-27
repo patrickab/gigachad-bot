@@ -1,14 +1,11 @@
 // A task's timeline. Consumes the core's `tasks.timeline` (the task's session as entries, read on from a cursor),
 // provides `useTaskTimeline` (the entries, read incrementally) and `groupTimeline` (the entries by round).
-import { useEffect, useState } from "react"
-import { useTabActive } from "@/contexts/TabContext"
-import { usePolling } from "@/hooks/usePolling"
+// - `useFactoryNotices` says when to read. It never runs two reads at once, which would append the same entries twice
+import { useRef, useState } from "react"
+import { RUNNING_FALLBACK_MS, useFactoryNotices } from "@/hooks/useFactoryNotices"
 import { callFactory } from "@/lib/client"
 import type { FactoryRoundTrigger, FactoryTimeline, FactoryTimelineData, FactoryTimelineEntry, FactoryUsage } from "@/lib/domain/factory"
 import { errorMessage } from "@/lib/utils"
-
-/** How often the timeline of a task a runner holds is read on: the coder's messages land in its session file. */
-export const TIMELINE_POLL_MS = 2000
 
 /** What ran in a round: a hook or gate, the review, the merge. */
 export type TimelineStep = Extract<FactoryTimelineEntry, { kind: "gate" | "review" | "merge" }>
@@ -81,62 +78,35 @@ export function groupTimeline(entries: readonly FactoryTimelineEntry[]): Timelin
   return { rounds, review }
 }
 
-interface TimelineReader {
-  /** Reads asked for and not yet done: a poll skips while one is. */
-  queued: () => number
-  /** Read on from the cursor, after the reads asked for before. */
-  read: () => void
-}
-
-/** Reads of task `taskId`'s timeline one after another, each from the `next` the one before answered. */
-function timelineReader(taskId: string, append: (entries: FactoryTimelineEntry[]) => void, report: (error: string) => void): TimelineReader {
-  let next = 0
-  let queued = 0
-  let reads = Promise.resolve()
-  return {
-    queued: () => queued,
-    read: () => {
-      queued += 1
-      reads = reads.then(async () => {
-        try {
-          const answer = await callFactory<FactoryTimeline>("tasks.timeline", { id: taskId, since: next })
-          next = answer.next
-          if (answer.entries.length > 0) append(answer.entries)
-          report("")
-        } catch (cause) {
-          report(errorMessage(cause, "Could not load the timeline"))
-        } finally {
-          queued -= 1
-        }
-      })
-    },
-  }
-}
-
 /**
  * The timeline of task `taskId`, in append order.
  *
- * - Reads all of it once, then on from the last answer's `next` whenever `revision` changes (the owner passes a value
- *   that moves with the task) and every `TIMELINE_POLL_MS` while `running` and no read is pending
- *   (paused while the page is hidden or the app tab is not in front, one read when either returns)
- * - Reads run one after another, so no entry arrives twice
+ * - Reads all of it once, then on from the last answer's `next` on each news of the task's session `sessionId`, and on
+ *   the slow fallback while `running`; nothing while the page is hidden or the app tab is not in front, one read when it
+ *   shows again
+ * - `sessionId` is empty until it is known: the timeline is read once all the same, its news are followed from then on
  * - `taskId` is fixed per mount: key the owner by task
  * - A failed read keeps the entries and sets `error`, the next successful one clears it
  */
-export function useTaskTimeline(taskId: string, revision: string, running: boolean): { entries: FactoryTimelineEntry[]; error: string } {
+export function useTaskTimeline(taskId: string, sessionId: string, running: boolean): { entries: FactoryTimelineEntry[]; error: string } {
   const [entries, setEntries] = useState<FactoryTimelineEntry[]>([])
   const [error, setError] = useState("")
-  const [reader] = useState(() => timelineReader(taskId, (appended) => setEntries((known) => [...known, ...appended]), setError))
+  const cursorRef = useRef(0)
 
-  const isTabActive = useTabActive()
-
-  useEffect(() => {
-    reader.read()
-  }, [reader, revision])
-
-  usePolling(() => {
-    if (reader.queued() === 0) reader.read()
-  }, { intervalMs: TIMELINE_POLL_MS, active: running && isTabActive })
+  const readOn = async () => {
+    try {
+      const answer = await callFactory<FactoryTimeline>("tasks.timeline", { id: taskId, since: cursorRef.current })
+      cursorRef.current = answer.next
+      if (answer.entries.length > 0) setEntries((known) => [...known, ...answer.entries])
+      setError("")
+    } catch (cause) {
+      setError(errorMessage(cause, "Could not load the timeline"))
+    }
+  }
+  useFactoryNotices(readOn, {
+    topics: sessionId === "" ? [] : [`session:${sessionId}`],
+    fallbackMs: running ? RUNNING_FALLBACK_MS : null,
+  })
 
   return { entries, error }
 }

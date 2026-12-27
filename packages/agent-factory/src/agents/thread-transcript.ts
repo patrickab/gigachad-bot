@@ -24,6 +24,9 @@
  * - A thread whose engine session runs has its last turn open: its result is not awaited, so a view never blocks
  * - The activity marker (`threadActivityPath`, contract thread-activity) tells readers in other processes that a session
  *   has news, so that they need not read its threads to find out: `ThreadFollower` and `recordAskedUsage` rewrite it
+ * - The news file (`threadNewsPath`, contract change-topics) lets a page that watches it show news at once: only
+ *   `ThreadFollower` rewrites it, far more often than the activity marker, whose readers would else read busy threads anew
+ *   at every read
  */
 import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -320,28 +323,31 @@ export async function readSessionEntries(session: AgentSession): Promise<{ entri
 /** The session's activity marker: an empty file whose mtime tells when its threads last had news. */
 export const threadActivityPath = (sessionId: string): string => join(factoryHome(), "thread-activity", sessionId);
 
-/** Rewrites the session's activity marker; a failure is only logged, as it must not disturb the agent. */
-async function markThreadActivity(sessionId: string): Promise<void> {
-  const path = threadActivityPath(sessionId);
+/** The session's news file: as the activity marker, but rewritten soon enough for a page to show the news. */
+export const threadNewsPath = (sessionId: string): string => join(factoryHome(), "thread-news", sessionId);
+
+/** Rewrites an empty marker file; a failure is only logged, as it must not disturb the agent. */
+async function writeMarker(path: string): Promise<void> {
   try {
     await mkdir(dirname(path), { recursive: true });
     await writeFile(path, "");
   } catch (error) {
-    console.error(`factory: marking the activity of the session ${sessionId}: ${errorText(error)}`);
+    console.error(`factory: writing the marker ${path}: ${errorText(error)}`);
   }
 }
 
 const ACTIVITY_INTERVAL_MS = 10_000;
+const NEWS_INTERVAL_MS = 1000;
 
-/** Marks a session's activity while news goes on: the first at once, then once per interval. */
-class ActivityMarker {
-  readonly #sessionId: string;
+/** Rewrites a marker file while news goes on: the first at once, then once per interval. */
+class NewsMarker {
+  readonly #path: string;
   readonly #intervalMs: number;
   #nextMarkAt = 0;
   #pendingMark: NodeJS.Timeout | undefined;
 
-  constructor(sessionId: string, intervalMs: number) {
-    this.#sessionId = sessionId;
+  constructor(path: string, intervalMs: number) {
+    this.#path = path;
     this.#intervalMs = intervalMs;
   }
 
@@ -361,7 +367,7 @@ class ActivityMarker {
     clearTimeout(this.#pendingMark);
     this.#pendingMark = undefined;
     this.#nextMarkAt = performance.now() + this.#intervalMs;
-    await markThreadActivity(this.#sessionId);
+    await writeMarker(this.#path);
   }
 }
 
@@ -392,7 +398,7 @@ export async function recordAskedUsage(session: AgentSession, modelId: string, u
   const model = { provider: modelId.slice(0, slash), model: modelId.slice(slash + 1) };
   const entry: Entry = { type: "usage", id: crypto.randomUUID(), timestamp: new Date().toISOString(), ...model, usage: piMessageUsage(usage) };
   await appendFile(askedUsagePath(session), `${JSON.stringify(entry)}\n`);
-  await markThreadActivity(session.id);
+  await writeMarker(threadActivityPath(session.id));
 }
 
 /**
@@ -536,7 +542,8 @@ export class ThreadFollower {
   readonly #thread: SessionId;
   readonly #onEvent: FollowOptions["onEvent"];
   readonly #facts: ThreadRunFacts;
-  readonly #activity: ActivityMarker;
+  /** The session's activity marker and news file. */
+  readonly #markers: NewsMarker[];
   readonly #events: AsyncIterator<EngineEvent>;
   readonly #reader: ThreadReader;
   /** What was read and is not delivered yet: a failed delivery is tried again with the next read. */
@@ -560,14 +567,14 @@ export class ThreadFollower {
     this.#thread = thread;
     this.#onEvent = onEvent;
     this.#facts = new ThreadRunFacts(agent);
-    this.#activity = new ActivityMarker(agent.session, activityIntervalMs);
+    this.#markers = [new NewsMarker(threadActivityPath(agent.session), activityIntervalMs), new NewsMarker(threadNewsPath(agent.session), NEWS_INTERVAL_MS)];
     this.#events = engine.events({ session: thread })[Symbol.asyncIterator]();
     this.#reader = new ThreadReader(engine, thread);
   }
 
   static async follow(engine: Engine, thread: SessionId, options: FollowOptions): Promise<ThreadFollower> {
     const follower = new ThreadFollower(engine, thread, options);
-    if (options.isNewThread) follower.#activity.noteNews();
+    if (options.isNewThread) follower.#noteNews();
     else await follower.#skipPresent();
     follower.#watching = follower.#watch().catch((error: unknown) => console.error(`factory: following the thread ${thread}: ${errorText(error)}`));
     // Those opened before the events were watched.
@@ -577,7 +584,7 @@ export class ThreadFollower {
 
   /** Delivers what is left of the run that ended `turn`; answers all events of the run. */
   async endRun(turn: TurnId, result: TurnResult): Promise<PiEvent[]> {
-    await this.#activity.mark();
+    await this.#markNow();
     await this.#enqueue(() => this.#deliverNews({ turn, result }));
     return this.#runEvents.splice(0);
   }
@@ -586,8 +593,16 @@ export class ThreadFollower {
     await this.#events.return?.();
     await this.#watching;
     await this.#queue.catch(() => {});
-    await this.#activity.mark();
+    await this.#markNow();
     await this.#facts.close();
+  }
+
+  #noteNews(): void {
+    for (const marker of this.#markers) marker.noteNews();
+  }
+
+  async #markNow(): Promise<void> {
+    await Promise.all(this.#markers.map((marker) => marker.mark()));
   }
 
   async #skipPresent(): Promise<void> {
@@ -607,7 +622,7 @@ export class ThreadFollower {
       if (event.type === "context.usage") this.#takeContextSize(event.usage.usedTokens, event.at)?.catch(logFailure);
       if (event.type === "dialog.requested") this.#cancelDialog(event.request.requestId).catch(logFailure);
       if (!isThreadNews(event)) continue;
-      this.#activity.noteNews();
+      this.#noteNews();
       if (this.#isReadQueued) continue;
       this.#isReadQueued = true;
       this.#enqueue(() => {

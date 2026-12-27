@@ -419,6 +419,8 @@ async def test_a_checkout_is_reported_by_its_git_state_and_one_outside_the_roots
             assert await socket._next_frame() == {"type": "checkout_changed", "path": str(vault)}
             (vault / "new.txt").write_text("new")
             assert await socket._next_frame() == {"type": "checkout_changed", "path": str(vault)}
+            (vault / "new.txt").write_text("saved again")
+            assert await socket._next_frame() == {"type": "checkout_saved", "path": str(vault)}
 
 
 @pytest.mark.parametrize("origin", [None, "https://evil.example"])
