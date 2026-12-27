@@ -35,6 +35,7 @@ Facts:
 - [`src/frontend/lib/client/api/logins.ts`](logins.ts.md)
 - [`src/frontend/lib/client/api/memory.ts`](memory.ts.md)
 - [`src/frontend/lib/client/api/models.ts`](models.ts.md)
+- [`src/frontend/lib/client/api/perf.ts`](perf.ts.md)
 - [`src/frontend/lib/client/api/pi.ts`](pi.ts.md)
 - [`src/frontend/lib/client/api/plugins.ts`](plugins.ts.md)
 - [`src/frontend/lib/client/api/projects.ts`](projects.ts.md)
@@ -65,7 +66,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`callFactory`](factory.ts.md#interface-callFactory) | re-export | ×2 | ×4 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/api/index.ts:29` |
+| [`callFactory`](factory.ts.md#interface-callFactory) | re-export | ×2 | ×5 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/api/index.ts:29` |
 | [`fetchThreadHistory`](threads.ts.md#interface-fetchThreadHistory) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:25` |
 | [`fetchThreadItems`](threads.ts.md#interface-fetchThreadItems) | re-export | ×2 | ×3 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:25` |
 | [`ApiError`](../http/request.ts.md#interface-ApiError) | re-export | ×1 | ×2 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/api/index.ts:3` |
@@ -130,7 +131,7 @@ Facts:
 
 <a id="interface-callFactory"></a>
 
-**`callFactory`** · `src/frontend/lib/client/api/index.ts:29` · re-export · ×2 files · ×4 uses
+**`callFactory`** · `src/frontend/lib/client/api/index.ts:29` · re-export · ×2 files · ×5 uses
 
 Defined in [`src/frontend/lib/client/api/factory.ts`](factory.ts.md#interface-callFactory)
 

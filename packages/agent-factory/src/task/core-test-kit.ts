@@ -139,20 +139,26 @@ export function makeRepo(withConfig = true, name = "repo"): string {
 
 export const stateOf = async (record: TaskRecord) => (await lastFactoryState(record.sessionDir, record.sessionId))?.state;
 
-/** A runner stand-in's script (`bun -e`): it ends at `$FAKE_RUNNER_END`, or once the test's home is gone. */
-const RUNNER_STAND_IN = `import { existsSync } from "node:fs";
+/**
+ * A runner stand-in's script (`bun -e`): it ends at `$FAKE_RUNNER_END`, removing the lock `$FAKE_RUNNER_LOCK` it holds as
+ * a runner does, or once the test's home is gone.
+ */
+const RUNNER_STAND_IN = `import { existsSync, readFileSync, rmSync } from "node:fs";
 import { dirname } from "node:path";
-while (!existsSync(process.env.FAKE_RUNNER_END) && existsSync(dirname(process.env.FAKE_RUNNER_END))) await Bun.sleep(20);
+const { FAKE_RUNNER_END: end, FAKE_RUNNER_LOCK: lock } = process.env;
+while (!existsSync(end) && existsSync(dirname(end))) await Bun.sleep(20);
+const isLockOwn = existsSync(lock) && readFileSync(lock, "utf8").startsWith(process.pid + " ");
+if (isLockOwn) rmSync(lock);
 process.exit(0);`;
 
 /**
  * Starts a runner stand-in with `id` among its arguments and hands it the `lock`, as a poke or `sendCommand` does:
- * `liveWaveRunners` or `liveRunners` finds it. It ends once `$FAKE_RUNNER_END` exists, sending nothing, or runs the
- * given `script` (`bun -e`) instead.
+ * `liveWaveRunners` or `liveRunners` finds it. It ends once `$FAKE_RUNNER_END` exists, sending nothing but giving the lock
+ * up (a killed one leaves it behind), or runs the given `script` (`bun -e`) instead.
  */
 export async function runnerHolding(lock: string, id: string, env: Record<string, string | undefined>, script = RUNNER_STAND_IN): Promise<Bun.Subprocess> {
   await lockFile(lock, "a runner holds it");
-  const child = Bun.spawn(["bun", "-e", script, id], { env });
+  const child = Bun.spawn(["bun", "-e", script, id], { env: { ...env, FAKE_RUNNER_LOCK: lock } });
   await handLockFile(lock, child.pid);
   return child;
 }

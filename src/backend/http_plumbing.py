@@ -2,7 +2,7 @@
 
 import asyncio
 import base64
-from collections.abc import AsyncGenerator, AsyncIterator, Callable, Iterable, Iterator
+from collections.abc import AsyncGenerator, AsyncIterator, Callable, Coroutine, Iterable, Iterator
 from contextlib import aclosing, contextmanager
 import gzip
 import hashlib
@@ -13,6 +13,8 @@ import zlib
 
 import brotli
 from fastapi import HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.routing import APIRoute
 from sse_starlette.sse import EventSourceResponse
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -37,6 +39,24 @@ def http_errors(*rules: Rule) -> Iterator[None]:
             if isinstance(exc, kinds):
                 raise HTTPException(status_code=status, detail=str(exc) if detail is None else detail) from exc
         raise
+
+
+class UnquotedRoute(APIRoute):
+    """Refuses a malformed request without FastAPI's echo of what was sent.
+
+    For requests that hold a secret, or a value the echo cannot write as JSON, such as NaN.
+    """
+
+    def get_route_handler(self) -> Callable[[Request], Coroutine[None, None, Response]]:
+        handle = super().get_route_handler()
+
+        async def handle_unquoted(request: Request) -> Response:
+            try:
+                return await handle(request)
+            except RequestValidationError:
+                raise HTTPException(status_code=422, detail="The request does not have the expected fields") from None
+
+        return handle_unquoted
 
 
 def decode_image(base64_data: str | None) -> bytes | None:

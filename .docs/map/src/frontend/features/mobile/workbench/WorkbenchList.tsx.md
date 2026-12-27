@@ -32,6 +32,7 @@ Facts:
 - [`src/frontend/lib/domain/projects.ts`](../../../lib/domain/projects.ts.md)
 - [`src/frontend/lib/domain/workbench.ts`](../../../lib/domain/workbench.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
+- [`src/frontend/lib/perf/index.ts`](../../../lib/perf/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
@@ -42,14 +43,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WorkbenchList`](#interface-WorkbenchList) | function | ×1 | ×1 | Every active project's workbench documents and the LaTeX in its folder, grouped by project. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:60-82` |
-| [`WorkbenchEntry`](#interface-WorkbenchEntry) | interface | ×0 | ×0 | A listed workbench document: the path `/m/document` opens and the name shown. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:27-30` |
-| [`texEntriesOf`](#interface-texEntriesOf) | function | ×0 | ×0 | The LaTeX files to open a folder's projects by: each `main.tex`, and the `.tex` files no folder above has one for. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:49-55` |
-| [`workbenchEntriesOf`](#interface-workbenchEntriesOf) | function | ×0 | ×0 | The workbench documents of a project's document list: its own workbench files, then those inside its folder entries. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:41-46` |
+| [`WorkbenchList`](#interface-WorkbenchList) | function | ×1 | ×1 | Every active project's workbench documents and the LaTeX in its folder, grouped by project. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:61-84` |
+| [`WorkbenchEntry`](#interface-WorkbenchEntry) | interface | ×0 | ×0 | A listed workbench document: the path `/m/document` opens and the name shown. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:28-31` |
+| [`texEntriesOf`](#interface-texEntriesOf) | function | ×0 | ×0 | The LaTeX files to open a folder's projects by: each `main.tex`, and the `.tex` files no folder above has one for. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:50-56` |
+| [`workbenchEntriesOf`](#interface-workbenchEntriesOf) | function | ×0 | ×0 | The workbench documents of a project's document list: its own workbench files, then those inside its folder entries. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:42-47` |
 
 <a id="interface-WorkbenchList"></a>
 
-**`WorkbenchList`** · `src/frontend/features/mobile/workbench/WorkbenchList.tsx:60-82` · function · ×1 files · ×1 uses
+**`WorkbenchList`** · `src/frontend/features/mobile/workbench/WorkbenchList.tsx:61-84` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WorkbenchList()
@@ -59,7 +60,7 @@ Every active project's workbench documents and the LaTeX in its folder, grouped 
 
 <a id="interface-WorkbenchEntry"></a>
 
-**`WorkbenchEntry`** · `src/frontend/features/mobile/workbench/WorkbenchList.tsx:27-30` · interface · ×0 files · ×0 uses
+**`WorkbenchEntry`** · `src/frontend/features/mobile/workbench/WorkbenchList.tsx:28-31` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface WorkbenchEntry
@@ -69,7 +70,7 @@ A listed workbench document: the path `/m/document` opens and the name shown.
 
 <a id="interface-texEntriesOf"></a>
 
-**`texEntriesOf`** · `src/frontend/features/mobile/workbench/WorkbenchList.tsx:49-55` · function · ×0 files · ×0 uses
+**`texEntriesOf`** · `src/frontend/features/mobile/workbench/WorkbenchList.tsx:50-56` · function · ×0 files · ×0 uses
 
 ```tsx
 export function texEntriesOf(paths: readonly string[], folder: string): WorkbenchEntry[]
@@ -79,7 +80,7 @@ The LaTeX files to open a folder's projects by: each `main.tex`, and the `.tex` 
 
 <a id="interface-workbenchEntriesOf"></a>
 
-**`workbenchEntriesOf`** · `src/frontend/features/mobile/workbench/WorkbenchList.tsx:41-46` · function · ×0 files · ×0 uses
+**`workbenchEntriesOf`** · `src/frontend/features/mobile/workbench/WorkbenchList.tsx:42-47` · function · ×0 files · ×0 uses
 
 ```tsx
 export function workbenchEntriesOf(documents: readonly ProjectDocument[]): WorkbenchEntry[]

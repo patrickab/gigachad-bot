@@ -244,11 +244,14 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 | Where | What |
 |---|---|
 | `<home>/tasks/` | per task record, log, lock, inbox (the factory's own words to a runner, never pool messages); `<id>.start`: its start command, written before the record (older records hold it inline as `start`, still read); `<id>.changed`: empty marker, rewritten after each new state, question, block, note, result, timeout or handoff in the task's log, never for transcript content; `<id>.pi`: the process of a user's Pi that works the task itself, written before it takes the lock, counting only while that process holds it |
-| `<home>/tasks/index/records.jsonl` | cache of the origin, wave and repository of each task record; a supervisor's look and `waves.list {origin}` choose the records they read by it and add the missing ones. Lines of removed tasks stay and are ignored |
+| `<home>/tasks/index/records.jsonl` | cache of the origin, wave, repository and tag of each task record; a supervisor's look, `waves.list {origin}` and `tasks.list` and `tasks.wait` with a tag or repo choose the records they read by it and add the missing ones. Lines of removed tasks stay and are ignored |
 | `<home>/waves/` | per wave a link to its home, lock, log; `<id>.changed`: empty marker, rewritten after each event of its log |
 | `<home>/waves/index/origins.jsonl` | cache of the session that declared each wave; a session's lookup of its waves adds the missing ones by itself. Lines of removed waves stay and are ignored |
 | `<home>/waves/index/ended.jsonl` | cache of the repository, plan and merge commit of each ended wave, by which a commit is recognised as a wave's merge or a plan's landing; the lookup (`waveMerges`) adds the missing ones. Lines of removed waves stay and are ignored |
 | `<home>/cache/brainstorm-waves/<wave id>.json` | cache of what `brainstorm.get` takes from an ended wave, computed again when the wave's log changes or a task of it is removed; safe to delete |
+| `<home>/cache/sessions/` | cache of what views show of each session (state, usage, last message), read again when the session's file, threads or activity marker changed; safe to delete |
+| `<home>/thread-activity/<session id>` | empty marker per agent session, rewritten while its engine threads have news (at most every 10 s, and when a run ends): readers compare its time and read the threads again only after a change. No notifier watches it |
+| `<home>/thread-news/<session id>` | empty file, rewritten as the marker above, but at most once a second and not by questions asked outside the conversation: an app that watches it shows an agent's news at once. No notifier watches it |
 | `<home>/architects/` | per plan store (URI-encoded) a folder with the architect's log, turns and lock; `<store>.changed`: empty marker, rewritten after each event of that log |
 | `<home>/planner/` | per primary checkout (URI-encoded) a folder with the log of its planner's runs, each run's brief and session, and the lock |
 | `<home>/workspaces/` | per workspace its record |

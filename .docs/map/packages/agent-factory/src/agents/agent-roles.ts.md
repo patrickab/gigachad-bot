@@ -58,7 +58,7 @@ Facts:
 - [`packages/agent-factory/src/agents/context-map.ts`](context-map.ts.md)
 - [`packages/agent-factory/src/agents/map-use.ts`](map-use.ts.md)
 - [`packages/agent-factory/src/agents/role-child.ts`](role-child.ts.md)
-- [`packages/agent-factory/src/agents/scouts.ts`](scouts.ts.md)
+- [`packages/agent-factory/src/agents/scout-params.ts`](scout-params.ts.md)
 - [`packages/agent-factory/src/agents/thread-agent.ts`](thread-agent.ts.md)
 - [`packages/agent-factory/src/agents/thread-launch.ts`](thread-launch.ts.md)
 - [`packages/agent-factory/src/cli.ts`](../cli.ts.md)

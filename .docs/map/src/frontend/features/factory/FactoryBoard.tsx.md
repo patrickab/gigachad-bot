@@ -5,7 +5,7 @@ Board of a repository's factory tasks and waves in the columns Working, Merging 
 The overview screen of the agent factory for one repository: what waits on the user, what runs, what merges and what is finished. From here the user starts, deletes and archives tasks and opens the settings. A wave (a group of tasks reviewed and merged together) is drawn as a container holding its done tasks; its other tasks are cards of their own naming the wave.
 
 Consumes:
-- Task and wave lists from the owner, which keeps them current
+- Rows of the tasks and waves from the owner, which keeps them current; columns, counts, spend and archive come from rows alone
 - Factory commands `config.get` and `tasks.remove`
 - Each task's list of accepted actions, which decides whether Delete shows
 - The repository's whole task history, read only after "Show all" was pressed
@@ -82,7 +82,7 @@ Facts:
 export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh, onOpenTask, onOpenSession }: {
   repo: string
   tasks: FactoryTask[]
-  waves: FactoryWave[]
+  waves: FactoryBoardWave[]
   /** Why the last read of the tasks failed, null when it did not. */
   error: string | null
   /** Read the tasks again, after a change this board made. */

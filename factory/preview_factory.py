@@ -3,8 +3,8 @@
 - Copied into the preview's data folder with `stand_in.json` beside it by `src/lib/previews/preview_plans.py`, which describes the
   whole arrangement, or by `factory/preview_sample_plan.py`; the preview's backend and genai-host find it first on their PATH
 - Allows by list and refuses everything else, an unknown action included:
-  - what the factory's own catalogue marks `mutates: false` runs with the read home: links to the real one, or the
-    sample's own
+  - what the catalogue of the factory it runs (the feeding checkout's) marks `mutates: false` runs with the read home:
+    links to the real one, or the sample's own
   - `COPY_ACTIONS` run for the throwaway repositories (or the sample's) alone, with a factory home that knows no wave,
     task or repository and a PATH that holds only git, so that no runner can start
   - `workspaces.targets` changes nothing, but a sample plan's stand-in runs it on the copy home as well: a branch offered
@@ -51,7 +51,7 @@ def environment(agent_dir: str) -> dict[str, str]:
 
 
 def readable_actions() -> set[str]:
-    """The actions the real factory's catalogue says change nothing."""
+    """The actions the factory's catalogue says change nothing."""
     catalogue = subprocess.run(
         [*CONFIG["command"], "actions", "--json"], env=environment(CONFIG["read_agent_dir"]), capture_output=True, check=True,
     )

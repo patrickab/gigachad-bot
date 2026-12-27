@@ -22,6 +22,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/lib/client/streams/connection.ts`](connection.ts.md)
+- [`src/frontend/lib/client/streams/transports.ts`](transports.ts.md)
 - [`src/frontend/lib/client/urls.ts`](../urls.ts.md)
 
 ## Imported by
@@ -32,12 +33,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`watchPlugin`](#interface-watchPlugin) | function | ×1 | ×1 | Report the plugin's events to `onEvent` until the returned function is called. | `src/frontend/lib/client/streams/pluginLive.ts:19-39` |
-| [`PluginEvent`](#interface-PluginEvent) | type | ×0 | ×0 |  | `src/frontend/lib/client/streams/pluginLive.ts:7` |
+| [`watchPlugin`](#interface-watchPlugin) | function | ×1 | ×1 | Report the plugin's events to `onEvent` until the returned function is called. | `src/frontend/lib/client/streams/pluginLive.ts:20-39` |
+| [`PluginEvent`](#interface-PluginEvent) | type | ×0 | ×0 |  | `src/frontend/lib/client/streams/pluginLive.ts:8` |
 
 <a id="interface-watchPlugin"></a>
 
-**`watchPlugin`** · `src/frontend/lib/client/streams/pluginLive.ts:19-39` · function · ×1 files · ×1 uses
+**`watchPlugin`** · `src/frontend/lib/client/streams/pluginLive.ts:20-39` · function · ×1 files · ×1 uses
 
 ```ts
 export function watchPlugin(slug: string, name: string, onEvent: (event: PluginEvent) => void): () => void
@@ -47,7 +48,7 @@ Report the plugin's events to `onEvent` until the returned function is called.
 
 <a id="interface-PluginEvent"></a>
 
-**`PluginEvent`** · `src/frontend/lib/client/streams/pluginLive.ts:7` · type · ×0 files · ×0 uses
+**`PluginEvent`** · `src/frontend/lib/client/streams/pluginLive.ts:8` · type · ×0 files · ×0 uses
 
 ```ts
 export type PluginEvent

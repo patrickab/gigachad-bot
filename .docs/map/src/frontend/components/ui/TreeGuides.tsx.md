@@ -46,7 +46,7 @@ Facts:
 | [`TreeMeta`](#interface-TreeMeta) | function | ×2 | ×4 | A row's meta values, or the columns' headers when `texts` is omitted, right-aligned in their columns. `cell` names the… | `src/frontend/components/ui/TreeGuides.tsx:121-134` |
 | [`TreeMetaColumn`](#interface-TreeMetaColumn) | interface | ×2 | ×2 | A right-aligned meta column: its key, its header and its width in characters of the meta text. | `src/frontend/components/ui/TreeGuides.tsx:110` |
 | [`childPlacement`](#interface-childPlacement) | function | ×2 | ×7 |  | `src/frontend/components/ui/TreeGuides.tsx:34-37` |
-| [`textStartPx`](#interface-textStartPx) | constant | ×2 | ×7 | Where a row's text starts after `slots` mark-wide slots (its mark, a chevron). | `src/frontend/components/ui/TreeGuides.tsx:40` |
+| [`textStartPx`](#interface-textStartPx) | constant | ×2 | ×8 | Where a row's text starts after `slots` mark-wide slots (its mark, a chevron). | `src/frontend/components/ui/TreeGuides.tsx:40` |
 | [`TREE_META_TEXT`](#interface-TREE_META_TEXT) | constant | ×1 | ×1 | The meta columns' text: small, monospace, tabular. | `src/frontend/components/ui/TreeGuides.tsx:27` |
 | [`TreeContinuingGuides`](#interface-TreeContinuingGuides) | function | ×1 | ×1 | The guides of the levels above that run on, over the full height of the enclosing `relative` box. | `src/frontend/components/ui/TreeGuides.tsx:48-50` |
 | [`INDENT_PX`](#interface-INDENT_PX) | constant | ×0 | ×0 | One indentation level: also the width of a row's mark slot. | `src/frontend/components/ui/TreeGuides.tsx:14` |
@@ -179,7 +179,7 @@ export function childPlacement(parent: Placement, isLast: boolean): Placement
 
 <a id="interface-textStartPx"></a>
 
-**`textStartPx`** · `src/frontend/components/ui/TreeGuides.tsx:40` · constant · ×2 files · ×7 uses
+**`textStartPx`** · `src/frontend/components/ui/TreeGuides.tsx:40` · constant · ×2 files · ×8 uses
 
 ```tsx
 export const textStartPx

@@ -39,6 +39,7 @@ Facts:
 - [`src/frontend/components/content/passages/passageText.ts`](../../../components/content/passages/passageText.ts.md)
 - [`src/frontend/components/ui/PillTabs.tsx`](../../../components/ui/PillTabs.tsx.md)
 - [`src/frontend/features/factory/panel/BrainstormCards.tsx`](BrainstormCards.tsx.md)
+- [`src/frontend/features/factory/panel/UnloadedPlan.tsx`](UnloadedPlan.tsx.md)
 - [`src/frontend/features/factory/panel/brainstormDocument.ts`](brainstormDocument.ts.md)
 - [`src/frontend/features/factory/panel/brainstormOverview.ts`](brainstormOverview.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../../../lib/domain/brainstorm.ts.md)
@@ -53,12 +54,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlanDiscussion`](#interface-PlanDiscussion) | interface | ×2 | ×3 | The chat beside the document: who gets its comments, and how a question about it is answered. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:37-41` |
-| [`BrainstormDocument`](#interface-BrainstormDocument) | function | ×1 | ×1 | The document of an idea or plan on tab `tab`; `actions` and `refusal` belong to its card. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:224-298` |
+| [`PlanDiscussion`](#interface-PlanDiscussion) | interface | ×2 | ×3 | The chat beside the document: who gets its comments, and how a question about it is answered. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:39-43` |
+| [`BrainstormDocument`](#interface-BrainstormDocument) | function | ×1 | ×1 | The document of an idea or plan on tab `tab`; `actions` and `refusal` belong to its card. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:226-301` |
 
 <a id="interface-PlanDiscussion"></a>
 
-**`PlanDiscussion`** · `src/frontend/features/factory/panel/BrainstormDocument.tsx:37-41` · interface · ×2 files · ×3 uses
+**`PlanDiscussion`** · `src/frontend/features/factory/panel/BrainstormDocument.tsx:39-43` · interface · ×2 files · ×3 uses
 
 ```tsx
 export interface PlanDiscussion
@@ -68,7 +69,7 @@ The chat beside the document: who gets its comments, and how a question about it
 
 <a id="interface-BrainstormDocument"></a>
 
-**`BrainstormDocument`** · `src/frontend/features/factory/panel/BrainstormDocument.tsx:224-298` · function · ×1 files · ×1 uses
+**`BrainstormDocument`** · `src/frontend/features/factory/panel/BrainstormDocument.tsx:226-301` · function · ×1 files · ×1 uses
 
 ```tsx
 export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDismissRefusal, actions, discussion = null, isShown = true }: {

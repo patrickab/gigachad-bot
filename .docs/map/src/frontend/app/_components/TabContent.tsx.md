@@ -38,6 +38,7 @@ Facts:
 
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](WorkspaceSurface.tsx.md)
 - [`src/frontend/app/_components/useTabChat.ts`](useTabChat.ts.md)
+- [`src/frontend/app/_components/useTabRecording.ts`](useTabRecording.ts.md)
 - [`src/frontend/components/ui/ErrorBoundary.tsx`](../../components/ui/ErrorBoundary.tsx.md)
 - [`src/frontend/components/ui/SaveAsModal.tsx`](../../components/ui/SaveAsModal.tsx.md)
 - [`src/frontend/components/ui/top-bar/TopBarSlots.tsx`](../../components/ui/top-bar/TopBarSlots.tsx.md)
@@ -69,12 +70,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TabContent`](#interface-TabContent) | constant | ×1 | ×1 | One tab's workspace: the chat (or canvas) with its top bar, file panel and keyboard shortcuts. Memoized on this wrapper… | `src/frontend/app/_components/TabContent.tsx:51-53` |
-| [`TabChat`](#interface-TabChat) | function | ×0 | ×0 | The tab's chat on its store: the only subscriber of the messages, so a token frame renders nothing above it. | `src/frontend/app/_components/TabContent.tsx:60-66` |
+| [`TabContent`](#interface-TabContent) | constant | ×1 | ×1 | One tab's workspace: the chat (or canvas) with its top bar, file panel and keyboard shortcuts. Memoized on this wrapper… | `src/frontend/app/_components/TabContent.tsx:52-54` |
+| [`TabChat`](#interface-TabChat) | function | ×0 | ×0 | The tab's chat on its store: the only subscriber of the messages, so a token frame renders nothing above it. | `src/frontend/app/_components/TabContent.tsx:61-67` |
 
 <a id="interface-TabContent"></a>
 
-**`TabContent`** · `src/frontend/app/_components/TabContent.tsx:51-53` · constant · ×1 files · ×1 uses
+**`TabContent`** · `src/frontend/app/_components/TabContent.tsx:52-54` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const TabContent
@@ -85,7 +86,7 @@ Memoized on this wrapper that reads no context (see `AppSidebar`), so a tab swit
 
 <a id="interface-TabChat"></a>
 
-**`TabChat`** · `src/frontend/app/_components/TabContent.tsx:60-66` · function · ×0 files · ×0 uses
+**`TabChat`** · `src/frontend/app/_components/TabContent.tsx:61-67` · function · ×0 files · ×0 uses
 
 ```tsx
 export function TabChat({ chat, ...props }: { chat: ChatStore } & Omit<ChatContainerProps, "messages" | "isStreaming" | "onCancel">)

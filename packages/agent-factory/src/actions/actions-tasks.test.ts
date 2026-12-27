@@ -169,6 +169,25 @@ describe("task reads", () => {
     expect(await listedIds({ tag: "team/a", all: true })).toEqual(idsOf(open, endedInWave, elsewhere));
   });
 
+  test("tasks.list with rows: the same tasks in the same order, each with only a row's fields; without rows as before", async () => {
+    const coder: AgentLaunch = { tier: "small", model: "a/b", thinking: "low" };
+    for (const id of [ID_1, ID_2]) {
+      const record = fakeRecord(id, "/r");
+      await writeTask(record);
+      writeSession(record, [{ ...TASK_ENTRY, data: { ...TASK_ENTRY.data, agents: { coder } } }, ...sessionEntries.slice(1)]);
+    }
+    const list = async (params: object) => ((await callAction("tasks.list", { all: true, ...params })) as { tasks: TaskView[] }).tasks;
+    const full = await list({});
+
+    expect<unknown>(await list({ rows: true })).toStrictEqual(
+      full.map(({ id, repo, title, role, createdAt, wave, origin, state, round, reason, at, question, running, interrupted, usage, merged, actions }) => (
+        { id, repo, title, role, createdAt, wave, origin, state, round, reason, at, question, running, interrupted, usage, merged, actions, agents: { coder: { tier: "small", model: "a/b" } } }
+      )),
+    );
+    expect(await list({ rows: false })).toEqual(full);
+    expect(full[0]).toHaveProperty("contextHandles");
+  });
+
   test("tasks.timeline reads from since on; a torn last line is read once it is whole", async () => {
     const record = fakeRecord(ID_1, "/r");
     await writeTask(record);

@@ -5,6 +5,7 @@ The common way to run git commands, with a timeout and one error type, and to sn
 Consumes:
 - The `git` executable and the inherited environment
 - The `.git` markers on disk, read directly to notice that a folder's repository changed
+- The performance recorder, for the duration of each git command
 
 Provides:
 - Command output as text, with a failed command, a timeout and an OS error turned into one error carrying the message
@@ -14,11 +15,13 @@ Provides:
 - A yes/no probe for commands that may fail
 - The top of a work tree, and the primary checkout that all worktrees of a repository share
 - The primary checkout from memory, without a git process while the folder still belongs to the same git dir
+- A `child.git` performance record per command, named by the subcommand alone
 
 Invariants:
 - Git runs with `LC_ALL=C`; callers match its English error texts
 - A snapshot stages on a scratch copy of the index, so the folder's own index and files stay untouched, and runs no repository hook
 - A remembered checkout is used only while the folder exists, its nearest `.git` names the same git dir and that dir has a `HEAD`
+- A performance record holds no argument or path: a new global git option that takes a separate value must be listed, else its value becomes the recorded name
 
 State:
 - Remembered primary checkouts per folder, in the memory of each worker process, never evicted
@@ -36,10 +39,15 @@ Facts:
 - For that reason a None from git is never remembered; a folder with no `.git` above it answers None without git
 - Remembered answers do not notice an edited `core.bare` or `core.worktree`
 - A bare clone or separate git directory has no primary checkout; the work tree's own top is returned
+- With `check=False` a non-zero exit is recorded as `ok`
 
 ## Directory
 
 - [`src/lib/foundation/`](../foundation.md)
+
+## Imports
+
+- [`src/lib/foundation/perf.py`](perf.py.md)
 
 ## Imported by
 
@@ -69,19 +77,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`GitError`](#interface-GitError) | class | ×12 | ×26 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:50-51` |
-| [`git_text`](#interface-git_text) | function | ×9 | ×22 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/foundation/git.py:54-67` |
-| [`run_git`](#interface-run_git) | function | ×6 | ×9 | Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment, *stdin* as its input. | `src/lib/foundation/git.py:29-47` |
-| [`main_checkout`](#interface-main_checkout) | function | ×4 | ×4 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/foundation/git.py:112-124` |
-| [`git_ok`](#interface-git_ok) | function | ×3 | ×4 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/foundation/git.py:103-109` |
-| [`remembered_main_checkout`](#interface-remembered_main_checkout) | function | ×2 | ×2 | `main_checkout`, which asks git again only when *directory* belongs to another git dir than at its last answer. | `src/lib/foundation/git.py:131-156` |
-| [`snapshot_tree`](#interface-snapshot_tree) | function | ×2 | ×2 | Tree of the work tree *folder*'s files as they are, uncommitted and untracked ones included. | `src/lib/foundation/git.py:70-87` |
-| [`DEFAULT_TIMEOUT_SECONDS`](#interface-DEFAULT_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/foundation/git.py:22` |
-| [`repository_top`](#interface-repository_top) | function | ×1 | ×3 | The top of the work tree holding *directory*, None outside one. | `src/lib/foundation/git.py:170-175` |
+| [`GitError`](#interface-GitError) | class | ×12 | ×26 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:67-68` |
+| [`git_text`](#interface-git_text) | function | ×9 | ×22 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/foundation/git.py:71-84` |
+| [`run_git`](#interface-run_git) | function | ×6 | ×9 | Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment, *stdin* as its input. | `src/lib/foundation/git.py:45-64` |
+| [`main_checkout`](#interface-main_checkout) | function | ×4 | ×4 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/foundation/git.py:129-141` |
+| [`git_ok`](#interface-git_ok) | function | ×3 | ×4 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/foundation/git.py:120-126` |
+| [`remembered_main_checkout`](#interface-remembered_main_checkout) | function | ×2 | ×2 | `main_checkout`, which asks git again only when *directory* belongs to another git dir than at its last answer. | `src/lib/foundation/git.py:148-173` |
+| [`snapshot_tree`](#interface-snapshot_tree) | function | ×2 | ×2 | Tree of the work tree *folder*'s files as they are, uncommitted and untracked ones included. | `src/lib/foundation/git.py:87-104` |
+| [`DEFAULT_TIMEOUT_SECONDS`](#interface-DEFAULT_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/foundation/git.py:25` |
+| [`repository_top`](#interface-repository_top) | function | ×1 | ×3 | The top of the work tree holding *directory*, None outside one. | `src/lib/foundation/git.py:187-192` |
 
 <a id="interface-GitError"></a>
 
-**`GitError`** · `src/lib/foundation/git.py:50-51` · class · ×12 files · ×26 uses
+**`GitError`** · `src/lib/foundation/git.py:67-68` · class · ×12 files · ×26 uses
 
 ```python
 class GitError(RuntimeError)
@@ -91,7 +99,7 @@ A git command failed, with git's own message (or the timeout/OS error).
 
 <a id="interface-git_text"></a>
 
-**`git_text`** · `src/lib/foundation/git.py:54-67` · function · ×9 files · ×22 uses
+**`git_text`** · `src/lib/foundation/git.py:71-84` · function · ×9 files · ×22 uses
 
 ```python
 def git_text(
@@ -107,7 +115,7 @@ Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure rais
 
 <a id="interface-run_git"></a>
 
-**`run_git`** · `src/lib/foundation/git.py:29-47` · function · ×6 files · ×9 uses
+**`run_git`** · `src/lib/foundation/git.py:45-64` · function · ×6 files · ×9 uses
 
 ```python
 def run_git(
@@ -128,7 +136,7 @@ Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited e
 
 <a id="interface-main_checkout"></a>
 
-**`main_checkout`** · `src/lib/foundation/git.py:112-124` · function · ×4 files · ×4 uses
+**`main_checkout`** · `src/lib/foundation/git.py:129-141` · function · ×4 files · ×4 uses
 
 ```python
 def main_checkout(directory: Path) -> Path | None
@@ -141,7 +149,7 @@ The primary checkout of the repository whose work tree holds *directory*, None o
 
 <a id="interface-git_ok"></a>
 
-**`git_ok`** · `src/lib/foundation/git.py:103-109` · function · ×3 files · ×4 uses
+**`git_ok`** · `src/lib/foundation/git.py:120-126` · function · ×3 files · ×4 uses
 
 ```python
 def git_ok(directory: Path, *args: str) -> bool
@@ -151,7 +159,7 @@ Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe
 
 <a id="interface-remembered_main_checkout"></a>
 
-**`remembered_main_checkout`** · `src/lib/foundation/git.py:131-156` · function · ×2 files · ×2 uses
+**`remembered_main_checkout`** · `src/lib/foundation/git.py:148-173` · function · ×2 files · ×2 uses
 
 ```python
 def remembered_main_checkout(directory: Path) -> Path | None
@@ -164,7 +172,7 @@ def remembered_main_checkout(directory: Path) -> Path | None
 
 <a id="interface-snapshot_tree"></a>
 
-**`snapshot_tree`** · `src/lib/foundation/git.py:70-87` · function · ×2 files · ×2 uses
+**`snapshot_tree`** · `src/lib/foundation/git.py:87-104` · function · ×2 files · ×2 uses
 
 ```python
 def snapshot_tree(folder: Path) -> str
@@ -178,7 +186,7 @@ Tree of the work tree *folder*'s files as they are, uncommitted and untracked on
 
 <a id="interface-DEFAULT_TIMEOUT_SECONDS"></a>
 
-**`DEFAULT_TIMEOUT_SECONDS`** · `src/lib/foundation/git.py:22` · constant · ×1 files · ×1 uses
+**`DEFAULT_TIMEOUT_SECONDS`** · `src/lib/foundation/git.py:25` · constant · ×1 files · ×1 uses
 
 ```python
 DEFAULT_TIMEOUT_SECONDS
@@ -186,7 +194,7 @@ DEFAULT_TIMEOUT_SECONDS
 
 <a id="interface-repository_top"></a>
 
-**`repository_top`** · `src/lib/foundation/git.py:170-175` · function · ×1 files · ×3 uses
+**`repository_top`** · `src/lib/foundation/git.py:187-192` · function · ×1 files · ×3 uses
 
 ```python
 def repository_top(directory: Path) -> Path | None

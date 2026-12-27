@@ -31,16 +31,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ANSWER_SAMPLES`](#interface-ANSWER_SAMPLES) | constant | ×0 | ×0 |  | `packages/agent-factory/src/answer-samples.ts:8-4662` |
+| [`ANSWER_SAMPLES`](#interface-ANSWER_SAMPLES) | constant | ×0 | ×0 |  | `packages/agent-factory/src/answer-samples.ts:8-5465` |
 
 <a id="interface-ANSWER_SAMPLES"></a>
 
-**`ANSWER_SAMPLES`** · `packages/agent-factory/src/answer-samples.ts:8-4662` · constant · ×0 files · ×0 uses
+**`ANSWER_SAMPLES`** · `packages/agent-factory/src/answer-samples.ts:8-5465` · constant · ×0 files · ×0 uses
 
 ```ts
 export const ANSWER_SAMPLES: {
   "waves.list": WavesListAnswer;
   "brainstorm.get": BrainstormAnswer;
+  "brainstorm.get slim": BrainstormSlimAnswer;
+  "brainstorm.details": BrainstormDetails;
   "plans.get": PlanAnswer;
   insights: Insights;
   "workspaces.get": WorkspaceView;

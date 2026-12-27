@@ -1,8 +1,9 @@
 // Tests of the "Decided for you" list: one line per entry with and without an alternative, and an overrule posting the entry's
-// id, correction and decider, after which the re-read entry shows overruled with its delivery state. Nothing is read while the
-// list, its app tab or the page is hidden.
-import { afterEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
+// id, correction and decider, after which the re-read entry shows overruled with its delivery state. Over fake factory and
+// thread sockets: the list reads on showing and on each announcement of its entries, never on time alone, and nothing while
+// it, its app tab or the page is hidden.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { DecidedEntry, Overrule } from "@/lib/domain/decisions"
 
 const api = vi.hoisted(() => ({ listDecided: vi.fn(), overruleDecided: vi.fn() }))
@@ -40,35 +41,127 @@ function DecidedInTab({ isShown, isTabActive }: Visibility) {
   )
 }
 
+const IDLE_MS = 5 * 60_000
+const PAST_REST_MS = 5_000
+const LONGEST_BACKOFF_MS = 3_000
+const IDLE_CLOSE_MS = 2_000
+const DECISIONS_NOTICE = { type: "factory_changed", topics: ["decisions"] }
+const DECIDED_CHANGED = { type: "decided_changed" }
+
+class FakeSocket {
+  static instances: FakeSocket[] = []
+  onopen: (() => void) | null = null
+  onmessage: ((message: { data: string }) => void) | null = null
+  onclose: (() => void) | null = null
+
+  constructor(readonly url: string) {
+    FakeSocket.instances.push(this)
+  }
+
+  send() {}
+  close() {}
+}
+
+type SocketName = "factory" | "threads"
+
+const socketOf = (name: SocketName) => FakeSocket.instances.findLast(({ url }) => url.includes(`/${name}/`))!
+const pass = (milliseconds: number) => act(async () => { await vi.advanceTimersByTimeAsync(milliseconds) })
+
+async function announce(name: SocketName, frame: object) {
+  act(() => { socketOf(name).onmessage?.({ data: JSON.stringify(frame) }) })
+  await pass(0)
+}
+
+/** A shown list on open sockets, its first reads done and forgotten. */
+async function mountShownList() {
+  const view = render(<DecidedInTab {...SHOWN} />)
+  await pass(0)
+  act(() => {
+    socketOf("factory").onopen?.()
+    socketOf("threads").onopen?.()
+  })
+  await pass(PAST_REST_MS)
+  api.listDecided.mockClear()
+  return view
+}
+
 const setPageVisible = (isPageVisible: boolean) => {
   vi.spyOn(document, "visibilityState", "get").mockReturnValue(isPageVisible ? "visible" : "hidden")
   vi.spyOn(document, "hidden", "get").mockReturnValue(!isPageVisible)
   document.dispatchEvent(new Event("visibilitychange"))
 }
 
-afterEach(() => {
-  cleanup()
-  vi.useRealTimers()
-  vi.restoreAllMocks()
-  api.listDecided.mockReset()
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  vi.stubGlobal("WebSocket", FakeSocket)
+  FakeSocket.instances = []
+  api.listDecided.mockReset().mockResolvedValue([WITH_ALTERNATIVE])
   api.overruleDecided.mockReset()
 })
 
+afterEach(async () => {
+  cleanup()
+  await pass(IDLE_CLOSE_MS)
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
+
 describe("DecidedForYou", () => {
-  it("is not read while its view is hidden, and at once when it shows again", async () => {
-    vi.useFakeTimers()
-    api.listDecided.mockResolvedValue([])
-    const view = renderHook(({ isShown }) => useDecidedForYou("s1", isShown), { initialProps: { isShown: true } })
-    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
-
-    view.rerender({ isShown: false })
-    api.listDecided.mockClear()
-    await act(async () => { await vi.advanceTimersByTimeAsync(3_600_000) })
-    expect(api.listDecided).not.toHaveBeenCalled()
-
-    await act(async () => { view.rerender({ isShown: true }) })
+  it("reads once on showing, and not again while nothing is announced", async () => {
+    render(<Decided />)
+    await pass(IDLE_MS)
     expect(api.listDecided).toHaveBeenCalledTimes(1)
-    vi.useRealTimers()
+  })
+
+  it.each<[string, boolean, number]>([
+    ["during", false, 1],
+    ["after", true, 2],
+  ])("on the thread socket's first open %s the read of showing reads %s → %i times", async (_when, isReadDone, readCount) => {
+    let finishRead = () => {}
+    api.listDecided.mockReturnValueOnce(new Promise((resolve) => { finishRead = () => resolve([]) }))
+    render(<Decided />)
+    await pass(0)
+    if (isReadDone) await act(async () => finishRead())
+    act(() => { socketOf("threads").onopen?.() })
+    await act(async () => finishRead())
+    await pass(IDLE_MS)
+    expect(api.listDecided).toHaveBeenCalledTimes(readCount)
+  })
+
+  it.each<[string, SocketName, object, number]>([
+    ["a decisions notice", "factory", DECISIONS_NOTICE, 1],
+    ["decided_changed", "threads", DECIDED_CHANGED, 1],
+    ["a notice of another topic", "factory", { type: "factory_changed", topics: ["release"] }, 0],
+    ["asks_changed", "threads", { type: "asks_changed" }, 0],
+  ])("on %s reads %i times", async (_name, socket, frame, readCount) => {
+    await mountShownList()
+    await announce(socket, frame)
+    await pass(IDLE_MS)
+    expect(api.listDecided).toHaveBeenCalledTimes(readCount)
+  })
+
+  it.each<SocketName>(["factory", "threads"])("reads once after the %s socket reopened", async (name) => {
+    await mountShownList()
+    act(() => { socketOf(name).onclose?.() })
+    await pass(LONGEST_BACKOFF_MS)
+    act(() => { socketOf(name).onopen?.() })
+    await pass(IDLE_MS)
+    expect(api.listDecided).toHaveBeenCalledTimes(1)
+  })
+
+  it("runs announcements arriving during a read as one more read after it", async () => {
+    await mountShownList()
+    let finishRead = () => {}
+    api.listDecided.mockReturnValueOnce(new Promise((resolve) => { finishRead = () => resolve([]) }))
+    await announce("threads", DECIDED_CHANGED)
+    await announce("threads", DECIDED_CHANGED)
+    await announce("factory", DECISIONS_NOTICE)
+    expect(api.listDecided).toHaveBeenCalledTimes(1)
+
+    await act(async () => finishRead())
+    await pass(IDLE_MS)
+    expect(api.listDecided).toHaveBeenCalledTimes(2)
   })
 
   it("shows each entry on one line, its alternative only when it has one", async () => {
@@ -88,22 +181,21 @@ describe("DecidedForYou", () => {
     ["another app tab is in front", { isTabActive: false }],
     ["the page is hidden", { isPageVisible: false }],
   ])("reads nothing while %s, and at once when shown again, keeping the entries", async (_name, hidden) => {
-    vi.useFakeTimers()
-    api.listDecided.mockResolvedValue([WITH_ALTERNATIVE])
-    const { rerender } = render(<DecidedInTab {...SHOWN} />)
+    const { rerender } = await mountShownList()
     const show = async (visibility: Visibility) => act(async () => {
       setPageVisible(visibility.isPageVisible)
       rerender(<DecidedInTab {...visibility} />)
     })
-    await act(async () => {})
 
     await show({ ...SHOWN, ...hidden })
-    await act(() => vi.advanceTimersByTimeAsync(120_000))
-    expect(api.listDecided).toHaveBeenCalledTimes(1)
+    await announce("threads", DECIDED_CHANGED)
+    await announce("factory", DECISIONS_NOTICE)
+    await pass(IDLE_MS)
+    expect(api.listDecided).not.toHaveBeenCalled()
     expect(screen.getByText("Store in PostgreSQL")).toBeInTheDocument()
 
     await show(SHOWN)
-    expect(api.listDecided).toHaveBeenCalledTimes(2)
+    expect(api.listDecided).toHaveBeenCalledTimes(1)
   })
 
   it("shows a failed read's error", async () => {

@@ -29,6 +29,10 @@ export interface ClientPlatform {
   isHidden?(): boolean
   /** Call `listener` with the key another instance of the app (a browser tab) wrote to `storage`; returns the stop. */
   onStorageChange?(listener: (key: string | null) => void): () => void
+  /** Headers that mark a request for the performance records. */
+  requestHeaders?(): Record<string, string>
+  /** Called with every message received over a WebSocket, an EventSource or a streamed reply of the layer; `type`: the event's name where the transport has one. */
+  onStreamMessage?(data: string | ArrayBuffer, type?: string): void
 }
 
 const PLATFORM_KEY = Symbol.for("gigachad.clientPlatform")
@@ -51,6 +55,11 @@ export function clientPlatform(): ClientPlatform {
 
 export function getApiBase(): string {
   return clientPlatform().apiBase()
+}
+
+/** Tell the platform about a message received over one of the layer's streams. */
+export function reportStreamMessage(data: string | ArrayBuffer, type?: string): void {
+  clientPlatform().onStreamMessage?.(data, type)
 }
 
 /** Run `callback` at the next display frame, or after a short timer when the platform has none. Returns the cancel. */

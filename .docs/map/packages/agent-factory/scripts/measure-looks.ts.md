@@ -16,3 +16,7 @@ Measures what a supervisor costs with the factory at a given root: builds a stor
 - [`packages/agent-factory/src/wave/wave-kept.ts`](../src/wave/wave-kept.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../src/wave/wave-store.ts.md)
 - [`packages/agent-factory/src/wave/wave-views.ts`](../src/wave/wave-views.ts.md)
+- [`packages/harness-bridge/src/pi/wire/operations.ts`](../../harness-bridge/src/pi/wire/operations.ts.md)
+- [`packages/harness-bridge/src/pi/wire/paths.ts`](../../harness-bridge/src/pi/wire/paths.ts.md)
+- [`packages/harness-bridge/src/pi/wire/protocol.ts`](../../harness-bridge/src/pi/wire/protocol.ts.md)
+- [`packages/harness-bridge/src/values.ts`](../../harness-bridge/src/values.ts.md)

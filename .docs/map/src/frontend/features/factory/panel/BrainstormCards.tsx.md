@@ -17,6 +17,7 @@ The Brainstorm tab's flat cards (contract brainstorm-overview) and the record pi
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](../../../components/ui/file-tree/FileTree.tsx.md)
 - [`src/frontend/features/factory/panel/AgentLine.tsx`](AgentLine.tsx.md)
 - [`src/frontend/features/factory/panel/PlanTree.tsx`](PlanTree.tsx.md)
+- [`src/frontend/features/factory/panel/UnloadedPlan.tsx`](UnloadedPlan.tsx.md)
 - [`src/frontend/features/factory/panel/agentWindow.ts`](agentWindow.ts.md)
 - [`src/frontend/features/factory/panel/brainstormDocument.ts`](brainstormDocument.ts.md)
 - [`src/frontend/features/factory/panel/brainstormOverview.ts`](brainstormOverview.ts.md)
@@ -37,34 +38,34 @@ The Brainstorm tab's flat cards (contract brainstorm-overview) and the record pi
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OverviewActions`](#interface-OverviewActions) | interface | ×2 | ×11 | What a card reaches: the brainstorm and its edits, `run` (shows a failed edit on this card, answers success), plan… | `src/frontend/features/factory/panel/BrainstormCards.tsx:51-59` |
-| [`AnswerField`](#interface-AnswerField) | function | ×1 | ×1 | An answer field: Enter sends the draft, Esc clears it, leaving keeps it; the draft clears once `onSend` answers true.… | `src/frontend/features/factory/panel/BrainstormCards.tsx:205-246` |
-| [`ApprovalControls`](#interface-ApprovalControls) | function | ×1 | ×1 | A not yet started plan's architect switch and approval button; the architect is read at the start, so approval fixes it. | `src/frontend/features/factory/panel/BrainstormCards.tsx:344-360` |
-| [`CardFacts`](#interface-CardFacts) | function | ×1 | ×1 | A card's numbers: an idea's decided and open counts, a plan's progress, open points and cost. | `src/frontend/features/factory/panel/BrainstormCards.tsx:328-331` |
-| [`DOT_LABEL`](#interface-DOT_LABEL) | constant | ×1 | ×2 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:67-69` |
-| [`DocumentLink`](#interface-DocumentLink) | function | ×1 | ×2 | A link to the document `target`. | `src/frontend/features/factory/panel/BrainstormCards.tsx:181-183` |
-| [`Dot`](#interface-Dot) | function | ×1 | ×4 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:97-103` |
-| [`FAINT_CLASS`](#interface-FAINT_CLASS) | constant | ×1 | ×5 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:75` |
-| [`FastLaneCardView`](#interface-FastLaneCardView) | function | ×1 | ×1 | A fast-lane task's card, like a plan card: its title with "fast lane", state and cost, then its task as a one-agent… | `src/frontend/features/factory/panel/BrainstormCards.tsx:453-470` |
-| [`LinesField`](#interface-LinesField) | function | ×1 | ×3 | A lines field (a specification's today, requirements, constraints) as a list; its Edit button edits it in place with a… | `src/frontend/features/factory/panel/BrainstormCards.tsx:157-178` |
-| [`OpenQuestion`](#interface-OpenQuestion) | function | ×1 | ×2 | An open question: its title, full text and answer field, always shown, since it waits on the owner. | `src/frontend/features/factory/panel/BrainstormCards.tsx:249-263` |
-| [`OverviewCardView`](#interface-OverviewCardView) | function | ×1 | ×1 | One idea or plan: its title row (the title opens its document; a plan's is its tree's root row), an unstarted plan's… | `src/frontend/features/factory/panel/BrainstormCards.tsx:406-449` |
-| [`ParkToggle`](#interface-ParkToggle) | function | ×1 | ×1 | Park or Unpark: an idea has one of them always, a plan where the factory offers it. | `src/frontend/features/factory/panel/BrainstormCards.tsx:334-341` |
-| [`ROW_CLASS`](#interface-ROW_CLASS) | constant | ×1 | ×4 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:71` |
-| [`RecordEntry`](#interface-RecordEntry) | type | ×1 | ×5 | A record a card, document or line edits. | `src/frontend/features/factory/panel/BrainstormCards.tsx:62` |
-| [`RecordRow`](#interface-RecordRow) | function | ×1 | ×10 | A record's row with its hover buttons (`extraButtons` first, then rename and delete); renaming replaces the row, delete… | `src/frontend/features/factory/panel/BrainstormCards.tsx:106-131` |
-| [`RecordTexts`](#interface-RecordTexts) | function | ×1 | ×4 | A record's text fields, edited in place; a specification's carry their labels (Today, Requirements, Constraints). | `src/frontend/features/factory/panel/BrainstormCards.tsx:148-154` |
-| [`RefusalNotice`](#interface-RefusalNotice) | function | ×1 | ×1 | The core's message for a card's last failed action, with a Dismiss. | `src/frontend/features/factory/panel/BrainstormCards.tsx:363-370` |
-| [`SpecificationLineView`](#interface-SpecificationLineView) | function | ×1 | ×1 | A specification line: dot, title (opening the plan `planId`'s document on its tab), stage and repository. | `src/frontend/features/factory/panel/BrainstormCards.tsx:278-291` |
-| [`SpecificationStage`](#interface-SpecificationStage) | function | ×1 | ×1 | A specification's stage: a button to the plan detail once the plan started, plain text before; nothing without a stage. | `src/frontend/features/factory/panel/BrainstormCards.tsx:266-275` |
-| [`TaskLineView`](#interface-TaskLineView) | function | ×1 | ×2 | A task: its agents' rows; its dot and title while it has none. | `src/frontend/features/factory/panel/BrainstormCards.tsx:301-309` |
-| [`answerQuestion`](#interface-answerQuestion) | function | ×1 | ×1 | Records `answer` to the open question as one decision from the question and its ideas; false for a blank or refused… | `src/frontend/features/factory/panel/BrainstormCards.tsx:194-199` |
-| [`recordOf`](#interface-recordOf) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:85-86` |
-| [`AgentRows`](#interface-AgentRows) | function | ×0 | ×0 | One AgentLine per agent, each opening its window; nothing without a window host. | `src/frontend/features/factory/panel/BrainstormCards.tsx:294-298` |
+| [`OverviewActions`](#interface-OverviewActions) | interface | ×2 | ×11 | What a card reaches: the brainstorm and its edits, `run` (shows a failed edit on this card, answers success), plan… | `src/frontend/features/factory/panel/BrainstormCards.tsx:54-62` |
+| [`AnswerField`](#interface-AnswerField) | function | ×1 | ×1 | An answer field: Enter sends the draft, Esc clears it, leaving keeps it; the draft clears once `onSend` answers true.… | `src/frontend/features/factory/panel/BrainstormCards.tsx:213-254` |
+| [`ApprovalControls`](#interface-ApprovalControls) | function | ×1 | ×1 | A not yet started plan's architect switch and approval button; the architect is read at the start, so approval fixes it. | `src/frontend/features/factory/panel/BrainstormCards.tsx:351-367` |
+| [`CardFacts`](#interface-CardFacts) | function | ×1 | ×1 | A card's numbers: an idea's decided and open counts, a plan's progress, open points and cost. | `src/frontend/features/factory/panel/BrainstormCards.tsx:335-338` |
+| [`DOT_LABEL`](#interface-DOT_LABEL) | constant | ×1 | ×2 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:70-72` |
+| [`DocumentLink`](#interface-DocumentLink) | function | ×1 | ×2 | A link to the document `target`. | `src/frontend/features/factory/panel/BrainstormCards.tsx:189-191` |
+| [`Dot`](#interface-Dot) | function | ×1 | ×4 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:104-110` |
+| [`FAINT_CLASS`](#interface-FAINT_CLASS) | constant | ×1 | ×5 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:78` |
+| [`FastLaneCardView`](#interface-FastLaneCardView) | function | ×1 | ×1 | A fast-lane task's card, like a plan card: its title with "fast lane", state and cost, then its task as a one-agent… | `src/frontend/features/factory/panel/BrainstormCards.tsx:460-477` |
+| [`LinesField`](#interface-LinesField) | function | ×1 | ×3 | A lines field (a specification's today, requirements, constraints) as a list; its Edit button edits it in place with a… | `src/frontend/features/factory/panel/BrainstormCards.tsx:164-186` |
+| [`OpenQuestion`](#interface-OpenQuestion) | function | ×1 | ×2 | An open question: its title, full text and answer field, always shown, since it waits on the owner. | `src/frontend/features/factory/panel/BrainstormCards.tsx:257-271` |
+| [`OverviewCardView`](#interface-OverviewCardView) | function | ×1 | ×1 | One idea or plan: its title row (the title opens its document; a plan's is its tree's root row), an unstarted plan's… | `src/frontend/features/factory/panel/BrainstormCards.tsx:413-456` |
+| [`ParkToggle`](#interface-ParkToggle) | function | ×1 | ×1 | Park or Unpark: an idea has one of them always, a plan where the factory offers it. | `src/frontend/features/factory/panel/BrainstormCards.tsx:341-348` |
+| [`ROW_CLASS`](#interface-ROW_CLASS) | constant | ×1 | ×4 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:74` |
+| [`RecordEntry`](#interface-RecordEntry) | type | ×1 | ×5 | A record a card, document or line edits. | `src/frontend/features/factory/panel/BrainstormCards.tsx:65` |
+| [`RecordRow`](#interface-RecordRow) | function | ×1 | ×10 | A record's row with its hover buttons (`extraButtons` first, then rename and delete); renaming replaces the row, delete… | `src/frontend/features/factory/panel/BrainstormCards.tsx:113-138` |
+| [`RecordTexts`](#interface-RecordTexts) | function | ×1 | ×4 | A record's text fields, edited in place; a specification's carry their labels (Today, Requirements, Constraints). | `src/frontend/features/factory/panel/BrainstormCards.tsx:155-161` |
+| [`RefusalNotice`](#interface-RefusalNotice) | function | ×1 | ×1 | The core's message for a card's last failed action, with a Dismiss. | `src/frontend/features/factory/panel/BrainstormCards.tsx:370-377` |
+| [`SpecificationLineView`](#interface-SpecificationLineView) | function | ×1 | ×1 | A specification line: dot, title (opening the plan `planId`'s document on its tab), stage and repository. | `src/frontend/features/factory/panel/BrainstormCards.tsx:286-299` |
+| [`SpecificationStage`](#interface-SpecificationStage) | function | ×1 | ×1 | A specification's stage: a button to the plan detail once the plan started, plain text before; nothing without a stage. | `src/frontend/features/factory/panel/BrainstormCards.tsx:274-283` |
+| [`TaskLineView`](#interface-TaskLineView) | function | ×1 | ×2 | A task: its agents' rows; its dot and title while it has none. | `src/frontend/features/factory/panel/BrainstormCards.tsx:309-317` |
+| [`answerQuestion`](#interface-answerQuestion) | function | ×1 | ×1 | Records `answer` to the open question as one decision from the question and its ideas; false for a blank or refused… | `src/frontend/features/factory/panel/BrainstormCards.tsx:202-207` |
+| [`recordOf`](#interface-recordOf) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:92-93` |
+| [`AgentRows`](#interface-AgentRows) | function | ×0 | ×0 | One AgentLine per agent, each opening its window; nothing without a window host. | `src/frontend/features/factory/panel/BrainstormCards.tsx:302-306` |
 
 <a id="interface-OverviewActions"></a>
 
-**`OverviewActions`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:51-59` · interface · ×2 files · ×11 uses
+**`OverviewActions`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:54-62` · interface · ×2 files · ×11 uses
 
 ```tsx
 export interface OverviewActions
@@ -74,7 +75,7 @@ What a card reaches: the brainstorm and its edits, `run` (shows a failed edit on
 
 <a id="interface-AnswerField"></a>
 
-**`AnswerField`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:205-246` · function · ×1 files · ×1 uses
+**`AnswerField`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:213-254` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AnswerField({ onSend, choices = [] }: { onSend: (answer: string) => Promise<boolean>; choices?: readonly string[] })
@@ -85,7 +86,7 @@ An answer field: Enter sends the draft, Esc clears it, leaving keeps it; the dra
 
 <a id="interface-ApprovalControls"></a>
 
-**`ApprovalControls`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:344-360` · function · ×1 files · ×1 uses
+**`ApprovalControls`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:351-367` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ApprovalControls({ card, actions }: { card: PlanCard; actions: OverviewActions })
@@ -95,7 +96,7 @@ A not yet started plan's architect switch and approval button; the architect is 
 
 <a id="interface-CardFacts"></a>
 
-**`CardFacts`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:328-331` · function · ×1 files · ×1 uses
+**`CardFacts`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:335-338` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CardFacts({ card }: { card: OverviewCard })
@@ -105,7 +106,7 @@ A card's numbers: an idea's decided and open counts, a plan's progress, open poi
 
 <a id="interface-DOT_LABEL"></a>
 
-**`DOT_LABEL`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:67-69` · constant · ×1 files · ×2 uses
+**`DOT_LABEL`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:70-72` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const DOT_LABEL: Record<OverviewDot, string>
@@ -113,7 +114,7 @@ export const DOT_LABEL: Record<OverviewDot, string>
 
 <a id="interface-DocumentLink"></a>
 
-**`DocumentLink`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:181-183` · function · ×1 files · ×2 uses
+**`DocumentLink`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:189-191` · function · ×1 files · ×2 uses
 
 ```tsx
 export function DocumentLink({ target, title, actions }: { target: DocumentTarget; title: string; actions: OverviewActions })
@@ -123,7 +124,7 @@ A link to the document `target`.
 
 <a id="interface-Dot"></a>
 
-**`Dot`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:97-103` · function · ×1 files · ×4 uses
+**`Dot`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:104-110` · function · ×1 files · ×4 uses
 
 ```tsx
 export function Dot({ dot, className }: { dot: OverviewDot; className?: string })
@@ -131,7 +132,7 @@ export function Dot({ dot, className }: { dot: OverviewDot; className?: string }
 
 <a id="interface-FAINT_CLASS"></a>
 
-**`FAINT_CLASS`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:75` · constant · ×1 files · ×5 uses
+**`FAINT_CLASS`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:78` · constant · ×1 files · ×5 uses
 
 ```tsx
 export const FAINT_CLASS
@@ -139,7 +140,7 @@ export const FAINT_CLASS
 
 <a id="interface-FastLaneCardView"></a>
 
-**`FastLaneCardView`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:453-470` · function · ×1 files · ×1 uses
+**`FastLaneCardView`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:460-477` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FastLaneCardView({ card }: { card: FastLaneCard })
@@ -150,7 +151,7 @@ coder's row, same columns). A coder's question is the supervisor's, so the card 
 
 <a id="interface-LinesField"></a>
 
-**`LinesField`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:157-178` · function · ×1 files · ×3 uses
+**`LinesField`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:164-186` · function · ×1 files · ×3 uses
 
 ```tsx
 export function LinesField({ entry, field, label, actions }: { entry: RecordEntry; field: PropertyKey; label: string; actions: OverviewActions })
@@ -160,7 +161,7 @@ A lines field (a specification's today, requirements, constraints) as a list; it
 
 <a id="interface-OpenQuestion"></a>
 
-**`OpenQuestion`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:249-263` · function · ×1 files · ×2 uses
+**`OpenQuestion`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:257-271` · function · ×1 files · ×2 uses
 
 ```tsx
 export function OpenQuestion({ line, isWaitingOnOwner, actions }: { line: QuestionLine; isWaitingOnOwner: boolean; actions: OverviewActions })
@@ -170,7 +171,7 @@ An open question: its title, full text and answer field, always shown, since it 
 
 <a id="interface-OverviewCardView"></a>
 
-**`OverviewCardView`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:406-449` · function · ×1 files · ×1 uses
+**`OverviewCardView`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:413-456` · function · ×1 files · ×1 uses
 
 ```tsx
 export function OverviewCardView({ card, refusal, onDismissRefusal, actions }: {
@@ -186,7 +187,7 @@ One idea or plan: its title row (the title opens its document; a plan's is its t
 
 <a id="interface-ParkToggle"></a>
 
-**`ParkToggle`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:334-341` · function · ×1 files · ×1 uses
+**`ParkToggle`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:341-348` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ParkToggle({ card, actions }: { card: OverviewCard; actions: OverviewActions })
@@ -196,7 +197,7 @@ Park or Unpark: an idea has one of them always, a plan where the factory offers 
 
 <a id="interface-ROW_CLASS"></a>
 
-**`ROW_CLASS`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:71` · constant · ×1 files · ×4 uses
+**`ROW_CLASS`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:74` · constant · ×1 files · ×4 uses
 
 ```tsx
 export const ROW_CLASS
@@ -204,7 +205,7 @@ export const ROW_CLASS
 
 <a id="interface-RecordEntry"></a>
 
-**`RecordEntry`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:62` · type · ×1 files · ×5 uses
+**`RecordEntry`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:65` · type · ×1 files · ×5 uses
 
 ```tsx
 export type RecordEntry
@@ -214,7 +215,7 @@ A record a card, document or line edits.
 
 <a id="interface-RecordRow"></a>
 
-**`RecordRow`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:106-131` · function · ×1 files · ×10 uses
+**`RecordRow`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:113-138` · function · ×1 files · ×10 uses
 
 ```tsx
 export function RecordRow({ entry, actions, extraButtons, className, children }: {
@@ -230,7 +231,7 @@ A record's row with its hover buttons (`extraButtons` first, then rename and del
 
 <a id="interface-RecordTexts"></a>
 
-**`RecordTexts`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:148-154` · function · ×1 files · ×4 uses
+**`RecordTexts`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:155-161` · function · ×1 files · ×4 uses
 
 ```tsx
 export function RecordTexts({ entry, actions }: { entry: RecordEntry; actions: OverviewActions })
@@ -240,7 +241,7 @@ A record's text fields, edited in place; a specification's carry their labels (T
 
 <a id="interface-RefusalNotice"></a>
 
-**`RefusalNotice`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:363-370` · function · ×1 files · ×1 uses
+**`RefusalNotice`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:370-377` · function · ×1 files · ×1 uses
 
 ```tsx
 export function RefusalNotice({ refusal, onDismiss }: { refusal: string; onDismiss: () => void })
@@ -250,7 +251,7 @@ The core's message for a card's last failed action, with a Dismiss.
 
 <a id="interface-SpecificationLineView"></a>
 
-**`SpecificationLineView`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:278-291` · function · ×1 files · ×1 uses
+**`SpecificationLineView`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:286-299` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SpecificationLineView({ line, planId, actions }: { line: SpecificationLine; planId: string; actions: OverviewActions })
@@ -260,7 +261,7 @@ A specification line: dot, title (opening the plan `planId`'s document on its ta
 
 <a id="interface-SpecificationStage"></a>
 
-**`SpecificationStage`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:266-275` · function · ×1 files · ×1 uses
+**`SpecificationStage`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:274-283` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SpecificationStage({ line, actions }: { line: SpecificationLine; actions: OverviewActions })
@@ -270,7 +271,7 @@ A specification's stage: a button to the plan detail once the plan started, plai
 
 <a id="interface-TaskLineView"></a>
 
-**`TaskLineView`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:301-309` · function · ×1 files · ×2 uses
+**`TaskLineView`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:309-317` · function · ×1 files · ×2 uses
 
 ```tsx
 export function TaskLineView({ task }: { task: TaskLine })
@@ -280,7 +281,7 @@ A task: its agents' rows; its dot and title while it has none.
 
 <a id="interface-answerQuestion"></a>
 
-**`answerQuestion`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:194-199` · function · ×1 files · ×1 uses
+**`answerQuestion`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:202-207` · function · ×1 files · ×1 uses
 
 ```tsx
 export function answerQuestion(line: QuestionLine, actions: Pick<OverviewActions, "brainstorm" | "run">, answer: string): Promise<boolean>
@@ -290,7 +291,7 @@ Records `answer` to the open question as one decision from the question and its 
 
 <a id="interface-recordOf"></a>
 
-**`recordOf`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:85-86` · constant · ×1 files · ×1 uses
+**`recordOf`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:92-93` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const recordOf
@@ -298,7 +299,7 @@ export const recordOf
 
 <a id="interface-AgentRows"></a>
 
-**`AgentRows`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:294-298` · function · ×0 files · ×0 uses
+**`AgentRows`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:302-306` · function · ×0 files · ×0 uses
 
 ```tsx
 export function AgentRows({ agents }: { agents: readonly AgentEntry[] })

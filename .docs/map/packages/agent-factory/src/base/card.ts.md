@@ -59,20 +59,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`card`](#interface-card) | function | ×23 | ×79 | The card with no undefined field, no empty list and no empty text, inside its specifications too. | `packages/agent-factory/src/base/card.ts:77-82` |
-| [`FactoryCard`](#interface-FactoryCard) | interface | ×13 | ×61 | Version 1 (contract `cards`). A renderer ignores fields it does not know. | `packages/agent-factory/src/base/card.ts:32-67` |
-| [`CardRow`](#interface-CardRow) | type | ×5 | ×15 |  | `packages/agent-factory/src/base/card.ts:9` |
-| [`CardFinding`](#interface-CardFinding) | type | ×2 | ×5 |  | `packages/agent-factory/src/base/card.ts:10` |
-| [`CardTask`](#interface-CardTask) | type | ×2 | ×3 | A wave's task; `commit` the one it landed, absent when it landed none. | `packages/agent-factory/src/base/card.ts:14` |
-| [`CardKind`](#interface-CardKind) | type | ×1 | ×2 | The card model: the one view model of every factory event (contract `cards`), its types and `card()`, which builds one.… | `packages/agent-factory/src/base/card.ts:7` |
-| [`CardSection`](#interface-CardSection) | type | ×1 | ×4 | One section of a plan's summary; `items` is never empty. | `packages/agent-factory/src/base/card.ts:29` |
-| [`CardSpecification`](#interface-CardSpecification) | type | ×1 | ×1 | One specification of a landed plan; `cost` in DOLLARS, unlike `FactoryCard.cost`. | `packages/agent-factory/src/base/card.ts:16-27` |
-| [`CardTone`](#interface-CardTone) | type | ×1 | ×5 |  | `packages/agent-factory/src/base/card.ts:8` |
-| [`CardCommit`](#interface-CardCommit) | type | ×0 | ×0 | A commit: `sha` short (8 characters), `subject` its subject line. | `packages/agent-factory/src/base/card.ts:12` |
+| [`card`](#interface-card) | function | ×23 | ×79 | The card with no undefined field, no empty list and no empty text, inside its specifications too. | `packages/agent-factory/src/base/card.ts:80-85` |
+| [`FactoryCard`](#interface-FactoryCard) | interface | ×13 | ×61 | Version 1 (contract `cards`). A renderer ignores fields it does not know. | `packages/agent-factory/src/base/card.ts:35-70` |
+| [`CardRow`](#interface-CardRow) | type | ×5 | ×15 |  | `packages/agent-factory/src/base/card.ts:12` |
+| [`BRAINSTORM_DIFF`](#interface-BRAINSTORM_DIFF) | constant | ×2 | ×3 | The type of the session message whose card shows what changed in the session's brainstorm. | `packages/agent-factory/src/base/card.ts:8` |
+| [`CardFinding`](#interface-CardFinding) | type | ×2 | ×5 |  | `packages/agent-factory/src/base/card.ts:13` |
+| [`CardTask`](#interface-CardTask) | type | ×2 | ×3 | A wave's task; `commit` the one it landed, absent when it landed none. | `packages/agent-factory/src/base/card.ts:17` |
+| [`CardKind`](#interface-CardKind) | type | ×1 | ×2 |  | `packages/agent-factory/src/base/card.ts:10` |
+| [`CardSection`](#interface-CardSection) | type | ×1 | ×4 | One section of a plan's summary; `items` is never empty. | `packages/agent-factory/src/base/card.ts:32` |
+| [`CardSpecification`](#interface-CardSpecification) | type | ×1 | ×1 | One specification of a landed plan; `cost` in DOLLARS, unlike `FactoryCard.cost`. | `packages/agent-factory/src/base/card.ts:19-30` |
+| [`CardTone`](#interface-CardTone) | type | ×1 | ×5 |  | `packages/agent-factory/src/base/card.ts:11` |
+| [`CardCommit`](#interface-CardCommit) | type | ×0 | ×0 | A commit: `sha` short (8 characters), `subject` its subject line. | `packages/agent-factory/src/base/card.ts:15` |
 
 <a id="interface-card"></a>
 
-**`card`** · `packages/agent-factory/src/base/card.ts:77-82` · function · ×23 files · ×79 uses
+**`card`** · `packages/agent-factory/src/base/card.ts:80-85` · function · ×23 files · ×79 uses
 
 ```ts
 export function card(kind: CardKind, tone: CardTone, title: string, draft: Draft = {}): FactoryCard
@@ -82,7 +83,7 @@ The card with no undefined field, no empty list and no empty text, inside its sp
 
 <a id="interface-FactoryCard"></a>
 
-**`FactoryCard`** · `packages/agent-factory/src/base/card.ts:32-67` · interface · ×13 files · ×61 uses
+**`FactoryCard`** · `packages/agent-factory/src/base/card.ts:35-70` · interface · ×13 files · ×61 uses
 
 ```ts
 export interface FactoryCard
@@ -92,15 +93,25 @@ Version 1 (contract `cards`). A renderer ignores fields it does not know.
 
 <a id="interface-CardRow"></a>
 
-**`CardRow`** · `packages/agent-factory/src/base/card.ts:9` · type · ×5 files · ×15 uses
+**`CardRow`** · `packages/agent-factory/src/base/card.ts:12` · type · ×5 files · ×15 uses
 
 ```ts
 export type CardRow
 ```
 
+<a id="interface-BRAINSTORM_DIFF"></a>
+
+**`BRAINSTORM_DIFF`** · `packages/agent-factory/src/base/card.ts:8` · constant · ×2 files · ×3 uses
+
+```ts
+export const BRAINSTORM_DIFF
+```
+
+The type of the session message whose card shows what changed in the session's brainstorm.
+
 <a id="interface-CardFinding"></a>
 
-**`CardFinding`** · `packages/agent-factory/src/base/card.ts:10` · type · ×2 files · ×5 uses
+**`CardFinding`** · `packages/agent-factory/src/base/card.ts:13` · type · ×2 files · ×5 uses
 
 ```ts
 export type CardFinding
@@ -108,7 +119,7 @@ export type CardFinding
 
 <a id="interface-CardTask"></a>
 
-**`CardTask`** · `packages/agent-factory/src/base/card.ts:14` · type · ×2 files · ×3 uses
+**`CardTask`** · `packages/agent-factory/src/base/card.ts:17` · type · ×2 files · ×3 uses
 
 ```ts
 export type CardTask
@@ -118,20 +129,15 @@ A wave's task; `commit` the one it landed, absent when it landed none.
 
 <a id="interface-CardKind"></a>
 
-**`CardKind`** · `packages/agent-factory/src/base/card.ts:7` · type · ×1 files · ×2 uses
+**`CardKind`** · `packages/agent-factory/src/base/card.ts:10` · type · ×1 files · ×2 uses
 
 ```ts
 export type CardKind
 ```
 
-The card model: the one view model of every factory event (contract `cards`), its types and `card()`, which builds one.
-The cards of each event and their text live in `views/cards.ts`; every area may import the model.
-- `FactoryCard.cost` is in cents, every other cost in unrounded dollars. A card has no undefined field and no empty
-  list: it survives a JSON round trip unchanged
-
 <a id="interface-CardSection"></a>
 
-**`CardSection`** · `packages/agent-factory/src/base/card.ts:29` · type · ×1 files · ×4 uses
+**`CardSection`** · `packages/agent-factory/src/base/card.ts:32` · type · ×1 files · ×4 uses
 
 ```ts
 export type CardSection
@@ -141,7 +147,7 @@ One section of a plan's summary; `items` is never empty.
 
 <a id="interface-CardSpecification"></a>
 
-**`CardSpecification`** · `packages/agent-factory/src/base/card.ts:16-27` · type · ×1 files · ×1 uses
+**`CardSpecification`** · `packages/agent-factory/src/base/card.ts:19-30` · type · ×1 files · ×1 uses
 
 ```ts
 export type CardSpecification
@@ -151,7 +157,7 @@ One specification of a landed plan; `cost` in DOLLARS, unlike `FactoryCard.cost`
 
 <a id="interface-CardTone"></a>
 
-**`CardTone`** · `packages/agent-factory/src/base/card.ts:8` · type · ×1 files · ×5 uses
+**`CardTone`** · `packages/agent-factory/src/base/card.ts:11` · type · ×1 files · ×5 uses
 
 ```ts
 export type CardTone
@@ -159,7 +165,7 @@ export type CardTone
 
 <a id="interface-CardCommit"></a>
 
-**`CardCommit`** · `packages/agent-factory/src/base/card.ts:12` · type · ×0 files · ×0 uses
+**`CardCommit`** · `packages/agent-factory/src/base/card.ts:15` · type · ×0 files · ×0 uses
 
 ```ts
 export type CardCommit

@@ -35,11 +35,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DiskFileScreen`](#interface-DiskFileScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/DiskFileScreen.tsx:19-37` |
+| [`DiskFileScreen`](#interface-DiskFileScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/DiskFileScreen.tsx:19-39` |
 
 <a id="interface-DiskFileScreen"></a>
 
-**`DiskFileScreen`** · `src/frontend/features/mobile/files/DiskFileScreen.tsx:19-37` · function · ×1 files · ×1 uses
+**`DiskFileScreen`** · `src/frontend/features/mobile/files/DiskFileScreen.tsx:19-39` · function · ×1 files · ×1 uses
 
 ```tsx
 export function DiskFileScreen({ path }: { path: string })

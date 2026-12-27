@@ -33,6 +33,7 @@ try {{
 FULL_FILE = {
     "name": "workstation", "tailnet": "example-1234.ts.net", "cores": 12, "reserved": 1, "suiteCores": 3, "suites": 5,
     "agentSlots": 7, "appStartMb": 6000, "appReserveMb": 1500, "appCompressBelowMb": 9000, "appStopBelowMb": 0, "warmPreviews": 4,
+    "perfDetailDays": 30,
 }
 
 
@@ -92,6 +93,7 @@ def test_each_attribute_holds_the_entry_it_is_named_after(machine_file):
     assert machine_settings() == MachineSettings(
         name="workstation", tailnet="example-1234.ts.net", cores=12, reserved=1, suite_cores=3, suites=5, agent_slots=7,
         app_start_mb=6000, app_reserve_mb=1500, app_compress_below_mb=9000, app_stop_below_mb=0, warm_previews=4,
+        perf_detail_days=30,
     )
 
 

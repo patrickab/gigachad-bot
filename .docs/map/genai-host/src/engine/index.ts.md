@@ -14,6 +14,7 @@ Consumes:
 - GIGACHAD_ENGINE_DIR, an absolute folder for an engine of this genai-host's own; unset or empty means the machine's shared engine
 - GIGACHAD_PREVIEW_MODEL, set for task and review previews of the app, and GIGACHAD_OWN_THREADS_FILE, set for a workspace's live preview
 - GENAI_HOST_BIND_HOST and GENAI_HOST_PORT, by default development's genai-host address in `deploy/addresses.json`
+- The `perf` package's recorder, which records engine calls once the process entry started it
 
 Provides:
 - Engine calls, setup resolution, the list of agents, skill lookup and images over HTTP, live events over a websocket
@@ -21,6 +22,7 @@ Provides:
 - A notice to one listener for each thread deleted through the HTTP call route or after a failed grant binding
 - A log line for each engine call slower than 5 seconds, by method and outcome
 - The address genai-host listens on, which `server.ts` binds and an engine of its own calls for the model gateway
+- A perf record of area `engine.call` for each engine call by method, `ok` or `error`, except `awaitTurn`, `btw` and `handoff`
 
 Invariants:
 - A new engine method reaches the backend only when it is added to the callable list; setting a thread's definition is never open to HTTP
@@ -34,6 +36,7 @@ Invariants:
 - This process never starts or replaces the shared engine service: its turns would end with genai-host's next restart
 - An engine of its own runs in this process's group: whoever ends genai-host has to signal the group, else the service stays
 - The slow-call log never holds a call's arguments, which contain user text
+- A method that waits for a model gets no `engine.call` record: the Pi service records it as `model.call`, and an engine record would count model time as own time
 
 State:
 - The lazy engine connection all threads share, forgotten only when connecting failed, so the next use connects anew; `close` closes it
@@ -59,6 +62,7 @@ Facts:
 - With `resume=1` no event is sent until the client's first frame; without it events start from now
 - An engine without a listed method fails as a broken install, never as an unsupported feature
 - A wrong engine token answers 502, since that is genai-host's fault and not the caller's
+- The `perfInstance` option reaches only an engine of its own, as GIGACHAD_PERF_INSTANCE in its service's environment: the recording start removed the variable from this process's environment
 
 ## Directory
 
@@ -86,18 +90,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CALL_PATH`](#interface-CALL_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:126` |
-| [`EVENTS_PATH`](#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:144` |
-| [`EngineBridge`](#interface-EngineBridge) | type | ×1 | ×1 |  | `genai-host/src/engine/index.ts:159-178` |
-| [`EngineSocketData`](#interface-EngineSocketData) | type | ×1 | ×5 | The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its… | `genai-host/src/engine/index.ts:153-155` |
-| [`createEngineBridge`](#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:247-590` |
-| [`listenAddress`](#interface-listenAddress) | function | ×1 | ×1 | Where this genai-host listens: its server binds it, and an engine of its own calls its gateway there. | `genai-host/src/engine/index.ts:197-203` |
-| [`warnWhenSlow`](#interface-warnWhenSlow) | function | ×1 | ×1 | Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `performance.now()` time. | `genai-host/src/engine/index.ts:593-596` |
-| [`EngineBridgeOptions`](#interface-EngineBridgeOptions) | interface | ×0 | ×0 | A bridge over `connect`, called lazily on first use and again after it failed; roles are read from `rolesDirectory`;… | `genai-host/src/engine/index.ts:231-245` |
+| [`CALL_PATH`](#interface-CALL_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:132` |
+| [`EVENTS_PATH`](#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:150` |
+| [`EngineBridge`](#interface-EngineBridge) | type | ×1 | ×1 |  | `genai-host/src/engine/index.ts:165-184` |
+| [`EngineSocketData`](#interface-EngineSocketData) | type | ×1 | ×5 | The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its… | `genai-host/src/engine/index.ts:159-161` |
+| [`createEngineBridge`](#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:258-602` |
+| [`listenAddress`](#interface-listenAddress) | function | ×1 | ×1 | Where this genai-host listens: its server binds it, and an engine of its own calls its gateway there. | `genai-host/src/engine/index.ts:203-209` |
+| [`warnWhenSlow`](#interface-warnWhenSlow) | function | ×1 | ×1 | Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `performance.now()` time. | `genai-host/src/engine/index.ts:605-608` |
+| [`EngineBridgeOptions`](#interface-EngineBridgeOptions) | interface | ×0 | ×0 | A bridge over `connect`, called lazily on first use and again after it failed; roles are read from `rolesDirectory`;… | `genai-host/src/engine/index.ts:241-256` |
 
 <a id="interface-CALL_PATH"></a>
 
-**`CALL_PATH`** · `genai-host/src/engine/index.ts:126` · constant · ×1 files · ×1 uses
+**`CALL_PATH`** · `genai-host/src/engine/index.ts:132` · constant · ×1 files · ×1 uses
 
 ```ts
 export const CALL_PATH
@@ -105,7 +109,7 @@ export const CALL_PATH
 
 <a id="interface-EVENTS_PATH"></a>
 
-**`EVENTS_PATH`** · `genai-host/src/engine/index.ts:144` · constant · ×1 files · ×1 uses
+**`EVENTS_PATH`** · `genai-host/src/engine/index.ts:150` · constant · ×1 files · ×1 uses
 
 ```ts
 export const EVENTS_PATH
@@ -113,7 +117,7 @@ export const EVENTS_PATH
 
 <a id="interface-EngineBridge"></a>
 
-**`EngineBridge`** · `genai-host/src/engine/index.ts:159-178` · type · ×1 files · ×1 uses
+**`EngineBridge`** · `genai-host/src/engine/index.ts:165-184` · type · ×1 files · ×1 uses
 
 ```ts
 export type EngineBridge
@@ -121,7 +125,7 @@ export type EngineBridge
 
 <a id="interface-EngineSocketData"></a>
 
-**`EngineSocketData`** · `genai-host/src/engine/index.ts:153-155` · type · ×1 files · ×5 uses
+**`EngineSocketData`** · `genai-host/src/engine/index.ts:159-161` · type · ×1 files · ×5 uses
 
 ```ts
 export type EngineSocketData
@@ -132,12 +136,13 @@ engine iteration, `drained` goes on with a relay that waits for the reader.
 
 <a id="interface-createEngineBridge"></a>
 
-**`createEngineBridge`** · `genai-host/src/engine/index.ts:247-590` · function · ×1 files · ×2 uses
+**`createEngineBridge`** · `genai-host/src/engine/index.ts:258-602` · function · ×1 files · ×2 uses
 
 ```ts
 export function createEngineBridge({
   engineDirectory = process.env.GIGACHAD_ENGINE_DIR,
-  connect = engineDirectory ? () => connectOwnEngine(engineDirectory) : connectPiThreads,
+  perfInstance,
+  connect = engineDirectory ? () => connectOwnEngine(engineDirectory, perfInstance) : connectPiThreads,
   rolesDirectory = ROLES_DIRECTORY,
   globalPlaceFile,
   pinnedModel = PREVIEW_MODEL,
@@ -154,7 +159,7 @@ export function createEngineBridge({
 
 <a id="interface-listenAddress"></a>
 
-**`listenAddress`** · `genai-host/src/engine/index.ts:197-203` · function · ×1 files · ×1 uses
+**`listenAddress`** · `genai-host/src/engine/index.ts:203-209` · function · ×1 files · ×1 uses
 
 ```ts
 export function listenAddress(): { hostname: string; port: number }
@@ -164,7 +169,7 @@ Where this genai-host listens: its server binds it, and an engine of its own cal
 
 <a id="interface-warnWhenSlow"></a>
 
-**`warnWhenSlow`** · `genai-host/src/engine/index.ts:593-596` · function · ×1 files · ×1 uses
+**`warnWhenSlow`** · `genai-host/src/engine/index.ts:605-608` · function · ×1 files · ×1 uses
 
 ```ts
 export function warnWhenSlow(label: string, started: number, outcome: string | number): void
@@ -174,7 +179,7 @@ Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `perfo
 
 <a id="interface-EngineBridgeOptions"></a>
 
-**`EngineBridgeOptions`** · `genai-host/src/engine/index.ts:231-245` · interface · ×0 files · ×0 uses
+**`EngineBridgeOptions`** · `genai-host/src/engine/index.ts:241-256` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface EngineBridgeOptions
@@ -188,4 +193,4 @@ roles are read from `rolesDirectory`; `globalPlaceFile` is the global place file
 `engineDirectory` holds an engine of this genai-host's own (unset or empty: the machine's shared one), which the default `connect` reaches;
 `skillLibrary`, `agentsDirectory` and `promptsDirectory` are the folders of the user's skills, agents and the prompts
 agents name (default: harness-bridge's); `installed` is the source of the installed agents (default: the machine's
-library). `connectorLayer` gives agents the connectors they name.
+library). `connectorLayer` gives agents the connectors they name. `perfInstance` is handed to an engine of its own.

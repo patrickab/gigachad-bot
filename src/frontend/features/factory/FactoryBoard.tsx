@@ -1,4 +1,4 @@
-// The factory board: a repository's tasks as cards in state columns, with a resizable column gap. Takes the tasks and waves
+// The factory board: a repository's tasks as cards in state columns, with a resizable column gap. Takes the rows of tasks and waves
 // from `useFactoryTasks`, which render it only when they change, and sends changes to the core with `callFactory`.
 "use client"
 
@@ -19,7 +19,7 @@ import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
 import { useNowMs } from "@/hooks/useNowMs"
 import { ApiError, callFactory } from "@/lib/client"
-import { TASK_STATE_LABELS, type FactoryConfig, type FactoryTask, type FactoryTaskRemoval, type FactoryWave } from "@/lib/domain/factory"
+import { TASK_STATE_LABELS, type FactoryBoardWave, type FactoryConfig, type FactoryTask, type FactoryTaskRemoval } from "@/lib/domain/factory"
 import { baseName } from "@/lib/paths"
 import { cn, errorMessage } from "@/lib/utils"
 import { ConfigDraft } from "./ConfigDraft"
@@ -269,7 +269,7 @@ function LaunchCard({ launch }: { launch: FactoryLaunch }) {
 export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh, onOpenTask, onOpenSession }: {
   repo: string
   tasks: FactoryTask[]
-  waves: FactoryWave[]
+  waves: FactoryBoardWave[]
   /** Why the last read of the tasks failed, null when it did not. */
   error: string | null
   /** Read the tasks again, after a change this board made. */
@@ -317,7 +317,7 @@ export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh,
     return { doneTasks: done, columnsTasks: rest }
   }, [tasks, waveOf])
   const waveTrees = useMemo(() => {
-    const byColumn = new Map<WaveColumn, FactoryWave[]>()
+    const byColumn = new Map<WaveColumn, FactoryBoardWave[]>()
     for (const wave of waves) {
       const column = waveColumn(wave, wave.counts.done > 0 || doneTasks.has(wave.id))
       if (column) byColumn.set(column, [...(byColumn.get(column) ?? []), wave])

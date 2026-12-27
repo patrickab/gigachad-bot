@@ -7,13 +7,19 @@ The shared viewer for files shown as themselves, used by the file finder's previ
 Consumes:
 - The backend's raw file URL, with a version that forces a new read
 - The change feed for followed files
+- The page's performance records, for the running `open_file` interaction
 
 Provides:
 - A PDF keeps its scroll position across a refresh
 - An image that does not load shows the shared missing-file state
+- An optional `onShown` once the image is loaded or a PDF page is drawn or failed to draw, and `onLoadFailed` once an image does not load
+- Ends `open_file.shown` for its path when drawn and cancels `open_file` when an image fails
 
 Invariants:
 - The PDF viewer is keyed by path, not by URL: keying by URL would remount it on every change
+
+Facts:
+- A PDF whose document fails to load reports neither callback
 
 ## Directory
 
@@ -26,6 +32,7 @@ Invariants:
 - [`src/frontend/hooks/useFollowFiles.ts`](../../hooks/useFollowFiles.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
+- [`src/frontend/lib/perf/index.ts`](../../lib/perf/index.ts.md)
 
 ## Imported by
 
@@ -37,14 +44,16 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RawFileView`](#interface-RawFileView) | function | ×3 | ×4 | Image and PDF render from the raw file URL, the way the file finder previews them. | `src/frontend/features/editor/RawFileView.tsx:12-22` |
+| [`RawFileView`](#interface-RawFileView) | function | ×3 | ×4 | Image and PDF render from the raw file URL, the way the file finder previews them. | `src/frontend/features/editor/RawFileView.tsx:16-34` |
 
 <a id="interface-RawFileView"></a>
 
-**`RawFileView`** · `src/frontend/features/editor/RawFileView.tsx:12-22` · function · ×3 files · ×4 uses
+**`RawFileView`** · `src/frontend/features/editor/RawFileView.tsx:16-34` · function · ×3 files · ×4 uses
 
 ```tsx
-export function RawFileView({ path, kind }: { path: string; kind: "image" | "pdf" })
+export function RawFileView({ path, kind, onShown, onLoadFailed }: { path: string; kind: "image" | "pdf"; onShown?: () => void; onLoadFailed?: () => void })
 ```
 
 Image and PDF render from the raw file URL, the way the file finder previews them.
+
+- `onShown` is called once the image or a page is drawn, `onLoadFailed` once an image could not be read

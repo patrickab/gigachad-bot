@@ -9,6 +9,7 @@
 // - Escape in an answer field drops the text first, then reaches the panel
 // - A node is named by `nodeLook`, as on its card; one stuck only behind others links to the blocked nodes that hold it up
 // - A figure nobody knows reads "unknown", never 0 and never left out
+// - The agents of a plan that is not loaded are awaited in their place: showing the details of it, or of a wave in it, loads it
 // Works with ./planGraphModel (facts, links, words of a state) and ../AgentLine.
 "use client"
 
@@ -105,13 +106,15 @@ interface PlanGraphDetailsProps {
   renderDecisions: (items: readonly DecisionItem[]) => ReactNode
   /** The factory's refusal of the plan's last change. */
   refusal: string | null
+  /** Stands for the agents while the node's plan is not loaded; null once it is. */
+  unloadedPart?: ReactNode
   /** Focusable, to keep the focus in the panel when a pressed control gets disabled. */
   ref?: Ref<HTMLDivElement>
 }
 
 /** The selected node's details, most pressing first. */
 export function PlanGraphDetails({
-  work, node, factsById, nowMs, onSelect, renderDecisions, refusal, ref,
+  work, node, factsById, nowMs, onSelect, renderDecisions, refusal, unloadedPart = null, ref,
 }: PlanGraphDetailsProps): ReactElement {
   const facts = factsById.get(node.id)
   const decisions = (facts?.decisions ?? []).filter(({ kind }) => kind !== "planApproval")
@@ -145,7 +148,7 @@ export function PlanGraphDetails({
       <Progress node={node} factsById={factsById} onSelect={onSelect} />
       <Figures node={node} facts={facts} nowMs={nowMs} />
       <Links work={work} node={node} factsById={factsById} onSelect={onSelect} />
-      <Agents agents={facts?.agents ?? []} />
+      {unloadedPart ?? <Agents agents={facts?.agents ?? []} />}
     </div>
   )
 }

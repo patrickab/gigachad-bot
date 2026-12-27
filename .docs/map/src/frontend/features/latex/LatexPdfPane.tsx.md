@@ -43,14 +43,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LatexPdfPane`](#interface-LatexPdfPane) | function | ×1 | ×1 | The built PDF. A new `url` for the same `documentKey` reloads in place and keeps zoom and scroll position. | `src/frontend/features/latex/LatexPdfPane.tsx:42-103` |
+| [`LatexPdfPane`](#interface-LatexPdfPane) | function | ×1 | ×1 | The built PDF. A new `url` for the same `documentKey` reloads in place and keeps zoom and scroll position. | `src/frontend/features/latex/LatexPdfPane.tsx:46-112` |
 
 <a id="interface-LatexPdfPane"></a>
 
-**`LatexPdfPane`** · `src/frontend/features/latex/LatexPdfPane.tsx:42-103` · function · ×1 files · ×1 uses
+**`LatexPdfPane`** · `src/frontend/features/latex/LatexPdfPane.tsx:46-112` · function · ×1 files · ×1 uses
 
 ```tsx
-export function LatexPdfPane({ url, documentKey, building, emptyMessage, pageBox, onPageDoubleClick, reveal, slideGap }: {
+export function LatexPdfPane({ url, documentKey, building, emptyMessage, pageBox, onPageDoubleClick, reveal, slideGap, onDrawn }: {
   url: string | null
   documentKey: string | null
   building: boolean
@@ -59,6 +59,8 @@ export function LatexPdfPane({ url, documentKey, building, emptyMessage, pageBox
   onPageDoubleClick?: (page: number, x: number, y: number, word: PdfWord) => void
   reveal?: PdfReveal
   slideGap?: { marked: number | null; onChoose: (page: number) => void; onClear: () => void }
+  /** A page of the PDF has drawn. */
+  onDrawn?: () => void
 })
 ```
 

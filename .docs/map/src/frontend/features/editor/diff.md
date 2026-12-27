@@ -43,7 +43,7 @@ For the folder diff, `useRootDiff.ts` reads the changed files when the view beco
 | [`useDiffNeovim.ts`](diff/useDiffNeovim.ts.md)           | Opens a changed file in Neovim against its committed version, saves it and follows changes on disk |
 | [`useDiffScroll.ts`](diff/useDiffScroll.ts.md)           | Keeps the selected file of a diff in step with scrolling, and jumps to files and review notes |
 | [`useReviewSession.ts`](diff/useReviewSession.ts.md)     | Runs a diff's review: pending notes, the open draft, and sending the review to a receiver or the clipboard |
-| [`useRootDiff.ts`](diff/useRootDiff.ts.md)               | Keeps the changed files and patches of a git checkout up to date by polling the backend |
+| [`useRootDiff.ts`](diff/useRootDiff.ts.md)               | Keeps the changed files and patches of a git checkout up to date for the folder diff, without polling while idle |
 
 ## Imports from
 
@@ -56,6 +56,7 @@ For the folder diff, `useRootDiff.ts` reads the changed files when the view beco
 - [`src/frontend/lib/`](../../lib.md)
 - [`src/frontend/lib/client/`](../../lib/client.md)
 - [`src/frontend/lib/domain/`](../../lib/domain.md)
+- [`src/frontend/lib/perf/`](../../lib/perf.md)
 - [`src/frontend/lib/settings/`](../../lib/settings.md)
 
 ## Imported by
@@ -73,7 +74,7 @@ For the folder diff, `useRootDiff.ts` reads the changed files when the view beco
 | [`BranchDiffFile`](diff/branchPatch.ts.md#interface-BranchDiffFile) | interface | ×3 | ×5 | One file of a branch's diff, shaped like a changed file of a root diff. | `src/frontend/features/editor/diff/branchPatch.ts:9-20` |
 | [`useBranchDiff`](diff/useBranchDiff.ts.md#interface-useBranchDiff) | function | ×3 | ×3 | The files of the diff `read` answers, undefined until the first answer. | `src/frontend/features/editor/diff/useBranchDiff.ts:22-50` |
 | [`useBranchReview`](diff/useBranchDiff.ts.md#interface-useBranchReview) | function | ×3 | ×3 | The review of `files` as the diff views take it: comments kept under `key`, sent to `target`. | `src/frontend/features/editor/diff/useBranchDiff.ts:53-58` |
-| [`BranchDiff`](diff/BranchDiff.tsx.md#interface-BranchDiff) | function | ×1 | ×1 | A branch's changes. `files` come parsed by `parseBranchDiff` (undefined while the first read runs), `root` names the… | `src/frontend/features/editor/diff/BranchDiff.tsx:14-18` |
+| [`BranchDiff`](diff/BranchDiff.tsx.md#interface-BranchDiff) | function | ×1 | ×1 | A branch's changes. `files` come parsed by `parseBranchDiff` (undefined while the first read runs), `root` names the… | `src/frontend/features/editor/diff/BranchDiff.tsx:14-20` |
 | [`Draft`](diff/useReviewSession.ts.md#interface-Draft) | type | ×1 | ×1 | New note when noteId is null, otherwise an existing note. | `src/frontend/features/editor/diff/useReviewSession.ts:17` |
 | [`LazyBranchDiff`](diff/LazyDiffViewer.ts.md#interface-LazyBranchDiff) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/LazyDiffViewer.ts:12-15` |
 | [`LazyDiffViewer`](diff/LazyDiffViewer.ts.md#interface-LazyDiffViewer) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would put the diff and review surfaces in the start page's… | `src/frontend/features/editor/diff/LazyDiffViewer.ts:7-10` |
@@ -112,11 +113,13 @@ export function useBranchReview(key: string, files: BranchDiffFile[] | undefined
 
 The review of `files` as the diff views take it: comments kept under `key`, sent to `target`.
 
-**`BranchDiff`** · `src/frontend/features/editor/diff/BranchDiff.tsx:14-18` · function · ×1 files · ×1 uses
+**`BranchDiff`** · `src/frontend/features/editor/diff/BranchDiff.tsx:14-20` · function · ×1 files · ×1 uses
 
 ```tsx
-export function BranchDiff({ files, root, review, renderAsk, onClose }: {
+export function BranchDiff({ files, root, review, renderAsk, onClose, isShown }: {
   files: BranchDiffFile[] | undefined; root: string; review: BranchDiffReview; renderAsk?: (props: AskProps) => ReactNode; onClose?: () => void
+  /** As in `DiffSurface`. */
+  isShown?: boolean
 })
 ```
 

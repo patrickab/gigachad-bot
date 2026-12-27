@@ -39,6 +39,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useElementSize.ts`](hooks/useElementSize.ts.md)           | React hook that measures an element's rendered size and follows its resizes without a stale frame |
 | [`useEscapeLayer.ts`](hooks/useEscapeLayer.ts.md)           | React hooks that give the Escape key to the innermost open modal, form, panel or overlay only |
 | [`useEventListener.ts`](hooks/useEventListener.ts.md)       | React hook that listens to a DOM event on the window, the document or an element while active |
+| [`useFactoryNotices.ts`](hooks/useFactoryNotices.ts.md)     | Binds a view's own read to the factory change notices of its topics (contract change-topics), for reads no other view… |
 | [`useFactoryRead.ts`](hooks/useFactoryRead.ts.md)           | React hook through which a view reads a list of the agent factory and keeps it current while visible |
 | [`useFollowFiles.ts`](hooks/useFollowFiles.ts.md)           | React hook that reports changes to a set of files and folders, whoever made them, except moves of stored documents |
 | [`useLatestRequest.ts`](hooks/useLatestRequest.ts.md)       | React hook that lets only the newest of several overlapping requests deliver its answer |
@@ -47,7 +48,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useLoaded.ts`](hooks/useLoaded.ts.md)                     | React hook that loads the value belonging to a key and never shows the value of an earlier key |
 | [`useModeLabel.ts`](hooks/useModeLabel.ts.md)               | React hook with which an embedded view announces its current mode label to its host |
 | [`useNowMs.ts`](hooks/useNowMs.ts.md)                       | React hook that returns the current time and renews it at an interval so shown ages stay right |
-| [`useOpenAsks.ts`](hooks/useOpenAsks.ts.md)                 | Shares the list of agents' open questions between views and polls it while one of them is visible. |
+| [`useOpenAsks.ts`](hooks/useOpenAsks.ts.md)                 | Shares the list of agents' open questions between views and keeps it current while one of them is visible. |
 | [`useOutgoing.ts`](hooks/useOutgoing.ts.md)                 | A message a document sends to its chat, whose panel opens for it: held until the thread is read, given back when it… |
 | [`useOutsidePress.ts`](hooks/useOutsidePress.ts.md)         | React hook that calls back when the user presses outside an element, for closing menus and popovers |
 | [`usePolling.ts`](hooks/usePolling.ts.md)                   | React hooks that repeat a load at an interval, pausing while the page is hidden, and tell whether the page is visible |
@@ -145,17 +146,19 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×15 | ×15 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
 | [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×15 | ×20 | `select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds,… | `src/frontend/hooks/useStore.ts:7-10` |
 | [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×14 | ×18 | Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect. | `src/frontend/hooks/useResetOnChange.ts:6-12` |
-| [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×13 | ×13 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-67` |
+| [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×10 | ×10 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-67` |
 | [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×9 | ×10 | Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`;… | `src/frontend/hooks/useElementSize.ts:15-33` |
 | [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×9 | ×12 | Active theme from the `&lt;html>` class, re-rendering only when it flips. | `src/frontend/hooks/useThemeName.ts:14-16` |
 | [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×8 | ×11 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:12-25` |
-| [`useFactoryRead`](hooks/useFactoryRead.ts.md#interface-useFactoryRead) | function | ×7 | ×9 | The answer of a view's declared read (null reads nothing), kept current while the reader is visible: page visible, app… | `src/frontend/hooks/useFactoryRead.ts:25-42` |
+| [`useFactoryRead`](hooks/useFactoryRead.ts.md#interface-useFactoryRead) | function | ×7 | ×10 | The answer of a view's declared read (null reads nothing), kept current while the reader is visible: page visible, app… | `src/frontend/hooks/useFactoryRead.ts:25-42` |
 | [`useRequiredContext`](hooks/useRequiredContext.ts.md#interface-useRequiredContext) | function | ×7 | ×8 | Value of `context`, throwing `message` when used outside its provider. | `src/frontend/hooks/useRequiredContext.ts:6-10` |
 | [`OutgoingText`](hooks/useOutgoing.ts.md#interface-OutgoingText) | interface | ×5 | ×6 | A message a document sends in its chat's thread, once that is read (`ThreadView`). | `src/frontend/hooks/useOutgoing.ts:7-13` |
 | [`useFollowFiles`](hooks/useFollowFiles.ts.md#interface-useFollowFiles) | function | ×5 | ×5 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes, whoever wrote it. | `src/frontend/hooks/useFollowFiles.ts:17-35` |
+| [`usePageVisible`](hooks/usePolling.ts.md#interface-usePageVisible) | function | ×5 | ×5 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
 | [`useResetOnOpen`](hooks/useResetOnChange.ts.md#interface-useResetOnOpen) | function | ×5 | ×5 | Call `reset()` during render each time `open` turns true. | `src/frontend/hooks/useResetOnChange.ts:15-17` |
 | [`useRootFileDocument`](hooks/useRootFileDocument.ts.md#interface-useRootFileDocument) | function | ×5 | ×5 | Load, edit and save one file the backend serves, as `codec` reads its text. | `src/frontend/hooks/useRootFileDocument.ts:65-236` |
 | [`FileLoadFailure`](hooks/useRootFileDocument.ts.md#interface-FileLoadFailure) | type | ×4 | ×5 |  | `src/frontend/hooks/useRootFileDocument.ts:13` |
+| [`RUNNING_FALLBACK_MS`](hooks/useFactoryNotices.ts.md#interface-RUNNING_FALLBACK_MS) | constant | ×4 | ×4 | The slow repeat of views of running work: a killed runner writes nothing, so no notice tells that its work stopped. | `src/frontend/hooks/useFactoryNotices.ts:13` |
 | [`useDebouncedSearch`](hooks/useDebouncedSearch.ts.md#interface-useDebouncedSearch) | function | ×4 | ×4 | Hits of `query` (used as given), asked once typing pauses `delayMs`; a blank query asks nothing. `hits` is null until… | `src/frontend/hooks/useDebouncedSearch.ts:10-24` |
 | [`useDebouncedValue`](hooks/useDebouncedValue.ts.md#interface-useDebouncedValue) | function | ×4 | ×4 | `value` once it has stayed unchanged for `delayMs`. | `src/frontend/hooks/useDebouncedValue.ts:6-13` |
 | [`useModeLabel`](hooks/useModeLabel.ts.md#interface-useModeLabel) | function | ×4 | ×4 | Announce `label` to the host through `onModeLabel` whenever `label` changes or `enabled` turns true. | `src/frontend/hooks/useModeLabel.ts:6-9` |
@@ -166,8 +169,8 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`isRefusedOverStored`](hooks/useRootFileDocument.ts.md#interface-isRefusedOverStored) | function | ×3 | ×3 | Whether a write failed because the store holds text it cannot merge with the written one. | `src/frontend/hooks/useRootFileDocument.ts:43-45` |
 | [`useDocumentChat`](hooks/useDocumentChat.ts.md#interface-useDocumentChat) | function | ×3 | ×3 | The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the file's active one, else a new one. | `src/frontend/hooks/useDocumentChat.ts:87-171` |
 | [`useEscapeWithin`](hooks/useEscapeLayer.ts.md#interface-useEscapeWithin) | function | ×3 | ×4 | Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, and leave it to the key handlers in the… | `src/frontend/hooks/useEscapeLayer.ts:72-74` |
+| [`useFactoryNotices`](hooks/useFactoryNotices.ts.md#interface-useFactoryNotices) | function | ×3 | ×3 | Run `read` once when the reader becomes visible (page visible, app tab in front, `isShown`), then after each notice of… | `src/frontend/hooks/useFactoryNotices.ts:31-72` |
 | [`useLatestRequest`](hooks/useLatestRequest.ts.md#interface-useLatestRequest) | function | ×3 | ×5 | Only the latest of a series of requests may act: `run(request, onResult, onFailure?)` drops the answer of a request a… | `src/frontend/hooks/useLatestRequest.ts:11-32` |
-| [`usePageVisible`](hooks/usePolling.ts.md#interface-usePageVisible) | function | ×3 | ×3 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
 | [`useStoredJson`](hooks/useStoredJson.ts.md#interface-useStoredJson) | function | ×3 | ×4 | JSON value under `key` in `localStorage`, kept in sync across components and tabs. | `src/frontend/hooks/useStoredJson.ts:24-31` |
 | [`useStoredString`](hooks/useStoredString.ts.md#interface-useStoredString) | function | ×3 | ×4 | The `localStorage` string under `key` (null when missing or `key` is null), kept in sync across components and tabs.… | `src/frontend/hooks/useStoredString.ts:26-32` |
 | [`useViewportReframe`](hooks/useViewportReframe.ts.md#interface-useViewportReframe) | function | ×3 | ×3 | Keep the world point at the center of a top-left pinned viewport centered while its frame resizes, and magnify it with… | `src/frontend/hooks/useViewportReframe.ts:26-59` |
@@ -175,7 +178,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`DocumentCodec`](hooks/useRootFileDocument.ts.md#interface-DocumentCodec) | interface | ×2 | ×2 | Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it. | `src/frontend/hooks/useRootFileDocument.ts:16-19` |
 | [`useCameraGestures`](hooks/useCameraGestures.ts.md#interface-useCameraGestures) | function | ×2 | ×2 |  | `src/frontend/hooks/useCameraGestures.ts:35-157` |
 | [`useLatexBuild`](hooks/useLatexBuild.ts.md#interface-useLatexBuild) | function | ×2 | ×2 | Build the project's `root` `.tex` on demand, and again whenever a file in its `folder` changes. | `src/frontend/hooks/useLatexBuild.ts:47-74` |
-| [`useOpenAsks`](hooks/useOpenAsks.ts.md#interface-useOpenAsks) | function | ×2 | ×2 | The open asks, oldest first; call `markAnswered` once an answer was stored. | `src/frontend/hooks/useOpenAsks.ts:61-71` |
+| [`useOpenAsks`](hooks/useOpenAsks.ts.md#interface-useOpenAsks) | function | ×2 | ×2 | The open asks, oldest first; call `markAnswered` once an answer was stored. | `src/frontend/hooks/useOpenAsks.ts:38-52` |
 | [`useOutgoing`](hooks/useOutgoing.ts.md#interface-useOutgoing) | function | ×2 | ×2 | `isOpen` is whether the chat shows. One closed before it could send, or that failed to open for the reason `failure`,… | `src/frontend/hooks/useOutgoing.ts:27-50` |
 | [`useResourceState`](hooks/useResource.ts.md#interface-useResourceState) | function | ×2 | ×2 | `resource`'s value, undefined until loaded, and why its first read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:39-43` |
 | [`useSelectionAction`](hooks/useSelectionAction.ts.md#interface-useSelectionAction) | function | ×2 | ×2 | The text selection inside `containerRef` as `read` interprets it, for a floating action such as `PassageActions`. | `src/frontend/hooks/useSelectionAction.ts:19-57` |
@@ -276,7 +279,7 @@ export function useResetOnChange<T>(value: T, reset: (value: T) => void): void
 
 Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect.
 
-**`usePolling`** · `src/frontend/hooks/usePolling.ts:39-67` · function · ×13 files · ×13 uses
+**`usePolling`** · `src/frontend/hooks/usePolling.ts:39-67` · function · ×10 files · ×10 uses
 
 ```ts
 export function usePolling(load: (signal: AbortSignal) => Promise<unknown> | void, { intervalMs, active = true, refreshOnFocus = false, runWhileHidden = false, restartKey }: PollingOptions): void
@@ -318,7 +321,7 @@ Run `load` each time `active` turns true (or `load` changes while active) and ha
 - Pass a stable `load` (a module function or a `useCallback` over its inputs); `onValue` and `onError` may be inline
 - Without `onError` a failure is ignored
 
-**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:25-42` · function · ×7 files · ×9 uses
+**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:25-42` · function · ×7 files · ×10 uses
 
 ```ts
 export function useFactoryRead<A extends FactoryReadAction>(
@@ -362,6 +365,14 @@ Call `onChange` with the path of every file in `files`, or inside `folders`, tha
 - A change made by this device can report too, so compare what is read with what is shown
 - The latest `onChange` is always called and the arrays may be fresh each render, only their content decides what is watched
 
+**`usePageVisible`** · `src/frontend/hooks/usePolling.ts:28-30` · function · ×5 files · ×5 uses
+
+```ts
+export function usePageVisible(): boolean
+```
+
+Whether the page is visible: not in a background browser tab or a minimized window.
+
 **`useResetOnOpen`** · `src/frontend/hooks/useResetOnChange.ts:15-17` · function · ×5 files · ×5 uses
 
 ```ts
@@ -389,6 +400,14 @@ Load, edit and save one file the backend serves, as `codec` reads its text.
 ```ts
 export type FileLoadFailure
 ```
+
+**`RUNNING_FALLBACK_MS`** · `src/frontend/hooks/useFactoryNotices.ts:13` · constant · ×4 files · ×4 uses
+
+```ts
+export const RUNNING_FALLBACK_MS
+```
+
+The slow repeat of views of running work: a killed runner writes nothing, so no notice tells that its work stopped.
 
 **`useDebouncedSearch`** · `src/frontend/hooks/useDebouncedSearch.ts:10-24` · function · ×4 files · ×4 uses
 
@@ -487,6 +506,22 @@ Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, a
 - For a box that closes something on Escape itself, after the menus open in it had their turn
 - Pressed outside the box, Escape goes to the layers beneath as if this one were not there
 
+**`useFactoryNotices`** · `src/frontend/hooks/useFactoryNotices.ts:31-72` · function · ×3 files · ×3 uses
+
+```ts
+export function useFactoryNotices(
+  read: () => Promise<unknown> | void,
+  { topics, isShown = true, fallbackMs = null }: FactoryNoticesOptions,
+): void
+```
+
+Run `read` once when the reader becomes visible (page visible, app tab in front, `isShown`), then after each notice of
+its topics, never twice at the same time.
+
+- `read` must return its promise: the next run waits for it
+- Other topics cause one run, an equal list in a new array or another `fallbackMs` none
+- The latest `read` is always called, so it may be an inline closure
+
 **`useLatestRequest`** · `src/frontend/hooks/useLatestRequest.ts:11-32` · function · ×3 files · ×5 uses
 
 ```ts
@@ -497,14 +532,6 @@ Only the latest of a series of requests may act: `run(request, onResult, onFailu
 
 - `onResult` gets the answer, `onFailure` the failure of the latest request, neither runs for an overtaken one
 - `run` resolves whether `onResult` ran. Without `onFailure` it rejects with the request's failure, overtaken or not
-
-**`usePageVisible`** · `src/frontend/hooks/usePolling.ts:28-30` · function · ×3 files · ×3 uses
-
-```ts
-export function usePageVisible(): boolean
-```
-
-Whether the page is visible: not in a background browser tab or a minimized window.
 
 **`useStoredJson`** · `src/frontend/hooks/useStoredJson.ts:24-31` · function · ×3 files · ×4 uses
 
@@ -573,7 +600,7 @@ Build the project's `root` `.tex` on demand, and again whenever a file in its `f
 - Another `root` starts clean: the old PDF is gone and an answer of an old build is dropped
 - A change of any file in the `folder` (an open buffer, a `.bib`, an image, an edit of the agent, a shell or another device) triggers a build, build output does not
 
-**`useOpenAsks`** · `src/frontend/hooks/useOpenAsks.ts:61-71` · function · ×2 files · ×2 uses
+**`useOpenAsks`** · `src/frontend/hooks/useOpenAsks.ts:38-52` · function · ×2 files · ×2 uses
 
 ```ts
 export function useOpenAsks({ isShown = true }: { isShown?: boolean } = {}): {

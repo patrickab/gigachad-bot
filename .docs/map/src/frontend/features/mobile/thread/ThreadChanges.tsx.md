@@ -28,6 +28,7 @@ Facts:
 - [`src/frontend/features/threads/threadWorkspace.ts`](../../threads/threadWorkspace.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../../lib/domain/threads.ts.md)
+- [`src/frontend/lib/perf/index.ts`](../../../lib/perf/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
@@ -38,11 +39,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadChanges`](#interface-ThreadChanges) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadChanges.tsx:86-95` |
+| [`ThreadChanges`](#interface-ThreadChanges) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadChanges.tsx:87-101` |
 
 <a id="interface-ThreadChanges"></a>
 
-**`ThreadChanges`** · `src/frontend/features/mobile/thread/ThreadChanges.tsx:86-95` · function · ×1 files · ×1 uses
+**`ThreadChanges`** · `src/frontend/features/mobile/thread/ThreadChanges.tsx:87-101` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadChanges({ threadId, isRunning, onPreview }: { threadId: string; isRunning: boolean; onPreview: () => void })

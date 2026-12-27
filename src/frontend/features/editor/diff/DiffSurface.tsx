@@ -7,7 +7,7 @@
 // - Built from ./FileSection, ./ReviewAnnotations, ./diffTree and the scroll and layout hooks beside it
 "use client"
 
-import { useCallback, useRef, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { ListTree } from "lucide-react"
 import { PassageActions } from "@/components/content/passages/PassageActions"
 import type { AskProps } from "@/components/content/passages/Passages"
@@ -20,6 +20,7 @@ import { ViewSwitch } from "@/components/ui/ViewSwitch"
 import { useTabActive } from "@/contexts/TabContext"
 import { useSelectionAction } from "@/hooks/useSelectionAction"
 import type { RootDiffFiles } from "@/lib/domain/files"
+import { cancelInteraction, interactionPainted, showSurface } from "@/lib/perf"
 import { cn, isModKey } from "@/lib/utils"
 import { selectedComment, type SelectedComment } from "./diffSelection"
 import { ChangedFiles, ChangeSummary } from "./diffTree"
@@ -56,6 +57,27 @@ function askedPassage({ anchor, bounds, lines }: SelectedComment): AskProps["pas
   return { document: { key: anchor.path, name, isReadable: anchor.side === "new" }, text, lines, bounds, anchor: { quote: text, before: "", after: "", at: 0, hash: "" } }
 }
 
+/** Tell the performance records that the diff is in front, and end `open_diff` once its first file shows. */
+function useDiffRecords({ files, patches, unavailable, isInFront }: {
+  files: DiffSurfaceFile[] | undefined
+  patches: Record<string, FilePatch>
+  unavailable: string | undefined
+  isInFront: boolean
+}) {
+  const fileCount = files?.length
+  const firstFile = files?.[0]
+  const isFirstPatchRead = !firstFile || firstFile.isTooLarge || patches[firstFile.path] !== undefined
+  const hasContent = files !== undefined && isFirstPatchRead
+
+  useEffect(() => {
+    if (isInFront && fileCount !== undefined) return showSurface("diff", fileCount)
+  }, [isInFront, fileCount])
+  useEffect(() => {
+    if (unavailable) cancelInteraction("open_diff")
+    else if (isInFront && hasContent) interactionPainted("open_diff", "shown", { count: fileCount })
+  }, [unavailable, isInFront, hasContent, fileCount])
+}
+
 /** Editing files from the diff; while a file opens or is edited, file selection is blocked. */
 export interface DiffEditing {
   isEditable: (file: DiffSurfaceFile) => boolean
@@ -80,7 +102,7 @@ function Placeholder({ children }: { children: string }) {
  * - Selected code offers a question (`renderAsk`) and a comment on its line; comments show under their line, those whose line or file left the diff
  *   above their file or under the tree
  */
-export function DiffSurface({ files, root, review, unavailable, editing, footer, renderAsk, onClose }: {
+export function DiffSurface({ files, root, review, unavailable, editing, footer, renderAsk, onClose, isShown = true }: {
   files: DiffSurfaceFile[] | undefined
   root: string
   review: DiffReview
@@ -91,6 +113,8 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
   renderAsk?: (props: AskProps) => ReactNode
   /** Closes the diff when the user shuts the sidebar on its changed files; without it only the files hide. Keep it stable. */
   onClose?: () => void
+  /** False while its place in the tab hides it, e.g. behind another panel tab. */
+  isShown?: boolean
 }) {
   const scrollContainer = useRef<HTMLDivElement>(null)
   const shown = files ?? NO_FILES
@@ -107,6 +131,7 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
   const isTabActive = useTabActive()
   const surface = useRef<HTMLDivElement>(null)
   const claim = useSidebarTakeover(surface, isTabActive, onClose)
+  useDiffRecords({ files, patches, unavailable, isInFront: isTabActive && isShown })
   const [asked, setAsked] = useState<SelectedComment | null>(null)
   /** The selected code grown to whole words; the selection is given up for the card or note opened on it. */
   const takeSelection = (seen: SelectedComment): SelectedComment => {

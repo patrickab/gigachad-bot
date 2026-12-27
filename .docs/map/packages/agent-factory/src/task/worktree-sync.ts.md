@@ -57,7 +57,7 @@ Facts:
 | [`boundarySync`](#interface-boundarySync) | function | ×2 | ×2 | Merges the mainBranch's tip into the worktree `cwd` of a running coder's `task`; the text the coder must read of it,… | `packages/agent-factory/src/task/worktree-sync.ts:39-46` |
 | [`syncDraft`](#interface-syncDraft) | constant | ×2 | ×3 | The message that carries `content`, what the coder must read of a sync. | `packages/agent-factory/src/task/worktree-sync.ts:29` |
 | [`worktreeRefusal`](#interface-worktreeRefusal) | function | ×2 | ×2 | Why the call of `tool` with `input` must not run: it writes outside the worktree `cwd`; null when it may. | `packages/agent-factory/src/task/worktree-sync.ts:126-131` |
-| [`SYNC_MESSAGE_TYPE`](#interface-SYNC_MESSAGE_TYPE) | constant | ×1 | ×1 | Custom type of the message that tells the coder of a sync of its worktree. | `packages/agent-factory/src/task/worktree-sync.ts:26` |
+| [`SYNC_MESSAGE_TYPE`](#interface-SYNC_MESSAGE_TYPE) | constant | ×0 | ×0 | Custom type of the message that tells the coder of a sync of its worktree. | `packages/agent-factory/src/task/worktree-sync.ts:26` |
 
 <a id="interface-boundarySync"></a>
 
@@ -93,7 +93,7 @@ Why the call of `tool` with `input` must not run: it writes outside the worktree
 
 <a id="interface-SYNC_MESSAGE_TYPE"></a>
 
-**`SYNC_MESSAGE_TYPE`** · `packages/agent-factory/src/task/worktree-sync.ts:26` · constant · ×1 files · ×1 uses
+**`SYNC_MESSAGE_TYPE`** · `packages/agent-factory/src/task/worktree-sync.ts:26` · constant · ×0 files · ×0 uses
 
 ```ts
 export const SYNC_MESSAGE_TYPE

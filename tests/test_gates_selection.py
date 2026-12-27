@@ -154,8 +154,9 @@ def test_a_changed_module_of_a_package_runs_its_tests_and_those_of_its_users(pyt
         ("src/lib/sample_base/pyproject.toml", {"lint", "types", "python", "openapi"}),
         (PACKAGE_TEST, {"lint", "python"}),
         ("conftest.py", {"lint", "python"}),
+        ("perf/recorder.py", {"lint", "types", "python", "packages", "genai-host"}),
     ],
-    ids=["manifest", "test", "root conftest"],
+    ids=["manifest", "test", "root conftest", "performance recorder"],
 )
 def test_a_change_beside_the_modules_of_a_package_reaches_only_python_steps(python_packages, selected_steps, path, steps) -> None:
     selected = selected_steps(path, "--changed")
@@ -361,6 +362,14 @@ def test_a_change_to_the_diagram_service_checks_its_types_and_runs_its_tests_and
     assert not {"frontend", "genai-host"} & set(steps)
 
 
+@pytest.mark.parametrize("mode", ["--changed", "--affected"])
+def test_a_change_of_the_typescript_recorder_checks_the_packages_that_depend_on_it(selected_steps, mode) -> None:
+    steps = selected_steps("perf/recorder.ts", mode)
+
+    assert "test/pi/perfRecords.test.ts" in steps["packages"]
+    assert "packages/harness-bridge" in type_checked_packages(steps["types"])
+
+
 def test_a_change_of_no_known_part_checks_every_package(selected_steps) -> None:
     assert "packages/memory-store" in selected_steps("pyproject.toml", "--changed")["packages"]
 
@@ -401,7 +410,7 @@ def test_a_python_change_checks_only_the_typescript_projects_it_also_touches(
 
     assert {"lint", "types", "python", "openapi"} <= set(steps)
     assert TY in steps["types"]
-    assert f"checked: src/lib src/backend{projects}" in steps["types"].splitlines()
+    assert f"checked: src/lib src/backend perf{projects}" in steps["types"].splitlines()
     assert ("tsc" in steps["types"]) == bool(projects)
 
 
@@ -412,7 +421,7 @@ def test_a_change_of_the_type_baseline_runs_only_ty(selected_steps, mode) -> Non
     assert set(steps) == {"types"}
     ty_command, checked = steps["types"].strip().splitlines()  # so without the import rules
     assert TY in ty_command
-    assert checked == "checked: src/lib src/backend"
+    assert checked == "checked: src/lib src/backend perf"
 
 
 @pytest.mark.parametrize(

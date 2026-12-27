@@ -1,13 +1,18 @@
-// The chat column with stubbed messages: following the end, pages of a long history, jumps to a question, keys, wide mode.
+// The chat column with stubbed messages: following the end, pages of a long history, jumps to a question, keys, wide mode;
+// and what it records of an opened chat and a sent message (the real `@/lib/perf`).
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { composerEditor, sendText } from "@/components/ui/__tests__/composerDriver"
+import { sendPageRecords } from "@/lib/client"
 import type { Message } from "@/lib/domain/types"
+import { cancelInteraction, startInteraction, startPageRecording } from "@/lib/perf"
 import { ChatContainer } from "../ChatContainer"
 
 // jsdom has no layout or scrolling, the chat pins itself to the bottom on mount
 beforeAll(() => { Element.prototype.scrollIntoView = () => {} })
 vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
 
+vi.mock("@/lib/client/api/perf", () => ({ sendPageRecords: vi.fn(async () => {}) }))
 vi.mock("@/features/chat/useEnabledTools", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
@@ -69,6 +74,31 @@ describe("ChatContainer column", () => {
     rerender(chat({ messages: pairsOf(3, " and a streamed tail"), isStreaming: true }))
     expect(screen.getByText("Answer 2 and a streamed tail")).toBeTruthy()
     expect(scroller().scrollTop).toBe(scroller().scrollHeight)
+  })
+
+  it("records an opened chat once its history shows, and a sent message with the first output of its answer", async () => {
+    const painted = () => act(() => new Promise<void>((resolve) => { requestAnimationFrame(() => setTimeout(resolve, 5)) }))
+    startPageRecording()
+    cancelInteraction("app_load")
+    startInteraction("open_chat", { key: "a.json" })
+    const { rerender } = render(chat({ messages: [], historyFile: "a.json", historyLoading: true }))
+    await painted()
+    rerender(chat({ messages: pairsOf(2), historyFile: "a.json" }))
+    await painted()
+    sendText(composerEditor(), "Question 2")
+    const asked: Message[] = [...pairsOf(2), { role: "user", content: "Question 2" }]
+    rerender(chat({ messages: [...asked, { role: "assistant", content: "" }], historyFile: "a.json", isStreaming: true }))
+    await painted()
+    rerender(chat({ messages: [...asked, { role: "assistant", content: "A" }], historyFile: "a.json", isStreaming: true }))
+    await painted()
+
+    vi.spyOn(document, "hidden", "get").mockReturnValue(true)
+    document.dispatchEvent(new Event("visibilitychange"))
+
+    const records = vi.mocked(sendPageRecords).mock.calls.flatMap(([sent]) => sent).filter(({ area }) => area === "browser.interaction")
+    expect(records.map(({ name, detail }) => [name, detail?.surface, detail?.size])).toEqual([
+      ["open_chat.complete", "chat", "1-9"], ["send.own_message", "chat", "1-9"], ["send.first_output", "chat", "1-9"],
+    ])
   })
 
   it("mounts the newest page of a long history, earlier pairs on request", () => {

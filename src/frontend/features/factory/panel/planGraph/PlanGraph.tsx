@@ -3,6 +3,7 @@
 //   brings a newly selected card into view
 // - Changes are kept per plan, not in the details: a plan's lock blocks a second change however often the selection moves, and
 //   a refusal is still there when the owner comes back to the card
+// - Selecting an ended plan that is not loaded, or a wave in it, loads it for the details (../UnloadedPlan); opening its card is the surface's
 // - Loaded only through ./LazyPlanGraph.ts; fills its parent's box
 "use client"
 
@@ -13,9 +14,10 @@ import type { BrainstormGraphNode } from "@/lib/domain/brainstorm"
 import { describeError } from "@/lib/utils"
 import type { WorkGraph, WorkNode } from "agent-factory/answers"
 import type { DecisionItem } from "../decideInbox"
+import { UnloadedPlan, type UnloadedPlans } from "../UnloadedPlan"
 import { KIND_LABELS, PlanActions, PlanGraphDetails, type PlanChanges, type PlanChangeState } from "./PlanGraphDetails"
 import { PlanGraphSurface } from "./PlanGraphSurface"
-import { nodeFacts } from "./planGraphModel"
+import { nodeFacts, pathTo } from "./planGraphModel"
 
 const CLOCK_TICK_MS = 30_000
 
@@ -33,12 +35,17 @@ interface PlanGraphProps {
   changePlan: (planId: string, changes: PlanChanges) => Promise<void>
   /** What opens a node's existing details; null when it has none to open. */
   detailsOpenerOf: (node: WorkNode) => (() => void) | null
+  /** The ended plans whose waves and agents `work` and `graphNodes` lack; null when they hold all. */
+  unloadedPlans?: UnloadedPlans | null
+  /** Called once the graph is there, after its code loaded. Keep it stable. */
+  onDrawn?: () => void
 }
 
 /** The plans of `shownPlanIds` with their waves and tasks. */
 export function PlanGraph({
-  work, graphNodes, shownPlanIds, decisionsByNodeId, renderDecisions, changePlan, detailsOpenerOf,
+  work, graphNodes, shownPlanIds, decisionsByNodeId, renderDecisions, changePlan, detailsOpenerOf, unloadedPlans = null, onDrawn,
 }: PlanGraphProps): ReactElement {
+  useEffect(() => onDrawn?.(), [onDrawn])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const detailsRef = useRef<HTMLDivElement>(null)
   const lastSelectedId = useRef<string | null>(null)
@@ -46,14 +53,20 @@ export function PlanGraph({
     if (selectedId !== null) lastSelectedId.current = selectedId
   }, [selectedId])
   const { changeStateOf, change } = usePlanChanges(changePlan, detailsRef)
-  const factsById = useMemo(() => nodeFacts(work, graphNodes, decisionsByNodeId), [work, graphNodes, decisionsByNodeId])
+  const settledPlans = unloadedPlans?.settledById
+  const factsById = useMemo(
+    () => nodeFacts(work, graphNodes, decisionsByNodeId, settledPlans), [work, graphNodes, decisionsByNodeId, settledPlans],
+  )
   const nowMs = useNowMs(CLOCK_TICK_MS, work.nodes.some(({ state }) => state === "running"))
 
   const node = work.nodes.find(({ id }) => id === selectedId)
   const changeState = changeStateOf(selectedId)
+  const plan = useMemo(() => pathTo(selectedId, new Map(work.nodes.map((each) => [each.id, each]))).at(0), [work, selectedId])
+  const unloadedPart = plan && unloadedPlans && plan.id in unloadedPlans.settledById
+    ? <UnloadedPlan planId={plan.id} loadPlan={unloadedPlans.loadPlan} className="text-xs" /> : null
   const details = node && (
     <PlanGraphDetails key={node.id} ref={detailsRef} work={work} node={node} factsById={factsById} nowMs={nowMs}
-      onSelect={setSelectedId} renderDecisions={renderDecisions} refusal={changeState.refusal} />
+      onSelect={setSelectedId} renderDecisions={renderDecisions} refusal={changeState.refusal} unloadedPart={unloadedPart} />
   )
   const actions = node && (
     <PlanActions node={node} isChanging={changeState.isChanging} onChange={(changes) => void change(node.id, changes)}
@@ -63,7 +76,8 @@ export function PlanGraph({
   return (
     <DiagramDetails label="Details" title={node && KIND_LABELS[node.kind]} actions={actions} details={details ?? null}
       onClose={() => setSelectedId(null)} focusAfterClose={(diagram) => selectButtonOf(lastSelectedId.current, diagram)}>
-      <PlanGraphSurface work={work} shownPlanIds={shownPlanIds} factsById={factsById} nowMs={nowMs} selectedId={selectedId} onSelect={setSelectedId} />
+      <PlanGraphSurface work={work} shownPlanIds={shownPlanIds} factsById={factsById} nowMs={nowMs} selectedId={selectedId} onSelect={setSelectedId}
+        unloadedPlans={unloadedPlans} />
       {shownPlanIds.size === 0 && (
         <p className="absolute left-4 top-3 text-xs text-ink-subtle">
           {work.nodes.length === 0 ? "No plans here yet." : "This session has no plans. Global shows those of all sessions."}

@@ -40,6 +40,7 @@ The workbench is where the app's Markdown and LaTeX documents are worked on toge
 - [`src/frontend/lib/`](../../lib.md)
 - [`src/frontend/lib/client/`](../../lib/client.md)
 - [`src/frontend/lib/domain/`](../../lib/domain.md)
+- [`src/frontend/lib/perf/`](../../lib/perf.md)
 
 ## Imported by
 
@@ -52,8 +53,8 @@ The workbench is where the app's Markdown and LaTeX documents are worked on toge
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`WorkbenchTabs`](workbench/WorkbenchTabs.tsx.md#interface-WorkbenchTabs) | function | ×2 | ×2 |  | `src/frontend/features/mobile/workbench/WorkbenchTabs.tsx:12-23` |
-| [`DocumentScreen`](workbench/DocumentScreen.tsx.md#interface-DocumentScreen) | function | ×1 | ×1 | One workbench document by its listed path (stored key or disk path). | `src/frontend/features/mobile/workbench/DocumentScreen.tsx:48-115` |
-| [`WorkbenchList`](workbench/WorkbenchList.tsx.md#interface-WorkbenchList) | function | ×1 | ×1 | Every active project's workbench documents and the LaTeX in its folder, grouped by project. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:60-82` |
+| [`DocumentScreen`](workbench/DocumentScreen.tsx.md#interface-DocumentScreen) | function | ×1 | ×1 | One workbench document by its listed path (stored key or disk path). | `src/frontend/features/mobile/workbench/DocumentScreen.tsx:48-117` |
+| [`WorkbenchList`](workbench/WorkbenchList.tsx.md#interface-WorkbenchList) | function | ×1 | ×1 | Every active project's workbench documents and the LaTeX in its folder, grouped by project. | `src/frontend/features/mobile/workbench/WorkbenchList.tsx:61-84` |
 
 **`WorkbenchTabs`** · `src/frontend/features/mobile/workbench/WorkbenchTabs.tsx:12-23` · function · ×2 files · ×2 uses
 
@@ -61,7 +62,7 @@ The workbench is where the app's Markdown and LaTeX documents are worked on toge
 export function WorkbenchTabs({ current }: { current: string })
 ```
 
-**`DocumentScreen`** · `src/frontend/features/mobile/workbench/DocumentScreen.tsx:48-115` · function · ×1 files · ×1 uses
+**`DocumentScreen`** · `src/frontend/features/mobile/workbench/DocumentScreen.tsx:48-117` · function · ×1 files · ×1 uses
 
 ```tsx
 export function DocumentScreen({ listedPath }: { listedPath: string })
@@ -69,7 +70,7 @@ export function DocumentScreen({ listedPath }: { listedPath: string })
 
 One workbench document by its listed path (stored key or disk path).
 
-**`WorkbenchList`** · `src/frontend/features/mobile/workbench/WorkbenchList.tsx:60-82` · function · ×1 files · ×1 uses
+**`WorkbenchList`** · `src/frontend/features/mobile/workbench/WorkbenchList.tsx:61-84` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WorkbenchList()

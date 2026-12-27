@@ -244,10 +244,10 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryError`](#interface-FactoryError) | class | ×117 | ×394 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
-| [`errorText`](#interface-errorText) | function | ×91 | ×212 |  | `packages/agent-factory/src/base/util.ts:53-55` |
+| [`errorText`](#interface-errorText) | function | ×92 | ×214 |  | `packages/agent-factory/src/base/util.ts:53-55` |
 | [`short`](#interface-short) | function | ×47 | ×198 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
-| [`ifMissing`](#interface-ifMissing) | re-export | ×35 | ×69 |  | `packages/agent-factory/src/base/util.ts:14` |
-| [`writeAtomic`](#interface-writeAtomic) | re-export | ×34 | ×43 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`ifMissing`](#interface-ifMissing) | re-export | ×36 | ×70 |  | `packages/agent-factory/src/base/util.ts:14` |
+| [`writeAtomic`](#interface-writeAtomic) | re-export | ×35 | ×45 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`isRecord`](#interface-isRecord) | function | ×21 | ×60 |  | `packages/agent-factory/src/base/util.ts:57-59` |
 | [`oneLine`](#interface-oneLine) | function | ×21 | ×40 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:105-107` |
 | [`isBusy`](#interface-isBusy) | re-export | ×16 | ×18 |  | `packages/agent-factory/src/base/util.ts:14` |
@@ -260,9 +260,9 @@ Facts:
 | [`readJsonl`](#interface-readJsonl) | function | ×7 | ×16 | `jsonLines` of the file `path`; none when it does not exist. | `packages/agent-factory/src/base/util.ts:138-140` |
 | [`byId`](#interface-byId) | function | ×6 | ×6 | The item whose id is `id` or starts with it; an empty id is `invalid`, none `not_found`, several `invalid`. | `packages/agent-factory/src/base/util.ts:168-177` |
 | [`duration`](#interface-duration) | function | ×6 | ×35 | Milliseconds as whole minutes, rounded: `41m`, `1h06m`. | `packages/agent-factory/src/base/util.ts:99-102` |
+| [`fileStamp`](#interface-fileStamp) | function | ×6 | ×11 | What changes when a file is written: size and mtime; null when it is gone. | `packages/agent-factory/src/base/util.ts:17-20` |
 | [`kiloTokens`](#interface-kiloTokens) | function | ×6 | ×11 | `115k`. | `packages/agent-factory/src/base/util.ts:128-130` |
 | [`FactoryErrorCode`](#interface-FactoryErrorCode) | type | ×5 | ×4 |  | `packages/agent-factory/src/base/util.ts:26` |
-| [`fileStamp`](#interface-fileStamp) | function | ×5 | ×10 | What changes when a file is written: size and mtime; null when it is gone. | `packages/agent-factory/src/base/util.ts:17-20` |
 | [`jsonLines`](#interface-jsonLines) | re-export | ×5 | ×7 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`cacheHitRate`](#interface-cacheHitRate) | function | ×4 | ×4 | Cache reads over all input tokens (input + cacheRead + cacheWrite), 0..1; null without input tokens. | `packages/agent-factory/src/base/util.ts:154-158` |
 | [`piUsage`](#interface-piUsage) | function | ×4 | ×4 | Pi's `usage` of one assistant message, a field it left out counted 0; null without one. | `packages/agent-factory/src/base/util.ts:161-165` |
@@ -290,7 +290,7 @@ One sentence with a code (`core.ts` names them).
 
 <a id="interface-errorText"></a>
 
-**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×91 files · ×212 uses
+**`errorText`** · `packages/agent-factory/src/base/util.ts:53-55` · function · ×92 files · ×214 uses
 
 ```ts
 export function errorText(error: unknown): string
@@ -308,11 +308,11 @@ An id as the views show it: its first 8 characters.
 
 <a id="interface-ifMissing"></a>
 
-**`ifMissing`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×35 files · ×69 uses
+**`ifMissing`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×36 files · ×70 uses
 
 <a id="interface-writeAtomic"></a>
 
-**`writeAtomic`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×34 files · ×43 uses
+**`writeAtomic`** · `packages/agent-factory/src/base/util.ts:14` · re-export · ×35 files · ×45 uses
 
 <a id="interface-isRecord"></a>
 
@@ -420,6 +420,16 @@ export function duration(ms: number): string
 
 Milliseconds as whole minutes, rounded: `41m`, `1h06m`.
 
+<a id="interface-fileStamp"></a>
+
+**`fileStamp`** · `packages/agent-factory/src/base/util.ts:17-20` · function · ×6 files · ×11 uses
+
+```ts
+export function fileStamp(path: string): string | null
+```
+
+What changes when a file is written: size and mtime; null when it is gone.
+
 <a id="interface-kiloTokens"></a>
 
 **`kiloTokens`** · `packages/agent-factory/src/base/util.ts:128-130` · function · ×6 files · ×11 uses
@@ -437,16 +447,6 @@ export function kiloTokens(tokens: number): string
 ```ts
 export type FactoryErrorCode
 ```
-
-<a id="interface-fileStamp"></a>
-
-**`fileStamp`** · `packages/agent-factory/src/base/util.ts:17-20` · function · ×5 files · ×10 uses
-
-```ts
-export function fileStamp(path: string): string | null
-```
-
-What changes when a file is written: size and mtime; null when it is gone.
 
 <a id="interface-jsonLines"></a>
 

@@ -66,6 +66,7 @@ It decides what the user can open and in which tab it appears; the chats, editor
 - [`src/frontend/lib/`](../lib.md)
 - [`src/frontend/lib/client/`](../lib/client.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
+- [`src/frontend/lib/perf/`](../lib/perf.md)
 - [`src/frontend/lib/platform/`](../lib/platform.md)
 - [`src/frontend/lib/settings/`](../lib/settings.md)
 
@@ -83,9 +84,9 @@ It decides what the user can open and in which tab it appears; the chats, editor
 | [`ProviderUsagePoll`](navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:87-91` |
 | [`Sidebar`](navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:37-64` |
 | [`SidebarProvider`](navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device.… | `src/frontend/features/navigation/SidebarContext.tsx:23-41` |
-| [`TabManager`](navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:147-406` |
-| [`TabManagerHandle`](navigation/TabManager.tsx.md#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:35-49` |
-| [`TabPicker`](navigation/TabPicker.tsx.md#interface-TabPicker) | function | ×1 | ×1 | Picker over every open tab, opened by Space: most recently active first, the highlight starting on the tab in front,… | `src/frontend/features/navigation/TabPicker.tsx:104-192` |
+| [`TabManager`](navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:201-484` |
+| [`TabManagerHandle`](navigation/TabManager.tsx.md#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:40-54` |
+| [`TabPicker`](navigation/TabPicker.tsx.md#interface-TabPicker) | function | ×1 | ×1 | Picker over every open tab, opened by Space: most recently active first, the highlight starting on the tab in front,… | `src/frontend/features/navigation/TabPicker.tsx:106-195` |
 | [`TabStripContext`](navigation/tabs.ts.md#interface-TabStripContext) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/tabs.ts:219` |
 | [`nextTab`](navigation/tabs.ts.md#interface-nextTab) | function | ×1 | ×2 | A fresh chat tab with `config` over the default tab config. | `src/frontend/features/navigation/tabs.ts:13-15` |
 | [`projectOfMovedFile`](navigation/tabs.ts.md#interface-projectOfMovedFile) | function | ×1 | ×1 | The project that stores the file `path`, null for a loose note. A file on disk names none and stays in `currentSlug`. | `src/frontend/features/navigation/tabs.ts:43-46` |
@@ -139,19 +140,19 @@ export function SidebarProvider({ children }: { children: ReactNode })
 Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device.
 While a view has taken the sidebar over, open or shut is that view's and nothing of it is remembered.
 
-**`TabManager`** · `src/frontend/features/navigation/TabManager.tsx:147-406` · function · ×1 files · ×2 uses
+**`TabManager`** · `src/frontend/features/navigation/TabManager.tsx:201-484` · function · ×1 files · ×2 uses
 
 ```tsx
 export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCloseTab, onActiveTabChange, defaultConfig = DEFAULT_TAB_CONFIG, ref }: TabManagerProps)
 ```
 
-**`TabManagerHandle`** · `src/frontend/features/navigation/TabManager.tsx:35-49` · interface · ×1 files · ×1 uses
+**`TabManagerHandle`** · `src/frontend/features/navigation/TabManager.tsx:40-54` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface TabManagerHandle
 ```
 
-**`TabPicker`** · `src/frontend/features/navigation/TabPicker.tsx:104-192` · function · ×1 files · ×1 uses
+**`TabPicker`** · `src/frontend/features/navigation/TabPicker.tsx:106-195` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TabPicker()

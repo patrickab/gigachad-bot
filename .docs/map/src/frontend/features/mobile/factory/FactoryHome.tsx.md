@@ -23,6 +23,7 @@ The phone's factory channel (`/m/factory`) of one repository: what waits for the
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
+- [`src/frontend/lib/perf/index.ts`](../../../lib/perf/index.ts.md)
 - [`src/frontend/lib/storage.ts`](../../../lib/storage.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
@@ -35,12 +36,12 @@ The phone's factory channel (`/m/factory`) of one repository: what waits for the
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryHome`](#interface-FactoryHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/FactoryHome.tsx:65-74` |
-| [`useFactoryRepo`](#interface-useFactoryRepo) | function | ×1 | ×1 | The repository in view: the last pick on this device, else the newest session's, else the first; null until known. | `src/frontend/features/mobile/factory/FactoryHome.tsx:50-63` |
+| [`FactoryHome`](#interface-FactoryHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/FactoryHome.tsx:67-76` |
+| [`useFactoryRepo`](#interface-useFactoryRepo) | function | ×1 | ×1 | The repository in view: the last pick on this device, else the newest session's, else the first; null until known. | `src/frontend/features/mobile/factory/FactoryHome.tsx:52-65` |
 
 <a id="interface-FactoryHome"></a>
 
-**`FactoryHome`** · `src/frontend/features/mobile/factory/FactoryHome.tsx:65-74` · function · ×1 files · ×1 uses
+**`FactoryHome`** · `src/frontend/features/mobile/factory/FactoryHome.tsx:67-76` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FactoryHome()
@@ -48,7 +49,7 @@ export function FactoryHome()
 
 <a id="interface-useFactoryRepo"></a>
 
-**`useFactoryRepo`** · `src/frontend/features/mobile/factory/FactoryHome.tsx:50-63` · function · ×1 files · ×1 uses
+**`useFactoryRepo`** · `src/frontend/features/mobile/factory/FactoryHome.tsx:52-65` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useFactoryRepo()

@@ -8,6 +8,7 @@
 //   re-read whenever the app returns to the foreground
 // - In the app the header also changes the server address
 // - Decisions that agents ask for stand above the list (`OpenAsks`); a row's menu holds the session's actions
+// - For the performance records a row's tap starts the opening, and arriving here gives up what never ended
 "use client"
 
 import Link from "next/link"
@@ -21,16 +22,19 @@ import { sessionStatusMark, useSessionRows, useSessionStatuses } from "@/feature
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch"
 import { useNowMs } from "@/hooks/useNowMs"
 import { listAllChats, onForeground, type ChatListing, type SessionStatus } from "@/lib/client"
+import { cancelInteraction, interactionPainted, startInteraction, type InteractionName } from "@/lib/perf"
 import { platform } from "@/lib/platform"
 import { cn, compactElapsed, errorMessage } from "@/lib/utils"
 import { MobileScreen } from "../MobileScreen"
 import { chatHref, threadHref } from "../routes"
-import { BottomSheet, EmptyNote, HeaderPicker, ICON_BUTTON, SectionHeading, Segments, type Choice } from "../ui"
+import { BottomSheet, EmptyNote, HeaderPicker, ICON_BUTTON, SectionHeading, Segments, startSessionOpening, useShownSurface, type Choice } from "../ui"
 import { OpenAsks } from "./OpenAsks"
 import { ChatActions, SessionActions } from "./SessionActions"
 import { entryProject, matchedEntries, searchSessions, sessionEntries, type SessionEntry } from "./sessionEntries"
 
 const ROW_CLASS = "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left active:bg-hover"
+/** What waits for a session or chat view, which the list has left. */
+const ABANDONED_BY_LIST: InteractionName[] = ["open_session", "return_session", "open_chat", "new_session", "send"]
 
 /** Every chat of the login, re-read on each return to the foreground; null until the first read. */
 function useAllChats(): { chats: ChatListing[] | null; error: string; dropChat: (historyFile: string) => void } {
@@ -75,8 +79,12 @@ function EntryText({ entry, status, nowMs }: { entry: SessionEntry; status?: Ses
 function EntryRow({ entry, status, nowMs, onMenu }: { entry: SessionEntry; status?: SessionStatus; nowMs: number; onMenu: (entry: SessionEntry) => void }) {
   const isChat = entry.kind === "chat"
   const Icon = isChat ? MessageCircle : Bot
+  const startOpening = () => {
+    if (isChat) startInteraction("open_chat", { key: entry.chat.historyFile })
+    else startSessionOpening(entry.row.thread.threadId)
+  }
   return <div className="flex items-center">
-    <Link href={isChat ? chatHref(entry.chat.historyFile) : threadHref(entry.row.thread.threadId)} className={cn(ROW_CLASS, "min-w-0 flex-1 pr-1")}>
+    <Link href={isChat ? chatHref(entry.chat.historyFile) : threadHref(entry.row.thread.threadId)} onClick={startOpening} className={cn(ROW_CLASS, "min-w-0 flex-1 pr-1")}>
       <Icon className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />
       <EntryText entry={entry} status={status} nowMs={nowMs} />
     </Link>
@@ -103,10 +111,16 @@ const GROUPS = ["Needs you", "Working", "Pinned", "Today", "This week", "Earlier
 const PAGE_SIZE = 60
 
 function SearchField({ query, onChange }: { query: string; onChange: (query: string) => void }) {
+  const change = (next: string) => {
+    const needle = next.trim()
+    if (!needle) cancelInteraction("search_sessions")
+    else if (needle !== query.trim()) startInteraction("search_sessions")
+    onChange(next)
+  }
   return <label className="sticky top-0 z-10 mx-3 mb-1 flex items-center gap-2 rounded-full border border-divider bg-surface px-4">
     <Search className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />
     {/* 16 px text: iOS zooms into smaller inputs on focus */}
-    <input type="search" value={query} onChange={(event) => onChange(event.target.value)} aria-label="Search sessions" placeholder="Search"
+    <input type="search" value={query} onChange={(event) => change(event.target.value)} aria-label="Search sessions" placeholder="Search"
       spellCheck={false} className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-ink outline-none [&::-webkit-search-cancel-button]:hidden placeholder:text-ink-faint" />
   </label>
 }
@@ -160,6 +174,15 @@ export function SessionsScreen() {
   const shownKeys = new Set(ordered.flatMap((group) => group.entries).slice(0, shownCount).map((entry) => entry.key))
   const isPending = isSearching ? search.hits === null : loading || chats === null
   const error = search.error || rowsError || chatsError
+
+  useEffect(() => { ABANDONED_BY_LIST.forEach(cancelInteraction) }, [])
+  useShownSurface("sessions", { count: isPending ? undefined : entries.length, isReady: !isPending })
+  const { hits } = search
+  const hitCount = entries.length
+  useEffect(() => {
+    if (search.error) cancelInteraction("search_sessions")
+    else if (hits) interactionPainted("search_sessions", "results", { count: hitCount })
+  }, [hits, search.error, hitCount])
 
   return <MobileScreen title="Sessions" actions={<>{platform.kind === "desktop" && <ServerButton />}<HeaderPicker label="Project" choices={choices} current={project} onChange={pickProject} /></>}><div className="flex flex-col pb-4">
     <SearchField query={query} onChange={setQuery} />

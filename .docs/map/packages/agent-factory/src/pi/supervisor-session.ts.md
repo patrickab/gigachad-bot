@@ -12,14 +12,14 @@ Consumes:
 Provides:
 - The hooks the extension runs while the session holds no task, and the `/factory` verbs models, show and waves
 - The `/factory-defaults` command
-- The supervisor's `scout` tool, a `map_read` and a `factory_message` that start hidden, and the recording of its failed tool calls
+- The supervisor's `scout` tool, a hidden stand-in for `map_read`, a `factory_message` that starts hidden, and the recording of its failed tool calls
 - Each distinct error message of the notifier shown to the user once per session start, on stderr without a UI
 - For an engine session (RPC mode), a record that this process delivers while work it started is open
 
 Invariants:
 - A notice reaches the model only as its brief in a hidden message; the whole notice is a transcript entry Pi never sends to the model
 - The widget exists only in the interactive terminal, not in RPC, JSON or print mode
-- Every look that delivers widget data replaces the widget's input object: the built tree and table are reused by the input's identity
+- Every look that draws replaces the widget's input object: the built tree and table are reused by the input's identity
 - A terminal session drops a delivery record left for its id: it is served by its own process only
 - `end` drops the delivery record; `shutdown` keeps it, so the tool server takes over
 
@@ -38,6 +38,8 @@ Facts:
 - Mouse events arrive only in Pi's fullscreen mode
 - A pool message goes through `session-messages.ts` and is delivered only once the stored session holds it; a notice is delivered as soon as it was handed to Pi
 - The notifier's stop begins before the messages under way are given up, so their failure is not shown as an error
+- The widget's row builder, the detail window and the brainstorm code are imported when first needed: a static import of any of them makes every session load most of the factory at its start
+- A look with no work, agent, brainstorm, workspace or card to rule on loads no row builder and draws nothing; the import can outlast the session, so a look is drawn only when its session is still the one shown
 
 ## Directory
 
@@ -47,6 +49,7 @@ Facts:
 
 - [`packages/agent-factory/src/actions/action.ts`](../actions/action.ts.md)
 - [`packages/agent-factory/src/actions/brainstorm-session.ts`](../actions/brainstorm-session.ts.md)
+- [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
 - [`packages/agent-factory/src/actions/notifier.ts`](../actions/notifier.ts.md)
 - [`packages/agent-factory/src/actions/scout-tool.ts`](../actions/scout-tool.ts.md)
 - [`packages/agent-factory/src/agents/tool-server.ts`](../agents/tool-server.ts.md)
@@ -55,12 +58,12 @@ Facts:
 - [`packages/agent-factory/src/pi/brainstorm-session.ts`](brainstorm-session.ts.md)
 - [`packages/agent-factory/src/pi/cards-tui.ts`](cards-tui.ts.md)
 - [`packages/agent-factory/src/pi/defaults-command.ts`](defaults-command.ts.md)
-- [`packages/agent-factory/src/pi/map-tools.ts`](map-tools.ts.md)
 - [`packages/agent-factory/src/pi/pool-tool.ts`](pool-tool.ts.md)
 - [`packages/agent-factory/src/pi/scout-tool.ts`](scout-tool.ts.md)
 - [`packages/agent-factory/src/pi/session-messages.ts`](session-messages.ts.md)
 - [`packages/agent-factory/src/pi/task-detail-tui.ts`](task-detail-tui.ts.md)
 - [`packages/agent-factory/src/pi/tool-failures.ts`](tool-failures.ts.md)
+- [`packages/agent-factory/src/plan/brainstorm.ts`](../plan/brainstorm.ts.md)
 - [`packages/agent-factory/src/views/session-widget.ts`](../views/session-widget.ts.md)
 - [`packages/agent-factory/src/views/view-rows.ts`](../views/view-rows.ts.md)
 
@@ -73,8 +76,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`SUPERVISOR_VERBS`](#interface-SUPERVISOR_VERBS) | constant | ×1 | ×1 | The `/factory` verbs of a supervisor; every other verb is the task session's. | `packages/agent-factory/src/pi/supervisor-session.ts:44` |
-| [`createSupervisorSession`](#interface-createSupervisorSession) | function | ×1 | ×1 | The supervisor session of `pi`; `scouts` is the extension's scout tracker. | `packages/agent-factory/src/pi/supervisor-session.ts:101-320` |
-| [`SupervisorSession`](#interface-SupervisorSession) | interface | ×0 | ×0 | The supervisor session's part of the extension: `pi/index.ts` runs its hooks while the session holds no task. | `packages/agent-factory/src/pi/supervisor-session.ts:87-98` |
+| [`createSupervisorSession`](#interface-createSupervisorSession) | function | ×1 | ×1 | The supervisor session of `pi`; `scouts` is the extension's scout tracker. | `packages/agent-factory/src/pi/supervisor-session.ts:128-365` |
+| [`SupervisorSession`](#interface-SupervisorSession) | interface | ×0 | ×0 | The supervisor session's part of the extension: `pi/index.ts` runs its hooks while the session holds no task. | `packages/agent-factory/src/pi/supervisor-session.ts:114-125` |
 
 <a id="interface-SUPERVISOR_VERBS"></a>
 
@@ -88,17 +91,17 @@ The `/factory` verbs of a supervisor; every other verb is the task session's.
 
 <a id="interface-createSupervisorSession"></a>
 
-**`createSupervisorSession`** · `packages/agent-factory/src/pi/supervisor-session.ts:101-320` · function · ×1 files · ×1 uses
+**`createSupervisorSession`** · `packages/agent-factory/src/pi/supervisor-session.ts:128-365` · function · ×1 files · ×1 uses
 
 ```ts
-export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker): SupervisorSession
+export function createSupervisorSession(pi: ExtensionAPI, scouts: Pick<ScoutTracker, "call" | "waiting">): SupervisorSession
 ```
 
 The supervisor session of `pi`; `scouts` is the extension's scout tracker.
 
 <a id="interface-SupervisorSession"></a>
 
-**`SupervisorSession`** · `packages/agent-factory/src/pi/supervisor-session.ts:87-98` · interface · ×0 files · ×0 uses
+**`SupervisorSession`** · `packages/agent-factory/src/pi/supervisor-session.ts:114-125` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface SupervisorSession

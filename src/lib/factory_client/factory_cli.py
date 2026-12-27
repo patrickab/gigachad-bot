@@ -18,6 +18,7 @@
   process only
 - A backend restart loses a call in flight: the unit's stop kills the CLI with the backend, a dev reload orphans it to
   finish unanswered. A runner already started lives on in its own systemd scope
+- Each CLI run is recorded as `child.factory` under its action alone, never with its params (contract perf-records)
 - Keeps no factory state and imports no factory module
 """
 
@@ -29,6 +30,7 @@ import re
 import signal
 from typing import Any, Literal, cast
 
+from lib.foundation import perf
 from lib.foundation.process_owner import user_program_environment
 from lib.foundation.upstream import UpstreamContractError, UpstreamRequestFailed
 
@@ -70,8 +72,8 @@ async def factory_call(action: str, params: dict[str, Any], origin: str | None =
     return answer.get("result")
 
 
-# The lists every open page reads again on each factory change. They change nothing, so one answer serves equal calls.
-SHARED_READS = frozenset({"waves.list", "tasks.list", "brainstorm.get"})
+# What every open page reads again on each factory change. They change nothing, so one answer serves equal calls.
+SHARED_READS = frozenset({"waves.list", "tasks.list", "brainstorm.get", "brainstorm.details"})
 _running_reads: dict[str, asyncio.Task[Any]] = {}
 _waiting_reads: dict[str, asyncio.Task[Any]] = {}
 
@@ -183,7 +185,8 @@ def _refusal(run: _CliRun) -> tuple[str, str, dict[str, Any] | None] | None:
 
 async def _answer_from_cli(args: list[str], *, stdin: str | None = None, extra_env: dict[str, str] | None = None) -> Any:  # noqa: ANN401 - the core's JSON
     """The one JSON document the CLI printed, or its refusal or failure raised."""
-    run = await _run_cli(args, stdin, extra_env or {})
+    with perf.measure("child.factory", args[0]):
+        run = await _run_cli(args, stdin, extra_env or {})
     if run.returncode < 0:
         raise _no_answer(run, "before it answered")
     if run.returncode != 0:

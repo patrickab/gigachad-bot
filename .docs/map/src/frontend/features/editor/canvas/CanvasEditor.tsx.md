@@ -72,6 +72,7 @@ Facts:
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/canvasDocument.ts`](../../../lib/domain/canvasDocument.ts.md)
 - [`src/frontend/lib/drawing.ts`](../../../lib/drawing.ts.md)
+- [`src/frontend/lib/perf/index.ts`](../../../lib/perf/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
@@ -85,13 +86,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CollaborativeCanvasEditor`](#interface-CollaborativeCanvasEditor) | function | ×3 | ×3 | A canvas from its collaboration, with a line and Retry while edits are not stored: full screen, a file-backed window or… | `src/frontend/features/editor/canvas/CanvasEditor.tsx:318-338` |
-| [`CanvasEditor`](#interface-CanvasEditor) | function | ×1 | ×1 | Infinite pan/zoom canvas of ink, frames, attachments and text notes. Camera state is local, every document edit goes… | `src/frontend/features/editor/canvas/CanvasEditor.tsx:77-275` |
-| [`CanvasEditorProps`](#interface-CanvasEditorProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:41-57` |
+| [`CollaborativeCanvasEditor`](#interface-CollaborativeCanvasEditor) | function | ×3 | ×3 | A canvas from its collaboration, with a line and Retry while edits are not stored: full screen, a file-backed window or… | `src/frontend/features/editor/canvas/CanvasEditor.tsx:323-347` |
+| [`CanvasEditor`](#interface-CanvasEditor) | function | ×1 | ×1 | Infinite pan/zoom canvas of ink, frames, attachments and text notes. Camera state is local, every document edit goes… | `src/frontend/features/editor/canvas/CanvasEditor.tsx:78-280` |
+| [`CanvasEditorProps`](#interface-CanvasEditorProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:42-58` |
 
 <a id="interface-CollaborativeCanvasEditor"></a>
 
-**`CollaborativeCanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:318-338` · function · ×3 files · ×3 uses
+**`CollaborativeCanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:323-347` · function · ×3 files · ×3 uses
 
 ```tsx
 export function CollaborativeCanvasEditor({ endpoint, className, loadFailureMessage = "Failed to load this canvas.", loadStateSize = "fill", ...props }: CollaborativeCanvasEditorProps)
@@ -101,7 +102,7 @@ A canvas from its collaboration, with a line and Retry while edits are not store
 
 <a id="interface-CanvasEditor"></a>
 
-**`CanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:77-275` · function · ×1 files · ×1 uses
+**`CanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:78-280` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScale = 1, isGuest = false }: CanvasEditorProps)
@@ -111,7 +112,7 @@ Infinite pan/zoom canvas of ink, frames, attachments and text notes. Camera stat
 
 <a id="interface-CanvasEditorProps"></a>
 
-**`CanvasEditorProps`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:41-57` · interface · ×0 files · ×0 uses
+**`CanvasEditorProps`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:42-58` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface CanvasEditorProps

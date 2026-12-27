@@ -24,12 +24,15 @@
 //   the search. `rg` exits with an error for a vanished file too, so its error lines are told apart (`isOnlyMissingFiles`)
 // - Matching is case-insensitive and literal; the query is trimmed, 2 to 200 characters, at most 50 matches, else
 //   `invalid_input`
+// - Each search gives one performance record per phase (`SearchPhase`), all batches summed; they hold counts, never the
+//   query or a file's name
 // Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `SEARCH_METHODS`.
 import { execFile, type ExecFileException } from "node:child_process";
 import { stat } from "node:fs/promises";
 import { promisify } from "node:util";
 
 import { EngineError, type SearchMatch, type TranscriptItem } from "harness-bridge";
+import { record, type Outcome } from "perf";
 
 import type { CatalogueEntry } from "../catalogue";
 import { readFileUnlessMissing } from "../files";
@@ -88,25 +91,84 @@ export default search;
 /** How one query is looked for: in the line of a session file, in `rg`'s syntax, and in a text. */
 type QueryPatterns = { inLine: string; inText: RegExp };
 
+/** Adds up the time a search spends in one of its phases, which alternate from batch to batch. */
+class SearchPhase {
+  private ms = 0;
+  private outcome: Outcome = "ok";
+
+  constructor(private readonly name: "list" | "scan" | "parse") {}
+
+  async time<Result>(run: () => Promise<Result>): Promise<Result> {
+    const startedAt = performance.now();
+    try {
+      return await run();
+    } catch (error) {
+      this.outcome = "error";
+      throw error;
+    } finally {
+      this.ms += performance.now() - startedAt;
+    }
+  }
+
+  record(counts: Record<string, number>): void {
+    record({ area: "search", name: this.name, ms: this.ms, outcome: this.outcome, detail: counts });
+  }
+}
+
 async function searchSessions(sessions: Sessions, input: SearchInput): Promise<SearchMatch[]> {
   const patterns = patternsOf(validQuery(input.query));
   const limit = Math.min(validLimit(input.limit) ?? MAX_MATCHES, MAX_MATCHES);
-  const candidates = await wantedSessionsNewestFirst(sessions, input);
+  const candidates = await listedCandidates(sessions, input);
+  return matchesAmong(sessions, candidates, patterns, limit);
+}
+
+async function listedCandidates(sessions: Sessions, input: SearchInput): Promise<CatalogueEntry[]> {
+  const list = new SearchPhase("list");
+  let candidates: CatalogueEntry[] = [];
+  try {
+    candidates = await list.time(() => wantedSessionsNewestFirst(sessions, input));
+    return candidates;
+  } finally {
+    list.record({ sessions: candidates.length });
+  }
+}
+
+/** The matches among `candidates`, in their order, up to `limit`. */
+async function matchesAmong(
+  sessions: Sessions,
+  candidates: CatalogueEntry[],
+  patterns: QueryPatterns,
+  limit: number,
+): Promise<SearchMatch[]> {
+  const scan = new SearchPhase("scan");
+  const parse = new SearchPhase("parse");
+  let scannedFiles = 0;
+  let parsedSessions = 0;
   // Asked once: a turn that ends while `rg` runs must not drop its session.
   const running = new Set(candidates.filter((session) => isRunningHere(sessions, session)));
   const matches: SearchMatch[] = [];
-  for (const batch of batchesOf(candidates)) {
-    const files = batch.filter((session) => !running.has(session)).map((session) => session.file);
-    const filesToParse = await filesWithMessage(patterns, files);
-    for (const session of batch) {
-      if (!running.has(session) && !filesToParse.has(session.file)) continue;
-      const match = await firstMatchIn(sessions, session, patterns);
-      freeParsedFiles();
-      if (match !== null) matches.push(match);
-      if (matches.length === limit) return matches;
+  try {
+    for (const batch of batchesOf(candidates)) {
+      const files = batch.filter((session) => !running.has(session)).map((session) => session.file);
+      scannedFiles += files.length;
+      const filesToParse = await scan.time(() => filesWithMessage(patterns, files));
+      for (const session of batch) {
+        if (!running.has(session) && !filesToParse.has(session.file)) continue;
+        parsedSessions++;
+        const match = await parse.time(async () => {
+          const found = await firstMatchIn(sessions, session, patterns);
+          freeParsedFiles();
+          return found;
+        });
+        if (match !== null) matches.push(match);
+        if (matches.length === limit) return matches;
+      }
     }
+    return matches;
+  } finally {
+    scan.record({ files: scannedFiles });
+    parse.record({ sessions: parsedSessions, matches: matches.length });
   }
-  return matches;
 }
 
 function batchesOf(sessions: CatalogueEntry[]): CatalogueEntry[][] {

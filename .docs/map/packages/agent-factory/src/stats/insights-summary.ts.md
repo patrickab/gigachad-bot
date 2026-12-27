@@ -1,6 +1,21 @@
 # `packages/agent-factory/src/stats/insights-summary.ts`
 
-The `summary` section of the `insights` answer: what stands out in the recent waves, said in words by fixed rules.
+Words what stands out in the factory's recent waves against the weeks before, plus a daily trend and outliers.
+
+The `summary` section of the `insights` answer, so a reader sees which figure moved without reading raw tables. It states figures and comparisons by fixed rules, not causes.
+
+Consumes:
+- The waves with their tables and task states, one task time per started task, and the logged tool failures, read by `insights.ts`
+
+Provides:
+- Recent is waves begun in the last 7 days, baseline the 28 days before that; findings are empty when the recent span has under 5 waves or 20 merged tasks
+- Cost per merged task: all cost of a span's waves with known cost, also waves or tasks that did not merge, over their tasks in state done
+- The daily trend groups by the day a wave began and leaves out days without a merged task
+- Costliest: recent waves of 3+ merged tasks whose cost per task lies above q3 + 1.5 IQR, ordered by total cost; 'usual' is the median
+
+Facts:
+- The model finding names only the dearest and cheapest model of orchestrator and reviewer, over waves where one model did the role
+- A cost or time change under 25 % is no finding
 
 ## Directory
 

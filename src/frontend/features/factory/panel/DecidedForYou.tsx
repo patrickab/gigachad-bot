@@ -1,31 +1,36 @@
 // The factory sidebar's "Decided for you" list: decisions taken on the owner's behalf (contract decision-asks-api,
 // `GET /api/decisions/decided?origin=`), newest first as the backend sends them, each overrulable once.
-// - `useDecidedForYou` reads on `refresh` and, while `isShown`, its app tab is in front and the page is visible, at once and
-//   every `DECIDED_POLL_MS`: each read starts a factory process. The last entries stay meanwhile
+// - `useDecidedForYou` reads on `refresh` and, while `isShown`, its app tab is in front and the page is visible, at once,
+//   on a factory notice of `decisions` (contract change-topics), on the thread socket's `decided_changed` (contract
+//   decision-push) and on an open of the thread socket or reopen of the factory's: never on a timer, as each read starts a
+//   factory process. Hidden it holds no socket. The last entries stay meanwhile
+// - A thread socket's first open while the read of showing is still under way reads nothing more: that read covers it
+// - The announced reads share one pacing (`pacedRuns`): never two at a time, `NOTICE_REST_MS` apart
+// - A read superseded by a newer one (also after `origin` changed) is ignored
 // - A failed read keeps the last entries and reports its error, which the list shows above them
 // - A row: what was decided, the rejected alternative when recorded, who decided, how long ago; "Overrule" opens a field that posts
 //   the correction with the entry's id and decider (`overruleDecided`), then `onOverruled` re-reads the list
 // - An overruled row shows the correction and its delivery: sent, pending (its session is no thread of the app; nothing
 //   sends it later) or failed with its error
 // FactorySidebar.tsx mounts the list at the Plans panel's end, inside its own collapsible section.
-// - A read superseded by a newer one (also after `origin` changed) is ignored
 "use client"
 
-import { useCallback, useRef, useState, type KeyboardEvent } from "react"
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useTabActive } from "@/contexts/TabContext"
 import { useNowMs } from "@/hooks/useNowMs"
-import { usePolling } from "@/hooks/usePolling"
-import { listDecided, overruleDecided } from "@/lib/client"
+import { usePageVisible } from "@/hooks/usePolling"
+import {
+  isThreadSocketOpen, listDecided, NOTICE_REST_MS, observeFactoryChanges, observeThreadSocket, overruleDecided, pacedRuns,
+} from "@/lib/client"
 import type { DecidedEntry, Overrule } from "@/lib/domain/decisions"
 import { ageLabel } from "./decideInbox"
 import { describeError } from "@/lib/utils"
 
-const DECIDED_POLL_MS = 30_000
 const NO_ENTRIES: readonly DecidedEntry[] = []
 const TEXT_BUTTON_CLASS = "shrink-0 rounded px-1 text-xs text-ink-muted ring-1 ring-ink-muted/40 hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted disabled:opacity-60"
 
-/** The decided entries of the session `origin` (recorded ones only when null), read every `DECIDED_POLL_MS` while shown. */
+/** The decided entries of the session `origin` (recorded ones only when null), read while shown whenever a change of them is announced. */
 export function useDecidedForYou(origin: string | null, isShown: boolean): {
   entries: readonly DecidedEntry[]
   readError: string | null
@@ -34,7 +39,9 @@ export function useDecidedForYou(origin: string | null, isShown: boolean): {
   const [entries, setEntries] = useState<readonly DecidedEntry[]>(NO_ENTRIES)
   const [readError, setReadError] = useState<string | null>(null)
   const latestRead = useRef(0)
+  const isPageVisible = usePageVisible()
   const isTabActive = useTabActive()
+  const isVisible = isPageVisible && isTabActive && isShown
   const refresh = useCallback(() => {
     const read = ++latestRead.current
     const isCurrent = () => read === latestRead.current
@@ -48,7 +55,25 @@ export function useDecidedForYou(origin: string | null, isShown: boolean): {
       (failure) => isCurrent() && setReadError(describeError(failure)),
     )
   }, [origin])
-  usePolling(refresh, { intervalMs: DECIDED_POLL_MS, active: isTabActive && isShown, restartKey: origin ?? "" })
+  useEffect(() => {
+    if (!isVisible) return
+    // The entries come from the factory's log and the database, each announced on its own socket
+    const runs = pacedRuns(refresh, () => NOTICE_REST_MS)
+    const readAgain = () => { void runs.ask() }
+    const stopNotices = observeFactoryChanges(readAgain, ["decisions"])
+    let isFirstOpenCovered = !isThreadSocketOpen()
+    const readUnlessCovered = () => {
+      if (!isFirstOpenCovered) readAgain()
+      isFirstOpenCovered = false
+    }
+    const stopSocket = observeThreadSocket({ onDecidedChanged: readAgain, onOpen: readUnlessCovered }, { hold: true })
+    void runs.ask()?.finally(() => { isFirstOpenCovered = false })
+    return () => {
+      stopNotices()
+      stopSocket()
+      runs.stop()
+    }
+  }, [isVisible, refresh])
   return { entries, readError, refresh }
 }
 

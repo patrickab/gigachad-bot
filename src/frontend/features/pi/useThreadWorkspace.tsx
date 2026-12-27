@@ -8,19 +8,21 @@
 "use client"
 
 import { GitCompare, RefreshCw } from "lucide-react"
-import { useCallback, useMemo, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
-import { PinnedPanel, useFreePanelFront } from "@/features/editor/FilePanel"
+import { PinnedPanel, useFreePanelFront, usePanelTabShown } from "@/features/editor/FilePanel"
 import { LazyBranchDiff } from "@/features/editor/diff/LazyDiffViewer"
 import { useBranchDiff, useBranchReview } from "@/features/editor/diff/useBranchDiff"
 import { useThreadSelector } from "@/features/threads/useThread"
 import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
 import { readThreadWorkspaceDiff, sendToThread, type LiveThreadState } from "@/lib/client"
+import { cancelInteraction, startInteraction } from "@/lib/perf"
 import { ThreadWorkspaceControls } from "./ThreadWorkspaceControls"
 
 /** The file panel's pinned tab after the preview (3). */
 const DIFF_TAB_ORDER = 4
+const DIFF_TAB_ID = "workspace-diff"
 
 export interface ThreadWorkspace {
   /** The branch icon with the workspace's popover for the composer row. */
@@ -43,10 +45,14 @@ function WorkspaceDiffTab({ threadId, revision, onRefresh, onClose }: { threadId
   const readDiff = useCallback(() => readThreadWorkspaceDiff(threadId), [threadId])
   const { files, error } = useBranchDiff(readDiff, revision, true)
   const review = useBranchReview(`workspace-diff:${threadId}`, files, { canSend: true, send })
+  const isShown = usePanelTabShown(DIFF_TAB_ID)
+  useEffect(() => {
+    if (error) cancelInteraction("open_diff")
+  }, [error])
   const workspace = state?.workspace
   if (!workspace || workspace.state === "landed" || workspace.state === "released") return null
   return (
-    <PinnedPanel id="workspace-diff" label="Diff" icon={GitCompare} order={DIFF_TAB_ORDER} onClose={onClose} revealKey={String(revision)}>
+    <PinnedPanel id={DIFF_TAB_ID} label="Diff" icon={GitCompare} order={DIFF_TAB_ORDER} onClose={onClose} revealKey={String(revision)}>
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex shrink-0 items-center gap-2 px-3 py-1.5 text-xs text-ink-muted">
           <span className="min-w-0 truncate">{workspace.branch} → {workspace.target}</span>
@@ -61,7 +67,7 @@ function WorkspaceDiffTab({ threadId, revision, onRefresh, onClose }: { threadId
         </div>
         <ErrorText className="px-3 py-1">{error || review.sendError}</ErrorText>
         <div className="min-h-0 flex-1">
-          <LazyBranchDiff files={files} root={workspace.branch} review={review} onClose={onClose} />
+          <LazyBranchDiff files={files} root={workspace.branch} review={review} onClose={onClose} isShown={isShown} />
         </div>
       </div>
     </PinnedPanel>
@@ -76,8 +82,16 @@ export function useThreadWorkspace(threadId: string): ThreadWorkspace {
     freePanelFront()
     setDiffRevision((revision) => (revision ?? 0) + 1)
   }, [freePanelFront])
-  const closeDiff = useCallback(() => setDiffRevision(null), [])
-  const controls = useMemo(() => <ThreadWorkspaceControls threadId={threadId} onDiff={showDiff} />, [threadId, showDiff])
+  const isDiffShown = usePanelTabShown(DIFF_TAB_ID)
+  const openDiff = useCallback(() => {
+    if (!isDiffShown) startInteraction("open_diff")
+    showDiff()
+  }, [isDiffShown, showDiff])
+  const closeDiff = useCallback(() => {
+    cancelInteraction("open_diff")
+    setDiffRevision(null)
+  }, [])
+  const controls = useMemo(() => <ThreadWorkspaceControls threadId={threadId} onDiff={openDiff} />, [threadId, openDiff])
   const panel = diffRevision === null ? null
     : <WorkspaceDiffTab threadId={threadId} revision={diffRevision} onRefresh={showDiff} onClose={closeDiff} />
   return { controls, panel }

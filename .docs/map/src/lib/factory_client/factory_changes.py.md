@@ -1,25 +1,26 @@
 # `src/lib/factory_client/factory_changes.py`
 
-Watches the agent factory's state on disk and notifies listeners when it changes, so the interface need not poll.
+Watches the agent factory's state on disk and tells listeners what changed, so the interface need not poll.
 
-The factory keeps its records as files written by other processes. The backend's change socket registers here, and the factory board, the task view and the factory panel re-read their lists after notices while they are visible, resting at least two seconds between two reads. Reading the factory writes files as well, so changes no view shows are filtered out: they would make each read cause the next.
+The factory keeps its records as files written by other processes. The backend's change socket registers here and passes each notice on to the browser with its topics, which name the changed subjects, so that a view can read again only when its own changed. Reading the factory writes files as well, so changes no view shows are filtered out: they would make each read cause the next.
 
 Consumes:
 - The factory's state folder ~/.pi/agent/factory and the memory store ~/.pi/memory_store, including the wave folders its symlinks lead to
-- The factory's file names: they alone tell a runner's lock, another lock, a derived file and a session transcript apart
+- The factory's file and folder names: they alone tell a runner's lock, another lock, a derived file, a session file and the topics of a change apart
+- Contract change-topics: the table from changed paths to topics
+- The markers `thread-activity/<session id>` and `thread-news/<session id>`, whose writes say an agent thread's session has news
 - The watchfiles library for file system events; its first answer, a batch or an idle timeout, tells that the watch stands; it takes no further paths while running, collects events until closed and fails on a missing path
 
 Provides:
-- One callback per notice on the event loop, without saying what changed
-- At most one notice per half-second window however many files change
-- One notice per started watch, also when nothing changed: it covers what was written before the watch stood
-- At most one notice per 10 seconds for writes to agents' session transcripts alone; the last write is told too, unless the last listener leaves first
+- One callback per notice on the event loop, with the union of the topics of all changes in the window, or None when everything may have changed
+- At most one notice per half-second window however many files change, agents' transcripts included
+- One notice without topics per started watch, also when nothing changed: it covers what was written before the watch stood
 
 Invariants:
+- A path the topic table does not know makes the whole notice one without topics: a missing topic would freeze a view without any error
 - The releases folder and symlinks leading outside the two roots must stay unwatched: they hold tens of thousands to millions of folders
-- The run-facts folder stays unwatched while no view reads it: the factory records measurements there, and each notice makes open views re-read
+- The run-facts folder stays unwatched while no view reads it: the factory records measurements there, and each notice makes open list views re-read
 - Runner locks must stay noticed: a runner that ends removes its lock, which tells its end; one killed outright leaves the lock file as it was, which causes no notice
-- A transcript notice that waits for its interval never delays the notice of another change
 - Folders are watched one by one, not recursively, because a recursive watch follows every symlink below it
 - A replaced watch is closed only after its successor stands and its pending events were read, else a folder created in between stays unwatched
 - Folders that had no watch until a new one stood are scanned again after it stands
@@ -28,13 +29,18 @@ Invariants:
 
 State:
 - One watch thread per process, started with the first listener and stopped after the last
-- The next notice's timer and the time until which transcript writes alone cause none
+- The next notice's timer and the topics collected for it
 
 Facts:
+- A new folder or file of the factory home needs an entry in the topic table here, else each change of it makes every view read again
 - A new kind of runner lock in the factory needs its name added here unless a runner pattern already matches it (<id>.runner.lock is matched in any folder), else its runner's end goes unnoticed
 - A new file that factory reads write needs to be silent here, else open pages read in a loop
 - A factory read that creates a new folder in the watched set on every run would loop the same way: each started watch notifies once
-- Any notice that covers a transcript write seen by the watch restarts the transcripts' 10 seconds
+- A wave's topic holds only the first 8 characters of its id, as a wave home's path names no more
+- Every part of a wave home's path that looks like a short wave id gives a topic: a tag segment of that shape only adds a wave topic too many
+- A session file gives only its session's topic, also inside a wave home
+- The lock of a running task or wave also gives the topic `release`, since whether a promotion may start depends on what runs
+- The logs of promotions and land hooks are silent, no view shows them
 - The hold files of pi-slots are silent, the queue markers in waiting/ are not: views show who waits, not who holds
 - A core booking is one file whether it waits or holds, so its start and end are noticed too; the command sizes kept beside the bookings are silent
 - The index files of tasks and waves that reads fill are silent, matched by their full path ending; the first creation of an index folder still causes one notice
@@ -57,6 +63,7 @@ Facts:
 ## Imported by
 
 - [`src/backend/routes/factory.py`](../../backend/routes/factory.py.md)
+- [`src/lib/factory_client/factory_agent_sessions.py`](factory_agent_sessions.py.md)
 - [`src/lib/factory_client/factory_supervisors.py`](factory_supervisors.py.md)
 - [`src/lib/factory_client/factory_workspaces.py`](factory_workspaces.py.md)
 - [`src/lib/threads/factory_sessions.py`](../threads/factory_sessions.py.md)
@@ -65,21 +72,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factory_home`](#interface-factory_home) | function | ×2 | ×2 | The factory's state folder in Pi's agent folder, resolved on every call. | `src/lib/factory_client/factory_changes.py:113-115` |
-| [`FactoryChanges`](#interface-FactoryChanges) | class | ×1 | ×3 | The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop. | `src/lib/factory_client/factory_changes.py:219-352` |
-| [`BATCH_MS`](#interface-BATCH_MS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_changes.py:58` |
-| [`IDLE_ANSWER_MS`](#interface-IDLE_ANSWER_MS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_changes.py:60` |
-| [`RETRY_SECONDS`](#interface-RETRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_changes.py:56` |
-| [`TRANSCRIPT_INTERVAL_SECONDS`](#interface-TRANSCRIPT_INTERVAL_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_changes.py:54` |
-| [`WINDOW_SECONDS`](#interface-WINDOW_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_changes.py:53` |
-| [`WatchSet`](#interface-WatchSet) | class | ×0 | ×0 | Real paths of the folders to watch. | `src/lib/factory_client/factory_changes.py:87-110` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_changes.py:51` |
-| [`scan`](#interface-scan) | function | ×0 | ×0 | The folders to watch now, as real paths; a missing root contributes none. | `src/lib/factory_client/factory_changes.py:186-188` |
-| [`scan_below`](#interface-scan_below) | function | ×0 | ×0 | The folders to watch at and below the real paths *starts*, and the memory store's own, which are few. | `src/lib/factory_client/factory_changes.py:176-183` |
+| [`factory_home`](#interface-factory_home) | function | ×3 | ×3 | The factory's state folder in Pi's agent folder, resolved on every call. | `src/lib/factory_client/factory_changes.py:150-152` |
+| [`FactoryChanges`](#interface-FactoryChanges) | class | ×1 | ×3 | The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop. | `src/lib/factory_client/factory_changes.py:307-428` |
+| [`Topics`](#interface-Topics) | unknown | ×1 | ×1 |  | `src/lib/factory_client/factory_changes.py` |
+| [`BATCH_MS`](#interface-BATCH_MS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_changes.py:64` |
+| [`IDLE_ANSWER_MS`](#interface-IDLE_ANSWER_MS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_changes.py:66` |
+| [`RETRY_SECONDS`](#interface-RETRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_changes.py:62` |
+| [`WINDOW_SECONDS`](#interface-WINDOW_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_changes.py:60` |
+| [`WatchSet`](#interface-WatchSet) | class | ×0 | ×0 | Real paths of the folders to watch. | `src/lib/factory_client/factory_changes.py:124-147` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_changes.py:58` |
+| [`scan`](#interface-scan) | function | ×0 | ×0 | The folders to watch now, as real paths; a missing root contributes none. | `src/lib/factory_client/factory_changes.py:274-276` |
+| [`scan_below`](#interface-scan_below) | function | ×0 | ×0 | The folders to watch at and below the real paths *starts*, and the memory store's own, which are few. | `src/lib/factory_client/factory_changes.py:264-271` |
 
 <a id="interface-factory_home"></a>
 
-**`factory_home`** · `src/lib/factory_client/factory_changes.py:113-115` · function · ×2 files · ×2 uses
+**`factory_home`** · `src/lib/factory_client/factory_changes.py:150-152` · function · ×3 files · ×3 uses
 
 ```python
 def factory_home() -> Path
@@ -89,7 +96,7 @@ The factory's state folder in Pi's agent folder, resolved on every call.
 
 <a id="interface-FactoryChanges"></a>
 
-**`FactoryChanges`** · `src/lib/factory_client/factory_changes.py:219-352` · class · ×1 files · ×3 uses
+**`FactoryChanges`** · `src/lib/factory_client/factory_changes.py:307-428` · class · ×1 files · ×3 uses
 
 ```python
 class FactoryChanges
@@ -97,9 +104,13 @@ class FactoryChanges
 
 The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop.
 
+<a id="interface-Topics"></a>
+
+**`Topics`** · `src/lib/factory_client/factory_changes.py` · unknown · ×1 files · ×1 uses
+
 <a id="interface-BATCH_MS"></a>
 
-**`BATCH_MS`** · `src/lib/factory_client/factory_changes.py:58` · constant · ×0 files · ×0 uses
+**`BATCH_MS`** · `src/lib/factory_client/factory_changes.py:64` · constant · ×0 files · ×0 uses
 
 ```python
 BATCH_MS
@@ -107,7 +118,7 @@ BATCH_MS
 
 <a id="interface-IDLE_ANSWER_MS"></a>
 
-**`IDLE_ANSWER_MS`** · `src/lib/factory_client/factory_changes.py:60` · constant · ×0 files · ×0 uses
+**`IDLE_ANSWER_MS`** · `src/lib/factory_client/factory_changes.py:66` · constant · ×0 files · ×0 uses
 
 ```python
 IDLE_ANSWER_MS
@@ -115,23 +126,15 @@ IDLE_ANSWER_MS
 
 <a id="interface-RETRY_SECONDS"></a>
 
-**`RETRY_SECONDS`** · `src/lib/factory_client/factory_changes.py:56` · constant · ×0 files · ×0 uses
+**`RETRY_SECONDS`** · `src/lib/factory_client/factory_changes.py:62` · constant · ×0 files · ×0 uses
 
 ```python
 RETRY_SECONDS
 ```
 
-<a id="interface-TRANSCRIPT_INTERVAL_SECONDS"></a>
-
-**`TRANSCRIPT_INTERVAL_SECONDS`** · `src/lib/factory_client/factory_changes.py:54` · constant · ×0 files · ×0 uses
-
-```python
-TRANSCRIPT_INTERVAL_SECONDS
-```
-
 <a id="interface-WINDOW_SECONDS"></a>
 
-**`WINDOW_SECONDS`** · `src/lib/factory_client/factory_changes.py:53` · constant · ×0 files · ×0 uses
+**`WINDOW_SECONDS`** · `src/lib/factory_client/factory_changes.py:60` · constant · ×0 files · ×0 uses
 
 ```python
 WINDOW_SECONDS
@@ -139,7 +142,7 @@ WINDOW_SECONDS
 
 <a id="interface-WatchSet"></a>
 
-**`WatchSet`** · `src/lib/factory_client/factory_changes.py:87-110` · class · ×0 files · ×0 uses
+**`WatchSet`** · `src/lib/factory_client/factory_changes.py:124-147` · class · ×0 files · ×0 uses
 
 ```python
 class WatchSet
@@ -152,7 +155,7 @@ Real paths of the folders to watch.
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/factory_client/factory_changes.py:51` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/factory_client/factory_changes.py:58` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -160,7 +163,7 @@ log
 
 <a id="interface-scan"></a>
 
-**`scan`** · `src/lib/factory_client/factory_changes.py:186-188` · function · ×0 files · ×0 uses
+**`scan`** · `src/lib/factory_client/factory_changes.py:274-276` · function · ×0 files · ×0 uses
 
 ```python
 def scan(factory_root: Path, store_root: Path) -> WatchSet
@@ -170,7 +173,7 @@ The folders to watch now, as real paths; a missing root contributes none.
 
 <a id="interface-scan_below"></a>
 
-**`scan_below`** · `src/lib/factory_client/factory_changes.py:176-183` · function · ×0 files · ×0 uses
+**`scan_below`** · `src/lib/factory_client/factory_changes.py:264-271` · function · ×0 files · ×0 uses
 
 ```python
 def scan_below(starts: Iterable[str], factory_root: Path, store_root: Path) -> WatchSet

@@ -12,10 +12,11 @@
 //   data layer holds them, errors as alerts; their actions are not offered here
 // - Images of a message taken back, from the engine's queue or held here, come back into the draft with its text
 // - `beforeSend` rewrites sent and held texts alike; `onSent` follows either, so a one-time lead is used once
+// - Marks in the performance records what it has painted of the thread (`useThreadMarks`)
 "use client"
 
 import { GitBranch } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { cn, describeError } from "@/lib/utils"
 import { StatusDot } from "@/components/ui/StatusDot"
@@ -24,9 +25,10 @@ import { useThreadActions, useThreadSelector } from "@/features/threads/useThrea
 import { PendingMessages } from "@/features/threads/PendingMessages"
 import { typedPrompt } from "@/features/threads/skillText"
 import { useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
-import { fetchThreadCommands } from "@/lib/client"
-import type { ConnectionState, LiveThreadState, ModelRef, TakenBackMessage } from "@/lib/client"
+import { fetchThreadCommands, liveThread } from "@/lib/client"
+import type { ConnectionState, LiveThreadState, ModelRef, TakenBackMessage, ThreadItem } from "@/lib/client"
 import { isTurnInProgress, sessionSkillText, SKILL_CALL } from "@/lib/domain/threads"
+import { cancelInteraction, interactionPainted, setStreaming } from "@/lib/perf"
 import { filesOfMessage, isImageFile, outgoingImages } from "../composerFiles"
 import type { DraftMessage } from "../drafts"
 import { MobileComposer, type ComposerSendMode } from "../MobileComposer"
@@ -58,6 +60,62 @@ const selectIsEmpty = ({ isLoaded, thread }: LiveThreadState) => isLoaded && thr
 const selectConnection = (state: LiveThreadState) => state.connection
 const selectError = (state: LiveThreadState) => state.error
 const selectNotices = (state: LiveThreadState) => state.notices
+
+const selectIsWhole = (state: LiveThreadState) => state.thread.earlier === null
+const selectIsStreaming = (state: LiveThreadState) => state.thread.transcript.streaming !== null
+const selectLastPromptId = (state: LiveThreadState) => state.thread.transcript.items.findLast((item) => item.kind === "user")?.itemId
+
+/** Whether the model has written text, reasoning or a tool call since the last message of the user. */
+function selectHasReply({ thread: { transcript } }: LiveThreadState): boolean {
+  const promptIndex = transcript.items.findLastIndex((item) => item.kind === "user")
+  if (promptIndex === -1) return false
+  const isModelOutput = ({ kind }: ThreadItem) => kind === "assistant" || kind === "reasoning" || kind === "toolCall"
+  return transcript.streaming !== null || transcript.items.slice(promptIndex + 1).some(isModelOutput)
+}
+
+/** Marks what the conversation has painted of its thread; each mark is a no-op unless its interaction runs. */
+function useThreadMarks(threadId: string) {
+  const isLoaded = useThreadSelector(threadId, selectIsLoaded)
+  const isWhole = useThreadSelector(threadId, selectIsWhole)
+  const isStreaming = useThreadSelector(threadId, selectIsStreaming)
+  const lastPromptId = useThreadSelector(threadId, selectLastPromptId)
+  const hasReply = useThreadSelector(threadId, selectHasReply)
+  const status = useThreadSelector(threadId, selectStatus)
+  const readError = useThreadSelector(threadId, selectError)
+
+  useEffect(() => {
+    if (!isLoaded) return
+    const painted = { key: threadId, count: liveThread(threadId).store.get().thread.transcript.items.length }
+    interactionPainted("open_session", "first", painted)
+    interactionPainted("return_session", "shown", painted)
+    interactionPainted("new_session", "ready")
+    if (isWhole) interactionPainted("open_session", "complete", painted)
+  }, [threadId, isLoaded, isWhole])
+
+  useEffect(() => {
+    if (isLoaded || readError === null) return
+    cancelInteraction("open_session")
+    cancelInteraction("return_session")
+    cancelInteraction("new_session")
+  }, [isLoaded, readError])
+
+  const key = `thread:${threadId}`
+  useEffect(() => {
+    if (lastPromptId !== undefined) interactionPainted("send", "own_message", { key })
+  }, [key, lastPromptId])
+  useEffect(() => {
+    if (hasReply) interactionPainted("send", "first_output", { key })
+  }, [key, lastPromptId, hasReply])
+  // A turn that failed writes no output
+  useEffect(() => {
+    if (status === "failed") cancelInteraction("send")
+  }, [status])
+
+  useEffect(() => {
+    setStreaming(isStreaming)
+    return () => setStreaming(false)
+  }, [isStreaming])
+}
 
 /** The thread's own connection while it is not open. */
 function ThreadConnection({ connection }: { connection: ConnectionState }) {
@@ -109,6 +167,11 @@ export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConve
   const followUps = useThreadFollowUps(threadId)
   const [actionError, setActionError] = useState<string | null>(null)
   const isRunning = isTurnInProgress(status)
+  useThreadMarks(threadId)
+  // A held message goes out after the turn, or later: its wait is not the send's
+  useEffect(() => {
+    if (followUps.waiting !== null) cancelInteraction("send")
+  }, [followUps.waiting])
 
   const send = async (text: string, mode: ComposerSendMode, files: readonly File[]) => {
     if (!files.every(isImageFile)) throw new Error("An agent takes images only")
@@ -154,6 +217,7 @@ export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConve
         canSendWhileRunning
         accept="image/*"
         draftKey={`thread:${threadId}`}
+        sendRecord={{ key: `thread:${threadId}` }}
         above={(addToDraft) => (
           <PendingMessages threadId={threadId} held={followUps.texts} onEdit={(message) => addToDraft(draftOf([message]))} touch />
         )}

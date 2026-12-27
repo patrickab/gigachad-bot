@@ -5,6 +5,7 @@ The loading placeholder and the load error with Retry that document views show.
 Provides:
 - Two sizes of both states: padded for a document view, full-height and tiny for an embedded frame
 - The error is announced as an alert; retrying is left to the owner
+- The mark `data-loading-placeholder`, by which the app shell tells that a tab's content is still missing
 
 ## Directory
 
@@ -49,22 +50,22 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LoadingPlaceholder`](#interface-LoadingPlaceholder) | function | ×30 | ×37 | Placeholder while a document loads. | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
-| [`LoadFailure`](#interface-LoadFailure) | function | ×11 | ×13 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:7-19` |
+| [`LoadingPlaceholder`](#interface-LoadingPlaceholder) | function | ×30 | ×38 | Placeholder while a document loads; its data attribute tells the app shell's performance record that content is still… | `src/frontend/components/ui/DocumentLoadState.tsx:23-27` |
+| [`LoadFailure`](#interface-LoadFailure) | function | ×11 | ×13 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:8-20` |
 
 <a id="interface-LoadingPlaceholder"></a>
 
-**`LoadingPlaceholder`** · `src/frontend/components/ui/DocumentLoadState.tsx:22-26` · function · ×30 files · ×37 uses
+**`LoadingPlaceholder`** · `src/frontend/components/ui/DocumentLoadState.tsx:23-27` · function · ×30 files · ×38 uses
 
 ```tsx
 export function LoadingPlaceholder({ size = "panel" }: { size?: LoadStateSize })
 ```
 
-Placeholder while a document loads.
+Placeholder while a document loads; its data attribute tells the app shell's performance record that content is still missing.
 
 <a id="interface-LoadFailure"></a>
 
-**`LoadFailure`** · `src/frontend/components/ui/DocumentLoadState.tsx:7-19` · function · ×11 files · ×13 uses
+**`LoadFailure`** · `src/frontend/components/ui/DocumentLoadState.tsx:8-20` · function · ×11 files · ×13 uses
 
 ```tsx
 export function LoadFailure({ message, onRetry, size = "panel" }: { message: ReactNode; onRetry: () => void; size?: LoadStateSize })

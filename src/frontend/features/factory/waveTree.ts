@@ -1,7 +1,7 @@
-// The board's waves. Consumes the factory's waves (`waves.list`), provides the column a wave's container sits in
+// The board's waves. Consumes the rows of the factory's waves (`waves.list`), provides the column a wave's container sits in
 // (`waveColumn`) and `treeOfWaves`: the waves of one column nested in their tags' prefixes (tracks and milestones), each
 // prefix with the count of its waves, the merged ones and their summed usage.
-import type { FactoryUsage, FactoryWave } from "@/lib/domain/factory"
+import type { FactoryBoardWave, FactoryUsage } from "@/lib/domain/factory"
 
 /** The board columns a wave's container sits in: Working holds only tasks. */
 export type WaveColumn = "waiting" | "merging" | "finished"
@@ -11,7 +11,7 @@ export type WaveColumn = "waiting" | "merging" | "finished"
  * Interrupted and `blocked` (a rejected wave too, with reason `rejected`) waits, being built, reviewed,
  * merged or queued behind other waves is the wave in Merging, `merged` and `cancelled` are finished.
  */
-export function waveColumn(wave: Pick<FactoryWave, "stage" | "interrupted">, hasDone: boolean): WaveColumn | null {
+export function waveColumn(wave: Pick<FactoryBoardWave, "stage" | "interrupted">, hasDone: boolean): WaveColumn | null {
   if (wave.interrupted) return "waiting"
   switch (wave.stage) {
     case "blocked":
@@ -33,7 +33,7 @@ export interface WaveGroup {
   path: string
   children: WaveGroup[]
   /** The waves whose tag is `path` plus one segment. */
-  waves: FactoryWave[]
+  waves: FactoryBoardWave[]
   /** The waves in this group and below, and the merged ones of them. */
   counts: { total: number; merged: number }
   /** Summed over every wave in this group and below that has usage, null when none has. */
@@ -41,7 +41,7 @@ export interface WaveGroup {
 }
 
 /** The last segment of a wave's tag: its name on its tasks' cards. */
-export function waveName(wave: Pick<FactoryWave, "tag">): string {
+export function waveName(wave: Pick<FactoryBoardWave, "tag">): string {
   return wave.tag.split("/").at(-1) || wave.tag
 }
 
@@ -76,7 +76,7 @@ function finish(group: WaveGroup): WaveGroup {
  * The waves as a tree: a group per tag prefix, nested, each wave in the group of its prefix (a one-segment tag at the
  * root). Groups and waves sort by name, numbers by value (`w2` before `w10`).
  */
-export function treeOfWaves(waves: readonly FactoryWave[]): WaveGroup {
+export function treeOfWaves(waves: readonly FactoryBoardWave[]): WaveGroup {
   const root: WaveGroup = { name: "", path: "", children: [], waves: [], counts: { total: 0, merged: 0 }, usage: null }
   for (const wave of waves) {
     let group = root

@@ -149,6 +149,7 @@ Facts:
 - [`src/frontend/features/factory/panel/InsightCharts.tsx`](../features/factory/panel/InsightCharts.tsx.md)
 - [`src/frontend/features/factory/panel/InsightSwimlanes.tsx`](../features/factory/panel/InsightSwimlanes.tsx.md)
 - [`src/frontend/features/factory/panel/PlanTree.tsx`](../features/factory/panel/PlanTree.tsx.md)
+- [`src/frontend/features/factory/panel/UnloadedPlan.tsx`](../features/factory/panel/UnloadedPlan.tsx.md)
 - [`src/frontend/features/factory/panel/WaveAnalytics.tsx`](../features/factory/panel/WaveAnalytics.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraph.tsx`](../features/factory/panel/planGraph/PlanGraph.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx`](../features/factory/panel/planGraph/PlanGraphCard.tsx.md)
@@ -292,9 +293,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×144 | ×402 |  | `src/frontend/lib/utils.ts:8-10` |
+| [`cn`](#interface-cn) | function | ×145 | ×408 |  | `src/frontend/lib/utils.ts:8-10` |
 | [`errorMessage`](#interface-errorMessage) | function | ×64 | ×92 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:34-36` |
-| [`describeError`](#interface-describeError) | function | ×52 | ×65 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:29-31` |
+| [`describeError`](#interface-describeError) | function | ×53 | ×66 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:29-31` |
 | [`isRecord`](#interface-isRecord) | function | ×18 | ×57 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:80-82` |
 | [`isModKey`](#interface-isModKey) | function | ×17 | ×17 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:46-48` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×9 | ×9 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:39-43` |
@@ -309,7 +310,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×144 files · ×402 uses
+**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×145 files · ×408 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -327,7 +328,7 @@ Message of `cause` when it is an `Error` with a non-empty message, else `fallbac
 
 <a id="interface-describeError"></a>
 
-**`describeError`** · `src/frontend/lib/utils.ts:29-31` · function · ×52 files · ×65 uses
+**`describeError`** · `src/frontend/lib/utils.ts:29-31` · function · ×53 files · ×66 uses
 
 ```ts
 export function describeError(error: unknown): string

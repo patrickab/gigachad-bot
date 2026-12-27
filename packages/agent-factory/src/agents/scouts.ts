@@ -40,13 +40,9 @@ import type { RunnerEnv } from "../base/spawn.ts";
 import { sessionUsage } from "./metrics.ts";
 import { byId, errorText, FactoryError, ifMissing } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
-import type { AgentRole } from "./agent-roles.ts";
+import { SCOUT_LENGTHS, SCOUT_ROLES, SUPERVISOR_SCOUT_TIERS, type ScoutLength, type ScoutRole } from "./scout-params.ts";
 
 export const SCOUT_LIMIT = 4;
-
-/** The agent roles a scout runs as. */
-export const SCOUT_ROLES = ["scout", "explainer"] as const satisfies readonly AgentRole[];
-export type ScoutRole = (typeof SCOUT_ROLES)[number];
 
 /** `path` as repo-map's DirectoryPath: no leading `./`, no trailing `/`; `.` is the root (""). */
 export function directoryPath(path: string): string {
@@ -65,7 +61,6 @@ export function scoutSnapshotRef(id: string): string {
   return `${SCOUT_SNAPSHOT_REFS}${id}`;
 }
 
-
 /** The message of the commit that snapshots a scout's caller's folder. */
 const folderSnapshotMessage = (id: string) => `chore: the folder of scout ${id}`;
 
@@ -74,10 +69,6 @@ export async function isAtNamedCommit(root: string, id: string): Promise<boolean
   const message = await git(runCommand, root, ["log", "-1", "--format=%s"]);
   return message !== folderSnapshotMessage(id);
 }
-
-/** How long a scout's report may be; each has its budget text (`SCOUT_REPORT_BUDGETS`). */
-export const SCOUT_LENGTHS = ["brief", "normal", "full"] as const;
-export type ScoutLength = (typeof SCOUT_LENGTHS)[number];
 
 export interface ScoutDeclaration {
   id: string;
@@ -402,9 +393,6 @@ export function realPath(path: string): string {
     return resolve(path);
   }
 }
-
-/** The tiers the supervisor may pick for its scouts. */
-export const SUPERVISOR_SCOUT_TIERS = ["mini", "small"] as const satisfies readonly Tier[];
 
 // DECISION GATE: Scout tier: the supervisor (a session caller) picks mini or small for a plain scout; a factory agent's scout and every explainer pick none and run on their role's tier
 /** The tier `tier` a scout of a `caller` runs on; undefined: its role's. */

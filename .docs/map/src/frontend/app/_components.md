@@ -40,6 +40,7 @@ The features (chat, canvas, documents, agent sessions, factory and others) are b
 | [`WorkspaceSurface.tsx`](_components/WorkspaceSurface.tsx.md) | Picks what a tab shows (chat, agent, canvas, document, workbench, factory or plugin) and the top bar to match. |
 | [`deepLink.ts`](_components/deepLink.ts.md)                   | Reads the `?open=` link parameter that tells the app which chat or workspace item to show at startup. |
 | [`useTabChat.ts`](_components/useTabChat.ts.md)               | Runs one tab's chat: loads and saves its history, sends turns, handles attachments and keyboard shortcuts. |
+| [`useTabRecording.ts`](_components/useTabRecording.ts.md)     | What a tab tells the performance records (`lib/perf`) while it is in front: its surface, and once the content of the… |
 
 ## Imports from
 
@@ -75,6 +76,7 @@ The features (chat, canvas, documents, agent sessions, factory and others) are b
 - [`src/frontend/lib/`](../lib.md)
 - [`src/frontend/lib/client/`](../lib/client.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
+- [`src/frontend/lib/perf/`](../lib/perf.md)
 - [`src/frontend/lib/platform/`](../lib/platform.md)
 - [`src/frontend/lib/settings/`](../lib/settings.md)
 - [`src/frontend/packages/chat-ui/src/`](../packages/chat-ui/src.md)

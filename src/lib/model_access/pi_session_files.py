@@ -10,7 +10,9 @@
 - `read_session_facts` gives a file's summary facts (name, model, thinking level, last entry time) for read-only
   imported threads; it scans every entry, any branch, last one wins
 - `read_last_entry_time` gives the entry time alone, read from the end of the file; both must answer the same time
-- `list_sessions` lists the session files cheaply for the terminal-session sweep: header lines and file mtime only
+- `list_sessions` lists the session files cheaply for the terminal-session sweep: header lines and file mtime only.
+  A header never changes, so it is remembered until its file is gone or replaced (another inode); a file without
+  one is read again at the next call, as its session may still be being written
 - Never writes, locks or moves a file: files are only opened for reading
 - Views poll, so two bounded in-memory caches: `find_session_file` remembers where it found a session and walks again
   once that file is gone or another session's (a later copy in an earlier root goes unnoticed until then);
@@ -122,6 +124,12 @@ class _FileVersion:
 
 
 @dataclass(frozen=True)
+class _ListedHeader:
+    inode: int
+    header: SessionHeader
+
+
+@dataclass(frozen=True)
 class _PickledTranscript:
     version: _FileVersion
     data: bytes
@@ -155,6 +163,8 @@ class _RecentCache[Value]:
 
 _found_session_files = _RecentCache[Path](_MAX_REMEMBERED_SESSION_FILES)
 _transcripts = _RecentCache[_PickledTranscript](_MAX_CACHED_TRANSCRIPT_BYTES)
+# Per listed roots, the headers of the files the last listing found: unbounded, as every one is listed again.
+_listed_headers: dict[tuple[Path, ...], dict[Path, _ListedHeader]] = {}
 
 
 def interactive_session_roots() -> tuple[Path, ...]:
@@ -235,20 +245,27 @@ def list_sessions(roots: Iterable[Path]) -> list[SessionListing]:
     (OMP `<session-dir>/<Agent>.jsonl`, pi-subagents `.../run-0/session.jsonl`), and several share one
     session id, so they are no sessions of their own.
     """
-    paths = session_files(roots, max_depth=TOP_LEVEL_SESSION_DEPTH)
-    listings = [listing for path in paths if (listing := _listing(path)) is not None]
+    roots = tuple(roots)
+    remembered = _listed_headers.get(roots, {})
+    found: dict[Path, _ListedHeader] = {}
+    listings: list[SessionListing] = []
+    for path in session_files(roots, max_depth=TOP_LEVEL_SESSION_DEPTH):
+        try:
+            stat = path.stat()
+        except OSError:
+            continue
+        listed = remembered.get(path)
+        if listed is None or listed.inode != stat.st_ino:
+            header = read_session_header(path)
+            if header is None:
+                continue
+            listed = _ListedHeader(stat.st_ino, header)
+        found[path] = listed
+        updated_at = datetime.fromtimestamp(stat.st_mtime, tz=UTC)
+        listings.append(SessionListing(path=path, header=listed.header, updated_at=updated_at))
+    # Replaced as a whole: deleted files drop out, and a concurrent listing never sees it half built.
+    _listed_headers[roots] = found
     return sorted(listings, key=lambda listing: listing.updated_at, reverse=True)
-
-
-def _listing(path: Path) -> SessionListing | None:
-    header = read_session_header(path)
-    if header is None:
-        return None
-    try:
-        stat = path.stat()
-    except OSError:
-        return None
-    return SessionListing(path=path, header=header, updated_at=datetime.fromtimestamp(stat.st_mtime, tz=UTC))
 
 
 def read_transcript(path: Path, session_id: str) -> SessionTranscript:

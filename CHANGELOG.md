@@ -2,6 +2,148 @@
 
 # 2026-12-27
 
+## feat(perf): record what the user feels in the browser
+
+*Brainstorm plan perf-next*
+
+- The app now records how long you wait for what you do on desktop and phone: opening sessions, chats, files, diffs, plans and the task board, switching tabs, searching, and getting the first answer to a message.
+- `uv run python -m perf.report --browser --instance production` shows those waits, split into page, network, backend, engine and model. It also shows stutters, slow inputs and how much traffic you caused yourself. It fills up as you use the app after the next deploy.
+- `perf.report` now opens with the three longest waits. Like `perf.follow`, it leaves out previews and agents' browsers unless you ask for them with `--instance`.
+- `uv run python -m perf.bench.page` clicks through the app by script and reports the same figures for desktop and phone, for example to compare two versions. It needs a test instance that records; `perf/README.md` explains how.
+- Task and wave details that fail to load are now retried every 15 seconds while you keep them open.
+
+<details><summary>What changed</summary>
+
+- The page times its interactions in `src/frontend/lib/perf` and sends them in batches to a new backend route, which refuses a whole batch if one record is invalid.
+- Requests carry `X-Trace-Id` and `X-Page`, so backend, engine and model records can be matched to a wait.
+- A new stream client is counted only if it opens its connection through `lib/client/streams/transports.ts`. Terminal and Neovim sockets are not counted.
+- A new picker with a server search must pass `hasSearchFailed`, and a new phone file view must pass its error to `useFilePainted`. Otherwise failed loads are recorded wrongly.
+- Known gap: a first answer can occasionally lack its backend, engine and model split when another request takes the trace first. Its total time stays correct.
+- Still open: `restart_on` in `factory.yaml` lacks `perf/*` for `genai_host` and `backend`, so a refreshed preview keeps running the old recorder.
+
+</details>
+
+## fix: resolve the conflict of master merged into perf-next
+
+*Brainstorm plan perf-next*
+
+- fix: resolve the conflict of master merged into perf-next
+
+## perf(factory): plans view and task board load only what they show
+
+*Brainstorm plan perf-next*
+
+- The Factory panel loads far less when it opens: about 0.6 MB instead of 8 MB on this repository. It does not appear measurably faster yet, because the factory still takes most of the time to compute its answer.
+- Ended plans show their tasks, time and cost at once. Their waves, points and feedback load when you open the plan, with a Retry if that fails.
+- Long texts of ideas, decisions and specifications follow a moment after the panel appears. Until then they show "Loading…" and cannot be edited, so no stored text is overwritten by an empty one.
+- The task board, on desktop and phone, loads about 75 % less. A task's details and a wave's reviews and merge load when you open them.
+- All of this takes effect once the factory release with this change is installed; until then the app loads the whole lists as before.
+
+<details><summary>What changed</summary>
+
+- `brainstorm.get` takes `slim: true`, and the new read `brainstorm.details {plans?, texts?}` answers what that leaves out
+- **Breaking:** `brainstorm.get` no longer takes `held`; the types `BrainstormSplitAnswer` and `BrainstormSettledPart` are gone
+- `tasks.list` takes `rows: true`, and the `waveRows` part of `waves.list` also carries `createdAt`, `usage` and `endedAt`; otherwise, calls without the new params answer as before
+- Previews fed with the owner's plans run the factory code of the checkout that feeds them, not the installed release
+
+</details>
+
+## fix(factory): show the messages of agents that run as engine threads in a task's session view
+
+*Brainstorm plan perf-next*
+
+- Opening a factory agent's session shows its messages, tool calls and results again, both while it runs and after it has finished.
+- This now also works for agents such as reviewers and orchestrators, whose sessions could not be found before.
+- A session that cannot be found or read says so in place of the conversation, and one without messages says "No messages in this session so far". Before, you saw an empty pane or endless loading.
+- The phone's task screen follows the same rules, and tells you when refreshing a conversation it already shows has failed.
+
+<details><summary>What changed</summary>
+
+- The session route finds an agent's engine threads through the factory's launch records (`agents/*.jsonl`) and `thread.json`, then reads their session files with the existing reader. Several threads of one session follow each other, oldest first.
+- The backend now reads the format of these two factory files directly, so a change to either must include the Python reader in `src/lib/factory_client/`.
+- The route's paths and answer shape are unchanged, and it still needs host access.
+
+</details>
+
+## perf(app): views update on change instead of asking every few seconds
+
+*Brainstorm plan perf-next*
+
+- An open folder diff now updates when a file changes, including when you save an already changed file again. While nothing changes it asks nothing; before, it sent 30 requests and started 120 git processes per minute.
+- An agent's timeline and transcript update when the agent has news, instead of being read every 2 seconds.
+- Open questions from agents and the "Decided for you" list update when something changes, instead of every 10 or 30 seconds.
+- The factory's release indicator reads its state again only when something relevant happened. The end of a promotion shows as soon as it is announced.
+- If an agent or a promotion is killed, its open view notices after up to 45 seconds. Folder diffs of repositories with more than 5,000 folders still refresh every 2 seconds.
+
+<details><summary>What changed</summary>
+
+- `WS /api/factory/changes` sends `topics` with each `factory_changed` notice. A notice without `topics` means that everything may have changed, and older pages keep working.
+- A new file or folder in the factory home needs an entry in `_HOME_ENTRY_TOPICS` in `factory_changes.py`. Without one, each change of it makes every view read again.
+- The factory writes `thread-news/<session id>` at most once per second while an agent's thread has news. Agents started by an older release lack it, so their messages can take about 10 seconds to show.
+- `WS /api/files/watch` also sends `checkout_saved` and `checkout_unwatched`; `WS /api/threads/ws` also sends `asks_changed` and `decided_changed`.
+- Views follow their topics through the new hook `useFactoryNotices`, or through `topics` in `factoryViews.ts` for shared reads.
+
+</details>
+
+## feat(perf): one perf folder that records and explains where time goes
+
+*Brainstorm plan perf-next*
+
+- The app now records by itself where its time goes: requests, live connections, git, factory and model calls, searches and session starts. Recording begins with the first restart of the backend, genai-host and the Pi engine on this version
+- `uv run python -m perf.report` lists the worst bottlenecks and compares them with the period before; you can narrow it by date, area, name, instance or a single action
+- `uv run python -m perf.follow` shows one figure per day or week and names the commits behind a jump
+- Repeatable benchmarks measure session start, search, opening a long session, the factory views and the size of the web app, e.g. `uv run python -m perf.bench.session_start`
+- Time spent waiting for a model is kept apart from the app's own time. Details stay for 90 days (`perfDetailDays` in the machine settings) and at most 2 GiB, daily summaries for good
+
+<details><summary>What changed</summary>
+
+- New top-level folder `perf/` with the recorders for Python and Bun, the reader, the reports and the benchmarks; `perf/README.md` explains how to use them and how to read the figures
+- Records lie outside the repository in the state folder `gigachad-bot/perf` (or `$GIGACHAD_PERF_DIR`), shared by production, development and previews; each machine keeps its own
+- A process records only when its start script names the instance in `GIGACHAD_PERF_INSTANCE`, so tests and commands write nothing
+- Every backend request has a trace id, returned as `X-Trace-Id` and passed on to genai-host and the Pi service; `perf.report --trace <id>` lists its records from all of them
+- A background job of the backend compacts finished days into Parquet files in a process of its own
+
+</details>
+
+## perf(threads): start a session without a spare in about half the time
+
+*Brainstorm plan perf-next*
+
+- A new session that finds no prepared spare should be ready in roughly half the time: creating its worktree and session now takes about 1.1–1.3 s instead of 2.8–3.1 s.
+- The agent starts together with the session, so a first message sent a few seconds later no longer waits for it to start.
+- The first session after a restart of the agent engine starts faster.
+- Pi in a terminal starts about 0.3–0.4 s faster (measured on a busy machine) where the factory extension is installed. The first scout, `/factory` task command or skill call of a session takes slightly longer instead.
+- The first new session after npm packages change in the main checkout, and sessions on branches with other packages, still wait about 1 s for `npm install`.
+
+<details><summary>What changed</summary>
+
+- **Worktree folders:** a new clone skips `npm install` once npm has reported an identical clone as up to date (marker: `.git/pi-slot.npm-stamps.json` in the main checkout). Git checks out with 8 workers, and the `node_modules` copies are made at once.
+- **Agent start:** without a spare, `spare_threads.start_thread` starts the agent process in the background. If that fails, it is only logged, and the first message starts the process as before.
+- **Workspace answers:** the backend remembers the factory's answer from opening a workspace until the workspace's record or a branch tip changes. An agent that only announces itself in the record does not count as a change.
+- **Engine:** it asks Pi for the model list as it starts, which runs one extra Pi for about 2 s at every engine start.
+- **Factory's Pi extension:** large parts load on first use. Only `src/pi/` may import a relative path late, and only as a quoted string literal; `area-order.test.ts` checks this.
+
+</details>
+
+## perf(factory): stop reading whole sessions, records and headers again and again
+
+*Brainstorm plan perf-next*
+
+- Messages of running coders and scouts now show in the app within about 10 seconds.
+- An idle factory puts less load on the machine. On a synthetic store with one running task, one wait, a notifier and an open board went from about 824,000 to 55,000 read calls per minute, and from 8.9 to 5.4 seconds of CPU. This was measured before the new `tasks.wait` was added.
+- `tasks.wait` now reacts to file changes instead of checking twice a second. If a runner is killed, the wait can take up to 30 seconds to notice.
+- Token and cost figures of a running agent can lag by about 10 seconds, or by up to 60 seconds after its runner was killed.
+
+<details><summary>What changed</summary>
+
+- Agent sessions write an empty activity marker to `<factory home>/thread-activity/<session id>`, at most every 10 seconds while there is news and again when a run ends. A running session's summary is read again only after its file, threads or marker changed, or after 60 seconds. Runners of an older release write no marker, so their sessions are read as often as before.
+- Lines of the task index now hold the task's `tag`, so a tag's tasks are found without reading every record. Older lines are completed on first use, with no migration.
+- The wave runner reads its log only after the wave's change marker moved, or after 45 seconds without a change.
+- The backend's session sweep opens only session files whose header it does not know yet.
+- `bun scripts/measure-looks.ts <factory root> 60 idle` in `packages/agent-factory` measures what an idle factory reads and computes per minute.
+
+</details>
+
 ## test(factory): stop waiting for a tool server that is already gone
 
 *Interactive session*

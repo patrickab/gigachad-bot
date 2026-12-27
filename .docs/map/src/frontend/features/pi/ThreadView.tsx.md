@@ -13,12 +13,12 @@ Consumes:
 Provides:
 - A docked layout for side panels and a tab layout that lifts the composer while the thread is empty
 - Model controls built from any harness's models, handed to the caller's header
-- A launched prompt shown as a turn card until the thread holds it or its send failed
 - A first message that failed stands in this thread's composer
 - The thread's live notices above the composer
+- The marks that end the performance records of opening a session, creating one and sending a message, while the view's tab is in front
 
 Invariants:
-- Only the transcript child renders the items, so a streamed delta re-renders neither header nor composer
+- Of the parts that draw, only the transcript child follows a streamed delta; the recording child reads the items too but draws nothing
 - While the thread runs in a tab that is not shown, the transcript child keeps the transcript it had
 - A lead text goes out with one prompt only; commands never carry it
 - The first message is submitted once per mounted view, after the thread is loaded
@@ -26,13 +26,16 @@ Invariants:
 - A sent text opening with / waits for the command list
 
 State:
-- The notice, pending compact, returned message, sent lead and command list request, in the component; the draft in the shared draft store
+- The notice, pending compact, returned message, sent lead, command list request and the wait for a sent message, in the component; the draft in the shared draft store
 
 Facts:
+- A message sent into a running turn is no `send` record: it is neither started nor watched, and its failure leaves an earlier message's wait running
+- The record `new_session` ends right before the first message is submitted, so that message's request carries the trace of `send`
+- The wait for an answer is given up when the send fails or is held back, turns out to be an extension command or a side question, or its message is taken back
 - Until the thread is loaded the transcript is empty and the composer disabled
 - A shown transcript asks for its older items in the background
 - A turn waiting for an answer counts as running
-- Escape on a text input or editor dialog cancels it through an escape layer registered here
+- Escape on a text input dialog cancels it through an escape layer registered here
 - A command call carries no images
 - /compact sent with Alt+Enter during a turn waits for the turn's end
 - Interrupting puts unread messages back into the composer as one insertion
@@ -54,6 +57,7 @@ Facts:
 - [`src/frontend/features/conversation/ComposerDock.tsx`](../conversation/ComposerDock.tsx.md)
 - [`src/frontend/features/conversation/answerPassage.ts`](../conversation/answerPassage.ts.md)
 - [`src/frontend/features/conversation/composer/useComposerDraft.ts`](../conversation/composer/useComposerDraft.ts.md)
+- [`src/frontend/features/conversation/useConversationRecording.ts`](../conversation/useConversationRecording.ts.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](PiTopBar.tsx.md)
@@ -78,6 +82,7 @@ Facts:
 - [`src/frontend/hooks/useStore.ts`](../../hooks/useStore.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
+- [`src/frontend/lib/perf/index.ts`](../../lib/perf/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 - [`src/frontend/lib/workbenchLead.ts`](../../lib/workbenchLead.ts.md)
 
@@ -90,15 +95,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadHeaderProps`](#interface-ThreadHeaderProps) | type | ×2 | ×3 | What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read. | `src/frontend/features/pi/ThreadView.tsx:64` |
-| [`ThreadView`](#interface-ThreadView) | function | ×2 | ×2 | One agent thread: its header (`renderHeader`), transcript and composer, with its open secret requests. | `src/frontend/features/pi/ThreadView.tsx:284-552` |
-| [`ThreadViewProps`](#interface-ThreadViewProps) | interface | ×1 | ×2 |  | `src/frontend/features/pi/ThreadView.tsx:245-275` |
-| [`threadModelControls`](#interface-threadModelControls) | function | ×1 | ×2 | Model, thinking and harness controls over `harnesses`, showing `current` (none: nothing picked yet); a pick reaches… | `src/frontend/features/pi/ThreadView.tsx:81-115` |
-| [`fixedHarness`](#interface-fixedHarness) | function | ×0 | ×0 | A started thread's harness, shown but not offered for a switch: the engine refuses to move a thread to another harness. | `src/frontend/features/pi/ThreadView.tsx:72-74` |
+| [`ThreadHeaderProps`](#interface-ThreadHeaderProps) | type | ×2 | ×3 | What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read. | `src/frontend/features/pi/ThreadView.tsx:68` |
+| [`ThreadView`](#interface-ThreadView) | function | ×2 | ×2 | One agent thread: its header (`renderHeader`), transcript and composer, with its open secret requests. | `src/frontend/features/pi/ThreadView.tsx:346-636` |
+| [`ThreadViewProps`](#interface-ThreadViewProps) | interface | ×1 | ×2 |  | `src/frontend/features/pi/ThreadView.tsx:307-337` |
+| [`threadModelControls`](#interface-threadModelControls) | function | ×1 | ×2 | Model, thinking and harness controls over `harnesses`, showing `current` (none: nothing picked yet); a pick reaches… | `src/frontend/features/pi/ThreadView.tsx:85-119` |
+| [`fixedHarness`](#interface-fixedHarness) | function | ×0 | ×0 | A started thread's harness, shown but not offered for a switch: the engine refuses to move a thread to another harness. | `src/frontend/features/pi/ThreadView.tsx:76-78` |
 
 <a id="interface-ThreadHeaderProps"></a>
 
-**`ThreadHeaderProps`** · `src/frontend/features/pi/ThreadView.tsx:64` · type · ×2 files · ×3 uses
+**`ThreadHeaderProps`** · `src/frontend/features/pi/ThreadView.tsx:68` · type · ×2 files · ×3 uses
 
 ```tsx
 export type ThreadHeaderProps
@@ -108,7 +113,7 @@ What a thread view's header shows and changes: a Pi tab's top bar header plus th
 
 <a id="interface-ThreadView"></a>
 
-**`ThreadView`** · `src/frontend/features/pi/ThreadView.tsx:284-552` · function · ×2 files · ×2 uses
+**`ThreadView`** · `src/frontend/features/pi/ThreadView.tsx:346-636` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ThreadView({
@@ -126,7 +131,7 @@ One agent thread: its header (`renderHeader`), transcript and composer, with its
 
 <a id="interface-ThreadViewProps"></a>
 
-**`ThreadViewProps`** · `src/frontend/features/pi/ThreadView.tsx:245-275` · interface · ×1 files · ×2 uses
+**`ThreadViewProps`** · `src/frontend/features/pi/ThreadView.tsx:307-337` · interface · ×1 files · ×2 uses
 
 ```tsx
 export interface ThreadViewProps
@@ -134,7 +139,7 @@ export interface ThreadViewProps
 
 <a id="interface-threadModelControls"></a>
 
-**`threadModelControls`** · `src/frontend/features/pi/ThreadView.tsx:81-115` · function · ×1 files · ×2 uses
+**`threadModelControls`** · `src/frontend/features/pi/ThreadView.tsx:85-119` · function · ×1 files · ×2 uses
 
 ```tsx
 export function threadModelControls(
@@ -148,7 +153,7 @@ A model pick keeps the thinking level where the new model offers it; a harness p
 
 <a id="interface-fixedHarness"></a>
 
-**`fixedHarness`** · `src/frontend/features/pi/ThreadView.tsx:72-74` · function · ×0 files · ×0 uses
+**`fixedHarness`** · `src/frontend/features/pi/ThreadView.tsx:76-78` · function · ×0 files · ×0 uses
 
 ```tsx
 export function fixedHarness(choice: HarnessChoice): HarnessChoice

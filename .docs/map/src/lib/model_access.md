@@ -44,35 +44,35 @@ Backend routes and other modules of the app reach models through this package, s
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ContractModel`](model_access/genai_host.py.md#interface-ContractModel) | class | ×4 | ×89 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/model_access/genai_host.py:95-98` |
+| [`ContractModel`](model_access/genai_host.py.md#interface-ContractModel) | class | ×4 | ×89 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/model_access/genai_host.py:98-101` |
 | [`ModelProviderStore`](model_access/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 | Persists the editable provider catalog, defaults and tab order in the ``model`` namespace. | `src/lib/model_access/model_provider_store.py:164-247` |
 | [`PromptStore`](model_access/prompt_store.py.md#interface-PromptStore) | class | ×2 | ×3 | Reads, resolves, and manages stored prompt definitions. The library is read on first use. | `src/lib/model_access/prompt_store.py:77-183` |
 | [`DEFAULT_MODEL_DEFAULTS`](model_access/model_provider_store.py.md#interface-DEFAULT_MODEL_DEFAULTS) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:30` |
 | [`DEFAULT_PROVIDERS`](model_access/model_provider_store.py.md#interface-DEFAULT_PROVIDERS) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:23-27` |
-| [`Login`](model_access/genai_host.py.md#interface-Login) | class | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:281-287` |
-| [`LoginMethod`](model_access/genai_host.py.md#interface-LoginMethod) | constant | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:273` |
+| [`Login`](model_access/genai_host.py.md#interface-Login) | class | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:295-301` |
+| [`LoginMethod`](model_access/genai_host.py.md#interface-LoginMethod) | constant | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:287` |
 | [`MODEL_DEFAULTS_FILE`](model_access/model_provider_store.py.md#interface-MODEL_DEFAULTS_FILE) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:17` |
 | [`MODEL_PROVIDERS_FILE`](model_access/model_provider_store.py.md#interface-MODEL_PROVIDERS_FILE) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:16` |
 | [`MODEL_TAB_ORDER_FILE`](model_access/model_provider_store.py.md#interface-MODEL_TAB_ORDER_FILE) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:18` |
 | [`PromptNameConflict`](model_access/prompt_store.py.md#interface-PromptNameConflict) | class | ×1 | ×1 | Another prompt already has the slug of the new one. | `src/lib/model_access/prompt_store.py:73-74` |
-| [`SessionFacts`](model_access/pi_session_files.py.md#interface-SessionFacts) | class | ×1 | ×1 | What a session file's entries say about the session as a whole; None where no entry says it. | `src/lib/model_access/pi_session_files.py:77-87` |
-| [`SessionHeader`](model_access/pi_session_files.py.md#interface-SessionHeader) | class | ×1 | ×1 | A session file's header line; `title` only where OMP stores one. | `src/lib/model_access/pi_session_files.py:61-73` |
-| [`SessionSource`](model_access/pi_session_files.py.md#interface-SessionSource) | constant | ×1 | ×1 |  | `src/lib/model_access/pi_session_files.py:57` |
-| [`SessionTranscript`](model_access/pi_session_files.py.md#interface-SessionTranscript) | class | ×1 | ×3 |  | `src/lib/model_access/pi_session_files.py:104-106` |
-| [`SignInFlow`](model_access/genai_host.py.md#interface-SignInFlow) | class | ×1 | ×3 |  | `src/lib/model_access/genai_host.py:322-330` |
-| [`StoreItemDetail`](model_access/genai_host.py.md#interface-StoreItemDetail) | class | ×1 | ×3 |  | `src/lib/model_access/genai_host.py:390-394` |
-| [`StoreItemPage`](model_access/genai_host.py.md#interface-StoreItemPage) | class | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:397-400` |
-| [`THUMBNAIL_MIME`](model_access/completions.py.md#interface-THUMBNAIL_MIME) | constant | ×1 | ×1 |  | `src/lib/model_access/completions.py:190` |
+| [`SessionFacts`](model_access/pi_session_files.py.md#interface-SessionFacts) | class | ×1 | ×1 | What a session file's entries say about the session as a whole; None where no entry says it. | `src/lib/model_access/pi_session_files.py:79-89` |
+| [`SessionHeader`](model_access/pi_session_files.py.md#interface-SessionHeader) | class | ×1 | ×1 | A session file's header line; `title` only where OMP stores one. | `src/lib/model_access/pi_session_files.py:63-75` |
+| [`SessionSource`](model_access/pi_session_files.py.md#interface-SessionSource) | constant | ×1 | ×1 |  | `src/lib/model_access/pi_session_files.py:59` |
+| [`SessionTranscript`](model_access/pi_session_files.py.md#interface-SessionTranscript) | class | ×1 | ×3 |  | `src/lib/model_access/pi_session_files.py:106-108` |
+| [`SignInFlow`](model_access/genai_host.py.md#interface-SignInFlow) | class | ×1 | ×3 |  | `src/lib/model_access/genai_host.py:336-344` |
+| [`StoreItemDetail`](model_access/genai_host.py.md#interface-StoreItemDetail) | class | ×1 | ×3 |  | `src/lib/model_access/genai_host.py:404-408` |
+| [`StoreItemPage`](model_access/genai_host.py.md#interface-StoreItemPage) | class | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:411-414` |
+| [`THUMBNAIL_MIME`](model_access/completions.py.md#interface-THUMBNAIL_MIME) | constant | ×1 | ×1 |  | `src/lib/model_access/completions.py:201` |
 | [`UsageUnavailable`](model_access/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×1 | genai-host did not answer, or answered something unreadable, and no provider has a recent report. | `src/lib/model_access/provider_usage.py:34-35` |
-| [`downscale_img`](model_access/completions.py.md#interface-downscale_img) | function | ×1 | ×1 | Shrink an image (bytes or data URI) to *max_tokens* vision patches, aspect kept, as a JPEG data URI. | `src/lib/model_access/completions.py:168-187` |
+| [`downscale_img`](model_access/completions.py.md#interface-downscale_img) | function | ×1 | ×1 | Shrink an image (bytes or data URI) to *max_tokens* vision patches, aspect kept, as a JPEG data URI. | `src/lib/model_access/completions.py:179-198` |
 | [`forget_report`](model_access/provider_usage.py.md#interface-forget_report) | function | ×1 | ×1 | Drop the last good report of *provider*: it belongs to another account now. | `src/lib/model_access/provider_usage.py:126-129` |
-| [`image_thumbnail`](model_access/completions.py.md#interface-image_thumbnail) | function | ×1 | ×1 | *content* as a small WebP, None when it is no image Pillow reads or is smaller as it is. | `src/lib/model_access/completions.py:195-204` |
+| [`image_thumbnail`](model_access/completions.py.md#interface-image_thumbnail) | function | ×1 | ×1 | *content* as a small WebP, None when it is no image Pillow reads or is smaller as it is. | `src/lib/model_access/completions.py:206-215` |
 | [`is_valid_document`](model_access/model_provider_store.py.md#interface-is_valid_document) | function | ×1 | ×1 | Whether the store of this version accepts *text* as its file *filename* without migrating or resetting it. | `src/lib/model_access/model_provider_store.py:147-161` |
 | [`provider_usage`](model_access/provider_usage.py.md#interface-provider_usage) | function | ×1 | ×1 | Usage per provider, the shape the route returns as is. | `src/lib/model_access/provider_usage.py:132-171` |
 | [`providers_for_ui`](model_access/model_provider_store.py.md#interface-providers_for_ui) | function | ×1 | ×1 | The stored catalog plus the OpenAI default when `OPENAI_API_KEY` is set. | `src/lib/model_access/model_provider_store.py:44-48` |
 | [`seed_prompts`](model_access/prompt_store.py.md#interface-seed_prompts) | function | ×1 | ×1 | Initialize editable prompts once from the shipped defaults. | `src/lib/model_access/prompt_store.py:54-70` |
 
-**`ContractModel`** · `src/lib/model_access/genai_host.py:95-98` · class · ×4 files · ×89 uses
+**`ContractModel`** · `src/lib/model_access/genai_host.py:98-101` · class · ×4 files · ×89 uses
 
 ```python
 class ContractModel(BaseModel)
@@ -108,13 +108,13 @@ DEFAULT_MODEL_DEFAULTS
 DEFAULT_PROVIDERS
 ```
 
-**`Login`** · `src/lib/model_access/genai_host.py:281-287` · class · ×1 files · ×1 uses
+**`Login`** · `src/lib/model_access/genai_host.py:295-301` · class · ×1 files · ×1 uses
 
 ```python
 class Login(ContractModel)
 ```
 
-**`LoginMethod`** · `src/lib/model_access/genai_host.py:273` · constant · ×1 files · ×1 uses
+**`LoginMethod`** · `src/lib/model_access/genai_host.py:287` · constant · ×1 files · ×1 uses
 
 ```python
 LoginMethod
@@ -146,7 +146,7 @@ class PromptNameConflict(Exception)
 
 Another prompt already has the slug of the new one.
 
-**`SessionFacts`** · `src/lib/model_access/pi_session_files.py:77-87` · class · ×1 files · ×1 uses
+**`SessionFacts`** · `src/lib/model_access/pi_session_files.py:79-89` · class · ×1 files · ×1 uses
 
 ```python
 class SessionFacts
@@ -157,7 +157,7 @@ What a session file's entries say about the session as a whole; None where no en
 `name` is Pi's last `session_info` name, `model` the last model change as `provider/id`, `thinking` the last
 thinking level and `updated_at` the last entry's timestamp.
 
-**`SessionHeader`** · `src/lib/model_access/pi_session_files.py:61-73` · class · ×1 files · ×1 uses
+**`SessionHeader`** · `src/lib/model_access/pi_session_files.py:63-75` · class · ×1 files · ×1 uses
 
 ```python
 class SessionHeader
@@ -168,37 +168,37 @@ A session file's header line; `title` only where OMP stores one.
 `imported_from` is set on an engine's own copy of an imported session (it names the original there): that copy is
 a thread's file, never a session of the user's.
 
-**`SessionSource`** · `src/lib/model_access/pi_session_files.py:57` · constant · ×1 files · ×1 uses
+**`SessionSource`** · `src/lib/model_access/pi_session_files.py:59` · constant · ×1 files · ×1 uses
 
 ```python
 SessionSource
 ```
 
-**`SessionTranscript`** · `src/lib/model_access/pi_session_files.py:104-106` · class · ×1 files · ×3 uses
+**`SessionTranscript`** · `src/lib/model_access/pi_session_files.py:106-108` · class · ×1 files · ×3 uses
 
 ```python
 class SessionTranscript
 ```
 
-**`SignInFlow`** · `src/lib/model_access/genai_host.py:322-330` · class · ×1 files · ×3 uses
+**`SignInFlow`** · `src/lib/model_access/genai_host.py:336-344` · class · ×1 files · ×3 uses
 
 ```python
 class SignInFlow(ContractModel)
 ```
 
-**`StoreItemDetail`** · `src/lib/model_access/genai_host.py:390-394` · class · ×1 files · ×3 uses
+**`StoreItemDetail`** · `src/lib/model_access/genai_host.py:404-408` · class · ×1 files · ×3 uses
 
 ```python
 class StoreItemDetail(StoreItem)
 ```
 
-**`StoreItemPage`** · `src/lib/model_access/genai_host.py:397-400` · class · ×1 files · ×1 uses
+**`StoreItemPage`** · `src/lib/model_access/genai_host.py:411-414` · class · ×1 files · ×1 uses
 
 ```python
 class StoreItemPage(ContractModel)
 ```
 
-**`THUMBNAIL_MIME`** · `src/lib/model_access/completions.py:190` · constant · ×1 files · ×1 uses
+**`THUMBNAIL_MIME`** · `src/lib/model_access/completions.py:201` · constant · ×1 files · ×1 uses
 
 ```python
 THUMBNAIL_MIME
@@ -212,7 +212,7 @@ class UsageUnavailable(RuntimeError)
 
 genai-host did not answer, or answered something unreadable, and no provider has a recent report.
 
-**`downscale_img`** · `src/lib/model_access/completions.py:168-187` · function · ×1 files · ×1 uses
+**`downscale_img`** · `src/lib/model_access/completions.py:179-198` · function · ×1 files · ×1 uses
 
 ```python
 def downscale_img(img: bytes | str, max_tokens: int) -> str
@@ -228,7 +228,7 @@ def forget_report(provider: str) -> None
 
 Drop the last good report of *provider*: it belongs to another account now.
 
-**`image_thumbnail`** · `src/lib/model_access/completions.py:195-204` · function · ×1 files · ×1 uses
+**`image_thumbnail`** · `src/lib/model_access/completions.py:206-215` · function · ×1 files · ×1 uses
 
 ```python
 def image_thumbnail(content: bytes) -> bytes | None

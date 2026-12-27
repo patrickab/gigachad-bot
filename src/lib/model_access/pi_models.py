@@ -67,7 +67,7 @@ def catalog_entries() -> list[dict[str, Any]]:
     try:
         response = httpx.get(
             f"{genai_host.gateway_url()}/models",
-            headers={"Authorization": f"Bearer {genai_host.token()}"},
+            headers=genai_host.request_headers(),
             timeout=_REQUEST_TIMEOUT_SECONDS,
             verify=tls_context(),
         )

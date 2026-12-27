@@ -8,6 +8,7 @@
 import { getApiBase } from "../setup"
 import { getDeviceId } from "../http/deviceId"
 import { createReconnectingStream, type StreamLink, type StreamTransport } from "./connection"
+import { openEventSource } from "./transports"
 
 export interface ChangeEvent {
   seq: number
@@ -48,8 +49,6 @@ function parseData<T>(message: Event): T | null {
 }
 
 function openChangeFeed(seq: number | null, link: StreamLink<ChangeEvent, number>): StreamTransport {
-  const source = new EventSource(`${getApiBase()}/sync/stream${seq === null ? "" : `?since=${seq}`}`)
-
   const drop = () => {
     clearTimeout(headTimer)
     link.advance(REPLAY_EVERYTHING_SEQ)
@@ -65,21 +64,23 @@ function openChangeFeed(seq: number | null, link: StreamLink<ChangeEvent, number
     releaseCursor()
   }
 
+  const source = openEventSource(`${getApiBase()}/sync/stream${seq === null ? "" : `?since=${seq}`}`, {
+    cursor(message) {
+      const head = parseData<{ seq: number }>(message)
+      if (!head) return
+      // Only a fresh page starts at the head; a resumed one still owes the replay up to it.
+      if (changeFeed.cursor() === null) link.advance(head.seq)
+      startFromHere()
+    },
+    change(message) {
+      const event = parseData<ChangeEvent>(message)
+      if (!event) return
+      // A server without the head event replays instead: its first change is where reads start.
+      link.deliver(event, event.seq)
+      startFromHere()
+    },
+  })
   source.onopen = () => link.opened()
-  source.addEventListener("cursor", (message) => {
-    const head = parseData<{ seq: number }>(message)
-    if (!head) return
-    // Only a fresh page starts at the head; a resumed one still owes the replay up to it.
-    if (changeFeed.cursor() === null) link.advance(head.seq)
-    startFromHere()
-  })
-  source.addEventListener("change", (message) => {
-    const event = parseData<ChangeEvent>(message)
-    if (!event) return
-    // A server without the head event replays instead: its first change is where reads start.
-    link.deliver(event, event.seq)
-    startFromHere()
-  })
   source.onerror = drop
 
   return {

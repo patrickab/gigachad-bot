@@ -27,11 +27,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerBrainstormTools`](#interface-registerBrainstormTools) | function | ×1 | ×2 | Once `origin` is marked, open its brainstorm and register the supervisor's brainstorm tool, once per extension. | `packages/agent-factory/src/pi/brainstorm-session.ts:9-16` |
+| [`registerBrainstormTools`](#interface-registerBrainstormTools) | function | ×0 | ×0 | Once `origin` is marked, open its brainstorm and register the supervisor's brainstorm tool, once per extension. | `packages/agent-factory/src/pi/brainstorm-session.ts:9-16` |
 
 <a id="interface-registerBrainstormTools"></a>
 
-**`registerBrainstormTools`** · `packages/agent-factory/src/pi/brainstorm-session.ts:9-16` · function · ×1 files · ×2 uses
+**`registerBrainstormTools`** · `packages/agent-factory/src/pi/brainstorm-session.ts:9-16` · function · ×0 files · ×0 uses
 
 ```ts
 export async function registerBrainstormTools(pi: ExtensionAPI, origin: string): Promise<void>

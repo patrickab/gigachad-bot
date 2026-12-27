@@ -342,6 +342,38 @@ def test_listing_leaves_out_the_subagent_runs_inside_a_session_folder(tmp_path):
     assert [listing.path for listing in listings] == [session]
 
 
+def _listed_times(root: Path) -> dict[str, float]:
+    listings = pi_session_files.list_sessions([root])
+    return {listing.header.session_id: listing.updated_at.timestamp() for listing in listings}
+
+
+def test_a_listing_reads_only_headers_it_does_not_know(tmp_path):
+    root = tmp_path / "sessions"
+    seen = _write(root / "-repo" / "seen.jsonl", [{**PI_ENTRIES[0], "id": "seen"}])
+    replaced = _write(root / "-repo" / "replaced.jsonl", [{**PI_ENTRIES[0], "id": "replaced"}])
+    deleted = _write(root / "-repo" / "deleted.jsonl", [{**PI_ENTRIES[0], "id": "deleted"}])
+    unfinished = root / "-repo" / "unfinished.jsonl"
+    unfinished.write_text('{"type": "session", "id": "unfin')
+    assert set(_listed_times(root)) == {"seen", "replaced", "deleted"}
+
+    # Rewritten in place: only a listing that opened the file again would show the new id.
+    _write(seen, [{**PI_ENTRIES[0], "id": "reread"}])
+    os.replace(_write(tmp_path / "next.jsonl", [{**PI_ENTRIES[0], "id": "replacement"}]), replaced)
+    deleted.unlink()
+    _write(unfinished, [{**PI_ENTRIES[0], "id": "unfinished"}])
+    added = _write(root / "-repo" / "added.jsonl", [{**PI_ENTRIES[0], "id": "added"}])
+    changed_times = {seen: 4_000_000, replaced: 3_000_000, unfinished: 2_000_000, added: 1_000_000}
+    for path, changed_time in changed_times.items():
+        os.utime(path, (changed_time, changed_time))
+
+    assert _listed_times(root) == {
+        "seen": 4_000_000,
+        "replacement": 3_000_000,
+        "unfinished": 2_000_000,
+        "added": 1_000_000,
+    }
+
+
 def test_an_imported_copy_and_a_file_flat_in_a_root_are_engine_files(tmp_path):
     root = tmp_path / "sessions"
     _write(root / "-repo" / "terminal.jsonl", [{**PI_ENTRIES[0], "id": "terminal"}])

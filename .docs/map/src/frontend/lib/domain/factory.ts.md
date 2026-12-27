@@ -85,7 +85,6 @@ Facts:
 - [`src/frontend/features/factory/waveTree.ts`](../../features/factory/waveTree.ts.md)
 - [`src/frontend/features/mobile/factory/FactoryHome.tsx`](../../features/mobile/factory/FactoryHome.tsx.md)
 - [`src/frontend/features/mobile/factory/FactoryRows.tsx`](../../features/mobile/factory/FactoryRows.tsx.md)
-- [`src/frontend/features/mobile/factory/TaskScreen.tsx`](../../features/mobile/factory/TaskScreen.tsx.md)
 - [`src/frontend/features/mobile/factory/WaveScreen.tsx`](../../features/mobile/factory/WaveScreen.tsx.md)
 - [`src/frontend/features/pi/FactoryCard.tsx`](../../features/pi/FactoryCard.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../../features/pi/PiTopBar.tsx.md)
@@ -94,7 +93,6 @@ Facts:
 - [`src/frontend/features/pi/useThreadWork.ts`](../../features/pi/useThreadWork.ts.md)
 - [`src/frontend/features/threads/useSupervisedWork.ts`](../../features/threads/useSupervisedWork.ts.md)
 - [`src/frontend/lib/client/api/factory.ts`](../client/api/factory.ts.md)
-- [`src/frontend/lib/client/state/factoryReads.ts`](../client/state/factoryReads.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](brainstorm.ts.md)
 - [`src/frontend/lib/domain/factoryAnswers.ts`](factoryAnswers.ts.md)
 
@@ -102,71 +100,71 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`formatCost`](#interface-formatCost) | function | ×16 | ×25 | `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two. | `src/frontend/lib/domain/factory.ts:266-268` |
-| [`FactoryTask`](#interface-FactoryTask) | type | ×14 | ×39 | A task as `tasks.list` answers it; `tasks.get` answers a `FactoryTaskDetail`. | `src/frontend/lib/domain/factory.ts:113` |
-| [`formatDuration`](#interface-formatDuration) | function | ×14 | ×29 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:279-286` |
-| [`FactoryWave`](#interface-FactoryWave) | type | ×7 | ×13 | A wave as every client sees it: tasks on one branch, reviewed and merged as a whole. | `src/frontend/lib/domain/factory.ts:187` |
-| [`formatTokens`](#interface-formatTokens) | function | ×7 | ×15 | `950`, `48.2k`, `3.1M`. | `src/frontend/lib/domain/factory.ts:271-276` |
-| [`FactoryAgentRow`](#interface-FactoryAgentRow) | type | ×4 | ×6 | One agent of the agents table; its tier is its launch's (`agent`), null before one is recorded. | `src/frontend/lib/domain/factory.ts:199` |
-| [`FactoryTimelineEntry`](#interface-FactoryTimelineEntry) | type | ×4 | ×9 | One entry of a task's timeline, discriminated on `kind`. | `src/frontend/lib/domain/factory.ts:170-172` |
+| [`formatCost`](#interface-formatCost) | function | ×16 | ×25 | `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two. | `src/frontend/lib/domain/factory.ts:264-266` |
+| [`formatDuration`](#interface-formatDuration) | function | ×14 | ×29 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:277-284` |
+| [`FactoryTask`](#interface-FactoryTask) | type | ×12 | ×39 | A task as a list shows it: a row of `tasks.list`, all its parser checks. The whole tasks an older factory lists are… | `src/frontend/lib/domain/factory.ts:116` |
+| [`formatTokens`](#interface-formatTokens) | function | ×7 | ×15 | `950`, `48.2k`, `3.1M`. | `src/frontend/lib/domain/factory.ts:269-274` |
+| [`FactoryBoardWave`](#interface-FactoryBoardWave) | type | ×5 | ×16 | A row of the board's waves, with the fields the row of an older factory lacks. | `src/frontend/lib/domain/factory.ts:205` |
+| [`FactoryAgentRow`](#interface-FactoryAgentRow) | type | ×4 | ×6 | One agent of the agents table; its tier is its launch's (`agent`), null before one is recorded. | `src/frontend/lib/domain/factory.ts:195` |
+| [`FactoryTimelineEntry`](#interface-FactoryTimelineEntry) | type | ×4 | ×8 | One entry of a task's timeline, discriminated on `kind`. | `src/frontend/lib/domain/factory.ts:166-168` |
 | [`FactoryUsage`](#interface-FactoryUsage) | type | ×4 | ×8 | Tokens and dollars (rounded to cents) of model calls; `input` is uncached input tokens. | `src/frontend/lib/domain/factory.ts:110` |
+| [`FactoryWaveDetail`](#interface-FactoryWaveDetail) | interface | ×4 | ×6 | `waves.get` answers `{ wave: FactoryWaveDetail }`. | `src/frontend/lib/domain/factory.ts:213-218` |
+| [`FactoryWaveRow`](#interface-FactoryWaveRow) | type | ×4 | ×9 | A wave as one line of a listing, part `waveRows` of `waves.list`. | `src/frontend/lib/domain/factory.ts:203` |
 | [`TASK_STATE_LABELS`](#interface-TASK_STATE_LABELS) | constant | ×4 | ×5 |  | `src/frontend/lib/domain/factory.ts:89-100` |
-| [`waveStageLabel`](#interface-waveStageLabel) | function | ×4 | ×4 | A wave's stage as the board and a Pi tab show it: interrupted over the stage, a blocked wave's reason after it. | `src/frontend/lib/domain/factory.ts:247-250` |
-| [`FactoryPlan`](#interface-FactoryPlan) | type | ×3 | ×5 | `plans.get {plan: &lt;store>}`. | `src/frontend/lib/domain/factory.ts:223` |
-| [`FactoryReleaseStatus`](#interface-FactoryReleaseStatus) | type | ×3 | ×5 | `release.status`: the release the factory runs against its master, what runs, the last promotion. | `src/frontend/lib/domain/factory.ts:35` |
-| [`FactoryWaveListParts`](#interface-FactoryWaveListParts) | type | ×3 | ×7 | `waves.list` read with `parts`: only the parts asked for are there. | `src/frontend/lib/domain/factory.ts:209` |
-| [`FactoryWaveRow`](#interface-FactoryWaveRow) | type | ×3 | ×7 | A wave as one line of a listing, part `waveRows` of `waves.list`. | `src/frontend/lib/domain/factory.ts:207` |
+| [`waveStageLabel`](#interface-waveStageLabel) | function | ×4 | ×4 | A wave's stage as the board and a Pi tab show it: interrupted over the stage, a blocked wave's reason after it. | `src/frontend/lib/domain/factory.ts:245-248` |
+| [`FactoryPlan`](#interface-FactoryPlan) | type | ×3 | ×5 | `plans.get {plan: &lt;store>}`. | `src/frontend/lib/domain/factory.ts:221` |
+| [`FactoryTaskDetail`](#interface-FactoryTaskDetail) | type | ×3 | ×5 | `tasks.get`: the whole task, also a row of it. | `src/frontend/lib/domain/factory.ts:118` |
 | [`compactStateLabel`](#interface-compactStateLabel) | function | ×3 | ×4 | A task state's words in lower case for compact views; text that names no task state stays as it is. | `src/frontend/lib/domain/factory.ts:105-107` |
-| [`FactoryListedTask`](#interface-FactoryListedTask) | type | ×2 | ×10 | The part of a `tasks.list` task the Plans tab reads, all `parseFactoryAnswer("tasks.list")` checks, so an older factory… | `src/frontend/lib/domain/factory.ts:118-122` |
-| [`FactoryPreview`](#interface-FactoryPreview) | type | ×2 | ×4 |  | `src/frontend/lib/domain/factory.ts:151` |
+| [`FactoryPreview`](#interface-FactoryPreview) | type | ×2 | ×4 |  | `src/frontend/lib/domain/factory.ts:147` |
 | [`FactoryPromotion`](#interface-FactoryPromotion) | type | ×2 | ×2 | A promotion of the factory's release to its master's head (`release.promote`, `ReleaseStatus.lastPromotion`). | `src/frontend/lib/domain/factory.ts:33` |
-| [`FactoryRoundTrigger`](#interface-FactoryRoundTrigger) | type | ×2 | ×2 | What opened a round; `hooks` only in rounds an older factory stored. | `src/frontend/lib/domain/factory.ts:154` |
+| [`FactoryReleaseStatus`](#interface-FactoryReleaseStatus) | type | ×2 | ×4 | `release.status`: the release the factory runs against its master, what runs, the last promotion. | `src/frontend/lib/domain/factory.ts:35` |
+| [`FactoryRoundTrigger`](#interface-FactoryRoundTrigger) | type | ×2 | ×2 | What opened a round; `hooks` only in rounds an older factory stored. | `src/frontend/lib/domain/factory.ts:150` |
 | [`FactoryTier`](#interface-FactoryTier) | type | ×2 | ×2 |  | `src/frontend/lib/domain/factory.ts:51` |
-| [`FactoryTimelineData`](#interface-FactoryTimelineData) | type | ×2 | ×5 | `data` of each timeline entry kind, with the values only an older factory stored. | `src/frontend/lib/domain/factory.ts:161-165` |
-| [`FactoryWaveDetail`](#interface-FactoryWaveDetail) | interface | ×2 | ×2 | `waves.get` answers `{ wave: FactoryWaveDetail }`. | `src/frontend/lib/domain/factory.ts:215-220` |
-| [`FactoryWaveList`](#interface-FactoryWaveList) | type | ×2 | ×2 | `waves.list`; `brainstorm` is null outside a factory session. | `src/frontend/lib/domain/factory.ts:205` |
+| [`FactoryTimelineData`](#interface-FactoryTimelineData) | type | ×2 | ×5 | `data` of each timeline entry kind, with the values only an older factory stored. | `src/frontend/lib/domain/factory.ts:157-161` |
+| [`FactoryWave`](#interface-FactoryWave) | type | ×2 | ×2 | A wave as every client sees it: tasks on one branch, reviewed and merged as a whole. | `src/frontend/lib/domain/factory.ts:183` |
+| [`FactoryWaveList`](#interface-FactoryWaveList) | type | ×2 | ×2 | `waves.list`; `brainstorm` is null outside a factory session. | `src/frontend/lib/domain/factory.ts:201` |
+| [`FactoryWaveListParts`](#interface-FactoryWaveListParts) | type | ×2 | ×6 | `waves.list` read with `parts`: only the parts asked for are there. | `src/frontend/lib/domain/factory.ts:207` |
 | [`FACTORY_REPO`](#interface-FACTORY_REPO) | constant | ×1 | ×2 | The factory's own repository: `release.status` and `release.promote` compare and promote its master. | `src/frontend/lib/domain/factory.ts:30` |
 | [`FACTORY_TIERS`](#interface-FACTORY_TIERS) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:55` |
 | [`FactoryActionName`](../factory-answers/action-names.ts.md#interface-FactoryActionName) | re-export | ×1 | ×2 | from src/frontend/lib/factory-answers/action-names.ts | `src/frontend/lib/domain/factory.ts:24` |
 | [`FactoryConfig`](#interface-FactoryConfig) | interface | ×1 | ×2 | `config.get`: the repo's `factory.yaml`, or a draft of one with the files it was drawn from. | `src/frontend/lib/domain/factory.ts:77-82` |
 | [`FactoryModelList`](#interface-FactoryModelList) | interface | ×1 | ×2 | `models.get` and `models.set`: the user's factory models (`provider/model` ids), the only ones a task may use. | `src/frontend/lib/domain/factory.ts:44-46` |
-| [`FactoryOrchestrator`](#interface-FactoryOrchestrator) | type | ×1 | ×1 | A wave's orchestrator; `wave` (its wave's id) is its key. | `src/frontend/lib/domain/factory.ts:201` |
-| [`FactoryPlanSpecification`](#interface-FactoryPlanSpecification) | type | ×1 | ×1 | A specification of a plan with what it cost (dollars) and its waves' tags, oldest first. | `src/frontend/lib/domain/factory.ts:225` |
-| [`FactoryPlanWave`](#interface-FactoryPlanWave) | type | ×1 | ×3 | A declared wave of a plan; `cost` in dollars. | `src/frontend/lib/domain/factory.ts:227` |
+| [`FactoryOrchestrator`](#interface-FactoryOrchestrator) | type | ×1 | ×1 | A wave's orchestrator; `wave` (its wave's id) is its key. | `src/frontend/lib/domain/factory.ts:197` |
+| [`FactoryPlanSpecification`](#interface-FactoryPlanSpecification) | type | ×1 | ×1 | A specification of a plan with what it cost (dollars) and its waves' tags, oldest first. | `src/frontend/lib/domain/factory.ts:223` |
+| [`FactoryPlanWave`](#interface-FactoryPlanWave) | type | ×1 | ×3 | A declared wave of a plan; `cost` in dollars. | `src/frontend/lib/domain/factory.ts:225` |
 | [`FactoryRepoAdd`](#interface-FactoryRepoAdd) | interface | ×1 | ×1 | `repos.add`: the repo it registered (the primary checkout of the path given) and every registered one. | `src/frontend/lib/domain/factory.ts:38-41` |
 | [`FactoryRepoSettings`](#interface-FactoryRepoSettings) | interface | ×1 | ×6 | `settings.get`; `source` is the commit the settings are read from, null when the default branch has no `factory.yaml`. | `src/frontend/lib/domain/factory.ts:69-74` |
 | [`FactoryResolvedSettings`](#interface-FactoryResolvedSettings) | type | ×1 | ×2 | A repo's settings over the defaults, with `preview`, which only gigachad reads. | `src/frontend/lib/domain/factory.ts:64` |
 | [`FactoryRoles`](#interface-FactoryRoles) | type | ×1 | ×2 | The tier each role runs on; `coder`: the tiers a task's model may name, the last one its default. | `src/frontend/lib/domain/factory.ts:61` |
 | [`FactoryShownState`](#interface-FactoryShownState) | type | ×1 | ×6 | A task's state as shown: one of the factory's, or `starting` (none yet), `interrupted` or `unknown`. | `src/frontend/lib/domain/factory.ts:87` |
 | [`FactoryTaskAction`](#interface-FactoryTaskAction) | type | ×1 | ×1 | The task actions the core would accept for a task now, as `FactoryTask.actions` lists them. | `src/frontend/lib/domain/factory.ts:27` |
-| [`FactoryTaskCommand`](#interface-FactoryTaskCommand) | type | ×1 | ×3 | Transitions the core takes with the task id alone (`tasks.&lt;command>`). | `src/frontend/lib/domain/factory.ts:143` |
-| [`FactoryTaskDetail`](#interface-FactoryTaskDetail) | type | ×1 | ×1 | `tasks.get`: the task with what a listed one lacks. | `src/frontend/lib/domain/factory.ts:115` |
-| [`FactoryTaskList`](#interface-FactoryTaskList) | interface | ×1 | ×3 | `tasks.list`. | `src/frontend/lib/domain/factory.ts:125-127` |
-| [`FactoryTaskOverrides`](#interface-FactoryTaskOverrides) | type | ×1 | ×2 | Settings over the repo's stored ones for one new task. | `src/frontend/lib/domain/factory.ts:130` |
-| [`FactoryTaskRemoval`](#interface-FactoryTaskRemoval) | interface | ×1 | ×1 | `tasks.remove`: the removed id and, under `force`, what work it dropped. | `src/frontend/lib/domain/factory.ts:146-149` |
-| [`FactoryTaskStart`](#interface-FactoryTaskStart) | interface | ×1 | ×3 | The params of `tasks.start`. | `src/frontend/lib/domain/factory.ts:133-140` |
+| [`FactoryTaskCommand`](#interface-FactoryTaskCommand) | type | ×1 | ×3 | Transitions the core takes with the task id alone (`tasks.&lt;command>`). | `src/frontend/lib/domain/factory.ts:139` |
+| [`FactoryTaskList`](#interface-FactoryTaskList) | interface | ×1 | ×3 | `tasks.list`. | `src/frontend/lib/domain/factory.ts:121-123` |
+| [`FactoryTaskOverrides`](#interface-FactoryTaskOverrides) | type | ×1 | ×2 | Settings over the repo's stored ones for one new task. | `src/frontend/lib/domain/factory.ts:126` |
+| [`FactoryTaskRemoval`](#interface-FactoryTaskRemoval) | interface | ×1 | ×1 | `tasks.remove`: the removed id and, under `force`, what work it dropped. | `src/frontend/lib/domain/factory.ts:142-145` |
+| [`FactoryTaskStart`](#interface-FactoryTaskStart) | interface | ×1 | ×3 | The params of `tasks.start`. | `src/frontend/lib/domain/factory.ts:129-136` |
 | [`FactoryTaskState`](#interface-FactoryTaskState) | type | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:84` |
 | [`FactoryTierModels`](#interface-FactoryTierModels) | type | ×1 | ×2 | The model (`provider/model`) of each tier. | `src/frontend/lib/domain/factory.ts:58` |
-| [`FactoryTimeline`](#interface-FactoryTimeline) | interface | ×1 | ×1 | `tasks.timeline`: the entries after `since`, `next` the cursor for the following read. | `src/frontend/lib/domain/factory.ts:175-178` |
-| [`FactoryVersioned`](#interface-FactoryVersioned) | type | ×1 | ×1 | An answer as this frontend reads it: without `version` it counts as 1 (contract answer-version), e.g. a copy stored… | `src/frontend/lib/domain/factory.ts:203` |
-| [`FactoryWaveMessage`](#interface-FactoryWaveMessage) | interface | ×1 | ×1 | `waves.message {id: &lt;wave id>, text}`: `question` is the orchestrator's open question it answers, null when none was… | `src/frontend/lib/domain/factory.ts:230-233` |
-| [`FactoryWaveReview`](#interface-FactoryWaveReview) | type | ×1 | ×3 | One review of a wave's whole diff; its model is `agent.model`. | `src/frontend/lib/domain/factory.ts:185` |
-| [`FactoryWaveStage`](#interface-FactoryWaveStage) | type | ×1 | ×1 | Where a wave is: a rejected wave is `blocked` with reason `rejected`. | `src/frontend/lib/domain/factory.ts:181` |
-| [`FactoryWaveTask`](#interface-FactoryWaveTask) | type | ×1 | ×1 | One declared task of a wave and, once started, its task (`taskId`) and state (`pending` before the start). | `src/frontend/lib/domain/factory.ts:183` |
-| [`MaybeKnown`](#interface-MaybeKnown) | type | ×1 | ×1 | A cost, time or token count as the factory answers it: null or absent while unknown. | `src/frontend/lib/domain/factory.ts:256` |
-| [`formatKnown`](#interface-formatKnown) | function | ×1 | ×1 | `format(value)`, or `UNKNOWN_MARK` for an unknown value. | `src/frontend/lib/domain/factory.ts:259-261` |
-| [`FactoryGatePhase`](#interface-FactoryGatePhase) | type | ×0 | ×0 | What a gate step ran for; `hooks` only from an older factory. | `src/frontend/lib/domain/factory.ts:156` |
-| [`FactoryReviewStatus`](#interface-FactoryReviewStatus) | type | ×0 | ×0 | How a review ended; `timeout` only from an older factory. | `src/frontend/lib/domain/factory.ts:158` |
+| [`FactoryTimeline`](#interface-FactoryTimeline) | interface | ×1 | ×1 | `tasks.timeline`: the entries after `since`, `next` the cursor for the following read. | `src/frontend/lib/domain/factory.ts:171-174` |
+| [`FactoryVersioned`](#interface-FactoryVersioned) | type | ×1 | ×1 | An answer as this frontend reads it: without `version` it counts as 1 (contract answer-version), e.g. a copy stored… | `src/frontend/lib/domain/factory.ts:199` |
+| [`FactoryWaveMessage`](#interface-FactoryWaveMessage) | interface | ×1 | ×1 | `waves.message {id: &lt;wave id>, text}`: `question` is the orchestrator's open question it answers, null when none was… | `src/frontend/lib/domain/factory.ts:228-231` |
+| [`FactoryWaveReview`](#interface-FactoryWaveReview) | type | ×1 | ×3 | One review of a wave's whole diff; its model is `agent.model`. | `src/frontend/lib/domain/factory.ts:181` |
+| [`FactoryWaveStage`](#interface-FactoryWaveStage) | type | ×1 | ×1 | Where a wave is: a rejected wave is `blocked` with reason `rejected`. | `src/frontend/lib/domain/factory.ts:177` |
+| [`FactoryWaveTask`](#interface-FactoryWaveTask) | type | ×1 | ×1 | One declared task of a wave and, once started, its task (`taskId`) and state (`pending` before the start). | `src/frontend/lib/domain/factory.ts:179` |
+| [`MaybeKnown`](#interface-MaybeKnown) | type | ×1 | ×1 | A cost, time or token count as the factory answers it: null or absent while unknown. | `src/frontend/lib/domain/factory.ts:254` |
+| [`formatKnown`](#interface-formatKnown) | function | ×1 | ×1 | `format(value)`, or `UNKNOWN_MARK` for an unknown value. | `src/frontend/lib/domain/factory.ts:257-259` |
+| [`FactoryGatePhase`](#interface-FactoryGatePhase) | type | ×0 | ×0 | What a gate step ran for; `hooks` only from an older factory. | `src/frontend/lib/domain/factory.ts:152` |
+| [`FactoryReviewStatus`](#interface-FactoryReviewStatus) | type | ×0 | ×0 | How a review ended; `timeout` only from an older factory. | `src/frontend/lib/domain/factory.ts:154` |
 | [`FactorySettings`](#interface-FactorySettings) | type | ×0 | ×0 | The settings a task runs with; each launch's model is recorded on its agent, not here. | `src/frontend/lib/domain/factory.ts:49` |
 | [`FactoryStoredSettings`](#interface-FactoryStoredSettings) | type | ×0 | ×0 | What a repo's settings file holds: only the keys set. | `src/frontend/lib/domain/factory.ts:66` |
-| [`FactoryTimelineKind`](#interface-FactoryTimelineKind) | type | ×0 | ×0 |  | `src/frontend/lib/domain/factory.ts:167` |
-| [`FactoryTree`](#interface-FactoryTree) | type | ×0 | ×0 | The factory tree, grouped by the factory. | `src/frontend/lib/domain/factory.ts:196` |
-| [`FactoryWaveTaskReview`](#interface-FactoryWaveTaskReview) | type | ×0 | ×0 | A review of one task of a wave. | `src/frontend/lib/domain/factory.ts:212` |
-| [`UNKNOWN_MARK`](#interface-UNKNOWN_MARK) | constant | ×0 | ×0 | What a view shows for a number the factory does not know: never 0. | `src/frontend/lib/domain/factory.ts:253` |
+| [`FactoryTimelineKind`](#interface-FactoryTimelineKind) | type | ×0 | ×0 |  | `src/frontend/lib/domain/factory.ts:163` |
+| [`FactoryTree`](#interface-FactoryTree) | type | ×0 | ×0 | The factory tree, grouped by the factory. | `src/frontend/lib/domain/factory.ts:192` |
+| [`FactoryWaveTaskReview`](#interface-FactoryWaveTaskReview) | type | ×0 | ×0 | A review of one task of a wave. | `src/frontend/lib/domain/factory.ts:210` |
+| [`UNKNOWN_MARK`](#interface-UNKNOWN_MARK) | constant | ×0 | ×0 | What a view shows for a number the factory does not know: never 0. | `src/frontend/lib/domain/factory.ts:251` |
 
 <a id="interface-formatCost"></a>
 
-**`formatCost`** · `src/frontend/lib/domain/factory.ts:266-268` · function · ×16 files · ×25 uses
+**`formatCost`** · `src/frontend/lib/domain/factory.ts:264-266` · function · ×16 files · ×25 uses
 
 ```ts
 export function formatCost(dollars: MaybeKnown): string
@@ -174,19 +172,9 @@ export function formatCost(dollars: MaybeKnown): string
 
 `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two.
 
-<a id="interface-FactoryTask"></a>
-
-**`FactoryTask`** · `src/frontend/lib/domain/factory.ts:113` · type · ×14 files · ×39 uses
-
-```ts
-export type FactoryTask
-```
-
-A task as `tasks.list` answers it; `tasks.get` answers a `FactoryTaskDetail`.
-
 <a id="interface-formatDuration"></a>
 
-**`formatDuration`** · `src/frontend/lib/domain/factory.ts:279-286` · function · ×14 files · ×29 uses
+**`formatDuration`** · `src/frontend/lib/domain/factory.ts:277-284` · function · ×14 files · ×29 uses
 
 ```ts
 export function formatDuration(ms: MaybeKnown): string
@@ -194,19 +182,20 @@ export function formatDuration(ms: MaybeKnown): string
 
 `42s`, `12m 34s`, `1h 5m`.
 
-<a id="interface-FactoryWave"></a>
+<a id="interface-FactoryTask"></a>
 
-**`FactoryWave`** · `src/frontend/lib/domain/factory.ts:187` · type · ×7 files · ×13 uses
+**`FactoryTask`** · `src/frontend/lib/domain/factory.ts:116` · type · ×12 files · ×39 uses
 
 ```ts
-export type FactoryWave
+export type FactoryTask
 ```
 
-A wave as every client sees it: tasks on one branch, reviewed and merged as a whole.
+A task as a list shows it: a row of `tasks.list`, all its parser checks. The whole tasks an older factory lists are rows too.
+What it lacks (branch, session, last message) is in `FactoryTaskDetail`.
 
 <a id="interface-formatTokens"></a>
 
-**`formatTokens`** · `src/frontend/lib/domain/factory.ts:271-276` · function · ×7 files · ×15 uses
+**`formatTokens`** · `src/frontend/lib/domain/factory.ts:269-274` · function · ×7 files · ×15 uses
 
 ```ts
 export function formatTokens(count: MaybeKnown): string
@@ -214,9 +203,19 @@ export function formatTokens(count: MaybeKnown): string
 
 `950`, `48.2k`, `3.1M`.
 
+<a id="interface-FactoryBoardWave"></a>
+
+**`FactoryBoardWave`** · `src/frontend/lib/domain/factory.ts:205` · type · ×5 files · ×16 uses
+
+```ts
+export type FactoryBoardWave
+```
+
+A row of the board's waves, with the fields the row of an older factory lacks.
+
 <a id="interface-FactoryAgentRow"></a>
 
-**`FactoryAgentRow`** · `src/frontend/lib/domain/factory.ts:199` · type · ×4 files · ×6 uses
+**`FactoryAgentRow`** · `src/frontend/lib/domain/factory.ts:195` · type · ×4 files · ×6 uses
 
 ```ts
 export type FactoryAgentRow
@@ -226,7 +225,7 @@ One agent of the agents table; its tier is its launch's (`agent`), null before o
 
 <a id="interface-FactoryTimelineEntry"></a>
 
-**`FactoryTimelineEntry`** · `src/frontend/lib/domain/factory.ts:170-172` · type · ×4 files · ×9 uses
+**`FactoryTimelineEntry`** · `src/frontend/lib/domain/factory.ts:166-168` · type · ×4 files · ×8 uses
 
 ```ts
 export type FactoryTimelineEntry
@@ -244,6 +243,26 @@ export type FactoryUsage
 
 Tokens and dollars (rounded to cents) of model calls; `input` is uncached input tokens.
 
+<a id="interface-FactoryWaveDetail"></a>
+
+**`FactoryWaveDetail`** · `src/frontend/lib/domain/factory.ts:213-218` · interface · ×4 files · ×6 uses
+
+```ts
+export interface FactoryWaveDetail extends Omit<FactoryWave, "tasks">
+```
+
+`waves.get` answers `{ wave: FactoryWaveDetail }`.
+
+<a id="interface-FactoryWaveRow"></a>
+
+**`FactoryWaveRow`** · `src/frontend/lib/domain/factory.ts:203` · type · ×4 files · ×9 uses
+
+```ts
+export type FactoryWaveRow
+```
+
+A wave as one line of a listing, part `waveRows` of `waves.list`.
+
 <a id="interface-TASK_STATE_LABELS"></a>
 
 **`TASK_STATE_LABELS`** · `src/frontend/lib/domain/factory.ts:89-100` · constant · ×4 files · ×5 uses
@@ -254,7 +273,7 @@ export const TASK_STATE_LABELS: Record<FactoryShownState, string>
 
 <a id="interface-waveStageLabel"></a>
 
-**`waveStageLabel`** · `src/frontend/lib/domain/factory.ts:247-250` · function · ×4 files · ×4 uses
+**`waveStageLabel`** · `src/frontend/lib/domain/factory.ts:245-248` · function · ×4 files · ×4 uses
 
 ```ts
 export function waveStageLabel(wave: Pick<FactoryWave, "stage" | "reason" | "interrupted">): string
@@ -264,7 +283,7 @@ A wave's stage as the board and a Pi tab show it: interrupted over the stage, a 
 
 <a id="interface-FactoryPlan"></a>
 
-**`FactoryPlan`** · `src/frontend/lib/domain/factory.ts:223` · type · ×3 files · ×5 uses
+**`FactoryPlan`** · `src/frontend/lib/domain/factory.ts:221` · type · ×3 files · ×5 uses
 
 ```ts
 export type FactoryPlan
@@ -272,35 +291,15 @@ export type FactoryPlan
 
 `plans.get {plan: <store>}`.
 
-<a id="interface-FactoryReleaseStatus"></a>
+<a id="interface-FactoryTaskDetail"></a>
 
-**`FactoryReleaseStatus`** · `src/frontend/lib/domain/factory.ts:35` · type · ×3 files · ×5 uses
-
-```ts
-export type FactoryReleaseStatus
-```
-
-`release.status`: the release the factory runs against its master, what runs, the last promotion.
-
-<a id="interface-FactoryWaveListParts"></a>
-
-**`FactoryWaveListParts`** · `src/frontend/lib/domain/factory.ts:209` · type · ×3 files · ×7 uses
+**`FactoryTaskDetail`** · `src/frontend/lib/domain/factory.ts:118` · type · ×3 files · ×5 uses
 
 ```ts
-export type FactoryWaveListParts
+export type FactoryTaskDetail
 ```
 
-`waves.list` read with `parts`: only the parts asked for are there.
-
-<a id="interface-FactoryWaveRow"></a>
-
-**`FactoryWaveRow`** · `src/frontend/lib/domain/factory.ts:207` · type · ×3 files · ×7 uses
-
-```ts
-export type FactoryWaveRow
-```
-
-A wave as one line of a listing, part `waveRows` of `waves.list`.
+`tasks.get`: the whole task, also a row of it.
 
 <a id="interface-compactStateLabel"></a>
 
@@ -312,19 +311,9 @@ export function compactStateLabel(state: string): string
 
 A task state's words in lower case for compact views; text that names no task state stays as it is.
 
-<a id="interface-FactoryListedTask"></a>
-
-**`FactoryListedTask`** · `src/frontend/lib/domain/factory.ts:118-122` · type · ×2 files · ×10 uses
-
-```ts
-export type FactoryListedTask
-```
-
-The part of a `tasks.list` task the Plans tab reads, all `parseFactoryAnswer("tasks.list")` checks, so an older factory passes.
-
 <a id="interface-FactoryPreview"></a>
 
-**`FactoryPreview`** · `src/frontend/lib/domain/factory.ts:151` · type · ×2 files · ×4 uses
+**`FactoryPreview`** · `src/frontend/lib/domain/factory.ts:147` · type · ×2 files · ×4 uses
 
 ```ts
 export type FactoryPreview
@@ -340,9 +329,19 @@ export type FactoryPromotion
 
 A promotion of the factory's release to its master's head (`release.promote`, `ReleaseStatus.lastPromotion`).
 
+<a id="interface-FactoryReleaseStatus"></a>
+
+**`FactoryReleaseStatus`** · `src/frontend/lib/domain/factory.ts:35` · type · ×2 files · ×4 uses
+
+```ts
+export type FactoryReleaseStatus
+```
+
+`release.status`: the release the factory runs against its master, what runs, the last promotion.
+
 <a id="interface-FactoryRoundTrigger"></a>
 
-**`FactoryRoundTrigger`** · `src/frontend/lib/domain/factory.ts:154` · type · ×2 files · ×2 uses
+**`FactoryRoundTrigger`** · `src/frontend/lib/domain/factory.ts:150` · type · ×2 files · ×2 uses
 
 ```ts
 export type FactoryRoundTrigger
@@ -360,7 +359,7 @@ export type FactoryTier
 
 <a id="interface-FactoryTimelineData"></a>
 
-**`FactoryTimelineData`** · `src/frontend/lib/domain/factory.ts:161-165` · type · ×2 files · ×5 uses
+**`FactoryTimelineData`** · `src/frontend/lib/domain/factory.ts:157-161` · type · ×2 files · ×5 uses
 
 ```ts
 export type FactoryTimelineData
@@ -368,25 +367,35 @@ export type FactoryTimelineData
 
 `data` of each timeline entry kind, with the values only an older factory stored.
 
-<a id="interface-FactoryWaveDetail"></a>
+<a id="interface-FactoryWave"></a>
 
-**`FactoryWaveDetail`** · `src/frontend/lib/domain/factory.ts:215-220` · interface · ×2 files · ×2 uses
+**`FactoryWave`** · `src/frontend/lib/domain/factory.ts:183` · type · ×2 files · ×2 uses
 
 ```ts
-export interface FactoryWaveDetail extends Omit<FactoryWave, "tasks">
+export type FactoryWave
 ```
 
-`waves.get` answers `{ wave: FactoryWaveDetail }`.
+A wave as every client sees it: tasks on one branch, reviewed and merged as a whole.
 
 <a id="interface-FactoryWaveList"></a>
 
-**`FactoryWaveList`** · `src/frontend/lib/domain/factory.ts:205` · type · ×2 files · ×2 uses
+**`FactoryWaveList`** · `src/frontend/lib/domain/factory.ts:201` · type · ×2 files · ×2 uses
 
 ```ts
 export type FactoryWaveList
 ```
 
 `waves.list`; `brainstorm` is null outside a factory session.
+
+<a id="interface-FactoryWaveListParts"></a>
+
+**`FactoryWaveListParts`** · `src/frontend/lib/domain/factory.ts:207` · type · ×2 files · ×6 uses
+
+```ts
+export type FactoryWaveListParts
+```
+
+`waves.list` read with `parts`: only the parts asked for are there.
 
 <a id="interface-FACTORY_REPO"></a>
 
@@ -434,7 +443,7 @@ export interface FactoryModelList
 
 <a id="interface-FactoryOrchestrator"></a>
 
-**`FactoryOrchestrator`** · `src/frontend/lib/domain/factory.ts:201` · type · ×1 files · ×1 uses
+**`FactoryOrchestrator`** · `src/frontend/lib/domain/factory.ts:197` · type · ×1 files · ×1 uses
 
 ```ts
 export type FactoryOrchestrator
@@ -444,7 +453,7 @@ A wave's orchestrator; `wave` (its wave's id) is its key.
 
 <a id="interface-FactoryPlanSpecification"></a>
 
-**`FactoryPlanSpecification`** · `src/frontend/lib/domain/factory.ts:225` · type · ×1 files · ×1 uses
+**`FactoryPlanSpecification`** · `src/frontend/lib/domain/factory.ts:223` · type · ×1 files · ×1 uses
 
 ```ts
 export type FactoryPlanSpecification
@@ -454,7 +463,7 @@ A specification of a plan with what it cost (dollars) and its waves' tags, oldes
 
 <a id="interface-FactoryPlanWave"></a>
 
-**`FactoryPlanWave`** · `src/frontend/lib/domain/factory.ts:227` · type · ×1 files · ×3 uses
+**`FactoryPlanWave`** · `src/frontend/lib/domain/factory.ts:225` · type · ×1 files · ×3 uses
 
 ```ts
 export type FactoryPlanWave
@@ -524,7 +533,7 @@ The task actions the core would accept for a task now, as `FactoryTask.actions` 
 
 <a id="interface-FactoryTaskCommand"></a>
 
-**`FactoryTaskCommand`** · `src/frontend/lib/domain/factory.ts:143` · type · ×1 files · ×3 uses
+**`FactoryTaskCommand`** · `src/frontend/lib/domain/factory.ts:139` · type · ×1 files · ×3 uses
 
 ```ts
 export type FactoryTaskCommand
@@ -532,19 +541,9 @@ export type FactoryTaskCommand
 
 Transitions the core takes with the task id alone (`tasks.<command>`).
 
-<a id="interface-FactoryTaskDetail"></a>
-
-**`FactoryTaskDetail`** · `src/frontend/lib/domain/factory.ts:115` · type · ×1 files · ×1 uses
-
-```ts
-export type FactoryTaskDetail
-```
-
-`tasks.get`: the task with what a listed one lacks.
-
 <a id="interface-FactoryTaskList"></a>
 
-**`FactoryTaskList`** · `src/frontend/lib/domain/factory.ts:125-127` · interface · ×1 files · ×3 uses
+**`FactoryTaskList`** · `src/frontend/lib/domain/factory.ts:121-123` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface FactoryTaskList
@@ -554,7 +553,7 @@ export interface FactoryTaskList
 
 <a id="interface-FactoryTaskOverrides"></a>
 
-**`FactoryTaskOverrides`** · `src/frontend/lib/domain/factory.ts:130` · type · ×1 files · ×2 uses
+**`FactoryTaskOverrides`** · `src/frontend/lib/domain/factory.ts:126` · type · ×1 files · ×2 uses
 
 ```ts
 export type FactoryTaskOverrides
@@ -564,7 +563,7 @@ Settings over the repo's stored ones for one new task.
 
 <a id="interface-FactoryTaskRemoval"></a>
 
-**`FactoryTaskRemoval`** · `src/frontend/lib/domain/factory.ts:146-149` · interface · ×1 files · ×1 uses
+**`FactoryTaskRemoval`** · `src/frontend/lib/domain/factory.ts:142-145` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface FactoryTaskRemoval
@@ -574,7 +573,7 @@ export interface FactoryTaskRemoval
 
 <a id="interface-FactoryTaskStart"></a>
 
-**`FactoryTaskStart`** · `src/frontend/lib/domain/factory.ts:133-140` · interface · ×1 files · ×3 uses
+**`FactoryTaskStart`** · `src/frontend/lib/domain/factory.ts:129-136` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface FactoryTaskStart
@@ -602,7 +601,7 @@ The model (`provider/model`) of each tier.
 
 <a id="interface-FactoryTimeline"></a>
 
-**`FactoryTimeline`** · `src/frontend/lib/domain/factory.ts:175-178` · interface · ×1 files · ×1 uses
+**`FactoryTimeline`** · `src/frontend/lib/domain/factory.ts:171-174` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface FactoryTimeline
@@ -612,7 +611,7 @@ export interface FactoryTimeline
 
 <a id="interface-FactoryVersioned"></a>
 
-**`FactoryVersioned`** · `src/frontend/lib/domain/factory.ts:203` · type · ×1 files · ×1 uses
+**`FactoryVersioned`** · `src/frontend/lib/domain/factory.ts:199` · type · ×1 files · ×1 uses
 
 ```ts
 export type FactoryVersioned<Answer extends { version: number }>
@@ -622,7 +621,7 @@ An answer as this frontend reads it: without `version` it counts as 1 (contract 
 
 <a id="interface-FactoryWaveMessage"></a>
 
-**`FactoryWaveMessage`** · `src/frontend/lib/domain/factory.ts:230-233` · interface · ×1 files · ×1 uses
+**`FactoryWaveMessage`** · `src/frontend/lib/domain/factory.ts:228-231` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface FactoryWaveMessage
@@ -632,7 +631,7 @@ export interface FactoryWaveMessage
 
 <a id="interface-FactoryWaveReview"></a>
 
-**`FactoryWaveReview`** · `src/frontend/lib/domain/factory.ts:185` · type · ×1 files · ×3 uses
+**`FactoryWaveReview`** · `src/frontend/lib/domain/factory.ts:181` · type · ×1 files · ×3 uses
 
 ```ts
 export type FactoryWaveReview
@@ -642,7 +641,7 @@ One review of a wave's whole diff; its model is `agent.model`.
 
 <a id="interface-FactoryWaveStage"></a>
 
-**`FactoryWaveStage`** · `src/frontend/lib/domain/factory.ts:181` · type · ×1 files · ×1 uses
+**`FactoryWaveStage`** · `src/frontend/lib/domain/factory.ts:177` · type · ×1 files · ×1 uses
 
 ```ts
 export type FactoryWaveStage
@@ -652,7 +651,7 @@ Where a wave is: a rejected wave is `blocked` with reason `rejected`.
 
 <a id="interface-FactoryWaveTask"></a>
 
-**`FactoryWaveTask`** · `src/frontend/lib/domain/factory.ts:183` · type · ×1 files · ×1 uses
+**`FactoryWaveTask`** · `src/frontend/lib/domain/factory.ts:179` · type · ×1 files · ×1 uses
 
 ```ts
 export type FactoryWaveTask
@@ -662,7 +661,7 @@ One declared task of a wave and, once started, its task (`taskId`) and state (`p
 
 <a id="interface-MaybeKnown"></a>
 
-**`MaybeKnown`** · `src/frontend/lib/domain/factory.ts:256` · type · ×1 files · ×1 uses
+**`MaybeKnown`** · `src/frontend/lib/domain/factory.ts:254` · type · ×1 files · ×1 uses
 
 ```ts
 export type MaybeKnown
@@ -672,7 +671,7 @@ A cost, time or token count as the factory answers it: null or absent while unkn
 
 <a id="interface-formatKnown"></a>
 
-**`formatKnown`** · `src/frontend/lib/domain/factory.ts:259-261` · function · ×1 files · ×1 uses
+**`formatKnown`** · `src/frontend/lib/domain/factory.ts:257-259` · function · ×1 files · ×1 uses
 
 ```ts
 export function formatKnown(value: MaybeKnown, format: (known: number) => string): string
@@ -682,7 +681,7 @@ export function formatKnown(value: MaybeKnown, format: (known: number) => string
 
 <a id="interface-FactoryGatePhase"></a>
 
-**`FactoryGatePhase`** · `src/frontend/lib/domain/factory.ts:156` · type · ×0 files · ×0 uses
+**`FactoryGatePhase`** · `src/frontend/lib/domain/factory.ts:152` · type · ×0 files · ×0 uses
 
 ```ts
 export type FactoryGatePhase
@@ -692,7 +691,7 @@ What a gate step ran for; `hooks` only from an older factory.
 
 <a id="interface-FactoryReviewStatus"></a>
 
-**`FactoryReviewStatus`** · `src/frontend/lib/domain/factory.ts:158` · type · ×0 files · ×0 uses
+**`FactoryReviewStatus`** · `src/frontend/lib/domain/factory.ts:154` · type · ×0 files · ×0 uses
 
 ```ts
 export type FactoryReviewStatus
@@ -722,7 +721,7 @@ What a repo's settings file holds: only the keys set.
 
 <a id="interface-FactoryTimelineKind"></a>
 
-**`FactoryTimelineKind`** · `src/frontend/lib/domain/factory.ts:167` · type · ×0 files · ×0 uses
+**`FactoryTimelineKind`** · `src/frontend/lib/domain/factory.ts:163` · type · ×0 files · ×0 uses
 
 ```ts
 export type FactoryTimelineKind
@@ -730,7 +729,7 @@ export type FactoryTimelineKind
 
 <a id="interface-FactoryTree"></a>
 
-**`FactoryTree`** · `src/frontend/lib/domain/factory.ts:196` · type · ×0 files · ×0 uses
+**`FactoryTree`** · `src/frontend/lib/domain/factory.ts:192` · type · ×0 files · ×0 uses
 
 ```ts
 export type FactoryTree
@@ -744,7 +743,7 @@ The factory tree, grouped by the factory.
 
 <a id="interface-FactoryWaveTaskReview"></a>
 
-**`FactoryWaveTaskReview`** · `src/frontend/lib/domain/factory.ts:212` · type · ×0 files · ×0 uses
+**`FactoryWaveTaskReview`** · `src/frontend/lib/domain/factory.ts:210` · type · ×0 files · ×0 uses
 
 ```ts
 export type FactoryWaveTaskReview
@@ -754,7 +753,7 @@ A review of one task of a wave.
 
 <a id="interface-UNKNOWN_MARK"></a>
 
-**`UNKNOWN_MARK`** · `src/frontend/lib/domain/factory.ts:253` · constant · ×0 files · ×0 uses
+**`UNKNOWN_MARK`** · `src/frontend/lib/domain/factory.ts:251` · constant · ×0 files · ×0 uses
 
 ```ts
 export const UNKNOWN_MARK

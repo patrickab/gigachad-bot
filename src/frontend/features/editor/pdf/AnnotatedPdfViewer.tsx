@@ -22,6 +22,7 @@ import { emptyCanvasDoc } from "@/lib/domain/canvasDocument"
 import { DEFAULT_PEN_COLOR, inkOutlinePath, splitHighlights, strokePath, type StrokeData } from "@/lib/drawing"
 import { cn } from "@/lib/utils"
 import { PAGE_UNITS, annotatedFileName, pageAt, strokesByPage, toPagePoint, type PageBox } from "./pdfInk"
+import { interactionPainted } from "@/lib/perf"
 import "./pdfInk.css"
 
 const EMPTY_DOC = emptyCanvasDoc()
@@ -29,7 +30,7 @@ const EMPTY_DOC = emptyCanvasDoc()
 /** Ink a stylus writes with when no tool of the viewer's own is selected. */
 type HostPen = { color: string; width: number; highlight: boolean }
 
-type ViewerProps = Omit<ComponentProps<typeof PdfViewer>, "url" | "renderPageOverlay" | "onScrollerChange">
+type ViewerProps = Omit<ComponentProps<typeof PdfViewer>, "url" | "renderPageOverlay" | "onScrollerChange" | "onPageRendered">
 
 type PageOverlay = (page: number, pageWidth: number) => ReactNode
 
@@ -51,7 +52,8 @@ export function AnnotatedPdfViewer({ path, pen, clipToPages = false, ...viewerPr
   const canvasKey = useLoaded(path, openPdfAnnotations).value ?? null
   return (
     <>
-      <PdfViewer key={path} url={fileViewerRawUrl(path)} {...viewerProps} renderPageOverlay={renderPageOverlay} onScrollerChange={setScroller} />
+      <PdfViewer key={path} url={fileViewerRawUrl(path)} {...viewerProps} renderPageOverlay={renderPageOverlay} onScrollerChange={setScroller}
+        onPageRendered={() => interactionPainted("open_file", "shown", { key: path })} />
       {canvasKey && <PdfInk path={path} canvasKey={canvasKey} scroller={scroller} pen={pen} clipToPages={clipToPages} onPageOverlay={publishPageOverlay} />}
     </>
   )

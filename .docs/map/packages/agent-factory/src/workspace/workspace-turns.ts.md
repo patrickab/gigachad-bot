@@ -46,14 +46,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`workspaceOfRoot`](#interface-workspaceOfRoot) | function | ×2 | ×3 | The workspace whose worktree is `root`, also a landed one whose folder is not freed yet; undefined when it is none. A… | `packages/agent-factory/src/workspace/workspace-turns.ts:23-29` |
-| [`announceSession`](#interface-announceSession) | function | ×1 | ×2 | From now on the sessions working in the workspace announce their turns. | `packages/agent-factory/src/workspace/workspace-turns.ts:32-34` |
-| [`beginTurn`](#interface-beginTurn) | function | ×1 | ×1 | Marks `session`'s turn as running, once no sync runs; `refused` from the workspace's landing on until that failed. | `packages/agent-factory/src/workspace/workspace-turns.ts:37-44` |
-| [`endTurn`](#interface-endTurn) | function | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspace-turns.ts:46-48` |
+| [`workspaceOfRoot`](#interface-workspaceOfRoot) | function | ×1 | ×1 | The workspace whose worktree is `root`, also a landed one whose folder is not freed yet; undefined when it is none. A… | `packages/agent-factory/src/workspace/workspace-turns.ts:23-29` |
+| [`announceSession`](#interface-announceSession) | function | ×0 | ×0 | From now on the sessions working in the workspace announce their turns. | `packages/agent-factory/src/workspace/workspace-turns.ts:32-34` |
+| [`beginTurn`](#interface-beginTurn) | function | ×0 | ×0 | Marks `session`'s turn as running, once no sync runs; `refused` from the workspace's landing on until that failed. | `packages/agent-factory/src/workspace/workspace-turns.ts:37-44` |
+| [`endTurn`](#interface-endTurn) | function | ×0 | ×0 |  | `packages/agent-factory/src/workspace/workspace-turns.ts:46-48` |
 
 <a id="interface-workspaceOfRoot"></a>
 
-**`workspaceOfRoot`** · `packages/agent-factory/src/workspace/workspace-turns.ts:23-29` · function · ×2 files · ×3 uses
+**`workspaceOfRoot`** · `packages/agent-factory/src/workspace/workspace-turns.ts:23-29` · function · ×1 files · ×1 uses
 
 ```ts
 export async function workspaceOfRoot(root: string): Promise<WorkspaceRecord | undefined>
@@ -65,7 +65,7 @@ first, and among those the one the slot is pinned to.
 
 <a id="interface-announceSession"></a>
 
-**`announceSession`** · `packages/agent-factory/src/workspace/workspace-turns.ts:32-34` · function · ×1 files · ×2 uses
+**`announceSession`** · `packages/agent-factory/src/workspace/workspace-turns.ts:32-34` · function · ×0 files · ×0 uses
 
 ```ts
 export async function announceSession(record: WorkspaceRecord): Promise<void>
@@ -75,7 +75,7 @@ From now on the sessions working in the workspace announce their turns.
 
 <a id="interface-beginTurn"></a>
 
-**`beginTurn`** · `packages/agent-factory/src/workspace/workspace-turns.ts:37-44` · function · ×1 files · ×1 uses
+**`beginTurn`** · `packages/agent-factory/src/workspace/workspace-turns.ts:37-44` · function · ×0 files · ×0 uses
 
 ```ts
 export async function beginTurn(id: string, session: string): Promise<void>
@@ -85,7 +85,7 @@ Marks `session`'s turn as running, once no sync runs; `refused` from the workspa
 
 <a id="interface-endTurn"></a>
 
-**`endTurn`** · `packages/agent-factory/src/workspace/workspace-turns.ts:46-48` · function · ×1 files · ×1 uses
+**`endTurn`** · `packages/agent-factory/src/workspace/workspace-turns.ts:46-48` · function · ×0 files · ×0 uses
 
 ```ts
 export async function endTurn(id: string, session: string): Promise<void>

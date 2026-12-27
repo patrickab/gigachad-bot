@@ -1,20 +1,22 @@
 /**
  * A session's summary (`task-views.ts`): the handoff of the coder's report (`summarize`, contract coder-handoffs),
- * whether it leaves something open (contract handoff-open-points), and when a new process answers it from its stored copy (`sessionSummary`); since when a thread coder is silent (`taskLook`);
+ * whether it leaves something open (contract handoff-open-points), and when a new process answers it from its stored copy
+ * (`sessionSummary`), a thread session's by its activity marker; since when a thread coder is silent (`taskLook`);
  * which tasks the default listing holds (`currentTasks`); a thread coder's timeline (`taskTimeline`).
  */
-import { afterAll, expect, test } from "bun:test";
+import { afterAll, expect, setSystemTime, test } from "bun:test";
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { HarnessId, ModelId, SessionId } from "harness-bridge";
 import { fakePiPrompt, reply } from "../../../harness-bridge/test/support/fakePi.ts";
 import { recordSessionThread, sessionFile, sessionThread } from "../agents/agent-runs.ts";
-import { connectEngine } from "../base/engine.ts";
+import { threadActivityPath } from "../agents/thread-transcript.ts";
+import { closeEngine, connectEngine } from "../base/engine.ts";
 import { agentConfigPath } from "../base/settings.ts";
 import { fakePiEngine } from "../base/base-test-kit.ts";
 import { caseDir, fakeRecord, hangingThread, ID_1, ID_2, runnerHolding, stateEntry, TASK_ENTRY, useCoreFixture, writeSession } from "./core-test-kit.ts";
-import { currentTasks, summarize, taskLook, tasksIn, taskTimeline } from "./task-views.ts";
+import { currentTasks, sessionSummary, summarize, taskLook, tasksIn, taskTimeline } from "./task-views.ts";
 import type { TimelineEntry } from "../answers.ts";
 import { COMMIT_ASK_TYPE } from "./state.ts";
 import { taskLockPath, writeTask, type TaskRecord } from "./tasks.ts";
@@ -155,10 +157,12 @@ function sessionAt(id: string, changedAt: Date) {
 }
 
 /** The last message `sessionSummary` answers in a process of its own, which holds no summary in memory. */
-function lastMessageInNewProcess(session: { dir: string; id: string }): string {
+function lastMessageInNewProcess(session: { dir: string; id: string }, agentDir = join(scratch, "agent")): string {
   const script = `import { sessionSummary } from ${JSON.stringify(join(import.meta.dirname, "task-views.ts"))};
-    console.log((await sessionSummary(${JSON.stringify(session)})).lastMessage);`;
-  const { stdout, stderr, exitCode } = Bun.spawnSync([process.execPath, "-e", script], { env: { ...process.env, PI_CODING_AGENT_DIR: join(scratch, "agent") } });
+    import { closeEngine } from ${JSON.stringify(join(import.meta.dirname, "..", "base", "engine.ts"))};
+    console.log((await sessionSummary(${JSON.stringify(session)})).lastMessage);
+    await closeEngine();`;
+  const { stdout, stderr, exitCode } = Bun.spawnSync([process.execPath, "-e", script], { env: { ...process.env, PI_CODING_AGENT_DIR: agentDir } });
   if (exitCode !== 0) throw new Error(stderr.toString());
   return stdout.toString().trim();
 }
@@ -223,6 +227,142 @@ test("the default listing holds unfinished tasks of any age, a listed wave's, an
 });
 
 const ENGINE_TEST_TIMEOUT_MS = 60_000;
+const MINUTE_MS = 60_000;
+
+/** A new thread of `session` on the configured engine; answers a function that has it answer `text`, which marks nothing. */
+async function answeringThread(session: { dir: string; id: string }): Promise<(text: string) => Promise<void>> {
+  const engine = (await connectEngine(() => {}))!;
+  const agent = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
+  const thread = (await engine.createSession({ agent, harness: "pi-bare" as HarnessId, model: "fake/echo" as ModelId, workspace: caseDir })).id;
+  mkdirSync(session.dir, { recursive: true });
+  await recordSessionThread(session, thread);
+  return async (text) => {
+    await engine.awaitTurn(await engine.send(thread, { message: [{ type: "text", text: fakePiPrompt(reply(text)) }] }));
+  };
+}
+
+/** Writes the session's activity marker as of `at`. */
+function markActivity(sessionId: string, at: Date): void {
+  const path = threadActivityPath(sessionId);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, "");
+  utimesSync(path, at, at);
+}
+
+/** The last message this process answers and a new one does. */
+const answeredMessages = async (session: { dir: string; id: string }) => [(await sessionSummary(session)).lastMessage, lastMessageInNewProcess(session, join(caseDir, "agent"))];
+
+test(
+  "with a marker a thread session is read from the engine again only after its marker, file or threads changed or after 60 s; without one on every look",
+  async () => {
+    const pi = fakePiEngine(caseDir);
+    try {
+      writeFileSync(agentConfigPath(), pi.agentsYaml());
+      const scout = { dir: join(caseDir, "scout"), id: "scout-session" };
+      const record = fakeRecord(ID_1, caseDir);
+      const coderLog = writeSession(record, [TASK_ENTRY, stateEntry("running")]);
+      const coder = { dir: record.sessionDir, id: record.sessionId };
+      for (const session of [scout, coder]) {
+        const answer = await answeringThread(session);
+        await answer("before the marker");
+        expect(await answeredMessages(session)).toEqual(["before the marker", "before the marker"]);
+        await answer("read");
+        expect(await answeredMessages(session)).toEqual(["read", "read"]);
+
+        const now = Date.now();
+        markActivity(session.id, new Date(now));
+        expect(await answeredMessages(session)).toEqual(["read", "read"]);
+        await answer("unmarked");
+        expect(await answeredMessages(session)).toEqual(["read", "read"]);
+        markActivity(session.id, new Date(now + 1000));
+        expect(await answeredMessages(session)).toEqual(["unmarked", "unmarked"]);
+
+        await answer("of a killed runner");
+        setSystemTime(new Date(Date.now() + MINUTE_MS));
+        expect((await sessionSummary(session)).lastMessage).toBe("of a killed runner");
+        setSystemTime();
+
+        const answerInRetry = await answeringThread(session);
+        await answerInRetry("of the new thread");
+        expect(await answeredMessages(session)).toEqual(["of the new thread", "of the new thread"]);
+        await answerInRetry("after the log grew");
+        if (session !== coder) continue;
+        appendFileSync(coderLog, `${JSON.stringify(stateEntry("running"))}\n`);
+        expect(await answeredMessages(session)).toEqual(["after the log grew", "after the log grew"]);
+      }
+    } finally {
+      setSystemTime();
+      await closeEngine();
+      await pi.stop();
+    }
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
+
+test(
+  "a thread session read at rest is kept beyond 60 s unless its task still runs",
+  async () => {
+    const pi = fakePiEngine(caseDir);
+    try {
+      writeFileSync(agentConfigPath(), pi.agentsYaml());
+      const hourAgo = new Date(Date.now() - HOUR_MS);
+      const cases: { id: string; state: State | null; answered: string }[] = [
+        { id: ID_1, state: null, answered: "old" },
+        { id: ID_2, state: "blocked", answered: "old" },
+        { id: crypto.randomUUID(), state: "running", answered: "new" },
+      ];
+      for (const { id, state, answered } of cases) {
+        const record = fakeRecord(id, caseDir);
+        const session = { dir: record.sessionDir, id: record.sessionId };
+        if (state !== null) utimesSync(writeSession(record, [TASK_ENTRY, stateEntry(state)]), hourAgo, hourAgo);
+        const answer = await answeringThread(session);
+        await answer("old");
+        markActivity(session.id, hourAgo);
+        await sessionSummary(session);
+        await answer("new");
+        setSystemTime(new Date(Date.now() + 2 * MINUTE_MS));
+        expect([state, (await sessionSummary(session)).lastMessage]).toEqual([state, answered]);
+        setSystemTime();
+      }
+    } finally {
+      setSystemTime();
+      await closeEngine();
+      await pi.stop();
+    }
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
+
+test(
+  "a thread session read while the engine is unreachable is read again, a finished task's too",
+  async () => {
+    const pi = fakePiEngine(caseDir);
+    const unreachableStateDir = join(caseDir, "not-a-state-dir");
+    writeFileSync(unreachableStateDir, "");
+    try {
+      for (const [id, state] of [[ID_1, "running"], [ID_2, "done"]] as const) {
+        writeFileSync(agentConfigPath(), pi.agentsYaml());
+        const record = fakeRecord(id, caseDir);
+        writeSession(record, [TASK_ENTRY, stateEntry(state)]);
+        const session = { dir: record.sessionDir, id: record.sessionId };
+        await (await answeringThread(session))("of the thread");
+        markActivity(session.id, new Date());
+
+        await closeEngine();
+        writeFileSync(agentConfigPath(), Bun.YAML.stringify({ engine: { stateDir: unreachableStateDir } }));
+        expect(await answeredMessages(session)).toEqual([null, "null"]);
+
+        await closeEngine();
+        writeFileSync(agentConfigPath(), pi.agentsYaml());
+        expect(await answeredMessages(session)).toEqual(["of the thread", "of the thread"]);
+      }
+    } finally {
+      await closeEngine();
+      await pi.stop();
+    }
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
 
 /**
  * A thread coder's timeline, read on while its conversation grows: each entry once, the factory's own messages left out

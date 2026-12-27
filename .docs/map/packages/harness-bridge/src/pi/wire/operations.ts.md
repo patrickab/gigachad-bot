@@ -12,6 +12,7 @@ The operations a Pi service answers, declared once for both sides: per operation
 
 ## Imported by
 
+- [`packages/agent-factory/scripts/measure-looks.ts`](../../../../agent-factory/scripts/measure-looks.ts.md)
 - [`packages/harness-bridge/src/pi/client.ts`](../client.ts.md)
 - [`packages/harness-bridge/src/pi/engine.ts`](../engine.ts.md)
 - [`packages/harness-bridge/src/pi/index.ts`](../index.ts.md)
@@ -37,6 +38,7 @@ The operations a Pi service answers, declared once for both sides: per operation
 - [`packages/harness-bridge/src/pi/service/resourceUsage.ts`](../service/resourceUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/runUsage.ts`](../service/runUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/search.ts`](../service/search.ts.md)
+- [`packages/harness-bridge/src/pi/service/server.ts`](../service/server.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionDeletion.ts`](../service/sessionDeletion.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](../service/sessionMethods.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](../service/sessions.ts.md)
@@ -52,12 +54,16 @@ The operations a Pi service answers, declared once for both sides: per operation
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`OPERATIONS`](#interface-OPERATIONS) | constant | ×27 | ×27 | The built-in operation groups. | `packages/harness-bridge/src/pi/wire/operations.ts:282-309` |
+| [`SESSION_METHODS`](#interface-SESSION_METHODS) | constant | ×4 | ×14 | What the sessions themselves answer, in no operation group. | `packages/harness-bridge/src/pi/wire/operations.ts:81-89` |
+| [`STEP_HOOK_METHODS`](#interface-STEP_HOOK_METHODS) | constant | ×4 | ×9 | What `runHooks.ts` calls for `afterStep`; `nextStep` answers `null` when no step came within the long poll. | `packages/harness-bridge/src/pi/wire/operations.ts:259-264` |
 | [`TURN_LEFT_WITHOUT_END`](#interface-TURN_LEFT_WITHOUT_END) | constant | ×4 | ×3 | The result of a turn without an end that no process runs any more. | `packages/harness-bridge/src/pi/wire/operations.ts:323-327` |
 | [`ToolGate`](#interface-ToolGate) | type | ×4 | ×6 | What a session with a `beforeTool` hook is created with. | `packages/harness-bridge/src/pi/wire/operations.ts:63` |
+| [`BTW_METHODS`](#interface-BTW_METHODS) | constant | ×3 | ×3 |  | `packages/harness-bridge/src/pi/wire/operations.ts:238-240` |
+| [`MODEL_REQUEST_METHODS`](#interface-MODEL_REQUEST_METHODS) | constant | ×3 | ×3 |  | `packages/harness-bridge/src/pi/wire/operations.ts:266-268` |
 | [`NextAskInput`](#interface-NextAskInput) | type | ×3 | ×5 | `deciding`: the request ids of the asks the caller is deciding now, which it is not offered again. | `packages/harness-bridge/src/pi/wire/operations.ts:243` |
-| [`SESSION_METHODS`](#interface-SESSION_METHODS) | constant | ×3 | ×12 | What the sessions themselves answer, in no operation group. | `packages/harness-bridge/src/pi/wire/operations.ts:81-89` |
-| [`STEP_HOOK_METHODS`](#interface-STEP_HOOK_METHODS) | constant | ×3 | ×8 | What `runHooks.ts` calls for `afterStep`; `nextStep` answers `null` when no step came within the long poll. | `packages/harness-bridge/src/pi/wire/operations.ts:259-264` |
-| [`BTW_METHODS`](#interface-BTW_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:238-240` |
+| [`RUN_USAGE_METHODS`](#interface-RUN_USAGE_METHODS) | constant | ×3 | ×3 | Long-polled for the `onUsage` hook. | `packages/harness-bridge/src/pi/wire/operations.ts:196-198` |
+| [`TOOL_HOOK_METHODS`](#interface-TOOL_HOOK_METHODS) | constant | ×3 | ×7 | What `runHooks.ts` calls for `beforeTool`; `nextCall` answers `null` when no call came within the long poll. | `packages/harness-bridge/src/pi/wire/operations.ts:249-253` |
+| [`TURN_CONTROL_METHODS`](#interface-TURN_CONTROL_METHODS) | constant | ×3 | ×15 |  | `packages/harness-bridge/src/pi/wire/operations.ts:103-111` |
 | [`CHECKPOINT_METHODS`](#interface-CHECKPOINT_METHODS) | constant | ×2 | ×6 |  | `packages/harness-bridge/src/pi/wire/operations.ts:219-223` |
 | [`COMMAND_METHODS`](#interface-COMMAND_METHODS) | constant | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/operations.ts:120-123` |
 | [`CONTEXT_USAGE_METHODS`](#interface-CONTEXT_USAGE_METHODS) | constant | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/operations.ts:131-134` |
@@ -68,21 +74,17 @@ The operations a Pi service answers, declared once for both sides: per operation
 | [`INJECTED_CONTEXT_METHODS`](#interface-INJECTED_CONTEXT_METHODS) | constant | ×2 | ×4 | The `Engine` operation `injectContext`, without and with a `key`. | `packages/harness-bridge/src/pi/wire/operations.ts:137-140` |
 | [`ListOptions`](#interface-ListOptions) | type | ×2 | ×3 |  | `packages/harness-bridge/src/pi/wire/operations.ts:78` |
 | [`MARK_METHODS`](#interface-MARK_METHODS) | constant | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/operations.ts:200-203` |
-| [`MODEL_REQUEST_METHODS`](#interface-MODEL_REQUEST_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:266-268` |
 | [`MODEL_SWITCH_METHODS`](#interface-MODEL_SWITCH_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:127-129` |
 | [`MOVE_SESSION_METHODS`](#interface-MOVE_SESSION_METHODS) | constant | ×2 | ×4 | The `Engine` operation `moveSession`, without and with `readOnly`. | `packages/harness-bridge/src/pi/wire/operations.ts:168-171` |
 | [`RENAME_METHODS`](#interface-RENAME_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:205-207` |
 | [`RESOURCE_USAGE_METHODS`](#interface-RESOURCE_USAGE_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:270-272` |
-| [`RUN_USAGE_METHODS`](#interface-RUN_USAGE_METHODS) | constant | ×2 | ×2 | Long-polled for the `onUsage` hook. | `packages/harness-bridge/src/pi/wire/operations.ts:196-198` |
 | [`RunUsageReport`](#interface-RunUsageReport) | type | ×2 | ×2 | The latest usage update of a session's turns. | `packages/harness-bridge/src/pi/wire/operations.ts:186` |
 | [`SEARCH_METHODS`](#interface-SEARCH_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:211-213` |
 | [`SESSION_DELETION_METHODS`](#interface-SESSION_DELETION_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:232-234` |
 | [`SET_AGENT_METHODS`](#interface-SET_AGENT_METHODS) | constant | ×2 | ×6 | The `WithConnectors` pair is `createSession` and `setAgent` of a definition with an `McpServer` that has `signIn` or… | `packages/harness-bridge/src/pi/wire/operations.ts:148-152` |
 | [`SetAgentInput`](#interface-SetAgentInput) | type | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:142` |
 | [`StepAsk`](#interface-StepAsk) | type | ×2 | ×4 | A step waiting for its decision. | `packages/harness-bridge/src/pi/wire/operations.ts:256` |
-| [`TOOL_HOOK_METHODS`](#interface-TOOL_HOOK_METHODS) | constant | ×2 | ×6 | What `runHooks.ts` calls for `beforeTool`; `nextCall` answers `null` when no call came within the long poll. | `packages/harness-bridge/src/pi/wire/operations.ts:249-253` |
 | [`TOOL_LIMIT_METHODS`](#interface-TOOL_LIMIT_METHODS) | constant | ×2 | ×8 | `createSession` and `setAgent` of a definition that limits tools; inputs and outputs as without a limit. The… | `packages/harness-bridge/src/pi/wire/operations.ts:158-163` |
-| [`TURN_CONTROL_METHODS`](#interface-TURN_CONTROL_METHODS) | constant | ×2 | ×14 |  | `packages/harness-bridge/src/pi/wire/operations.ts:103-111` |
 | [`ToolCallAsk`](#interface-ToolCallAsk) | type | ×2 | ×4 | A call waiting for its decision. | `packages/harness-bridge/src/pi/wire/operations.ts:246` |
 | [`piBareCapabilities`](#interface-piBareCapabilities) | function | ×2 | ×2 | The capabilities of `pi-bare` with the built-in groups and `extraGroups`. | `packages/harness-bridge/src/pi/wire/operations.ts:312-314` |
 | [`BtwInput`](#interface-BtwInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:236` |
@@ -95,16 +97,16 @@ The operations a Pi service answers, declared once for both sides: per operation
 | [`RunCommandInput`](#interface-RunCommandInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:118` |
 | [`RunUsagePoll`](#interface-RunUsagePoll) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:188-193` |
 | [`RunUsageQuery`](#interface-RunUsageQuery) | type | ×1 | ×1 | `after`: the version of the last answer the caller read; without it the call answers at once. | `packages/harness-bridge/src/pi/wire/operations.ts:183` |
-| [`SearchInput`](#interface-SearchInput) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:209` |
+| [`SearchInput`](#interface-SearchInput) | type | ×1 | ×3 |  | `packages/harness-bridge/src/pi/wire/operations.ts:209` |
 | [`SendInput`](#interface-SendInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:98` |
 | [`SessionInput`](#interface-SessionInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:54` |
+| [`SessionPageInput`](#interface-SessionPageInput) | type | ×1 | ×2 | A page of a session's list, by the offset cursor the service pages by. | `packages/harness-bridge/src/pi/wire/operations.ts:57` |
 | [`SetModelInput`](#interface-SetModelInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:125` |
 | [`WireImage`](#interface-WireImage) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:91` |
 | [`WireMessage`](#interface-WireMessage) | type | ×1 | ×1 | A message as it crosses the wire: its text parts joined, its image parts as they are. | `packages/harness-bridge/src/pi/wire/operations.ts:94` |
 | [`servedMethods`](#interface-servedMethods) | function | ×1 | ×1 | Every method a service with the built-in groups and `extraGroups` answers, besides the core ones. | `packages/harness-bridge/src/pi/wire/operations.ts:317-320` |
 | [`MoveSessionInput`](#interface-MoveSessionInput) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/wire/operations.ts:165` |
 | [`PendingInput`](#interface-PendingInput) | type | ×0 | ×0 | `message`: the id of a pending message. | `packages/harness-bridge/src/pi/wire/operations.ts:101` |
-| [`SessionPageInput`](#interface-SessionPageInput) | type | ×0 | ×0 | A page of a session's list, by the offset cursor the service pages by. | `packages/harness-bridge/src/pi/wire/operations.ts:57` |
 | [`WireHarness`](#interface-WireHarness) | type | ×0 | ×0 | A harness as it crosses the wire: its capabilities as an array. | `packages/harness-bridge/src/pi/wire/operations.ts:60` |
 
 <a id="interface-OPERATIONS"></a>
@@ -116,6 +118,26 @@ export const OPERATIONS
 ```
 
 The built-in operation groups.
+
+<a id="interface-SESSION_METHODS"></a>
+
+**`SESSION_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:81-89` · constant · ×4 files · ×14 uses
+
+```ts
+export const SESSION_METHODS
+```
+
+What the sessions themselves answer, in no operation group.
+
+<a id="interface-STEP_HOOK_METHODS"></a>
+
+**`STEP_HOOK_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:259-264` · constant · ×4 files · ×9 uses
+
+```ts
+export const STEP_HOOK_METHODS
+```
+
+What `runHooks.ts` calls for `afterStep`; `nextStep` answers `null` when no step came within the long poll.
 
 <a id="interface-TURN_LEFT_WITHOUT_END"></a>
 
@@ -137,6 +159,22 @@ export type ToolGate
 
 What a session with a `beforeTool` hook is created with.
 
+<a id="interface-BTW_METHODS"></a>
+
+**`BTW_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:238-240` · constant · ×3 files · ×3 uses
+
+```ts
+export const BTW_METHODS
+```
+
+<a id="interface-MODEL_REQUEST_METHODS"></a>
+
+**`MODEL_REQUEST_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:266-268` · constant · ×3 files · ×3 uses
+
+```ts
+export const MODEL_REQUEST_METHODS
+```
+
 <a id="interface-NextAskInput"></a>
 
 **`NextAskInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:243` · type · ×3 files · ×5 uses
@@ -147,32 +185,32 @@ export type NextAskInput
 
 `deciding`: the request ids of the asks the caller is deciding now, which it is not offered again.
 
-<a id="interface-SESSION_METHODS"></a>
+<a id="interface-RUN_USAGE_METHODS"></a>
 
-**`SESSION_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:81-89` · constant · ×3 files · ×12 uses
+**`RUN_USAGE_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:196-198` · constant · ×3 files · ×3 uses
 
 ```ts
-export const SESSION_METHODS
+export const RUN_USAGE_METHODS
 ```
 
-What the sessions themselves answer, in no operation group.
+Long-polled for the `onUsage` hook.
 
-<a id="interface-STEP_HOOK_METHODS"></a>
+<a id="interface-TOOL_HOOK_METHODS"></a>
 
-**`STEP_HOOK_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:259-264` · constant · ×3 files · ×8 uses
+**`TOOL_HOOK_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:249-253` · constant · ×3 files · ×7 uses
 
 ```ts
-export const STEP_HOOK_METHODS
+export const TOOL_HOOK_METHODS
 ```
 
-What `runHooks.ts` calls for `afterStep`; `nextStep` answers `null` when no step came within the long poll.
+What `runHooks.ts` calls for `beforeTool`; `nextCall` answers `null` when no call came within the long poll.
 
-<a id="interface-BTW_METHODS"></a>
+<a id="interface-TURN_CONTROL_METHODS"></a>
 
-**`BTW_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:238-240` · constant · ×2 files · ×2 uses
+**`TURN_CONTROL_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:103-111` · constant · ×3 files · ×15 uses
 
 ```ts
-export const BTW_METHODS
+export const TURN_CONTROL_METHODS
 ```
 
 <a id="interface-CHECKPOINT_METHODS"></a>
@@ -257,14 +295,6 @@ export type ListOptions
 export const MARK_METHODS
 ```
 
-<a id="interface-MODEL_REQUEST_METHODS"></a>
-
-**`MODEL_REQUEST_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:266-268` · constant · ×2 files · ×2 uses
-
-```ts
-export const MODEL_REQUEST_METHODS
-```
-
 <a id="interface-MODEL_SWITCH_METHODS"></a>
 
 **`MODEL_SWITCH_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:127-129` · constant · ×2 files · ×2 uses
@@ -298,16 +328,6 @@ export const RENAME_METHODS
 ```ts
 export const RESOURCE_USAGE_METHODS
 ```
-
-<a id="interface-RUN_USAGE_METHODS"></a>
-
-**`RUN_USAGE_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:196-198` · constant · ×2 files · ×2 uses
-
-```ts
-export const RUN_USAGE_METHODS
-```
-
-Long-polled for the `onUsage` hook.
 
 <a id="interface-RunUsageReport"></a>
 
@@ -364,16 +384,6 @@ export type StepAsk
 
 A step waiting for its decision.
 
-<a id="interface-TOOL_HOOK_METHODS"></a>
-
-**`TOOL_HOOK_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:249-253` · constant · ×2 files · ×6 uses
-
-```ts
-export const TOOL_HOOK_METHODS
-```
-
-What `runHooks.ts` calls for `beforeTool`; `nextCall` answers `null` when no call came within the long poll.
-
 <a id="interface-TOOL_LIMIT_METHODS"></a>
 
 **`TOOL_LIMIT_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:158-163` · constant · ×2 files · ×8 uses
@@ -384,14 +394,6 @@ export const TOOL_LIMIT_METHODS
 
 `createSession` and `setAgent` of a definition that limits tools; inputs and outputs as without a limit. The
 `WithServerTools` pair is for one with an MCP server listing `tools`, with or without a `toolLimit`.
-
-<a id="interface-TURN_CONTROL_METHODS"></a>
-
-**`TURN_CONTROL_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:103-111` · constant · ×2 files · ×14 uses
-
-```ts
-export const TURN_CONTROL_METHODS
-```
 
 <a id="interface-ToolCallAsk"></a>
 
@@ -501,7 +503,7 @@ export type RunUsageQuery
 
 <a id="interface-SearchInput"></a>
 
-**`SearchInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:209` · type · ×1 files · ×2 uses
+**`SearchInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:209` · type · ×1 files · ×3 uses
 
 ```ts
 export type SearchInput
@@ -522,6 +524,16 @@ export type SendInput
 ```ts
 export type SessionInput
 ```
+
+<a id="interface-SessionPageInput"></a>
+
+**`SessionPageInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:57` · type · ×1 files · ×2 uses
+
+```ts
+export type SessionPageInput
+```
+
+A page of a session's list, by the offset cursor the service pages by.
 
 <a id="interface-SetModelInput"></a>
 
@@ -576,16 +588,6 @@ export type PendingInput
 ```
 
 `message`: the id of a pending message.
-
-<a id="interface-SessionPageInput"></a>
-
-**`SessionPageInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:57` · type · ×0 files · ×0 uses
-
-```ts
-export type SessionPageInput
-```
-
-A page of a session's list, by the offset cursor the service pages by.
 
 <a id="interface-WireHarness"></a>
 

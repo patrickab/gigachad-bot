@@ -37,6 +37,7 @@ Facts:
 
 - [`src/backend/jupyter_service.py`](../../backend/jupyter_service.py.md)
 - [`src/backend/plugin_service.py`](../../backend/plugin_service.py.md)
+- [`src/backend/request_records.py`](../../backend/request_records.py.md)
 - [`src/backend/server.py`](../../backend/server.py.md)
 - [`src/lib/factory_client/factory_cli.py`](../factory_client/factory_cli.py.md)
 - [`src/lib/foundation/heavy_jobs.py`](heavy_jobs.py.md)
@@ -50,12 +51,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`owned_environment`](#interface-owned_environment) | function | ×5 | ×5 | *environment* for a child of this process, marked as owned by it. | `src/lib/foundation/process_owner.py:81-83` |
 | [`user_program_environment`](#interface-user_program_environment) | function | ×5 | ×6 | The backend's environment without what only the backend has, for a program started for a user. | `src/lib/foundation/process_owner.py:65-70` |
-| [`owned_environment`](#interface-owned_environment) | function | ×4 | ×4 | *environment* for a child of this process, marked as owned by it. | `src/lib/foundation/process_owner.py:81-83` |
 | [`stop_owned`](#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids. | `src/lib/foundation/process_owner.py:142-145` |
 | [`reap_orphans`](#interface-reap_orphans) | function | ×2 | ×2 | SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids. | `src/lib/foundation/process_owner.py:148-150` |
 | [`BACKEND_ONLY_ENV`](#interface-BACKEND_ONLY_ENV) | constant | ×0 | ×0 |  | `src/lib/foundation/process_owner.py:31-47` |
 | [`OWNER_VARIABLE`](#interface-OWNER_VARIABLE) | constant | ×0 | ×0 |  | `src/lib/foundation/process_owner.py:26` |
+
+<a id="interface-owned_environment"></a>
+
+**`owned_environment`** · `src/lib/foundation/process_owner.py:81-83` · function · ×5 files · ×5 uses
+
+```python
+def owned_environment(environment: Mapping[str, str]) -> dict[str, str]
+```
+
+*environment* for a child of this process, marked as owned by it.
 
 <a id="interface-user_program_environment"></a>
 
@@ -66,16 +77,6 @@ def user_program_environment() -> dict[str, str]
 ```
 
 The backend's environment without what only the backend has, for a program started for a user.
-
-<a id="interface-owned_environment"></a>
-
-**`owned_environment`** · `src/lib/foundation/process_owner.py:81-83` · function · ×4 files · ×4 uses
-
-```python
-def owned_environment(environment: Mapping[str, str]) -> dict[str, str]
-```
-
-*environment* for a child of this process, marked as owned by it.
 
 <a id="interface-stop_owned"></a>
 

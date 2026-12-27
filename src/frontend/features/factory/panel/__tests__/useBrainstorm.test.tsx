@@ -1,4 +1,4 @@
-// Tests of `useBrainstorm`: reads on mount and notices, none while not shown, and how adds, edits and purges settle.
+// Tests of `useBrainstorm`: reads on mount and notices, none while not shown, how adds, edits and purges settle, and loading an ended plan.
 // The factory API and the change notices are stubbed.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
@@ -40,7 +40,7 @@ describe("useBrainstorm", () => {
     act(() => changes.listeners[0]())
     await waitFor(() => expect(result.current.readError).toBe("down"))
     expect(brainstormReads()).toHaveLength(2)
-    expect(brainstormReads()[1][1]).toEqual({ repo: REF.repo, held: "" })
+    expect(brainstormReads()[1][1]).toEqual({ repo: REF.repo, slim: true })
     expect(result.current.brainstorm).toEqual(BRAINSTORM)
 
     const refusal = new Error("stale edit")
@@ -65,7 +65,7 @@ describe("useBrainstorm", () => {
     const data = { title: "Yes", text: "", from: ["question-1", IDEA.id] }
 
     await act(() => result.current.add("decision", data, reason))
-    expect(api.callFactory).toHaveBeenLastCalledWith("brainstorm.get", { repo: REF.repo, held: "" })
+    expect(api.callFactory).toHaveBeenLastCalledWith("brainstorm.get", { repo: REF.repo, slim: true })
     expect(api.callFactory).toHaveBeenCalledWith("brainstorm.call", { repo: REF.repo, record: "decision", op: "add", data, ...sentReason }, { origin: "session-1" })
 
     const refusal = new Error("refused")
@@ -172,6 +172,37 @@ describe("useBrainstorm", () => {
     expect(result.current.brainstorm).toEqual(BRAINSTORM)
     await waitFor(() => expect(result.current.brainstorm).toEqual(changed))
     expect(brainstormReads()).toHaveLength(2)
+  })
+
+  it("brings an ended plan's part once for several callers, after a failed load that can be tried again", async () => {
+    const DETAILS = ANSWER_SAMPLES["brainstorm.details"]
+    const planLoads = () => api.callFactory.mock.calls.filter(([, params]) => params.plans !== undefined)
+    let isPlanLoadFailing = true
+    api.callFactory.mockImplementation(async (action: string, params: { plans?: string[] }) => {
+      if (action === "brainstorm.get") return ANSWER_SAMPLES["brainstorm.get slim"]
+      if (params.plans === undefined) return { ...DETAILS, plans: {} }
+      if (isPlanLoadFailing) throw new Error("down")
+      return { ...DETAILS, texts: {} }
+    })
+    const { result } = renderHook(() => useBrainstorm(REF, "session-1"))
+    await waitFor(() => expect(result.current.brainstorm?.unloadedTextIds?.size).toBe(0))
+    await expect(act(() => result.current.loadPlan("plan-1"))).rejects.toThrow("down")
+    expect(result.current.brainstorm?.settledPlans).toHaveProperty("plan-1")
+    expect(result.current.readError).toBeNull()
+
+    isPlanLoadFailing = false
+    const second = renderHook(() => useBrainstorm(REF, "session-2"))
+    await act(() => Promise.all([result.current.loadPlan("plan-1"), second.result.current.loadPlan("plan-1")]))
+    await act(() => result.current.loadPlan("plan-1"))
+    expect(planLoads()).toHaveLength(2)
+    const [point] = DETAILS.plans["plan-1"].part.points
+    for (const view of [result, second.result]) {
+      expect(view.current.brainstorm?.settledPlans).toEqual({})
+      expect(view.current.brainstorm?.logs.point.items).toContainEqual(point)
+    }
+
+    await act(() => result.current.purge("point", point.id))
+    expect(result.current.brainstorm?.logs.point.items).not.toContainEqual(point)
   })
 
   it("answers null for a null ref without reading", () => {

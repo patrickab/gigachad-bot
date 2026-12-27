@@ -25,6 +25,7 @@ Facts:
 - Any failure but a refused turn is only logged and leaves the turn as it is
 - The directory is resolved to its real path before the lookup of its workspace
 - Pi awaits the `agent_start` handler before the first request, so an abort there comes before any tool call
+- The workspace code is imported only when the session's directory has a `.git` file, as a linked worktree does; elsewhere it is taken as no workspace without reading the records
 
 ## Directory
 
@@ -45,12 +46,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createWorkspaceSession`](#interface-createWorkspaceSession) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/workspace-session.ts:36-93` |
+| [`createWorkspaceSession`](#interface-createWorkspaceSession) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/workspace-session.ts:48-107` |
 | [`WorkspaceSession`](#interface-WorkspaceSession) | interface | ×0 | ×0 |  | `packages/agent-factory/src/pi/workspace-session.ts:20-26` |
 
 <a id="interface-createWorkspaceSession"></a>
 
-**`createWorkspaceSession`** · `packages/agent-factory/src/pi/workspace-session.ts:36-93` · function · ×1 files · ×1 uses
+**`createWorkspaceSession`** · `packages/agent-factory/src/pi/workspace-session.ts:48-107` · function · ×1 files · ×1 uses
 
 ```ts
 export function createWorkspaceSession(): WorkspaceSession

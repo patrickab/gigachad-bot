@@ -13,6 +13,7 @@ Consumes:
 Provides:
 - genai-host and its tool server on development's addresses of deploy/addresses.json, unless GENAI_HOST_BIND_HOST, GENAI_HOST_PORT, GIGACHAD_TOOLS_PORT or GIGACHAD_BACKEND_URL say otherwise
 - Exit status 0 when an instance already listens, bun is missing or the script is told to stop, 75 when a commit changed its sources, 1 for any other end
+- GIGACHAD_PERF_INSTANCE for genai-host's performance records: a value already set, else `production` when GIGACHAD_ENV_FILE is set, else `dev`
 
 Invariants:
 - Only an instance this script started is stopped on exit

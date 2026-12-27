@@ -5,6 +5,7 @@
 // - The draft lives in `drafts.ts`, which also carries the send: the field empties at once and stays editable, and a rejection
 //   of `onSend` puts the message back in front of what was typed since, with the reason
 // - What `onInterrupt` hands back (held follow-ups) goes in front of the draft
+// - A send into an idle conversation is recorded as `send` where `sendRecord` is given; the view that paints it marks its steps
 // - Dictation shows only where the browser gives a page the microphone (a secure address)
 "use client"
 
@@ -12,6 +13,7 @@ import { useCallback, useRef, useState, type FormEvent, type ReactNode, type Set
 import { ArrowUp, FileText, Loader2, Plus, Square, X } from "lucide-react"
 import { ComposerMicButton } from "@/components/ui/ComposerMicButton"
 import { ErrorText } from "@/components/ui/ErrorText"
+import { cancelInteraction, startInteraction } from "@/lib/perf"
 import { cn, describeError } from "@/lib/utils"
 import { isImageFile } from "./composerFiles"
 import { addToDraft, readDraft, submitDraft, updateDraft, useDraft, type DraftMessage } from "./drafts"
@@ -47,6 +49,8 @@ export interface MobileComposerProps {
   accept?: string
   /** Names the conversation's draft in `drafts.ts`. */
   draftKey: string
+  /** Records a send as `send`; `key` names the conversation that will paint it. Absent where no view paints one. */
+  sendRecord?: { key?: string }
   placeholder?: string
   /** The field's height in lines while it is empty. */
   minRows?: number
@@ -74,7 +78,7 @@ function FileTile({ file, onRemove }: { file: File; onRemove: () => void }) {
 
 export function MobileComposer({
   isRunning, disabled = false, onSend, onInterrupt, canSendWhileRunning = false, above, waiting = null, isSendingQueued = false, controls,
-  accept, draftKey, placeholder = "Message", minRows = 1,
+  accept, draftKey, sendRecord, placeholder = "Message", minRows = 1,
 }: MobileComposerProps) {
   const { text, files, outgoing, error } = useDraft(draftKey)
   const [queueMode, setQueueMode] = useState<QueueMode>("steer")
@@ -91,12 +95,14 @@ export function MobileComposer({
     event.preventDefault()
     if (!canSend) return
     setInterruptError(null)
+    if (sendRecord && !isRunning) startInteraction("send", sendRecord)
     void submitDraft(draftKey, (message) => onSend(message.text, isRunning ? queueMode : "prompt", message.files))
   }
 
   const interrupt = async () => {
     if (!onInterrupt) return
     setInterruptError(null)
+    cancelInteraction("send")
     try {
       addToDraft(draftKey, await onInterrupt(), "front")
     } catch (reason) {

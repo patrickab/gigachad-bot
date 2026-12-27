@@ -15,11 +15,11 @@ The factory panel's tab id, shared by the panel (./FactorySidebar) and its launc
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FACTORY_TAB_ID`](#interface-FACTORY_TAB_ID) | constant | ×2 | ×3 | The panel's pinned tab in the file panel. | `src/frontend/features/factory/panel/factoryTab.ts:5` |
+| [`FACTORY_TAB_ID`](#interface-FACTORY_TAB_ID) | constant | ×2 | ×4 | The panel's pinned tab in the file panel. | `src/frontend/features/factory/panel/factoryTab.ts:5` |
 
 <a id="interface-FACTORY_TAB_ID"></a>
 
-**`FACTORY_TAB_ID`** · `src/frontend/features/factory/panel/factoryTab.ts:5` · constant · ×2 files · ×3 uses
+**`FACTORY_TAB_ID`** · `src/frontend/features/factory/panel/factoryTab.ts:5` · constant · ×2 files · ×4 uses
 
 ```ts
 export const FACTORY_TAB_ID

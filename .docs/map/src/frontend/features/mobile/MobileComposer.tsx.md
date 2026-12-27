@@ -38,6 +38,7 @@ Facts:
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/features/mobile/composerFiles.ts`](composerFiles.ts.md)
 - [`src/frontend/features/mobile/drafts.ts`](drafts.ts.md)
+- [`src/frontend/lib/perf/index.ts`](../../lib/perf/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -52,24 +53,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MobileComposer`](#interface-MobileComposer) | function | ×5 | ×7 |  | `src/frontend/features/mobile/MobileComposer.tsx:75-174` |
-| [`ComposerSendMode`](#interface-ComposerSendMode) | type | ×3 | ×5 | `prompt` while idle; while running the user's pick: `steer` into the turn or `followUp` after it. | `src/frontend/features/mobile/MobileComposer.tsx:20` |
-| [`MobileComposerProps`](#interface-MobileComposerProps) | interface | ×0 | ×0 |  | `src/frontend/features/mobile/MobileComposer.tsx:28-53` |
+| [`MobileComposer`](#interface-MobileComposer) | function | ×5 | ×7 |  | `src/frontend/features/mobile/MobileComposer.tsx:79-180` |
+| [`ComposerSendMode`](#interface-ComposerSendMode) | type | ×3 | ×5 | `prompt` while idle; while running the user's pick: `steer` into the turn or `followUp` after it. | `src/frontend/features/mobile/MobileComposer.tsx:22` |
+| [`MobileComposerProps`](#interface-MobileComposerProps) | interface | ×0 | ×0 |  | `src/frontend/features/mobile/MobileComposer.tsx:30-57` |
 
 <a id="interface-MobileComposer"></a>
 
-**`MobileComposer`** · `src/frontend/features/mobile/MobileComposer.tsx:75-174` · function · ×5 files · ×7 uses
+**`MobileComposer`** · `src/frontend/features/mobile/MobileComposer.tsx:79-180` · function · ×5 files · ×7 uses
 
 ```tsx
 export function MobileComposer({
   isRunning, disabled = false, onSend, onInterrupt, canSendWhileRunning = false, above, waiting = null, isSendingQueued = false, controls,
-  accept, draftKey, placeholder = "Message", minRows = 1,
+  accept, draftKey, sendRecord, placeholder = "Message", minRows = 1,
 }: MobileComposerProps)
 ```
 
 <a id="interface-ComposerSendMode"></a>
 
-**`ComposerSendMode`** · `src/frontend/features/mobile/MobileComposer.tsx:20` · type · ×3 files · ×5 uses
+**`ComposerSendMode`** · `src/frontend/features/mobile/MobileComposer.tsx:22` · type · ×3 files · ×5 uses
 
 ```tsx
 export type ComposerSendMode
@@ -79,7 +80,7 @@ export type ComposerSendMode
 
 <a id="interface-MobileComposerProps"></a>
 
-**`MobileComposerProps`** · `src/frontend/features/mobile/MobileComposer.tsx:28-53` · interface · ×0 files · ×0 uses
+**`MobileComposerProps`** · `src/frontend/features/mobile/MobileComposer.tsx:30-57` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface MobileComposerProps

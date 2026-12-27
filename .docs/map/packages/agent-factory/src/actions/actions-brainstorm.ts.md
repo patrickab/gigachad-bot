@@ -14,6 +14,7 @@ Provides:
 - User writes that also run the approval of a written plan or specification and act on changed links; `notes` in the answer says which code of a removed link still lands with the plan
 - A quiet notice for a finished architect turn, one that needs an answer for a failed one
 - Help on the links of specifications: what `after` holds, when it can be edited and which links are refused
+- A slim brainstorm answer without long texts and without what hangs under ended plans, and the details action that answers those by id
 
 Invariants:
 - Reading and calling have no view, because they act under the user's name and must never be offered to an agent
@@ -25,6 +26,8 @@ Facts:
 - No notice is made for an architect turn that still runs or has no originating session
 - Opening creates the store when it is missing; reading answers not_found instead
 - The working directory of a call says nothing about its session: where an approved plan lands is found by the session's id (`brainstorm-session.ts`)
+- Details asked for texts alone read only the logs; ended plans asked for build the whole graph
+- Details leave out an id that is unknown or names no ended plan instead of refusing it
 
 ## Directory
 
@@ -53,11 +56,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BRAINSTORM`](#interface-BRAINSTORM) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-brainstorm.ts:52-168` |
+| [`BRAINSTORM`](#interface-BRAINSTORM) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-brainstorm.ts:52-194` |
 
 <a id="interface-BRAINSTORM"></a>
 
-**`BRAINSTORM`** · `packages/agent-factory/src/actions/actions-brainstorm.ts:52-168` · constant · ×1 files · ×1 uses
+**`BRAINSTORM`** · `packages/agent-factory/src/actions/actions-brainstorm.ts:52-194` · constant · ×1 files · ×1 uses
 
 ```ts
 export const BRAINSTORM

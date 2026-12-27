@@ -49,6 +49,7 @@ Facts:
 - [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/card.ts`](../base/card.ts.md)
+- [`packages/agent-factory/src/base/home.ts`](../base/home.ts.md)
 - [`packages/agent-factory/src/base/run-facts.ts`](../base/run-facts.ts.md)
 - [`packages/agent-factory/src/base/store.ts`](../base/store.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
@@ -81,13 +82,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ClaimedNotice`](#interface-ClaimedNotice) | type | ×2 | ×8 | A notice as a look answers it: `sendings` are the ids of the claims `notices.release` undoes. `claim`: set for a pool… | `packages/agent-factory/src/notify/notice-look.ts:58` |
-| [`lookNotices`](#interface-lookNotices) | function | ×1 | ×1 | `notices.pending`: what is due to a session claimed, with what the plugin draws and watches. | `packages/agent-factory/src/notify/notice-look.ts:208-274` |
-| [`LookRequest`](#interface-LookRequest) | type | ×0 | ×0 | What a session's look reads from the plugin process. | `packages/agent-factory/src/notify/notice-look.ts:64-73` |
+| [`ClaimedNotice`](#interface-ClaimedNotice) | type | ×2 | ×8 | A notice as a look answers it: `sendings` are the ids of the claims `notices.release` undoes. `claim`: set for a pool… | `packages/agent-factory/src/notify/notice-look.ts:59` |
+| [`lookNotices`](#interface-lookNotices) | function | ×1 | ×1 | `notices.pending`: what is due to a session claimed, with what the plugin draws and watches. | `packages/agent-factory/src/notify/notice-look.ts:209-275` |
+| [`LookRequest`](#interface-LookRequest) | type | ×0 | ×0 | What a session's look reads from the plugin process. | `packages/agent-factory/src/notify/notice-look.ts:65-74` |
 
 <a id="interface-ClaimedNotice"></a>
 
-**`ClaimedNotice`** · `packages/agent-factory/src/notify/notice-look.ts:58` · type · ×2 files · ×8 uses
+**`ClaimedNotice`** · `packages/agent-factory/src/notify/notice-look.ts:59` · type · ×2 files · ×8 uses
 
 ```ts
 export type ClaimedNotice
@@ -98,7 +99,7 @@ message only, the claim `notices.delivered` or `notices.release` takes; its key 
 
 <a id="interface-lookNotices"></a>
 
-**`lookNotices`** · `packages/agent-factory/src/notify/notice-look.ts:208-274` · function · ×1 files · ×1 uses
+**`lookNotices`** · `packages/agent-factory/src/notify/notice-look.ts:209-275` · function · ×1 files · ×1 uses
 
 ```ts
 export async function lookNotices(request: LookRequest, namespaceNotices: NamespaceNotices): Promise<NoticeLook>
@@ -108,7 +109,7 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
 
 <a id="interface-LookRequest"></a>
 
-**`LookRequest`** · `packages/agent-factory/src/notify/notice-look.ts:64-73` · type · ×0 files · ×0 uses
+**`LookRequest`** · `packages/agent-factory/src/notify/notice-look.ts:65-74` · type · ×0 files · ×0 uses
 
 ```ts
 export type LookRequest

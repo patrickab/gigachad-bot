@@ -9,14 +9,16 @@ Provides:
 - After a confirmed change editing ends once the save reports success; otherwise the typed text stays in the editor
 - An optional reason line saved together with the text
 - Links, buttons and text selection inside a rendered value keep working without opening the editor
+- A value marked as loading shows as loading and opens no editor; an editor that is already open stays with what was typed
 
 Invariants:
 - The save callback must resolve to false on failure, never reject: a rejection leaves the editor locked as saving
 
 State:
-- Draft, reason and saving flag, local until editing ends
+- Draft, reason, saving flag and the value the editor was opened with, local until editing ends
 
 Facts:
+- Unchanged means equal to the value the editor was opened with, not to the current one: the value can change under an open editor, and leaving it untouched must not save the older text
 - An unchanged text closes without saving, dropping a reason typed for it
 - Moving focus between the text and its reason line does not save
 - Escape is kept from the React key handlers of the elements around it; the app's stack of Escape handlers runs earlier and takes the key first while a layer is active
@@ -40,14 +42,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InlineText`](#interface-InlineText) | function | ×3 | ×6 | Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels. | `src/frontend/components/ui/InlineText.tsx:29-135` |
+| [`InlineText`](#interface-InlineText) | function | ×3 | ×6 | Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels. | `src/frontend/components/ui/InlineText.tsx:35-145` |
 
 <a id="interface-InlineText"></a>
 
-**`InlineText`** · `src/frontend/components/ui/InlineText.tsx:29-135` · function · ×3 files · ×6 uses
+**`InlineText`** · `src/frontend/components/ui/InlineText.tsx:35-145` · function · ×3 files · ×6 uses
 
 ```tsx
-export function InlineText({ value, label, multiline, renderValue, startEditing, withReason, onSave, onDone, className }: InlineTextProps)
+export function InlineText({ value, label, multiline, isLoading, renderValue, startEditing, withReason, onSave, onDone, className }: InlineTextProps)
 ```
 
 Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels.

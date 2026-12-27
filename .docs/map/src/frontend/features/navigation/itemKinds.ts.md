@@ -36,19 +36,20 @@ Facts:
 ## Imported by
 
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
+- [`src/frontend/features/navigation/TabManager.tsx`](TabManager.tsx.md)
 - [`src/frontend/features/navigation/tabs.ts`](tabs.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ITEM_KINDS`](#interface-ITEM_KINDS) | constant | ×2 | ×8 |  | `src/frontend/features/navigation/itemKinds.ts:33-91` |
+| [`ITEM_KINDS`](#interface-ITEM_KINDS) | constant | ×3 | ×9 |  | `src/frontend/features/navigation/itemKinds.ts:33-91` |
 | [`ShownName`](#interface-ShownName) | type | ×1 | ×2 | The display name project `slug` gives its file `path`, if any. | `src/frontend/features/navigation/itemKinds.ts:10` |
 | [`ItemKind`](#interface-ItemKind) | interface | ×0 | ×0 |  | `src/frontend/features/navigation/itemKinds.ts:18-27` |
 
 <a id="interface-ITEM_KINDS"></a>
 
-**`ITEM_KINDS`** · `src/frontend/features/navigation/itemKinds.ts:33-91` · constant · ×2 files · ×8 uses
+**`ITEM_KINDS`** · `src/frontend/features/navigation/itemKinds.ts:33-91` · constant · ×3 files · ×9 uses
 
 ```ts
 export const ITEM_KINDS: Record<WorkspaceItem["kind"], ItemKind>

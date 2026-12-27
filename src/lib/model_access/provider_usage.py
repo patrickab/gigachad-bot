@@ -50,7 +50,7 @@ def _fetch(refresh: bool) -> object:
         response = httpx.get(
             f"{genai_host.base_url()}/usage",
             params={"refresh": 1} if refresh else None,
-            headers={"Authorization": f"Bearer {genai_host.token()}"},
+            headers=genai_host.request_headers(),
             timeout=_REQUEST_TIMEOUT_SECONDS,
             verify=tls_context(),
         )

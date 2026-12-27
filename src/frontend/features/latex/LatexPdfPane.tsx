@@ -1,3 +1,7 @@
+// The LaTeX workbench's pane for the built PDF: swaps in new builds, shows build progress and takes clicks on pages and gaps.
+// - A new build's pages draw behind the shown ones; a PDF that fails to load never swaps in, so the progress bar gives up on a timer
+// - `onPageRendered` of the viewer also fires for a failed page, and `onDrawn` with it
+// Used by ./LatexWorkbench; draws with `components/content/LazyPdfViewer`.
 "use client"
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
@@ -39,7 +43,7 @@ function SlideGapButton({ page, marked, onClick }: { page: number; marked: boole
  * - `reveal` scrolls to a spot and marks it, a new `key` repeats it
  * - `slideGap` makes the gaps between pages clickable (`onChoose` gets the page above), keeps a line in the gap below its `marked` page, Escape in the pane clears it (`onClear`)
  */
-export function LatexPdfPane({ url, documentKey, building, emptyMessage, pageBox, onPageDoubleClick, reveal, slideGap }: {
+export function LatexPdfPane({ url, documentKey, building, emptyMessage, pageBox, onPageDoubleClick, reveal, slideGap, onDrawn }: {
   url: string | null
   documentKey: string | null
   building: boolean
@@ -48,6 +52,8 @@ export function LatexPdfPane({ url, documentKey, building, emptyMessage, pageBox
   onPageDoubleClick?: (page: number, x: number, y: number, word: PdfWord) => void
   reveal?: PdfReveal
   slideGap?: { marked: number | null; onChoose: (page: number) => void; onClear: () => void }
+  /** A page of the PDF has drawn. */
+  onDrawn?: () => void
 }) {
   // The url whose pages are on screen, null before the first PDF drew
   const [drawnUrl, setDrawnUrl] = useState<string | null>(null)
@@ -89,7 +95,10 @@ export function LatexPdfPane({ url, documentKey, building, emptyMessage, pageBox
             url={url}
             documentKey={documentKey}
             pageBox={pageBox}
-            onPageRendered={setDrawnUrl}
+            onPageRendered={(drawn) => {
+              setDrawnUrl(drawn)
+              onDrawn?.()
+            }}
             onPageDoubleClick={onPageDoubleClick}
             reveal={reveal}
             renderPageOverlay={gaps ? renderGap : undefined}

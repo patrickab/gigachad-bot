@@ -27,7 +27,7 @@
  */
 import { realpath } from "node:fs/promises";
 import { fenced } from "../views/cards.ts";
-import { card, type FactoryCard } from "../base/card.ts";
+import { BRAINSTORM_DIFF, card, type FactoryCard } from "../base/card.ts";
 import { BRAINSTORM_RECORDS, type BrainstormRecordName } from "../answers.ts";
 import { approvingBrainstorm, brainstormSession, markBrainstormSession, openBrainstorm, sessionsOf, type Brainstorm, type BrainstormRoleName } from "../plan/brainstorm.ts";
 import { withLinksChanged } from "../plan/link-changes.ts";
@@ -39,7 +39,7 @@ import { workspaceOfRoot } from "../workspace/workspace-turns.ts";
 import { readSupervisorBinding, supervisorBindingPath } from "../agents/tool-server.ts";
 import type { Action, Item, Schema } from "memory-store";
 
-export const BRAINSTORM_DIFF = "brainstorm-diff";
+export { BRAINSTORM_DIFF };
 export const BRAINSTORM_TOOL = "brainstorm";
 
 export type BranchEntry = { type: string; customType?: string; details?: unknown; message?: unknown };

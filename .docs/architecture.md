@@ -60,11 +60,13 @@ change log + SSE                    |-- /v1 completion gateway
 
 - Every backend read and write goes through `src/frontend/lib/client/`; the Neovim, shell and Jupyter connections take only their address from it: `http/` (requests, SSE), `api/` (one module per backend area), `streams/` (sockets and feeds), `state/` (shared values), `urls.ts`. It holds no UI; ESLint enforces the boundary.
 - A page calls `configureClient` (`lib/clientSetup.ts`) before its first request. It is also what lets the phone UI and the desktop app reuse the layer. Tauri-aware code lives only in `lib/platform/`, except the scripts in `app/layout.tsx` that run before hydration: they repeat rules of `lib/clientSetup.ts` and `lib/settings/userSettings.ts`, so change them together.
+- Performance records of the page (`lib/perf`): the app's page and the phone's frame turn them on, the share and presentation pages do not. Then every request carries `X-Trace-Id` and `X-Page`; views mark what the user waits for with `startInteraction` and `interactionPainted`. Records never hold user text, paths or ids.
 - User-wide values are resources (`state/resource.ts`, instances in `state/resources.ts`): one cached value, one request. A mutation sets its response or refreshes the resource, never a local copy.
 - Where fresh values come from:
   - Lists with change rows: `watchDocumentLists`, mounted once in `AppShell`. The phone has no `AppShell`: its lists subscribe themselves
   - Plugins, project lists with folder entries or architecture sources, and architectures: `revalidateOnActivation`, when a tab comes to the front
-  - Mount trees, worktrees and git marks: `watchCheckouts` over `WS /api/files/watch`, while the sidebar is open. `lib/host_files/checkout_watch.py` reports a checkout when git's answer for it changes. It follows no ignored file, no folder outside a repository and no checkout above its folder limit: `revalidateMounts` reads those when a tab comes to the front or the sidebar opens
+  - Mount trees, worktrees and git marks: `watchCheckouts` over `WS /api/files/watch`, while the sidebar is open. `lib/host_files/checkout_watch.py` reports a checkout when git's answer for it changes; further saves of a changed file and a checkout above its folder limit are frames of their own, which the sidebar ignores. It follows no ignored file, no folder outside a repository and no checkout above its folder limit: `revalidateMounts` reads those when a tab comes to the front or the sidebar opens
+  - The folder diff (`useRootDiff`): the same watch and its further saves, only while the view is visible. It polls only a checkout the server does not watch, or after a failed read
   - Threads: `WS /api/threads/ws`. A thread's workspace is polled
   - Open disk files: `WS /api/files/watch`
   - The factory: `WS /api/factory/changes`

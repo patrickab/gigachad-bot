@@ -2,10 +2,10 @@
 
 Folder diff view of a git checkout: live changes, line notes, sending the review, editing a file in Neovim
 
-Lets a person read a checkout's uncommitted changes live, write notes on lines and hand them over as one review. `DiffSurface` draws the view; this file adds the polling, the Neovim editing and the review footer. The review goes to the receiver the caller names, or to the clipboard when there is none.
+Lets a person read a checkout's uncommitted changes live, write notes on lines and hand them over as one review. `DiffSurface` draws the view; this file adds the live file list, the Neovim editing and the review footer. The review goes to the receiver the caller names, or to the clipboard when there is none.
 
 Consumes:
-- The working-tree changes and patches of `root`, polled while the view is shown
+- The working-tree changes and patches of `root`, kept current while the view is shown
 - An optional review target that says whether it can receive now and may offer several receivers
 - The Neovim user setting: only when enabled do files that are not deleted get an edit button
 
@@ -17,7 +17,7 @@ Invariants:
 - The view gets no file list until a listing was read, also when the read failed, so pending notes are not reported as gone from the diff
 
 State:
-- A revision counter, raised when Neovim closes, restarts the change polling at once
+- A revision counter, raised when Neovim closes, has the changes read again at once
 
 Facts:
 - The edited file's path is cut from the absolute path by the length of `root`, so edited paths must be `<root>/<file>`

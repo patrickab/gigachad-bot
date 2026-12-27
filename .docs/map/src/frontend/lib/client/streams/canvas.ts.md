@@ -31,6 +31,7 @@ Facts:
 
 - [`src/frontend/lib/client/api/canvases.ts`](../api/canvases.ts.md)
 - [`src/frontend/lib/client/streams/connection.ts`](connection.ts.md)
+- [`src/frontend/lib/client/streams/transports.ts`](transports.ts.md)
 - [`src/frontend/lib/client/urls.ts`](../urls.ts.md)
 - [`src/frontend/lib/domain/canvasDocument.ts`](../../domain/canvasDocument.ts.md)
 
@@ -42,11 +43,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`subscribeToCanvasMutationBatches`](#interface-subscribeToCanvasMutationBatches) | function | ×2 | ×2 | Subscribe to one canvas's gapless batch feed after `sinceRevision` (the snapshot's revision). `onConnectionState`… | `src/frontend/lib/client/streams/canvas.ts:119-148` |
+| [`subscribeToCanvasMutationBatches`](#interface-subscribeToCanvasMutationBatches) | function | ×2 | ×2 | Subscribe to one canvas's gapless batch feed after `sinceRevision` (the snapshot's revision). `onConnectionState`… | `src/frontend/lib/client/streams/canvas.ts:120-149` |
 
 <a id="interface-subscribeToCanvasMutationBatches"></a>
 
-**`subscribeToCanvasMutationBatches`** · `src/frontend/lib/client/streams/canvas.ts:119-148` · function · ×2 files · ×2 uses
+**`subscribeToCanvasMutationBatches`** · `src/frontend/lib/client/streams/canvas.ts:120-149` · function · ×2 files · ×2 uses
 
 ```ts
 export function subscribeToCanvasMutationBatches(

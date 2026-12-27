@@ -50,6 +50,7 @@ Facts:
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
 - [`src/frontend/hooks/useThemeName.ts`](../../hooks/useThemeName.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
+- [`src/frontend/lib/perf/index.ts`](../../lib/perf/index.ts.md)
 
 ## Imported by
 
@@ -59,11 +60,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NotebookEditor`](#interface-NotebookEditor) | function | ×0 | ×0 | One notebook of the file at `path`: JupyterLab's notebook panel on this app's file, kernel and theme. Its model is… | `src/frontend/features/notebook/NotebookEditor.tsx:66-154` |
+| [`NotebookEditor`](#interface-NotebookEditor) | function | ×0 | ×0 | One notebook of the file at `path`: JupyterLab's notebook panel on this app's file, kernel and theme. Its model is… | `src/frontend/features/notebook/NotebookEditor.tsx:67-160` |
 
 <a id="interface-NotebookEditor"></a>
 
-**`NotebookEditor`** · `src/frontend/features/notebook/NotebookEditor.tsx:66-154` · function · ×0 files · ×0 uses
+**`NotebookEditor`** · `src/frontend/features/notebook/NotebookEditor.tsx:67-160` · function · ×0 files · ×0 uses
 
 ```tsx
 export function NotebookEditor({ path, textStore }: { path: string; textStore: NotebookTextStore })

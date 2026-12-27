@@ -41,18 +41,19 @@ The object is chosen once, when the module loads: the desktop version if Tauri's
 - [`src/frontend/features/settings/`](../features/settings.md)
 - [`src/frontend/hooks/`](../hooks.md)
 - [`src/frontend/lib/`](../lib.md)
+- [`src/frontend/lib/perf/`](perf.md)
 - [`src/frontend/lib/settings/`](settings.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`platform`](platform/index.ts.md#interface-platform) | constant | ×12 | ×24 |  | `src/frontend/lib/platform/index.ts:52` |
+| [`platform`](platform/index.ts.md#interface-platform) | constant | ×13 | ×25 |  | `src/frontend/lib/platform/index.ts:52` |
 | [`OWN_WHEEL_ATTRIBUTE`](platform/desktop.ts.md#interface-OWN_WHEEL_ATTRIBUTE) | constant | ×1 | ×2 | Marks an element that zooms itself: Ctrl+wheel and pinches inside it leave the app's zoom alone. Set by… | `src/frontend/lib/platform/desktop.ts:54` |
 | [`SERVER_ORIGIN_STORAGE_KEY`](platform/desktop.ts.md#interface-SERVER_ORIGIN_STORAGE_KEY) | constant | ×1 | ×1 | The old place of the server origin, read once for the migration only. | `src/frontend/lib/platform/desktop.ts:44` |
 | [`ZOOM_STORAGE_KEY`](platform/desktop.ts.md#interface-ZOOM_STORAGE_KEY) | constant | ×1 | ×1 |  | `src/frontend/lib/platform/desktop.ts:45` |
 
-**`platform`** · `src/frontend/lib/platform/index.ts:52` · constant · ×12 files · ×24 uses
+**`platform`** · `src/frontend/lib/platform/index.ts:52` · constant · ×13 files · ×25 uses
 
 ```ts
 export const platform: Platform

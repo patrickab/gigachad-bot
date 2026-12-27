@@ -2,17 +2,20 @@
 
 Runs the agent factory's actions for the backend, one `factory` command process per call.
 
-A release of the factory takes effect on the next call without a backend restart. Equal calls of a few list reads share one run.
+A release of the factory takes effect on the next call without a backend restart. Equal calls of a few reads share one run.
 
 Consumes:
 - The `factory` command (`AGENT_FACTORY_CLI`, else on PATH) with JSON on stdin and one JSON document as answer
+- The performance recorder, for the duration of each command run
 
 Provides:
 - An action's result, or the factory's refusal as an exception with its code
+- A `child.factory` performance record per command run, named by the action alone
 
 Facts:
 - Every call pays the command's process start
-- Only `waves.list`, `tasks.list` and `brainstorm.get` are coalesced; workspace calls are not
+- Only `waves.list`, `tasks.list`, `brainstorm.get` and `brainstorm.details` are coalesced; workspace calls are not
+- A run the command ends with a refusal is recorded with outcome `ok`: only a timeout, a failed start or a cancellation changes it
 
 ## Directory
 
@@ -20,6 +23,7 @@ Facts:
 
 ## Imports
 
+- [`src/lib/foundation/perf.py`](../foundation/perf.py.md)
 - [`src/lib/foundation/process_owner.py`](../foundation/process_owner.py.md)
 - [`src/lib/foundation/upstream.py`](../foundation/upstream.py.md)
 
@@ -39,21 +43,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryCallError`](#interface-FactoryCallError) | class | ×5 | ×7 | The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence, `detail`… | `src/lib/factory_client/factory_cli.py:51-59` |
-| [`FactoryPluginMissing`](#interface-FactoryPluginMissing) | class | ×4 | ×4 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_client/factory_cli.py:47-48` |
-| [`FACTORY_CALL_TIMEOUT_SECONDS`](#interface-FACTORY_CALL_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:41` |
-| [`FACTORY_ERROR_CODES`](#interface-FACTORY_ERROR_CODES) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:39` |
-| [`FACTORY_PLUGIN_SOURCE`](#interface-FACTORY_PLUGIN_SOURCE) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:36` |
-| [`FactoryErrorCode`](#interface-FactoryErrorCode) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:38` |
-| [`SHARED_READS`](#interface-SHARED_READS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:74` |
-| [`STDERR_REFUSAL_LINE`](#interface-STDERR_REFUSAL_LINE) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:44` |
-| [`factory_actions`](#interface-factory_actions) | function | ×0 | ×0 | The factory core's `ACTIONS`: each action's summary, JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:111-116` |
-| [`factory_call`](#interface-factory_call) | function | ×0 | ×0 | Run the factory core's *action* with *params*, as the Pi session *origin* when given; its result, None without one. | `src/lib/factory_client/factory_cli.py:62-70` |
-| [`factory_read`](#interface-factory_read) | function | ×0 | ×0 | `factory_call`, sharing the CLI run of equal `SHARED_READS`: at most one runs and one waits per action, params, origin. | `src/lib/factory_client/factory_cli.py:79-92` |
+| [`FactoryCallError`](#interface-FactoryCallError) | class | ×5 | ×7 | The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence, `detail`… | `src/lib/factory_client/factory_cli.py:53-61` |
+| [`FactoryPluginMissing`](#interface-FactoryPluginMissing) | class | ×4 | ×4 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_client/factory_cli.py:49-50` |
+| [`FACTORY_CALL_TIMEOUT_SECONDS`](#interface-FACTORY_CALL_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:43` |
+| [`FACTORY_ERROR_CODES`](#interface-FACTORY_ERROR_CODES) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:41` |
+| [`FACTORY_PLUGIN_SOURCE`](#interface-FACTORY_PLUGIN_SOURCE) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:38` |
+| [`FactoryErrorCode`](#interface-FactoryErrorCode) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:40` |
+| [`SHARED_READS`](#interface-SHARED_READS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:76` |
+| [`STDERR_REFUSAL_LINE`](#interface-STDERR_REFUSAL_LINE) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:46` |
+| [`factory_actions`](#interface-factory_actions) | function | ×0 | ×0 | The factory core's `ACTIONS`: each action's summary, JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:113-118` |
+| [`factory_call`](#interface-factory_call) | function | ×0 | ×0 | Run the factory core's *action* with *params*, as the Pi session *origin* when given; its result, None without one. | `src/lib/factory_client/factory_cli.py:64-72` |
+| [`factory_read`](#interface-factory_read) | function | ×0 | ×0 | `factory_call`, sharing the CLI run of equal `SHARED_READS`: at most one runs and one waits per action, params, origin. | `src/lib/factory_client/factory_cli.py:81-94` |
 
 <a id="interface-FactoryCallError"></a>
 
-**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:51-59` · class · ×5 files · ×7 uses
+**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:53-61` · class · ×5 files · ×7 uses
 
 ```python
 class FactoryCallError(RuntimeError)
@@ -64,7 +68,7 @@ The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`)
 
 <a id="interface-FactoryPluginMissing"></a>
 
-**`FactoryPluginMissing`** · `src/lib/factory_client/factory_cli.py:47-48` · class · ×4 files · ×4 uses
+**`FactoryPluginMissing`** · `src/lib/factory_client/factory_cli.py:49-50` · class · ×4 files · ×4 uses
 
 ```python
 class FactoryPluginMissing(RuntimeError)
@@ -74,7 +78,7 @@ No factory CLI could be started: the message names the command and where the fac
 
 <a id="interface-FACTORY_CALL_TIMEOUT_SECONDS"></a>
 
-**`FACTORY_CALL_TIMEOUT_SECONDS`** · `src/lib/factory_client/factory_cli.py:41` · constant · ×0 files · ×0 uses
+**`FACTORY_CALL_TIMEOUT_SECONDS`** · `src/lib/factory_client/factory_cli.py:43` · constant · ×0 files · ×0 uses
 
 ```python
 FACTORY_CALL_TIMEOUT_SECONDS
@@ -82,7 +86,7 @@ FACTORY_CALL_TIMEOUT_SECONDS
 
 <a id="interface-FACTORY_ERROR_CODES"></a>
 
-**`FACTORY_ERROR_CODES`** · `src/lib/factory_client/factory_cli.py:39` · constant · ×0 files · ×0 uses
+**`FACTORY_ERROR_CODES`** · `src/lib/factory_client/factory_cli.py:41` · constant · ×0 files · ×0 uses
 
 ```python
 FACTORY_ERROR_CODES: tuple[FactoryErrorCode, ...]
@@ -90,7 +94,7 @@ FACTORY_ERROR_CODES: tuple[FactoryErrorCode, ...]
 
 <a id="interface-FACTORY_PLUGIN_SOURCE"></a>
 
-**`FACTORY_PLUGIN_SOURCE`** · `src/lib/factory_client/factory_cli.py:36` · constant · ×0 files · ×0 uses
+**`FACTORY_PLUGIN_SOURCE`** · `src/lib/factory_client/factory_cli.py:38` · constant · ×0 files · ×0 uses
 
 ```python
 FACTORY_PLUGIN_SOURCE
@@ -98,7 +102,7 @@ FACTORY_PLUGIN_SOURCE
 
 <a id="interface-FactoryErrorCode"></a>
 
-**`FactoryErrorCode`** · `src/lib/factory_client/factory_cli.py:38` · constant · ×0 files · ×0 uses
+**`FactoryErrorCode`** · `src/lib/factory_client/factory_cli.py:40` · constant · ×0 files · ×0 uses
 
 ```python
 FactoryErrorCode
@@ -106,7 +110,7 @@ FactoryErrorCode
 
 <a id="interface-SHARED_READS"></a>
 
-**`SHARED_READS`** · `src/lib/factory_client/factory_cli.py:74` · constant · ×0 files · ×0 uses
+**`SHARED_READS`** · `src/lib/factory_client/factory_cli.py:76` · constant · ×0 files · ×0 uses
 
 ```python
 SHARED_READS
@@ -114,7 +118,7 @@ SHARED_READS
 
 <a id="interface-STDERR_REFUSAL_LINE"></a>
 
-**`STDERR_REFUSAL_LINE`** · `src/lib/factory_client/factory_cli.py:44` · constant · ×0 files · ×0 uses
+**`STDERR_REFUSAL_LINE`** · `src/lib/factory_client/factory_cli.py:46` · constant · ×0 files · ×0 uses
 
 ```python
 STDERR_REFUSAL_LINE
@@ -122,7 +126,7 @@ STDERR_REFUSAL_LINE
 
 <a id="interface-factory_actions"></a>
 
-**`factory_actions`** · `src/lib/factory_client/factory_cli.py:111-116` · function · ×0 files · ×0 uses
+**`factory_actions`** · `src/lib/factory_client/factory_cli.py:113-118` · function · ×0 files · ×0 uses
 
 ```python
 async def factory_actions() -> dict[str, Any]
@@ -132,7 +136,7 @@ The factory core's `ACTIONS`: each action's summary, JSON schema of its params a
 
 <a id="interface-factory_call"></a>
 
-**`factory_call`** · `src/lib/factory_client/factory_cli.py:62-70` · function · ×0 files · ×0 uses
+**`factory_call`** · `src/lib/factory_client/factory_cli.py:64-72` · function · ×0 files · ×0 uses
 
 ```python
 async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> Any
@@ -142,7 +146,7 @@ Run the factory core's *action* with *params*, as the Pi session *origin* when g
 
 <a id="interface-factory_read"></a>
 
-**`factory_read`** · `src/lib/factory_client/factory_cli.py:79-92` · function · ×0 files · ×0 uses
+**`factory_read`** · `src/lib/factory_client/factory_cli.py:81-94` · function · ×0 files · ×0 uses
 
 ```python
 async def factory_read(action: str, params: dict[str, Any], origin: str | None = None) -> Any

@@ -15,6 +15,7 @@
 - Lists and search leave out import originals their import shows (`lib.threads.thread_imports`)
 - Knows nothing of HTTP and announces nothing: callers check ownership, map the errors and announce. Errors are those of the
   engine, of `lib.factory_client.factory_cli` and `thread_workspaces.SessionsAtWork` and `WorkspaceEnded`
+- Records the `worktree_open` and `session_create` times of area `session` (`lib.foundation.perf`)
 - Used by `backend.routes.threads`, `backend.routes.pi`, `lib.threads.workbench_chats` and `lib.threads.spare_threads`
 """
 
@@ -26,6 +27,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from lib.factory_client.factory_supervisors import supervisor_session_ids
+from lib.foundation import perf
 from lib.threads import engine, thread_imports, thread_workspaces
 from lib.threads.thread_configs import Deviations, ThreadConfig
 
@@ -46,9 +48,16 @@ async def start(
     register: Callable[[str], None] | None = None,
 ) -> engine.ThreadSummary:
     """Start a thread in *folder* itself, whatever its place says of worktrees; *register* replaces `owners.register`."""
-    summary = await engine.create_thread(folder, config.deviations, role=config.role, title=title, agent=config.agent)
+    with perf.measure("session", "session_create", detail=_perf_detail(register)) as detail:
+        summary = await engine.create_thread(folder, config.deviations, role=config.role, title=title, agent=config.agent)
+        detail["thread"] = summary.thread_id
     await asyncio.to_thread(register or owners.register, summary.thread_id)
     return await _recorded(configs, summary, config)
+
+
+def _perf_detail(register: Callable[[str], None] | None) -> perf.Detail:
+    """Mark the times of a spare, which alone is started with a `register` of its own."""
+    return {} if register is None else {"for_spare": True}
 
 
 async def _recorded(configs: ThreadConfigs, summary: engine.ThreadSummary, config: ThreadConfig) -> engine.ThreadSummary:
@@ -88,7 +97,8 @@ async def start_in_resolved_place(
     config = config.model_copy(update={"agent": resolution.agent})
     opened = None
     if resolution.worktree:
-        opened = await thread_workspaces.open_workspace(cwd, title or cwd.name, workspace_owner, branch)
+        with perf.measure("session", "worktree_open", detail=_perf_detail(register)):
+            opened = await thread_workspaces.open_workspace(cwd, title or cwd.name, workspace_owner, branch)
     if opened is None:
         return await start(owners, configs, cwd, config, title, register)
     return await _start_in_workspace(pool, owners, configs, opened, config, title, register)

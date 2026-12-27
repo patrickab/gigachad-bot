@@ -9,6 +9,7 @@ Consumes:
 Provides:
 - Folder browsing with breadcrumbs, also for a folder in a worktree of a mount
 - File search whose hits come ranked from the host
+- Starts `open_file` on a file row's tap, with the path its view gets, and records `search_files`
 
 Facts:
 - The folder screen asks the tree with its own path expanded, so other folders arrive without children; a folder is told apart by its node type
@@ -36,6 +37,7 @@ Facts:
 - [`src/frontend/lib/domain/projects.ts`](../../../lib/domain/projects.ts.md)
 - [`src/frontend/lib/domain/workbench.ts`](../../../lib/domain/workbench.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
+- [`src/frontend/lib/perf/index.ts`](../../../lib/perf/index.ts.md)
 - [`src/frontend/lib/store.ts`](../../../lib/store.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
@@ -47,15 +49,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FilesHome`](#interface-FilesHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:94-111` |
-| [`FolderScreen`](#interface-FolderScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:128-136` |
-| [`ProjectScreen`](#interface-ProjectScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:166-190` |
-| [`findNode`](#interface-findNode) | function | ×0 | ×0 | The node at `path` below `nodes`. | `src/frontend/features/mobile/files/FileBrowser.tsx:44-50` |
-| [`openFileHref`](#interface-openFileHref) | function | ×0 | ×0 | Where a file opens: a canvas and a diagram in their viewers, a workbench document with its preview and agent, anything… | `src/frontend/features/mobile/files/FileBrowser.tsx:37-41` |
+| [`FilesHome`](#interface-FilesHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:111-129` |
+| [`FolderScreen`](#interface-FolderScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:146-154` |
+| [`ProjectScreen`](#interface-ProjectScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:185-210` |
+| [`findNode`](#interface-findNode) | function | ×0 | ×0 | The node at `path` below `nodes`. | `src/frontend/features/mobile/files/FileBrowser.tsx:46-52` |
+| [`openFileHref`](#interface-openFileHref) | function | ×0 | ×0 | Where a file opens: a canvas and a diagram in their viewers, a workbench document with its preview and agent, anything… | `src/frontend/features/mobile/files/FileBrowser.tsx:39-43` |
 
 <a id="interface-FilesHome"></a>
 
-**`FilesHome`** · `src/frontend/features/mobile/files/FileBrowser.tsx:94-111` · function · ×1 files · ×1 uses
+**`FilesHome`** · `src/frontend/features/mobile/files/FileBrowser.tsx:111-129` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FilesHome()
@@ -63,7 +65,7 @@ export function FilesHome()
 
 <a id="interface-FolderScreen"></a>
 
-**`FolderScreen`** · `src/frontend/features/mobile/files/FileBrowser.tsx:128-136` · function · ×1 files · ×1 uses
+**`FolderScreen`** · `src/frontend/features/mobile/files/FileBrowser.tsx:146-154` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FolderScreen({ path }: { path: string })
@@ -71,7 +73,7 @@ export function FolderScreen({ path }: { path: string })
 
 <a id="interface-ProjectScreen"></a>
 
-**`ProjectScreen`** · `src/frontend/features/mobile/files/FileBrowser.tsx:166-190` · function · ×1 files · ×1 uses
+**`ProjectScreen`** · `src/frontend/features/mobile/files/FileBrowser.tsx:185-210` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ProjectScreen({ slug }: { slug: string })
@@ -79,7 +81,7 @@ export function ProjectScreen({ slug }: { slug: string })
 
 <a id="interface-findNode"></a>
 
-**`findNode`** · `src/frontend/features/mobile/files/FileBrowser.tsx:44-50` · function · ×0 files · ×0 uses
+**`findNode`** · `src/frontend/features/mobile/files/FileBrowser.tsx:46-52` · function · ×0 files · ×0 uses
 
 ```tsx
 export function findNode(nodes: readonly FileTreeNode[], path: string): FileTreeNode | undefined
@@ -89,7 +91,7 @@ The node at `path` below `nodes`.
 
 <a id="interface-openFileHref"></a>
 
-**`openFileHref`** · `src/frontend/features/mobile/files/FileBrowser.tsx:37-41` · function · ×0 files · ×0 uses
+**`openFileHref`** · `src/frontend/features/mobile/files/FileBrowser.tsx:39-43` · function · ×0 files · ×0 uses
 
 ```tsx
 export function openFileHref(path: string): string

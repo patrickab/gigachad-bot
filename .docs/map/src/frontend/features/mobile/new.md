@@ -28,6 +28,7 @@
 - [`src/frontend/lib/client/`](../../lib/client.md)
 - [`src/frontend/lib/domain/`](../../lib/domain.md)
 - [`src/frontend/lib/factory-answers/`](../../lib/factory-answers.md)
+- [`src/frontend/lib/perf/`](../../lib/perf.md)
 - [`src/frontend/lib/platform/`](../../lib/platform.md)
 - [`src/frontend/lib/settings/`](../../lib/settings.md)
 
@@ -39,9 +40,9 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NewSession`](new/NewSession.tsx.md#interface-NewSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/new/NewSession.tsx:70-100` |
+| [`NewSession`](new/NewSession.tsx.md#interface-NewSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/new/NewSession.tsx:72-103` |
 
-**`NewSession`** · `src/frontend/features/mobile/new/NewSession.tsx:70-100` · function · ×1 files · ×1 uses
+**`NewSession`** · `src/frontend/features/mobile/new/NewSession.tsx:72-103` · function · ×1 files · ×1 uses
 
 ```tsx
 export function NewSession({ kind: firstKind, repo, text }: NewSessionProps)

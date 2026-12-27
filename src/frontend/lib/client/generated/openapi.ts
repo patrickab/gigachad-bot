@@ -2130,6 +2130,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/perf/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Records
+         * @description Record a page's batch; when each event ended is told by its age, so that a wrong clock of the device does no harm.
+         */
+        post: operations["post_records_api_perf_records_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects": {
         parameters: {
             query?: never;
@@ -3078,9 +3098,10 @@ export interface paths {
         };
         /**
          * Get Legacy Items
-         * @description The active branch of a session file that is not a thread; `complete` is false when a line did not parse.
+         * @description The conversation of a session that is not the user's thread: the active branch of each of its files.
          *
-         *     Only what follows the item *after* while that is on the branch, for callers that read a running session again.
+         *     `complete` is false when a line did not parse or one of its engine threads has no file. Only what follows the item
+         *     *after* while that is in the list, for callers that read a running session again.
          */
         get: operations["get_legacy_items_api_threads_legacy__session_id__items_get"];
         put?: never;
@@ -6646,6 +6667,40 @@ export interface components {
             /** Correction */
             correction: string;
             decider: components["schemas"]["Asker"];
+        };
+        /** PageRecord */
+        PageRecord: {
+            /** Age Ms */
+            age_ms: number;
+            /**
+             * Area
+             * @enum {string}
+             */
+            area: "browser.interaction" | "browser.long_frame" | "browser.frames" | "browser.slow_input" | "browser.memory" | "browser.socket";
+            /** Name */
+            name: string;
+            /** Ms */
+            ms?: number | null;
+            /** Bytes */
+            bytes?: number | null;
+            /**
+             * Count
+             * @default 1
+             */
+            count: number;
+            /** Trace */
+            trace?: string | null;
+            /** Detail */
+            detail?: {
+                [key: string]: boolean | number | string;
+            };
+        };
+        /** PageRecords */
+        PageRecords: {
+            /** Is Agent */
+            is_agent: boolean;
+            /** Records */
+            records: components["schemas"]["PageRecord"][];
         };
         /**
          * PastedVideo
@@ -13079,6 +13134,41 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DictationResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_records_api_perf_records_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageRecords"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

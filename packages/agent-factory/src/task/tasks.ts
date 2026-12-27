@@ -10,7 +10,8 @@
  *   older record still holds it inline. `taskStart` reads both, `scripts/migrate-task-starts.ts` moves the old ones
  * - The task index `index/records.jsonl` (contract task-records) keeps what never changes in a record, so a reader chooses
  *   its records before it reads any. It is only a cache, filled by `indexedTasks` without a lock: a task twice in it does
- *   no harm, one missing from it is read again, and only tasks still stored are taken from it
+ *   no harm, one missing from it is read again, and only tasks still stored are taken from it. A line without a `tag`
+ *   (an older release writes such lines) counts as missing, so the last line with one holds
  */
 import type { TaskRole } from "../answers.ts";
 import { writeFileSync } from "node:fs";
@@ -60,7 +61,7 @@ export interface TaskRecord {
 export type ContractStamp = { hash: string; facts: Record<string, string> };
 
 /** A line of the task index: the fields of a record that never change after its first write. */
-export type IndexedTask = Pick<TaskRecord, "id" | "origin" | "wave" | "repo">;
+export type IndexedTask = Pick<TaskRecord, "id" | "origin" | "wave" | "repo" | "tag">;
 
 /** The shape of `crypto.randomUUID()`: a task id never holds a path separator. */
 const TASK_ID = /^[0-9a-f-]{36}$/;
@@ -185,7 +186,7 @@ async function readTasks(ids: readonly string[]): Promise<TaskRecord[]> {
   return records.filter((record) => record !== undefined).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
-/** Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`, to choose them by origin, wave or repo `indexedTasks`. */
+/** Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`, to choose them by origin, wave, repo or tag `indexedTasks`. */
 export async function listTasks(repo?: string): Promise<TaskRecord[]> {
   const records = await readTasks(await storedTaskIds());
   return repo === undefined ? records : records.filter((record) => record.repo === repo);
@@ -199,9 +200,11 @@ export async function tasksWithIds(ids: readonly string[]): Promise<Map<string, 
 /** Every task's index line, in no order; reads only the records the index lacks, and adds them to it. An invalid record is left out. */
 export async function indexedTasks(): Promise<IndexedTask[]> {
   const storedIds = await storedTaskIds();
-  const indexed = new Map((await readJsonl<IndexedTask>(taskIndexPath())).map((task) => [task.id, task]));
+  const lines = await readJsonl<IndexedTask>(taskIndexPath());
+  const completeLines = lines.filter((line) => line.tag !== undefined);
+  const indexed = new Map(completeLines.map((task) => [task.id, task]));
   const missingRecords = await readTasks(storedIds.filter((id) => !indexed.has(id)));
-  const added = missingRecords.map(({ id, origin, wave, repo }): IndexedTask => ({ id, origin, wave, repo }));
+  const added = missingRecords.map(({ id, origin, wave, repo, tag }): IndexedTask => ({ id, origin, wave, repo, tag }));
   if (added.length > 0) await appendToIndex(added);
   for (const task of added) indexed.set(task.id, task);
   return storedIds.flatMap((id) => indexed.get(id) ?? []);

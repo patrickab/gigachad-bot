@@ -1,6 +1,11 @@
-"""Notices that the factory's state changed on disk, for `WS /api/factory/changes` (contract pi-tab-threads).
+"""Notices that the factory's state changed on disk, for `WS /api/factory/changes` (contract change-topics).
 
-The factory board, the task view and the Pi tab's factory panel re-read their lists on such a notice instead of polling.
+Views of the factory read again on such a notice instead of polling. A notice carries topics, so a view of one subject
+(an agent's session, the decided list, the release state) reads only when its own changed; the lists read on every one.
+
+- Topics come from the changed paths alone (`_topics_of`). A path it does not know, and the catch-up of a new watch,
+  make a notice without topics, "everything may have changed": a missing topic would freeze a view without any error.
+  A new folder or file of the factory home belongs into `_HOME_ENTRY_TOPICS`, else each change of it wakes every view
 
 - Watched: the factory's state folder (records, runner locks, task sessions) and the memory-store targets of its
   symlinks (wave folders), plus the brainstorm logs of the memory stores (`<store root>/*/brainstorm/run/`)
@@ -19,9 +24,11 @@ The factory board, the task view and the Pi tab's factory panel re-read their li
   and scans again what it newly watches (the first one: everything), and is replaced when that finds more
 - `watch` fails on a missing path, so each watch gets only the folders that still exist, and later scans are compared
   with that set: a folder left out counts as unwatched
-- Notices are throttled: the first change opens a window of `WINDOW_SECONDS`, its end notifies every listener once.
-  Agents' session transcripts grow all the time: their writes alone cause at most one notice per
-  `TRANSCRIPT_INTERVAL_SECONDS`, and one that waits for it never holds back the notice of another change
+- Notices are throttled: the first change opens a window of `WINDOW_SECONDS`, its end notifies every listener once, with
+  the topics of all its changes. Agents' transcripts grow all the time and are not held back further: the clients' list
+  reads rest by themselves
+- The markers `thread-activity/<session id>` and `thread-news/<session id>` tell of news of an agent thread, whose own
+  session file lies outside the watched folders
 - The folders are resolved at every scan (`config.pi_agent_dir`, `config.memory_store_root`), unless given to the watch
 - One watch per process, shared by every listener: it starts with the first and stops after the last
 
@@ -33,7 +40,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 from dataclasses import dataclass
-from functools import partial
+from functools import partial, reduce
 import logging
 import os
 import re
@@ -51,7 +58,6 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 WINDOW_SECONDS = 0.5
-TRANSCRIPT_INTERVAL_SECONDS = 10.0
 # Without any folder to watch yet, or after a watch error, the scan is tried again this often.
 RETRY_SECONDS = 5.0
 # How long the watch waits for more events before it hands a batch over; the window throttles further.
@@ -79,8 +85,39 @@ _RUNNER_LOCK = re.compile(
     r"|/workspace-reviews/[^/]+/runner\.lock$"
     r"|/(scouts|architects)/(.+/)?lock$"
 )
-# Pi names a session file `<timestamp>_<session id>.jsonl`.
-_TRANSCRIPT = re.compile(r"/\d{4}-\d\d-\d\dT[\d-]+Z_[^/]+\.jsonl$")
+# The output of a promotion or a land hook, which no view shows.
+_UNSHOWN_LOG = re.compile(r"/(promotions|land-hooks)/[^/]+\.log$")
+
+# What tells of an agent's session, its id the one group that matches: Pi's session file `<timestamp>_<session id>.jsonl`,
+# the costs of side questions, and the markers.
+_SESSION_FILE = re.compile(
+    r"/\d{4}-\d\d-\d\dT[\d-]+Z_([^/]+)\.jsonl$"
+    r"|/([^/]+)\.btw\.jsonl$"
+    r"|/thread-(?:activity|news)/([^/]+)$"
+)
+# `<id>` or `<id>.<suffix>`, the id of a task or a wave.
+_RECORD_NAME = re.compile(r"([0-9a-f-]{36})(?:\..+)?")
+_SHORT_WAVE_ID_LENGTH = 8
+_SHORT_WAVE_ID = re.compile(r"[0-9a-f-]{8}")
+# Known entries of the factory home that no view follows on their own.
+_UNFOLLOWED_HOME_ENTRIES = (
+    "agent-threads", "agents", "agents.yaml", "app-claims", "architects", "cache", "core-budget", "deps",
+    "engine-sessions", "explainers", "gates-slots", "handoffs", "homes", "landings", "locks", "message-claims.jsonl",
+    "message-marks", "messages", "models.yaml", "notified.jsonl", "notified.state.json", "pi-slots", "planner",
+    "preview-slots", "proofs", "reading-folders", "releases", "repos", "run-facts", "scouts", "sessions",
+    "settings-migration.md", "supervisors", "target-syncs", "test-slots", "threads", "tool-failures.jsonl", "tool-server",
+)
+# The topic of everything in an entry of the factory home; `tasks`, `waves` and `homes` hold topics of their own.
+_HOME_ENTRY_TOPICS = {
+    **dict.fromkeys(_UNFOLLOWED_HOME_ENTRIES, "other"),
+    **dict.fromkeys(("promotions", "land-hooks"), "release"),
+    **dict.fromkeys(("workspaces", "workspace-lands", "workspace-reviews"), "workspace"),
+    **dict.fromkeys(("brainstorms", "brainstorm-sessions"), "brainstorm"),
+    "decisions": "decisions",
+}
+
+# None: everything may have changed.
+type Topics = frozenset[str] | None
 
 
 @dataclass(frozen=True)
@@ -116,18 +153,69 @@ def factory_home() -> Path:
 
 
 def _is_silent(path: str) -> bool:
-    """Whether a change of the file *path* shows in no view: a temporary or derived file, or a lock no runner holds."""
+    """Whether a change of *path* shows in no view: a temporary or derived file, an unshown log, a lock no runner holds."""
     is_lock = path.endswith(_LOCK_ENDINGS)
     is_other_lock = is_lock and _RUNNER_LOCK.search(path) is None
-    return is_other_lock or path.endswith(_DERIVED_SUFFIXES)
-
-
-def _is_transcript(path: str) -> bool:
-    return _TRANSCRIPT.search(path) is not None
+    return is_other_lock or path.endswith(_DERIVED_SUFFIXES) or _UNSHOWN_LOG.search(path) is not None
 
 
 def _is_inside(path: str, roots: tuple[str, ...]) -> bool:
     return any(path == root or path.startswith(root + os.sep) for root in roots)
+
+
+def _topics_of(path: str, real_factory: str, real_store: str) -> Topics:
+    """The topics of a change of the real path *path*, None when it is of no known kind."""
+    session_file = _SESSION_FILE.search(path)
+    if session_file is not None and session_file.lastindex is not None:
+        return frozenset({f"session:{session_file[session_file.lastindex]}"})
+    if _is_inside(path, (real_factory,)):
+        return _factory_topics(os.path.relpath(path, real_factory).split(os.sep))
+    if _is_inside(path, (real_store,)):
+        return _store_topics(os.path.relpath(path, real_store).split(os.sep))
+    return None
+
+
+def _factory_topics(parts: list[str]) -> Topics:
+    """The topics of the path *parts* below the factory home."""
+    entry, *below = parts
+    if entry in ("tasks", "waves"):
+        return _record_topics(entry, below[0]) if below else None
+    if entry == "homes" and (wave_topics := _wave_home_topics(below)):
+        return wave_topics
+    topic = _HOME_ENTRY_TOPICS.get(entry)
+    return None if topic is None else frozenset({topic})
+
+
+def _record_topics(entry: str, name: str) -> Topics:
+    """The topics of *name* in the folder `tasks` or `waves`."""
+    if name == "index":
+        return frozenset({"other"})
+    record = _RECORD_NAME.fullmatch(name)
+    if record is None:
+        return None
+    record_id = record[1]
+    topic = f"task:{record_id}" if entry == "tasks" else f"wave:{record_id[:_SHORT_WAVE_ID_LENGTH]}"
+    # Whether a promotion may start depends on what runs.
+    is_runner_lock = name == f"{record_id}.lock"
+    return frozenset({topic, "release"} if is_runner_lock else {topic})
+
+
+def _store_topics(parts: list[str]) -> Topics:
+    """The topics of the path *parts* below the memory store: a wave home or a brainstorm log."""
+    if parts[2:4] == ["run", "waves"]:
+        return _wave_home_topics(parts[4:]) or None
+    if parts[1:3] == ["brainstorm", "run"]:
+        return frozenset({"brainstorm"})
+    return None
+
+
+def _wave_home_topics(parts: list[str]) -> frozenset[str]:
+    """The wave of `<tag segments>/<short wave id>/...`; a tag segment that looks like an id only adds a topic."""
+    return frozenset(f"wave:{part}" for part in parts if _SHORT_WAVE_ID.fullmatch(part))
+
+
+def _union(one: Topics, other: Topics) -> Topics:
+    return None if one is None or other is None else one | other
 
 
 def _subfolders(folder: str) -> Iterator[os.DirEntry[str]]:
@@ -221,19 +309,15 @@ class FactoryChanges:
 
     def __init__(
         self, factory_root: Path | None = None, store_root: Path | None = None, window_seconds: float = WINDOW_SECONDS,
-        transcript_interval_seconds: float = TRANSCRIPT_INTERVAL_SECONDS,
     ) -> None:
         self._factory_root = factory_root
         self._store_root = store_root
         self._window_seconds = window_seconds
-        self._transcript_interval_seconds = transcript_interval_seconds
-        self._listeners: set[Callable[[], None]] = set()
+        self._listeners: set[Callable[[Topics], None]] = set()
         self._loop: asyncio.AbstractEventLoop | None = None
         self._stop = threading.Event()
         self._next_notice: asyncio.TimerHandle | None = None
-        # Whether the next notice tells of transcript writes, and the loop time before which they alone cause none.
-        self._has_transcript_write = False
-        self._transcripts_rest_until = 0.0
+        self._next_topics: Topics = frozenset()
 
     def watch_set(self) -> WatchSet:
         """The folders to watch now: below the given roots, else below the machine's."""
@@ -242,14 +326,14 @@ class FactoryChanges:
     def _roots(self) -> tuple[Path, Path]:
         return self._factory_root or factory_home(), self._store_root or memory_store_root()
 
-    def listen(self, listener: Callable[[], None]) -> Callable[[], None]:
-        """Run *listener* on every notice until the returned function is called; call from the event loop."""
+    def listen(self, listener: Callable[[Topics], None]) -> Callable[[], None]:
+        """Run *listener* with the topics of every notice until the returned function is called; call from the event loop."""
         self._listeners.add(listener)
         if self._loop is None:
             self._start()
         return lambda: self._unlisten(listener)
 
-    def _unlisten(self, listener: Callable[[], None]) -> None:
+    def _unlisten(self, listener: Callable[[Topics], None]) -> None:
         self._listeners.discard(listener)
         if self._listeners or self._loop is None:
             return
@@ -262,8 +346,7 @@ class FactoryChanges:
     def _start(self) -> None:
         self._loop = asyncio.get_running_loop()
         self._stop = threading.Event()
-        self._has_transcript_write = False
-        self._transcripts_rest_until = 0.0
+        self._next_topics = frozenset()
         threading.Thread(target=self._watch, args=(self._loop, self._stop), name="factory-changes", daemon=True).start()
 
     def _watch(self, loop: asyncio.AbstractEventLoop, stop: threading.Event) -> None:
@@ -308,7 +391,7 @@ class FactoryChanges:
             found = scan_below(unwatched & found.reported, *self._roots())
 
     def _post_catch_up(self, loop: asyncio.AbstractEventLoop) -> None:
-        self._post(loop, partial(self._changed, loop, has_transcript_write=False, has_other_change=True))
+        self._post(loop, partial(self._changed, loop, None))
 
     def _post_changes(
         self, loop: asyncio.AbstractEventLoop, watch_set: WatchSet, batch: set[tuple[Change, str]],
@@ -317,9 +400,10 @@ class FactoryChanges:
         reported = [path for _change, path in batch if os.path.dirname(path) in watch_set.reported and not _is_silent(path)]
         if not reported:
             return
-        has_transcript_write = any(_is_transcript(path) for path in reported)
-        has_other_change = not all(_is_transcript(path) for path in reported)
-        self._post(loop, partial(self._changed, loop, has_transcript_write, has_other_change))
+        factory_root, store_root = self._roots()
+        real_factory, real_store = os.path.realpath(factory_root), os.path.realpath(store_root)
+        topics = reduce(_union, (_topics_of(path, real_factory, real_store) for path in reported))
+        self._post(loop, partial(self._changed, loop, topics))
 
     @staticmethod
     def _post(loop: asyncio.AbstractEventLoop, call: Callable[[], None]) -> None:
@@ -327,26 +411,18 @@ class FactoryChanges:
         with contextlib.suppress(RuntimeError):
             loop.call_soon_threadsafe(call)
 
-    def _changed(self, loop: asyncio.AbstractEventLoop, has_transcript_write: bool, has_other_change: bool) -> None:
-        """Have the next notice come at the end of the window; for transcript writes alone not before their rest is over."""
+    def _changed(self, loop: asyncio.AbstractEventLoop, topics: Topics) -> None:
+        """Add *topics* to the notice at the end of the window, which the first change opens."""
         # A watch ended by the last listener leaving may still post: it belongs to no current watch.
         is_current_watch = loop is self._loop
         if not is_current_watch:
             return
-        self._has_transcript_write |= has_transcript_write
-        due = loop.time() + self._window_seconds
-        if not has_other_change:
-            due = max(due, self._transcripts_rest_until)
-        if self._next_notice is not None:
-            if self._next_notice.when() <= due:
-                return
-            self._next_notice.cancel()
-        self._next_notice = loop.call_at(due, self._notify)
+        self._next_topics = _union(self._next_topics, topics)
+        if self._next_notice is None:
+            self._next_notice = loop.call_later(self._window_seconds, self._notify)
 
     def _notify(self) -> None:
         self._next_notice = None
-        if self._has_transcript_write:
-            self._has_transcript_write = False
-            self._transcripts_rest_until = asyncio.get_running_loop().time() + self._transcript_interval_seconds
+        topics, self._next_topics = self._next_topics, frozenset()
         for listener in list(self._listeners):
-            listener()
+            listener(topics)

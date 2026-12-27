@@ -20,7 +20,7 @@ The `factory` command inside a preview that shows the owner's real plans or a sa
 | [`is_below`](#interface-is_below) | function | ×0 | ×0 |  | `factory/preview_factory.py:99-100` |
 | [`main`](#interface-main) | function | ×0 | ×0 |  | `factory/preview_factory.py:33-40` |
 | [`names_only_copies`](#interface-names_only_copies) | function | ×0 | ×0 | Whether the call is for a throwaway repository and writes no other one into a record (`data.repo`). | `factory/preview_factory.py:92-96` |
-| [`readable_actions`](#interface-readable_actions) | function | ×0 | ×0 | The actions the real factory's catalogue says change nothing. | `factory/preview_factory.py:53-58` |
+| [`readable_actions`](#interface-readable_actions) | function | ×0 | ×0 | The actions the factory's catalogue says change nothing. | `factory/preview_factory.py:53-58` |
 | [`refuse`](#interface-refuse) | function | ×0 | ×0 | Refuse as the factory's CLI does: a JSON document on stdout for its `--call` and `--tool`, else a line on stderr. | `factory/preview_factory.py:103-110` |
 | [`run_on_copy`](#interface-run_on_copy) | function | ×0 | ×0 |  | `factory/preview_factory.py:61-80` |
 
@@ -114,7 +114,7 @@ Whether the call is for a throwaway repository and writes no other one into a re
 def readable_actions() -> set[str]
 ```
 
-The actions the real factory's catalogue says change nothing.
+The actions the factory's catalogue says change nothing.
 
 <a id="interface-refuse"></a>
 

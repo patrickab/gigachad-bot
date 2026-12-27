@@ -4,6 +4,8 @@
 # requests of untrusted origins for every route, KnownHostMiddleware requests and WebSockets of unknown host names; both sit
 # inside CORS, which answers preflights first. `start_background_jobs` is the one list of the periodic jobs
 # (lib.foundation.background) and of where each runs. The malloc limits must be set before the worker's threads start.
+# Performance recording starts first and stops last: its start takes its variable out of the environment children inherit.
+# RequestRecordsMiddleware is added last, which makes it the outermost: it records what the others answer.
 
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -20,6 +22,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from backend import request_records
 from backend.http_plumbing import TransferMiddleware, widen_socket_compression
 from backend.routes import (
     architecture,
@@ -48,6 +51,7 @@ from backend.routes import (
     models,
     neovim,
     ocr,
+    perf,
     pi,
     plugins,
     projects,
@@ -72,6 +76,7 @@ from lib.factory_client import plan_starts
 from lib.foundation import upstream
 from lib.foundation.background import BackgroundJobs
 from lib.foundation.heavy_jobs import cancel_jobs, reset_cancel
+from lib.foundation.perf import start_recording, stop_recording
 from lib.foundation.process_owner import reap_orphans, stop_owned
 from lib.host_programs import jupyter_service, plugin_service
 from lib.machine_sync import login_sync, settings_sync, usage_sync
@@ -127,6 +132,7 @@ def start_background_jobs() -> BackgroundJobs:
     """Start the periodic jobs this backend runs, beside what it does for requests."""
     pool = get_postgres_pool()
     jobs = BackgroundJobs()
+    jobs.start("loop-watch", request_records.watch_event_loop())
     jobs.start("factory-session-sweep", factory_sessions.sweep_forever(pool))
     # In a preview for its own threads only.
     jobs.start("workspace-follow-ups", workspace_follow_ups.carry_on_forever(pool))
@@ -138,6 +144,7 @@ def start_background_jobs() -> BackgroundJobs:
         jobs.start("spare-threads", spare_threads.keep_forever(pool))
         jobs.start("plan-starts", plan_starts.sweep_forever())
         jobs.start("usage-refresh", usage_report.refresh_forever(pool))
+        jobs.start("perf-compaction", request_records.compact_forever())
         if is_production() or is_development():  # only reads from the other hosts
             jobs.start("usage-sync", usage_sync.pull_forever(pool))
         if is_production():  # exchanges with the other hosts
@@ -149,6 +156,7 @@ def start_background_jobs() -> BackgroundJobs:
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     limit_retained_memory()
+    start_recording(request_records.PROCESS_NAME)
     if reaped := reap_orphans():  # children an earlier backend left behind when it died without stopping them
         log.warning("Stopped %d processes an earlier backend left running: %s", len(reaped), reaped)
     widen_default_executor()
@@ -176,6 +184,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     await extract_queue.stop()
     await get_change_broker().stop()
     close_postgres_pool()
+    stop_recording()
 
 
 widen_socket_compression()
@@ -194,7 +203,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
     # pdf.js only requests the byte ranges it needs when it can read these on a split-origin deployment.
-    expose_headers=["Accept-Ranges", "Content-Range"],
+    expose_headers=["Accept-Ranges", "Content-Range", request_records.TRACE_HEADER],
     # Chrome's Private Network Access check blocks a public origin (e.g. the
     # Vercel frontend) from fetching a server whose resolved address is in a
     # private range (Tailscale's CGNAT 100.64.0.0/10) unless the preflight
@@ -209,6 +218,8 @@ app.add_middleware(
     # cache each for Chrome's 2 h cap, not Starlette's 10 min.
     max_age=7200,
 )
+# Outermost: the bytes it counts are compressed, and refusals and preflights are recorded too.
+app.add_middleware(request_records.RequestRecordsMiddleware)
 
 
 @app.get("/healthz")
@@ -262,6 +273,7 @@ for _router in (
     file_git.router,
     ocr.router,
     dictation.router,
+    perf.router,
     projects.router,
     plugins.router,
     repo_map.router,

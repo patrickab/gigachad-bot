@@ -5,11 +5,12 @@ Loads a factory session's brainstorm, keeps it current and sends the owner's add
 A brainstorm is the factory's shared record of a plan's questions, decisions and similar items. The Factory panel shows it live and lets the owner change it; this hook reads it through the read all views share, only while the caller says it is shown.
 
 Consumes:
-- The shared factory read of `brainstorm.get` by repository, which parses, paces and reads only while visible
+- The shared factory read of `brainstorm.get` by repository, which parses, paces and reads only while visible, and loads left-out texts by itself
 - The factory call `brainstorm.call`
 
 Provides:
 - The last good brainstorm, kept while hidden and when a later read fails, with the reason in `readError`
+- The load of what hangs under an ended plan, for all views of the repository at once; its failure rejects and leaves `readError` alone
 - Add and edit that settle after a read begun after the call, and reject with the call's own error
 - Delete that hides the item at once and shows it again only when the call fails
 
@@ -22,7 +23,8 @@ State:
 - Purged ids of every repository in one module-level store, for the life of the page; the answer lives in the shared read
 
 Facts:
-- Purged ids stay hidden from every later answer, because a read started before the purge still carries the item
+- After an edit of a long text its item is in `unloadedTextIds` until the new text is loaded
+- Purged ids stay hidden from every later answer and loaded plan part, because a read started before the purge still carries the item
 - Purged ids are kept per repository because two repositories number their items alike
 - A purged item's node stays in `graph`, since a card or line needs both the node and the log item; from `work` a purged plan goes at once with its waves, tasks and the links to it, since the plan graph draws from `work` alone
 
@@ -44,17 +46,18 @@ Facts:
 - [`src/frontend/features/factory/panel/BrainstormCards.tsx`](BrainstormCards.tsx.md)
 - [`src/frontend/features/factory/panel/DecideInbox.tsx`](DecideInbox.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](FactorySidebar.tsx.md)
+- [`src/frontend/features/factory/panel/UnloadedPlan.tsx`](UnloadedPlan.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BrainstormData`](#interface-BrainstormData) | interface | ×2 | ×2 |  | `src/frontend/features/factory/panel/useBrainstorm.ts:18-29` |
-| [`useBrainstorm`](#interface-useBrainstorm) | function | ×1 | ×1 | The brainstorm of `brainstormRef`; null until the first answer and for a null ref. | `src/frontend/features/factory/panel/useBrainstorm.ts:49-92` |
+| [`BrainstormData`](#interface-BrainstormData) | interface | ×3 | ×3 |  | `src/frontend/features/factory/panel/useBrainstorm.ts:19-35` |
+| [`useBrainstorm`](#interface-useBrainstorm) | function | ×1 | ×1 | The brainstorm of `brainstormRef`; null until the first answer and for a null ref. | `src/frontend/features/factory/panel/useBrainstorm.ts:55-103` |
 
 <a id="interface-BrainstormData"></a>
 
-**`BrainstormData`** · `src/frontend/features/factory/panel/useBrainstorm.ts:18-29` · interface · ×2 files · ×2 uses
+**`BrainstormData`** · `src/frontend/features/factory/panel/useBrainstorm.ts:19-35` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface BrainstormData
@@ -62,7 +65,7 @@ export interface BrainstormData
 
 <a id="interface-useBrainstorm"></a>
 
-**`useBrainstorm`** · `src/frontend/features/factory/panel/useBrainstorm.ts:49-92` · function · ×1 files · ×1 uses
+**`useBrainstorm`** · `src/frontend/features/factory/panel/useBrainstorm.ts:55-103` · function · ×1 files · ×1 uses
 
 ```ts
 export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: string | null, isShown = true): BrainstormData

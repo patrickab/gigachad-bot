@@ -273,6 +273,11 @@ if [[ "$tailscale" == true ]]; then
     "$root_dir/deploy/tailscale-serve.sh" "$port"
 fi
 
+# Which instance's performance records the backend writes. Only here: the services above and what they run must not inherit it.
+perf_instance=dev
+[[ "$profile" != production ]] || perf_instance=production
+export GIGACHAD_PERF_INSTANCE="${GIGACHAD_PERF_INSTANCE:-$perf_instance}"
+
 if [[ "$profile" == production ]]; then
     workers="${GIGACHAD_UVICORN_WORKERS:-2}"
     printf 'Starting production backend on http://%s:%s (%s workers)\n' "$host" "$port" "$workers"

@@ -38,8 +38,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`DetailTarget`](#interface-DetailTarget) | type | ×1 | ×1 | What a detail window shows. `name`: the name of the row that opened it, in full; absent when no row did (`/factory… | `packages/agent-factory/src/pi/task-detail-tui.ts:25` |
-| [`detailTarget`](#interface-detailTarget) | function | ×1 | ×1 | The target `/factory show &lt;text>` names: `&lt;task id>`, `orchestrator [wave id]`, `reviewer &lt;wave id>`, `architect &lt;plan… | `packages/agent-factory/src/pi/task-detail-tui.ts:32-37` |
-| [`showDetail`](#interface-showDetail) | function | ×1 | ×2 | Shows `target`; h and l step through `targets` (the rows the widget draws that have a detail, in their order). Resolves… | `packages/agent-factory/src/pi/task-detail-tui.ts:97-155` |
+| [`detailTarget`](#interface-detailTarget) | function | ×0 | ×0 | The target `/factory show &lt;text>` names: `&lt;task id>`, `orchestrator [wave id]`, `reviewer &lt;wave id>`, `architect &lt;plan… | `packages/agent-factory/src/pi/task-detail-tui.ts:32-37` |
+| [`showDetail`](#interface-showDetail) | function | ×0 | ×0 | Shows `target`; h and l step through `targets` (the rows the widget draws that have a detail, in their order). Resolves… | `packages/agent-factory/src/pi/task-detail-tui.ts:97-155` |
 
 <a id="interface-DetailTarget"></a>
 
@@ -53,7 +53,7 @@ What a detail window shows. `name`: the name of the row that opened it, in full;
 
 <a id="interface-detailTarget"></a>
 
-**`detailTarget`** · `packages/agent-factory/src/pi/task-detail-tui.ts:32-37` · function · ×1 files · ×1 uses
+**`detailTarget`** · `packages/agent-factory/src/pi/task-detail-tui.ts:32-37` · function · ×0 files · ×0 uses
 
 ```ts
 export function detailTarget(text: string): DetailTarget
@@ -63,7 +63,7 @@ The target `/factory show <text>` names: `<task id>`, `orchestrator [wave id]`, 
 
 <a id="interface-showDetail"></a>
 
-**`showDetail`** · `packages/agent-factory/src/pi/task-detail-tui.ts:97-155` · function · ×1 files · ×2 uses
+**`showDetail`** · `packages/agent-factory/src/pi/task-detail-tui.ts:97-155` · function · ×0 files · ×0 uses
 
 ```ts
 export async function showDetail(ctx: ExtensionContext, target: DetailTarget, targets: readonly DetailTarget[] = []): Promise<void>

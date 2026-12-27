@@ -1,6 +1,8 @@
 // The Factory sidebar's release indicator: whether the running factory is behind its repository's master, and promoting it.
-// - Reads `release.status` of `FACTORY_REPO` once shown and after factory changes, at most every 30 s: each read starts a
-//   factory process. Only while a promotion runs does it poll, every 3 s
+// - Reads `release.status` of `FACTORY_REPO` once shown and after factory notices of topic `release`, at most every 30 s:
+//   each read starts a factory process
+// - While a promotion runs, its notices are read without that rest, and a slow repeat covers a killed promotion, which
+//   writes nothing
 // - Reads nothing while `isShown` is false: a hidden Factory panel keeps the row mounted, a collapsed one even its width
 // - `FactoryReleaseRow` wraps the sidebar's tab row: a warm tint and the promote button only while behind or promoting;
 //   otherwise it renders the row exactly as before
@@ -16,6 +18,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { surfaceClass } from "@/components/ui/PillPopover"
 import { useTabActive } from "@/contexts/TabContext"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
+import { RUNNING_FALLBACK_MS } from "@/hooks/useFactoryNotices"
 import { useFactoryRead } from "@/hooks/useFactoryRead"
 import { usePolling } from "@/hooks/usePolling"
 import { callFactory, FACTORY_VIEWS } from "@/lib/client"
@@ -23,7 +26,6 @@ import { FACTORY_REPO, type FactoryPromotion, type FactoryReleaseStatus } from "
 import { cn } from "@/lib/utils"
 
 const RELEASE_PARAMS = { repo: FACTORY_REPO }
-const PROMOTING_POLL_MS = 3_000
 
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`
 
@@ -41,7 +43,10 @@ function promotionBlocker(status: FactoryReleaseStatus): string | null {
 /** The latest `release.status`, kept current while shown, and the promotion this panel started or saw running. */
 function useReleaseStatus(isShown: boolean) {
   const isTabActive = useTabActive()
-  const { answer: status = null, error: problem, refresh } = useFactoryRead(FACTORY_VIEWS.releaseIndicator.status(FACTORY_REPO), { isShown })
+  /** `isUnfinished` of the last render: the declared read, which comes before the status, rests by it. */
+  const [wasUnfinished, setWasUnfinished] = useState(false)
+  const declared = FACTORY_VIEWS.releaseIndicator.status(FACTORY_REPO, wasUnfinished)
+  const { answer: status = null, error: problem, refresh } = useFactoryRead(declared, { isShown })
   /** `startedAt` of the watched promotion, "" without one. */
   const [watchedStart, setWatchedStart] = useState("")
 
@@ -51,7 +56,9 @@ function useReleaseStatus(isShown: boolean) {
 
   // Read before the watched promotion started: polling begins with a read, so a click on the button needs none of its own
   const isStatusOutdated = lastStart < watchedStart
-  usePolling(refresh, { intervalMs: PROMOTING_POLL_MS, active: isShown && isTabActive && (isPromoting || isStatusOutdated) })
+  const isUnfinished = isPromoting || isStatusOutdated
+  if (isUnfinished !== wasUnfinished) setWasUnfinished(isUnfinished)
+  usePolling(refresh, { intervalMs: RUNNING_FALLBACK_MS, active: isShown && isTabActive && isUnfinished })
   const hasWatchedOutcome = watchedStart !== "" && !isPromoting && !isStatusOutdated
   return { status, problem, isStatusOutdated, hasWatchedOutcome, setWatchedStart }
 }

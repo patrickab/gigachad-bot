@@ -8,6 +8,7 @@ The same extension serves two very different sessions: one that works on a facto
 Consumes:
 - Whether the session branch holds a task
 - The text of user messages, to notice a call of the factory or brainstorm skill
+- The release folder it was loaded from staying on disk: the parts imported later come from it, also after a promotion
 
 Provides:
 - The `/factory` command, split by verb between the supervisor's and the task's session
@@ -15,13 +16,13 @@ Provides:
 - A mark that this process uses the release it loaded the extension from, which keeps promotions from deleting it
 
 Invariants:
-- Each Pi event is registered here once and goes to the current kind's handler; the task side also gets `session_start` in a supervisor session
+- Each Pi event is registered here once and goes to the current kind's handler; a task part that is loaded also gets `session_start` in a supervisor session
 - Workspace hooks run beside the supervisor only, except the one at shutdown
 - A session that gets a task through `/factory start` stops being a supervisor for good
 - A release mark that cannot be written never stops a session from starting, and is shown at its start
 
 State:
-- In memory: the session's kind and whether a factory skill was called
+- In memory: the task part once loaded, whether the session holds a task, and whether the hidden tools were offered
 
 Facts:
 - The shutdown of a supervisor session is awaited, so its notifier can give back claimed notices before Pi exits; that wait is bounded in the notifier
@@ -30,6 +31,9 @@ Facts:
 - The skill call must be recognised both as typed and as the expanded `<skill name=...>` block, the form gigachad sends
 - After the skill call the tools stay visible for the rest of the session
 - `message_end` is handled for both kinds of session: it replaces a pool message the session holds already with a short note
+- The task session is imported only for a session with a task, a `/factory` task verb or a scout call, and the real `map_read` with the skill call: a static import of either makes every session of the user load most of the factory at its start
+- The skill call's `input` handler resolves only once the tools are registered, so the turn it starts has them; when that fails, the next skill call tries again
+- Pi loads the extension by its real path, so a relative import made later reaches the same release and the same module instances
 
 ## Directory
 
@@ -38,6 +42,7 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
+- [`packages/agent-factory/src/actions/scout-tool.ts`](../actions/scout-tool.ts.md)
 - [`packages/agent-factory/src/base/release-users.ts`](../base/release-users.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/pi/cards-tui.ts`](cards-tui.ts.md)
@@ -57,11 +62,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/index.ts:39-110` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/index.ts:40-138` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/agent-factory/src/pi/index.ts:39-110` · function · ×0 files · ×0 uses
+**`default`** · `packages/agent-factory/src/pi/index.ts:40-138` · function · ×0 files · ×0 uses
 
 ```ts
 export default function (pi: ExtensionAPI)

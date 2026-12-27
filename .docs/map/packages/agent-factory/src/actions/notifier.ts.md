@@ -41,12 +41,11 @@ Facts:
 
 - [`packages/agent-factory/src/actions/factory-call.ts`](factory-call.ts.md)
 - [`packages/agent-factory/src/actions/namespaces.ts`](namespaces.ts.md)
+- [`packages/agent-factory/src/base/home.ts`](../base/home.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
-- [`packages/agent-factory/src/notify/supervisor-inbox.ts`](../notify/supervisor-inbox.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
 - [`packages/agent-factory/src/views/view-rows.ts`](../views/view-rows.ts.md)
-- [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
 
 ## Imported by
 
@@ -59,13 +58,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`startNotifier`](#interface-startNotifier) | function | ×3 | ×3 |  | `packages/agent-factory/src/actions/notifier.ts:106-422` |
-| [`Notifier`](#interface-Notifier) | interface | ×2 | ×2 |  | `packages/agent-factory/src/actions/notifier.ts:77-85` |
-| [`NotifierOptions`](#interface-NotifierOptions) | interface | ×1 | ×4 |  | `packages/agent-factory/src/actions/notifier.ts:44-75` |
+| [`startNotifier`](#interface-startNotifier) | function | ×3 | ×3 |  | `packages/agent-factory/src/actions/notifier.ts:105-421` |
+| [`Notifier`](#interface-Notifier) | interface | ×2 | ×2 |  | `packages/agent-factory/src/actions/notifier.ts:76-84` |
+| [`NotifierOptions`](#interface-NotifierOptions) | interface | ×1 | ×4 |  | `packages/agent-factory/src/actions/notifier.ts:43-74` |
 
 <a id="interface-startNotifier"></a>
 
-**`startNotifier`** · `packages/agent-factory/src/actions/notifier.ts:106-422` · function · ×3 files · ×3 uses
+**`startNotifier`** · `packages/agent-factory/src/actions/notifier.ts:105-421` · function · ×3 files · ×3 uses
 
 ```ts
 export function startNotifier(options: NotifierOptions): Notifier
@@ -73,7 +72,7 @@ export function startNotifier(options: NotifierOptions): Notifier
 
 <a id="interface-Notifier"></a>
 
-**`Notifier`** · `packages/agent-factory/src/actions/notifier.ts:77-85` · interface · ×2 files · ×2 uses
+**`Notifier`** · `packages/agent-factory/src/actions/notifier.ts:76-84` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface Notifier
@@ -81,7 +80,7 @@ export interface Notifier
 
 <a id="interface-NotifierOptions"></a>
 
-**`NotifierOptions`** · `packages/agent-factory/src/actions/notifier.ts:44-75` · interface · ×1 files · ×4 uses
+**`NotifierOptions`** · `packages/agent-factory/src/actions/notifier.ts:43-74` · interface · ×1 files · ×4 uses
 
 ```ts
 export interface NotifierOptions

@@ -102,7 +102,7 @@ Facts:
 | [`isFinal`](#interface-isFinal) | constant | ×17 | ×21 |  | `packages/agent-factory/src/task/state.ts:28` |
 | [`Snapshot`](#interface-Snapshot) | interface | ×9 | ×33 | What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes. | `packages/agent-factory/src/task/state.ts:82-135` |
 | [`rebuild`](#interface-rebuild) | function | ×9 | ×11 | The task of a session branch, or undefined when the branch holds no `factory-task` entry. Unknown `factory-*` entries… | `packages/agent-factory/src/task/state.ts:260-268` |
-| [`isResting`](#interface-isResting) | constant | ×7 | ×13 |  | `packages/agent-factory/src/task/state.ts:26` |
+| [`isResting`](#interface-isResting) | constant | ×7 | ×14 |  | `packages/agent-factory/src/task/state.ts:26` |
 | [`Task`](#interface-Task) | interface | ×5 | ×7 |  | `packages/agent-factory/src/task/state.ts:44-47` |
 | [`MergeIntentData`](#interface-MergeIntentData) | interface | ×4 | ×6 | Written right before the step of a merge that cannot be undone, so a session that dies during it can tell on resume… | `packages/agent-factory/src/task/state.ts:57-60` |
 | [`Spent`](#interface-Spent) | type | ×4 | ×5 | Wall time by key of the closed spans (ms); `since`: when the open span began. Computed while folding, never stored. A… | `packages/agent-factory/src/task/state.ts:66` |
@@ -179,7 +179,7 @@ The task of a session branch, or undefined when the branch holds no `factory-tas
 
 <a id="interface-isResting"></a>
 
-**`isResting`** · `packages/agent-factory/src/task/state.ts:26` · constant · ×7 files · ×13 uses
+**`isResting`** · `packages/agent-factory/src/task/state.ts:26` · constant · ×7 files · ×14 uses
 
 ```ts
 export const isResting

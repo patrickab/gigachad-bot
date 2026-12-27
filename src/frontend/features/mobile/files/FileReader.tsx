@@ -4,6 +4,7 @@
 import dynamic from "next/dynamic"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { kindOf } from "@/lib/paths"
+import { interactionPainted } from "@/lib/perf"
 import { PdfFileView } from "./PdfFileView"
 
 const LazyFilePreview = dynamic(
@@ -11,6 +12,9 @@ const LazyFilePreview = dynamic(
   { ssr: false, loading: () => <LoadingPlaceholder /> },
 )
 
+/** A file page can be the first page of an app start. */
+const markAppReady = () => interactionPainted("app_load", "ready")
+
 export function FileReader({ path, title }: { path: string; title: string }) {
-  return kindOf(path) === "pdf" ? <PdfFileView path={path} /> : <LazyFilePreview path={path} title={title} />
+  return kindOf(path) === "pdf" ? <PdfFileView path={path} /> : <LazyFilePreview path={path} title={title} onShown={markAppReady} />
 }

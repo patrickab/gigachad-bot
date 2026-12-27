@@ -23,6 +23,7 @@ Invariants:
 - Previews' databases are made on the development server, never on production's
 - The Jupyter and plugin services run as one process each without reload, since all backend workers share them
 - GIGACHAD_ENV is exported before the Python sync, whose lock repair depends on it
+- GIGACHAD_PERF_INSTANCE, which turns on performance recording, is exported only right before the backend starts, so the C4, Jupyter and plugin services do not inherit the value set here
 
 Facts:
 - uvicorn with several workers exits 0 even when their startup failed, so the backend's 0 counts as a failure too

@@ -6,6 +6,7 @@
 "use client"
 
 import { useCallback, useSyncExternalStore } from "react"
+import { cancelInteraction } from "@/lib/perf"
 import { readStorageOrMemory, writeStorageOrMemory } from "@/lib/storage"
 import { describeError } from "@/lib/utils"
 
@@ -72,6 +73,9 @@ export async function submitDraft(key: string, send: (message: DraftMessage) => 
     await send(outgoing)
     updateDraft(key, { outgoing: null })
   } catch (reason) {
+    // Nothing went out: no view will paint what these wait for
+    cancelInteraction("send")
+    cancelInteraction("new_session")
     addToDraft(key, outgoing, "front")
     updateDraft(key, { outgoing: null, error: describeError(reason) })
   }

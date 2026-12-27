@@ -55,12 +55,12 @@ Facts:
 | [`proofRests`](#interface-proofRests) | function | ×4 | ×3 | It ends no more by itself: ended, or interrupted. | `packages/agent-factory/src/central-worktree/proof.ts:177-179` |
 | [`proofKind`](#interface-proofKind) | constant | ×3 | ×2 | A proof as a detached job. | `packages/agent-factory/src/central-worktree/proof.ts:130-138` |
 | [`proofNeedsAttention`](#interface-proofNeedsAttention) | function | ×3 | ×3 | It waits for the supervisor: `failing` or interrupted. | `packages/agent-factory/src/central-worktree/proof.ts:182-184` |
+| [`proofsDir`](#interface-proofsDir) | function | ×3 | ×2 |  | `packages/agent-factory/src/central-worktree/proof.ts:93-95` |
 | [`recordedTargetGate`](#interface-recordedTargetGate) | function | ×3 | ×2 | `targetGate` from what is recorded, starting nothing; null when only a new proof can tell. | `packages/agent-factory/src/central-worktree/proof.ts:296-304` |
 | [`targetGate`](#interface-targetGate) | function | ×3 | ×2 | Whether `commit` of `target` may be merged into the branches below it. One that no landing produced is proven… | `packages/agent-factory/src/central-worktree/proof.ts:288-293` |
 | [`EndedProof`](#interface-EndedProof) | type | ×2 | ×1 | What `runProof` answers of the proof it ended. | `packages/agent-factory/src/central-worktree/proof.ts:125` |
 | [`failingProof`](#interface-failingProof) | function | ×2 | ×1 | The latest failing proof of `commit` in `repo`, if one ended. | `packages/agent-factory/src/central-worktree/proof.ts:266-268` |
 | [`findProof`](#interface-findProof) | function | ×2 | ×1 | The proof whose id is `id` or starts with it. | `packages/agent-factory/src/central-worktree/proof.ts:172-174` |
-| [`proofsDir`](#interface-proofsDir) | function | ×2 | ×1 |  | `packages/agent-factory/src/central-worktree/proof.ts:93-95` |
 | [`proofsOf`](#interface-proofsOf) | function | ×2 | ×1 | The views of the proofs Pi session `origin` declared. | `packages/agent-factory/src/central-worktree/proof.ts:187-189` |
 | [`proofsOfCommit`](#interface-proofsOfCommit) | function | ×2 | ×1 |  | `packages/agent-factory/src/central-worktree/proof.ts:255-258` |
 | [`proveBranch`](#interface-proveBranch) | function | ×2 | ×1 | `gates.prove`: a new proof of `branch`'s tip in `repo` started, whatever proofs of it exist; answers its view. | `packages/agent-factory/src/central-worktree/proof.ts:220-224` |
@@ -142,6 +142,14 @@ export function proofNeedsAttention(view: ProofView): boolean
 
 It waits for the supervisor: `failing` or interrupted.
 
+<a id="interface-proofsDir"></a>
+
+**`proofsDir`** · `packages/agent-factory/src/central-worktree/proof.ts:93-95` · function · ×3 files · ×2 uses
+
+```ts
+export function proofsDir(): string
+```
+
 <a id="interface-recordedTargetGate"></a>
 
 **`recordedTargetGate`** · `packages/agent-factory/src/central-worktree/proof.ts:296-304` · function · ×3 files · ×2 uses
@@ -193,14 +201,6 @@ export async function findProof(id: string): Promise<string>
 ```
 
 The proof whose id is `id` or starts with it.
-
-<a id="interface-proofsDir"></a>
-
-**`proofsDir`** · `packages/agent-factory/src/central-worktree/proof.ts:93-95` · function · ×2 files · ×1 uses
-
-```ts
-export function proofsDir(): string
-```
 
 <a id="interface-proofsOf"></a>
 

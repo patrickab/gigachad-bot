@@ -38,9 +38,11 @@
 - `/{id}/secrets` lists and settles the thread's secret requests (`lib.threads.thread_secrets`); a refused reference answers
   422 with the CLI's reason. A `value` answer goes only to genai-host (`genai_host.put_secret_value`) before the request
   settles; genai-host down answers 503 and the request stays open
-- `/legacy/{sessionId}/...` reads Pi/OMP session files that are not threads (`lib.model_access.pi_session_files`, contract
-  legacy-session-transcript): host access only, no ownership check, no engine; the session roots are the
-  `session_roots` dependency so tests point it at a temp dir
+- `/legacy/{sessionId}/...` reads Pi/OMP session files that are not the user's threads (`lib.model_access.pi_session_files`,
+  contract legacy-session-transcript): host access only, no ownership check, no engine; the session roots are the
+  `session_roots` dependency so tests point it at a temp dir. A factory agent that ran as engine threads (contract
+  agent-session-read) answers those threads' Pi session files, found only through the factory's record of the asked
+  session (`lib.factory_client.factory_agent_sessions`)
 - Imported threads (`lib.threads.thread_imports`, contract imported-threads): every summary carries `imported`; a read-only
   import has no engine thread, so its summary comes from its original file, engine actions answer 409
   (`engine_thread`), `items` is empty and a subscribe yields no events; `/{id}/history` answers a read-only import's
@@ -65,7 +67,7 @@
 import asyncio
 from collections.abc import Callable, Coroutine
 from contextlib import suppress
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
 import re
@@ -104,6 +106,7 @@ from backend.routes.factory import factory_result
 from backend.thread_feed import THREAD_NOT_FOUND
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
 from lib.content.project_store import ProjectStore
+from lib.factory_client import factory_agent_sessions
 from lib.factory_client.factory_workspaces import WorkspaceTargets
 from lib.foundation.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 from lib.host_files.file_roots import FileRoots
@@ -501,23 +504,73 @@ def session_roots() -> tuple[Path, ...]:
 
 SessionRoots = Annotated[tuple[Path, ...], Depends(session_roots)]
 SESSION_NOT_FOUND = "Session not found"
+SESSION_MESSAGES_MISSING = "This session has no messages on disk: they are not written yet, or were deleted"
 
 
-async def _legacy_session_file(session_id: str, roots: tuple[Path, ...]) -> Path:
-    path = await asyncio.to_thread(pi_session_files.find_session_file, session_id, roots)
-    if path is None:
-        raise HTTPException(status_code=404, detail=SESSION_NOT_FOUND)
-    return path
+@dataclass(frozen=True)
+class _LegacySession:
+    """The files that hold a session: its own one and, for a factory agent run as engine threads, theirs."""
+
+    own_file: Path | None
+    thread_files: list[Path]
+    has_missing_thread: bool = False
+
+    @property
+    def files(self) -> list[Path]:
+        return [*([self.own_file] if self.own_file else []), *self.thread_files]
+
+
+def _find_legacy_session(session_id: str, roots: tuple[Path, ...]) -> _LegacySession:
+    recorded = factory_agent_sessions.recorded_session(session_id)
+    if recorded is None or not recorded.thread_ids:
+        # A recorded session's file lies in its folder: the roots are walked only when it is not there, e.g. a moved folder
+        own_file = recorded.own_file if recorded else None
+        own_file = own_file or pi_session_files.find_session_file(session_id, roots)
+        if own_file is None:
+            raise HTTPException(status_code=404, detail=SESSION_NOT_FOUND)
+        return _LegacySession(own_file, thread_files=[])
+
+    thread_roots = pi_session_files.interactive_session_roots()
+    found_files = [pi_session_files.find_session_file(thread_id, thread_roots) for thread_id in recorded.thread_ids]
+    thread_files = [path for path in found_files if path is not None]
+    if not thread_files:
+        raise HTTPException(status_code=404, detail=SESSION_MESSAGES_MISSING)
+    return _LegacySession(recorded.own_file, thread_files, has_missing_thread=len(thread_files) < len(found_files))
+
+
+def _read_legacy_transcript(session_id: str, roots: tuple[Path, ...]) -> pi_session_files.SessionTranscript:
+    """The own file's items, then each thread's, oldest thread first.
+
+    Beside threads, the own file's `harness` items are left out: the factory's log entries, which no view draws and
+    which would grow in the middle of the joined list.
+    """
+    session = _find_legacy_session(session_id, roots)
+    items: list[pi_session_files.ThreadItem] = []
+    is_complete = not session.has_missing_thread
+    for path in session.files:
+        transcript = pi_session_files.read_transcript(path, session_id)
+        is_hidden_log = bool(session.thread_files) and path == session.own_file
+        items += [item for item in transcript.items if not (is_hidden_log and item["kind"] == "harness")]
+        is_complete = is_complete and transcript.is_complete
+    return pi_session_files.SessionTranscript(items=items, is_complete=is_complete)
+
+
+def _read_legacy_image(
+    session_id: str, entry_id: str, image_index: int, roots: tuple[Path, ...]
+) -> pi_session_files.StoredImage | None:
+    files = _find_legacy_session(session_id, roots).files
+    images = (pi_session_files.read_image(path, entry_id, image_index) for path in files)
+    return next((image for image in images if image is not None), None)
 
 
 @http_router.get("/legacy/{session_id}/items")
 async def get_legacy_items(session_id: str, roots: SessionRoots, after: str | None = None) -> LegacyItemsAnswer:
-    """The active branch of a session file that is not a thread; `complete` is false when a line did not parse.
+    """The conversation of a session that is not the user's thread: the active branch of each of its files.
 
-    Only what follows the item *after* while that is on the branch, for callers that read a running session again.
+    `complete` is false when a line did not parse or one of its engine threads has no file. Only what follows the item
+    *after* while that is in the list, for callers that read a running session again.
     """
-    path = await _legacy_session_file(session_id, roots)
-    transcript = await asyncio.to_thread(pi_session_files.read_transcript, path, session_id)
+    transcript = await asyncio.to_thread(_read_legacy_transcript, session_id, roots)
     held = next((index for index, item in enumerate(transcript.items) if item["itemId"] == after), None) if after else None
     items = transcript.items if held is None else transcript.items[held + 1 :]
     return LegacyItemsAnswer(items=items, complete=transcript.is_complete, after=None if held is None else after)
@@ -526,8 +579,7 @@ async def get_legacy_items(session_id: str, roots: SessionRoots, after: str | No
 @http_router.get("/legacy/{session_id}/images/{entry_id}/{image_index}")
 async def get_legacy_image(session_id: str, entry_id: str, image_index: int, roots: SessionRoots) -> Response:
     """An image of a legacy session entry; a stored type other than `image/*` is treated as absent."""
-    path = await _legacy_session_file(session_id, roots)
-    image = await asyncio.to_thread(pi_session_files.read_image, path, entry_id, image_index)
+    image = await asyncio.to_thread(_read_legacy_image, session_id, entry_id, image_index, roots)
     if image is None or not re.fullmatch(IMAGE_MIME_PATTERN, image.mime_type):
         raise HTTPException(status_code=404, detail="Image not found")
     headers = {"X-Content-Type-Options": "nosniff", **content_policy(image.mime_type)}

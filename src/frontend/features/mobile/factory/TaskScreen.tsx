@@ -1,6 +1,7 @@
 // One factory task on the phone (`/m/task`): its session, brief, handoff and changes, with exactly the commands the core
 // accepts now (`FactoryTask.actions`) and a composer to its coder while it takes messages.
-// - The handoff and the brief's final message are the core's `lastMessage` (`useTaskLastMessage`), never a timeline entry
+// - Title and state come from the task's row at once, its session and last message with its detail (`useOpenedTask`)
+// - The handoff and the brief's final message are the detail's `lastMessage`, never a timeline entry
 "use client"
 
 import { useState } from "react"
@@ -10,38 +11,45 @@ import "@/components/content/markdown/MarkdownRenderer"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
-import { taskRevision, taskStatusLine, taskTone } from "@/features/factory/states"
+import { taskStatusLine, taskTone } from "@/features/factory/states"
 import { taskBrief } from "@/features/factory/taskBrief"
 import { useTaskReview } from "@/features/factory/taskReview"
-import { useFactoryTask, useFactoryTasks, useTaskLastMessage } from "@/features/factory/useFactoryTasks"
-import { useTaskSession } from "@/features/factory/useTaskSession"
+import { useFactoryTasks, useOpenedTask } from "@/features/factory/useFactoryTasks"
+import { sessionPlaceholder, useTaskSession } from "@/features/factory/useTaskSession"
 import { useTaskTimeline } from "@/features/factory/useTaskTimeline"
 import { callFactory } from "@/lib/client"
-import type { FactoryTask } from "@/lib/domain/factory"
+import { cancelInteraction, startInteraction } from "@/lib/perf"
 import { describeError } from "@/lib/utils"
 import { MobileComposer } from "../MobileComposer"
 import { MobileScreen } from "../MobileScreen"
 import { DiffView } from "../review/DiffView"
 import { FACTORY_HREF } from "../routes"
 import { TranscriptItems } from "../thread/TranscriptList"
-import { BottomSheet, EmptyNote, ICON_BUTTON, Segments, SheetRow } from "../ui"
+import { BottomSheet, EmptyNote, ICON_BUTTON, Segments, SheetRow, useShownSurface } from "../ui"
 
 type TaskPane = "session" | "brief" | "handoff" | "changes"
 
-/** The task's transcript. Mounted only once the task is known: `useTaskSession` reads the session it was mounted with. */
-function TaskSessionPane({ sessionId, revision, isRunning }: { sessionId: string; revision: string; isRunning: boolean }) {
-  const { transcript, error } = useTaskSession(sessionId, revision, isRunning)
-  if (transcript) return <TranscriptItems items={transcript.items} streaming={null} isRunning={isRunning} />
-  return error ? <EmptyNote>The session could not be read: {error}</EmptyNote> : <LoadingPlaceholder />
+/** The task's transcript. Mounted only once the task's detail is known: `useTaskSession` reads the session it was mounted with. */
+function TaskSessionPane({ sessionId, isRunning }: { sessionId: string; isRunning: boolean }) {
+  const session = useTaskSession(sessionId, isRunning)
+  const { transcript, error } = session
+  const placeholder = sessionPlaceholder(session)
+  return (
+    <>
+      {transcript && <ErrorText className="px-4 py-1">{error}</ErrorText>}
+      {transcript && placeholder === null
+        ? <TranscriptItems items={transcript.items} streaming={null} isRunning={isRunning} />
+        : <div className="min-h-0 flex-1 overflow-y-auto"><EmptyNote>{placeholder}</EmptyNote></div>}
+    </>
+  )
 }
 
 export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
   const { error: listError, isRead, refresh } = useFactoryTasks(repo)
-  const task = useFactoryTask(taskId)
-  const revision = taskRevision(task)
+  const { task, detail, error: detailError } = useOpenedTask(taskId)
   const isRunning = task?.running ?? false
-  const timeline = useTaskTimeline(taskId, revision, isRunning)
-  const { lastMessage, error: lastMessageError } = useTaskLastMessage(taskId, revision)
+  const timeline = useTaskTimeline(taskId, detail?.sessionId ?? "", isRunning)
+  const lastMessage = detail?.lastMessage ?? null
   const handoff = isRunning ? null : lastMessage
   const [chosen, setPane] = useState<TaskPane | null>(null)
   const [isMenuOpen, setMenuOpen] = useState(false)
@@ -51,13 +59,19 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
   const pane: TaskPane = chosen === null || (chosen === "handoff" && !handoff) ? (handoff ? "handoff" : "session") : chosen
   const { diff, review } = useTaskReview(taskId, task, timeline.entries.length, pane === "changes", refresh)
   const canMessage = task?.actions.includes("tasks.message") ?? false
+  useShownSurface("task", { isReady: !!task })
+  const showPane = (next: TaskPane) => {
+    if (next === "changes" && pane !== "changes") startInteraction("open_diff")
+    else if (next !== "changes") cancelInteraction("open_diff")
+    setPane(next)
+  }
 
   const closeMenu = () => { setMenuOpen(false); setConfirmsCancel(false) }
   const run = async (command: "retry" | "cancel") => {
     closeMenu()
     setError(null)
     try {
-      await callFactory<FactoryTask>(`tasks.${command}`, { id: taskId })
+      await callFactory(`tasks.${command}`, { id: taskId })
       await refresh()
     } catch (reason) {
       setError(describeError(reason))
@@ -65,7 +79,7 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
   }
   const canRetry = task?.actions.includes("tasks.retry") ?? false
   const canCancel = task?.actions.includes("tasks.cancel") ?? false
-  const shownError = error || listError || timeline.error || diff.error || lastMessageError
+  const shownError = error || listError || timeline.error || diff.error || detailError
 
   return (
     <MobileScreen
@@ -75,7 +89,7 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
       actions={(canRetry || canCancel) && <button type="button" aria-label="Task actions" onClick={() => setMenuOpen(true)} className={ICON_BUTTON}><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></button>}
     >
       <div className="flex h-full flex-col">
-        <Segments label="Task view" value={pane} onChange={setPane} options={[
+        <Segments label="Task view" value={pane} onChange={showPane} options={[
           { value: "session", label: "Session" },
           { value: "brief", label: "Brief" },
           ...(handoff ? [{ value: "handoff" as const, label: "Handoff" }] : []),
@@ -83,8 +97,8 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
         ]} />
         <ErrorText className="px-4 py-1">{shownError}</ErrorText>
         {task?.question && <p className="mx-3 mb-2 rounded-2xl border border-divider bg-surface px-4 py-3 text-sm text-ink">{task.question}</p>}
-        {!task ? (isRead && lastMessageError ? <EmptyNote>This task is no longer listed</EmptyNote> : !shownError && <LoadingPlaceholder />)
-          : pane === "session" ? <TaskSessionPane key={task.sessionId} sessionId={task.sessionId} revision={revision} isRunning={isRunning} />
+        {!task ? (isRead && detailError ? <EmptyNote>This task is no longer listed</EmptyNote> : !shownError && <LoadingPlaceholder />)
+          : pane === "session" ? (detail ? <TaskSessionPane key={detail.sessionId} sessionId={detail.sessionId} isRunning={isRunning} /> : !detailError && <LoadingPlaceholder />)
           : <div className="min-h-0 flex-1 overflow-y-auto">
             {pane === "changes" ? <DiffView files={diff.files} review={review} canSend={review.canSend} />
               : <article className="px-4 pb-6 text-sm">{pane === "brief" ? <LaTeXMarkdown content={taskBrief(task, lastMessage, timeline.entries)} /> : handoff ? <LaTeXMarkdown content={handoff} /> : <EmptyNote>No handoff</EmptyNote>}</article>}

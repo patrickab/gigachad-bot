@@ -1,18 +1,23 @@
 # `src/frontend/lib/client/state/factoryViews.ts`
 
-Declares what each factory view reads: the action, its parameters and the least rest between re-reads.
+Declares what each factory view reads: the action, its parameters, the rest between re-reads and the notice topics.
 
 Keeping all reads in one table lets views with equal action and parameters share one read.
 
 Consumes:
-- The factory read actions and the parts of the wave list
+- The factory read actions, the parts of the wave list and the notice topics
 
 Provides:
 - The only declarations the shared factory read accepts
 
+Invariants:
+- Declarations of equal action and params name equal topics: the shared read follows those of the first
+
 Facts:
-- A read caused by a factory notice rests at least 10 s before the next one, 30 s for the release status
-- `waves.list` is asked with only the parts a view shows
+- A read caused by a factory notice rests at least 10 s before the next one, 30 s for the release status, none for it while a promotion is unfinished
+- Only the release status names a topic (`release`); the other reads are outdated by every notice
+- `waves.list` is asked with only the parts a view shows; the agent window asks for one wave or plan whole
+- Board, phone and fast lane ask for rows; the board's whole waves are declared for a factory whose rows lack its fields
 
 ## Directory
 
@@ -21,6 +26,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/lib/client/state/factoryReads.ts`](factoryReads.ts.md)
+- [`src/frontend/lib/client/streams/factoryChanges.ts`](../streams/factoryChanges.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../factory-answers/answers.ts.md)
 
 ## Imported by
@@ -32,13 +38,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FACTORY_VIEWS`](#interface-FACTORY_VIEWS) | constant | ×8 | ×12 |  | `src/frontend/lib/client/state/factoryViews.ts:34-63` |
-| [`FactoryViewRead`](#interface-FactoryViewRead) | interface | ×2 | ×2 | One read a view declares in `FACTORY_VIEWS`. | `src/frontend/lib/client/state/factoryViews.ts:23-28` |
-| [`SESSION_WAVE_PARTS`](#interface-SESSION_WAVE_PARTS) | constant | ×1 | ×1 | The parts of `waves.list` a session's readers show. | `src/frontend/lib/client/state/factoryViews.ts:16` |
+| [`FACTORY_VIEWS`](#interface-FACTORY_VIEWS) | constant | ×8 | ×14 |  | `src/frontend/lib/client/state/factoryViews.ts:43-75` |
+| [`FactoryViewRead`](#interface-FactoryViewRead) | interface | ×2 | ×2 | One read a view declares in `FACTORY_VIEWS`. | `src/frontend/lib/client/state/factoryViews.ts:25-32` |
+| [`SESSION_WAVE_PARTS`](#interface-SESSION_WAVE_PARTS) | constant | ×1 | ×1 | The parts of `waves.list` a session's readers show. | `src/frontend/lib/client/state/factoryViews.ts:20` |
 
 <a id="interface-FACTORY_VIEWS"></a>
 
-**`FACTORY_VIEWS`** · `src/frontend/lib/client/state/factoryViews.ts:34-63` · constant · ×8 files · ×12 uses
+**`FACTORY_VIEWS`** · `src/frontend/lib/client/state/factoryViews.ts:43-75` · constant · ×8 files · ×14 uses
 
 ```ts
 export const FACTORY_VIEWS
@@ -46,7 +52,7 @@ export const FACTORY_VIEWS
 
 <a id="interface-FactoryViewRead"></a>
 
-**`FactoryViewRead`** · `src/frontend/lib/client/state/factoryViews.ts:23-28` · interface · ×2 files · ×2 uses
+**`FactoryViewRead`** · `src/frontend/lib/client/state/factoryViews.ts:25-32` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface FactoryViewRead<A extends FactoryReadAction = FactoryReadAction>
@@ -56,7 +62,7 @@ One read a view declares in `FACTORY_VIEWS`.
 
 <a id="interface-SESSION_WAVE_PARTS"></a>
 
-**`SESSION_WAVE_PARTS`** · `src/frontend/lib/client/state/factoryViews.ts:16` · constant · ×1 files · ×1 uses
+**`SESSION_WAVE_PARTS`** · `src/frontend/lib/client/state/factoryViews.ts:20` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SESSION_WAVE_PARTS

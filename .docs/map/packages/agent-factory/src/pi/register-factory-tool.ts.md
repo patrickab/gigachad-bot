@@ -5,7 +5,7 @@ Registers the `factory` tool in a Pi session, with the schema of the caller's ro
 It is separate from the calls behind the tool because it loads Pi's rendering libraries, which the processes serving engine threads must not pay for. A supervisor's and a task's Pi both register through it.
 
 Consumes:
-- The description and schema of the role's actions from the CLI
+- The description and schema of the role's actions from the CLI, in a blocking child process, whenever the tool is registered visible
 - The scout tracker of a supervisor session, for `scouts.start`
 - The card renderers
 
@@ -15,6 +15,7 @@ Provides:
 Facts:
 - The role is taken at registration, so the tool is registered again once a session holds a task
 - Registering again with another exposure turns a hidden tool visible
+- A hidden registration has a stand-in description and schema and starts no child; it exists so that factory calls in a reopened session are drawn as cards
 
 ## Directory
 
@@ -35,16 +36,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerFactoryTool`](#interface-registerFactoryTool) | function | ×1 | ×4 | `view`: the session's card switch (`registerCardRenderers`), shared with the notices. `exposure`: a supervisor session… | `packages/agent-factory/src/pi/register-factory-tool.ts:18-58` |
+| [`registerFactoryTool`](#interface-registerFactoryTool) | function | ×1 | ×4 | `view`: the session's card switch (`registerCardRenderers`), shared with the notices. `exposure`: a supervisor session… | `packages/agent-factory/src/pi/register-factory-tool.ts:32-69` |
 
 <a id="interface-registerFactoryTool"></a>
 
-**`registerFactoryTool`** · `packages/agent-factory/src/pi/register-factory-tool.ts:18-58` · function · ×1 files · ×4 uses
+**`registerFactoryTool`** · `packages/agent-factory/src/pi/register-factory-tool.ts:32-69` · function · ×1 files · ×4 uses
 
 ```ts
 export function registerFactoryTool(
   pi: ExtensionAPI,
-  scouts?: ScoutTracker,
+  scouts?: Pick<ScoutTracker, "call">,
   view: CardSwitch = { agentText: false },
   exposure: ToolExposure = "direct",
 ): void

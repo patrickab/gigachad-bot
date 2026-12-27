@@ -46,6 +46,7 @@ Facts:
 - [`src/frontend/features/workbench/useWorkbenchNotice.ts`](../workbench/useWorkbenchNotice.ts.md)
 - [`src/frontend/hooks/useLatexBuild.ts`](../../hooks/useLatexBuild.ts.md)
 - [`src/frontend/lib/domain/latex.ts`](../../lib/domain/latex.ts.md)
+- [`src/frontend/lib/perf/index.ts`](../../lib/perf/index.ts.md)
 
 ## Imported by
 
@@ -55,11 +56,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LatexWorkbench`](#interface-LatexWorkbench) | function | ×0 | ×0 | The LaTeX project of the shown file in the workbench: Neovim over its files, the built PDF and the Pi chat drawer. | `src/frontend/features/latex/LatexWorkbench.tsx:56-68` |
+| [`LatexWorkbench`](#interface-LatexWorkbench) | function | ×0 | ×0 | The LaTeX project of the shown file in the workbench: Neovim over its files, the built PDF and the Pi chat drawer. | `src/frontend/features/latex/LatexWorkbench.tsx:57-72` |
 
 <a id="interface-LatexWorkbench"></a>
 
-**`LatexWorkbench`** · `src/frontend/features/latex/LatexWorkbench.tsx:56-68` · function · ×0 files · ×0 uses
+**`LatexWorkbench`** · `src/frontend/features/latex/LatexWorkbench.tsx:57-72` · function · ×0 files · ×0 uses
 
 ```tsx
 export function LatexWorkbench({ texFolder, onTexFolder, ...props }: LatexWorkbenchProps)

@@ -2,10 +2,10 @@
 // - Reads through `useFactoryRead` (contract factory-read-client), so an open task board of the repo shares the read
 import { useFactoryRead } from "@/hooks/useFactoryRead"
 import { factoryRead, FACTORY_VIEWS } from "@/lib/client"
-import type { FactoryListedTask } from "@/lib/domain/factory"
+import type { FactoryTask } from "@/lib/domain/factory"
 
 /** The tasks of a repo and when they were read (ms), the clock the 7-day window counts from. */
-export interface ReadTasks { tasks: FactoryListedTask[]; readAtMs: number }
+export interface ReadTasks { tasks: FactoryTask[]; readAtMs: number }
 
 const NO_TASKS: ReadTasks = { tasks: [], readAtMs: 0 }
 

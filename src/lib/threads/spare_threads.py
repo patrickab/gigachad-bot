@@ -2,6 +2,8 @@
 
 - A spare is a whole thread (session, owner, record, workspace) whose process runs, hidden from every list by its row in
   `thread_spares`. `start_thread` claims one that fits, else it starts a thread the slow way
+- A thread started without a spare gets its process started behind the answer, so that the first message need not wait
+  for it. A failure is only logged: the first message starts the process as usual
 - One is kept per place (`StartPlace`) used within `KEPT_FOR`, the most recent places first, at most a tenth of the
   machine's agent slots. A start or a turn (`place_for_turn`) that finds no room for its worktree gives every spare up and
   tries again, so spares never cost a user either
@@ -13,6 +15,7 @@
 - A claim that falls behind meanwhile is synced by its first message like every thread (`thread_workspaces.place_for_turn`)
 - Several workers: rows change under conditional updates, and one worker at a time holds the upkeep's lock
 - Not in a preview, whose database may name another backend's spares: it neither keeps nor claims any
+- Each `start_thread` records `session` `start` (`lib.foundation.perf`) with `spare`: `used`, or why not
 """
 
 from __future__ import annotations
@@ -33,6 +36,7 @@ from psycopg.types.json import Jsonb
 from config import is_preview
 from lib.factory_client import factory_workspaces
 from lib.factory_client.factory_cli import FactoryCallError, FactoryPluginMissing
+from lib.foundation import perf
 from lib.foundation.git import git_ok
 from lib.foundation.machine_settings import machine_settings
 from lib.foundation.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
@@ -68,6 +72,8 @@ _FAILURES = (
 )
 
 _claimed = asyncio.Event()
+# The event loop holds only weak references to its tasks
+_process_starts: set[asyncio.Task[None]] = set()
 
 
 @dataclass(frozen=True)
@@ -107,20 +113,28 @@ async def start_thread(
     agent: AgentRef | None, title: str | None, branch: str | None,
 ) -> engine.ThreadSummary:
     """A new thread of the user in *cwd*: a spare that fits, else one started now (`user_threads.start_in_resolved_place`)."""
-    if is_preview():
-        return await _start(pool, user_id, cwd, role, model, agent, title, branch)
-    place = StartPlace(user_id, str(cwd), branch or "", role, agent.id if agent else "", model)
-    thread = await _claim(pool, place) if title is None else None
-    if thread is None:
-        try:
+    with perf.measure("session", "start") as detail:
+        if is_preview():
+            detail["spare"] = "preview"
             thread = await _start(pool, user_id, cwd, role, model, agent, title, branch)
-        except _NO_ROOM:
-            if not await _give_up_all(pool):
-                raise
-            thread = await _start(pool, user_id, cwd, role, model, agent, title, branch)
-    await asyncio.to_thread(_remember_place, pool, place)
-    _claimed.set()
-    return thread
+            detail["thread"] = thread.thread_id
+            _start_process_behind(thread.thread_id)
+            return thread
+        place = StartPlace(user_id, str(cwd), branch or "", role, agent.id if agent else "", model)
+        detail["spare"] = "titled"
+        thread = await _claim(pool, place, detail) if title is None else None
+        if thread is None:
+            try:
+                thread = await _start(pool, user_id, cwd, role, model, agent, title, branch)
+            except _NO_ROOM:
+                if not await _give_up_all(pool):
+                    raise
+                thread = await _start(pool, user_id, cwd, role, model, agent, title, branch)
+            _start_process_behind(thread.thread_id)
+        detail["thread"] = thread.thread_id
+        await asyncio.to_thread(_remember_place, pool, place)
+        _claimed.set()
+        return thread
 
 
 @asynccontextmanager
@@ -155,13 +169,34 @@ async def _start(
     )
 
 
-async def _claim(pool: ConnectionPool, place: StartPlace) -> engine.ThreadSummary | None:
-    """The place's spare as a thread of the user; None without one that still is what a new thread would be."""
+def _start_process_behind(thread_id: str) -> None:
+    """Start the thread's agent process without making the caller wait for it."""
+    task = asyncio.create_task(_start_process(thread_id))
+    _process_starts.add(task)
+    task.add_done_callback(_process_starts.discard)
+
+
+async def _start_process(thread_id: str) -> None:
+    try:
+        await engine.commands(thread_id)  # the cheapest call that needs the process
+    except _FAILURES as exc:
+        log.warning("The process of thread %s was not started early: %s", thread_id, exc)
+
+
+async def _claim(
+    pool: ConnectionPool, place: StartPlace, detail: dict[str, str | int | float | bool]
+) -> engine.ThreadSummary | None:
+    """The place's spare as a thread of the user; None without one that still is what a new thread would be.
+
+    `detail["spare"]` gets `used`, or why not: `none` to take, `outdated` instructions, `changed` setup or thread, `failed`.
+    """
     spare = await asyncio.to_thread(_take, pool, place)
     if spare is None:
+        detail["spare"] = "none"
         return None
     configs = ThreadConfigs(pool)
     thread = None
+    refusal = "failed"
     try:
         config = await asyncio.to_thread(configs.get, spare.thread_id)
         agent = AgentRef(id=place.agent) if place.agent else None
@@ -170,14 +205,18 @@ async def _claim(pool: ConnectionPool, place: StartPlace) -> engine.ThreadSummar
             engine.get_thread(spare.thread_id),
             thread_workspaces.workspace_of(pool, spare.thread_id),
         )
-        is_current = (
+        is_same_setup = (
             config is not None
             and config.agent == resolution.agent
             # Not whether it has a workspace: a folder in no registered repository gets none though its role asks for one
             and resolution.worktree == spare.asks_worktree
             and _is_untouched(summary, workspace)
-            and await asyncio.to_thread(_has_current_instructions, spare, Path(summary.cwd), workspace)
         )
+        is_current = is_same_setup and await asyncio.to_thread(
+            _has_current_instructions, spare, Path(summary.cwd), workspace
+        )
+        if not is_current:
+            refusal = "outdated" if is_same_setup else "changed"
         if is_current and place.model is not None and place.model != spare.place.model:
             await engine.set_model(spare.thread_id, place.model)
             await asyncio.to_thread(configs.set_model, spare.thread_id, place.model)
@@ -185,6 +224,7 @@ async def _claim(pool: ConnectionPool, place: StartPlace) -> engine.ThreadSummar
         thread = summary if is_current else None
     except _FAILURES as exc:
         log.warning("The spare thread %s could not be used: %s", spare.thread_id, exc)
+    detail["spare"] = refusal if thread is None else "used"
     if thread is None:
         await asyncio.to_thread(_abandon, pool, spare.thread_id)
         return None

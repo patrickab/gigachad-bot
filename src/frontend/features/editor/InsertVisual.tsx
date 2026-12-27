@@ -35,8 +35,10 @@ export async function loadDiagram(path: string): Promise<string> {
 }
 
 export function InsertVisual({ projectSlug, onPlot, onDiagram, onError }: InsertVisualProps) {
-  const inProject = useResource(null, projectSlug ? projectDocumentsResource(projectSlug) : allDocumentsResource) ?? NO_DOCUMENTS
-  const global = useResource(null, notesResource) ?? NO_DOCUMENTS
+  const listedInProject = useResource(null, projectSlug ? projectDocumentsResource(projectSlug) : allDocumentsResource)
+  const listedGlobal = useResource(null, notesResource)
+  const inProject = listedInProject ?? NO_DOCUMENTS
+  const global = listedGlobal ?? NO_DOCUMENTS
   const [isInserting, setIsInserting] = useState(false)
   const isOffered = ({ path }: ProjectDocument) => isPlotPath(path) || isDiagramPath(path)
   const groups: PickerGroup<ProjectDocument>[] = [
@@ -64,6 +66,8 @@ export function InsertVisual({ projectSlug, onPlot, onDiagram, onError }: Insert
     triggerClassName="px-2.5"
     disabled={isInserting}
     label="Saved plots and diagrams"
+    kind="visuals"
+    isLoading={listedInProject === undefined || listedGlobal === undefined}
     groups={groups}
     itemKey={({ path }) => path}
     searchPlaceholder="Search saved plots…"

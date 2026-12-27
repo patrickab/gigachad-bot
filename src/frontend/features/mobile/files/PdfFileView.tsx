@@ -16,6 +16,7 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue"
 import { useElementSize } from "@/hooks/useElementSize"
 import { useTwoFingerGesture } from "@/hooks/useTwoFingerGesture"
 import { LazyPdfViewer } from "@/components/content/LazyPdfViewer"
+import { useFilePainted } from "../ui"
 import { PAGE_SIDE_GAP, RENDER_WIDTH } from "@/components/content/pdf/pdfLayout"
 import { ViewControlButton, ViewControls } from "./ViewControls"
 
@@ -33,6 +34,8 @@ export function PdfFileView({ path, documentKey = path }: { path: string; docume
   // The spot that stays put while zooming (the pinch centre, else the middle): px from the host's left edge, and from the frame's
   const [anchor, setAnchor] = useState({ hostX: 0, frameX: 0 })
   const settledZoom = useDebouncedValue(zoom, ZOOM_SETTLE_MS)
+  const [hasDrawnPage, setDrawnPage] = useState(false)
+  useFilePainted(hasDrawnPage)
 
   const zoomTo = (nextZoom: number, hostX: number) => {
     const scrollLeft = frameHostRef.current?.scrollLeft ?? 0
@@ -64,7 +67,7 @@ export function PdfFileView({ path, documentKey = path }: { path: string; docume
           className="h-full"
           style={{ width: hostWidth * settledZoom || "100%", transform: `scale(${previewScale})`, transformOrigin: previewOrigin }}
         >
-          <LazyPdfViewer url={fileViewerRawUrl(path)} documentKey={documentKey} />
+          <LazyPdfViewer url={fileViewerRawUrl(path)} documentKey={documentKey} onPageRendered={() => setDrawnPage(true)} />
         </div>
       </div>
       <ViewControls>

@@ -31,7 +31,7 @@ Facts:
 
 ## Imports
 
-- [`packages/agent-factory/src/agents/scouts.ts`](scouts.ts.md)
+- [`packages/agent-factory/src/agents/scout-params.ts`](scout-params.ts.md)
 
 ## Imported by
 

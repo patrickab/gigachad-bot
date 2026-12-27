@@ -6,6 +6,9 @@
  * - An engine session (RPC mode) records that this process delivers its notices while work it started is open
  *   (`recordDelivery`): once the process is gone the tool server delivers them. A terminal session is served by its own
  *   process only, so it drops a record left for its id
+ * - What brings most of the factory with it is imported when first needed, as every session of the user pays for this
+ *   module's imports: the widget's rows with the first look that has something to draw, the detail window and the
+ *   brainstorm's tool with their first use
  * - The widget only in the interactive terminal UI: not in RPC, JSON or print mode, whose looks build no tree for it
  * - The spinner redraws the widget every `SPINNER_FRAME_MS`: a frame only draws, its rows are built once a second per look
  * - A notice reaches the model as its brief only (a hidden message); the whole notice is a custom entry, which Pi
@@ -20,26 +23,23 @@ import { dropDeliveryRecord, readDeliveryRecord, recordDelivery } from "../agent
 import { modelsCommand } from "../base/models.ts";
 import { cardsToRule, clicked, dragged, initialWidgetState, MIN_WIDGET_LINES, scrolled, SPINNER_FRAME_MS, widgetLines, windowed, type WidgetCanvas, type WidgetLine, type WidgetState, type WidgetTone, type WidgetView } from "../views/session-widget.ts";
 import { errorText, FactoryError } from "../base/util.ts";
-import { agentTable, factoryTree, LISTED_WINDOW, type TreeInput } from "../views/view-rows.ts";
-import { brainstormDiffMessage } from "../actions/brainstorm-session.ts";
-import { registerBrainstormTools } from "./brainstorm-session.ts";
+import type { TreeInput } from "../views/view-rows.ts";
+import { brainstormSession } from "../plan/brainstorm.ts";
 import { recordToolFailures } from "./tool-failures.ts";
 import { defaultsCommand } from "./defaults-command.ts";
-import { registerSupervisorMapRead } from "./map-tools.ts";
 import { registerPoolTool } from "./pool-tool.ts";
+import { toolError } from "../actions/factory-call.ts";
 import { startNotifier, type Notifier } from "../actions/notifier.ts";
 import type { ScoutTracker } from "../actions/scout-tool.ts";
 import { registerScoutTool } from "./scout-tool.ts";
 import { createSessionMessages, type SessionMessages } from "./session-messages.ts";
 import { NOTICE_TYPE } from "./cards-tui.ts";
-import { detailTarget, showDetail, type DetailTarget } from "./task-detail-tui.ts";
+import type { DetailTarget } from "./task-detail-tui.ts";
 
 /** Key of the widget above the editor that lists the session's waves. */
 const WAVES_WIDGET = "factory-waves";
 /** Terminal rows the widget never takes by dragging: left to Pi's editor and transcript. */
 const ROWS_LEFT_TO_PI = 8;
-/** The tree input before any wave, plan agent or agent exists. */
-const EMPTY_TREE_INPUT: TreeInput = { waves: [], ended: [], unknown: [], plans: [], maps: {}, planIdentities: {}, others: [], brainstorm: null, workspaces: [], window: LISTED_WINDOW, at: new Date(0).toISOString() };
 /** The `/factory` verbs of a supervisor; every other verb is the task session's. */
 export const SUPERVISOR_VERBS: readonly string[] = ["models", "show", "waves"];
 
@@ -66,6 +66,33 @@ function lastAssistantTimestamp(entries: Iterable<{ type: string; timestamp: str
     if (entry.type === "message" && message?.role === "assistant") timestamp = entry.timestamp;
   }
   return timestamp;
+}
+
+/** Whether `input` gives the widget no row: no work, no agent, no brainstorm and no workspace. */
+function isTreeInputEmpty({ waves, ended, unknown, plans, others, workspaces, brainstorm }: TreeInput): boolean {
+  return brainstorm === null && [waves, ended, unknown, plans, others, workspaces].every((rows) => rows.length === 0);
+}
+
+/** Registers the brainstorm tool once the session opened its brainstorm. */
+async function offerBrainstorm(pi: ExtensionAPI, session: string): Promise<void> {
+  if (brainstormSession(session) === null) return;
+  const { registerBrainstormTools } = await import("./brainstorm-session.ts");
+  await registerBrainstormTools(pi, session);
+}
+
+/**
+ * Holds the name `map_read` until the user asks for the factory: Pi shows a hidden tool to no model and lets nobody call
+ * it. The real one (`registerSupervisorMapRead`) replaces it; its schema would load the repository map's package here.
+ */
+function registerHiddenMapRead(pi: ExtensionAPI): void {
+  pi.registerTool({
+    name: "map_read",
+    label: "Map read",
+    description: "Joins the session once the user asks for the factory",
+    parameters: { type: "object", properties: {} },
+    exposure: "hidden",
+    execute: async () => ({ ...toolError("map_read: not offered in this session") }),
+  });
 }
 
 /** Shows each distinct error of the session's looks once, on stderr without a UI. */
@@ -98,12 +125,12 @@ export interface SupervisorSession {
 }
 
 /** The supervisor session of `pi`; `scouts` is the extension's scout tracker. */
-export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker): SupervisorSession {
+export function createSupervisorSession(pi: ExtensionAPI, scouts: Pick<ScoutTracker, "call" | "waiting">): SupervisorSession {
   // A coder has no scout: it reads its files and the map, and asks.
   registerScoutTool(pi, scouts);
   // A later task session's map tools replace this one by name. The supervisor's `map_read` and `factory_message` wait
   // hidden until the user asks for the factory, like the `factory` tool.
-  registerSupervisorMapRead(pi, "hidden");
+  registerHiddenMapRead(pi);
   registerPoolTool(pi, { exposure: "hidden" });
   recordToolFailures(pi, async () => ({ role: "supervisor", plan: null }));
   pi.registerCommand("factory-defaults", {
@@ -112,11 +139,11 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
   });
 
   /**
-   * The session's waves widget: the notifier's last look, the context of the session it shows in, what the user set
+   * The session's waves widget: the notifier's last look (undefined: none had something to draw), the context of the session it shows in, what the user set
    * by mouse, and the timer that turns the marks of what is working.
    */
-  const widget: { input: TreeInput; state: WidgetState; ctx: ExtensionContext | undefined; spin: ReturnType<typeof setInterval> | undefined } = {
-    input: EMPTY_TREE_INPUT,
+  const widget: { input: TreeInput | undefined; state: WidgetState; ctx: ExtensionContext | undefined; spin: ReturnType<typeof setInterval> | undefined } = {
+    input: undefined,
     state: initialWidgetState(),
     ctx: undefined,
     spin: undefined,
@@ -126,11 +153,12 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
   let messages: SessionMessages | undefined;
   /** The engine session whose delivery record this process keeps; undefined outside the engine. */
   let engineSession: string | undefined;
+  /** What builds the widget's rows. */
+  let rowViews: typeof import("../views/view-rows.ts") | undefined;
   let built: { input: TreeInput; now: string; rows: Pick<WidgetView, "tree" | "agents"> } | undefined;
 
   /** The widget's tree and agents table, built again only for a new look or a new second. */
-  const widgetRows = (): Pick<WidgetView, "tree" | "agents"> => {
-    const { input } = widget;
+  const widgetRows = ({ factoryTree, agentTable }: NonNullable<typeof rowViews>, input: TreeInput): Pick<WidgetView, "tree" | "agents"> => {
     const now = currentSecond();
     if (built?.input !== input || built.now !== now) {
       built = { input, now, rows: { tree: factoryTree(input, now), agents: agentTable(input, now) } };
@@ -144,10 +172,11 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
     widget.ctx?.ui.setWidget(WAVES_WIDGET, undefined);
   };
   const showWidget = () => {
-    const { ctx } = widget;
-    if (ctx === undefined) return;
+    const { ctx, input } = widget;
+    if (ctx === undefined || input === undefined || rowViews === undefined) return;
     const rulings = cardsToRule(ctx.sessionManager.getBranch());
-    const allLines = (canvas: WidgetCanvas) => widgetLines({ ...widgetRows(), rulings }, widget.state, canvas);
+    const views = rowViews;
+    const allLines = (canvas: WidgetCanvas) => widgetLines({ ...widgetRows(views, input), rulings }, widget.state, canvas);
     if (allLines({ width: 0, frame: 0, paint: (_tone, text) => text }).length === 0) return hideWidget();
     clearInterval(widget.spin);
     widget.spin = undefined;
@@ -164,7 +193,8 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
       widget.spin.unref?.();
       const openDetail = (target: DetailTarget) => {
         const targets = drawn.flatMap((line) => line.clicks.flatMap(({ click }) => (click.kind === "detail" ? [{ ...click.detail, name: click.name }] : [])));
-        void showDetail(ctx, target, targets).catch((error) => ctx.ui.notify(`factory: ${errorText(error)}`, "error"));
+        const show = async () => (await import("./task-detail-tui.ts")).showDetail(ctx, target, targets);
+        void show().catch((error) => ctx.ui.notify(`factory: ${errorText(error)}`, "error"));
       };
       return {
         render(width: number) {
@@ -203,6 +233,17 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
         invalidate: () => undefined,
       };
     });
+  };
+
+  /** Draws a look of the session in `ctx`; one without anything to draw loads nothing. */
+  const drawLook = async (input: TreeInput, ctx: ExtensionContext): Promise<void> => {
+    const hasNothingToDraw = isTreeInputEmpty(input) && cardsToRule(ctx.sessionManager.getBranch()) === 0;
+    if (rowViews === undefined && hasNothingToDraw) return;
+    rowViews ??= await import("../views/view-rows.ts");
+    // Another session may have come while the import ran.
+    if (widget.ctx !== ctx) return;
+    widget.input = input;
+    showWidget();
   };
 
   const reportError = (error: unknown) => console.error(`factory notices: ${errorText(error)}`);
@@ -244,7 +285,11 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
         return;
       }
       if (verb === "show") {
-        await showDetail(ctx, detailTarget(rest)).catch((error) => ctx.ui.notify(`factory: ${errorText(error)}`, "error"));
+        const show = async () => {
+          const { detailTarget, showDetail } = await import("./task-detail-tui.ts");
+          await showDetail(ctx, detailTarget(rest));
+        };
+        await show().catch((error) => ctx.ui.notify(`factory: ${errorText(error)}`, "error"));
         return;
       }
       widget.state = clicked(widget.state, { kind: "depth" });
@@ -259,7 +304,7 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
       takeOverDelivery(session, ctx.mode).catch(reportError);
       stopNotices();
       engineSession = ctx.mode === "rpc" ? session : undefined;
-      widget.input = EMPTY_TREE_INPUT;
+      widget.input = undefined;
       widget.state = initialWidgetState();
       const isWidgetShown = ctx.mode === "tui";
       if (isWidgetShown) widget.ctx = ctx;
@@ -284,20 +329,17 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
           (hasOpenWork ? recordDelivery(engineSession) : dropDeliveryRecord(engineSession)).catch(reportError);
         },
         onWaves: isWidgetShown
-          ? (input) => {
-              widget.input = input;
-              showWidget();
-            }
+          ? (input) => void drawLook(input, ctx).catch(reportError)
           : undefined,
       });
-      await registerBrainstormTools(pi, ctx.sessionManager.getSessionId());
+      await offerBrainstorm(pi, ctx.sessionManager.getSessionId());
     },
 
     // A decision taken in a turn settles a card: the count follows without waiting for the notifier's next look.
     async turnEnd(ctx) {
       showWidget();
       // The turn that called brainstorm.open ends before the next model request: its tools arrive here.
-      await registerBrainstormTools(pi, ctx.sessionManager.getSessionId());
+      await offerBrainstorm(pi, ctx.sessionManager.getSessionId());
     },
 
     settled(event) {
@@ -306,7 +348,10 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: ScoutTracker):
 
     async beforeAgentStart(event, ctx) {
       if (event.messageType !== "user") return;
-      const message = await brainstormDiffMessage(ctx.sessionManager.getSessionId(), ctx.sessionManager.getBranch());
+      const session = ctx.sessionManager.getSessionId();
+      if (brainstormSession(session) === null) return;
+      const { brainstormDiffMessage } = await import("../actions/brainstorm-session.ts");
+      const message = await brainstormDiffMessage(session, ctx.sessionManager.getBranch());
       return message && { message };
     },
 

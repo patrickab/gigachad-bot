@@ -39,7 +39,7 @@
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`LazyPlanGraph`](planGraph/LazyPlanGraph.ts.md#interface-LazyPlanGraph) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/LazyPlanGraph.ts:7-10` |
-| [`PlanChanges`](planGraph/PlanGraphDetails.tsx.md#interface-PlanChanges) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx:30` |
+| [`PlanChanges`](planGraph/PlanGraphDetails.tsx.md#interface-PlanChanges) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx:31` |
 
 **`LazyPlanGraph`** · `src/frontend/features/factory/panel/planGraph/LazyPlanGraph.ts:7-10` · constant · ×1 files · ×1 uses
 
@@ -47,7 +47,7 @@
 export const LazyPlanGraph
 ```
 
-**`PlanChanges`** · `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx:30` · interface · ×1 files · ×1 uses
+**`PlanChanges`** · `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx:31` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface PlanChanges

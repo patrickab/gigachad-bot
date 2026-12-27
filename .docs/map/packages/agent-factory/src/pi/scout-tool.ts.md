@@ -11,7 +11,7 @@ Provides:
 - The `scout` tool in a supervisor session, whose failures are error results
 
 Facts:
-- The schema is read from the checkout's CLI in a blocking child process at registration
+- The schema is the value the `scouts.start` action declares (`agents/scout-params.ts`), so the two cannot differ and the registration starts no child process
 
 ## Directory
 
@@ -21,6 +21,7 @@ Facts:
 
 - [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
 - [`packages/agent-factory/src/actions/scout-tool.ts`](../actions/scout-tool.ts.md)
+- [`packages/agent-factory/src/agents/scout-params.ts`](../agents/scout-params.ts.md)
 
 ## Imported by
 
@@ -30,12 +31,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerScoutTool`](#interface-registerScoutTool) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/scout-tool.ts:6-22` |
+| [`registerScoutTool`](#interface-registerScoutTool) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/scout-tool.ts:7-23` |
 
 <a id="interface-registerScoutTool"></a>
 
-**`registerScoutTool`** · `packages/agent-factory/src/pi/scout-tool.ts:6-22` · function · ×1 files · ×1 uses
+**`registerScoutTool`** · `packages/agent-factory/src/pi/scout-tool.ts:7-23` · function · ×1 files · ×1 uses
 
 ```ts
-export function registerScoutTool(pi: ExtensionAPI, tracker: ScoutTracker): void
+export function registerScoutTool(pi: ExtensionAPI, tracker: Pick<ScoutTracker, "call">): void
 ```

@@ -7,21 +7,26 @@ Factory agents settle some choices without asking. This list in the factory pane
 Consumes:
 - `GET /api/decisions/decided`: every recorded decision, whichever session took it, plus the factory's decisions of this session, newest first as the backend orders it
 - The overrule endpoint, which needs the entry's id and its decider
-- The caller's `isShown` flag and the app tab's activity, which gate the polling
+- Factory notices of the topic `decisions` and the thread socket's `decided_changed`: the entries come from the factory's log and the database, so both announce changes
+- The caller's `isShown` flag, the app tab's activity and the page's visibility, which gate the reading and the thread socket hold
 
 Provides:
-- A polling hook for the entries and the list that draws them; the panel owns the collapsible section around it
+- A hook for the entries, read on each announced change, and the list that draws them; the panel owns the collapsible section around it
 
 Invariants:
-- Polled reads happen only while `isShown`, the app tab is in front and the page is visible, as each read starts a factory process; an overrule re-reads through `refresh`
+- Automatic reads happen only while `isShown`, the app tab is in front and the page is visible, and never on a timer, as each read starts a factory process; an overrule re-reads through `refresh`
+- Announced reads share one pacing: never two at a time and a rest apart; the re-read after an overrule bypasses it
 - A failed read keeps the last entries and reports its error beside them
 - A read overtaken by a newer one, also after the session changed, is ignored
 - An entry that already has an overrule offers no further one
 
 State:
-- Entries and read error live in the hook and stay while nothing is read; polled every 30 seconds while shown, and at once on becoming shown or on a session change
+- Entries and read error live in the hook and stay while nothing is read
 
 Facts:
+- The list reads at once on becoming shown or on a session change, and again on each open of the thread socket, except a first open that arrives while that first read is still under way on a socket that was not open when it started
+- A change made between that read's data and the socket's first open is seen only at the next announcement
+- It does not use `useFactoryNotices`, which would pace only the factory notices and let `decided_changed` reads overlap them
 - A stored correction is not necessarily delivered: the row shows sent, pending, or failed with the reason; pending means the deciding session is no thread of the app, and nothing sends it later
 - Without a session only recorded decisions are read
 
@@ -48,12 +53,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DecidedForYouList`](#interface-DecidedForYouList) | function | ×1 | ×1 | The entries one line each, the read error above them. | `src/frontend/features/factory/panel/DecidedForYou.tsx:56-75` |
-| [`useDecidedForYou`](#interface-useDecidedForYou) | function | ×1 | ×1 | The decided entries of the session `origin` (recorded ones only when null), read every `DECIDED_POLL_MS` while shown. | `src/frontend/features/factory/panel/DecidedForYou.tsx:29-53` |
+| [`DecidedForYouList`](#interface-DecidedForYouList) | function | ×1 | ×1 | The entries one line each, the read error above them. | `src/frontend/features/factory/panel/DecidedForYou.tsx:81-100` |
+| [`useDecidedForYou`](#interface-useDecidedForYou) | function | ×1 | ×1 | The decided entries of the session `origin` (recorded ones only when null), read while shown whenever a change of them… | `src/frontend/features/factory/panel/DecidedForYou.tsx:34-78` |
 
 <a id="interface-DecidedForYouList"></a>
 
-**`DecidedForYouList`** · `src/frontend/features/factory/panel/DecidedForYou.tsx:56-75` · function · ×1 files · ×1 uses
+**`DecidedForYouList`** · `src/frontend/features/factory/panel/DecidedForYou.tsx:81-100` · function · ×1 files · ×1 uses
 
 ```tsx
 export function DecidedForYouList({ entries, readError, onOverruled }: {
@@ -68,7 +73,7 @@ The entries one line each, the read error above them.
 
 <a id="interface-useDecidedForYou"></a>
 
-**`useDecidedForYou`** · `src/frontend/features/factory/panel/DecidedForYou.tsx:29-53` · function · ×1 files · ×1 uses
+**`useDecidedForYou`** · `src/frontend/features/factory/panel/DecidedForYou.tsx:34-78` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useDecidedForYou(origin: string | null, isShown: boolean): {
@@ -78,4 +83,4 @@ export function useDecidedForYou(origin: string | null, isShown: boolean): {
 }
 ```
 
-The decided entries of the session `origin` (recorded ones only when null), read every `DECIDED_POLL_MS` while shown.
+The decided entries of the session `origin` (recorded ones only when null), read while shown whenever a change of them is announced.

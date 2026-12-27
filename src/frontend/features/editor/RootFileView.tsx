@@ -24,6 +24,7 @@ import { NotebookDocument, useEditorPath } from "@/features/notebook/NotebookDoc
 import { createNotebookTextStore } from "@/features/notebook/notebookTextStore"
 import { opensInWorkbench } from "@/lib/domain/workbench"
 import { errorMessage } from "@/lib/utils"
+import { cancelInteraction, interactionPainted } from "@/lib/perf"
 import { FilePanel, LOAD_MESSAGES, useOpenInWorkbench } from "./FilePanel"
 import { NeovimEditor } from "./NeovimEditor"
 import { RawFileView } from "./RawFileView"
@@ -66,16 +67,26 @@ function FloatFileButton({ path, onFloat }: { path: string; onFloat: () => void 
 // The preview never saves
 const refuseWrite = () => Promise.reject(new Error("A file preview is read-only"))
 
-/** `path` to look at, never to edit: image and PDF as such, plots as figures, HTML as an isolated page, other text rendered; follows the file. */
-export function FilePreview({ path, title }: { path: string; title: string }) {
+/**
+ * `path` to look at, never to edit: image and PDF as such, plots as figures, HTML as an isolated page, other text rendered; follows the file.
+ *
+ * - `onShown` is called once the content shows, or the file could not be read
+ */
+export function FilePreview({ path, title, onShown }: { path: string; title: string; onShown?: () => void }) {
   const kind = kindOf(path)
-  return kind === "image" || kind === "pdf" ? <RawFileView path={path} kind={kind} /> : <TextPreview path={path} title={title} />
+  return kind === "image" || kind === "pdf" ? <RawFileView path={path} kind={kind} onShown={onShown} onLoadFailed={onShown} /> : <TextPreview path={path} title={title} onShown={onShown} />
 }
 
-function TextPreview({ path, title }: { path: string; title: string }) {
+function TextPreview({ path, title, onShown }: { path: string; title: string; onShown?: () => void }) {
   const { value, loadError, reload } = useRootFileDocument({ path, codec: TEXT_CODEC, write: refuseWrite, blankWhenMissing: false })
   useEffect(() => { void reload() }, [reload])
   const content = useMemo(() => value === null ? null : fileContentOf(path, value), [path, value])
+  const isTextRead = content !== null
+  useEffect(() => {
+    if (loadError) cancelInteraction("open_file")
+    else if (isTextRead) interactionPainted("open_file", "shown", { key: path })
+    if (loadError || isTextRead) onShown?.()
+  }, [loadError, isTextRead, path, onShown])
   if (value === null || content === null) return <div className="flex flex-1 items-center justify-center text-xs text-ink-faint">{loadError ? LOAD_MESSAGES[loadError] : "Loading…"}</div>
   if (content.kind === "html") return <HtmlFrame html={value} title={title} isFilling />
   return (
@@ -127,6 +138,12 @@ function TextFileView({ path, at, onPathChange, onClose, label }: RootFileViewPr
   useEffect(() => {
     if (terminal && at) revealLine(at.line)
   }, [terminal, at])
+  // Neovim marks itself once it has drawn
+  const isTextShown = !neovim.enabled && editor.content !== null
+  useEffect(() => {
+    if (editor.loadError) cancelInteraction("open_file")
+    else if (isTextShown) interactionPainted("open_file", "shown", { key: path })
+  }, [editor.loadError, isTextShown, path])
 
   return (
     <FilePanel
