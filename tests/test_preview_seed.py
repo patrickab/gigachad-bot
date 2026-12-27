@@ -3,6 +3,7 @@
 The script runs as the claim runs it, a process of its own with the preview's environment, on a database of the test's own.
 """
 
+from base64 import urlsafe_b64decode
 from collections.abc import Iterator
 import json
 import os
@@ -51,7 +52,17 @@ def run_seed(environment: dict[str, str]) -> subprocess.CompletedProcess[str]:
     )
 
 
-def test_an_empty_app_gets_a_mounted_repository_a_document_and_an_owned_thread(empty_database_url: str, tmp_path: Path):
+def payload_of(link: dict[str, str]) -> dict[str, str]:
+    encoded = link["path"].removeprefix("?open=")
+    return json.loads(urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)))
+
+
+def read_session(session_file: Path) -> tuple[dict, list[dict]]:
+    header, *entries = [json.loads(line) for line in session_file.read_text().splitlines()]
+    return header, entries
+
+
+def test_an_empty_app_gets_a_mounted_repository_documents_and_owned_threads(empty_database_url: str, tmp_path: Path):
     data_folder, engine_folder, owner_home = tmp_path / "data", tmp_path / "data" / "engine", tmp_path / "home"
     data_folder.mkdir()
     owner_home.mkdir()
@@ -73,16 +84,34 @@ def test_an_empty_app_gets_a_mounted_repository_a_document_and_an_owned_thread(e
         documents = PostgresDataStore(scope)
         projects = ProjectStore(ChatStore(data_store=documents), rename=lambda *_: None)
         (document,) = projects.list_all_files()
-        (thread_id,) = ThreadOwners(pool, scope.user_id).listed()
+        thread_ids = set(ThreadOwners(pool, scope.user_id).listed())
 
         assert git(Path(repository), "rev-list", "--count", "HEAD") == "1"
-        assert document.endswith(".md")
+        assert git(Path(repository), "status", "--porcelain").split() == ["M", "converter.py"]
         assert read_text(documents, document)[0]
 
-    (session_file,) = (engine_folder / "sessions").glob("*/*.jsonl")
-    header, *entries = [json.loads(line) for line in session_file.read_text().splitlines()]
-    assert (header["id"], header["cwd"]) == (thread_id, repository)
-    assert [entry["parentId"] for entry in entries] == [None, *(entry["id"] for entry in entries[:-1])]
+    sessions = [read_session(path) for path in (engine_folder / "sessions").glob("*/*.jsonl")]
+    assert len(sessions) == 3
+    assert {header["id"] for header, _ in sessions} == thread_ids
+    for header, entries in sessions:
+        assert header["cwd"] == repository
+        assert [entry["parentId"] for entry in entries] == [None, *(entry["id"] for entry in entries[:-1])]
+    last_stop_reasons = sorted(entries[-1]["message"]["stopReason"] for _, entries in sessions)
+    assert last_stop_reasons == ["error", "stop", "stop"]
+
+    payloads = [payload_of(link) for link in json.loads((data_folder / "links.json").read_text())]
+    assert [payload["kind"] for payload in payloads[:3]] == ["workbench", "thread", "diff"]
+    assert {payload["thread_id"] for payload in payloads if payload["kind"] == "thread"} == thread_ids
+    for payload in payloads:
+        match payload["kind"]:
+            case "thread":
+                assert payload["cwd"] == repository
+            case "diff":
+                assert payload["path"] == repository
+            case "workbench" | "document":
+                assert payload["path"] == document or Path(payload["path"]).is_file()
+            case kind:
+                pytest.fail(f"Unknown kind of link: {kind}")
     assert not list(owner_home.iterdir()), "the seed wrote into the owner's home"
 
 
