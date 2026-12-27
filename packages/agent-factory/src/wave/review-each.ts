@@ -17,6 +17,8 @@
  * - A review the runner's stop cut short records nothing
  * - A review that failed is recorded but judged nothing (`judgedReviews`): the next one reads the change since the last
  *   verdict, the whole change without one, and no later prompt names the failed one
+ * - Whoever judges a task's change in full gets its coder's handoff, with the figures an improvement is judged by: the
+ *   task's own review, else the final one
  * - Every review records its `scope`: what diff the reviewer got (`ReviewScope`)
  * - A final review after an approved one gets the wave's own change since then alone (`SinceApproval`, decided by
  *   `wave-review.ts`), yet a finding's `unchanged` claim is checked against the wave's whole change
@@ -51,6 +53,7 @@ import type { Finding, ReviewScope, UiCheck } from "../answers.ts";
 import { approvedFrom, type Task, followUpMessages, rejectingLines } from "../task/state.ts";
 import type { GateData, ReviewData, ReviewStatus, StateData } from "../answers.ts";
 import { tasksWithIds, taskLogPath, type TaskRecord } from "../task/tasks.ts";
+import { sessionSummary } from "../task/task-views.ts";
 import { errorText, isBusy, NO_USAGE, oneLine } from "../base/util.ts";
 import { taskMarkdown } from "../task/task-shape.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
@@ -190,6 +193,12 @@ async function reviewerPrompt(role: "reviewer" | "reviewer-fit", fold: WaveFold,
   return composedPrompt(context);
 }
 
+/** What the task's coder reported last: its handoff, else its last message; "" without one. */
+async function coderHandoff(record: TaskRecord): Promise<string> {
+  const { handoff, lastMessage } = await sessionSummary({ dir: record.sessionDir, id: record.sessionId });
+  return handoff ?? lastMessage ?? "";
+}
+
 /** The task's session entries and its change: `tree` of its branch's `commit`, on `base`. */
 async function taskChange(fold: WaveFold, record: TaskRecord, exec: Exec) {
   const entries = (await sessionEntries(await sessionFile({ dir: record.sessionDir, id: record.sessionId }))) as { type: string; customType?: string; data?: GateData }[];
@@ -227,6 +236,7 @@ async function reviewTask(fold: WaveFold, key: string, record: TaskRecord, round
   const changed = since === null ? diff.paths : (await git(exec, fold.repo, ["diff", "--name-only", base, tree])).split("\n").filter((path) => path !== "");
   const contracts = await contractsSection(fold);
   const followUps = followUpMessages(entries);
+  const handoff = await coderHandoff(record);
   // The gates of the task's last gated round: the state under review passed them.
   const gates = entries.filter((entry) => entry.customType === "factory-gate").map((entry) => entry.data!);
   const lastGates = gates.filter((gate) => gate.round === gates.at(-1)?.round);
@@ -236,6 +246,7 @@ async function reviewTask(fold: WaveFold, key: string, record: TaskRecord, round
     contracts: text(contracts.lines),
     request: taskMarkdown(spec),
     followUps: followUps.map((message, index) => `### Message ${index + 1}\n\n${message}`).join("\n\n"),
+    handoff,
     gates: text(gatesSection(lastGates)),
     flaky: text(await proofFlakySection(fold)),
     instruction: text([
@@ -321,18 +332,23 @@ export async function reviewFit(fold: WaveFold, input: FinalReviewInput, deps: R
   const history = earlierVerdictLines(fitHistory(fold));
   const earlier = history.length === 0 ? [] : ["The last verdicts on the tasks that had a review of their own and the earlier wave review rounds follow.", ...history];
   const scope = fitScopeLines(fold, since, isEveryTaskReviewed);
-  const taskSection = (task: WaveFold["tasks"][number]): string => {
+  const records = await tasksWithIds(done.map((task) => task.id));
+  const taskSection = async (task: WaveFold["tasks"][number]): Promise<string> => {
     const heading = `### ${task.key}: ${task.title}`;
     const isApproved = since !== null && !isDoneSince(fold, task.key, since.approval);
     if (isApproved) return `${heading} (approved)`;
-    return task.review ? `${heading} (reviewed)` : `${heading} (not reviewed)\n\n${taskMarkdown(task)}`;
+    if (task.review) return `${heading} (reviewed)`;
+    const record = records.get(task.id);
+    const handoff = record === undefined ? "" : await coderHandoff(record);
+    const handoffLines = handoff === "" ? [] : [`#### The coder's handoff of ${task.key} (its claims: check them against the diff)`, handoff];
+    return [`${heading} (not reviewed)`, taskMarkdown(task), ...handoffLines].join("\n\n");
   };
   const report = reportInstruction(await storyFormat());
   const prompt = async (folder: string, preview: PreviewState | null) => reviewerPrompt("reviewer-fit", fold, folder, shownDiff.paths, {
     contracts: text(contracts.lines),
     goal: fold.goal,
     request: fold.request,
-    tasks: done.map(taskSection).join("\n\n"),
+    tasks: (await Promise.all(done.map(taskSection))).join("\n\n"),
     gates: "",
     flaky: text(await proofFlakySection(fold)),
     instruction: text([

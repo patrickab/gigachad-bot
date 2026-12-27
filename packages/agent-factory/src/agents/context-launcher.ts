@@ -52,6 +52,7 @@ export type ContextInput =
   | "goalTexts"
   | "messages"
   | "followUps"
+  | "handoff"
   | "gates"
   | "flaky"
   | "mapIndex"

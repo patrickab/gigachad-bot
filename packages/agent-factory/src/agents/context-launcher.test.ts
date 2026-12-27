@@ -136,3 +136,10 @@ test("the coder and the documenter end their report with a handoff, the reviewer
   for (const prompt of [PROMPT_CODER, PROMPT_DOCUMENTER]) expect(prompt).toContain("**Handoff**");
   expect(PROMPT_REVIEWER).not.toContain("**Handoff**");
 });
+
+test("both reviews judge whether an improvement is worth its complexity; the coder reports its figures and removes what is not", async () => {
+  for (const role of ["reviewer", "reviewer-fit"] as const) expect((await compose(role, { root })).system).toContain("must justify the complexity it adds");
+  const coder = (await compose("coder", { root })).system;
+  expect(coder).toContain("Report before, after, how you measured and the added lines of code");
+  expect(coder).toContain("**A finding that something is not worth its complexity**: remove it");
+});

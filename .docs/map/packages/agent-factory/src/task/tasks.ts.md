@@ -110,8 +110,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskRecord`](#interface-TaskRecord) | interface | ×33 | ×114 |  | `packages/agent-factory/src/task/tasks.ts:27-60` |
-| [`tasksWithIds`](#interface-tasksWithIds) | function | ×14 | ×14 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:215-217` |
+| [`TaskRecord`](#interface-TaskRecord) | interface | ×33 | ×115 |  | `packages/agent-factory/src/task/tasks.ts:27-60` |
+| [`tasksWithIds`](#interface-tasksWithIds) | function | ×14 | ×15 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:215-217` |
 | [`readTask`](#interface-readTask) | function | ×12 | ×19 | The record in `&lt;id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid. | `packages/agent-factory/src/task/tasks.ts:160-170` |
 | [`listTasks`](#interface-listTasks) | function | ×9 | ×11 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`,… | `packages/agent-factory/src/task/tasks.ts:209-212` |
 | [`writeTask`](#interface-writeTask) | function | ×7 | ×11 |  | `packages/agent-factory/src/task/tasks.ts:155-157` |
@@ -141,7 +141,7 @@ Facts:
 
 <a id="interface-TaskRecord"></a>
 
-**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:27-60` · interface · ×33 files · ×114 uses
+**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:27-60` · interface · ×33 files · ×115 uses
 
 ```ts
 export interface TaskRecord
@@ -149,7 +149,7 @@ export interface TaskRecord
 
 <a id="interface-tasksWithIds"></a>
 
-**`tasksWithIds`** · `packages/agent-factory/src/task/tasks.ts:215-217` · function · ×14 files · ×14 uses
+**`tasksWithIds`** · `packages/agent-factory/src/task/tasks.ts:215-217` · function · ×14 files · ×15 uses
 
 ```ts
 export async function tasksWithIds(ids: readonly string[]): Promise<Map<string, TaskRecord>>

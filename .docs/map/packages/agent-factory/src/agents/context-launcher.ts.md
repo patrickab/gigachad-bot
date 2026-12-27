@@ -64,16 +64,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`compose`](#interface-compose) | function | ×10 | ×10 | The `role`'s system prompt and first message from `inputs`, and their parts. | `packages/agent-factory/src/agents/context-launcher.ts:149-160` |
-| [`ContextInput`](#interface-ContextInput) | type | ×2 | ×2 | The named inputs a launcher supplies. | `packages/agent-factory/src/agents/context-launcher.ts:34-64` |
-| [`factParts`](#interface-factParts) | function | ×2 | ×2 | Recorded context parts as run-fact parts, each in exactly one kind. | `packages/agent-factory/src/agents/context-launcher.ts:144-146` |
+| [`compose`](#interface-compose) | function | ×10 | ×10 | The `role`'s system prompt and first message from `inputs`, and their parts. | `packages/agent-factory/src/agents/context-launcher.ts:150-161` |
+| [`ContextInput`](#interface-ContextInput) | type | ×2 | ×2 | The named inputs a launcher supplies. | `packages/agent-factory/src/agents/context-launcher.ts:34-65` |
+| [`factParts`](#interface-factParts) | function | ×2 | ×2 | Recorded context parts as run-fact parts, each in exactly one kind. | `packages/agent-factory/src/agents/context-launcher.ts:145-147` |
 | [`storyFormat`](#interface-storyFormat) | function | ×2 | ×2 | The text of `~/.agents/prompts/story-format.md`, null when the file is missing. | `packages/agent-factory/src/agents/context-launcher.ts:29-31` |
-| [`ContextInputs`](#interface-ContextInputs) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/context-launcher.ts:71` |
-| [`ContextPart`](#interface-ContextPart) | type | ×1 | ×11 |  | `packages/agent-factory/src/agents/context-launcher.ts:66-69` |
+| [`ContextInputs`](#interface-ContextInputs) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/context-launcher.ts:72` |
+| [`ContextPart`](#interface-ContextPart) | type | ×1 | ×11 |  | `packages/agent-factory/src/agents/context-launcher.ts:67-70` |
 
 <a id="interface-compose"></a>
 
-**`compose`** · `packages/agent-factory/src/agents/context-launcher.ts:149-160` · function · ×10 files · ×10 uses
+**`compose`** · `packages/agent-factory/src/agents/context-launcher.ts:150-161` · function · ×10 files · ×10 uses
 
 ```ts
 export async function compose(role: ContextRole, inputs: ContextInputs): Promise<{ system: string; first: string; parts: ContextPartRecord[] }>
@@ -83,7 +83,7 @@ The `role`'s system prompt and first message from `inputs`, and their parts.
 
 <a id="interface-ContextInput"></a>
 
-**`ContextInput`** · `packages/agent-factory/src/agents/context-launcher.ts:34-64` · type · ×2 files · ×2 uses
+**`ContextInput`** · `packages/agent-factory/src/agents/context-launcher.ts:34-65` · type · ×2 files · ×2 uses
 
 ```ts
 export type ContextInput
@@ -93,7 +93,7 @@ The named inputs a launcher supplies.
 
 <a id="interface-factParts"></a>
 
-**`factParts`** · `packages/agent-factory/src/agents/context-launcher.ts:144-146` · function · ×2 files · ×2 uses
+**`factParts`** · `packages/agent-factory/src/agents/context-launcher.ts:145-147` · function · ×2 files · ×2 uses
 
 ```ts
 export function factParts(parts: readonly ContextPartRecord[]): PromptPartInput[]
@@ -113,7 +113,7 @@ The text of `~/.agents/prompts/story-format.md`, null when the file is missing.
 
 <a id="interface-ContextInputs"></a>
 
-**`ContextInputs`** · `packages/agent-factory/src/agents/context-launcher.ts:71` · type · ×1 files · ×1 uses
+**`ContextInputs`** · `packages/agent-factory/src/agents/context-launcher.ts:72` · type · ×1 files · ×1 uses
 
 ```ts
 export type ContextInputs
@@ -121,7 +121,7 @@ export type ContextInputs
 
 <a id="interface-ContextPart"></a>
 
-**`ContextPart`** · `packages/agent-factory/src/agents/context-launcher.ts:66-69` · type · ×1 files · ×11 uses
+**`ContextPart`** · `packages/agent-factory/src/agents/context-launcher.ts:67-70` · type · ×1 files · ×11 uses
 
 ```ts
 export type ContextPart

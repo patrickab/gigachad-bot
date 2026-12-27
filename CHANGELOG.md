@@ -2,6 +2,23 @@
 
 # 2026-12-27
 
+## feat(factory): reviewers judge if an improvement is worth its complexity
+
+*Interactive session*
+
+- Factory reviewers now judge whether an improvement is worth its complexity, and what is not worth it gets removed
+- Coders measure improvements before and after and hand the figures to the reviewer
+- Bug fixes, safeguards and functions you asked for cannot be removed for this reason
+- Task previews restart their services when the performance recorder changes
+
+<details><summary>What changed</summary>
+
+- The reviewer receives the coder's handoff in a task's own review, and in the final review for tasks without one. It is marked as claims to check against the diff
+- The general rules are in `agents/reviewer.md` and `agents/coder.md`, the factory's part in `packages/agent-factory/protocol/reviewer.md`
+- `factory.yaml`: `perf/recorder.py` restarts the preview's backend, `perf/recorder.ts` its genai-host
+
+</details>
+
 ## revert(desktop): drop the forced sRGB color profile on Windows
 
 *Interactive session*
