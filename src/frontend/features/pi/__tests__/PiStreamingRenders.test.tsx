@@ -5,13 +5,12 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { ComponentProps } from "react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
-import type { Harness, TranscriptItem } from "@/lib/domain/threads"
+import type { TranscriptItem } from "@/lib/domain/threads"
 import { liveThread, type ThreadItem, type Transcript } from "@/lib/client"
-import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
-import { TabContext, type TabContextValue } from "@/contexts/TabContext"
+import { TabContext } from "@/contexts/TabContext"
 import { PiTab } from "../PiTab"
 import { ThreadTranscript } from "../ThreadTranscript"
-import { assistantItem, backend, type FakeSocket, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
+import { assistantItem, backend, type FakeSocket, installFakeThreadBackend, PI_HARNESS, PI_MODEL_PROPS, PI_TAB, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
 
 const { renders, stable } = vi.hoisted(() => ({
   renders: new Map<string, number>(),
@@ -70,22 +69,6 @@ const noop = () => {}
 const STREAMED_FRAMES = 10
 const SETTLED_TURNS = 5
 
-const PI: Harness = {
-  id: "pi-bare", label: "Pi", capabilities: [], available: true,
-  models: [{ id: "anthropic/claude", label: "Claude", contextWindow: 200000, thinkingLevels: ["off", "medium", "high"] }],
-}
-
-const modelProps = {
-  models: { ollama: [], providers: [], defaults: { small_model: "", vision_model: "" }, tab_order: [], unavailable: [] },
-  onProvidersChange: async () => {}, onDefaultsChange: async () => {}, placement: "below" as const,
-}
-
-const tabValue: TabContextValue = {
-  tab: { id: "tab-1", chatId: "c1", historyFile: null, title: null, config: DEFAULT_TAB_CONFIG, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false },
-  isActive: true,
-  setModeLabel: noop, updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: noop, setTitle: noop,
-}
-
 /** A Pi tab with its top bar slots on running thread `threadId` of `SETTLED_TURNS` settled turns and a live prompt: answers the thread's socket. */
 async function streamingTab(threadId: string) {
   const settledItems = Array.from({ length: SETTLED_TURNS }, (_, index): TranscriptItem[] => [
@@ -97,8 +80,8 @@ async function streamingTab(threadId: string) {
   const topBar = document.body.appendChild(document.createElement("div"))
   const slots = { thinking: topBar.appendChild(document.createElement("div")), model: topBar.appendChild(document.createElement("div")), usage: topBar.appendChild(document.createElement("div")), brainstorm: null, panels: null }
   const tabWhile = (isActive: boolean) => (
-    <TabContext.Provider value={{ ...tabValue, isActive }}>
-      <PiTab onFolder={() => {}} onOpenThread={() => {}} view={{ repo: "/w/repo", threadId }} onViewChange={noop} modelProps={modelProps} slots={slots} />
+    <TabContext.Provider value={{ ...PI_TAB, isActive }}>
+      <PiTab onFolder={() => {}} onOpenThread={() => {}} view={{ repo: "/w/repo", threadId }} onViewChange={noop} modelProps={PI_MODEL_PROPS} slots={slots} />
     </TabContext.Provider>
   )
   const { rerender } = render(tabWhile(true))
@@ -168,7 +151,7 @@ function settledTurnRenders(): Record<string, number> {
 describe("a Pi tab while its answer streams", () => {
   beforeAll(() => {
     installFakeThreadBackend()
-    backend.harnesses = [PI]
+    backend.harnesses = [PI_HARNESS]
   })
   afterEach(() => {
     cleanup()
