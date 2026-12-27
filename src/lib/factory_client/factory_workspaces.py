@@ -7,6 +7,10 @@
   startable CLI is `FactoryPluginMissing`
 - `get_workspace` starts a factory process only when its answer can have changed: the answer comes from the record file
   and two branch tips, so it holds while those stay as they were just before it was asked for
+  - Of the record only its content counts, without `UNANSWERED_FIELDS`: the agent process that starts right behind a
+    new thread rewrites it to announce its turns
+  - The answer of `open_workspace` is remembered too. Its sources exist only afterwards, so it is kept only when the record
+    and the tips read then still agree with it: a fresh workspace, not one gone on with that holds earlier work
   - A job under way is asked for every `JOB_CHECK_SECONDS` all the same: the call restarts one whose runner died silently
   - The answers are remembered per process
 - After a landing the factory runs the full gates on the landed commit (`full_run`, contract workspace-full-run); a factory
@@ -42,6 +46,10 @@ FIXABLE_REASONS = frozenset({"gates", "conflict"})
 JOB_CHECK_SECONDS = 30.0
 # Far above the worktrees a machine holds at once: only answers nobody asks for any more are dropped.
 MAX_REMEMBERED_WORKSPACES = 256
+# What a `WorkspaceView` takes over from the record file as it is; the rest it derives from git and locks.
+RECORDED_FIELDS = ("id", "title", "repo", "branch", "target", "path", "state", "conflict", "lastLand", "review")
+# What the factory records but leaves out of a `WorkspaceView`: a change of it alone changes no answer.
+UNANSWERED_FIELDS = ("announcesTurns",)
 
 
 class UnknownToFactory(FactoryCallError):
@@ -156,7 +164,13 @@ async def open_workspace(
     params = {"repo": str(repo), "title": title, "owner": owner}
     params |= {"target": target} if target else {}
     params |= {"from": released_id} if released_id else {}
-    return _workspace(await _call("workspaces.open", params))
+    asked_at = time.monotonic()
+    view = await _call("workspaces.open", params)
+    workspace = _workspace(view)
+    sources = await asyncio.to_thread(_answer_sources, workspace.id)
+    if sources is not None and _is_still_answered_by(sources, view):
+        _remember(_RememberedWorkspace(workspace, sources, asked_at))
+    return workspace
 
 
 async def list_workspaces() -> list[Workspace]:
@@ -217,11 +231,9 @@ def commit_message_command(workspace_id: str) -> str:
 
 @dataclass(frozen=True)
 class _AnswerSources:
-    """What the factory answers a workspace from: the identity of its record file and the tips of its branch and target."""
+    """What the factory answers a workspace from: its record, without `UNANSWERED_FIELDS`, and its two branch tips."""
 
-    record_inode: int
-    record_mtime_ns: int
-    record_size: int
+    record: dict[str, Any]
     branch_tips: str
 
 
@@ -254,25 +266,40 @@ async def get_workspace(workspace_id: str) -> Workspace:
         if sources is None:
             return workspace
         remembered = _RememberedWorkspace(workspace, sources, asked_at)
-        _remembered_workspaces.pop(workspace_id, None)  # stored by a call at the same time
+    _remember(remembered)
+    return remembered.workspace
+
+
+def _remember(remembered: _RememberedWorkspace) -> None:
+    """Keep the answer as the last used one and drop the longest unused one above the limit."""
+    workspace_id = remembered.workspace.id
+    _remembered_workspaces.pop(workspace_id, None)  # stored by a call at the same time
     _remembered_workspaces[workspace_id] = remembered
     if len(_remembered_workspaces) > MAX_REMEMBERED_WORKSPACES:
         del _remembered_workspaces[next(iter(_remembered_workspaces))]
-    return remembered.workspace
 
 
 def _answer_sources(workspace_id: str) -> _AnswerSources | None:
     """None when they cannot be read, e.g. without a record file: the factory is asked then."""
     record_file = factory_changes.factory_home() / "workspaces" / f"{workspace_id}.json"
     try:
-        identity = record_file.stat()
         record = json.loads(record_file.read_text(encoding="utf-8"))
         refs = [f"refs/heads/{record[name]}" for name in ("branch", "target")]
         # A deleted branch is left out of the output, which is a change too.
         branch_tips = git_text(Path(record["repo"]), "for-each-ref", "--format=%(refname) %(objectname)", *refs)
     except (OSError, ValueError, KeyError, GitError):
         return None
-    return _AnswerSources(identity.st_ino, identity.st_mtime_ns, identity.st_size, branch_tips)
+    answered_record = {name: value for name, value in record.items() if name not in UNANSWERED_FIELDS}
+    return _AnswerSources(answered_record, branch_tips)
+
+
+def _is_still_answered_by(sources: _AnswerSources, view: dict[str, Any]) -> bool:
+    """Whether *sources*, read after the factory answered *view*, would still give that answer."""
+    is_record_unchanged = all(sources.record.get(field) == view[field] for field in RECORDED_FIELDS)
+    # Where the answer is not behind and both tips are its base, git still says what it said.
+    tips_at_base = {f"refs/heads/{view[name]} {view['base']}" for name in ("branch", "target")}
+    is_position_unchanged = view["behind"] == 0 and set(sources.branch_tips.splitlines()) == tips_at_base
+    return is_record_unchanged and is_position_unchanged
 
 
 async def _call(action: str, params: dict[str, Any]) -> Any:  # noqa: ANN401 - the core's JSON

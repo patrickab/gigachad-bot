@@ -37,7 +37,7 @@ import type { DecisionAsk, Unknown, WaveDeclaration, WaveDependency } from "../a
 import type { FactoryCard } from "../base/card.ts";
 import type { SlotDependencies } from "../pool/pi-slots-folder.ts";
 import { currentFactoryRoot, WAVE_RUNNER_ENTRY } from "../base/release-roots.ts";
-import { factoryHome, waveLockPath, wavesDir } from "../base/home.ts";
+import { factoryHome, waveLockPath, wavePath, wavesDir } from "../base/home.ts";
 import { lockFile, lockHeld, lockRunner, withLock } from "../base/lock.ts";
 import { stopProcesses, type RunnerEnv } from "../base/spawn.ts";
 import { memoryStoreRoot } from "../base/store.ts";
@@ -47,7 +47,7 @@ import { byId, errorText, FactoryError, ifMissing, isBusy, oneLine, readJsonl, s
 import { isWaveId } from "../wave-graph/upstreams.ts";
 import { applyWaveEvent, initialFold, waveFinal, type NewWaveEvent, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
 
-export { waveLockPath, wavesDir };
+export { waveLockPath, wavePath, wavesDir };
 
 /** A new wave's home: `<store>/run/waves/<tag>/<id 8>` when its plan's store exists, else `<factory home>/homes/<tag>/<id 8>`. */
 export function waveHome(wave: { id: string; tag: string; plan: string | null }): string {
@@ -59,10 +59,6 @@ export function waveHome(wave: { id: string; tag: string; plan: string | null })
 /** The wave's entry in `wavesDir()`: a link to its home. */
 export function waveDir(id: string): string {
   return join(wavesDir(), id);
-}
-
-export function wavePath(id: string): string {
-  return join(waveDir(id), "wave.jsonl");
 }
 
 /** Where the detached runner of a wave writes its stdout and stderr. */

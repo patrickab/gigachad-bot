@@ -206,6 +206,8 @@ a model or the network.
   - A lower tier gets what a higher one owns as a parameter from its caller or the composing entry: no registry filled
     by an import's side effect, no dynamic import to dodge a cycle. A type a lower tier needs lives in the lowest tier
     that uses it
+  - Only `src/pi/` imports a relative path dynamically, as a quoted literal so the order and cycle checks still read it:
+    every session of the user pays for what the Pi extension loads at its start, so it loads the rest on first use
   - Not checked: tests, test kits, `src/test-preload.ts`, `src/scenarios/`, `scripts/`
 - The graph of waves (the links between goals) is changed by supervisors, architects, orchestrators and the planner through one write, `applyGraph` (`src/plan/graph-apply.ts`), which also holds what each may change (table in `.docs/planning.md`, "Reading and changing the graph"). The caller comes from `src/actions/calling-agent.ts`; what agents are told about links has one home, `roles/goal-links.md`
 - A role that only reads gets its folder through `withRoleSlot` (`src/agents/role-child.ts`): a bare reading folder, never a
