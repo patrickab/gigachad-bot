@@ -502,7 +502,8 @@ group without a plan, has ended, or brings a pool message. No session has to pol
 |---|---|
 | a task asks, is blocked or interrupted | the task's block with its question or failure |
 | a wave is rejected, its fix tasks are used up and its orchestrator, if it has one, no longer rules | the findings |
-| a wave is blocked, interrupted, or has tasks that can never start | why |
+| a wave is blocked or interrupted | why |
+| a building wave stands still (nothing runs or can start, nobody was asked), after its orchestrator, if it has one, was told | why, which waves wait for it and which action helps; its tasks' own blocks give no notice |
 | a wave waits for a cancelled or deleted upstream | which, and how to go on, once |
 | the start of a plan that is due is refused | why, once, on a wave of a plan its goals link to (none: no notice) |
 | a wave merged | the orchestrator's summary for the user (whole without a click, never folded, starts no turn), the commit range and what the review left open |
