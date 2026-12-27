@@ -12,6 +12,8 @@ export type ServiceSettings = {
   piCommand: string[];
   /** Where the machine's processes are read before each session write; default `/proc`. Tests pass one without processes. */
   processDirectory?: string;
+  /** How long a turn asked to stop may go on before its Pi process is ended; default 30 s. */
+  turnStopLimitMs?: number;
 };
 
 /** How a client starts a service: its settings plus what tests add. */

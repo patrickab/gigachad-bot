@@ -1,6 +1,3 @@
-// An interrupt of a Pi that never answers the abort, on the fake Pi's native mode: the service ends the process
-// after `ABORT_SETTLE_LIMIT_MS` (shortened by `shortAbortLimitModule.ts`), the turn ends interrupted, and the session
-// goes on in a fresh process.
 import { afterAll, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -22,6 +19,7 @@ import {
 } from "../support/fakePi";
 
 const TURN_TIMEOUT_MS = 20_000;
+const TURN_STOP_LIMIT_MS = 1_000;
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 /** A Pi extension that drops every `abort`: the running turn goes on, and the request stays unanswered. */
@@ -46,7 +44,7 @@ const engine = new PiEngine(
   await connectService({
     ...directories,
     piCommand: fakePiNativeCommand(),
-    extraModules: [join(import.meta.dir, "shortAbortLimitModule.ts")],
+    turnStopLimitMs: TURN_STOP_LIMIT_MS,
   }),
 );
 
@@ -60,7 +58,7 @@ async function send(session: SessionId, text: string): Promise<TurnId> {
   return engine.send(session, { message: [{ type: "text", text }] });
 }
 
-/** The events up to the first `session.updated` after the `turn.ended` of `turn`. */
+/** The events up to the first `session.updated` after the end of `turn`. */
 async function eventsThroughEndOf(turn: TurnId, sessionEvents: AsyncIterable<EngineEvent>): Promise<EngineEvent[]> {
   const events: EngineEvent[] = [];
   let hasEnded = false;
@@ -106,7 +104,7 @@ test(
     expect(next.status).toBe("completed");
     const { items } = await engine.transcript(session);
     expect(JSON.stringify(items.at(-1))).toContain("remembered answer");
-    // Read again from the file, by now without the process that ran the stuck turn
+    // Read from the file by now: the process that ran the stuck turn is gone.
     expect(await engine.awaitTurn(stuck)).toEqual({ status: "interrupted" });
   },
   TURN_TIMEOUT_MS,

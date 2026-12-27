@@ -24,8 +24,8 @@ const { sessionMethods } = await import("./sessionMethods");
 const { loadExtraModules } = await import("../extraModules");
 
 const extras = await loadExtraModules(launch.extraModules ?? []);
-const { agentDir, sessionsDir, stateDir, piCommand, processDirectory } = launch;
-const settings = { agentDir, sessionsDir, stateDir, piCommand, processDirectory };
+const { agentDir, sessionsDir, stateDir, piCommand, processDirectory, turnStopLimitMs } = launch;
+const settings = { agentDir, sessionsDir, stateDir, piCommand, processDirectory, turnStopLimitMs };
 const service = await runService(
   settings,
   [sessionMethods(extras.groups), ...extras.modules],
