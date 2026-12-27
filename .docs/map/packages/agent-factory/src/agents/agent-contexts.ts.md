@@ -55,6 +55,7 @@ Facts:
 - [`packages/agent-factory/src/task/task-views.ts`](../task/task-views.ts.md)
 - [`packages/agent-factory/src/task/thread-task.ts`](../task/thread-task.ts.md)
 - [`packages/agent-factory/src/task/tool-outbox.ts`](../task/tool-outbox.ts.md)
+- [`packages/agent-factory/src/wave/orchestrator-session.ts`](../wave/orchestrator-session.ts.md)
 - [`packages/agent-factory/src/wave/wave-table.ts`](../wave/wave-table.ts.md)
 - [`packages/agent-factory/src/wave/wave-test-kit.ts`](../wave/wave-test-kit.ts.md)
 - [`packages/agent-factory/src/wave/wave-views.ts`](../wave/wave-views.ts.md)
@@ -63,7 +64,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentSession`](#interface-AgentSession) | type | ×14 | ×31 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:32` |
+| [`AgentSession`](#interface-AgentSession) | type | ×15 | ×33 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:32` |
 | [`CHARS_PER_TOKEN`](#interface-CHARS_PER_TOKEN) | constant | ×5 | ×5 | Estimated characters per token: the factory's one token estimate, no tokenizer runs. | `packages/agent-factory/src/agents/agent-contexts.ts:13` |
 | [`ContextPartRecord`](#interface-ContextPartRecord) | type | ×4 | ×16 | One rendered part of an agent's first context, as the agent got it. | `packages/agent-factory/src/agents/agent-contexts.ts:16` |
 | [`contextPart`](#interface-contextPart) | function | ×3 | ×7 |  | `packages/agent-factory/src/agents/agent-contexts.ts:18-20` |
@@ -74,7 +75,7 @@ Facts:
 
 <a id="interface-AgentSession"></a>
 
-**`AgentSession`** · `packages/agent-factory/src/agents/agent-contexts.ts:32` · type · ×14 files · ×31 uses
+**`AgentSession`** · `packages/agent-factory/src/agents/agent-contexts.ts:32` · type · ×15 files · ×33 uses
 
 ```ts
 export type AgentSession

@@ -14,6 +14,7 @@ Provides:
 - Shows an answer's reasoning as closed folds and its text without the `<thought>` markup, in the order written, saved and while streaming
 - Shows a message on its way dimmed until its reply begins
 - Sends the waiting first message of a newly begun chat by itself once the chat is loaded
+- Marks `open_chat`, `new_session`, `send` and streaming for the performance records
 
 State:
 - A model picked here, in component state; it becomes the remembered last model only on send
@@ -22,6 +23,8 @@ Facts:
 - While a reply streams only Stop is available: chats cannot be steered or take follow-ups
 - Attachments of messages show as name labels only
 - A remembered model the catalogue no longer serves counts as none, and sending then asks for a pick
+- `send.own_message` is marked once the reply is requested, not at the dimmed preview, so the completion request keeps the trace of `send`
+- Before sending a new chat's first message it hands the trace to `send`, because `new_session` may still be running
 
 ## Directory
 

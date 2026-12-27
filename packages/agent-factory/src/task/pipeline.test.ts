@@ -4,7 +4,7 @@ import { reviewedDrafts, runMerge, runRound, type PipelineSteps } from "./pipeli
 import type { FailedGateRun, MergeOutcome } from "./merge.ts";
 import type { CommandResult } from "../base/run.ts";
 import type { MergeData, Settings } from "../answers.ts";
-import { CONFLICT_TASKS, type Draft, MAX_MAP_ROUNDS, type Snapshot } from "./state.ts";
+import { CONFLICT_TASKS, type Draft, type Snapshot } from "./state.ts";
 import type { ReviewData, ReviewStatus } from "../answers.ts";
 
 const config: FactoryConfig = {
@@ -34,7 +34,6 @@ function snapshotOf(settings: Partial<Settings> = {}, round = 1, runFirstRound =
     round,
     runFirstRound,
     conflictRounds: 0,
-    mapRounds: 0,
     reason: "start",
     at: null,
     mergeIntent: null,
@@ -205,36 +204,23 @@ describe("runRound", () => {
     expect(lastState(result.entries)?.state).not.toBe("reviewing");
   });
 
-  const gaps = { headerless: ["src/a.ts"], staleOverviews: [{ directory: "src", reasons: [{ kind: "file_added" as const, path: "src/a.ts" }] }], staleNotes: [] };
-  const mapCases = [
-    { name: "a round with map gaps returns the task with trigger map", found: gaps, mapReturned: undefined, returned: true },
-    { name: "a later round with gaps again passes on", found: gaps, mapReturned: true as const, returned: false },
-    { name: "a round without gaps passes on", found: { headerless: [], staleOverviews: [], staleNotes: [] }, mapReturned: undefined, returned: false },
-    { name: "a later round with stale notes returns the task again", found: { ...gaps, staleNotes: ["src/a.ts"] }, mapReturned: true as const, returned: true },
-  ];
-  test.each(mapCases)("$name", async ({ found, mapReturned, returned }) => {
-    const steps = fakeSteps({ mapGaps: async () => found });
-    const result = await runRound({ ...snapshotOf(), mapReturned }, steps);
-    if (!returned) {
-      expect(lastState(result.entries)).toMatchObject({ state: "merging", reason: "passed" });
-      return;
-    }
-    expect(result.entries.at(-2)).toMatchObject({ customType: "factory-round", data: { round: 2, trigger: "map" } });
-    const feedback = (result.entries.at(-1) as { content: string }).content;
-    expect([feedback.includes("src/a.ts"), feedback.includes("map_write")]).toEqual([true, true]);
-    expect(result.continue).toBe(true);
+  const staleOnly = { headerless: [], staleOverviews: [{ directory: "src", reasons: [{ kind: "file_added" as const, path: "src/a.ts" }] }], staleNotes: ["src/a.ts"] };
+
+  test("stale notes and overviews alone start no round", async () => {
+    const result = await runRound(snapshotOf(), fakeSteps({ mapGaps: async () => staleOnly }));
+    expect(lastState(result.entries)).toMatchObject({ state: "merging", reason: "passed" });
+    expect(result.continue).toBe(false);
   });
 
-  test("stale notes open a map round with the budget used up, then block after MAX_MAP_ROUNDS in a row", async () => {
-    const steps = fakeSteps({ mapGaps: async () => ({ ...gaps, staleNotes: ["src/a.ts"] }) });
+  test("a missing header returns the task once, even with the round budget used up", async () => {
+    const steps = fakeSteps({ mapGaps: async () => ({ ...staleOnly, headerless: ["src/a.ts"] }) });
     const outOfRounds = snapshotOf({ maxRounds: 2 }, 2);
     const returned = await runRound(outOfRounds, steps);
-    expect(returned.continue).toBe(true);
     expect(returned.entries.at(-2)).toMatchObject({ customType: "factory-round", data: { round: 3, trigger: "map" } });
+    expect((returned.entries.at(-1) as { content: string }).content).toContain("src/a.ts");
 
-    const last = await runRound({ ...outOfRounds, mapRounds: MAX_MAP_ROUNDS }, steps);
-    expect(last.continue).toBe(false);
-    expect(lastState(last.entries)).toEqual({ state: "blocked", round: 2, reason: "max_rounds: map" });
+    const again = await runRound({ ...outOfRounds, mapReturned: true }, steps);
+    expect(lastState(again.entries)).toMatchObject({ state: "merging", reason: "passed" });
   });
 
   test("a map check that throws does not block the round", async () => {
@@ -356,7 +342,6 @@ describe("runMerge", () => {
 
   const rebasedProblems: { problem: string; result: MergeOutcome["result"]; feedback: string; round: string }[] = [
     { problem: "a merge gate that fails", result: { kind: "gate_failed", run: failedRun(1, "FAILED test_new_thing", "failed") }, feedback: "FAILED test_new_thing", round: "gates" },
-    { problem: "stale notes", result: { kind: "stale_notes", files: ["src/a.ts"] }, feedback: "src/a.ts", round: "map" },
   ];
   test.each(rebasedProblems)("$problem on the rebased branch: back to the coder as a $round round, nothing merged", async ({ result, feedback, round }) => {
     const entries = await runMerge(merging({ maxRounds: 3 }, 2, 1), config, fakeSteps({ merge: async () => ({ gates: [], result }) }));

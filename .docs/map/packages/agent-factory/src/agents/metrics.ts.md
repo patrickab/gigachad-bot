@@ -45,6 +45,7 @@ Facts:
 - [`packages/agent-factory/src/plan/brainstorm-graph.ts`](../plan/brainstorm-graph.ts.md)
 - [`packages/agent-factory/src/plan/plan-views.ts`](../plan/plan-views.ts.md)
 - [`packages/agent-factory/src/stats/cold-resumes.ts`](../stats/cold-resumes.ts.md)
+- [`packages/agent-factory/src/stats/insights-comparison.ts`](../stats/insights-comparison.ts.md)
 - [`packages/agent-factory/src/stats/insights-machine.ts`](../stats/insights-machine.ts.md)
 - [`packages/agent-factory/src/stats/insights-roles.ts`](../stats/insights-roles.ts.md)
 - [`packages/agent-factory/src/stats/insights-specs.ts`](../stats/insights-specs.ts.md)
@@ -67,13 +68,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`sumKnown`](#interface-sumKnown) | function | ×10 | ×27 | The sum of the known values; null when none is known. | `packages/agent-factory/src/agents/metrics.ts:62-65` |
+| [`sumKnown`](#interface-sumKnown) | function | ×11 | ×30 | The sum of the known values; null when none is known. | `packages/agent-factory/src/agents/metrics.ts:62-65` |
 | [`cost`](#interface-cost) | function | ×6 | ×16 | The runs' known costs summed; null when none is known. A run of unknown usage is never summed as 0: `unknownRuns` names… | `packages/agent-factory/src/agents/metrics.ts:78-80` |
-| [`callUsage`](#interface-callUsage) | function | ×5 | ×5 | The usage of the model call `entry` holds, null for any other entry. | `packages/agent-factory/src/agents/metrics.ts:31-33` |
-| [`known`](#interface-known) | function | ×5 | ×17 |  | `packages/agent-factory/src/agents/metrics.ts:169-171` |
+| [`known`](#interface-known) | function | ×6 | ×18 |  | `packages/agent-factory/src/agents/metrics.ts:169-171` |
+| [`callUsage`](#interface-callUsage) | function | ×5 | ×6 | The usage of the model call `entry` holds, null for any other entry. | `packages/agent-factory/src/agents/metrics.ts:31-33` |
+| [`fiveNumbers`](#interface-fiveNumbers) | function | ×4 | ×13 | Min, quartiles (`quantile`) and max of `values`; null for none. | `packages/agent-factory/src/agents/metrics.ts:174-178` |
 | [`runsUsage`](#interface-runsUsage) | function | ×4 | ×5 | The known usages summed; null when none is known. | `packages/agent-factory/src/agents/metrics.ts:73-75` |
 | [`unknownRuns`](#interface-unknownRuns) | function | ×4 | ×4 | The runs whose usage is unknown, named. | `packages/agent-factory/src/agents/metrics.ts:83-85` |
-| [`fiveNumbers`](#interface-fiveNumbers) | function | ×3 | ×12 | Min, quartiles (`quantile`) and max of `values`; null for none. | `packages/agent-factory/src/agents/metrics.ts:174-178` |
 | [`sumAll`](#interface-sumAll) | function | ×3 | ×6 | The sum, null as soon as one value is unknown: a mean over it must not leave a member out. | `packages/agent-factory/src/agents/metrics.ts:68-70` |
 | [`Kept`](#interface-Kept) | interface | ×2 | ×4 | A final wave's kept record: its runs and task facts, not sums, and its table. `began`: its start event, else its… | `packages/agent-factory/src/agents/metrics.ts:50-56` |
 | [`modelCall`](#interface-modelCall) | function | ×2 | ×4 | The record of the model call `entry` holds (its `usage`, `provider`, `model`): the message's or the `usage` entry's;… | `packages/agent-factory/src/agents/metrics.ts:23-28` |
@@ -94,7 +95,7 @@ Facts:
 
 <a id="interface-sumKnown"></a>
 
-**`sumKnown`** · `packages/agent-factory/src/agents/metrics.ts:62-65` · function · ×10 files · ×27 uses
+**`sumKnown`** · `packages/agent-factory/src/agents/metrics.ts:62-65` · function · ×11 files · ×30 uses
 
 ```ts
 export function sumKnown(values: readonly (number | null)[]): number | null
@@ -112,9 +113,17 @@ export function cost(runs: readonly Pick<AgentRun, "usage">[]): number | null
 
 The runs' known costs summed; null when none is known. A run of unknown usage is never summed as 0: `unknownRuns` names it.
 
+<a id="interface-known"></a>
+
+**`known`** · `packages/agent-factory/src/agents/metrics.ts:169-171` · function · ×6 files · ×18 uses
+
+```ts
+export function known(values: readonly (number | null)[]): number[]
+```
+
 <a id="interface-callUsage"></a>
 
-**`callUsage`** · `packages/agent-factory/src/agents/metrics.ts:31-33` · function · ×5 files · ×5 uses
+**`callUsage`** · `packages/agent-factory/src/agents/metrics.ts:31-33` · function · ×5 files · ×6 uses
 
 ```ts
 export function callUsage(entry: Entry): Usage | null
@@ -122,13 +131,15 @@ export function callUsage(entry: Entry): Usage | null
 
 The usage of the model call `entry` holds, null for any other entry.
 
-<a id="interface-known"></a>
+<a id="interface-fiveNumbers"></a>
 
-**`known`** · `packages/agent-factory/src/agents/metrics.ts:169-171` · function · ×5 files · ×17 uses
+**`fiveNumbers`** · `packages/agent-factory/src/agents/metrics.ts:174-178` · function · ×4 files · ×13 uses
 
 ```ts
-export function known(values: readonly (number | null)[]): number[]
+export function fiveNumbers(values: readonly number[]): FiveNumbers | null
 ```
+
+Min, quartiles (`quantile`) and max of `values`; null for none.
 
 <a id="interface-runsUsage"></a>
 
@@ -149,16 +160,6 @@ export function unknownRuns(runs: readonly Pick<AgentRun, "id" | "usage">[]): Un
 ```
 
 The runs whose usage is unknown, named.
-
-<a id="interface-fiveNumbers"></a>
-
-**`fiveNumbers`** · `packages/agent-factory/src/agents/metrics.ts:174-178` · function · ×3 files · ×12 uses
-
-```ts
-export function fiveNumbers(values: readonly number[]): FiveNumbers | null
-```
-
-Min, quartiles (`quantile`) and max of `values`; null for none.
 
 <a id="interface-sumAll"></a>
 

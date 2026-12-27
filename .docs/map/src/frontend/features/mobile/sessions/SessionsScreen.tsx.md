@@ -7,10 +7,12 @@ Consumes:
 
 Provides:
 - Grouping, search and filtering by kind and project, all done in the browser over the full lists
+- Starts `open_chat` or the session opening on a row's tap, records `search_sessions`
 
 Facts:
 - The full thread and chat lists are downloaded although rows are shown 60 at a time
 - Chats are read again on each foreground signal (window focus or page visible), aborting the read before
+- Arriving here cancels running session and chat records, which the left view can no longer end
 
 ## Directory
 

@@ -100,6 +100,13 @@ describe("plans and waves", () => {
     expect(syncs[1].message).toContain("alpha-task");
     expect(syncs[1].message).not.toContain("beta-task");
     expect(existsSync(wavePokePath(WAVE()))).toBe(true);
+    // No task would conflict: files, commit titles and the command in place of the diff.
+    expect(syncs[1].hasConflict).toBe(false);
+    expect(syncs[1].message).toContain("- lib.ts");
+    expect(syncs[1].message).toContain("feat: the target moves");
+    expect(syncs[1].message).not.toContain("@@");
+    const diffCommand = syncs[1].message?.match(/^git diff .*$/m)?.[0] ?? "false";
+    expect(execFileSync("sh", ["-c", diffCommand], { cwd: repo, encoding: "utf8" })).toContain("+export const lib = 2;");
 
     await sync(repo);
     expect(await readWaveSyncs(WAVE())).toHaveLength(2);
@@ -123,6 +130,9 @@ describe("plans and waves", () => {
     expect(syncs[0].message).toContain("beta");
     expect(syncs[0].message).not.toContain("alpha");
     expect(syncs[0].message).not.toContain("gamma");
+    // beta's branch added the same file: a predicted conflict keeps the diff.
+    expect(syncs[0].hasConflict).toBe(true);
+    expect(syncs[0].message).toContain("+merged");
   }, 30_000);
 
   test("a wave under review is not synced, the plan's central branch it will merge into is", async () => {

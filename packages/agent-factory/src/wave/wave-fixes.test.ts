@@ -210,7 +210,7 @@ describe("waves", () => {
         round: 1,
         task: { title: record.title, request: "r", settings: { branch, maxRounds: 1 }, branch: "resolving", mainBranch: branch, baseSha: start, mergesIn: target },
         config: { ...parseFactoryConfig(undefined), protected: DEFAULT_PROTECTED },
-        lands: { kind: "committed-worktree", message: { title: record.title, body: "" }, refusesStaleNotes: false },
+        lands: { kind: "committed-worktree", message: { title: record.title, body: "" } },
         gates: { kind: "none" },
         intent: () => undefined,
       });

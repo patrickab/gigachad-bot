@@ -1,17 +1,19 @@
 /**
  * The kept record of a final wave: its runs and its tasks' facts as its look computed them and its table (`keptOf`, the
  * one builder), recorded once as a `kept` event (`recordWaveKept`) so a reader outside the listing needs its fold alone.
- * - Its and its tasks' scouts still running are cancelled before the record: no run writes after it
+ * - Its and its tasks' scouts still running are cancelled before the record, except the map update of a merged wave
+ *   (`wave-map-update.ts`): the record holds what that one had spent by then, never what it spends or writes afterwards
  * - Recorded by the wave runner at a final stage (`wave-process.ts`); computed for a final wave without one by the tree's
  *   input (`views/tree-input.ts`)
  */
 import type { AgentRun } from "../answers.ts";
 import { FactoryError } from "../base/util.ts";
-import { cancelScouts } from "../agents/scouts.ts";
+import { cancelScouts, type ScoutDeclaration } from "../agents/scouts.ts";
 import type { Kept } from "../agents/metrics.ts";
 import { appendWaveEvent, readWave } from "./wave-store.ts";
 import { lookWave, type WaveLook } from "./wave-views.ts";
 import { computeWaveTable } from "./wave-table.ts";
+import { isMapUpdateScout } from "./wave-map-update.ts";
 
 /** The kept record of a final wave from its look: its runs and its tasks' facts, exactly what the look computed, and its table. */
 export async function keptOf(look: WaveLook): Promise<Kept> {
@@ -26,10 +28,11 @@ function agentRun({ id, type, origin, plan, wave, task, started, time, usage, fi
   return { id, type, origin, plan, wave, task, started, time, usage, firstTurn, active };
 }
 
-/** Records the final wave `id`'s kept record (a `kept` event), its and its tasks' running scouts cancelled first. */
+/** Records the final wave `id`'s kept record (a `kept` event), its and its tasks' running scouts cancelled first; a merged wave's map update goes on. */
 export async function recordWaveKept(id: string): Promise<void> {
   const { fold } = await readWave(id);
-  await cancelScouts({ kind: "wave", id });
+  const isLandedUpdate = (scout: ScoutDeclaration) => fold.stage === "merged" && isMapUpdateScout(scout);
+  await cancelScouts({ kind: "wave", id }, isLandedUpdate);
   for (const task of fold.tasks) if (task.started) await cancelScouts({ kind: "task", id: task.id });
   await appendWaveEvent(id, { kind: "kept", ...(await keptOf(await lookWave(id))) });
 }

@@ -17,7 +17,9 @@
  * - A document is replaced whole, so `write_doc` on an existing one must name the `version` it was made from
  *   (`requireCurrentVersion`): an outdated copy would drop another writer's changes. Writers read the version with the
  *   fact ids (`withIds`); coders and stamps never see it
- * - A wave's own contract (`WAVE_CONTRACT_PREFIX`) is never a document: its closing adds the fact `decisions` to it
+ * - A wave's own contract (`WAVE_CONTRACT_PREFIX`) is never a document: its one fact `decisions` holds every decision
+ *   in force, each under a key, and a closing is applied to it (`wave/orchestration-closing.ts`). Facts an earlier
+ *   release wrote, without keys or one per closing, are still read
  * - Imports only Bun, `node:` and plain plugin modules: the task runner loads it
  */
 import { createHash } from "node:crypto";
@@ -46,6 +48,12 @@ export type ContractFacts = Map<string, string>;
 /** One decision of a wave's contract fact `decisions`, with the reason a later reader needs not to undo it. */
 export type WaveDecision = { decision: string; reason: string };
 
+/** A decision as the wave's own contract stores it, under the key its orchestrator keeps for it. */
+export type KeyedDecision = WaveDecision & { key: string };
+
+const KEY_CHARS = "[a-z0-9-]{1,40}";
+export const DECISION_KEY = new RegExp(`^${KEY_CHARS}$`);
+const KEY_MARK = new RegExp(`^\\[(${KEY_CHARS})\\] `);
 const DECISION_MARK = "- ";
 const REASON_MARK = "\n  Why: ";
 
@@ -53,15 +61,40 @@ const REASON_MARK = "\n  Why: ";
 const FURTHER_LINE = "\n    ";
 const indented = (text: string) => text.replaceAll("\n", FURTHER_LINE);
 
-/** The text of a wave contract's `decisions` fact: `- <decision>` then `  Why: <reason>` per entry. */
-export function decisionsFactText(entries: readonly WaveDecision[]): string {
-  return entries.map(({ decision, reason }) => `${DECISION_MARK}${indented(decision)}${REASON_MARK}${indented(reason)}`).join("\n");
+/** The text of a wave contract's `decisions` fact: `- [<key>] <decision>` then `  Why: <reason>` per entry. */
+export function decisionsFactText(entries: readonly KeyedDecision[]): string {
+  return entries.map(({ key, decision, reason }) => `${DECISION_MARK}[${key}] ${indented(decision)}${REASON_MARK}${indented(reason)}`).join("\n");
 }
 
-/** The decision texts of a `decisions` fact written by `decisionsFactText`, without their reasons. */
-export function decisionsOfFact(text: string): string[] {
+/**
+ * The entries of a `decisions` fact; `key` null for one an earlier release wrote. Such a decision may itself start
+ * with a bracket, so keys are read only where every entry of the fact has its own.
+ */
+function storedDecisions(text: string): (WaveDecision & { key: string | null })[] {
   const entries = `\n${text}`.split(`\n${DECISION_MARK}`).slice(1);
-  return entries.map((entry) => entry.split(REASON_MARK)[0]!.replaceAll(FURTHER_LINE, "\n"));
+  const keys = entries.flatMap((entry) => KEY_MARK.exec(entry)?.[1] ?? []);
+  const isKeyedFact = new Set(keys).size === entries.length;
+  return entries.map((entry) => {
+    const keyMark = isKeyedFact ? KEY_MARK.exec(entry) : null;
+    const parts = entry.slice(keyMark?.[0].length ?? 0).split(REASON_MARK);
+    const [decision = "", reason = ""] = parts.map((part) => part.replaceAll(FURTHER_LINE, "\n"));
+    return { key: keyMark?.[1] ?? null, decision, reason };
+  });
+}
+
+/** The decision texts of a `decisions` fact, without their keys and reasons. */
+export function decisionsOfFact(text: string): string[] {
+  return storedDecisions(text).map(({ decision }) => decision);
+}
+
+/** The `decisions` facts of the wave's own contract and the decisions in force they hold. */
+export async function readWaveDecisions(plan: string, tag: string) {
+  const stored = await facts(plan, `${CONTRACT_DIR}/${waveContractName(tag)}/decisions`);
+  // An earlier release added a fact per closing, each restating the ones before: equal texts without a key hold once.
+  const entries = stored.flatMap((fact) => storedDecisions(fact.text));
+  const distinct = [...new Map(entries.map((entry) => [entry.key ?? entry.decision, entry])).values()];
+  const decisions: KeyedDecision[] = distinct.map((entry, index) => ({ ...entry, key: entry.key ?? `d${index + 1}` }));
+  return { facts: stored, decisions };
 }
 
 export function isContractName(name: string): boolean {

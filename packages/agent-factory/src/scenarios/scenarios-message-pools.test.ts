@@ -25,7 +25,7 @@ const PEER_REPLY = "It is named shared";
 const SUPERVISOR_QUESTION = "Which of the two formats does the owner want?";
 const SUPERVISOR_ANSWER = "The short format";
 
-const CLOSING = JSON.stringify({ summary: "one task", decisions: [{ decision: "one task", reason: "one file" }] });
+const CLOSING = JSON.stringify({ summary: "one task", plan_complete: false, decisions: [{ key: "one-task", decision: "one task", reason: "one file" }] });
 /** What a turn ends with that leaves the plan as it is. */
 const RELAYED = JSON.stringify({ done: "read" });
 

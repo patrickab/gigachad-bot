@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { CommandOptions, CommandResult } from "../base/run.ts";
-import { BROWSER_COMMANDS, runReviewBrowser, type BrowserCall } from "./review-browser.ts";
+import { BROWSER_COMMANDS, runReviewBrowser, type BrowserCall, type BrowserInput } from "./review-browser.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 
 const PREVIEW_URL = "http://127.0.0.1:5173/app/";
@@ -21,17 +21,27 @@ afterAll(() => {
   for (const dir of [screenshots, host]) rmSync(dir, { recursive: true, force: true });
 });
 
-/** A faked agent-browser: records each argv with its added environment and answers success. */
-function fakeAgentBrowser() {
+const commandResult = (exitCode: number, output: string): CommandResult => ({ exitCode, killed: false, timedOut: false, durationMs: 1, stdout: "", stdoutTruncated: false, output });
+
+/**
+ * A faked agent-browser: records each argv with its added environment, writes the file of a screenshot (holding its
+ * path) and answers success, or a failure for the commands `isFailing` names.
+ */
+function fakeAgentBrowser(isFailing: (argv: string[]) => boolean = () => false) {
   const runs: string[][] = [];
   const environments: CommandOptions["env"][] = [];
   const exec = async (argv: string[], options: CommandOptions): Promise<CommandResult> => {
     runs.push(argv);
     environments.push(options.env);
-    return { exitCode: 0, killed: false, timedOut: false, durationMs: 1, stdout: "", stdoutTruncated: false, output: "ok" };
+    if (isFailing(argv)) return commandResult(1, "Element not found");
+    const path = argv.at(-1)!;
+    if (path.endsWith(".jpg")) writeFileSync(path, path);
+    return commandResult(0, "ok");
   };
   return { runs, environments, exec };
 }
+
+const imagePaths = (images: { data: string }[] = []) => images.map(({ data }) => Buffer.from(data, "base64").toString());
 
 function reviewValues(previewUrl: string | undefined) {
   const values: Record<string, string | undefined> = {
@@ -119,6 +129,70 @@ describe("runReviewBrowser", () => {
     const { runs, exec } = fakeAgentBrowser();
     await expect(runReviewBrowser(call, reviewValues(PREVIEW_URL), exec, process.cwd())).rejects.toMatchObject({ code: "refused" });
     expect(runs).toEqual([]);
+  });
+
+  test("several commands run in order and stop at the first failure", async () => {
+    const { runs, exec } = fakeAgentBrowser((argv) => argv.includes("click"));
+    const commands: BrowserCall[] = [{ command: "open" }, { command: "console" }, { command: "click", args: ["@e9"] }, { command: "errors" }];
+    const { text, isError } = await runReviewBrowser({ commands }, reviewValues(PREVIEW_URL), exec, process.cwd());
+    expect(isError).toBe(true);
+    // The last run reads the page after the failure.
+    expect(runs.map((argv) => argv.find((arg) => ["open", "console", "click", "errors", "snapshot"].includes(arg)))).toEqual(["open", "console", "click", "snapshot"]);
+    for (const expected of ["$ open\nok", "$ console\nok", "$ click @e9\nElement not found", "command 3 of 4", "did not run"]) expect(text).toContain(expected);
+  });
+
+  test.each<[string, BrowserCall]>([
+    ["another origin", { command: "open", args: ["https://example.com/"] }],
+    ["a global flag", { command: "snapshot", args: ["--session", "other"] }],
+    ["a command outside the list", { command: "eval" } as unknown as BrowserCall],
+  ])("a list with %s runs nothing and names that command", async (_case, refusedCall) => {
+    const { runs, exec } = fakeAgentBrowser();
+    const commands: BrowserCall[] = [{ command: "open" }, refusedCall];
+    await expect(runReviewBrowser({ commands }, reviewValues(PREVIEW_URL), exec, process.cwd())).rejects.toThrow("command 2 of 2");
+    expect(runs).toEqual([]);
+  });
+
+  test.each<[string, BrowserInput]>([
+    ["neither a command nor a list", {}],
+    ["both a command and a list", { command: "errors", commands: [{ command: "errors" }] }],
+    ["an empty list", { commands: [] }],
+  ])("refuses %s", async (_case, input) => {
+    const { runs, exec } = fakeAgentBrowser();
+    await expect(runReviewBrowser(input, reviewValues(PREVIEW_URL), exec, process.cwd())).rejects.toMatchObject({ code: "refused" });
+    expect(runs).toEqual([]);
+  });
+
+  test.each([false, true])("two screenshots come back as two images with their paths (a later command fails: %p)", async (isLaterFailing) => {
+    const { exec } = fakeAgentBrowser((argv) => isLaterFailing && argv.includes("click"));
+    const commands: BrowserCall[] = [{ command: "screenshot" }, { command: "screenshot", args: ["--full"] }, { command: "click", args: ["@e1"] }];
+    const { text, isError, images } = await runReviewBrowser({ commands }, reviewValues(PREVIEW_URL), exec, process.cwd());
+    expect(isError).toBe(isLaterFailing);
+    const paths = imagePaths(images);
+    expect(new Set(paths).size).toBe(2);
+    for (const path of paths) expect(text).toContain(`Screenshot: ${path}`);
+  });
+
+  test("an unreadable screenshot fails its own command and keeps the earlier results", async () => {
+    const { exec } = fakeAgentBrowser();
+    // Exits 0 without writing the file
+    const losingExec = async (argv: string[], options: CommandOptions) => (argv.at(-1)!.endsWith(".jpg") && argv.includes("--full") ? commandResult(0, "ok") : exec(argv, options));
+    const commands: BrowserCall[] = [{ command: "screenshot" }, { command: "screenshot", args: ["--full"] }];
+    const { text, isError, images } = await runReviewBrowser({ commands }, reviewValues(PREVIEW_URL), losingExec, process.cwd());
+    expect(isError).toBe(true);
+    expect(images).toHaveLength(1);
+    expect(text).toContain("Failed: command 2 of 2");
+  });
+
+  test("an abort during a command starts no further one", async () => {
+    const abort = new AbortController();
+    const { runs, exec } = fakeAgentBrowser();
+    const abortingExec = (argv: string[], options: CommandOptions) => {
+      abort.abort();
+      return exec(argv, options);
+    };
+    const commands: BrowserCall[] = [{ command: "open" }, { command: "errors" }];
+    await runReviewBrowser({ commands }, reviewValues(PREVIEW_URL), abortingExec, process.cwd(), abort.signal);
+    expect(runs).toHaveLength(1);
   });
 
   test("a call reaches agent-browser through the browser scope", async () => {

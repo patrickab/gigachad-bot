@@ -9,7 +9,7 @@ Consumes:
 - packages/agent-factory/src/answer-samples.ts of the same checkout, copied whole below a header line naming it
 
 Provides:
-- One complete sample answer per action, keyed by action name: waves.list, brainstorm.get, plans.get, insights, workspaces.get, workspaces.list
+- One complete sample answer per action, keyed by action name: waves.list, brainstorm.get, brainstorm.details, plans.get, insights, workspaces.get, workspaces.list
 
 Invariants:
 - Never edited here: scripts/sync-factory-answers.sh overwrites it, and the `openapi` gate step fails while it differs from its source
@@ -20,6 +20,7 @@ Facts:
 - The bun scripts/answer-samples.ts and view-fixtures.ts named in the header belong to agent-factory: sample content is changed there
 - The data is not consistent across fields: the merged wave factory/w0 still lists running and pending tasks
 - The insights sample has lanes null because it covers all waves; no sample shows the single-wave scope
+- `brainstorm.get slim` is a second sample of brainstorm.get, as it answers with `slim`
 
 ## Directory
 
@@ -33,11 +34,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ANSWER_SAMPLES`](#interface-ANSWER_SAMPLES) | constant | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answer-samples.ts:9-4268` |
+| [`ANSWER_SAMPLES`](#interface-ANSWER_SAMPLES) | constant | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answer-samples.ts:9-4663` |
 
 <a id="interface-ANSWER_SAMPLES"></a>
 
-**`ANSWER_SAMPLES`** · `src/frontend/lib/factory-answers/answer-samples.ts:9-4268` · constant · ×0 files · ×0 uses
+**`ANSWER_SAMPLES`** · `src/frontend/lib/factory-answers/answer-samples.ts:9-4663` · constant · ×0 files · ×0 uses
 
 ```ts
 export const ANSWER_SAMPLES: {

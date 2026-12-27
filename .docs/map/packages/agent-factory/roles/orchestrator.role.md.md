@@ -8,7 +8,7 @@ Consumes:
 - Model and thinking level from the factory at each run
 - A brief with the goal, its contracts, the index of the waves around its own, the map of the named directories and the plan's scouts
 - The goal-link rules (`roles/goal-links.md`), which the file refers to by their heading and does not repeat
-- Handoffs of finished coders, which the factory collects and shows at the start of the next turn
+- Handoffs of finished coders and syncs of the wave's branch, shown at the start of a turn
 - The `factory_message` tool and its pools `orchestrator/<wave>` (with the supervisor), `plan/<plan>` (with linked orchestrators) and `coder/<wave>/<key>` (with one coder each)
 - The `DecisionAsk` shape of `src/answers.ts`, sent as `data.ask` with a decision asked of the supervisor
 
@@ -21,13 +21,14 @@ Invariants:
 
 Facts:
 - Its factory tools are its row of `ROLES` (`src/agents/agent-roles.ts`), its answer format a TypeScript schema, never this file: the closing is `ORCHESTRATION_DONE_PARAMS` in `src/wave/orchestration-closing.ts`; other turn kinds have schemas in `src/wave/orchestrator.ts`
+- The prompt has the first closing state every decision under a key, and a later one only new, changed and `withdrawn` ones; the other closing fields are stated whole each time
+- The prompt has every closing set `plan_complete`, false while tasks are still to be added after a handoff, and says which coder handoffs and syncs wake the orchestrator: the code that decides this lies in `src/wave/`, `src/task/` and `src/central-worktree/`
 - Its `bash` is Pi's built-in one, which `src/agents/thread-agent.ts` puts behind the read-only guard; it is not a server tool
 - An engine thread's system prompt is the composed one, which holds this file's text; the shell rules come with it, not from the role file
 - A coder gets an answer only through `reply` of `factory_message`: what the orchestrator writes at a turn's end reaches nobody
 - An agreement between orchestrators counts only once it is in a contract, a specification or the graph
 - Only entries marked for the owner reach the plan's owner notes; breaking changes carry no such mark
 - An added task starts at once unless it waits for another, so contracts have to be written before the tasks that use them
-- Each closing replaces the last one, so it restates all decisions that still hold, not only the new ones
 - The model named in the file is a placeholder the role file format requires, never the one used
 - Coders cannot message each other: the prompt has the orchestrator pass on what one tells another
 

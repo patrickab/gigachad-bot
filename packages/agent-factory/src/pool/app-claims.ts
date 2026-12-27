@@ -49,7 +49,8 @@ export interface AppClaim {
   checkedAt: number;
 }
 
-type Served = { url: string; restarted: string[]; seconds: number };
+/** `links` lead to the app's sample content; a pool older than them answers none. */
+type Served = { url: string; restarted: string[]; seconds: number; links?: { name: string; url: string }[] };
 
 const claimKey = (folder: string): string => createHash("sha1").update(folder).digest("hex").slice(0, 12);
 const claimsDir = (): string => join(factoryHome(), "app-claims");

@@ -373,6 +373,37 @@ def test_a_failed_sync_is_repeated_and_the_claims_setup_made_up(worktrees, tmp_p
     assert _pids()["api"] == api
 
 
+def _declare_links(worktree: Path, links: str) -> None:
+    """Let the app's `on_claim` leave *links* as its `links.json`."""
+    (worktree / "sample_links.json").write_text(links)
+    _declare(worktree, on_claim=[["cp", "sample_links.json", "{data_dir}/links.json"]])
+
+
+def test_a_claim_and_a_refresh_answer_the_links_the_apps_setup_left(worktrees):
+    a, _ = worktrees
+    _declare_links(a, '[{"name": "Markdown document", "path": "?open=abc"}, {"name": "Thread", "path": "/m/thread"}]')
+    first = claim("main", "agent-a", a)
+    expected = [
+        app_slots.AppLink(name="Markdown document", url=f"{first.url}?open=abc"),
+        app_slots.AppLink(name="Thread", url=f"{first.url}/m/thread"),
+    ]
+    assert first.links == expected
+    assert refresh("main", "agent-a", a).links == expected
+
+
+def test_an_app_without_a_links_file_answers_no_links(worktrees):
+    a, _ = worktrees
+    assert claim("main", "agent-a", a).links == []
+
+
+@pytest.mark.parametrize("links", ["not json", '[{"name": "Thread"}]'], ids=["no json", "no path"])
+def test_a_malformed_links_file_is_refused_by_name(worktrees, links):
+    a, _ = worktrees
+    _declare_links(a, links)
+    with pytest.raises(PreviewError, match=r"links\.json"):
+        claim("main", "agent-a", a)
+
+
 @pytest.fixture
 def in_background(slots):
     """Runs a call in a thread: the thread and the errors it ended with. No call outlives the test's own state folder."""

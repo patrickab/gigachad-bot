@@ -2,6 +2,120 @@
 
 # 2026-12-27
 
+## feat(factory): no shell guard, and a test app with ready examples
+
+*Brainstorm plan factory-lean*
+
+- Links of the form `?open=...` can now also open an agent chat, a Markdown or LaTeX file in the workbench, a repository's uncommitted changes, or its factory board. They also work in a browser tab that already had tabs open in the app.
+- Agents that only read code, such as scouts, reviewers and orchestrators, no longer have shell commands refused because of how the command is worded. They are still told not to change files, and changed files in their own folder are put back after a run.
+- An agent that claims a preview app to check its work now finds ready examples: documents, a PDF, an image, a notebook, three agent chats and a small made-up factory plan. The claim answers a direct link to each.
+- A claimed preview app shows that made-up plan instead of your real factory tasks. `factory/preview.sh plans <url>` still brings your real plans in.
+
+<details><summary>What changed</summary>
+
+- `base/read-only-bash.ts` is gone. The rules of the scouts' `git` tool moved unchanged to `base/git-rules.ts`, and `pi/thread-shell.ts` now only hands commands the agent's values.
+- Without the guard, a reading agent's changes outside its own folder, to ignored files, or through branches, pushes and stashes are neither stopped nor undone.
+- `factory/preview_seed.py` creates the examples and writes their links to `links.json` in the app's data folder. The app pool and the `app` tool pass them on. The tool lists them once the new factory release is installed.
+- `factory/preview_sample_plan.py` adds a plan with a running, a blocked and a merged wave. It uses the existing stand-in for the `factory` command, which refuses to approve plans there.
+- The seed now takes 0.47 s instead of 0.32 s (median of 7 runs).
+- The description of the app `main` in `factory.yaml` does not name the new examples yet, because no task may change that file.
+
+</details>
+
+## perf(factory): tell orchestrators only what changed, and the user what each wave achieved
+
+*Brainstorm plan factory-lean*
+
+- When a wave of factory work merges, the chat of the session that supervises it now shows a summary: what changed, how to try it, relevant numbers and what is unfinished. It is readable without a click, on desktop and phone.
+- The summary also covers what the final reviews reported as fixed or still open. It follows your story format if `~/.agents/prompts/story-format.md` exists.
+- A wave without a usable summary still merges and shows the one-line notice as before.
+- Orchestrators are no longer woken for branch updates that need no action, and they get those updates without the full diff. This should lower the cost of a wave; the saving has not been measured.
+
+<details><summary>What changed</summary>
+
+- **Branch updates:** one without a predicted conflict lists files, commit titles and the `git diff` command. It wakes the orchestrator only if the wave would otherwise stand still. With a predicted conflict, the diff is still included.
+- **`orchestration_done` (breaking):** every decision needs a `key`. Later closings state only new or changed decisions and list dropped ones in `withdrawn`; all others still hold. Decisions stored without a key stay valid.
+- **`FactoryCard.summary` (breaking):** text on a merged wave's card, still a list of sections on a plan's card.
+- **Reports:** coders' handoffs have no line limit any more, and a wave's final reviewer can add a `report` to its verdict.
+- **Map updates during a wave's review:** they start only once the review has merged in its sources and target, and overviews above a rewritten one are refreshed too.
+
+</details>
+
+## perf(factory): update the map once per wave and review approved work only once
+
+*Brainstorm plan factory-lean*
+
+- Coding tasks finish with fewer rounds: a coder is no longer sent back to update the repository map. Only a code file without a header comment still returns a task, and only once.
+- While a wave is being reviewed, scouts update the map notes and overviews its change made stale. The review and the merge don't wait for them, and a failed update leaves those pages marked stale.
+- If a wave is reviewed again after an approval, the reviewer judges only what the wave changed since then. If only other work came in, the approval carries over without a reviewer.
+- The whole change is still reviewed again after a rejection, after a contract change, or when a merge conflict was resolved in a way no diff can show.
+- Single tasks outside a wave get no map update, so pages they make stale stay marked until a later wave, a scout or `repo-map populate` updates them.
+
+<details><summary>What changed</summary>
+
+- `wave-map-update.ts` starts at most 3 scouts per update, at the tip of the wave's branch. A landing leaves them running, and cancelling the wave stops them.
+- The wave's `review` event has a new optional `contracts` hash. An approval recorded without one leads to a whole review.
+- `ownChangeBaseSince` finds a wave's own change since an approved commit, and `ScoutRequest.commit` lets a scout work at a named commit.
+- Removed: the merge result `stale_notes`, the option `refusesStaleNotes` and the block reason `max_rounds: map`.
+- Coders and documenters keep `map_write`, but no longer get the repository's instructions for file notes.
+
+</details>
+
+## perf(factory): cheaper orchestrators: woken only for open points, started with directories only
+
+*Brainstorm plan factory-lean*
+
+- Orchestrators are no longer woken when coders finish with nothing left open. A wave with a complete plan then goes straight to its review, which saves many turns that decided nothing
+- A coder's handoff now ends with `Open points: none` or says what is open. A missing or unclear answer counts as open, and an unread handoff is passed on at the orchestrator's next turn
+- Orchestrators start with the map's directories and summaries instead of a list of every file, which makes each of their calls cheaper. The Factory panel's Docs tab shows this map for the role Orchestrator
+- Every factory agent that can run commands is told in the same sentence not to run full test suites, because the factory runs them itself
+
+<details><summary>What changed</summary>
+
+- `orchestration_done` has a new required parameter `plan_complete`. The wave event `orchestrated` carries it as an optional field, and a missing value reads as false
+- While `plan_complete` is not true, or when tasks can never start and nothing else moves the wave, every handoff wakes the orchestrator as before. Questions, blocks, rejections, failed suites and branch syncs with a message also wake it as before
+- The question for the changelog entry now includes handoffs the orchestrator has not read yet
+- `goalMap` gives the index without files; the architect and the planner keep the file list through `goalMapWithFiles`
+- The shared sentence is `PROMPT_NO_FULL_SUITES` in `packages/agent-factory/src/agents/prompts.ts`. The protected `.factory/agents/coder.md` still has its own wording
+
+</details>
+
+## perf(factory): several browser steps in one call
+
+*Brainstorm plan factory-lean*
+
+- Factory agents can now do several browser steps in one call, such as open, wait, take a screenshot and read the console. The steps run in order and stop at the first failure, and the answer shows each result and names the step that failed.
+- Agents now see a screenshot directly in the answer, without a second call to open the file.
+- Reviewers and the other agents that use the browser are told to group steps they already know, which should make UI reviews cheaper.
+
+<details><summary>What changed</summary>
+
+- The `browser` tool takes either `command` with `args`, as before, or a list `commands` of the same objects.
+- Every command in a list is checked against the existing limits before the first one runs, so one refused command refuses the whole call.
+- An aborted call starts no further command; the one already running finishes or times out.
+- Screenshots come back as `images` in the tool result, and the text still names each file's path, which a failed UI check in a review verdict needs.
+
+</details>
+
+## feat(factory): record what proves a change helped and catch generated files early
+
+*Brainstorm plan factory-lean*
+
+- `factory insights --split <time or release>` compares merged waves before and after that point: time from start to merge, waiting for earlier waves, cost, orchestrator wake-ups and reviews. Waves are grouped by the models their coders ran on.
+- `factory insights --wave <id>` also shows how long the wave itself took apart from its waiting, which factory release it ran on, why its orchestrator was woken and how much of the change each review covered.
+- Wake-up reasons and review scopes are recorded from this release on. Older waves show them as unknown.
+- A wave's task now fails at its own merge when it leaves the generated API types or the frontend's copies of the factory answers outdated, or imports an undeclared Python dependency. Before, this only showed in the full run at the end of the wave.
+
+<details><summary>What changed</summary>
+
+- Each orchestrator turn leaves an `orchestrator_turn` run fact with its reason, outcome, usage and whether it acted. Turns whose agent never started, or whose runner was killed, leave none.
+- Review events carry an optional `scope`: `whole`, `since_approval`, `since_rejection` or `unchanged`.
+- A wave's state has `mergeHold`, the time its finished work waited for earlier waves. It is computed from events already stored, so ended waves are replayed once and get the figure too.
+- The insights answer has the new optional keys `measures` and `comparison`; its version stays 1.
+- `factory/gates.sh` runs the new checks only at a wave task's merge, and only when a changed path can affect them.
+
+</details>
+
 ## fix(harness-bridge): resume from a cursor before the first event
 
 *Interactive session*

@@ -29,7 +29,8 @@ State:
 - Which side chats are open, the bar's fit, the open agent window and the architecture's connection style
 
 Facts:
-- A canvas with an absolute path, the scratch canvas and an architecture get no share button
+- A launcher that turns into its new thread, a legacy session into its thread and a stored document into its file on disk are no openings by the user: the performance record the tab manager starts for them is dropped, in the tab in front only
+- A canvas with an absolute path and an architecture get no share button
 - The sidebar insets are not custom properties: an inherited one would restyle every element on each drag frame
 - The insets are written once in a layout effect before the canvas places its camera
 - When the bar's controls cover the chat column even collapsed, it becomes a card

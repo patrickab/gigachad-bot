@@ -6,20 +6,19 @@ Both the agent's browser tool and the user's live Browser panel work on the same
 
 Consumes:
 - The agent-browser command line, version 0.45.0 or newer, and its JSON answers
-- systemd-run where available, so browsers outlive a restart of genai-host, use at most 2 cores each and are counted by the agent factory
+- systemd-run where available, so browsers outlive a restart of genai-host and use at most 2 cores each in a shared slice
 - A render device under /dev/dri the user can open; without one Chrome draws on the CPU
 
 Provides:
 - Command execution on a thread's browser, starting it when none runs
 - The port of the browser's live picture stream
 - Control state with change notifications
-- Release of idle browsers: closed after 10 minutes unused and unwatched, logins kept
-- Screenshots taken without a path of their own are removed with the thread's profile
+- Release of idle browsers, keeping the profile: after 10 minutes unused and unwatched, or after 5 minutes unused while the machine is scarce even when watched
 
 Invariants:
 - This is the only code in genai-host that starts agent-browser and names its sessions; the browser tool builds the commands it runs, and the agent factory runs agent-browser with code of its own
 - An action command is refused while a person holds control
-- A browser with a viewer or a running agent action is not released as idle
+- A browser with a running agent action or a person in control is not released as idle
 - Releasing keeps the Chrome profile; only closing for a deleted thread removes it
 
 State:
@@ -27,14 +26,13 @@ State:
 - Persistent Chrome profiles in $GIGACHAD_TOOLS_STATE_DIR/browser/<session name>, screenshots in their screenshots/ folder
 
 Facts:
-- --screenshot-dir points into the profile because agent-browser's default screenshot folder is shared and never emptied; screenshots therefore stay until the thread is deleted
+- --screenshot-dir points into the profile because agent-browser's default screenshot folder is shared and never emptied
 - Read the stream port anew for every connection: a restarted browser gets a new one
 - Session names are a hash of the thread id, so a restarted genai-host finds a running browser again
 - Development and production share agent-browser's session list: only a profile under this instance's own root marks a leftover browser as ours to close
-- A browser left by an earlier genai-host counts as used when first seen, so it lives another idle period
+- The viewport is set by width and height only, default 1440x900
 - The idle window starts when the last viewer leaves, not at the last command
 - agent-browser's own idle timer is not enough: a browser ran on for hours with it
-- A failed version check is not remembered, so an upgraded agent-browser works without a restart
 
 ## Directory
 

@@ -13,24 +13,48 @@
  * - Its turns and summary come from one parse, cached by `cachedSummary` (`task-views.ts`); a changed `SessionTurn`
  *   raises `SNAPSHOT_VERSION`
  * - Read by the wave's look (`wave-views.ts`), the orchestrator views of `waves.list` and the plan report
+ * - The home of where that session lies (`orchestratorHome`) and of what one wake-up did and cost (`turnsSince`,
+ *   `usageOutsideSince`, `isActingCall`), which `orchestrator.ts` records as a run fact
  */
 import type { AgentLaunch, OrchestratorView, TaskView, Usage, WaveDeclaration } from "../answers.ts";
 import { join } from "node:path";
-import { ORCHESTRATOR_TURN_LOCK, orchestratorHome } from "./orchestrator.ts";
 import { cachedSummary, summarize, type SessionSummary } from "../task/task-views.ts";
 import { messageText } from "../task/state.ts";
 import { addUsage, isRecord } from "../base/util.ts";
 import { lockHeld } from "../base/lock.ts";
+import type { AgentSession } from "../agents/agent-contexts.ts";
 import { agentSessions, type AgentRecord } from "../agents/agent-runs.ts";
 import { MESSAGE_TOOL_NAME } from "../agents/message-host.ts";
 import { parsePool } from "../agents/messages.ts";
 import { callUsage } from "../agents/metrics.ts";
+import { agentSessionEntries } from "../agents/thread-transcript.ts";
 import { orchestratorTurnAt, type OrchestratorTurn, type WaveEvent } from "./wave-record.ts";
+import { waveDir } from "./wave-store.ts";
+
+/** In the orchestrator's directory: held while a turn runs, so views know one does. */
+export const ORCHESTRATOR_TURN_LOCK = "turn.lock";
+/** The session directory (brief, turn lock) and the session id of the orchestrator of wave `waveId`, beside the wave's reviews; the id holds the wave, so `findSession` finds this wave's session. */
+export function orchestratorHome(waveId: string): { dir: string; sessionId: string } {
+  return { dir: join(waveDir(waveId), "orchestrator"), sessionId: `orchestrator-${waveId}` };
+}
 
 type OrchestratorCall = SessionTurn["calls"][number];
 
 /** An orchestrator's `factory` call adding tasks to its wave (`waves.add`). */
 export const isWavesAddCall = (call: OrchestratorCall): boolean => call.name === "factory" && call.arguments.action === "waves.add" && Array.isArray(call.arguments.tasks);
+
+/** The `factory` actions of an orchestrator with `mutates: true`. Named here because the actions lie above wave/; a test compares them. */
+const CHANGING_ACTIONS: readonly unknown[] = ["waves.add", "tasks.update", "tasks.retry", "tasks.cancel", "tasks.message", "graph.apply"];
+/** The actions of the message tool that tell somebody something. */
+const TELLING_ACTIONS: readonly unknown[] = ["send", "ask", "reply"];
+
+/** Whether `call` changed or told something; a refused one did not. */
+export function isActingCall({ name, arguments: { action }, isRefused }: OrchestratorCall): boolean {
+  if (isRefused === true) return false;
+  if (name === "factory") return CHANGING_ACTIONS.includes(action);
+  if (name === MESSAGE_TOOL_NAME) return TELLING_ACTIONS.includes(action);
+  return name === "contract_write";
+}
 
 /** A pool question as a prompt quotes it. `isPausing`: asked without a default, its coder waits for the answer. */
 type QuotedQuestion = { id: string; pool: string; text: string; isPausing: boolean };
@@ -93,6 +117,22 @@ function orchestratorTurns(entries: Record<string, unknown>[]): SessionTurn[] {
     }
   }
   return turns;
+}
+
+/**
+ * The turns of `session` that began at `since` (ISO) or later; none when its thread cannot be read. One wake-up holds
+ * several when a refused closing, a notice or a rate limit gave it another prompt.
+ */
+export async function turnsSince(session: AgentSession, since: string): Promise<SessionTurn[]> {
+  const turns = orchestratorTurns(await agentSessionEntries(session));
+  return turns.filter((turn) => Date.parse(turn.began) >= Date.parse(since));
+}
+
+/** The usage of what the thread of `session` was asked outside its conversation from `since` (ISO) on, null when none is known. */
+export async function usageOutsideSince(session: AgentSession, since: string): Promise<Usage | null> {
+  const entries = await agentSessionEntries(session);
+  const asked = entries.filter((entry) => entry.type === "usage" && Date.parse(String(entry.timestamp)) >= Date.parse(since));
+  return asked.reduce<Usage | null>((sum, entry) => addUsage(sum, callUsage(entry)), null);
 }
 
 /** A coder's question to the orchestrator with the orchestrator's answer, empty while it gave none (passed on, or not answered). */

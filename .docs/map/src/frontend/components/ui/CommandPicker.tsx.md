@@ -2,11 +2,12 @@
 
 The search-list-and-preview picker behind the app's finders, opened by a button or a shortcut.
 
-A picker shows a search field over grouped rows and, when asked, a live preview of the highlighted row in a large window over the dimmed page. Finders supply the rows, how to draw them and what picking does; this file owns keyboard and pointer behaviour, layout, closing, the project filter bar and the Alt+key open state.
+A picker shows a search field over grouped rows and, when asked, a live preview of the highlighted row in a large window over the dimmed page. Finders supply the rows, how to draw them and what picking does; this file owns keyboard and pointer behaviour, layout, closing, the project filter bar, the Alt+key open state and the performance records of openings and searches.
 
 Consumes:
 - Whether the surrounding tab is active, since the open list lies in a portal outside its tab
 - The shared popover, sidebar card, backdrop and floating panel looks
+- The performance helper `@/lib/perf`, under contract browser-records
 
 Provides:
 - One row is always highlighted while any is shown; the search field takes focus on opening and keeps it
@@ -14,19 +15,23 @@ Provides:
 - Caller key handling runs first and can take a key from the list
 - A project filter cycled with Tab and Shift+Tab
 - Alt+key toggling that ignores terminal keys and inactive tabs
+- Records `picker_<kind>.shown` and `.preview` per opening and, for sessions, chats, files and documents, `search_<kind>.results`
+- `useReportPreview`, by which a preview that loads by itself says it has its content
 
 Invariants:
 - Item keys must be unique across all groups: highlight and row ids are looked up by key
 - The finder card must be the direct parent of the list's root, since the preview positions that parent element
+- The picker marks `preview` in its own effect after `shown`: a preview's effects run first, and `preview` ends the opening
+- A preview that never calls `useReportPreview` leaves its opening unrecorded and running until the picker closes
 
 State:
 - Highlight and locked list height live in the open list and reset on each opening, as does the query unless the caller owns it
 - The chosen project filter lives in the caller's component and outlasts an opening unless the caller resets it
 
 Facts:
-- Every row is mounted, without virtualization or row memo, so each highlight move renders all of them
+- A caller that leaves `isLoading` unset keeps an empty list's opening running until the picker closes
+- Every row is mounted; rows out of view skip layout and paint through content-visibility
 - The list renders twice on opening, because its root element is kept in state to place the preview
-- The preview dims and blurs the whole window and fades in (backdrop 0.18 s, panel 0.2 s); the list itself appears without animation
 - One Alt picker does not close another: each toggles on its own key only
 - The preview window lets the pointer through, except for content that takes it back
 - Wheel events over the preview are forwarded to its first scrollable content, including a copy of the event

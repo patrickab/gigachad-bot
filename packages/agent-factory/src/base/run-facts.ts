@@ -20,7 +20,7 @@ import { mkdir, readdir, readFile, appendFile, stat } from "node:fs/promises";
 import { hostname } from "node:os";
 import { dirname, join } from "node:path";
 import { line, Log, record, text } from "memory-store";
-import { CONTEXT_PART_KINDS, TASK_ROLES, type AgentType, type CommandFact, type ContextPartKind, type GateKind, type MachineSample, type MachineUsage, type MapCoverage, type ProviderEventKind, type Tier, type UsageSubject } from "../answers.ts";
+import { CONTEXT_PART_KINDS, TASK_ROLES, type AgentType, type CommandFact, type ContextPartKind, type GateKind, type MachineSample, type MachineUsage, type MapCoverage, type ProviderEventKind, type Tier, type Usage, type UsageSubject, type WakeReason } from "../answers.ts";
 import { factoryHome } from "./home.ts";
 import { memoryStoreRoot } from "./store.ts";
 import { errorText, ifMissing, jsonLines, readJsonl, writeAtomic } from "./util.ts";
@@ -73,6 +73,21 @@ export type GateFact = OnMachine & {
 
 export type ProviderEvent = OnMachine & { at: string; agent: string; role: AgentType; wave: string | null; plan: string | null; model: string | null; provider: string | null; kind: ProviderEventKind; message: string; latencyMs: number | null };
 
+/** One launched turn of a wave's orchestrator, its changelog entry included. */
+export type OrchestratorTurnFact = OnMachine & {
+  /** When the turn was launched. */
+  at: string;
+  endedAt: string;
+  wave: string; plan: string | null;
+  session: string;
+  reason: WakeReason;
+  outcome: "settled" | "failed" | "cut_short";
+  /** Of this turn alone, its cost included; null: unknown. */
+  usage: Usage | null;
+  /** Whether the turn changed or told something; null: its calls are unknown. */
+  acted: boolean | null;
+};
+
 export type PlanSpecInputs = OnMachine & {
   plan: string; at: string;
   repo: { sourceFiles: number; sourceChars: number; map: MapCoverage };
@@ -93,6 +108,8 @@ export type RunFacts = {
   merges: MergeFact[];
   waves: WaveFact[];
   contextChanges: ContextChange[];
+  /** In the order recorded. */
+  orchestratorTurns: OrchestratorTurnFact[];
   commands: CommandFact[];
   /** Every reading of the scope, oldest first. */
   agentReadings: AgentReading[];
@@ -120,6 +137,7 @@ export type RunFactInput = OnMachine & (
   | ({ fact: "wave" } & WaveFact)
   | ({ fact: "spec_inputs" } & PlanSpecInputs)
   | ({ fact: "context_change" } & ContextChange)
+  | ({ fact: "orchestrator_turn" } & OrchestratorTurnFact)
   | ({ fact: "command" } & Omit<CommandFact, "machine">)
   | ({ fact: "agent_usage" } & Omit<AgentReading, "machine">)
   | ({ fact: "machine_sample" } & Omit<MachineSample, "machine">)
@@ -285,7 +303,7 @@ function launchAt(launchesBySession: Map<string, LaunchFact[]>, session: string,
 }
 
 function foldFacts(lines: StoredFact[]): RunFacts {
-  const facts: RunFacts = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], commands: [], agentReadings: [], machineSamples: [] };
+  const facts: RunFacts = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], orchestratorTurns: [], commands: [], agentReadings: [], machineSamples: [] };
   const sessionAdditions: (({ fact: "launch_parts"; session: string; at: string; parts: PromptPart[] }) | ({ fact: "prices" } & SessionPrices))[] = [];
   for (const stored of lines) {
     const { fact: kind, ...fact } = stored;
@@ -299,6 +317,7 @@ function foldFacts(lines: StoredFact[]): RunFacts {
       case "wave": facts.waves.push(fact as WaveFact); break;
       case "spec_inputs": facts.specInputs.push(fact as PlanSpecInputs); break;
       case "context_change": facts.contextChanges.push(fact as ContextChange); break;
+      case "orchestrator_turn": facts.orchestratorTurns.push(fact as OrchestratorTurnFact); break;
       case "command": facts.commands.push(fact as CommandFact); break;
       case "agent_usage": facts.agentReadings.push(fact as AgentReading); break;
       case "machine_sample": facts.machineSamples.push(fact as MachineSample); break;

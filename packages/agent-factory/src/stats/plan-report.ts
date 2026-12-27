@@ -615,7 +615,7 @@ function pointItem(point: Point): string {
 
 /**
  * The plan's closing summary, each section only with items: the orchestrators' closings, migrations, each distinct
- * decision once (every orchestrator turn's `decisions` fact restates the earlier ones), frictions and open points.
+ * decision once (also one that several waves or facts of an earlier release state), frictions and open points.
  */
 async function planSummary(store: string, waveFigures: readonly WaveFigures[], toolFailures: ToolFailureSummary, openPoints: readonly Point[]): Promise<CardSection[]> {
   const waves = waveFigures.map(({ wave }) => wave);

@@ -7,6 +7,7 @@ A wave is a group of tasks built, reviewed and merged together. A poke starts th
 
 Consumes:
 - The wave's log, which decides the next step; the poke marker only wakes the loop
+- The wave's change marker, rewritten by every append: it tells a running review when to read the log again
 - The wave's lock, taken here or handed over by the poke that spawned the process (waited for up to 10 s)
 - The plan, stats and views areas above wave/: as the process's composition root it calls their functions itself or hands them to the stage modules, which lie below them
 
@@ -25,6 +26,7 @@ Invariants:
 - The poke marker is cleared before the log is read and checked again after the lock is released, else a poke in between is lost
 - The runner does not rest while a background job (orchestrator turn, task review) runs, and awaits those jobs before it exits
 - What follows a landing (`followWaveLanding` of wave-review.ts) comes after the wave's merge event is written: that event is what makes the landed commit count as green without a proof
+- While a review runs, the change marker is stamped before the log is read, and a failed read keeps no stamp: else a stage change can stay unseen until the timed reread
 
 State:
 - Nothing of its own on disk: progress lives in the wave's log; the stopping flag, command runner and jobs live in wave-process.ts
@@ -36,7 +38,7 @@ Facts:
 - A step that throws is logged and tried again after the next poke or poll; it ends the process only when the wave's own record is gone, whatever the error was
 - After a record missing in the plan stage the final wave rests instead of polling; a later poke runs the plan stage again, and the same text is noted once
 - A failed report of a move, green-target retry or plan report is only logged and never stops the wave's own step
-- While the final review runs, the log is polled every 250 ms and the running commands are killed once the wave leaves the reviewing stage
+- While the final review runs, the change marker is looked at every 250 ms and the log read when it differs, else every 45 s for a marker that was not written; the running commands are killed once the wave leaves the reviewing stage or is removed
 - The orchestrator's changelog entry is written at the start of the merging stage, before the merge itself
 - A final wave waits instead of resting while its plan's landing is held up by uncommitted files in the target's checkout, because nothing would poke it
 - FACTORY_WAVE_POLL_MS changes the 10 s poll and is meant for tests only
@@ -68,6 +70,7 @@ Facts:
 - [`packages/agent-factory/src/wave/orchestrator.ts`](orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/wave-build.ts`](wave-build.ts.md)
 - [`packages/agent-factory/src/wave/wave-links.ts`](wave-links.ts.md)
+- [`packages/agent-factory/src/wave/wave-map-update.ts`](wave-map-update.ts.md)
 - [`packages/agent-factory/src/wave/wave-process.ts`](wave-process.ts.md)
 - [`packages/agent-factory/src/wave/wave-queue.ts`](wave-queue.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](wave-record.ts.md)
@@ -84,11 +87,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runWave`](#interface-runWave) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-runner.ts:272-307` |
+| [`runWave`](#interface-runWave) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-runner.ts:285-320` |
 
 <a id="interface-runWave"></a>
 
-**`runWave`** · `packages/agent-factory/src/wave/wave-runner.ts:272-307` · function · ×0 files · ×0 uses
+**`runWave`** · `packages/agent-factory/src/wave/wave-runner.ts:285-320` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runWave(id: string): Promise<number>

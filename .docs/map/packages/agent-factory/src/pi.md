@@ -4,7 +4,7 @@ Connects the agent factory to Pi, the coding agent it runs on: the tools, hooks 
 
 This directory lets a user's own Pi session work with the factory: as a supervisor who directs it, or as a session that works on one task. It registers in Pi what the factory defines elsewhere, mostly in `actions/`, and draws in the terminal. The factory's own agents run as threads of harness-bridge's engine and load only one module of it, `thread-shell.ts`.
 
-Pi enters through `index.ts`, which decides at every session start whether the session holds a task. `task-session.ts` then runs the coder's checks and merge and holds the task's lock while it works or waits for an answer, so that no background runner works the task beside it; it gives the coder the messages of its pool and pauses the task on the coder's open question. Otherwise `supervisor-session.ts` brings notices, messages from other agents (`session-messages.ts` tells when the session really holds one), the waves widget and scouts (read-only exploring agents), and `workspace-session.ts` keeps a long-lived worktree in step with its target branch. Both kinds of session write to other agents through the tool of `pool-tool.ts`, whose calls go to the factory's tool server. A coder session's task state is rebuilt from the entries the factory wrote into its session file, so an interrupted task is recognised at the next session start. A reading role's thread loads `thread-shell.ts`, which refuses a writing shell command and hands commands the agent's values.
+Pi enters through `index.ts`, which decides at every session start whether the session holds a task. Pi loads the extension into every session of the user, so what only some sessions need, such as the task session, the map tools and the rows of the waves widget, is imported when first used. `task-session.ts` then runs the coder's checks and merge and holds the task's lock while it works or waits for an answer, so that no background runner works the task beside it; it gives the coder the messages of its pool and pauses the task on the coder's open question. Otherwise `supervisor-session.ts` brings notices, messages from other agents (`session-messages.ts` tells when the session really holds one), the waves widget and scouts (read-only exploring agents), and `workspace-session.ts` keeps a long-lived worktree in step with its target branch. Both kinds of session write to other agents through the tool of `pool-tool.ts`, whose calls go to the factory's tool server. A coder session's task state is rebuilt from the entries the factory wrote into its session file, so an interrupted task is recognised at the next session start. A reading role's thread loads `thread-shell.ts`, which hands the thread's shell commands the agent's values.
 
 ## Boundaries
 
@@ -12,6 +12,7 @@ Pi enters through `index.ts`, which decides at every session start whether the s
 - Modules here do not import the action table at run time: they run core actions in a child process of the command line (`actions/factory-call.ts`); the brainstorm tool starts an approved plan in the calling process when that runs the current release, and `/factory models` reads and writes the model list itself
 - The `factory` tool is registered by `register-factory-tool.ts`, which loads the card renderer and with it Pi's libraries
 - `thread-shell.ts` loads little: every reading thread's start loads it
+- `index.ts` and what it imports statically load little: a static import of `task-session.ts`, `map-tools.ts`, `brainstorm-session.ts` or `task-detail-tui.ts` from there slows the start of every Pi session
 
 ## Where to change
 
@@ -42,7 +43,7 @@ Pi enters through `index.ts`, which decides at every session start whether the s
 | [`task-detail-tui.ts`](pi/task-detail-tui.ts.md)             | The scrolling terminal window that shows one task, orchestrator, reviewer or architect in detail |
 | [`task-session.ts`](pi/task-session.ts.md)                   | Runs a factory task inside its coder's Pi session: messages, coder tools, checks after each turn and the merge |
 | [`test-preload.ts`](pi/test-preload.ts.md)                   | Makes tests start faster by loading a few large libraries only when one of their functions is called |
-| [`thread-shell.ts`](pi/thread-shell.ts.md)                   | Guards the shell of a read-only agent's engine thread and hands its commands the agent's values. |
+| [`thread-shell.ts`](pi/thread-shell.ts.md)                   | Hands the shell commands of a read-only agent's engine thread the agent's values. |
 | [`tool-failures.ts`](pi/tool-failures.ts.md)                 | Records the failed tool calls of a Pi session in the factory's failure log (`agents/tool-failures.ts`). |
 | [`workspace-session.ts`](pi/workspace-session.ts.md)         | Hooks of a Pi session in a factory workspace: syncs its worktree and keeps runs out while it lands |
 

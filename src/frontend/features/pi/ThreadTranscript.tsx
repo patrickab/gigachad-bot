@@ -18,7 +18,8 @@
 // - Browser screenshots never hide: closed "Process details" and a collapsed turn show them below their counts, and those of a
 //   pruned call stay in a pruned box while its summary is closed
 // - Injected context (`InjectedContext.tsx`, `contextInjected` items, e.g. an ended background process): one thin row where it
-//   happened in its turn's answer, never a prompt or a turn of its own. Neighbouring factory notices share one row (`FactoryNoticeRows.tsx`)
+//   happened in its turn's answer, never a prompt or a turn of its own. Neighbouring factory notices share one row (`FactoryNoticeRows.tsx`);
+//   a merged wave's summary shows below it, and in its turn's preview while the turn is collapsed
 // - A prompt opening with an expanded skill block (`<skill name=…>…</skill>`) shows it as a "Skill · name" fold, any harness;
 //   an edit keeps the block and replaces the text after it
 // - Factory events render inside the tab's factory view: Alt+V switches cards and agent text (`interactive` views only, not a
@@ -47,14 +48,14 @@ import { renderToolCall } from "@/features/conversation/tools/renderers"
 import { splitSkill, type SkillBlock } from "@/features/threads/skillText"
 import { renderHarnessItem, renderUiPart, type HarnessItem, type UiPartItem } from "@/features/threads/renderers"
 import type { CheckpointId, ThreadImage, ThreadItem, Transcript } from "@/lib/client"
-import { factoryNoticesOf, type FactoryNotice } from "@/lib/domain/factoryNotices"
+import { factoryNoticesOf, hasWaveSummary, type FactoryNotice } from "@/lib/domain/factoryNotices"
 import "./BrainstormDiffNotice"
-import { factoryRulings } from "./factoryCard"
+import { factoryCard, factoryRulings } from "./factoryCard"
 import "./FactoryNotices"
 import "./FactoryTool"
 import { createNoticeKeys, FactoryViewProvider, useTabAgentText, type FactoryView } from "./factoryView"
 import { FoldRow, foldIndex, foldRows, foldsCovering, hiddenTurns } from "./FoldedContext"
-import { FactoryNoticeRows } from "./FactoryNoticeRows"
+import { FactoryNoticeRows, WaveSummary } from "./FactoryNoticeRows"
 import { InjectedContextRow } from "./InjectedContext"
 import "./MemoryTool"
 import { OpenFileContext } from "./openFile"
@@ -204,6 +205,16 @@ function payloadDetails(item: ThreadItem): unknown {
 function isFactoryNotice(item: ThreadItem, noticeKey: string): boolean {
   const details = payloadDetails(item)
   return piCustomType(item) === "factory-notice" && isRecord(details) && details.key === noticeKey
+}
+
+/** The summaries of merged waves `item` brings: a thread gets them in a notice's text, a Pi session on a notice's card. */
+function waveSummariesOf(item: ThreadItem): { title: string; text: string }[] {
+  if (item.kind === "contextInjected") {
+    const notices = factoryNoticesOf(item) ?? []
+    return notices.filter(hasWaveSummary).map(({ title, body }) => ({ title, text: body }))
+  }
+  const card = piCustomType(item) === "factory-notice" ? factoryCard(payloadDetails(item)) : null
+  return typeof card?.summary === "string" ? [{ title: card.title, text: card.summary }] : []
 }
 
 /** A pruned item's state by its item id: a pruned call (with its call id) and the reasoning of its message. */
@@ -447,6 +458,7 @@ const ThreadTurnPreview = memo(function ThreadTurnPreview({ turn, fileLinks }: {
     <TurnPreview tools={[]}>
       {process.length > 0 && <ProcessSummary {...processCounts(process)} />}
       <Screenshots items={items} pruned={pruned} />
+      {items.flatMap(waveSummariesOf).map((summary, index) => <WaveSummary key={index} {...summary} />)}
       {text && <LaTeXMarkdown content={previewHead(text, PREVIEW_HEAD_CHARS)} fileLinks={fileLinks} />}
     </TurnPreview>
   )

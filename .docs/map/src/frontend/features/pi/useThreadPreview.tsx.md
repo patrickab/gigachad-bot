@@ -1,19 +1,20 @@
 # `src/frontend/features/pi/useThreadPreview.tsx`
 
-Shows the running preview of a thread's code changes in a panel tab or as a whole-window app.
+Puts a session's app preview into the agent tab: its panel tab, its buttons and the whole-window view.
 
-A thread can work in its own workspace, a separate checkout, of which the backend can run a preview. This puts its button and panel into the tab's file panel; starting and keeping it alive is done by the preview hooks it uses.
+A thread can work in its own workspace, a separate checkout, of which the backend can run a preview. Starting and keeping it alive is done by the preview hooks this file uses.
 
 Consumes:
-- The preview read and the start and stop controls of `useWorkspacePreview.ts`, which reads the thread's shared workspace state
+- The preview read and the start and stop controls of `useWorkspacePreview.ts`
 
 Provides:
-- A Preview launcher for a thread that has a preview; clicking it starts a preview that is closed
+- A Preview launcher in the file panel and an eye button for the composer row, for a thread that has a preview; both start a stopped one
 - The pinned Preview panel while the preview is not stopped, is being started or failed to start; closing it stops the preview
 - The whole-window view while the app tab is active
 
 Facts:
-- Viewing a thread does not start a preview: only a click here (or elsewhere, the agent) does
+- Viewing a thread does not start a preview: a click does, or the agent's browser
+- The panel also appears when the agent started the preview, since it follows the preview's state
 
 ## Directory
 

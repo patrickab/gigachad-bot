@@ -54,6 +54,7 @@ Facts:
 
 ## Imported by
 
+- [`factory/preview_sample_plan.ts`](../../../../factory/preview_sample_plan.ts.md)
 - [`packages/agent-factory/scripts/measure-looks.ts`](../../scripts/measure-looks.ts.md)
 - [`packages/agent-factory/scripts/migrate-task-starts.ts`](../../scripts/migrate-task-starts.ts.md)
 - [`packages/agent-factory/src/actions/action.ts`](../actions/action.ts.md)
@@ -107,11 +108,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskRecord`](#interface-TaskRecord) | interface | ×31 | ×105 |  | `packages/agent-factory/src/task/tasks.ts:24-57` |
+| [`TaskRecord`](#interface-TaskRecord) | interface | ×32 | ×106 |  | `packages/agent-factory/src/task/tasks.ts:24-57` |
 | [`tasksWithIds`](#interface-tasksWithIds) | function | ×12 | ×12 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:195-197` |
 | [`readTask`](#interface-readTask) | function | ×11 | ×18 | The record in `&lt;id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid. | `packages/agent-factory/src/task/tasks.ts:140-150` |
 | [`listTasks`](#interface-listTasks) | function | ×9 | ×11 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`,… | `packages/agent-factory/src/task/tasks.ts:189-192` |
-| [`writeTask`](#interface-writeTask) | function | ×6 | ×10 |  | `packages/agent-factory/src/task/tasks.ts:135-137` |
+| [`writeTask`](#interface-writeTask) | function | ×7 | ×11 |  | `packages/agent-factory/src/task/tasks.ts:135-137` |
 | [`taskLockPath`](#interface-taskLockPath) | function | ×5 | ×9 |  | `packages/agent-factory/src/task/tasks.ts:109-111` |
 | [`lockTask`](#interface-lockTask) | function | ×4 | ×5 | Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it. | `packages/agent-factory/src/task/tasks.ts:238-240` |
 | [`tagInGroup`](#interface-tagInGroup) | function | ×4 | ×4 | Whether `tag` is `group` or lies under it: `a` holds `a/b`, not `ab`. | `packages/agent-factory/src/task/tasks.ts:74-76` |
@@ -135,7 +136,7 @@ Facts:
 
 <a id="interface-TaskRecord"></a>
 
-**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:24-57` · interface · ×31 files · ×105 uses
+**`TaskRecord`** · `packages/agent-factory/src/task/tasks.ts:24-57` · interface · ×32 files · ×106 uses
 
 ```ts
 export interface TaskRecord
@@ -173,7 +174,7 @@ Every task, oldest first; only those of `repo` when given. Reads every record: w
 
 <a id="interface-writeTask"></a>
 
-**`writeTask`** · `packages/agent-factory/src/task/tasks.ts:135-137` · function · ×6 files · ×10 uses
+**`writeTask`** · `packages/agent-factory/src/task/tasks.ts:135-137` · function · ×7 files · ×11 uses
 
 ```ts
 export async function writeTask(record: TaskRecord): Promise<void>

@@ -4127,6 +4127,401 @@ export const ANSWER_SAMPLES: {
         }
       ],
       "costliest": []
+    },
+    "measures": [
+      {
+        "wave": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+        "tag": "factory/w1",
+        "plan": "agent-factory/waves",
+        "release": "0123456789abcdef0123456789abcdef01234567",
+        "releases": [
+          "0123456789abcdef0123456789abcdef01234567"
+        ],
+        "coderModels": [
+          "test/big"
+        ],
+        "startedAt": "2025-01-02T10:00:00.000Z",
+        "mergedAt": "2025-01-02T10:30:00.000Z",
+        "startToMergeMs": 1800000,
+        "queuedMs": 300000,
+        "mergeHoldMs": 120000,
+        "workMs": 1680000,
+        "cost": 7.499999999999998,
+        "orchestratorCost": 1.2,
+        "reviewCost": 0.8,
+        "wakeUps": [
+          {
+            "reason": "started",
+            "count": 1,
+            "acted": 1,
+            "cost": 0.9
+          },
+          {
+            "reason": "handoff_overdue",
+            "count": 1,
+            "acted": 0,
+            "cost": 0.3
+          }
+        ],
+        "reviews": [
+          {
+            "scope": "since_rejection",
+            "count": 1,
+            "cost": 0.4,
+            "ms": 120000
+          },
+          {
+            "scope": "whole",
+            "count": 1,
+            "cost": 0.4,
+            "ms": 180000
+          }
+        ]
+      },
+      {
+        "wave": "77b0c2e1-0000-4000-8000-000000000000",
+        "tag": "factory/w0",
+        "plan": "agent-factory/waves",
+        "release": "89abcdef0123456789abcdef0123456789abcdef",
+        "releases": [
+          "89abcdef0123456789abcdef0123456789abcdef"
+        ],
+        "coderModels": [
+          "test/big"
+        ],
+        "startedAt": "2025-01-02T08:59:00.000Z",
+        "mergedAt": "2025-01-02T09:40:00.000Z",
+        "startToMergeMs": 2460000,
+        "queuedMs": 0,
+        "mergeHoldMs": 0,
+        "workMs": 2460000,
+        "cost": 4.999999999999998,
+        "orchestratorCost": 1.2,
+        "reviewCost": 0.8,
+        "wakeUps": null,
+        "reviews": []
+      }
+    ],
+    "comparison": {
+      "split": {
+        "release": "0123456789abcdef0123456789abcdef01234567",
+        "at": "2025-01-02T10:00:00.000Z"
+      },
+      "before": [
+        {
+          "coderModels": null,
+          "waves": 1,
+          "startToMergeMs": {
+            "min": 2460000,
+            "q1": 2460000,
+            "median": 2460000,
+            "q3": 2460000,
+            "max": 2460000,
+            "n": 1
+          },
+          "workMs": {
+            "min": 2460000,
+            "q1": 2460000,
+            "median": 2460000,
+            "q3": 2460000,
+            "max": 2460000,
+            "n": 1
+          },
+          "queuedMs": {
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "n": 1
+          },
+          "mergeHoldMs": {
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "n": 1
+          },
+          "cost": {
+            "min": 4.999999999999998,
+            "q1": 4.999999999999998,
+            "median": 4.999999999999998,
+            "q3": 4.999999999999998,
+            "max": 4.999999999999998,
+            "n": 1
+          },
+          "orchestratorCost": {
+            "min": 1.2,
+            "q1": 1.2,
+            "median": 1.2,
+            "q3": 1.2,
+            "max": 1.2,
+            "n": 1
+          },
+          "reviewCost": {
+            "min": 0.8,
+            "q1": 0.8,
+            "median": 0.8,
+            "q3": 0.8,
+            "max": 0.8,
+            "n": 1
+          },
+          "wakeUps": null,
+          "reviews": []
+        },
+        {
+          "coderModels": [
+            "test/big"
+          ],
+          "waves": 1,
+          "startToMergeMs": {
+            "min": 2460000,
+            "q1": 2460000,
+            "median": 2460000,
+            "q3": 2460000,
+            "max": 2460000,
+            "n": 1
+          },
+          "workMs": {
+            "min": 2460000,
+            "q1": 2460000,
+            "median": 2460000,
+            "q3": 2460000,
+            "max": 2460000,
+            "n": 1
+          },
+          "queuedMs": {
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "n": 1
+          },
+          "mergeHoldMs": {
+            "min": 0,
+            "q1": 0,
+            "median": 0,
+            "q3": 0,
+            "max": 0,
+            "n": 1
+          },
+          "cost": {
+            "min": 4.999999999999998,
+            "q1": 4.999999999999998,
+            "median": 4.999999999999998,
+            "q3": 4.999999999999998,
+            "max": 4.999999999999998,
+            "n": 1
+          },
+          "orchestratorCost": {
+            "min": 1.2,
+            "q1": 1.2,
+            "median": 1.2,
+            "q3": 1.2,
+            "max": 1.2,
+            "n": 1
+          },
+          "reviewCost": {
+            "min": 0.8,
+            "q1": 0.8,
+            "median": 0.8,
+            "q3": 0.8,
+            "max": 0.8,
+            "n": 1
+          },
+          "wakeUps": null,
+          "reviews": []
+        }
+      ],
+      "after": [
+        {
+          "coderModels": null,
+          "waves": 1,
+          "startToMergeMs": {
+            "min": 1800000,
+            "q1": 1800000,
+            "median": 1800000,
+            "q3": 1800000,
+            "max": 1800000,
+            "n": 1
+          },
+          "workMs": {
+            "min": 1680000,
+            "q1": 1680000,
+            "median": 1680000,
+            "q3": 1680000,
+            "max": 1680000,
+            "n": 1
+          },
+          "queuedMs": {
+            "min": 300000,
+            "q1": 300000,
+            "median": 300000,
+            "q3": 300000,
+            "max": 300000,
+            "n": 1
+          },
+          "mergeHoldMs": {
+            "min": 120000,
+            "q1": 120000,
+            "median": 120000,
+            "q3": 120000,
+            "max": 120000,
+            "n": 1
+          },
+          "cost": {
+            "min": 7.499999999999998,
+            "q1": 7.499999999999998,
+            "median": 7.499999999999998,
+            "q3": 7.499999999999998,
+            "max": 7.499999999999998,
+            "n": 1
+          },
+          "orchestratorCost": {
+            "min": 1.2,
+            "q1": 1.2,
+            "median": 1.2,
+            "q3": 1.2,
+            "max": 1.2,
+            "n": 1
+          },
+          "reviewCost": {
+            "min": 0.8,
+            "q1": 0.8,
+            "median": 0.8,
+            "q3": 0.8,
+            "max": 0.8,
+            "n": 1
+          },
+          "wakeUps": {
+            "waves": 1,
+            "byReason": [
+              {
+                "reason": "started",
+                "count": 1,
+                "acted": 1,
+                "cost": 0.9
+              },
+              {
+                "reason": "handoff_overdue",
+                "count": 1,
+                "acted": 0,
+                "cost": 0.3
+              }
+            ]
+          },
+          "reviews": [
+            {
+              "scope": "since_rejection",
+              "count": 1,
+              "cost": 0.4,
+              "ms": 120000
+            },
+            {
+              "scope": "whole",
+              "count": 1,
+              "cost": 0.4,
+              "ms": 180000
+            }
+          ]
+        },
+        {
+          "coderModels": [
+            "test/big"
+          ],
+          "waves": 1,
+          "startToMergeMs": {
+            "min": 1800000,
+            "q1": 1800000,
+            "median": 1800000,
+            "q3": 1800000,
+            "max": 1800000,
+            "n": 1
+          },
+          "workMs": {
+            "min": 1680000,
+            "q1": 1680000,
+            "median": 1680000,
+            "q3": 1680000,
+            "max": 1680000,
+            "n": 1
+          },
+          "queuedMs": {
+            "min": 300000,
+            "q1": 300000,
+            "median": 300000,
+            "q3": 300000,
+            "max": 300000,
+            "n": 1
+          },
+          "mergeHoldMs": {
+            "min": 120000,
+            "q1": 120000,
+            "median": 120000,
+            "q3": 120000,
+            "max": 120000,
+            "n": 1
+          },
+          "cost": {
+            "min": 7.499999999999998,
+            "q1": 7.499999999999998,
+            "median": 7.499999999999998,
+            "q3": 7.499999999999998,
+            "max": 7.499999999999998,
+            "n": 1
+          },
+          "orchestratorCost": {
+            "min": 1.2,
+            "q1": 1.2,
+            "median": 1.2,
+            "q3": 1.2,
+            "max": 1.2,
+            "n": 1
+          },
+          "reviewCost": {
+            "min": 0.8,
+            "q1": 0.8,
+            "median": 0.8,
+            "q3": 0.8,
+            "max": 0.8,
+            "n": 1
+          },
+          "wakeUps": {
+            "waves": 1,
+            "byReason": [
+              {
+                "reason": "started",
+                "count": 1,
+                "acted": 1,
+                "cost": 0.9
+              },
+              {
+                "reason": "handoff_overdue",
+                "count": 1,
+                "acted": 0,
+                "cost": 0.3
+              }
+            ]
+          },
+          "reviews": [
+            {
+              "scope": "since_rejection",
+              "count": 1,
+              "cost": 0.4,
+              "ms": 120000
+            },
+            {
+              "scope": "whole",
+              "count": 1,
+              "cost": 0.4,
+              "ms": 180000
+            }
+          ]
+        }
+      ],
+      "leftOut": []
     }
   },
   "workspaces.get": {

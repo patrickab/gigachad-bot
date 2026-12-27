@@ -1,10 +1,12 @@
 /** Every role's initial context (`context-launcher.ts`) from a temp root and a temp agent dir. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { compose } from "./context-launcher.ts";
-import { PROMPT_ARCHITECT, PROMPT_CODER, PROMPT_DOCUMENTER, PROMPT_ESCALATE_DISPROPORTIONATE, PROMPT_ORCHESTRATOR, PROMPT_REVIEWER, PROMPT_SCOUT, SCOUT_BRIEF_INSTRUCTION } from "./prompts.ts";
+import { AGENT_ROLES, ROLES, type ContextRole, type RoleRow } from "./agent-roles.ts";
+import { PROMPT_ARCHITECT, PROMPT_CODER, PROMPT_DOCUMENTER, PROMPT_ESCALATE_DISPROPORTIONATE, PROMPT_NO_FULL_SUITES, PROMPT_ORCHESTRATOR, PROMPT_REVIEWER, PROMPT_SCOUT, SCOUT_BRIEF_INSTRUCTION } from "./prompts.ts";
 import { agentConfigPath } from "../base/settings.ts";
 
 let root: string;
@@ -88,9 +90,33 @@ test("the roles that write files get the rule against shell writes, a reader rol
   expect((await compose("reviewer-fit", { root })).system).not.toContain(writingFilesRule);
 });
 
+test("every role with a shell is told once to run no full test suites, in both lanes; a role without one is not", async () => {
+  for (const role of AGENT_ROLES) {
+    const { tools, firstMessages, fastSystem }: RoleRow = ROLES[role];
+    const hasShell = tools.otherTools === "every-loaded" || tools.otherTools.includes("bash");
+    const lanes = fastSystem === undefined ? [undefined] : [undefined, "fast" as const];
+    for (const contextRole of Object.keys(firstMessages) as ContextRole[]) {
+      for (const lane of lanes) {
+        const { system } = await compose(contextRole, { root, lane });
+        const occurrences = system.split(PROMPT_NO_FULL_SUITES).length - 1;
+        expect({ contextRole, lane, occurrences }).toEqual({ contextRole, lane, occurrences: hasShell ? 1 : 0 });
+      }
+    }
+  }
+});
+
 test("the orchestrator, the architect and the coder get the escalation line, no other role does", () => {
   for (const prompt of [PROMPT_ORCHESTRATOR, PROMPT_ARCHITECT, PROMPT_CODER]) expect(prompt).toContain(PROMPT_ESCALATE_DISPROPORTIONATE);
   for (const prompt of [PROMPT_DOCUMENTER, PROMPT_REVIEWER, PROMPT_SCOUT]) expect(prompt).not.toContain(PROMPT_ESCALATE_DISPROPORTIONATE);
+});
+
+test("storyFormat answers the file's text, and null when the file is missing", () => {
+  // Bun reads HOME once, at startup: each case asks a process of its own.
+  const script = `import { storyFormat } from ${JSON.stringify(join(import.meta.dir, "context-launcher.ts"))}; console.log(JSON.stringify(await storyFormat()));`;
+  const asked = (): unknown => JSON.parse(execFileSync(process.execPath, ["-e", script], { env: { ...process.env, HOME: root }, encoding: "utf8" }));
+  expect(asked()).toBeNull();
+  writeRoot({ ".agents/prompts/story-format.md": "STORY\n" });
+  expect(asked()).toBe("STORY\n");
 });
 
 test("the coder and the documenter end their report with a handoff, the reviewer does not", () => {
