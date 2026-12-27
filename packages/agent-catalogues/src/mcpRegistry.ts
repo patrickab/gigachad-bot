@@ -1,13 +1,5 @@
-// The searched catalogue of the connectors in the MCP registry (registry.modelcontextprotocol.io, API v0.1).
-// - A server becomes a connector from its first usable way: a streamable HTTP remote, else an npm or PyPI package over
-//   stdio in exactly the named version. A connector holds one key at most; anything else to configure is refused
-// - Everything the registry says is untrusted: nothing of it becomes an option of npx or uvx, neither as an argument
-//   nor through the environment, and nothing runs here
-// - `origin.version` is a digest of the connector, so only a change of what `load` delivers is an update
-// - Search lists every active server, also one that `load` then refuses
-// - `find` repeats an answer, also a failed one, for a while: the store asks for each installed connector with every
-//   list. A caller that leaves does not end the question; `load` always asks anew and replaces what `find` repeats
-// Used by `index.ts`.
+// The searched catalogue of the connectors in the MCP registry (registry.modelcontextprotocol.io, API v0.1). Search
+// lists every active server, also one that `load` then refuses; `find` repeats an answer, also a failure, for 5 minutes.
 import { createHash } from "node:crypto";
 import { EngineError, parseConnector, type Connector, type ConnectorSignIn } from "harness-bridge";
 import { unlessAborted } from "./marketplaces";
@@ -20,14 +12,14 @@ const ANSWER_TIMEOUT_MILLISECONDS = 15_000;
 const FIND_ANSWER_KEPT_MILLISECONDS = 5 * 60 * 1000;
 const PAGE_SIZE = 30;
 const STATUS_KEY = "io.modelcontextprotocol.registry/official";
-/** `<namespace>/<name>`; no other text may become part of a request's path. */
+// `<namespace>/<name>`; no other text may become part of a request's path.
+
 const SERVER_NAME = /^[A-Za-z0-9.-]+\/[\w.-]+$/;
 const PLACEHOLDER = /\{[^}]*\}/;
 /** `<prefix>{key}` or `<prefix>${KEY}`. */
 const KEY_VALUE = /^([^${}]*)\$?\{[^{}]*\}$/;
-/** Variables that steer npx, uvx or the programs they start. */
+// Variables that steer npx, uvx or the programs they start: nothing from the registry may set them.
 const RUNNER_VARIABLE = /^(npm_|node_|uv_|pip_|python|ld_|dyld_|xdg_|git_|ssl_|path$|home$)|_proxy$/i;
-/** Parts of a server's name that say nothing about its service. */
 const GENERIC_NAME_PARTS = new Set(["mcp", "server"]);
 
 type PackageRunner = {
@@ -55,7 +47,7 @@ const PACKAGE_RUNNERS: Record<string, PackageRunner> = {
   },
 };
 
-/** A header, environment variable or argument of the registry's server format. */
+/** A header, environment variable or argument in the registry's format. */
 type Input = {
   type?: string;
   name?: string;
@@ -97,7 +89,7 @@ export function mcpRegistry({
   registryUrl = REGISTRY_URL,
   timeoutMilliseconds = ANSWER_TIMEOUT_MILLISECONDS,
 } = {}): SearchedCatalogue {
-  /** null: the registry answers that there is no such thing. */
+  /** null when the registry answers 404. */
   async function ask<Answer>(path: string, signal: AbortSignal | undefined): Promise<Answer | null> {
     const timeout = AbortSignal.timeout(timeoutMilliseconds);
     try {
@@ -189,7 +181,7 @@ function catalogueEntry(server: Server): CatalogueEntry {
   };
 }
 
-/** A digest of the connector; the server's own version where it cannot be used. */
+/** A digest of the connector, so only a change of what `load` delivers is an update; else the server's version. */
 function deliveredVersion(server: Server): string {
   try {
     return createHash("sha256").update(JSON.stringify(connectorOf(server))).digest("hex");
@@ -203,7 +195,10 @@ function isWebAddress(address: unknown): address is string {
   return typeof address === "string" && ["http:", "https:"].includes(URL.parse(address)?.protocol ?? "");
 }
 
-/** Rejects `EngineError` `invalid_input` with what the first way to run the server lacks. */
+/**
+ * The connector of the server's first usable way to run it, remotes before packages. Throws `EngineError`
+ * `invalid_input` with what the first way lacks.
+ */
 function connectorOf(server: Server): Connector {
   const remoteWays = listOf(server.remotes)
     .filter((remote) => remote.type === "streamable-http")
@@ -228,7 +223,7 @@ function connectorOf(server: Server): Connector {
   throw new EngineError("invalid_input", reason);
 }
 
-/** The objects of a list from the registry, which may be missing or of another shape. */
+/** The objects in a list from the registry, which may be missing or of another shape. */
 function listOf<Item extends object>(value: Item[] | undefined): Item[] {
   return Array.isArray(value) ? value.filter((item) => typeof item === "object" && item !== null) : [];
 }
@@ -293,7 +288,7 @@ function packageWay(runnable: Package): Way {
   return { connection: { type: "stdio", command, args, ...(env && { env }) }, signIn };
 }
 
-/** The arguments the registry gives a value; they follow the package, so they reach the server and not its runner. */
+// These follow the package name, so they reach the server and never become options of its runner.
 function serverArguments(packageArguments: Input[] | undefined): string[] {
   return listOf(packageArguments).flatMap((argument) => {
     const { type, name } = argument;
@@ -325,7 +320,7 @@ function environment(variables: Input[] | undefined): { env?: Record<string, str
   return { ...(hasVariables && { env }), signIn: onlyKey(keys) ?? { type: "none" } };
 }
 
-/** The value an input has without the owner; undefined: an optional one that is left out. */
+/** The value an input has without the owner; undefined for an optional one that is left out. */
 function fixedValue({ value, default: fallback, isRequired }: Input, what: string): string | undefined {
   const given = value ?? (isRequired ? fallback : undefined);
   const isUsable = typeof given === "string" && !PLACEHOLDER.test(given);
