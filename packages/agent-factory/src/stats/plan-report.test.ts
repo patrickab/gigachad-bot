@@ -91,7 +91,7 @@ test("plans.report answers the distinct recorded launches of orchestrator, revie
   const scoutAgent = launch("mini", "m3", null);
   const scoutId = crypto.randomUUID();
   const caller = { kind: "wave" as const, id: orchestrated };
-  await writeScoutDeclaration(scoutDir(caller, scoutId), { id: scoutId, caller, repo: caseDir, cwd: caseDir, concern: "CONCERN", questions: [], mapStore: "s", plan: store, writes: ["map/a/b"], length: "normal", commit: "abc", agent: scoutAgent, createdAt: new Date().toISOString() });
+  await writeScoutDeclaration(scoutDir(caller, scoutId), { id: scoutId, caller, repo: caseDir, cwd: caseDir, concern: "CONCERN", params: { writes: ["map/a/b"] }, mapStore: "s", plan: store, commit: "abc", agent: scoutAgent, createdAt: new Date().toISOString() });
   for (const id of ["t1", "t2"]) await appendArchitectEvent(store, { kind: "launch", id, agent: huge });
   type Wave = { id: string; orchestrator: { launches: AgentLaunch[] }; reviewer: { launches: AgentLaunch[] }; scouts: unknown[]; tasks: { agents: unknown }[] };
   const report = (await callAction("plans.report", { plan: store })) as { waves: Wave[]; architect: { launches: AgentLaunch[] } };

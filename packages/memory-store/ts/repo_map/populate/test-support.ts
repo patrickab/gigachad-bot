@@ -17,11 +17,9 @@ const FAKE_SCOUT = { role: "scout", id: "fake" };
 
 /** The params of `scouts.start` as the fake command got them on stdin. */
 export interface ScoutParams {
-  concern: string;
-  repo: string;
-  length: string;
-  writes?: string[];
-  role?: string;
+  type: string;
+  task: string;
+  params: { repo: string; length?: string; writes?: string[] };
 }
 
 export interface FactoryCall {
@@ -88,9 +86,9 @@ export function runningScoutReply(scoutId: string): FactoryReply {
   return finishedScoutReply({ id: scoutId, state: "running" });
 }
 
-/** The part files the concern names, in order. */
+/** The part files the task names, in order. */
 export function partPathsOf(params: ScoutParams): string[] {
-  return [...params.concern.matchAll(/^- (\S*part-\d+\.txt)$/gm)].map((match) => match[1]!);
+  return [...params.task.matchAll(/^- (\S*part-\d+\.txt)$/gm)].map((match) => match[1]!);
 }
 
 export function isRetry(params: ScoutParams): boolean {
@@ -109,15 +107,15 @@ export async function writeScoutNotes(params: ScoutParams, omitted: ReadonlySet<
   for (const [path, contentHash] of hashedFilesOf(params)) {
     if (omitted.has(path)) continue;
     const content = { summary: `Fake note of ${path}`, description: "", consumes: [], provides: [] };
-    await writeNote({ repositoryDir: params.repo, path, contentHash, author: FAKE_SCOUT, ...content });
+    await writeNote({ repositoryDir: params.params.repo, path, contentHash, author: FAKE_SCOUT, ...content });
   }
 }
 
 /** Play an overviews scout: a structured overview for each directory of `writes` but the `omitted` ones (the root as ""). */
 export async function writeScoutOverviews(params: ScoutParams, omitted: ReadonlySet<string>): Promise<void> {
-  for (const writesEntry of params.writes ?? []) {
+  for (const writesEntry of params.params.writes ?? []) {
     const directory = writesEntry === "." ? "" : writesEntry;
-    if (!omitted.has(directory)) await writeScoutOverview(params.repo, directory, `Scout summary of '${directory}'`);
+    if (!omitted.has(directory)) await writeScoutOverview(params.params.repo, directory, `Scout summary of '${directory}'`);
   }
 }
 
@@ -132,12 +130,12 @@ export async function writeScoutOverview(repositoryDir: string, directory: strin
 }
 
 export function isCheckScout(params: ScoutParams): boolean {
-  return params.concern.startsWith("Check these");
+  return params.task.startsWith("Check these");
 }
 
-/** The list the concern opens with: pages to check, or folders to examine. */
+/** The list the task opens with: pages to check, or folders to examine. */
 export function listedItemsOf(params: ScoutParams): string[] {
-  const [firstParagraph] = params.concern.split("\n\n");
+  const [firstParagraph] = params.task.split("\n\n");
   return firstParagraph!.split("\n").filter((line) => line.startsWith("- ")).map((line) => line.slice("- ".length));
 }
 

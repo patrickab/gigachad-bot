@@ -635,9 +635,9 @@ console.log(lines.join("\\n") + "\\n");
 
 /** Plays the scout a call asks for and logs it. */
 async function playScout({ params }: FactoryCall): Promise<FactoryReply> {
-  const pageKind = params.writes === undefined ? "notes" : "overviews";
-  const exploringKind = EXPLORING_SCOUTS.find(({ opening }) => params.concern.startsWith(opening))?.kind;
-  const listPath = /`([^`]*known-findings\.txt)`/.exec(params.concern)?.[1];
+  const pageKind = params.params.writes === undefined ? "notes" : "overviews";
+  const exploringKind = EXPLORING_SCOUTS.find(({ opening }) => params.task.startsWith(opening))?.kind;
+  const listPath = /`([^`]*known-findings\.txt)`/.exec(params.task)?.[1];
   const scoutKind = exploringKind ?? (isCheckScout(params) ? `check-${pageKind}` : pageKind);
   knownFindingsByKind.set(scoutKind, listPath === undefined ? null : readFileSync(listPath, "utf8"));
   if (exploringKind !== undefined) return finishedScoutReply({ report: exploringReport(exploringKind, params) });
@@ -686,12 +686,12 @@ function exploringReport(kind: ExploringScoutKind, params: ScoutParams): string 
 
 /** The ids an explainer's request opens with. */
 function givenFindingIds(params: ScoutParams): string[] {
-  return params.concern.split("\n", 1)[0]!.match(/finding-\d+/g)!;
+  return params.task.split("\n", 1)[0]!.match(/finding-\d+/g)!;
 }
 
 /** The report's list of findings, for a scout that is asked for one. */
 function findingsBy(kind: string, params: ScoutParams): Record<string, unknown> {
-  if (!params.concern.includes('"findings"')) return {};
+  if (!params.task.includes('"findings"')) return {};
   const finding = {
     title: `Found by ${kind}`, category: "bug", impact: "high", area: "src", problem: "Problem.", evidence: [{ file: "src/a.ts", line: 1 }],
   };
@@ -710,7 +710,7 @@ if (process.argv[2] === "scouts.get") process.exit(1);
 const params = JSON.parse(await Bun.stdin.text());
 let report = null;
 if (isCheckScout(params)) report = blockReport({ pages: listedItemsOf(params).map(holdingVerdict), documentation: [] });
-else if (params.writes === undefined) await writeScoutNotes(params, new Set());
+else if (params.params.writes === undefined) await writeScoutNotes(params, new Set());
 else await writeScoutOverviews(params, new Set());
 console.log(JSON.stringify(finishedScoutReply({ report }).answer));
 `,

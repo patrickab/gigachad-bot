@@ -5,6 +5,7 @@
  * - `wait` on either action is the same wait (`waitForScout`): one process holds it until the scout ended. An ended scout's
  *   report answered to the session that started it claims its notice (`claimWaitedNotice`), so it is not delivered again
  * - `scouts.start` finds the scout's caller, plan and wave overrides (`scoutCallerOf`, `wave/scout-caller.ts`) and hands them to `sendScout`
+ * - A call names its type of agent; the entry of `SUBAGENTS` (`agents/subagents.ts`) says what else the type takes, checked by `subagentParams`
  * - A scout starts no scout: its id is in `AGENT_VALUE.scoutId`, where the command line puts it for a scout on Pi (`cli.ts`)
  */
 import { bool, opt, str } from "harness-bridge/schema";
@@ -14,8 +15,8 @@ import { notice, scoutCard, scoutEndTitle } from "../views/cards.ts";
 import { claimNotices } from "../notify/notified.ts";
 import { scoutNoticeKey, type Notice } from "../notify/notify.ts";
 import { SCOUT_MEMORY_SECTION, SCOUT_REPORT_HEAD_COUNT, SCOUT_REPORT_SECTIONS } from "../agents/prompts.ts";
-import { SCOUT_START_PARAMS } from "../agents/scout-params.ts";
-import { realPath, scoutDirOf, scoutTier, scoutView, sendScout, waitForScout, type ScoutView } from "../agents/scouts.ts";
+import { describeSubagentsOrFault, SUBAGENT_START_PARAMS } from "../agents/subagents.ts";
+import { realPath, scoutDirOf, scoutTier, scoutView, sendScout, subagentParams, waitForScout, type ScoutView } from "../agents/scouts.ts";
 import { scoutCallerOf } from "../wave/scout-caller.ts";
 import { FactoryError, nonEmpty, short } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
@@ -65,34 +66,32 @@ export const SCOUTS = namespace({
   name: "scouts",
   actions: {
     "scouts.start": action({
-      summary: "Send a read-only scout that answers a concern from the repository's map",
-      help: [
-        "- A read-only pi child in the caller's working directory (or `repo`) on the scout role's tier (small by default): answers from the repository's map, explores where the map is not current, writes the notes of the files it reads, may write the overviews of `writes`",
-        "- `role: explainer`: a read-only agent on the explainer role's tier (big by default) without `report_finding` and `map_write`; its concern is its whole brief and its report its answer; refused with `tier`",
-        "- Its report has the sections RESULT (the answer to the concern) and ANSWERS (one per question), then MISSING, DECISIONS, KEY FACTS, FILES, and MEMORY (the map entries it wrote or confirmed, from the factory's log)",
-        "- `length`: brief, normal (default) or full (the complete report); the supervisor's notice carries RESULT and ANSWERS, the report file the rest",
+      summary: "Send a read-only agent (a scout or an explainer) that does one task and returns one report",
+      help: () => [
+        describeSubagentsOrFault(),
+        "Rules:",
+        "- It runs in the caller's working directory (or `params.repo`) on the tier of its type's role: scout small, explainer big by default",
+        "- The supervisor's notice of a scout carries RESULT and ANSWERS, the report file the rest",
         "- At most four scouts of one caller run at once; more queue",
-        "- A concern a scout of the same repository and role is already working on is joined, whoever started it: the answer is that scout, and your `questions` are not asked",
-        "- `wait: true`: answers once the scout reported, after 15 minutes at the latest with what it wrote so far; else answers at once and the scout reports back when done",
+        "- A task an agent of the same repository and type is already working on is joined, whoever started it: the answer is that agent, and your `params.questions` are not asked",
+        "- `params.wait: true`: answers once the scout reported, after 15 minutes at the latest with what it wrote so far; else answers at once and the scout reports back when done",
         "- Answers `{scout, timedOut, joined}`: `scout` with id, state, report (once done), the map entries it wrote (directories and files) and `contextHandle`",
-        "- Refused: invalid for an empty concern or an unknown length; refused when a factory agent or an explainer is given `tier`, when a scout starts a scout, or when the directory has no commit",
+        "- Refused: invalid for an unknown type, an empty task, a parameter the type does not take or a wrong value of one; refused when a factory agent or an explainer is given `tier`, when a scout starts a scout, or when the directory has no commit",
       ].join("\n"),
-      params: SCOUT_START_PARAMS,
+      params: SUBAGENT_START_PARAMS,
       mutates: true,
-      run: async (params, context) => {
+      run: async ({ type, tier: givenTier, ...call }, context) => {
         const { cwd, env, origin, signal } = context;
         if (process.env[AGENT_VALUE.scoutId] !== undefined) throw new FactoryError("refused", "a scout starts no scout");
-        const concern = nonEmpty(params.concern)?.trim();
-        if (concern === undefined) throw new FactoryError("invalid", "scouts.start needs a concern that is not empty");
-        const questions = params.questions ?? [];
-        const dir = realPath(params.repo === undefined ? (cwd ?? process.cwd()) : repoPath(params.repo, cwd));
-        const writes = params.writes ?? [];
+        const task = nonEmpty(call.task)?.trim();
+        if (task === undefined) throw new FactoryError("invalid", "scouts.start: task must be a text that is not empty");
+        const { wait, repo: givenRepo, ...params } = subagentParams(type, call.params);
+        const dir = realPath(givenRepo === undefined ? (cwd ?? process.cwd()) : repoPath(givenRepo, cwd));
         const { caller, plan, waveOverrides } = await scoutCallerOf(dir, origin);
-        const role = params.role ?? "scout";
-        const tier = scoutTier(caller.kind, params.tier, role);
+        const tier = scoutTier(caller.kind, givenTier, type);
         const repo = await primaryOf(dir, undefined);
-        const sent = await sendScout({ role, caller, plan, repo, waveOverrides, dir, concern, questions, writes, length: params.length, tier }, env);
-        if (params.wait !== true) return { scout: await scoutView(sent.dir), timedOut: false, joined: sent.joined };
+        const sent = await sendScout({ type, task, params, caller, plan, repo, waveOverrides, dir, tier }, env);
+        if (wait !== true) return { scout: await scoutView(sent.dir), timedOut: false, joined: sent.joined };
         const waited = await waitForScout(sent.dir, signal);
         await claimWaitedNotice(waited.scout, context);
         return { ...waited, joined: sent.joined };

@@ -36,23 +36,40 @@ const FAULTS = [
   { fault: "no tools", change: (text: string) => text.replace(/^tools: .*\n/m, ""), named: "tools: " },
   { fault: "no frontmatter", change: () => "no agent\n", named: "frontmatter" },
 ];
-test.each(FAULTS)("a definition with $fault fails its own role's run, neither a Pi session's start nor another role", ({ change, named }) => {
+test.each(FAULTS)("a definition with $fault fails its own role's run, neither a Pi session nor the actions and tools nor another role", ({ change, named }) => {
   const root = makeCurrentRelease(RELEASE_COMMIT);
   const definitions = join(root, "..", "..", "agents");
   const faulty = join(definitions, "scout.md");
   writeFileSync(faulty, change(readFileSync(agentDefinitionPath("scout"), "utf8")));
-  // `tasks.start` and a coder's session load these; the first is all a Pi session loads at its start
+  // The action table, the tool table and what `tasks.start` and a coder's session load; a Pi session starts over a stand-in Pi
   const script = `
-    await import(${JSON.stringify(join(root, "src", "pi", "index.ts"))});
-    await import(${JSON.stringify(join(root, "src", "actions", "action.ts"))});
+    const { default: extension } = await import(${JSON.stringify(join(root, "src", "pi", "index.ts"))});
+    const { ACTIONS } = await import(${JSON.stringify(join(root, "src", "actions", "namespaces.ts"))});
+    const { AGENT_TOOLS } = await import(${JSON.stringify(join(root, "src", "actions", "agent-tools.ts"))});
     await import(${JSON.stringify(join(root, "src", "pi", "task-session.ts"))});
     await import(${JSON.stringify(join(root, "src", "agents", "thread-agent.ts"))});
     const { agentDefinition } = await import(${JSON.stringify(join(root, "src", "agents", "agent-definitions.ts"))});
     const { runRoleChild } = await import(${JSON.stringify(join(root, "src", "agents", "role-child.ts"))});
     const { end } = await runRoleChild("scout", { log: () => {} });
+    const piTools = [];
+    const handlers = {};
+    extension({
+      registerTool: (tool) => piTools.push(tool.name),
+      registerCommand: () => {},
+      registerMessageRenderer: () => {},
+      registerEntryRenderer: () => {},
+      registerShortcut: () => {},
+      on: (event, handler) => (handlers[event] = handler),
+    });
+    const shown = [];
+    const ctx = { hasUI: true, ui: { notify: (text) => shown.push(text) }, sessionManager: { getBranch: () => [] } };
+    // The stand-in ends the start before the session's notifier: it has no directory and no session id.
+    await handlers.session_start({}, ctx).catch(() => {});
+    const spawnHelp = JSON.parse(JSON.stringify(ACTIONS))["scouts.start"].help;
+    const spawnListing = AGENT_TOOLS.find((tool) => tool.name === "spawn_subagent").description;
     let refusal = null;
     try { agentDefinition("scout"); } catch (error) { refusal = { name: error.name, path: error.path, message: error.message }; }
-    console.log(JSON.stringify({ reviewer: agentDefinition("reviewer").name, refusal, end }));
+    console.log(JSON.stringify({ reviewer: agentDefinition("reviewer").name, refusal, end, piTools, shown, spawnHelp, spawnListing }));
     process.exit(0);
   `;
   const scriptFile = join(scratch, "load.ts");
@@ -62,6 +79,11 @@ test.each(FAULTS)("a definition with $fault fails its own role's run, neither a 
     reviewer: "reviewer",
     refusal: { name: "PlaceError", path: faulty, message: expect.stringContaining(named) },
     end: { kind: "failed", error: answer.refusal.message },
+    piTools: expect.arrayContaining(["factory", "factory_message", "map_read"]),
+    shown: [expect.stringContaining(answer.refusal.message)],
+    spawnHelp: expect.stringContaining(answer.refusal.message),
+    spawnListing: expect.stringContaining(answer.refusal.message),
   });
+  expect(answer.piTools).not.toContain("spawn_subagent");
   rmSync(join(root, "..", ".."), { recursive: true });
 });

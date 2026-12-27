@@ -11,7 +11,7 @@
  */
 import type { ExtensionAPI, ToolExposure } from "@earendil-works/pi-coding-agent";
 import { factoryToolRenderers, type CardSwitch } from "./cards-tui.ts";
-import type { ScoutTracker } from "../actions/scout-tool.ts";
+import type { ScoutTracker } from "../actions/spawn-subagent-tool.ts";
 import { callFactoryToolChild, cliJsonSync, FACTORY_TOOL_NAME, factoryView, isTaskSession, toolError, toolFailureLine, toolRole, toolText } from "../actions/factory-call.ts";
 import { AGENT_VALUE, agentChildEnv } from "../base/agent-values.ts";
 

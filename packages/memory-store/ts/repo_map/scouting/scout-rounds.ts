@@ -18,7 +18,8 @@
  *   - Retries start only after every first run returned and was checked; a retry delivers into
  *     `<deliveryDirectory>-retry`; nothing written is ever undone
  *   - Every request of a round is prepared before its first scout starts, so a `prepare` error fails before any scout runs
- *   - `writes` and `role` are in the scouts.start params exactly when the request carries them
+ *   - `scouts.start` takes the scout's type, its task and that type's params; `writes` is among them exactly when the
+ *     request carries it, and an explainer's params name the repository alone
  */
 import type { ScoutRun } from "./types.ts";
 
@@ -28,7 +29,7 @@ export const SCOUT_TIME_LIMIT_MS = 60 * 60 * 1000;
 const FINAL_SCOUT_STATES = ["done", "failed", "cancelled"];
 const UNKNOWN_SCOUT_CODE = "not_found";
 
-/** What one scout is asked for. writes: the `writes` param of scouts.start, left out of the params when undefined. length: of the report, default brief. role: the `role` param, default scout, left out likewise. */
+/** What one scout is asked for. concern: its task. role: its type, default scout. writes and length (of the report, default brief): of a scout only. */
 export interface ScoutRequest {
   concern: string;
   writes?: string[];
@@ -91,11 +92,14 @@ interface FactoryAnswer {
 
 /** The params of `scouts.start`, sent as JSON on stdin. */
 interface ScoutStartParams {
-  concern: string;
-  repo: string;
-  length: "brief" | "normal" | "full";
-  writes?: string[];
-  role?: ScoutRequest["role"];
+  type: NonNullable<ScoutRequest["role"]>;
+  task: string;
+  /** The params of the type. */
+  params: {
+    repo: string;
+    length?: ScoutRequest["length"];
+    writes?: string[];
+  };
 }
 
 /** The params of `scouts.get`, sent as JSON on stdin. */
@@ -150,16 +154,18 @@ async function runScoutRound(pass: ScoutPass, jobs: readonly ScoutJob[]): Promis
 }
 
 async function runScout(pass: ScoutPass, paths: readonly string[], request: ScoutRequest): Promise<ScoutRun> {
-  const params: ScoutStartParams = { concern: request.concern, repo: pass.repositoryDir, length: request.length ?? "brief" };
-  if (request.writes !== undefined) params.writes = request.writes;
-  if (request.role !== undefined) params.role = request.role;
-
-  const scout = await callFactory(pass.factoryCommand, "scouts.start", params);
+  const scout = await callFactory(pass.factoryCommand, "scouts.start", startParamsOf(request, pass.repositoryDir));
   if ("failure" in scout) return failedRun(null, scout.failure, false);
   const deadlineMs = Date.now() + SCOUT_TIME_LIMIT_MS;
   await pass.started?.(scout.id, paths);
   if (hasEnded(scout)) return endedRun(scout);
   return waitForEnding(pass.factoryCommand, scout.id, deadlineMs);
+}
+
+function startParamsOf(request: ScoutRequest, repositoryDir: string): ScoutStartParams {
+  const { concern: task, role: type = "scout", length = "brief", writes } = request;
+  const params = type === "explainer" ? { repo: repositoryDir } : { repo: repositoryDir, length, writes };
+  return { type, task, params };
 }
 
 /** Waits until the scout ended; gives up once `deadlineMs` (epoch) is over or a wait fails. */

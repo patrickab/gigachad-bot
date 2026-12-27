@@ -77,7 +77,8 @@ export function findingCategories(input: {
   const repeatedName = Object.keys(additional).find((name) => Object.hasOwn(base, name));
   if (repeatedName !== undefined) {
     const basePlace = input.repository ? "the repository's categories_findings" : "the default categories";
-    throw invalid(`the category "${repeatedName}" is in both ${basePlace} and the role's categories_findings_additional`);
+    const rolePlace = "the role's own categories (categories_findings_additional in a role file)";
+    throw invalid(`the category "${repeatedName}" is in both ${basePlace} and ${rolePlace}`);
   }
   return { ...base, ...additional };
 }

@@ -98,8 +98,9 @@ Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and th
 | **point** | Something noted that no round acted on, `open` or `closed` |
 | **contract** | Facts a wave's tasks work by, in the plan's store; architect and orchestrators write them, the supervisor changes them, a change reaches each wave listing it |
 | **map** | The repository's directory overviews and per-file notes, read with `map_read`. Scouts and documenters write it; the pages a wave's own change made stale are updated by scouts the runner sends when the review begins, which nothing waits for. What they do not reach stays marked stale |
-| **scout** | A read-only agent answering a concern from the map and code |
-| **explainer** | A scout of role `explainer` (`scouts.start {role}`): on the `explainer` role's tier (`big` by default, no `tier` given), without `report_finding` and `map_write`; its concern is its whole brief. The factory sends one by itself for reported findings ([Explaining findings](#explaining-findings)) |
+| **scout** | A read-only agent answering a task from the map and code, started with `spawn_subagent` (action `scouts.start`) as type `scout` |
+| **explainer** | A scout started as type `explainer`: on the `explainer` role's tier (`big` by default, no `tier` given), without `report_finding` and `map_write`; its task is its whole brief. The factory sends one by itself for reported findings ([Explaining findings](#explaining-findings)) |
+| **subagent type** | What `spawn_subagent` starts, taking one task and returning one report: `scout` or `explainer`. Each is defined in `src/agents/subagents.ts`; a new type is a new definition |
 | **planner** | An optional agent, one per repository at a time, that reduces the links between the goals of open plans ([The planner](.docs/planning.md#the-planner)) |
 | **card** | The readable form of an event (`VIEWS.md`) |
 | **release** | The factory's code as one landed commit; `bun run promote` makes it current, `bun run rollback` the previous. Which one a chat, wave or task runs on: "Releases in use" |

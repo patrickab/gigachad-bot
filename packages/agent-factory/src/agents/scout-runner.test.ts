@@ -10,7 +10,9 @@ import { acquireReadingFolder, lookReadingFolders } from "../pool/reading-folder
 import { callAction } from "../core.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { writeTask } from "../task/tasks.ts";
-import { cancelScout, scoutDirs, scoutSnapshotRef, startScout, waitForScout, type ScoutDeclaration, type ScoutView } from "./scouts.ts";
+import { SCOUT_REPORT_BUDGETS } from "./prompts.ts";
+import { scoutBrief } from "./scout-runner.ts";
+import { cancelScout, readScout, scoutDirOf, scoutDirs, scoutSnapshotRef, startScout, waitForScout, type ScoutDeclaration, type ScoutView } from "./scouts.ts";
 import { callServerTool, fakePiPrompt, reply } from "../../../harness-bridge/test/support/fakePi.ts";
 import { connectEngine } from "../base/engine.ts";
 import { readAgentRecords, sessionThread } from "./agent-runs.ts";
@@ -37,15 +39,13 @@ function declarationIn(repo: string): ScoutDeclaration {
     repo,
     cwd: repo,
     concern: "CONCERN",
-    questions: ["QUESTION"],
+    params: { questions: ["QUESTION"], writes: [], length: "normal" },
     mapStore: basename(repo),
     plan: null,
-    writes: [],
-    length: "normal",
     commit: git(repo, "rev-parse", "HEAD"),
     agent: { tier: "small", model: "a/m", thinking: null },
     createdAt: "2000-01-01T00:00:00Z",
-  } as ScoutDeclaration;
+  };
 }
 
 /** The folder that the thread of the scout run of `caller` works in; fails when the scout ran as no thread. */
@@ -100,7 +100,7 @@ test("a scout is its caller's, found in a reading folder or a coder's pi-slot", 
   const coderLease = (await acquireSlot({ repo, checkout: { commit }, owner: coder, stop: () => false, saveDeadHolderWork: saveDeadTaskWork }))!;
   try {
     for (const { cwd, caller } of [{ cwd: readerLease.slot.dir, caller: wave }, { cwd: coderLease.slot.dir, caller: coder }]) {
-      const request = { concern: `asked by a ${caller.kind}`, writes: ["src"] };
+      const request = { type: "scout", task: `asked by a ${caller.kind}`, params: { writes: ["src"] } };
       const { scout } = (await callAction("scouts.start", request, { cwd, origin: "session-1" })) as { scout: ScoutView };
       expect(scout.caller).toEqual(caller);
     }
@@ -108,6 +108,25 @@ test("a scout is its caller's, found in a reading folder or a coder's pi-slot", 
     await readerLease.release();
     await coderLease.release();
   }
+});
+
+test.each([
+  { type: "scout", extra: { length: "brief", writes: ["src/"] }, isWriter: true },
+  { type: "explainer", extra: {}, isWriter: false },
+])("the brief of a $type sent into another repository holds its task and questions, and its writes and length where it takes them", async ({ type, extra, isWriter }) => {
+  startRealScouts = startIdleScouts();
+  const caller = makeRepo();
+  const explored = makeRepo(true, "explored");
+  const params = { questions: ["who writes it?", "when?"], repo: explored, ...extra };
+  const { scout } = (await callAction("scouts.start", { type, task: "how a.txt is made", params }, { cwd: caller, origin: "session-1" })) as { scout: ScoutView };
+
+  const { declaration } = await readScout(await scoutDirOf(scout.id));
+  expect(declaration).toMatchObject({ role: type, repo: explored, cwd: explored });
+  const { text } = await scoutBrief(declaration, explored);
+  expect(text).toContain("how a.txt is made");
+  expect(text).toContain("1. who writes it?\n2. when?");
+  expect(text.includes("only the overviews of: src.")).toBe(isWriter);
+  expect(text.includes(SCOUT_REPORT_BUDGETS.brief)).toBe(isWriter);
 });
 
 test("a done scout's report ends with a MEMORY section of its written log", async () => {
@@ -121,7 +140,7 @@ test("a done scout's report ends with a MEMORY section of its written log", asyn
     { directory: "sub", summary: "SUB-OVERVIEW", description: "SUB-OVERVIEW" },
   ];
   const turn = writes.map((write) => callServerTool("factory", "map_write", write)).join("") + handsOff("RESULT\nthe answer");
-  const declaration = { ...threadScout(repo, turn), writes: ["", "sub"] };
+  const declaration = { ...threadScout(repo, turn), params: { writes: ["", "sub"] } };
   git(repo, "update-ref", scoutSnapshotRef(declaration.id), declaration.commit);
   const dir = await startScout(declaration);
   expect((await waitForScout(dir)).scout).toMatchObject({ state: "done" });

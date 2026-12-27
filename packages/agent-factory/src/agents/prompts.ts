@@ -13,7 +13,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ScoutLength } from "./scout-params.ts";
+import type { ScoutLength } from "./subagents.ts";
 
 const PROTOCOL_DIR = join(import.meta.dirname, "..", "..", "protocol");
 

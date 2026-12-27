@@ -55,7 +55,7 @@ interface FakePlan {
 interface StartedExplainer {
   findingIds: string[];
   concern: string;
-  role: string | undefined;
+  type: string;
 }
 
 const savedStoreRoot = process.env.MEMORY_STORE_ROOT;
@@ -111,7 +111,7 @@ describe("explainFindings", () => {
     await explainFindings(options());
 
     const head = git(repositoryDir, "rev-parse", "HEAD").trim();
-    expect(startedExplainers).toMatchObject([{ role: "explainer", concern: expect.stringContaining(head) }]);
+    expect(startedExplainers).toMatchObject([{ type: "explainer", concern: expect.stringContaining(head) }]);
     expect(await storedFindings()).toMatchObject([
       { impact: "high", explanation: EXPLANATION },
       { impact: "medium", explanation: null },
@@ -313,8 +313,8 @@ const reportOf = (findings: Outcome[]): string => blockReport({ findings });
 
 async function explainByPlan({ params }: FactoryCall): Promise<FactoryReply> {
   const explainersBefore = [...startedExplainers];
-  const findingIds = params.concern.split("\n", 1)[0]!.match(/finding-\d+/g)!;
-  startedExplainers.push({ findingIds, concern: params.concern, role: params.role });
+  const findingIds = params.task.split("\n", 1)[0]!.match(/finding-\d+/g)!;
+  startedExplainers.push({ findingIds, concern: params.task, type: params.type });
   const outcomes = findingIds.flatMap((id) => {
     const isRetry = explainersBefore.some((explainer) => explainer.findingIds.includes(id));
     const planned = (isRetry ? scoutPlan.retry : scoutPlan.first)?.[id] ?? [];

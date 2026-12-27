@@ -388,7 +388,7 @@ function reportOf(pages: object[], findings?: object[], documentation: object[] 
 
 /** Checks each page of the call as the plan says and logs what the scout was given. */
 async function checkByPlan({ params }: FactoryCall): Promise<FactoryReply> {
-  const { concern, repo, writes } = params;
+  const { task: concern, params: { repo, writes } } = params;
   const pages = listedItemsOf(params);
   const isRetry = concern.includes("An earlier scout had these pages");
   const deliveredPaths = [...concern.matchAll(/^- (\/\S+\.txt)$/gm)].map((match) => match[1]!);

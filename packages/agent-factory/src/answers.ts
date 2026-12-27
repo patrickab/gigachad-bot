@@ -714,7 +714,7 @@ export interface SessionFigures {
   /** The most input tokens (input + cacheRead + cacheWrite) one of its requests sent: the largest context it reached. */
   peakContext: number;
   /**
-   * ms it waited on another party, never on the model, summed: a `scout` call until its result, a question with
+   * ms it waited on another party, never on the model, summed: a `spawn_subagent` call until its result, a question with
    * `factory_message` until the next user message, and a coder's or documenter's task time in `waiting_answer`.
    */
   waitingMs: number;

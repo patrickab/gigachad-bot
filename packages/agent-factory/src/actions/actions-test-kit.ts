@@ -3,6 +3,7 @@
  * waves in its fixture, and a stub of the task runners, for tests of what an action records, answers or sends rather
  * than of the run itself.
  * - `callInProcess`: a stand-in for `factoryCall`, whose every call starts the factory CLI as a child process
+ * - `runToolCallsInProcess`: the same for the calls of a tool (`callFactoryToolChild`, `factoryView`), until its undo
  * - `openTestPools`: the real message host with the real kinds, open in this process; `orchestratedWave` sets up the pool
  *   of an orchestrator whose supervising session a test can change
  * - `stubTaskRunners` replaces `startRunner` (`base/lock.ts`) for the whole process: a file using it registers
@@ -13,7 +14,8 @@ import { appendFileSync, mkdirSync } from "node:fs";
 import { basename } from "node:path";
 import type { Engine } from "harness-bridge";
 import type { NewPoolMessage, PoolMessage } from "harness-bridge/message-pools";
-import type { factoryCall } from "./factory-call.ts";
+import * as cliCalls from "./factory-call.ts";
+import { actionView, callFactoryTool } from "./factory-tool.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
 import { pointClientAt, postMessage } from "../agents/message-client.ts";
 import { openMessageHost } from "../agents/message-host.ts";
@@ -30,10 +32,19 @@ import type { TaskRecord } from "../task/tasks.ts";
 import { createWave } from "../wave/wave-store.ts";
 import { declaration } from "../wave/wave-test-kit.ts";
 
-export type FactoryCall = typeof factoryCall;
+export type FactoryCall = typeof cliCalls.factoryCall;
 const asJson = <Value>(value: Value): Value => JSON.parse(JSON.stringify(value)) as Value;
 /** `factoryCall` on this process's core, its params and result JSON as through the child. */
 export const callInProcess = (async (action, params, options) => asJson(await callAction(action, asJson(params), options))) as FactoryCall;
+
+export function runToolCallsInProcess(): () => void {
+  const toolCall = spyOn(cliCalls, "callFactoryToolChild").mockImplementation(({ params, role, cwd, origin, signal }) => callFactoryTool(params, role, { cwd, origin, signal }));
+  const view = spyOn(cliCalls, "factoryView").mockImplementation(async (action, params, result) => actionView(action, params, result));
+  return () => {
+    toolCall.mockRestore();
+    view.mockRestore();
+  };
+}
 
 export async function startTask(repo: string, title = "feat: add b"): Promise<TaskRecord> {
   return recordOf((await callAction("tasks.start", { title, request: "add b.txt" }, { cwd: repo })) as TaskView);
