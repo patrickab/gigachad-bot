@@ -1,16 +1,17 @@
 # `packages/completion-bridge/src/pi/usage.ts`
 
-Reads how much of the Anthropic and Mistral subscription quotas is used, cached for 60 seconds.
+Reads how much of the Anthropic and Mistral subscription quotas is used and redeems Anthropic's banked resets.
 
-It feeds the quota part of the bridge: it asks each of these two providers the user is logged in to and maps the different answers to common windows with a used percentage and reset time.
+It feeds the quota part of the bridge: it asks each of these two providers the user is logged in to and maps the different answers to common windows with a used percentage and reset time, cached for 60 seconds. It also spends one of Anthropic's banked rate-limit resets on request.
 
 Consumes:
 - Pi's logins: Anthropic's OAuth subscription and Mistral's API key
-- Anthropic's undocumented `GET /api/oauth/usage` and Mistral's `GET /v1/billing/budget`
+- Anthropic's undocumented OAuth usage and profile endpoints and its `reset_rate_limits` call; Mistral's `GET /v1/billing/budget`
 
 Provides:
 - One report each for Anthropic and Mistral when it has that credential; a login or endpoint that fails gives a report with an error and status instead
-- A rejection only when Pi's runtime itself does not start and so no provider can be read
+- The redeemable resets with Anthropic's report, and their redemption, answered with a known result or a `CompletionError`
+- A rejection of a read only when Pi's runtime itself does not start and so no provider can be read
 
 Invariants:
 - Failures are cached like successes, so that an endpoint answering 429 is not hammered; only an explicit refresh bypasses the cache
@@ -19,7 +20,8 @@ State:
 - The last read and its time, in memory per created reader; concurrent calls share a pending read
 
 Facts:
-- Mistral's plan windows and its pay-as-you-go API budget are independent allowances; the plan's come first because the app's requests draw on them
+- Requests to Anthropic carry Claude Code's user agent with a fixed version, since resets are offered to Claude Code only
+- Mistral's Vibe plan windows and its pay-as-you-go API budget are independent allowances; the Vibe windows come first
 - Anthropic answers without the `limits` list are still read through their fixed five-hour and seven-day fields
 - Limits with an unknown window or without a numeric percentage are dropped silently
 - The reference comment at the top is needed: it carries the helper package's types to consumers that compile this file

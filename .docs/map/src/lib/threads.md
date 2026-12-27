@@ -39,7 +39,7 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | [`workbench_prompts.py`](threads/workbench_prompts.py.md)                 | Names the kinds of workbench chat: LaTeX, Markdown, PDF, canvas and notebook. |
 | [`workspace_follow_up_store.py`](threads/workspace_follow_up_store.py.md) | What the backend still has to do for a thread's workspace, as stored, and the locks its steps run under. |
 | [`workspace_follow_ups.py`](threads/workspace_follow_ups.py.md)           | Background rounds that finish reviews and merges of thread workspaces, follow targets and park unused ones. |
-| [`workspace_reviews.py`](threads/workspace_reviews.py.md)                 | Every review of a workspace and what its agent made of the findings (contract workspace-reviews). |
+| [`workspace_reviews.py`](threads/workspace_reviews.py.md)                 | Keeps every review round of a session's workspace, the agent's answer to its findings and a short summary of them |
 
 ## Imports from
 

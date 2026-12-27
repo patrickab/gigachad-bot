@@ -1,6 +1,24 @@
 # `packages/harness-bridge/src/connectors/connectorAt.ts`
 
-Makes a connector from an address alone (contract `connectors`): asks the server there who it is and how it signs in.
+Makes a ready-to-install connector from a server address alone by asking the server how it signs in.
+
+A connector is an MCP server agents can name. Someone who has only its address gets a definition here: a name and label from the host, and the kind of sign-in the server's refusal and metadata point to.
+
+Consumes:
+- The MCP server at the address and its OAuth metadata
+- The connector check of `connector.ts`
+
+Provides:
+- A connector with sign-in none, browser or key, or `invalid_input` / `unavailable`
+
+Invariants:
+- An address holding a user name or password is refused
+
+Facts:
+- The whole question is limited to 15 s, chosen to sit above the 10 s `askServer` allows for the first answer
+- Unreadable metadata counts as none, whatever the error, except the caller's or time limit's abort
+- A refusal with no readable metadata and no announced browser sign-in is taken as a key sign-in with a Bearer header, unless it looks like a web page's refusal
+- The MCP SDK is imported at the first call to keep the package entry light
 
 ## Directory
 

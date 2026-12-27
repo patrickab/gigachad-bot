@@ -1,12 +1,4 @@
-"""A child process on a pseudo-terminal: bytes in and out, resizes, and a hangup on close.
-
-- Output nobody takes is bounded: from `_PAUSE_READING_BYTES` on the terminal is not read, so the kernel holds the program back
-- Output is handed over in large chunks: the kernel returns a fast program's in pieces of some 30 bytes, one frame each
-  floods a browser
-- The terminal is non-blocking: input it has no room for waits here, in order and unbounded, until the program reads,
-  dropped once no program holds the terminal
-- Used by `backend.routes.terminal` (shells) and `lib.host_programs.neovim_session`
-"""
+"""A child process on a pseudo-terminal: bytes in and out, resizes, and a hangup on close."""
 
 from __future__ import annotations
 
@@ -42,29 +34,21 @@ def claim_controlling_terminal() -> None:
 
 
 def is_hung_up(terminal_fd: int) -> bool:
-    """No program holds the terminal any more; output it left may still wait."""
+    """Whether no program holds the terminal any more; its output may still wait."""
     poller = select.poll()
     poller.register(terminal_fd, 0)  # a hangup is reported unasked
     return any(events & select.POLLHUP for _, events in poller.poll(0))
 
 
 def terminal_environment() -> dict[str, str]:
-    """The environment of a user's terminal program, true color on."""
+    """The user's program environment for a true-color terminal."""
     environment = {**user_program_environment(), "TERM": "xterm-256color", "COLORTERM": "truecolor"}
     environment.pop("NVIM", None)  # set when the backend itself runs inside a Neovim terminal
     return environment
 
 
 class PtyProcess:
-    """One process in its own session on a PTY.
-
-    Examples
-    --------
-    >>> shell = PtyProcess.spawn(["bash", "-l"], cwd=Path.home(), rows=40, cols=120)
-    >>> shell.write_input(b"ls\\r")
-    >>> while (output := await shell.read_output()) is not None: ...
-    >>> await shell.close()
-    """
+    """One process in its own session on a PTY; a program whose output is not read gets blocked."""
 
     def __init__(self, process: subprocess.Popen, terminal_fd: int) -> None:
         self._process = process
@@ -78,7 +62,7 @@ class PtyProcess:
 
     @classmethod
     def spawn(cls, argv: list[str], *, cwd: Path, rows: int, cols: int, env: Mapping[str, str] | None = None) -> PtyProcess:
-        """Start *argv* in *cwd* on a new PTY of *rows* x *cols*, *env* default `terminal_environment()`. Call from a running loop."""
+        """Start *argv* on a new PTY, *env* default `terminal_environment()`. Call from a running event loop."""
         terminal_fd, child_fd = os.openpty()
         set_terminal_size(terminal_fd, rows, cols)
         try:
@@ -100,7 +84,7 @@ class PtyProcess:
         return cls(process, terminal_fd)
 
     async def read_output(self) -> bytes | None:
-        """All output waiting, None once when the terminal has closed and its output is taken."""
+        """All output waiting, None once the terminal has closed and its output is taken."""
         await self._has_output_or_end.wait()
         is_closed = self._terminal_fd < 0
         is_at_end = is_closed and not self._waiting_output
@@ -118,7 +102,7 @@ class PtyProcess:
         return output
 
     def write_input(self, data: bytes) -> None:
-        """Forward keystrokes without blocking, dropped once the terminal has closed."""
+        """Send input without blocking; it waits until the program reads, and is dropped once the terminal has closed."""
         if not data or self._terminal_fd < 0:
             return
         is_already_waiting = bool(self._waiting_input)
@@ -132,7 +116,7 @@ class PtyProcess:
             set_terminal_size(self._terminal_fd, rows, cols)
 
     def is_in_foreground(self) -> bool:
-        """The process itself holds the terminal, no job it started runs in the foreground (a shell at its prompt)."""
+        """Whether no job the process started holds the terminal's foreground, as with a shell at its prompt."""
         try:
             return self._terminal_fd >= 0 and os.tcgetpgrp(self._terminal_fd) == self._process.pid
         except OSError:
@@ -146,11 +130,11 @@ class PtyProcess:
         return await asyncio.to_thread(self._process.wait)
 
     async def close(self) -> None:
-        """Hang up the terminal and the process group (an interactive shell ignores SIGTERM), kill the group when it
-        outlives the grace period. The terminal goes first: a TUI on a live terminal waits for replies nobody sends."""
+        """Hang up the terminal and end the process group, killing it after a grace period."""
+        # The terminal goes first: a TUI on a live terminal waits for replies nobody sends
         self._stop_reading()
         if self._process.poll() is None:
-            self._signal_group(signal.SIGHUP)
+            self._signal_group(signal.SIGHUP)  # an interactive shell ignores SIGTERM
             try:
                 await asyncio.to_thread(self._process.wait, _SHUTDOWN_SECONDS)
             except subprocess.TimeoutExpired:
@@ -162,7 +146,7 @@ class PtyProcess:
             os.killpg(self._process.pid, signal_number)
 
     def _read_terminal(self) -> None:
-        """Collect what the terminal has to give, about `_READ_BYTES_PER_TURN` at most so other work gets its turn."""
+        # Gathers the kernel's tiny pieces into large chunks, bounded so other work gets its turn
         enough_bytes = len(self._waiting_output) + _READ_BYTES_PER_TURN
         while len(self._waiting_output) < enough_bytes:
             try:

@@ -18,7 +18,6 @@ function fixture(path: string): string {
   return readFileSync(new URL(`./fixtures/rust/${path}`, import.meta.url), "utf8");
 }
 
-/** Every Rust file of the fixture crate, analysed against its Cargo.toml as configPathsFor names it. */
 async function analyseTree(): Promise<Map<string, FileAnalysis>> {
   const files = new Set(FIXTURE_PATHS);
   const rustPaths = FIXTURE_PATHS.filter((path) => path.endsWith(".rs"));
@@ -28,7 +27,6 @@ async function analyseTree(): Promise<Map<string, FileAnalysis>> {
   return analyseFiles(inputs, { files, configs, storeDirectory: null });
 }
 
-/** Imports as `specifier line -> resolved [names] {memberUses}`, for compact comparison. */
 function importFacts(analysis: FileAnalysis): string[] {
   return analysis.imports.map(({ specifier, line, resolved, names, memberUses }) => {
     const nameTexts = names.map(({ name, local }) => (name === local ? name : `${name} as ${local}`));
@@ -37,7 +35,6 @@ function importFacts(analysis: FileAnalysis): string[] {
   });
 }
 
-/** Definitions as `name kind exported startLine-endLine`, for compact comparison. */
 function definitionFacts(analysis: FileAnalysis): string[] {
   return analysis.definitions.map(({ name, kind, exported, startLine, endLine }) => `${name} ${kind} ${exported} ${startLine}-${endLine}`);
 }

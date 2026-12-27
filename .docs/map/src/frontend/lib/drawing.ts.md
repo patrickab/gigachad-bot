@@ -62,7 +62,7 @@ Facts:
 | [`DEFAULT_PEN_COLOR`](#interface-DEFAULT_PEN_COLOR) | constant | ×2 | ×2 | Stored colour of the default pen, displayed in the theme's text colour. | `src/frontend/lib/drawing.ts:30` |
 | [`inkOutlinePath`](#interface-inkOutlinePath) | function | ×2 | ×2 | SVG outline of a pen or highlighter stroke. | `src/frontend/lib/drawing.ts:80-82` |
 | [`penPressure`](#interface-penPressure) | function | ×2 | ×2 | Pen pressure of a pointer event, with a mid value for mice and pens that report none. | `src/frontend/lib/drawing.ts:99-101` |
-| [`pointInPolygon`](#interface-pointInPolygon) | function | ×2 | ×2 | Ray-casting point-in-polygon test, used by the lasso selection tools. | `src/frontend/lib/drawing.ts:19-27` |
+| [`pointInPolygon`](#interface-pointInPolygon) | function | ×2 | ×3 | Ray-casting point-in-polygon test, used by the lasso selection tools. | `src/frontend/lib/drawing.ts:19-27` |
 | [`STROKE_OPTIONS`](#interface-STROKE_OPTIONS) | constant | ×1 | ×1 |  | `src/frontend/lib/drawing.ts:42-47` |
 | [`strokeOutlinePath`](#interface-strokeOutlinePath) | function | ×1 | ×2 | SVG path of a freehand stroke's outline. Returns "" when the stroke is too short to outline. | `src/frontend/lib/drawing.ts:75-77` |
 
@@ -167,7 +167,7 @@ Pen pressure of a pointer event, with a mid value for mice and pens that report 
 
 <a id="interface-pointInPolygon"></a>
 
-**`pointInPolygon`** · `src/frontend/lib/drawing.ts:19-27` · function · ×2 files · ×2 uses
+**`pointInPolygon`** · `src/frontend/lib/drawing.ts:19-27` · function · ×2 files · ×3 uses
 
 ```ts
 export function pointInPolygon(x: number, y: number, poly: [number, number][]): boolean

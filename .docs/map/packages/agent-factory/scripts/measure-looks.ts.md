@@ -1,6 +1,23 @@
 # `packages/agent-factory/scripts/measure-looks.ts`
 
-Measures what a supervisor costs with the factory at a given root: builds a store of the size of a real one, runs that…
+Benchmark of what a supervising session costs with a factory of real size, or with one running task when idle.
+
+It builds a synthetic store in a temporary home and runs the notifier, or a waiting call, of a chosen factory release on it without starting agents.
+
+Consumes:
+- The modules of the factory root it measures, older releases included
+- A stand-in for the engine that speaks harness-bridge's wire (idle mode)
+
+Provides:
+- `bun scripts/measure-looks.ts [root] [seconds] [widget|no-widget|idle]`, printing looks, CPU and reads
+
+Invariants:
+- It may import only what the oldest measured release also exports
+- The environment is emptied and nothing is written unless the measured factory home lies in the temporary home
+
+Facts:
+- Task records and session files are written by hand, with the start command inline
+- An idle process carries the tasks' session ids as arguments, so that they count as running
 
 ## Directory
 

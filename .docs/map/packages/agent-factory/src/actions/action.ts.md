@@ -83,10 +83,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`action`](#interface-action) | function | ×20 | ×81 | An action; its JSON keeps the key order clients print: summary, help, params, mutates, repair. | `packages/agent-factory/src/actions/action.ts:82-96` |
+| [`action`](#interface-action) | function | ×20 | ×80 | An action; its JSON keeps the key order clients print: summary, help, params, mutates, repair. | `packages/agent-factory/src/actions/action.ts:82-96` |
 | [`namespace`](#interface-namespace) | function | ×20 | ×20 | `declared` as it is, its action names and types inferred for `ActionName` and `ActionResult`. | `packages/agent-factory/src/actions/action.ts:108-110` |
 | [`primaryOf`](#interface-primaryOf) | function | ×14 | ×31 | The primary checkout of the repository `repo` is in. | `packages/agent-factory/src/actions/action.ts:185-192` |
-| [`REPO`](#interface-REPO) | constant | ×11 | ×26 |  | `packages/agent-factory/src/actions/action.ts:148` |
+| [`REPO`](#interface-REPO) | constant | ×11 | ×25 |  | `packages/agent-factory/src/actions/action.ts:148` |
 | [`ActionContext`](#interface-ActionContext) | interface | ×3 | ×5 | `cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the… | `packages/agent-factory/src/actions/action.ts:34-40` |
 | [`AnyAction`](#interface-AnyAction) | type | ×3 | ×7 | An action as the core and the `factory` tool call it: params checked by the schema, result plain JSON. | `packages/agent-factory/src/actions/action.ts:66` |
 | [`TAG`](#interface-TAG) | constant | ×2 | ×3 |  | `packages/agent-factory/src/actions/action.ts:170` |
@@ -108,7 +108,7 @@ Facts:
 
 <a id="interface-action"></a>
 
-**`action`** · `packages/agent-factory/src/actions/action.ts:82-96` · function · ×20 files · ×81 uses
+**`action`** · `packages/agent-factory/src/actions/action.ts:82-96` · function · ×20 files · ×80 uses
 
 ```ts
 export function action<const P extends Properties, R>(declared: ActionDeclaration<P, R>): Action<StaticObject<P>, R>
@@ -138,7 +138,7 @@ The primary checkout of the repository `repo` is in.
 
 <a id="interface-REPO"></a>
 
-**`REPO`** · `packages/agent-factory/src/actions/action.ts:148` · constant · ×11 files · ×26 uses
+**`REPO`** · `packages/agent-factory/src/actions/action.ts:148` · constant · ×11 files · ×25 uses
 
 ```ts
 export const REPO

@@ -1,15 +1,9 @@
 """Runs one plugin's `server.py` in its project's Python, and checks a plugin folder from the command line.
 
-- Standard library only and runs on Python 3.9+: the project's interpreter executes this file, never the backend's packages
-- Provides the module `gigachad_plugin` to the plugin: `action`, `changed`, `project` and `data`
-- Speaks JSON lines with `lib.host_programs.plugins`: `{id, action, input}` in, `{ready}` or `{failed}` once loaded, then
-  `{id, result}` and `{id, error}` out, and `{changed}` at any time, also while loading. The plugin's own prints go to
-  stderr and its stdin is empty, so neither it nor a program it starts touches the protocol
-- Every call runs in a thread of its own pool, so a slow action never blocks another
-
-Command line (what the `gigachad-plugin` skill uses): `python plugin_runner.py <plugin folder> [--project <folder>]
-[--call <action> [<json input>]]` loads the server, compiles the page and lists the actions, or prints one action's result.
+`python plugin_runner.py <plugin folder> [--project <folder>] [--call <action> [<json input>]]`
 """
+
+# The project's interpreter runs this file: standard library only, Python 3.9+
 
 from __future__ import annotations
 
@@ -37,16 +31,16 @@ PAGE_FILE = "page.tsx"
 DATA_FOLDER = "data"
 MAX_PARALLEL_CALLS = 8
 COMPILE_TIMEOUT_SECONDS = 60
-# What the app provides to a page at run time, see src/frontend/features/plugins/hostApi.ts.
+# Must match what src/frontend/features/plugins/hostApi.ts provides
 PAGE_EXTERNALS = ("react", "react/jsx-runtime", "gigachad")
 
 
 class PageError(Exception):
-    """`page.tsx` does not compile; the message is the compiler's."""
+    """`page.tsx` does not compile."""
 
 
 def compile_page(page: Path) -> str:
-    """*page* and what it imports as one CommonJS script that requires only `PAGE_EXTERNALS`."""
+    """Bundle *page* and its imports into one CommonJS script that requires only `PAGE_EXTERNALS`."""
     bun = shutil.which("bun")
     if bun is None:
         raise PageError("bun is not on PATH, page.tsx cannot be compiled")
@@ -66,7 +60,7 @@ def compile_page(page: Path) -> str:
 
 
 def to_json(value: object) -> object:
-    """*value* as JSON values: dataclasses, paths, dates, sets and numpy values converted, NaN and infinities null."""
+    """Convert *value* to JSON values; NaN and infinities become None, unknown types their `str`."""
     if value is None or isinstance(value, (str, bool, int)):
         return value
     if isinstance(value, float):
@@ -85,8 +79,6 @@ def to_json(value: object) -> object:
 
 
 class Plugin:
-    """The loaded actions of one plugin."""
-
     def __init__(self, folder: Path, project: Path | None, on_changed: Callable[[], None]) -> None:
         self.folder = folder
         self.project = project
@@ -94,7 +86,7 @@ class Plugin:
         self._actions: dict[str, tuple[Callable[..., Any], list[str]]] = {}
 
     def load(self) -> None:
-        """Execute `server.py` with `gigachad_plugin` importable, the plugin folder and the project folder on the path."""
+        """Run `server.py`, which can import `gigachad_plugin` (`action`, `changed`, `project`, `data`)."""
         data = self.folder / DATA_FOLDER
         data.mkdir(exist_ok=True)
         module = types.ModuleType("gigachad_plugin")
@@ -132,7 +124,7 @@ class Plugin:
         ]
 
     def call(self, name: str, arguments: dict[str, Any]) -> object:
-        """The JSON result of action *name*. Raises LookupError for an unknown one, TypeError for arguments it does not take."""
+        """Run action *name*. Raises LookupError for an unknown one, TypeError for arguments it does not take."""
         if name not in self._actions:
             raise LookupError(f"No action {name!r}. Actions: {', '.join(self._actions) or 'none'}")
         function, _watch = self._actions[name]
@@ -142,17 +134,16 @@ class Plugin:
 
 
 def _error_text(error: BaseException) -> str:
-    """The error and where the plugin raised it."""
     frames = traceback.extract_tb(error.__traceback__)
     place = f" ({Path(frames[-1].filename).name}, line {frames[-1].lineno})" if frames else ""
     return f"{type(error).__name__}: {error}{place}"
 
 
 def serve(folder: Path, project: Path | None) -> None:
-    """Answer calls from stdin until it closes, which it does when the backend ends."""
+    """Answer calls as JSON lines on stdin and stdout until stdin closes, several in parallel."""
+    # The plugin's prints and the programs it starts must not touch the protocol's streams
     out = os.fdopen(os.dup(sys.stdout.fileno()), "w", encoding="utf-8")
     os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
-    # Private too: a program an action starts inherits stdin and would read the calls meant for this loop
     requests = os.fdopen(os.dup(sys.stdin.fileno()), encoding="utf-8")
     nothing = os.open(os.devnull, os.O_RDONLY)
     os.dup2(nothing, sys.stdin.fileno())
@@ -186,7 +177,7 @@ def serve(folder: Path, project: Path | None) -> None:
 
 
 def check(folder: Path, project: Path | None, call: list[str] | None) -> None:
-    """Load the plugin like the app does and print what it offers, or the result of one action."""
+    """Load the plugin and print its actions after compiling the page, or the result of the action *call*."""
     json.loads((folder / "plugin.json").read_text())
     plugin = Plugin(folder, project, lambda: None)
     if (folder / SERVER_FILE).is_file():
@@ -203,7 +194,7 @@ def check(folder: Path, project: Path | None, call: list[str] | None) -> None:
 
 
 def _leave_own_folder() -> None:
-    """Take this script's folder off the path: the backend's `jupyter.py` or `plugins.py` would shadow the project's packages."""
+    # The backend's `jupyter.py` or `plugins.py` beside this script would shadow the project's packages
     own = Path(__file__).resolve().parent
     sys.path[:] = [entry for entry in sys.path if Path(entry).resolve() != own]
 

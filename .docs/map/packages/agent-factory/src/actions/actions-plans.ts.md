@@ -59,11 +59,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PLANS`](#interface-PLANS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-plans.ts:75-245` |
+| [`PLANS`](#interface-PLANS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-plans.ts:75-244` |
 
 <a id="interface-PLANS"></a>
 
-**`PLANS`** · `packages/agent-factory/src/actions/actions-plans.ts:75-245` · constant · ×0 files · ×0 uses
+**`PLANS`** · `packages/agent-factory/src/actions/actions-plans.ts:75-244` · constant · ×0 files · ×0 uses
 
 ```ts
 export const PLANS

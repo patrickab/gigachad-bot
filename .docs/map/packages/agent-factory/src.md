@@ -48,7 +48,7 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`agent-call.ts`](src/agent-call.ts.md)           | Command that runs one factory tool call for an agent thread, in a process of its own, and prints the result. |
 | [`answer-samples.ts`](src/answer-samples.ts.md)   | Generated sample answers of the factory's published read actions, type-checked against the answer contract. |
 | [`answer-shapes.json`](src/answer-shapes.json.md) | Committed JSON shape of each versioned answer the factory publishes to clients, to notice breaking changes. |
-| [`answers.ts`](src/answers.ts.md)                 | Defines the data types of the factory's published answers: tasks, waves, plans, brainstorms, insights, releases. |
+| [`answers.ts`](src/answers.ts.md)                 | Defines the data types of the factory's published answers: tasks, waves, plans, brainstorms, insights, releases |
 | [`cli.ts`](src/cli.ts.md)                         | The `factory` command: runs any factory action from the shell and answers as text or JSON. |
 | [`core.ts`](src/core.ts.md)                       | The factory's public programming interface: the package's main export, for running factory actions from code. |
 | [`detail-text.ts`](src/detail-text.ts.md)         | `agent-factory/detail-text`: the markdown a person reads about a task's messages, a wave's orchestrator and its… |

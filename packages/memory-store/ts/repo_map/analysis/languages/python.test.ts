@@ -1,4 +1,3 @@
-/** Tests of the Python language unit through `analyseFiles`: imports and their files, name uses, re-exports, definitions. */
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { analyseFiles, type Definition, type FileAnalysis } from "../index.ts";
@@ -15,13 +14,11 @@ async function analyse(path: string, content: string, files: string[] = []): Pro
   return analyses.get(path)!;
 }
 
-/** The edges: the distinct resolved paths, sorted. */
 async function edgesOf(path: string, content: string, files: string[]): Promise<string[]> {
   const analysis = await analyse(path, content, files);
   return [...new Set(analysis.imports.flatMap((record) => record.resolved))].sort();
 }
 
-/** Per resolved file: the sorted names taken and whether a statement takes the module whole (importUses before). */
 async function usesOf(path: string, content: string, files: string[]) {
   const analysis = await analyse(path, content, files);
   const usesByPath = new Map<string, { path: string; names: string[]; wholeModule: boolean }>();
@@ -36,7 +33,6 @@ async function usesOf(path: string, content: string, files: string[]) {
   return [...usesByPath.values()].sort((a, b) => a.path.localeCompare(b.path));
 }
 
-/** A name's definition as exportDefinitionLookup answered it before: an absent name is unknown without a line. */
 function definitionIn(analysis: FileAnalysis, name: string): Pick<Definition, "kind" | "signature" | "documentation"> & { line: number | null } {
   const definition = analysis.definitions.find((candidate) => candidate.name === name);
   if (definition === undefined) return { kind: "unknown", line: null, signature: "", documentation: "" };

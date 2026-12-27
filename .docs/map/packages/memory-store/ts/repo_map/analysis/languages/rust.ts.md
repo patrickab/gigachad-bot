@@ -37,11 +37,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`rustUnit`](#interface-rustUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/rust.ts:234-252` |
+| [`rustUnit`](#interface-rustUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/rust.ts:205-223` |
 
 <a id="interface-rustUnit"></a>
 
-**`rustUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/rust.ts:234-252` · constant · ×1 files · ×1 uses
+**`rustUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/rust.ts:205-223` · constant · ×1 files · ×1 uses
 
 ```ts
 export const rustUnit: LanguageUnit

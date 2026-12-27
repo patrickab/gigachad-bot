@@ -262,7 +262,7 @@ interface = [
   "lib.assistant.image_paths", "lib.assistant.non_user_prompts", "lib.assistant.plot_image", "lib.assistant.plots",
   "lib.assistant.sandbox_files",
 ]
-internal = ["lib.assistant.legacy", "lib.assistant.legacy.deep_research", "lib.assistant.toolcalling"]
+internal = ["lib.assistant.toolcalling"]
 may_import = ["foundation", "storage", "content", "model_access"]
 uses_config = true
 

@@ -1,17 +1,4 @@
-/**
- * Resolution: extraction + path + context -> FileAnalysis. Runs on every call; reads nothing but its arguments.
- *
- * - A unit without `resolution` gives imports with no candidates, so no edges, no re-exports and no name uses
- * - An import resolves to the first candidate that is in `files`, and no candidate after it is built; when that is the
- *   importing file, the import resolves to none
- * - `memberUses` is passed on as extracted (present exactly when the unit tracks the statement's members)
- * - A config missing from `context.configs` is an absent config (the unit's resolver reads only what it gets)
- * - Re-exports and name uses come from imports resolving to exactly one file candidate; hand-on statements give no name uses
- * - With the unit's `submoduleSpecifier`, a name whose module exists in `files` (the importing file included) leaves its
- *   statement for a record of its own taking that module whole at the statement's line; a statement left without
- *   names it had gives no record
- * - Definitions: sorted by start line then name; the first definition of a name in file order decides
- */
+/** Resolves a file's extracted imports to files of the repository and builds its analysis. */
 import type { Extraction, ExtractedImport } from "./extract.ts";
 import { unitFor } from "./languages/index.ts";
 import type { LanguageUnit } from "./languages/unit.ts";
@@ -49,7 +36,7 @@ export function resolveExtraction(path: string, unit: LanguageUnit, extraction: 
   };
 }
 
-/** The statement without the names that are modules of `files`, plus one whole-module import per such name. */
+/** Splits each imported name that is itself a module of `files` into a whole-module import of its own. */
 function withSubmodulesSplit(
   extracted: ExtractedImport,
   submoduleSpecifier: (specifier: string, name: string) => string,

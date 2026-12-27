@@ -13,8 +13,8 @@ Backend routes and other modules of the app reach models through this package, s
 | Name                                                                 | Description |
 | -------------------------------------------------------------------- | --- |
 | [`__init__.py`](model_access/__init__.py.md)                         | ? |
-| [`completions.py`](model_access/completions.py.md)                   | Chat completions through genai-host's OpenAI-compatible gateway, the one path every backend model call takes. |
-| [`genai_host.py`](model_access/genai_host.py.md)                     | Server-to-server client for genai-host, the Bun service that serves the completion gateway, the engine and the tool… |
+| [`completions.py`](model_access/completions.py.md)                   | Runs the backend's model calls through genai-host's OpenAI-compatible gateway and builds their messages and images. |
+| [`genai_host.py`](model_access/genai_host.py.md)                     | The backend's HTTP client of genai-host: its address and token, its typed routes and their answer shapes. |
 | [`model_provider_store.py`](model_access/model_provider_store.py.md) | Stores a user's model providers, default helper models and the order of the model tabs. |
 | [`ollama_models.py`](model_access/ollama_models.py.md)               | Installed Ollama chat models, served to chats through Pi as the custom provider `ollama`. |
 | [`pi_models.py`](model_access/pi_models.py.md)                       | Lists the models Pi serves through genai-host and translates stored model ids to theirs. |
@@ -37,7 +37,6 @@ Backend routes and other modules of the app reach models through this package, s
 - [`src/backend/`](../backend.md)
 - [`src/backend/routes/`](../backend/routes.md)
 - [`src/lib/assistant/`](assistant.md)
-- [`src/lib/assistant/legacy/`](assistant/legacy.md)
 - [`src/lib/machine_sync/`](machine_sync.md)
 - [`src/lib/threads/`](threads.md)
 
@@ -64,14 +63,14 @@ Backend routes and other modules of the app reach models through this package, s
 | [`StoreItemDetail`](model_access/genai_host.py.md#interface-StoreItemDetail) | class | ×1 | ×3 |  | `src/lib/model_access/genai_host.py:414-418` |
 | [`StoreItemPage`](model_access/genai_host.py.md#interface-StoreItemPage) | class | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:421-424` |
 | [`THUMBNAIL_MIME`](model_access/completions.py.md#interface-THUMBNAIL_MIME) | constant | ×1 | ×1 |  | `src/lib/model_access/completions.py:201` |
-| [`UsageUnavailable`](model_access/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×2 | genai-host did not answer, or answered something unreadable, and no provider has a recent report. | `src/lib/model_access/provider_usage.py:39-40` |
+| [`UsageUnavailable`](model_access/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×2 | genai-host did not answer, or answered something unreadable, and no provider has a recent report. | `src/lib/model_access/provider_usage.py:41-42` |
 | [`downscale_img`](model_access/completions.py.md#interface-downscale_img) | function | ×1 | ×1 | Shrink an image (bytes or data URI) to *max_tokens* vision patches, aspect kept, as a JPEG data URI. | `src/lib/model_access/completions.py:179-198` |
-| [`forget_report`](model_access/provider_usage.py.md#interface-forget_report) | function | ×1 | ×2 | Drop the last good report of *provider*: it belongs to another account now. | `src/lib/model_access/provider_usage.py:163-166` |
+| [`forget_report`](model_access/provider_usage.py.md#interface-forget_report) | function | ×1 | ×2 | Drop the last good report of *provider*: it belongs to another account now. | `src/lib/model_access/provider_usage.py:184-187` |
 | [`image_thumbnail`](model_access/completions.py.md#interface-image_thumbnail) | function | ×1 | ×1 | *content* as a small WebP, None when it is no image Pillow reads or is smaller as it is. | `src/lib/model_access/completions.py:206-215` |
 | [`is_valid_document`](model_access/model_provider_store.py.md#interface-is_valid_document) | function | ×1 | ×1 | Whether the store of this version accepts *text* as its file *filename* without migrating or resetting it. | `src/lib/model_access/model_provider_store.py:159-173` |
-| [`provider_usage`](model_access/provider_usage.py.md#interface-provider_usage) | function | ×1 | ×1 | Usage per provider, the shape the route returns as is. | `src/lib/model_access/provider_usage.py:169-208` |
+| [`provider_usage`](model_access/provider_usage.py.md#interface-provider_usage) | function | ×1 | ×1 | Usage per provider, the shape the route returns as is. | `src/lib/model_access/provider_usage.py:190-229` |
 | [`providers_for_ui`](model_access/model_provider_store.py.md#interface-providers_for_ui) | function | ×1 | ×1 | The stored catalog plus the OpenAI default when `OPENAI_API_KEY` is set, and in a preview the factory's models. | `src/lib/model_access/model_provider_store.py:46-51` |
-| [`redeem_reset`](model_access/provider_usage.py.md#interface-redeem_reset) | function | ×1 | ×1 | Spend one banked reset of the Claude login Pi uses; returns Anthropic's result (`reset`, `cooldown`, ...). | `src/lib/model_access/provider_usage.py:72-92` |
+| [`redeem_reset`](model_access/provider_usage.py.md#interface-redeem_reset) | function | ×1 | ×1 | Spend one banked reset of the Claude login Pi uses; returns Anthropic's result (`reset`, `cooldown`, ...). | `src/lib/model_access/provider_usage.py:93-113` |
 | [`seed_prompts`](model_access/prompt_store.py.md#interface-seed_prompts) | function | ×1 | ×1 | Initialize editable prompts once from the shipped defaults. | `src/lib/model_access/prompt_store.py:54-70` |
 
 **`ContractModel`** · `src/lib/model_access/genai_host.py:100-103` · class · ×6 files · ×97 uses
@@ -206,7 +205,7 @@ class StoreItemPage(ContractModel)
 THUMBNAIL_MIME
 ```
 
-**`UsageUnavailable`** · `src/lib/model_access/provider_usage.py:39-40` · class · ×1 files · ×2 uses
+**`UsageUnavailable`** · `src/lib/model_access/provider_usage.py:41-42` · class · ×1 files · ×2 uses
 
 ```python
 class UsageUnavailable(RuntimeError)
@@ -222,7 +221,7 @@ def downscale_img(img: bytes | str, max_tokens: int) -> str
 
 Shrink an image (bytes or data URI) to *max_tokens* vision patches, aspect kept, as a JPEG data URI.
 
-**`forget_report`** · `src/lib/model_access/provider_usage.py:163-166` · function · ×1 files · ×2 uses
+**`forget_report`** · `src/lib/model_access/provider_usage.py:184-187` · function · ×1 files · ×2 uses
 
 ```python
 def forget_report(provider: str) -> None
@@ -246,7 +245,7 @@ def is_valid_document(filename: str, text: str) -> bool
 
 Whether the store of this version accepts *text* as its file *filename* without migrating or resetting it.
 
-**`provider_usage`** · `src/lib/model_access/provider_usage.py:169-208` · function · ×1 files · ×1 uses
+**`provider_usage`** · `src/lib/model_access/provider_usage.py:190-229` · function · ×1 files · ×1 uses
 
 ```python
 def provider_usage(refresh: bool = False) -> dict[str, Any]
@@ -267,7 +266,7 @@ def providers_for_ui(providers: dict[str, dict[str, Any]]) -> dict[str, dict[str
 
 The stored catalog plus the OpenAI default when `OPENAI_API_KEY` is set, and in a preview the factory's models.
 
-**`redeem_reset`** · `src/lib/model_access/provider_usage.py:72-92` · function · ×1 files · ×1 uses
+**`redeem_reset`** · `src/lib/model_access/provider_usage.py:93-113` · function · ×1 files · ×1 uses
 
 ```python
 def redeem_reset(grant_id: str, request_id: str) -> str

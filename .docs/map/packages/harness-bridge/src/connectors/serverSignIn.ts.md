@@ -1,6 +1,17 @@
 # `packages/harness-bridge/src/connectors/serverSignIn.ts`
 
-Asks an MCP server who it is and whether it needs a login. Internal.
+Asks a remote MCP server who it is and whether a client without a login is refused.
+
+Consumes:
+- The streamable HTTP server at the given address
+
+Provides:
+- The 401 refusal when the server wants a login, else none; `unavailable` when no MCP server answers in time
+
+Facts:
+- The question is limited to 10 s; closing the client on abort ends requests that take no signal
+- Errors name the host alone, since an address can hold a secret
+- The MCP SDK is imported at the first question because loading it is slow
 
 ## Directory
 

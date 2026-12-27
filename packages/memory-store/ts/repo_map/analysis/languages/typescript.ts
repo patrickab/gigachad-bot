@@ -1,26 +1,14 @@
 /**
- * The units typescript (.ts .mts .cts), tsx (.tsx), javascript (.js .mjs .cjs) and jsx (.jsx): one set of queries,
- * written per grammar dialect, since the javascript grammar lacks the TypeScript-only node types.
+ * The language units for TypeScript, TSX, JavaScript and JSX.
  *
- * - Exported: a declaration of an export statement, or a top-level declaration named by a local export list
- * - Kinds: functions (async, generator, declare) -> "function"; classes (abstract, declare) -> "class";
- *   `const`/`let`/`var` declarators -> "constant"; interfaces -> "interface"; type aliases, enums -> "type"; namespaces, modules and
- *   `import x =` aliases -> "unknown"; `export default function|class` -> name "default" of that kind, any other
- *   default -> "unknown"; `export { a } from`, `export * as ns from` -> "re-export"
- * - Import forms: default, named (aliases, inline `type`), namespace, side effect, `import x = require()`,
- *   `export ... from`, `export * from`, dynamic `import("x")` and `require("x")` with a string literal
- * - Two valid TypeScript forms the grammar cannot read are parsed as stand-ins of the same length (`parseableText`)
- * - Resolution: relative specifiers, else the `compilerOptions.paths` of the nearest tsconfig.json (before a
- *   jsconfig.json of the same directory); a config that is missing or does not parse gives no alias
- * - A specifier ending in `.`, `..` or `/` names a directory, so only its index file, never a file of the directory's name
- * - Documentation: a JSDoc block (`/**`) directly above, else the run of `//` lines directly above
+ * - Imports resolve by relative path, else by the `paths` of the nearest tsconfig.json or jsconfig.json
+ * - A specifier ending in `.`, `..` or `/` names a directory, so only its index file
  */
 import { posix } from "node:path";
 import { commentDocumentation } from "./comments.ts";
 import type { ImportResolution, LanguageUnit, UnitQueries } from "./unit.ts";
 
 const SCRIPT_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".d.ts", ".js", ".jsx", ".mjs", ".cjs"];
-/** A JavaScript extension and the TypeScript extensions its source may have. */
 const TYPESCRIPT_COUNTERPARTS: Record<string, string[]> = {
   ".js": [".ts", ".tsx"],
   ".jsx": [".tsx"],
@@ -34,31 +22,28 @@ type Dialect = "typescript" | "javascript";
 
 const STRING = `(string (string_fragment) @import.source)`;
 
-/** A name in an import or export list; the javascript grammar gives `default` there as an unnamed token. */
+// The javascript grammar gives `default` in an import or export list as an unnamed token
 const LISTED_NAME = `[(_) "default"]`;
 
-/** `<typeof import(`: `import` as the first type argument of a call. */
+/** `<typeof import(` */
 const IMPORT_AS_FIRST_TYPE_ARGUMENT = /(<\s*typeof\s+)import(?=\s*\()/g;
-/** `export type * from`. */
+/** `export type * from` */
 const TYPE_ONLY_STAR_EXPORT = /(\bexport\s+)type(?=\s*\*\s*from\b)/g;
-/** An identifier as long as `import`; its node still gives the text `import`, by which the imports query finds it. */
+// As long as `import`; the node still gives the text `import`, by which the imports query finds it
 const IMPORT_STAND_IN = "_mport";
 const BLANKED_TYPE = " ".repeat("type".length);
 
 /**
- * `content` with the two valid forms tree-sitter-typescript 0.23.2 cannot read replaced by equally long ones it can.
+ * `content` with two forms tree-sitter-typescript 0.23.2 cannot read replaced by equally long ones it can.
  *
  * - Remove it, and the `import` identifier in the imports query, once a release holds the fixes of these pull requests of
  *   https://github.com/tree-sitter/tree-sitter-typescript: 383, 385 or 375 (`typeof import`), 358 or 360 (`export type *`)
- * - Not covered: an import type without `typeof` as first type argument (`f<import("x").B>()`, read by 383) leaves the file with `errors`
- * - A match in a string, template, comment or regular expression changes no token and gives no import: only the parser
- *   sees the replacement
+ * - Not covered: `f<import("x").B>()` still parses with errors
  */
 function parseableText(content: string): string {
   return content.replace(IMPORT_AS_FIRST_TYPE_ARGUMENT, `$1${IMPORT_STAND_IN}`).replace(TYPE_ONLY_STAR_EXPORT, `$1${BLANKED_TYPE}`);
 }
 
-/** Declarations by kind: each a node pattern capturing @definition.name and @definition.body. */
 function declarations(dialect: Dialect): [kind: string, pattern: string][] {
   const className = dialect === "typescript" ? "type_identifier" : "identifier";
   const shared: [string, string][] = [
@@ -174,7 +159,6 @@ function queriesOf(dialect: Dialect): UnitQueries {
   };
 }
 
-/** The nearest config file of `importingPath`: a tsconfig.json before a jsconfig.json of the same directory. */
 function configPaths(importingPath: string, files: ReadonlySet<string>): string[] {
   for (let directory = posix.dirname(importingPath); ; directory = posix.dirname(directory)) {
     for (const name of CONFIG_FILE_NAMES) {
@@ -190,7 +174,6 @@ interface PathAlias {
   targets: string[];
 }
 
-/** The path aliases of a config, targets made repository-relative; [] when it does not parse or has none. */
 function parseAliases(configPath: string, configContent: string): PathAlias[] {
   let config: unknown;
   try {
@@ -234,13 +217,12 @@ function aliasTargets(specifier: string, aliases: readonly PathAlias[]): string[
   return bestTargets;
 }
 
-/** The path a relative specifier names; it ends in `/` when the specifier can only name a directory. */
+/** Ends in `/` when the specifier can only name a directory. */
 function relativeTarget(importingPath: string, specifier: string): string {
   const endsInDotSegment = /(^|\/)\.\.?$/.test(specifier);
   return posix.join(posix.dirname(importingPath), endsInDotSegment ? `${specifier}/` : specifier);
 }
 
-/** The files a path may name: a file before the index file of a directory; only the latter for the root and a path ending in `/`. */
 function* scriptPathCandidates(path: string): Generator<string> {
   const normalized = posix.normalize(path).replace(/\/$/, "");
   const isOutsideRepository = normalized === ".." || normalized.startsWith("../") || path.startsWith("/");
@@ -252,7 +234,6 @@ function* scriptPathCandidates(path: string): Generator<string> {
   for (const added of SCRIPT_EXTENSIONS) yield indexPath + added;
 }
 
-/** The path itself, with an added extension, its TypeScript counterpart. */
 function* filePathCandidates(normalized: string): Generator<string> {
   yield normalized;
   for (const added of SCRIPT_EXTENSIONS) yield normalized + added;

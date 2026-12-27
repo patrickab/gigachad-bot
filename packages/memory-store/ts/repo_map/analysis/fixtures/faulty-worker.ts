@@ -1,7 +1,7 @@
 /**
- * Test-only parse worker entry (ts/analysis/pool.test.ts): extracts like ../worker.ts, except for a path naming a
- * fault, which makes the extraction throw, the worker die, or a grammar be unavailable, and for a path under `unparsed/`,
- * answered without a parse, as a worker spends most of its CPU on compiling grammars.
+ * Test-only parse worker that fails on purpose for paths naming a fault.
+ *
+ * Paths under `unparsed/` are answered without a parse, which spares compiling grammars.
  */
 import { RepoMapError } from "../../types.ts";
 import { extract } from "../extract.ts";

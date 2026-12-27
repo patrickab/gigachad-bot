@@ -7,11 +7,13 @@ Consumes:
 - The completion bridge
 
 Provides:
-- One answer to one request, without tools or conversation, given up after 30 seconds
+- One plain-text answer to one request, without system prompt, tools or conversation, given up after 30 seconds; no text is an error
+- `POST /cheap/answers {request}` -> `{text}`, the backend's route to the same question
 
 Facts:
 - A pinned preview model wins over both files
 - It reads the factory's settings files itself, not through factory code
+- The request carries no output schema, reasoning effort or token limit: callers parse the text themselves
 
 ## Directory
 

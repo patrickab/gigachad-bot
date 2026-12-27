@@ -1,6 +1,17 @@
 # `src/lib/model_access/genai_host.py`
 
-Server-to-server client for genai-host, the Bun service that serves the completion gateway, the engine and the tool…
+The backend's HTTP client of genai-host: its address and token, its typed routes and their answer shapes.
+
+Consumes:
+- genai-host's HTTP routes and the token file it writes on first start
+
+Provides:
+- One authenticated request function other modules reuse, the gateway URL and tokens, and a typed call per genai-host route
+- Answers validated against hand-written pydantic models; a changed shape fails with the field's name
+- `ask_cheap_model`: one plain-text answer of the cheap model
+
+Facts:
+- The answer models are written by hand to mirror genai-host's camelCase JSON; nothing generates them from the TypeScript types
 
 ## Directory
 
@@ -25,7 +36,6 @@ Server-to-server client for genai-host, the Bun service that serves the completi
 - [`src/backend/routes/tool_server.py`](../../backend/routes/tool_server.py.md)
 - [`src/backend/thread_feed.py`](../../backend/thread_feed.py.md)
 - [`src/lib/assistant/chat_tools.py`](../assistant/chat_tools.py.md)
-- [`src/lib/assistant/legacy/deep_research.py`](../assistant/legacy/deep_research.py.md)
 - [`src/lib/machine_sync/claude_accounts.py`](../machine_sync/claude_accounts.py.md)
 - [`src/lib/machine_sync/login_sync.py`](../machine_sync/login_sync.py.md)
 - [`src/lib/model_access/completions.py`](completions.py.md)

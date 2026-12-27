@@ -1,6 +1,13 @@
 # `packages/agent-factory/src/agents/explainers.ts`
 
-The explainer of each repository (contract finding-explainer): the detached job that runs its queue…
+Starts and reports the background job that lets explainer agents work through a repository's reported findings.
+
+Consumes:
+- The explainer queue, the findings log of the repository and the scout runner, which runs each agent as a scout of type explainer
+
+Provides:
+- The explainer's state and clean-up requests per repository
+- The agent's answer to a run: the scout's report text, or an error when it ended without one
 
 ## Directory
 

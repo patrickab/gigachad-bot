@@ -1,6 +1,16 @@
 # `packages/memory-store/ts/exploration/explainer.ts`
 
-The log's side of the explainer, a read-only agent that checks findings in the code, rates them and explains them to a…
+Words the request to the explainer agent, reads its answer and decides what that does to the findings.
+
+Consumes:
+- The finding records and their value readers
+
+Provides:
+- The explainer's answer is the last fenced `json` block of its text, checked field by field; anything else throws `invalid`
+- Which findings wait for an explanation; after two failures a finding is no longer waiting
+
+Facts:
+- One fault in the JSON block loses every outcome of the run
 
 ## Directory
 

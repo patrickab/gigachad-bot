@@ -19,12 +19,11 @@ describe("models", () => {
 });
 
 describe("settings", () => {
-  test("settings.get answers the settings committed on the default branch and where they come from; settings.set is refused", async () => {
+  test("settings.get answers the settings committed on the default branch and where they come from", async () => {
     const repo = makeRepo();
     commitSettings(repo, { maxRounds: 3 });
     const answer = await callAction("settings.get", { repo });
     expect(answer).toMatchObject({ stored: { maxRounds: 3 }, resolved: { maxRounds: 3, models: expect.any(Object), roles: expect.any(Object) }, defaults: { maxRounds: expect.any(Number) } });
     expect(answer.source).toEqual({ path: "factory.yaml", branch: "main", commit: git(repo, "rev-parse", "main") });
-    await expectError(callAction("settings.set", { repo, settings: { maxRounds: 4 } }), "refused");
   });
 });

@@ -1,47 +1,4 @@
-"""Neovim in a PTY, editing private copies of documents.
-
-- The browser renders the PTY through xterm.js, the backend only relays bytes
-- A document is known by its *path* (the app path, absolute for files). The first one opens with the session,
-  `open_file` adds more: each has its own private copy (a directory of its own, so equal basenames never collide)
-  and its own buffer, kept loaded when another is shown. Switching never saves
-- `:w` never writes a copy: a buffer-local `BufWriteCmd` sends the text over msgpack-RPC to the caller's
-  `save(path, text, base)`, which persists it and returns what was stored. `base` is the stored text `text` was made from
-  (the one it was merged with), so the caller can merge or refuse what changes during the save
-- `base` is the text Neovim and the stored file last agreed on, per document (open, save, `set_text`). Edits made
-  elsewhere merge into unsaved ones (`lib.foundation.text_merge.merge_theirs`, a line both changed takes the other side's text)
-- A `TextYankPost` autocmd notifies the caller's `on_yank` with the yanked or deleted text
-- With an `on_selection` callback, visual-mode `<leader>a` reports the selected lines and their document
-- With an `on_forward_search` callback, normal-mode `<leader>v` in a `.tex` document reports the document and its cursor line
-- `on_switched` hears of a document Neovim itself put on screen (`:bnext`, `:b`), not of one `open_file` showed
-- `set_text` takes edits made to the file elsewhere without moving the cursor: an unmodified buffer shows them,
-  a modified one merges them and stays modified. It works on hidden buffers too
-- `on_unsaved` hears the text of a Markdown document (`.md`) while it has unsaved edits, and None once it agrees with the file again
-- `take_edit` puts an edit made from a text with unsaved edits into the buffer, which stays modified: nothing is stored
-- `:w` of a document with a `disk_path` whose text left `base` saves the buffer merged with the disk text, and fails
-  without writing when that text is not UTF-8 or the merge fails. `set_text` waits for a running `:w` of its document
-- `rename` moves a document to the file's new path: the buffer is renamed keeping text, cursor and unsaved state,
-  and `:w` merges with the new `disk_path`
-- `insert_lines` puts lines below the cursor of the shown document
-- `insert_frame` puts a beamer frame after the frame around the cursor, `insert_image` an image path into the cursor line's
-  placeholder, else a reference below it. `lib.host_files.tex_source` works the edit out from the buffer's lines and Neovim applies it
-  unless keystrokes changed the buffer meanwhile, then it is worked out once more before failing
-- `show_error` shows a message in Neovim as an error
-- With a `read_clipboard` callback, `+` and `*` are the clipboard it reads (the browser's, not the machine's Neovim runs on)
-  and replace the provider of the user's config: a paste asks `read_clipboard(path)` with the path of the shown document,
-  which answers the text to paste (linewise when it ends with a newline) or raises `ClipboardError`. Neovim shows its
-  message and pastes its last copy instead, and so after 15 s without an answer ("Clipboard did not answer"). A copy
-  stays in Neovim's registers, the yank reaches the caller through `on_yank`. Only reads in normal and visual mode ask,
-  others (a plugin reading `+` while you type) get the last copy. Reads run beside the other requests, so a
-  paste waiting for the browser never holds up `set_text`, `:w` or the others
-- `set_background` sets 'background' to the browser theme's, so the colorscheme picks its light or dark palette
-- A notebook's percent text (`spawn` with *notebook*) is a document whose buffer has a virtual name beside the notebook
-  (`<notebook>.ipynb.py`), so an LSP finds the project and `.venv` from the notebook's directory. Nothing is read from or
-  written to that name (`:e!` reloads `base`, no swap or undo file). `<C-CR>` saves it like `:w` and then the caller's
-  `on_run_cell` hears the cursor line, `<S-CR>` also moves the cursor to the next cell
-- Every session turns `more` off and lets messages time out (`messagesopt`) once the user's config ran: Neovim answers no RPC
-  request while it waits at a hit-enter prompt
-- Closing a session discards unsaved edits
-"""
+"""Neovim sessions in a terminal that edit private copies of documents and hand every save back to the caller."""
 
 from __future__ import annotations
 
@@ -71,8 +28,7 @@ RunCell = Callable[[str, int], None]
 ForwardSearch = Callable[[str, int], None]
 UnsavedText = Callable[[str, str | None], None]
 
-# Keys that send a notification from the documents whose path ends in `suffix` (all without one), installed when the
-# notification has a callback. A visual-mode keymap sends the selected lines, any other the document's path and cursor line.
+# A keymap with a `suffix` applies only to documents whose path ends in it
 _KEYMAPS = (
     {"mode": "x", "lhs": "<leader>a", "event": "selection"},
     {"mode": "n", "lhs": "<leader>v", "event": "forward_search", "suffix": ".tex"},
@@ -80,33 +36,30 @@ _KEYMAPS = (
 
 _STARTUP_SECONDS = 15
 _RPC_SECONDS = 10
-# `set_text` retries while keystrokes change the buffer between reading and merging it.
+# Keystrokes arriving between reading a buffer and changing it make an attempt fail
 _SET_TEXT_ATTEMPTS = 5
-# An insert at the cursor works out its edit once more when keystrokes changed the buffer meanwhile, then fails.
 _INSERT_ATTEMPTS = 2
-# How long a paste waits for the browser, which may be asking the user for permission first.
+# The browser may be asking the user for permission first
 _CLIPBOARD_SECONDS = 15
 
 
 def is_neovim_installed() -> bool:
-    """`nvim` on PATH and a config (under `XDG_CONFIG_HOME`) to load."""
+    """Whether `nvim` is on PATH and the user has a config for it."""
     config_dir = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "nvim"
     return shutil.which("nvim") is not None and config_dir.is_dir()
 
 
 def _document_name(filename: str) -> str:
-    """Basename for the private copy; keeps the extension so filetype detection works."""
     name = Path(filename).name
     return name if name not in {"", ".", ".."} else "document.md"
 
 
 def _buffer_lines(text: str) -> list[str]:
-    """The lines Neovim makes of *text*: a final newline ends the last line instead of starting an empty one."""
+    """Split *text* as Neovim does: a final newline starts no empty line."""
     return text.removesuffix("\n").split("\n")
 
 
 def _private_copy(directory: Path, filename: str, content: str) -> Path:
-    """Write *content* to a new *directory* under the basename of *filename*."""
     directory.mkdir()
     document = directory / _document_name(filename)
     document.write_text(content, encoding="utf-8", newline="")
@@ -114,7 +67,6 @@ def _private_copy(directory: Path, filename: str, content: str) -> Path:
 
 
 def _read_for_opening(file: Path) -> str:
-    """The UTF-8 text of *file*, a `RuntimeError` saying why not otherwise."""
     try:
         return file.read_text(encoding="utf-8")
     except UnicodeDecodeError as exc:
@@ -128,7 +80,7 @@ class ClipboardError(RuntimeError):
 
 
 async def _read_clipboard(read: ReadClipboard, path: str) -> dict[str, str]:
-    """The answer to Neovim's `paste` request: `{"text"}` to paste, or `{"error"}` to show before it pastes its last copy."""
+    """Answer Neovim's `paste` request with `{"text"}` or `{"error"}`."""
     try:
         return {"text": await asyncio.wait_for(read(path), _CLIPBOARD_SECONDS)}
     except TimeoutError:
@@ -139,13 +91,13 @@ async def _read_clipboard(read: ReadClipboard, path: str) -> dict[str, str]:
 
 @dataclass(frozen=True)
 class _PrivateCopy:
-    """A document's own file in the session directory, `:w` merges with later changes of the file at `disk_path`."""
+    """A document's own file in the session directory; `disk_path` is the real file it was copied from."""
 
     name: Path
     disk_path: Path | None
 
     def disk_text(self) -> str | None:
-        """Current text at `disk_path`, None without one or once it was deleted. Raises when it cannot be read."""
+        """Current text at `disk_path`, None without one or once it was deleted."""
         if self.disk_path is None:
             return None
         try:
@@ -158,7 +110,6 @@ class _PrivateCopy:
             raise RuntimeError(f"cannot read {self.disk_path.name} on disk to merge with it, nothing written: {exc}") from exc
 
     def renamed(self, path: str, disk_path: Path | None) -> _PrivateCopy:
-        """The copy of the file renamed to *path*, named like it so filetype detection follows."""
         return _PrivateCopy(self.name.with_name(_document_name(path)), disk_path)
 
     def discard(self) -> None:
@@ -167,7 +118,7 @@ class _PrivateCopy:
 
 @dataclass(frozen=True)
 class _NotebookText:
-    """The virtual name of a notebook's text beside the notebook, never read from, written to or deleted."""
+    """The virtual file name of a notebook's text: nothing is read from, written to or deleted there."""
 
     name: Path
 
@@ -175,52 +126,41 @@ class _NotebookText:
         return None
 
     def renamed(self, path: str, name: Path | None) -> _NotebookText:
-        """The text under the virtual name *name* of the renamed notebook, refused without one."""
         if name is None:
             raise RuntimeError(f"{_document_name(path)} is no notebook text")
-        # ponytail: a file already at the new virtual name makes Neovim refuse a plain `:w` (E13), `:w!` still saves
         return _NotebookText(name)
 
     def discard(self) -> None:
-        """Nothing to delete, the name is not ours."""
+        pass
 
 
 @dataclass
 class _Document:
-    """A document of the session: its buffer's backing and what Neovim and the stored file last agreed on."""
+    """An open document; `base` is the text Neovim and the stored file last agreed on."""
 
     path: str
     backing: _PrivateCopy | _NotebookText
     base: str
     saves: int = 0
-    # Held by `set_text` and by `:w` until `save` answered, so neither runs in the middle of the other
+    # Keeps a save and a change from elsewhere from interleaving
     sync: asyncio.Lock = field(default_factory=asyncio.Lock)
 
 
 class NeovimSession:
-    """One `nvim` process in a PTY, editing temporary copies of documents.
-
-    Examples
-    --------
-    >>> session = NeovimSession.spawn("notes.md", "# Notes\\n", rows=40, cols=120)
-    >>> await session.connect(save, on_yank)  # `:w` calls `save(path, text, base)`, yanks call `on_yank(text)`
-    >>> await session.open_file("/notes/ideas.md", Path("/notes/ideas.md"))  # a second document, shown now
-    >>> while (output := await session.read_output()) is not None: ...
-    >>> await session.close()
-    """
+    """One `nvim` process editing temporary copies of documents, each identified by its app path."""
 
     def __init__(self, terminal: PtyProcess, workdir: Path, first: _Document, *, baseline: Path | None = None) -> None:
         self._documents = {first.path: first}
         self._copies = 1
-        # Serializes `open_file`, which looks a document up and then adds it
+        # Two opens of one document must not both add it
         self._opening = asyncio.Lock()
         self._baseline = baseline
         self._terminal = terminal
         self._workdir = workdir
         self._rpc: NeovimRpc | None = None
-        # 'background' the browser asked for, applied once setup finished, so the user's config cannot override it
+        # Applied after setup, so the user's config cannot override it
         self._background: str | None = None
-        # Set once the save hook is installed, requests that change documents wait for it
+        # Set once the save hook is installed
         self._ready = asyncio.Event()
         self._loop = asyncio.get_running_loop()
 
@@ -240,9 +180,12 @@ class NeovimSession:
     ) -> NeovimSession:
         """Start `nvim` in *cwd* on a private copy of *content*, diffed against a read-only *base_content* when given.
 
-        *path* names the document in `save` and the other calls, default *filename*. `:w` merges later changes of *disk_path*.
-        With *notebook*, the virtual name of a notebook's percent text, the buffer takes that name instead of a private copy and
-        `<S-CR>`/`<C-CR>` run cells, *disk_path* is unused. Call from a running event loop.
+        Call from a running event loop.
+
+        - *path* identifies the document in later calls, default *filename*
+        - `:w` merges later changes of the file at *disk_path*
+        - *notebook*, the virtual name of a notebook's text, names the buffer instead of a private copy and makes
+          `<S-CR>`/`<C-CR>` run cells
         """
         workdir = Path(tempfile.mkdtemp(prefix="gigachad-nvim-"))
         if notebook is None:
@@ -250,7 +193,7 @@ class NeovimSession:
             start = backing.name
         else:
             backing = _NotebookText(notebook)
-            # Started on a file like any session, a user config would restore a session or show a start screen without one
+            # Without a file, a user config would restore a session or show a start screen
             start = workdir / "start"
             start.touch()
         first = _Document(path or filename, backing, content)
@@ -284,28 +227,17 @@ class NeovimSession:
         on_forward_search: ForwardSearch | None = None,
         on_unsaved: UnsavedText | None = None,
     ) -> None:
-        """Route `:w` of every document buffer to *save* (its return value replaces the buffer if it differs) and yanks to *on_yank*.
+        """Finish starting Neovim and route its events to the callbacks.
 
-        `:w` sends the buffer merged with the disk text when the file at the document's `disk_path` changed since its `base`
-        (or with the text of a `set_text` that ran while the save waited), and holds off that document's `set_text` until
-        *save* returned.
-
-        Giving *on_selection* also installs the visual-mode `<leader>a` mapping, it receives `{"path", "start_line", "end_line",
-        "text"}`. *on_switched* receives the path of the document that Neovim itself put on screen, not of one `open_file` showed.
-
-        Giving *read_clipboard* makes it the clipboard of `+` and `*`: a paste calls it with the path of the shown document and
-        pastes the text it returns (linewise when it ends with a newline). When it raises a `ClipboardError`, or gives no answer
-        within 15 s ("Clipboard did not answer"), Neovim shows the message and pastes its last copy instead.
-        It runs beside every other request, Neovim answers those while it waits.
-
-        *on_run_cell* receives the path and cursor line (1-based) of `<S-CR>` or `<C-CR>` in a notebook's text, after the save it
-        made. *on_leave* hears `<Esc>` in normal mode, after the user's own normal-mode `<Esc>` mapping ran.
-
-        Giving *on_forward_search* also installs the normal-mode `<leader>v` mapping in `.tex` documents (a rename adds or
-        removes it), it receives the document's path and cursor line (1-based).
-
-        *on_unsaved* receives the path and text of a Markdown document while it has unsaved edits, at most every 100 ms, and
-        None for the text once the buffer agrees with the stored file again or is gone.
+        - *save*`(path, text, base)` serves `:w`: it stores *text*, made from *base*, and returns what was stored
+        - *on_yank* gets yanked and deleted text
+        - *on_selection* enables visual-mode `<leader>a`, it gets `{"path", "start_line", "end_line", "text"}`
+        - *on_switched* gets the path of a document Neovim itself showed (`:b`), not one `open_file` showed
+        - *read_clipboard*`(path)` answers pastes from `+` and `*`; on `ClipboardError` or no answer Neovim pastes its last copy
+        - *on_run_cell* gets the path and 1-based cursor line of a cell run, after its save
+        - *on_leave* hears `<Esc>` in normal mode
+        - *on_forward_search* enables normal-mode `<leader>v` in `.tex` documents, it gets the path and 1-based cursor line
+        - *on_unsaved* gets the path and text of a Markdown document with unsaved edits, and None once there are none
         """
 
         notifications: dict[str, Callable[..., None]] = {
@@ -366,11 +298,10 @@ class NeovimSession:
             await self._apply_background()
 
     async def open_file(self, path: str, disk_path: Path | None, line: int | None = None, column: int = 0) -> None:
-        """Show the document *path*, first loading *disk_path* into a new private copy when it is not open yet.
+        """Show the document *path*, loading it from *disk_path* when it is not open yet.
 
-        With *line* the cursor then goes to that 1-based line and 0-based byte *column* (both clamped), centred. The document
-        shown before stays loaded with its unsaved edits, nothing is saved. Raises `RuntimeError` when there is no readable
-        *disk_path* or it is not UTF-8 text.
+        With *line* (1-based) the cursor goes there and to byte *column* (0-based). Nothing is saved. Raises `RuntimeError`
+        when *disk_path* is missing, unreadable or not UTF-8 text.
         """
         async with self._opening:
             if not (path in self._documents and await self._lua("return _G.gigachad_show(...)", path)):
@@ -387,13 +318,9 @@ class NeovimSession:
                 await self._lua("return _G.gigachad_goto_line(...)", line, column)
 
     async def set_text(self, content: str, path: str) -> None:
-        """Show *content* (now on disk) in the buffer of *path*, keeping cursor and view.
+        """Show *content*, changed elsewhere, in the buffer of *path*, merged into any unsaved edits.
 
-        A modified buffer gets it merged into its unsaved edits, and is unmodified when that leaves none.
-
-        Does nothing when that document is not open. Waits for a running `:w` of it. When one stored the buffer meanwhile,
-        *content* and the stored text both grew from the old `base`: the buffer takes their merge, stays modified when
-        that differs from the stored text, and `base` stays the stored text.
+        A line both changed takes *content*'s. Does nothing when the document is not open.
         """
         document = self._documents.get(path)
         if document is None:
@@ -407,6 +334,7 @@ class NeovimSession:
                     text = await asyncio.to_thread(merge_theirs, document.base, state["text"], content) if merge else content
                     dirty, agreed = not is_same_text(text, content) if merge else None, content
                 else:
+                    # A save ran meanwhile: its stored text and *content* both grew from the old `base`
                     text = await asyncio.to_thread(merge_theirs, base, state["text"], content)
                     dirty, agreed = not is_same_text(text, document.base), document.base
                 if await self._lua("return _G.gigachad_set_text(...)", document.path, text, state["tick"], dirty):
@@ -415,9 +343,9 @@ class NeovimSession:
         raise RuntimeError("Neovim buffer kept changing, the changed file was not applied")
 
     async def take_edit(self, content: str, base: str, path: str) -> None:
-        """Merge the edit from *base* to *content* into the buffer of *path*, as unsaved. A line both changed takes the edit's.
+        """Merge the edit from *base* to *content* into the buffer of *path* without saving it.
 
-        An edit that takes the unsaved ones back leaves nothing unsaved.
+        A line both changed takes the edit's.
         """
         document = self._documents.get(path)
         if document is None:
@@ -432,7 +360,7 @@ class NeovimSession:
         raise RuntimeError("Neovim buffer kept changing, the edit was not applied")
 
     async def write(self, path: str) -> str | None:
-        """Save the document *path* like `:w` when it has unsaved edits. Answers why it could not, None once it is stored."""
+        """Save the unsaved edits of document *path*; return why it failed, else None."""
         document = self._documents.get(path)
         if document is None:
             return None
@@ -442,15 +370,14 @@ class NeovimSession:
         return None if failure is None else str(failure)
 
     def is_notebook_text(self, path: str) -> bool:
-        """Whether the open document *path* is a notebook's text, whose `rename` takes a virtual name instead of a disk file."""
         document = self._documents.get(path)
         return document is not None and isinstance(document.backing, _NotebookText)
 
     async def rename(self, old_path: str, path: str, target: Path | None) -> None:
-        """Continue the document *old_path* on the renamed file *path*, the buffer keeps its text and modified flag.
+        """Continue the document *old_path* as the renamed file *path*, keeping text, cursor and unsaved edits.
 
-        *target* is the file `:w` merges with, or a notebook text's new virtual name (refused when None). Does nothing when
-        *old_path* is not open. Waits for a running `:w` of it.
+        *target* is the renamed file on disk, or the new virtual name of a notebook's text. Does nothing when *old_path* is
+        not open.
         """
         document = self._documents.get(old_path)
         if document is None:
@@ -468,12 +395,11 @@ class NeovimSession:
             self._documents[path] = document
 
     async def insert_lines(self, text: str) -> None:
-        """Insert *text* as lines below the cursor of the shown document, the cursor lands on the first inserted line."""
+        """Insert *text* as lines below the cursor of the shown document and move to the first."""
         await self._lua("return _G.gigachad_insert_lines(...)", text)
 
     async def insert_frame(self, text: str) -> None:
-        """Insert the beamer frame *text* where `frame_insertion` places it for the shown document's cursor, which lands on
-        its begin line."""
+        """Insert the beamer frame *text* after the frame around the cursor and move there."""
         for _ in range(_INSERT_ATTEMPTS):
             state = await self._lua("return _G.gigachad_cursor_state()")
             frame = frame_insertion(state["lines"], state["row"], _buffer_lines(text))
@@ -484,7 +410,7 @@ class NeovimSession:
         raise RuntimeError("Neovim buffer kept changing, the slide was not inserted")
 
     async def insert_image(self, path: str, reference: str) -> None:
-        """Put the image *path* in the cursor line's first `example-image` placeholder, else insert *reference* below the cursor."""
+        """Put *path* in the cursor line's first `example-image` placeholder, else insert *reference* below the cursor."""
         for _ in range(_INSERT_ATTEMPTS):
             state = await self._lua("return _G.gigachad_cursor_state()")
             row, buffer, tick = state["row"], state["buffer"], state["tick"]
@@ -498,27 +424,24 @@ class NeovimSession:
         raise RuntimeError("Neovim buffer kept changing, the image was not inserted")
 
     async def show_passage(self, path: str, passage: tuple[tuple[int, int], tuple[int, int]] | None) -> None:
-        """Show the text of document *path* between two places like a visual selection, None ends it.
+        """Highlight *passage* of document *path* without moving the user's cursor, None clears it.
 
-        A place is a 0-based row and a 0-based byte column.
-        A passage out of sight is only peeked at: the next key acts where the user left the cursor.
+        Both ends are (row, byte column), 0-based.
         """
         first, last = passage or (None, None)
         await self._lua("return _G.gigachad_show_passage(...)", path, first and list(first), last and list(last))
 
     async def show_error(self, text: str) -> None:
-        """Show *text* in Neovim's message area as an error."""
         await self._lua("return _G.gigachad_show_error(...)", text)
 
     async def _base(self, path: str) -> str:
-        """Answer the `base` request: the text Neovim and the stored file last agreed on for document *path*."""
         document = self._documents.get(path)
         if document is None:
             raise RuntimeError(f"{_document_name(path)} is not open")
         return document.base
 
     async def _save(self, save: SaveDocument, path: str, text: str) -> dict[str, str | bool]:
-        """Store *text* of document *path* merged with the edits made elsewhere since its `base`, `merged` tells if they changed it."""
+        """Store *text* merged with the edits made elsewhere; `merged` tells whether those changed it."""
         document = self._documents.get(path)
         if document is None:
             raise RuntimeError(f"{_document_name(path)} is not open")
@@ -526,7 +449,7 @@ class NeovimSession:
         async with document.sync:
             theirs = await asyncio.to_thread(document.backing.disk_text)
             if theirs is None:
-                theirs = document.base  # no disk file: the last `set_text` is the newest text from elsewhere
+                theirs = document.base  # without a disk file, the newest text from elsewhere
             merged = text
             if theirs != base:
                 try:
@@ -539,12 +462,11 @@ class NeovimSession:
         return {"text": stored, "merged": merged != text}
 
     def _forget(self, path: str) -> None:
-        """Drop the document whose buffer Neovim deleted, a private copy goes with it."""
         if (document := self._documents.pop(path, None)) is not None:
             document.backing.discard()
 
     async def _buffer_state(self, path: str) -> dict[str, Any]:
-        """The `text` of the buffer of *path*, whether it is `modified` and its change `tick`."""
+        """The buffer's `text`, `modified` flag and change `tick`."""
         state = await self._lua("return _G.gigachad_buffer_state(...)", path)
         assert isinstance(state, dict)
         return state
@@ -555,7 +477,7 @@ class NeovimSession:
         return await asyncio.wait_for(self._rpc.request("nvim_exec_lua", code, list(args)), _RPC_SECONDS)
 
     async def set_background(self, light: bool) -> None:
-        """Set 'background' to light or dark now, or once connected. Neovim reloads the colorscheme on a change."""
+        """Set 'background' to light or dark, now or once connected."""
         self._background = "light" if light else "dark"
         if self._ready.is_set():
             await self._apply_background()
@@ -565,7 +487,7 @@ class NeovimSession:
         await asyncio.wait_for(self._rpc.request("nvim_set_option_value", "background", self._background, {}), _RPC_SECONDS)
 
     async def read_output(self) -> bytes | None:
-        """Next terminal output chunk, None once the terminal has closed."""
+        """Next terminal output, None once the terminal has closed."""
         return await self._terminal.read_output()
 
     def write_input(self, data: bytes) -> None:
@@ -575,11 +497,11 @@ class NeovimSession:
         self._terminal.resize(rows, cols)
 
     async def wait(self) -> int:
-        """Exit code of `nvim`."""
+        """Wait for `nvim` to exit and return its exit code."""
         return await self._terminal.wait()
 
     async def close(self) -> None:
-        """Stop `nvim` and its process group (language servers) and delete the private copies, discarding unsaved edits."""
+        """Stop `nvim` with what it started and delete the private copies, discarding unsaved edits."""
         if self._rpc is not None:
             await self._rpc.close()
         await self._terminal.close()

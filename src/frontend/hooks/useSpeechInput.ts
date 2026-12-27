@@ -14,6 +14,38 @@ const MAX_SEGMENT_BLOCKS = Math.round((25 * SAMPLE_RATE) / BLOCK_SAMPLES) // Spe
 // voxtype has no streaming input: the open segment is re-transcribed at this pace
 const PREVIEW_INTERVAL_MS = 1000
 
+// Runs in the browser's audio thread, which loads its code from a URL of its own
+const BLOCK_RECORDER_SOURCE = `
+  registerProcessor("block-recorder", class extends AudioWorkletProcessor {
+    block = new Float32Array(${BLOCK_SAMPLES})
+    filled = 0
+    process([[samples]]) {
+      for (const sample of samples ?? []) {
+        this.block[this.filled++] = sample
+        if (this.filled < this.block.length) continue
+        this.port.postMessage(this.block)
+        this.block = new Float32Array(${BLOCK_SAMPLES})
+        this.filled = 0
+      }
+      return true
+    }
+  })
+`
+
+/** Records `stream` in blocks of `BLOCK_SAMPLES` mono samples, each a message of the answered port. */
+async function openMicrophoneBlocks(context: AudioContext, stream: MediaStream): Promise<MessagePort> {
+  const moduleUrl = URL.createObjectURL(new Blob([BLOCK_RECORDER_SOURCE], { type: "text/javascript" }))
+  try {
+    await context.audioWorklet.addModule(moduleUrl)
+  } finally {
+    URL.revokeObjectURL(moduleUrl)
+  }
+  const recorder = new AudioWorkletNode(context, "block-recorder", { channelCount: 1, channelCountMode: "explicit" })
+  context.createMediaStreamSource(stream).connect(recorder)
+  recorder.connect(context.destination)
+  return recorder.port
+}
+
 /** 16-bit PCM WAV of mono `chunks`. */
 export function encodeWav(chunks: Float32Array[], sampleRate: number): Blob {
   const length = chunks.reduce((sum, chunk) => sum + chunk.length, 0)
@@ -211,15 +243,17 @@ export function useSpeechInput(text: string, setText: (text: string) => void, on
       stream, context, segmenter: new Segmenter(), previewTimer: 0, segments: [], pending: [], failed: false,
       openId: 0, settled: [], previous: [], tentative: [],
     }
-    // ScriptProcessorNode is deprecated but universally supported and needs no separate worklet module
-    const processor = context.createScriptProcessor(BLOCK_SAMPLES, 1, 1)
-    processor.onaudioprocess = (event) => {
+    const microphoneBlocks = await openMicrophoneBlocks(context, stream).catch(() => null)
+    if (!microphoneBlocks || !isMountedRef.current) {
+      release(recording)
+      if (isMountedRef.current) alert("Voice input could not be started.")
+      return
+    }
+    microphoneBlocks.onmessage = ({ data: block }: MessageEvent<Float32Array>) => {
       if (recordingRef.current !== recording) return
-      const closed = recording.segmenter.push(new Float32Array(event.inputBuffer.getChannelData(0)))
+      const closed = recording.segmenter.push(block)
       if (closed) closeSegment(recording, closed)
     }
-    context.createMediaStreamSource(stream).connect(processor)
-    processor.connect(context.destination)
 
     // One preview request at a time: a slow answer skips ticks instead of queueing them
     let previewing = false

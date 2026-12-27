@@ -1,7 +1,7 @@
 /**
  * The settings namespace: what a repository is set up with: models, repositories, branches, settings, `factory.yaml`.
  * - A repo's settings live in the `settings` section of its `factory.yaml` on its default branch (`config.ts`):
- *   `settings.get` reads them there; `settings.set` stays declared for clients that read its params, and refuses
+ *   `settings.get` reads them there
  * - `config.write` checks the text before it writes it, and never commits; `config.form` and `config.save` are the setup form,
  *   whose save commits (`config-form.ts`)
  */
@@ -21,7 +21,7 @@ import { localBranches } from "../base/git.ts";
 import { loadModels, saveModels } from "../base/models.ts";
 import { runCommand } from "../base/run.ts";
 import { registeredRepos, registerRepo } from "../base/home.ts";
-import { resolveSettings, settingsSchema } from "../base/settings.ts";
+import { resolveSettings } from "../base/settings.ts";
 import type { ResolvedSettings } from "../answers.ts";
 import { committedText, readForm, saveForm } from "../workspace/config-form.ts";
 import { errorText, FactoryError, ifMissing, plural } from "../base/util.ts";
@@ -139,17 +139,6 @@ export const SETTINGS = namespace({
         return { stored, resolved: resolveSettings([stored]), defaults: resolveSettings([]), source };
       },
       view: (result) => card("action", "quiet", "settings", { rows: settingsRows(result) }),
-    }),
-    // Kept while clients read its params; it changes nothing.
-    "settings.set": action({
-      summary: "Refused: settings live in the `settings` section of the repository's factory.yaml on its default branch",
-      help: "- Always refused: change the `settings` section of `factory.yaml` by a commit on the default branch; settings.get reads it",
-      params: { repo: REPO, settings: { ...settingsSchema("repo"), description: "Not stored: settings change by a commit of factory.yaml" } },
-      mutates: false,
-      run: async (): Promise<never> => {
-        throw new FactoryError("refused", "settings live in the `settings` section of the repository's factory.yaml on its default branch; change them by a commit there");
-      },
-      view: () => card("action", "quiet", "settings not set"),
     }),
     "config.get": action({
       summary: "The repository's factory.yaml, or a draft when it has none",

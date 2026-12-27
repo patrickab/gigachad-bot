@@ -49,7 +49,7 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 | [`TaskView.tsx`](factory/TaskView.tsx.md)                           | Desktop screen of one factory task: session, brief, handoff, changes and preview, with its agent alongside |
 | [`WaveOutcome.tsx`](factory/WaveOutcome.tsx.md)                     | What happened to a factory wave as a whole: its reviews, failed checks and the merged commit range |
 | [`WaveTree.tsx`](factory/WaveTree.tsx.md)                           | Nested containers of a board column: tracks and milestones around waves, waves around their done tasks |
-| [`factoryDetail.ts`](factory/factoryDetail.ts.md)                   | Pure markdown builders for the factory's agent windows (./AgentWindow): an orchestrator's contracts, tasks and… |
+| [`factoryDetail.ts`](factory/factoryDetail.ts.md)                   | Writes the markdown overviews that the agent windows show for orchestrators, reviewers, scouts and plans |
 | [`items.ts`](factory/items.ts.md)                                   | Defines how a workspace tab names a factory board or one of its tasks, and reads that name back |
 | [`requestImages.tsx`](factory/requestImages.tsx.md)                 | Attaching images to a factory request or message: picking, pasting, listing and sending them |
 | [`states.ts`](factory/states.ts.md)                                 | Decides which state a factory task shows, its colour and its column on the board |

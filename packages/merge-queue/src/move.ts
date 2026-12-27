@@ -1,29 +1,18 @@
-/**
- * Moves a branch by compare and swap under the repository's merge lock, without a turn in any queue.
- * - The lock is the `flock` file `factory-merge.lock` in the git common dir. Older factory releases move branches under
- *   the same file, so its name and use stay as they are
- * - A checkout of the moved branch follows with its uncommitted changes kept (`move-target.sh`)
- * - A move is run with `cleanup`: a fast-forward cut in half leaves the checkout partly updated
- */
+/** Moves a branch or a checkout's HEAD commit under the repository's merge lock, without a turn in any queue. */
 import { dirname, join } from "node:path";
 import { gitCommonDir, isSuccess, MAX_STDOUT_CHARS, type CommandResult, type Commands } from "./commands.ts";
 
-/** How often a merge is tried, and how often a caller of `moveBranch` should read again after `target_moved`. */
+/** How often a merge is tried; callers of `moveBranch` should retry as often after `target_moved`. */
 export const MERGE_ATTEMPTS = 3;
 
+// Older factory releases lock the same file.
 const MERGE_LOCK = "factory-merge.lock";
-/** How long a move waits for the merge lock, trying once a second. */
 const LOCK_WAIT_MS = 60_000;
-/** `flock -n -E` exit code of a lock someone else holds. */
 const LOCK_BUSY_EXIT = 75;
-/** Exit codes of `move-target.sh`, passed to it so there is one copy. */
 const TARGET_MOVED_EXIT = 4;
 const CHECKOUT_COLLIDES_EXIT = 5;
 const MOVE_TARGET_SCRIPT = join(import.meta.dirname, "move-target.sh");
-/**
- * Replaces HEAD's commit $1 by $2 as `git reset --keep` does, but only while HEAD is still at $1: a commit that arrived
- * since is not thrown away. Uncommitted changes in the way refuse it, HEAD back at $1.
- */
+// Unlike `git reset --keep`, moves HEAD only while it is at $1, so a commit that arrived since is not lost.
 const REPLACE_HEAD_SCRIPT = `
 git update-ref -m "factory: render" HEAD "$2" "$1" || exit
 git read-tree -m -u "$1" "$2" && exit
@@ -43,7 +32,6 @@ export interface BranchMove extends Commands {
   status?: (text: string) => void;
 }
 
-/** Where the moved branch is checked out: the primary checkout, another worktree, nowhere. */
 export type CheckedOutIn = "primary" | "worktree" | "none";
 
 export type MoveResult =
@@ -54,12 +42,12 @@ export type MoveResult =
 
 type LockedRun = Commands & { cwd: string; status?: (text: string) => void };
 
-/** Runs `argv` under the merge lock: each try takes the lock or gives up at once. */
 async function underMergeLock(run: LockedRun, gitDir: string, argv: string[]): Promise<CommandResult> {
   const { exec, cleanup, cwd, status } = run;
   const lock = join(gitDir, MERGE_LOCK);
   const deadline = Date.now() + LOCK_WAIT_MS;
   for (;;) {
+    // `cleanup`: a fast-forward cut in half by a cancel leaves the checkout partly updated.
     const result = await cleanup(["flock", "-n", "-E", String(LOCK_BUSY_EXIT), lock, ...argv], { cwd, maxStdoutChars: MAX_STDOUT_CHARS });
     if (result.exitCode !== LOCK_BUSY_EXIT) return result;
     if (Date.now() > deadline) {
@@ -78,7 +66,7 @@ export async function runUnderMergeLock(run: LockedRun, argv: string[]): Promise
 }
 
 function moveResult(result: CommandResult): MoveResult {
-  // The script separates conflicting paths by NUL, which not every store of the output takes (PostgreSQL's jsonb).
+  // PostgreSQL's jsonb rejects the NULs that separate the conflicting paths.
   const output = result.output.replaceAll("\0", " ");
   if (result.exitCode === TARGET_MOVED_EXIT) return { kind: "target_moved", output };
   if (result.exitCode === CHECKOUT_COLLIDES_EXIT) {
@@ -99,7 +87,7 @@ export async function moveBranch(move: BranchMove): Promise<MoveResult> {
   return moveResult(result);
 }
 
-/** Replaces the HEAD commit `from` of the checkout `cwd` by `to`, under the merge lock. */
+/** Replaces the HEAD commit `from` of the checkout `cwd` by `to`; refused if HEAD moved or changes are in the way. */
 export async function replaceHead(input: Commands & { cwd: string; from: string; to: string }): Promise<{ kind: "replaced" } | { kind: "refused"; output: string }> {
   const gitDir = await gitCommonDir(input.exec, input.cwd);
   const result = await underMergeLock(input, gitDir, ["sh", "-c", REPLACE_HEAD_SCRIPT, "sh", input.from, input.to]);

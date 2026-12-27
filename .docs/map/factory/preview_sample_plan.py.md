@@ -1,6 +1,18 @@
 # `factory/preview_sample_plan.py`
 
-Give a claimed app a small made-up factory plan of its sample repository, so that factory views show something.
+Gives a claimed app a made-up factory plan of its sample repository, so that its factory views have content.
+
+Called by factory/preview_seed.py. It installs the preview's stand-in for the factory command and has preview_sample_plan.ts write the plan's records.
+
+Consumes:
+- The stand-in and folder layout of src/lib/previews/preview_plans.py
+- `bun` on PATH
+
+Provides:
+- `add_sample_plan`, refusing a repository or memory store outside the app's data folder
+
+Facts:
+- Plan approval is switched off in the stand-in, as the sample repository has a factory.yaml and an approval would start the plan
 
 ## Directory
 

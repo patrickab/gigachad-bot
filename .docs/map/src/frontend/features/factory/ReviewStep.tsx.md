@@ -8,10 +8,13 @@ Consumes:
 - Reviews already mapped to the shared shape, with the verdict put into words by the caller
 
 Provides:
-- One wording for reviews that ended without a verdict, such as a timeout or a malformed answer
+- A review row with model, usage, cost, duration and verdict, and its findings (place, severity, markdown text) in a disclosure
+- One wording for reviews that ended without a verdict
 - Row, label and output styles for the gate and merge rows drawn beside a review
 
 Facts:
+- The shared shape has no UI checks and no reviewer report, so neither shows in this row
+- The findings disclosure is titled with their number only, not their severities
 - A failure status it does not know shows as it is, an empty one as "failed"
 
 ## Directory

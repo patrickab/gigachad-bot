@@ -168,7 +168,6 @@ Run from a checkout or release. All days are UTC.
 - A command of an extension that itself waits for a model stands in `pi.call`
 - `child.git` and `child.factory` time the command, not its success: `outcome` is `ok` also for a refusal or for a non-zero exit of a git run that allows it
 - `model.completion` of a streamed answer runs until its last part, including the time the reader takes between parts
-- The model time of deep research is not recorded
 - `session` `start` is what the user waits for. `detail.spare` says whether a prepared session was used, else why not:
   - `none`: none ready, or the one there fits neither folder nor model
   - `titled`, `preview`: no spare is taken for such a start

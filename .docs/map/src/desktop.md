@@ -24,7 +24,7 @@ The build takes the frontend's static export, which must exist beforehand, and p
 | [`gen/`](desktop/gen.md)                                        | ? |
 | [`src/`](desktop/src.md)                                        | The native program of the Linux desktop app: one window around the web frontend, with app updates and a dev/prod mode. |
 | [`.gitignore`](desktop/.gitignore.md)                           | Keeps the desktop app's build output and generated Tauri schemas and permissions out of git. |
-| [`Cargo.toml`](desktop/Cargo.toml.md)                           | Rust package manifest of the Linux desktop app: Tauri, its plugins and the crates for probing a server. |
+| [`Cargo.toml`](desktop/Cargo.toml.md)                           | Rust package manifest of the app for Linux, Windows and Android: Tauri, its plugins and the release profile. |
 | [`build-appimage.sh`](desktop/build-appimage.sh.md)             | Builds the AppImage with the GStreamer plugins WebKitGTK needs: build-appimage.sh &lt;tauri CLI command> mise exec --… |
 | [`build.rs`](desktop/build.rs.md)                               | Build step of the desktop app: embeds its configuration and puts its own commands under access control. |
 | [`mise.toml`](desktop/mise.toml.md)                             | Pins the Rust and Tauri CLI versions the desktop app is built with, installed by `mise install`. |

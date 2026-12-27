@@ -116,7 +116,7 @@ export const PROMPT_READ_ONLY_SHELL = `${protocolText("read-only-shell")}\n${PRO
 
 export const PROMPT_FAST_LANE = `## Fast lane
 - Make the edit as requested, guided by the map's index and the overviews in your first message; a current overview and a header comment are reliable, a stale one is checked against the code
-- Every code file you change has a header comment at its top (what it does, traps, invariants, which modules it works with)
+- Every code file you change opens with a header comment of 1-3 concise sentences: what it is for and how it behaves, never its internal logic; traps, invariants and relations between modules belong in the map
 - When your turn ends the factory returns you once for missing headers: add them
 - Notes and overviews of the map are not your work: those your change makes stale stay marked stale
 - Then the factory commits the change, rebases it and merges it once the gates pass

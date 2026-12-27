@@ -46,19 +46,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ExtractionCache`](#interface-ExtractionCache) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/cache.ts:63-68` |
-| [`openExtractionCache`](#interface-openExtractionCache) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/cache.ts:70-73` |
-| [`CACHE_DIRECTORY`](#interface-CACHE_DIRECTORY) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/analysis/cache.ts:42` |
-| [`CORE_EXTRACTION_VERSION`](#interface-CORE_EXTRACTION_VERSION) | constant | ×0 | ×0 | Bump whenever the generic layer (./extract.ts) changes what an extraction holds. | `packages/memory-store/ts/repo_map/analysis/cache.ts:40` |
-| [`CacheLookup`](#interface-CacheLookup) | interface | ×0 | ×0 | What a lookup found: the entry's key, and its extraction when the cache holds one. | `packages/memory-store/ts/repo_map/analysis/cache.ts:58-61` |
-| [`MAX_CACHE_ENTRIES`](#interface-MAX_CACHE_ENTRIES) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/analysis/cache.ts:53` |
-| [`MAX_ENTRIES_PER_SHARD`](#interface-MAX_ENTRIES_PER_SHARD) | constant | ×0 | ×0 | Far above one shard's share of a large read (6,646 entries spread over 256 shards are 26 per shard on average), so a… | `packages/memory-store/ts/repo_map/analysis/cache.ts:52` |
-| [`cacheEntriesDirectory`](#interface-cacheEntriesDirectory) | function | ×0 | ×0 | The directory holding every entry of the cache. | `packages/memory-store/ts/repo_map/analysis/cache.ts:76-78` |
-| [`cacheEntryPath`](#interface-cacheEntryPath) | function | ×0 | ×0 | The file holding the entry of `content` read by `unit`, whether or not it exists. | `packages/memory-store/ts/repo_map/analysis/cache.ts:81-83` |
+| [`ExtractionCache`](#interface-ExtractionCache) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/cache.ts:34-38` |
+| [`openExtractionCache`](#interface-openExtractionCache) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/cache.ts:40-43` |
+| [`CACHE_DIRECTORY`](#interface-CACHE_DIRECTORY) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/analysis/cache.ts:17` |
+| [`CORE_EXTRACTION_VERSION`](#interface-CORE_EXTRACTION_VERSION) | constant | ×0 | ×0 | Bump whenever ./extract.ts changes what an extraction holds. | `packages/memory-store/ts/repo_map/analysis/cache.ts:15` |
+| [`CacheLookup`](#interface-CacheLookup) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/analysis/cache.ts:29-32` |
+| [`MAX_CACHE_ENTRIES`](#interface-MAX_CACHE_ENTRIES) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/analysis/cache.ts:25` |
+| [`MAX_ENTRIES_PER_SHARD`](#interface-MAX_ENTRIES_PER_SHARD) | constant | ×0 | ×0 | Generous, so that worktrees and older commits sharing a store keep each other's entries | `packages/memory-store/ts/repo_map/analysis/cache.ts:24` |
+| [`cacheEntriesDirectory`](#interface-cacheEntriesDirectory) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/analysis/cache.ts:45-47` |
+| [`cacheEntryPath`](#interface-cacheEntryPath) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/analysis/cache.ts:49-51` |
 
 <a id="interface-ExtractionCache"></a>
 
-**`ExtractionCache`** · `packages/memory-store/ts/repo_map/analysis/cache.ts:63-68` · interface · ×1 files · ×1 uses
+**`ExtractionCache`** · `packages/memory-store/ts/repo_map/analysis/cache.ts:34-38` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ExtractionCache
@@ -66,7 +66,7 @@ export interface ExtractionCache
 
 <a id="interface-openExtractionCache"></a>
 
-**`openExtractionCache`** · `packages/memory-store/ts/repo_map/analysis/cache.ts:70-73` · function · ×1 files · ×1 uses
+**`openExtractionCache`** · `packages/memory-store/ts/repo_map/analysis/cache.ts:40-43` · function · ×1 files · ×1 uses
 
 ```ts
 export function openExtractionCache(storeDirectory: string | null): ExtractionCache
@@ -74,7 +74,7 @@ export function openExtractionCache(storeDirectory: string | null): ExtractionCa
 
 <a id="interface-CACHE_DIRECTORY"></a>
 
-**`CACHE_DIRECTORY`** · `packages/memory-store/ts/repo_map/analysis/cache.ts:42` · constant · ×0 files · ×0 uses
+**`CACHE_DIRECTORY`** · `packages/memory-store/ts/repo_map/analysis/cache.ts:17` · constant · ×0 files · ×0 uses
 
 ```ts
 export const CACHE_DIRECTORY
@@ -82,27 +82,25 @@ export const CACHE_DIRECTORY
 
 <a id="interface-CORE_EXTRACTION_VERSION"></a>
 
-**`CORE_EXTRACTION_VERSION`** · `packages/memory-store/ts/repo_map/analysis/cache.ts:40` · constant · ×0 files · ×0 uses
+**`CORE_EXTRACTION_VERSION`** · `packages/memory-store/ts/repo_map/analysis/cache.ts:15` · constant · ×0 files · ×0 uses
 
 ```ts
 export const CORE_EXTRACTION_VERSION
 ```
 
-Bump whenever the generic layer (./extract.ts) changes what an extraction holds.
+Bump whenever ./extract.ts changes what an extraction holds.
 
 <a id="interface-CacheLookup"></a>
 
-**`CacheLookup`** · `packages/memory-store/ts/repo_map/analysis/cache.ts:58-61` · interface · ×0 files · ×0 uses
+**`CacheLookup`** · `packages/memory-store/ts/repo_map/analysis/cache.ts:29-32` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface CacheLookup
 ```
 
-What a lookup found: the entry's key, and its extraction when the cache holds one.
-
 <a id="interface-MAX_CACHE_ENTRIES"></a>
 
-**`MAX_CACHE_ENTRIES`** · `packages/memory-store/ts/repo_map/analysis/cache.ts:53` · constant · ×0 files · ×0 uses
+**`MAX_CACHE_ENTRIES`** · `packages/memory-store/ts/repo_map/analysis/cache.ts:25` · constant · ×0 files · ×0 uses
 
 ```ts
 export const MAX_CACHE_ENTRIES
@@ -110,31 +108,26 @@ export const MAX_CACHE_ENTRIES
 
 <a id="interface-MAX_ENTRIES_PER_SHARD"></a>
 
-**`MAX_ENTRIES_PER_SHARD`** · `packages/memory-store/ts/repo_map/analysis/cache.ts:52` · constant · ×0 files · ×0 uses
+**`MAX_ENTRIES_PER_SHARD`** · `packages/memory-store/ts/repo_map/analysis/cache.ts:24` · constant · ×0 files · ×0 uses
 
 ```ts
 export const MAX_ENTRIES_PER_SHARD
 ```
 
-Far above one shard's share of a large read (6,646 entries spread over 256 shards are 26 per shard on average),
-so a few versions of a large repository, as worktrees and older commits share a store, keep each other's entries.
+Generous, so that worktrees and older commits sharing a store keep each other's entries
 
 <a id="interface-cacheEntriesDirectory"></a>
 
-**`cacheEntriesDirectory`** · `packages/memory-store/ts/repo_map/analysis/cache.ts:76-78` · function · ×0 files · ×0 uses
+**`cacheEntriesDirectory`** · `packages/memory-store/ts/repo_map/analysis/cache.ts:45-47` · function · ×0 files · ×0 uses
 
 ```ts
 export function cacheEntriesDirectory(storeDirectory: string): string
 ```
 
-The directory holding every entry of the cache.
-
 <a id="interface-cacheEntryPath"></a>
 
-**`cacheEntryPath`** · `packages/memory-store/ts/repo_map/analysis/cache.ts:81-83` · function · ×0 files · ×0 uses
+**`cacheEntryPath`** · `packages/memory-store/ts/repo_map/analysis/cache.ts:49-51` · function · ×0 files · ×0 uses
 
 ```ts
 export function cacheEntryPath(storeDirectory: string, content: string, unit: LanguageUnit): string
 ```
-
-The file holding the entry of `content` read by `unit`, whether or not it exists.

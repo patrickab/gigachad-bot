@@ -33,11 +33,11 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`Poly`](#interface-Poly) | type | ×3 | ×5 |  | `src/frontend/features/editor/canvas/selection/canvasSelection.ts:8` |
 | [`SelBox`](#interface-SelBox) | interface | ×2 | ×3 | The lasso keeps its freehand shape — that outline is what you drag to move, and it deforms along with the ink when… | `src/frontend/features/editor/canvas/selection/canvasSelection.ts:7` |
-| [`polyBounds`](#interface-polyBounds) | function | ×1 | ×2 |  | `src/frontend/features/editor/canvas/selection/canvasSelection.ts:13-16` |
-| [`resizeBox`](#interface-resizeBox) | function | ×1 | ×1 | The bottom-right handle: top-left stays put, both axes scale independently. Clamped to SELECTION_MIN so the shape can't… | `src/frontend/features/editor/canvas/selection/canvasSelection.ts:20-22` |
-| [`scalePoly`](#interface-scalePoly) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/selection/canvasSelection.ts:33-35` |
-| [`scaleStroke`](#interface-scaleStroke) | function | ×1 | ×2 | Rewrite a stroke's geometry from one selection box into another. `width` is carried over deliberately untouched:… | `src/frontend/features/editor/canvas/selection/canvasSelection.ts:39-41` |
-| [`strokesInLasso`](#interface-strokesInLasso) | function | ×1 | ×1 | Ids of the strokes a finished lasso loop mostly covers — full enclosure meant a stroke poking one pixel out was… | `src/frontend/features/editor/canvas/selection/canvasSelection.ts:47-55` |
+| [`polyBounds`](#interface-polyBounds) | function | ×1 | ×2 |  | `src/frontend/features/editor/canvas/selection/canvasSelection.ts:14-17` |
+| [`resizeBox`](#interface-resizeBox) | function | ×1 | ×1 | The bottom-right handle: top-left stays put, both axes scale independently. Clamped to SELECTION_MIN so the shape can't… | `src/frontend/features/editor/canvas/selection/canvasSelection.ts:21-23` |
+| [`scalePoly`](#interface-scalePoly) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/selection/canvasSelection.ts:34-36` |
+| [`scaleStroke`](#interface-scaleStroke) | function | ×1 | ×2 | Rewrite a stroke's geometry from one selection box into another. `width` is carried over deliberately untouched:… | `src/frontend/features/editor/canvas/selection/canvasSelection.ts:40-42` |
+| [`strokesInLasso`](#interface-strokesInLasso) | function | ×1 | ×1 | Ids of the strokes that lie mostly inside `lasso`. | `src/frontend/features/editor/canvas/selection/canvasSelection.ts:67-69` |
 
 <a id="interface-Poly"></a>
 
@@ -62,7 +62,7 @@ scale — squeezing a drawing must not thin the pen that drew it.
 
 <a id="interface-polyBounds"></a>
 
-**`polyBounds`** · `src/frontend/features/editor/canvas/selection/canvasSelection.ts:13-16` · function · ×1 files · ×2 uses
+**`polyBounds`** · `src/frontend/features/editor/canvas/selection/canvasSelection.ts:14-17` · function · ×1 files · ×2 uses
 
 ```ts
 export function polyBounds(poly: Poly): SelBox | null
@@ -70,7 +70,7 @@ export function polyBounds(poly: Poly): SelBox | null
 
 <a id="interface-resizeBox"></a>
 
-**`resizeBox`** · `src/frontend/features/editor/canvas/selection/canvasSelection.ts:20-22` · function · ×1 files · ×1 uses
+**`resizeBox`** · `src/frontend/features/editor/canvas/selection/canvasSelection.ts:21-23` · function · ×1 files · ×1 uses
 
 ```ts
 export function resizeBox(b: SelBox, dx: number, dy: number): SelBox
@@ -81,7 +81,7 @@ SELECTION_MIN so the shape can't collapse (zero width ⇒ infinite scale factor)
 
 <a id="interface-scalePoly"></a>
 
-**`scalePoly`** · `src/frontend/features/editor/canvas/selection/canvasSelection.ts:33-35` · function · ×1 files · ×1 uses
+**`scalePoly`** · `src/frontend/features/editor/canvas/selection/canvasSelection.ts:34-36` · function · ×1 files · ×1 uses
 
 ```ts
 export function scalePoly(poly: Poly, from: SelBox, to: SelBox): Poly
@@ -89,7 +89,7 @@ export function scalePoly(poly: Poly, from: SelBox, to: SelBox): Poly
 
 <a id="interface-scaleStroke"></a>
 
-**`scaleStroke`** · `src/frontend/features/editor/canvas/selection/canvasSelection.ts:39-41` · function · ×1 files · ×2 uses
+**`scaleStroke`** · `src/frontend/features/editor/canvas/selection/canvasSelection.ts:40-42` · function · ×1 files · ×2 uses
 
 ```ts
 export function scaleStroke(stroke: StrokeData, points: number[][], from: SelBox, to: SelBox): StrokeData
@@ -100,13 +100,10 @@ over deliberately untouched: squeezing a drawing must not thin the pen that drew
 
 <a id="interface-strokesInLasso"></a>
 
-**`strokesInLasso`** · `src/frontend/features/editor/canvas/selection/canvasSelection.ts:47-55` · function · ×1 files · ×1 uses
+**`strokesInLasso`** · `src/frontend/features/editor/canvas/selection/canvasSelection.ts:67-69` · function · ×1 files · ×1 uses
 
 ```ts
 export function strokesInLasso(strokes: StrokeData[], lasso: Poly): Set<string>
 ```
 
-Ids of the strokes a finished lasso loop mostly covers — full enclosure meant a stroke
-poking one pixel out was silently missed.
-ponytail: coverage is measured on the raw sample points, so a 2-point straightened
-line still effectively needs both ends inside; resample if that ever bites.
+Ids of the strokes that lie mostly inside `lasso`.

@@ -29,17 +29,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Commands`](#interface-Commands) | interface | ×3 | ×5 |  | `packages/merge-queue/src/commands.ts:17-24` |
-| [`CommandResult`](#interface-CommandResult) | interface | ×2 | ×3 | The commands the package runs through its caller, which decides how they are spawned and cancelled. The types are… | `packages/merge-queue/src/commands.ts:5-13` |
-| [`Exec`](#interface-Exec) | type | ×2 | ×1 |  | `packages/merge-queue/src/commands.ts:15` |
-| [`gitCommonDir`](#interface-gitCommonDir) | function | ×2 | ×4 |  | `packages/merge-queue/src/commands.ts:40-42` |
-| [`isSuccess`](#interface-isSuccess) | function | ×2 | ×3 |  | `packages/merge-queue/src/commands.ts:26-28` |
-| [`MAX_STDOUT_CHARS`](#interface-MAX_STDOUT_CHARS) | constant | ×1 | ×1 | The most output a git command of the package may answer. | `packages/merge-queue/src/commands.ts:31` |
-| [`git`](#interface-git) | function | ×1 | ×2 | The trimmed output of a git command that must pass. | `packages/merge-queue/src/commands.ts:34-38` |
+| [`Commands`](#interface-Commands) | interface | ×3 | ×5 |  | `packages/merge-queue/src/commands.ts:14-21` |
+| [`CommandResult`](#interface-CommandResult) | interface | ×2 | ×3 | Command running as provided by the caller, who decides how commands are spawned and cancelled. | `packages/merge-queue/src/commands.ts:2-10` |
+| [`Exec`](#interface-Exec) | type | ×2 | ×1 |  | `packages/merge-queue/src/commands.ts:12` |
+| [`gitCommonDir`](#interface-gitCommonDir) | function | ×2 | ×4 |  | `packages/merge-queue/src/commands.ts:36-38` |
+| [`isSuccess`](#interface-isSuccess) | function | ×2 | ×3 |  | `packages/merge-queue/src/commands.ts:23-25` |
+| [`MAX_STDOUT_CHARS`](#interface-MAX_STDOUT_CHARS) | constant | ×1 | ×1 |  | `packages/merge-queue/src/commands.ts:27` |
+| [`git`](#interface-git) | function | ×1 | ×2 | Runs git and returns its trimmed output; throws when the command fails. | `packages/merge-queue/src/commands.ts:30-34` |
 
 <a id="interface-Commands"></a>
 
-**`Commands`** · `packages/merge-queue/src/commands.ts:17-24` · interface · ×3 files · ×5 uses
+**`Commands`** · `packages/merge-queue/src/commands.ts:14-21` · interface · ×3 files · ×5 uses
 
 ```ts
 export interface Commands
@@ -47,18 +47,17 @@ export interface Commands
 
 <a id="interface-CommandResult"></a>
 
-**`CommandResult`** · `packages/merge-queue/src/commands.ts:5-13` · interface · ×2 files · ×3 uses
+**`CommandResult`** · `packages/merge-queue/src/commands.ts:2-10` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface CommandResult
 ```
 
-The commands the package runs through its caller, which decides how they are spawned and cancelled.
-The types are structural: the factory's `Exec` and `CommandResult` are assignable as they are.
+Command running as provided by the caller, who decides how commands are spawned and cancelled.
 
 <a id="interface-Exec"></a>
 
-**`Exec`** · `packages/merge-queue/src/commands.ts:15` · type · ×2 files · ×1 uses
+**`Exec`** · `packages/merge-queue/src/commands.ts:12` · type · ×2 files · ×1 uses
 
 ```ts
 export type Exec
@@ -66,7 +65,7 @@ export type Exec
 
 <a id="interface-gitCommonDir"></a>
 
-**`gitCommonDir`** · `packages/merge-queue/src/commands.ts:40-42` · function · ×2 files · ×4 uses
+**`gitCommonDir`** · `packages/merge-queue/src/commands.ts:36-38` · function · ×2 files · ×4 uses
 
 ```ts
 export function gitCommonDir(exec: Exec, cwd: string): Promise<string>
@@ -74,7 +73,7 @@ export function gitCommonDir(exec: Exec, cwd: string): Promise<string>
 
 <a id="interface-isSuccess"></a>
 
-**`isSuccess`** · `packages/merge-queue/src/commands.ts:26-28` · function · ×2 files · ×3 uses
+**`isSuccess`** · `packages/merge-queue/src/commands.ts:23-25` · function · ×2 files · ×3 uses
 
 ```ts
 export function isSuccess(result: CommandResult): boolean
@@ -82,20 +81,18 @@ export function isSuccess(result: CommandResult): boolean
 
 <a id="interface-MAX_STDOUT_CHARS"></a>
 
-**`MAX_STDOUT_CHARS`** · `packages/merge-queue/src/commands.ts:31` · constant · ×1 files · ×1 uses
+**`MAX_STDOUT_CHARS`** · `packages/merge-queue/src/commands.ts:27` · constant · ×1 files · ×1 uses
 
 ```ts
 export const MAX_STDOUT_CHARS
 ```
 
-The most output a git command of the package may answer.
-
 <a id="interface-git"></a>
 
-**`git`** · `packages/merge-queue/src/commands.ts:34-38` · function · ×1 files · ×2 uses
+**`git`** · `packages/merge-queue/src/commands.ts:30-34` · function · ×1 files · ×2 uses
 
 ```ts
 export async function git(exec: Exec, cwd: string, args: string[]): Promise<string>
 ```
 
-The trimmed output of a git command that must pass.
+Runs git and returns its trimmed output; throws when the command fails.

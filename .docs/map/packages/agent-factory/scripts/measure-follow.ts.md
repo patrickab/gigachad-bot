@@ -1,6 +1,16 @@
 # `packages/agent-factory/scripts/measure-follow.ts`
 
-Measures what following an engine thread costs per new transcript entry, by the length of the stored transcript. Run:…
+Benchmark of what following an agent thread costs per new transcript entry as the transcript grows.
+
+Consumes:
+- harness-bridge's fake Pi, so no model is called
+- `ThreadFollower` of the factory, and the engine service's /proc entry
+
+Provides:
+- A table of delay, follower CPU, service CPU and idle page time per transcript size and thread shape
+
+Facts:
+- It waits fixed times (SETTLE_MS) for the follower to catch up before measuring
 
 ## Directory
 

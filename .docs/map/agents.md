@@ -10,13 +10,13 @@
 
 | Name                                           | Description |
 | ---------------------------------------------- | --- |
-| [`architect.md`](agents/architect.md.md)       | ? |
-| [`coder.md`](agents/coder.md.md)               | ? |
-| [`committer.md`](agents/committer.md.md)       | ? |
-| [`documenter.md`](agents/documenter.md.md)     | ? |
-| [`explainer.md`](agents/explainer.md.md)       | ? |
-| [`orchestrator.md`](agents/orchestrator.md.md) | ? |
-| [`package.json`](agents/package.json.md)       | ? |
-| [`planner.md`](agents/planner.md.md)           | ? |
-| [`reviewer.md`](agents/reviewer.md.md)         | ? |
-| [`scout.md`](agents/scout.md.md)               | ? |
+| [`architect.md`](agents/architect.md.md)       | General prompt and built-in tools of the architect agent, which writes the contracts between parts of a plan. |
+| [`coder.md`](agents/coder.md.md)               | General prompt and built-in tools of the coder agent, which builds one described change with its tests. |
+| [`committer.md`](agents/committer.md.md)       | General prompt and read-only tools of the committer agent, which writes the commit message of a finished change. |
+| [`documenter.md`](agents/documenter.md.md)     | General prompt and built-in tools of the documenter agent, which writes documentation, prompts and other text. |
+| [`explainer.md`](agents/explainer.md.md)       | General prompt and read-only tools of the explainer agent, which answers its brief in the form the brief asks for. |
+| [`orchestrator.md`](agents/orchestrator.md.md) | General prompt of the orchestrator agent: how to cut a goal into contracts, tasks and tests for parallel coders. |
+| [`package.json`](agents/package.json.md)       | Makes the folder of agent definitions a workspace package, so that a factory release holds them. |
+| [`planner.md`](agents/planner.md.md)           | General prompt and read-only tools of the planner agent, which reduces the dependencies between open plans. |
+| [`reviewer.md`](agents/reviewer.md.md)         | General prompt of the reviewer agent: the standards it judges a change against and how it rates what it finds. |
+| [`scout.md`](agents/scout.md.md)               | General prompt and read-only tools of the scout agent, which answers one concern about a codebase with a report. |

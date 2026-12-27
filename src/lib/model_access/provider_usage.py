@@ -13,7 +13,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 import threading
 import time
 from typing import Any
@@ -28,6 +28,8 @@ _REQUEST_TIMEOUT_SECONDS = 30.0
 # would release the account lock while the reset is still being spent.
 _REDEEM_TIMEOUT_SECONDS = 90.0
 _STALE_REPORT_SECONDS = 60 * 60
+_USED_UP_PERCENT = 100
+_UNKNOWN_RESET = timedelta(hours=1)
 # Anthropic's windows, then Mistral's budget windows (the Vibe budget's month/week/5h, the API budget's `api`).
 _WINDOW_ORDER = ("5h", "7d", "week", "month", "api")
 
@@ -67,6 +69,25 @@ def _fetch(refresh: bool) -> object:
         return response.json()
     except ValueError as exc:
         raise UsageUnavailable("genai-host usage returned invalid JSON") from exc
+
+
+def used_up_until(provider: str, refresh: bool = False) -> datetime | None:
+    """When *provider*'s login can be used again, None while it can or its quota is unknown.
+
+    Only limits of the whole account count, not those of a single model. Raises `UsageUnavailable`.
+    """
+    payload = _fetch(refresh)
+    reports = payload.get("reports") if isinstance(payload, dict) else None
+    limits = [
+        limit
+        for report in reports or []
+        if report.get("provider") == provider
+        for limit in report.get("limits") or []
+        if limit["usedPercent"] >= _USED_UP_PERCENT and not limit.get("label")
+    ]
+    now = datetime.now(UTC)
+    ends = [datetime.fromisoformat(limit["resetsAt"]) if limit["resetsAt"] else now + _UNKNOWN_RESET for limit in limits]
+    return max((end for end in ends if end > now), default=None)
 
 
 def redeem_reset(grant_id: str, request_id: str) -> str:

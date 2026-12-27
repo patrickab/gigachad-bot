@@ -79,8 +79,7 @@ export const PLANS = namespace({
       summary: "Start an approved plan of a brainstorm, or without `plan` every due one: its plan stores and a wave per specification that may start",
       help: [
         "- Runs by itself after each write of a plan or specification, an architect's end, a wave's and a plan's landing; safe to repeat",
-        "- Answers {declared, updated, waiting, waitsFor}: the tags of the waves declared and of those whose goal changed, the ids of the specifications without a wave; all empty when the plan is not approved",
-        "- waitsFor: always null, kept for callers of an earlier release: a plan waits for no other plan, its waves wait for the goals they link to",
+        "- Answers {declared, updated, waiting}: the tags of the waves declared and of those whose goal changed, the ids of the specifications without a wave; all empty when the plan is not approved",
         "- Refused when the approved plan cannot start; brainstorm.call lists why",
         "- Without plan: starts each approved plan that has not started and completes each start that was cut off, as the plan's own session; wakes queued waves and finished plans whose links hold them back no more; tells the owner once which plans were refused their start",
         "- Without plan it answers {due: [{plan, declared, error}]}: the plan's name, the tags of the waves declared, why its start failed or null; one failed start keeps no other from starting",

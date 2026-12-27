@@ -16,7 +16,7 @@ Invariants:
 - Tool calls are numbered by their own order, not by their position among the content blocks
 
 Facts:
-- A chunk that holds only thinking blocks carries an empty `reasoning_content`, because LiteLLM drops it as empty otherwise
+- A chunk that holds only thinking blocks also carries an empty `reasoning_content`; the comment gives LiteLLM's empty-chunk filter as the reason, while the app's Python backend reads streams with the `openai` SDK
 - Unsigned thinking appears as reasoning text only, without a block
 - Prompt tokens include cache reads and cache writes
 

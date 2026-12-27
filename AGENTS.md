@@ -32,7 +32,7 @@
   - The packages and the imports allowed between them stand only in `pyproject.toml` under `[tool.importlinter]`: a new module or cross-package import must fit it, or `factory/gates.sh types` fails.
   - A test goes into the package's `tests/` when all it imports of the app belongs to that package or to packages it may import, else into `tests/`; shared helpers and fixtures lie in `tests/support/`.
   - A dependency is declared in the manifest of the member that imports it (tests only: the root's `dev` group), checked by `tests/test_package_manifests.py`.
-  - `src/heavy_jobs/` (PDF parsing, deep research) is no member: it has its own `pyproject.toml`, `uv.lock` and environment.
+  - `src/heavy_jobs/` (PDF parsing) is no member: it has its own `pyproject.toml`, `uv.lock` and environment.
 - The code of the agent factory, harness-bridge, memory-store and repo-map (`packages/memory-store/ts/repo_map`) lives only in `packages/`. Their former repositories are archived: never clone or edit them.
 - `packages/completion-bridge` runs genai-host's chat completions, model catalogue and provider quota over Pi's SDK; genai-host keeps only the HTTP routes. Read its README before changing either side.
 - `packages/merge-queue` owns how merges into one branch take turns, share check runs and move it; what the checks are and what lands stay with its caller. Read its README before changing either side.

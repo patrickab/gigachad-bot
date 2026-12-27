@@ -1,6 +1,21 @@
 # `src/frontend/features/mobile/chat/newChat.ts`
 
-Beginning a chat on the phone: its history file is saved empty first, so it is listed and reopens whatever happens to…
+Starts a new chat on the phone: saves it empty and leaves its first message for the chat screen to send.
+
+Consumes:
+- The data layer's chat save
+- The phone composer's drafts, where the first message waits
+
+Provides:
+- A saved, listed chat that can be reopened whatever happens to the first reply
+- The model for the chat screen to send the first message with, handed out once
+- A chat title from the first line of the first message
+
+State:
+- The first model per new chat in a module-level map, lost on a page reload
+
+Facts:
+- The file name ends in the start of the chat id so two chats of the same title stay apart
 
 ## Directory
 

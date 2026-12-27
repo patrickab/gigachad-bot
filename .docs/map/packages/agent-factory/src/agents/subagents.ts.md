@@ -1,6 +1,15 @@
 # `packages/agent-factory/src/agents/subagents.ts`
 
-What is special to starting each type of subagent (an agent that takes one task and returns one report), one entry of…
+Defines each subagent type (scout, explainer): its parameters, report format and the text of the tool that starts one.
+
+Consumes:
+- The agent definitions' descriptions, read when the tool text is built
+
+Provides:
+- The output schema of a subagent's run: an object with one string field `report`, for both types
+
+Facts:
+- Anything structured in a scout's or explainer's report is text inside that one string
 
 ## Directory
 

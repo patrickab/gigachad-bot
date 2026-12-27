@@ -1,6 +1,28 @@
 # `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts`
 
-The scout engine: starts scouts through the factory command, waits for each to end, checks every job through its pass…
+Starts the factory's scouts for a pass, waits for them, checks what each did and retries missed work once.
+
+A scout is a read-only agent run through the factory command. The notes, overviews, check and exploring passes all run theirs here and supply what a scout is asked and how its work is checked.
+
+Consumes:
+- The factory command's --call interface: JSON params on stdin, one JSON answer on stdout
+- A pass: it prepares the request and says which paths were missed
+
+Provides:
+- Per job the written and missed paths and every scout run with report and cost
+- Waiting for a scout started earlier, and a concurrency-limited map
+
+Invariants:
+- At most 4 scouts run at once, so none spends its time limit queued in the factory
+- A job whose scout may still run gets no retry, since two scouts must not write the same paths
+- A failed run does not abort the others; its job is checked like any other
+- Every job of a round is prepared before the round's first scout starts
+
+Facts:
+- The time limit is 60 minutes per scout; a wait is repeated until the scout ends
+- A wait answered not_found is final: the scout runs no more
+- An explainer's params name the repository alone, without length or writes
+- The spawn passes env: process.env so that a PATH changed at run time finds the command
 
 ## Directory
 

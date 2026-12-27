@@ -53,10 +53,11 @@ EVERY_JOB = {
     "usage_sync.pull_forever",
     "settings_sync.sync_forever",
     "login_sync.sync_forever",
+    "claude_accounts.leave_used_up_forever",
     "workspace_follow_ups.carry_on_forever",
 }
 JOBS_OF_A_PREVIEW = {"factory_sessions.sweep_forever", "workspace_follow_ups.carry_on_forever"}
-EXCHANGES_WITH_OTHER_HOSTS = {"settings_sync.sync_forever", "login_sync.sync_forever"}
+PRODUCTION_ONLY = {"settings_sync.sync_forever", "login_sync.sync_forever", "claude_accounts.leave_used_up_forever"}
 
 
 def _fake_job(name: str, running: list[str]) -> Callable[..., Coroutine[Any, Any, None]]:
@@ -93,8 +94,8 @@ def sweep_calls(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     ("environment", "expected_jobs"),
     [
         ({"GIGACHAD_ENV": "production"}, EVERY_JOB),
-        ({"GIGACHAD_ENV": "development"}, EVERY_JOB - EXCHANGES_WITH_OTHER_HOSTS),
-        ({}, EVERY_JOB - EXCHANGES_WITH_OTHER_HOSTS - {"usage_sync.pull_forever"}),
+        ({"GIGACHAD_ENV": "development"}, EVERY_JOB - PRODUCTION_ONLY),
+        ({}, EVERY_JOB - PRODUCTION_ONLY - {"usage_sync.pull_forever"}),
         ({"GIGACHAD_ENV": "production", "FACTORY_SANDBOX_ENV": ""}, JOBS_OF_A_PREVIEW),
     ],
     ids=["production", "development", "neither", "preview"],

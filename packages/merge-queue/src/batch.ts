@@ -1,16 +1,6 @@
 /**
- * Batches of the merge queue (`queue.ts`): the merge whose turn it is tests itself and the merges waiting behind it as
- * one stack, so several merges need one check run. How the checks run is the caller's (`Checks`).
- * - Only a verdict is shared (`batch.json` in the target's queue folder): each merge still lands itself in its own turn,
- *   and skips its checks there only when its files are those of the stack up to it (`isTestedInBatch`)
- * - Every doubt means "test alone": other files, another key, a dead or cancelled tester, an unreadable verdict
- * - A failed batch is not split: its members test alone, which finds the culprit with about as many runs as halving
- * - A batch is the merges next in line with the same key; one that cannot be stacked (it conflicts, or its branch is
- *   gone) is left out
- * - The checks pass on the whole stack: a merge landing from it before a later member was cancelled had no run of its own
- * - Only the holder of the queue's slot calls this module, so the verdict needs no lock
- * - `batch.json` and `QueuedMerge` are shared with older factory releases that queue in the same repository at the same
- *   time: fields are only ever added, as optional ones
+ * Lets queued merges share one check run: the next in line are tested as one stack and each still lands in its own turn.
+ * A merge tests alone when in doubt or after its batch failed.
  */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -21,44 +11,42 @@ import { isSuccess, type Exec } from "./commands.ts";
 export interface Candidate {
   /** HEAD of the merge's folder: the commit the checks judge. */
   head: string;
-  /** The commit the change is measured against; the package only hands it back. */
+  /** The commit the change is measured against; only handed back to the caller. */
   base: string;
-  /** The caller knows these checks passed on `head` already: they do not run. */
+  /** The checks already passed on `head`: they do not run. */
   isProven: boolean;
 }
 
-/** The factory's `GateRun` is assignable as it is. */
 export interface CheckRun {
   failing: { argv: string[]; killed: boolean } | null;
 }
 
 export type CheckSubject =
-  /** Alone: run in the merge's own folder, which is at `candidate.head`. */
+  /** Check the merge's own folder, which is at `candidate.head`. */
   | { kind: "alone"; candidate: Candidate }
-  /** A batch: run on `commit`, outside the merge's own folder. `merges` >= 2. */
+  /** Check `commit`, the stack of `merges` (at least 2) merges, outside the merge's own folder. */
   | { kind: "batch"; candidate: Candidate; commit: string; merges: number };
 
 export interface Checks<Run extends CheckRun> {
-  /** Runs the checks. Waiting for cores, recording facts and the folder of a batch are the runner's. */
   run: (subject: CheckSubject) => Promise<Run>;
   /** Null: this merge never shares a run. */
   sharing: Sharing | null;
 }
 
 export interface Sharing {
-  /** The checks and how they run, as one comparable text: only merges with the same key share a run. */
+  /** Identifies the checks and how they run: only merges with the same key share a run. */
   key: string;
   /** The most merges one run may cover; 1: this merge starts no batch, but may use the verdict of one. */
   size: number;
   /** Files this merge removes in its turn, still on its branch while it waits. */
   drops: readonly string[];
-  /** Whether a file may differ from the tested stack without a new run (rendered pages, the changelog). */
+  /** Whether a file may differ from the tested stack without a new run. */
   isUnchecked: (path: string) => boolean;
-  /** A commit of `branch` merged onto `onto`, in no worktree; null or a throw leaves that merge out of the batch. */
+  /** Merges `branch` onto `onto` in no worktree and returns the commit; null or a throw leaves it out of the batch. */
   stack: (onto: string, branch: string) => Promise<string | null>;
 }
 
-/** What a merge's queue marker says of it. */
+// Older factory releases read and write `QueuedMerge` and `BatchVerdict` too: add only optional fields.
 export interface QueuedMerge {
   id: string;
   branch: string;
@@ -67,7 +55,6 @@ export interface QueuedMerge {
   dropped: readonly string[];
 }
 
-/** The last batch of a queue. */
 interface BatchVerdict {
   gates: string;
   dropped: string[];
@@ -95,12 +82,12 @@ async function readVerdict(queueDir: string): Promise<BatchVerdict | null> {
     const verdict = JSON.parse(await readFile(verdictFile(queueDir), "utf8")) as BatchVerdict | null;
     return verdict?.tested && verdict.dropped ? verdict : null;
   } catch {
-    // None yet, or unreadable: either way the merge tests alone.
+    // Missing or unreadable: the merge tests alone.
     return null;
   }
 }
 
-/** Whether a batch passed these checks on the files of the candidate, unchecked and dropped files aside. */
+/** Whether a batch passed these checks on the candidate's files, unchecked and dropped files aside. */
 export async function isTestedInBatch({ exec, cwd, queueDir, self, sharing, candidate }: Batch): Promise<boolean> {
   const verdict = await readVerdict(queueDir);
   const stack = verdict?.tested[self.branch];
@@ -116,12 +103,12 @@ async function tryStack(sharing: Sharing, onto: string, branch: string): Promise
   try {
     return await sharing.stack(onto, branch);
   } catch {
-    // Its branch may be gone with a cancelled merge: left out, as a conflicting one is.
+    // A cancelled merge's branch may be gone.
     return null;
   }
 }
 
-/** The merges of `waiting` that can share a run with `self`, each with the stack up to and with it; `self` first. */
+/** Stacks onto `self` the merges of `waiting` that can share its run; `tested` maps each branch to the stack up to it. */
 async function stackBatch({ self, sharing, candidate }: Batch, waiting: readonly QueuedMerge[], failedBefore: string[]) {
   const members = [self];
   const tested: Record<string, string> = { [self.branch]: candidate.head };
@@ -139,7 +126,7 @@ async function stackBatch({ self, sharing, candidate }: Batch, waiting: readonly
 
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-/** Tests `self` with the merges it can share a run with: the passed run, or null when `self` must test alone. */
+/** Tests `self` in a batch: returns the passed run, or null when `self` must test alone. */
 export async function testBatch<Run extends CheckRun>(
   batch: Batch,
   { waiting, run, status }: { waiting: readonly QueuedMerge[]; run: Checks<Run>["run"]; status: (text: string) => void },
@@ -168,7 +155,7 @@ export async function testBatch<Run extends CheckRun>(
     tested: passed === null ? {} : tested,
     failed: passed === null ? members.map((member) => member.id) : [],
   };
-  // Unwritten it costs only the sharing: the others find no verdict on their files.
+  // No lock: only the holder of the queue's turn gets here. A failed write only loses the sharing.
   await writeAtomic(verdictFile(queueDir), JSON.stringify(verdict)).catch((error) => status(`the batch's verdict could not be kept: ${errorText(error)}`));
   return passed;
 }

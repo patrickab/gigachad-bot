@@ -1,6 +1,17 @@
 # `genai-host/src/zettelkasten/writeRequest.ts`
 
-What a thread's model is asked when it writes a zettelkasten note, and how its answer is read.
+Words the request for a new zettelkasten note to a thread's model and splits its Markdown answer into the note.
+
+Consumes:
+- The topic, the user's focus and the names of existing notes to link to
+
+Provides:
+- The request text
+- The title, one-line summary and body of an answer, or undefined when it does not have that form
+
+Facts:
+- The answer is Markdown and deliberately not JSON, since escaping would break formulas and code
+- The expected form is a `# ` title line, a summary line and a non-empty body
 
 ## Directory
 

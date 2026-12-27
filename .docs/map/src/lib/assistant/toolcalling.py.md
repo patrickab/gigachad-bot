@@ -1,36 +1,27 @@
 # `src/lib/assistant/toolcalling.py`
 
-Runs a chat turn in which the model may call at most one tool and then answers with its result.
+Runs a chat turn in which the model may call tools, gets their results and finally answers in text.
 
-This is the generic part of tool use in chats and knows no concrete tool. It offers the allowed tools to the model, streams the reply, runs the call the model makes while reporting progress, and asks the model once more for the answer. Models without native tool calling are covered too: a call written as JSON text is recognised.
+This is the generic part of tool use in chats and knows no concrete tool. It offers the tools, streams each round's reply, runs the calls the model makes while reporting progress, and asks again until a round calls nothing. Models without native tool calling are covered too: a call written as JSON text is recognised.
 
 Consumes:
-- Streamed completions from `lib.model_access.completions`, with text, reasoning, tool call and usage parts
-- A catalog of tools, each with a JSON schema for its arguments and an async handler
+- Streamed completions with text, reasoning, tool call, thinking block and usage parts
+- From the caller: tools with a JSON schema each, and the function that runs a call
 
 Provides:
-- A stream of `token`, `tool_call`, `tool_progress`, `tool_result` and `usage` events for the browser
+- A stream of `token`, `tool_call`, `tool_progress`, `tool_result` and `usage` events
 - Tool failures as a result the model can read, so the stream goes on
-- A tool result for the browser without the model-only content and source evidence
-- Closing or cancelling a turn closes its model stream and cancels its running tool
+- A tool result for the browser without the model-only content
 
 Invariants:
-- At most one call runs per turn: the first named one, and the answer round offers no tools
-- A tool runs only when it was offered in this turn; being registered is not enough
-- Signed thinking blocks go back unchanged with the tool result, else the turn after the call runs without thinking; unsigned ones are left out because they would be rejected
-- The generators are read inside `aclosing`, else a stopped turn ends its model stream and tool only at garbage collection
+- An answer runs at most `MAX_TOOL_CALLS` counted calls; the round after the last offers no tools
+- A call to a tool not offered in this turn is answered with a refusal, not run
+- Signed thinking blocks go back with the tool results; unsigned ones are left out
+- The generators are read inside `aclosing`
 
 Facts:
-- A cancelled tool is not waited for; a blocking call it made in a thread still runs to its end
-- Reply text that opens with `{`, `[` or a backtick is held back until the round ends when tools are offered, as it could be a call in text form
-- Held text is dropped when the model also made a native call
-- A stream chunk carrying usage is read for usage only; any content in it is ignored
-- Reasoning is streamed inside `<thought>` tags as ordinary tokens; each round, and reasoning that resumes after text, opens a new block, so an answer can hold several
-- The turn's usage is the sum of both rounds, each of which counts the whole prompt, so it exceeds what is in the context
-- The finish reason is not read: an answer cut by the token limit ends like a complete one
-- Arguments that are not valid JSON become an empty object, so a tool with required arguments rejects the call
-- The schema check covers only required, unknown, string type and maximum length; other schema rules are not enforced
-- A tool marked as not answering ends the turn with its result
+- A call written as text is looked for only when tools are offered and the round made no native call; reply text that opens like such a call is held back until the round ends
+- Arguments that are not a JSON object become an empty one, and this module does not check them against the tool's schema
 
 ## Directory
 

@@ -26,13 +26,13 @@ The check script runs its steps in a clean environment: with `--changed` or `--a
 | ------------------------------------------------------------- | --- |
 | [`preview_samples/`](factory/preview_samples.md)              | Made-up sample files that a claimed app holds, so that agents can check how the app shows each kind of file. |
 | [`gates.sh`](factory/gates.sh.md)                             | The repository's one check pipeline: lint, types, tests and build checks, for developers and the agent factory. |
-| [`import_packages.py`](factory/import_packages.py.md)         | The import-linter contract type `packages`: checks src/lib against the list of its packages in pyproject.toml. |
+| [`import_packages.py`](factory/import_packages.py.md)         | Custom import rule that checks the Python library's packages only import what their declared list allows. |
 | [`preview.sh`](factory/preview.sh.md)                         | Starts and stops the app copy the factory's final review checks, and feeds previews with plans and sample findings. |
-| [`preview_factory.py`](factory/preview_factory.py.md)         | The `factory` command inside a preview that shows the owner's real plans or a sample plan: it changes only what was fed. |
-| [`preview_findings.ts`](factory/preview_findings.ts.md)       | Write sample findings into the memory store of a running preview or claimed app, so that the Findings panel is judged… |
-| [`preview_sample_plan.py`](factory/preview_sample_plan.py.md) | Give a claimed app a small made-up factory plan of its sample repository, so that factory views show something. |
-| [`preview_sample_plan.ts`](factory/preview_sample_plan.ts.md) | Write the records of the sample plan a claimed app shows: a brainstorm and a plan with a merged, a running and a… |
-| [`preview_seed.py`](factory/preview_seed.py.md)               | Fills a claimed app before its processes start, so that a UI check finds one example of each kind of content. |
+| [`preview_factory.py`](factory/preview_factory.py.md)         | Stand-in for the factory command inside a preview, so that it can change only the data fed into that preview. |
+| [`preview_findings.ts`](factory/preview_findings.ts.md)       | Writes made-up findings into a running preview so that its Findings panel can be judged on realistic entries. |
+| [`preview_sample_plan.py`](factory/preview_sample_plan.py.md) | Gives a claimed app a made-up factory plan of its sample repository, so that its factory views have content. |
+| [`preview_sample_plan.ts`](factory/preview_sample_plan.ts.md) | Writes the records of a sample plan with a merged, a running and a blocked wave, for a claimed app to show. |
+| [`preview_seed.py`](factory/preview_seed.py.md)               | Fills a claimed app with sample content before it starts, so that a UI check finds one example of each kind. |
 | [`suite_times.py`](factory/suite_times.py.md)                 | Measures how long each test suite of a check run takes and prints a report of the slowest tests and files. |
 
 ## Entry points

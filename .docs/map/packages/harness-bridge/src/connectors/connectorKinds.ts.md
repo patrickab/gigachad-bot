@@ -1,6 +1,29 @@
 # `packages/harness-bridge/src/connectors/connectorKinds.ts`
 
-What connectors add to agents and to the sign-in flow (contracts `connectors`, `wave-agent-library-specification-237`):…
+Gives an agent the MCP servers of the connectors it names, and offers their logins to the sign-in flow.
+
+A connector is an MCP server defined once and named by agents. This code decides per connector whether the agent gets it or an issue saying why not, and lists and changes the logins behind the harness's login store.
+
+Consumes:
+- Connector sources, asked in order; the first that has a name wins
+- The harness's store of connector logins
+- A question to the server itself whether a browser connector needs a login at all
+
+Provides:
+- The agent layer kind `connectors` and the login kind `connector`, sharing what was learned about servers that need no login
+- A missing, signed-out, expired or unreadable connector withholds that connector alone and yields an issue
+
+Invariants:
+- Two names that differ only in `-` and `_` are one connector
+- A connector reaches a thread only when it needs no sign-in, is signed in, or its server said it needs none
+
+State:
+- Answers about servers that need no login live in memory for the life of the created kinds
+
+Facts:
+- The server is asked only for an HTTP connector with browser sign-in and no stored login; a caller waits at most 2 s, and a later answer counts for the next one
+- A failed question is not logged, reads as `login needed` and is asked again after 60 s
+- Any error of reading a login is logged and reads as `unreadable`, not only an `EngineError`
 
 ## Directory
 

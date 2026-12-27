@@ -31,13 +31,6 @@ test.each([
   await expect(call).rejects.toMatchObject({ code: "invalid" });
 });
 
-test("callFactoryTool with role supervisor refuses settings.set and helps with it", async () => {
-  const call = callFactoryTool({ action: "settings.set" }, "supervisor", {});
-  await expect(call).rejects.toMatchObject({ code: "invalid" });
-  const { text } = await callFactoryTool({ action: "help", about: "settings.set" }, "supervisor", {});
-  expect(text).toContain("settings.set");
-});
-
 test("agentActions(\"supervisor\") all have a view and hold every action the factory calls as supervisor", () => {
   const offered = agentActions("supervisor");
   expect(offered.filter((name) => !hasView(name))).toEqual([]);

@@ -16,7 +16,6 @@ Invariants:
 Facts:
 - A definition with `exported` false can still be imported by other files; the flag states the language's privacy rule
 - An outcome of `errors` still carries usable imports and definitions; only `failed` and `no-grammar` carry none
-- The optional fields for imports that open a whole module's names are filled by neither the generic extraction nor the resolution step
 
 ## Directory
 
@@ -37,21 +36,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileAnalysis`](#interface-FileAnalysis) | interface | ×4 | ×13 |  | `packages/memory-store/ts/repo_map/analysis/types.ts:83-96` |
-| [`AnalysisContext`](#interface-AnalysisContext) | interface | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/analysis/types.ts:103-110` |
-| [`Definition`](#interface-Definition) | interface | ×2 | ×7 | A top-level definition another file can name (members of a type are none). | `packages/memory-store/ts/repo_map/analysis/types.ts:53-66` |
-| [`LanguageId`](#interface-LanguageId) | type | ×2 | ×2 | Id of a language unit, e.g. "typescript", "tsx", "javascript", "jsx", "python", "rust". | `packages/memory-store/ts/repo_map/analysis/types.ts:10` |
-| [`LanguageSupport`](#interface-LanguageSupport) | type | ×2 | ×2 | What repo-map can do with a file, decided by its path alone. | `packages/memory-store/ts/repo_map/analysis/types.ts:13-22` |
-| [`NameUse`](#interface-NameUse) | interface | ×2 | ×2 | How often the file references the local binding of a name an import statement takes. | `packages/memory-store/ts/repo_map/analysis/types.ts:77-81` |
-| [`ParseOutcome`](#interface-ParseOutcome) | type | ×2 | ×2 | How the file's text parsed. "errors": a tree with error or missing nodes, still used; "failed": no tree. | `packages/memory-store/ts/repo_map/analysis/types.ts:25` |
-| [`AnalysisInput`](#interface-AnalysisInput) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/types.ts:98-101` |
-| [`ImportRecord`](#interface-ImportRecord) | interface | ×1 | ×2 | One import statement's reach into one module. | `packages/memory-store/ts/repo_map/analysis/types.ts:35-50` |
-| [`ReExport`](#interface-ReExport) | interface | ×1 | ×1 | A name a file hands on from a resolved file; `name` null = the whole module, `exportedName` null = a star. | `packages/memory-store/ts/repo_map/analysis/types.ts:69-74` |
-| [`ImportedName`](#interface-ImportedName) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/analysis/types.ts:27-32` |
+| [`FileAnalysis`](#interface-FileAnalysis) | interface | ×4 | ×13 |  | `packages/memory-store/ts/repo_map/analysis/types.ts:73-84` |
+| [`AnalysisContext`](#interface-AnalysisContext) | interface | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/analysis/types.ts:91-98` |
+| [`Definition`](#interface-Definition) | interface | ×2 | ×7 | A top-level definition another file can name. | `packages/memory-store/ts/repo_map/analysis/types.ts:43-56` |
+| [`LanguageId`](#interface-LanguageId) | type | ×2 | ×2 | e.g. "typescript", "tsx", "python". | `packages/memory-store/ts/repo_map/analysis/types.ts:5` |
+| [`LanguageSupport`](#interface-LanguageSupport) | type | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/analysis/types.ts:7-15` |
+| [`NameUse`](#interface-NameUse) | interface | ×2 | ×2 | How often the file references a name it imports. | `packages/memory-store/ts/repo_map/analysis/types.ts:67-71` |
+| [`ParseOutcome`](#interface-ParseOutcome) | type | ×2 | ×2 | "errors": the tree has error or missing nodes but is still used; "failed": no tree. | `packages/memory-store/ts/repo_map/analysis/types.ts:18` |
+| [`AnalysisInput`](#interface-AnalysisInput) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/types.ts:86-89` |
+| [`ImportRecord`](#interface-ImportRecord) | interface | ×1 | ×2 | One import statement's reach into one module. | `packages/memory-store/ts/repo_map/analysis/types.ts:27-40` |
+| [`ReExport`](#interface-ReExport) | interface | ×1 | ×1 | A name a file re-exports from another; `name` null = the whole module, `exportedName` null = a star. | `packages/memory-store/ts/repo_map/analysis/types.ts:59-64` |
+| [`ImportedName`](#interface-ImportedName) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/analysis/types.ts:20-24` |
 
 <a id="interface-FileAnalysis"></a>
 
-**`FileAnalysis`** · `packages/memory-store/ts/repo_map/analysis/types.ts:83-96` · interface · ×4 files · ×13 uses
+**`FileAnalysis`** · `packages/memory-store/ts/repo_map/analysis/types.ts:73-84` · interface · ×4 files · ×13 uses
 
 ```ts
 export interface FileAnalysis
@@ -59,7 +58,7 @@ export interface FileAnalysis
 
 <a id="interface-AnalysisContext"></a>
 
-**`AnalysisContext`** · `packages/memory-store/ts/repo_map/analysis/types.ts:103-110` · interface · ×2 files · ×2 uses
+**`AnalysisContext`** · `packages/memory-store/ts/repo_map/analysis/types.ts:91-98` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface AnalysisContext
@@ -67,57 +66,55 @@ export interface AnalysisContext
 
 <a id="interface-Definition"></a>
 
-**`Definition`** · `packages/memory-store/ts/repo_map/analysis/types.ts:53-66` · interface · ×2 files · ×7 uses
+**`Definition`** · `packages/memory-store/ts/repo_map/analysis/types.ts:43-56` · interface · ×2 files · ×7 uses
 
 ```ts
 export interface Definition
 ```
 
-A top-level definition another file can name (members of a type are none).
+A top-level definition another file can name.
 
 <a id="interface-LanguageId"></a>
 
-**`LanguageId`** · `packages/memory-store/ts/repo_map/analysis/types.ts:10` · type · ×2 files · ×2 uses
+**`LanguageId`** · `packages/memory-store/ts/repo_map/analysis/types.ts:5` · type · ×2 files · ×2 uses
 
 ```ts
 export type LanguageId
 ```
 
-Id of a language unit, e.g. "typescript", "tsx", "javascript", "jsx", "python", "rust".
+e.g. "typescript", "tsx", "python".
 
 <a id="interface-LanguageSupport"></a>
 
-**`LanguageSupport`** · `packages/memory-store/ts/repo_map/analysis/types.ts:13-22` · type · ×2 files · ×2 uses
+**`LanguageSupport`** · `packages/memory-store/ts/repo_map/analysis/types.ts:7-15` · type · ×2 files · ×2 uses
 
 ```ts
 export type LanguageSupport
 ```
 
-What repo-map can do with a file, decided by its path alone.
-
 <a id="interface-NameUse"></a>
 
-**`NameUse`** · `packages/memory-store/ts/repo_map/analysis/types.ts:77-81` · interface · ×2 files · ×2 uses
+**`NameUse`** · `packages/memory-store/ts/repo_map/analysis/types.ts:67-71` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface NameUse
 ```
 
-How often the file references the local binding of a name an import statement takes.
+How often the file references a name it imports.
 
 <a id="interface-ParseOutcome"></a>
 
-**`ParseOutcome`** · `packages/memory-store/ts/repo_map/analysis/types.ts:25` · type · ×2 files · ×2 uses
+**`ParseOutcome`** · `packages/memory-store/ts/repo_map/analysis/types.ts:18` · type · ×2 files · ×2 uses
 
 ```ts
 export type ParseOutcome
 ```
 
-How the file's text parsed. "errors": a tree with error or missing nodes, still used; "failed": no tree.
+"errors": the tree has error or missing nodes but is still used; "failed": no tree.
 
 <a id="interface-AnalysisInput"></a>
 
-**`AnalysisInput`** · `packages/memory-store/ts/repo_map/analysis/types.ts:98-101` · interface · ×1 files · ×1 uses
+**`AnalysisInput`** · `packages/memory-store/ts/repo_map/analysis/types.ts:86-89` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface AnalysisInput
@@ -125,7 +122,7 @@ export interface AnalysisInput
 
 <a id="interface-ImportRecord"></a>
 
-**`ImportRecord`** · `packages/memory-store/ts/repo_map/analysis/types.ts:35-50` · interface · ×1 files · ×2 uses
+**`ImportRecord`** · `packages/memory-store/ts/repo_map/analysis/types.ts:27-40` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface ImportRecord
@@ -135,17 +132,17 @@ One import statement's reach into one module.
 
 <a id="interface-ReExport"></a>
 
-**`ReExport`** · `packages/memory-store/ts/repo_map/analysis/types.ts:69-74` · interface · ×1 files · ×1 uses
+**`ReExport`** · `packages/memory-store/ts/repo_map/analysis/types.ts:59-64` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ReExport
 ```
 
-A name a file hands on from a resolved file; `name` null = the whole module, `exportedName` null = a star.
+A name a file re-exports from another; `name` null = the whole module, `exportedName` null = a star.
 
 <a id="interface-ImportedName"></a>
 
-**`ImportedName`** · `packages/memory-store/ts/repo_map/analysis/types.ts:27-32` · interface · ×0 files · ×0 uses
+**`ImportedName`** · `packages/memory-store/ts/repo_map/analysis/types.ts:20-24` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ImportedName

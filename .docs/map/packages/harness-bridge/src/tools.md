@@ -26,7 +26,7 @@ The consumer starts the server with its tools and gets a grant per thread, whose
 
 | Name                                                          | Description |
 | ------------------------------------------------------------- | --- |
-| [`callOrder.ts`](tools/callOrder.ts.md)                       | The order of the calls of tools marked `inOrder` (./types.ts), per caller: bearer token and session. A harness sends… |
+| [`callOrder.ts`](tools/callOrder.ts.md)                       | Runs a thread's calls of order-sensitive tools one after another, although they arrive in any order. |
 | [`failedBrowserCommand.ts`](tools/failedBrowserCommand.ts.md) | What an agent reads after a browser command that failed on the page: the error and the page as it is now, so the next… |
 | [`index.ts`](tools/index.ts.md)                               | Package entry of the tool server kit, which serves a consumer's own tools to agent threads. |
 | [`mcp.ts`](tools/mcp.ts.md)                                   | Answers the MCP requests with which agent threads list and call the consumer's tools. |

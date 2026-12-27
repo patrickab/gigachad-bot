@@ -2,22 +2,21 @@
 
 Defines what every chat-completion adapter must offer: request and answer shapes, operations and the error type.
 
-It lets genai-host run model calls without knowing which engine (Pi's SDK or the OMP gateway) answers. The shapes follow OpenAI's chat-completions JSON as plain values, with LiteLLM's convention for signed Anthropic thinking added.
+It lets genai-host run model calls without knowing the engine behind them. The shapes follow OpenAI's chat-completions JSON as plain values, with LiteLLM's shape for signed Anthropic thinking added.
 
 Provides:
-- The operations of an adapter (complete, close) and of the full bridge (also model catalogue, model check, provider quota)
-- An error that carries the HTTP status of an upstream failure or of a refused request, and the upstream's JSON body where the adapter has it (the OMP one); any other error counts as an internal failure
+- The operations of an adapter (complete, close) and of the full bridge (also model catalogue, model check, provider quota and reset redemption)
+- An error that carries the HTTP status of an upstream failure or of a refused request, and the upstream's JSON body where the adapter has it; any other error counts as an internal failure
 
 Invariants:
-- Imports nothing: no Pi or OMP type leaks in, and HTTP, SSE and `[DONE]` stay with the caller
+- Imports nothing: no Pi type leaks in, and HTTP, SSE and `[DONE]` stay with the caller
 - A failure before the first chunk rejects, for streams too; a later one is the stream's last value and iterating never throws
 - Only the abort signal cancels the upstream call: a caller that stops iterating early must abort it
 - Closing ends only what the instance itself started, is idempotent and never throws
 
 Facts:
 - The types are not exhaustive: fields they do not name pass through a forwarding adapter and must not be stripped
-- The OMP adapter deviates for refused streams: the refusal arrives as a stream failure without a status, not as a rejection
-- The thinking levels must stay the same values as pi-ai's own ladder
+- The thinking levels are the same values as pi-ai's `ModelThinkingLevel`
 
 ## Directory
 

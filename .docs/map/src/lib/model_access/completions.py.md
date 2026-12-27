@@ -1,6 +1,20 @@
 # `src/lib/model_access/completions.py`
 
-Chat completions through genai-host's OpenAI-compatible gateway, the one path every backend model call takes.
+Runs the backend's model calls through genai-host's OpenAI-compatible gateway and builds their messages and images.
+
+Consumes:
+- genai-host's gateway URL and token, and the translation of a stored model selector into the gateway's model id
+- The `openai` Python SDK
+
+Provides:
+- A stream of raw chunks, a text stream with reasoning in `<thought>` tags, and a blocking call returning the answer text
+- Message building and image downscaling for callers
+- `ModelNotServed` naming the stored selector, and a gateway-unavailable error
+
+Facts:
+- Extra keyword arguments go into the SDK request unchanged; tools are offered with `tool_choice` auto
+- A request parameter reaches the gateway, but the completion bridge's Pi adapter forwards only the ones it maps
+- Closing or cancelling a stream closes its request; read streams inside `aclosing`
 
 ## Directory
 

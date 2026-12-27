@@ -27,14 +27,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`commentDocumentation`](#interface-commentDocumentation) | function | ×2 | ×2 | The documentation function of a unit whose line comments start with one of `lineMarkers` (e.g. "//", "#"). | `packages/memory-store/ts/repo_map/analysis/languages/comments.ts:12-27` |
+| [`commentDocumentation`](#interface-commentDocumentation) | function | ×2 | ×2 | Reads a `/**` block if the last comment is one, else the trailing run of line comments starting with a marker. | `packages/memory-store/ts/repo_map/analysis/languages/comments.ts:8-23` |
 
 <a id="interface-commentDocumentation"></a>
 
-**`commentDocumentation`** · `packages/memory-store/ts/repo_map/analysis/languages/comments.ts:12-27` · function · ×2 files · ×2 uses
+**`commentDocumentation`** · `packages/memory-store/ts/repo_map/analysis/languages/comments.ts:8-23` · function · ×2 files · ×2 uses
 
 ```ts
 export function commentDocumentation(lineMarkers: readonly string[]): (commentTexts: readonly string[]) => string
 ```
 
-The documentation function of a unit whose line comments start with one of `lineMarkers` (e.g. "//", "#").
+Reads a `/**` block if the last comment is one, else the trailing run of line comments starting with a marker.
+
+@param lineMarkers e.g. "//"

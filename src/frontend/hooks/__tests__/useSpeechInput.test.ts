@@ -41,9 +41,14 @@ describe("waiting for the microphone", () => {
   class FakeAudioContext {
     destination = {}
     constructor() { createAudioContext() }
-    createScriptProcessor() { return { connect: vi.fn() } }
+    audioWorklet = { addModule: () => Promise.resolve() }
     createMediaStreamSource() { return { connect: vi.fn() } }
     close() { return Promise.resolve() }
+  }
+
+  class FakeAudioWorkletNode {
+    port = {}
+    connect() {}
   }
 
   beforeEach(() => {
@@ -51,6 +56,9 @@ describe("waiting for the microphone", () => {
     getUserMedia.mockImplementation(() => new Promise((resolve) => { grantMicrophone = () => resolve(stream) }))
     vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } })
     vi.stubGlobal("AudioContext", FakeAudioContext)
+    vi.stubGlobal("AudioWorkletNode", FakeAudioWorkletNode)
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:block-recorder")
+    vi.spyOn(URL, "revokeObjectURL").mockReturnValue()
   })
   afterEach(() => {
     vi.unstubAllGlobals()

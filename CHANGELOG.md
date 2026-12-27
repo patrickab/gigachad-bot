@@ -2,6 +2,28 @@
 
 # 2026-12-27
 
+## feat: switch Claude accounts at usage limits, drop deep research
+
+*Interactive session*
+
+- When your active Claude account is used up, gigachad switches to another signed-in account that still has quota, usually within a minute or two
+- Factory agents that wait for a usage limit go on once there is quota again, instead of sleeping until the old reset date
+- The canvas lasso selects a straight line once enough of its length is inside, not only when both ends are
+- Renaming a notebook while its text is open in Neovim no longer breaks later saves or overwrites a file of the new name
+- Deep research is removed; older chats still show its results
+
+<details><summary>What changed</summary>
+
+- With several hosts, only the one whose turn it is to renew logins switches the Claude account; the others take over its result
+- Coders, documenters and reviewers of the factory now work with short docstrings; traps and module relations go to the repo map
+- Docstrings and comments of the merge queue, the repo map's analysis and the host programs are rewritten to that rule
+- Dictation records in the browser's audio thread instead of through a deprecated browser API
+- PDF parsing's environment no longer installs GPT-Researcher, which removes about half of its packages
+- The factory action `settings.set`, which always refused, and the always empty `waitsFor` of a plan's start are gone
+- repo-map no longer hides a `.repo-map/` folder in a repository
+
+</details>
+
 ## feat(threads): show reviews, fixes and merge progress as steps
 
 *Interactive session*

@@ -6,12 +6,12 @@ A side question is asked beside a running agent thread without disturbing it: it
 
 Consumes:
 - The fork's thread summary and transcript, including its streaming answer
-- The backend's message form: notes it adds before a sent text end with a blank line (`src/lib/threads/thread_sends.py`)
+- The backend's message form: what it puts before a sent text (`!` run output, widget script errors, a skill block) ends with a blank line, and the note on a waiting merge follows the text (`src/lib/threads/thread_sends.py`)
 
 Provides:
 - The check that a text is a `/btw` command, which is sent at once even while a run is active
 - The question's text with the prefix that asks the fork not to change files
-- The fork as question, answer, follow-ups and status, the questions without the backend's leading notes
+- The fork as question, answer, follow-ups and status, each question without what stands before its prefix
 
 Invariants:
 - Only user items with the side-question prefix at their start or after a blank line count as questions, so inherited history without that mark never does
@@ -19,6 +19,7 @@ Invariants:
 
 Facts:
 - A note the backend appends after the text, such as the one on a merge that follows, stays part of the shown question
+- The backend's notes on where the agent works are context of their own, not part of the message text
 - Only the newest exchange carries the running or failed status of a follow-up; earlier follow-ups read as done
 - The just-asked question stands in until the transcript holds an exchange
 - The first question's status is the fork's current status, also while a follow-up runs

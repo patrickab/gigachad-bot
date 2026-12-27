@@ -1,4 +1,4 @@
-# The environment of the programs in this folder, apart from the app's, so that the pins of MinerU and GPT-Researcher
+# The environment of the programs in this folder, apart from the app's, so that the pins of MinerU
 # never hold the app's back. No member of the root's workspace. Install, in the repository's root:
 #   uv sync --locked --project src/heavy_jobs
 [project]
@@ -6,9 +6,6 @@ name = "gigachad-heavy-jobs"
 version = "0.1.0"
 requires-python = ">=3.12,<3.14"
 dependencies = [
-    "gpt-researcher>=0.15.1",
-    # GPT-Researcher's DuckDuckGo retriever imports `ddgs` but declares only its old name `duckduckgo-search`.
-    "ddgs>=9.0",
     # Parses on the GPU through ONNX (WebGPU) and llama.cpp (Vulkan): no torch or vLLM extra needed.
     "mineru>=4.4.6,<5",
 ]

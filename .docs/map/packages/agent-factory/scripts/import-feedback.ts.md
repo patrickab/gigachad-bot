@@ -1,6 +1,19 @@
 # `packages/agent-factory/scripts/import-feedback.ts`
 
-One-time import: turns the brainstorm `feedback` records under the memory-store root (`MEMORY_STORE_ROOT`) into…
+One-time command that turns stored brainstorm feedback records into findings.
+
+Consumes:
+- Brainstorm feedback and plan records under the memory-store root
+- Waves from the factory home, for the repository and plan a record belongs to
+
+Provides:
+- `--dry-run` and a real import that prints imported and skipped counts per repository
+
+Invariants:
+- No record is changed; `<brainstorm store>/<record id>` keeps a rerun from importing twice
+
+Facts:
+- It is run by hand: its name does not match the pattern a promotion runs
 
 ## Directory
 

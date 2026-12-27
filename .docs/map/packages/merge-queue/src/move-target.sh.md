@@ -1,6 +1,6 @@
 # `packages/merge-queue/src/move-target.sh`
 
-Moves a branch to a commit; `move.ts` (`moveBranch`) runs it under the merge lock. Arguments: $1 primary checkout, $2…
+Fast-forwards a branch to a commit, taking a checkout of it along with its uncommitted changes. Arguments: $1 primary…
 
 ## Directory
 

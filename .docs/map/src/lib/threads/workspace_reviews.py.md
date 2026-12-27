@@ -1,6 +1,29 @@
 # `src/lib/threads/workspace_reviews.py`
 
-Every review of a workspace and what its agent made of the findings (contract workspace-reviews).
+Keeps every review round of a session's workspace, the agent's answer to its findings and a short summary of them
+
+The factory keeps only a workspace's latest review, so each round is recorded here and shown to the user as a chain of review and fix.
+
+Consumes:
+- The factory's review of a workspace: verdict and findings as plain strings
+- The cheap model, asked for a summary and per finding a problem and implication
+- The table `workspace_reviews`
+- The agent's fix report: per finding number fixed or rejected with a note
+
+Provides:
+- Rounds with findings split into severity, place and text, plus summary, problem and implications once written
+
+Invariants:
+- A fix report must name every finding of the latest ended round exactly once
+
+State:
+- Rounds, digests and fixes in PostgreSQL
+- Digests of unrecorded reviews, running digest tasks and failure times in process memory
+
+Facts:
+- A finding is parsed back from `path:line severity: text`, the line format of the factory's workspace review runner; a string that does not match keeps severity and place empty
+- The cheap model's prose is parsed by number and label lines; an answer without a summary or any problem is dropped and asked again after 300 s
+- `shown_rounds` never waits for the digest
 
 ## Directory
 

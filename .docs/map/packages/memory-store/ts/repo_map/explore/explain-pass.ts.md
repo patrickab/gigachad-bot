@@ -1,6 +1,25 @@
 # `packages/memory-store/ts/repo_map/explore/explain-pass.ts`
 
-The explain pass: explainers, scouts that found nothing themselves, check each finding whose judgement is due in the…
+The exploring pass that has explainer agents judge each recorded finding against the source and rate or close it.
+
+An exploration is a recorded search for problems in a repository; other passes record findings, this one has a second kind of agent, the explainer, check those whose judgement is due.
+
+Consumes:
+- The exploration plugin, which decides what is due, words an explainer's request and applies its answer
+- The recorded scout runs, which survive an abort and retry once
+
+Provides:
+- The findings confirmed, rejected, closed, marked duplicate or left unchecked, with reasons
+- A plan of the groups explainers would get, empty for an exploration not started yet
+
+Invariants:
+- Rounds repeat until no finding in the scope is due; a finding its explainers missed or may still hold gets no further round, so the run ends
+- A fault in an explainer's answer must be thrown as a plain error: a memory-store error is taken for a storage fault and ends the run
+
+Facts:
+- At most 10 findings per explainer; findings are grouped by area, then by boundary
+- The answer parser's error is rethrown as a plain Error for that reason
+- A finding shown only by commands counts for the scope by its area
 
 ## Directory
 

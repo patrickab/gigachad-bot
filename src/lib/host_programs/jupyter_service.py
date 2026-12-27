@@ -1,11 +1,4 @@
-"""The backend workers' side of the Jupyter service (`backend.jupyter_service`), over its Unix socket `GIGACHAD_JUPYTER_SOCKET`.
-
-- `RemoteJupyterHost` has the methods of `lib.host_programs.jupyter.JupyterHost` the routes call, so every worker shares the service's
-  one server and kernel map. Its failures are the same `lib.foundation.upstream` exceptions, the service's 503 and 502 come back
-  as such
-- A service that does not answer has no kernels (they end with it): moving or shutting them down after a rename or delete is
-  then nothing
-"""
+"""A backend worker's client of the Jupyter service, which all workers share, over its Unix socket."""
 
 from __future__ import annotations
 
@@ -25,7 +18,7 @@ from lib.foundation.upstream import (
     unreachable,
     validate_answer,
 )
-from lib.host_programs.jupyter import KernelRef, KernelSpecList, browser_request_headers
+from lib.host_programs.jupyter import KernelRef, KernelSpecList, browser_request_headers, websocket_subprotocols
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Iterable, Sequence
@@ -40,7 +33,7 @@ SOCKET_VARIABLE = "GIGACHAD_JUPYTER_SOCKET"
 _LABEL = "Jupyter service"
 _ORIGIN = "http://jupyter-service"
 _REQUEST_SECONDS = 60.0
-# Starting a kernel may first start the server (40 s) and install `ipykernel` into a venv (180 s).
+# Starting a kernel may first start the server and install `ipykernel`
 _START_KERNEL_SECONDS = 240.0
 
 
@@ -61,7 +54,10 @@ def _raise_for_status(response: httpx.Response) -> None:
 
 
 class RemoteJupyterHost:
-    """`JupyterHost` in the Jupyter service, safe to call from any thread."""
+    """`JupyterHost` in the Jupyter service, safe to call from any thread.
+
+    `move_kernel` and `shutdown_kernels_under` only log a warning when the service does not answer.
+    """
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -115,7 +111,7 @@ class RemoteJupyterHost:
         headers: Iterable[tuple[str, str]],
         body: AsyncIterator[bytes] | None,
     ) -> httpx.Response:
-        """The service's streaming answer to the browser's request for upstream *path*, the caller closes it."""
+        """Forward the browser's request for upstream *path*; the caller closes the streaming response."""
         if self._async_client is None:
             transport = httpx.AsyncHTTPTransport(uds=_socket())
             timeout = httpx.Timeout(_REQUEST_SECONDS, read=None)
@@ -143,7 +139,7 @@ class RemoteJupyterHost:
             return await unix_connect(
                 _socket(),
                 f"ws://jupyter-service{_target(path, query)}",
-                subprotocols=[*subprotocols] or None,  # type: ignore[list-item]
+                subprotocols=websocket_subprotocols(subprotocols),
                 max_size=None,
                 compression=None,
                 ping_interval=None,
@@ -152,7 +148,6 @@ class RemoteJupyterHost:
             raise UpstreamUnavailable(f"{_LABEL} refused the connection: {exc}") from exc
 
     async def aclose(self) -> None:
-        """Close the clients, for the end of the worker."""
         client, self._async_client = self._async_client, None
         if client is not None:
             await client.aclose()
@@ -172,7 +167,6 @@ _host_lock = threading.Lock()
 
 
 def host() -> RemoteJupyterHost | JupyterHost:
-    """The worker's way to the Jupyter service (tests put an in-process `JupyterHost` in its place)."""
     global _host
     with _host_lock:
         if _host is None:
@@ -181,7 +175,6 @@ def host() -> RemoteJupyterHost | JupyterHost:
 
 
 async def aclose() -> None:
-    """Close the worker's clients to the service."""
     with _host_lock:
         current = _host
     if isinstance(current, RemoteJupyterHost):

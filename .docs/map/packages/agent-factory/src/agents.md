@@ -22,13 +22,13 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`agent-runs.ts`](agents/agent-runs.ts.md)                 | Logs every agent launch and finds an agent's session files and engine threads from those records. |
 | [`context-launcher.ts`](agents/context-launcher.ts.md)     | Builds every agent's system prompt and first message from its role's definition and declared parts. |
 | [`context-map.ts`](agents/context-map.ts.md)               | Renders the parts of the repository map that go into an agent's first context, chosen by its goal or its files. |
-| [`explainer-queue.ts`](agents/explainer-queue.ts.md)       | The queue of one repository's explainer (contract finding-explainer): which findings the next run gets, when it starts,… |
+| [`explainer-queue.ts`](agents/explainer-queue.ts.md)       | Decides which findings the next explainer run gets and records what its answer does to them. |
 | [`explainer-runner.ts`](agents/explainer-runner.ts.md)     | `bun explainer-runner.ts &lt;explainer dir>`: the detached job of one repository's explainer (`explainers.ts` starts it… |
-| [`explainers.ts`](agents/explainers.ts.md)                 | The explainer of each repository (contract finding-explainer): the detached job that runs its queue… |
+| [`explainers.ts`](agents/explainers.ts.md)                 | Starts and reports the background job that lets explainer agents work through a repository's reported findings. |
 | [`map-use.ts`](agents/map-use.ts.md)                       | Logs, per plan, how agents were given, read and wrote the repository map, and keeps the plan's map report. |
 | [`message-client.ts`](agents/message-client.ts.md)         | How every process of the factory reads and writes pool messages (contract factory-pools, "The client"): each call is a… |
 | [`message-host.ts`](agents/message-host.ts.md)             | The one holder of the machine's pool messages (contracts factory-pools and pools-build): harness-bridge's message pools… |
-| [`messages.ts`](agents/messages.ts.md)                     | The vocabulary of the factory's message pools (contracts factory-pools and pools-build), pure and without I/O. |
+| [`messages.ts`](agents/messages.ts.md)                     | Defines the names of the factory's message pools and addresses, and reads the factory's data of a pool message. |
 | [`metrics.ts`](agents/metrics.ts.md)                       | Computes the costs, times and counts the factory shows about its agent runs, tasks, waves and plans. |
 | [`prompts.ts`](agents/prompts.ts.md)                       | Holds the factory's own prompt texts: the rules for each agent role and the scout's report format. |
 | [`rate-limit-wait.ts`](agents/rate-limit-wait.ts.md)       | The wait before an agent's rerun after the provider's rate limit, for the two places that rerun one: the role children… |
@@ -37,7 +37,7 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`scout-test-kit.ts`](agents/scout-test-kit.ts.md)         | Test helper that fakes scouts, the factory's read-only exploring agents, without starting a real agent |
 | [`scouts.ts`](agents/scouts.ts.md)                         | Starts, tracks, cancels and reads scouts, the read-only agents that explore a repository and update its map. |
 | [`session-figures.ts`](agents/session-figures.ts.md)       | Counts what an agent's session used and did: tokens, turns, tool calls, failures, and where its time and rounds went. |
-| [`subagents.ts`](agents/subagents.ts.md)                   | What is special to starting each type of subagent (an agent that takes one task and returns one report), one entry of… |
+| [`subagents.ts`](agents/subagents.ts.md)                   | Defines each subagent type (scout, explainer): its parameters, report format and the text of the tool that starts one. |
 | [`thread-agent.ts`](agents/thread-agent.ts.md)             | Turns a factory role and launch into what an engine thread starts with: model, prompt, tools and settings. |
 | [`thread-launch.ts`](agents/thread-launch.ts.md)           | Starts a factory agent as an engine thread and records its launch, for every launch point: the read-only roles and… |
 | [`thread-transcript.ts`](agents/thread-transcript.ts.md)   | Presents an agent engine thread as a Pi session, stored or while it runs, so readers handle both the same way. |
@@ -94,7 +94,7 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`AgentRole`](agents/agent-roles.ts.md#interface-AgentRole) | type | ×6 | ×8 |  | `packages/agent-factory/src/agents/agent-roles.ts:278` |
 | [`MESSAGE_TOOL_NAME`](agents/message-host.ts.md#interface-MESSAGE_TOOL_NAME) | constant | ×6 | ×10 | The pool tool's name, for every role. | `packages/agent-factory/src/agents/message-host.ts:21` |
 | [`agentSessionEntries`](agents/thread-transcript.ts.md#interface-agentSessionEntries) | function | ×6 | ×8 | The session's entries (`readSessionEntries`); its file's only while the engine is unreachable. | `packages/agent-factory/src/agents/thread-transcript.ts:292-294` |
-| [`composedPrompt`](agents/role-child.ts.md#interface-composedPrompt) | constant | ×6 | ×6 |  | `packages/agent-factory/src/agents/role-child.ts:244` |
+| [`composedPrompt`](agents/role-child.ts.md#interface-composedPrompt) | constant | ×6 | ×6 |  | `packages/agent-factory/src/agents/role-child.ts:247` |
 | [`confirmMessages`](agents/message-client.ts.md#interface-confirmMessages) | function | ×6 | ×8 | Records messages of `post` as delivered; idempotent. | `packages/agent-factory/src/agents/message-client.ts:37-39` |
 | [`cost`](agents/metrics.ts.md#interface-cost) | function | ×6 | ×16 | The runs' known costs summed; null when none is known. A run of unknown usage is never summed as 0: `unknownRuns` names… | `packages/agent-factory/src/agents/metrics.ts:78-80` |
 | [`known`](agents/metrics.ts.md#interface-known) | function | ×6 | ×18 |  | `packages/agent-factory/src/agents/metrics.ts:169-171` |
@@ -107,7 +107,7 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`readAgentRecords`](agents/agent-runs.ts.md#interface-readAgentRecords) | function | ×5 | ×7 | The caller's records in file order; none without a log. | `packages/agent-factory/src/agents/agent-runs.ts:46-48` |
 | [`recordMapUse`](agents/map-use.ts.md#interface-recordMapUse) | function | ×5 | ×8 | Append `uses` to `plan`'s log, one append per role; nothing without a plan or its store folder. | `packages/agent-factory/src/agents/map-use.ts:50-59` |
 | [`runRoleChild`](agents/role-child.ts.md#interface-runRoleChild) | function | ×5 | ×5 | A read-only role child in its reading folder. No time limit: only a cancel (an abort) ends it early. | `packages/agent-factory/src/agents/role-child.ts:199-217` |
-| [`ComposedPrompt`](agents/role-child.ts.md#interface-ComposedPrompt) | type | ×4 | ×6 | A composed message and its volatile parts, to record with the launch. | `packages/agent-factory/src/agents/role-child.ts:242` |
+| [`ComposedPrompt`](agents/role-child.ts.md#interface-ComposedPrompt) | type | ×4 | ×6 | A composed message and its volatile parts, to record with the launch. | `packages/agent-factory/src/agents/role-child.ts:245` |
 | [`MapReport`](agents/map-use.ts.md#interface-MapReport) | type | ×4 | ×8 | The plan's use of the repository map (contract plans-report). | `packages/agent-factory/src/agents/map-use.ts:76-84` |
 | [`RoleRun`](agents/role-child.ts.md#interface-RoleRun) | interface | ×4 | ×5 | A run's events, how it ended, and what it changed in its slot (put back: paths, or that HEAD moved; empty: nothing).… | `packages/agent-factory/src/agents/role-child.ts:140-148` |
 | [`SPAWN_SUBAGENT_TOOL_NAME`](agents/subagents.ts.md#interface-SPAWN_SUBAGENT_TOOL_NAME) | constant | ×4 | ×4 |  | `packages/agent-factory/src/agents/subagents.ts:119` |
@@ -233,12 +233,12 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`loadThreadRole`](agents/thread-agent.ts.md#interface-loadThreadRole) | function | ×1 | ×1 | The role a thread of `role` starts from: its definition with the role's server tools; throws `PlaceError` for a faulty… | `packages/agent-factory/src/agents/thread-agent.ts:75-80` |
 | [`modelCall`](agents/metrics.ts.md#interface-modelCall) | function | ×1 | ×2 | The record of the model call `entry` holds (its `usage`, `provider`, `model`): the message's or the `usage` entry's;… | `packages/agent-factory/src/agents/metrics.ts:23-28` |
 | [`modelRequests`](agents/thread-transcript.ts.md#interface-modelRequests) | function | ×1 | ×1 | The model requests of the thread's conversation after the first `skip`, oldest first, over all their pages. | `packages/agent-factory/src/agents/thread-transcript.ts:184-192` |
-| [`notedWaitEnd`](agents/rate-limit-wait.ts.md#interface-notedWaitEnd) | function | ×1 | ×1 | When the last noted wait of `session` ends or ended, in ms; null: it never waited. | `packages/agent-factory/src/agents/rate-limit-wait.ts:96-99` |
+| [`notedWaitEnd`](agents/rate-limit-wait.ts.md#interface-notedWaitEnd) | function | ×1 | ×1 | When the last noted wait of `session` ends or ended, in ms; null: it never waited. | `packages/agent-factory/src/agents/rate-limit-wait.ts:120-123` |
 | [`outputBeforeFirstFileChange`](agents/session-figures.ts.md#interface-outputBeforeFirstFileChange) | function | ×1 | ×1 | The output tokens of the model calls before the first call that changes a file (its own excluded); all of them without… | `packages/agent-factory/src/agents/session-figures.ts:242-252` |
 | [`perTask`](agents/metrics.ts.md#interface-perTask) | function | ×1 | ×1 | `plans`: newest first. | `packages/agent-factory/src/agents/metrics.ts:130-143` |
 | [`planScouts`](agents/scouts.ts.md#interface-planScouts) | function | ×1 | ×1 | Every scout of `plan` (its store), oldest first. | `packages/agent-factory/src/agents/scouts.ts:381-396` |
 | [`rangedReadDecision`](agents/thread-agent.ts.md#interface-rangedReadDecision) | function | ×1 | ×1 | Allows a call, an unranged `read` ranged from the file start. | `packages/agent-factory/src/agents/thread-agent.ts:69-72` |
-| [`rateLimitWait`](agents/rate-limit-wait.ts.md#interface-rateLimitWait) | function | ×1 | ×1 | The wait before the next run of an agent on `model` (provider/id) that hit a rate limit; null: its retries are used up. | `packages/agent-factory/src/agents/rate-limit-wait.ts:58-75` |
+| [`rateLimitWait`](agents/rate-limit-wait.ts.md#interface-rateLimitWait) | function | ×1 | ×1 | The wait before the next run of an agent on `model` (provider/id) that hit a rate limit; null: its retries are used up. | `packages/agent-factory/src/agents/rate-limit-wait.ts:59-76` |
 | [`readAgentContexts`](agents/agent-contexts.ts.md#interface-readAgentContexts) | function | ×1 | ×1 | The session's launches in file order; lines before any launch are skipped. | `packages/agent-factory/src/agents/agent-contexts.ts:45-62` |
 | [`readMapReport`](agents/map-use.ts.md#interface-readMapReport) | function | ×1 | ×1 | The map report last written for `store`; null before any. | `packages/agent-factory/src/agents/map-use.ts:89-92` |
 | [`readMapUse`](agents/map-use.ts.md#interface-readMapUse) | function | ×1 | ×1 | The uses of `plan`, oldest first. | `packages/agent-factory/src/agents/map-use.ts:62-73` |
@@ -268,9 +268,9 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`taskUsage`](agents/metrics.ts.md#interface-taskUsage) | function | ×1 | ×1 | A task's whole usage: its own run and its scouts' (the runs of its id) and its review records (contract review-records). | `packages/agent-factory/src/agents/metrics.ts:104-106` |
 | [`threadActivityPath`](agents/thread-transcript.ts.md#interface-threadActivityPath) | constant | ×1 | ×1 | The session's activity marker: an empty file whose mtime tells when its threads last had news. | `packages/agent-factory/src/agents/thread-transcript.ts:324` |
 | [`threadRecordPath`](agents/tool-server.ts.md#interface-threadRecordPath) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:114-116` |
-| [`timeText`](agents/rate-limit-wait.ts.md#interface-timeText) | constant | ×1 | ×1 | A time as a person on this machine reads it: `2026-12-27 14:05 CET`. | `packages/agent-factory/src/agents/rate-limit-wait.ts:102-103` |
+| [`timeText`](agents/rate-limit-wait.ts.md#interface-timeText) | constant | ×1 | ×1 | A time as a person on this machine reads it: `2026-12-27 14:05 CET`. | `packages/agent-factory/src/agents/rate-limit-wait.ts:126-127` |
+| [`waitForQuota`](agents/rate-limit-wait.ts.md#interface-waitForQuota) | function | ×1 | ×1 | Sleeps through `wait`, or until `model` has quota again before the reset; answers false once `cancelled()`. | `packages/agent-factory/src/agents/rate-limit-wait.ts:89-98` |
 | [`waitForScout`](agents/scouts.ts.md#interface-waitForScout) | function | ×1 | ×2 | Waits until the scout in `dir` ended or was interrupted, 15 minutes at the latest. | `packages/agent-factory/src/agents/scouts.ts:443-451` |
-| [`waitUnlessCancelled`](agents/rate-limit-wait.ts.md#interface-waitUnlessCancelled) | function | ×1 | ×1 | Sleeps until `until`, ending within a second once `cancelled()`; answers whether it slept to the end. | `packages/agent-factory/src/agents/rate-limit-wait.ts:78-85` |
 | [`waveFlow`](agents/wave-flow.ts.md#interface-waveFlow) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/wave-flow.ts:30-39` |
 | [`waveTime`](agents/metrics.ts.md#interface-waveTime) | function | ×1 | ×1 | Where the wave's wall time went. `tasks`: each started task's time by state (`spentUntil`). The wave's `reviewing` and… | `packages/agent-factory/src/agents/metrics.ts:152-167` |
 | [`writeMapReport`](agents/map-use.ts.md#interface-writeMapReport) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/map-use.ts:94-96` |
@@ -394,7 +394,7 @@ export async function agentSessionEntries(session: AgentSession): Promise<Entry[
 
 The session's entries (`readSessionEntries`); its file's only while the engine is unreachable.
 
-**`composedPrompt`** · `packages/agent-factory/src/agents/role-child.ts:244` · constant · ×6 files · ×6 uses
+**`composedPrompt`** · `packages/agent-factory/src/agents/role-child.ts:247` · constant · ×6 files · ×6 uses
 
 ```ts
 export const composedPrompt
@@ -494,7 +494,7 @@ A read-only role child in its reading folder. No time limit: only a cancel (an a
   retries are used up, or for a used-up limit with `skipsResetWait`, the last run is answered as it is
 - Null: cancelled between runs
 
-**`ComposedPrompt`** · `packages/agent-factory/src/agents/role-child.ts:242` · type · ×4 files · ×6 uses
+**`ComposedPrompt`** · `packages/agent-factory/src/agents/role-child.ts:245` · type · ×4 files · ×6 uses
 
 ```ts
 export type ComposedPrompt
@@ -1483,7 +1483,7 @@ export async function modelRequests(engine: Engine, thread: SessionId, skip = 0)
 
 The model requests of the thread's conversation after the first `skip`, oldest first, over all their pages.
 
-**`notedWaitEnd`** · `packages/agent-factory/src/agents/rate-limit-wait.ts:96-99` · function · ×1 files · ×1 uses
+**`notedWaitEnd`** · `packages/agent-factory/src/agents/rate-limit-wait.ts:120-123` · function · ×1 files · ×1 uses
 
 ```ts
 export async function notedWaitEnd(session: AgentSession): Promise<number | null>
@@ -1523,7 +1523,7 @@ export function rangedReadDecision(call: ToolCallRequest): ToolDecision
 
 Allows a call, an unranged `read` ranged from the file start.
 
-**`rateLimitWait`** · `packages/agent-factory/src/agents/rate-limit-wait.ts:58-75` · function · ×1 files · ×1 uses
+**`rateLimitWait`** · `packages/agent-factory/src/agents/rate-limit-wait.ts:59-76` · function · ×1 files · ×1 uses
 
 ```ts
 export async function rateLimitWait(model: string, retriesUsed: number): Promise<RateLimitWait | null>
@@ -1759,13 +1759,21 @@ The session's activity marker: an empty file whose mtime tells when its threads 
 export function threadRecordPath(session: string): string
 ```
 
-**`timeText`** · `packages/agent-factory/src/agents/rate-limit-wait.ts:102-103` · constant · ×1 files · ×1 uses
+**`timeText`** · `packages/agent-factory/src/agents/rate-limit-wait.ts:126-127` · constant · ×1 files · ×1 uses
 
 ```ts
 export const timeText
 ```
 
 A time as a person on this machine reads it: `2026-12-27 14:05 CET`.
+
+**`waitForQuota`** · `packages/agent-factory/src/agents/rate-limit-wait.ts:89-98` · function · ×1 files · ×1 uses
+
+```ts
+export async function waitForQuota(wait: RateLimitWait, model: string, cancelled: () => boolean): Promise<boolean>
+```
+
+Sleeps through `wait`, or until `model` has quota again before the reset; answers false once `cancelled()`.
 
 **`waitForScout`** · `packages/agent-factory/src/agents/scouts.ts:443-451` · function · ×1 files · ×2 uses
 
@@ -1774,14 +1782,6 @@ export async function waitForScout(dir: string, signal?: AbortSignal): Promise<{
 ```
 
 Waits until the scout in `dir` ended or was interrupted, 15 minutes at the latest.
-
-**`waitUnlessCancelled`** · `packages/agent-factory/src/agents/rate-limit-wait.ts:78-85` · function · ×1 files · ×1 uses
-
-```ts
-export async function waitUnlessCancelled(until: Date, cancelled: () => boolean): Promise<boolean>
-```
-
-Sleeps until `until`, ending within a second once `cancelled()`; answers whether it slept to the end.
 
 **`waveFlow`** · `packages/agent-factory/src/agents/wave-flow.ts:30-39` · function · ×1 files · ×1 uses
 

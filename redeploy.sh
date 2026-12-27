@@ -23,7 +23,7 @@
 #   the served one or genai-host is down. Whatever pi version is installed runs: Pi updates itself (mise).
 # - frontend: builds the UI this host serves at its own tailnet address into ui/<time>-<commit> of the state folder, then switches
 #   ui/current to it. A failed build leaves the former UI. The last five builds stay for pages still open on them.
-# - heavy-jobs: installs src/heavy_jobs/.venv, the environment of the PDF parser and deep research, in production's
+# - heavy-jobs: installs src/heavy_jobs/.venv, the environment of the PDF parser, in production's
 #   worktree. Restarts nothing. A failed install fails the run at its end; those jobs then name the install command.
 # - factory (packages/agent-factory, packages/merge-queue, agents): a landed run promotes the factory release from the main checkout the landing
 #   happened in (`release.ts promote`, scenarios included; open Pi sessions keep theirs until /reload). The full
@@ -550,7 +550,7 @@ deploy_gigachad() {
 
 install_heavy_jobs() {
     if ! install_heavy_jobs_deps "$prod" >&2; then
-        report failed "heavy jobs" "the environment of PDF parsing and deep research was not installed: run in $prod: uv sync --locked --project src/heavy_jobs"
+        report failed "heavy jobs" "the environment of PDF parsing was not installed: run in $prod: uv sync --locked --project src/heavy_jobs"
         return
     fi
     report ran "heavy jobs" "environment installed in $prod/src/heavy_jobs/.venv"

@@ -112,137 +112,6 @@
     },
     "mutates": false
   },
-  "settings.set": {
-    "summary": "Refused: settings live in the `settings` section of the repository's factory.yaml on its default branch",
-    "help": "- Always refused: change the `settings` section of `factory.yaml` by a commit on the default branch; settings.get reads it",
-    "params": {
-      "type": "object",
-      "properties": {
-        "repo": {
-          "type": "string",
-          "description": "A path inside the git repository. Default: the current directory"
-        },
-        "settings": {
-          "type": "object",
-          "properties": {
-            "maxRounds": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 20
-            },
-            "models": {
-              "type": "object",
-              "properties": {
-                "cheap": {
-                  "type": "string",
-                  "pattern": "^[^/\\s]+/\\S+$",
-                  "description": "provider/model; absent: Pi's session model"
-                },
-                "mini": {
-                  "type": "string",
-                  "pattern": "^[^/\\s]+/\\S+$",
-                  "description": "provider/model; absent: Pi's session model"
-                },
-                "small": {
-                  "type": "string",
-                  "pattern": "^[^/\\s]+/\\S+$",
-                  "description": "provider/model; absent: Pi's session model"
-                },
-                "big": {
-                  "type": "string",
-                  "pattern": "^[^/\\s]+/\\S+$",
-                  "description": "provider/model; absent: Pi's session model"
-                },
-                "huge": {
-                  "type": "string",
-                  "pattern": "^[^/\\s]+/\\S+$",
-                  "description": "provider/model; absent: Pi's session model"
-                }
-              },
-              "additionalProperties": false
-            },
-            "roles": {
-              "type": "object",
-              "properties": {
-                "coder": {
-                  "type": "array",
-                  "items": {
-                    "enum": [
-                      "small",
-                      "big",
-                      "huge"
-                    ]
-                  }
-                },
-                "reviewer": {
-                  "enum": [
-                    "small",
-                    "big",
-                    "huge"
-                  ]
-                },
-                "orchestrator": {
-                  "enum": [
-                    "small",
-                    "big",
-                    "huge"
-                  ]
-                },
-                "scout": {
-                  "enum": [
-                    "small",
-                    "big",
-                    "huge"
-                  ]
-                },
-                "architect": {
-                  "enum": [
-                    "small",
-                    "big",
-                    "huge"
-                  ]
-                },
-                "explainer": {
-                  "enum": [
-                    "small",
-                    "big",
-                    "huge"
-                  ]
-                }
-              },
-              "additionalProperties": false,
-              "description": "The tier each role runs on; coder: the tiers a task's model may name, the last one its default"
-            },
-            "outputReportTokens": {
-              "type": "integer",
-              "minimum": 0,
-              "description": "Output tokens of a task's agent since its last file change or report before it is told once to report; 0: off"
-            },
-            "outputStopTokens": {
-              "type": "integer",
-              "minimum": 0,
-              "description": "Output tokens of a task's agent in one round before it writes its handoff and the task rests blocked (output limit); 0: off"
-            },
-            "preview": {
-              "type": "boolean"
-            },
-            "fixMinors": {
-              "type": "boolean",
-              "description": "Minors tasks (small model) for a plan's open minor findings: a merged wave's go to the plan's next wave, the plan's last wave gets one closing task before it merges; false: neither is added"
-            }
-          },
-          "additionalProperties": false,
-          "description": "Not stored: settings change by a commit of factory.yaml"
-        }
-      },
-      "required": [
-        "repo",
-        "settings"
-      ],
-      "additionalProperties": false
-    },
-    "mutates": false
-  },
   "config.get": {
     "summary": "The repository's factory.yaml, or a draft when it has none",
     "help": "- Reads `factory.yaml` of the primary checkout's working copy, or where that has none the one committed on the default branch\n- Answers `{exists, text, draft, source}`: with a file `text` holds it; without one `draft` holds a drafted factory.yaml and `source` what it was drafted from",
@@ -1593,7 +1462,7 @@
   },
   "brainstorm.call": {
     "summary": "Add, edit or purge one item of the repository's brainstorm as the user",
-    "help": "- `id` is the brainstorm item id `<record>-<n>` (e.g. `idea-3`), not a task, wave or scout\n- Ops: `add` takes `data`; `edit` takes `id`, `based_on_seq` (the item's seq you last saw) and `data` (only the fields to change); `purge` takes `id`\n- `purge` deletes every line of the item from its log, leaving only a purge line: no data of it stays, its id is not reused\n- `reason`: optional on every op, stored on the log line\n- Runs as the calling session (`origin`): an added record belongs to it, an edit makes it the owner of a record without one; only the owner's turn diffs show a record's changes\n- `data` fields per record (every record also has `from`: an array of ids `<record>-<n>` of live items of any of the seven records it comes from; `priority`: a number, higher first, default 0):\n  - idea: `title` (one line), `text`, `parked` (`yes` or `no`), `priority`\n  - question: `title`, `text`; it is answered while a live decision's `from` names it\n  - decision: `title`, `text`, `priority`; answers the questions its `from` names\n  - plan: `plan_name` (its store name after `<repository's dir name>/`), `approved` `yes` or `no`, `architect` `yes` (the architect writes the contracts between its specifications before their waves start) or `no` (default), `priority`; `parked` `yes` sets an unapproved plan aside, so it no longer waits for the owner, `no` (default) takes it up again\n  - specification: `plan_name`, `title` (a conventional commit title: its wave's), `repo` (absolute path; empty: this one), `today`, `requirements`, `constraints` (each an array of single-line strings, e.g. `[\"first line\", \"second line\"]`), `priority`; `after`: its links, the goals (specifications) whose result it needs, also of other plans, an array of `<specification id>` or `<specification id>: <reason>` lines, each goal once; an edit replaces the whole list. Its `from` is origin only and orders nothing\n  - point: an open point of a plan's merged wave, written by the factory: `key`, `kind`, `state` (`open`, `closed`, `dropped`), `text`, `file`, `line`, `waveId`, `wave`, `task`, `why`; `from` is its plan record\n  - feedback: no new ones, agents report findings; what cost an agent of a plan's wave runtime or context: `kind`, `what`, `cost`, `suggestion`, `task`, `wave`; `from` is its plan record\n- Approving a plan (`approved` `yes`) starts it in this call, whatever its goals link to: a plan waits for no other plan, its waves wait for the goals they link to. `approved` `no` withdraws the approval of a plan whose start was refused\n  - The approval stores the branch the plan starts from and lands on in this repository as the plan's `target`, which no op may set: the one the calling session's workspace lands on, else the one checked out; approving again before the start stores it anew. In another repository it is the branch checked out at the start\n- Another `plan_name` for a plan that has not started renames it and moves all its specifications to that name in the same write: do not edit them yourself. While a started plan has the old name too, the specifications stay with that one\n- After a write of a plan or specification its approved plan starts, or goes on starting: a plan store per repository of its specifications and a wave per specification; only one that links to a goal of another repository gets its wave once that goal's merged\n- What a link holds back, inside a plan and across plans alike: the wave starts once the linked goal's wave is built (all its tasks merged into its branch), merges once that one merged, and the plan lands once its target holds the linked goals of other plans. A linked goal of another repository must have merged for each of these\n  - A linked goal without a wave, with a cancelled one or deleted holds back too: the wave keeps its work and waits; for a cancelled or deleted one its supervisor is told once\n  - Changed links take effect in this call: waves and landings that nothing holds back any more go on. A wave that has started works on under a new link; it merges once that is fulfilled\n  - A link removed from a wave that has merged into its plan takes no code back: what it took from the other plan's wave lands with its own plan; `notes` and a note to the wave's supervisor say so\n  - A newly declared wave gets one quiet plan note naming the specifications of its plan and repository that have a wave but no path of links to or from its own (direct or through others): their waves may change the same code side by side, and a link in `after` orders them\n- After a write the waves of edited specifications get the new goal and title (`waves.update`); a started wave's orchestrator takes it as a goal change\n- Answers `{item, started, notes}`: the item after the op (`null` after purge); `started`: `{declared: wave tags, updated: tags of waves whose goal changed, waiting: specification ids}` after a plan or specification write; null after any other write; its `waitsFor` is always null. `notes`: one sentence per removed link whose code still lands with the plan\n- Refused:\n  - an unknown record or op, `edit`/`purge` without `id`, `edit` without `based_on_seq`, a field the record does not have\n  - a field value of the wrong format (e.g. one string for a lines field): the message names the field and one valid call\n  - a ref or `from` id that names no live item of its log\n  - a call without a calling session; an edit or purge of a record of another brainstorm session, except an idea's purge or an edit of an idea's or a plan's `parked` alone (the record keeps its session)\n  - `parked` `yes` on an approved plan (withdraw the approval first) or a started one (cancel its waves instead), and `approved` `yes` on a parked plan (unpark it first): nothing is written\n  - a stale edit (the item changed after `based_on_seq`): nothing is written, the message shows the item's changes since\n  - an edit of a specification whose wave reviews, merges or merged: nothing is written; add a new specification for the change. Its `after` alone stays editable until its plan has landed\n  - a specification's `after` or `plan_name`, or the rename of a plan, that leaves a malformed line, a goal named twice, the goal itself, an id of no live specification, or a loop of goals or of plans waiting for each other: nothing is written. So a goal that links to a deleted goal cannot be moved, nor its plan renamed, until that link is removed\n  - another `plan_name` for a specification that has a wave, unless that wave is cancelled: nothing is written\n  - a plan's `after`, which older plans linked by: links stand on the specifications\n  - `approved` `no` or another `plan_name` on a plan that has started (its `factory_plans` names a store): nothing is written\n  - another `plan_name` that a started plan already has: nothing is written\n  - `purge` of a plan that has started and is still running or stuck; a landed or cancelled one can be deleted\n  - after the write, when the approved plan cannot start: no specification, an open question on its ideas, a link to no live record, a title that is no conventional commit title, goals that wait for each other, a repository that is no git repository, a reserved plan name, a foreign store or a branch of that name, or no committed factory.yaml on the branch the plan lands on; the item stays written",
+    "help": "- `id` is the brainstorm item id `<record>-<n>` (e.g. `idea-3`), not a task, wave or scout\n- Ops: `add` takes `data`; `edit` takes `id`, `based_on_seq` (the item's seq you last saw) and `data` (only the fields to change); `purge` takes `id`\n- `purge` deletes every line of the item from its log, leaving only a purge line: no data of it stays, its id is not reused\n- `reason`: optional on every op, stored on the log line\n- Runs as the calling session (`origin`): an added record belongs to it, an edit makes it the owner of a record without one; only the owner's turn diffs show a record's changes\n- `data` fields per record (every record also has `from`: an array of ids `<record>-<n>` of live items of any of the seven records it comes from; `priority`: a number, higher first, default 0):\n  - idea: `title` (one line), `text`, `parked` (`yes` or `no`), `priority`\n  - question: `title`, `text`; it is answered while a live decision's `from` names it\n  - decision: `title`, `text`, `priority`; answers the questions its `from` names\n  - plan: `plan_name` (its store name after `<repository's dir name>/`), `approved` `yes` or `no`, `architect` `yes` (the architect writes the contracts between its specifications before their waves start) or `no` (default), `priority`; `parked` `yes` sets an unapproved plan aside, so it no longer waits for the owner, `no` (default) takes it up again\n  - specification: `plan_name`, `title` (a conventional commit title: its wave's), `repo` (absolute path; empty: this one), `today`, `requirements`, `constraints` (each an array of single-line strings, e.g. `[\"first line\", \"second line\"]`), `priority`; `after`: its links, the goals (specifications) whose result it needs, also of other plans, an array of `<specification id>` or `<specification id>: <reason>` lines, each goal once; an edit replaces the whole list. Its `from` is origin only and orders nothing\n  - point: an open point of a plan's merged wave, written by the factory: `key`, `kind`, `state` (`open`, `closed`, `dropped`), `text`, `file`, `line`, `waveId`, `wave`, `task`, `why`; `from` is its plan record\n  - feedback: no new ones, agents report findings; what cost an agent of a plan's wave runtime or context: `kind`, `what`, `cost`, `suggestion`, `task`, `wave`; `from` is its plan record\n- Approving a plan (`approved` `yes`) starts it in this call, whatever its goals link to: a plan waits for no other plan, its waves wait for the goals they link to. `approved` `no` withdraws the approval of a plan whose start was refused\n  - The approval stores the branch the plan starts from and lands on in this repository as the plan's `target`, which no op may set: the one the calling session's workspace lands on, else the one checked out; approving again before the start stores it anew. In another repository it is the branch checked out at the start\n- Another `plan_name` for a plan that has not started renames it and moves all its specifications to that name in the same write: do not edit them yourself. While a started plan has the old name too, the specifications stay with that one\n- After a write of a plan or specification its approved plan starts, or goes on starting: a plan store per repository of its specifications and a wave per specification; only one that links to a goal of another repository gets its wave once that goal's merged\n- What a link holds back, inside a plan and across plans alike: the wave starts once the linked goal's wave is built (all its tasks merged into its branch), merges once that one merged, and the plan lands once its target holds the linked goals of other plans. A linked goal of another repository must have merged for each of these\n  - A linked goal without a wave, with a cancelled one or deleted holds back too: the wave keeps its work and waits; for a cancelled or deleted one its supervisor is told once\n  - Changed links take effect in this call: waves and landings that nothing holds back any more go on. A wave that has started works on under a new link; it merges once that is fulfilled\n  - A link removed from a wave that has merged into its plan takes no code back: what it took from the other plan's wave lands with its own plan; `notes` and a note to the wave's supervisor say so\n  - A newly declared wave gets one quiet plan note naming the specifications of its plan and repository that have a wave but no path of links to or from its own (direct or through others): their waves may change the same code side by side, and a link in `after` orders them\n- After a write the waves of edited specifications get the new goal and title (`waves.update`); a started wave's orchestrator takes it as a goal change\n- Answers `{item, started, notes}`: the item after the op (`null` after purge); `started`: `{declared: wave tags, updated: tags of waves whose goal changed, waiting: specification ids}` after a plan or specification write; null after any other write. `notes`: one sentence per removed link whose code still lands with the plan\n- Refused:\n  - an unknown record or op, `edit`/`purge` without `id`, `edit` without `based_on_seq`, a field the record does not have\n  - a field value of the wrong format (e.g. one string for a lines field): the message names the field and one valid call\n  - a ref or `from` id that names no live item of its log\n  - a call without a calling session; an edit or purge of a record of another brainstorm session, except an idea's purge or an edit of an idea's or a plan's `parked` alone (the record keeps its session)\n  - `parked` `yes` on an approved plan (withdraw the approval first) or a started one (cancel its waves instead), and `approved` `yes` on a parked plan (unpark it first): nothing is written\n  - a stale edit (the item changed after `based_on_seq`): nothing is written, the message shows the item's changes since\n  - an edit of a specification whose wave reviews, merges or merged: nothing is written; add a new specification for the change. Its `after` alone stays editable until its plan has landed\n  - a specification's `after` or `plan_name`, or the rename of a plan, that leaves a malformed line, a goal named twice, the goal itself, an id of no live specification, or a loop of goals or of plans waiting for each other: nothing is written. So a goal that links to a deleted goal cannot be moved, nor its plan renamed, until that link is removed\n  - another `plan_name` for a specification that has a wave, unless that wave is cancelled: nothing is written\n  - a plan's `after`, which older plans linked by: links stand on the specifications\n  - `approved` `no` or another `plan_name` on a plan that has started (its `factory_plans` names a store): nothing is written\n  - another `plan_name` that a started plan already has: nothing is written\n  - `purge` of a plan that has started and is still running or stuck; a landed or cancelled one can be deleted\n  - after the write, when the approved plan cannot start: no specification, an open question on its ideas, a link to no live record, a title that is no conventional commit title, goals that wait for each other, a repository that is no git repository, a reserved plan name, a foreign store or a branch of that name, or no committed factory.yaml on the branch the plan lands on; the item stays written",
     "params": {
       "type": "object",
       "properties": {
@@ -2249,7 +2118,7 @@
   },
   "plans.start": {
     "summary": "Start an approved plan of a brainstorm, or without `plan` every due one: its plan stores and a wave per specification that may start",
-    "help": "- Runs by itself after each write of a plan or specification, an architect's end, a wave's and a plan's landing; safe to repeat\n- Answers {declared, updated, waiting, waitsFor}: the tags of the waves declared and of those whose goal changed, the ids of the specifications without a wave; all empty when the plan is not approved\n- waitsFor: always null, kept for callers of an earlier release: a plan waits for no other plan, its waves wait for the goals they link to\n- Refused when the approved plan cannot start; brainstorm.call lists why\n- Without plan: starts each approved plan that has not started and completes each start that was cut off, as the plan's own session; wakes queued waves and finished plans whose links hold them back no more; tells the owner once which plans were refused their start\n- Without plan it answers {due: [{plan, declared, error}]}: the plan's name, the tags of the waves declared, why its start failed or null; one failed start keeps no other from starting",
+    "help": "- Runs by itself after each write of a plan or specification, an architect's end, a wave's and a plan's landing; safe to repeat\n- Answers {declared, updated, waiting}: the tags of the waves declared and of those whose goal changed, the ids of the specifications without a wave; all empty when the plan is not approved\n- Refused when the approved plan cannot start; brainstorm.call lists why\n- Without plan: starts each approved plan that has not started and completes each start that was cut off, as the plan's own session; wakes queued waves and finished plans whose links hold them back no more; tells the owner once which plans were refused their start\n- Without plan it answers {due: [{plan, declared, error}]}: the plan's name, the tags of the waves declared, why its start failed or null; one failed start keeps no other from starting",
     "params": {
       "type": "object",
       "properties": {

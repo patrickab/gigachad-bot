@@ -77,10 +77,10 @@ Facts:
 | [`roleTier`](#interface-roleTier) | function | ×8 | ×8 | The tier `role` runs on. `tier`: a task's `model`, one of `roles.coder` (refused otherwise), absent its last. | `packages/agent-factory/src/base/settings.ts:268-274` |
 | [`agentConfig`](#interface-agentConfig) | function | ×4 | ×4 | The shipped `agents` with each key the machine file sets replaced; `~/` expanded in every path. | `packages/agent-factory/src/base/settings.ts:149-155` |
 | [`WAVE_TIERS`](#interface-WAVE_TIERS) | constant | ×3 | ×4 | The tiers a role and a wave's task may run on: mini serves only supervisor scouts and `tasks.start` tasks, cheap no… | `packages/agent-factory/src/base/settings.ts:25` |
-| [`settingsSchema`](#interface-settingsSchema) | function | ×3 | ×3 | The settings `scope` takes, each optional, no other key: an action's param and the check of committed settings. | `packages/agent-factory/src/base/settings.ts:83-85` |
 | [`agentConfigPath`](#interface-agentConfigPath) | function | ×2 | ×3 |  | `packages/agent-factory/src/base/settings.ts:144-146` |
 | [`loadDefaults`](#interface-loadDefaults) | function | ×2 | ×2 | The factory's default tiers and roles: every tier and role named. | `packages/agent-factory/src/base/settings.ts:99-109` |
 | [`roleModel`](#interface-roleModel) | function | ×2 | ×3 | The model `role` runs on: the model of its `roleTier`. | `packages/agent-factory/src/base/settings.ts:277-279` |
+| [`settingsSchema`](#interface-settingsSchema) | function | ×2 | ×2 | The settings `scope` takes, each optional, no other key: an action's param and the check of committed settings. | `packages/agent-factory/src/base/settings.ts:83-85` |
 | [`taskCoderTier`](#interface-taskCoderTier) | function | ×2 | ×2 | DECISION GATE: Coder tier of a `tasks.start` task: factory, the supervisor's tier when its role's TASK_TIERS has it,… | `packages/agent-factory/src/base/settings.ts:288-293` |
 | [`MODEL_ID_PATTERN`](#interface-MODEL_ID_PATTERN) | constant | ×1 | ×1 | A `provider/model` id, as a schema pattern; `models.ts` checks the models list with the same pattern. | `packages/agent-factory/src/base/settings.ts:31` |
 | [`SETTINGS`](#interface-SETTINGS) | constant | ×1 | ×1 | Every setting, once: its schema, its default (none: resolved elsewhere), the scopes that take it, its fields in the… | `packages/agent-factory/src/base/settings.ts:39-76` |
@@ -136,16 +136,6 @@ export const WAVE_TIERS: readonly Tier[]
 
 The tiers a role and a wave's task may run on: mini serves only supervisor scouts and `tasks.start` tasks, cheap no agent.
 
-<a id="interface-settingsSchema"></a>
-
-**`settingsSchema`** · `packages/agent-factory/src/base/settings.ts:83-85` · function · ×3 files · ×3 uses
-
-```ts
-export function settingsSchema(scope: Scope): Schema<StoredSettings>
-```
-
-The settings `scope` takes, each optional, no other key: an action's param and the check of committed settings.
-
 <a id="interface-agentConfigPath"></a>
 
 **`agentConfigPath`** · `packages/agent-factory/src/base/settings.ts:144-146` · function · ×2 files · ×3 uses
@@ -173,6 +163,16 @@ export function roleModel(settings: ModelSettings, role: ModelRole, tier?: Tier)
 ```
 
 The model `role` runs on: the model of its `roleTier`.
+
+<a id="interface-settingsSchema"></a>
+
+**`settingsSchema`** · `packages/agent-factory/src/base/settings.ts:83-85` · function · ×2 files · ×2 uses
+
+```ts
+export function settingsSchema(scope: Scope): Schema<StoredSettings>
+```
+
+The settings `scope` takes, each optional, no other key: an action's param and the check of committed settings.
 
 <a id="interface-taskCoderTier"></a>
 

@@ -39,14 +39,14 @@ def file_lock(name: str) -> Iterator[None]:
 
 
 @asynccontextmanager
-async def async_file_lock(name: str) -> AsyncIterator[None]:
+async def async_file_lock(name: str, poll_seconds: float = _POLL_SECONDS) -> AsyncIterator[None]:
     """Hold the lock *name* without blocking the event loop while another holds it.
 
     Polls: a thread waiting in `flock` could not be cancelled and would take the lock for a caller that is gone.
     """
     with _open_lock_file(name) as file:
         while not _try_lock(file):
-            await asyncio.sleep(_POLL_SECONDS)
+            await asyncio.sleep(poll_seconds)
         yield
 
 

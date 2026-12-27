@@ -34,7 +34,7 @@ The first call loads Pi's runtime, and later calls reload it when `models.json` 
 | [`request.ts`](pi/request.ts.md)                     | Translates an OpenAI-style chat request into the messages, tools and options Pi's model library expects. |
 | [`response.ts`](pi/response.ts.md)                   | Translates the answers of Pi's model library into OpenAI-style completions and stream chunks. |
 | [`runtime.ts`](pi/runtime.ts.md)                     | Loads Pi's model runtime for the adapter and reloads it when Pi's model files change on disk. |
-| [`usage.ts`](pi/usage.ts.md)                         | Reads how much of the Anthropic and Mistral subscription quotas is used, cached for 60 seconds. |
+| [`usage.ts`](pi/usage.ts.md)                         | Reads how much of the Anthropic and Mistral subscription quotas is used and redeems Anthropic's banked resets. |
 
 ## Entry points
 

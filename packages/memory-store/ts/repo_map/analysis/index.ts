@@ -1,15 +1,7 @@
 /**
- * The source analysis of repo-map (contract repo-map-source-analysis): language support, imports resolved to files,
- * top-level definitions and the parse outcome per file. Internal: not exported from the package entry.
+ * Analyses source files: language support, imports resolved to files, top-level definitions and the parse outcome.
  *
- * - Importing this module loads no WebAssembly; a grammar loads at the first file of its language (./grammars.ts)
- * - Two steps per file: ./extract.ts (text + unit) and ./resolve.ts (extraction + path + context)
- * - Never rejects for file content; rejects with RepoMapError "grammar_unavailable" for an install defect
- * - Extractions come from the parse cache under `storeDirectory` when it holds them (./cache.ts): a file answered from
- *   it is not parsed, so a call answered wholly from the cache loads no WebAssembly
- * - The files the cache lacks are extracted on worker threads or the calling thread (./pool.ts, setting
- *   `REPO_MAP_PARSE_WORKERS`), each written to the cache as its result is back; resolution runs on the calling thread
- * - The answer's entries are in input order, whichever thread extracted what
+ * File content never makes it reject; a grammar that cannot load does, with RepoMapError "grammar_unavailable".
  */
 import { openExtractionCache } from "./cache.ts";
 import { unitFor } from "./languages/index.ts";

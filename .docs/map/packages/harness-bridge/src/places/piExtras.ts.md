@@ -1,6 +1,21 @@
 # `packages/harness-bridge/src/places/piExtras.ts`
 
-Completes a place's Pi extras: turns what place and role files write into what the Pi engine takes. The one home of…
+Turns the Pi settings written in place and role files into what the Pi engine accepts.
+
+Files may name extensions by relative path and ask for files to be copied from the user's Pi folder. The engine takes absolute paths and file contents, so this step fills them in before a thread is started.
+
+Consumes:
+- A merged place with its provenance
+- The user's Pi agent folder, read anew at every call
+
+Provides:
+- A definition with absolute extension paths and copied file contents
+- The copied files alone, for a caller that versions them
+
+Facts:
+- A relative extension resolves against the folder of the layer that listed it, found by matching the provenance item, so it depends on how the merge identifies list items
+- A listed path that does not exist is skipped; other read failures reject `invalid_input`
+- Entries of `agentDirCopies` are only checked by the place-file reader; extras from thread deviations reach this code unchecked
 
 ## Directory
 

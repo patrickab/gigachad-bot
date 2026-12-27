@@ -1,9 +1,4 @@
-/**
- * The registry of language units: every unit of contract repo-map-language-units, found by file extension.
- *
- * - Exactly TypeScript, TSX, JavaScript, JSX, Python and Rust: any other file is of unknown language
- * - An extension belongs to one unit only
- */
+/** The languages repo-map can analyse, found by file extension. */
 import { posix } from "node:path";
 import { pythonUnit } from "./python.ts";
 import { rustUnit } from "./rust.ts";
@@ -21,7 +16,7 @@ export const LANGUAGE_UNITS: readonly LanguageUnit[] = [
 
 const unitsByExtension = new Map(LANGUAGE_UNITS.flatMap((unit) => unit.extensions.map((extension) => [extension, unit] as const)));
 
-/** The unit reading `path`, by its last extension; null for a language repo-map does not know. */
+/** By the last extension of `path`; null for an unknown language. */
 export function unitFor(path: string): LanguageUnit | null {
   return unitsByExtension.get(posix.extname(path)) ?? null;
 }

@@ -1,6 +1,14 @@
 # `packages/agent-factory/src/plan/report-finding.ts`
 
-The factory's side of the tool `report_finding`: which categories an agent has and where its report comes from. The…
+Stores what factory agents report through the `report_finding` tool, stamped with their task, wave, plan and commit.
+
+Consumes:
+- The thread's record for its role, categories and work
+- `memory-store` for the tool's text, its argument checks and the findings log
+
+Provides:
+- A checked, structured report in the repository's findings log
+- Each stored report wakes the repository's explainer
 
 ## Directory
 

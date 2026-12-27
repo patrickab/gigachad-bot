@@ -1,6 +1,17 @@
 # `packages/agent-factory/src/actions/agent-tools.ts`
 
-The agent tool table: every factory tool an engine thread may get, Pi-free, by name. The tool server…
+The table of factory tools an agent thread can call, with each tool's parameter schema and what it does.
+
+Consumes:
+- The thread record's role and values, the map, contract, finding and app modules behind the tools
+
+Provides:
+- The tools the factory's tool server serves and `agent-call.ts` runs
+- A refused or failed call answers an `isError` text the model can act on
+
+Facts:
+- The roles' final answers (`submit_verdict`, `orchestration_done`, `architect_done`, `planner_done`) are not tools here: they are the turn's typed handoff
+- A tool receives the call's arguments as the model sent them through the MCP server, so each tool checks what it relies on
 
 ## Directory
 

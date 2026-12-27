@@ -1,4 +1,3 @@
-/** `merge`: its turn in the queue, its attempts and how it leaves, on real temporary repositories. */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { merge, MERGE_ATTEMPTS } from "../src/index.ts";
 import { commands, git, Merges, Repository, until, type Request } from "./repository-kit.ts";
@@ -15,7 +14,6 @@ afterEach(() => repository.remove());
 
 const tip = (branch = "main") => git(repository.primary, "rev-parse", branch);
 
-/** The checks of `request`, running `during` on each run: what happens while they run. */
 function whileChecking(request: Request, during: () => void, failing = false): Request {
   return {
     ...request,
@@ -30,7 +28,6 @@ function whileChecking(request: Request, during: () => void, failing = false): R
   };
 }
 
-/** Commits a new file into `checkout`, each call another one. */
 let arrivals = 0;
 const commitArrives = (checkout: string) => repository.commit(checkout, { [`late-${(arrivals += 1)}.txt`]: "late\n" });
 

@@ -54,7 +54,6 @@ The backend and its other libraries share these modules, so that rules such as h
 - [`src/backend/`](../backend.md)
 - [`src/backend/routes/`](../backend/routes.md)
 - [`src/lib/assistant/`](assistant.md)
-- [`src/lib/assistant/legacy/`](assistant/legacy.md)
 - [`src/lib/content/`](content.md)
 - [`src/lib/factory_client/`](factory_client.md)
 - [`src/lib/host_files/`](host_files.md)
@@ -103,11 +102,11 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`PREVIEW_PORTS`](foundation/addresses.py.md#interface-PREVIEW_PORTS) | constant | ×2 | ×5 |  | `src/lib/foundation/addresses.py:34` |
 | [`TIMEOUT_SECONDS`](foundation/upstream.py.md#interface-TIMEOUT_SECONDS) | constant | ×2 | ×7 |  | `src/lib/foundation/upstream.py:21` |
 | [`TtlCache`](foundation/ttl_cache.py.md#interface-TtlCache) | class | ×2 | ×5 | Holds the last computed value until it is *seconds* old. A raising compute stores nothing. | `src/lib/foundation/ttl_cache.py:12-33` |
+| [`async_file_lock`](foundation/file_lock.py.md#interface-async_file_lock) | function | ×2 | ×2 | Hold the lock *name* without blocking the event loop while another holds it. | `src/lib/foundation/file_lock.py:42-50` |
 | [`file_lock`](foundation/file_lock.py.md#interface-file_lock) | function | ×2 | ×2 | Hold the lock *name*. Blocks the thread while another holds it, so never call it on the event loop. | `src/lib/foundation/file_lock.py:34-38` |
 | [`git_ok`](foundation/git.py.md#interface-git_ok) | function | ×2 | ×2 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/foundation/git.py:120-126` |
 | [`reap_orphans`](foundation/process_owner.py.md#interface-reap_orphans) | function | ×2 | ×2 | SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids. | `src/lib/foundation/process_owner.py:148-150` |
 | [`repository_top`](foundation/git.py.md#interface-repository_top) | function | ×2 | ×4 | The top of the work tree holding *directory*, None outside one. | `src/lib/foundation/git.py:187-192` |
-| [`run_heavy_job`](foundation/heavy_jobs.py.md#interface-run_heavy_job) | function | ×2 | ×2 | Run *program* of `src/heavy_jobs/`, which writes the file *result*; raises `HeavyJobFailedError` when it does not. | `src/lib/foundation/heavy_jobs.py:135-174` |
 | [`snapshot_tree`](foundation/git.py.md#interface-snapshot_tree) | function | ×2 | ×2 | Tree of the work tree *folder*'s files as they are, uncommitted and untracked ones included. | `src/lib/foundation/git.py:87-104` |
 | [`utc_now_iso`](foundation/clock.py.md#interface-utc_now_iso) | function | ×2 | ×3 | Current UTC time as an ISO 8601 string. | `src/lib/foundation/clock.py:6-8` |
 | [`Action`](../../perf/recorder.py.md#interface-Action) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:15` |
@@ -115,25 +114,24 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`Cron`](foundation/cron.py.md#interface-Cron) | class | ×1 | ×1 |  | `src/lib/foundation/cron.py:29-68` |
 | [`CronInvalid`](foundation/cron.py.md#interface-CronInvalid) | class | ×1 | ×1 | The text is no cron expression; the message says why. | `src/lib/foundation/cron.py:24-25` |
 | [`DetailValue`](foundation/perf.py.md#interface-DetailValue) | re-export | ×1 | ×12 |  | `src/lib/foundation/perf.py:14-31` |
-| [`HeavyJobFailedError`](foundation/heavy_jobs.py.md#interface-HeavyJobFailedError) | class | ×1 | ×1 | A program failed or left no result, the message ends with the end of its *output*. | `src/lib/foundation/heavy_jobs.py:51-56` |
-| [`HeavyJobsEnvironmentError`](foundation/heavy_jobs.py.md#interface-HeavyJobsEnvironmentError) | class | ×1 | ×1 | The environment of the heavy jobs is missing or outdated, the message says how to install it. | `src/lib/foundation/heavy_jobs.py:47-48` |
+| [`HeavyJobsEnvironmentError`](foundation/heavy_jobs.py.md#interface-HeavyJobsEnvironmentError) | class | ×1 | ×1 | The environment of the heavy jobs is missing or outdated, the message says how to install it. | `src/lib/foundation/heavy_jobs.py:43-44` |
 | [`KeyedLocks`](foundation/async_utils.py.md#interface-KeyedLocks) | class | ×1 | ×2 | One `asyncio.Lock` per key, forgotten once nobody holds or waits for it. | `src/lib/foundation/async_utils.py:9-19` |
-| [`MAIN_CHECKOUT_VARIABLE`](foundation/heavy_jobs.py.md#interface-MAIN_CHECKOUT_VARIABLE) | constant | ×1 | ×1 |  | `src/lib/foundation/heavy_jobs.py:36` |
+| [`MAIN_CHECKOUT_VARIABLE`](foundation/heavy_jobs.py.md#interface-MAIN_CHECKOUT_VARIABLE) | constant | ×1 | ×1 |  | `src/lib/foundation/heavy_jobs.py:32` |
 | [`MachineSettings`](foundation/machine_settings.py.md#interface-MachineSettings) | class | ×1 | ×3 | The effective value of every entry; `packages/machine-settings/README.md` says what each means. | `src/lib/foundation/machine_settings.py:28-43` |
 | [`Outcome`](../../perf/recorder.py.md#interface-Outcome) | re-export | ×1 | ×2 | from perf/recorder.py | `src/lib/foundation/perf.py:19` |
 | [`action`](../../perf/recorder.py.md#interface-action) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:21` |
-| [`async_file_lock`](foundation/file_lock.py.md#interface-async_file_lock) | function | ×1 | ×1 | Hold the lock *name* without blocking the event loop while another holds it. | `src/lib/foundation/file_lock.py:42-50` |
 | [`branches_with_unmerged_work`](foundation/git_worktree.py.md#interface-branches_with_unmerged_work) | function | ×1 | ×2 | The local ones of *branches* (each with its target) whose work the target lacks: commits, or uncommitted files of the… | `src/lib/foundation/git_worktree.py:175-193` |
-| [`cancel_jobs`](foundation/heavy_jobs.py.md#interface-cancel_jobs) | function | ×1 | ×1 | Stop every running job and refuse new ones until `reset_cancel`. | `src/lib/foundation/heavy_jobs.py:64-69` |
+| [`cancel_jobs`](foundation/heavy_jobs.py.md#interface-cancel_jobs) | function | ×1 | ×1 | Stop every running job and refuse new ones until `reset_cancel`. | `src/lib/foundation/heavy_jobs.py:59-64` |
 | [`data_dir`](../../perf/recorder.py.md#interface-data_dir) | re-export | ×1 | ×2 | from perf/recorder.py | `src/lib/foundation/perf.py:23` |
 | [`extract_json_from_llm`](foundation/llm_json.py.md#interface-extract_json_from_llm) | function | ×1 | ×1 | Strip fences, then parse the first JSON object, ignoring any prose around it. | `src/lib/foundation/llm_json.py:7-25` |
 | [`is_recording`](../../perf/recorder.py.md#interface-is_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:24` |
 | [`is_same_text`](foundation/text_merge.py.md#interface-is_same_text) | function | ×1 | ×3 | Whether both texts have the same lines, a missing final newline does not count. | `src/lib/foundation/text_merge.py:45-47` |
 | [`list_worktrees`](foundation/git_worktree.py.md#interface-list_worktrees) | function | ×1 | ×1 | The clone first, then its worktrees by path. Missing and prunable worktrees are skipped. | `src/lib/foundation/git_worktree.py:89-104` |
 | [`merge_theirs`](foundation/text_merge.py.md#interface-merge_theirs) | function | ×1 | ×4 | Merge *ours* and *theirs* edits of *base*, a line both changed or a place both inserted at takes *theirs*. | `src/lib/foundation/text_merge.py:50-56` |
-| [`reset_cancel`](foundation/heavy_jobs.py.md#interface-reset_cancel) | function | ×1 | ×1 |  | `src/lib/foundation/heavy_jobs.py:72-73` |
+| [`reset_cancel`](foundation/heavy_jobs.py.md#interface-reset_cancel) | function | ×1 | ×1 |  | `src/lib/foundation/heavy_jobs.py:67-68` |
+| [`run_heavy_job`](foundation/heavy_jobs.py.md#interface-run_heavy_job) | function | ×1 | ×1 | Run *program* of `src/heavy_jobs/`, which writes the file *result*; raises `HeavyJobFailedError` when it does not. | `src/lib/foundation/heavy_jobs.py:130-164` |
 | [`segment`](foundation/naming.py.md#interface-segment) | function | ×1 | ×4 | *name* as a single path segment. ValueError for an empty name, a separator, a control character, `.`/`..` or a leading… | `src/lib/foundation/naming.py:13-18` |
-| [`should_cancel`](foundation/heavy_jobs.py.md#interface-should_cancel) | function | ×1 | ×1 | True once shutdown has requested cancellation of running jobs. | `src/lib/foundation/heavy_jobs.py:76-78` |
+| [`should_cancel`](foundation/heavy_jobs.py.md#interface-should_cancel) | function | ×1 | ×1 | True once shutdown has requested cancellation of running jobs. | `src/lib/foundation/heavy_jobs.py:71-73` |
 | [`slugify`](foundation/naming.py.md#interface-slugify) | function | ×1 | ×2 | Lowercase, strip non-alphanumeric, collapse dashes, truncate to 64 chars. | `src/lib/foundation/naming.py:6-10` |
 | [`start_recording`](../../perf/recorder.py.md#interface-start_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:28` |
 | [`stop_recording`](../../perf/recorder.py.md#interface-stop_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:29` |
@@ -439,6 +437,16 @@ Holds the last computed value until it is *seconds* old. A raising compute store
 Holds no lock: concurrent misses compute in parallel and the last one stored wins. Callers that
 must serialize the computation wrap it in their own lock.
 
+**`async_file_lock`** · `src/lib/foundation/file_lock.py:42-50` · function · ×2 files · ×2 uses
+
+```python
+async def async_file_lock(name: str, poll_seconds: float = _POLL_SECONDS) -> AsyncIterator[None]
+```
+
+Hold the lock *name* without blocking the event loop while another holds it.
+
+Polls: a thread waiting in `flock` could not be cancelled and would take the lock for a caller that is gone.
+
 **`file_lock`** · `src/lib/foundation/file_lock.py:34-38` · function · ×2 files · ×2 uses
 
 ```python
@@ -470,23 +478,6 @@ def repository_top(directory: Path) -> Path | None
 ```
 
 The top of the work tree holding *directory*, None outside one.
-
-**`run_heavy_job`** · `src/lib/foundation/heavy_jobs.py:135-174` · function · ×2 files · ×2 uses
-
-```python
-async def run_heavy_job(
-    program: str,
-    *arguments: str,
-    result: Path,
-    standard_input: str = "",
-    variables: Mapping[str, str] | None = None,
-    timeout_seconds: float | None = None,
-) -> None
-```
-
-Run *program* of `src/heavy_jobs/`, which writes the file *result*; raises `HeavyJobFailedError` when it does not.
-
-*variables* reach this process alone, on top of the backend's environment.
 
 **`snapshot_tree`** · `src/lib/foundation/git.py:87-104` · function · ×2 files · ×2 uses
 
@@ -536,15 +527,7 @@ The text is no cron expression; the message says why.
 
 **`DetailValue`** · `src/lib/foundation/perf.py:14-31` · re-export · ×1 files · ×12 uses
 
-**`HeavyJobFailedError`** · `src/lib/foundation/heavy_jobs.py:51-56` · class · ×1 files · ×1 uses
-
-```python
-class HeavyJobFailedError(RuntimeError)
-```
-
-A program failed or left no result, the message ends with the end of its *output*.
-
-**`HeavyJobsEnvironmentError`** · `src/lib/foundation/heavy_jobs.py:47-48` · class · ×1 files · ×1 uses
+**`HeavyJobsEnvironmentError`** · `src/lib/foundation/heavy_jobs.py:43-44` · class · ×1 files · ×1 uses
 
 ```python
 class HeavyJobsEnvironmentError(RuntimeError)
@@ -560,7 +543,7 @@ class KeyedLocks[K]
 
 One `asyncio.Lock` per key, forgotten once nobody holds or waits for it.
 
-**`MAIN_CHECKOUT_VARIABLE`** · `src/lib/foundation/heavy_jobs.py:36` · constant · ×1 files · ×1 uses
+**`MAIN_CHECKOUT_VARIABLE`** · `src/lib/foundation/heavy_jobs.py:32` · constant · ×1 files · ×1 uses
 
 ```python
 MAIN_CHECKOUT_VARIABLE
@@ -582,16 +565,6 @@ Defined in [`perf/recorder.py`](../../perf/recorder.py.md#interface-Outcome)
 
 Defined in [`perf/recorder.py`](../../perf/recorder.py.md#interface-action)
 
-**`async_file_lock`** · `src/lib/foundation/file_lock.py:42-50` · function · ×1 files · ×1 uses
-
-```python
-async def async_file_lock(name: str) -> AsyncIterator[None]
-```
-
-Hold the lock *name* without blocking the event loop while another holds it.
-
-Polls: a thread waiting in `flock` could not be cancelled and would take the lock for a caller that is gone.
-
 **`branches_with_unmerged_work`** · `src/lib/foundation/git_worktree.py:175-193` · function · ×1 files · ×2 uses
 
 ```python
@@ -604,7 +577,7 @@ the worktree that has the branch checked out.
 Judged by what a merge would change, so work that landed as one squashed commit counts as merged. A branch that is
 gone holds nothing; one whose target is gone counts as unmerged.
 
-**`cancel_jobs`** · `src/lib/foundation/heavy_jobs.py:64-69` · function · ×1 files · ×1 uses
+**`cancel_jobs`** · `src/lib/foundation/heavy_jobs.py:59-64` · function · ×1 files · ×1 uses
 
 ```python
 def cancel_jobs() -> None
@@ -656,11 +629,24 @@ Merge *ours* and *theirs* edits of *base*, a line both changed or a place both i
 
 Non-empty texts get a final newline first, so a last line that only gained or lost one is not an edit.
 
-**`reset_cancel`** · `src/lib/foundation/heavy_jobs.py:72-73` · function · ×1 files · ×1 uses
+**`reset_cancel`** · `src/lib/foundation/heavy_jobs.py:67-68` · function · ×1 files · ×1 uses
 
 ```python
 def reset_cancel() -> None
 ```
+
+**`run_heavy_job`** · `src/lib/foundation/heavy_jobs.py:130-164` · function · ×1 files · ×1 uses
+
+```python
+async def run_heavy_job(
+    program: str,
+    *arguments: str,
+    result: Path,
+    timeout_seconds: float | None = None,
+) -> None
+```
+
+Run *program* of `src/heavy_jobs/`, which writes the file *result*; raises `HeavyJobFailedError` when it does not.
 
 **`segment`** · `src/lib/foundation/naming.py:13-18` · function · ×1 files · ×4 uses
 
@@ -670,7 +656,7 @@ def segment(name: str) -> str
 
 *name* as a single path segment. ValueError for an empty name, a separator, a control character, `.`/`..` or a leading dot.
 
-**`should_cancel`** · `src/lib/foundation/heavy_jobs.py:76-78` · function · ×1 files · ×1 uses
+**`should_cancel`** · `src/lib/foundation/heavy_jobs.py:71-73` · function · ×1 files · ×1 uses
 
 ```python
 def should_cancel() -> bool

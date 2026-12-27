@@ -331,7 +331,7 @@ test("a chain across two repositories (A: s1 and s3 on s2, B: s2 on s1) runs eve
     await landFinishedPlan((await readWave(wave.id)).fold, landPlanStore);
   };
 
-  expect(await startApprovedPlan(first, "p", {})).toEqual({ declared: ["p/specification-1"], updated: [], waiting: ["specification-2", "specification-3"], waitsFor: null });
+  expect(await startApprovedPlan(first, "p", {})).toEqual({ declared: ["p/specification-1"], updated: [], waiting: ["specification-2", "specification-3"] });
   expect(await tagsOf(second, secondStore)).toEqual([]);
 
   await mergeWave(first, firstStore, "s1");

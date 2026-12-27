@@ -26,7 +26,6 @@ Invariants:
 
 - [`src/backend/routes/chat.py`](../../backend/routes/chat.py.md)
 - [`src/backend/routes/models.py`](../../backend/routes/models.py.md)
-- [`src/lib/assistant/legacy/deep_research.py`](../assistant/legacy/deep_research.py.md)
 - [`src/lib/model_access/completions.py`](completions.py.md)
 - [`src/lib/model_access/model_provider_store.py`](model_provider_store.py.md)
 - [`src/lib/model_access/reasoning_levels.py`](reasoning_levels.py.md)

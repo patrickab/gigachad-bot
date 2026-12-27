@@ -30,9 +30,9 @@ One regenerates the published sample answers of the factory, so that apps readin
 | ------------------------------------------------------------- | --- |
 | [`answer-samples.ts`](scripts/answer-samples.ts.md)           | Regenerates the published sample answers of the factory and the record of their shapes. |
 | [`compare-ways.ts`](scripts/compare-ways.ts.md)               | Trial script that runs one plan with its agents as engine threads on real models and checks how they did. |
-| [`import-feedback.ts`](scripts/import-feedback.ts.md)         | One-time import: turns the brainstorm `feedback` records under the memory-store root (`MEMORY_STORE_ROOT`) into… |
-| [`measure-follow.ts`](scripts/measure-follow.ts.md)           | Measures what following an engine thread costs per new transcript entry, by the length of the stored transcript. Run:… |
-| [`measure-looks.ts`](scripts/measure-looks.ts.md)             | Measures what a supervisor costs with the factory at a given root: builds a store of the size of a real one, runs that… |
+| [`import-feedback.ts`](scripts/import-feedback.ts.md)         | One-time command that turns stored brainstorm feedback records into findings. |
+| [`measure-follow.ts`](scripts/measure-follow.ts.md)           | Benchmark of what following an agent thread costs per new transcript entry as the transcript grows. |
+| [`measure-looks.ts`](scripts/measure-looks.ts.md)             | Benchmark of what a supervising session costs with a factory of real size, or with one running task when idle. |
 | [`migrate-task-starts.ts`](scripts/migrate-task-starts.ts.md) | One-time script that moves the start commands of old task records into files of their own. |
 | [`tool-sizes.ts`](scripts/tool-sizes.ts.md)                   | Prints how much text each agent role's tool definitions take up, as a markdown report. |
 

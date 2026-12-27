@@ -18,6 +18,5 @@ MinerU, which turns PDFs into Markdown, and GPT-Researcher, which writes web res
 | Name                                               | Description |
 | -------------------------------------------------- | --- |
 | [`.python-version`](heavy_jobs/.python-version.md) | ? |
-| [`parse_pdf.py`](heavy_jobs/parse_pdf.py.md)       | Parse one PDF with MinerU: takes the arguments of `mineru-kit parse`. |
-| [`pyproject.toml`](heavy_jobs/pyproject.toml.md)   | The environment of the programs in this folder, apart from the app's, so that the pins of MinerU and GPT-Researcher… |
-| [`research.py`](heavy_jobs/research.py.md)         | Run GPT-Researcher once: `research.py &lt;result file>`. |
+| [`parse_pdf.py`](heavy_jobs/parse_pdf.py.md)       | Parses one PDF with MinerU in the heavy jobs' own Python environment. |
+| [`pyproject.toml`](heavy_jobs/pyproject.toml.md)   | The environment of the programs in this folder, apart from the app's, so that the pins of MinerU never hold the app's… |

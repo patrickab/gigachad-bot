@@ -29,7 +29,7 @@ The explain pass then hands each due finding to an explainer, an agent told to r
 | ----------------------------------------------------- | --- |
 | [`coupling.ts`](explore/coupling.ts.md)               | Computes how a repository's folders depend on each other, from imports and from files that change together in git. |
 | [`decoupling-pass.ts`](explore/decoupling-pass.ts.md) | Has agents examine a repository's folders for mixed concerns and missing boundaries, and records what they find. |
-| [`explain-pass.ts`](explore/explain-pass.ts.md)       | The explain pass: explainers, scouts that found nothing themselves, check each finding whose judgement is due in the… |
+| [`explain-pass.ts`](explore/explain-pass.ts.md)       | The exploring pass that has explainer agents judge each recorded finding against the source and rate or close it. |
 | [`findings.ts`](explore/findings.ts.md)               | The rules agents get for reporting problems in the code, the reader of their findings, and where these are stored. |
 | [`index.ts`](explore/index.ts.md)                     | The exploring passes of `repo-map populate`: the one list a new pass is added to. |
 | [`recorded-jobs.ts`](explore/recorded-jobs.ts.md)     | Runs exploring agents so that their work survives an aborted run: a later run collects what was left open. |

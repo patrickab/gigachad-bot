@@ -21,7 +21,7 @@ Chats here are plain question and answer with a model, apart from the phone's ag
 | ------------------------------------------------------ | --- |
 | [`ChatConversation.tsx`](chat/ChatConversation.tsx.md) | A saved chat on the phone: its messages, the message field and the choice of model. |
 | [`ChatModelPicker.tsx`](chat/ChatModelPicker.tsx.md)   | Lets the phone user choose which model answers a chat, grouped by provider. |
-| [`newChat.ts`](chat/newChat.ts.md)                     | Beginning a chat on the phone: its history file is saved empty first, so it is listed and reopens whatever happens to… |
+| [`newChat.ts`](chat/newChat.ts.md)                     | Starts a new chat on the phone: saves it empty and leaves its first message for the chat screen to send. |
 | [`useChatSession.ts`](chat/useChatSession.ts.md)       | Runs one saved chat on the phone: reads its history, streams a reply at a time and saves each exchange. |
 
 ## Imports from

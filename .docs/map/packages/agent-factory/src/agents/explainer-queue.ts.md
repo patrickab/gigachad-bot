@@ -1,6 +1,17 @@
 # `packages/agent-factory/src/agents/explainer-queue.ts`
 
-The queue of one repository's explainer (contract finding-explainer): which findings the next run gets, when it starts,…
+Decides which findings the next explainer run gets and records what its answer does to them.
+
+Consumes:
+- The findings logs of `memory-store/exploration`, which also words the request and reads the answer
+- An agent and a clock handed in by its caller
+
+Provides:
+- One run at a time per repository, resumable after its process died
+- A run whose answer does not parse counts as a failure on each of its findings; no correction is asked of the agent
+
+State:
+- `queue.json` in the explainer's folder: the run in progress, batching with cooldown, findings a clean-up run left unchecked
 
 ## Directory
 

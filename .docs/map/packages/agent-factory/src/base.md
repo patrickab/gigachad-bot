@@ -97,7 +97,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×111 | ×389 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:39-48` |
+| [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×111 | ×388 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:39-48` |
 | [`errorText`](base/util.ts.md#interface-errorText) | function | ×88 | ×210 |  | `packages/agent-factory/src/base/util.ts:60-62` |
 | [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×58 | ×307 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:198` |
 | [`git`](base/git.ts.md#interface-git) | function | ×47 | ×203 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:34-41` |
@@ -107,7 +107,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`ifMissing`](base/util.ts.md#interface-ifMissing) | re-export | ×32 | ×60 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`writeAtomic`](base/util.ts.md#interface-writeAtomic) | re-export | ×31 | ×41 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`AGENT_VALUE`](base/agent-values.ts.md#interface-AGENT_VALUE) | constant | ×27 | ×112 |  | `packages/agent-factory/src/base/agent-values.ts:13-56` |
-| [`card`](base/card.ts.md#interface-card) | function | ×23 | ×81 | The card with no undefined field, no empty list and no empty text, inside its specifications too. | `packages/agent-factory/src/base/card.ts:80-85` |
+| [`card`](base/card.ts.md#interface-card) | function | ×23 | ×80 | The card with no undefined field, no empty list and no empty text, inside its specifications too. | `packages/agent-factory/src/base/card.ts:80-85` |
 | [`oneLine`](base/util.ts.md#interface-oneLine) | function | ×22 | ×41 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:112-114` |
 | [`isRecord`](base/util.ts.md#interface-isRecord) | function | ×19 | ×49 |  | `packages/agent-factory/src/base/util.ts:64-66` |
 | [`withLock`](base/lock.ts.md#interface-withLock) | re-export | ×19 | ×21 |  | `packages/agent-factory/src/base/lock.ts:20` |
@@ -211,7 +211,6 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`removeHome`](base/base-test-kit.ts.md#interface-removeHome) | function | ×3 | ×3 | Stops every process whose command line holds `home` (a unique temporary directory), then removes it. | `packages/agent-factory/src/base/base-test-kit.ts:104-129` |
 | [`requireModels`](base/models.ts.md#interface-requireModels) | function | ×3 | ×4 | Refuses (`refused`, one sentence) when the list is empty or a given model is not on it, naming it by its key (a role or… | `packages/agent-factory/src/base/models.ts:52-60` |
 | [`restoreEnv`](base/base-test-kit.ts.md#interface-restoreEnv) | function | ×3 | ×3 | Sets the environment back to `saved`: a variable set since is removed. | `packages/agent-factory/src/base/base-test-kit.ts:98-101` |
-| [`settingsSchema`](base/settings.ts.md#interface-settingsSchema) | function | ×3 | ×3 | The settings `scope` takes, each optional, no other key: an action's param and the check of committed settings. | `packages/agent-factory/src/base/settings.ts:83-85` |
 | [`stackBase`](base/git.ts.md#interface-stackBase) | function | ×3 | ×3 | The stack commit the task's own change sits on (`stackInHistory`): it holds predecessors' changes that are not the… | `packages/agent-factory/src/base/git.ts:335-340` |
 | [`stackInHistory`](base/git.ts.md#interface-stackInHistory) | function | ×3 | ×4 | The stack commit the task started on (`baseSha`) while it is in HEAD's history and not on the target, also after the… | `packages/agent-factory/src/base/git.ts:319-329` |
 | [`stopProcesses`](base/spawn.ts.md#interface-stopProcesses) | function | ×3 | ×3 | Ends the runners `find` lists: SIGTERM, SIGKILL after 10 s, an error after 10 s more. Each pass signals the ones it has… | `packages/agent-factory/src/base/spawn.ts:234-253` |
@@ -266,6 +265,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`runAfterCreate`](base/config.ts.md#interface-runAfterCreate) | function | ×2 | ×2 | Runs `hooks` (default: `hooks.after_create` of the worktree's `factory.yaml`) in `worktree`; throws on the first that… | `packages/agent-factory/src/base/config.ts:103-111` |
 | [`runCallOutsideView`](base/read-only-view.ts.md#interface-runCallOutsideView) | function | ×2 | ×2 | Called by an entry before it does its work: in a read-only view, runs this process's own command line again outside and… | `packages/agent-factory/src/base/read-only-view.ts:185-214` |
 | [`sessionFolder`](base/session-move.ts.md#interface-sessionFolder) | constant | ×2 | ×3 | The folder the session works in: its header's cwd. | `packages/agent-factory/src/base/session-move.ts:14` |
+| [`settingsSchema`](base/settings.ts.md#interface-settingsSchema) | function | ×2 | ×2 | The settings `scope` takes, each optional, no other key: an action's param and the check of committed settings. | `packages/agent-factory/src/base/settings.ts:83-85` |
 | [`shellWord`](base/util.ts.md#interface-shellWord) | function | ×2 | ×2 | `word` as one word of a shell command, quoted where the shell would read it otherwise. | `packages/agent-factory/src/base/util.ts:193-195` |
 | [`splitTitle`](base/util.ts.md#interface-splitTitle) | function | ×2 | ×4 | A title split at its conventional prefix; no prefix leaves `prefix` empty. | `packages/agent-factory/src/base/util.ts:124-127` |
 | [`startRunner`](base/lock.ts.md#interface-startRunner) | function | ×2 | ×3 | Starts `bun &lt;argv>` detached in `cwd` (`spawnDetached`), output appended to `log`, with the `runnerEnv` of `env` plus… | `packages/agent-factory/src/base/lock.ts:45-60` |
@@ -366,7 +366,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`usageBetween`](base/control-group.ts.md#interface-usageBetween) | function | ×1 | ×1 | What one group used between two readings of it. | `packages/agent-factory/src/base/control-group.ts:105-113` |
 | [`writeStore`](base/store-test-kit.ts.md#interface-writeStore) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/store-test-kit.ts:27-39` |
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:39-48` · class · ×111 files · ×389 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:39-48` · class · ×111 files · ×388 uses
 
 ```ts
 export class FactoryError extends Error
@@ -431,7 +431,7 @@ The environment of the runners a caller starts (`process.env` when it gives none
 export const AGENT_VALUE
 ```
 
-**`card`** · `packages/agent-factory/src/base/card.ts:80-85` · function · ×23 files · ×81 uses
+**`card`** · `packages/agent-factory/src/base/card.ts:80-85` · function · ×23 files · ×80 uses
 
 ```ts
 export function card(kind: CardKind, tone: CardTone, title: string, draft: Draft = {}): FactoryCard
@@ -1189,14 +1189,6 @@ export function restoreEnv(saved: NodeJS.ProcessEnv): void
 
 Sets the environment back to `saved`: a variable set since is removed.
 
-**`settingsSchema`** · `packages/agent-factory/src/base/settings.ts:83-85` · function · ×3 files · ×3 uses
-
-```ts
-export function settingsSchema(scope: Scope): Schema<StoredSettings>
-```
-
-The settings `scope` takes, each optional, no other key: an action's param and the check of committed settings.
-
 **`stackBase`** · `packages/agent-factory/src/base/git.ts:335-340` · function · ×3 files · ×3 uses
 
 ```ts
@@ -1638,6 +1630,14 @@ export const sessionFolder
 ```
 
 The folder the session works in: its header's cwd.
+
+**`settingsSchema`** · `packages/agent-factory/src/base/settings.ts:83-85` · function · ×2 files · ×2 uses
+
+```ts
+export function settingsSchema(scope: Scope): Schema<StoredSettings>
+```
+
+The settings `scope` takes, each optional, no other key: an action's param and the check of committed settings.
 
 **`shellWord`** · `packages/agent-factory/src/base/util.ts:193-195` · function · ×2 files · ×2 uses
 

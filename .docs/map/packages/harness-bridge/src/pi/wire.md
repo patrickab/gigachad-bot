@@ -25,7 +25,7 @@ The client starts the service with the launch settings and finds its socket by t
 | ------------------------------------------------------ | --- |
 | [`operations.ts`](wire/operations.ts.md)               | The operations a Pi service answers, declared once for both sides: per operation group its service methods, each with… |
 | [`paths.ts`](wire/paths.ts.md)                         | Where a Pi service keeps its state inside its `stateDir`, and where its unix socket lies. |
-| [`protocol.ts`](wire/protocol.ts.md)                   | The wire between a Pi service and its clients: one JSON frame per line over the service's unix socket. |
+| [`protocol.ts`](wire/protocol.ts.md)                   | Defines the message format between the background Pi service and its clients: one JSON frame per line on a socket. |
 | [`serviceLaunch.ts`](wire/serviceLaunch.ts.md)         | How a client starts a Pi service: the JSON argument `client.ts` passes to `service/main.ts`. Types only. Resolved paths… |
 | [`sourceFingerprint.ts`](wire/sourceFingerprint.ts.md) | The fingerprint of the sources a Pi service runs: `service/main.ts` takes it at the service's start, `client.ts`… |
 

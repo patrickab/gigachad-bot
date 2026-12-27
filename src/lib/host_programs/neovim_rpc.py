@@ -1,41 +1,4 @@
-"""Msgpack-RPC with a running Neovim, plus the Lua that bridges its `:w`, yanks and selections back to the caller.
-
-- `SETUP_LUA` tracks the first document's buffer, `_G.gigachad_open` any further one (a private copy each). Documents
-  are told apart by an id, the document's path. Every tracked buffer stays loaded (`bufhidden=hide`) when another is shown
-- Each tracked buffer's `:w` becomes a `save` request carrying the id instead of writing the disk, and echoes
-  `Saved, merged with the agent's edits` when the answer says edits made elsewhere changed the text
-- A `BufEnter` autocmd sends a `switched` notification with the id when the window shows another tracked buffer, except for
-  the switch `_G.gigachad_open` and `_G.gigachad_show` made. A `BufDelete` autocmd forgets the buffer
-- A `TextYankPost` autocmd sends a `yank` notification with the yanked or deleted (`x`, `d`, `c`) text
-- Normal-mode `<Esc>` sends a `leave` notification (the browser gives focus back to the app), after running the user's own
-  normal-mode `<Esc>` mapping (`:noh`)
-- Each of the `keymaps` sends its `event` notification from every tracked buffer whose id ends in its `suffix` (any without one),
-  a rename re-evaluates that: a visual-mode keymap sends the id and the selected lines, any other the id and the cursor line
-- `_G.gigachad_buffer_state` reports a buffer's text, modified flag and change tick
-- `_G.gigachad_set_text` rewrites only the changed hunks, for edits made to the file elsewhere, keeping the modified flag
-  (or setting it when the text differs from the stored file)
-- `_G.gigachad_rename` gives the buffer the file's new name and id, keeping its text, cursor and modified flag
-- `_G.gigachad_insert_lines` inserts lines below the cursor of the shown document
-- `_G.gigachad_cursor_state` reports the shown document's lines, cursor row and change tick, `_G.gigachad_insert_at` inserts
-  lines at a row and moves the cursor, `_G.gigachad_set_line` replaces a line. Both refuse when the buffer moved past that
-  tick, so the caller can work out an edit from the lines without racing the user's typing
-- `_G.gigachad_show_error` shows a message as an error, `_G.gigachad_goto_line` moves the shown document's cursor to a line and column
-- With `own_clipboard`, `+` and `*` are the caller's clipboard (the browser's, not the machine's Neovim runs on): a paste
-  is a `paste` request with the path of the current buffer, answered `{ text }` or `{ error }`. An error is shown and the
-  last copy is pasted instead (`yy` then `p` works without the browser's clipboard), a copy stays in Neovim's registers.
-  It replaces the provider the user's config chose (`vim.g.clipboard`, even one already in use), the `clipboard` option
-  decides which registers reach it. Only reads in normal and visual mode ask, others (plugins reading `+` while you type,
-  insert-mode `<C-r>+`) get the last copy, each ask could show the browser's paste prompt
-- With `notebook` the first document is a notebook's percent text (`# %%` before each cell): its buffer is named by its id, a
-  virtual path beside the notebook (`<notebook>.ipynb.py`), so the user's LSP finds the notebook's project and `.venv`. Nothing is
-  ever read from or written to that name: `BufReadCmd` loads the text the caller last agreed on (a `base` request, also for `:e!`),
-  `BufWriteCmd` saves through the caller, `FileWriteCmd`/`FileAppendCmd` (`:1,2w`) and `FileReadCmd` of that name (`:r`) are
-  refused, no swap or undo file. `:sav` or `:file` gets the virtual name back and the buffer left under it is wiped (`:e #`). The
-  buffer keeps an empty `buftype`, else `vim.fs.root` would not use its name. `<C-CR>` saves (`:w`) and on success sends a `run_cell`
-  notification with the id and the cursor line, `<S-CR>` then moves the cursor to the next cell's first line, appending a cell
-  after the last one. Diagnostics on its IPython lines (magics, shell escapes, cell magic cells) are dropped, those are not Python
-- `more` is off and `messagesopt` makes messages time out after the user's config ran, a hit-enter prompt would stop every request
-"""
+"""Msgpack-RPC client for a running Neovim, and the Lua script that sets it up for the app."""
 
 from __future__ import annotations
 
@@ -51,9 +14,6 @@ if TYPE_CHECKING:
 
 _READ_CHUNK = 65536
 
-# Receives one options table { channel, first_path (the first document's buffer name), first_id, base_path (optional baseline),
-# keymaps ({ mode, lhs, event, suffix? } each), own_clipboard, notebook }. Mirrors Neovim's write rules: empty, otherwise a final
-# newline unless both 'eol' and 'fixeol' are off.
 SETUP_LUA = Path(__file__).with_name("neovim_setup.lua").read_text(encoding="utf-8")
 
 
@@ -62,7 +22,7 @@ class NeovimRpcError(RuntimeError):
 
 
 class NeovimRpc:
-    """Minimal msgpack-RPC client over Neovim's `--listen` socket."""
+    """Msgpack-RPC client over Neovim's `--listen` socket that also serves Neovim's requests and notifications."""
 
     def __init__(
         self,
@@ -111,7 +71,6 @@ class NeovimRpc:
                     future.set_exception(ConnectionError("Neovim RPC connection closed"))
 
     def _dispatch(self, message: list) -> None:
-        """Resolve responses, answer requests, forward notifications."""
         if message[0] == 1:
             _, message_id, error, result = message
             future = self._pending.pop(message_id, None)

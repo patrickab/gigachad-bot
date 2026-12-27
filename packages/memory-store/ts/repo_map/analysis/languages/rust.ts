@@ -1,29 +1,8 @@
 /**
- * The unit rust (.rs).
+ * The language unit for Rust.
  *
- * - Exported: an item with any `pub` (`pub(crate)` included), a `#[macro_export]` macro and the names of a `pub use`;
- *   every item at file level is offered, since the file's child modules can name it through `super::`
- * - Kinds: `fn`, `macro_rules!` -> "function"; `struct`, `union` -> "class"; `enum`, `trait`, `type` -> "type";
- *   `const`, `static` -> "constant"; the names a `pub use` binds -> "re-export". Items inside an inline `mod x { }`, an
- *   `impl` or a function are no definition
- * - Signatures end before the body: a function's block, a struct's, union's, enum's or trait's braces, a value's `=`;
- *   a tuple struct and a type alias are whole
- * - Documentation: the run of `///` lines (or a `/**` block) directly above; attributes in between are passed over
- * - Import forms, one record per module path:
- *   - `use a::b::C;`, `use a::b::C as D;`, groups `use a::{b, c as d, e::F, g::{H}}` (nested one level) take names;
- *     a name that is a module file takes that file whole (`submoduleSpecifier`)
- *   - `use a::{self}` and `mod x;` bind the module (`moduleBinding`, its last segment) and count the members reached
- *     through it (`x::member`, `x::Type`); `use a::*`, `use a;` are edges only
- *   - `pub use` both uses its names and hands them on (re-exports)
- * - Uses: references to the binding (identifiers and type identifiers outside `use` and `mod`, not after `::` or `.`);
- *   a name bound by a pattern (parameter, closure parameter, `let`, `if let`, `while let`, `for`, match arm, also
- *   inside tuple, struct, `ref`, `mut` and `@` patterns) shadows it in the enclosing function, closure, block, `if`,
- *   `while`, `for` or match arm
- * - Resolution, within the crate of the nearest Cargo.toml (its `src/` is the crate root `crate::`):
- *   - a file's module directory is its own directory for lib.rs, main.rs and mod.rs, else its path without `.rs`;
- *     `self::` is that directory, each `super::` one directory up; a path without these starts at the file's module
- *     directory when its first segment is a module file there, else it names another crate and gives no candidate
- *   - module `x` of directory `d` is `d/x.rs`, else `d/x/mod.rs`; the crate root is `src/lib.rs`, else `src/main.rs`
+ * - Exported: any `pub` item, `#[macro_export]` macros and the names of a `pub use`
+ * - Imports resolve within the crate of the nearest Cargo.toml; other crates stay unresolved
  */
 import { posix } from "node:path";
 import { commentDocumentation } from "./comments.ts";
@@ -38,7 +17,6 @@ const MODULE_FILE_EXTENSION = ".rs";
 const PATH_SEPARATOR = "::";
 const ATTRIBUTE_PREFIX = "#";
 
-/** Each item: its node and the pattern of its name, body and the rest; its kind. */
 const ITEMS: readonly { node: string; rest: string; kind: string }[] = [
   { node: "function_item", rest: `name: (identifier) @definition.name body: (block) @definition.body`, kind: "function" },
   { node: "macro_definition", rest: `name: (identifier) @definition.name "{"? @definition.body`, kind: "function" },
@@ -51,7 +29,7 @@ const ITEMS: readonly { node: string; rest: string; kind: string }[] = [
   { node: "static_item", rest: `name: (identifier) @definition.name "=" @definition.body`, kind: "constant" },
 ];
 
-/** The local names a `use` argument binds, as `@<capture>`; groups nested one level. */
+/** The local names a `use` argument binds, groups nested one level. */
 function boundNames(capture: string): string {
   const groupEntry = `[(identifier) @${capture} (scoped_identifier name: (_) @${capture}) (use_as_clause alias: (_) @${capture})]`;
   return `[
@@ -78,12 +56,11 @@ const LISTED_EXPORTS_QUERY = [
   (#eq? @_attribute "macro_export"))`,
 ].join("\n");
 
-/** The `use` arguments, nested groups one level deep; the paths of an entry and its group are joined. */
+// Nested groups are read one level deep
 const NAMED = `(scoped_identifier path: (_) @import.source name: (_) @import.name) @import`;
 const ALIASED = `(use_as_clause path: (scoped_identifier path: (_) @import.source name: (_) @import.name) alias: (_) @import.alias) @import`;
 const WILDCARD = `(use_wildcard . (_) @import.source) @import`;
 
-/** A group's own names, `@import` the group: a name, its alias, `self` (binding the module). */
 function groupNames(groupPath: string): string[] {
   const group = (entry: string) => `(scoped_use_list path: (_) @import.source list: (use_list ${entry})) @import`;
   return [
@@ -93,7 +70,6 @@ function groupNames(groupPath: string): string[] {
   ].map((pattern) => groupPath.replace("$", pattern));
 }
 
-/** An entry with a path of its own is a record of its own; its group's path is captured as well. */
 function groupEntries(groupPath: string): string[] {
   return [NAMED, ALIASED, WILDCARD].map((entry) =>
     groupPath.replace("$", `(scoped_use_list path: (_) @import.source list: (use_list ${entry}))`),
@@ -114,7 +90,6 @@ const USE_ARGUMENTS = [
   ...groupEntries(TOP_LEVEL),
 ];
 
-/** `pub use` hands its names on, a plain `use` uses them. */
 function usePatterns(argument: string): string {
   return `((use_declaration argument: ${argument}) @_use (#not-match? @_use "^pub"))
 ((use_declaration argument: ${argument}) @_use (#match? @_use "^pub") (#set! import.handsOnBindings "true"))`;
@@ -158,7 +133,6 @@ const COMMENTS_QUERY = `
 
 const documentationOfComments = commentDocumentation(["///"]);
 
-/** The doc comment above, the attributes between it and the item passed over. */
 function documentation(commentTexts: readonly string[]): string {
   return documentationOfComments(commentTexts.filter((text) => !text.startsWith(ATTRIBUTE_PREFIX)));
 }
@@ -172,7 +146,6 @@ function moduleBinding(specifier: string): string {
   return separatorIndex === -1 ? specifier : specifier.slice(separatorIndex + PATH_SEPARATOR.length);
 }
 
-/** The nearest Cargo.toml at or above the file's directory. */
 function crateFile(importingPath: string, files: ReadonlySet<string>): string | null {
   for (let directory = posix.dirname(importingPath); ; directory = posix.dirname(directory)) {
     const candidate = posix.join(directory, CRATE_FILE_NAME);
@@ -181,19 +154,17 @@ function crateFile(importingPath: string, files: ReadonlySet<string>): string | 
   }
 }
 
-/** The directory a file's child modules live in. */
 function moduleDirectoryOf(path: string): string {
   const fileName = posix.basename(path);
   return DIRECTORY_MODULE_FILES.includes(fileName) ? posix.dirname(path) : path.slice(0, -MODULE_FILE_EXTENSION.length);
 }
 
-/** The files the module whose children live in `directory` may be: `d.rs`, `d/mod.rs`, or the crate root files. */
 function moduleFiles(directory: string, crateSource: string | null): string[] {
   if (directory === crateSource) return CRATE_ROOT_FILES.map((fileName) => posix.join(directory, fileName));
   return [directory + MODULE_FILE_EXTENSION, posix.join(directory, "mod.rs")];
 }
 
-/** `crate::a::b`, `super::super::a`, `self::a`, `a::b` -> the files of the module the path names; [] for another crate. */
+/** The files the module path may name; [] for another crate. */
 function moduleCandidates(importingPath: string, specifier: string, crateSource: string | null, files: ReadonlySet<string>): string[] {
   const [firstSegment = "", ...otherSegments] = specifier.split(PATH_SEPARATOR);
   const ownModuleDirectory = moduleDirectoryOf(importingPath);

@@ -99,17 +99,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`composedPrompt`](#interface-composedPrompt) | constant | ×7 | ×7 |  | `packages/agent-factory/src/agents/role-child.ts:244` |
+| [`composedPrompt`](#interface-composedPrompt) | constant | ×7 | ×7 |  | `packages/agent-factory/src/agents/role-child.ts:247` |
 | [`withRoleSlot`](#interface-withRoleSlot) | function | ×7 | ×7 | Runs `run` in a reading folder leased for it, released whatever `run` does; null when cancelled while queued. `run`… | `packages/agent-factory/src/agents/role-child.ts:176-191` |
 | [`runRoleChild`](#interface-runRoleChild) | function | ×6 | ×6 | A read-only role child in its reading folder. No time limit: only a cancel (an abort) ends it early. | `packages/agent-factory/src/agents/role-child.ts:199-217` |
-| [`ComposedPrompt`](#interface-ComposedPrompt) | type | ×5 | ×7 | A composed message and its volatile parts, to record with the launch. | `packages/agent-factory/src/agents/role-child.ts:242` |
+| [`ComposedPrompt`](#interface-ComposedPrompt) | type | ×5 | ×7 | A composed message and its volatile parts, to record with the launch. | `packages/agent-factory/src/agents/role-child.ts:245` |
 | [`RoleRun`](#interface-RoleRun) | interface | ×4 | ×5 | A run's events, how it ended, and what it changed in its slot (put back: paths, or that HEAD moved; empty: nothing).… | `packages/agent-factory/src/agents/role-child.ts:140-148` |
 | [`RoleLaunch`](#interface-RoleLaunch) | interface | ×2 | ×4 | A read-only role child in a reading folder it may read, not change. | `packages/agent-factory/src/agents/role-child.ts:94-132` |
 | [`RoleSlotRequest`](#interface-RoleSlotRequest) | interface | ×0 | ×0 |  | `packages/agent-factory/src/agents/role-child.ts:152-164` |
 
 <a id="interface-composedPrompt"></a>
 
-**`composedPrompt`** · `packages/agent-factory/src/agents/role-child.ts:244` · constant · ×7 files · ×7 uses
+**`composedPrompt`** · `packages/agent-factory/src/agents/role-child.ts:247` · constant · ×7 files · ×7 uses
 
 ```ts
 export const composedPrompt
@@ -141,7 +141,7 @@ A read-only role child in its reading folder. No time limit: only a cancel (an a
 
 <a id="interface-ComposedPrompt"></a>
 
-**`ComposedPrompt`** · `packages/agent-factory/src/agents/role-child.ts:242` · type · ×5 files · ×7 uses
+**`ComposedPrompt`** · `packages/agent-factory/src/agents/role-child.ts:245` · type · ×5 files · ×7 uses
 
 ```ts
 export type ComposedPrompt

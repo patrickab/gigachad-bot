@@ -8,7 +8,7 @@ Consumes:
 - harness-bridge's Pi engine, extended with the stored moved and frozen threads
 - Without GIGACHAD_ENGINE_DIR: a running engine service, which the keeper process (`piService.ts`) starts or replaces
 - The place resolver, the agent registry, the gigachad tool server and the factory grants
-- GIGACHAD_ENGINE_DIR, GIGACHAD_PREVIEW_MODEL, GIGACHAD_OWN_THREADS_FILE, GENAI_HOST_BIND_HOST and GENAI_HOST_PORT
+- GIGACHAD_ENGINE_DIR, the preview model pin, GIGACHAD_OWN_THREADS_FILE, GENAI_HOST_BIND_HOST and GENAI_HOST_PORT
 - The `perf` recorder, which records engine calls once the process entry started it
 
 Provides:
@@ -34,7 +34,7 @@ State:
 Facts:
 - Refresh of a thread's setup and plugin lookup exist only once `serveTools` was called with the thread records; the server wires this after the tool host started
 - The connection handed to the tool server is a Proxy typed as `Engine` that has only the callable methods, `image` and `setAgent`; `events`, `capabilities` and `close` are undefined on it
-- With a preview model set, an idle thread on another model is moved to it before a call that starts its process (not before `commands`)
+- With a preview pin, an idle thread on a model neither pinned nor picked is moved to the pinned one before a call that starts its process (not before `commands`)
 - When binding a grant fails, the created thread is deleted before the grants are revoked, since a bound factory grant is revoked only by its session
 - Bun drops messages once 16 MB wait for a slow reader: the relay waits for drain and closes the socket when a message was dropped
 - While no shared engine service runs, a call waits up to 8 seconds, below the backend's 10 second request timeout

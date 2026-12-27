@@ -2,7 +2,7 @@
 
 Defines the engine contract: every operation, data type and error apps use to run and follow agent sessions.
 
-The one description of what an agent engine does, so gigachad-bot and agent-factory call an engine without knowing how its agent program works; to connect, both still name the Pi engine. Engines implement it, consumers compile against it, and the conformance suite tests a large part of what its comments promise, but not `moveSession`, `takeBackPending`, `steerPending` or the live events. What not every harness (agent program) can do is a named capability that callers can check first.
+The one description of what an agent engine does, so gigachad-bot and agent-factory call an engine without knowing how its agent program works; to connect, both still name the Pi engine. Engines implement it, consumers compile against it, and the conformance suite tests a large part of what its comments promise. What not every harness (agent program) can do is a named capability that callers can check first.
 
 Consumes:
 - The sign-in type of a connector definition, for the login an MCP server can ask the harness to add
@@ -10,6 +10,7 @@ Consumes:
 Provides:
 - The meaning and guarantees of each engine operation, written in doc comments that the conformance suite asserts in part
 - One error type for every rejected operation, with a code and, where it applies, the missing capability, the refused definition field or the conflict reason
+- Structured output: `send` takes an `outputSchema` (capability `structuredOutput`) and the turn result carries `output` or fails `output_missing` / `output_invalid`; `btw` takes one too, `handoff` requires a schema
 - The settings a role may hand to Pi, and the shared rules for which paths of Pi's agent dir may be linked or copied into a thread; the Pi engine adds refusals of its own
 
 Invariants:
@@ -29,13 +30,13 @@ Invariants:
 - Whether a session has `afterStep` is fixed at `createSession`, as for `beforeTool`
 - A `ToolDecision` allowance with `input` replaces the call's whole input
 - A listing's `skip` leaves out the first entries and `nextCursor` goes on from the page's end; `skip` with `cursor`, or a `skip` that is no whole number of 0 or more, rejects `invalid_input`
+- A hidden session is only left out of what a consumer shows: every operation works on it by its id
 - An MCP server's `signIn` names how the harness adds its stored login; the definition never holds a secret
 - An injection with a `key` resolves only once the session's stored conversation holds it, and is not added again while that conversation holds the key, rewound, folded or compacted parts included (`into: "held"`); repeating the call with the same key is safe
 
 Facts:
-- The Pi adapter does not yet honour an injection's `key`: it neither deduplicates by it, waits for the stored conversation, nor rejects an empty one
-- The Pi adapter does not use an MCP server's `description`, `isOnDemand` or `signIn`: its `mcp.json` omits them, while it does apply the `tools` list
-- Role and place files cannot set `description`, `isOnDemand` or `signIn`: they refuse unknown server fields
+- The contract has no field for a tool choice or for provider-enforced output: how a harness gets a schema answered is its own matter
+- Role and place files cannot set an MCP server's `description`, `isOnDemand` or `signIn`: they refuse unknown server fields
 - A session's summed usage counts only completed turns of the current conversation: turns removed by a rewind, the running turn and failed or interrupted turns are missing from it
 - The usage of `btw` and `handoff` is in no turn's or session's usage: a caller that does not count it loses it
 - `btw` and `handoff` resolve `failed` when the model gives no usable answer; they reject for an unknown session or invalid input

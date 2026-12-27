@@ -1,13 +1,8 @@
-/**
- * Tests of the TypeScript and JavaScript language units through `analyseFiles`: imports and their files, path aliases,
- * name uses, re-exports, definitions with their signature and documentation.
- */
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { analyseFiles, configPathsFor, type Definition, type FileAnalysis } from "../index.ts";
 
 const NO_CONFIGS = new Map<string, string>();
-/** One importing file per unit: typescript, tsx, javascript, jsx. */
 const ALL_UNITS = ["src/a.ts", "src/a.tsx", "src/a.js", "src/a.jsx"];
 const TYPESCRIPT_UNITS = ["src/a.ts", "src/a.tsx"];
 
@@ -21,13 +16,11 @@ async function analyse(path: string, content: string, files: string[] = [], conf
   return analyses.get(path)!;
 }
 
-/** The edges: the distinct resolved paths, sorted. */
 async function edgesOf(path: string, content: string, files: string[], configs = NO_CONFIGS): Promise<string[]> {
   const analysis = await analyse(path, content, files, configs);
   return [...new Set(analysis.imports.flatMap((record) => record.resolved))].sort();
 }
 
-/** Per resolved file: the sorted names taken and whether a statement takes the module whole (importUses before). */
 async function usesOf(path: string, content: string, files: string[]) {
   const analysis = await analyse(path, content, files);
   const usesByPath = new Map<string, { path: string; names: string[]; wholeModule: boolean }>();
@@ -42,7 +35,6 @@ async function usesOf(path: string, content: string, files: string[]) {
   return [...usesByPath.values()].sort((a, b) => a.path.localeCompare(b.path));
 }
 
-/** A name's definition as exportDefinitionLookup answered it before: an absent name is unknown without a line. */
 async function definitionOf(path: string, content: string, name: string): Promise<Pick<Definition, "kind" | "signature" | "documentation"> & { line: number | null }> {
   const analysis = await analyse(path, content);
   const definition = analysis.definitions.find((candidate) => candidate.name === name);
@@ -51,7 +43,7 @@ async function definitionOf(path: string, content: string, name: string): Promis
 }
 
 describe("valid forms older grammars or the current one report as errors", () => {
-  /** Each content also imports ./c after the form, which a broken parse can lose. */
+  // Each content also imports ./c after the form, which a broken parse can lose
   const cases: [string, string, string[]][] = [
     ["typeof import as a type argument", `const b = await original<typeof import("./b")>();`, TYPESCRIPT_UNITS],
     ["typeof import as a type argument over several lines", `const b = original<\n  typeof import("./b")\n>();`, TYPESCRIPT_UNITS],
@@ -167,7 +159,6 @@ describe("aliases", () => {
     expect(await edgesOf("a.ts", `import "@/x";\nimport "./b";`, ["tsconfig.json", "x.ts", "b.ts"], configs)).toEqual(["b.ts"]);
   });
 
-  // Differs from the pattern code, which refused a needed config it was not given: by contract it is an absent config.
   test("a needed config that is not supplied is an absent config", async () => {
     expect(await edgesOf("a.ts", `import "./b";\nimport "@/x";`, ["tsconfig.json", "b.ts", "x.ts"])).toEqual(["b.ts"]);
   });
@@ -306,7 +297,6 @@ describe("kinds by keyword", () => {
     expect(await definitionOf("src/a.ts", content, "stop")).toEqual({ kind: "re-export", line: 2, documentation: "", signature: "" });
   });
 
-  // Differs from the pattern code, which read an export only at the start of a line: the tree reads it as top-level.
   test("an indented top-level export is read", async () => {
     expect((await definitionOf("src/a.ts", "  export const run = 1;", "run")).kind).toBe("constant");
   });

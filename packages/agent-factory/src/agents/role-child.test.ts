@@ -281,6 +281,37 @@ describe("role children in reading folders", () => {
   );
 
   test(
+    "notes the end of a wait that quota ended early, so the agent does not seem silent since before it",
+    async () => {
+      process.env.FAKE_RATE_LIMIT = "1";
+      process.env.FACTORY_RATE_LIMIT_WAIT_MS = "10";
+      const reportOf = (usedPercent: number) => ({ reports: [{ provider: "test", limits: [{ window: "5h", usedPercent, resetsAt: new Date(Date.now() + 3 * 3_600_000).toISOString() }] }] });
+      let quota = playQuota(reportOf(100));
+      const startedAt = Date.now();
+      let waited: { dir: string; id: string } | undefined;
+      try {
+        const run = await withRoleSlot(slotRequest(), async (slot) => {
+          const log = () => {
+            quota.mockRestore();
+            quota = playQuota(reportOf(4));
+          };
+          const launch = roleLaunch(slot, { log });
+          waited = { dir: launch.dir, id: launch.sessionId };
+          return runRoleChild("reviewer", launch);
+        });
+        expect(run).not.toBeNull();
+        const noted = await notedWaitEnd(waited!);
+        expect(noted).toBeGreaterThanOrEqual(startedAt);
+        expect(noted).toBeLessThanOrEqual(Date.now());
+      } finally {
+        quota.mockRestore();
+        delete process.env.FACTORY_RATE_LIMIT_WAIT_MS;
+      }
+    },
+    HOST_TEST_TIMEOUT_MS,
+  );
+
+  test(
     "waits for the reset of its used-up limit, in one log line with the time, until it is cancelled",
     async () => {
       process.env.FAKE_RATE_LIMIT = "1";

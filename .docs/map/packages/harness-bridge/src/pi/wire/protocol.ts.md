@@ -1,6 +1,17 @@
 # `packages/harness-bridge/src/pi/wire/protocol.ts`
 
-The wire between a Pi service and its clients: one JSON frame per line over the service's unix socket.
+Defines the message format between the background Pi service and its clients: one JSON frame per line on a socket.
+
+Consumes:
+- The engine contract's error, capability, cursor and id types
+
+Provides:
+- Call, result, failure and event frames, with `EngineError` carried whole and byte arrays as tagged base64
+- The core methods by which a client recognises and replaces an older service
+
+Invariants:
+- The core methods exist in every protocol version and never change shape
+- A `Set` or `Map` is refused on the wire
 
 ## Directory
 

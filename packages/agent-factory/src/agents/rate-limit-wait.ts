@@ -2,7 +2,8 @@
  * The wait before an agent's rerun after the provider's rate limit, for the two places that rerun one: the role
  * children (`role-child.ts`) and a task's coder (`task/thread-task.ts`). `rateLimitError` (`base/pi-events.ts`)
  * recognises the limit.
- * - A used-up subscription limit that applies to the agent's model: the wait lasts until it resets and uses up no retry
+ * - A used-up subscription limit that applies to the agent's model: the wait lasts until it resets, or until the quota has
+ *   room again before that (the backend switched to another account), and uses up no retry
  * - Else (nothing used up, no reset ahead, quota unreadable): a growing wait, `RATE_LIMIT_RETRIES` times
  * - No wait is shorter than the first growing one: a limit hit again right after its reset never loops without a pause
  * - The quota is genai-host's `GET /usage` (body: `UsageBody` of completion-bridge), its one reader. It caches for a
@@ -82,6 +83,29 @@ export async function waitUnlessCancelled(until: Date, cancelled: () => boolean)
     await Bun.sleep(Math.min(CANCEL_POLL_MS, Math.max(0, end - Date.now())));
   }
   return !cancelled();
+}
+
+/** Sleeps through `wait`, or until `model` has quota again before the reset; answers false once `cancelled()`. */
+export async function waitForQuota(wait: RateLimitWait, model: string, cancelled: () => boolean): Promise<boolean> {
+  if (!wait.isForReset) return waitUnlessCancelled(wait.until, cancelled);
+  for (;;) {
+    // Spread, so that agents waiting together do not all start again at once.
+    const nextLook = new Date(Date.now() + firstWaitMs() * (1.5 + Math.random()));
+    if (nextLook >= wait.until) return waitUnlessCancelled(wait.until, cancelled);
+    if (!(await waitUnlessCancelled(nextLook, cancelled))) return false;
+    if (await hasQuota(model)) return true;
+  }
+}
+
+/** Whether the provider reports limits and none that applies to `model` is used up; false when the quota is unreadable. */
+async function hasQuota(model: string): Promise<boolean> {
+  try {
+    const reports = await readUsageReports();
+    const isReported = reports.some(({ provider, limits }) => model.startsWith(`${provider}/`) && limits !== undefined);
+    return isReported && usedUpLimitReset(reports, model) === null;
+  } catch {
+    return false;
+  }
 }
 
 const waitNotePath = ({ dir, id }: AgentSession): string => join(dir, `${id}.waits-until`);

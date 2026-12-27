@@ -1,6 +1,12 @@
 # `packages/agent-factory/src/actions/action-loading.ts`
 
-The one list of the namespace modules (`action.ts`), each loaded only when needed, and `callAction`, which loads the…
+Loads a factory action by name and runs it with its parameters checked against the action's schema.
+
+Consumes:
+- The namespace modules that declare the actions
+
+Provides:
+- Unknown fields, wrong types and unknown actions are refused as `invalid`; results are plain JSON, errors are `FactoryError`
 
 ## Directory
 

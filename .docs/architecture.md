@@ -49,7 +49,7 @@ change log + SSE                    |-- /v1 completion gateway
 
 ### Child processes
 
-- The backend's long-lived children end with it, also when it is killed: the Jupyter Server watches its parent, kernels get the parent-death signal, Neovim gets the PTY hangup, a plugin's server ends when its stdin closes. A MinerU parse and a deep research run rely on the safety net: after a killed backend they run until they finish or the next start reaps them.
+- The backend's long-lived children end with it, also when it is killed: the Jupyter Server watches its parent, kernels get the parent-death signal, Neovim gets the PTY hangup, a plugin's server ends when its stdin closes. A MinerU parse relies on the safety net: after a killed backend it runs until it finishes or the next start reaps it.
 - Safety net `lib/foundation/process_owner.py`: children carry `GIGACHAD_PROCESS_OWNER`. Startup kills what a dead backend left, shutdown kills what still carries its own mark. Linux only.
 - Shell terminals are deliberately not marked: programs the user detached survive.
 - Factory runners and app slots run in systemd units of their own and outlive the backend. A preview outlives only a backend reload: restarting the backend service ends it.
@@ -233,7 +233,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
   - Unknown tool names from old clients are dropped, not refused. Stored calls of removed tools are still shown (`src/frontend/lib/toolCalls.ts`).
   - A model that cannot see images shows its plots unseen, and the page says so.
 - Editing a question removes it and all later turns, saves, then sends. A failed save keeps the turns.
-- Deep research is parked in `src/lib/assistant/legacy/` and offered nowhere. It and MinerU run in the heavy jobs' environment (`src/lib/foundation/heavy_jobs.py`); without a current one they fail with the install command.
+- MinerU runs in the heavy jobs' environment (`src/lib/foundation/heavy_jobs.py`); without a current one it fails with the install command.
 - The local chat has no memory. User memory belongs to agent threads.
 
 ### Attachments and extraction
