@@ -1,7 +1,8 @@
 /** A read-only role child (`role-child.ts`): its folder, rerun, context and run facts, with the thread agents of `in-process-agents-test-kit.ts` and the fake Pi engine. */
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { EngineError } from "harness-bridge";
 import { git, noted, until } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, setMachine, useCoreFixture } from "../task/core-test-kit.ts";
 import type { RunEnd } from "../pool/launch-record.ts";
@@ -13,7 +14,6 @@ import { runRoleChild, withRoleSlot, type RoleLaunch } from "./role-child.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { readPromptText, readRunFacts } from "../base/run-facts.ts";
 import { AGENT_TOOLS } from "../actions/agent-tools.ts";
-import { factoryHome } from "../base/home.ts";
 import { sessionThreads } from "./agent-runs.ts";
 import { agentEngine } from "../base/engine.ts";
 import { DEFAULT_CATEGORIES, FACTORY_CATEGORIES } from "memory-store/report-finding";
@@ -152,17 +152,46 @@ describe("role children in reading folders", () => {
   );
 
   test(
-    "the thread of a role without a factory tool is named in the record of factory agent threads",
+    "the thread of a role without a factory tool is hidden",
     async () => {
       agents.isolated();
       const launch = (slot: PiSlot) => roleLaunch(slot, { agentRole: "committer", agent: { ...REVIEWER, model: "fake/echo" }, prompt: fakePiPrompt(reply("done")) });
       await withRoleSlot(slotRequest(), (slot) => runRoleChild("committer", launch(slot)));
       const threads = await sessionThreads({ dir: join(caseDir, "reviews"), id: "wave-session" });
       expect(threads).toHaveLength(1);
-      expect(readFileSync(join(factoryHome(), "agent-threads"), "utf8")).toBe(`${threads[0]}\n`);
+      const engine = await agentEngine(() => {});
+      expect((await engine.getSession(threads[0]!)).visibility).toBe("hidden");
     },
     HOST_TEST_TIMEOUT_MS,
   );
+
+  /** Runs a reviewer whose first `rejections` starts meet an engine service too old for them. */
+  const runOnOutdatedEngine = async (rejections: number, overrides: Partial<RoleLaunch>) => {
+    const createSession = spyOn(await agentEngine(() => {}), "createSession");
+    for (let rejection = 0; rejection < rejections; rejection++) createSession.mockRejectedValueOnce(new EngineError("outdated", "no such method"));
+    try {
+      const run = await withRoleSlot(slotRequest(), (slot) => runRoleChild("reviewer", roleLaunch(slot, overrides)));
+      return { run, threads: await sessionThreads({ dir: join(caseDir, "reviews"), id: "wave-session" }) };
+    } finally {
+      createSession.mockRestore();
+    }
+  };
+
+  test("a start the engine rejects as outdated is tried again and runs to its end, the wait told once", async () => {
+    process.env.FACTORY_OUTDATED_ENGINE_RETRY_MS = "1";
+    const log: string[] = [];
+    const { run, threads } = await runOnOutdatedEngine(2, { log: (line) => log.push(line) });
+    expect(run?.end).toEqual({ kind: "settled", error: null });
+    expect(threads).toHaveLength(1);
+    expect(log).toHaveLength(1);
+  });
+
+  test("a cancel while a start waits for a newer engine ends the run as cancelled, without a session", async () => {
+    let isCancelled = false;
+    const { run, threads } = await runOnOutdatedEngine(1, { log: () => (isCancelled = true), cancelled: () => isCancelled });
+    expect(run?.end).toEqual({ kind: "cancelled", error: null });
+    expect(threads).toEqual([]);
+  });
 
   const commitCategories = () => {
     writeFileSync(join(repo, "factory.yaml"), "categories_findings:\n  correctness: A result is wrong.\n");
@@ -197,13 +226,15 @@ describe("role children in reading folders", () => {
       session: { dir: join(caseDir, "reviews"), id: "wave-session" },
       record: { role: "reviewer", systemPrompt: "", values: {}, startedAt: Date.now(), workspace: repo },
       hooks: {},
+      onEngineWait: () => {},
+      cancelled: () => false,
     });
 
   test("the thread record holds the repository's categories with its role's", async () => {
     commitCategories();
     const run = await startWithRoleCategories({ style: "Code reads badly." });
-    const record = await readThreadRecord(run.session.id);
-    await run.handoff.catch(() => {});
+    const record = await readThreadRecord(run!.session.id);
+    await run!.handoff.catch(() => {});
     expect(record?.findingCategories).toEqual({ correctness: "A result is wrong.", style: "Code reads badly." });
   });
 

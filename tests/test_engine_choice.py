@@ -6,7 +6,6 @@ lists leave out import originals their import shows. The engine client is faked.
 
 from __future__ import annotations
 
-import asyncio
 from datetime import UTC, datetime
 import json
 from typing import TYPE_CHECKING
@@ -16,7 +15,7 @@ import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import threads
-from lib.threads import engine, factory_sessions, thread_owners
+from lib.threads import engine, factory_agents_migration, factory_sessions, thread_owners
 from lib.threads.thread_imports import ImportedThread
 from lib.threads.thread_owners import ThreadOwners
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
@@ -42,6 +41,9 @@ def owner_login(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GIGACHAD_SESSION_OWNER_LOGIN", OWNER_LOGIN)
     monkeypatch.setattr(factory_sessions, "_warned_owner_problem", None)
     monkeypatch.setattr(factory_sessions, "_warned_record_problem", None)
+    monkeypatch.setattr(factory_sessions, "_hidden_ids", set())
+    monkeypatch.setattr(factory_agents_migration, "_done_ids", set())
+    monkeypatch.setattr(factory_agents_migration, "_warned_problem", None)
 
 
 @pytest.fixture
@@ -54,7 +56,9 @@ def owners(postgres_pool, owner_id: UUID) -> ThreadOwners:
     return ThreadOwners(postgres_pool, owner_id)
 
 
-def _summary(thread_id: str, created_at: str = LONG_AGO, updated_at: str | None = None) -> engine.ThreadSummary:
+def _summary(
+    thread_id: str, created_at: str = LONG_AGO, updated_at: str | None = None, visibility: engine.Visibility = "listed"
+) -> engine.ThreadSummary:
     return engine.ThreadSummary(
         thread_id=thread_id,
         title=thread_id,
@@ -66,6 +70,7 @@ def _summary(thread_id: str, created_at: str = LONG_AGO, updated_at: str | None 
         status="idle",
         archived=False,
         pinned=False,
+        visibility=visibility,
     )
 
 
@@ -117,6 +122,9 @@ class FakeEngine:
                 return session
         raise engine.ThreadNotFound(thread_id)
 
+    async def set_visibility(self, thread_id: str, visibility: engine.Visibility) -> None:
+        self.calls.append(f"set_visibility {thread_id} {visibility}")
+
     async def list_threads(self, thread_ids) -> list[engine.ThreadSummary]:
         return [_summary(thread_id) for thread_id in thread_ids]
 
@@ -128,7 +136,7 @@ class FakeEngine:
 @pytest.fixture
 def fake(monkeypatch: pytest.MonkeyPatch) -> FakeEngine:
     fake = FakeEngine()
-    for name in ("harnesses", "list_sessions", "get_thread", "list_threads", "search_threads"):
+    for name in ("harnesses", "list_sessions", "get_thread", "set_visibility", "list_threads", "search_threads"):
         monkeypatch.setattr(engine, name, getattr(fake, name))
     return fake
 
@@ -261,6 +269,20 @@ async def test_known_sessions_are_adopted_newest_first_past_an_unknown_and_a_mov
     assert _adopted(postgres_pool) == {"newest", "middle", "oldest"}
 
 
+async def test_a_session_the_engine_calls_hidden_is_not_adopted_and_asked_for_once(
+    postgres_pool, owners, fake, scratch_pi_agent_dir
+) -> None:
+    _terminal_session(scratch_pi_agent_dir, "terminal")
+    _terminal_session(scratch_pi_agent_dir, "agent")
+    fake.sessions = [_summary("terminal"), _summary("agent", visibility="hidden")]
+
+    adopted = [await factory_sessions.sweep(postgres_pool) for _ in range(2)]
+
+    assert adopted == [1, 0]
+    assert _adopted(postgres_pool) == {"terminal"}
+    assert fake.calls.count("get_thread agent") == 1
+
+
 def test_the_owners_open_socket_hears_of_a_thread_another_worker_registered(owners, client) -> None:
     with client.websocket_connect("/api/threads/ws", headers={"origin": "http://localhost:2999"}) as socket:
         # Frames are handled in order: the refusal proves the socket is served and its relays listen.
@@ -275,7 +297,7 @@ def test_the_owners_open_socket_hears_of_a_thread_another_worker_registered(owne
 
 
 def _record_factory_agents(agent_dir: Path, *thread_ids: str) -> None:
-    """The factory's record of its agents' threads (contract factory-agent-threads)."""
+    """The factory's record of its agents' threads (contract factory-agent-visibility)."""
     record = agent_dir / "factory" / "agent-threads"
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text("".join(f"{thread_id}\n" for thread_id in thread_ids))
@@ -293,27 +315,6 @@ async def test_a_terminal_session_is_adopted_and_one_in_the_factorys_record_is_n
 
     assert adopted == 1
     assert _adopted(postgres_pool) == {"terminal"}
-
-
-def test_a_session_adopted_before_it_was_in_the_factorys_record_leaves_the_lists_and_open_pages_but_stays_owned(
-    postgres_pool, owners, fake, client, scratch_pi_agent_dir
-) -> None:
-    _terminal_session(scratch_pi_agent_dir, "terminal")
-    _terminal_session(scratch_pi_agent_dir, "agent")
-    fake.sessions = [_summary("terminal"), _summary("agent")]
-    asyncio.run(factory_sessions.sweep(postgres_pool))
-    _record_factory_agents(scratch_pi_agent_dir, "agent")
-
-    with client.websocket_connect("/api/threads/ws", headers={"origin": "http://localhost:2999"}) as socket:
-        socket.send_json({"type": "subscribe", "threadId": "unknown"})
-        assert socket.receive_json()["type"] == "error"
-        asyncio.run(factory_sessions.sweep(postgres_pool))
-        assert socket.receive_json() == {"type": "threads_changed", "threadIds": ["agent"]}
-
-    assert [summary["threadId"] for summary in client.get("/api/threads").json()] == ["terminal"]
-    assert not owners.is_listed("agent")
-    owners.require("agent")
-    assert client.get("/api/threads/agent").json()["threadId"] == "agent"
 
 
 @pytest.mark.parametrize("record_path", ["created", "factory agents"])

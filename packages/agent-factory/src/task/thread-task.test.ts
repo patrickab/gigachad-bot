@@ -6,14 +6,15 @@
  * target. Its factory entries move the task's marker, its transcript does not. Between two steps of a run its worktree
  * gets the moved target, it is told to report and then to stop at its output limit, and its question ends the turn. A
  * message pending at such a stop gets a run of the task's own, and a runner lost during a turn is followed by one that
- * goes on in the same thread. A task cancelled during its run end stays cancelled.
+ * goes on in the same thread. A task cancelled during its run end stays cancelled. A coder whose engine service is too
+ * old waits for a newer one, and a cancel ends that wait.
  *
  * What the messages of the coder's pool do to the task runs the runner's command and the pools in this process
  * (`useInProcessAgents`): there the test posts for the coder too, as the tool of its thread writes to the pools of a tool
  * server process.
  */
 import { beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, watch, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, watch, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Engine, SessionId } from "harness-bridge";
 import type { MessageId, PoolMessage } from "harness-bridge/message-pools";
@@ -403,6 +404,77 @@ test(
     }
   },
   ENGINE_TEST_TIMEOUT_MS,);
+
+/**
+ * A task whose runner meets an engine service too old to start its coder until `replaceEngine`; resolves once the coder
+ * waits. The runner is a process of its own: a preload stands in for the older service.
+ */
+async function startOnOutdatedEngine(pi: ReturnType<typeof fakePiEngine>, request: string) {
+  const outdatedMark = join(caseDir, "engine-outdated");
+  writeFileSync(outdatedMark, "");
+  const preload = join(caseDir, "outdated-engine.ts");
+  const bridge = join(import.meta.dirname, "..", "..", "..", "harness-bridge", "src");
+  writeFileSync(
+    preload,
+    `import { existsSync } from "node:fs";
+import { EngineError } from "${join(bridge, "index.ts")}";
+import { PiEngine } from "${join(bridge, "pi", "engine.ts")}";
+const { createSession } = PiEngine.prototype;
+PiEngine.prototype.createSession = function (input) {
+  return existsSync("${outdatedMark}") ? Promise.reject(new EngineError("outdated", "no such method")) : createSession.call(this, input);
+};
+`,
+  );
+  Object.assign(process.env, { BUN_OPTIONS: `--preload=${preload}`, FACTORY_OUTDATED_ENGINE_RETRY_MS: "50" });
+  const repo = await makeThreadRepo(pi, Bun.YAML.stringify({ task_gates: [] }));
+  const record = await recordOf((await callAction("tasks.start", { title: "feat: add b", request }, { cwd: repo })) as TaskView);
+  await until(() => readFileSync(join(tasksDir(), `${record.id}.log`), "utf8").includes("older version"), STATE_WAIT_MS);
+  return { repo, record, replaceEngine: () => rmSync(outdatedMark) };
+}
+
+test(
+  "a coder whose engine service is too old starts once it is replaced, with a message sent meanwhile",
+  async () => {
+    const pi = fakePiEngine(caseDir);
+    try {
+      const { repo, record, replaceEngine } = await startOnOutdatedEngine(pi, fakePiPrompt(writeFileToolCall("b.txt", "b\n"), reply("added b")));
+      await callAction("tasks.message", { id: record.id, text: "SENT WHILE WAITING" });
+      await until(async () => (await messagesTaken(record)).length === 1, STATE_WAIT_MS);
+      replaceEngine();
+      await settles(record, "done");
+
+      expect(git(repo, "show", "main:b.txt")).toBe("b");
+      await withThread(pi, { dir: record.sessionDir, id: record.sessionId }, async (engine, thread) => {
+        expect(JSON.stringify((await engine.transcript(thread)).items)).toContain("SENT WHILE WAITING");
+      });
+    } finally {
+      await stopToolServer();
+      await pi.stop();
+    }
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
+
+test.each(["the live runner takes", "stops the runner"])(
+  "a cancel that %s ends a coder's wait for a newer engine service, without a thread",
+  async (way) => {
+    const pi = fakePiEngine(caseDir);
+    try {
+      const { record } = await startOnOutdatedEngine(pi, fakePiPrompt(reply("never")));
+      await callAction("tasks.message", { id: record.id, text: "a message that must not start the coder" });
+      await until(async () => (await messagesTaken(record)).length === 1, STATE_WAIT_MS);
+      if (way === "stops the runner") await callAction("tasks.cancel", { id: record.id });
+      else appendFileSync(taskInboxPath(record.id), `${JSON.stringify({ text: "/factory cancel" })}\n`);
+      await settles(record, "cancelled");
+
+      expect(await sessionThread({ dir: record.sessionDir, id: record.sessionId })).toBeNull();
+    } finally {
+      await stopToolServer();
+      await pi.stop();
+    }
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
 
 test(
   "a task cancelled during its run end stays cancelled: a waiting message gets no run",

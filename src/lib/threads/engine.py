@@ -88,6 +88,7 @@ Event = dict[str, JsonValue]
 SendMode = Literal["prompt", "steer", "followUp"]
 InjectionOutcome = Literal["info", "success", "warning", "error"]
 ThreadStatus = Literal["idle", "running", "waiting", "failed"]
+Visibility = Literal["listed", "hidden"]
 # A send to a thread in these states starts a turn; one to a running or waiting thread steers or queues.
 TURN_STARTING_STATUSES: frozenset[ThreadStatus] = frozenset({"idle", "failed"})
 DELIVERY_BY_MODE: dict[SendMode, str] = {"prompt": "send", "steer": "steer", "followUp": "queue"}
@@ -175,6 +176,8 @@ class ThreadSummary(ContractModel):
     pinned: bool
     # Its turns see `cwd` as a read-only mount
     is_read_only: bool = False
+    # `hidden` keeps it from adoption (contract factory-agent-visibility); not sent to the browser, which has no use for it
+    visibility: Visibility = Field(default="listed", exclude=True)
     parent_thread_id: ThreadId | None = None
     # The harness's own id of the session (Pi's, Claude's), under which its tools file their work; None until it started
     harness_session_id: str | None = None
@@ -333,6 +336,7 @@ class _Session(ContractModel):
     archived: bool
     pinned: bool
     is_read_only: bool = False
+    visibility: Visibility = "listed"
     parent: ThreadId | None = None
     harness_session_id: str | None = None
 
@@ -482,6 +486,7 @@ def _summary_of(session: _Session, is_waiting: bool) -> ThreadSummary:
         archived=session.archived,
         pinned=session.pinned,
         is_read_only=session.is_read_only,
+        visibility=session.visibility,
         parent_thread_id=session.parent,
         harness_session_id=session.harness_session_id,
     )
@@ -881,6 +886,11 @@ async def set_archived(thread_id: ThreadId, archived: bool) -> None:
 
 async def set_pinned(thread_id: ThreadId, pinned: bool) -> None:
     await _call("pin", thread_id, pinned)
+
+
+async def set_visibility(thread_id: ThreadId, visibility: Visibility) -> None:
+    """Mark the session listed or hidden; `EngineOutdated` while the running engine knows no visibility."""
+    await _call("setVisibility", thread_id, visibility)
 
 
 async def rename_thread(thread_id: ThreadId, title: str) -> None:

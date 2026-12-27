@@ -4,9 +4,10 @@
   live session root, never an engine-created thread's file) that no user owns, that the engine knows under its file's
   id and that was created at least `ADOPTION_GRACE_SECONDS` ago becomes the owner's thread (`ThreadOwners.adopt`,
   which announces it to every worker)
-- Never a factory agent's session, which the factory names in its record `<factory home>/agent-threads` (contract
-  factory-agent-threads), one session id per line: those adopted before they were in it are hidden from lists, still
-  owned (`ThreadOwners.hide_factory_agents`). An unreadable record means nothing is adopted or hidden that round
+- Never a session the engine calls hidden, as the factory creates its agents' (contract factory-agent-visibility). A
+  process asks for a hidden one once, else every round would ask for every factory agent there ever was: one made
+  listed later is adopted after the backend's next start
+- Never a session `lib.threads.factory_agents_migration` names: it runs first in every round, also without an owner
 - The files are looked at first and the engine is asked per session left to adopt, so a sweep with none, the usual
   one, makes no engine call. A session moved from the retired engine answers under its old thread id: never adopted
 - Engine-created threads are never adopted: development and production share one engine but not a database, so an
@@ -15,7 +16,8 @@
   threads every backend of the host appends to (`lib.threads.thread_owners.created_thread_ids`) names them; an unreadable
   record means nothing is adopted that round. A thread created before the record existed, or through a genai-host no
   backend drove, has no line and is adopted like a terminal session
-- The grace keeps adoption off a session a running create, fork or side question has yet to register (and record)
+- The grace keeps adoption off a session a running create, fork or side question has yet to register (and record). It
+  counts from the round's start, so a slow round never adopts a session recorded after it read the records
 - Provides the background job `sweep_forever(pool)`: `sweep(pool)` now and every `SWEEP_SECONDS`
 - All threads belong to the owner: the user whose `users.tailscale_login` is the configured owner login
   (`config.session_owner_login`), however many users exist. With no login configured or no row for it yet
@@ -29,15 +31,13 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 import logging
 from typing import TYPE_CHECKING
 
 from config import pi_agent_dir, session_owner_login
-from lib.factory_client.factory_changes import factory_home
 from lib.foundation import background
-from lib.threads import engine
+from lib.threads import engine, factory_agents_migration
 from lib.threads.thread_imports import terminal_sessions
 from lib.threads.thread_owners import ThreadOwners, created_thread_ids
 
@@ -50,14 +50,15 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 SWEEP_SECONDS = 30
-AGENT_THREADS_FILE = "agent-threads"
 # A create, fork or side question registers its thread right after the engine made it; adoption waits this long.
 ADOPTION_GRACE_SECONDS = 60
 
 # Why the last sweep found no owner, once warned about; None while the owner resolves.
 _warned_owner_problem: str | None = None
-# Why the last adoption could not read a record of sessions to leave out, once warned about; None while both read.
+# Why the last adoption could not read the record of created threads, once warned about; None while it reads.
 _warned_record_problem: str | None = None
+# The sessions the engine called hidden, never asked for again.
+_hidden_ids: set[str] = set()
 
 
 def terminal_session_roots() -> tuple[Path, ...]:
@@ -84,62 +85,36 @@ def _owner(pool: ConnectionPool) -> UUID | None:
     return None
 
 
-@dataclass(frozen=True)
-class _RecordedSessions:
-    """The session ids of the two records: threads a backend created and threads of factory agents."""
-
-    created: set[str]
-    factory_agents: set[str]
-
-
-def _factory_agent_ids() -> set[str]:
-    """The ids in the factory's record; empty when there is none yet, `OSError` when it exists but cannot be read."""
-    try:
-        return set((factory_home() / AGENT_THREADS_FILE).read_text().split())
-    except FileNotFoundError:
-        return set()
-
-
-def _recorded_sessions() -> _RecordedSessions | None:
-    """Both records; None, warned once per reason, while one cannot be read."""
+def _created_ids() -> set[str] | None:
+    """The threads a backend created; None, warned once per reason, while their record cannot be read."""
     global _warned_record_problem
     try:
-        recorded = _RecordedSessions(created_thread_ids(), _factory_agent_ids())
+        created_ids = created_thread_ids()
     except OSError as exc:
         problem = f"{type(exc).__name__}: {exc}"
         if problem != _warned_record_problem:
-            log.warning("Adoption skipped until the records of created and factory agent threads read: %s", problem)
+            log.warning("Adoption skipped until the record of created threads reads: %s", problem)
             _warned_record_problem = problem
         return None
     _warned_record_problem = None
-    return recorded
+    return created_ids
 
 
 async def sweep(pool: ConnectionPool) -> int:
-    """Makes every settled terminal session the engine knows and no user owns the owner's thread; the number adopted.
-
-    Factory agent sessions are left out, and those the owner already has are hidden from lists.
-    """
+    """Makes every settled, listed terminal session the engine knows and no user owns the owner's thread; the number adopted."""
+    created_before = datetime.now(UTC) - timedelta(seconds=ADOPTION_GRACE_SECONDS)
+    factory_agent_ids = await factory_agents_migration.migrate()
     owner = await asyncio.to_thread(_owner, pool)
-    if owner is None:
+    if owner is None or factory_agent_ids is None:
         return 0
-    recorded = await asyncio.to_thread(_recorded_sessions)
-    if recorded is None:
+    created_ids = await asyncio.to_thread(_created_ids)
+    if created_ids is None:
         return 0
     owners = ThreadOwners(pool, owner)
     listings = await asyncio.to_thread(terminal_sessions, terminal_session_roots())
-    agent_files = {
-        listing.header.session_id: listing.path
-        for listing in listings
-        if listing.header.session_id in recorded.factory_agents
-    }
-    if hidden_count := await asyncio.to_thread(owners.hide_factory_agents, agent_files):
-        log.info("Hid %d factory agent sessions", hidden_count)
     registered = await asyncio.to_thread(owners.registered)
     session_ids = {listing.header.session_id for listing in listings}
-    candidate_ids = session_ids - recorded.created - recorded.factory_agents - registered
-    sessions = await _known_sessions(candidate_ids)
-    created_before = datetime.now(UTC) - timedelta(seconds=ADOPTION_GRACE_SECONDS)
+    sessions = await _listed_sessions(session_ids - created_ids - factory_agent_ids - registered - _hidden_ids)
     adoptable = [
         session.thread_id
         for session in sessions
@@ -151,14 +126,16 @@ async def sweep(pool: ConnectionPool) -> int:
     return len(adopted)
 
 
-async def _known_sessions(session_ids: set[str]) -> list[engine.ThreadSummary]:
-    """The sessions the engine serves under these very ids, newest first."""
+async def _listed_sessions(session_ids: set[str]) -> list[engine.ThreadSummary]:
+    """The sessions the engine serves under these very ids and does not call hidden, newest first."""
     sessions: list[engine.ThreadSummary] = []
     for session_id in session_ids:
         with contextlib.suppress(engine.ThreadNotFound):
             session = await engine.get_thread(session_id)
             is_served_under_its_own_id = session.thread_id == session_id
-            if is_served_under_its_own_id:
+            if session.visibility == "hidden":
+                _hidden_ids.add(session_id)
+            elif is_served_under_its_own_id:
                 sessions.append(session)
     return sorted(
         sessions,

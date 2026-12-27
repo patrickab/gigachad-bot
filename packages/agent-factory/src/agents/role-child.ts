@@ -7,6 +7,8 @@
  * - A run whose engine cannot be reached ends `failed` with that reason before anything of it is recorded
  * - A run the provider's error ended is `failed` with it (`threadEnd`); on a rate limit it runs again after a wait
  *   (`runRoleChild`)
+ * - A first run whose engine service is too old for it waits for a newer one (`startThread`); a cancel meanwhile ends it
+ *   `cancelled`, without a thread
  * - Every run appends its agent record (`agent-runs.ts`) before it starts, a rerun included
  * - Its system prompt is a file in its session dir, written when its session starts: a resumed session keeps it
  * - A session's cwd is its folder (`session-move.ts`), pointed at the slot it runs in: a resume in another slot keeps
@@ -111,7 +113,7 @@ export interface RoleLaunch {
   facts?: { wave: string | null; plan: string | null };
   /** The wave's or the task's log. */
   log: (text: string) => void;
-  /** Aborts the run, or ends a rate-limit wait early. */
+  /** Aborts the run, or ends a wait for the rate limit or a newer engine service early. */
   cancelled: () => boolean;
   onEvent?: (event: PiEvent) => void | Promise<void>;
   /** The answer format of a turn; absent: it answers in text. */
@@ -303,7 +305,7 @@ type StartedTurn = { thread: SessionId; ended: Promise<{ turn: TurnId; result: T
 
 /**
  * One turn of the session's thread: resumed when `thread.json` names a live one other than `earlierThread`, else
- * started from the role's file. A start the engine or the tool server refuses ends `failed`.
+ * started from the role's file; a start cancelled while it waits for a newer engine service ends `cancelled`. A start the engine or the tool server refuses ends `failed`.
  */
 async function runThread(engine: Engine, role: ReadOnlyRole, input: RoleLaunch, assignment: Assignment, { events, deliver }: EventSink, earlierThread: SessionId | null): Promise<RunOutcome> {
   const roleFile = await loadThreadRole(role);
@@ -321,7 +323,7 @@ async function runThread(engine: Engine, role: ReadOnlyRole, input: RoleLaunch, 
   let follower: ThreadFollower | undefined;
   const hooks: RunHooks = { ...RANGED_READ_HOOKS, ...(input.afterStep === undefined ? {} : { afterStep: input.afterStep }) };
   try {
-    let started: StartedTurn;
+    let started: StartedTurn | null;
     try {
       const thread = await resumableThread(engine, input, earlierThread);
       // Before the turn is sent: all that comes after is this run's.
@@ -338,6 +340,7 @@ async function runThread(engine: Engine, role: ReadOnlyRole, input: RoleLaunch, 
       if (!isStartRefused) throw error;
       return { events, end: { kind: "failed", error: error.message }, handoff: null };
     }
+    if (started === null) return { events, end: { kind: "cancelled", error: null }, handoff: null };
     try {
       follower ??= await follow(started.thread, true);
       // A new thread's process started within the launch, so all it used counts.
@@ -370,8 +373,8 @@ async function runThread(engine: Engine, role: ReadOnlyRole, input: RoleLaunch, 
   }
 }
 
-/** A new thread of `roleFile` with its first turn. */
-async function startFirstTurn(engine: Engine, roleFile: Role, input: RoleLaunch, record: ThreadRecord, hooks: RunHooks): Promise<StartedTurn> {
+/** A new thread of `roleFile` with its first turn; null: cancelled before the engine could start it. */
+async function startFirstTurn(engine: Engine, roleFile: Role, input: RoleLaunch, record: ThreadRecord, hooks: RunHooks): Promise<StartedTurn | null> {
   const run = await startThread(engine, {
     roleFile,
     agentRole: input.agentRole,
@@ -383,7 +386,10 @@ async function startFirstTurn(engine: Engine, roleFile: Role, input: RoleLaunch,
     record,
     hooks,
     onHandoffUsage: askedUsageRecorder(input),
+    onEngineWait: (reason) => input.log(`the ${input.agentRole} waits to start: ${reason}`),
+    cancelled: input.cancelled,
   });
+  if (run === null) return null;
   const thread = run.session.id;
   // The handoff settles with the turn; the result itself (usage included) is read from the engine.
   const ended = run.handoff.then(

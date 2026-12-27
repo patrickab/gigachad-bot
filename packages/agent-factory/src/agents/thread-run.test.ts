@@ -14,6 +14,7 @@ import { expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { busyUntilAborted, fakePiNativeCommand, fakePiPrompt, loadedDefinition, outsideReply, readFileToolCall, reply, toolCall, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
+import type { SessionId, SessionVisibility } from "harness-bridge";
 import { lockHeld } from "../base/lock.ts";
 import { sessionFolder } from "../base/session-move.ts";
 import { agentEngine } from "../base/engine.ts";
@@ -351,6 +352,13 @@ async function runOrchestratorTurns() {
   return { decisions, answerEntries, isUnchangedRelayed, isRelayedPastLeftTurn, events, isSameThread: (await sessionThread(session)) === thread };
 }
 
+/** The ids of the engine's sessions with this visibility. */
+async function threadsOf(visibility: SessionVisibility): Promise<SessionId[]> {
+  const engine = await agentEngine(() => {});
+  const { items } = await engine.list({ visibility });
+  return items.map(({ id }) => id);
+}
+
 async function runThreads() {
   const { pi, argvDir } = configureAgents();
   try {
@@ -360,7 +368,9 @@ async function runThreads() {
     const reader = await runReadingRole(repo, argvDir, pi.stateDir);
     takeThreadArgv(argvDir);
     const coder = await runCoder(repo, argvDir, pi.stateDir);
-    return { ...scouts, reader, coder, orchestrator: await runOrchestratorTurns() };
+    const orchestrator = await runOrchestratorTurns();
+    const visibleThreads = { hidden: await threadsOf("hidden"), listed: await threadsOf("listed") };
+    return { ...scouts, reader, coder, orchestrator, visibleThreads };
   } finally {
     await stopToolServer().finally(() => pi.stop());
   }
@@ -449,12 +459,12 @@ test(
 );
 
 test(
-  "the record of factory agent threads names each thread once, also after a later turn and a revocation",
+  "every agent's thread is hidden in the engine, and none is listed",
   async () => {
-    const { editing, reader, coder } = await threadRuns();
+    const { editing, reader, coder, visibleThreads } = await threadRuns();
 
-    const recorded = readFileSync(join(coder.factoryHome, "agent-threads"), "utf8").split("\n");
-    for (const thread of [editing.thread, reader.thread, coder.thread]) expect(recorded.filter((line) => line === thread)).toHaveLength(1);
+    expect(visibleThreads.hidden).toEqual(expect.arrayContaining([editing.thread, reader.thread, coder.thread]));
+    expect(visibleThreads.listed).toEqual([]);
     // The scout's thread was revoked after its run.
     expect(existsSync(join(coder.factoryHome, "threads", `${editing.thread}.json`))).toBe(false);
   },
