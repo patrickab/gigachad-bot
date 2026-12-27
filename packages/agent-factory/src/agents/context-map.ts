@@ -4,7 +4,7 @@
  * - `goalMap` (orchestrator, architect): the index with files, and the `full` views of the directories a goal names
  * - `goalNamesMapDirectory`: whether a goal names any, by the same rule; the orchestrator's model tier depends on it
  * - `taskMap` (coder, documenter, reviewer, scout): the index of directories only, the `description` views of the task's
- *   directories, and the repository owner's writer instructions for file notes
+ *   directories, and the repository owner's writer instructions for file notes (only the scout's context takes them)
  * - A map or instructions that cannot be read never fail a launch: the part names the error
  * - `agentMapView` (`map.agentView`): every part a role's launch may hold, rendered as above, with token estimates
  * - Each reads the map once and projects index and views from that read: `readDirectories`, which opens no note log, or
@@ -128,7 +128,7 @@ const tokensOf = (parts: readonly MapViewPart[]): number => parts.reduce((sum, p
 
 /**
  * What a launch of `role` sees of the map at HEAD: the parts every launch holds (`always`: goalMap's index with files,
- * or taskMap's index of directories and writer instructions) and one part per directory a goal or task may name
+ * or taskMap's index of directories) and one part per directory a goal or task may name
  * (`on-demand`: its view at the role's detail), each rendered exactly as `goalMap` and `taskMap` render it.
  * - A map that cannot be read answers no parts and a `note` naming the error
  */
@@ -152,8 +152,6 @@ export async function agentMapView(dir: string, role: MapViewRole): Promise<MapA
     return { repo: dir, role, parts: [], alwaysTokens: 0, onDemandTokens: 0, totalTokens: 0, note };
   }
   const alwaysParts = [mapViewPart(isGoalRole ? "module map" : "map index", ROOT_DIRECTORY, "always", renderRepositoryIndex(index))];
-  const writerInstructions = isGoalRole ? undefined : await writerInstructionsInput(dir);
-  if (writerInstructions !== undefined) alwaysParts.push(mapViewPart("writer instructions", ROOT_DIRECTORY, "always", writerInstructions));
   const onDemandParts = views.map((view) => mapViewPart(view.path === ROOT_DIRECTORY ? "(repository root)" : `${view.path}/`, view.path, "on-demand", renderMapViews([view])));
   const alwaysTokens = tokensOf(alwaysParts);
   const onDemandTokens = tokensOf(onDemandParts);

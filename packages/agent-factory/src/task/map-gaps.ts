@@ -1,11 +1,14 @@
 /**
- * The map gaps of a change (contract map-turn-check): changed code files without a header comment, and overviews the
- * change made stale, from one `readDirectories` of repo-map at a commit (a snapshot of the coder's worktree).
+ * The map gaps of a change: changed code files without a header comment, overviews the change made stale and stale
+ * notes, at a commit (a snapshot of the coder's worktree).
+ * - A coder's round asks `mapGaps` for the headerless files only (`pipeline.ts`); stale overviews and notes return no
+ *   task and refuse no task's merge, they are for the wave's map update
+ * - `confirmCarriedNotes` runs after each coder turn (`ops.ts`)
  * - A path that is no file of the module tree (deleted, a test file, ignored) is never headerless
  * - A stale overview counts only for reasons on a path of the change or a directory holding one
  * - A directory with no overview or absent at the commit is no gap
- * - Stale notes (`staleNotes`, contract map-notes): the one rule a task's merge is refused by, also asked at the merge
- *   (`merge.ts`); only files of the module tree that have content count, repo-map's `noteStates` decides each state
+ * - Stale notes (`staleNotes`, also asked by a `merge.ts` landing with `refusesStaleNotes`): only files of the module
+ *   tree that have content count, repo-map's `noteStates` decides each state
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -16,7 +19,6 @@ const CODE_EXTENSIONS = new Set(["ts", "tsx", "js", "jsx", "mjs", "cjs", "py", "
 
 export type StaleOverview = { directory: DirectoryPath; reasons: StaleReason[] };
 export type MapGaps = { headerless: string[]; staleOverviews: StaleOverview[]; staleNotes: string[] };
-export const NO_MAP_GAPS: MapGaps = { headerless: [], staleOverviews: [], staleNotes: [] };
 
 const isCodeFile = (path: string): boolean => CODE_EXTENSIONS.has(path.split(".").at(-1) ?? "");
 

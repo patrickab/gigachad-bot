@@ -8,9 +8,7 @@
  * - Feedback texts are as short as what the coder must act on (thread coders pay per token): the recorded entries
  *   keep the full detail, and a shortened text names where to find it
  */
-import type { StaleReason } from "memory-store/repo-map";
 import type { CommitMessage } from "./commitmsg.ts";
-import type { MapGaps } from "./map-gaps.ts";
 import type { DecisionAsk, Finding, GateData, MergeData, MinorFinding, NoteData, QuestionData, ReviewData, ReviewStatus, RoundData, RoundTrigger, State, StateData, TaskData, TestSelection, Timeout } from "../answers.ts";
 import type { CommandResult } from "../base/run.ts";
 
@@ -88,16 +86,11 @@ export interface Snapshot {
    * First round of the current run charged against `maxRounds`. `start`, `message` and `retry` each open a run with a
    * fresh budget, so does a `conflict` round opened on a task at rest (in place of the `message` or `retry` round). A
    * conflict round is never charged: the conflict came from work merged first, not from the task's code. Nor is a
-   * `map` round: missing notes say nothing about the code.
+   * `map` round: a missing header says nothing about the code.
    */
   runFirstRound: number;
   /** The conflict rounds in a row up to the current round; at `CONFLICT_TASKS` the next conflict blocks the task. */
   conflictRounds: number;
-  /**
-   * The map rounds in a row up to the current round; at `MAX_MAP_ROUNDS` the next one blocks the task. A conflict round
-   * in between does not reset it: two uncharged triggers taking turns would never end.
-   */
-  mapRounds: number;
   reason: string;
   /** The timestamp of the last `factory-state` entry, null before one. */
   at: string | null;
@@ -136,7 +129,7 @@ export interface Snapshot {
   notes?: NoteData[];
   /** The limits its steps ran into (`factory-timeout`), oldest first; absent before the first. */
   timeouts?: Timeout[];
-  /** Set once a round of the task had trigger `map`: its map gaps are asked for once. */
+  /** Set once a round of the task had trigger `map`: its missing headers are asked for once. */
   mapReturned?: true;
 }
 
@@ -207,7 +200,7 @@ function failedGateText(gate: GateData): string | null {
 }
 
 const REDUCERS: { [K in EntryType]: Reducer<K> } = {
-  "factory-task": (_snapshot, task, at) => ({ task, state: "running", round: 0, runFirstRound: 1, conflictRounds: 0, mapRounds: 0, reason: "", at: null, mergeIntent: null, failure: null, review: null, minors: [], flaky: [], mergedCommit: null, commitMessage: null, handledMessages: [], spent: { since: at, ms: {} } }),
+  "factory-task": (_snapshot, task, at) => ({ task, state: "running", round: 0, runFirstRound: 1, conflictRounds: 0, reason: "", at: null, mergeIntent: null, failure: null, review: null, minors: [], flaky: [], mergedCommit: null, commitMessage: null, handledMessages: [], spent: { since: at, ms: {} } }),
   "factory-round": (snapshot, { round, trigger }) => {
     if (!snapshot) return undefined;
     const isConflict = trigger === "conflict";
@@ -216,9 +209,7 @@ const REDUCERS: { [K in EntryType]: Reducer<K> } = {
     const opensRun = RUN_TRIGGERS.includes(trigger) || (isConflict && snapshot.state !== "running" && snapshot.state !== "merging");
     const runFirstRound = opensRun ? round : snapshot.runFirstRound;
     const mapReturned = isMap ? { mapReturned: true as const } : {};
-    const earlierMapRounds = opensRun || isCharged ? 0 : snapshot.mapRounds;
-    const mapRounds = isMap ? earlierMapRounds + 1 : earlierMapRounds;
-    return { ...snapshot, round, runFirstRound: isCharged ? runFirstRound : runFirstRound + 1, conflictRounds: isConflict ? snapshot.conflictRounds + 1 : 0, mapRounds, failure: null, ...mapReturned };
+    return { ...snapshot, round, runFirstRound: isCharged ? runFirstRound : runFirstRound + 1, conflictRounds: isConflict ? snapshot.conflictRounds + 1 : 0, failure: null, ...mapReturned };
   },
   "factory-gate": (snapshot, gate) => {
     if (!snapshot) return undefined;
@@ -339,9 +330,6 @@ export function feedbackDraft(round: number, trigger: Trigger, content: string):
 /** How many conflict rounds in a row a task gets, and conflict tasks (`conflict-<n>`) a wave; the next conflict blocks it. */
 export const CONFLICT_TASKS = 2;
 
-/** How many map rounds in a row a task gets; the next one blocks it. */
-export const MAX_MAP_ROUNDS = 2;
-
 /** Exit code of a hook or gate whose environment is broken (missing packages, tools, services): not the coder's to fix. */
 export const INFRA_EXIT = 75;
 /** The exit a gate fact holds for a step a signal ended. */
@@ -380,18 +368,8 @@ export function missingTestsFeedback(round: number, files: string[]): string {
   return `Round ${round}: named test files missing from the change; write each in exactly that file (a wrong name: ask the supervisor):\n${pathList(files)}`;
 }
 
-/** The map gaps of the change (`mapGaps`): the files to give a header comment and the overviews and notes to confirm or replace. */
-export function mapGapsFeedback(round: number, { headerless, staleOverviews, staleNotes }: MapGaps): string {
-  const parts = [`Round ${round}: map gaps; fix them, then stop.`];
-  if (headerless.length > 0) parts.push(`Add a header comment (what the file does, traps, invariants):\n${pathList(headerless)}`);
-  if (staleOverviews.length > 0) {
-    const directoryName = (directory: string) => (directory === "" ? "the root" : directory);
-    const reasonText = (reason: StaleReason) => `${reason.kind} ${reason.path}`;
-    const overviews = staleOverviews.map(({ directory, reasons }) => `- ${directoryName(directory)}: ${reasons.map(reasonText).join(", ")}`).join("\n");
-    parts.push(`Stale overviews: map_read each, then map_write with its base (alone confirms, new summary replaces):\n${overviews}`);
-  }
-  if (staleNotes.length > 0) parts.push(`Stale notes, which block the merge: map_read each, then map_write a new note or confirm it:\n${pathList(staleNotes)}`);
-  return parts.join("\n");
+export function missingHeadersFeedback(round: number, files: string[]): string {
+  return `Round ${round}: add a header comment (what the file does, traps, invariants) to each, then stop:\n${pathList(files)}`;
 }
 
 /**

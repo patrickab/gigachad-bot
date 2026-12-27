@@ -65,11 +65,8 @@ const PROMPT_TASK_AGENT_RULES = `- **Map**: your first message holds the map's i
   - the user's running services
   - code copied in from another branch
 - **Header comments**: every code file you change has a header comment at its top: what it does, its traps and invariants, which modules it works with; it still holds after your change
-- **End of turn**: the factory returns you once with the code files of your change that lack a header and the overviews your change made stale, and every turn with the files of your change whose note is stale
-  - Add the missing headers
-  - Each stale overview: \`map_write\` with the version you read as \`base\`; \`directory\` and \`base\` alone confirm it, a new \`summary\` and \`description\` replace it when it no longer holds
-  - Each stale note: read it with \`map_read\` (\`files\`), then \`map_write\` it: a new note when it no longer holds, else confirm it; the task does not merge while one is stale
-  - An overview says what a directory is for and how its files connect; a design or decision is a note, not an overview
+- **End of turn**: the factory returns you once with the code files of your change that lack a header: add the headers
+- **Map pages**: notes and overviews are not your work, because the factory updates them when the wave is reviewed; use \`map_write\` only where your task asks for a map page
 - **Handoff**: your results stand in your last message: write it only when your work is finished, and nothing after it. It ends with a handoff for the tasks after yours, opened by a line \`Handoff\`, at most ten lines: what you found that the request did not say, where you deviated from a contract and why, what a later task should not repeat
   - When the request asks for facts in the handoff, answer each one first, also with "not found" or "not measured"
 - **Output limit**: after many output tokens without a file change or a question, the factory asks you to report: \`ask\` your partner without a \`default\` (where you are, what is unclear, what you would do next): do so at once
@@ -140,8 +137,8 @@ export const PROMPT_READ_ONLY_SHELL = readFileSync(join(ROLES_DIR, "read-only-sh
 export const PROMPT_FAST_LANE = `## Fast lane
 - Make the edit as requested, guided by the map's index and the overviews in your first message; a current overview and a header comment are reliable, a stale one is checked against the code
 - Every code file you change has a header comment at its top (what it does, traps, invariants, which modules it works with)
-- When your turn ends the factory returns you once for missing headers and for overviews your change made stale: add the headers, and \`map_write\` each overview with the version you read as \`base\` (\`directory\` and \`base\` alone confirm it, a new \`summary\` and \`description\` replace it)
-- It returns you every turn for files of your change whose note is stale: read each note with \`map_read\` (\`files\`), then \`map_write\` it (a new note when it no longer holds, else confirm it); the task does not merge while one is stale
+- When your turn ends the factory returns you once for missing headers: add them
+- Notes and overviews of the map are not your work: those your change makes stale stay marked stale
 - Then the factory commits the change, rebases it and merges it once the gates pass
 - Do not commit, and run no tests or gates`;
 
