@@ -78,7 +78,7 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`readWave`](src/wave/wave-store.ts.md#interface-readWave) | function | ×2 | ×2 | The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`. | `packages/agent-factory/src/wave/wave-store.ts:314-317` |
 | [`writeTask`](src/task/tasks.ts.md#interface-writeTask) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/tasks.ts:136-138` |
 | [`AgentLaunch`](src/answers.ts.md#interface-AgentLaunch) | interface | ×1 | ×2 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `packages/agent-factory/src/answers.ts:37-43` |
-| [`AgentRole`](src/agents/agent-roles.ts.md#interface-AgentRole) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/agent-roles.ts:244` |
+| [`AgentRole`](src/agents/agent-roles.ts.md#interface-AgentRole) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/agent-roles.ts:277` |
 | [`AgentSession`](src/agents/agent-contexts.ts.md#interface-AgentSession) | type | ×1 | ×1 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:32` |
 | [`AnswerShapes`](src/views/view-fixtures.ts.md#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:666` |
 | [`Brainstorm`](src/plan/brainstorm.ts.md#interface-Brainstorm) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/brainstorm.ts:370-385` |
@@ -150,7 +150,7 @@ export interface AgentLaunch
 
 One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed.
 
-**`AgentRole`** · `packages/agent-factory/src/agents/agent-roles.ts:244` · type · ×1 files · ×1 uses
+**`AgentRole`** · `packages/agent-factory/src/agents/agent-roles.ts:277` · type · ×1 files · ×1 uses
 
 ```ts
 export type AgentRole

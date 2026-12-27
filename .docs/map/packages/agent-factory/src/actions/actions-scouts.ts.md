@@ -1,18 +1,19 @@
 # `packages/agent-factory/src/actions/actions-scouts.ts`
 
-Actions to send a read-only scout that answers a question about the code, and to read its report
+Actions to send a read-only agent (scout or explainer) that does one task, and to read its report
 
-A scout is a small agent that explores a repository so its caller does not have to read much source; with the role explainer it checks and explains what its concern gives it. The file works out who is calling and for which plan or wave, hands the question to the scout domain, and notifies the supervisor when a scout ends, unless a waiting call already answered it the report.
+A scout is a small agent that explores a repository so its caller does not have to read much source; an explainer is a scout type that checks and explains what its task gives it and writes no map. The file works out who is calling and for which plan or wave, hands the task to the scout domain, and notifies the supervisor when a scout ends, unless a waiting call already answered it the report.
 
 Consumes:
 - The caller, plan and wave settings found from the working directory and session
+- The entries of the subagent types: the start's parameters and the part of its help that describes each type
 - The report's section names, shared with the scout's prompt
 - The calling scout's id in the process environment; for a scout on Pi the command line puts it there from the assignment file
 - The log of sent notices, in which a waited report's notice is claimed
 
 Provides:
 - A scout's state and report, at once or after waiting for it
-- A scout or explainer started by `role`, default scout
+- A scout or explainer started by the required `type` with a `task` and the type's `params`
 - A notice carrying only the head of the report: the result and the answers
 
 Invariants:
@@ -20,8 +21,9 @@ Invariants:
 - A waited call claims the scout's notice only when it answers an ended or interrupted scout to the session that started it; a timed out or aborted wait, another session or a call without a session leaves the notice due
 
 Facts:
-- A question a running scout of the same role already works on is joined: the new caller's own questions are then not asked
+- A task a running scout of the same repository and type already works on is joined: the new caller's own params are then not used, apart from `wait`
 - A `tier` given for an explainer is refused
+- The start's help is built when read and names a faulty agent definition instead of failing
 - Waiting ends after 15 minutes at the latest and answers what was written so far
 - A read without `wait` claims nothing, even when it answers the report
 - The notifier can still claim the notice while a call waits; the waiting call then answers the report as well
@@ -36,8 +38,8 @@ Facts:
 
 - [`packages/agent-factory/src/actions/action.ts`](action.ts.md)
 - [`packages/agent-factory/src/agents/prompts.ts`](../agents/prompts.ts.md)
-- [`packages/agent-factory/src/agents/scout-params.ts`](../agents/scout-params.ts.md)
 - [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
+- [`packages/agent-factory/src/agents/subagents.ts`](../agents/subagents.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/agent-values.ts`](../base/agent-values.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
@@ -54,11 +56,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SCOUTS`](#interface-SCOUTS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-scouts.ts:64-124` |
+| [`SCOUTS`](#interface-SCOUTS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/actions-scouts.ts:65-123` |
 
 <a id="interface-SCOUTS"></a>
 
-**`SCOUTS`** · `packages/agent-factory/src/actions/actions-scouts.ts:64-124` · constant · ×1 files · ×1 uses
+**`SCOUTS`** · `packages/agent-factory/src/actions/actions-scouts.ts:65-123` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SCOUTS

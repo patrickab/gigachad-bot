@@ -4,7 +4,8 @@
  * - Its harness, model and thinking level are `threadModel`'s: the engine refuses a level the model does not list, where
  *   Pi moves it to one the model has, so the thread is started with that one
  * - The system prompt is the launcher's composed one, whole: the first message holds the task or prompt only
- * - The role file gives the built-in tools; the factory tools the thread is granted are `ROLES`' (`threadServerTools`)
+ * - The role's definition (`agent-definitions.ts`) gives the built-in tools; the factory tools the thread is granted are
+ *   `ROLES`' (`threadServerTools`)
  * - Resources are the agent configuration's (`agentConfig`): its extensions, without the factory's own, whose work the
  *   tool server and the run hooks do. Of the `builtin:` ones only codemode has a switch; the others are left out
  * - A reading role's thread runs Pi's own `bash`; `pi/thread-shell.ts`, its first extension, gives each command the
@@ -26,14 +27,14 @@
  * - The one module of the factory that names a harness's own settings
  */
 import { join } from "node:path";
-import { copiedAgentDirFiles, loadRole, type AgentDefinition, type Engine, type HarnessId, type Json, type ModelId, type PiExtras, type Role, type ThinkingLevel, type ToolCallRequest, type ToolDecision } from "harness-bridge";
+import { agentRole, copiedAgentDirFiles, type AgentDefinition, type Engine, type HarnessId, type Json, type ModelId, type PiExtras, type Role, type ThinkingLevel, type ToolCallRequest, type ToolDecision } from "harness-bridge";
 import type { AgentLaunch } from "../answers.ts";
 import { AGENTS_SLICE } from "../base/control-group.ts";
 import { agentConfig, factoryExtensions, threadHarness } from "../base/settings.ts";
 import { holdFactoryCpuWeight } from "../base/spawn.ts";
 import { rangedReadInput } from "../base/util.ts";
+import { agentDefinition, agentDefinitionPath } from "./agent-definitions.ts";
 import { PRUNING_TOOLS, ROLES, threadServerTools, visibleTools, type AgentRole } from "./agent-roles.ts";
-import { ROLES_DIR } from "./prompts.ts";
 import { TOOL_SERVER_NAME } from "./tool-server.ts";
 
 const BUILTIN_PREFIX = "builtin:";
@@ -61,18 +62,21 @@ const LEVELS_ASCENDING: readonly ThinkingLevel[] = ["off", "minimal", "low", "me
 // `import.meta.dirname`, not Bun's `import.meta.dir`: inside Pi the latter is no path.
 const THREAD_SHELL_EXTENSION = join(import.meta.dirname, "..", "pi", "thread-shell.ts");
 
+/** `Role` requires them; `startThread` gives every thread the harness and model of its launch. */
+const UNUSED_DEFAULTS: Role["defaults"] = { harness: "pi-bare" as HarnessId, model: "set-per-run" as ModelId };
+
 /** Allows a call, an unranged `read` ranged from the file start. */
 export function rangedReadDecision(call: ToolCallRequest): ToolDecision {
   const ranged = rangedReadInput(call.name, call.input);
   return ranged === null ? { allow: true } : { allow: true, input: ranged as Json };
 }
 
-/** The role file a thread of `role` starts from (a documenter's is the coder's), with the role's server tools. */
-export async function loadThreadRole(role: AgentRole): Promise<Role> {
-  const roleFile = await loadRole(join(ROLES_DIR, `${role === "documenter" ? "coder" : role}.role.md`));
+/** The role a thread of `role` starts from: its definition with the role's server tools; throws `PlaceError` for a faulty one. */
+export function loadThreadRole(role: AgentRole): Role {
   const tools = threadServerTools(role);
   // A named server is granted even without a tool: a role without one names no server
-  return { ...roleFile, serverTools: tools.length === 0 ? {} : { [TOOL_SERVER_NAME]: tools } };
+  const serverTools: Role["serverTools"] = tools.length === 0 ? {} : { [TOOL_SERVER_NAME]: tools };
+  return agentRole(agentDefinition(role), { path: agentDefinitionPath(role), defaults: UNUSED_DEFAULTS, serverTools });
 }
 
 /** The harness, model and thinking level a thread of `agent` starts with. */

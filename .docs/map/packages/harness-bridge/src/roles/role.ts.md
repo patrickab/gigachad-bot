@@ -34,6 +34,7 @@ Facts:
 
 ## Imported by
 
+- [`packages/harness-bridge/src/agents/agentRole.ts`](../agents/agentRole.ts.md)
 - [`packages/harness-bridge/src/index.ts`](../index.ts.md)
 - [`packages/harness-bridge/src/places/layerFile.ts`](../places/layerFile.ts.md)
 - [`packages/harness-bridge/src/places/merge.ts`](../places/merge.ts.md)
@@ -45,7 +46,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Role`](#interface-Role) | type | ×5 | ×10 |  | `packages/harness-bridge/src/roles/role.ts:27-60` |
+| [`Role`](#interface-Role) | type | ×6 | ×13 |  | `packages/harness-bridge/src/roles/role.ts:27-60` |
 | [`RoleError`](#interface-RoleError) | class | ×2 | ×6 | A role file that is missing or invalid; `issues` lists every problem, each naming its field. | `packages/harness-bridge/src/roles/role.ts:93-102` |
 | [`RoleRun`](#interface-RoleRun) | type | ×1 | ×1 |  | `packages/harness-bridge/src/roles/role.ts:88` |
 | [`RoleRunError`](#interface-RoleRunError) | class | ×1 | ×2 | Rejects `RoleRun.handoff` when the first turn does not complete with a valid handoff. | `packages/harness-bridge/src/roles/role.ts:107-116` |
@@ -55,7 +56,7 @@ Facts:
 
 <a id="interface-Role"></a>
 
-**`Role`** · `packages/harness-bridge/src/roles/role.ts:27-60` · type · ×5 files · ×10 uses
+**`Role`** · `packages/harness-bridge/src/roles/role.ts:27-60` · type · ×6 files · ×13 uses
 
 ```ts
 export type Role<H = unknown>

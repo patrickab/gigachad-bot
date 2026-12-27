@@ -71,6 +71,13 @@ async def test_a_session_summary_maps_to_a_thread_summary(monkeypatch, dialogs, 
     }
 
 
+@pytest.mark.parametrize(("sent", "read"), [({}, "listed"), ({"visibility": "hidden"}, "hidden")])
+async def test_a_session_without_a_visibility_reads_as_listed(monkeypatch, sent, read):
+    _fake(monkeypatch, {"getSession": SESSION | sent, "pendingDialogs": []})
+
+    assert (await engine.get_thread(THREAD_ID)).visibility == read
+
+
 async def test_create_thread_without_deviations_sends_only_the_role(monkeypatch, tmp_path):
     fake = _fake(monkeypatch, {"createSession": SESSION, "pendingDialogs": []})
 

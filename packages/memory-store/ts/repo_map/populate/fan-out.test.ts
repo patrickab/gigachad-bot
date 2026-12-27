@@ -133,9 +133,8 @@ describe("populateGroups", () => {
     expect(calls).toHaveLength(2);
     for (const call of calls) {
       expect(call.argv).toEqual(["scouts.start", "-", "--call"]);
-      expect(call.params).toMatchObject({ repo: repositoryDir, length: "brief" });
-      expect(call.params).not.toHaveProperty("wait");
-      expect(call.params).not.toHaveProperty("writes");
+      expect(call.params).toMatchObject({ type: "scout" });
+      expect(call.params.params).toEqual({ repo: repositoryDir, length: "brief" });
     }
   }, TEST_TIMEOUT_MS);
 
@@ -150,7 +149,7 @@ describe("populateGroups", () => {
     expect(outcomes[0].scoutRuns).toHaveLength(2);
     expect(outcomes[1].scoutRuns).toHaveLength(1);
     const retryConcerns = calls
-      .map((call) => call.params.concern)
+      .map((call) => call.params.task)
       .filter((concern) => concern.includes("group-1-retry"));
     expect(retryConcerns).toHaveLength(1);
     expect(retryConcerns[0]).toContain("src/b.ts");
@@ -211,8 +210,8 @@ describe("populateGroups", () => {
 
     await populate([group]);
 
-    const [{ concern }] = calls.map((call) => call.params);
-    const mentionsOf = (path: string) => concern.split(path).length - 1;
+    const [{ task }] = calls.map((call) => call.params);
+    const mentionsOf = (path: string) => task.split(path).length - 1;
     // each path is listed once; a candidate is named a second time
     expect(mentionsOf("src/main.ts")).toBe(2);
     expect(mentionsOf("src/used.ts")).toBe(1);

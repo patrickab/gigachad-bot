@@ -34,6 +34,7 @@ Facts:
 
 ## Imported by
 
+- [`packages/harness-bridge/src/agents/agentRole.ts`](../agents/agentRole.ts.md)
 - [`packages/harness-bridge/src/agents/layerKinds.ts`](../agents/layerKinds.ts.md)
 - [`packages/harness-bridge/src/agents/ownAgentSource.ts`](../agents/ownAgentSource.ts.md)
 - [`packages/harness-bridge/src/agents/registry.ts`](../agents/registry.ts.md)
@@ -53,7 +54,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlaceError`](#interface-PlaceError) | class | ×8 | ×16 | A place file or role file a place needs that is missing, invalid or unreadable; `issues` lists every problem, each… | `packages/harness-bridge/src/places/types.ts:112-121` |
+| [`PlaceError`](#interface-PlaceError) | class | ×9 | ×19 | A place file or role file a place needs that is missing, invalid or unreadable; `issues` lists every problem, each… | `packages/harness-bridge/src/places/types.ts:112-121` |
 | [`PlaceHide`](#interface-PlaceHide) | type | ×4 | ×9 | Items of lower layers to leave out; what the hiding layer lists itself stays. | `packages/harness-bridge/src/places/types.ts:25-32` |
 | [`PlaceSource`](#interface-PlaceSource) | type | ×4 | ×11 |  | `packages/harness-bridge/src/places/types.ts:9-16` |
 | [`ResolvedPlace`](#interface-ResolvedPlace) | type | ×4 | ×6 |  | `packages/harness-bridge/src/places/types.ts:79-98` |
@@ -66,7 +67,7 @@ Facts:
 
 <a id="interface-PlaceError"></a>
 
-**`PlaceError`** · `packages/harness-bridge/src/places/types.ts:112-121` · class · ×8 files · ×16 uses
+**`PlaceError`** · `packages/harness-bridge/src/places/types.ts:112-121` · class · ×9 files · ×19 uses
 
 ```ts
 export class PlaceError extends Error

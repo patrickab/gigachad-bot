@@ -2,7 +2,7 @@
 
 Connects a factory process to the machine's Pi engine, the service that runs agent threads.
 
-Every agent the factory runs is a thread of this engine, which is the one the gigachad app serves; the app keeps factory threads out of the owner's session lists by the `agent-threads` record. Agents, transcripts, workspace lands and the tool server all connect through here.
+Every agent the factory runs is a thread of this engine, which is the one the gigachad app serves; the factory creates these threads hidden, so lists of the owner's sessions leave them out. Agents, transcripts, workspace lands and the tool server all connect through here.
 
 Consumes:
 - The `engine` key of the machine's agent configuration, `<factory home>/agents.yaml`

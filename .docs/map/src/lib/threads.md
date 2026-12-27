@@ -15,6 +15,7 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | [`__init__.py`](threads/__init__.py.md)                                   | ? |
 | [`decision_asks.py`](threads/decision_asks.py.md)                         | Stores agents' questions to the owner and decisions taken for them, and delivers answers and corrections back. |
 | [`engine.py`](threads/engine.py.md)                                       | The backend's one client of the agent engine, which it reaches through genai-host over HTTP. |
+| [`factory_agents_migration.py`](threads/factory_agents_migration.py.md)   | One-time migration, removable: hides the sessions named in the factory's old record `&lt;factory home>/agent-threads`. |
 | [`factory_sessions.py`](threads/factory_sessions.py.md)                   | A background sweep that makes terminal Pi sessions threads of the owner, so they show in the app. |
 | [`own_threads.py`](threads/own_threads.py.md)                             | Which threads this backend may change (contract own-threads): a preview only those it created. |
 | [`pi_pastes.py`](threads/pi_pastes.py.md)                                 | Stores videos pasted into an agent chat inside the session's folder so the agent can look at them |
@@ -60,9 +61,9 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadOwners`](threads/thread_owners.py.md#interface-ThreadOwners) | class | ×7 | ×12 | One user's view of thread ownership. | `src/lib/threads/thread_owners.py:121-291` |
+| [`ThreadOwners`](threads/thread_owners.py.md#interface-ThreadOwners) | class | ×7 | ×12 | One user's view of thread ownership. | `src/lib/threads/thread_owners.py:117-250` |
 | [`ThreadImports`](threads/thread_imports.py.md#interface-ThreadImports) | class | ×5 | ×6 | The `imported_threads` record of every user; ownership stays with `lib.threads.thread_owners`. | `src/lib/threads/thread_imports.py:68-106` |
-| [`ThreadNotOwned`](threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×9 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:87-88` |
+| [`ThreadNotOwned`](threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×9 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:83-84` |
 | [`is_foreign_thread`](threads/own_threads.py.md#interface-is_foreign_thread) | function | ×4 | ×4 | Whether this process is a preview that did not create the thread. | `src/lib/threads/own_threads.py:19-30` |
 | [`WorkspaceEnded`](threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×8 | The thread's workspace ended and no turn or `!` command can start now; the message says why. | `src/lib/threads/thread_workspaces.py:144-145` |
 | [`FollowUpPending`](threads/workspace_follow_up_store.py.md#interface-FollowUpPending) | class | ×2 | ×3 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/threads/workspace_follow_up_store.py:63-67` |
@@ -120,9 +121,9 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | [`ThreadWorkspace`](threads/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×1 | ×3 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/threads/thread_workspaces.py:242-257` |
 | [`canvas_key`](threads/workbench_chats.py.md#interface-canvas_key) | function | ×1 | ×1 | *path* as a stored `.canvas` key, None for anything else. Its chat is linked by the key, which renames and moves… | `src/lib/threads/workbench_chats.py:203-209` |
 | [`decision_changes`](threads/decision_asks.py.md#interface-decision_changes) | function | ×1 | ×1 | Listen on one dedicated connection; yields the `DecisionList` of each announced change, on any worker. | `src/lib/threads/decision_asks.py:295-298` |
-| [`thread_changes`](threads/thread_owners.py.md#interface-thread_changes) | function | ×1 | ×1 | Listen on one dedicated connection; yields the ids `announce_change` was given, of every user, on any worker. | `src/lib/threads/thread_owners.py:97-100` |
+| [`thread_changes`](threads/thread_owners.py.md#interface-thread_changes) | function | ×1 | ×1 | Listen on one dedicated connection; yields the ids `announce_change` was given, of every user, on any worker. | `src/lib/threads/thread_owners.py:93-96` |
 
-**`ThreadOwners`** · `src/lib/threads/thread_owners.py:121-291` · class · ×7 files · ×12 uses
+**`ThreadOwners`** · `src/lib/threads/thread_owners.py:117-250` · class · ×7 files · ×12 uses
 
 ```python
 class ThreadOwners
@@ -138,7 +139,7 @@ class ThreadImports
 
 The `imported_threads` record of every user; ownership stays with `lib.threads.thread_owners`.
 
-**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:87-88` · class · ×5 files · ×9 uses
+**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:83-84` · class · ×5 files · ×9 uses
 
 ```python
 class ThreadNotOwned(LookupError)
@@ -578,7 +579,7 @@ async def decision_changes(pool: ConnectionPool) -> AsyncIterator[AsyncIterator[
 
 Listen on one dedicated connection; yields the `DecisionList` of each announced change, on any worker.
 
-**`thread_changes`** · `src/lib/threads/thread_owners.py:97-100` · function · ×1 files · ×1 uses
+**`thread_changes`** · `src/lib/threads/thread_owners.py:93-96` · function · ×1 files · ×1 uses
 
 ```python
 async def thread_changes(pool: ConnectionPool) -> AsyncIterator[AsyncIterator[str]]

@@ -63,6 +63,7 @@ State:
 
 Facts:
 - --changed checks the types of the packages whose own files changed and of those that depend on them through `workspace:` entries, directly or through others, but runs the tests of the changed packages only; --affected and a full run check the types of every package
+- A change below agents/ (the agent definitions) reaches the packages step, where it counts as a change of packages/agent-factory, and the openapi step: the frontend's copy of the factory's actions holds the definitions' descriptions
 - A booked part that ends without its exit codes file makes the run 75, also when `factory slot` answers 0
 - `factory slot` runs in the background under `wait`, so that a signal to the run ends it at once instead of after the steps
 - The booking is a `suite` when the run executes more than half of the test files of the Python tests, the frontend or packages/agent-factory, else a `probe`; lint, types, openapi and a dry run book nothing

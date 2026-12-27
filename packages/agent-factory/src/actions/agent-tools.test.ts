@@ -3,9 +3,11 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { readReportedFindings } from "memory-store/exploration";
 import { openBrainstorm } from "../plan/brainstorm.ts";
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { noticeInputs } from "../views/tree-input.ts";
-import { assignAgentValues } from "../base/base-test-kit.ts";
+import { assignAgentValues, until } from "../base/base-test-kit.ts";
+import { reportScout, startIdleScouts } from "../agents/scout-test-kit.ts";
+import { readScout, scoutDirs } from "../agents/scouts.ts";
 import { approvedPlanStore, caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import type { PlanState } from "../answers.ts";
 import { readStore, writeStore } from "../base/store-test-kit.ts";
@@ -14,7 +16,9 @@ import { pendingNotices } from "../notify/notify.ts";
 import { lockFile, unlockFile } from "../base/lock.ts";
 import { waveLockPath, createWave, readWave } from "../wave/wave-store.ts";
 import { recordOrchestration, type OrchestrationDoneParams } from "../wave/orchestration-closing.ts";
+import { callInProcess, runToolCallsInProcess } from "./actions-test-kit.ts";
 import { AGENT_TOOLS, isToolOfRole, type AgentToolResult } from "./agent-tools.ts";
+import * as cliCalls from "./factory-call.ts";
 import { threadRecordPath, type ThreadRecord } from "../agents/tool-server.ts";
 
 useCoreFixture();
@@ -204,6 +208,40 @@ describe("role tools", () => {
     } finally {
       await release();
     }
+  });
+});
+
+describe("spawn_subagent", () => {
+  test.each([
+    { old: { concern: "how a works", questions: ["why?"], length: "brief", writes: ["src"] }, role: "scout", params: { questions: ["why?"], length: "brief", writes: ["src"] } },
+    { old: { concern: "is it so?", role: "explainer", questions: ["why?"], length: "brief", writes: ["src"] }, role: "explainer", params: { questions: ["why?"] } },
+  ])("the retired scout tool turns its old arguments into the call of a $role and waits for its report", async ({ old, role, params }) => {
+    const actionCall = spyOn(cliCalls, "factoryCall").mockImplementation(callInProcess);
+    const undos = [startIdleScouts(), runToolCallsInProcess(), () => actionCall.mockRestore()];
+    try {
+      const answer = call({}, "scout", old, makeRepo());
+      await until(async () => (await scoutDirs()).length > 0);
+      const [dir] = await scoutDirs();
+      await reportScout(dir, "RESULT\nthe answer");
+      expect(await answer).toMatchObject({ isError: false, text: expect.stringContaining("the answer") });
+      expect((await readScout(dir)).declaration).toMatchObject({ role, concern: old.concern, params });
+    } finally {
+      for (const undo of undos) undo();
+    }
+  });
+
+  test("only an orchestrator may still call the retired scout tool", () => {
+    expect(["orchestrator", "planner", "reviewer", "supervisor"].filter((role) => isToolOfRole(role, "scout"))).toEqual(["orchestrator"]);
+  });
+
+  test.each([
+    { given: { tier: "mini" }, named: "tier" },
+    { given: { params: { wait: true } }, named: "params.wait" },
+    { given: { params: { repo: "/elsewhere" } }, named: "params.repo" },
+  ])("a factory agent's call with $named is refused naming it", async ({ given, named }) => {
+    const answer = await call({}, "spawn_subagent", { type: "scout", task: "how a works", ...given });
+    expect(answer).toMatchObject({ isError: true, text: expect.stringContaining(named) });
+    expect(await scoutDirs()).toEqual([]);
   });
 });
 

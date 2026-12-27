@@ -4,31 +4,28 @@
  * thread stays with them.
  * - `recordThreadLaunch` writes all records of one launch, before the agent's first turn: the context record, the agent
  *   record (`agent-runs.ts`) and the run facts (`pool/launch-record.ts`); its first answer adds the cache share
- * - `startThread` starts a new thread from a role file with its first turn. The thread record (`tool-server.ts`) is
+ * - `startThread` starts a new thread from a role with its first turn. The thread record (`tool-server.ts`) is
  *   written as the tool grant is bound, before that turn; `recordSessionThread` adds the thread to the factory session's
  * - A thread's finding categories are resolved once, as it starts (`findingCategories` of `memory-store/report-finding`):
- *   from the default branch's `factory.yaml` and the role file. A later write of its record keeps them, so the agent is
+ *   from the default branch's `factory.yaml` and the role's row of `ROLES`. A later write of its record keeps them, so the agent is
  *   never refused a category it was shown. A name declared in both fails the start
- * - Every new thread is named in `<factoryHome>/agent-threads` as it is created (`recordingEngine`), one id per line,
- *   never removed: gigachad's backend reads it to keep factory agents out of the owner's sessions. Not in the grant's
- *   bind: a role without a factory tool (committer) gets no grant
+ * - Every new thread is created `hidden`, which keeps it out of the owner's session lists
+ * - An engine service too old for that rejects `outdated` until it is replaced, once it runs no turn: the start waits for
+ *   it without a time limit. Listing the thread instead would show it to the owner, failing would lose the run
  * - Before a later run is sent to a thread, `endLeftRun` ends what a dead launcher left on it and `attachAsCreated`
  *   attaches its hooks
  * - The rerun after a rate limit: how often and after which wait; `rateLimitError` (`base/pi-events.ts`) recognises one
  */
-import { appendFile } from "node:fs/promises";
-import { join } from "node:path";
 import { EngineError, runRole, type Engine, type Role, type RoleRun, type RoleRunInput, type RunHooks, type SessionId } from "harness-bridge";
 import type { ToolGrant, ToolServer } from "harness-bridge/tools";
 import { findingCategories, type FindingCategories } from "memory-store/report-finding";
 import type { AgentLaunch } from "../answers.ts";
 import { committedFindingCategories } from "../base/config.ts";
-import { factoryHome } from "../base/home.ts";
 import { isAssistantEnd, type PiEvent } from "../base/pi-events.ts";
 import { cacheHitRate, errorText, FactoryError, piUsage, writeAtomic } from "../base/util.ts";
 import { recordLaunch, type Assignment, type SlotWait } from "../pool/launch-record.ts";
 import { recordContext, type AgentSession, type ContextPartRecord } from "./agent-contexts.ts";
-import type { AgentRole } from "./agent-roles.ts";
+import { ROLES, type AgentRole, type RoleRow } from "./agent-roles.ts";
 import { recordAgentLaunch, recordSessionThread, type AgentCaller } from "./agent-runs.ts";
 import { factParts } from "./context-launcher.ts";
 import { threadAgent, threadModel } from "./thread-agent.ts";
@@ -37,11 +34,17 @@ import { readThreadRecord, threadRecordPath, TOOL_SERVER_NAME, toolServerFor, ty
 /** Runs again after a rate limit; the n-th wait is `firstWaitMs * 2 ** n`: about 31 minutes in all. */
 export const RATE_LIMIT_RETRIES = 5;
 const FIRST_RATE_LIMIT_WAIT_MS = 60_000;
+const OUTDATED_ENGINE_RETRY_MS = 10_000;
+const OUTDATED_ENGINE_WAIT =
+  "the running engine service is an older version, which cannot start this agent. It is replaced once no session runs a turn; the agent then starts by itself";
 /** How often a wait looks for a cancel. */
 export const CANCEL_POLL_MS = 1000;
 
 /** The wait before the rerun after the `retry`-th rate limit (0 first); `FACTORY_RATE_LIMIT_WAIT_MS` sets the first. */
 export const rateLimitWaitMs = (retry: number): number => (Number(process.env.FACTORY_RATE_LIMIT_WAIT_MS) || FIRST_RATE_LIMIT_WAIT_MS) * 2 ** retry;
+
+/** The wait before a start is tried again on an outdated engine service; `FACTORY_OUTDATED_ENGINE_RETRY_MS` sets it. */
+const outdatedEngineRetryMs = (): number => Number(process.env.FACTORY_OUTDATED_ENGINE_RETRY_MS) || OUTDATED_ENGINE_RETRY_MS;
 
 /** Sleeps `ms`, ending within a second once `cancelled()`; answers whether it slept to the end. */
 export async function waitUnlessCancelled(ms: number, cancelled: () => boolean): Promise<boolean> {
@@ -115,20 +118,44 @@ export interface ThreadStart {
   record: ThreadRecord;
   hooks: RunHooks;
   onHandoffUsage?: RoleRunInput["onHandoffUsage"];
+  /** Told once that the start waits for a newer engine service. */
+  onEngineWait: (reason: string) => void;
+  /** Ends that wait. */
+  cancelled: () => boolean;
 }
 
-/** Starts a new thread with its first turn and adds it to its session's; a failed start leaves no tool grant behind. */
-export async function startThread(engine: Engine, start: ThreadStart): Promise<RoleRun<unknown>> {
+/**
+ * Starts a new thread with its first turn and adds it to its session's, waiting while the engine service is too old for
+ * it; null: cancelled during that wait.
+ */
+export async function startThread(engine: Engine, start: ThreadStart): Promise<RoleRun<unknown> | null> {
+  const record: ThreadRecord = { ...start.record, findingCategories: await launchFindingCategories(start.record.workspace, start.agentRole) };
+  let isWaitTold = false;
+  while (true) {
+    try {
+      return await tryStartThread(engine, start, record);
+    } catch (error) {
+      const isEngineOutdated = error instanceof EngineError && error.code === "outdated";
+      if (!isEngineOutdated) throw error;
+    }
+    if (!isWaitTold) start.onEngineWait(OUTDATED_ENGINE_WAIT);
+    isWaitTold = true;
+    if (!(await waitUnlessCancelled(outdatedEngineRetryMs(), start.cancelled))) return null;
+  }
+}
+
+/** One try of `startThread`; a failed one leaves no tool grant behind. */
+async function tryStartThread(engine: Engine, start: ThreadStart, record: ThreadRecord): Promise<RoleRun<unknown>> {
   const { roleFile } = start;
-  const record: ThreadRecord = { ...start.record, findingCategories: await launchFindingCategories(start.record.workspace, roleFile) };
   const tools = await recordingToolServer({ role: roleFile.name, tools: roleFile.serverTools[TOOL_SERVER_NAME] ?? [] }, record);
   let run: RoleRun<unknown>;
   try {
-    run = await runRole(recordingEngine(engine), roleFile, {
+    run = await runRole(engine, roleFile, {
       workspace: record.workspace,
       task: start.message,
       ...(await threadModel(engine, start.agent)),
       title: start.title,
+      visibility: "hidden",
       toolServers: [tools.server],
       adaptAgent: await threadAgent(start.agentRole, start.systemPrompt),
       hooks: start.hooks,
@@ -175,27 +202,12 @@ async function recordingToolServer(grant: { role: string; tools: readonly string
   return { server: recording, revokeUnsettled };
 }
 
-/** `engine`, naming each session it creates in the lasting record of factory agent threads before anything is sent to it. */
-function recordingEngine(engine: Engine): Engine {
-  const createSession: Engine["createSession"] = async (input) => {
-    const session = await engine.createSession(input);
-    await appendFile(join(factoryHome(), "agent-threads"), `${session.id}\n`, { mode: 0o600 });
-    return session;
-  };
-  return new Proxy(engine, {
-    get(target, key) {
-      if (key === "createSession") return createSession;
-      const value = Reflect.get(target, key);
-      return typeof value === "function" ? value.bind(target) : value;
-    },
-  });
-}
-
-/** The finding categories of a factory agent of `roleFile` working in the checkout `workspace`. */
-export async function launchFindingCategories(workspace: string, roleFile: Role): Promise<FindingCategories> {
+/** The finding categories of a factory agent of `role` working in the checkout `workspace`. */
+export async function launchFindingCategories(workspace: string, role: AgentRole): Promise<FindingCategories> {
   const repository = await committedFindingCategories(workspace);
+  const { findingCategories: additional }: RoleRow = ROLES[role];
   try {
-    return findingCategories({ repository, additional: roleFile.categoriesFindingsAdditional, isFactoryAgent: true });
+    return findingCategories({ repository, additional, isFactoryAgent: true });
   } catch (error) {
     throw new FactoryError("invalid", errorText(error));
   }

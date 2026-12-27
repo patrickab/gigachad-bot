@@ -8,17 +8,19 @@ Consumes:
 - The pool of reading folders: a bare checkout at a detached commit, nothing installed, never a coder's pi-slot
 - The agent engine, which every run is a thread of
 - The session's recorded threads
-- The role's file, its composed context and the read decision of `thread-agent.ts`
+- The role's definition as `thread-agent.ts` loads it, its composed context and its read decision
 - The thread follower of `thread-transcript.ts` for a thread run's live events and run facts
 - The thread measurement of `pool/agent-usage.ts` for what a thread's process used
 - From the caller, optionally a handoff check (`takeHandoff`) and a step hook (`afterStep`)
-- `thread-launch.ts` for starting a new thread, taking over one a dead launcher left, the launch's records and the waits after a rate limit
+- `thread-launch.ts` for starting a new thread (with its wait for a newer engine service), taking over one a dead launcher left, the launch's records and the waits after a rate limit
 
 Provides:
 - One run of a read-only role with automatic reruns after the provider's rate limit
 - A handoff the caller's check refuses goes back to the same thread with the refusal, at most twice; the run then answers the last refusal
 - An end that reads `failed` with the provider's message when the turn ended on a provider error
 - An end that reads `failed` with the reason when the engine cannot be reached, so callers block as for a refused start
+- An end that reads `failed`, with nothing recorded, when the role's definition is faulty; a fault that composing the first message already meets throws from the caller's compose first
+- A new thread on an engine service too old to start it waits, without a time limit, for a newer one and says so in the caller's log; a cancel meanwhile ends the run `cancelled`, without a thread
 - The folder put back when the agent changed it, with the changed paths reported so callers can void the run; a changed file that git ignores is neither noticed nor put back
 - The lease of a reading folder around a run, released whatever happens; a session gets its last folder back while it is free
 - The recorded wait for that folder, with the reading folders then in use and their cap
@@ -38,6 +40,7 @@ State:
 - The wait for a leased folder, held in memory and reported with the first run in that lease only
 
 Facts:
+- A run that waits for a newer engine service keeps its reading folder leased meanwhile
 - `beforeTool` ranges unranged reads; it also gates every call that can write, so a turn sent without it attached waits at the first such call
 - A thread created without any hook (earlier release) refuses the attach and runs on with compacted whole-file reads
 - A refusal is a `FactoryError` thrown by the check; other errors propagate
@@ -93,17 +96,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`composedPrompt`](#interface-composedPrompt) | constant | ×7 | ×7 |  | `packages/agent-factory/src/agents/role-child.ts:224` |
-| [`withRoleSlot`](#interface-withRoleSlot) | function | ×7 | ×7 | Runs `run` in a reading folder leased for it, released whatever `run` does; null when cancelled while queued. `run`… | `packages/agent-factory/src/agents/role-child.ts:167-182` |
-| [`runRoleChild`](#interface-runRoleChild) | function | ×6 | ×6 | A read-only role child in its reading folder. No time limit: only a cancel (an abort) ends it early. | `packages/agent-factory/src/agents/role-child.ts:190-206` |
-| [`ComposedPrompt`](#interface-ComposedPrompt) | type | ×5 | ×7 | A composed message and its volatile parts, to record with the launch. | `packages/agent-factory/src/agents/role-child.ts:222` |
-| [`RoleRun`](#interface-RoleRun) | interface | ×4 | ×5 | A run's events, how it ended, and what it changed in its slot (put back: paths, or that HEAD moved; empty: nothing).… | `packages/agent-factory/src/agents/role-child.ts:131-139` |
-| [`RoleLaunch`](#interface-RoleLaunch) | interface | ×2 | ×3 | A read-only role child in a reading folder it may read, not change. | `packages/agent-factory/src/agents/role-child.ts:87-123` |
-| [`RoleSlotRequest`](#interface-RoleSlotRequest) | interface | ×0 | ×0 |  | `packages/agent-factory/src/agents/role-child.ts:143-155` |
+| [`composedPrompt`](#interface-composedPrompt) | constant | ×7 | ×7 |  | `packages/agent-factory/src/agents/role-child.ts:232` |
+| [`withRoleSlot`](#interface-withRoleSlot) | function | ×7 | ×7 | Runs `run` in a reading folder leased for it, released whatever `run` does; null when cancelled while queued. `run`… | `packages/agent-factory/src/agents/role-child.ts:173-188` |
+| [`runRoleChild`](#interface-runRoleChild) | function | ×6 | ×6 | A read-only role child in its reading folder. No time limit: only a cancel (an abort) ends it early. | `packages/agent-factory/src/agents/role-child.ts:196-214` |
+| [`ComposedPrompt`](#interface-ComposedPrompt) | type | ×5 | ×7 | A composed message and its volatile parts, to record with the launch. | `packages/agent-factory/src/agents/role-child.ts:230` |
+| [`RoleRun`](#interface-RoleRun) | interface | ×4 | ×5 | A run's events, how it ended, and what it changed in its slot (put back: paths, or that HEAD moved; empty: nothing).… | `packages/agent-factory/src/agents/role-child.ts:137-145` |
+| [`RoleLaunch`](#interface-RoleLaunch) | interface | ×2 | ×3 | A read-only role child in a reading folder it may read, not change. | `packages/agent-factory/src/agents/role-child.ts:93-129` |
+| [`RoleSlotRequest`](#interface-RoleSlotRequest) | interface | ×0 | ×0 |  | `packages/agent-factory/src/agents/role-child.ts:149-161` |
 
 <a id="interface-composedPrompt"></a>
 
-**`composedPrompt`** · `packages/agent-factory/src/agents/role-child.ts:224` · constant · ×7 files · ×7 uses
+**`composedPrompt`** · `packages/agent-factory/src/agents/role-child.ts:232` · constant · ×7 files · ×7 uses
 
 ```ts
 export const composedPrompt
@@ -111,7 +114,7 @@ export const composedPrompt
 
 <a id="interface-withRoleSlot"></a>
 
-**`withRoleSlot`** · `packages/agent-factory/src/agents/role-child.ts:167-182` · function · ×7 files · ×7 uses
+**`withRoleSlot`** · `packages/agent-factory/src/agents/role-child.ts:173-188` · function · ×7 files · ×7 uses
 
 ```ts
 export async function withRoleSlot<T>(request: RoleSlotRequest, run: (slot: PiSlot, folder: string) => Promise<T>): Promise<T | null>
@@ -122,7 +125,7 @@ Runs `run` in a reading folder leased for it, released whatever `run` does; null
 
 <a id="interface-runRoleChild"></a>
 
-**`runRoleChild`** · `packages/agent-factory/src/agents/role-child.ts:190-206` · function · ×6 files · ×6 uses
+**`runRoleChild`** · `packages/agent-factory/src/agents/role-child.ts:196-214` · function · ×6 files · ×6 uses
 
 ```ts
 export async function runRoleChild(role: ReadOnlyRole, input: RoleLaunch): Promise<RoleRun | null>
@@ -135,7 +138,7 @@ A read-only role child in its reading folder. No time limit: only a cancel (an a
 
 <a id="interface-ComposedPrompt"></a>
 
-**`ComposedPrompt`** · `packages/agent-factory/src/agents/role-child.ts:222` · type · ×5 files · ×7 uses
+**`ComposedPrompt`** · `packages/agent-factory/src/agents/role-child.ts:230` · type · ×5 files · ×7 uses
 
 ```ts
 export type ComposedPrompt
@@ -145,7 +148,7 @@ A composed message and its volatile parts, to record with the launch.
 
 <a id="interface-RoleRun"></a>
 
-**`RoleRun`** · `packages/agent-factory/src/agents/role-child.ts:131-139` · interface · ×4 files · ×5 uses
+**`RoleRun`** · `packages/agent-factory/src/agents/role-child.ts:137-145` · interface · ×4 files · ×5 uses
 
 ```ts
 export interface RoleRun
@@ -158,7 +161,7 @@ A run's events, how it ended, and what it changed in its slot (put back: paths, 
 
 <a id="interface-RoleLaunch"></a>
 
-**`RoleLaunch`** · `packages/agent-factory/src/agents/role-child.ts:87-123` · interface · ×2 files · ×3 uses
+**`RoleLaunch`** · `packages/agent-factory/src/agents/role-child.ts:93-129` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface RoleLaunch
@@ -168,7 +171,7 @@ A read-only role child in a reading folder it may read, not change.
 
 <a id="interface-RoleSlotRequest"></a>
 
-**`RoleSlotRequest`** · `packages/agent-factory/src/agents/role-child.ts:143-155` · interface · ×0 files · ×0 uses
+**`RoleSlotRequest`** · `packages/agent-factory/src/agents/role-child.ts:149-161` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface RoleSlotRequest

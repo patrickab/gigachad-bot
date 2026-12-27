@@ -65,13 +65,13 @@ test("no module outside src/pi names a Pi package or imports from src/pi", () =>
 test("a planted violation of the border is found", () => {
   const planted = [
     'import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";',
-    'export { registerScoutTool } from "../pi/scout-tool.ts";',
+    'export { registerSpawnSubagentTool } from "../pi/spawn-subagent-tool.ts";',
     'const tui = await import("@earendil-works/pi-tui");',
     'const shell = join(dir, "../pi/thread-shell.ts");',
   ].join("\n");
   expect(borderViolations("base/planted.ts", planted)).toEqual([
     "base/planted.ts imports @earendil-works/pi-coding-agent",
-    "base/planted.ts imports ../pi/scout-tool.ts",
+    "base/planted.ts imports ../pi/spawn-subagent-tool.ts",
     "base/planted.ts imports @earendil-works/pi-tui",
   ]);
 });

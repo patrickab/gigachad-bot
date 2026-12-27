@@ -44,6 +44,7 @@ Facts:
 - [`packages/agent-factory/src/agents/prompts.ts`](prompts.ts.md)
 - [`packages/agent-factory/src/agents/role-child.ts`](role-child.ts.md)
 - [`packages/agent-factory/src/agents/scouts.ts`](scouts.ts.md)
+- [`packages/agent-factory/src/agents/subagents.ts`](subagents.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/agent-values.ts`](../base/agent-values.ts.md)
 - [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
@@ -57,20 +58,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SCOUT_ANSWER`](#interface-SCOUT_ANSWER) | constant | ×0 | ×0 |  | `packages/agent-factory/src/agents/scout-runner.ts:36` |
-| [`scoutBrief`](#interface-scoutBrief) | function | ×0 | ×0 | The scout's brief: the parts of the declaration that its role's first message names, filled with the map of the… | `packages/agent-factory/src/agents/scout-runner.ts:48-57` |
-
-<a id="interface-SCOUT_ANSWER"></a>
-
-**`SCOUT_ANSWER`** · `packages/agent-factory/src/agents/scout-runner.ts:36` · constant · ×0 files · ×0 uses
-
-```ts
-export const SCOUT_ANSWER
-```
+| [`scoutBrief`](#interface-scoutBrief) | function | ×0 | ×0 | The scout's brief: the parts of the declaration that its role's first message names, filled with the map of the… | `packages/agent-factory/src/agents/scout-runner.ts:44-54` |
 
 <a id="interface-scoutBrief"></a>
 
-**`scoutBrief`** · `packages/agent-factory/src/agents/scout-runner.ts:48-57` · function · ×0 files · ×0 uses
+**`scoutBrief`** · `packages/agent-factory/src/agents/scout-runner.ts:44-54` · function · ×0 files · ×0 uses
 
 ```ts
 export async function scoutBrief(declaration: ScoutDeclaration, root: string): Promise<ComposedPrompt & { delivered: DeliveredOverview[] }>

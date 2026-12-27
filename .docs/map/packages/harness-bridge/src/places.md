@@ -56,7 +56,7 @@ Resolution starts from a working folder plus the thread's own deviations and, if
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlaceError`](places/types.ts.md#interface-PlaceError) | class | ×4 | ×7 | A place file or role file a place needs that is missing, invalid or unreadable; `issues` lists every problem, each… | `packages/harness-bridge/src/places/types.ts:112-121` |
+| [`PlaceError`](places/types.ts.md#interface-PlaceError) | class | ×5 | ×10 | A place file or role file a place needs that is missing, invalid or unreadable; `issues` lists every problem, each… | `packages/harness-bridge/src/places/types.ts:112-121` |
 | [`ThreadDeviations`](places/types.ts.md#interface-ThreadDeviations) | type | ×3 | ×4 | A thread's own deviations; paths absolute, same merge rules as a file layer. | `packages/harness-bridge/src/places/types.ts:35-53` |
 | [`isThinkingLevel`](places/layerFile.ts.md#interface-isThinkingLevel) | function | ×2 | ×2 |  | `packages/harness-bridge/src/places/layerFile.ts:685-687` |
 | [`splitFrontmatter`](places/layerFile.ts.md#interface-splitFrontmatter) | function | ×2 | ×3 | Split the file into its parsed frontmatter and the body without leading and trailing blank lines. | `packages/harness-bridge/src/places/layerFile.ts:295-324` |
@@ -74,13 +74,14 @@ Resolution starts from a working folder plus the thread's own deviations and, if
 | [`piAgentDir`](places/piAgentDir.ts.md#interface-piAgentDir) | function | ×1 | ×2 | `PI_CODING_AGENT_DIR` with a leading `~` expanded as Pi does when set and non-empty, else `~/.pi/agent`. | `packages/harness-bridge/src/places/piAgentDir.ts:9-12` |
 | [`readCommittedFile`](places/projectFile.ts.md#interface-readCommittedFile) | function | ×1 | ×0 | The text of `absolutePath` (a file under `repoRoot`) as committed at `commit`; `null` when it is absent there. | `packages/harness-bridge/src/places/projectFile.ts:59-68` |
 | [`readRoleChain`](places/layerFile.ts.md#interface-readRoleChain) | function | ×1 | ×1 | Read a role file and its `include` chain. `readText` replaces reading from disk (e.g. from a commit); it answers `null`… | `packages/harness-bridge/src/places/layerFile.ts:139-173` |
+| [`readTools`](places/layerFile.ts.md#interface-readTools) | function | ×1 | ×1 |  | `packages/harness-bridge/src/places/layerFile.ts:374-385` |
 | [`resolveLayers`](places/merge.ts.md#interface-resolveLayers) | function | ×1 | ×1 | Merge layers given in precedence order (lowest first) and build the definition for the resolved harness. Layers of… | `packages/harness-bridge/src/places/merge.ts:67-113` |
 | [`resolvePlace`](places/resolvePlace.ts.md#interface-resolvePlace) | function | ×1 | ×0 |  | `packages/harness-bridge/src/places/resolvePlace.ts:47-71` |
 | [`resolveRoleInPlaces`](places/resolvePlace.ts.md#interface-resolveRoleInPlaces) | function | ×1 | ×1 | `runRole`'s place: `role` as the role layer between the global and project layers, `deviations` on top; no `role:` pick… | `packages/harness-bridge/src/places/resolvePlace.ts:74-88` |
 | [`roleFromChain`](places/layerFile.ts.md#interface-roleFromChain) | function | ×1 | ×1 | Today's `Role` of `chain` with the fields of `layer`: a single role layer, or the chain merged into one. Name, path and… | `packages/harness-bridge/src/places/layerFile.ts:179-203` |
 | [`roleLayer`](places/merge.ts.md#interface-roleLayer) | function | ×1 | ×1 | A `Role` as the one role layer it is (`source`: `{ place: "role", path: role.path, name: role.name }`). | `packages/harness-bridge/src/places/merge.ts:154-174` |
 
-**`PlaceError`** · `packages/harness-bridge/src/places/types.ts:112-121` · class · ×4 files · ×7 uses
+**`PlaceError`** · `packages/harness-bridge/src/places/types.ts:112-121` · class · ×5 files · ×10 uses
 
 ```ts
 export class PlaceError extends Error
@@ -228,6 +229,12 @@ export async function readRoleChain(
 Read a role file and its `include` chain. `readText` replaces reading from disk (e.g. from a commit); it answers
 `null` for a missing file. Throws `RoleError`: `not_found` (path: the missing file), `invalid` (a file's problems,
 an include cycle, a chain that sets no `defaults.harness` or `defaults.model`).
+
+**`readTools`** · `packages/harness-bridge/src/places/layerFile.ts:374-385` · function · ×1 files · ×1 uses
+
+```ts
+export function readTools(value: unknown, issues: string[]): BuiltinTool[]
+```
 
 **`resolveLayers`** · `packages/harness-bridge/src/places/merge.ts:67-113` · function · ×1 files · ×1 uses
 

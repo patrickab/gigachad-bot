@@ -1,6 +1,6 @@
 # `packages/harness-bridge/src/agents/ownAgentSource.ts`
 
-`ownAgentSource`: the owner's agents, one `<name>.md` per agent (contract `agent-definition`, "The owner's file…
+The owner's file format of an agent (contract `agent-definition`): `ownAgentSource` reads the owner's agents, one…
 
 ## Directory
 
@@ -23,12 +23,13 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OwnAgentSourceOptions`](#interface-OwnAgentSourceOptions) | type | ×0 | ×0 | `directory`: the agents' folder, by default the owner's; `skillLibrary`: as `readSkill` takes it. | `packages/harness-bridge/src/agents/ownAgentSource.ts:28` |
-| [`ownAgentSource`](#interface-ownAgentSource) | function | ×0 | ×0 |  | `packages/harness-bridge/src/agents/ownAgentSource.ts:30-56` |
+| [`OwnAgentSourceOptions`](#interface-OwnAgentSourceOptions) | type | ×0 | ×0 | `directory`: the agents' folder, by default the owner's; `skillLibrary`: as `readSkill` takes it. | `packages/harness-bridge/src/agents/ownAgentSource.ts:30` |
+| [`loadAgentFile`](#interface-loadAgentFile) | function | ×0 | ×0 | The agent of one file in the owner's file format. | `packages/harness-bridge/src/agents/ownAgentSource.ts:33-45` |
+| [`ownAgentSource`](#interface-ownAgentSource) | function | ×0 | ×0 |  | `packages/harness-bridge/src/agents/ownAgentSource.ts:47-73` |
 
 <a id="interface-OwnAgentSourceOptions"></a>
 
-**`OwnAgentSourceOptions`** · `packages/harness-bridge/src/agents/ownAgentSource.ts:28` · type · ×0 files · ×0 uses
+**`OwnAgentSourceOptions`** · `packages/harness-bridge/src/agents/ownAgentSource.ts:30` · type · ×0 files · ×0 uses
 
 ```ts
 export type OwnAgentSourceOptions
@@ -36,9 +37,19 @@ export type OwnAgentSourceOptions
 
 `directory`: the agents' folder, by default the owner's; `skillLibrary`: as `readSkill` takes it.
 
+<a id="interface-loadAgentFile"></a>
+
+**`loadAgentFile`** · `packages/harness-bridge/src/agents/ownAgentSource.ts:33-45` · function · ×0 files · ×0 uses
+
+```ts
+export function loadAgentFile(path: string): GeneralAgent
+```
+
+The agent of one file in the owner's file format.
+
 <a id="interface-ownAgentSource"></a>
 
-**`ownAgentSource`** · `packages/harness-bridge/src/agents/ownAgentSource.ts:30-56` · function · ×0 files · ×0 uses
+**`ownAgentSource`** · `packages/harness-bridge/src/agents/ownAgentSource.ts:47-73` · function · ×0 files · ×0 uses
 
 ```ts
 export function ownAgentSource(options: OwnAgentSourceOptions = {}): AgentSource

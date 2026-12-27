@@ -28,7 +28,7 @@ beforeEach(() => {
 afterEach(() => undoIdleScouts());
 
 async function startScout(): Promise<string> {
-  const { scout } = await callAction("scouts.start", { concern: "how a works" }, { cwd: repo, origin: STARTER });
+  const { scout } = await callAction("scouts.start", { type: "scout", task: "how a works" }, { cwd: repo, origin: STARTER });
   return scout.id;
 }
 
@@ -54,7 +54,7 @@ async function waitUntilTimeout(id: string): Promise<void> {
 }
 
 test("a report answered by a waited scouts.start leaves no notice due", async () => {
-  const waited = callAction("scouts.start", { concern: "how a works", wait: true }, { cwd: repo, origin: STARTER });
+  const waited = callAction("scouts.start", { type: "scout", task: "how a works", params: { wait: true } }, { cwd: repo, origin: STARTER });
   await until(async () => (await scoutDirs()).length > 0);
   const [dir] = await scoutDirs();
   await reportScout(dir, REPORT);

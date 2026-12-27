@@ -1,8 +1,8 @@
 # `package.json`
 
-Joins genai-host, packages/, the performance recorder perf and the diagram service src/c4 into one bun workspace.
+Joins the agent definitions, genai-host, packages/, perf and the diagram service src/c4 into one bun workspace.
 
-It lets genai-host and the packages import the repository's own packages directly instead of published versions. The web frontend is not part of the workspace and has its own npm install.
+It lets genai-host and the packages import the repository's own packages directly instead of published versions. The agent definitions under `agents/` are a member so that the agent factory can depend on them and its release holds them. The web frontend is not part of the workspace and has its own npm install.
 
 Provides:
 - One bun.lock and one node_modules at the repository root for all workspace members

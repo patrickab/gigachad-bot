@@ -8,12 +8,13 @@
  * - Estimates (tool argument and result tokens) are characters / `CHARS_PER_TOKEN` of `agent-contexts.ts`, rounded up
  * - The one home of the file-change tools and of what an ask is (`task/output-limits.ts`), of the bash exit rule
  *   (`agents/tool-failures.ts`) and of the probe rule (`stats/insights-errors.ts`, `stats/plan-report.ts`): a probe is counted apart, never as a failed call
- * - Imports at run time only `base/util.ts`, `metrics.ts` and `agent-contexts.ts`, so a runner-loaded module may import it
+ * - Imports at run time only `base/util.ts`, `metrics.ts`, `subagents.ts` and `agent-contexts.ts`, so a runner-loaded module may import it
  */
 import type { CoderTime, SessionFigures, State, ToolUse } from "../answers.ts";
 import { isRecord } from "../base/util.ts";
 import { CHARS_PER_TOKEN } from "./agent-contexts.ts";
 import { callUsage, modelCall, sumAll } from "./metrics.ts";
+import { SPAWN_SUBAGENT_TOOL_NAME } from "./subagents.ts";
 
 type Entry = Record<string, unknown>;
 
@@ -96,18 +97,21 @@ export function isMessageAsk(call: Entry): boolean {
   return call.name === "factory_message" && isRecord(call.arguments) && call.arguments.action === "ask";
 }
 
+/** Whether a call starts a subagent; `scout`: in the sessions that have it. */
+const startsSubagent = (call: Entry): boolean => call.name === SPAWN_SUBAGENT_TOOL_NAME || call.name === "scout";
+
 /** Whether a call asks a question answered in a later turn; `ask_supervisor`: in the sessions that have it. */
 const asksQuestion = (call: Entry): boolean => call.name === "ask_supervisor" || isMessageAsk(call);
 
 const isTaskEntry = (entry: Entry): boolean => entry.type === "custom" && entry.customType === "factory-task";
 
 /**
- * The ms the agent waited on another party, never on the model: a `scout` call until its result, a question
+ * The ms the agent waited on another party, never on the model: a subagent's call (`startsSubagent`) until its result, a question
  * (`asksQuestion`) until the next user message. The questions of a task's session are left out: the task's
  * `waiting_answer` time counts those that pause it, added by the table's assembly.
  */
 function waitingOnOthersMs(entries: readonly Entry[]): number {
-  const scoutCallsAt = new Map<string, number>();
+  const subagentCallsAt = new Map<string, number>();
   const areQuestionsCounted = !entries.some(isTaskEntry);
   let questionAt: number | null = null;
   let waitedMs = 0;
@@ -115,14 +119,14 @@ function waitingOnOthersMs(entries: readonly Entry[]): number {
     const entryAt = Date.parse(String(entry.timestamp));
     const assistant = messageOf(entry, "assistant");
     for (const call of assistant === null ? [] : toolCalls(assistant)) {
-      if (call.name === "scout") scoutCallsAt.set(String(call.id), entryAt);
+      if (startsSubagent(call)) subagentCallsAt.set(String(call.id), entryAt);
       if (areQuestionsCounted && asksQuestion(call)) questionAt ??= entryAt;
     }
     const resultCallId = String(messageOf(entry, "toolResult")?.toolCallId);
-    const scoutCallAt = scoutCallsAt.get(resultCallId);
-    if (scoutCallAt !== undefined) {
-      waitedMs += Math.max(0, entryAt - scoutCallAt);
-      scoutCallsAt.delete(resultCallId);
+    const subagentCallAt = subagentCallsAt.get(resultCallId);
+    if (subagentCallAt !== undefined) {
+      waitedMs += Math.max(0, entryAt - subagentCallAt);
+      subagentCallsAt.delete(resultCallId);
     }
     if (questionAt !== null && messageOf(entry, "user") !== null) {
       waitedMs += Math.max(0, entryAt - questionAt);

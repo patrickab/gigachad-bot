@@ -2,13 +2,13 @@
 
 GigaChad Bot: a self-hosted personal workspace joining AI chats, coding agents and document editors in one app.
 
-The app is built for one keyboard-first power user on a personal Linux machine, who reaches it in a browser, in a Linux desktop window or on the phone. Beside the app, the repository holds the agent factory, which has coding agents build changes in the background and merges them; the factory also works on this repository itself.
+The app is built for one keyboard-first power user on a personal Linux machine, who reaches it in a browser, in a Linux desktop window or on the phone. Beside the app, the repository holds the agent factory, which has coding agents build changes in the background and merges them; the factory also works on this repository itself. The general prompt and built-in tools of each of the factory's agents lie in `agents/`, apart from the factory's own code, and `perf/` records how long the app's work takes and reports where time goes.
 
 One command, `run.sh`, starts the development stack; production runs from a git worktree of its own as system services, with the web frontend built as static files. The Pi engine, which holds the running agent threads (one agent conversation each), starts first, then genai-host, the local service for models and agent tools, then the Python backend with its database and helper services. The frontend gets its data from the backend, which stores most user data in PostgreSQL (workbench documents are files on disk) and passes chat completions and agent threads on to genai-host. The engine is a service apart from genai-host, so a restart of genai-host or the backend does not end running threads; the exception is development without the engine's systemd unit, where `run.sh` starts the engine itself and stops the one it started when the backend ends. When factory work lands on the default branch, `redeploy.sh` moves production to it and restarts the services the change affects, unless the change touches only files those services do not run, such as the frontend, docs or tests; a full deploy from the app's deploy button restarts the backend also when nothing changed.
 
 ## Boundaries
 
-- The web frontend is not part of the root bun workspace, which joins genai-host, packages/ and src/c4; it has its own npm install
+- The web frontend is not part of the root bun workspace, which joins agents, genai-host, packages/, perf and src/c4; it has its own npm install
 - The root launchers (run.sh and run-*.sh) take shell helpers or service addresses from deploy/, in development too
 - Packages under packages/ are developed only here; genai-host imports the ones it uses from the workspace, not as published versions
 - Development, production and previews share the host's one Pi engine service, so a change to it reaches all of them
@@ -20,7 +20,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 - Change which checks block an agent's change, or how a preview of the app starts: `factory`, `factory.yaml`
 - Add, remove or reorder a service of the app, or change its port, in development and production: `deploy`, `redeploy.sh`, `run-backend.sh`, `run-genai-host.sh`, `run-preview-gate.sh`, `run.sh`
 - Add a Python dependency (in the manifest of the package that imports it) or change lint, test and package import settings: `pyproject.toml`, `src/heavy_jobs`, `src/lib`
-- Change the rules coding agents follow in this repository: `.agents`, `.factory`, `AGENTS.md`
+- Change the rules coding agents follow in this repository, or what the factory's agents are told in general: `.agents`, `.factory`, `AGENTS.md`, `agents`
 
 ## Tree
 
@@ -57,6 +57,17 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── DECISIONS.md                                  Generated log of the decisions behind the agent factory, memory store and repository map, with their reasons.
 ├── PRODUCT.md                                    Product brief: who the app is for, what it should feel like, and the design principles its interface follows.
 ├── README.md                                     Public introduction: what GigaChad Bot can do, how to run it locally, and where the deeper documents are.
+├── agents/                                       ?
+│   ├── architect.md                              ?
+│   ├── coder.md                                  ?
+│   ├── committer.md                              ?
+│   ├── documenter.md                             ?
+│   ├── explainer.md                              ?
+│   ├── orchestrator.md                           ?
+│   ├── package.json                              ?
+│   ├── planner.md                                ?
+│   ├── reviewer.md                               ?
+│   └── scout.md                                  ?
 ├── bunfig.toml                                   Rules for bun installs of the workspace, and the test preload of a bun test run started at the root.
 ├── compose.yaml                                  Defines the PostgreSQL 17 container that holds the app's database, for development and production alike.
 ├── conftest.py                                   What every test gets without asking, in `tests/` and in the `tests/` folder of a package under `src/lib`.
@@ -214,7 +225,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │       ├── store.ts                          Reads, searches and changes the user's zettelkasten, Markdown notes in one level of folders.
 │   │       └── writeRequest.ts                   What a thread's model is asked when it writes a zettelkasten note, and how its answer is read.
 │   └── tsconfig.json                             TypeScript settings for type-checking genai-host's source, tests and Pi extensions; nothing is compiled.
-├── package.json                                  Joins genai-host, packages/, the performance recorder perf and the diagram service src/c4 into one bun workspace.
+├── package.json                                  Joins the agent definitions, genai-host, packages/, perf and the diagram service src/c4 into one bun workspace.
 ├── packages/                                     Self-contained packages the app builds on: agent factory and control, model calls, merging, stored knowledge and more.
 │   ├── agent-catalogues/                         ?
 │   │   ├── README.md                             ?
@@ -243,17 +254,16 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── bunfig.toml                           Configures the Bun test runner to load the factory's shared test setup before every test file.
 │   │   ├── defaults.yaml                         Sets the default AI model of each tier, and the tier each factory agent role runs on.
 │   │   ├── package.json                          Package manifest of the agent factory: its command, library entries, Pi extension, scripts and dependencies.
-│   │   ├── roles/                                Role files of the factory's agents: the prompt, the tools and the answer format each kind of agent works with.
-│   │   │   ├── architect.role.md                 Prompt and built-in tools of the architect, the agent that defines the interfaces between a plan's parts.
-│   │   │   ├── coder.role.md                     Sets up the coding and documentation agents when they run as engine threads: their built-in tools.
-│   │   │   ├── committer.role.md                 Prompt and tools of the agent that writes the commit message for a change someone else made.
-│   │   │   ├── explainer.role.md                 ?
+│   │   ├── protocol/                             ?
+│   │   │   ├── architect.md                      ?
+│   │   │   ├── committer.md                      ?
+│   │   │   ├── explainer.md                      ?
 │   │   │   ├── goal-links.md                     Prompt section telling factory agents when one goal should wait for another and how to read and change those links.
-│   │   │   ├── orchestrator.role.md              Prompt and built-in tools of the orchestrator, the agent that splits a wave's goal into tasks for coders.
-│   │   │   ├── planner.role.md                   Role file and prompt of the planner, the optional agent that reduces the links between the goals of open plans.
+│   │   │   ├── orchestrator.md                   ?
+│   │   │   ├── planner.md                        ?
 │   │   │   ├── read-only-shell.md                Shared prompt fragment telling agents that may only read how they are allowed to use their shell.
-│   │   │   ├── reviewer.role.md                  Prompt and built-in tools of the reviewer, the agent that judges a change before it may merge.
-│   │   │   └── scout.role.md                     Prompt and built-in tools of the scout, the read-only agent that explores code to answer one question.
+│   │   │   ├── reviewer.md                       ?
+│   │   │   └── scout.md                          ?
 │   │   ├── scripts/                              Developer commands of the agent factory: sample answers, costs, measurements, a trial with real models, moving data.
 │   │   │   ├── answer-samples.ts                 Regenerates the published sample answers of the factory and the record of their shapes.
 │   │   │   ├── compare-ways.ts                   Trial script that runs one plan with its agents as engine threads on real models and checks how they did.
@@ -280,7 +290,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── actions-planner.ts            The planner namespace (contract planner-run): `planner.start` runs the optional planner of a repository in the…
 │   │   │   │   ├── actions-plans.ts              Actions to start approved plans, land a finished one, read its state and cost report, and settle its open points
 │   │   │   │   ├── actions-release.ts            Actions to check whether the factory's own installed release is out of date and to promote a newer one
-│   │   │   │   ├── actions-scouts.ts             Actions to send a read-only scout that answers a question about the code, and to read its report
+│   │   │   │   ├── actions-scouts.ts             Actions to send a read-only agent (scout or explainer) that does one task, and to read its report
 │   │   │   │   ├── actions-settings.ts           Actions for setting the factory up: allowed models, registered repositories, branches, settings and factory.yaml
 │   │   │   │   ├── actions-tasks.ts              Actions on single coding tasks: list, inspect, start, message, retry, change, cancel, remove and wait for them
 │   │   │   │   ├── actions-test-kit.ts           Test helpers that start and read tasks and waves through actions, or stand in for the process running a task
@@ -295,14 +305,15 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── map-tools.ts                  The map tools of every agent over the `repo-map` package: `map_read` and `map_write`.
 │   │   │   │   ├── namespaces.ts                 Collects all factory actions into one table and runs any of them by name after checking its parameters
 │   │   │   │   ├── notifier.ts                   Watches for news of background factory work and delivers it as notices into the session that supervises it.
-│   │   │   │   ├── scout-tool.ts                 The `scout` tool for supervisor sessions and factory agents: `scouts.start` with the caller's choice to wait.
+│   │   │   │   ├── spawn-subagent-tool.ts        The `spawn_subagent` tool for supervisor sessions and factory agents: `scouts.start` with the caller's choice to wait.…
 │   │   │   │   └── thread-supervisors.ts         Delivers factory notices to engine threads from outside their Pi process, as context added to the thread
 │   │   │   ├── agent-call.ts                     Command that runs one factory tool call for an agent thread, in a process of its own, and prints the result.
 │   │   │   ├── agents/                           Prepares, runs and records the factory's agents: their prompts, tools and scouts, and what each one cost.
 │   │   │   │   ├── agent-contexts.ts             Records what text each agent session was given as context at launch, and how much of its first request hit the cache.
+│   │   │   │   ├── agent-definitions.ts          The definitions of the factory's agents: `agents/<role>.md` at the root of the repository or release this module runs…
 │   │   │   │   ├── agent-roles.ts                Defines for each agent role its prompt parts and its allowed tools and factory actions.
 │   │   │   │   ├── agent-runs.ts                 Logs every agent launch and finds an agent's session files and engine threads from those records.
-│   │   │   │   ├── context-launcher.ts           Builds every agent's system prompt and first message from its role's declared parts.
+│   │   │   │   ├── context-launcher.ts           Builds every agent's system prompt and first message from its role's definition and declared parts.
 │   │   │   │   ├── context-map.ts                Renders the parts of the repository map that go into an agent's first context, chosen by its goal or its files.
 │   │   │   │   ├── explainer-queue.ts            The queue of one repository's explainer (contract finding-explainer): which findings the next run gets, when it starts,…
 │   │   │   │   ├── explainer-runner.ts           `bun explainer-runner.ts <explainer dir>`: the detached job of one repository's explainer (`explainers.ts` starts it…
@@ -314,11 +325,11 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── metrics.ts                    Computes the costs, times and counts the factory shows about its agent runs, tasks, waves and plans.
 │   │   │   │   ├── prompts.ts                    Holds the factory's own prompt texts: the rules for each agent role and the scout's report format.
 │   │   │   │   ├── role-child.ts                 Runs the factory's read-only agents, such as reviewers and scouts, as threads of the agent engine.
-│   │   │   │   ├── scout-params.ts               What a scout call takes and how agents are told of it: the parameters of `scouts.start`, and the `scout` tool's name…
 │   │   │   │   ├── scout-runner.ts               Background process that carries out one scout: waits its turn, runs the agent and saves its report.
 │   │   │   │   ├── scout-test-kit.ts             Test helper that fakes scouts, the factory's read-only exploring agents, without starting a real agent
 │   │   │   │   ├── scouts.ts                     Starts, tracks, cancels and reads scouts, the read-only agents that explore a repository and update its map.
 │   │   │   │   ├── session-figures.ts            Counts what an agent's session used and did: tokens, turns, tool calls, failures, and where its time and rounds went.
+│   │   │   │   ├── subagents.ts                  What is special to starting each type of subagent (an agent that takes one task and returns one report), one entry of…
 │   │   │   │   ├── thread-agent.ts               Turns a factory role and launch into what an engine thread starts with: model, prompt, tools and settings.
 │   │   │   │   ├── thread-launch.ts              Starts a factory agent as an engine thread and records its launch, for every launch point: the read-only roles and…
 │   │   │   │   ├── thread-transcript.ts          Presents an agent engine thread as a Pi session, stored or while it runs, so readers handle both the same way.
@@ -389,8 +400,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── map-tools.ts                  Offers a Pi session the tools that read and write the repository's map.
 │   │   │   │   ├── pool-tool.ts                  Registers `factory_message` in a user's Pi session, a supervisor's or a coder's: the pool tool the factory's tool…
 │   │   │   │   ├── register-factory-tool.ts      Registers the `factory` tool in a Pi session, with the schema of the caller's role and cards for its results.
-│   │   │   │   ├── scout-tool.ts                 Offers a supervisor's Pi session the tool that sends a scout to answer a question about the code.
 │   │   │   │   ├── session-messages.ts           Adds pool messages to the user's Pi session and tells when each one is safe there: once the stored session holds it.
+│   │   │   │   ├── spawn-subagent-tool.ts        Registers the `spawn_subagent` tool (`actions/spawn-subagent-tool.ts`) in a supervisor's Pi session.
 │   │   │   │   ├── supervisor-session.ts         What a Pi session without a task gets: factory notices, the waves widget, scouts and the brainstorm
 │   │   │   │   ├── task-detail-tui.ts            The scrolling terminal window that shows one task, orchestrator, reviewer or architect in detail
 │   │   │   │   ├── task-session.ts               Runs a factory task inside its coder's Pi session: messages, coder tools, checks after each turn and the merge
@@ -602,8 +613,9 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── package.json                          Package manifest of harness-bridge: its seven public entries, check scripts and dependencies.
 │   │   ├── src/                                  Lets applications configure, run and follow coding agents through one interface, whichever agent program does the work.
 │   │   │   ├── agents/                           Defines who an agent thread is: reads agents and their optional settings and turns them into settings for a thread.
+│   │   │   │   ├── agentRole.ts                  `agentRole`: makes a `Role` that runs one agent with no base role below it, for `runRole`.
 │   │   │   │   ├── layerKinds.ts                 The built-in kinds of agent layer (contract `agent-definition`): model, thinking, prompts, tools and skills, and…
-│   │   │   │   ├── ownAgentSource.ts             `ownAgentSource`: the owner's agents, one `<name>.md` per agent (contract `agent-definition`, "The owner's file…
+│   │   │   │   ├── ownAgentSource.ts             The owner's file format of an agent (contract `agent-definition`): `ownAgentSource` reads the owner's agents, one…
 │   │   │   │   ├── registry.ts                   `createAgentRegistry` (contract `agent-definition`): the one part that knows several agent sources, layer kinds and…
 │   │   │   │   └── types.ts                      Public types of contract `agent-definition`: an agent's data, where agents come from, the kinds of layer an agent may…
 │   │   │   ├── conformance/                      Shared test kit that every engine adapter must pass to prove it runs coding agents as harness-bridge promises.
@@ -1024,7 +1036,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   ├── machine-settings.sh                       Shell entry that prints this machine's settings, such as its name and core count, for scripts and services.
 │   ├── setup-postgres.sh                         Sets up the local development database: creates its password if needed and starts PostgreSQL in Docker.
 │   └── sync-factory-answers.sh                   Writes the frontend's copies of the factory's answer types, samples, detail texts and action lists, or checks them.
-├── skills/                                       Skills shipped with the app: instructions its agents load when a task calls for them.
+├── skills/                                       Skills shipped in this repository: instructions agents load when a task calls for them.
 │   ├── analyze-factory/                          ?
 │   │   ├── SKILL.md                              ?
 │   │   └── sections/                             ?
@@ -2352,6 +2364,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │           ├── __init__.py                       ?
 │           ├── decision_asks.py                  Stores agents' questions to the owner and decisions taken for them, and delivers answers and corrections back.
 │           ├── engine.py                         The backend's one client of the agent engine, which it reaches through genai-host over HTTP.
+│           ├── factory_agents_migration.py       One-time migration, removable: hides the sessions named in the factory's old record `<factory home>/agent-threads`.
 │           ├── factory_sessions.py               A background sweep that makes terminal Pi sessions threads of the owner, so they show in the app.
 │           ├── own_threads.py                    Which threads this backend may change (contract own-threads): a preview only those it created.
 │           ├── pi_pastes.py                      Stores videos pasted into an agent chat inside the session's folder so the agent can look at them
@@ -2565,6 +2578,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 - [`DECISIONS.md`](map/DECISIONS.md.md)
 - [`PRODUCT.md`](map/PRODUCT.md.md)
 - [`README.md`](map/README.md.md)
+- [`agents/`](map/agents.md)
 - [`bunfig.toml`](map/bunfig.toml.md)
 - [`compose.yaml`](map/compose.yaml.md)
 - [`conftest.py`](map/conftest.py.md)

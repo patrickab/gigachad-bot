@@ -57,6 +57,7 @@ Facts:
 - [`src/lib/previews/preview_plans.py`](lib/previews/preview_plans.py.md)
 - [`src/lib/previews/preview_runtime.py`](lib/previews/preview_runtime.py.md)
 - [`src/lib/storage/database_copy.py`](lib/storage/database_copy.py.md)
+- [`src/lib/threads/factory_agents_migration.py`](lib/threads/factory_agents_migration.py.md)
 - [`src/lib/threads/factory_sessions.py`](lib/threads/factory_sessions.py.md)
 - [`src/lib/threads/own_threads.py`](lib/threads/own_threads.py.md)
 - [`src/lib/threads/spare_threads.py`](lib/threads/spare_threads.py.md)
@@ -70,13 +71,13 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`pi_agent_dir`](#interface-pi_agent_dir) | function | ×7 | ×9 | Pi's agent folder, `PI_CODING_AGENT_DIR` or `~/.pi/agent`, resolved on every call. | `src/config.py:28-30` |
 | [`state_dir`](#interface-state_dir) | function | ×7 | ×10 | Gigachad's state directory under `XDG_STATE_HOME`, resolved on every call. | `src/config.py:23-25` |
+| [`is_preview`](#interface-is_preview) | function | ×3 | ×5 | Whether this backend runs in a preview, beside the instance that owns the real state. | `src/config.py:64-66` |
 | [`memory_store_root`](#interface-memory_store_root) | function | ×3 | ×3 | The memory store's folder, `MEMORY_STORE_ROOT` or `~/.pi/memory_store`, resolved on every call. | `src/config.py:33-35` |
 | [`APP_ORIGINS`](#interface-APP_ORIGINS) | constant | ×2 | ×2 |  | `src/config.py:78` |
 | [`CORS_ORIGINS`](#interface-CORS_ORIGINS) | constant | ×2 | ×6 |  | `src/config.py:20` |
 | [`DOCUMENTS`](#interface-DOCUMENTS) | constant | ×2 | ×3 |  | `src/config.py:13` |
 | [`OLLAMA_BASE_URL`](#interface-OLLAMA_BASE_URL) | constant | ×2 | ×4 |  | `src/config.py:95` |
 | [`is_development`](#interface-is_development) | function | ×2 | ×2 | Whether this process runs as a local development checkout. | `src/config.py:43-45` |
-| [`is_preview`](#interface-is_preview) | function | ×2 | ×4 | Whether this backend runs in a preview, beside the instance that owns the real state. | `src/config.py:64-66` |
 | [`is_production`](#interface-is_production) | function | ×2 | ×3 | Whether this process runs as the production deployment. | `src/config.py:38-40` |
 | [`FACTORY_SANDBOX_VARIABLE`](#interface-FACTORY_SANDBOX_VARIABLE) | constant | ×1 | ×1 |  | `src/config.py:61` |
 | [`MINERU_SERVER_URL`](#interface-MINERU_SERVER_URL) | constant | ×1 | ×2 |  | `src/config.py:99` |
@@ -109,6 +110,16 @@ def state_dir() -> Path
 ```
 
 Gigachad's state directory under `XDG_STATE_HOME`, resolved on every call.
+
+<a id="interface-is_preview"></a>
+
+**`is_preview`** · `src/config.py:64-66` · function · ×3 files · ×5 uses
+
+```python
+def is_preview() -> bool
+```
+
+Whether this backend runs in a preview, beside the instance that owns the real state.
 
 <a id="interface-memory_store_root"></a>
 
@@ -161,16 +172,6 @@ def is_development() -> bool
 ```
 
 Whether this process runs as a local development checkout.
-
-<a id="interface-is_preview"></a>
-
-**`is_preview`** · `src/config.py:64-66` · function · ×2 files · ×4 uses
-
-```python
-def is_preview() -> bool
-```
-
-Whether this backend runs in a preview, beside the instance that owns the real state.
 
 <a id="interface-is_production"></a>
 

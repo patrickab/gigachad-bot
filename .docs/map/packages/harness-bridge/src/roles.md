@@ -35,16 +35,17 @@ Loading merges the file with the base roles it includes, using the parser and me
 ## Imported by
 
 - [`packages/harness-bridge/src/`](../src.md)
+- [`packages/harness-bridge/src/agents/`](agents.md)
 - [`packages/harness-bridge/src/places/`](places.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Role`](roles/role.ts.md#interface-Role) | type | ×3 | ×6 |  | `packages/harness-bridge/src/roles/role.ts:27-60` |
+| [`Role`](roles/role.ts.md#interface-Role) | type | ×4 | ×9 |  | `packages/harness-bridge/src/roles/role.ts:27-60` |
 | [`RoleError`](roles/role.ts.md#interface-RoleError) | class | ×2 | ×6 | A role file that is missing or invalid; `issues` lists every problem, each naming its field. | `packages/harness-bridge/src/roles/role.ts:93-102` |
 
-**`Role`** · `packages/harness-bridge/src/roles/role.ts:27-60` · type · ×3 files · ×6 uses
+**`Role`** · `packages/harness-bridge/src/roles/role.ts:27-60` · type · ×4 files · ×9 uses
 
 ```ts
 export type Role<H = unknown>

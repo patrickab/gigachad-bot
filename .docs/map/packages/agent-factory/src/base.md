@@ -96,12 +96,12 @@ Long work runs in a runner, a background process that outlives its caller: the s
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×109 | ×376 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
+| [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×110 | ×378 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:32-41` |
 | [`errorText`](base/util.ts.md#interface-errorText) | function | ×85 | ×204 |  | `packages/agent-factory/src/base/util.ts:53-55` |
 | [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×57 | ×295 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:194` |
 | [`short`](base/util.ts.md#interface-short) | function | ×47 | ×199 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:123-125` |
 | [`git`](base/git.ts.md#interface-git) | function | ×45 | ×196 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:34-41` |
-| [`factoryHome`](base/home.ts.md#interface-factoryHome) | function | ×40 | ×46 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:21-24` |
+| [`factoryHome`](base/home.ts.md#interface-factoryHome) | function | ×39 | ×45 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:21-24` |
 | [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | type | ×38 | ×104 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:19` |
 | [`ifMissing`](base/util.ts.md#interface-ifMissing) | re-export | ×30 | ×57 |  | `packages/agent-factory/src/base/util.ts:14` |
 | [`writeAtomic`](base/util.ts.md#interface-writeAtomic) | re-export | ×30 | ×39 |  | `packages/agent-factory/src/base/util.ts:14` |
@@ -229,6 +229,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`agentValues`](base/agent-values.ts.md#interface-agentValues) | function | ×2 | ×2 | Every current value, for the environment of a child process. | `packages/agent-factory/src/base/agent-values.ts:97-101` |
 | [`caseDigits`](base/base-test-kit.ts.md#interface-caseDigits) | constant | ×2 | ×4 | `n` as the last group of an id: 12 digits. | `packages/agent-factory/src/base/base-test-kit.ts:44` |
 | [`caseSerial`](base/base-test-kit.ts.md#interface-caseSerial) | constant | ×2 | ×7 | The running test's serial, 1 and up; 0 outside a `caseTests` body. | `packages/agent-factory/src/base/base-test-kit.ts:41` |
+| [`checked`](base/util.ts.md#interface-checked) | function | ×2 | ×2 | `value` when `validator` accepts it, else `invalid`: `&lt;name>: &lt;field> &lt;why>; ...`, the field a dotted JSON Pointer… | `packages/agent-factory/src/base/util.ts:47-51` |
 | [`commitSubjects`](base/git.ts.md#interface-commitSubjects) | function | ×2 | ×2 | The subjects of `base..tip`'s commits on `files` as bullets, at most `SUBJECTS_SHOWN`. | `packages/agent-factory/src/base/git.ts:288-293` |
 | [`commitsBehindRelease`](base/release-roots.ts.md#interface-commitsBehindRelease) | function | ×2 | ×2 | The commits of `head` that the release `current` lacks and that touch what the factory in `packageDir` runs on, newest… | `packages/agent-factory/src/base/release-roots.ts:44-53` |
 | [`copyRepoTemplate`](base/base-test-kit.ts.md#interface-copyRepoTemplate) | function | ×2 | ×2 | Makes `repo` as `build` does, which gets an empty repo with `main` unborn. The process's first call per `key` builds,… | `packages/agent-factory/src/base/base-test-kit.ts:169-183` |
@@ -308,7 +309,6 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`caseTests`](base/base-test-kit.ts.md#interface-caseTests) | function | ×1 | ×2 | A `test` whose body (after `setup`, when given) runs in a scope of its own. | `packages/agent-factory/src/base/base-test-kit.ts:47-58` |
 | [`changeId`](base/git.ts.md#interface-changeId) | function | ×1 | ×1 | The patch id of `tree` against `base` (`git patch-id --stable`): the same for the same change whatever `base` is, so a… | `packages/agent-factory/src/base/git.ts:476-481` |
 | [`changedTree`](base/git.ts.md#interface-changedTree) | function | ×1 | ×2 | The tree of `source` (a commit or tree) with `change` made to it in a scratch index: no worktree, index or branch is… | `packages/agent-factory/src/base/git.ts:158-168` |
-| [`checked`](base/util.ts.md#interface-checked) | function | ×1 | ×1 | `value` when `validator` accepts it, else `invalid`: `&lt;name>: &lt;field> &lt;why>; ...`, the field a dotted JSON Pointer… | `packages/agent-factory/src/base/util.ts:47-51` |
 | [`coderModels`](base/settings.ts.md#interface-coderModels) | function | ×1 | ×2 | The coder models of a wave's `specs`, by task; a task's tier the coder has not is refused. | `packages/agent-factory/src/base/settings.ts:270-272` |
 | [`commandName`](base/machine-usage.ts.md#interface-commandName) | function | ×1 | ×1 | The name a command without a `command` of its own is recorded under: its first words. Those after every leading `env… | `packages/agent-factory/src/base/machine-usage.ts:144-148` |
 | [`commitSettings`](base/base-test-kit.ts.md#interface-commitSettings) | function | ×1 | ×1 | Commits `settings` as the whole `settings` section of `factory.yaml` on `repo`'s checked-out `main`, where the factory… | `packages/agent-factory/src/base/base-test-kit.ts:186-194` |
@@ -358,7 +358,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`viewEngine`](base/engine.ts.md#interface-viewEngine) | function | ×1 | ×1 | The engine for a view, which neither logs nor waits on a start that failed moments ago. | `packages/agent-factory/src/base/engine.ts:63-66` |
 | [`writeStore`](base/store-test-kit.ts.md#interface-writeStore) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/store-test-kit.ts:27-39` |
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×109 files · ×376 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:32-41` · class · ×110 files · ×378 uses
 
 ```ts
 export class FactoryError extends Error
@@ -396,7 +396,7 @@ export async function git(exec: Exec, cwd: string, args: string[], env?: Record<
 
 Stdout of `git <args>` in `cwd`, trimmed. Throws with the end of the output when git fails.
 
-**`factoryHome`** · `packages/agent-factory/src/base/home.ts:21-24` · function · ×40 files · ×46 uses
+**`factoryHome`** · `packages/agent-factory/src/base/home.ts:21-24` · function · ×39 files · ×45 uses
 
 ```ts
 export function factoryHome(): string
@@ -1333,6 +1333,15 @@ export const caseSerial
 
 The running test's serial, 1 and up; 0 outside a `caseTests` body.
 
+**`checked`** · `packages/agent-factory/src/base/util.ts:47-51` · function · ×2 files · ×2 uses
+
+```ts
+export function checked<T>(validator: Validator<T>, value: unknown, name: string): T
+```
+
+`value` when `validator` accepts it, else `invalid`: `<name>: <field> <why>; ...`, the field a dotted JSON Pointer
+(`/tasks/0/key` reads `tasks.0.key`), the root `params`.
+
 **`commitSubjects`** · `packages/agent-factory/src/base/git.ts:288-293` · function · ×2 files · ×2 uses
 
 ```ts
@@ -1940,15 +1949,6 @@ export async function changedTree(exec: Exec, repo: string, source: string, chan
 
 The tree of `source` (a commit or tree) with `change` made to it in a scratch index: no worktree, index or branch is
 touched. `change` runs git with `env`; `scratchDir` is removed afterwards.
-
-**`checked`** · `packages/agent-factory/src/base/util.ts:47-51` · function · ×1 files · ×1 uses
-
-```ts
-export function checked<T>(validator: Validator<T>, value: unknown, name: string): T
-```
-
-`value` when `validator` accepts it, else `invalid`: `<name>: <field> <why>; ...`, the field a dotted JSON Pointer
-(`/tasks/0/key` reads `tasks.0.key`), the root `params`.
 
 **`coderModels`** · `packages/agent-factory/src/base/settings.ts:270-272` · function · ×1 files · ×2 uses
 

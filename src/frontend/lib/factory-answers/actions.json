@@ -2335,64 +2335,38 @@
     "mutates": true
   },
   "scouts.start": {
-    "summary": "Send a read-only scout that answers a concern from the repository's map",
-    "help": "- A read-only pi child in the caller's working directory (or `repo`) on the scout role's tier (small by default): answers from the repository's map, explores where the map is not current, writes the notes of the files it reads, may write the overviews of `writes`\n- `role: explainer`: a read-only agent on the explainer role's tier (big by default) without `report_finding` and `map_write`; its concern is its whole brief and its report its answer; refused with `tier`\n- Its report has the sections RESULT (the answer to the concern) and ANSWERS (one per question), then MISSING, DECISIONS, KEY FACTS, FILES, and MEMORY (the map entries it wrote or confirmed, from the factory's log)\n- `length`: brief, normal (default) or full (the complete report); the supervisor's notice carries RESULT and ANSWERS, the report file the rest\n- At most four scouts of one caller run at once; more queue\n- A concern a scout of the same repository and role is already working on is joined, whoever started it: the answer is that scout, and your `questions` are not asked\n- `wait: true`: answers once the scout reported, after 15 minutes at the latest with what it wrote so far; else answers at once and the scout reports back when done\n- Answers `{scout, timedOut, joined}`: `scout` with id, state, report (once done), the map entries it wrote (directories and files) and `contextHandle`\n- Refused: invalid for an empty concern or an unknown length; refused when a factory agent or an explainer is given `tier`, when a scout starts a scout, or when the directory has no commit",
+    "summary": "Send a read-only agent (a scout or an explainer) that does one task and returns one report",
+    "help": "Types:\n- scout: Explores code read-only and reports the answer to one concern of its caller. Use it to find out how something works or where it is before deciding. It answers from the map, explores where that is not current, writes notes of the files it reads and reports RESULT / ANSWERS (one per question), MISSING / DECISIONS / KEY FACTS / FILES / MEMORY (map entries it wrote or confirmed).\n- explainer: Checks in the code, read-only, what its brief asks about and answers in the form the brief asks for. Use it when the answer needs a form of its own. It writes no map; its task, the whole brief, says the report's form.\n`params`, all optional:\n- questions (string[]): Questions the report answers\n- length (brief | normal | full, only scout): How long the report may be: brief, normal (default) or full (complete, untruncated)\n- writes (string[], only scout): Directories whose overview the scout may write (repository-relative, \".\" the root); default none\n- wait (boolean): true: answer with the report (15 minutes at the latest); default: answer at once\n- repo (string): The directory it explores. Default: the current directory\nRules:\n- It runs in the caller's working directory (or `params.repo`) on the tier of its type's role: scout small, explainer big by default\n- The supervisor's notice of a scout carries RESULT and ANSWERS, the report file the rest\n- At most four scouts of one caller run at once; more queue\n- A task an agent of the same repository and type is already working on is joined, whoever started it: the answer is that agent, and your `params.questions` are not asked\n- `params.wait: true`: answers once the scout reported, after 15 minutes at the latest with what it wrote so far; else answers at once and the scout reports back when done\n- Answers `{scout, timedOut, joined}`: `scout` with id, state, report (once done), the map entries it wrote (directories and files) and `contextHandle`\n- Refused: invalid for an unknown type, an empty task, a parameter the type does not take or a wrong value of one; refused when a factory agent or an explainer is given `tier`, when a scout starts a scout, or when the directory has no commit",
     "params": {
       "type": "object",
       "properties": {
-        "concern": {
-          "type": "string",
-          "description": "What the scout finds out"
-        },
-        "role": {
+        "type": {
           "enum": [
             "scout",
             "explainer"
           ],
-          "description": "scout (default) or explainer, which checks and explains what its concern gives it"
+          "description": "Which agent does the task"
         },
-        "questions": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          },
-          "description": "Questions the report answers"
-        },
-        "wait": {
-          "type": "boolean",
-          "description": "true: answer with the report (15 minutes at the latest); default: answer at once"
-        },
-        "writes": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          },
-          "description": "Directories whose overview the scout may write (repository-relative, \"\" the root); default none"
-        },
-        "length": {
-          "enum": [
-            "brief",
-            "normal",
-            "full"
-          ],
-          "description": "How long the report may be: brief, normal (default) or full (complete, untruncated)"
-        },
-        "repo": {
+        "task": {
           "type": "string",
-          "description": "The directory the scout explores. Default: the current directory"
+          "description": "What it finds out"
         },
         "tier": {
           "enum": [
             "mini",
             "small"
           ],
-          "description": "Supervisor only: mini for lookups, small (default) when the answer needs judgement"
+          "description": "Supervisor only, for scout: mini for lookups (where a key, a label or a docs line lives), small (default) when the answer needs judgement"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {},
+          "description": "Parameters of the type"
         }
       },
       "required": [
-        "concern"
+        "type",
+        "task"
       ],
       "additionalProperties": false
     },

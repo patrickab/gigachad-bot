@@ -79,12 +79,15 @@ describe("sessionFigures", () => {
     expect(figures.peakContext).toBe(1000);
   });
 
-  test("waiting is on other parties only: a scout until its result, a question until the next user message", () => {
-    const scoutCall = { name: "scout", arguments: { concern: "x" } };
+  test("waiting is on other parties only: a subagent until its result, a question until the next user message", () => {
+    const spawnCall = { name: "spawn_subagent", arguments: { type: "scout", task: "x" } };
+    const oldScoutCall = { name: "scout", arguments: { concern: "x" } };
     const question = (name: string) => ({ name, arguments: { question: "q" } });
     const waiting = sessionFigures([
       user(0),
-      assistant(10, 1, [scoutCall]),
+      assistant(2, 1, [spawnCall]),
+      result(8, "spawn_subagent", "report", false, 2),
+      assistant(10, 1, [oldScoutCall]),
       result(25, "scout", "report", false, 10),
       assistant(30, 1, [question("ask_supervisor")]),
       result(31, "ask_supervisor", "asked"),
@@ -98,7 +101,7 @@ describe("sessionFigures", () => {
       result(66, "factory_message", "stored"),
       user(72),
     ]).waitingMs;
-    expect(waiting).toBe((15 + 10 + 7) * 1000);
+    expect(waiting).toBe((6 + 15 + 10 + 7) * 1000);
     expect(figures.waitingMs).toBe(0);
   });
 

@@ -54,14 +54,14 @@ A pass measures its files with Repomix and splits them into groups near a token 
 | [`ScoutRun`](scouting/types.ts.md#interface-ScoutRun) | interface | ×10 | ×19 | One started scout. failure: null when the factory answered a scout in state done, else the reason as text. costDollars:… | `packages/memory-store/ts/repo_map/scouting/types.ts:37-43` |
 | [`isInScope`](scouting/measure.ts.md#interface-isInScope) | function | ×6 | ×8 | Whether `path` is one of `scope` or lies below one; an empty scope holds everything. | `packages/memory-store/ts/repo_map/scouting/measure.ts:27-29` |
 | [`Group`](scouting/types.ts.md#interface-Group) | interface | ×4 | ×7 | index 1-based in run order; parts: the labels of its parts in tree order; files in tree order; tokens: their sum. | `packages/memory-store/ts/repo_map/scouting/types.ts:22-27` |
-| [`ScoutPass`](scouting/scout-rounds.ts.md#interface-ScoutPass) | interface | ×4 | ×4 | What a pass supplies to run its scouts. | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:40-49` |
+| [`ScoutPass`](scouting/scout-rounds.ts.md#interface-ScoutPass) | interface | ×4 | ×4 | What a pass supplies to run its scouts. | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:41-50` |
 | [`effortLines`](scouting/report-lines.ts.md#interface-effortLines) | function | ×4 | ×4 | Scouts, wall time and cost of a pass that also collects the scouts an aborted run left open. | `packages/memory-store/ts/repo_map/scouting/report-lines.ts:35-41` |
 | [`pathListLines`](scouting/report-lines.ts.md#interface-pathListLines) | function | ×4 | ×24 |  | `packages/memory-store/ts/repo_map/scouting/report-lines.ts:15-18` |
-| [`runScoutJobs`](scouting/scout-rounds.ts.md#interface-runScoutJobs) | function | ×4 | ×4 | One scout per job, checked; then one retry per job with missed paths whose scout ended, for those paths only, checked… | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:114-132` |
+| [`runScoutJobs`](scouting/scout-rounds.ts.md#interface-runScoutJobs) | function | ×4 | ×4 | One scout per job, checked; then one retry per job with missed paths whose scout ended, for those paths only, checked… | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:118-136` |
 | [`scoutFailureLines`](scouting/report-lines.ts.md#interface-scoutFailureLines) | function | ×4 | ×5 |  | `packages/memory-store/ts/repo_map/scouting/report-lines.ts:47-49` |
-| [`MAX_CONCURRENT_SCOUTS`](scouting/scout-rounds.ts.md#interface-MAX_CONCURRENT_SCOUTS) | constant | ×3 | ×2 |  | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:25` |
+| [`MAX_CONCURRENT_SCOUTS`](scouting/scout-rounds.ts.md#interface-MAX_CONCURRENT_SCOUTS) | constant | ×3 | ×2 |  | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:26` |
 | [`REPORT_SHAPE_RULES`](scouting/report-block.ts.md#interface-REPORT_SHAPE_RULES) | constant | ×3 | ×4 | Lines of a scout's concern: the shape of a report `lastJsonBlock` reads; the form of the block follows them. | `packages/memory-store/ts/repo_map/scouting/report-block.ts:13-18` |
-| [`ScoutRequest`](scouting/scout-rounds.ts.md#interface-ScoutRequest) | interface | ×3 | ×3 | What one scout is asked for. writes: the `writes` param of scouts.start, left out of the params when undefined. length:… | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:32-37` |
+| [`ScoutRequest`](scouting/scout-rounds.ts.md#interface-ScoutRequest) | interface | ×3 | ×3 | What one scout is asked for. concern: its task. role: its type, default scout. writes and length (of the report,… | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:33-38` |
 | [`SizedFile`](scouting/types.ts.md#interface-SizedFile) | interface | ×3 | ×4 | A file of the map with its Repomix token count; path repository-relative POSIX. | `packages/memory-store/ts/repo_map/scouting/types.ts:9-12` |
 | [`findingCountLine`](scouting/report-lines.ts.md#interface-findingCountLine) | function | ×3 | ×3 | Without those an earlier run or an earlier load of the same report had added. | `packages/memory-store/ts/repo_map/scouting/report-lines.ts:30-32` |
 | [`lastJsonBlock`](scouting/report-block.ts.md#interface-lastJsonBlock) | function | ×3 | ×3 | The parsed block; throws an Error saying what is wrong with it. | `packages/memory-store/ts/repo_map/scouting/report-block.ts:21-28` |
@@ -72,12 +72,12 @@ A pass measures its files with Repomix and splits them into groups near a token 
 | [`splitIntoGroups`](scouting/split.ts.md#interface-splitIntoGroups) | function | ×3 | ×3 | Split `files` into groups of about `targetTokens` tokens each. | `packages/memory-store/ts/repo_map/scouting/split.ts:36-49` |
 | [`writeParts`](scouting/pack.ts.md#interface-writeParts) | function | ×3 | ×4 | Writes `text` as part files `&lt;name>-001.txt`, ... into the existing `directory`; their paths in reading order. | `packages/memory-store/ts/repo_map/scouting/pack.ts:48-53` |
 | [`JobLog`](scouting/job-log.ts.md#interface-JobLog) | class | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/scouting/job-log.ts:25-62` |
-| [`ScoutJob`](scouting/scout-rounds.ts.md#interface-ScoutJob) | interface | ×2 | ×2 | The paths one scout is asked for (files or directories); deliveryDirectory: absolute, of the first run. | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:52-55` |
-| [`awaitScout`](scouting/scout-rounds.ts.md#interface-awaitScout) | function | ×2 | ×2 | The run of a scout started earlier, once it ended or SCOUT_TIME_LIMIT_MS from now is over. | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:135-137` |
+| [`ScoutJob`](scouting/scout-rounds.ts.md#interface-ScoutJob) | interface | ×2 | ×2 | The paths one scout is asked for (files or directories); deliveryDirectory: absolute, of the first run. | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:53-56` |
+| [`awaitScout`](scouting/scout-rounds.ts.md#interface-awaitScout) | function | ×2 | ×2 | The run of a scout started earlier, once it ended or SCOUT_TIME_LIMIT_MS from now is over. | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:139-141` |
 | [`depthOf`](scouting/directory-views.ts.md#interface-depthOf) | function | ×2 | ×5 | The number of segments of a directory path; the root "" is 0. | `packages/memory-store/ts/repo_map/scouting/directory-views.ts:25-27` |
 | [`estimatedTokens`](scouting/directory-views.ts.md#interface-estimatedTokens) | function | ×2 | ×2 | Pure: characters / 4, rounded up. An estimate: this code has no tokenizer and calls none. | `packages/memory-store/ts/repo_map/scouting/directory-views.ts:111-113` |
 | [`groupDirectories`](scouting/directory-views.ts.md#interface-groupDirectories) | function | ×2 | ×2 | Pure: consecutive runs of `directories` (sorted by path, code unit): a directory joins the open run unless the run is… | `packages/memory-store/ts/repo_map/scouting/directory-views.ts:116-132` |
-| [`mapWithConcurrency`](scouting/scout-rounds.ts.md#interface-mapWithConcurrency) | function | ×2 | ×2 | `transform` over `items` with at most `concurrency` calls open at once; results in item order. | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:251-267` |
+| [`mapWithConcurrency`](scouting/scout-rounds.ts.md#interface-mapWithConcurrency) | function | ×2 | ×2 | `transform` over `items` with at most `concurrency` calls open at once; results in item order. | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:257-273` |
 | [`measureTokens`](scouting/measure.ts.md#interface-measureTokens) | function | ×2 | ×2 | Runs Repomix over exactly `candidatePaths`; a candidate absent from the tree is `skipped`. | `packages/memory-store/ts/repo_map/scouting/measure.ts:65-85` |
 | [`onOneLine`](scouting/report-lines.ts.md#interface-onOneLine) | function | ×2 | ×8 |  | `packages/memory-store/ts/repo_map/scouting/report-lines.ts:11-13` |
 | [`readDirectoryViewTexts`](scouting/directory-views.ts.md#interface-readDirectoryViewTexts) | function | ×2 | ×5 | The view text of each of `directories` as the map is now: path -> text. | `packages/memory-store/ts/repo_map/scouting/directory-views.ts:95-108` |
@@ -115,7 +115,7 @@ export interface Group
 
 index 1-based in run order; parts: the labels of its parts in tree order; files in tree order; tokens: their sum.
 
-**`ScoutPass`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:40-49` · interface · ×4 files · ×4 uses
+**`ScoutPass`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:41-50` · interface · ×4 files · ×4 uses
 
 ```ts
 export interface ScoutPass
@@ -137,7 +137,7 @@ Scouts, wall time and cost of a pass that also collects the scouts an aborted ru
 export function pathListLines(title: string, paths: readonly string[]): string[]
 ```
 
-**`runScoutJobs`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:114-132` · function · ×4 files · ×4 uses
+**`runScoutJobs`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:118-136` · function · ×4 files · ×4 uses
 
 ```ts
 export async function runScoutJobs(pass: ScoutPass, jobs: readonly ScoutJob[]): Promise<JobOutcome[]>
@@ -151,7 +151,7 @@ One scout per job, checked; then one retry per job with missed paths whose scout
 export function scoutFailureLines(scoutRuns: readonly ScoutRun[]): string[]
 ```
 
-**`MAX_CONCURRENT_SCOUTS`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:25` · constant · ×3 files · ×2 uses
+**`MAX_CONCURRENT_SCOUTS`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:26` · constant · ×3 files · ×2 uses
 
 ```ts
 export const MAX_CONCURRENT_SCOUTS
@@ -165,13 +165,13 @@ export const REPORT_SHAPE_RULES: readonly string[]
 
 Lines of a scout's concern: the shape of a report `lastJsonBlock` reads; the form of the block follows them.
 
-**`ScoutRequest`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:32-37` · interface · ×3 files · ×3 uses
+**`ScoutRequest`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:33-38` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface ScoutRequest
 ```
 
-What one scout is asked for. writes: the `writes` param of scouts.start, left out of the params when undefined. length: of the report, default brief. role: the `role` param, default scout, left out likewise.
+What one scout is asked for. concern: its task. role: its type, default scout. writes and length (of the report, default brief): of a scout only.
 
 **`SizedFile`** · `packages/memory-store/ts/repo_map/scouting/types.ts:9-12` · interface · ×3 files · ×4 uses
 
@@ -243,7 +243,7 @@ Writes `text` as part files `<name>-001.txt`, ... into the existing `directory`;
 export class JobLog<F extends JobFields>
 ```
 
-**`ScoutJob`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:52-55` · interface · ×2 files · ×2 uses
+**`ScoutJob`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:53-56` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface ScoutJob
@@ -251,7 +251,7 @@ export interface ScoutJob
 
 The paths one scout is asked for (files or directories); deliveryDirectory: absolute, of the first run.
 
-**`awaitScout`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:135-137` · function · ×2 files · ×2 uses
+**`awaitScout`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:139-141` · function · ×2 files · ×2 uses
 
 ```ts
 export function awaitScout(factoryCommand: string, scoutId: string): Promise<ScoutRun>
@@ -283,7 +283,7 @@ export function groupDirectories(directories: readonly SizedDirectory[], targetT
 
 Pure: consecutive runs of `directories` (sorted by path, code unit): a directory joins the open run unless the run is non-empty and adding it would exceed targetTokens.
 
-**`mapWithConcurrency`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:251-267` · function · ×2 files · ×2 uses
+**`mapWithConcurrency`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:257-273` · function · ×2 files · ×2 uses
 
 ```ts
 export async function mapWithConcurrency<Item, Result>(

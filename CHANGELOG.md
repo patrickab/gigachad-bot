@@ -2,6 +2,59 @@
 
 # 2026-12-27
 
+## feat(factory): one spawn_subagent tool for every agent that takes one task and returns one report
+
+*Brainstorm plan subagents*
+
+- Supervisor and orchestrator agents now start helpers with one tool, `spawn_subagent`, which replaces `scout`: you name the type (`scout` or `explainer`) and the task.
+- A wrong or unknown parameter is refused by name instead of being ignored.
+- If the definition of the scout or explainer in `agents/` is broken, a Pi supervisor session still starts. It only lacks `spawn_subagent` and shows the error.
+- Reports and records of earlier scouts stay readable.
+
+<details><summary>What changed</summary>
+
+- `scouts.start` takes `type`, `task`, `tier` and `params`. The old form with `concern` and `role` is refused, so scripts that call it need the new one.
+- `questions`, `length`, `writes`, `wait` and `repo` now go inside `params`. An explainer no longer accepts `length` and `writes`, which never had an effect on it.
+- What is special to a type stands in `packages/agent-factory/src/agents/subagents.ts`; its description, general prompt and built-in tools come from `agents/`.
+- New scout records store their parameters in one column, `params`. The old columns are only read for older records.
+- Orchestrators started by an older release can still call `scout`; new ones are not offered it.
+- A change under `agents/` now also runs the `openapi` check, because the frontend's copy of the factory's answers contains those descriptions.
+
+</details>
+
+## refactor(agents): every agent is defined once, in one format and one folder
+
+*Brainstorm plan subagents*
+
+- Each of the factory's nine agents (scout, explainer, coder, documenter, reviewer, committer, planner, orchestrator, architect) now has one file in `agents/` at the repository's root. It holds the agent's name, a one-line description, its built-in tools and its general prompt
+- Edit that file to change how an agent works. The change reaches the factory's work with the next factory release
+- A mistake in one of these files stops only that agent, and the error names the file and what is wrong
+
+<details><summary>What changed</summary>
+
+- `packages/agent-factory/roles/` is gone. The factory's own rules for its agents are in `packages/agent-factory/protocol/`, those for coder and documenter in `src/agents/prompts.ts`
+- harness-bridge has two new functions: `loadAgentFile` reads one agent file, `agentRole` makes it a role that can be run
+- `agents/` is a workspace package and part of every factory release, so the factory no longer runs without that folder
+- An agent's own finding categories are now set as `findingCategories` in its row of `ROLES` (`src/agents/agent-roles.ts`), instead of `categories_findings_additional` in a role file
+
+</details>
+
+## refactor(threads): factory agents are hidden by harness-bridge instead of an id file
+
+*Brainstorm plan subagents*
+
+- Factory agents stay out of Alt+A and all your other session lists, as before. The engine now keeps them hidden from the moment they start, instead of a separate list of ids in a file.
+- Right after the update, new factory agents may wait until the old engine service has no turn running. Their log says why, and they then start by themselves.
+
+<details><summary>What changed</summary>
+
+- The factory creates every agent's session with `visibility: "hidden"` and no longer reads or writes `<agent dir>/factory/agent-threads`. A start rejected as `outdated` is tried again every 10 s until it succeeds or is cancelled.
+- The backend's session sweep never adopts a hidden session. Nothing writes to `thread_factory_sessions` any more; its existing rows stay and keep earlier imports out of the lists.
+- `src/lib/threads/factory_agents_migration.py` hides the sessions named in the old file, then removes the file once it has been untouched for 24 hours. The module's header says when it can be deleted and what goes with it.
+- When promoting by hand, deploy the backend first, then genai-host, and the factory release last.
+
+</details>
+
 ## feat(chat): give the plain chat the agents' plot, search and page tools
 
 *Interactive session*

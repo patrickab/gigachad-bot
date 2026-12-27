@@ -66,8 +66,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`AgentSession`](#interface-AgentSession) | type | ×15 | ×35 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:32` |
 | [`CHARS_PER_TOKEN`](#interface-CHARS_PER_TOKEN) | constant | ×5 | ×5 | Estimated characters per token: the factory's one token estimate, no tokenizer runs. | `packages/agent-factory/src/agents/agent-contexts.ts:13` |
-| [`ContextPartRecord`](#interface-ContextPartRecord) | type | ×4 | ×16 | One rendered part of an agent's first context, as the agent got it. | `packages/agent-factory/src/agents/agent-contexts.ts:16` |
-| [`contextPart`](#interface-contextPart) | function | ×3 | ×7 |  | `packages/agent-factory/src/agents/agent-contexts.ts:18-20` |
+| [`ContextPartRecord`](#interface-ContextPartRecord) | type | ×4 | ×17 | One rendered part of an agent's first context, as the agent got it. | `packages/agent-factory/src/agents/agent-contexts.ts:16` |
+| [`contextPart`](#interface-contextPart) | function | ×3 | ×8 |  | `packages/agent-factory/src/agents/agent-contexts.ts:18-20` |
 | [`recordContext`](#interface-recordContext) | function | ×2 | ×3 | Appends `entry` to the session's context record; append only, since launcher and plugin write from different processes. | `packages/agent-factory/src/agents/agent-contexts.ts:39-42` |
 | [`AgentContext`](#interface-AgentContext) | type | ×1 | ×3 | One launch of an agent session with its parts; `cacheShare` null until answered or without input tokens. | `packages/agent-factory/src/agents/agent-contexts.ts:29` |
 | [`readAgentContexts`](#interface-readAgentContexts) | function | ×1 | ×1 | The session's launches in file order; lines before any launch are skipped. | `packages/agent-factory/src/agents/agent-contexts.ts:45-62` |
@@ -95,7 +95,7 @@ Estimated characters per token: the factory's one token estimate, no tokenizer r
 
 <a id="interface-ContextPartRecord"></a>
 
-**`ContextPartRecord`** · `packages/agent-factory/src/agents/agent-contexts.ts:16` · type · ×4 files · ×16 uses
+**`ContextPartRecord`** · `packages/agent-factory/src/agents/agent-contexts.ts:16` · type · ×4 files · ×17 uses
 
 ```ts
 export type ContextPartRecord
@@ -105,7 +105,7 @@ One rendered part of an agent's first context, as the agent got it.
 
 <a id="interface-contextPart"></a>
 
-**`contextPart`** · `packages/agent-factory/src/agents/agent-contexts.ts:18-20` · function · ×3 files · ×7 uses
+**`contextPart`** · `packages/agent-factory/src/agents/agent-contexts.ts:18-20` · function · ×3 files · ×8 uses
 
 ```ts
 export function contextPart(name: string, source: string, stable: boolean, text: string): ContextPartRecord

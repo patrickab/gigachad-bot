@@ -98,8 +98,9 @@ Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and th
 | **point** | Something noted that no round acted on, `open` or `closed` |
 | **contract** | Facts a wave's tasks work by, in the plan's store; architect and orchestrators write them, the supervisor changes them, a change reaches each wave listing it |
 | **map** | The repository's directory overviews and per-file notes, read with `map_read`. Scouts and documenters write it; the pages a wave's own change made stale are updated by scouts the runner sends when the review begins, which nothing waits for. What they do not reach stays marked stale |
-| **scout** | A read-only agent answering a concern from the map and code |
-| **explainer** | A scout of role `explainer` (`scouts.start {role}`): on the `explainer` role's tier (`big` by default, no `tier` given), without `report_finding` and `map_write`; its concern is its whole brief. The factory sends one by itself for reported findings ([Explaining findings](#explaining-findings)) |
+| **scout** | A read-only agent answering a task from the map and code, started with `spawn_subagent` (action `scouts.start`) as type `scout` |
+| **explainer** | A scout started as type `explainer`: on the `explainer` role's tier (`big` by default, no `tier` given), without `report_finding` and `map_write`; its task is its whole brief. The factory sends one by itself for reported findings ([Explaining findings](#explaining-findings)) |
+| **subagent type** | What `spawn_subagent` starts, taking one task and returning one report: `scout` or `explainer`. Each is defined in `src/agents/subagents.ts`; a new type is a new definition |
 | **planner** | An optional agent, one per repository at a time, that reduces the links between the goals of open plans ([The planner](.docs/planning.md#the-planner)) |
 | **card** | The readable form of an event (`VIEWS.md`) |
 | **release** | The factory's code as one landed commit; `bun run promote` makes it current, `bun run rollback` the previous. Which one a chat, wave or task runs on: "Releases in use" |
@@ -178,7 +179,7 @@ The repository's contract with the factory, read from a target-branch commit, `s
 | `push` | push a landed target upstream, on the same landings as `after_land` (default `true`) |
 | `render_map` | landings commit the rendered map, a wave's and a workspace's only on the default branch (default `true`) |
 | `changelog` | landings add to `CHANGELOG.md` (default `false`) |
-| `categories_findings` | what agents may report as a finding, name to one sentence; replaces the defaults `security`, `data-loss`, `performance`, `friction`. A role file's `categories_findings_additional` adds to either; a name in both fails the agent's launch |
+| `categories_findings` | what agents may report as a finding, name to one sentence; replaces the defaults `security`, `data-loss`, `performance`, `friction`. A role's own categories, `findingCategories` of its row in `ROLES` (`src/agents/agent-roles.ts`), add to either; a name in both fails the agent's launch |
 | `review_preview`, `preview` | the app the final review checks live if a `user_visible` path changed (`start`, `stop`: argv; `user_visible`: globs; `ready_timeout_s`, default 300), run in a pi-slot borrowed at the reviewed commit; clients only |
 | `app_slots` | argv of the pool running the `preview.apps` that coder, reviewer and orchestrator claim with the `app` tool, run in the main checkout; agents see name and `description` (`src/pool/app-claims.ts`) |
 | `settings` | repo settings (`maxRounds`, `models`, `roles`, ...) under start overrides |
@@ -214,13 +215,14 @@ ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 
 - On PATH: `pi`, `git`, `bun`, `sh`, `awk`, `flock`, `sleep`; optional `systemd-run` (with `setsid` and `tail`: measured commands), `memory-store`, `agent-worktree`; Linux
 - A running engine service (harness-bridge's Pi engine), or the key `engine` in `<home>/agents.yaml`; an agent fails when the engine cannot be reached
+  - A service too old to start an agent is replaced once no session runs a turn: the agent's start waits for that, without a time limit, and its log says so
   - Without the key: the service that already runs at the default place (`<agent dir>/harness-bridge`, gigachad's) is used, never started or replaced
   - With it: `engine: {agentDir?, stateDir?, piCommand?}`, `connectPi`'s defaults for what is left out; the service of those places is started detached when none runs
 - The target branch needs a committed `factory.yaml` (`/factory init` drafts one)
 
 ## Agents are engine threads
 
-Every coder, documenter, reviewer, orchestrator, architect, planner, scout, explainer and committer is a thread of the Pi engine. Compared with your own Pi in a terminal, such a thread has:
+Every coder, documenter, reviewer, orchestrator, architect, planner, scout, explainer and committer is a thread of the Pi engine. It is created hidden, so lists of the owner's sessions leave it out. Compared with your own Pi in a terminal, such a thread has:
 
 - the factory's composed system prompt, not Pi's default one, and no place file, chat extensions, user skills or `AGENTS.md` of yours
 - the extensions and tools of `agents.yaml` and its role; of the `builtin:` extensions only codemode, so no `tool_search`
@@ -287,12 +289,18 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 
 `defaults.yaml`'s `agents` sets the extensions every agent's Pi loads and per role the extension tools, hidden tools and prompt fragments; `<home>/agents.yaml` replaces each key it sets whole.
 
-Role files `roles/<role>.role.md` hold a reading role's fixed prompt and built-in tools. A role's tools are changed in its row of `ROLES` (`src/agents/agent-roles.ts`), its answer format in the TypeScript schema beside the code that takes the answer. What a thread starts with: `src/agents/thread-agent.ts`.
+**What defines an agent**:
+- `agents/<role>.md` at the repository's root: its general prompt and built-in tools, usable without the factory, so it names nothing of the factory
+- `protocol/<role>.md`: what the factory adds to that prompt, read as its continuation; the coder's and documenter's is in `src/agents/prompts.ts`. `protocol/goal-links.md` and `protocol/read-only-shell.md` are shared by several roles
+- Its row of `ROLES` (`src/agents/agent-roles.ts`): the factory tools it sees
+- The TypeScript schema beside the code that takes the answer: its answer format
+- What a thread starts with: `src/agents/thread-agent.ts`
 
 The **tool server** (one per machine, on demand) serves a run's token only its granted tools, each call in a child `src/agent-call.ts`. Only `factory_message` runs in the server itself, the one holder of the message pools (`src/agents/message-host.ts`); every other process uses `src/agents/message-client.ts`. Orchestrator and coder threads resume across turns; others end revoked.
 
 **Coder threads**:
-- `roles/coder.role.md` holds the coder's and documenter's built-in tools (no prompt); `harnesses` in `agents.yaml` (tier → harness; the Pi engine serves `pi-bare` only)
+- `agents/coder.md` and `agents/documenter.md` at the repository's root hold their general rules and built-in tools; a rule both share stands in both files with the same words, because the format has no include
+- `harnesses` in `agents.yaml` (tier → harness; the Pi engine serves `pi-bare` only)
 - The task runner steers the thread through harness-bridge run hooks: a write outside the worktree is denied, between steps it syncs the target and tells the output limits' report or stop, at a run end it runs the round's pipeline
 - The coder asks and tells its partner with `factory_message`; the runner fetches the coder's messages itself and pauses the task on a question without a `default` ([A coder's messages](.docs/planning.md#a-coders-messages))
 - `<dir>/thread.json` maps a task's session to its engine threads; views and cost read them through harness-bridge (`src/agents/thread-transcript.ts`)
