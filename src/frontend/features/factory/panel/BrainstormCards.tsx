@@ -7,6 +7,9 @@
 //   reference the plan's document (`onOpenDocument`); nothing opens in place
 // - Every record row edits in place: texts with a reason (InlineText), rename (the core moves a plan's specifications), delete at once,
 //   without a confirm; the accent dot is only the model's `needsYou`
+// - An in-place editor never overwrites a text written while it was open: when its field changed since it was opened, it saves on the
+//   seq of the item as opened, which the factory refuses, again on every retry until it is reopened. A change of other fields only
+//   saves on the current seq (`saveText`)
 // - Every open question line, wherever drawn (a document, the Decide inbox), has its Answer field (contract brainstorm-owner-actions):
 //   Enter records the answer as one `add` of a decision from the question and its `ideaIds`; Shift+Enter a newline, Esc clears,
 //   blur keeps the draft. Not InlineText, which saves on blur and would record a decision when focus merely leaves.
@@ -15,8 +18,7 @@
 //   the architect switch (fixed once approved) and Approve / Withdraw approval; a parked plan shows neither
 // - `actions.run` is bound to the card by the caller, so every action of a card or its document reports a refusal to that card id;
 //   `RefusalNotice` draws it with a Dismiss
-// - A text field an old item lacks edits as empty (`TextEditor`, `LinesField`); one that is not loaded yet shows as loading and opens no
-//   editor, which would save an empty text over the stored one. An editor already open stays: after an edit its item's texts load again
+// - A text field an old item lacks edits as empty
 // - A plan that is not loaded shows its figures; opening its tree loads it (./UnloadedPlan)
 // - An idea's agents show as AgentLine rows below its lines, a document task line's in place of a link; a plan's agents are rows of its
 //   PlanTree. Rows open the agent's floating window by handle (contract agent-window); nothing here opens the factory task page.
@@ -83,7 +85,13 @@ const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ?
 // SAFETY: record items are plain JSON objects; callers pass a field name taken from EDITABLE_FIELDS of the item's own record.
 const fieldOf = (entry: RecordEntry, field: PropertyKey) => (entry.item as unknown as Record<PropertyKey, unknown>)[field]
 
-const titleOf = (entry: RecordEntry) => String(fieldOf(entry, EDITABLE_FIELDS[entry.record].title))
+/** A field as its editor shows it: a lines field one entry per line, a missing field empty. */
+function textOf(entry: RecordEntry, field: PropertyKey): string {
+  const value = fieldOf(entry, field) ?? ""
+  return Array.isArray(value) ? value.join("\n") : String(value)
+}
+
+const titleOf = (entry: RecordEntry) => textOf(entry, EDITABLE_FIELDS[entry.record].title)
 
 export const recordOf = (card: OverviewCard): RecordEntry =>
   card.kind === "idea" ? { record: "idea", item: card.idea } : { record: "plan", item: card.plan }
@@ -91,10 +99,22 @@ export const recordOf = (card: OverviewCard): RecordEntry =>
 const edit = (entry: RecordEntry, changes: AnyChanges, actions: OverviewActions, reason?: string) =>
   actions.run(() => actions.brainstorm.edit(entry.record, entry.item, changes, reason))
 
+/** What an editor saves: `entry` as shown now and `opened` as it was when the editor opened. */
+interface TextSave {
+  entry: RecordEntry
+  opened: RecordEntry
+  field: PropertyKey
+  isLines: boolean
+  actions: OverviewActions
+}
+
 /** Saves a typed text; a lines field gets one entry per non-blank line, trimmed. */
-function saveText(entry: RecordEntry, field: PropertyKey, isLines: boolean, typed: string, reason: string, actions: OverviewActions) {
+function saveText({ entry, opened, field, isLines, actions }: TextSave, typed: string, reason: string) {
   const lines = typed.split("\n").map((line) => line.trim()).filter((line) => line !== "")
-  return edit(entry, { [field]: isLines ? lines : typed } as AnyChanges, actions, reason)
+  const isFieldChangedSinceOpened = textOf(entry, field) !== textOf(opened, field)
+  // The factory refuses an edit based on an older seq than the item's
+  const basis = isFieldChangedSinceOpened ? opened : entry
+  return edit(basis, { [field]: isLines ? lines : typed } as AnyChanges, actions, reason)
 }
 
 export function Dot({ dot, className }: { dot: OverviewDot; className?: string }) {
@@ -113,11 +133,12 @@ export function RecordRow({ entry, actions, extraButtons, className, children }:
   className?: string
   children: ReactNode
 }) {
-  const [isRenaming, setIsRenaming] = useState(false)
-  if (isRenaming) {
+  const [renameOpened, setRenameOpened] = useState<RecordEntry | null>(null)
+  if (renameOpened !== null) {
+    const rename: TextSave = { entry, opened: renameOpened, field: EDITABLE_FIELDS[entry.record].title, isLines: false, actions }
     return (
       <InlineText startEditing withReason label="Rename" value={titleOf(entry)} className="block"
-        onSave={(typed, reason) => saveText(entry, EDITABLE_FIELDS[entry.record].title, false, typed, reason, actions)} onDone={() => setIsRenaming(false)} />
+        onSave={(typed, reason) => saveText(rename, typed, reason)} onDone={() => setRenameOpened(null)} />
     )
   }
   const purge = () => void actions.run(() => actions.brainstorm.purge(entry.record, entry.item.id))
@@ -126,7 +147,7 @@ export function RecordRow({ entry, actions, extraButtons, className, children }:
       {children}
       <div className={HOVER_ACTIONS_CLASS}>
         {extraButtons}
-        <TreeActionButton icon={Pencil} label="Rename" onClick={() => setIsRenaming(true)} />
+        <TreeActionButton icon={Pencil} label="Rename" onClick={() => setRenameOpened(entry)} />
         <TreeActionButton icon={Trash2} label="Delete" onClick={purge} danger />
       </div>
     </div>
@@ -136,13 +157,13 @@ export function RecordRow({ entry, actions, extraButtons, className, children }:
 const markdownValue = (value: string) => <LaTeXMarkdown content={value} compact />
 
 function TextEditor({ entry, text, isLabelled, actions }: { entry: RecordEntry; text: TextField; isLabelled: boolean; actions: OverviewActions }) {
-  const value = fieldOf(entry, text.field) ?? (text.isLines ? [] : "")
-  const shown = text.isLines ? (value as string[]).join("\n") : (value as string)
-  const save = (typed: string, reason: string) => saveText(entry, text.field, text.isLines, typed, reason, actions)
+  const [opened, setOpened] = useState(entry)
+  const save = (typed: string, reason: string) =>
+    saveText({ entry, opened, field: text.field, isLines: text.isLines, actions }, typed, reason)
   return (
     <div className="flex min-w-0 items-baseline gap-2">
       {isLabelled && <span className="w-20 shrink-0 text-ink-faint">{text.label}</span>}
-      <InlineText multiline withReason label={text.label} value={shown} onSave={save} renderValue={markdownValue} className="min-w-0 flex-1" />
+      <InlineText multiline withReason label={text.label} value={textOf(entry, text.field)} onOpen={() => setOpened(entry)} onSave={save} renderValue={markdownValue} className="min-w-0 flex-1" />
     </div>
   )
 }
@@ -158,12 +179,12 @@ export function RecordTexts({ entry, actions }: { entry: RecordEntry; actions: O
 
 /** A lines field (a specification's today, requirements, constraints) as a list; its Edit button edits it in place with a reason. */
 export function LinesField({ entry, field, label, actions }: { entry: RecordEntry; field: PropertyKey; label: string; actions: OverviewActions }) {
-  const [isEditing, setIsEditing] = useState(false)
+  const [opened, setOpened] = useState<RecordEntry | null>(null)
   const lines = (fieldOf(entry, field) as string[] | undefined) ?? []
-  if (isEditing) {
+  if (opened !== null) {
     return (
-      <InlineText startEditing multiline withReason label={label} value={lines.join("\n")} className="block"
-        onSave={(typed, reason) => saveText(entry, field, true, typed, reason, actions)} onDone={() => setIsEditing(false)} />
+      <InlineText startEditing multiline withReason label={label} value={textOf(entry, field)} className="block"
+        onSave={(typed, reason) => saveText({ entry, opened, field, isLines: true, actions }, typed, reason)} onDone={() => setOpened(null)} />
     )
   }
   return (
@@ -174,7 +195,7 @@ export function LinesField({ entry, field, label, actions }: { entry: RecordEntr
           {lines.map((line, index) => <li key={index} className="break-words"><LaTeXMarkdown content={line} compact /></li>)}
         </ul>}
       <div className={HOVER_ACTIONS_CLASS}>
-        <TreeActionButton icon={Pencil} label={`Edit ${label}`} onClick={() => setIsEditing(true)} />
+        <TreeActionButton icon={Pencil} label={`Edit ${label}`} onClick={() => setOpened(entry)} />
       </div>
     </div>
   )
