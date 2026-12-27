@@ -5,7 +5,7 @@
 #   get <entry>   one value alone, an empty line when it is unset
 # Exit 2 with the reason on stderr for a refused machine file or a wrong argument.
 #
-# - packages/machine-settings does the work; its README describes the file
+# - packages/machine-settings/README.md describes the machine file
 # - Needs only bun on PATH. The .env and bunfig.toml of the caller's directory are kept out: they could name another
 #   machine file or break the start
 set -euo pipefail

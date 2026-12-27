@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Bootstrap only the development database, never the application servers.
+# Starts the development PostgreSQL in Docker, never the application servers. Without a POSTGRES_PASSWORD_DEV it asks
+# first, then creates one and saves it in ~/.secrets.
+# Usage: scripts/setup-postgres.sh
 set -euo pipefail
 
 root_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
