@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { git, noted, until } from "../base/base-test-kit.ts";
 import { pokeWave, wavePokePath, appendWaveEvent, appendWaveEvents, createWave, noteToSupervisor, readWave } from "./wave-store.ts";
-import { recordRunFact } from "../base/run-facts.ts";
+import { readRunFacts, recordRunFact } from "../base/run-facts.ts";
 import { runWave } from "./wave-runner.ts";
 import { choice } from "./wave-process.ts";
 import * as waveReview from "./wave-review.ts";
@@ -37,7 +37,7 @@ import { openBrainstorm } from "../plan/brainstorm.ts";
 import { MESSAGE_KINDS } from "../plan/message-kinds.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import * as planStage from "../plan/plan-stage.ts";
-import { relayChanges, untoldItems, type UntoldItems } from "./orchestrator.ts";
+import { relayChanges, untoldItems, type UntoldItems, type WakeUp } from "./orchestrator.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 
@@ -92,37 +92,45 @@ describe("relayReason", () => {
   const sync = untold({ syncMessages: [{ at: minutesAgo(50), message: "s" }] });
   const contract = { at: minutesAgo(1), kind: "contract" as const, name: "api", paths: [], changes: [], done: [] };
 
+  const stuckTest = { task: "id-a", key: "a", test: "t", runs: 3, spentMs: 1, at: minutesAgo(1) };
+  const HANDED_OFF: WakeUp = { reason: "handoffs_before_task", because: "every task that c waits for has handed off" };
+
   // a and b are at work; c waits for both.
-  const cases: [name: string, untold: UntoldItems, states: Record<string, State>, told: string[], reason: string | null][] = [
+  const cases: [name: string, untold: UntoldItems, states: Record<string, State>, told: string[], wakeUp: WakeUp | null][] = [
     ["nothing untold", NOTHING, { a: "running", b: "running" }, [], null],
     ["a handoff while another coder c waits for works: held", untold({ handoffs: [handoff("a")] }), { a: "reviewing", b: "running" }, [], null],
     ["a sync alone: held however old", sync, { a: "running", b: "running" }, [], null],
-    ["the last handoff c waits for, its review still running", untold({ handoffs: [handoff("a"), handoff("b")] }), { a: "reviewing", b: "reviewing" }, [], "that c waits for"],
-    ["the same with a's handoff told before", untold({ handoffs: [handoff("b")] }), { a: "done", b: "reviewing" }, ["a"], "that c waits for"],
-    ["a held handoff at its limit", untold({ handoffs: [handoff("a", 10)] }), { a: "reviewing", b: "running" }, [], "long enough"],
-    ["the supervisor's message", untold({ messages: [{ at: minutesAgo(0), text: "m", question: null }] }), { a: "running", b: "running" }, [], "supervisor"],
-    ["a contract change", untold({ contractChanges: [contract] }), { a: "running", b: "running" }, [], "contract"],
+    ["the last handoff c waits for, its review still running", untold({ handoffs: [handoff("a"), handoff("b")] }), { a: "reviewing", b: "reviewing" }, [], HANDED_OFF],
+    ["the same with a's handoff told before", untold({ handoffs: [handoff("b")] }), { a: "done", b: "reviewing" }, ["a"], HANDED_OFF],
+    ["a held handoff at its limit", untold({ handoffs: [handoff("a", 10)] }), { a: "reviewing", b: "running" }, [], { reason: "handoff_overdue", because: "a handoff has waited for you long enough" }],
+    ["the supervisor's message", untold({ messages: [{ at: minutesAgo(0), text: "m", question: null }] }), { a: "running", b: "running" }, [], { reason: "supervisor_message", because: "the supervisor wrote to you" }],
+    ["a contract change", untold({ contractChanges: [contract] }), { a: "running", b: "running" }, [], { reason: "contract_changed", because: "a contract the wave lists changed" }],
+    ["a slow test repeated without a pass", untold({ stuckTests: [stuckTest] }), { a: "running", b: "running" }, [], { reason: "test_stuck", because: "a coder runs the same slow test again and again without a pass" }],
   ];
-  for (const [name, items, taskStates, told, reason] of cases) {
+  for (const [name, items, taskStates, told, wakeUp] of cases) {
     test(name, async () => {
       const fold = await folded([spec("a"), spec("b"), spec("c", ["a", "b"])], ["a", "b"]);
-      const answer = relayReason(fold, states(taskStates), [{ at: "t", kind: "told", count: 0, handoffs: told }], items, NOW);
-      if (reason === null) expect(answer).toBeNull();
-      else expect(answer).toContain(reason);
+      expect(relayReason(fold, states(taskStates), [{ at: "t", kind: "told", count: 0, handoffs: told }], items, NOW)).toEqual(wakeUp);
     });
   }
+
+  test("an answer to the orchestrator's own question: due at once", async () => {
+    const fold = await folded([spec("a"), spec("b")], ["a", "b"]);
+    const answered = { at: "t", kind: "answered" as const, question: null };
+    expect(relayReason(fold, states({ a: "running", b: "running" }), [answered], NOTHING, NOW)).toEqual({ reason: "question_answered", because: "your question was answered" });
+  });
 
   test("c started after b passed its review without a handoff, a's still queued: due at once", async () => {
     const fold = await folded([spec("a"), spec("b"), spec("c", ["a", "b"])], ["a", "b", "c"]);
     const items = untold({ handoffs: [handoff("a")] });
-    expect(relayReason(fold, states({ a: "reviewing", b: "merging", c: "running" }), [], items, NOW)).toContain("c started before");
+    expect(relayReason(fold, states({ a: "reviewing", b: "merging", c: "running" }), [], items, NOW)).toEqual({ reason: "task_started_uninformed", because: "c started before you read a handoff it waited for" });
     const unrelated = await folded([spec("a"), spec("b"), spec("c", ["b"])], ["a", "b", "c"]);
     expect(relayReason(unrelated, states({ a: "reviewing", b: "merging", c: "running" }), [], items, NOW)).toBeNull();
   });
 
   test("the last coder at work handed off and nothing is pending: due, else the wave never reviews", async () => {
     const fold = await folded([spec("a"), spec("b")], ["a", "b"]);
-    expect(relayReason(fold, states({ a: "done", b: "reviewing" }), [], untold({ handoffs: [handoff("a"), handoff("b")] }), NOW)).toBe("no coder is at work");
+    expect(relayReason(fold, states({ a: "done", b: "reviewing" }), [], untold({ handoffs: [handoff("a"), handoff("b")] }), NOW)).toEqual({ reason: "no_coder_at_work", because: "no coder is at work" });
   });
 });
 
@@ -132,6 +140,8 @@ const SUPERVISOR = () => postAddress({ role: "supervisor", pool: OWN_POOL() });
 const supervisorSays = (text: string) => messageClient.say({ pool: OWN_POOL(), from: SUPERVISOR(), to: ORCHESTRATOR(), text, author: "supervisor" });
 const askSupervisor = (text: string, fallback: string | null = null) => messageClient.postMessage({ kind: "question", pool: OWN_POOL(), from: ORCHESTRATOR(), to: SUPERVISOR(), text, default: fallback });
 const launchedTurns = async () => (await readWave(WAVE())).events.flatMap((event) => (event.kind === "orchestrator_launch" ? [event.turn] : []));
+/** The recorded reasons of the wave's orchestrator turns. */
+const wakeReasons = async () => (await readRunFacts({ wave: WAVE() })).orchestratorTurns.map(({ reason }) => reason);
 const turnPrompts = () => noted<{ prompt: string }>("reviewed").map(({ prompt }) => prompt);
 /** Two pokes, each taken by a look: the second look follows a whole one. */
 async function lookTwice(): Promise<void> {
@@ -159,7 +169,7 @@ describe("the pool messages of a building wave's orchestrator", () => {
   const relayDeps = { cancelled: () => false, signal: new AbortController().signal, log: () => {} };
   async function relay(deps = relayDeps): Promise<void> {
     const { fold } = await readWave(WAVE());
-    await relayChanges({ ...fold, plan: fold.plan as string }, [], "REASON", deps);
+    await relayChanges({ ...fold, plan: fold.plan as string }, [], { reason: "pool_message", because: "REASON" }, deps);
   }
   const waitingTexts = async () => (await messageClient.pendingMessages(ORCHESTRATOR())).map(({ message }) => message.text);
 
@@ -180,6 +190,8 @@ describe("the pool messages of a building wave's orchestrator", () => {
     expect(positions[0]).toBeGreaterThan(-1);
     expect(positions).toEqual(positions.toSorted((left, right) => left - right));
     expect(prompts[0]).toContain(question.id);
+    expect(prompts[0]).toContain("you are woken because a message came for you.");
+    expect(await wakeReasons()).toEqual(["pool_message"]);
   }, 40_000);
 
   test("messages of a turn cut short come again; those of a settled turn do not, also when their confirmation was lost", async () => {
@@ -422,6 +434,8 @@ describe("a coder's messages to its orchestrator", () => {
     await pokeWave(WAVE());
     await until(async () => (await getWave()).stage === "merged", 20_000);
     expect(turnPrompts()[0]).toContain("LAST-WORD");
+    expect(turnPrompts()[0]).toContain("you are woken because a coder's message waits for you and no coder is at work.");
+    expect((await wakeReasons())[0]).toBe("coder_message");
     const steps = (await timeline()).flatMap((event) => (event.kind === "stage" ? [event.stage] : event.kind === "told" ? ["told"] : []));
     expect(steps.slice(0, 4)).toEqual(["building", "told", "told", "reviewing"]);
   }, 40_000);

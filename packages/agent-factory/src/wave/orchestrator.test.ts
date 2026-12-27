@@ -18,10 +18,14 @@ import { messageText } from "../task/state.ts";
 import { isRecord } from "../base/util.ts";
 import { lockFile } from "../base/lock.ts";
 import { memoryStoreRoot } from "../base/store.ts";
+import { ACTIONS } from "../core.ts";
+import { ROLES } from "../agents/agent-roles.ts";
+import { readRunFacts } from "../base/run-facts.ts";
+import { isActingCall } from "./orchestrator-session.ts";
 import type { State, ThinkingLevel, Tier, WaveOverrides } from "../answers.ts";
 import type { NewWaveEvent, WaveEvent } from "./wave-record.ts";
 import { appendWaveEvent, appendWaveSync, createWave, readWave, wavePokePath } from "./wave-store.ts";
-import { fakePiPrompt, outsideReply, readFileToolCall, reply } from "../../../harness-bridge/test/support/fakePi.ts";
+import { failingTurn, fakePiPrompt, outsideReply, readFileToolCall, reply, toolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
 import { runWave } from "./wave-runner.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
@@ -70,13 +74,13 @@ async function orchestrateableWave(goal: string, events: NewWaveEvent[], plan?: 
 async function orchestrate(id: string, repo: string, situation: Partial<OrchestratingSituation> = {}) {
   const { fold } = await readWave(id);
   const planned = { ...fold, plan: fold.plan as string };
-  return runOrchestrator(planned, await surroundingsText(planned), deps, { before: null, tasks: [], running: [], ...situation });
+  return runOrchestrator(planned, await surroundingsText(planned), deps, { reason: "started", before: null, tasks: [], running: [], ...situation });
 }
 
 /** A relay turn on the wave `id` as it is now. */
-async function relay(id: string, reason = "REASON") {
+async function relay(id: string, because = "REASON") {
   const { fold } = await readWave(id);
-  return relayChanges({ ...fold, plan: fold.plan as string }, [], reason, deps);
+  return relayChanges({ ...fold, plan: fold.plan as string }, [], { reason: "pool_message", because }, deps);
 }
 
 const briefOf = (id: string) => readFileSync(join(orchestratorHome(id).dir, "brief.md"), "utf8");
@@ -133,7 +137,7 @@ const relayUntold = async () => {
   await appendWaveEvent(id, { kind: "message", text: "RELAY-MESSAGE" });
   await reportedTask(id, repo, "api-task", "Done.\n## Handoff\nHANDOFF-TEXT", "reviewing");
   const { fold } = await readWave(id);
-  const relayed = await relayChanges({ ...fold, plan: fold.plan as string }, [{ key: "api-task", title: "t", state: "reviewing" }], "REASON", deps);
+  const relayed = await relayChanges({ ...fold, plan: fold.plan as string }, [{ key: "api-task", title: "t", state: "reviewing" }], { reason: "supervisor_message", because: "REASON" }, deps);
   return { id, relayed };
 };
 
@@ -181,7 +185,7 @@ test("a handoff's limit runs from its first report, through every later round", 
   const states = new Map<string, State>([["a", "running"], ["b", "running"]]);
   const reasonAt = (minutes: number) => relayReason(fold, states, events, untold, reportedAt + minutes * 60_000);
   expect(reasonAt(9)).toBeNull();
-  expect(reasonAt(10)).toContain("long enough");
+  expect(reasonAt(10)).toMatchObject({ reason: "handoff_overdue", because: expect.stringContaining("long enough") });
 }, 30_000);
 
 test("a done task is told with its coder's whole final message, or as (no handoff) when it wrote nothing; a running one without a label and a cancelled one are not", async () => {
@@ -224,7 +228,7 @@ test("a sync with a message makes a relay due and reaches one turn's prompt exac
   expect(await isRelayDue()).toBe(true);
   const { fold } = await readWave(id);
   const planned = { ...fold, plan: fold.plan as string };
-  expect(await relayChanges(planned, [{ key: "api-task", title: "t", state: "pending" }], "REASON", deps)).toBe(true);
+  expect(await relayChanges(planned, [{ key: "api-task", title: "t", state: "pending" }], { reason: "handoff_overdue", because: "REASON" }, deps)).toBe(true);
   expect(lastPrompt()).toContain("SYNC-MESSAGE");
   expect(await isRelayDue()).toBe(false);
   await relay(id);
@@ -521,6 +525,7 @@ test("a turn that throws the same error twice in a row blocks the wave with that
     const { fold, events } = await readWave(id);
     expect([fold.stage, events.findLast((event) => event.kind === "stage")]).toMatchObject(["blocked", { reason: "infra", detail: expect.stringContaining("STORE-BROKEN") }]);
     expect(record).toHaveBeenCalledTimes(2);
+    expect((await turnFacts(id)).map(({ reason, outcome }) => [reason, outcome])).toEqual([["started", "failed"], ["orchestrated_again", "failed"]]);
   } finally {
     clearInterval(pokes);
     record.mockRestore();
@@ -574,8 +579,64 @@ test("an orchestrating turn as a thread ends with its closing handoff, its decis
     while (!existsSync(`${heldBy}.asked`)) await Bun.sleep(20);
     stop.abort();
     expect(await cutShort).toBeNull();
+    expect((await turnFacts(id)).at(-1)).toMatchObject({ reason: "changelog", outcome: "cut_short", usage: null, acted: false });
 
     writeFileSync(heldBy, "");
     expect(await writeChangelog(planned, deps)).toBe("- ASIDE-ENTRY");
     expect(await lastLaunchedTurn(id)).toBe("orchestrating");
+    expect((await turnFacts(id)).at(-1)).toMatchObject({ reason: "changelog", outcome: "settled", acted: true });
 }, 120_000);
+
+const turnFacts = async (id: string) => (await readRunFacts({ wave: id })).orchestratorTurns;
+
+test("each turn leaves a run fact of its own: whether it changed something, how it ended and its usage alone", async () => {
+  agents.isolated();
+  const { id } = await orchestrateableWave("GOAL", [], undefined, undefined, undefined, undefined, undefined, { models: { huge: FAKE_PI_MODEL_ID } });
+  const factoryCall = (action: string, isError = false) => toolCall({ name: "mcp__factory__factory", input: { action }, output: "", isError });
+  const relayPlaying = (...steps: string[]) => relay(id, fakePiPrompt(...steps, reply(JSON.stringify({ done: "x" }))));
+
+  await relayPlaying(factoryCall("waves.add"));
+  await relayPlaying(factoryCall("waves.get"));
+  await relayPlaying(factoryCall("tasks.message", true));
+  await relay(id, fakePiPrompt(failingTurn("provider down")));
+
+  const recorded = await turnFacts(id);
+  const { sessionId } = orchestratorHome(id);
+  const { plan } = (await readWave(id)).fold;
+  for (const fact of recorded) expect(fact).toMatchObject({ wave: id, plan, session: sessionId, reason: "pool_message" });
+  expect(recorded.map(({ outcome, acted }) => [outcome, acted])).toEqual([["settled", true], ["settled", false], ["settled", false], ["failed", false]]);
+  const [first, second] = recorded;
+  // Both turns wrote the same; their input differs, as it grows with the conversation.
+  expect(first!.usage!.output).toBeGreaterThan(0);
+  expect(first!.usage!.cost).toBeGreaterThan(0);
+  expect(second!.usage!.output).toBe(first!.usage!.output);
+  expect(Date.parse(second!.at)).toBeGreaterThanOrEqual(Date.parse(first!.endedAt));
+}, 120_000);
+
+test("a turn whose agent never started leaves no run fact", async () => {
+  const { id } = await orchestrateableWave("GOAL", []);
+  process.env.FAKE_PI_EXIT = "1";
+  expect(await relay(id)).toBe(false);
+  expect(await turnFacts(id)).toEqual([]);
+});
+
+test("an orchestrating turn on a changed goal and each ruling record what woke them", async () => {
+  const closing = { summary: "s", deviations: [], owner_changes: [], breaking: [], follow_ups: [], limits: [], owner_notes: [] };
+  const { id } = await orchestrateableWave("GOAL", [{ kind: "orchestrated", ...closing, goal: "GOAL-BEFORE" }]);
+  await runWave(id);
+  const { fold } = await readWave(id);
+  const planned = { ...fold, plan: fold.plan as string };
+  await ruleOn(planned, { id: "task-1", key: "a" }, "blocked", deps);
+  await ruleOn({ ...planned, reason: "rejected" }, null, "rejected", deps);
+  await ruleOn({ ...planned, reason: "gates" }, null, "failed", deps);
+  expect((await turnFacts(id)).map(({ reason }) => reason)).toEqual(["goal_changed", "task_blocked", "wave_rejected", "suites_failed"]);
+}, 30_000);
+
+test("the factory actions that count as acting are the changing ones among those the orchestrator may call", () => {
+  const { actions } = ROLES.orchestrator.tools;
+  const acting = actions.filter((action) => isActingCall({ name: "factory", arguments: { action } }));
+  expect(acting).toEqual(actions.filter((action) => ACTIONS[action].mutates));
+  const isMessageActing = (action: string) => isActingCall({ name: "factory_message", arguments: { action } });
+  expect(["send", "ask", "reply", "list", "read"].filter(isMessageActing)).toEqual(["send", "ask", "reply"]);
+  expect(isActingCall({ name: "contract_write", arguments: {} })).toBe(true);
+});

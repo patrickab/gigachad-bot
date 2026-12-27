@@ -45,6 +45,9 @@
  *   in a short turn without tools or closing only when that gives none
  * - Each turn records what it works on (`OrchestratorTurn`, given by its caller) in its `orchestrator_launch`; views and
  *   stats read a turn's subject from there, never from its prompt
+ * - Each launched turn, the changelog question outside the conversation included, leaves one `orchestrator_turn` run fact
+ *   as it ends (`recordWakeUp`): what woke it, its own usage and whether it changed or told something. A turn whose agent
+ *   never started leaves none
  * - Every turn kind runs at the wave's thinking level: a level changed within a session loses its prompt cache
  * - Every turn kind runs on the same tier (`orchestratorAgent`), so a session keeps its model while its goal stays: the
  *   `orchestrator` role tier when the goal names a file or directory of the map at the wave's base
@@ -59,7 +62,7 @@ import { confirmMessages, pendingMessages } from "../agents/message-client.ts";
 import { MESSAGE_TOOL_NAME, type PendingMessage } from "../agents/message-host.ts";
 import { messageData, postAddress } from "../agents/messages.ts";
 import { ORCHESTRATION_DONE_PARAMS, ORCHESTRATION_DONE_TOOL, recordOrchestration, type OrchestrationDoneParams } from "./orchestration-closing.ts";
-import { composedPrompt, runRoleChild, withRoleSlot, type RoleLaunch, type ComposedPrompt } from "../agents/role-child.ts";
+import { composedPrompt, runRoleChild, withRoleSlot, type RoleLaunch, type RoleRun, type ComposedPrompt } from "../agents/role-child.ts";
 import { git } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import { compose } from "../agents/context-launcher.ts";
@@ -69,21 +72,22 @@ import { planScouts, type PlanScout } from "../agents/scouts.ts";
 import { waveContractName } from "./contracts.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { stuckTestKey, stuckTests, type StuckTest } from "../pool/test-streaks.ts";
-import { readCommands } from "../base/run-facts.ts";
-import { type AgentLaunch, type Tier } from "../answers.ts";
+import { readCommands, recordRunFact, type OrchestratorTurnFact } from "../base/run-facts.ts";
+import { type AgentLaunch, type Tier, type Usage, type WakeReason } from "../answers.ts";
 import { entryText } from "memory-store/changelog";
 import { CHANGELOG_FORMAT } from "../task/commitmsg.ts";
 import { sessionSummary, type SessionSummary } from "../task/task-views.ts";
 import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { contractNames, contractNote, contractsByStability, readContract } from "./contracts.ts";
-import { errorText, FactoryError, ifMissing, short } from "../base/util.ts";
+import { isActingCall, ORCHESTRATOR_TURN_LOCK, orchestratorHome, turnsSince, usageOutsideSince } from "./orchestrator-session.ts";
+import { addUsage, errorText, FactoryError, ifMissing, short } from "../base/util.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
 import { untoldContractChanges, untoldHandoffs, untoldMessages, untoldStuckTests, untoldSyncMessages, DEFAULT_THINKING, type OrchestratorTurn, type OwnerNote, type WaveEvent, type WaveFold } from "./wave-record.ts";
 import { waveUpstreams, type WaveUpstream } from "./wave-links.ts";
 import { handedOverMessageIds } from "./older-messages.ts";
 import { toldMessageIds, untoldAnswerCount } from "./wave-questions.ts";
 import { isOnStackCommit } from "./wave-queue.ts";
-import { waveDir, appendWaveEvent, readWave, readWaveSyncs, waveSlotDependencies } from "./wave-store.ts";
+import { appendWaveEvent, readWave, readWaveSyncs, waveSlotDependencies } from "./wave-store.ts";
 import type { Json, JsonSchema, RunStep, StepDecision, TurnId } from "harness-bridge";
 import { dueOrchestratorNotice, ORCHESTRATOR_NOTICE_TYPE, stepEntry, type SessionEntry } from "../task/output-limits.ts";
 import { askThread, bareToolName } from "../agents/thread-transcript.ts";
@@ -91,14 +95,10 @@ import { sessionThread } from "../agents/agent-runs.ts";
 import { agentEngine } from "../base/engine.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 
+export { ORCHESTRATOR_TURN_LOCK, orchestratorHome } from "./orchestrator-session.ts";
+
 /** In the orchestrator's directory: what its last orchestrating turn was told. */
 const BRIEF_FILE = "brief.md";
-/** In the orchestrator's directory: held while a turn runs, so views know one does. */
-export const ORCHESTRATOR_TURN_LOCK = "turn.lock";
-/** The session directory (brief, turn lock) and the session id of the orchestrator of wave `waveId`, beside the wave's reviews; the id holds the wave, so `findSession` finds this wave's session. */
-export function orchestratorHome(waveId: string): { dir: string; sessionId: string } {
-  return { dir: join(waveDir(waveId), "orchestrator"), sessionId: `orchestrator-${waveId}` };
-}
 
 /** The orchestrator's closing of a wave, restated in full by every `orchestration_done`. */
 export type OrchestrationClosing = {
@@ -115,14 +115,18 @@ export type OrchestrationClosing = {
 export type OrchestratorRun = { closing: OrchestrationClosing | null; edited: string[] };
 
 /**
- * What the runner knows for an orchestrating turn: `before` the goal its last finished turn was given (null before one),
+ * What the runner knows for an orchestrating turn: `reason` what woke it, `before` the goal its last finished turn was given (null before one),
  * the wave's tasks with their states, and the started unfinished tasks of the open waves on its target (`running`).
  */
 export type OrchestratingSituation = {
+  reason: WakeReason;
   before: string | null;
   tasks: { key: string; title: string; state: string }[];
   running: { wave: string; key: string; state: string; files: string[] }[];
 };
+
+/** Why a relay turn runs: `reason` is recorded, `because` is what the orchestrator reads. */
+export type WakeUp = { reason: WakeReason; because: string };
 
 /** The contracts' section: every fact of the contracts the wave lists. */
 async function contractsSection(fold: WaveFold & { plan: string }): Promise<string[]> {
@@ -481,13 +485,56 @@ async function orchestratorAgent(fold: WaveFold): Promise<AgentLaunch> {
   return { tier, model: settings.models[tier], thinking: fold.thinking ?? DEFAULT_THINKING };
 }
 
+function turnOutcome(run: RoleRun | null, isCancelled: boolean): OrchestratorTurnFact["outcome"] {
+  if (run === null || run.end.kind === "cancelled" || isCancelled) return "cut_short";
+  return run.end.kind === "settled" ? "settled" : "failed";
+}
+
+/** The changelog entry a changelog turn handed off, "" for none. */
+const handedOffEntry = (handoff: Json | null): string => entryText((handoff as { entry: string } | null)?.entry ?? "");
+
+/** Records the run fact of one wake-up of the orchestrator of `fold`, which ends now. */
+function recordWakeUp(fold: WaveFold & { plan: string }, wakeUp: Pick<OrchestratorTurnFact, "at" | "reason" | "outcome" | "usage" | "acted">): Promise<void> {
+  return recordRunFact({ fact: "orchestrator_turn", endedAt: new Date().toISOString(), wave: fold.id, plan: fold.plan, session: orchestratorHome(fold.id).sessionId, ...wakeUp });
+}
+
+/** What `read` answers of a session for a run fact; a failure is logged and leaves it unknown, null. */
+async function knownOrNull<Value>(read: Promise<Value>, log: (text: string) => void): Promise<Value | null> {
+  try {
+    return await read;
+  } catch (error) {
+    log(`reading what a turn of the orchestrator did: ${errorText(error)}`);
+    return null;
+  }
+}
+
+/** Runs the turn `launch` of the wave's orchestrator, woken by `reason`, and records its run fact however it ends. */
+async function runRecorded(fold: WaveFold & { plan: string }, { kind, reason }: { kind: TurnKind; reason: WakeReason }, launch: RoleLaunch): Promise<RoleRun | null> {
+  const at = new Date().toISOString();
+  let isAgentSeen = false;
+  let outcome: OrchestratorTurnFact["outcome"] = "failed";
+  let entry = "";
+  try {
+    const run = await runRoleChild("orchestrator", { ...launch, onEvent: () => void (isAgentSeen = true) });
+    outcome = turnOutcome(run, launch.cancelled());
+    if (kind === "changelog" && outcome === "settled") entry = handedOffEntry(run?.handoff ?? null);
+    return run;
+  } finally {
+    const turns = (await knownOrNull(turnsSince({ dir: launch.dir, id: launch.sessionId }, at), launch.log)) ?? [];
+    const isKnown = turns.length > 0;
+    const hasCalledToAct = isKnown ? turns.some((turn) => turn.calls.some(isActingCall)) : null;
+    const usage = turns.reduce<Usage | null>((sum, turn) => addUsage(sum, turn.usage), null);
+    if (isKnown || isAgentSeen) await recordWakeUp(fold, { at, reason, outcome, usage, acted: kind === "changelog" ? entry !== "" : hasCalledToAct });
+  }
+}
+
 /**
  * One turn of the wave's orchestrator in its session, in a reading folder at the tip of the wave's central branch; `prompt` gets the session's
- * folder and the map of the goal at the wave's base; `subject`: what it works on, recorded in its
+ * folder and the map of the goal at the wave's base; `reason`: what woke it; `subject`: what it works on, recorded in its
  * `orchestrator_launch`; `handoff`: how it ends on a thread, absent: with the closing.
  * Null when cut short; `PoolsUnreachableError` before it starts when only the message pools cannot be reached.
  */
-async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind: TurnKind; subject: OrchestratorTurn; prompt: (folder: string, map: MapContext) => Promise<{ text: string; parts?: ComposedPrompt["parts"] }>; handoff?: ThreadHandoff }, deps: TurnDeps): Promise<TurnRun | null> {
+async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind: TurnKind; reason: WakeReason; subject: OrchestratorTurn; prompt: (folder: string, map: MapContext) => Promise<{ text: string; parts?: ComposedPrompt["parts"] }>; handoff?: ThreadHandoff }, deps: TurnDeps): Promise<TurnRun | null> {
   const handoff = turn.handoff ?? CLOSING_HANDOFF;
   const { dir, sessionId } = orchestratorHome(fold.id);
   await mkdir(dir, { recursive: true });
@@ -524,7 +571,7 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
       const values = { [AGENT_VALUE.orchestratorPlan]: fold.plan, [AGENT_VALUE.orchestratorWave]: fold.id, [AGENT_VALUE.orchestratorWorktree]: folder };
       const systemMap = { mapIndex: map.inputs.mapIndex };
       const launch = { slot, systemMap, dir, sessionId, agentRole: "orchestrator" as const, handle: `orchestrator:${fold.id}`, caller: { kind: "wave" as const, id: fold.id }, agent, rolePrompt: undefined, prompt, promptParts: turnPrompt.parts, values, log: deps.log, cancelled: deps.cancelled, outputSchema: handoff.schema, takeHandoff, afterStep: outputNoticeHook() };
-      const run = await runRoleChild("orchestrator", launch);
+      const run = await runRecorded(fold, turn, launch);
       // The index in the system prompt delivers no directory; only an orchestrating turn's brief holds the goal's views.
       const briefViews = turn.kind === "orchestrate" ? map.delivered : [];
       await recordMapUse(fold.plan, deliveredUses(briefViews, "orchestrator", sessionId));
@@ -581,7 +628,7 @@ export async function runOrchestrator(fold: WaveFold & { plan: string }, surroun
     await writeFile(briefFile, brief.text);
     return { text: `${opening}: its brief is in ${briefFile}, read it with the read tool.`, parts: brief.parts };
   };
-  const run = await orchestratorTurn(fold, { kind: "orchestrate", subject: "orchestrating", prompt }, deps);
+  const run = await orchestratorTurn(fold, { kind: "orchestrate", reason: situation.reason, subject: "orchestrating", prompt }, deps);
   return run === null ? null : { closing: run.closing, edited: run.edited };
 }
 
@@ -605,21 +652,23 @@ export async function ruleOn(fold: WaveFold & { plan: string }, task: { id: stri
     howToRule,
     closing,
   ].join("\n");
-  const run = await orchestratorTurn(fold, { kind: task === null ? "rule_on_rejection" : "rule_on_block", subject: "ruling", prompt: async () => ({ text: prompt }) }, deps);
+  const waveReason = isRejected ? "wave_rejected" : "suites_failed";
+  const wakeReason = task === null ? waveReason : "task_blocked";
+  const run = await orchestratorTurn(fold, { kind: task === null ? "rule_on_rejection" : "rule_on_block", reason: wakeReason, subject: "ruling", prompt: async () => ({ text: prompt }) }, deps);
   return run === null ? null : { closing: run.closing };
 }
 
 /**
  * The orchestrator's turn on the messages, contract changes, coders' handoffs, central branch syncs and repeated slow tests it was not told,
  * while its wave builds, or while an orchestrating turn waits for its own question or a conflict's task:
- * `reason` says what woke it (`relayTurn`); it passes each change on to the coders it affects and acts on each handoff and sync. A closing it ends with is recorded as a
+ * `wakeUp` says what woke it (`relayTurn`); it passes each change on to the coders it affects and acts on each handoff and sync. A closing it ends with is recorded as a
  * building wave's `orchestrated` event, so the report reads the closing after the plan changed; else the orchestrating turn is still to come. True: ran to its end (told recorded);
  * false: its pi failed; null: cut short.
  */
-export async function relayChanges(fold: WaveFold & { plan: string }, tasks: OrchestratingSituation["tasks"], reason: string, deps: TurnDeps): Promise<boolean | null> {
+export async function relayChanges(fold: WaveFold & { plan: string }, tasks: OrchestratingSituation["tasks"], wakeUp: WakeUp, deps: TurnDeps): Promise<boolean | null> {
   const isBuilding = fold.stage === "building";
   const prompt = [
-    `Wave ${fold.tag} ${isBuilding ? "builds" : "is not planned yet: that turn waits for the answer to your own open question or for the task that resolves a conflict"}; you are woken because ${reason}. Its tasks:`,
+    `Wave ${fold.tag} ${isBuilding ? "builds" : "is not planned yet: that turn waits for the answer to your own open question or for the task that resolves a conflict"}; you are woken because ${wakeUp.because}. Its tasks:`,
     "",
     ...tasks.map((task) => `- ${task.key} (${task.state}): ${task.title}`),
     "",
@@ -628,7 +677,7 @@ export async function relayChanges(fold: WaveFold & { plan: string }, tasks: Orc
     `Act on each handoff by your rule After each coder's handoff: continue, or change what is pending.`,
     `For each sync: its running coders get it from the factory; re-brief or re-plan the pending tasks it affects (tasks.update, a message, waves.add).`,
   ].join("\n");
-  const run = await orchestratorTurn(fold, { kind: "relay", subject: "relaying", prompt: async () => ({ text: prompt }), handoff: OPTIONAL_CLOSING_HANDOFF }, deps);
+  const run = await orchestratorTurn(fold, { kind: "relay", reason: wakeUp.reason, subject: "relaying", prompt: async () => ({ text: prompt }), handoff: OPTIONAL_CLOSING_HANDOFF }, deps);
   if (run === null) return null;
   if (run.closing !== null && isBuilding) await appendWaveEvent(fold.id, { kind: "orchestrated", ...run.closing, goal: fold.goal as string });
   return run.isSettled;
@@ -645,14 +694,23 @@ export async function writeChangelog(fold: WaveFold & { plan: string }, deps: Tu
   ].join("\n");
   const engine = await agentEngine(deps.log);
   const { dir, sessionId } = orchestratorHome(fold.id);
+  const session = { dir, id: sessionId };
   const cutShort = new Promise<null>((resolve) => {
     if (deps.signal.aborted) resolve(null);
     deps.signal.addEventListener("abort", () => resolve(null), { once: true });
   });
-  const asked = await Promise.race([askThread(engine, { dir, id: sessionId }, prompt, deps.log), cutShort]);
-  if (deps.signal.aborted || deps.cancelled()) return null;
-  if (asked !== null) return entryText(asked);
-  const run = await orchestratorTurn(fold, { kind: "changelog", subject: "changelog", prompt: async () => ({ text: prompt }), handoff: CHANGELOG_HANDOFF }, deps);
-  if (run === null) return null;
-  return entryText((run.handoff as { entry: string } | null)?.entry ?? "");
+  const hasThread = (await sessionThread(session)) !== null;
+  const at = new Date().toISOString();
+  const asked = await Promise.race([askThread(engine, session, prompt, deps.log), cutShort]);
+  const isCutShort = deps.signal.aborted || deps.cancelled();
+  const entry = isCutShort || asked === null ? null : entryText(asked);
+  if (hasThread) {
+    const outcome = entry === null ? "failed" : "settled";
+    const usage = isCutShort ? null : await knownOrNull(usageOutsideSince(session, at), deps.log);
+    await recordWakeUp(fold, { at, reason: "changelog", outcome: isCutShort ? "cut_short" : outcome, usage, acted: entry !== null && entry !== "" });
+  }
+  if (isCutShort) return null;
+  if (entry !== null) return entry;
+  const run = await orchestratorTurn(fold, { kind: "changelog", reason: "changelog", subject: "changelog", prompt: async () => ({ text: prompt }), handoff: CHANGELOG_HANDOFF }, deps);
+  return run === null ? null : handedOffEntry(run.handoff);
 }
