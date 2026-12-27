@@ -1,7 +1,7 @@
 /* Q&A turn cards (`Turn.tsx`), the one definition gigachad-bot's chat renders.
 
-   Reads the host's role tokens: --paper, --surface, --surface-elevated, --ink, --ink-muted, --ink-subtle,
-   --ink-faint, --divider-strong, --danger, --shadow-sm. A host with other token names maps them on `.gc-turn`.
+   Reads the host's role tokens: --paper, --surface, --surface-elevated, --card-inset, --ink, --ink-muted,
+   --ink-subtle, --ink-faint, --divider-strong, --danger, --shadow-sm. A host with other token names maps them on `.gc-turn`.
    A host may make the cards glass: --gc-turn-fill and --gc-turn-inset-fill replace the card's and its insets'
    fills, --gc-turn-backdrop is the card's `backdrop-filter`. */
 
@@ -106,7 +106,7 @@
   padding: 14px;
   border: 1px solid transparent;
   border-radius: var(--gc-turn-inset-radius);
-  background-color: var(--gc-turn-inset-fill, color-mix(in oklab, var(--surface-elevated) 45%, var(--surface)));
+  background-color: var(--gc-turn-inset-fill, var(--card-inset));
   color: var(--ink-subtle);
   font-size: 12px;
   line-height: 16px;
@@ -135,7 +135,7 @@
   border: 1px solid transparent;
   border-radius: var(--gc-turn-inset-radius);
   overflow: clip; /* not hidden: the outline inside sticks to the pane */
-  background-color: var(--gc-turn-inset-fill, color-mix(in oklab, var(--surface-elevated) 45%, var(--surface)));
+  background-color: var(--gc-turn-inset-fill, var(--card-inset));
   box-shadow: var(--shadow-sm);
 }
 /* A host marks the turn that arrives live (`data-turn-arriving`): its insets grow in from the question above */

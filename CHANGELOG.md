@@ -2,6 +2,13 @@
 
 # 2026-12-27
 
+## feat(ui): set the composer's color between question and answer
+
+*Interactive session*
+
+- The composer's color now sits halfway between your message and the assistant's answer, so it is slightly lighter in dark mode
+- The same color applies on the phone and in the light theme
+
 ## feat(ui): give the composer its own color level and drop its hint
 
 *Interactive session*

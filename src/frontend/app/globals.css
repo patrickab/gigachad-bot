@@ -92,10 +92,12 @@
    /* --- Cards: floating windows and Q&A turn cards share one fill, between --paper and --surface.
           Sidebars take --surface with a symmetric shadow, no outline --- */
    --card: color-mix(in oklab, var(--surface) 65%, var(--paper));
-   /* --- Composer: a level of its own halfway between --paper and --surface, darker than the answers it floats over,
+   /* A turn card's insets, among them the answer */
+   --card-inset: color-mix(in oklab, var(--surface-elevated) 45%, var(--surface));
+   /* --- Composer: halfway between a turn's question (--card) and its answer (--card-inset),
           set off by a hairline and a strong shadow.
           Opaque in glass mode too: the draft must stay readable over their text --- */
-   --composer: color-mix(in oklab, var(--surface) 50%, var(--paper));
+   --composer: color-mix(in oklab, var(--card), var(--card-inset));
    /* Symmetric (no offset), so a panel's shadow is even on every side; the top bar's pills cast downward */
    --shadow-panel:    0 0 3px color-mix(in oklab, var(--shadow-color) 35%, transparent),
                       0 0 22px color-mix(in oklab, var(--shadow-color) 40%, transparent);
