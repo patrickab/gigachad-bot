@@ -24,7 +24,7 @@ export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled
     disabled={disabled}
     onClick={onClick}
     onPointerDown={onPointerDown}
-    className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-subtle transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted disabled:pointer-events-none disabled:opacity-40", danger && "text-danger hover:text-danger", className)}
+    className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-subtle transition-colors hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-40", danger && "text-danger hover:text-danger", className)}
   >
     <Icon className="h-3.5 w-3.5" aria-hidden="true" />
   </button>

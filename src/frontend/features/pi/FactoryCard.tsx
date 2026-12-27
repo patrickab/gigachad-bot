@@ -54,7 +54,7 @@ function FindingItem({ finding, onOpenFile }: { finding: FactoryCardFinding; onO
         <button
           type="button"
           onClick={() => onOpenFile(file, line)}
-          className="shrink-0 rounded font-mono text-ink-muted underline-offset-2 hover:text-ink hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+          className="shrink-0 rounded font-mono text-ink-muted underline-offset-2 hover:text-ink hover:underline"
         >
           {place}
         </button>

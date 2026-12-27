@@ -25,8 +25,7 @@ interface InlineTextProps {
 }
 
 const TEXT_CLASS = "min-w-0 rounded px-1 text-xs"
-const EDITOR_CLASS = "w-full resize-none bg-surface-elevated text-ink outline-none ring-1 ring-ink-muted/40 transition-[box-shadow,opacity] focus:ring-ink-muted/70 aria-busy:opacity-60 motion-reduce:transition-none"
-const FOCUS_CLASS = "focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+const EDITOR_CLASS = "w-full resize-none bg-surface-elevated text-ink outline-none ring-1 ring-divider transition-[box-shadow,opacity] focus:ring-divider-strong aria-busy:opacity-60 motion-reduce:transition-none"
 
 /** Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels. */
 export function InlineText({ value, label, multiline, renderValue, startEditing, withReason, onSave, onDone, className }: InlineTextProps) {
@@ -100,7 +99,7 @@ export function InlineText({ value, label, multiline, renderValue, startEditing,
           event.preventDefault()
           open()
         }}
-        className={cn(TEXT_CLASS, FOCUS_CLASS, "cursor-text text-ink-muted", className)}>{renderValue(value)}</div>
+        className={cn(TEXT_CLASS, "cursor-text text-ink-muted", className)}>{renderValue(value)}</div>
     }
     return <span role="button" tabIndex={0} aria-label={label} onClick={open}
       onKeyDown={(event) => {
@@ -108,7 +107,7 @@ export function InlineText({ value, label, multiline, renderValue, startEditing,
         event.preventDefault()
         open()
       }}
-      className={cn(TEXT_CLASS, FOCUS_CLASS, "cursor-text", multiline && "whitespace-pre-wrap", isEmpty ? "text-ink-faint" : "text-ink-muted", className)}>
+      className={cn(TEXT_CLASS, "cursor-text", multiline && "whitespace-pre-wrap", isEmpty ? "text-ink-faint" : "text-ink-muted", className)}>
       {isEmpty ? label : value}
     </span>
   }

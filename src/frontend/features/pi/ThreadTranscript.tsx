@@ -319,7 +319,7 @@ function Fold({ icon: Icon, label, children }: { icon: LucideIcon; label: ReactN
   const [isOpen, setIsOpen] = useState(false)
   return (
     <div className="my-1 text-xs text-ink-muted">
-      <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen((value) => !value)} className="flex items-center gap-1.5 rounded px-1 py-0.5 hover:text-ink focus-visible:outline focus-visible:outline-1">
+      <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen((value) => !value)} className="flex items-center gap-1.5 rounded px-1 py-0.5 hover:text-ink">
         <Icon size={12} aria-hidden="true" />
         <ChevronRight size={12} aria-hidden="true" className={isOpen ? "rotate-90 transition-transform" : "transition-transform"} />
         {label}

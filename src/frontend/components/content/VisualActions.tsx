@@ -15,7 +15,7 @@ import { cn, errorMessage } from "@/lib/utils"
 
 const HTTP_CONFLICT = 409
 const COPIED_MS = 1200
-export const VISUAL_BUTTON = "rounded p-1.5 text-ink-subtle transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1"
+export const VISUAL_BUTTON = "rounded p-1.5 text-ink-subtle transition-colors hover:bg-hover hover:text-ink"
 
 export interface Visual {
   /** Proposed name, without extension. */
@@ -104,7 +104,7 @@ function SaveVisual({ visual }: { visual: Visual }) {
       {open && (
         <form onSubmit={(event) => void save(event)} className="absolute right-0 top-full z-20 mt-1 w-60 rounded-lg border border-divider bg-surface p-2 text-xs shadow-[var(--shadow-lg)]">
           <input autoFocus aria-label="Name" value={name} onChange={(event) => setName(event.target.value)} onFocus={(event) => event.target.select()}
-            className="w-full rounded-md bg-paper px-2 py-1.5 text-ink outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted" />
+            className="w-full rounded-md bg-paper px-2 py-1.5 text-ink outline-none" />
           <div className="mt-2 flex items-center gap-1">
             {projectSlug && [false, true].map((global) => (
               <button key={String(global)} type="button" aria-pressed={isGlobal === global} onClick={() => setIsGlobal(global)}

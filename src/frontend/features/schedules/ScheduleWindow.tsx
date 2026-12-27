@@ -105,7 +105,7 @@ function TaskList({ tasks, onOpen, onOpenThread, onChange }: TaskListProps) {
   )
 }
 
-const ROW_BUTTON_CLASS = "min-w-0 text-left focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+const ROW_BUTTON_CLASS = "min-w-0 text-left"
 
 function TaskRow({ task, onOpen, onOpenThread, onChange }: Omit<TaskListProps, "tasks"> & { task: ScheduledTask }) {
   const now = useNowMs()
@@ -163,7 +163,7 @@ function Runs({ task, onOpenThread }: { task: ScheduledTask; onOpenThread: (thre
       <ul className="mt-1">
         {runs.map((run) => <li key={run.id}>
           <button disabled={!run.threadId} onClick={() => run.threadId && onOpenThread(run.threadId)}
-            className="flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left text-xs text-ink-muted enabled:hover:bg-hover enabled:hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
+            className="flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left text-xs text-ink-muted enabled:hover:bg-hover enabled:hover:text-ink">
             <StatusDot tone={RUN_TONE[run.status]} />
             <span className="w-32 shrink-0">{dayAndTime(run.startedAt, now)}</span>
             <span className={cn("min-w-0 truncate", run.error ? "text-danger" : "text-ink-subtle")}>{run.error ?? run.status}</span>

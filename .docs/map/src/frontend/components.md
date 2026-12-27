@@ -99,8 +99,8 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`ErrorText`](components/ui/ErrorText.tsx.md#interface-ErrorText) | function | ×89 | ×276 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 | [`LaTeXMarkdown`](components/content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×41 | ×70 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:13-18` |
 | [`LoadingPlaceholder`](components/ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×30 | ×38 | Placeholder while a document loads; its data attribute tells the app shell's performance record that content is still… | `src/frontend/components/ui/DocumentLoadState.tsx:23-27` |
+| [`IconButton`](components/ui/IconButton.tsx.md#interface-IconButton) | function | ×27 | ×56 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:20-31` |
 | [`StatusDot`](components/ui/StatusDot.tsx.md#interface-StatusDot) | function | ×27 | ×35 | Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user,… | `src/frontend/components/ui/StatusDot.tsx:33-44` |
-| [`IconButton`](components/ui/IconButton.tsx.md#interface-IconButton) | function | ×26 | ×55 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:20-31` |
 | [`FloatingWindow`](components/ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×17 | ×36 | Modal overlay with a panel centered in the app window. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:175-177` |
 | [`LoadFailure`](components/ui/DocumentLoadState.tsx.md#interface-LoadFailure) | function | ×11 | ×13 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:8-20` |
 | [`StatusTone`](components/ui/StatusDot.tsx.md#interface-StatusTone) | type | ×11 | ×14 |  | `src/frontend/components/ui/StatusDot.tsx:6` |
@@ -114,7 +114,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`MenuPopover`](components/ui/MenuPopover.tsx.md#interface-MenuPopover) | function | ×8 | ×16 | A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape, which puts the… | `src/frontend/components/ui/MenuPopover.tsx:99-145` |
 | [`ViewSwitch`](components/ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×8 | ×13 | A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`. | `src/frontend/components/ui/ViewSwitch.tsx:10-35` |
 | [`ErrorBoundary`](components/ui/ErrorBoundary.tsx.md#interface-ErrorBoundary) | class | ×7 | ×16 | Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children. | `src/frontend/components/ui/ErrorBoundary.tsx:16-46` |
-| [`PillTabs`](components/ui/PillTabs.tsx.md#interface-PillTabs) | function | ×7 | ×7 | A row of rounded pill buttons choosing one of `options`. | `src/frontend/components/ui/PillTabs.tsx:50-118` |
+| [`PillTabs`](components/ui/PillTabs.tsx.md#interface-PillTabs) | function | ×7 | ×7 | A row of rounded pill buttons choosing one of `options`. | `src/frontend/components/ui/PillTabs.tsx:49-116` |
 | [`SidePanelScroll`](components/ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×7 | ×14 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:205-284` |
 | [`AskProps`](components/content/passages/Passages.tsx.md#interface-AskProps) | interface | ×6 | ×7 | What an ask surface draws at the passage, `AskCard` with its own way to an answer. | `src/frontend/components/content/passages/Passages.tsx:34` |
 | [`Collapse`](components/ui/Collapse.tsx.md#interface-Collapse) | function | ×6 | ×12 | Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed. Content… | `src/frontend/components/ui/Collapse.tsx:18-38` |
@@ -149,7 +149,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`useReportPreview`](components/ui/CommandPicker.tsx.md#interface-useReportPreview) | function | ×4 | ×4 | Tell the picker around a preview that loads by itself that the preview shows its content. | `src/frontend/components/ui/CommandPicker.tsx:106-109` |
 | [`useTopBarFit`](components/ui/top-bar/TopBarFit.tsx.md#interface-useTopBarFit) | function | ×4 | ×4 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:24-26` |
 | [`COMPOSER_ICON_BUTTON`](components/ui/ComposerMicButton.tsx.md#interface-COMPOSER_ICON_BUTTON) | constant | ×3 | ×3 | Round icon button of the composer's action row, e.g. its "+" and tools menus. | `src/frontend/components/ui/ComposerMicButton.tsx:10` |
-| [`InlineText`](components/ui/InlineText.tsx.md#interface-InlineText) | function | ×3 | ×6 | Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels. | `src/frontend/components/ui/InlineText.tsx:32-141` |
+| [`InlineText`](components/ui/InlineText.tsx.md#interface-InlineText) | function | ×3 | ×6 | Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels. | `src/frontend/components/ui/InlineText.tsx:31-140` |
 | [`MissingFile`](components/content/MissingFile.tsx.md#interface-MissingFile) | function | ×3 | ×3 | Says that the file `name` is missing, in place of its content. | `src/frontend/components/content/MissingFile.tsx:16-27` |
 | [`OpenView`](components/ui/snap-view/openViews.ts.md#interface-OpenView) | interface | ×3 | ×5 |  | `src/frontend/components/ui/snap-view/openViews.ts:20-32` |
 | [`Skeleton`](components/ui/Skeleton.tsx.md#interface-Skeleton) | function | ×3 | ×3 |  | `src/frontend/components/ui/Skeleton.tsx:7-16` |
@@ -358,6 +358,14 @@ export function LoadingPlaceholder({ size = "panel" }: { size?: LoadStateSize })
 
 Placeholder while a document loads; its data attribute tells the app shell's performance record that content is still missing.
 
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:20-31` · function · ×27 files · ×56 uses
+
+```tsx
+export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, className }: IconButtonProps)
+```
+
+Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state.
+
 **`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:33-44` · function · ×27 files · ×35 uses
 
 ```tsx
@@ -367,14 +375,6 @@ export function StatusDot({ tone, hollow = false, large = false, icon: Icon, cla
 ```
 
 Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user, yellow when the user has to decide, green when done, danger on failure, pulsing yellow while finished work is reviewed or merged, a blue and a yellow pulse in turns while both go on. `hollow` draws only its ring, `large` marks a supervisor. A size in `className` wins over both sizes.
-
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:20-31` · function · ×26 files · ×55 uses
-
-```tsx
-export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, className }: IconButtonProps)
-```
-
-Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state.
 
 **`FloatingWindow`** · `src/frontend/components/ui/FloatingWindow.tsx:175-177` · function · ×17 files · ×36 uses
 
@@ -507,7 +507,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
 Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children.
 
-**`PillTabs`** · `src/frontend/components/ui/PillTabs.tsx:50-118` · function · ×7 files · ×7 uses
+**`PillTabs`** · `src/frontend/components/ui/PillTabs.tsx:49-116` · function · ×7 files · ×7 uses
 
 ```tsx
 export function PillTabs<T extends string>({ options, value, onChange, tabs, className, pillClassName, disabled, quiet = false }: {
@@ -883,7 +883,7 @@ export const COMPOSER_ICON_BUTTON
 
 Round icon button of the composer's action row, e.g. its "+" and tools menus.
 
-**`InlineText`** · `src/frontend/components/ui/InlineText.tsx:32-141` · function · ×3 files · ×6 uses
+**`InlineText`** · `src/frontend/components/ui/InlineText.tsx:31-140` · function · ×3 files · ×6 uses
 
 ```tsx
 export function InlineText({ value, label, multiline, renderValue, startEditing, withReason, onSave, onDone, className }: InlineTextProps)

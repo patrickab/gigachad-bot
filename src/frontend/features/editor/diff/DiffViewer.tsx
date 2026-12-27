@@ -7,10 +7,9 @@ import { useState } from "react"
 import { StyledSelect } from "@/components/ui/StyledSelect"
 import { ErrorText } from "@/components/ui/ErrorText"
 import type { RootDiffFiles } from "@/lib/domain/files"
-import { cn } from "@/lib/utils"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
 import { NeovimEditor } from "@/features/editor/NeovimEditor"
-import { DiffSurface, FOCUS_RING } from "./DiffSurface"
+import { DiffSurface } from "./DiffSurface"
 import { useDiffNeovim } from "./useDiffNeovim"
 import { useReviewSession, type ReviewTarget } from "./useReviewSession"
 import { useRootDiff } from "./useRootDiff"
@@ -47,7 +46,7 @@ export function DiffViewer({ root, review }: { root: string; review?: ReviewTarg
         type="button"
         disabled={(review && !review.canSend) || sending}
         onClick={() => void send()}
-        className={cn("button-primary rounded-full px-3 py-1.5 text-xs font-medium focus-visible:outline-offset-2 disabled:opacity-40", FOCUS_RING)}
+        className="button-primary rounded-full px-3 py-1.5 text-xs font-medium focus-visible:outline-offset-2 disabled:opacity-40"
       >{sending ? "Exporting…" : review ? "Send review" : "Copy review"}</button>
     </div>
     {review && !review.canSend && <p className="mt-1.5 text-[11px] text-ink-faint">Sendable once the agent waits for you</p>}

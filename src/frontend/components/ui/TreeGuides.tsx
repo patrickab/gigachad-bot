@@ -20,7 +20,7 @@ const MARK_HALF_PX = 6
 const TEXT_GAP_PX = 4
 
 /** A row's frame: `relative` for its guides, a hover tint and a keyboard focus ring. */
-export const TREE_ROW = "relative w-full text-left hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+export const TREE_ROW = "relative w-full text-left hover:bg-hover"
 /** A row's label text; the caller adds its ink. */
 export const TREE_LABEL_TEXT = "truncate font-sans text-[10px]"
 /** The meta columns' text: small, monospace, tabular. */

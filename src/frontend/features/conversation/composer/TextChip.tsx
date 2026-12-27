@@ -33,7 +33,7 @@ export function TextChip({ chip, onChange, onRemove }: { chip: ComposerChip; onC
         aria-label={`Edit ${chip.label}`}
         onClick={() => setEditing((open) => !open)}
         {...hover.anchorProps}
-        className="min-w-0 truncate rounded text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+        className="min-w-0 truncate rounded text-ink"
       >
         {chip.label}
       </button>

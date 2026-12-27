@@ -11,7 +11,7 @@ import { ComposerMicButton } from "./ComposerMicButton"
 export { COMPOSER_ICON_BUTTON } from "./ComposerMicButton"
 
 /** Send and stop share one circle: raised surface when actionable, outlined when not. */
-const SEND_BUTTON = "ml-1.5 flex h-8 w-8 items-center justify-center rounded-full border transition-all focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ink-muted"
+const SEND_BUTTON = "ml-1.5 flex h-8 w-8 items-center justify-center rounded-full border transition-all focus-visible:outline-offset-2"
 const SEND_READY = "border-divider bg-hover-strong text-ink hover:border-divider-strong active:scale-[0.96]"
 const SEND_IDLE = "border-divider/50 text-ink-faint"
 

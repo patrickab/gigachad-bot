@@ -12,7 +12,7 @@ import { useResourceOnMount } from "@/hooks/useResource"
 import { claudeAccountsResource, refresh, refreshProviderUsage, removeClaudeAccount, switchClaudeAccount } from "@/lib/client"
 import { cn, describeError } from "@/lib/utils"
 
-const ROW_CLASS = "flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+const ROW_CLASS = "flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left"
 
 /** Read the accounts anew, and the usage of the one Pi uses past its cache. */
 async function refreshAccounts() {
@@ -50,7 +50,7 @@ export function ClaudeAccounts() {
         <button aria-label={`Use ${account}`} disabled={busy !== null} onClick={() => void change(account, switchClaudeAccount)} className={cn(ROW_CLASS, "hover:bg-hover hover:text-ink disabled:opacity-50", busy === account && "animate-pulse motion-reduce:animate-none")}>
           <span className="w-3 shrink-0" /><span className="truncate">{account}</span>
         </button>
-        <button aria-label={`Remove ${account}`} disabled={busy !== null} onClick={() => setRemoving(account)} className="shrink-0 rounded p-1 text-ink-faint opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted group-hover/account:opacity-100 pointer-coarse:opacity-100">
+        <button aria-label={`Remove ${account}`} disabled={busy !== null} onClick={() => setRemoving(account)} className="shrink-0 rounded p-1 text-ink-faint opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 group-hover/account:opacity-100 pointer-coarse:opacity-100">
           <X className="h-3 w-3" />
         </button>
       </div>)}

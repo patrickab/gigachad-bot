@@ -251,7 +251,7 @@ export function PrunedSummaryRow({ item }: { item: PrunedItem }) {
           holdInPlace(event.currentTarget)
           store.toggle(key)
         }}
-        className="flex items-center gap-1.5 rounded px-1 py-0.5 hover:text-ink focus-visible:outline focus-visible:outline-1"
+        className="flex items-center gap-1.5 rounded px-1 py-0.5 hover:text-ink"
       >
         <Scissors size={12} aria-hidden="true" />
         <ChevronRight size={12} aria-hidden="true" className={open ? "rotate-90 transition-transform" : "transition-transform"} />
@@ -264,7 +264,7 @@ export function PrunedSummaryRow({ item }: { item: PrunedItem }) {
             <button
               type="button"
               onClick={() => store.reveal(shown.firstCall!)}
-              className="mt-1 flex items-center gap-1 rounded px-1 py-0.5 hover:text-ink focus-visible:outline focus-visible:outline-1"
+              className="mt-1 flex items-center gap-1 rounded px-1 py-0.5 hover:text-ink"
             >
               <ArrowUp size={12} aria-hidden="true" />
               Show in {shown.answerCount} answer{shown.answerCount === 1 ? "" : "s"}

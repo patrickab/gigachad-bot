@@ -22,7 +22,7 @@ import { withoutFileLead } from "@/lib/workbenchLead"
 import type { DocumentChat as DocumentChatState } from "@/hooks/useDocumentChat"
 
 const CENTERED_NOTE = "flex flex-1 items-center justify-center text-xs text-ink-faint"
-const ICON_BUTTON = "rounded-md p-1 text-ink-subtle transition-colors hover:bg-surface-elevated hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+const ICON_BUTTON = "rounded-md p-1 text-ink-subtle transition-colors hover:bg-surface-elevated hover:text-ink"
 
 /** A thread's title in the menu, without the lead that named the file. */
 function titleOf(thread: ThreadSummary): string {
@@ -91,7 +91,7 @@ export function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: (
                 aria-current={thread.threadId === activeId ? "true" : undefined}
                 onClick={() => { close(); chat.select(thread.threadId) }}
                 className={cn(
-                  "min-w-0 flex-1 truncate rounded-xl px-2.5 py-1.5 text-left focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted",
+                  "min-w-0 flex-1 truncate rounded-xl px-2.5 py-1.5 text-left",
                   thread.threadId === activeId ? "text-ink" : "text-ink-subtle",
                 )}
               >

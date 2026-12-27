@@ -32,7 +32,7 @@ interface DisclosureProps {
 }
 
 const ROW = "flex h-7 w-full min-w-0 items-center gap-2 rounded text-left text-xs text-ink-muted"
-const ROW_BUTTON = "hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+const ROW_BUTTON = "hover:text-ink"
 
 /** The row with its `actions` beside it; their space is kept while hidden, so nothing shifts when they show. */
 function WithActions({ row, actions }: { row: ReactNode; actions?: ReactNode }) {

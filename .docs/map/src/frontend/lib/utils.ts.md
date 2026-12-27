@@ -116,7 +116,6 @@ Facts:
 - [`src/frontend/features/editor/canvas/useCanvasTextNotes.ts`](../features/editor/canvas/useCanvasTextNotes.ts.md)
 - [`src/frontend/features/editor/clipboardPaste.ts`](../features/editor/clipboardPaste.ts.md)
 - [`src/frontend/features/editor/diff/DiffSurface.tsx`](../features/editor/diff/DiffSurface.tsx.md)
-- [`src/frontend/features/editor/diff/DiffViewer.tsx`](../features/editor/diff/DiffViewer.tsx.md)
 - [`src/frontend/features/editor/diff/FileSection.tsx`](../features/editor/diff/FileSection.tsx.md)
 - [`src/frontend/features/editor/diff/ReviewAnnotations.tsx`](../features/editor/diff/ReviewAnnotations.tsx.md)
 - [`src/frontend/features/editor/diff/diffTree.tsx`](../features/editor/diff/diffTree.tsx.md)
@@ -295,7 +294,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×147 | ×417 |  | `src/frontend/lib/utils.ts:8-10` |
+| [`cn`](#interface-cn) | function | ×146 | ×413 |  | `src/frontend/lib/utils.ts:8-10` |
 | [`errorMessage`](#interface-errorMessage) | function | ×64 | ×92 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:34-36` |
 | [`describeError`](#interface-describeError) | function | ×53 | ×67 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:29-31` |
 | [`isRecord`](#interface-isRecord) | function | ×18 | ×57 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:80-82` |
@@ -312,7 +311,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×147 files · ×417 uses
+**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×146 files · ×413 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])

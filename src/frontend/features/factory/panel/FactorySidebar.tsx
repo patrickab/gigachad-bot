@@ -89,7 +89,7 @@ const DOCUMENT_STORAGE_PREFIX = "brainstorm-document:"
 /** localStorage key of the owner's open and closed Plans groups. */
 const PLAN_GROUPS_STORAGE_KEY = DEVICE_SETTINGS.factoryPlanGroups.key
 const BUTTON_CLASS = "flex items-center gap-1 rounded-md px-2 py-0.5 text-xs text-ink-muted hover:bg-surface-elevated hover:text-ink"
-const SECTION_CLASS = "flex w-full min-w-0 items-center gap-1 rounded px-1 py-0.5 text-left text-xs text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+const SECTION_CLASS = "flex w-full min-w-0 items-center gap-1 rounded px-1 py-0.5 text-left text-xs text-ink-muted hover:text-ink"
 
 /** What the factory panel shows of the session's factory. */
 export type FactoryPanelContent = Pick<SessionFactory, "brainstorm" | "waves">

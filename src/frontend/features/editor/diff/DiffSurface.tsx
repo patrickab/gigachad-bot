@@ -32,7 +32,6 @@ import { jumpToNote, useDiffScroll } from "./useDiffScroll"
 import { NO_NOTES, type Draft, type ReviewActions } from "./useReviewSession"
 import type { FilePatch } from "./useRootDiff"
 
-export const FOCUS_RING = "focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 
 export type DiffSurfaceFile = RootDiffFiles["files"][number] & { isTooLarge?: boolean }
 
@@ -187,12 +186,12 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
     <div className="flex min-w-0 flex-1 flex-col">
       <div className="flex h-7 shrink-0 items-center gap-3 px-3 text-[10px] text-ink-faint">
         {claim && !(claim.isOpen && claim.isCovering) && <button type="button" onClick={() => claim.show({ isOpen: true, isCovering: true })}
-          className={cn("flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-ink-muted transition-colors hover:bg-hover hover:text-ink", FOCUS_RING)}>
+          className="flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-ink-muted transition-colors hover:bg-hover hover:text-ink">
           <ListTree aria-hidden className="h-3 w-3" />Changed files
         </button>}
         <span className="min-w-0 flex-1 truncate">{editedPath ?? ""}</span>
-        {start && <ViewSwitch label="Compare with" value={start.value} onChange={start.onChange} options={DIFF_STARTS} className="flex shrink-0 gap-0.5" buttonClass={cn("rounded px-1.5 py-0.5", FOCUS_RING)} activeClass="text-ink" inactiveClass="hover:text-ink" />}
-        {isEditing ? <span>HEAD · working file · :w saves · :qa returns</span> : <ViewSwitch label="Diff layout" value={layout} onChange={chooseLayout} options={LAYOUTS.map((option) => [option, option] as const)} className="flex shrink-0 gap-0.5" buttonClass={cn("rounded px-1.5 py-0.5 capitalize", FOCUS_RING)} activeClass="text-ink" inactiveClass="hover:text-ink" />}
+        {start && <ViewSwitch label="Compare with" value={start.value} onChange={start.onChange} options={DIFF_STARTS} className="flex shrink-0 gap-0.5" buttonClass="rounded px-1.5 py-0.5" activeClass="text-ink" inactiveClass="hover:text-ink" />}
+        {isEditing ? <span>HEAD · working file · :w saves · :qa returns</span> : <ViewSwitch label="Diff layout" value={layout} onChange={chooseLayout} options={LAYOUTS.map((option) => [option, option] as const)} className="flex shrink-0 gap-0.5" buttonClass="rounded px-1.5 py-0.5 capitalize" activeClass="text-ink" inactiveClass="hover:text-ink" />}
       </div>
       <ErrorText className="px-3 py-1">{editing?.error}</ErrorText>
       {isEditing && <div className="min-h-0 flex-1 overflow-hidden">{editing?.editor}</div>}
@@ -208,7 +207,7 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
           event.preventDefault()
           jumpToNote(event.currentTarget, arrow)
         }}
-        className={cn("@container min-h-0 flex-1 overflow-y-auto px-3 pb-3 focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-ink-muted/40", isEditing && "hidden")}
+        className={cn("@container min-h-0 flex-1 overflow-y-auto px-3 pb-3 focus-visible:-outline-offset-1", isEditing && "hidden")}
       >
         {placeholder !== null ? <Placeholder>{placeholder}</Placeholder>
           : <div data-chat-column className="mx-auto flex w-full flex-col gap-4" style={{ maxWidth: columnWidth }}>

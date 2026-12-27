@@ -33,7 +33,7 @@ import {
 import type { CardReference, QuestionLine, SpecificationLine, WaveLine } from "./brainstormOverview"
 import { UnloadedPlan } from "./UnloadedPlan"
 
-const OUTLINE_LINK_CLASS = "rounded text-left text-ink-muted hover:text-ink hover:underline underline-offset-2 focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+const OUTLINE_LINK_CLASS = "rounded text-left text-ink-muted hover:text-ink hover:underline underline-offset-2"
 
 /** The chat beside the document: who gets its comments, and how a question about it is answered. */
 export interface PlanDiscussion {

@@ -50,13 +50,13 @@ const SHORT_COMMIT_LENGTH = 7
 /** A merged workspace's kept branch: commits or files, the backend does not say which. */
 const LEFTOVER_LABEL = "holds work that is not merged"
 
-const FIX_TASK_LINK_CLASS = "rounded text-left break-words text-ink underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+const FIX_TASK_LINK_CLASS = "rounded text-left break-words text-ink underline-offset-2 hover:underline"
 
 /** The key of each action, heard only while the popover is open: a stray key must not start a merge. */
 const ACTION_KEYS: Record<WorkspaceAction, string> = { review: "r", merge: "m" }
 const DIFF_KEY = "d"
 
-const ACTION_BUTTON_CLASS = "h-7 whitespace-nowrap rounded-full px-2 text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-divider-strong disabled:pointer-events-none disabled:opacity-40"
+const ACTION_BUTTON_CLASS = "h-7 whitespace-nowrap rounded-full px-2 text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-40"
 
 /** A refused action, shown while the workspace is still in the state it was refused in. */
 interface Refusal {

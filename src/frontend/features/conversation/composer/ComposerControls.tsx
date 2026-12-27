@@ -27,7 +27,7 @@ export function AttachMenu({ items, disabled }: { items: (AttachMenuItem & { ico
             <button
               key={label}
               onClick={() => { close(); onClick() }}
-              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs text-ink transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-ink-muted"
+              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs text-ink transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:-outline-offset-1"
             >
               <Icon className={`h-3.5 w-3.5 shrink-0 ${iconClassName}`} />{label}
             </button>

@@ -53,7 +53,7 @@ export function UnloadedPlan({ planId, loadPlan, className }: { planId: string; 
     <div className={cn("flex min-w-0 items-baseline gap-1", className)}>
       <ErrorText className="min-w-0 break-words text-[11px]">The plan could not be loaded: {failure}</ErrorText>
       <button type="button" onClick={() => retry(planId)}
-        className="shrink-0 rounded px-1 text-[11px] text-ink-muted hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
+        className="shrink-0 rounded px-1 text-[11px] text-ink-muted hover:bg-hover hover:text-ink">
         Retry
       </button>
     </div>

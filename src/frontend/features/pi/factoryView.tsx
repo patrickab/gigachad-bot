@@ -181,7 +181,7 @@ function OrchestratorAnswer({ wave, open, onClose }: { wave: string; open: boole
                 void send(draft.trim())
               }
             }}
-            className="w-full rounded-md bg-transparent px-1 py-1 text-ink outline-none focus-visible:outline-1 focus-visible:outline-ink-muted disabled:opacity-40"
+            className="w-full rounded-md bg-transparent px-1 py-1 text-ink outline-none disabled:opacity-40"
           />
           <ErrorText>{error}</ErrorText>
         </div>

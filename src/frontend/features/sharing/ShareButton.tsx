@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils"
 /** A live link. Its URL is known only right after creating it: the backend keeps just a hash of the secret. */
 type Link = { access: ShareAccess; url?: string }
 
-const ACTION_CLASS = "rounded-md px-2 py-1 text-ink-subtle transition-colors hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+const ACTION_CLASS = "rounded-md px-2 py-1 text-ink-subtle transition-colors hover:bg-hover hover:text-ink"
 
 /** Opens the share panel of one resource: create, copy, replace or revoke its link. `className` matches the trigger to its neighbors. */
 export function ShareButton({ target, className }: { target: ShareTarget; className?: string }) {

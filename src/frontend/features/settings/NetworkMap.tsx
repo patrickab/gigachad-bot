@@ -84,7 +84,7 @@ const MachineCard = memo(function MachineCard({ data: { machine, isSelected, isD
       <Handle type="target" position={Position.Left} isConnectable={false} className="invisible" />
       <Handle type="source" position={Position.Right} isConnectable={false} className="invisible" />
       <button type="button" aria-pressed={isSelected} aria-label={`${machine.name}${machine.isCurrent ? " (current)" : ""} ${machine.address ?? ""}`.trim()} onClick={() => onSelect(machine.id)}
-        className="pointer-events-auto flex h-full w-full flex-col items-start rounded-lg p-3 text-left transition-colors hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink-muted">
+        className="pointer-events-auto flex h-full w-full flex-col items-start rounded-lg p-3 text-left transition-colors hover:bg-hover focus-visible:outline-2">
         <span className="flex w-full items-center gap-2 text-xs">
           <Icon aria-hidden className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
           <span className="min-w-0 truncate font-medium text-ink">{machine.name}</span>

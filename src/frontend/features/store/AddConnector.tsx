@@ -10,7 +10,7 @@ import { describeError } from "@/lib/utils"
 import { addConnector } from "./libraryItems"
 import { StoreButton } from "./StoreDetail"
 
-const INPUT_CLASS = "w-full rounded-lg border border-divider bg-surface/60 px-2.5 py-2 text-xs text-ink outline-none transition-colors placeholder:text-ink-subtle focus:border-ink-muted"
+const INPUT_CLASS = "w-full rounded-lg border border-divider bg-surface/60 px-2.5 py-2 text-xs text-ink outline-none transition-colors placeholder:text-ink-subtle focus:border-divider-strong"
 
 export function AddConnector({ onChanged }: { onChanged: () => void }) {
   const popover = usePillPopover()
@@ -45,7 +45,7 @@ export function AddConnector({ onChanged }: { onChanged: () => void }) {
       label="Add a connector by its address"
       triggerLabel="Add by address"
       triggerContent={<><Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span className="whitespace-nowrap">Add by address</span></>}
-      triggerClassName="h-8.5 rounded-lg focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+      triggerClassName="h-8.5 rounded-lg"
       placement="below"
       align="end"
       panelClassName="w-80"

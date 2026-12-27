@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils"
 import { IconButton } from "./IconButton"
 
 const PILL_CLASS = "rounded-full px-3 py-1 text-[11px] font-medium transition-colors"
-const PILL_FOCUS_CLASS = "focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
 
 interface TabSemantics {
   /** Accessible name of the tablist. */
@@ -98,7 +97,6 @@ export function PillTabs<T extends string>({ options, value, onChange, tabs, cla
               onPointerDown={option.onPointerDown}
               className={cn(
                 PILL_CLASS,
-                PILL_FOCUS_CLASS,
                 pillClassName,
                 option.onPointerDown && "touch-none",
                 quiet

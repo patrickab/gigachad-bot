@@ -6,7 +6,7 @@
 import { useEffect, useRef } from "react"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 
-const ANSWER_CLASS = "rounded px-1 text-ink-muted hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted disabled:opacity-50"
+const ANSWER_CLASS = "rounded px-1 text-ink-muted hover:bg-hover hover:text-ink disabled:opacity-50"
 
 /** One-line yes/no question: Enter on the question answers yes, Escape no, both answers are also buttons. */
 export function InlineConfirm({ question, busy, onYes, onNo }: {

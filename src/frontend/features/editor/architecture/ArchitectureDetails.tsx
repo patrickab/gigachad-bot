@@ -75,7 +75,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function ElementLink({ icon: Icon, title, label, onClick }: { icon?: LucideIcon; title: string; label?: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick}
-      className="-mx-2 flex min-h-7 w-[calc(100%+1rem)] items-start gap-2 rounded-md px-2 py-1 text-left transition-colors hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-ink-muted pointer-coarse:min-h-11 pointer-coarse:py-3">
+      className="-mx-2 flex min-h-7 w-[calc(100%+1rem)] items-start gap-2 rounded-md px-2 py-1 text-left transition-colors hover:bg-hover focus-visible:-outline-offset-1 pointer-coarse:min-h-11 pointer-coarse:py-3">
       {Icon && <Icon aria-hidden className="mt-[3px] h-3.5 w-3.5 shrink-0 text-ink-subtle" />}
       <span className="min-w-0 flex-1 break-words text-ink">
         {title}

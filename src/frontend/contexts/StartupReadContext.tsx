@@ -39,7 +39,7 @@ export function StartupReadProvider({ children }: { children: ReactNode }) {
         {!retrying && <p className="text-ink-subtle">{[...new Set(entries.map((entry) => entry.error))].join(" ")}</p>}
       </div>
       <button type="button" disabled={retrying} onClick={() => entries.forEach((entry) => { if (!entry.loading) entry.retry() })}
-        className="shrink-0 rounded px-2 py-1 text-ink-muted hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted disabled:opacity-50">
+        className="shrink-0 rounded px-2 py-1 text-ink-muted hover:bg-hover hover:text-ink disabled:opacity-50">
         {retrying ? "Retrying…" : "Retry"}
       </button>
     </section>}

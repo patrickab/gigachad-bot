@@ -417,7 +417,7 @@ function WaveAgentsTable({ table }: { table: WaveTable }) {
                 onKeyDown: (event: KeyboardEvent<HTMLTableRowElement>) => {
                   if (event.key === "Enter") openAgentWindow(row.id)
                 },
-                className: "cursor-pointer hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-faint",
+                className: "cursor-pointer hover:bg-hover",
               })}
             >
               {columns.map((column) => <td key={column.key} className={CELL}>{waveCellText(row, column)}</td>)}

@@ -84,7 +84,7 @@ const LABEL_CLASS: Record<StateTone, string> = {
 }
 const AT_WORK_TONES: ReadonlySet<StateTone> = new Set<StateTone>(["running", "review", "merging"])
 const ISSUE_LABELS = { owner: "Needs you", blocked: "Blocked" } as const
-const BUTTON_CLASS = "pointer-events-auto h-full touch-none rounded-[inherit] transition-colors hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink-muted"
+const BUTTON_CLASS = "pointer-events-auto h-full touch-none rounded-[inherit] transition-colors hover:bg-hover focus-visible:outline-2"
 
 /** Not by its other props: those tell where it lies, which is React Flow's affair. */
 const hasSameData = (previous: NodeProps<PlanGraphCardNode>, next: NodeProps<PlanGraphCardNode>) => previous.data === next.data

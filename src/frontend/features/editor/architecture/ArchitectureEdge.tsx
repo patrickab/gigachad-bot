@@ -167,7 +167,7 @@ export function ArchitectureEdge({ id, source, target, data, selected }: EdgePro
           if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur() }
           else if (event.key === "Escape") { event.preventDefault(); setEditingLabel(false) }
         }}
-        className="block nodrag nopan nowheel h-7 w-36 rounded-md bg-surface-elevated px-2 text-center text-ink outline-none ring-1 ring-inset ring-ink-muted/40 placeholder:text-ink-faint focus:ring-ink-muted/70 pointer-coarse:h-11"
+        className="block nodrag nopan nowheel h-7 w-36 rounded-md bg-surface-elevated px-2 text-center text-ink outline-none ring-1 ring-inset ring-divider placeholder:text-ink-faint focus:ring-divider-strong pointer-coarse:h-11"
       />
     )
     // Zoomed out it is drawn larger, where a second line would reach the card above

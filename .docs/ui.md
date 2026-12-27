@@ -12,6 +12,10 @@ Clean, calm UI that lets the user focus on the content (chat, document, canvas).
 - **Stable**: adding a control must not shift or resize existing ones.
 - **Shared primitives**: reuse the components in `src/frontend/components/ui/` before writing custom markup. Extend a primitive if it falls short, rather than forking a one-off.
 - **Main actions**: the button of a main action wears `button-primary` (`app/globals.css`). No button is filled with `bg-ink`: on a dark theme that is a white button on a dark background.
+- **Focus**: quiet, never an `ink` or `ink-muted` outline or border, which reads as a white border on a dark theme.
+  - The keyboard ring is defined once (`:focus-visible` in `app/globals.css`): a control never gives it a color and adds no outline class, only an offset or a 2px width where it needs one.
+  - A text field shows focus by its caret, at most with a `divider-strong` border, so a resting border is weaker (`divider`). A row of a list shows it by a soft fill, like its hover.
+- **List fields**: a field that filters or names a list is a seamless line above it, without a box of its own, as in `CommandPicker`.
 - **Floating surfaces**: `FloatingWindow` fills with `bg-card`, like sidebars and turn cards, never `bg-paper` (the app's background). Blocks inside them are `bg-surface` insets; menus are `bg-surface`.
   - `FloatingWindow` fills its text fields with `bg-surface` itself. A form sets no background: only a seamless search bar or inline editor sets `bg-transparent`.
   - A caller of `FloatingWindow` says what the window is (`title`, `icon`, `actions`, `onBack`, a `variant`), never how it looks: it takes no class.

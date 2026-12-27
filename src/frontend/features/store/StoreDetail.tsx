@@ -54,7 +54,7 @@ export function StoreDetail({ entry, facts = [], links = [], actions, status, ch
         {entry.description && <p className="mt-3 max-w-prose whitespace-pre-line break-words text-sm leading-relaxed text-ink-muted">{entry.description}</p>}
         {links.length > 0 && <div className="mt-3 flex flex-wrap gap-4 text-xs">
           {links.map(({ label, href }) => (
-            <a key={href} href={href} target="_blank" rel="noreferrer" className="flex items-center gap-1 rounded text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted">
+            <a key={href} href={href} target="_blank" rel="noreferrer" className="flex items-center gap-1 rounded text-ink-muted transition-colors hover:text-ink">
               {label}<ExternalLink className="h-3 w-3" aria-hidden="true" />
             </a>
           ))}
@@ -91,7 +91,7 @@ export function StoreButton({ primary = false, type = "button", ...props }: { pr
       {...props}
       type={type}
       className={cn(
-        "shrink-0 rounded-lg border px-3 py-1.5 text-xs transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ink-muted disabled:pointer-events-none disabled:opacity-50",
+        "shrink-0 rounded-lg border px-3 py-1.5 text-xs transition-colors focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50",
         primary ? "button-primary font-medium" : "border-divider text-ink-muted hover:bg-hover hover:text-ink",
       )}
     />

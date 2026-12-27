@@ -63,7 +63,7 @@ function AccountRow({ report, children }: { report: ProviderUsageReport; childre
     <button
       onClick={() => setOpen((value) => !value)} aria-expanded={open}
       aria-label={report.provider}
-      className="flex w-full items-baseline gap-2 rounded-md px-2 py-1 text-left text-xs hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+      className="flex w-full items-baseline gap-2 rounded-md px-2 py-1 text-left text-xs hover:bg-hover"
     >
       <span className="min-w-0 truncate text-ink-muted">{report.provider}</span>
       {report.unavailable
@@ -119,20 +119,20 @@ export function ProviderUsage() {
       <button
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex min-w-0 flex-1 items-center justify-between gap-2 text-xs text-ink-subtle hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+        className="flex min-w-0 flex-1 items-center justify-between gap-2 text-xs text-ink-subtle hover:text-ink"
       >
         <span className="font-medium">Usage</span>
         {failed ? <span className="text-ink-faint">unavailable</span> : reports == null ? <span className="text-ink-faint">…</span> : <UsagePercentage percent={leastUsed} label="Least used" />}
       </button>
       <button
         aria-label="Refresh usage" disabled={loading} onClick={() => void refresh()}
-        className="absolute left-12 top-1 rounded p-1 text-ink-faint opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted group-hover/usage:opacity-100 disabled:opacity-100"
+        className="absolute left-12 top-1 rounded p-1 text-ink-faint opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 group-hover/usage:opacity-100 disabled:opacity-100"
       >
         <RefreshCw className={cn("h-3 w-3", loading && "animate-spin motion-reduce:animate-none")} />
       </button>
       <button
         aria-label="Usage dashboard" onClick={() => setDashboard(true)}
-        className="absolute left-[4.25rem] top-1 rounded p-1 text-ink-faint opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted group-hover/usage:opacity-100"
+        className="absolute left-[4.25rem] top-1 rounded p-1 text-ink-faint opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 group-hover/usage:opacity-100"
       >
         <BarChart3 className="h-3 w-3" />
       </button>

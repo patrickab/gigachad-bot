@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils"
 import { ThemeToggle } from "./ThemeToggle"
 
 const SAVE_DELAY_MS = 400
-const FOCUS_RING = "focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ink-muted"
+const FOCUS_RING = "focus-visible:outline-offset-2"
 const HEADING = "mb-1.5 text-[10px] font-medium text-ink-subtle"
 const ACTION = cn("h-7 rounded-md border text-xs font-medium transition-colors disabled:opacity-40", FOCUS_RING)
 

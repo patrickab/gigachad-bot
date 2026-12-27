@@ -101,7 +101,7 @@ function RowButton({ icon: Icon, label, touch, disabled, onClick }: { icon: Luci
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "flex shrink-0 items-center justify-center rounded text-ink-faint hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 disabled:opacity-50",
+        "flex shrink-0 items-center justify-center rounded text-ink-faint hover:bg-hover hover:text-ink disabled:opacity-50",
         touch ? "h-11 w-11" : "h-6 w-6",
       )}
     >

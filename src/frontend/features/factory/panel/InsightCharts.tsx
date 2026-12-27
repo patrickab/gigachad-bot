@@ -275,7 +275,7 @@ function OutlierPoint({ point, leftPercent, formatValue }: { point: ChartPoint; 
       aria-label={description}
       title={description}
       onClick={point.onSelect}
-      className={cn(dotClass, "cursor-pointer hover:bg-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-faint")}
+      className={cn(dotClass, "cursor-pointer hover:bg-ink")}
       style={placement}
     />
   )

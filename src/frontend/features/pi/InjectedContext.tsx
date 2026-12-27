@@ -46,7 +46,7 @@ export function InjectedContextRow({ item }: { item: Extract<ThreadItem, { kind:
           holdInPlace(event.currentTarget)
           setIsOpen((open) => !open)
         }}
-        className={`${LINE_CLASS} hover:text-ink focus-visible:outline focus-visible:outline-1`}
+        className={`${LINE_CLASS} hover:text-ink`}
       >
         <Icon size={12} aria-hidden="true" className="shrink-0" />
         <ChevronRight size={12} aria-hidden="true" className={isOpen ? "shrink-0 rotate-90 transition-transform" : "shrink-0 transition-transform"} />

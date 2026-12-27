@@ -17,7 +17,7 @@ export interface ContextAttachment {
 
 /** The pill every composer chip is drawn as, `group/chip` reveals its remove button on hover. */
 export const CHIP_CLASS = "group/chip inline-flex max-w-56 items-center gap-1 rounded-xl border border-divider-strong/50 bg-surface-elevated py-1 pl-1.5 pr-1 text-xs transition-opacity"
-export const CHIP_BUTTON_CLASS = "shrink-0 rounded p-0.5 transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+export const CHIP_BUTTON_CLASS = "shrink-0 rounded p-0.5 transition-colors"
 /** A chip's remove button, shown on hover or keyboard focus. */
 export const CHIP_REMOVE_CLASS = cn(CHIP_BUTTON_CLASS, "text-ink-faint opacity-0 hover:text-danger focus-visible:opacity-100 group-hover/chip:opacity-100")
 
@@ -67,7 +67,7 @@ export function AttachmentChip({ attachment, uploading, onOpen, onRemove, onTogg
         aria-label={attachment.missing ? `Preview ${label}, file not found, last known version` : `Preview ${label}`}
         onClick={onOpen}
         {...hover.anchorProps}
-        className="flex min-w-0 items-center gap-1 rounded text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+        className="flex min-w-0 items-center gap-1 rounded text-ink"
       >
         {!onToggleActive && <span className="flex shrink-0 p-0.5">{icon}</span>}
         <span className="truncate">{label}</span>
@@ -114,7 +114,7 @@ export function InactiveAttachments({ count, children }: { count: number; childr
         type="button"
         aria-label={`${count} attachments out of context`}
         aria-expanded={open}
-        className="inline-flex items-center rounded-xl border border-divider-strong/50 bg-surface-elevated px-2 py-1 text-xs text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+        className="inline-flex items-center rounded-xl border border-divider-strong/50 bg-surface-elevated px-2 py-1 text-xs text-ink-muted transition-colors hover:text-ink"
       >
         +{count}
       </button>

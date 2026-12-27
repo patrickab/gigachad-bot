@@ -38,7 +38,7 @@ const PREV_STATE: Record<KanbanColumnId, KanbanColumnId> = {
 
 const INPUT_CLASS = cn(
   "w-full rounded-lg border border-divider-strong px-3 py-2.5 text-sm text-ink placeholder-ink-faint",
-  "outline-none transition-all focus:border-ink-muted"
+  "outline-none transition-all focus:border-divider-strong"
 )
 
 const emptyCounters = () => ({ backlog: 0, doing: 0, done: 0 })

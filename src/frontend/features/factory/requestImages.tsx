@@ -70,7 +70,7 @@ export function ImageChips({ images, onRemove }: { images: readonly File[]; onRe
       {images.map((image, index) => (
         <li key={`${image.name}-${index}`} className="flex max-w-full items-center gap-1 rounded-full bg-surface-elevated py-0.5 pl-2.5 pr-1">
           <span className="truncate">{image.name || "image"}</span>
-          <button type="button" aria-label={`Remove ${image.name || "image"}`} onClick={() => onRemove(index)} className="rounded-full p-0.5 hover:text-ink focus-visible:outline focus-visible:outline-1">
+          <button type="button" aria-label={`Remove ${image.name || "image"}`} onClick={() => onRemove(index)} className="rounded-full p-0.5 hover:text-ink">
             <X size={12} aria-hidden="true" />
           </button>
         </li>

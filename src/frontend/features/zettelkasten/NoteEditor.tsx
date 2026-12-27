@@ -23,7 +23,7 @@ export const hasDraft = (name: string): boolean => drafts.has(name)
 
 export const dropDraft = (name: string): void => void drafts.delete(name)
 
-const BUTTON_CLASS = "rounded-md px-2.5 py-1 text-xs text-ink-muted hover:bg-hover hover:text-ink disabled:opacity-50 focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+const BUTTON_CLASS = "rounded-md px-2.5 py-1 text-xs text-ink-muted hover:bg-hover hover:text-ink disabled:opacity-50"
 
 /** A note's YAML header with its closing line. */
 const NOTE_HEADER = /^---\r?\n[\s\S]*?\n---[ \t]*(?:\r?\n|$)/

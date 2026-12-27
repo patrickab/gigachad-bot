@@ -72,7 +72,7 @@ function Lane({ lane, axis, openAgentWindow }: { lane: InsightLane; axis: TimeAx
       aria-label={`Open ${description}`}
       title={description}
       onClick={() => openAgentWindow(lane.agent)}
-      className={cn(lineClass, "rounded text-left hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-faint")}
+      className={cn(lineClass, "rounded text-left hover:bg-hover")}
     >
       {content}
     </button>

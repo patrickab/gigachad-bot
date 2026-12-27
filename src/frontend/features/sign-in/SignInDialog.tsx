@@ -16,8 +16,8 @@ import { copyText } from "@/lib/copyText"
 import { loginsBeside } from "./loginsResource"
 import { useSignInFlow } from "./useSignInFlow"
 
-const QUIET_BUTTON_CLASS = "rounded-lg border border-divider px-3 py-1.5 text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
-const CHOICE_CLASS = "block w-full rounded-lg border border-divider px-3 py-2 text-left text-ink hover:bg-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted"
+const QUIET_BUTTON_CLASS = "rounded-lg border border-divider px-3 py-1.5 text-ink-muted hover:text-ink"
+const CHOICE_CLASS = "block w-full rounded-lg border border-divider px-3 py-2 text-left text-ink hover:bg-hover"
 const LINK_CLASS = "break-words text-ink underline underline-offset-2"
 const WEB_ADDRESS = /(https?:\/\/[^\s]+)/
 const WHOLE_WEB_ADDRESS = /^https?:\/\/\S+$/
@@ -85,7 +85,7 @@ function Question({ question, onAnswer }: { question: SignInQuestion; onAnswer: 
       autoFocus type={isSecret ? "password" : "text"} autoComplete={isSecret ? "new-password" : "off"} spellCheck={false}
       aria-label={question.message} placeholder={question.placeholder ?? undefined}
       value={value} onChange={(event) => setValue(event.target.value)}
-      className="w-full rounded-lg border border-divider px-3 py-2.5 text-sm text-ink placeholder-ink-faint outline-none transition-all focus:border-ink-muted"
+      className="w-full rounded-lg border border-divider px-3 py-2.5 text-sm text-ink placeholder-ink-faint outline-none transition-all focus:border-divider-strong"
     />
     <div className="flex justify-end">
       <button disabled={!canSend} className="button-primary rounded-lg px-3 py-1.5 disabled:opacity-40">Continue</button>

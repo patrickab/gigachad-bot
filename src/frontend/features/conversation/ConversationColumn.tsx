@@ -508,7 +508,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
       {header}
       <div ref={attachColumn} data-chat-column className="mx-auto" style={{ maxWidth: wide ? undefined : columnWidth }}>
         {(start > 0 || onLoadEarlier) && (
-          <button ref={earlierRef} type="button" onClick={showEarlier} className="mx-auto mt-3 block rounded px-2 py-1 text-xs text-ink-muted hover:text-ink focus-visible:outline focus-visible:outline-1">
+          <button ref={earlierRef} type="button" onClick={showEarlier} className="mx-auto mt-3 block rounded px-2 py-1 text-xs text-ink-muted hover:text-ink">
             Show earlier turns
           </button>
         )}

@@ -46,7 +46,7 @@ export function PluginTab({ slug, name, title }: { slug: string; name: string; t
     <div role="alert" className="flex h-full flex-col items-center justify-center gap-3 p-6">
       <p className="text-sm text-ink-muted">{title} does not load</p>
       <pre className="max-h-[60%] max-w-full select-text overflow-auto whitespace-pre-wrap font-mono text-xs text-ink-subtle">{failure}</pre>
-      <button type="button" onClick={() => setVersion((current) => current + 1)} className="rounded-md px-3 py-1 text-xs text-ink hover:bg-surface focus-visible:outline focus-visible:outline-2">Retry</button>
+      <button type="button" onClick={() => setVersion((current) => current + 1)} className="rounded-md px-3 py-1 text-xs text-ink hover:bg-surface focus-visible:outline-2">Retry</button>
     </div>
   )
   if (!page) return <LoadingPlaceholder />

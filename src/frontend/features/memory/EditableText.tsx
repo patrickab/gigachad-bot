@@ -46,7 +46,7 @@ export function EditableText({ value, label, multiline = false, startEditing = f
   if (!editing) {
     return (
       <button onClick={() => { setDraft(value); setEditing(true) }} aria-label={`Edit ${label}`}
-        className={cn("block w-full whitespace-pre-wrap rounded text-left focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted", className)}>
+        className={cn("block w-full whitespace-pre-wrap rounded text-left", className)}>
         {value || <span className="text-ink-faint">Empty</span>}
       </button>
     )

@@ -28,7 +28,7 @@ import { ageLabel } from "./decideInbox"
 import { describeError } from "@/lib/utils"
 
 const NO_ENTRIES: readonly DecidedEntry[] = []
-const TEXT_BUTTON_CLASS = "shrink-0 rounded px-1 text-xs text-ink-muted ring-1 ring-ink-muted/40 hover:bg-hover hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted disabled:opacity-60"
+const TEXT_BUTTON_CLASS = "shrink-0 rounded px-1 text-xs text-ink-muted ring-1 ring-ink-muted/40 hover:bg-hover hover:text-ink disabled:opacity-60"
 
 /** The decided entries of the session `origin` (recorded ones only when null), read while shown whenever a change of them is announced. */
 export function useDecidedForYou(origin: string | null, isShown: boolean): {
@@ -169,7 +169,7 @@ function OverruleField({ entry, onOverruled }: { entry: DecidedEntry; onOverrule
       <div className="flex min-w-0 items-start gap-1">
         <textarea aria-label="Correction" placeholder="Correction" value={correction} readOnly={isSending}
           rows={Math.max(correction.split("\n").length, 1)} onChange={(event) => setCorrection(event.target.value)} onKeyDown={handleKey}
-          className="w-full min-w-0 resize-none rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-ink-muted/40 placeholder:text-ink-faint focus:ring-ink-muted/70" />
+          className="w-full min-w-0 resize-none rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-divider placeholder:text-ink-faint focus:ring-divider-strong" />
         <button type="button" disabled={isEmpty || isSending} className={TEXT_BUTTON_CLASS} onClick={() => void send()}>Send</button>
       </div>
       <ErrorText className="whitespace-pre-wrap break-words">{error}</ErrorText>
