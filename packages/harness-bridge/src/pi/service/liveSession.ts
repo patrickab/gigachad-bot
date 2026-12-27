@@ -183,6 +183,14 @@ type PiAssistantMessageEvent =
 /** What an operation group hears of Pi's events; taken in order, the next event waits for it. */
 export type PiEventObserver = (event: PiRecord) => void | Promise<void>;
 
+/** A look at the session file for entries Pi does not hold; the last two fields are where the next look starts. */
+type FileLook = {
+  outsideEntries: PiEntry[];
+  hasShrunk: boolean;
+  fileBytesTaken: number;
+  newestPiEntryId: string | null;
+};
+
 /** Whether the event tells of an entry Pi appended to the session file: every way it does so outside a prompt. */
 export function isEntryAppend(event: PiRecord): boolean {
   if (event.type === "entry_appended") return true;
@@ -309,26 +317,41 @@ export class LiveSession {
    * the process runs; Pi may append meanwhile.
    */
   async takeOutsideEntries(): Promise<PiEntry[]> {
+    const look = await this.lookAtFile();
+    this.fileBytesTaken = look.fileBytesTaken;
+    this.newestPiEntryId = look.newestPiEntryId;
+    if (look.hasShrunk || look.outsideEntries.length > 0) this.hasOutsideEntries = true;
+    return look.outsideEntries;
+  }
+
+  /** Whether another writer wrote the file since this Pi loaded it; leaves the entries for `takeOutsideEntries`. */
+  async hasOutsideWrite(): Promise<boolean> {
+    const look = await this.lookAtFile();
+    return this.hasOutsideEntries || look.hasShrunk || look.outsideEntries.length > 0;
+  }
+
+  /** What was appended to the file since the last taken look, and where the next look starts once this one is taken. */
+  private async lookAtFile(): Promise<FileLook> {
+    const { fileBytesTaken, newestPiEntryId } = this;
     const { size } = await stat(this.file);
-    if (size === this.fileBytesTaken) return [];
-    if (size < this.fileBytesTaken) {
-      this.hasOutsideEntries = true;
-      return [];
+    if (size <= fileBytesTaken) {
+      return { outsideEntries: [], hasShrunk: size < fileBytesTaken, fileBytesTaken, newestPiEntryId };
     }
     // The file first, then Pi: every entry of Pi's in the bytes read is in Pi's answer.
-    const appended = await readBytes(this.file, this.fileBytesTaken, size);
+    const appended = await readBytes(this.file, fileBytesTaken, size);
     const wholeLineBytes = appended.lastIndexOf(NEWLINE) + 1;
-    const since = this.newestPiEntryId === null ? {} : { since: this.newestPiEntryId };
+    const since = newestPiEntryId === null ? {} : { since: newestPiEntryId };
     const { entries: piEntries } = await this.request<{ entries: PiEntry[] }>({ type: "get_entries", ...since });
-    this.fileBytesTaken += wholeLineBytes;
     const appendedEntries = parseEntries(appended.subarray(0, wholeLineBytes));
     // Not past what was read: a later look reads what Pi appended since, and must get those entries from Pi again.
     const appendedIds = new Set(appendedEntries.map((entry) => entry.id));
-    this.newestPiEntryId = piEntries.findLast((entry) => appendedIds.has(entry.id))?.id ?? this.newestPiEntryId;
     const piEntryIds = new Set(piEntries.map((entry) => entry.id));
-    const outsideEntries = appendedEntries.filter((entry) => !piEntryIds.has(entry.id));
-    if (outsideEntries.length > 0) this.hasOutsideEntries = true;
-    return outsideEntries;
+    return {
+      outsideEntries: appendedEntries.filter((entry) => !piEntryIds.has(entry.id)),
+      hasShrunk: false,
+      fileBytesTaken: fileBytesTaken + wholeLineBytes,
+      newestPiEntryId: piEntries.findLast((entry) => appendedIds.has(entry.id))?.id ?? newestPiEntryId,
+    };
   }
 
   /** Resolves once the Pi process is gone. */
