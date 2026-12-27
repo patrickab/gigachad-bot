@@ -131,6 +131,7 @@ describe("role tools", () => {
       await expect(orchestrator.close({ summary: "s", decisions, limits: [{ text: "l", audience: "user" }] })).rejects.toThrow("audience");
       const params = {
         summary: "s",
+        plan_complete: true,
         decisions,
         deviations: [internal("dev-internal"), owner("dev-owner")],
         owner_changes: [owner("change-owner")],
@@ -140,6 +141,7 @@ describe("role tools", () => {
       };
       expect(await orchestrator.close(params)).toEqual({
         summary: "s",
+        plan_complete: true,
         deviations: ["dev-internal", "dev-owner"],
         owner_changes: ["change-owner"],
         breaking: ["field x removed"],

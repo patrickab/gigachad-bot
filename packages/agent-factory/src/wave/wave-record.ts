@@ -130,8 +130,9 @@ export type WaveEvent =
   /**
    * The orchestrator ended a turn with `orchestration_done`. `goal`: the goal that turn was given. The string lists hold
    * every entry's text, owner and internal; `owner_notes` only the owner's (absent in an event written before it: none).
+   * `plan_complete`: the wave needs no further task as far as the orchestrator knows; absent in an event of an older release: false.
    */
-  | { at: string; kind: "orchestrated"; summary: string; goal: string; deviations?: string[]; owner_changes?: string[]; breaking?: string[]; follow_ups?: string[]; limits?: string[]; owner_notes?: OwnerNote[] }
+  | { at: string; kind: "orchestrated"; summary: string; goal: string; deviations?: string[]; owner_changes?: string[]; breaking?: string[]; follow_ups?: string[]; limits?: string[]; owner_notes?: OwnerNote[]; plan_complete?: boolean }
   /** The wave's changelog entry as its orchestrator wrote it once the review passed, "" when that turn gave none. */
   | { at: string; kind: "changelog"; text: string }
   /** The `GateStep`s of a suite (`review`, on `commit`) or a merge's gates. */
@@ -523,6 +524,12 @@ export function orchestratedGoal(file: Pick<WaveFile, "declaration" | "events">)
   return lastOrchestrated.goal;
 }
 
+/** Whether the orchestrator's last closing says the wave needs no further task as far as it knows; false before any. */
+export function isPlanComplete(events: readonly WaveEvent[]): boolean {
+  const closing = events.findLast((event) => event.kind === "orchestrated");
+  return closing?.kind === "orchestrated" && closing.plan_complete === true;
+}
+
 /** What an orchestrator turn works on, recorded at its launch: orchestrating, a ruling, a relay, the wave's changelog entry; in logs of earlier releases also a coder's question (`task`: its key). */
 export type OrchestratorTurn = "orchestrating" | "ruling" | "relaying" | "changelog" | { task: string; question: string };
 
@@ -572,8 +579,11 @@ export function untoldSyncMessages(events: readonly WaveEvent[], syncs: readonly
   return syncs.flatMap(({ at, message }) => (message === null ? [] : [{ at, message }])).slice(told);
 }
 
-/** A wave task's handoff (contract coder-handoffs): null when its report holds none and it is not `done`, or it is cancelled or not started. */
-export type TaskHandoff = { key: string; title: string; handoff: string | null; at: string };
+/**
+ * A wave task's handoff (contract coder-handoffs): null when its report holds none and it is not `done`, or it is cancelled or not started.
+ * `hasOpenPoints`: it leaves something open (contract handoff-open-points).
+ */
+export type TaskHandoff = { key: string; title: string; handoff: string | null; hasOpenPoints: boolean; at: string };
 
 /** The handoffs of `tasks` no turn of the wave's orchestrator was told yet; never an absent one. */
 export function untoldHandoffs(events: readonly WaveEvent[], tasks: readonly TaskHandoff[]): (TaskHandoff & { handoff: string })[] {

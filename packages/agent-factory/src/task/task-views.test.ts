@@ -1,6 +1,6 @@
 /**
- * A session's summary (`task-views.ts`): the handoff of the coder's report (`summarize`, contract coder-handoffs), and
- * when a new process answers it from its stored copy (`sessionSummary`); since when a thread coder is silent (`taskLook`);
+ * A session's summary (`task-views.ts`): the handoff of the coder's report (`summarize`, contract coder-handoffs),
+ * whether it leaves something open (contract handoff-open-points), and when a new process answers it from its stored copy (`sessionSummary`); since when a thread coder is silent (`taskLook`);
  * which tasks the default listing holds (`currentTasks`); a thread coder's timeline (`taskTimeline`).
  */
 import { afterAll, expect, test } from "bun:test";
@@ -45,6 +45,48 @@ test("a report with a labelled handoff is kept whole, one without is the last me
     expect([texts, handoffOf(...texts)]).toEqual([texts, expected]);
     expect(summarize(texts.map(assistant)).lastMessage).toBe(texts.at(-1)!.trim());
   }
+});
+
+test("a handoff leaves nothing open only when every `Open points` line of the last one says none", () => {
+  const nothingOpen = [
+    "Open points: none",
+    "open points: None.",
+    "OPEN POINTS:NONE",
+    "- **Open points:** none",
+    "* **Open points**: *none*.",
+    "**Open points: none.**",
+    "1. Open points: none",
+    "### Open points: _None_",
+    "`Open points: none`",
+    "- `Open points: none`.",
+    "1. `Open points:` none",
+    "`Open points`: `none`",
+    "Open points: none\nMore text.\n- Open points: none",
+  ];
+  const open = [
+    "B needs x.",
+    "Open points:",
+    "Open points: **",
+    "Open points: none, except the docs",
+    "`Open points: none`, except the docs",
+    "`Open points:`",
+    "Open points: nonexistent",
+    "Open points: the docs\nOpen points: none",
+    "No open points: none",
+    "none",
+  ];
+  const cases: [string[], boolean][] = [
+    ...nothingOpen.map((line): [string[], boolean] => [[`Done.\nHandoff\nB is built.\n${line}`], false]),
+    ...open.map((line): [string[], boolean] => [[`Done.\nHandoff\n${line}`], true]),
+    [["Done.\nOpen points: none"], true],
+    [["Open points: none\nHandoff: B needs x."], true],
+    [["Handoff:"], true],
+    [["Handoff\nOpen points: the docs", "Handoff\nOpen points: none"], false],
+    [["Handoff\nOpen points: none", "Handoff\nOpen points: the docs"], true],
+    [["Handoff\nOpen points: none", "Thanks. Open points: the docs"], false],
+    [["Handoff\nOpen points: none", "Handoff:"], true],
+  ];
+  for (const [texts, expected] of cases) expect([texts, summarize(texts.map(assistant)).hasOpenPoints]).toEqual([texts, expected]);
 });
 
 test("after an answered question only what the coder reports then counts", () => {

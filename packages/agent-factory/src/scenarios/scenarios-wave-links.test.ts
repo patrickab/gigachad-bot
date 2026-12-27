@@ -21,7 +21,7 @@ const CHANGES: Record<string, { path: string; content: string }> = {
   [SLOW]: { path: "slow.txt", content: "slow\n" },
   [DEPENDENT]: { path: "shared.txt", content: "one, extended\n" },
 };
-const CLOSING = JSON.stringify({ summary: "one task", decisions: [{ decision: "one task", reason: "one file" }] });
+const CLOSING = JSON.stringify({ summary: "one task", plan_complete: false, decisions: [{ decision: "one task", reason: "one file" }] });
 /** What a later turn ends with, which passes on a sync or a handoff. */
 const RELAYED = JSON.stringify({ done: "nothing to pass on" });
 
