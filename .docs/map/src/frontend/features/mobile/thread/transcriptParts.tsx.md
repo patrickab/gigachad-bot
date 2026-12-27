@@ -54,11 +54,11 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`AssistantMessage`](#interface-AssistantMessage) | function | ×1 | ×2 | The agent's reply as markdown; `streaming` while it is still being written. | `src/frontend/features/mobile/thread/transcriptParts.tsx:74-80` |
-| [`NOTICE_TONE`](#interface-NOTICE_TONE) | constant | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:265` |
+| [`NOTICE_TONE`](#interface-NOTICE_TONE) | constant | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:270` |
 | [`ReasoningBlock`](#interface-ReasoningBlock) | function | ×1 | ×1 | Reasoning, folded to one "Thinking" row. | `src/frontend/features/mobile/thread/transcriptParts.tsx:113-119` |
-| [`StepGroup`](#interface-StepGroup) | constant | ×1 | ×1 | Consecutive tool calls and thoughts as one row; a single one shows as itself. | `src/frontend/features/mobile/thread/transcriptParts.tsx:329-349` |
+| [`StepGroup`](#interface-StepGroup) | constant | ×1 | ×1 | Consecutive tool calls and thoughts as one row; a single one shows as itself. | `src/frontend/features/mobile/thread/transcriptParts.tsx:334-354` |
 | [`ToolCallRow`](#interface-ToolCallRow) | function | ×1 | ×1 | One tool call as a single row; a tap opens its input (a codemode call's script), output and the calls it made. | `src/frontend/features/mobile/thread/transcriptParts.tsx:180-197` |
-| [`TranscriptItemView`](#interface-TranscriptItemView) | constant | ×1 | ×2 | One thread item at phone width; `isThreadRunning` marks a tool call without answer as running. | `src/frontend/features/mobile/thread/transcriptParts.tsx:268-314` |
+| [`TranscriptItemView`](#interface-TranscriptItemView) | constant | ×1 | ×2 | One thread item at phone width; `isThreadRunning` marks a tool call without answer as running. | `src/frontend/features/mobile/thread/transcriptParts.tsx:273-319` |
 | [`TranscriptThreadContext`](#interface-TranscriptThreadContext) | constant | ×1 | ×2 | The thread whose items are drawn: a plot's figure is read from it. | `src/frontend/features/mobile/thread/transcriptParts.tsx:209` |
 | [`UserMessage`](#interface-UserMessage) | function | ×1 | ×2 | The user's message: a right-aligned bubble with its markdown, attached images and context labels. | `src/frontend/features/mobile/thread/transcriptParts.tsx:55-71` |
 | [`ToolCallRowProps`](#interface-ToolCallRowProps) | interface | ×0 | ×0 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:121-135` |
@@ -76,7 +76,7 @@ The agent's reply as markdown; `streaming` while it is still being written.
 
 <a id="interface-NOTICE_TONE"></a>
 
-**`NOTICE_TONE`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:265` · constant · ×1 files · ×1 uses
+**`NOTICE_TONE`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:270` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const NOTICE_TONE
@@ -94,7 +94,7 @@ Reasoning, folded to one "Thinking" row.
 
 <a id="interface-StepGroup"></a>
 
-**`StepGroup`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:329-349` · constant · ×1 files · ×1 uses
+**`StepGroup`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:334-354` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const StepGroup
@@ -114,7 +114,7 @@ One tool call as a single row; a tap opens its input (a codemode call's script),
 
 <a id="interface-TranscriptItemView"></a>
 
-**`TranscriptItemView`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:268-314` · constant · ×1 files · ×2 uses
+**`TranscriptItemView`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:273-319` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const TranscriptItemView

@@ -2,6 +2,15 @@
 
 # 2026-12-27
 
+## fix(ui): show agent messages as one calm line with Markdown
+
+*Interactive session*
+
+- Messages from other agents show as one calm line with the sender, like "Pruned context"
+- Opening one shows the message as formatted text, without the internal ids in its heading
+- Other long notices in a session are cut to one line as well
+- The phone view words and formats these messages the same way
+
 ## feat(models): fall back to API credits when Claude plans are used up
 
 *Interactive session*

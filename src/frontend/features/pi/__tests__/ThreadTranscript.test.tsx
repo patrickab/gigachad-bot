@@ -393,6 +393,21 @@ describe("factory notices", () => {
   })
 })
 
+it("shows a message of another agent as its sender, expanding to its Markdown without the heading of ids", () => {
+  const text = 'Message 5889e145 from Docs & Comments (99750016-d8d9) in pool "sessions":\n\nAgreed to `code-cleanup`.\n\n- first point'
+  const items: ThreadItem[] = [
+    { kind: "user", itemId: "u1", text: "Go", images: [], contextLabels: [] },
+    { kind: "contextInjected", itemId: "m1", text, summary: "Message from Docs & Comments (99750016-d8d9): Agreed", outcome: "info", source: { kind: "toolServer", server: "gigachad" } },
+  ]
+  render(<ThreadTranscript transcript={transcriptOf(items)} fileLinks={fileLinks} />)
+
+  fireEvent.click(screen.getByRole("button", { name: "Message from Docs & Comments" }))
+
+  expect(screen.getByText("code-cleanup").tagName).toBe("CODE")
+  expect(screen.getByText("first point").closest("li")).not.toBeNull()
+  expect(screen.queryByText(/5889e145/)).toBeNull()
+})
+
 describe("an ended background process's row", () => {
   const OUTPUT = "finished"
 
