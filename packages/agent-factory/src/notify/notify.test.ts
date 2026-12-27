@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import type { PoolMessage } from "harness-bridge/message-pools";
 import { card } from "../base/card.ts";
 import type { TaskView } from "../core.ts";
-import { BLOCK_GROUP_WINDOW_MS, groupBlockedTasks, messageNotice, orchestratorQuestionKey, pendingNotices, type Notice, type NoticeWave } from "./notify.ts";
+import { BLOCK_GROUP_WINDOW_MS, groupBlockedTasks, isFoldable, messageNotice, orchestratorQuestionKey, pendingNotices, type Notice, type NoticeWave } from "./notify.ts";
 import { claimNotices } from "./notified.ts";
 import { namespaceNotices } from "../actions/namespaces.ts";
 import type { WaveView } from "../answers.ts";
@@ -150,6 +150,27 @@ test("a merged wave's notice carries its own tasks with their commits and starts
   const oneSegment = pendingNotices([], [wave({ stage: "merged", tag: "m1" }), wave({ stage: "reviewing", tag: "m2" })]);
   expect(oneSegment[0].startsTurn).toBeUndefined();
 });
+test("a merged wave's summary reaches the supervisor whole, starts no turn and is not folded; without one the notice is one foldable line", () => {
+  // Paths and full ids are the user's: how to try it may name them.
+  const summary = `# Settings: Faster\n\nOpen /settings/models at /home/me/app, wave ${crypto.randomUUID()}.\n\n- error: none left\n${"- word\n".repeat(400)}- END`;
+  const points = { open: 2, planOpen: 5 } as WaveView["points"];
+  const stage = { kind: "stage", at: "2025-01-02T10:00:00.000Z" };
+  const mergedWave = (...written: { summary?: string }[]) => wave({ stage: "merged", plan: "r/p", points }, [{ kind: "tasks" }, ...written.map((texts) => ({ kind: "changelog", text: "", ...texts })), stage]);
+  const [told, ...others] = pendingNotices([], [mergedWave({ summary: "OUTDATED" }, { summary })]);
+  expect([others, told!.card.summary, told!.needsAnswer, told!.startsTurn]).toEqual([[], summary, false, undefined]);
+  for (const text of [told!.brief, told!.text]) {
+    const [head, ...body] = text.split("\n");
+    expect(head).toMatch(/^factory: wave \S+ was merged {2}id 3f2a91c0 .*open points: 2 /);
+    expect(body.slice(0, -1).join("\n")).toBe(summary);
+    expect(body.at(-1)).toMatch(/^ {2}.*details: waves\.get id=3f2a91c0$/);
+  }
+  const laterTurn = "2025-01-02T11:00:00.000Z";
+  expect(isFoldable(told!, laterTurn)).toBe(false);
+
+  const [line] = pendingNotices([], [mergedWave({ summary: "OUTDATED" }, {})]);
+  expect([line!.brief.includes("\n"), line!.card.summary, isFoldable(line!, laterTurn)]).toEqual([false, undefined, true]);
+});
+
 test("a milestone whose last open wave is cancelled after the others merged wakes the supervisor", () => {
   const merged = wave({ stage: "merged", tag: "p/m1/w1", plan: null });
   const cancelled = wave({ stage: "cancelled", tag: "p/m1/w2", plan: null, id: "c".repeat(WAVE_ID.length) });

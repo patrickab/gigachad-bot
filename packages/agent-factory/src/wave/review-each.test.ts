@@ -432,6 +432,35 @@ test("the final review is told the last verdict on a task and of no review that 
   expect([prompt.includes("Task a, round 1: rejected"), prompt.includes(": failed")]).toEqual([true, false]);
 });
 
+describe("the final review's report", () => {
+  test("the wave's review event keeps it", async () => {
+    await waveRepo();
+    process.env.FAKE_REPORT_wave = "## Fixed\n- x";
+    expect(await runWave(WAVE())).toBe(0);
+    const { fold } = await readWave(WAVE());
+    expect(fold.reviews.map((review) => [review.verdict, review.report])).toEqual([["approved", "## Fixed\n- x"]]);
+  });
+
+  const cases = [
+    { played: "reject", given: "STILL OPEN", verdict: "rejected", carried: "STILL OPEN" },
+    { played: "reject", given: undefined, verdict: "rejected", carried: undefined },
+    { played: "approve", given: undefined, verdict: "approved", carried: undefined },
+    { played: "approve", given: " ", verdict: "approved", carried: undefined },
+  ];
+  for (const { played, given, verdict, carried } of cases) {
+    test(`verdict ${played} with report ${JSON.stringify(given)} is ${verdict}`, async () => {
+      const repo = await waveRepo();
+      process.env.FAKE_VERDICT_wave = played;
+      if (given !== undefined) process.env.FAKE_REPORT_wave = given;
+      const reviewedCommit = git(repo, "rev-parse", BRANCH);
+      const { fold } = await readWave(WAVE());
+      const diff = await treeDiff(reviewEachDeps.exec, repo, fold.base, git(repo, "rev-parse", `${BRANCH}^{tree}`));
+      const run = await reviewFit(fold, { commit: reviewedCommit, round: 1, diff, contracts: await contractsSection(fold), since: null }, { ...reviewEachDeps, env: process.env, log: () => undefined });
+      expect([run?.verdict, run?.report]).toEqual([verdict, carried]);
+    });
+  }
+});
+
 describe("read_diff", () => {
   test("paths keep only those files or directories, the list of every changed path first", () => {
     const patch = "diff --git a/src/x.ts b/src/x.ts\n+x\ndiff --git a/y.ts b/y.ts\n+y\n";

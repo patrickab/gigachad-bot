@@ -26,7 +26,7 @@
  *   A new runner starts from the current release (`currentFactoryRoot`), whichever release this process runs
  * - The runner clears the marker when it looks at the wave: one that ended with the marker still there did not start,
  *   which only `pokeWaveRunner` waits for and reports
- * - A wave's syncs (`WaveSync`, contract target-sync) lie in `syncs.jsonl` in its home, never as wave
+ * - A wave's syncs (`WaveSync`, contracts target-sync and sync-notices) lie in `syncs.jsonl` in its home, never as wave
  *   events: an older release's fold throws on an unknown kind. One `appendFile` per sync; a line cut short is skipped
  */
 import { appendFile, mkdir, readdir, readFile, realpath, rm, stat, symlink, writeFile } from "node:fs/promises";
@@ -299,6 +299,8 @@ export interface WaveSync {
   commit: string;
   /** The orchestrator's message (syncMessage plus the affected task keys with their files and predicted conflicts); null: no task affected, silent. */
   message: string | null;
+  /** Merging the branch is predicted to conflict in a started task; absent on a record of an older release: read as true. */
+  hasConflict?: boolean;
 }
 
 const syncsPath = (waveId: string): string => join(waveDir(waveId), "syncs.jsonl");

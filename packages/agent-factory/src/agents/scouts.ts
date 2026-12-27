@@ -66,6 +66,15 @@ export function scoutSnapshotRef(id: string): string {
 }
 
 
+/** The message of the commit that snapshots a scout's caller's folder. */
+const folderSnapshotMessage = (id: string) => `chore: the folder of scout ${id}`;
+
+/** Whether the scout's folder `root` holds the commit its request named rather than a snapshot of its caller's folder. */
+export async function isAtNamedCommit(root: string, id: string): Promise<boolean> {
+  const message = await git(runCommand, root, ["log", "-1", "--format=%s"]);
+  return message !== folderSnapshotMessage(id);
+}
+
 /** How long a scout's report may be; each has its budget text (`SCOUT_REPORT_BUDGETS`). */
 export const SCOUT_LENGTHS = ["brief", "normal", "full"] as const;
 export type ScoutLength = (typeof SCOUT_LENGTHS)[number];
@@ -471,7 +480,7 @@ async function scoutCommits({ repo, dir, commit, caller }: ScoutRequest, id: str
   });
   // The toplevel, not `dir`: snapshotTree stages `.` relative to its root, so a subdir would miss files.
   const toplevel = await git(runCommand, dir, ["rev-parse", "--show-toplevel"]);
-  const folder = await snapshotCommit(runCommand, toplevel, `chore: the folder of scout ${id}`);
+  const folder = await snapshotCommit(runCommand, toplevel, folderSnapshotMessage(id));
   return { folder, map: await mapSnapshot(caller, toplevel, folder) };
 }
 

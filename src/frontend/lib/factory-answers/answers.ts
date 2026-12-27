@@ -444,6 +444,8 @@ export type WaveReview = {
   findings: Finding[];
   /** The UI checks of the review; absent when it ran no UI review. */
   uiChecks?: UiCheck[];
+  /** What the wave's final review reports to the user; absent when it gave none and for a task's review. */
+  report?: string;
   usage: Usage;
   wallMs: number;
 };

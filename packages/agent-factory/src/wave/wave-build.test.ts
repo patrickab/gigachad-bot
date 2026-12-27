@@ -31,6 +31,7 @@ import { pendingNotices } from "../notify/notify.ts";
 import type { Engine } from "harness-bridge";
 import type { MessageId, PoolMessage } from "harness-bridge/message-pools";
 import * as messageClient from "../agents/message-client.ts";
+import * as threadTranscript from "../agents/thread-transcript.ts";
 import { openMessageHost, type MessageHost } from "../agents/message-host.ts";
 import { poolName, postAddress, type PoolKind } from "../agents/messages.ts";
 import { FactoryError } from "../base/util.ts";
@@ -94,7 +95,9 @@ describe("relayReason", () => {
   const closedHandoff = (key: string, minutes = 1) => ({ ...handoff(key, minutes), hasOpenPoints: false });
   const NOTHING: UntoldItems = { messages: [], contractChanges: [], handoffs: [], syncMessages: [], stuckTests: [], isEmpty: true };
   const untold = (items: Partial<UntoldItems>): UntoldItems => ({ ...NOTHING, isEmpty: false, ...items });
-  const sync = untold({ syncMessages: [{ at: minutesAgo(50), message: "s" }] });
+  const syncMessage = (hasConflict: boolean) => ({ at: minutesAgo(50), message: "s", hasConflict });
+  const conflictSync = untold({ syncMessages: [syncMessage(true)] });
+  const cleanSync = untold({ syncMessages: [syncMessage(false)] });
   const contract = { at: minutesAgo(1), kind: "contract" as const, name: "api", paths: [], changes: [], done: [] };
 
   const stuckTest = { task: "id-a", key: "a", test: "t", runs: 3, spentMs: 1, at: minutesAgo(1) };
@@ -104,7 +107,9 @@ describe("relayReason", () => {
   const cases: [name: string, untold: UntoldItems, states: Record<string, State>, told: string[], wakeUp: WakeUp | null][] = [
     ["nothing untold", NOTHING, { a: "running", b: "running" }, [], null],
     ["a handoff while another coder c waits for works: held", untold({ handoffs: [handoff("a")] }), { a: "reviewing", b: "running" }, [], null],
-    ["a sync alone: held however old", sync, { a: "running", b: "running" }, [], null],
+    ["a sync with a conflict alone: held however old", conflictSync, { a: "running", b: "running" }, [], null],
+    ["a sync with a conflict once c's tasks are through", conflictSync, { a: "reviewing", b: "reviewing" }, ["a", "b"], HANDED_OFF],
+    ["a sync without a conflict at that moment", cleanSync, { a: "reviewing", b: "reviewing" }, ["a", "b"], null],
     ["the last handoff c waits for, its review still running", untold({ handoffs: [handoff("a"), handoff("b")] }), { a: "reviewing", b: "reviewing" }, [], HANDED_OFF],
     ["the same with a's handoff told before", untold({ handoffs: [handoff("b")] }), { a: "done", b: "reviewing" }, ["a"], HANDED_OFF],
     ["a held handoff at its limit", untold({ handoffs: [handoff("a", 10)] }), { a: "reviewing", b: "running" }, [], { reason: "handoff_overdue", because: "a handoff has waited for you long enough" }],
@@ -138,6 +143,19 @@ describe("relayReason", () => {
     expect(relayReason(fold, states({ a: "done", b: "reviewing" }), [], untold({ handoffs: [handoff("a"), handoff("b")] }), NOW)).toEqual({ reason: "no_coder_at_work", because: "no coder is at work" });
   });
 
+  test("a sync with a conflict and no coder at work: due; one without wakes nobody, also while the plan is not complete", async () => {
+    const fold = await folded([spec("a"), spec("b")], ["a", "b"]);
+    const resting = states({ a: "done", b: "done" });
+    expect(relayReason(fold, resting, [], conflictSync, NOW)?.reason).toBe("no_coder_at_work");
+    expect(relayReason(fold, resting, [], cleanSync, NOW)).toBeNull();
+    expect(relayReason(fold, resting, [{ at: "t", ...closingEvent(false) }], cleanSync, NOW)).toBeNull();
+  });
+
+  test("a sync without a conflict and tasks that can never start: due, else the wave would rest", async () => {
+    const fold = await folded([spec("a"), spec("b"), spec("c", ["a"])], ["a", "b"]);
+    expect(relayReason(fold, states({ a: "cancelled", b: "done" }), [], cleanSync, NOW)?.reason).toBe("handoffs_before_task");
+  });
+
   describe("of handoffs with nothing open", () => {
     const COMPLETE: WaveEvent[] = [{ at: "t", ...closingEvent(true) }];
     const twoTasks = () => folded([spec("a"), spec("b")], ["a", "b"]);
@@ -157,11 +175,12 @@ describe("relayReason", () => {
       expect(reasons).toEqual({ beforeTask: null, noCoderAtWork: null, startedUninformed: null, overdue: null });
     });
 
-    test("one open handoff or an untold sync beside them wakes as ever; the time limit counts for the open one alone", async () => {
+    test("one open handoff or an untold sync with a conflict beside them wakes; the time limit counts for the open one alone", async () => {
       const resting: Record<string, State> = { a: "done", b: "done" };
-      const sync = { at: minutesAgo(1), message: "s" };
+      const sync = syncMessage(true);
       expect(reasonOf(await twoTasks(), resting, { handoffs: [closedHandoff("a"), handoff("b")] })).toBe("no_coder_at_work");
       expect(reasonOf(await twoTasks(), resting, { handoffs: [closedHandoff("a"), closedHandoff("b")], syncMessages: [sync] })).toBe("no_coder_at_work");
+      expect(reasonOf(await twoTasks(), resting, { handoffs: [closedHandoff("a"), closedHandoff("b")], syncMessages: [syncMessage(false)] })).toBeNull();
       const cAtWork: Record<string, State> = { a: "reviewing", b: "reviewing", c: "running" };
       expect(reasonOf(await threeTasks(), cAtWork, { handoffs: [closedHandoff("a", 60), handoff("b")] })).toBeNull();
       expect(reasonOf(await threeTasks(), cAtWork, { handoffs: [closedHandoff("a"), handoff("b", 10)] })).toBe("handoff_overdue");
@@ -903,6 +922,58 @@ describe("a task stacked on a cancelled one", () => {
     expect(await stateOf("b")).toBe("reviewing");
     expect(await notes()).toEqual([]);
   }, 30_000);
+});
+
+describe("the texts of a reviewed wave", () => {
+  const KEEPS_CHANGELOG = 'gates:\n  - ["true"]\nchangelog: true\n';
+  const changelogs = async () => (await readWave(WAVE())).events.flatMap((event) => (event.kind === "changelog" ? [event] : []));
+
+  /** An orchestrated wave of a plan about to merge, its tasks done. */
+  async function mergingWave(config?: string): Promise<void> {
+    await waveRepo(config, "done", {}, "plan-store", "deliver b and c");
+    await appendWaveEvents(WAVE(), [closingEvent(true), { kind: "stage", stage: "merging", reason: null }]);
+  }
+
+  test("are its summary alone where factory.yaml keeps no changelog", async () => {
+    await mergingWave();
+    const asked = spyOn(threadTranscript, "askThread").mockResolvedValue("# Story");
+    await runWave(WAVE());
+    expect((await getWave()).stage).toBe("merged");
+    expect(await changelogs()).toMatchObject([{ text: "", summary: "# Story" }]);
+    expect(asked).toHaveBeenCalledTimes(1);
+  }, 30_000);
+
+  test("do not hold back the merge when the question fails", async () => {
+    await mergingWave(KEEPS_CHANGELOG);
+    spyOn(threadTranscript, "askThread").mockRejectedValue(new Error("engine lost"));
+    await runWave(WAVE());
+    expect((await getWave()).stage).toBe("merged");
+    const [written, ...others] = await changelogs();
+    expect([written?.text, written?.summary, others]).toEqual(["", undefined, []]);
+  }, 30_000);
+
+  const mergedAfter: [name: string, isLater: boolean, answers: string | Error, last: { text: string; summary?: string }][] = [
+    ["are asked for again once a task merged after them", true, "- NEW\n=== SUMMARY ===\nNEW-SUMMARY", { text: "- NEW", summary: "NEW-SUMMARY" }],
+    ["keep the entry written before, not the summary, when asking again fails", true, new Error("engine lost"), { text: "- OLD" }],
+    ["stay when every task merged before them", false, "- NEW", { text: "- OLD", summary: "OLD-SUMMARY" }],
+  ];
+  for (const [name, isLater, answer, last] of mergedAfter) {
+    test(name, async () => {
+      await mergingWave(KEEPS_CHANGELOG);
+      await appendWaveEvent(WAVE(), { kind: "changelog", text: "- OLD", summary: "OLD-SUMMARY" });
+      if (isLater) {
+        const merged = { type: "custom", customType: "factory-state", timestamp: new Date(Date.now() + 1000).toISOString(), data: { state: "done", round: 2, reason: "r" } };
+        appendFileSync(sessionPath("b"), `${JSON.stringify(merged)}\n`);
+      }
+      const asked = spyOn(threadTranscript, "askThread");
+      if (typeof answer === "string") asked.mockResolvedValue(answer);
+      else asked.mockRejectedValue(answer);
+      await runWave(WAVE());
+      expect([(await getWave()).stage, asked.mock.calls.length]).toEqual(["merged", isLater ? 1 : 0]);
+      const { text, summary } = (await changelogs()).at(-1)!;
+      expect({ text, ...(summary === undefined ? {} : { summary }) }).toEqual(last);
+    }, 30_000);
+  }
 });
 
 describe("an orchestrator that adds no task", () => {

@@ -100,7 +100,7 @@ const GLOBAL_NOTE = "NOTE OF THE USER'S PLACE";
 const REPOSITORY_NOTE = "NOTE OF THE REPOSITORY'S PLACE";
 const PLACE_ADDING_NOTE = '---\ncontextFiles: ["role:note.md"]\n---\n';
 const PRUNE_SETTINGS = '{"enabled":true}';
-const ORCHESTRATION = JSON.stringify({ summary: "S", plan_complete: false, decisions: [{ decision: "D", reason: "R" }] });
+const ORCHESTRATION = JSON.stringify({ summary: "S", plan_complete: false, decisions: [{ key: "d", decision: "D", reason: "R" }] });
 
 function writePlace(dir: string, note: string): void {
   mkdirSync(dir, { recursive: true });
@@ -325,7 +325,7 @@ async function runOrchestratorTurns() {
     const { fold } = await readWave(id);
     return { ...fold, plan: fold.plan as string };
   };
-  const closing = (summary: string) => ({ done: "answered", closing: { summary, plan_complete: false, decisions: [{ decision: "CORRECTED-DECISION", reason: "R" }] } });
+  const closing = (summary: string) => ({ done: "answered", closing: { summary, plan_complete: false, decisions: [{ key: "corrected", decision: "CORRECTED-DECISION", reason: "R" }] } });
   const relay = async (prompt: string) => {
     await appendWaveEvent(id, { kind: "message", text: prompt });
     return relayChanges(await wave(), [], { reason: "supervisor_message", because: "a message" }, deps);
