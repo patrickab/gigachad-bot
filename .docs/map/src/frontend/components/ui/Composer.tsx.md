@@ -40,7 +40,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Composer`](#interface-Composer) | function | ×2 | ×3 | Message card: growing draft editor over an action row with dictation and send/stop. | `src/frontend/components/ui/Composer.tsx:39-84` |
-| [`COMPOSER_CARD_CLASS`](#interface-COMPOSER_CARD_CLASS) | constant | ×1 | ×1 | The composer's card around its draft and action row. It shares the cards' fill and floats over the turns like the… | `src/frontend/components/ui/Composer.tsx:19` |
+| [`COMPOSER_CARD_CLASS`](#interface-COMPOSER_CARD_CLASS) | constant | ×1 | ×1 | The composer's card around its draft and action row. It floats over the turns on a color level of its own… | `src/frontend/components/ui/Composer.tsx:19` |
 | [`COMPOSER_ICON_BUTTON`](ComposerMicButton.tsx.md#interface-COMPOSER_ICON_BUTTON) | re-export | ×1 | ×1 | from src/frontend/components/ui/ComposerMicButton.tsx | `src/frontend/components/ui/Composer.tsx:11` |
 | [`ComposerSendButton`](#interface-ComposerSendButton) | function | ×1 | ×1 | Stop while streaming, a spinner while `busy`, send otherwise; `ready` already includes "not disabled". `hasFollowUp`… | `src/frontend/components/ui/Composer.tsx:87-107` |
 
@@ -86,7 +86,7 @@ Message card: growing draft editor over an action row with dictation and send/st
 export const COMPOSER_CARD_CLASS
 ```
 
-The composer's card around its draft and action row. It shares the cards' fill and floats over the turns like the running-agents popover: a hairline edge, a top highlight and a strong soft shadow; focus strengthens both.
+The composer's card around its draft and action row. It floats over the turns on a color level of its own (`--composer`), with a hairline and a strong shadow.
 
 <a id="interface-COMPOSER_ICON_BUTTON"></a>
 

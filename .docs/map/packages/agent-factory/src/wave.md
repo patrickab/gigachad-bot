@@ -30,7 +30,7 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 
 | Name                                                                     | Description |
 | ------------------------------------------------------------------------ | --- |
-| [`coder-delivery.ts`](wave/coder-delivery.ts.md)                         | How what is said to a coder gets into its pool, and what a waiting message sets off (contract coder-build, "Delivery"). |
+| [`coder-delivery.ts`](wave/coder-delivery.ts.md)                         | Puts what is said to a coder into its message pool and gets the coder's task to take it up. |
 | [`coder-seat.ts`](wave/coder-seat.ts.md)                                 | Where a task's coder sits in the message pools: its pool, its address and its partner's (contract coder-build). |
 | [`contracts.ts`](wave/contracts.ts.md)                                   | Reads and changes the contracts a wave's tasks work by, and tells the affected coders and orchestrators of each change. |
 | [`gates-prove-runner.ts`](wave/gates-prove-runner.ts.md)                 | The background process that runs one gate proof, a check of a branch's tip, and wakes whoever waits for its result. |
@@ -51,8 +51,8 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`wave-declare.ts`](wave/wave-declare.ts.md)                             | Creates a new wave of coding tasks with its branch, and adds or replaces tasks in an existing one |
 | [`wave-fixes.ts`](wave/wave-fixes.ts.md)                                 | Builds the repair tasks the factory adds by itself: for merge conflicts and for the final reviewer's findings |
 | [`wave-kept.ts`](wave/wave-kept.ts.md)                                   | Saves a finished wave's agent runs, task facts and result table in its log, so later views need not recompute them |
-| [`wave-links.ts`](wave/wave-links.ts.md)                                 | Which waves a wave or a plan has as upstreams, of any plan and repository, and how far each is (contracts wave-links… |
-| [`wave-map-update.ts`](wave/wave-map-update.ts.md)                       | The map update of a wave in review: scouts bring the notes and overviews its own change made stale up to date. Started… |
+| [`wave-links.ts`](wave/wave-links.ts.md)                                 | Looks up which waves a wave or plan waits for and which wait for it, and how far each of them is. |
+| [`wave-map-update.ts`](wave/wave-map-update.ts.md)                       | Sends scouts to bring the repository map up to date with what a wave under review changed. |
 | [`wave-message.ts`](wave/wave-message.ts.md)                             | Delivers what the owner or a supervisor says to a wave's orchestrator, answering its open question if it has one |
 | [`wave-process.ts`](wave/wave-process.ts.md)                             | Shared state and tools of the wave runner process: stop signal, stage changes, review worktree, background jobs |
 | [`wave-proof-gate.ts`](wave/wave-proof-gate.ts.md)                       | Holds back a wave's tasks until the checks passed on the commit they start from, and re-runs failed checks |

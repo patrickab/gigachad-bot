@@ -1,6 +1,16 @@
 # `src/frontend/components/content/markdown/loadRenderer.ts`
 
-Loads what `LaTeXMarkdown` draws with (`MarkdownRenderer.tsx`) and names the props both take.
+Loads the markdown renderer on demand and names the properties it takes.
+
+Consumes:
+- The renderer module, which registers itself here when it runs
+
+Provides:
+- A store of the loaded renderer for `useSyncExternalStore`
+- An early load call; a failed load is retried by the next call
+
+State:
+- The renderer and the pending load, in module memory
 
 ## Directory
 

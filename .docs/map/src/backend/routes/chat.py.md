@@ -5,17 +5,20 @@ Streams one reply of the app's plain model chat, with or without the built-in to
 This serves the chat that talks to a model directly, not the agent threads run by Pi. The browser sends the message with the earlier conversation and the tools it allows; the answer streams back as server-sent events.
 
 Consumes:
-- The conversation from the request: this route reads no history from the store.
-- Uploaded images of any of the user's chats, named by storage key, or by bare file name for the open chat.
-- The user's default vision model, which the tool loop is given.
+- The conversation from the request: this route reads no history from the store
+- Uploaded images named by storage key, or by bare file name for the open chat
+- The chat skills a message calls by opening with `$<name>`
+- The user's default vision model, used when a called skill needs vision and the chosen model sees no images
 
 Provides:
-- A plain completion stream when `tools` is empty, the tool loop's event stream otherwise.
+- A plain completion stream when `tools` is empty or a skill is called, the tool loop's event stream otherwise
+- The list of chat skills
 
 Facts:
-- Tool names the catalog does not know are dropped silently: older clients still send the retired `memory` toggle.
-- Prompt images for the sandbox are resolved only when `workspace_agent` or `sandbox_plot` is enabled.
-- Reading and downscaling images block, so they run off the event loop. Encoding images sent without downscaling does so in a plain completion; the tool loop encodes them on the event loop.
+- A called skill's instructions replace the system prompt and no tool loop runs
+- A skill that needs an image is refused with 400 when none is attached
+- A turn with `draws_diagrams` gets `templates/thread/diagrams.md` appended to the system prompt
+- Reading and downscaling images and building the plain completion's messages run off the event loop
 
 ## Directory
 

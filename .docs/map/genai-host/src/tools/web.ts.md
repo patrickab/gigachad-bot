@@ -14,17 +14,19 @@ Provides:
 - Readable page text in slices, continued by a character offset
 
 Invariants:
-- A provider key is cut out of a provider's error text before it reaches a result; the parse error of a broken web-search.json is passed on as it is
+- A provider key is cut out of a provider's error text before it reaches a result
+- A chat's fetch reaches public addresses only, through `publicFetch.ts`
 
 Facts:
-- There is no protection against internal addresses: any http or https URL is fetched, loopback included
-- Search fails without a searchRouting entry in the file, or when it names a provider not supported here; page fetching needs neither
-- Key values starting with ! or $ are refused, and that refusal ends the query instead of moving to the next provider
+- An agent's fetch has no protection against internal addresses: loopback included
+- The structured result is returned to chats only
+- Search fails without a searchRouting entry, or when it names a provider not supported here; page fetching needs neither
+- Key values starting with ! or $ are refused, which ends the query instead of moving to the next provider
 - Failure kinds are guessed from the status or wording in the error message, so rewording those messages changes the fallback
-- Each further slice downloads the page again, so a changing page can shift between slices
-- A page declaring more than 5 MB in content-length is refused unread; otherwise the body is streamed and cancelled once past 5 MB, and the error then names the size read, not the page's full size
-- PDF, images, audio, video, zip and octet-stream answers are refused by their declared content type; any other type is read as text
-- Configuration is read on every call, so changes need no restart
+- Each further slice downloads the page again
+- A page declaring more than 5 MB is refused unread; otherwise the body is cancelled once past 5 MB
+- PDF, images, audio, video, zip and octet-stream answers are refused by content type
+- Configuration is read on every call
 
 ## Directory
 

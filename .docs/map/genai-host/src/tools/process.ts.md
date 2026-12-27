@@ -29,9 +29,11 @@ State:
 - In memory: secret values, pattern watches, last reported counts
 
 Facts:
-- A watcher pass handles sessions side by side and one session's runs in turn
+- The reported mark is written before the report, so a report that fails is not sent again; an injection failing as `unavailable` is only logged
+- Any failure of the tmux window listing reads as no windows, so runs older than 5 s are then recorded as `lost` for good
+- After a restart a `notify` watch starts at the log's current end: lines printed while genai-host was down never match
+- A run is watched before its window exists, held running by the 5 s grace; a start that fails leaves the record, later reported lost
 - The tmux server is started in its own systemd scope, otherwise restarting the service would kill every process
-- A process whose window is gone without an exit code counts as lost, but only 5 s after its start
 - A stopped process is not reported: its exit is in the result of the stop
 
 ## Directory

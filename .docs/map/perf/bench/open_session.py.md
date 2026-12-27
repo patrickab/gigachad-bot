@@ -1,6 +1,17 @@
 # `perf/bench/open_session.py`
 
-Measures opening a long session: the reads that must be answered before its conversation shows.
+Benchmarks how long opening a long agent session takes and how many bytes it moves.
+
+Consumes:
+- A running backend, its thread list, and Pi's session files on this machine to pick the longest session
+
+Provides:
+- Time and bytes as sent for the reads of an opening, once with the newest transcript page and once with the whole transcript
+
+Facts:
+- The measured reads mirror `readThread` of the frontend's live thread state, so a change there has to be repeated here
+- A preview keeps its session files elsewhere, so it needs `--thread`
+- It measures the backend only: no rendering or browser work
 
 ## Directory
 

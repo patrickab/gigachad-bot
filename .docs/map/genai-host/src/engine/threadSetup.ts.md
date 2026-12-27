@@ -2,25 +2,23 @@
 
 Updates an existing agent thread to the current settings of its role and agent just before its next turn starts.
 
-Without it a thread would keep the model, tools and instructions of the day it was created. Before a call that may start the thread's agent process, `rewind` and `removeTurn` excepted, the engine bridge waits for this refresh; it resolves the setup again and applies it only when its version changed.
+Without it a thread would keep the model, tools and instructions of the day it was created. Before a call that may start the thread's agent process, `rewind` and `removeTurn` excepted, the engine bridge waits for this refresh; it applies the resolved setup only when its version changed.
 
 Consumes:
-- The backend's record of each thread's role, deviations and agent, over the backend request function of the tools directory
-- The tool server's answer on the grant last bound to a thread and the recorded factory grants, to keep a thread's tool access
-- The place resolver, which works out the current setup of a role and agent
+- The backend's record of each thread's role, deviations and agent, and its answer whether a project has plugins
+- The tool server's grant last bound to a thread and the recorded factory grants
+- The place resolver
 
 Provides:
 - A refresh that never fails its caller
-- The backend calls about thread records and about whether a workspace's project has plugins
 - The last applied setup version of each thread
 - The rule which thinking level a pinned preview model can run
 
 Invariants:
 - A running thread is left alone, and an unchanged version changes nothing
 - A thread's harness never changes: when its role now names another one, its setup stays
-- A thread keeps the agent version its record names; it never moves to a newer one by itself
-- Existing tool grants are kept unless their tools differ; a fresh grant is bound before the definition is applied and revoked when that fails
-- When the harness is still the thread's, the version is stored only after definition and model were applied
+- A thread keeps the agent version its record names
+- Existing tool grants are kept unless their tools differ; a fresh grant is bound before the definition is applied
 - Refreshes of one thread run one after another
 
 State:
@@ -28,13 +26,13 @@ State:
 - Threads already told about a failed refresh, in memory
 
 Facts:
-- An agent that was deleted or broken since is a failed refresh: the thread goes on with its previous setup
-- The plugin lookup gives up after 3 seconds, since thread starts and turns wait for it
-- The definition is never read back from the engine: the last bound tool grant and the last recorded factory grant are what the thread has
-- A thread without a backend record is adopted when it holds a tool grant: role from the grant, current model settings as deviations, no agent
-- A failed refresh shows the thread one notice until a refresh succeeds, and the turn runs with the old setup, or with the new definition on the old model when only the model change failed
-- When the harness differs the new version is still stored, so the mismatch is logged once per version
-- Old tool tokens stay valid after a new one is bound, so a running agent process keeps its tools
+- When applying fails, fresh grants are revoked by id; for a factory grant, already bound, the factory drops nothing by id, while the local record of it is removed, so its token stays valid
+- A plugin lookup that fails or exceeds 3 seconds counts as no plugin, so a refresh then applies a definition without the plugin tools
+- The definition is never read back from the engine
+- A thread without a backend record is adopted when it holds a tool grant
+- A failed refresh shows one notice until a refresh succeeds; the turn runs with the old setup, or with the new definition on the old model when only the model change failed
+- When the harness differs the new version is still stored
+- Old tool tokens stay valid after a new one is bound
 
 ## Directory
 

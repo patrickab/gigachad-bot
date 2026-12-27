@@ -1,6 +1,19 @@
 # `src/frontend/hooks/useTopLayer.ts`
 
-Lifts an open menu into the browser's top layer, so that no floating view (components/ui/snap-view) covers it, whatever…
+Lifts an open menu into the browser's top layer so no floating view covers it.
+
+Consumes:
+- The popover API of the browser
+
+Provides:
+- The menu stays in the DOM while drawn fixed at the place its classes gave it, following scroll and resize
+
+Invariants:
+- The menu is the wrapper's second child
+- It must run after whatever else places the menu
+
+Facts:
+- A menu under CSS zoom, one not absolutely placed in the wrapper and browsers without popovers are left alone
 
 ## Directory
 

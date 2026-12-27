@@ -1,6 +1,17 @@
 # `src/frontend/components/ui/snap-view/SnapWindows.tsx`
 
-The floating views over the whole app; they do not block what lies behind them.
+Draws the floating view windows and handles their dragging, resizing and snapping into docks.
+
+Consumes:
+- The open views store, the snap geometry and the shared pointer capture
+- A view popped out of a dock, whose drag it carries on
+
+Provides:
+- Windows that dock as a tab, in the side panel or in the sidebar when dropped on an edge
+
+Facts:
+- Starting a drag first stops one whose release never arrived
+- Windows are drawn in a fixed order and stacked by level, since moving a window's element would end its drag and focus
 
 ## Directory
 

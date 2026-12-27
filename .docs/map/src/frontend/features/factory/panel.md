@@ -12,13 +12,13 @@
 | ----------------------------------------------------------------- | --- |
 | [`planGraph/`](panel/planGraph.md)                                | ? |
 | [`AgentLine.tsx`](panel/AgentLine.tsx.md)                         | One-line row for a factory agent (role, name, tier, tokens, cost) that opens the agent's window on click. |
-| [`BrainstormCards.tsx`](panel/BrainstormCards.tsx.md)             | The Brainstorm tab's flat cards (contract brainstorm-overview) and the record pieces its documents… |
+| [`BrainstormCards.tsx`](panel/BrainstormCards.tsx.md)             | Draws the Plans view's idea and plan cards and the editable record pieces that brainstorm documents reuse. |
 | [`BrainstormDocument.tsx`](panel/BrainstormDocument.tsx.md)       | Full page for one brainstorm idea or plan, shown in the factory panel in place of the card list. |
 | [`DecideInbox.tsx`](panel/DecideInbox.tsx.md)                     | Inbox in the factory panel of what waits on the owner; a row expands to its answer control or a link to the plan. |
 | [`DecidedForYou.tsx`](panel/DecidedForYou.tsx.md)                 | List of decisions agents took on the owner's behalf, each of which the owner can overrule once with a correction. |
 | [`FactoryDocs.tsx`](panel/FactoryDocs.tsx.md)                     | The Factory sidebar's Docs tab (./FactorySidebar.tsx): what an agent of the chosen role loads of the session repo's map… |
 | [`FactoryRelease.tsx`](panel/FactoryRelease.tsx.md)               | Indicator in the factory panel that the running factory is behind its master branch, with a button to promote it. |
-| [`FactorySidebar.tsx`](panel/FactorySidebar.tsx.md)               | The factory panel of a factory session (a Pi session or an agent thread, `features/pi/useThreadFactory`), the first… |
+| [`FactorySidebar.tsx`](panel/FactorySidebar.tsx.md)               | The factory panel of a session, with the Plans view: the brainstorm as cards or graph, its documents and Decide inbox. |
 | [`InsightBlockers.tsx`](panel/InsightBlockers.tsx.md)             | Analytics views of what holds the agent factory up: failed tool calls, waiting time per role and the error log |
 | [`InsightCharts.tsx`](panel/InsightCharts.tsx.md)                 | Graphical charts for the Factory sidebar's Analytics tab: horizontal bars, bars switchable to box plots, stacked bars… |
 | [`InsightContext.tsx`](panel/InsightContext.tsx.md)               | Analytics views of what fills each agent role's context and what orchestrating the work costs |

@@ -1,6 +1,15 @@
 # `src/lib/machine_sync/settings_sync.py`
 
-The user's selections, kept the same on every host of the network: settings, model catalog and defaults, system prompts.
+Keeps a user's settings, model choices and system prompts the same on every host.
+
+Consumes:
+- User settings, the `model/` and `prompt/` documents and the other hosts' sync route
+
+Provides:
+- The exchange route's answer and the background sync; the newest change of a name wins
+
+Invariants:
+- Looks and exchanges of one user take turns across workers
 
 ## Directory
 

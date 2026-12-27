@@ -1,6 +1,18 @@
 # `src/frontend/components/ui/snap-view/openViews.ts`
 
-The views open beside the tabs: floating over the app, docked as a tab of one tab's side panel, or docked in the left…
+Keeps which views are open beside the tabs, floating or docked, across reloads of the browser tab.
+
+Consumes:
+- Session storage and the data layer's file move notices
+
+Provides:
+- Opening, floating, docking, returning and closing views, in stacking order
+
+State:
+- A module store, saved in sessionStorage
+
+Facts:
+- Unavailable session storage leaves the windows only until the reload
 
 ## Directory
 

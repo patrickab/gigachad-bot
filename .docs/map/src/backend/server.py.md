@@ -3,7 +3,7 @@
 The backend application: puts together all routes, browser access rules, background services and the built web app.
 Entry: Backend app
 
-The frontend's requests enter here, in production also those for its static files. At start it brings the database schema up to date and starts the background work, such as change notifications, document extraction, due factory plans and the adoption of terminal sessions; at shutdown it stops them again.
+The frontend's requests enter here, in production also those for its static files. At start it brings the database schema up to date and starts the background work, such as change notifications, document extraction, scheduled tasks and the adoption of terminal sessions; at shutdown it stops them again.
 
 Consumes:
 - Backend settings, above all the allowed browser origins and whether this backend runs in production, development or a preview
@@ -13,29 +13,24 @@ Consumes:
 
 Provides:
 - The FastAPI app with every router, `/healthz`, and the static web app mounted last
-- A refusal of every HTTP request and WebSocket with an unknown `Host`, and of every HTTP request with an untrusted `Origin`, so a new route is covered without opting in
+- A refusal of every HTTP request and WebSocket with an unknown `Host`, and of every HTTP request with an untrusted `Origin`
 - HTTP statuses for errors of the architecture store, storage conflicts and unavailable services
 
 Invariants:
-- Production refuses to start when `is_cors_unsafe_for_production` holds: the allowed origins must be exact, never `*`
+- Production refuses to start when the allowed origins are not exact
 - Credentials and private-network access are allowed only with an exact origin list, never with `*`
-- The transfer middleware stays inside CORS, so that 304 and gzipped answers carry the CORS headers
-- The host and origin checks stay inside CORS: CORS answers preflights before them and adds its headers to a refusal
+- The transfer, host and origin middlewares stay inside CORS; the recording middleware is added last, so it is the outermost
 - The UI mount stays after every router, since it takes every path left
-- A preview's backend does not start the preview cleanup, the app slot upkeep, the periodic usage refresh, the compaction of performance records, the exchange with other hosts or due factory plans
+- A preview's backend starts no preview cleanup, app slot upkeep, spare threads, plan starts, usage refresh, performance compaction or exchange with other hosts, and fires no due scheduled task
 - The malloc limits are set before the worker's threads start
-- The recording middleware is added last, so it is the outermost: it counts compressed bytes and sees what the other middlewares refuse
-- Performance recording starts before any child process: its start removes GIGACHAD_PERF_INSTANCE from the environment children inherit
+- Performance recording starts before any child process: its start takes its variable out of the environment children inherit
 
 Facts:
-- The periodic jobs and the environments each runs in are listed in one function here; shutdown cancels all of them with one call
-- The exchange of settings and logins with other hosts runs in production alone; following their usage runs in development too
-- The start of due plans is off in a preview because it acts on the user's real repositories
-- The session sweep runs in every configuration; workspace follow-ups run in a preview only for its own threads
-- glibc's malloc is limited by a call in the worker, not by `MALLOC_*` variables, because the programs the backend starts would inherit those
-- The default thread pool is widened to 64: streaming chats and editor sessions hold threads for long and starved short calls
-- At start it stops child processes that a crashed earlier backend left running
-- A storage conflict answers 412: the client must reload and retry
+- The periodic jobs and the environments each runs in are listed in `start_background_jobs`
+- The default thread pool is widened to 64 because blocking work such as waiting for a terminal or Neovim process holds a worker for its whole lifetime (`lib/host_programs/pty_process.py`)
+- The comment at that setting also names streaming chats, but completions stream through an async client
+- glibc's malloc is limited by a call, not by `MALLOC_*` variables, because the programs the backend starts would inherit those
+- A storage conflict answers 412 globally; project and document rename routes map it to 409 themselves
 
 ## Directory
 

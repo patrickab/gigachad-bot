@@ -1,6 +1,15 @@
 # `src/lib/previews/factory_preview.py`
 
-On-demand previews of a factory task's code and of the commit a wave's review looks at, on…
+Runs on-demand previews of a factory task's code and of the commit a wave's reviewer looks at.
+
+Consumes:
+- The preview runtime and an export of the task's code
+
+Provides:
+- Start and status of task previews, and start and stop of review previews
+
+Invariants:
+- Nothing runs in or writes to the task's worktree
 
 ## Directory
 

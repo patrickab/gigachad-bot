@@ -29,10 +29,10 @@ A small keeper process (`piService.ts`), separate from genai-host, starts the en
 
 | Name                                               | Description |
 | -------------------------------------------------- | --- |
-| [`agents.ts`](engine/agents.ts.md)                 | The agents a thread can be (contract agent-definition): genai-host's one agent registry, the machine's one library of… |
+| [`agents.ts`](engine/agents.ts.md)                 | Sets up which agents a thread can be: the registry over the user's own agent files and the installed library. |
 | [`factoryGrants.ts`](engine/factoryGrants.ts.md)   | Gives agent threads access to the agent factory's tools and takes it back when the thread is deleted. |
 | [`index.ts`](engine/index.ts.md)                   | Serves the agent engine to the backend over HTTP and websocket: threads, turns, live events, agents, images and skills. |
-| [`modelAliases.ts`](engine/modelAliases.ts.md)     | The model an agent written elsewhere names: a family (`sonnet`) or a full name (`claude-sonnet-4-5`), looked up in the… |
+| [`modelAliases.ts`](engine/modelAliases.ts.md)     | Turns the model name an agent file uses, such as `sonnet`, into a model the engine lists. |
 | [`ownThreads.ts`](engine/ownThreads.ts.md)         | Keeps a workspace's live preview from changing the user's real threads: it may change only threads it created. |
 | [`piService.ts`](engine/piService.ts.md)           | Small keeper process that starts the shared agent engine and brings it back when it crashed or is outdated. |
 | [`piThreads.ts`](engine/piThreads.ts.md)           | Shows threads of a retired agent engine next to the current ones, so every old thread keeps its id. |

@@ -1,6 +1,18 @@
 # `src/lib/host_programs/jupyter.py`
 
-Jupyter notebooks on the host: a private Jupyter Server, kernelspecs, one kernel per notebook, and the proxy to reach…
+Runs a private Jupyter Server with one kernel per notebook and limits what the browser may reach.
+
+Consumes:
+- `jupyter_server` from the app venv, and project `.venv` folders
+
+Provides:
+- Kernelspecs, kernels by notebook path, and a filtered proxy that keeps the token server-side
+
+Invariants:
+- The token never enters argv, the environment or a file kernels can read
+
+Facts:
+- Kernels start with SIGINT ignored: a SIGINT during native imports crashes them
 
 ## Directory
 

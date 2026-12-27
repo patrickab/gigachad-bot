@@ -13,14 +13,14 @@ The app's terminal, editor, notebooks and plugins are real processes on the user
 | Name                                                        | Description |
 | ----------------------------------------------------------- | --- |
 | [`__init__.py`](host_programs/__init__.py.md)               | ? |
-| [`jupyter.py`](host_programs/jupyter.py.md)                 | Jupyter notebooks on the host: a private Jupyter Server, kernelspecs, one kernel per notebook, and the proxy to reach… |
-| [`jupyter_service.py`](host_programs/jupyter_service.py.md) | The backend workers' side of the Jupyter service (`backend.jupyter_service`), over its Unix socket… |
+| [`jupyter.py`](host_programs/jupyter.py.md)                 | Runs a private Jupyter Server with one kernel per notebook and limits what the browser may reach. |
+| [`jupyter_service.py`](host_programs/jupyter_service.py.md) | Lets every backend worker use the one Jupyter service over its Unix socket. |
 | [`neovim_rpc.py`](host_programs/neovim_rpc.py.md)           | Minimal client for talking to a running Neovim over its RPC socket, in both directions |
-| [`neovim_session.py`](host_programs/neovim_session.py.md)   | Neovim in a PTY, editing private copies of documents. |
+| [`neovim_session.py`](host_programs/neovim_session.py.md)   | Runs one Neovim in a terminal on private copies of documents and keeps them in step with the app. |
 | [`neovim_setup.lua`](host_programs/neovim_setup.lua.md)     | Runs inside the embedded Neovim and ties its saves, yanks, clipboard and keys to the app, over the RPC channel of… |
 | [`plugin_runner.py`](host_programs/plugin_runner.py.md)     | Runs one plugin's `server.py` in its project's Python, and checks a plugin folder from the command line. |
 | [`plugin_service.py`](host_programs/plugin_service.py.md)   | The backend workers' way to the one `lib.host_programs.plugins.PluginHost`, which `backend.plugin_service` runs. |
-| [`plugins.py`](host_programs/plugins.py.md)                 | Project plugins: folders that add a page, a server or both to one project. |
+| [`plugins.py`](host_programs/plugins.py.md)                 | Finds project plugins and runs each plugin's server as a process while it is in use. |
 | [`pty_process.py`](host_programs/pty_process.py.md)         | A child process on a pseudo-terminal: bytes in and out, resizes, and a hangup on close. |
 | [`pyproject.toml`](host_programs/pyproject.toml.md)         | ? |
 

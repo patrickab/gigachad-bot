@@ -1,6 +1,23 @@
 # `genai-host/src/engine/agents.ts`
 
-The agents a thread can be (contract agent-definition): genai-host's one agent registry, the machine's one library of…
+Sets up which agents a thread can be: the registry over the user's own agent files and the installed library.
+
+Consumes:
+- harness-bridge's agent registry, library and Pi agent harness
+- The model aliases of `modelAliases.ts` and, when given, the connectors' layer kind
+
+Provides:
+- The one library instance, also used by the store's routes
+- The registry, and the agent reference a request or a stored thread names
+
+Invariants:
+- A stored thread keeps the agent version it names; only a request without a version takes the current one
+
+State:
+- The library instance for the process; a preview keeps its own under the tool state directory
+
+Facts:
+- A preview is detected by its pinned model or its own-threads file, not by a preview marker
 
 ## Directory
 

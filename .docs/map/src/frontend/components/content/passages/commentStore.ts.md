@@ -1,6 +1,21 @@
 # `src/frontend/components/content/passages/commentStore.ts`
 
-The comments waiting to be sent, per recipient (a composer's draft key, a document's chat): they survive a reload.
+Keeps the comments on selected passages that wait to be sent, per recipient, across reloads.
+
+Consumes:
+- Browser storage through the shared helper that falls back to memory
+
+Provides:
+- Adding, changing, removing and moving comments of a recipient
+- Taking all comments for a message with a way to put them back
+- Comments follow renamed files
+
+State:
+- A module map per recipient, mirrored to localStorage
+
+Facts:
+- Sent comments are removed only if their note is unchanged since sending
+- Listing all recipients reads localStorage keys directly, so comments of recipients not yet read are found
 
 ## Directory
 

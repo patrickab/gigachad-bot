@@ -1,6 +1,19 @@
 # `src/frontend/features/zettelkasten/noteLinks.ts`
 
-`[[name]]` and `[[name|text]]` links between notes: as Markdown links the renderer draws, and which notes they connect.
+Turns `[[name]]` links and note images into Markdown the app can draw, and finds which notes link to which.
+
+Consumes:
+- The `links` each note entry carries, found by genai-host
+
+Provides:
+- Note links and images rewritten outside code
+- Backlinks and linked pairs for the graph
+
+Invariants:
+- The rule that tells code from links matches the one genai-host's note store uses; it is written in both places
+
+Facts:
+- Images are read through `/api/pi/zettelkasten/image`
 
 ## Directory
 

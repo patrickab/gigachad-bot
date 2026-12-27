@@ -22,7 +22,8 @@ State:
 
 Facts:
 - Every start except the restart after a crash makes a fresh database copy; a stop drops it
-- An open page of the preview through its own gate (the agent's browser) holds a connection and keeps it from the 15-minute idle stop
+- A user's stop leaves a ready preview running while an agent's browser has it open
+- An open page through the preview's own gate keeps it from the idle stop
 - A ready preview reads `ready` while its processes live, without an HTTP probe
 
 ## Directory

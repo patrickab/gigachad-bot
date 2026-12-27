@@ -52,7 +52,7 @@ A page in `app/` gives an address its screen; before the first request the page 
 | [`tsconfig.json`](frontend/tsconfig.json.md)           | TypeScript settings of the web frontend, including the import aliases for in-repo packages. |
 | [`vitest.config.ts`](frontend/vitest.config.ts.md)     | Configures the frontend's unit tests: simulated browser, workers shared between test files, compile cache, aliases. |
 | [`vitest.runner.ts`](frontend/vitest.runner.ts.md)     | Test runner that lets frontend test files share a worker by undoing what each file changed before the next. |
-| [`vitest.setup.ts`](frontend/vitest.setup.ts.md)       | Prepares every frontend test: sets up the data layer, disables animations, resets shared state, fills jsdom gaps. |
+| [`vitest.setup.ts`](frontend/vitest.setup.ts.md)       | Prepares every frontend test: sets up the data layer, settles animations, resets shared state, fills jsdom gaps |
 
 ## Entry points
 

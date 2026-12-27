@@ -89,16 +89,22 @@
    --inner-highlight: var(--gc-dark-inner-highlight);
    --inner-highlight-strong: inset 0 1px 0 0 oklch(100% 0 0 / 0.09);
 
-   /* --- Cards: sidebars, Q&A turn cards and the composer share one fill, the turn card's, between --paper and --surface.
-          Sidebars and the composer take --surface with a symmetric shadow, no outline --- */
+   /* --- Cards: floating windows and Q&A turn cards share one fill, between --paper and --surface.
+          Sidebars take --surface with a symmetric shadow, no outline --- */
    --card: color-mix(in oklab, var(--surface) 65%, var(--paper));
+   /* A turn card's insets, among them the answer */
+   --card-inset: color-mix(in oklab, var(--surface-elevated) 45%, var(--surface));
+   /* --- Composer: halfway between a turn's question (--card) and its answer (--card-inset),
+          set off by a hairline and a strong shadow.
+          Opaque in glass mode too: the draft must stay readable over their text --- */
+   --composer: color-mix(in oklab, var(--card), var(--card-inset));
    /* Symmetric (no offset), so a panel's shadow is even on every side; the top bar's pills cast downward */
    --shadow-panel:    0 0 3px color-mix(in oklab, var(--shadow-color) 35%, transparent),
                       0 0 22px color-mix(in oklab, var(--shadow-color) 40%, transparent);
    /* The top bar's pills; light mode drops it */
    --shadow-topbar:   var(--shadow-md);
-   --shadow-composer: 0 0 4px color-mix(in oklab, var(--shadow-color) 40%, transparent),
-                      0 0 30px color-mix(in oklab, var(--shadow-color) 50%, transparent);
+   --shadow-composer: 0 0 6px color-mix(in oklab, var(--shadow-color) 60%, transparent),
+                      0 4px 36px 4px color-mix(in oklab, var(--shadow-color) 85%, transparent);
  }
 
   :root.light {
@@ -141,11 +147,12 @@
                   0 12px 24px color-mix(in oklab, var(--shadow-color) 2%, transparent),
                   0 24px 48px color-mix(in oklab, var(--shadow-color) 2%, transparent);
 
-    /* Light mode: the small elevation (Q&A cards, sidebars, composer, top bar) casts only a barely visible shadow */
+    /* Light mode: the small elevation (Q&A cards, sidebars, top bar) casts only a barely visible shadow */
     --shadow-sm:       0 1px 3px color-mix(in oklab, var(--shadow-color) 3%, transparent),
                        0 4px 14px color-mix(in oklab, var(--shadow-color) 2%, transparent);
     --shadow-panel:    var(--shadow-sm);
-    --shadow-composer: var(--shadow-sm);
+    --shadow-composer: 0 1px 5px color-mix(in oklab, var(--shadow-color) 22%, transparent),
+                       0 6px 30px color-mix(in oklab, var(--shadow-color) 32%, transparent);
     --shadow-topbar:   var(--shadow-sm);
 
     /* --- Inner highlight stronger on light mode --- */
@@ -166,6 +173,7 @@
   --color-page:             var(--page);
   --color-overlay:          var(--overlay);
   --color-card:             var(--card);
+  --color-composer:         var(--composer);
   /* Fills turn to glass in glass mode (see GLASS below), the --color-* above stay opaque for text, borders and gradients */
   --background-color-paper:            var(--glass-paper);
   --background-color-surface:          var(--glass-surface);
@@ -262,7 +270,7 @@
   --glass-surface:          color-mix(in oklab, var(--surface) 55%, transparent);
   --glass-surface-elevated: color-mix(in oklab, var(--surface-elevated) 50%, transparent);
   --glass-chip-raised:      color-mix(in oklab, var(--chip-raised) 55%, transparent);
-  /* Sidebars and the composer stay nearly opaque: their text must never sit on the wallpaper */
+  /* Floating windows stay nearly opaque: their text must never sit on the wallpaper */
   --glass-card:             color-mix(in oklab, var(--card) 92%, transparent);
   --glass-blur-overlay:          blur(32px);
   --glass-blur-paper:            blur(24px);

@@ -39,7 +39,7 @@ At start, `server.ts` loads two access tokens, opens the tool server on a port o
 | [`json.ts`](src/json.ts.md)                       | Shared helpers of genai-host for checking JSON values and keeping small state files safely on disk. |
 | [`library.ts`](src/library.ts.md)                 | Serves the store over HTTP: searches, installs and removes agents, skills and connectors. |
 | [`logins.ts`](src/logins.ts.md)                   | The one sign-in flow for everything that needs a login (contracts sign-in, genai-host-routes). It knows no service:… |
-| [`machineScarcity.ts`](src/machineScarcity.ts.md) | Whether this machine is scarce of CPU or memory, which ends what nobody uses early (thread browsers). The rule is the… |
+| [`machineScarcity.ts`](src/machineScarcity.ts.md) | Says whether this machine is short of CPU or memory, which closes unused thread browsers early. |
 | [`server.ts`](src/server.ts.md)                   | Starts genai-host, the local service that gives the backend models, agent threads, agent tools and memory. |
 
 ## Entry points

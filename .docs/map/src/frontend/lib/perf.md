@@ -20,7 +20,7 @@ An interaction starts at the key press or click being handled, in `interactions.
 | Name                                             | Description |
 | ------------------------------------------------ | --- |
 | [`index.ts`](perf/index.ts.md)                   | Records what the user waits for in the page (contract browser-records): views import this entry to mark their places. |
-| [`interactions.ts`](perf/interactions.ts.md)     | Times interactions from the input event to the paint of each of their steps (contract browser-records). |
+| [`interactions.ts`](perf/interactions.ts.md)     | Times user interactions from the input event to the paint of each of their steps. |
 | [`presses.ts`](perf/presses.ts.md)               | The user's key presses, clicks and touches: when the last one happened and which one is being handled now. |
 | [`recording.ts`](perf/recording.ts.md)           | Whether this page load records at all: on only for the app's page and the phone's frame, see `startPageRecording`. |
 | [`records.ts`](perf/records.ts.md)               | The bounded buffer of the page's performance records (contract browser-records). |

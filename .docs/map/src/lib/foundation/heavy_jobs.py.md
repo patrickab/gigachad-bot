@@ -1,6 +1,15 @@
 # `src/lib/foundation/heavy_jobs.py`
 
-Runs the programs of `src/heavy_jobs/` (PDF parsing, deep research) as processes in the environment made for them.
+Runs PDF parsing and deep research as separate processes in their own Python environment.
+
+Consumes:
+- The programs in `src/heavy_jobs/` and its uv environment
+
+Provides:
+- Run a program with cancellation at shutdown, and why no job can start now
+
+Facts:
+- The environment of the main checkout is used when this checkout has none
 
 ## Directory
 

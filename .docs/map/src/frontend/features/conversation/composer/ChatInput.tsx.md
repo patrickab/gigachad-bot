@@ -46,7 +46,7 @@ The message box shared by chats and agent threads (chat tab, Pi tab, workbench c
 | --- | --- | --- | --- | --- | --- |
 | [`ChatInputHandle`](#interface-ChatInputHandle) | interface | ×7 | ×9 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:85-96` |
 | [`AttachMenuItem`](#interface-AttachMenuItem) | interface | ×3 | ×3 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:79-83` |
-| [`ChatInput`](#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:98-357` |
+| [`ChatInput`](#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:98-358` |
 | [`ChatContext`](#interface-ChatContext) | interface | ×1 | ×3 | Attachments already in the chat with their context actions. | `src/frontend/features/conversation/composer/ChatInput.tsx:72-77` |
 
 <a id="interface-ChatInputHandle"></a>
@@ -67,7 +67,7 @@ export interface AttachMenuItem
 
 <a id="interface-ChatInput"></a>
 
-**`ChatInput`** · `src/frontend/features/conversation/composer/ChatInput.tsx:98-357` · constant · ×2 files · ×2 uses
+**`ChatInput`** · `src/frontend/features/conversation/composer/ChatInput.tsx:98-358` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const ChatInput

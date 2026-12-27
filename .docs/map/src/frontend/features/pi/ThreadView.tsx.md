@@ -6,7 +6,7 @@ Connects a live thread to the Pi tab's components, so every harness (the agent p
 
 Consumes:
 - The thread's live state and actions; the command list is fetched here
-- The thread's held follow-ups, through which messages are sent
+- The thread's held follow-ups, through which messages are sent, and its deferred compaction
 - The harness list, for the model, thinking and harness controls
 - The composer draft store
 
@@ -26,7 +26,7 @@ Invariants:
 - A sent text opening with / waits for the command list
 
 State:
-- The notice, pending compact, returned message, sent lead, command list request and the wait for a sent message, in the component; the draft in the shared draft store
+- The notice, returned message, sent lead, command list request and the wait for a sent message, in the component; the draft in the shared draft store
 
 Facts:
 - A message sent into a running turn is no `send` record: it is neither started nor watched, and its failure leaves an earlier message's wait running

@@ -1,6 +1,18 @@
 # `src/frontend/lib/copyText.ts`
 
-Copying text to the clipboard from any page, used by the terminals.
+Copies text to the clipboard, also on pages served over plain http
+
+Browsers offer the clipboard API only on https or localhost, and the app is also reached over plain http. The terminals, the sign-in dialog and the store's detail view copy through it.
+
+Consumes:
+- The browser's clipboard API in a secure context, else `document.execCommand("copy")` on a hidden textarea
+
+Provides:
+- A copy that works without the clipboard API and returns no result, so a caller cannot tell whether it succeeded
+
+Facts:
+- The header comment names only the terminals as users
+- Copy buttons of the chat-ui package use their own hook (`packages/chat-ui/src/useCopyFeedback.ts`), which has no fallback for plain http
 
 ## Directory
 

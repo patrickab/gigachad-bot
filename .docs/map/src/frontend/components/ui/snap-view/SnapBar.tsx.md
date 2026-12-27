@@ -1,6 +1,12 @@
 # `src/frontend/components/ui/snap-view/SnapBar.tsx`
 
-?
+The bar above a floating or sidebar view: its name, the view's controls, dock buttons and close.
+
+Consumes:
+- The view's kind, its controls slot and the key scope of the frame
+
+Provides:
+- The bar by which a view is dragged, and the small bar button
 
 ## Directory
 

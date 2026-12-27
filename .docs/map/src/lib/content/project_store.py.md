@@ -1,6 +1,17 @@
 # `src/lib/content/project_store.py`
 
-Single seam for all project catalog I/O, slug logic, kanban CRUD, and tab management.
+Reads and changes the project catalog and each project's state: cards, chat tabs, referenced files, rename, delete.
+
+Consumes:
+- The chat store and its JSON documents, shared so that saving a project chat and recording its tab go together
+
+Provides:
+- Revision-guarded read-modify-write of the catalog and of project.json, rerun after a conflict
+- One project per linked folder, found or created
+
+Facts:
+- The write that first creates a JSON file passes no expected revision, so two first writers overwrite each other
+- A stored value that is no JSON object is replaced by the default on the next change
 
 ## Directory
 

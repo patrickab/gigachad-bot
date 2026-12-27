@@ -6,34 +6,28 @@ A turn is one question with its answer. The chat and the agent thread view hand 
 
 Consumes:
 - Turn keys that stay the same for the life of a turn
-- The app-wide column width
-- The top bar's fit state
-- The active-tab context: keyboard shortcuts run only in the active tab
+- The app-wide column width, the top bar's fit state and the active-tab context
 
 Provides:
 - Opens at the end and follows it while the reader is near it
-- The newest turn is open by default and a live turn is always open
+- The newest turn is open by default, a live one always; a new turn leaves the one before it open for a reader away from the end
 - A reveal request mounts, opens and scrolls to a turn once per sequence number
 - Ctrl/Cmd+Up/Down moves a keyboard focus over turns, Enter toggles it, Escape drops it
-- Older turns the caller still has to load are asked for when the reader reaches the top; those loaded unasked mount nothing
+- Older turns the caller still has to load are asked for as soon as the reader leaves the end, and from the turn rail
 
 Invariants:
 - One key press reaches one column only
-- A text field outside every column keeps its keys, and a read-only column takes none
 - The scroller's parent element is the column's surface: the composer must sit in it
 - The card margin constant must match the turn card margin in chat-ui's turn.css
 
 State:
-- Open turns, page count, window anchor, focused turn and own wide mode live in the component and are lost on remount
-- A module-level set of mounted scrollers and claimed key events route keys between columns
+- Open turns, window anchor, focused turn and own wide mode live in the component and are lost on remount
 
 Facts:
 - At most the newest 20 turns mount at first
-- While the reader is away from the end the window's first turn is pinned
-- Until the reader first interacts, a resize observer keeps it at the end
+- Until the reader first interacts (wheel, touch, pointer or key on the scroller), a resize observer keeps it at the end; a synthetic wheel event counts
 - The clip behind the top bar also clips hit-testing, so wheel events on the parent are forwarded
 - Jumping to a turn re-reads its position every frame and holds it after landing
-- Expand and collapse handlers are cached per turn key so memoized cards keep their props
 
 ## Directory
 

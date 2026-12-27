@@ -15,23 +15,23 @@ The routes call it to read, write and delete this content, which lies mostly in 
 | [`__init__.py`](content/__init__.py.md)                             | ? |
 | [`architecture_service.py`](content/architecture_service.py.md)     | Validated architecture writes: read the workspace, apply through the C4 service, commit, retry on a lost race. |
 | [`architecture_workspace.py`](content/architecture_workspace.py.md) | Reads and saves a project's architecture diagram files, from the database or from a linked repository on disk. |
-| [`attachment_materialize.py`](content/attachment_materialize.py.md) | Shared attach/parse core for the documents/files/file_roots routes. |
-| [`attachments.py`](content/attachments.py.md)                       | Chat attachments: uploads, parsed to markdown on demand, and mounted files and project PDFs as live references. |
+| [`attachment_materialize.py`](content/attachment_materialize.py.md) | Keeps each user's library of attached PDFs and their extracted markdown and images. |
+| [`attachments.py`](content/attachments.py.md)                       | Takes chat uploads and references to files and project PDFs, and gives their text for the model. |
 | [`c4_service.py`](content/c4_service.py.md)                         | Client for the loopback LikeC4 service in ``src/c4`` (parsing, layout, surgical edits). |
 | [`canvas_store.py`](content/canvas_store.py.md)                     | Transactional authority for collaborative ``.canvas`` mutation batches. |
 | [`chat_store.py`](content/chat_store.py.md)                         | Stores a user's saved chats and does every read, save, listing, search, branch, merge and delete of them. |
 | [`document_library.py`](content/document_library.py.md)             | Helpers for document metadata and storage keys. |
-| [`document_service.py`](content/document_service.py.md)             | Where a stored document lives (the notes collection or one project's documents). |
-| [`extract_queue.py`](content/extract_queue.py.md)                   | Background MinerU extraction queue. |
+| [`document_service.py`](content/document_service.py.md)             | Creates, writes, moves and renames notes and project documents while keeping every reference to them in step. |
+| [`extract_queue.py`](content/extract_queue.py.md)                   | Background queue that extracts attached PDFs with MinerU, one at a time in each backend worker. |
 | [`mineru.py`](content/mineru.py.md)                                 | The MinerU PDF extraction engine. |
-| [`project_rename.py`](content/project_rename.py.md)                 | Rewrite stored references in one transaction: rename a project, or relocate one stored document to a new key or disk… |
-| [`project_store.py`](content/project_store.py.md)                   | Single seam for all project catalog I/O, slug logic, kanban CRUD, and tab management. |
+| [`project_rename.py`](content/project_rename.py.md)                 | Rewrites every stored reference in one transaction when a project is renamed or a document moves. |
+| [`project_store.py`](content/project_store.py.md)                   | Reads and changes the project catalog and each project's state: cards, chat tabs, referenced files, rename, delete. |
 | [`pyproject.toml`](content/pyproject.toml.md)                       | ? |
-| [`references.py`](content/references.py.md)                         | What stored items reference, and the cleanup every delete runs to drop derived data nothing references any more. |
-| [`sandbox_store.py`](content/sandbox_store.py.md)                   | Stores the JSON records of a chat's sandbox: its runs, workspace manifests and which manifest is current. |
+| [`references.py`](content/references.py.md)                         | Deletes derived data such as library PDFs, annotation canvases and uploads once no stored item uses them. |
+| [`sandbox_store.py`](content/sandbox_store.py.md)                   | Reads and deletes the records older chats have of sandbox runs, to know which stored files they use. |
 | [`share_links.py`](content/share_links.py.md)                       | Share links: a revocable secret granting one stored resource of its owner to whoever holds it. |
-| [`workbench.py`](content/workbench.py.md)                           | Disk layout of workbench documents: one chat directory per kind, one folder per document inside it. |
-| [`workbench_links.py`](content/workbench_links.py.md)               | The agent threads linked to each workbench file or LaTeX project folder, one user's in `workbench/chats.json` (G4). |
+| [`workbench.py`](content/workbench.py.md)                           | Defines where workbench documents lie on disk and which file endings the workbench edits. |
+| [`workbench_links.py`](content/workbench_links.py.md)               | Remembers which agent threads belong to each workbench file or LaTeX project folder of a user. |
 
 ## Imports from
 

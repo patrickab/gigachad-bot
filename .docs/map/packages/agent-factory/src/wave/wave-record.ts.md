@@ -47,7 +47,7 @@ Facts:
 - The central branch's `startedOn` is the fold's base, which may lie on the target; only git tells whether it is a stack commit
 - A `conflict` event without `from` was written by an earlier release, whose task start moves the central branch onto the target
 - A wave is queued at its declaration when it names waves to come after or is declared as queued; the latter mark is left out of the fold, so an empty `after` does not say that the wave waits for nothing
-- A `message` event is a word to the orchestrator in the form of earlier releases: `tasks.message` still writes it, and `older-messages.ts` for a live older runner, then with the pool message's id. Other words lie in the message pools, and `told` names those by id
+- A `message` event is a word to the orchestrator in the form of earlier releases: of the wave code only `older-messages.ts` writes one, for a live older runner, with the pool message's id. Other words lie in the message pools, and `told` names those by id
 - A final review's contracts hash leaves out the wave's own `decisions`; without the hash the review was recorded by an earlier release, and null means the wave had no contracts
 - The last `changelog` event counts: a wave can have several, and neither its entry nor its user summary is part of the fold, readers take them from the events
 

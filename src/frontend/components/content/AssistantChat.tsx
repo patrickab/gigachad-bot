@@ -144,7 +144,7 @@ export function SendStopButton({ isStreaming, onStop, onSend, disabled, sendLabe
 }
 
 /** Message list and composer of an assistant chat. `renderActions` adds controls under finished replies, not under failed ones. `surfaceClassName` lifts user messages off their host. */
-export function AssistantChat({ chat, inputLabel, placeholder = "Message", disabled = false, surfaceClassName = "bg-surface", renderActions }: {
+export function AssistantChat({ chat, inputLabel, placeholder, disabled = false, surfaceClassName = "bg-surface", renderActions }: {
   chat: AssistantChatState
   inputLabel: string
   placeholder?: string

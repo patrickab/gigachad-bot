@@ -1,6 +1,17 @@
 # `genai-host/src/gateway/cheapModel.ts`
 
-The `cheap` tier: small one-shot chores that need no agent, e.g. choosing a folder for a note.
+Asks a cheap language model one question, for small chores such as choosing a folder for a note.
+
+Consumes:
+- `settings.models.cheap` of this checkout's `factory.yaml`, else `models.cheap` of `packages/agent-factory/defaults.yaml`, read at every call
+- The completion bridge
+
+Provides:
+- One answer to one request, without tools or conversation, given up after 30 seconds
+
+Facts:
+- A pinned preview model wins over both files
+- It reads the factory's settings files itself, not through factory code
 
 ## Directory
 

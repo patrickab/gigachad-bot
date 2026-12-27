@@ -39,7 +39,7 @@ A finding is a problem an agent noticed in a repository while working on somethi
 | [`browser.ts`](tools/browser.ts.md)                 | The agent tool that drives a thread's own Chrome browser: navigate, click, read pages and take screenshots. |
 | [`browserSessions.ts`](tools/browserSessions.ts.md) | Runs one headless Chrome per agent thread through agent-browser: start, control hand-over, idle release, clean-up. |
 | [`browserStream.ts`](tools/browserStream.ts.md)     | WebSocket route that streams a thread's browser live to the user's Browser panel and passes the user's input back. |
-| [`chatTools.ts`](tools/chatTools.ts.md)             | The chat completions' way to gigachad's MCP tools: genai-host's `POST /tools/chat` passes one MCP message on to its own… |
+| [`chatTools.ts`](tools/chatTools.ts.md)             | Lets chat completions call a small set of the app's agent tools without an agent thread. |
 | [`childEnv.ts`](tools/childEnv.ts.md)               | Decides what processes started by genai-host inherit: an environment without secrets, and a systemd scope of their own. |
 | [`deps.ts`](tools/deps.ts.md)                       | Defines what every agent tool gets from genai-host: sessions, waking, publishing, secrets and calls to the backend. |
 | [`findings.ts`](tools/findings.ts.md)               | The `report_finding` tool of gigachad's MCP tool server: a chat reports what it noticed while working. |
@@ -47,7 +47,7 @@ A finding is a problem an agent noticed in a repository while working on somethi
 | [`index.ts`](tools/index.ts.md)                     | The list of the agent tool modules genai-host's tool server offers, all but the `intercom` tool. |
 | [`intercom.ts`](tools/intercom.ts.md)               | Decides which agent sessions can message each other through the `intercom` tool, and opens the store of their messages. |
 | [`memory.ts`](tools/memory.ts.md)                   | The agent tools for the user's long-term memory: browse, read, remember and edit topics. |
-| [`plot.ts`](tools/plot.ts.md)                       | The `show_plot` tool of gigachad's MCP tool server: a named, interactive Plotly figure in the thread. |
+| [`plot.ts`](tools/plot.ts.md)                       | The agent tool that draws an interactive Plotly figure, as numbered drafts first, then shown to the user. |
 | [`plugins.ts`](tools/plugins.ts.md)                 | The agent tools that list a project's plugins and run their actions, the same ones the plugin pages use. |
 | [`preview.ts`](tools/preview.ts.md)                 | The agent tool that opens a file of the thread's working directory in the user's file panel. |
 | [`process.ts`](tools/process.ts.md)                 | The agent tool for long-running and interactive terminal processes in tmux, telling the agent when one ends. |
@@ -58,7 +58,7 @@ A finding is a problem an agent noticed in a repository while working on somethi
 | [`web.ts`](tools/web.ts.md)                         | The agent tools for searching the web and reading a web page as Markdown. |
 | [`widget.ts`](tools/widget.ts.md)                   | The agent tool that shows the user a small HTML page beside the chat, such as a chart or mock-up, and edits it. |
 | [`workspace.ts`](tools/workspace.ts.md)             | The agent tools that have a thread's work reviewed and merged, hold that merge, or ask for a worktree to edit in. |
-| [`zettelkasten.ts`](tools/zettelkasten.ts.md)       | The `zettelkasten_search` and `zettelkasten_write` tools of gigachad's MCP tool server: agents write notes the user… |
+| [`zettelkasten.ts`](tools/zettelkasten.ts.md)       | The agent tools that search the user's notes (zettelkasten) and write new ones. |
 
 ## Imports from
 

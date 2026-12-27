@@ -1,6 +1,19 @@
 # `perf/bench/session_start.py`
 
-Measures how long a new session takes until its agent is ready, with and without a spare thread to take over.
+Benchmarks how long a new agent session takes until it is ready, with and without a spare thread to take over.
+
+Consumes:
+- A running backend's thread routes: create, list commands (which needs the running agent) and delete
+- The shared benchmark helpers, which store the results as `bench.session_start` performance records
+
+Provides:
+- Per round one `without_spare` or `with_spare` time until the command list answers, with the time of the create request alone
+
+Facts:
+- Each round starts a titled session first, which the backend never serves from a spare, then an untitled one; the variant is decided by whether the thread was created before it was asked for
+- So `without_spare` holds titled starts unless an untitled one found no spare: `detail.titled` tells them apart
+- It sends no branch, model or agent, so its spare belongs to another start place than the one of a launcher that sends a branch or model
+- The delete of the measured session is not part of the time, but the record is written after it
 
 ## Directory
 

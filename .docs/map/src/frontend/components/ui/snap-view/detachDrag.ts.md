@@ -1,6 +1,20 @@
 # `src/frontend/components/ui/snap-view/detachDrag.ts`
 
-Dragging a view out of its tab, side panel or sidebar: its card resists for a moment, then the view pops free as a…
+Drags a view out of its tab, side panel or sidebar so that it pops free as a floating window.
+
+Consumes:
+- The shared pointer capture and tracking
+
+Provides:
+- The press handler of a detach handle
+- A store of the view still held, which the opening window takes over
+
+State:
+- The held view in a module store
+
+Facts:
+- The click that follows a resisted pull is swallowed, or it would take the view out after all
+- The root element takes over the pointer, as popping free removes the pressed handle
 
 ## Directory
 

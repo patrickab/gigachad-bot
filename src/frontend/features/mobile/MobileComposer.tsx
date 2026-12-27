@@ -78,7 +78,7 @@ function FileTile({ file, onRemove }: { file: File; onRemove: () => void }) {
 
 export function MobileComposer({
   isRunning, disabled = false, onSend, onInterrupt, canSendWhileRunning = false, above, waiting = null, isSendingQueued = false, controls,
-  accept, draftKey, sendRecord, placeholder = "Message", minRows = 1,
+  accept, draftKey, sendRecord, placeholder, minRows = 1,
 }: MobileComposerProps) {
   const { text, files, outgoing, error } = useDraft(draftKey)
   const [queueMode, setQueueMode] = useState<QueueMode>("steer")
@@ -120,7 +120,7 @@ export function MobileComposer({
         </p>
       )}
       <ErrorText className="px-2">{interruptError ?? error}</ErrorText>
-      <div className="relative flex flex-col rounded-3xl border border-divider bg-surface shadow-[var(--shadow-composer)] focus-within:border-divider-strong">
+      <div className="relative flex flex-col rounded-3xl border border-divider bg-composer shadow-[var(--shadow-composer)]">
         {isRunning && canSendWhileRunning && (
           <div role="radiogroup" aria-label="While running" className="flex gap-1 px-2 pt-1">
             {QUEUE_MODES.map(({ mode, label }) => (

@@ -25,7 +25,7 @@ An agent calls the tool, which finds the recipient through the owner and hands t
 
 | Name                                                       | Description |
 | ---------------------------------------------------------- | --- |
-| [`agentText.ts`](messagePools/agentText.ts.md)             | What an agent reads of a message of its pools, and the one line people see of it. |
+| [`agentText.ts`](messagePools/agentText.ts.md)             | Words a pool message as the text an agent reads and as a one-line summary for people. |
 | [`delivery.ts`](messagePools/delivery.ts.md)               | Moves the stored messages of the message pools: to sessions, back to their senders, and to the owner's reaction. |
 | [`index.ts`](messagePools/index.ts.md)                     | Package entry `harness-bridge/message-pools`: agents that share a pool message each other. |
 | [`newMessage.ts`](messagePools/newMessage.ts.md)           | Checks a message the owner's program writes itself (`MessagePools.post`) before it reaches the store. |

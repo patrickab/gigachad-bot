@@ -44,6 +44,7 @@ Facts:
 - orchestration_done is no tool: the thread ends with its parameters as a structured answer, and the prompt's last line says so
 - Relay turns end with an answer whose `closing` is optional, given only when the plan or its `plan_complete` changed; orchestrating and ruling turns require the closing
 - Entry and summary are asked in one question outside the conversation, without the turn lock or a launch event, so later turns pay nothing for it; a normal turn runs only when that gives no answer and a changelog is kept, and it asks for the entry alone
+- A changelog turn does not wait for a rate limit to reset, so that a used-up limit holds up no merge
 - A closing the recorder refuses goes back to the thread; still refused after the bounded rounds, the turn counts as unclosed; other errors propagate
 - A thread created without a step hook gets no output notice
 - A coder's handoff is due for the next turn as soon as its report holds a labelled one, while its checks and review still run, but need not start a turn at once, and starts none by itself when it leaves nothing open and the plan is complete; a report without a label is told once the task is done, and only a done task whose coder wrote nothing is told as having no handoff

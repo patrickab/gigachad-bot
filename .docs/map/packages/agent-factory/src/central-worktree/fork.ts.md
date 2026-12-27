@@ -7,11 +7,12 @@ Consumes:
 
 Provides:
 - A new branch with its checkout, leaving neither behind when a step fails
-- Clean-up that keeps a branch whose commits the target lacks
+- Clean-up that keeps a branch whose commits the target lacks, except a landed branch of a kind without a checkout, which is deleted
 
 Facts:
 - A fork resolves its base locally and fetches nothing
 - `busy` when no pi-slot is free within the machine's cap
+- Nothing here locks: the caller holds its record's lock or claim around fork and clean-up
 
 ## Directory
 

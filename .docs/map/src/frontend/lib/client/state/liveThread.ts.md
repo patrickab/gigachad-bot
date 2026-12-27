@@ -2,7 +2,7 @@
 
 Keeps one agent thread's transcript, status, notices and connection current for every view showing it.
 
-Opening a thread view attaches to its shared state. That subscribes the thread on the page's socket, reads the transcript over HTTP once the socket asks for a reload and applies the events that arrive. When the last view lets go, it unsubscribes and empties the state.
+Opening a thread view attaches to its shared state. That subscribes the thread on the page's socket, reads the transcript over HTTP once the socket asks for a reload and applies the events that arrive. After the last view lets go, a loaded thread stays subscribed for a while, so going back to it needs no read.
 
 Consumes:
 - The thread socket's events, reload requests and change signals
@@ -11,9 +11,9 @@ Consumes:
 
 Provides:
 - One observable state per thread, shared by all its views; it counts as loaded only after summary, items, checkpoints, pending messages and context usage were all read
+- The newest transcript page on opening, then the whole rest in one read: in the background about 1 s later while a view asks for it, or at once when the reader needs it
 - A re-read on request, which a caller needs after a rewind
 - A revision that counts loads and ended turns
-- Only the newest page of a transcript is read on opening; older pages come on request, one read ahead once the reader scrolls up
 
 Invariants:
 - Events that arrive during a reload, or while a failed one waits for its retry, are held and applied after it
@@ -21,9 +21,13 @@ Invariants:
 - A waiting retry ends with a newer reload and with the last release
 
 State:
-- A module-level registry of threads; entries stay registered after release, with their state reset
+- A module-level registry of threads; entries stay registered after release
+- At most 4 loaded threads without a view rest subscribed for 10 minutes, then their state is emptied
 
 Facts:
+- A thread with a load error is emptied at once on its last release instead of resting
+- A reload after the whole transcript was loaded reads the whole transcript again
+- A resting thread still applies arriving events to its state
 - A thread whose subscription is refused or never stands gets no first reload
 - An open dialog is neither read nor kept by a reload
 - A reload that failed with a 5xx or without a connection is tried again after 0.5 s, doubled per failure up to 15 s

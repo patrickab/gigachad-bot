@@ -1,6 +1,18 @@
 # `src/frontend/hooks/useFactoryNotices.ts`
 
-Binds a view's own read to the factory change notices of its topics (contract change-topics), for reads no other view…
+Re-runs a view's own read when the agent factory reports a change of its topics, only while visible.
+
+Consumes:
+- The factory change stream and the paced-run helper
+
+Provides:
+- A read on becoming visible, after each notice and on an optional repeat, never two at once
+
+Invariants:
+- `read` returns its promise, so the next run waits for it, and handles its own failure
+
+Facts:
+- The notice callback returns nothing, so the stream adds no rest of its own
 
 ## Directory
 

@@ -1,6 +1,18 @@
 # `src/lib/model_access/provider_usage.py`
 
-Subscription quota usage of Pi's logins, read from genai-host's `/usage`.
+Answers how much of each model subscription's quota is used, from genai-host.
+
+Consumes:
+- genai-host's `/usage`
+
+Provides:
+- The worst limit per window and provider, with the last good report standing in for an hour
+
+State:
+- Last good reports live in one backend worker's memory
+
+Facts:
+- Forgetting a report after an account switch clears it only in the worker that served the switch
 
 ## Directory
 

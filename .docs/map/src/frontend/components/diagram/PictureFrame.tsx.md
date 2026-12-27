@@ -1,6 +1,20 @@
 # `src/frontend/components/diagram/PictureFrame.tsx`
 
-The frame around a drawn mermaid diagram or mind map: never wider than its text, panned and zoomed like the drawing…
+Frames a drawn mermaid diagram or mind map so it can be panned, zoomed, copied and saved.
+
+Consumes:
+- The drawn picture and its bounds from chat-ui
+- The shared camera gestures, the host's scale and the visual copy and save buttons
+
+Provides:
+- A picture never wider than its text, fitted when large, that takes the wheel after a click until Escape or a press outside
+
+Invariants:
+- The pointer is captured only once a press becomes a drag, or the map's fold points and links would lose their click
+
+Facts:
+- A host gives the diagram its whole space by setting the CSS variable `--diagram-height`, which the frame reads from its computed style
+- A picture the user moved or folded keeps its camera when redrawn
 
 ## Directory
 

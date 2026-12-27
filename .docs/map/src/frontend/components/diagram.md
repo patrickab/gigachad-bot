@@ -31,13 +31,13 @@ A diagram feature brings its own content; what every such diagram needs beneath 
 | ------------------------------------------------------------- | --- |
 | [`DiagramCard.css`](diagram/DiagramCard.css.md)               | Outlines of a diagram card. In an editable diagram the keyboard focus sits on React Flow's node, the card's parent. |
 | [`DiagramCard.tsx`](diagram/DiagramCard.tsx.md)               | The frame of one card in a diagram drawn with React Flow: border, fill and state, the same for every diagram; what it… |
-| [`DiagramDetails.tsx`](diagram/DiagramDetails.tsx.md)         | A diagram with the details of what is selected: a side panel right of it in a wide box, a bottom sheet below it in a… |
+| [`DiagramDetails.tsx`](diagram/DiagramDetails.tsx.md)         | Shows a diagram with a details panel for the selection, beside it when wide and as a bottom sheet when narrow. |
 | [`DiagramLine.css`](diagram/DiagramLine.css.md)               | Looks of a diagram's connections (DiagramLine.tsx): widths, halo, dashes and travelling dots, in ink that follows the… |
 | [`DiagramLine.tsx`](diagram/DiagramLine.tsx.md)               | The one line of a diagram connection, drawn along given points inside a feature's React Flow edge type. |
 | [`DiagramSurface.css`](diagram/DiagramSurface.css.md)         | React Flow ships a light palette of its own. Mapped to the app's tokens, so its selection box, handles and connection… |
 | [`DiagramSurface.tsx`](diagram/DiagramSurface.tsx.md)         | The canvas every diagram is drawn on: the app's one mount of React Flow, with its look, gestures and view controls. |
 | [`PictureFrame.css`](diagram/PictureFrame.css.md)             | The frame of a drawn diagram (`PictureFrame.tsx`), which sets its height and moves the layer in it. |
-| [`PictureFrame.tsx`](diagram/PictureFrame.tsx.md)             | The frame around a drawn mermaid diagram or mind map: never wider than its text, panned and zoomed like the drawing… |
+| [`PictureFrame.tsx`](diagram/PictureFrame.tsx.md)             | Frames a drawn mermaid diagram or mind map so it can be panned, zoomed, copied and saved. |
 | [`nestedNodes.ts`](diagram/nestedNodes.ts.md)                 | Converts a diagram's nested cards between absolute positions and the parent-relative ones React Flow needs. |
 | [`useConnectionRoutes.ts`](diagram/useConnectionRoutes.ts.md) | Decides when a diagram's connections are routed around its cards, and what is drawn until the routes arrive |
 | [`useDiagramDetail.ts`](diagram/useDiagramDetail.ts.md)       | How much a diagram card should show at the current zoom. DiagramSurface keeps the level in a context, so a card… |

@@ -1,6 +1,20 @@
 # `src/frontend/components/content/passages/Passages.tsx`
 
-Ask about or comment on text selected in rendered content: the one primitive for it.
+Lets a user ask about or comment on text selected in rendered content, on any surface.
+
+A surface names its content root, who receives the comments and how to read a selection; this component adds the buttons, cards and highlights.
+
+Consumes:
+- The comment store, passage anchoring and highlight marks
+- The selection hook and the tab's activity
+
+Provides:
+- Ask and Comment at a selection, notes reopened by pressing their highlight
+- Comments whose lines and changed state are kept up to date while the document is shown
+
+Facts:
+- With `isPartial` or without a `documentKey`, comments are not re-anchored to what the root shows
+- Highlights are no elements, so presses on them are found by their place
 
 ## Directory
 

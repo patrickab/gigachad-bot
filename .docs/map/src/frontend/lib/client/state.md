@@ -30,7 +30,7 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 
 | Name                                                  | Description |
 | ----------------------------------------------------- | --- |
-| [`brainstormReader.ts`](state/brainstormReader.ts.md) | Reads a repository's brainstorm in parts: a small answer first, then its long texts and the ended plans views ask for. |
+| [`brainstormReader.ts`](state/brainstormReader.ts.md) | Reads a repository's brainstorm in parts: everything live first, then an ended plan's part when a view asks for it. |
 | [`documentChanges.ts`](state/documentChanges.ts.md)   | Deletes, renames and moves documents and updates open views and document lists to match. |
 | [`factoryReads.ts`](state/factoryReads.ts.md)         | Shares the agent factory's lists of tasks, waves, plans and releases between views and keeps them current. |
 | [`factoryViews.ts`](state/factoryViews.ts.md)         | Declares what each factory view reads: the action, its parameters, the rest between re-reads and the notice topics. |

@@ -1,6 +1,15 @@
 # `src/lib/machine_sync/claude_accounts.py`
 
-The owner's Claude subscriptions, of which Pi uses one at a time.
+Switches, adds and removes the owner's Claude subscriptions, of which Pi uses one at a time.
+
+Consumes:
+- Pi's `auth.json` through login_sync, and genai-host's login renewal
+
+Provides:
+- Account list, switch with rollback when the renewal is refused, add and remove
+
+Facts:
+- A new login is named by asking Anthropic up to three times; if all fail, the sign-in is lost
 
 ## Directory
 

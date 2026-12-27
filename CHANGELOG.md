@@ -2,6 +2,28 @@
 
 # 2026-12-27
 
+## feat(ui): set the composer's color between question and answer
+
+*Interactive session*
+
+- The composer's color now sits halfway between your message and the assistant's answer, so it is slightly lighter in dark mode
+- The same color applies on the phone and in the light theme
+
+## feat(ui): give the composer its own color level and drop its hint
+
+*Interactive session*
+
+- The composer stands out over the Q&A cards: it has its own dark color level, a quiet hairline and a stronger shadow
+- It looks the same in chats, Pi sessions, the agent panel and on the phone, and follows the light theme
+- The "Message" hint in the empty composer is gone. Specific hints such as "Answer" stay
+
+<details><summary>What changed</summary>
+
+- New color token `--composer` in `globals.css`, halfway between the page background and the first surface
+- Screen readers still announce the field as "Message"
+
+</details>
+
 ## feat(findings): let agents report wishes for tools
 
 *Interactive session*

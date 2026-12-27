@@ -1,6 +1,16 @@
 # `src/lib/assistant/sandbox_files.py`
 
-The stored files of a chat's plots, and what older chats' sandbox runs left behind.
+Stores the figures and draft images of a chat's plots and deletes those nothing uses any more.
+
+Consumes:
+- The asset store, stored chats' metadata and the old sandbox records
+
+Provides:
+- Content-addressed storage of figures and images, and their garbage collection
+
+Facts:
+- Stores and collection take turns by an asyncio lock of one process, not across the backend workers
+- No file is collected while a stored chat is unreadable
 
 ## Directory
 

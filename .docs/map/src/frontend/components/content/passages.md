@@ -13,8 +13,8 @@
 | [`CommentTray.tsx`](passages/CommentTray.tsx.md)       | The bar of the comments waiting for one recipient: how many, the list on a press, and Send where it is not a composer's. |
 | [`PassageActions.tsx`](passages/PassageActions.tsx.md) | The two buttons at a selected passage: Ask and Comment. Pressing one keeps the selection. |
 | [`PassageCards.tsx`](passages/PassageCards.tsx.md)     | The cards at a passage: a note being written or changed, and a question with its answer streaming in. |
-| [`Passages.tsx`](passages/Passages.tsx.md)             | Ask about or comment on text selected in rendered content: the one primitive for it. |
-| [`commentStore.ts`](passages/commentStore.ts.md)       | The comments waiting to be sent, per recipient (a composer's draft key, a document's chat): they survive a reload. |
+| [`Passages.tsx`](passages/Passages.tsx.md)             | Lets a user ask about or comment on text selected in rendered content, on any surface. |
+| [`commentStore.ts`](passages/commentStore.ts.md)       | Keeps the comments on selected passages that wait to be sent, per recipient, across reloads. |
 | [`passage.ts`](passages/passage.ts.md)                 | A commented passage: how it is remembered, found again in a changed text, and told to an agent. Pure functions, no DOM. |
 | [`passageText.ts`](passages/passageText.ts.md)         | The selected passage of rendered Markdown as the agent reads it: Markdown, with formulas and code as their source. |
 | [`shownText.ts`](passages/shownText.ts.md)             | The text a container shows, with the way between its offsets and DOM ranges: what a passage's anchor is kept against. |

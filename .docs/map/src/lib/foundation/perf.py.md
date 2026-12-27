@@ -1,6 +1,15 @@
 # `src/lib/foundation/perf.py`
 
-The app's way to the performance recorder, `perf/recorder.py` at the repository's root, whose names it hands on.
+Gives app code the performance recorder that lives outside `src/`.
+
+Consumes:
+- `perf/recorder.py` at the repository root
+
+Provides:
+- The recorder's names under `lib.foundation.perf`
+
+Facts:
+- It puts the repository root first on the import path, so a worktree using the main checkout's venv loads its own recorder
 
 ## Directory
 

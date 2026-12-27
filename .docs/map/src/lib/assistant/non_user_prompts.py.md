@@ -1,19 +1,14 @@
 # `src/lib/assistant/non_user_prompts.py`
 
-System prompts the backend uses itself: study mind maps, Mermaid diagrams and text recognition from images.
+Holds the system prompt that makes a model transcribe an image into Markdown.
 
-The chat's built-in tools use these to get one structured artifact from a model, and the OCR route uses the text recognition one. They are kept apart from the prompts a user picks in the chat, which `PromptStore` serves.
+It is kept apart from the prompts a user picks in a chat.
 
 Provides:
-- A prompt that answers with one fenced `markmap` block of learning goals for study material
-- A prompt that answers with one fenced `mermaid` block for a conversation, without links, HTML or styling directives
-- A prompt that transcribes an image literally into Obsidian-flavored Markdown
-
-Invariants:
-- Each prompt demands the bare artifact with no prose around it
+- The OCR prompt, used by the OCR route and the chat's `latex-ocr` skill
 
 Facts:
-- The text recognition prompt is a normal Python string, so its `\n` sequences reach the model as real line breaks
+- The file switches all ruff checks off
 
 ## Directory
 

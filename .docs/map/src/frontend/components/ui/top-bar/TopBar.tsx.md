@@ -1,6 +1,17 @@
 # `src/frontend/components/ui/top-bar/TopBar.tsx`
 
-The floating single-row top bar and its control containers (`TopBarPill`, `TopBarTransparent`).
+The floating one-row top bar, which shrinks or turns into a card so it does not cover the conversation.
+
+Consumes:
+- The first visible turn card under the bar and the fit context's names
+
+Provides:
+- The bar with left, center and right groups, and its two control containers
+- A reported fit for adaptive bars
+
+Facts:
+- The fit is measured from the main area's edges and collapsed widths, so it does not depend on the current fit
+- Besides resize observation it re-measures on DOM mutations, transition and animation ends, and again 400 ms after the last change
 
 ## Directory
 

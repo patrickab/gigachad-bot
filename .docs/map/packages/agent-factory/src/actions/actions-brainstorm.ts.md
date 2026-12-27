@@ -2,7 +2,7 @@
 
 Actions to read, edit and open a repository's brainstorm: its ideas, questions, decisions, plans and specifications
 
-User interfaces read and change the brainstorm through these actions in the user's name, and a session opens it to work on it. Writing an approved plan or specification here also starts the plan's waves, unless its architect has yet to write the contracts, and changed links between goals take effect in the same call. It also builds the notice telling a session that the architect turn it started has ended.
+User interfaces read and change the brainstorm through these actions in the user's name, and a session opens it to work on it. Writing an approved plan or specification here also starts the plan's waves, and changed links between goals take effect in the same call. It also builds the notice telling a session that the architect turn it started has ended.
 
 Consumes:
 - The brainstorm store of the repository's primary checkout
@@ -11,23 +11,17 @@ Consumes:
 
 Provides:
 - The brainstorm answer: every log, the graph of records, waves and tasks, and the work graph of what each plan, wave and task waits for
-- User writes that also run the approval of a written plan or specification and act on changed links; `notes` in the answer says which code of a removed link still lands with the plan
+- With `foldEnded` the same answer without what hangs under ended plans, and `brainstorm.details`, which answers those parts by plan id
+- User writes that also run the approval of a written plan or specification and act on changed links
 - A quiet notice for a finished architect turn, one that needs an answer for a failed one
-- Help on the links of specifications: what `after` holds, when it can be edited and which links are refused
-- A slim brainstorm answer without long texts and without what hangs under ended plans, and the details action that answers those by id
 
 Invariants:
 - Reading and calling have no view, because they act under the user's name and must never be offered to an agent
-- A write or an opening without a calling session is refused
 
 Facts:
-- `started` is null after a purge or a write of another record; a write of a plan not approved answers empty lists
-- When an approved plan cannot start, the call fails but the written item stays written
+- `brainstorm.get` and `brainstorm.details` both build the whole answer, graph included, and only then cut it
 - No notice is made for an architect turn that still runs or has no originating session
-- Opening creates the store when it is missing; reading answers not_found instead
-- The working directory of a call says nothing about its session: where an approved plan lands is found by the session's id (`brainstorm-session.ts`)
-- Details asked for texts alone read only the logs; ended plans asked for build the whole graph
-- Details leave out an id that is unknown or names no ended plan instead of refusing it
+- Reading answers not_found when the repository has no brainstorm store
 
 ## Directory
 

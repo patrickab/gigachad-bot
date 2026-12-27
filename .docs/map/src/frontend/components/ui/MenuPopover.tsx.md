@@ -5,24 +5,23 @@ A button with a dropdown menu that closes on an outside press or Escape and flip
 Consumes:
 - The global popover entrance animation, which it steers through CSS properties when a menu flips
 - The app's stack of Escape layers, so that an open menu closes before a dialog around it
+- The top-layer hook, which lifts the open menu above floating views
 
 Provides:
-- Open state on its own, for menus that bring their own markup; `escape: false` leaves Escape alone
+- Open state on its own for menus with their own markup; `escape: false` leaves Escape alone
 - A short fade on close, during which the menu content is still told it is open
-- Escape closes only the open menu wherever the focus is; pressed inside the menu's box, the key handlers there have it first
-- Escape pressed inside the box also puts the focus back on the trigger; the pill popover shares that key handling
+- Escape closes only the open menu; pressed inside the menu's box, the key handlers there have it first
 
 Invariants:
-- The trigger must render exactly one element and the menu must be the one after it: placement and fading address the wrapper's second child
-- Only absolutely positioned menus below the trigger are flipped
+- The trigger must render exactly one element and the menu must be the one after it: flipping, fading and the top layer address the wrapper's second child
+- The top layer is applied after the flip, as it keeps the place the menu has by then
 - The layer taking Escape is registered before the one leaving keys in the box to its handlers, so the latter lies on top
 
 State:
 - Open and fading-out flags, local to each menu
 
 Facts:
-- Taking Escape for the whole page in the capture phase would keep an input in the menu from cancelling its own edit
-- Room is measured within every scrolling or clipping ancestor, not only the viewport
+- Only absolutely positioned menus below the trigger are flipped
 - A timer, not the animation's end, unmounts the menu, so it also closes where nothing animates
 - Flip placement uses layout offsets because the entrance animation already shifts the visible box
 

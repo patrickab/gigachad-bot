@@ -15,16 +15,16 @@ Backend routes and other modules of the app reach models through this package, s
 | [`__init__.py`](model_access/__init__.py.md)                         | ? |
 | [`completions.py`](model_access/completions.py.md)                   | Chat completions through genai-host's OpenAI-compatible gateway, the one path every backend model call takes. |
 | [`genai_host.py`](model_access/genai_host.py.md)                     | Server-to-server client for genai-host, the Bun service that serves the completion gateway, the engine and the tool… |
-| [`model_provider_store.py`](model_access/model_provider_store.py.md) | User-managed model providers, each a selector prefix and its model names. |
+| [`model_provider_store.py`](model_access/model_provider_store.py.md) | Stores a user's model providers, default helper models and the order of the model tabs. |
 | [`ollama_models.py`](model_access/ollama_models.py.md)               | Installed Ollama chat models, served to chats through Pi as the custom provider `ollama`. |
-| [`pi_models.py`](model_access/pi_models.py.md)                       | Pi as a model source: chats reach Pi's logins through genai-host's completion gateway. |
+| [`pi_models.py`](model_access/pi_models.py.md)                       | Lists the models Pi serves through genai-host and translates stored model ids to theirs. |
 | [`pi_models_json.py`](model_access/pi_models_json.py.md)             | Safely edits the provider list in Pi's model configuration file, `models.json` |
 | [`pi_session_files.py`](model_access/pi_session_files.py.md)         | Reads Pi and OMP session files that are not threads and turns them into thread-view transcripts. |
 | [`prompt_store.py`](model_access/prompt_store.py.md)                 | Prompt store backed by the database-native ``prompt`` namespace. |
-| [`provider_usage.py`](model_access/provider_usage.py.md)             | Subscription quota usage of Pi's logins, read from genai-host's `/usage`. |
+| [`provider_usage.py`](model_access/provider_usage.py.md)             | Answers how much of each model subscription's quota is used, from genai-host. |
 | [`pyproject.toml`](model_access/pyproject.toml.md)                   | ? |
 | [`reasoning_levels.py`](model_access/reasoning_levels.py.md)         | Which `reasoning_effort` levels a model accepts, read from the gateway's `/v1/models` `thinking_levels`. |
-| [`usage_report.py`](model_access/usage_report.py.md)                 | Token and cost usage across every harness's session files, for the usage dashboard. |
+| [`usage_report.py`](model_access/usage_report.py.md)                 | Counts tokens and cost from every coding harness's session files for the usage dashboard. |
 
 ## Imports from
 

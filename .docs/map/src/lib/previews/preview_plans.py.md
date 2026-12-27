@@ -1,6 +1,15 @@
 # `src/lib/previews/preview_plans.py`
 
-Feed a running preview with the owner's present plans, so that the plan graph is judged in the real app.
+Fills a running preview with a safe copy of the owner's current plans for trying the plan views.
+
+Consumes:
+- The owner's factory data and memory stores, this checkout's factory CLI, a running preview
+
+Provides:
+- A stand-in factory command that changes only the copy
+
+Invariants:
+- Nothing a fed preview does changes the owner's stores, repositories or agents
 
 ## Directory
 

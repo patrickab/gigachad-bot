@@ -2,33 +2,33 @@
 
 Gives agent threads access to the agent factory's tools and takes it back when the thread is deleted.
 
-Some agent roles may start and steer factory work through the factory's own tool server. A thread needs a grant for that: a token tied to the thread and to a list of tools. This file obtains grants through the factory's command line and remembers them, so a thread whose setup is refreshed can keep the one it has.
+Some agent roles may start and steer factory work through the factory's own tool server. A thread needs a grant for that: a token tied to the thread and to a list of tools. This file obtains grants through the factory's command line and remembers them, so a refreshed thread can keep the one it has.
 
 Consumes:
-- The factory's grants.issue, grants.bind and grants.revoke actions, run through the shared command line runner `factoryCli.ts`
+- The factory's grants.issue, grants.bind and grants.revoke actions, run through `factoryCli.ts`
 
 Provides:
 - Grants that are issued first, then bound to a thread or revoked
-- The last grant bound to a thread with its connection entry, for the setup refresh
+- The last grant bound to a thread with its connection entry
 - Revocation of a deleted thread's grants, tried again at later deletions when it failed
-- The default grants runner, which turns a failed factory action into an engine error whose message names the action and the factory's code
+- The default grants runner, which turns a failed factory action into an engine error
 
 Invariants:
-- genai-host can read an entry, token included, only from this record: neither the factory command nor the engine gives it back
-- A token never appears in a log or an error message; a malformed answer is reported by its field names only
-- A thread whose engine session id differs from its own id (a moved thread) is bound and looked up with both ids
+- genai-host can read an entry, token included, only from this record
+- A token never appears in a log or an error message
+- A thread whose engine session id differs from its own id is bound and looked up with both ids
 - Deleting a thread without a recorded grant never runs the factory command
-- A deleted thread's grants stay recorded, marked as deleted, until the factory revoked them: dropping them earlier would leave a valid token nobody revokes
+- A deleted thread's grants stay recorded, marked as deleted, until the factory revoked them
 
 State:
-- The bound grants, in the state file it is given, else in memory and lost on restart
+- The bound grants, in the state file it is given, else in memory
 
 Facts:
-- A failed revocation is only logged, the thread's deletion stands; it is tried again only when another thread with a recorded grant is deleted, so until then the token stays valid at the factory
-- A deletion revokes its own thread first and stops at the first failure, so a hanging factory command holds it for one timeout only
-- Revoking a single grant by its id does not drop the record of a deleted thread's grant: the factory drops only unbound grants by id
-- A refusal with code `invalid` is the caller's fault, every other failure counts as the factory being unavailable
-- A recorded grant without an entry gets replaced at the thread's next config change, while the old one stays valid
+- The factory drops only unbound grants by id: revoking a bound grant of a living thread by its id changes nothing at the factory, yet removes it from this record
+- A failed revocation is only logged; it is tried again only when another thread with a recorded grant is deleted
+- A deletion revokes its own thread first and stops at the first failure
+- A refusal with code `invalid` is the caller's fault, every other failure counts as unavailable
+- A recorded grant without an entry is replaced at the thread's next config change, while the old one stays valid
 
 ## Directory
 

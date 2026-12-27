@@ -1,6 +1,15 @@
 # `src/lib/content/document_service.py`
 
-Where a stored document lives (the notes collection or one project's documents).
+Creates, writes, moves and renames notes and project documents while keeping every reference to them in step.
+
+Consumes:
+- The project store, the data and asset stores, and a relocate function that repoints references
+
+Provides:
+- Scoped create, write with merge, rename, move to a folder, and the list of PDF extractions
+
+Facts:
+- Extractions stored without a mark are recognised by name and unchanged library text
 
 ## Directory
 

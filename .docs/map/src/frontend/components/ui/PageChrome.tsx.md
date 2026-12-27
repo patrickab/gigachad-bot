@@ -1,6 +1,9 @@
 # `src/frontend/components/ui/PageChrome.tsx`
 
-The loading sign of a window with a list and pages below it (memory, scheduled tasks). The way back is in the window's…
+The centered loading spinner of the memory and scheduled-task windows.
+
+Provides:
+- A spinner with an accessible label
 
 ## Directory
 

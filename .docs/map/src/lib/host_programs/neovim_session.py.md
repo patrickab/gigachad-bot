@@ -1,6 +1,18 @@
 # `src/lib/host_programs/neovim_session.py`
 
-Neovim in a PTY, editing private copies of documents.
+Runs one Neovim in a terminal on private copies of documents and keeps them in step with the app.
+
+Consumes:
+- `nvim` and the user's config, the Lua setup over msgpack-RPC, a PTY
+
+Provides:
+- Open, save, outside edits merged in, rename, insert, selection, clipboard and notebook cell runs
+
+Invariants:
+- `:w` never writes the private copy; the caller's `save` persists the text
+
+Facts:
+- A file already at a renamed notebook's virtual name makes Neovim refuse a plain `:w` (E13)
 
 ## Directory
 

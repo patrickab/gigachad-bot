@@ -1,6 +1,18 @@
 # `src/lib/content/references.py`
 
-What stored items reference, and the cleanup every delete runs to drop derived data nothing references any more.
+Deletes derived data such as library PDFs, annotation canvases and uploads once no stored item uses them.
+
+Consumes:
+- Reference metadata stored beside chats, projects and canvases
+- Workbench links, to drop those of a removed document folder
+
+Provides:
+- The release step every delete runs after its commit
+- A dry run listing what earlier deletes left behind
+
+Invariants:
+- While a stored chat is unreadable, an upload it could show is kept
+- MinerU output is never deleted
 
 ## Directory
 

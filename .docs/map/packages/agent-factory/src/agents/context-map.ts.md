@@ -2,7 +2,7 @@
 
 Renders the parts of the repository map that go into an agent's first context, chosen by its goal or its files.
 
-Agents start with an index of the repository and the overviews of the directories their work concerns, so they need not explore first. Goal-driven roles (orchestrator, architect, planner) get the directories their goal text names; task-driven roles (coder, documenter, reviewer, scout) get those of their task's paths. It also answers what a role's launch would see of the map, for inspection.
+Agents start with an index of the repository and the overviews of the directories their work concerns, so they need not explore first. Goal-driven roles (orchestrator, architect, planner) get the directories their goal text names; task-driven roles (coder, documenter, reviewer, scout) get those of their task's paths. It also answers what an orchestrator's or coder's launch would see of the map, for inspection.
 
 Consumes:
 - The repository map read at a given commit or HEAD: its directories alone for task roles, the whole map for goal roles
@@ -20,9 +20,9 @@ Invariants:
 - Each launch part reads the map once; index and views are projected from that one read, so they always agree
 
 Facts:
+- The index in a launch context lists directories only, for goal roles and task roles alike
 - A task map always carries the owner's note-writing instructions, but of its receivers only the scout's role declares them, so the inspection view leaves them out
-- The orchestrator's index lists directories only, as the one with files is too large for a system prompt paid on every call; architect and planner keep the index with files
-- The inspection view's orchestrator role shows the index without files, so it does not show what the architect's index holds
+- The inspection view knows the roles orchestrator (full views) and coder (description views)
 - In a goal only tokens holding a `/` count as paths, so a top-level directory named without a slash is not found
 - A task path that does not exist yet falls back to its nearest mapped ancestor; a task without paths gets the root
 - A malformed note log makes the map unreadable for goal roles only: the directories read of task roles opens no note log

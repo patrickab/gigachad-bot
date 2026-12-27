@@ -7,32 +7,27 @@ An attachment is either an upload copied into the chat or a live reference to an
 Consumes:
 - Attachment and message records of saved chats
 - An injected parser that extracts text from uploaded files and marks those whose extraction failed
-- Re-read references from `features/conversation/attachments.ts`, and deletion of uploads and reading of stored plot figures through the API client
+- Re-read references from `features/conversation/attachments.ts`, and deletion of uploads through the API client
 
 Provides:
 - The hidden text put ahead of the prompt for active text attachments
-- A complete chat request with parsed files and active images, or a rejection when the parser fails, an upload's extraction is marked failed, or an active reference without text carries a failed extraction
-- Re-read references patched into every message that names them, with its hidden text rebuilt
+- A complete chat request with parsed files and active images, or a rejection naming failed extractions and the backend's advice
+- Re-read references patched into every message that names them
 - Deletion of a removed attachment's upload, only when the open chat owns it
-- Documents made from a tool call's diagram, mind map or plot; a plot kept as an asset is fetched first
 
 Invariants:
-- A message's `hiddenContent` is rebuilt with every change to its attachments, else the model reads stale text
+- A message's `hiddenContent` is rebuilt with every change to its attachments
 - Extracted text (`parsedMd`) wins over `content`
 - Naming images in a request and switching the sent ones off go by the same identity
-- A removal deletes no file for a live reference or for an upload whose URL names another chat: a branch shows its parent's uploads
+- A removal deletes no file for a live reference or for an upload whose URL names another chat
 
 Facts:
-- `hiddenContent` is stored in the saved chat beside the attachment text it repeats
-- An uploaded image is named in a request by the storage key in its URL, as names like `img-01.png` repeat in every chat; without an upload URL it goes by its bare name
-- The chat id in the URL decides who owns an upload; the project slug does not, as it goes stale with a project rename or a move of the chat
-- An own upload is deleted under the URL's project first, and under the open project only after a 404: a moved chat can hold two files of one name in two projects
-- An image that is a live reference is left out of the request and stays switched on: the chat route takes uploads only
-- A loaded attachment of an app document takes its URL from `vaultPath`: a project rename rewrites that key but leaves the stored URL on the old one
-- Uploads, files on disk and library PDFs keep their stored URL: a missing PDF's URL names its library copy while `vaultPath` still names the lost file
-- Stored URLs are absolute against the origin of the upload, so only their path is trusted and rebased onto the current API
-- Images are switched off once sent; text attachments stay active
-- An uploaded PDF without text is parsed at send unless its extraction was declined; a referenced PDF is not, so its `extractionFailed` comes from the attach or the latest re-read
+- The backend's `chat_skills` parses the attached-files block written here
+- An uploaded image is named in a request by the storage key in its URL, without one by its bare name
+- The chat id in the URL decides who owns an upload; an own upload is deleted under the URL's project first, the open one only after a 404
+- An image that is a live reference is left out of the request and stays switched on
+- A loaded attachment of an app document takes its URL from `vaultPath`
+- Stored URLs are absolute against the upload's origin, so only their path is trusted
 
 ## Directory
 
