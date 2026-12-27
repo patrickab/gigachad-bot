@@ -399,6 +399,7 @@ const CHECKING_RULES = [
   "- Think of the simplest change that removes the problem: does the repository have a solution already, what else would have to change. A change an older finding proposes is a claim like the others",
   "- Weigh the gain you could verify against the complexity that change adds in code, concepts and upkeep",
   "- A `map error`: read the page as it is stored now with `map_read` and compare it with the source",
+  "- A `wish` asks for a tool or an addition to one, so nothing has to be broken. It is `real` when the detour in its evidence is plausible, no tool the agent had does it already and other agents would gain from it too, `fixed` when such a tool exists by now, and `not-real` when the agent had one and missed it: name that tool in the reason",
   "- A finding with a boundary: read both sides and who uses them, and see in `git log` whether they really change apart from each other. Say in your reason what the history showed",
   "",
 ];

@@ -9,7 +9,7 @@ const ADDITIONAL: FindingCategories = { wording: "Unclear text." };
 describe("categories", () => {
   test.each([
     ["a chat gets the defaults", { isFactoryAgent: false }, ["security", "data-loss", "performance"]],
-    ["a factory agent also gets friction", { isFactoryAgent: true }, ["security", "data-loss", "performance", "friction"]],
+    ["a factory agent also gets friction and wish", { isFactoryAgent: true }, ["security", "data-loss", "performance", "friction", "wish"]],
     ["a repository's replace the defaults", { repository: REPOSITORY, isFactoryAgent: true }, ["speed"]],
     ["a role's are added", { repository: REPOSITORY, additional: ADDITIONAL, isFactoryAgent: true }, ["speed", "wording"]],
   ])("%s", (_, input, names) => {

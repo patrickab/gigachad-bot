@@ -253,7 +253,7 @@ describe("report_finding", () => {
 
   test.each<[string, Partial<ThreadRecord>, string[]]>([
     ["the categories of its record", { findingCategories: CATEGORIES }, ["style", "speed"]],
-    ["the factory's defaults when an older release launched it", {}, ["security", "data-loss", "performance", "friction"]],
+    ["the factory's defaults when an older release launched it", {}, ["security", "data-loss", "performance", "friction", "wish"]],
   ])("a thread is listed and held to %s", async (_name, fields, names) => {
     const cwd = writeThread(SESSION, fields);
     const { description, parameters } = await reportFinding.listingFor!("reviewer", SESSION);

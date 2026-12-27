@@ -9,6 +9,7 @@ Consumes:
 - The engine's marker, steer and turn-handled records, which place user messages into turns and end turns without a run
 - Time as an input: each item takes the time the caller gives
 - The engine's step-stop record, after which the turn's abort reads completed, and the service's turn-interrupted record
+- pi-context-prune's prune note, after which the answer before it stays the turn's end
 
 Provides:
 - Turns with their results, items, context token count and image bytes of a conversation
@@ -27,6 +28,7 @@ State:
 - The last displayed custom message before the first turn, held to open that turn with
 
 Facts:
+- The catalogue reads a turn's last state by its own rules (`catalogue.ts`), so a change of turn-end rules has to be made in both
 - The live path must record a model request itself once Pi stored the message, since only the entry holds when it ended
 - A request whose token counts are all zero has null usage and costs: that is Pi's placeholder until the provider reports
 - A custom message gives no item when it is hidden (`display` false) or is a fold, prune or injected-context record that does not resolve; inside a turn it still counts for the ids of later items
@@ -40,12 +42,13 @@ Facts:
 - A user message without a steer mark starts a terminal turn unless the turn in progress holds no message yet; it needs its entry id, which only the stored path has, and throws without it
 - A turn without an end has no result here; the service reads it as running or as failed when no process runs it
 - A tool result or steer after the last assistant message reopens the turn's end
+- After a prune note the turn stays ended by the answer before it, unless the user steers it or the agent answers an injected context after it
 - A turn sent with an output schema fails `output_invalid` or `output_missing` when its last non-blank assistant text holds no valid output
 - A turn's usage also counts what its tools used; interrupted and failed turns report none
 - For a custom message the caller passes the stored entry's time, since Pi stamps the entry anew when appending it
 - A compaction sets the context token count to 0 until the next assistant message that counts tokens and did not fail
 - A successful nested call's result has empty output, because Pi's record does not keep it
-- Only an abort after a step-stop record reads `completed` (`output_missing` for a turn with a schema); any other reads `interrupted`; a turn with a turn-interrupted record reads `interrupted` whatever its last answer
+- An abort after a step-stop record reads `completed`; a turn with a schema then reads `output_missing` unless a prune note followed its answer; any other abort reads `interrupted`; a turn with a turn-interrupted record reads `interrupted` whatever its last answer
 - The aborted answer Pi writes after a step-stop record counts nowhere: no item, position, model request or usage, live and from the file
 
 ## Directory
