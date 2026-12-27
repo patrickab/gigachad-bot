@@ -25,7 +25,7 @@ import { arr, obj, str, type Static } from "harness-bridge/schema";
 import { Log, record } from "memory-store";
 import { sessionThread } from "../agents/agent-runs.ts";
 import { compose } from "../agents/context-launcher.ts";
-import { goalMap } from "../agents/context-map.ts";
+import { goalMapWithFiles } from "../agents/context-map.ts";
 import { composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt, type RoleRun } from "../agents/role-child.ts";
 import { endLeftRun } from "../agents/thread-launch.ts";
 import { revokeThread } from "../agents/tool-server.ts";
@@ -248,7 +248,7 @@ async function goalTexts({ repo, plans }: PlannerRun): Promise<string> {
 
 async function plannerBrief(run: PlannerRun, { openGraph, messages }: PlannerBriefing, worktree: string): Promise<ComposedPrompt> {
   // Without a goal: the index alone, no directory's view.
-  const map = await goalMap(worktree, "");
+  const map = await goalMapWithFiles(worktree, "");
   const askedPlanNames = run.plans.map(({ id, name }) => `${name} (${id})`).join(", ");
   const context = await compose("planner", {
     root: worktree,

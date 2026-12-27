@@ -7,7 +7,7 @@
  * - The turn picked: a ruling on a blocked task, the orchestrating turn (stage `orchestrating`, not while it awaits the
  *   supervisor's answer or a conflict is open), a relay turn once a pool message wakes it (also during those two waits:
  *   its supervisor may ask back, the conflict's coder may ask) or what is untold needs a decision
- *   (`relayReason`; coders' handoffs: contract coder-handoffs, branch syncs with a message: contract target-sync); none when
+ *   (`relayReason`; coders' handoffs: contracts coder-handoffs and handoff-open-points, branch syncs with a message: contract target-sync); none when
  *   the recorded stage left the look's (a turn that ended during the look blocked the wave)
  * - A turn that throws runs again; one that throws the same error twice in a row blocks the wave (`blockedOnRepeat`)
  * - Pool messages (contract pool-inboxes): each look without a running turn fetches them. A plain one makes no turn due and
@@ -19,8 +19,8 @@
  * - Before a task or the first orchestrator turn starts, each look brings in what the branch lacks of the waves this one
  *   comes after (`syncSources`). A conflict there is the wave's first work: until its task ended no other task starts and
  *   the orchestrator plans nothing. One in a protected file blocks the building wave at once, `conflict`
- * - The wave is built once every task is final, no background job runs or ended during the look, and nothing is untold: its orchestrator may still add
- *   tasks. That is recorded before it waits for the merges of the waves it comes after, so a chain of waves starts early
+ * - The wave is built once every task is final, no background job runs or ended during the look, and no turn is due: its
+ *   orchestrator may still add tasks. A handoff that wakes nobody stays untold and does not hold it back. That is recorded before it waits for the merges of the waves it comes after, so a chain of waves starts early
  *   (the runner's next look pokes them)
  * - A coder's question (contract coder-build, "The orchestrator") is a pool message that wakes the orchestrator, which
  *   answers it with `reply`; the factory sends no answer. A look without a turn due notes each one a turn was given and
@@ -43,7 +43,7 @@ import { dueReviews, handOverVerdicts } from "./review-each.ts";
 import type { Finding, WakeReason, WaveReason, WaveStage } from "../answers.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
 import { awaitedCoderQuestions, awaitsOrchestratorAnswer, type CoderQuestion, hasRestingQuestion, postOlderQuestions, questionsLeftOpen, untoldAnswerCount, wakesOrchestrator } from "./wave-questions.ts";
-import { awaitsRuling, givenTaskCount, isRoundsBlock, orchestratedGoal, waveFinal, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
+import { awaitsRuling, givenTaskCount, isPlanComplete, isRoundsBlock, orchestratedGoal, waveFinal, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
 import { appendWaveEvents, readWave, listWaves, noteToSupervisor } from "./wave-store.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { cancelTask } from "./wave-task-steps.ts";
@@ -92,7 +92,7 @@ export async function build(fold: WaveFold, upstreams: readonly WaveUpstream[], 
   if (stopping) return "wait";
   const isStrandedCancelled = await stopStrandedTasks(fold, states, env);
   // Not while a turn runs or starts, although it may end before this look does: what it left is the next look's.
-  let hasNothingUntold = fold.goal === undefined;
+  let isNoTurnDue = fold.goal === undefined;
   let arePoolsUnreachable = false;
   if (fold.goal !== undefined && !isJobRunning("turn")) {
     const inbox = await lookInbox(id, await awaitedCoderQuestions(views));
@@ -100,7 +100,7 @@ export async function build(fold: WaveFold, upstreams: readonly WaveUpstream[], 
     if (turn !== null) runInBackground(id, "turn", () => blockedOnRepeat(fold, () => turnOncePoolsAnswer(id, turn)));
     else await leaveToSupervisor(id, inbox?.leftOpen ?? []);
     arePoolsUnreachable = inbox === null;
-    hasNothingUntold = inbox !== null && turn === null;
+    isNoTurnDue = inbox !== null && turn === null;
   }
   for (const review of await dueReviews(fold, states, reviewDeps)) {
     const job = reviewJob(review.taskId);
@@ -108,7 +108,7 @@ export async function build(fold: WaveFold, upstreams: readonly WaveUpstream[], 
   }
   if (handedOver || started || isStrandedCancelled) return "again";
   if (arePoolsUnreachable && stage === "building" && readyForReview(fold, states)) await notePoolWait(id);
-  if (isJobRunning() || !hasNothingUntold) return "wait";
+  if (isJobRunning() || !isNoTurnDue) return "wait";
   // The orchestrator's turn waits for the conflict's task.
   if (stage === "orchestrating") return openConflict(fold, states) === null ? "rest" : "wait";
   if (readyForReview(fold, states)) return reviewWhenUpstreamsMerged(fold, upstreams, states, move);
@@ -394,23 +394,35 @@ async function orchestratingSituation(fold: WaveFold): Promise<OrchestratingSitu
 const HANDOFF_HOLD_MS = 10 * 60_000;
 
 /**
+ * The untold `handoffs` that wake the orchestrator (contract handoff-open-points): those that leave something open, and
+ * every one while its plan is not complete or the wave's runner would rest on tasks that can never start.
+ */
+function wakingHandoffs(fold: WaveFold, states: TaskStates, events: readonly WaveEvent[], { handoffs }: UntoldItems): UntoldItems["handoffs"] {
+  const isWaveSelfRunning = isPlanComplete(events) && stuckKeys(fold, states).length === 0;
+  return isWaveSelfRunning ? handoffs.filter(({ hasOpenPoints }) => hasOpenPoints) : handoffs;
+}
+
+/**
  * Why the orchestrator of a building wave is woken for its `untold` items, null while they stay queued: a turn costs the
  * whole session's context, and one that decides nothing is wasted.
  * - An answer to a question without a pool message, a message in the log or another wave's contract change wakes it at
  *   once: coders at work may build on what it changes
  * - So does a slow test a coder repeats without a pass: the coder goes on spending time until someone steps in
- * - Handoffs and syncs wait until a decision nears: every task a pending one waits for has handed off (its gates and
+ * - Handoffs that need no decision (`wakingHandoffs`) wake it neither now nor later: they go with the next turn
+ * - The other handoffs and syncs wait until a decision nears: every task a pending one waits for has handed off (its gates and
  *   review still run, so the brief can change before it starts), or no coder is at work, so nothing else would wake it
- * - A coder at work whose task waited for a queued handoff releases it: a predecessor that passed its review without
+ * - A coder at work whose task waited for such a handoff releases it: a predecessor that passed its review without
  *   reporting a handoff let the task start before any turn
- * - A handoff waits `HANDOFF_HOLD_MS` at most, a sync as long as it takes
+ * - Such a handoff waits `HANDOFF_HOLD_MS` at most, a sync as long as it takes
  */
-export function relayReason(fold: Pick<WaveFold, "tasks">, states: TaskStates, events: readonly WaveEvent[], untold: UntoldItems, now = Date.now()): WakeUp | null {
+export function relayReason(fold: WaveFold, states: TaskStates, events: readonly WaveEvent[], untold: UntoldItems, now = Date.now()): WakeUp | null {
   const loggedWord = loggedWordReason(events, untold);
   if (loggedWord !== null) return loggedWord;
   if (untold.isEmpty) return null;
   if (untold.contractChanges.length > 0) return { reason: "contract_changed", because: "a contract the wave lists changed" };
   if (untold.stuckTests.length > 0) return { reason: "test_stuck", because: "a coder runs the same slow test again and again without a pass" };
+  const waking = wakingHandoffs(fold, states, events, untold);
+  if (waking.length === 0 && untold.syncMessages.length === 0) return null;
   const told = events.flatMap((event) => (event.kind === "told" ? (event.handoffs ?? []) : []));
   const handedOff = new Set([...told, ...untold.handoffs.map(({ key }) => key)]);
   const working = new Set(fold.tasks.filter((task) => !handedOff.has(task.key) && !["done", "cancelled"].includes(waveTaskState(task, states))).map((task) => task.key));
@@ -418,9 +430,9 @@ export function relayReason(fold: Pick<WaveFold, "tasks">, states: TaskStates, e
   if (next.length > 0) return { reason: "handoffs_before_task", because: `every task that ${next.map((task) => task.key).join(", ")} waits for has handed off` };
   const atWork = fold.tasks.filter((task) => task.started && working.has(task.key));
   if (atWork.length === 0) return { reason: "no_coder_at_work", because: "no coder is at work" };
-  const uninformed = atWork.filter((task) => task.after.some((key) => untold.handoffs.some((handoff) => handoff.key === key)));
+  const uninformed = atWork.filter((task) => task.after.some((key) => waking.some((handoff) => handoff.key === key)));
   if (uninformed.length > 0) return { reason: "task_started_uninformed", because: `${uninformed.map((task) => task.key).join(", ")} started before you read a handoff it waited for` };
-  const isOverdue = untold.handoffs.some(({ at }) => now - Date.parse(at) >= HANDOFF_HOLD_MS);
+  const isOverdue = waking.some(({ at }) => now - Date.parse(at) >= HANDOFF_HOLD_MS);
   return isOverdue ? { reason: "handoff_overdue", because: "a handoff has waited for you long enough" } : null;
 }
 
