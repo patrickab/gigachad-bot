@@ -49,25 +49,38 @@ Facts:
 - [`src/frontend/lib/chatTurn.ts`](../../lib/chatTurn.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
+- [`src/frontend/lib/models.ts`](../../lib/models.ts.md)
 - [`src/frontend/lib/perf/index.ts`](../../lib/perf/index.ts.md)
 - [`src/frontend/lib/settings/userSettings.ts`](../../lib/settings/userSettings.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
+- [`src/frontend/app/_components/TabContent.tsx`](../../app/_components/TabContent.tsx.md)
 - [`src/frontend/app/_components/useTabChat.ts`](../../app/_components/useTabChat.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`chatUnsaved`](#interface-chatUnsaved) | constant | ×1 | ×1 | What the reader is told when saving the chat to its file failed. | `src/frontend/features/chat/useChatTurns.ts:57` |
-| [`useChatTurns`](#interface-useChatTurns) | function | ×1 | ×1 | Send and edit chat turns: attachment intake, autosave, pair edit, and undoable attachment removal. | `src/frontend/features/chat/useChatTurns.ts:70-279` |
-| [`EDIT_UNSAVED`](#interface-EDIT_UNSAVED) | constant | ×0 | ×0 | What the reader is told when an edit's cut could not be saved: the pair stays. | `src/frontend/features/chat/useChatTurns.ts:54` |
+| [`NO_MODEL`](#interface-NO_MODEL) | constant | ×1 | ×1 | What the reader is told when a chat without a model is asked to send. | `src/frontend/features/chat/useChatTurns.ts:55` |
+| [`chatUnsaved`](#interface-chatUnsaved) | constant | ×1 | ×1 | What the reader is told when saving the chat to its file failed. | `src/frontend/features/chat/useChatTurns.ts:61` |
+| [`useChatTurns`](#interface-useChatTurns) | function | ×1 | ×1 | Send and edit chat turns: attachment intake, autosave, pair edit, and undoable attachment removal. | `src/frontend/features/chat/useChatTurns.ts:74-287` |
+| [`EDIT_UNSAVED`](#interface-EDIT_UNSAVED) | constant | ×0 | ×0 | What the reader is told when an edit's cut could not be saved: the pair stays. | `src/frontend/features/chat/useChatTurns.ts:58` |
+
+<a id="interface-NO_MODEL"></a>
+
+**`NO_MODEL`** · `src/frontend/features/chat/useChatTurns.ts:55` · constant · ×1 files · ×1 uses
+
+```ts
+export const NO_MODEL
+```
+
+What the reader is told when a chat without a model is asked to send.
 
 <a id="interface-chatUnsaved"></a>
 
-**`chatUnsaved`** · `src/frontend/features/chat/useChatTurns.ts:57` · constant · ×1 files · ×1 uses
+**`chatUnsaved`** · `src/frontend/features/chat/useChatTurns.ts:61` · constant · ×1 files · ×1 uses
 
 ```ts
 export const chatUnsaved
@@ -77,7 +90,7 @@ What the reader is told when saving the chat to its file failed.
 
 <a id="interface-useChatTurns"></a>
 
-**`useChatTurns`** · `src/frontend/features/chat/useChatTurns.ts:70-279` · function · ×1 files · ×1 uses
+**`useChatTurns`** · `src/frontend/features/chat/useChatTurns.ts:74-287` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatTurns({
@@ -113,7 +126,7 @@ Send and edit chat turns: attachment intake, autosave, pair edit, and undoable a
 
 <a id="interface-EDIT_UNSAVED"></a>
 
-**`EDIT_UNSAVED`** · `src/frontend/features/chat/useChatTurns.ts:54` · constant · ×0 files · ×0 uses
+**`EDIT_UNSAVED`** · `src/frontend/features/chat/useChatTurns.ts:58` · constant · ×0 files · ×0 uses
 
 ```ts
 export const EDIT_UNSAVED

@@ -9,7 +9,6 @@ import { loadUserSettings, useUserSetting, useUserSettingsReady } from "@/lib/se
 import { useRequiredContext } from "@/hooks/useRequiredContext"
 import { useResource } from "@/hooks/useResource"
 import { platform } from "@/lib/platform"
-import type { ToolName } from "@/lib/domain/types"
 
 export interface TabConfig {
   selectedModel: string
@@ -18,8 +17,8 @@ export interface TabConfig {
   downscaleImages: boolean
   searchSystemInstructions: string
   searchDomain: string
-  /** The tools the tab's chat may call, null until the user settings are loaded. */
-  tools: ToolName[] | null
+  /** The tools the tab's chat may call, null until the user settings and the offered tools are loaded. */
+  tools: string[] | null
 }
 
 // Selected model starts blank and is seeded from the user's most recently used model (`last_model`)

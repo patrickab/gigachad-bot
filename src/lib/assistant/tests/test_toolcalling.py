@@ -277,3 +277,9 @@ async def test_stopping_the_turn_cancels_its_running_tool(monkeypatch: pytest.Mo
         await asyncio.wait([reader])
 
     await asyncio.wait_for(cancelled.wait(), 5)
+
+
+def test_an_answer_of_images_alone_has_no_empty_text_part() -> None:
+    message = ToolOutcome(content="", summary="Done", images=["data:image/png;base64,cG5n"]).message(ToolCall("1", "new_tool", {}))
+
+    assert [part["type"] for part in message["content"]] == ["image_url"]

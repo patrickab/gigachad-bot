@@ -86,6 +86,7 @@ Facts:
 - [`src/frontend/features/chat/useChatPicker.ts`](../../features/chat/useChatPicker.ts.md)
 - [`src/frontend/features/chat/useChatSkills.ts`](../../features/chat/useChatSkills.ts.md)
 - [`src/frontend/features/chat/useChatTurns.ts`](../../features/chat/useChatTurns.ts.md)
+- [`src/frontend/features/chat/useEnabledTools.ts`](../../features/chat/useEnabledTools.ts.md)
 - [`src/frontend/features/chat/useFilePicker.ts`](../../features/chat/useFilePicker.ts.md)
 - [`src/frontend/features/chat/useProjectDocuments.ts`](../../features/chat/useProjectDocuments.ts.md)
 - [`src/frontend/features/conversation/MessageAttachments.tsx`](../../features/conversation/MessageAttachments.tsx.md)
@@ -358,6 +359,7 @@ Facts:
 | [`fetchThreadBranches`](api/threads.ts.md#interface-fetchThreadBranches) | re-export | ×4 | ×5 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`loadChatHistory`](api/chat.ts.md#interface-loadChatHistory) | re-export | ×4 | ×6 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:11` |
 | [`mediaSource`](api/uploads.ts.md#interface-mediaSource) | re-export | ×4 | ×7 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:11` |
+| [`modelsResource`](state/resources.ts.md#interface-modelsResource) | re-export | ×4 | ×5 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
 | [`notesResource`](state/resources.ts.md#interface-notesResource) | re-export | ×4 | ×5 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
 | [`rootTreeKey`](state/resources.ts.md#interface-rootTreeKey) | re-export | ×4 | ×6 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
 | [`rootTreeResource`](state/resources.ts.md#interface-rootTreeResource) | re-export | ×4 | ×6 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
@@ -376,7 +378,6 @@ Facts:
 | [`interruptThread`](api/threads.ts.md#interface-interruptThread) | re-export | ×3 | ×3 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:11` |
 | [`listRootFiles`](api/fileroots.ts.md#interface-listRootFiles) | re-export | ×3 | ×3 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`markThreadRead`](state/sessionRows.ts.md#interface-markThreadRead) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:29` |
-| [`modelsResource`](state/resources.ts.md#interface-modelsResource) | re-export | ×3 | ×4 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
 | [`observeThreadSocket`](streams/threadSocket.ts.md#interface-observeThreadSocket) | re-export | ×3 | ×3 | from src/frontend/lib/client/streams/threadSocket.ts | `src/frontend/lib/client/index.ts:21` |
 | [`onFileRemoval`](state/fileEvents.ts.md#interface-onFileRemoval) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:25` |
 | [`onResourcesReset`](state/resource.ts.md#interface-onResourcesReset) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/resource.ts | `src/frontend/lib/client/index.ts:27` |
@@ -533,6 +534,7 @@ Facts:
 | [`callPluginAction`](api/plugins.ts.md#interface-callPluginAction) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/plugins.ts | `src/frontend/lib/client/index.ts:11` |
 | [`cancelSignIn`](api/logins.ts.md#interface-cancelSignIn) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/logins.ts | `src/frontend/lib/client/index.ts:11` |
 | [`chatFileUrl`](urls.ts.md#interface-chatFileUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:6` |
+| [`chatToolsResource`](state/resources.ts.md#interface-chatToolsResource) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
 | [`chooseTexRoot`](api/latex.ts.md#interface-chooseTexRoot) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:11` |
 | [`claudeAccountsResource`](state/resources.ts.md#interface-claudeAccountsResource) | re-export | ×1 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:28` |
 | [`cloneFileRoot`](api/fileroots.ts.md#interface-cloneFileRoot) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
@@ -948,6 +950,12 @@ Defined in [`src/frontend/lib/client/api/chat.ts`](api/chat.ts.md#interface-load
 
 Defined in [`src/frontend/lib/client/api/uploads.ts`](api/uploads.ts.md#interface-mediaSource)
 
+<a id="interface-modelsResource"></a>
+
+**`modelsResource`** · `src/frontend/lib/client/index.ts:28` · re-export · ×4 files · ×5 uses
+
+Defined in [`src/frontend/lib/client/state/resources.ts`](state/resources.ts.md#interface-modelsResource)
+
 <a id="interface-notesResource"></a>
 
 **`notesResource`** · `src/frontend/lib/client/index.ts:28` · re-export · ×4 files · ×5 uses
@@ -1055,12 +1063,6 @@ Defined in [`src/frontend/lib/client/api/fileroots.ts`](api/fileroots.ts.md#inte
 **`markThreadRead`** · `src/frontend/lib/client/index.ts:29` · re-export · ×3 files · ×3 uses
 
 Defined in [`src/frontend/lib/client/state/sessionRows.ts`](state/sessionRows.ts.md#interface-markThreadRead)
-
-<a id="interface-modelsResource"></a>
-
-**`modelsResource`** · `src/frontend/lib/client/index.ts:28` · re-export · ×3 files · ×4 uses
-
-Defined in [`src/frontend/lib/client/state/resources.ts`](state/resources.ts.md#interface-modelsResource)
 
 <a id="interface-observeThreadSocket"></a>
 
@@ -1997,6 +1999,12 @@ Defined in [`src/frontend/lib/client/api/logins.ts`](api/logins.ts.md#interface-
 **`chatFileUrl`** · `src/frontend/lib/client/index.ts:6` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/urls.ts`](urls.ts.md#interface-chatFileUrl)
+
+<a id="interface-chatToolsResource"></a>
+
+**`chatToolsResource`** · `src/frontend/lib/client/index.ts:28` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/state/resources.ts`](state/resources.ts.md#interface-chatToolsResource)
 
 <a id="interface-chooseTexRoot"></a>
 

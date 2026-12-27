@@ -226,6 +226,8 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`fetchBranchMeta`](api/chat.ts.md#interface-fetchBranchMeta) | function | ×1 | ×1 | An unreadable chat's entry is `{}`: callers read every field optionally. | `src/frontend/lib/client/api/chat.ts:46-49` |
 | [`fetchBranchMeta`](api/chat.ts.md#interface-fetchBranchMeta) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/api/index.ts:8` |
 | [`fetchChatSkills`](api/chat.ts.md#interface-fetchChatSkills) | function | ×1 | ×1 | The skills a plain chat calls by opening a message with `$&lt;name>`. | `src/frontend/lib/client/api/chat.ts:27-29` |
+| [`fetchChatTools`](api/chat.ts.md#interface-fetchChatTools) | function | ×1 | ×1 | The names of the tools a chat may enable. | `src/frontend/lib/client/api/chat.ts:114-116` |
+| [`fetchChatTools`](api/chat.ts.md#interface-fetchChatTools) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/api/index.ts:8` |
 | [`fetchClaudeAccounts`](api/system.ts.md#interface-fetchClaudeAccounts) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:5` |
 | [`fetchClaudeAccounts`](api/system.ts.md#interface-fetchClaudeAccounts) | function | ×1 | ×1 | The Claude subscriptions Pi can use: the one it uses now and the others. Host-access logins only, like the calls below. | `src/frontend/lib/client/api/system.ts:16-18` |
 | [`fetchHarnesses`](api/threads.ts.md#interface-fetchHarnesses) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
@@ -1450,6 +1452,18 @@ export function fetchChatSkills(): Promise<Schemas["ChatSkillEntry"][]>
 ```
 
 The skills a plain chat calls by opening a message with `$<name>`.
+
+**`fetchChatTools`** · `src/frontend/lib/client/api/chat.ts:114-116` · function · ×1 files · ×1 uses
+
+```ts
+export async function fetchChatTools(signal?: AbortSignal): Promise<string[]>
+```
+
+The names of the tools a chat may enable.
+
+**`fetchChatTools`** · `src/frontend/lib/client/api/index.ts:8` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/chat.ts`](api/chat.ts.md#interface-fetchChatTools)
 
 **`fetchClaudeAccounts`** · `src/frontend/lib/client/api/index.ts:5` · re-export · ×1 files · ×1 uses
 

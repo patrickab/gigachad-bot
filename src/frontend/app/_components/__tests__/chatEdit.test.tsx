@@ -80,7 +80,7 @@ const messages: Message[] = [
 const noop = () => {}
 
 /** `useTabChat` for a chat holding `messages`, saved in `historyFile` or unsaved, with a stub composer. */
-async function renderChat(historyFile: string | null) {
+async function renderChat(historyFile: string | null, selectedModel = "m") {
   // The tab adopts the file under the same chat, as TabManager's setHistoryFile does
   const adopted = vi.fn((file: string | null) => {
     tab = { ...tab, tab: { ...tab.tab, historyFile: file } }
@@ -92,7 +92,7 @@ async function renderChat(historyFile: string | null) {
   let tab: TabContextValue = {
     tab: {
       id: "t1", chatId: "c1", historyFile, title: null,
-      config: { ...DEFAULT_TAB_CONFIG, selectedModel: "m" }, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false,
+      config: { ...DEFAULT_TAB_CONFIG, selectedModel }, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false,
     },
     isActive: true,
     setModeLabel: noop, updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: adopted, setTitle: noop,
@@ -204,6 +204,17 @@ describe("editing a pair", () => {
     expect(request.user_msg).toContain("notes")
     expect(request.user_msg).toContain("Question 1, edited")
     expect(request.messages.map((m) => m.content)).toEqual(["Question 0", "Answer 0"])
+  })
+
+  it("leaves the pair in place while the chat has no model", async () => {
+    const { result, draft } = await renderChat("c1.json", "")
+
+    act(() => result.current.chatProps.onEditPair(2, "Question 1, edited"))
+
+    await waitFor(() => expect(result.current.chatProps.composerNotice).toBe("Pick a model first."))
+    expect(draft()).toBe("Question 1, edited")
+    expect(contents(result.current.chatProps.chat.get().messages)).toEqual(contents(messages))
+    expect(streams.requests).toEqual([])
   })
 
   it("puts the edited text into the composer when the send fails", async () => {

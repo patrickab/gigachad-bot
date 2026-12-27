@@ -8,7 +8,7 @@
 
 import { createResource, HUNG_REQUEST_MS, refresh, resourceFamily, revalidateStale, type Resource } from "./resource"
 import {
-  fetchAgents, fetchBackendConfig, fetchBranchMeta, fetchClaudeAccounts, fetchHosts, fetchModels, fetchPiCatalog, fetchPreviewModels, fetchPrompts, fetchProviderUsage, fetchReasoningLevels, fetchWorktrees, fileRootTree, fileRootsEnabled, listAllDocuments,
+  fetchAgents, fetchBackendConfig, fetchBranchMeta, fetchChatTools, fetchClaudeAccounts, fetchHosts, fetchModels, fetchPiCatalog, fetchPreviewModels, fetchPrompts, fetchProviderUsage, fetchReasoningLevels, fetchWorktrees, fileRootTree, fileRootsEnabled, listAllDocuments,
   listChatHistories, listNotes, listPlugins, listProjectDocuments, listProjects, loadTemplateSets, readArchitecture,
   type ClaudeAccounts, type ShownFolders,
 } from "../api"
@@ -69,6 +69,9 @@ export function loadBackendConfigAtStart(): () => void {
     stopped.abort()
   }
 }
+
+/** The names of the tools a chat may enable. */
+export const chatToolsResource = createResource((signal) => fetchChatTools(signal))
 
 export const modelsResource = createResource((signal) => fetchModels(signal))
 

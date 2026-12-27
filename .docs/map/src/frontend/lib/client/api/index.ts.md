@@ -82,6 +82,7 @@ Facts:
 | [`fetchAgents`](pi.ts.md#interface-fetchAgents) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/pi.ts | `src/frontend/lib/client/api/index.ts:25` |
 | [`fetchBackendConfig`](system.ts.md#interface-fetchBackendConfig) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:5` |
 | [`fetchBranchMeta`](chat.ts.md#interface-fetchBranchMeta) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/api/index.ts:8` |
+| [`fetchChatTools`](chat.ts.md#interface-fetchChatTools) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/api/index.ts:8` |
 | [`fetchClaudeAccounts`](system.ts.md#interface-fetchClaudeAccounts) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:5` |
 | [`fetchHarnesses`](threads.ts.md#interface-fetchHarnesses) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`fetchHosts`](system.ts.md#interface-fetchHosts) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:5` |
@@ -220,6 +221,12 @@ Defined in [`src/frontend/lib/client/api/system.ts`](system.ts.md#interface-fetc
 **`fetchBranchMeta`** · `src/frontend/lib/client/api/index.ts:8` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/chat.ts`](chat.ts.md#interface-fetchBranchMeta)
+
+<a id="interface-fetchChatTools"></a>
+
+**`fetchChatTools`** · `src/frontend/lib/client/api/index.ts:8` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/chat.ts`](chat.ts.md#interface-fetchChatTools)
 
 <a id="interface-fetchClaudeAccounts"></a>
 

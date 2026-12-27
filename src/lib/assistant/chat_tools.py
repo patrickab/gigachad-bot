@@ -2,7 +2,9 @@
 
 - Consumes genai-host's `POST /tools/chat` (`genai-host/src/tools/chatTools.ts`): what a chat may call at all is decided there.
   Descriptions and schemas are the tools' own, nothing of them is repeated here
-- Provides `stream_chat_with_tools`: the turn's enabled tools, run by the loop of `lib.assistant.toolcalling`
+- Provides `offered_tools` for the composer's menu and `stream_chat_with_tools`: the turn's enabled tools, run by the loop of
+  `lib.assistant.toolcalling`
+- Any tool the route offers runs: its texts and images reach the model as they are. Only web evidence and plots are handled apart
 - Adds what only a chat has: the user's search settings, source labels for citations, the stored image of a plot's draft and
   figure of a shown plot
 """
@@ -52,6 +54,9 @@ _SESSION_HEADER = "Harness-Bridge-Session"
 _LIST_TIMEOUT_SECONDS = 15.0
 # Above the longest call: several searches of 60 s each, or a plot's script and its image waiting for others.
 _CALL_TIMEOUT_SECONDS = 240.0
+_WEB_TOOLS = ("web_search", "web_fetch")
+# What the browser shows and saves of a tool's text; the model gets all of it.
+_SHOWN_TEXT_CHARS = 20_000
 _STAGES = {"web_search": "Searching the web", "web_fetch": "Reading the page", "show_plot": "Drawing the plot"}
 
 
@@ -95,14 +100,15 @@ async def _rpc(chat_id: str, method: str, params: dict[str, Any], timeout: float
     return answer["result"]
 
 
+async def offered_tools(chat_id: str = "") -> list[Tool]:
+    """Every tool of the chat route."""
+    listed = await _rpc(chat_id, "tools/list", {}, _LIST_TIMEOUT_SECONDS)
+    return [Tool(tool["name"], tool.get("description", ""), tool["inputSchema"]) for tool in listed["tools"]]
+
+
 async def list_tools(chat_id: str, enabled: list[str]) -> list[Tool]:
     """The tools of the chat route among *enabled*; a name it does not offer is no error."""
-    if not enabled:
-        return []
-    listed = await _rpc(chat_id, "tools/list", {}, _LIST_TIMEOUT_SECONDS)
-    return [
-        Tool(tool["name"], tool.get("description", ""), tool["inputSchema"]) for tool in listed["tools"] if tool["name"] in enabled
-    ]
+    return [tool for tool in await offered_tools(chat_id) if tool.name in enabled] if enabled else []
 
 
 @dataclass
@@ -118,7 +124,7 @@ class ChatTools:
     _shown_drafts: set[str] = field(default_factory=set)
 
     async def run(self, call: ToolCall, stage: Stage) -> ToolOutcome:
-        stage(_STAGES.get(call.name, "Running"))
+        stage(_STAGES.get(call.name, "Tool call"))
         arguments = self._with_search_domains(call.arguments) if call.name == "web_search" else call.arguments
         params = {"name": call.name, "arguments": arguments}
         result = await _rpc(self.chat_id, "tools/call", params, _CALL_TIMEOUT_SECONDS)
@@ -131,8 +137,14 @@ class ChatTools:
             if "figure" in structured:
                 return await self._shown_plot(str(arguments.get("draft")), text, structured)
             return await self._drafted_plot(text, structured, [part["data"] for part in content if part["type"] == "image"])
-        pages = [{"title": "", "url": arguments["url"]}] if call.name == "web_fetch" else structured.get("sources", [])
-        return self._evidence_outcome(text, pages)
+        if call.name in _WEB_TOOLS:
+            pages = [{"title": "", "url": arguments["url"]}] if call.name == "web_fetch" else structured.get("sources", [])
+            return self._evidence_outcome(text, pages)
+        images = [f"data:{part['mimeType']};base64,{part['data']}" for part in content if part["type"] == "image"]
+        seen = images if self.sees_images else []
+        unseen = "The tool also answered with an image, which you cannot see." if images and not seen else ""
+        answer = "\n\n".join(filter(None, [text, unseen]))
+        return ToolOutcome(content=answer, summary="Done", detail={"text": text[:_SHOWN_TEXT_CHARS]}, images=seen)
 
     async def show_forgotten_plot(self) -> tuple[ToolCall, ToolOutcome] | None:
         """Show the latest draft of a turn that showed none: its model has answered as if the user saw it.

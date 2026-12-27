@@ -2,7 +2,9 @@
 // tool server with a token only this process knows.
 // - The backend reaches it with genai-host's full token (`server.ts` checks it), so chats need no port or secret of their own
 // - The token grants `CHAT_TOOLS` alone: nothing that acts on the host, a thread or the user's memory. A tool new to the
-//   server stays unknown to chats until it is listed here. A listed tool must not reach the host's own services either:
+//   server stays unknown to chats until it is listed here, and that is all it takes: the backend runs it, the composer's menu
+//   offers it and its call gets a card (`features/chat/tools.ts` of the frontend only adds a nicer label and icon).
+//   A tool that needs an agent session, its folder or its thread does not work here. A listed tool must not reach the host's own services either:
 //   a chat's login may lack host access (`web_fetch` goes through `publicFetch.ts`)
 // - The caller names its chat in the `Harness-Bridge-Session` header; no agent session exists for it
 // - Ending the request cancels the call
@@ -11,6 +13,7 @@ import type { FixedToken } from "harness-bridge/tools";
 
 /** The role of every call a chat makes: tools that differ for chats ask for it. */
 export const CHAT_ROLE = "chat";
+/** The one list of the tools chat completions may use. */
 export const CHAT_TOOLS = ["show_plot", "web_search", "web_fetch"];
 const CHAT_TOOLS_PATH = "/tools/chat";
 const SESSION_HEADER = "Harness-Bridge-Session";

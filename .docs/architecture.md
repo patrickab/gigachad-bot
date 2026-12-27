@@ -229,7 +229,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 - `/api/chat` streams one turn as SSE. A request on a dead connection is sent again, so a reply may be generated twice.
 - A stopped chat or OCR stream closes its gateway request, which stops the model, and cancels the running tool. This holds only while every generator on the way is read inside `aclosing`.
 - The local chat has no tools of its own: `lib/assistant/chat_tools.py` lists and calls those of the agents' tool server through genai-host's `POST /tools/chat`, without an agent session.
-  - The route needs the full token and allows only `show_plot`, `web_search` and `web_fetch` (`genai-host/src/tools/chatTools.ts`). Chats are open to logins without host access, so a tool added there must not reach the host.
+  - The route needs the full token and allows only the tools of one list, `CHAT_TOOLS` in `genai-host/src/tools/chatTools.ts`. A name added there is offered in the composer's menu, runs and gets a card without further code. A tool that needs an agent session does not belong there. Chats are open to logins without host access, so a tool added there must not reach the host.
   - Unknown tool names from old clients are dropped, not refused. Stored calls of removed tools are still shown (`src/frontend/lib/toolCalls.ts`).
   - A model that cannot see images shows its plots unseen, and the page says so.
 - Editing a question removes it and all later turns, saves, then sends. A failed save keeps the turns.

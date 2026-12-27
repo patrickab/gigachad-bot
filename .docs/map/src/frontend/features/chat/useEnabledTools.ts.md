@@ -10,7 +10,8 @@ Which tools the model may call in a tab's chat: `config.tools` of the tab, the l
 
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/chat/tools.ts`](tools.ts.md)
-- [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
+- [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/settings/userSettings.ts`](../../lib/settings/userSettings.ts.md)
 
 ## Imported by
@@ -24,12 +25,12 @@ Which tools the model may call in a tab's chat: `config.tools` of the tab, the l
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEnabledTools`](#interface-useEnabledTools) | function | ×3 | ×3 | The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in front's. | `src/frontend/features/chat/useEnabledTools.ts:60-75` |
-| [`useSeedEnabledTools`](#interface-useSeedEnabledTools) | function | ×1 | ×1 | Keep in the enclosing tab the tools its chat starts with, once the saved choice is known. | `src/frontend/features/chat/useEnabledTools.ts:50-57` |
+| [`useEnabledTools`](#interface-useEnabledTools) | function | ×3 | ×3 | The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in front's. | `src/frontend/features/chat/useEnabledTools.ts:73-94` |
+| [`useSeedEnabledTools`](#interface-useSeedEnabledTools) | function | ×1 | ×1 | Keep in the enclosing tab the tools its chat starts with, once the saved choice is known. | `src/frontend/features/chat/useEnabledTools.ts:60-70` |
 
 <a id="interface-useEnabledTools"></a>
 
-**`useEnabledTools`** · `src/frontend/features/chat/useEnabledTools.ts:60-75` · function · ×3 files · ×3 uses
+**`useEnabledTools`** · `src/frontend/features/chat/useEnabledTools.ts:73-94` · function · ×3 files · ×3 uses
 
 ```ts
 export function useEnabledTools(): EnabledToolsState
@@ -39,7 +40,7 @@ The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in
 
 <a id="interface-useSeedEnabledTools"></a>
 
-**`useSeedEnabledTools`** · `src/frontend/features/chat/useEnabledTools.ts:50-57` · function · ×1 files · ×1 uses
+**`useSeedEnabledTools`** · `src/frontend/features/chat/useEnabledTools.ts:60-70` · function · ×1 files · ×1 uses
 
 ```ts
 export function useSeedEnabledTools(): void

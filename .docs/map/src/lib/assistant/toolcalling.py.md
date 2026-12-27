@@ -51,13 +51,13 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`Source`](#interface-Source) | class | ×1 | ×1 | One cited web source. | `src/lib/assistant/toolcalling.py:33-38` |
 | [`Stage`](#interface-Stage) | unknown | ×1 | ×1 |  | `src/lib/assistant/toolcalling.py` |
-| [`Tool`](#interface-Tool) | class | ×1 | ×2 | A tool as the model is offered it. | `src/lib/assistant/toolcalling.py:42-54` |
+| [`Tool`](#interface-Tool) | class | ×1 | ×3 | A tool as the model is offered it. | `src/lib/assistant/toolcalling.py:42-54` |
 | [`ToolCall`](#interface-ToolCall) | class | ×1 | ×3 | One tool call requested by the model, native or recovered from text. | `src/lib/assistant/toolcalling.py:58-63` |
-| [`ToolOutcome`](#interface-ToolOutcome) | class | ×1 | ×10 | Keep model-visible content separate from browser-only metadata. | `src/lib/assistant/toolcalling.py:67-97` |
-| [`stream_tool_turn`](#interface-stream_tool_turn) | function | ×1 | ×1 | Stream rounds of the model and the calls it makes, up to the round that calls nothing. | `src/lib/assistant/toolcalling.py:328-390` |
+| [`ToolOutcome`](#interface-ToolOutcome) | class | ×1 | ×11 | Keep model-visible content separate from browser-only metadata. | `src/lib/assistant/toolcalling.py:67-99` |
+| [`stream_tool_turn`](#interface-stream_tool_turn) | function | ×1 | ×1 | Stream rounds of the model and the calls it makes, up to the round that calls nothing. | `src/lib/assistant/toolcalling.py:330-392` |
 | [`MAX_TOOL_CALLS`](#interface-MAX_TOOL_CALLS) | constant | ×0 | ×0 |  | `src/lib/assistant/toolcalling.py:24` |
-| [`StageTimeline`](#interface-StageTimeline) | class | ×0 | ×0 | Record a tool's stages, closing the running one whenever the next begins or the tool ends. | `src/lib/assistant/toolcalling.py:110-136` |
-| [`ToolProgress`](#interface-ToolProgress) | class | ×0 | ×0 | A snapshot of a tool's stage timeline, safe to send over SSE. | `src/lib/assistant/toolcalling.py:104-107` |
+| [`StageTimeline`](#interface-StageTimeline) | class | ×0 | ×0 | Record a tool's stages, closing the running one whenever the next begins or the tool ends. | `src/lib/assistant/toolcalling.py:112-138` |
+| [`ToolProgress`](#interface-ToolProgress) | class | ×0 | ×0 | A snapshot of a tool's stage timeline, safe to send over SSE. | `src/lib/assistant/toolcalling.py:106-109` |
 
 <a id="interface-Source"></a>
 
@@ -75,7 +75,7 @@ One cited web source.
 
 <a id="interface-Tool"></a>
 
-**`Tool`** · `src/lib/assistant/toolcalling.py:42-54` · class · ×1 files · ×2 uses
+**`Tool`** · `src/lib/assistant/toolcalling.py:42-54` · class · ×1 files · ×3 uses
 
 ```python
 class Tool
@@ -95,7 +95,7 @@ One tool call requested by the model, native or recovered from text.
 
 <a id="interface-ToolOutcome"></a>
 
-**`ToolOutcome`** · `src/lib/assistant/toolcalling.py:67-97` · class · ×1 files · ×10 uses
+**`ToolOutcome`** · `src/lib/assistant/toolcalling.py:67-99` · class · ×1 files · ×11 uses
 
 ```python
 class ToolOutcome
@@ -105,7 +105,7 @@ Keep model-visible content separate from browser-only metadata.
 
 <a id="interface-stream_tool_turn"></a>
 
-**`stream_tool_turn`** · `src/lib/assistant/toolcalling.py:328-390` · function · ×1 files · ×1 uses
+**`stream_tool_turn`** · `src/lib/assistant/toolcalling.py:330-392` · function · ×1 files · ×1 uses
 
 ```python
 async def stream_tool_turn(
@@ -134,7 +134,7 @@ MAX_TOOL_CALLS
 
 <a id="interface-StageTimeline"></a>
 
-**`StageTimeline`** · `src/lib/assistant/toolcalling.py:110-136` · class · ×0 files · ×0 uses
+**`StageTimeline`** · `src/lib/assistant/toolcalling.py:112-138` · class · ×0 files · ×0 uses
 
 ```python
 class StageTimeline
@@ -144,7 +144,7 @@ Record a tool's stages, closing the running one whenever the next begins or the 
 
 <a id="interface-ToolProgress"></a>
 
-**`ToolProgress`** · `src/lib/assistant/toolcalling.py:104-107` · class · ×0 files · ×0 uses
+**`ToolProgress`** · `src/lib/assistant/toolcalling.py:106-109` · class · ×0 files · ×0 uses
 
 ```python
 class ToolProgress

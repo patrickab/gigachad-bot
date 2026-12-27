@@ -50,10 +50,18 @@ describe("chat tool rows: sandbox plots", () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  it("shows the text a tool without a view of its own answered with", () => {
+    render(<ChatToolCall record={{ id: "n-1", name: "new_tool", arguments: {}, status: "done", summary: "Done", detail: { text: "two notes" } }} />)
+
+    fireEvent.click(screen.getByRole("button", { name: /new tool/i }))
+
+    expect(screen.getByText("two notes")).toBeInTheDocument()
+  })
+
   it("renders an unknown saved tool name as a generic call", () => {
     render(<ChatToolCall record={{ id: "legacy-1", name: "legacy_tool", arguments: { topic: "archived" }, status: "done" }} />)
 
-    const tool = screen.getByRole("button", { name: /legacy_tool/i })
+    const tool = screen.getByRole("button", { name: /legacy tool/i })
     fireEvent.click(tool)
     fireEvent.click(screen.getByRole("button", { name: "Show full input" }))
 

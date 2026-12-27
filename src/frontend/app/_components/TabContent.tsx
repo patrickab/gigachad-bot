@@ -12,6 +12,7 @@ import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
 import { SaveAsModal } from "@/components/ui/SaveAsModal"
 import { ChatContainer, type ChatContainerProps, type ChatReveal } from "@/features/chat/ChatContainer"
 import type { ChatStore } from "@/features/chat/chatStore"
+import { NO_MODEL } from "@/features/chat/useChatTurns"
 import { moveComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { piDraftKey } from "@/features/pi/composerInput"
 import { FileViewer } from "@/features/editor/FileViewer"
@@ -124,7 +125,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
     const unfit = attachments.filter((attachment) => !imagesAmong([attachment]).length)
     if (unfit.length > 0) return setFolderNotice(`A coding session takes images only: remove ${unfit.map(({ name }) => name).join(", ")} first`)
     // The last used model is the launcher's own default, below a project's: only another one counts as picked in this chat
-    const model = config.selectedModel === lastModel ? null : config.selectedModel
+    const model = config.selectedModel === lastModel ? null : config.selectedModel || null
     openFolder(picked, { attachments, model, thinking: reasoningEffort })
   }
   const onOpenThread = (thread: ThreadSummary) => onOpenItem(threadItem(thread, projectSlug))
@@ -134,6 +135,11 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
       return false
     }
     setFolderNotice(null)
+    // Refused before the composer lets go of the draft
+    if (!config.selectedModel) {
+      turns.setTurnError(NO_MODEL)
+      return false
+    }
     markActivity()
     // A model turn that ended counts as activity too
     void turns.handleSend(text, attachments).then(markActivity)

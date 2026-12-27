@@ -74,7 +74,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`host_access_only`](#interface-host_access_only) | function | ×19 | ×19 | Router dependency for features that act on the machine owner's host: refuses logins without the host capability and… | `src/backend/identity.py:107-117` |
-| [`get_request_identity`](#interface-get_request_identity) | function | ×16 | ×24 | Resolve the request's login (`request_login`) to one database user. | `src/backend/identity.py:76-99` |
+| [`get_request_identity`](#interface-get_request_identity) | function | ×16 | ×25 | Resolve the request's login (`request_login`) to one database user. | `src/backend/identity.py:76-99` |
 | [`RequestIdentity`](#interface-RequestIdentity) | class | ×13 | ×22 |  | `src/backend/identity.py:38-42` |
 | [`CAPABILITIES_HEADER`](#interface-CAPABILITIES_HEADER) | constant | ×1 | ×2 |  | `src/backend/identity.py:33` |
 | [`has_host_access`](#interface-has_host_access) | function | ×1 | ×1 | The local dev login always acts as the host user, tailnet logins only with the granted capability. | `src/backend/identity.py:71-73` |
@@ -98,7 +98,7 @@ requests without `Origin` that a page of another site sent (the app itself refus
 
 <a id="interface-get_request_identity"></a>
 
-**`get_request_identity`** · `src/backend/identity.py:76-99` · function · ×16 files · ×24 uses
+**`get_request_identity`** · `src/backend/identity.py:76-99` · function · ×16 files · ×25 uses
 
 ```python
 def get_request_identity(

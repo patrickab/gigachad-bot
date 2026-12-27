@@ -4,7 +4,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { ReactNode, RefObject } from "react"
-import { composerEditor, draftText, sendText } from "@/components/ui/__tests__/composerDriver"
+import { composerEditor, draftText, pressKey, sendText } from "@/components/ui/__tests__/composerDriver"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
 import { newPiItem, TabContext, type TabContextValue } from "@/contexts/TabContext"
 import type { ChatInputHandle } from "@/features/conversation/composer/ChatInput"
@@ -92,10 +92,11 @@ const emptyTab: TabContextValue = {
 }
 
 /** An empty chat; answers the spy asked to show the launcher. */
-async function renderEmptyChat() {
+async function renderEmptyChat(selectedModel = "m") {
   const setWorkspaceItem = vi.fn()
+  const tab = { ...emptyTab.tab, config: { ...emptyTab.tab.config, selectedModel } }
   await act(async () => {
-    render(<TabContext.Provider value={{ ...emptyTab, setWorkspaceItem }}><TabContent onOpenChat={noop} onOpenItem={noop} reveal={{ historyFile: null, qaIndex: null, seq: 0 }} /></TabContext.Provider>)
+    render(<TabContext.Provider value={{ ...emptyTab, tab, setWorkspaceItem }}><TabContent onOpenChat={noop} onOpenItem={noop} reveal={{ historyFile: null, qaIndex: null, seq: 0 }} /></TabContext.Provider>)
   })
   return setWorkspaceItem
 }
@@ -163,4 +164,14 @@ describe("the files of an empty chat", () => {
     expect(chatRequests[0]).toMatchObject({ draws_diagrams: true })
     expect(setWorkspaceItem).not.toHaveBeenCalled()
   })
+})
+
+it("a chat without a model sends nothing, says why and keeps the draft", async () => {
+  appendComposerDraft(newChatDraftKey("t1"), "summarise this")
+  await renderEmptyChat("")
+  await act(async () => pressKey(composerEditor(), "Enter"))
+
+  expect(screen.getByText("Pick a model first.")).toBeInTheDocument()
+  expect(draftText(composerEditor())).toBe("summarise this")
+  expect(chatRequests).toEqual([])
 })

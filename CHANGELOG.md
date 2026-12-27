@@ -2,6 +2,24 @@
 
 # 2026-12-27
 
+## feat(chat): let one list decide the chat tools, drop gone models
+
+*Interactive session*
+
+- A chat no longer starts with a model that does not exist: it shows "Select model" instead
+- Sending or editing without a model keeps your text and asks you to pick one
+- The chat's tool menu lists what the server really offers, and your saved on/off choices are kept
+- Any tool offered to chats now shows its result in the chat, also without a card of its own
+
+<details><summary>What changed</summary>
+
+- `CHAT_TOOLS` in `genai-host/src/tools/chatTools.ts` is the one list of the MCP tools plain chats get; adding a name is enough
+- New route `GET /api/chat/tools` answers the names on that list
+- Tools without special handling get a generic outcome in `src/lib/assistant/chat_tools.py`
+- `servedModel` moved to `src/frontend/lib/models.ts` and is shared by desktop and phone
+
+</details>
+
 ## feat(frontend): toggle panel views by key and restore on close
 
 *Interactive session*

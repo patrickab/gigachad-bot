@@ -58,6 +58,7 @@ Facts:
 - [`src/frontend/features/chat/useEnabledTools.ts`](../../features/chat/useEnabledTools.ts.md)
 - [`src/frontend/features/chat/useFilePicker.ts`](../../features/chat/useFilePicker.ts.md)
 - [`src/frontend/features/chat/useProjectDocuments.ts`](../../features/chat/useProjectDocuments.ts.md)
+- [`src/frontend/features/chat/useSeedModel.ts`](../../features/chat/useSeedModel.ts.md)
 - [`src/frontend/features/conversation/attachments.ts`](../../features/conversation/attachments.ts.md)
 - [`src/frontend/features/conversation/composer/ChatInput.tsx`](../../features/conversation/composer/ChatInput.tsx.md)
 - [`src/frontend/features/conversation/composer/useComposerDraft.ts`](../../features/conversation/composer/useComposerDraft.ts.md)
@@ -69,7 +70,6 @@ Facts:
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/historyFile.ts`](../../lib/domain/historyFile.ts.md)
 - [`src/frontend/lib/domain/pairs.ts`](../../lib/domain/pairs.ts.md)
-- [`src/frontend/lib/settings/userSettings.ts`](../../lib/settings/userSettings.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -80,11 +80,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTabChat`](#interface-useTabChat) | function | ×1 | ×1 | Run one tab's chat (history, turns, attachments, shortcuts); called in every mode so the chat survives mode switches. | `src/frontend/app/_components/useTabChat.ts:36-210` |
+| [`useTabChat`](#interface-useTabChat) | function | ×1 | ×1 | Run one tab's chat (history, turns, attachments, shortcuts); called in every mode so the chat survives mode switches. | `src/frontend/app/_components/useTabChat.ts:36-205` |
 
 <a id="interface-useTabChat"></a>
 
-**`useTabChat`** · `src/frontend/app/_components/useTabChat.ts:36-210` · function · ×1 files · ×1 uses
+**`useTabChat`** · `src/frontend/app/_components/useTabChat.ts:36-205` · function · ×1 files · ×1 uses
 
 ```ts
 export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFile: string) => void; onOpenItem: (item: WorkspaceItem) => void })

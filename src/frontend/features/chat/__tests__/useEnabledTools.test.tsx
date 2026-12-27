@@ -1,20 +1,28 @@
-import { act, render, renderHook } from "@testing-library/react"
+import { act, render, renderHook, waitFor } from "@testing-library/react"
 import { useLayoutEffect, useState, type ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { DEFAULT_TAB_CONFIG, type TabConfig } from "@/contexts/SettingsContext"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { useEnabledTools, useSeedEnabledTools } from "@/features/chat/useEnabledTools"
 import { TOOLS } from "@/features/chat/tools"
+import { chatToolsResource, fetchChatTools, resetResources } from "@/lib/client"
+
+const KNOWN_TOOLS = TOOLS.map((tool) => tool.name)
+let offered: string[] = []
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchUserSettings: vi.fn(async () => ({})),
   updateUserSettings: vi.fn(async () => ({})),
+  fetchChatTools: vi.fn(async () => offered),
 }))
 
 beforeEach(() => {
   const stored = new Map<string, string>()
   vi.stubGlobal("localStorage", { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value) } })
+  offered = KNOWN_TOOLS
+  resetResources()
+  chatToolsResource.set(KNOWN_TOOLS)
   // Settings cached in the browser count as loaded, so tabs take their tools
   stored.set("user-settings", "{}")
 })
@@ -85,6 +93,45 @@ describe("useEnabledTools", () => {
 
     const after = renderTools()
     expect(after.result.current.enabledTools).toEqual(["web_search"])
+  })
+
+  it("offers what the server lists: a tool this build does not know, and none the server left out", () => {
+    chatToolsResource.set(["new_tool", "web_search"])
+    localStorage.setItem("user-settings", JSON.stringify({ enabled_tools: { enabled: ["web_search", "show_plot"], known: KNOWN_TOOLS } }))
+
+    const { result } = renderTools()
+
+    expect(result.current.tools.map(({ name, selectorLabel }) => [name, selectorLabel])).toEqual([["web_search", "Web Search"], ["new_tool", "New tool"]])
+    expect(result.current.enabledTools).toEqual(["web_search", "new_tool"])
+    act(() => result.current.toggleTool("new_tool"))
+    expect(result.current.enabledTools).toEqual(["web_search"])
+  })
+
+  it("keeps a tab's own tools while the server's list is loading", async () => {
+    resetResources()
+    offered = [...KNOWN_TOOLS, "new_tool"]
+
+    const { result } = renderTools(["new_tool"])
+
+    await waitFor(() => expect(result.current.tools).toHaveLength(4))
+    expect(result.current.enabledTools).toEqual(["new_tool"])
+  })
+
+  it("forgets no choice about other tools when the server's list cannot be read", async () => {
+    resetResources()
+    vi.mocked(fetchChatTools).mockRejectedValueOnce(new Error("down"))
+    const saved = { enabled: ["web_search", "tool_on"], known: [...KNOWN_TOOLS, "tool_on", "tool_off"] }
+    localStorage.setItem("user-settings", JSON.stringify({ enabled_tools: saved }))
+
+    const { result } = renderTools(["tool_on"])
+    await act(async () => { await vi.mocked(fetchChatTools).mock.results.at(-1)?.value.catch(() => {}) })
+    expect(result.current.tools).toHaveLength(KNOWN_TOOLS.length)
+    act(() => result.current.toggleTool("web_search"))
+
+    const { enabled_tools } = JSON.parse(localStorage.getItem("user-settings")!)
+    expect(enabled_tools.enabled).toContain("tool_on")
+    expect(enabled_tools.enabled).not.toContain("tool_off")
+    expect(enabled_tools.known).toEqual(expect.arrayContaining(["tool_on", "tool_off"]))
   })
 
   it("loads a saved list naming the retired memory tool without it", () => {

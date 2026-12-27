@@ -19,7 +19,7 @@ from backend.http_plumbing import sse_tool_event_stream, stream_completion
 from backend.identity import get_request_identity
 from config import TEMPLATES
 from lib.assistant.chat_skills import CHAT_SKILLS, called_skill
-from lib.assistant.chat_tools import ChatTools, ToolOptions, stream_chat_with_tools
+from lib.assistant.chat_tools import ChatTools, ToolOptions, offered_tools, stream_chat_with_tools
 from lib.assistant.image_paths import resolve_chat_image_paths
 from lib.assistant.sandbox_files import SandboxFiles
 from lib.model_access import completions, pi_models, reasoning_levels
@@ -48,6 +48,12 @@ class ChatSkillEntry(BaseModel):
 def get_chat_skills() -> list[ChatSkillEntry]:
     """The skills a message calls by opening with `$<name>`."""
     return [ChatSkillEntry(name=skill.name, description=skill.description) for skill in CHAT_SKILLS]
+
+
+@router.get("/chat/tools", dependencies=[Depends(get_request_identity)])
+async def get_chat_tools() -> list[str]:
+    """The names of the tools a chat may enable: genai-host's one list (`CHAT_TOOLS`)."""
+    return [tool.name for tool in await offered_tools()]
 
 
 class ChatRequest(BaseModel):

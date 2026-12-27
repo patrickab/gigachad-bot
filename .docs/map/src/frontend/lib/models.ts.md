@@ -32,8 +32,12 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/chat/ContextUsage.tsx`](../features/chat/ContextUsage.tsx.md)
+- [`src/frontend/features/chat/useChatTurns.ts`](../features/chat/useChatTurns.ts.md)
+- [`src/frontend/features/chat/useSeedModel.ts`](../features/chat/useSeedModel.ts.md)
 - [`src/frontend/features/factory/FactorySettingsDialog.tsx`](../features/factory/FactorySettingsDialog.tsx.md)
+- [`src/frontend/features/mobile/chat/ChatConversation.tsx`](../features/mobile/chat/ChatConversation.tsx.md)
 - [`src/frontend/features/mobile/chat/ChatModelPicker.tsx`](../features/mobile/chat/ChatModelPicker.tsx.md)
+- [`src/frontend/features/mobile/new/NewSession.tsx`](../features/mobile/new/NewSession.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../features/pi/PiTopBar.tsx.md)
 - [`src/frontend/features/pi/piModels.ts`](../features/pi/piModels.ts.md)
 - [`src/frontend/features/settings/ModelDropdown.tsx`](../features/settings/ModelDropdown.tsx.md)
@@ -44,10 +48,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`gatewayModelId`](#interface-gatewayModelId) | function | ×4 | ×4 | The gateway's `&lt;provider>/&lt;id>` of a stored selector, mirror of backend `pi_models.gateway_model_id`: `litellm_proxy/x`… | `src/frontend/lib/models.ts:17-23` |
+| [`gatewayModelId`](#interface-gatewayModelId) | function | ×5 | ×5 | The gateway's `&lt;provider>/&lt;id>` of a stored selector, mirror of backend `pi_models.gateway_model_id`: `litellm_proxy/x`… | `src/frontend/lib/models.ts:17-23` |
 | [`selectorIdOf`](#interface-selectorIdOf) | function | ×4 | ×4 | The catalog's selector id for the gateway's `&lt;provider>/&lt;id>`, that id itself when no catalog entry names it. | `src/frontend/lib/models.ts:31-34` |
+| [`servedModel`](#interface-servedModel) | function | ×4 | ×5 | `model` while the catalog loads (undefined or null) or when it serves it, else null: a remembered model may be gone. | `src/frontend/lib/models.ts:101-105` |
 | [`displayName`](#interface-displayName) | function | ×3 | ×5 |  | `src/frontend/lib/models.ts:46-52` |
-| [`modelGroups`](#interface-modelGroups) | function | ×3 | ×5 | The served models, one group per provider (Pi's split by Pi provider) in the saved tab order, sorted by display name,… | `src/frontend/lib/models.ts:75-84` |
+| [`modelGroups`](#interface-modelGroups) | function | ×3 | ×4 | The served models, one group per provider (Pi's split by Pi provider) in the saved tab order, sorted by display name,… | `src/frontend/lib/models.ts:75-84` |
 | [`PI_LITELLM_ID`](#interface-PI_LITELLM_ID) | constant | ×1 | ×1 | Stored selector prefix of Pi gateway models, kept from before Pi: `litellm_proxy/&lt;pi-provider>/&lt;id>`. | `src/frontend/lib/models.ts:8` |
 | [`PI_MODEL_SOURCE`](#interface-PI_MODEL_SOURCE) | constant | ×1 | ×1 | `source` of the catalog row holding every Pi gateway pick (backend `pi_models.SOURCE`). | `src/frontend/lib/models.ts:10` |
 | [`PI_PROVIDER_LABEL`](#interface-PI_PROVIDER_LABEL) | constant | ×1 | ×4 | Label of that row, one selector tab listing `&lt;pi-provider>/&lt;model>` (backend `pi_models.PROVIDER_LABEL`). | `src/frontend/lib/models.ts:12` |
@@ -58,7 +63,7 @@ Facts:
 
 <a id="interface-gatewayModelId"></a>
 
-**`gatewayModelId`** · `src/frontend/lib/models.ts:17-23` · function · ×4 files · ×4 uses
+**`gatewayModelId`** · `src/frontend/lib/models.ts:17-23` · function · ×5 files · ×5 uses
 
 ```ts
 export function gatewayModelId(selector: string): string
@@ -76,6 +81,16 @@ export function selectorIdOf(models: ModelsResponse, gatewayId: string): string
 
 The catalog's selector id for the gateway's `<provider>/<id>`, that id itself when no catalog entry names it.
 
+<a id="interface-servedModel"></a>
+
+**`servedModel`** · `src/frontend/lib/models.ts:101-105` · function · ×4 files · ×5 uses
+
+```ts
+export function servedModel(catalog: ModelsResponse | null | undefined, model: string | null): string | null
+```
+
+`model` while the catalog loads (undefined or null) or when it serves it, else null: a remembered model may be gone.
+
 <a id="interface-displayName"></a>
 
 **`displayName`** · `src/frontend/lib/models.ts:46-52` · function · ×3 files · ×5 uses
@@ -86,7 +101,7 @@ export function displayName(m: string): string
 
 <a id="interface-modelGroups"></a>
 
-**`modelGroups`** · `src/frontend/lib/models.ts:75-84` · function · ×3 files · ×5 uses
+**`modelGroups`** · `src/frontend/lib/models.ts:75-84` · function · ×3 files · ×4 uses
 
 ```ts
 export function modelGroups(catalog: ModelsResponse): ModelGroup[]

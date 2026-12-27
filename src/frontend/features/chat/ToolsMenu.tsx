@@ -10,7 +10,6 @@ import { COMPOSER_ICON_BUTTON } from "@/components/ui/ComposerMicButton"
 import { MenuPopover } from "@/components/ui/MenuPopover"
 import { COMPOSER_MENU_CLASS } from "@/features/conversation/composer/ComposerControls"
 import { useEnabledTools } from "@/features/chat/useEnabledTools"
-import { TOOLS } from "@/features/chat/tools"
 
 interface ToolMenuItemProps {
   icon: LucideIcon
@@ -48,7 +47,7 @@ function ToolMenuSection({ title, children }: { title: string; children: ReactNo
 
 /** Toggles for gigachad's chat tools; it stays open while toggling. */
 export function ToolsMenu({ disabled }: { disabled?: boolean }) {
-  const { enabledTools, toggleTool } = useEnabledTools()
+  const { tools, enabledTools, toggleTool } = useEnabledTools()
   return (
     <MenuPopover
       trigger={(open, toggle) => (
@@ -60,7 +59,7 @@ export function ToolsMenu({ disabled }: { disabled?: boolean }) {
       {(open) => open && (
         <div className={`absolute bottom-full right-0 mb-2 w-56 ${COMPOSER_MENU_CLASS}`}>
           <ToolMenuSection title="Tools">
-            {TOOLS.map((tool) => (
+            {tools.map((tool) => (
               <ToolMenuItem key={tool.name} icon={tool.icon} label={tool.selectorLabel} active={enabledTools.includes(tool.name)} onClick={() => toggleTool(tool.name)} />
             ))}
           </ToolMenuSection>
