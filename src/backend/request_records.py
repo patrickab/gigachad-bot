@@ -9,7 +9,8 @@
 - A name is a route template, never a path. An answer nothing routed, such as a UI file or a refusal, is `(no route)`
 - An unhandled exception is recorded as status 500: Starlette answers it outside this middleware, without the trace header
 - Socket bytes are the message's before the WebSocket compression, which the server does below ASGI
-- `compact_forever` runs `perf.compact` as a process of its own. All backends may run it: it locks itself
+- `compact_forever` runs `perf.compact` as a process of its own. All backends may run it: it locks itself. What it
+  prints, such as broken lines and late files left behind, goes to the backend's log
 - Works with `lib.foundation.perf`; `backend.server` adds the middleware and starts the jobs
 """
 
@@ -192,11 +193,14 @@ def _describe_socket_message(message: Message) -> tuple[str, int]:
 
 
 async def watch_event_loop() -> None:
-    """Record every stall of the event loop from `LOOP_STALL_MS` on, short by up to one tick, until cancelled."""
+    """Record every stall of the event loop from `LOOP_STALL_MS` on, until cancelled.
+
+    `ms` is the time between two ticks: up to one tick more than the stall, so that none of this length is missed.
+    """
     while True:
         started = perf_counter()
         await asyncio.sleep(LOOP_TICK_SECONDS)
-        stall_ms = (perf_counter() - started - LOOP_TICK_SECONDS) * 1000
+        stall_ms = (perf_counter() - started) * 1000
         if stall_ms >= LOOP_STALL_MS:
             record("loop.stall", PROCESS_NAME, ms=stall_ms)
 
@@ -208,7 +212,7 @@ async def compact_forever() -> None:
 
 async def _compact() -> None:
     process = await asyncio.create_subprocess_exec(
-        *COMPACT_COMMAND, cwd=REPOSITORY, env=owned_environment(os.environ), stdin=DEVNULL, stdout=DEVNULL, stderr=PIPE
+        *COMPACT_COMMAND, cwd=REPOSITORY, env=owned_environment(os.environ), stdin=DEVNULL, stderr=PIPE
     )
     try:
         _, errors = await process.communicate()

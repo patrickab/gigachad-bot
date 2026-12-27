@@ -33,7 +33,7 @@ One folder for all instances of the machine: `$GIGACHAD_PERF_DIR`, else `${XDG_S
 
 - The one setting is `perfDetailDays` in the machine file ([packages/machine-settings](../packages/machine-settings/README.md))
 - `uv run python -m perf.compact` turns days that ended at least 10 minutes ago into Parquet. The backend runs it at start and hourly. It takes no options: also `--help` runs it
-- Raw files that arrive for a day whose records are already removed stay in `raw/`, named by every run
+- Raw files that arrive for a day whose records are already removed stay in `raw/`, named by every run in the backend's log
 
 ## Find a bottleneck
 
@@ -155,6 +155,6 @@ What surprises:
 
 - In Bun, a child spawned without `env` still inherits `GIGACHAD_PERF_INSTANCE`, although recording removed it: pass `env: process.env`
 - TypeScript's `measure` records a cancellation as `error`: record a cancelled call with `record`
-- A loop stall is up to 50 ms short, the watcher's tick
+- A loop stall's `ms` is up to 50 ms long, the watcher's tick
 - A crash or kill can lose about the last second, and in Python the running minute's tallies
 - Recording never raises or blocks: what does not fit in the buffer or cannot be written is dropped, not retried, and the loss is logged

@@ -235,14 +235,18 @@ export function currentTrace(): string | undefined {
   return traces.getStore();
 }
 
-/** Records every stall of the event loop from `LOOP_STALL_MS` on, short by up to one tick. Call it after `startRecording`. */
+/**
+ * Records every stall of the event loop from `LOOP_STALL_MS` on. Call it after `startRecording`.
+ *
+ * `ms` is the time between two ticks: up to one tick more than the stall, so that none of this length is missed.
+ */
 export function watchEventLoop(processName: string): void {
   if (recorder === undefined) return;
-  let expectedAt = performance.now() + LOOP_TICK_MS;
+  let tickedAt = performance.now();
   setInterval(() => {
     const now = performance.now();
-    const stallMs = now - expectedAt;
+    const stallMs = now - tickedAt;
     if (stallMs >= LOOP_STALL_MS) record({ area: "loop.stall", name: processName, ms: stallMs });
-    expectedAt = now + LOOP_TICK_MS;
+    tickedAt = now;
   }, LOOP_TICK_MS).unref();
 }

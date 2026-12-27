@@ -76,7 +76,7 @@
 #   change reaches: `types` the TypeScript projects and packages it touches (none for Python alone) and the packages that
 #   depend on those (`with_dependent_packages`), `lint` eslint on the changed
 #   frontend files (all of them when eslint's config or the packages changed), `types` also ty and the import rules for a
-#   Python file of src/ (see below), vitest the tests the changed files import (`vitest --changed`, all when a package or
+#   Python file of src/ or perf/ (see below), vitest the tests the changed files import (`vitest --changed`, all when a package or
 #   config file changed)
 # - --affected: the change as for --changed; the tests come from the import graph of packages/memory-store/ts/repo_map
 #   - Never runs `lint` nor a package's size check; checks every TypeScript project's and package's types, Python's types and

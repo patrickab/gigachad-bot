@@ -298,18 +298,20 @@ def record(
     is_agent : bool
         An agent's browser caused the event: its instance is `agent` in place of `dev` or `production`.
     """
-    if _recorder is None:
+    recorder = _recorder  # another thread may stop recording during the call
+    if recorder is None:
         return
     event_trace = current_trace() if trace is None else _valid_trace(trace)
-    _recorder.add(
+    recorder.add(
         _Event(at or datetime.now(UTC), area, name, ms, bytes, count, outcome, event_trace, detail, is_agent)
     )
 
 
 def tally(area: str, name: str, bytes: int) -> None:
     """Count a frequent event: one record per minute, area and name holds the sums."""
-    if _recorder is not None:
-        _recorder.add_to_tally(area, name, bytes)
+    recorder = _recorder  # as in `record`
+    if recorder is not None:
+        recorder.add_to_tally(area, name, bytes)
 
 
 @contextmanager
