@@ -37,19 +37,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`streamOptions`](#interface-streamOptions) | function | ×1 | ×1 | Stream options: tool_choice degrades to auto/none, effort is clamped, temperature drops while thinking. | `packages/completion-bridge/src/pi/request.ts:157-171` |
+| [`streamOptions`](#interface-streamOptions) | function | ×1 | ×1 | Stream options: with `relief` the call runs on its API key or API budget; tool_choice degrades to auto/none, effort is… | `packages/completion-bridge/src/pi/request.ts:157-177` |
 | [`toContext`](#interface-toContext) | function | ×1 | ×1 | Translate the request's messages and tools into a pi-ai context for `model`. | `packages/completion-bridge/src/pi/request.ts:100-143` |
 | [`vibeQuotaPayload`](#interface-vibeQuotaPayload) | function | ×0 | ×0 | Mistral bills a request to the plan's Vibe Code quota instead of the exhausted API budget when its body carries… | `packages/completion-bridge/src/pi/request.ts:150-154` |
 
 <a id="interface-streamOptions"></a>
 
-**`streamOptions`** · `packages/completion-bridge/src/pi/request.ts:157-171` · function · ×1 files · ×1 uses
+**`streamOptions`** · `packages/completion-bridge/src/pi/request.ts:157-177` · function · ×1 files · ×1 uses
 
 ```ts
-export function streamOptions(request: CompletionRequest, model: Model<Api>, signal: AbortSignal): ModelsSimpleStreamOptions
+export function streamOptions(
+  request: CompletionRequest,
+  model: Model<Api>,
+  signal: AbortSignal,
+  relief: Relief = {},
+): ModelsSimpleStreamOptions
 ```
 
-Stream options: tool_choice degrades to auto/none, effort is clamped, temperature drops while thinking.
+Stream options: with `relief` the call runs on its API key or API budget; tool_choice degrades to auto/none, effort is clamped, temperature drops while thinking.
 
 <a id="interface-toContext"></a>
 

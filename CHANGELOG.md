@@ -2,6 +2,25 @@
 
 # 2026-12-27
 
+## feat(models): fall back to API credits when Claude plans are used up
+
+*Interactive session*
+
+- When every Claude subscription is used up, chats, threads and factory agents go on with your API credits, and return to a subscription as soon as one has room
+- Each Claude account takes its own API key: sidebar, Usage, the person icon next to "anthropic", then the key icon next to an account
+- A new "api" bar shows about how much of the monthly credit is spent, estimated from gigachad's own calls
+- A call that hits a limit switches account and repeats by itself, on all your machines
+- Mistral calls move on to the API budget once the Vibe allowance is used up
+
+<details><summary>What changed</summary>
+
+- Keys are stored in the database and sent only to your other gigachad hosts that ask for them; they are never shown again or logged
+- A key that Anthropic refuses (no credit, spend limit reached, invalid) rests, and the call goes on with the next key or the login
+- Factory agents waiting for a limit to reset go on once credits can pay
+- Agents get the key through a new Pi extension, `completion-bridge/api-credits-extension`
+
+</details>
+
 ## docs(agents): drop the rule on checks before work is done
 
 *Interactive session*

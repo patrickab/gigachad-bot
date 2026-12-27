@@ -2,8 +2,9 @@
 // - Consumes a pi-ai `Models` collection, the request and its signal (which aborts the upstream call).
 // - Provides `runCompletion`, which rejects with the upstream HTTP status of early failures (400, 404, 429).
 import type { AssistantMessage, AssistantMessageEvent, Models } from "@earendil-works/pi-ai";
-import { CompletionError, type CompletionRequest, type CompletionResult } from "../contract";
+import { CompletionError, type CompletionRequest, type CompletionResult, type Relief } from "../contract";
 import { resolveModel } from "./models";
+import { isKeyRefused, type ReliefDesk } from "./relief";
 import { streamOptions, toContext } from "./request";
 import { toChunks, toCompletion } from "./response";
 
@@ -12,6 +13,9 @@ import { toChunks, toCompletion } from "./response";
 // JSON body `{"error":{"code":<status>,...}}`.
 // Anchored at the start: a number later in the text is not the status.
 const LEADING_STATUS = /^(?:(?<bare>[45]\d{2}):? |[^():]+ API error \((?<prefixed>[45]\d{2})\): )/;
+
+/** What a provider answers once an allowance is used up. */
+const LIMIT_STATUS = 429;
 
 function leadingStatus(text: string): number | undefined {
   const { bare, prefixed } = LEADING_STATUS.exec(text)?.groups ?? {};
@@ -48,17 +52,78 @@ async function acceptedEvents(stream: AsyncIterable<AssistantMessageEvent>): Pro
   })();
 }
 
-/** Run one chat completion on the model the request names. */
-export async function runCompletion(models: Models, request: CompletionRequest, signal: AbortSignal): Promise<CompletionResult> {
+/** `events`, reporting the call's outcome once it ended. */
+async function* reportingEvents(
+  events: AsyncIterable<AssistantMessageEvent>,
+  onEnd: (message: AssistantMessage) => void,
+): AsyncIterable<AssistantMessageEvent> {
+  for await (const event of events) {
+    if (event.type === "done") onEnd(event.message);
+    if (event.type === "error") onEnd(event.error);
+    yield event;
+  }
+}
+
+/** How to repeat a call of `provider` that was refused for its limit, undefined when nobody could tell. */
+async function askForRelief(provider: string, desk: ReliefDesk): Promise<Relief | undefined> {
+  try {
+    return await desk.relieve(provider);
+  } catch (reliefError) {
+    console.warn(`completion-bridge: no way around the limit of ${provider}: ${String(reliefError)}`);
+    return undefined;
+  }
+}
+
+/**
+ * Run one chat completion on the model the request names. One refused for its limit is repeated once as `desk` says, and
+ * again after a refused API key: on the next key it names, or on the login when it names none.
+ */
+export async function runCompletion(
+  models: Models,
+  request: CompletionRequest,
+  signal: AbortSignal,
+  desk: ReliefDesk,
+): Promise<CompletionResult> {
   const model = await resolveModel(models, request.model);
   const context = await toContext(request, model, signal);
-  const options = streamOptions(request, model, signal);
   const id = `chatcmpl-${crypto.randomUUID()}`;
-  if (!request.stream) {
-    const message = await models.completeSimple(model, context, options);
-    if (message.stopReason === "error" || message.stopReason === "aborted") throw upstreamError(message);
-    return { type: "completion", completion: toCompletion(message, id, request.model) };
+
+  let reported: Promise<void> | undefined;
+
+  async function attempt(relief: Relief): Promise<CompletionResult> {
+    const options = streamOptions(request, model, signal, relief);
+    const reportSpend = ({ usage, errorMessage }: AssistantMessage) => {
+      const { account, key, keySavedAt } = relief;
+      if (!key || !account || !keySavedAt) return;
+      const spend = { account, keySavedAt, usd: usage.cost.total, isRefused: isKeyRefused(errorMessage) };
+      reported = desk.spent(spend).catch((error) => console.warn(`completion-bridge: a call's cost was not recorded: ${String(error)}`));
+    };
+    if (!request.stream) {
+      const message = await models.completeSimple(model, context, options);
+      reportSpend(message);
+      if (message.stopReason === "error" || message.stopReason === "aborted") throw upstreamError(message);
+      return { type: "completion", completion: toCompletion(message, id, request.model) };
+    }
+    const events = await acceptedEvents(reportingEvents(models.streamSimple(model, context, options), reportSpend));
+    return { type: "stream", chunks: toChunks(events, id, request.model, request.stream_options?.include_usage === true) };
   }
-  const events = await acceptedEvents(models.streamSimple(model, context, options));
-  return { type: "stream", chunks: toChunks(events, id, request.model, request.stream_options?.include_usage === true) };
+
+  const triedKeys = new Set<string>();
+  let relief: Relief | undefined;
+  for (;;) {
+    try {
+      return await attempt(relief ?? {});
+    } catch (error) {
+      if (!(error instanceof CompletionError) || signal.aborted) throw error;
+      const isRepeat = relief !== undefined;
+      const mayRepeat = isRepeat ? relief?.key !== undefined && isKeyRefused(error.message) : error.status === LIMIT_STATUS;
+      if (!mayRepeat) throw error;
+      // The refused key is marked first, else it would be named again
+      await reported;
+      const next = await askForRelief(model.provider, desk);
+      if (next === undefined || (next.key !== undefined && triedKeys.has(next.key))) throw error;
+      if (next.key !== undefined) triedKeys.add(next.key);
+      relief = next;
+    }
+  }
 }

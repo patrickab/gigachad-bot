@@ -73,13 +73,15 @@ A finding is a problem an agent noticed in a repository while working on somethi
 
 - [`genai-host/src/`](../src.md)
 - [`genai-host/src/engine/`](engine.md)
+- [`genai-host/src/gateway/`](gateway.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`BackendRequest`](tools/backend.ts.md#interface-BackendRequest) | type | ×3 | ×3 | Calls `path` below `/api/internal/tools` and answers its JSON, undefined for an answer without content. | `genai-host/src/tools/backend.ts:49-53` |
 | [`BackendError`](tools/backend.ts.md#interface-BackendError) | class | ×2 | ×3 | A backend answer other than success; `status` tells the cases of the contract apart, `detail` is the backend's text… | `genai-host/src/tools/backend.ts:28-36` |
-| [`BackendRequest`](tools/backend.ts.md#interface-BackendRequest) | type | ×2 | ×2 | Calls `path` below `/api/internal/tools` and answers its JSON, undefined for an answer without content. | `genai-host/src/tools/backend.ts:49-53` |
+| [`createBackendRequest`](tools/backend.ts.md#interface-createBackendRequest) | function | ×2 | ×2 |  | `genai-host/src/tools/backend.ts:55-69` |
 | [`BROWSER_STREAM_PATH`](tools/browserStream.ts.md#interface-BROWSER_STREAM_PATH) | constant | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:28` |
 | [`BrowserStreamSessions`](tools/browserStream.ts.md#interface-BrowserStreamSessions) | type | ×1 | ×1 | The part of contract session-browser's `BrowserSessions` the stream route uses. | `genai-host/src/tools/browserStream.ts:34-48` |
 | [`BrowserStreamSocketData`](tools/browserStream.ts.md#interface-BrowserStreamSocketData) | type | ×1 | ×2 | The data of one browser stream socket; its id is the control holder id it takes control with. | `genai-host/src/tools/browserStream.ts:51-70` |
@@ -88,7 +90,6 @@ A finding is a problem an agent noticed in a repository while working on somethi
 | [`ToolHost`](tools/host.ts.md#interface-ToolHost) | type | ×1 | ×2 |  | `genai-host/src/tools/host.ts:101-108` |
 | [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×2 | Production instance, lazy: starts nothing until first used. | `genai-host/src/tools/browserSessions.ts:130-134` |
 | [`childEnv`](tools/childEnv.ts.md#interface-childEnv) | function | ×1 | ×1 | The allowlisted environment a child gets. Pi's own update check is off. | `genai-host/src/tools/childEnv.ts:44-53` |
-| [`createBackendRequest`](tools/backend.ts.md#interface-createBackendRequest) | function | ×1 | ×1 |  | `genai-host/src/tools/backend.ts:55-69` |
 | [`createBrowserStream`](tools/browserStream.ts.md#interface-createBrowserStream) | function | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:106-275` |
 | [`endSessionTerminals`](tools/process.ts.md#interface-endSessionTerminals) | function | ×1 | ×1 | `ProcessTools.endSession` of the production `terminal` tool. | `genai-host/src/tools/process.ts:125-127` |
 | [`endTerminals`](tools/process.ts.md#interface-endTerminals) | function | ×1 | ×1 | End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine. | `genai-host/src/tools/process.ts:130-132` |
@@ -98,15 +99,7 @@ A finding is a problem an agent noticed in a repository while working on somethi
 | [`threadPath`](tools/backend.ts.md#interface-threadPath) | function | ×1 | ×2 | The path of a thread's `route`, e.g. `workspace/review`. | `genai-host/src/tools/backend.ts:81-83` |
 | [`toolsStateDir`](tools/process.ts.md#interface-toolsStateDir) | constant | ×1 | ×1 | The tool server's state (`terminal/`, `tool-server.json`): one per genai-host, so production sets its own. | `genai-host/src/tools/process.ts:79` |
 
-**`BackendError`** · `genai-host/src/tools/backend.ts:28-36` · class · ×2 files · ×3 uses
-
-```ts
-export class BackendError extends Error
-```
-
-A backend answer other than success; `status` tells the cases of the contract apart, `detail` is the backend's text without the route.
-
-**`BackendRequest`** · `genai-host/src/tools/backend.ts:49-53` · type · ×2 files · ×2 uses
+**`BackendRequest`** · `genai-host/src/tools/backend.ts:49-53` · type · ×3 files · ×3 uses
 
 ```ts
 export type BackendRequest
@@ -116,6 +109,20 @@ Calls `path` below `/api/internal/tools` and answers its JSON, undefined for an 
 
 - `Answer` is the caller's word for what the route answers, unchecked
 - Any status but success rejects with `BackendError`
+
+**`BackendError`** · `genai-host/src/tools/backend.ts:28-36` · class · ×2 files · ×3 uses
+
+```ts
+export class BackendError extends Error
+```
+
+A backend answer other than success; `status` tells the cases of the contract apart, `detail` is the backend's text without the route.
+
+**`createBackendRequest`** · `genai-host/src/tools/backend.ts:55-69` · function · ×2 files · ×2 uses
+
+```ts
+export function createBackendRequest(token: string, baseUrl: string = BACKEND_URL): BackendRequest
+```
 
 **`BROWSER_STREAM_PATH`** · `genai-host/src/tools/browserStream.ts:28` · constant · ×1 files · ×1 uses
 
@@ -174,12 +181,6 @@ export function childEnv(extraNames: string[], env: NodeJS.ProcessEnv = process.
 ```
 
 The allowlisted environment a child gets. Pi's own update check is off.
-
-**`createBackendRequest`** · `genai-host/src/tools/backend.ts:55-69` · function · ×1 files · ×1 uses
-
-```ts
-export function createBackendRequest(token: string, baseUrl: string = BACKEND_URL): BackendRequest
-```
 
 **`createBrowserStream`** · `genai-host/src/tools/browserStream.ts:106-275` · function · ×1 files · ×1 uses
 

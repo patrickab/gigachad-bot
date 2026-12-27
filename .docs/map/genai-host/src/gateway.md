@@ -33,6 +33,7 @@ A request arrives at the routes in `index.ts`, which hand its body on to the one
 ## Imports from
 
 - [`genai-host/src/`](../src.md)
+- [`genai-host/src/tools/`](tools.md)
 
 ## Imported by
 
@@ -48,9 +49,9 @@ A request arrives at the routes in `index.ts`, which hand its body on to the one
 | [`PREVIEW_MODEL`](gateway/previewModel.ts.md#interface-PREVIEW_MODEL) | constant | ×1 | ×1 | This genai-host's pinned model, undefined when not pinned. | `genai-host/src/gateway/previewModel.ts:70` |
 | [`PREVIEW_PIN`](gateway/previewModel.ts.md#interface-PREVIEW_PIN) | constant | ×1 | ×1 | This genai-host's pin, undefined when not pinned. | `genai-host/src/gateway/previewModel.ts:75-76` |
 | [`askCheapModel`](gateway/cheapModel.ts.md#interface-askCheapModel) | function | ×1 | ×1 | The cheap model's answer to `request`; rejects when there is none. | `genai-host/src/gateway/cheapModel.ts:31-37` |
-| [`completionBridge`](gateway/completionBridge.ts.md#interface-completionBridge) | constant | ×1 | ×1 | Everything runs on Pi, so a completion is billed to the account Pi is switched to. | `genai-host/src/gateway/completionBridge.ts:14` |
+| [`completionBridge`](gateway/completionBridge.ts.md#interface-completionBridge) | constant | ×1 | ×1 | Everything runs on Pi, so a completion is billed to the account Pi is switched to, or to an API key once all are used… | `genai-host/src/gateway/completionBridge.ts:40-42` |
 | [`handleCheapAnswer`](gateway/cheapModel.ts.md#interface-handleCheapAnswer) | function | ×1 | ×1 | The answer to a `/cheap/answers` request, `undefined` for any other path. | `genai-host/src/gateway/cheapModel.ts:40-46` |
-| [`handleGateway`](gateway/index.ts.md#interface-handleGateway) | constant | ×1 | ×1 | The gateway routes of this genai-host. | `genai-host/src/gateway/index.ts:135` |
+| [`handleGateway`](gateway/index.ts.md#interface-handleGateway) | constant | ×1 | ×1 | The gateway routes of this genai-host. | `genai-host/src/gateway/index.ts:162` |
 
 **`PreviewPin`** · `genai-host/src/gateway/previewModel.ts:40-46` · type · ×2 files · ×3 uses
 
@@ -82,13 +83,13 @@ export async function askCheapModel(request: string): Promise<string>
 
 The cheap model's answer to `request`; rejects when there is none.
 
-**`completionBridge`** · `genai-host/src/gateway/completionBridge.ts:14` · constant · ×1 files · ×1 uses
+**`completionBridge`** · `genai-host/src/gateway/completionBridge.ts:40-42` · constant · ×1 files · ×1 uses
 
 ```ts
 export const completionBridge: CompletionBridge
 ```
 
-Everything runs on Pi, so a completion is billed to the account Pi is switched to.
+Everything runs on Pi, so a completion is billed to the account Pi is switched to, or to an API key once all are used up.
 
 **`handleCheapAnswer`** · `genai-host/src/gateway/cheapModel.ts:40-46` · function · ×1 files · ×1 uses
 
@@ -98,7 +99,7 @@ export async function handleCheapAnswer(request: Request, url: URL): Promise<Res
 
 The answer to a `/cheap/answers` request, `undefined` for any other path.
 
-**`handleGateway`** · `genai-host/src/gateway/index.ts:135` · constant · ×1 files · ×1 uses
+**`handleGateway`** · `genai-host/src/gateway/index.ts:162` · constant · ×1 files · ×1 uses
 
 ```ts
 export const handleGateway: GatewayHandler

@@ -230,14 +230,14 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`lastSessionEntry`](agents/agent-runs.ts.md#interface-lastSessionEntry) | function | ×1 | ×1 | The last of `sessionEntries(path, customType)`, found by reading backwards from the file's end in growing steps, so an… | `packages/agent-factory/src/agents/agent-runs.ts:111-139` |
 | [`launchFindingCategories`](agents/thread-launch.ts.md#interface-launchFindingCategories) | function | ×1 | ×1 | The finding categories of a factory agent of `role` working in the checkout `workspace`. | `packages/agent-factory/src/agents/thread-launch.ts:188-196` |
 | [`liveScouts`](agents/scouts.ts.md#interface-liveScouts) | function | ×1 | ×1 | The scouts (of `caller`, default all) with a live runner that have not ended; only a held lock's record is read. | `packages/agent-factory/src/agents/scouts.ts:333-341` |
-| [`loadThreadRole`](agents/thread-agent.ts.md#interface-loadThreadRole) | function | ×1 | ×1 | The role a thread of `role` starts from: its definition with the role's server tools; throws `PlaceError` for a faulty… | `packages/agent-factory/src/agents/thread-agent.ts:75-80` |
+| [`loadThreadRole`](agents/thread-agent.ts.md#interface-loadThreadRole) | function | ×1 | ×1 | The role a thread of `role` starts from: its definition with the role's server tools; throws `PlaceError` for a faulty… | `packages/agent-factory/src/agents/thread-agent.ts:78-83` |
 | [`modelCall`](agents/metrics.ts.md#interface-modelCall) | function | ×1 | ×2 | The record of the model call `entry` holds (its `usage`, `provider`, `model`): the message's or the `usage` entry's;… | `packages/agent-factory/src/agents/metrics.ts:23-28` |
 | [`modelRequests`](agents/thread-transcript.ts.md#interface-modelRequests) | function | ×1 | ×1 | The model requests of the thread's conversation after the first `skip`, oldest first, over all their pages. | `packages/agent-factory/src/agents/thread-transcript.ts:184-192` |
-| [`notedWaitEnd`](agents/rate-limit-wait.ts.md#interface-notedWaitEnd) | function | ×1 | ×1 | When the last noted wait of `session` ends or ended, in ms; null: it never waited. | `packages/agent-factory/src/agents/rate-limit-wait.ts:120-123` |
+| [`notedWaitEnd`](agents/rate-limit-wait.ts.md#interface-notedWaitEnd) | function | ×1 | ×1 | When the last noted wait of `session` ends or ended, in ms; null: it never waited. | `packages/agent-factory/src/agents/rate-limit-wait.ts:130-133` |
 | [`outputBeforeFirstFileChange`](agents/session-figures.ts.md#interface-outputBeforeFirstFileChange) | function | ×1 | ×1 | The output tokens of the model calls before the first call that changes a file (its own excluded); all of them without… | `packages/agent-factory/src/agents/session-figures.ts:242-252` |
 | [`perTask`](agents/metrics.ts.md#interface-perTask) | function | ×1 | ×1 | `plans`: newest first. | `packages/agent-factory/src/agents/metrics.ts:130-143` |
 | [`planScouts`](agents/scouts.ts.md#interface-planScouts) | function | ×1 | ×1 | Every scout of `plan` (its store), oldest first. | `packages/agent-factory/src/agents/scouts.ts:381-396` |
-| [`rangedReadDecision`](agents/thread-agent.ts.md#interface-rangedReadDecision) | function | ×1 | ×1 | Allows a call, an unranged `read` ranged from the file start. | `packages/agent-factory/src/agents/thread-agent.ts:69-72` |
+| [`rangedReadDecision`](agents/thread-agent.ts.md#interface-rangedReadDecision) | function | ×1 | ×1 | Allows a call, an unranged `read` ranged from the file start. | `packages/agent-factory/src/agents/thread-agent.ts:72-75` |
 | [`rateLimitWait`](agents/rate-limit-wait.ts.md#interface-rateLimitWait) | function | ×1 | ×1 | The wait before the next run of an agent on `model` (provider/id) that hit a rate limit; null: its retries are used up. | `packages/agent-factory/src/agents/rate-limit-wait.ts:59-76` |
 | [`readAgentContexts`](agents/agent-contexts.ts.md#interface-readAgentContexts) | function | ×1 | ×1 | The session's launches in file order; lines before any launch are skipped. | `packages/agent-factory/src/agents/agent-contexts.ts:45-62` |
 | [`readMapReport`](agents/map-use.ts.md#interface-readMapReport) | function | ×1 | ×1 | The map report last written for `store`; null before any. | `packages/agent-factory/src/agents/map-use.ts:89-92` |
@@ -268,8 +268,8 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`taskUsage`](agents/metrics.ts.md#interface-taskUsage) | function | ×1 | ×1 | A task's whole usage: its own run and its scouts' (the runs of its id) and its review records (contract review-records). | `packages/agent-factory/src/agents/metrics.ts:104-106` |
 | [`threadActivityPath`](agents/thread-transcript.ts.md#interface-threadActivityPath) | constant | ×1 | ×1 | The session's activity marker: an empty file whose mtime tells when its threads last had news. | `packages/agent-factory/src/agents/thread-transcript.ts:324` |
 | [`threadRecordPath`](agents/tool-server.ts.md#interface-threadRecordPath) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:114-116` |
-| [`timeText`](agents/rate-limit-wait.ts.md#interface-timeText) | constant | ×1 | ×1 | A time as a person on this machine reads it: `2026-12-27 14:05 CET`. | `packages/agent-factory/src/agents/rate-limit-wait.ts:126-127` |
-| [`waitForQuota`](agents/rate-limit-wait.ts.md#interface-waitForQuota) | function | ×1 | ×1 | Sleeps through `wait`, or until `model` has quota again before the reset; answers false once `cancelled()`. | `packages/agent-factory/src/agents/rate-limit-wait.ts:89-98` |
+| [`timeText`](agents/rate-limit-wait.ts.md#interface-timeText) | constant | ×1 | ×1 | A time as a person on this machine reads it: `2026-12-27 14:05 CET`. | `packages/agent-factory/src/agents/rate-limit-wait.ts:136-137` |
+| [`waitForQuota`](agents/rate-limit-wait.ts.md#interface-waitForQuota) | function | ×1 | ×1 | Sleeps through `wait`, or until `model` has quota again or can go on by paid credit before the reset; answers false… | `packages/agent-factory/src/agents/rate-limit-wait.ts:89-98` |
 | [`waitForScout`](agents/scouts.ts.md#interface-waitForScout) | function | ×1 | ×2 | Waits until the scout in `dir` ended or was interrupted, 15 minutes at the latest. | `packages/agent-factory/src/agents/scouts.ts:443-451` |
 | [`waveFlow`](agents/wave-flow.ts.md#interface-waveFlow) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/wave-flow.ts:30-39` |
 | [`waveTime`](agents/metrics.ts.md#interface-waveTime) | function | ×1 | ×1 | Where the wave's wall time went. `tasks`: each started task's time by state (`spentUntil`). The wave's `reviewing` and… | `packages/agent-factory/src/agents/metrics.ts:152-167` |
@@ -1459,7 +1459,7 @@ export async function liveScouts(caller?: AgentCaller): Promise<{ dir: string; s
 
 The scouts (of `caller`, default all) with a live runner that have not ended; only a held lock's record is read.
 
-**`loadThreadRole`** · `packages/agent-factory/src/agents/thread-agent.ts:75-80` · function · ×1 files · ×1 uses
+**`loadThreadRole`** · `packages/agent-factory/src/agents/thread-agent.ts:78-83` · function · ×1 files · ×1 uses
 
 ```ts
 export function loadThreadRole(role: AgentRole): Role
@@ -1483,7 +1483,7 @@ export async function modelRequests(engine: Engine, thread: SessionId, skip = 0)
 
 The model requests of the thread's conversation after the first `skip`, oldest first, over all their pages.
 
-**`notedWaitEnd`** · `packages/agent-factory/src/agents/rate-limit-wait.ts:120-123` · function · ×1 files · ×1 uses
+**`notedWaitEnd`** · `packages/agent-factory/src/agents/rate-limit-wait.ts:130-133` · function · ×1 files · ×1 uses
 
 ```ts
 export async function notedWaitEnd(session: AgentSession): Promise<number | null>
@@ -1515,7 +1515,7 @@ export async function planScouts(plan: string): Promise<PlanScout[]>
 
 Every scout of `plan` (its store), oldest first.
 
-**`rangedReadDecision`** · `packages/agent-factory/src/agents/thread-agent.ts:69-72` · function · ×1 files · ×1 uses
+**`rangedReadDecision`** · `packages/agent-factory/src/agents/thread-agent.ts:72-75` · function · ×1 files · ×1 uses
 
 ```ts
 export function rangedReadDecision(call: ToolCallRequest): ToolDecision
@@ -1759,7 +1759,7 @@ The session's activity marker: an empty file whose mtime tells when its threads 
 export function threadRecordPath(session: string): string
 ```
 
-**`timeText`** · `packages/agent-factory/src/agents/rate-limit-wait.ts:126-127` · constant · ×1 files · ×1 uses
+**`timeText`** · `packages/agent-factory/src/agents/rate-limit-wait.ts:136-137` · constant · ×1 files · ×1 uses
 
 ```ts
 export const timeText
@@ -1773,7 +1773,7 @@ A time as a person on this machine reads it: `2026-12-27 14:05 CET`.
 export async function waitForQuota(wait: RateLimitWait, model: string, cancelled: () => boolean): Promise<boolean>
 ```
 
-Sleeps through `wait`, or until `model` has quota again before the reset; answers false once `cancelled()`.
+Sleeps through `wait`, or until `model` has quota again or can go on by paid credit before the reset; answers false once `cancelled()`.
 
 **`waitForScout`** · `packages/agent-factory/src/agents/scouts.ts:443-451` · function · ×1 files · ×2 uses
 

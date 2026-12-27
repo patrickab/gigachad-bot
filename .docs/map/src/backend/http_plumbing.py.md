@@ -84,9 +84,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`http_errors`](#interface-http_errors) | function | ×28 | ×152 | Re-raise as `HTTPException` per the first matching `(exception, status, detail)` rule, a `None` detail uses `str(exc)`. | `src/backend/http_plumbing.py:33-41` |
+| [`http_errors`](#interface-http_errors) | function | ×28 | ×153 | Re-raise as `HTTPException` per the first matching `(exception, status, detail)` rule, a `None` detail uses `str(exc)`. | `src/backend/http_plumbing.py:33-41` |
+| [`UnquotedRoute`](#interface-UnquotedRoute) | class | ×4 | ×4 | Refuses a malformed request without FastAPI's echo of what was sent. | `src/backend/http_plumbing.py:44-59` |
 | [`content_policy`](#interface-content_policy) | function | ×3 | ×5 | User bytes render on the API origin, so they are sandboxed: HTML or SVG among them cannot run script there. | `src/backend/http_plumbing.py:155-160` |
-| [`UnquotedRoute`](#interface-UnquotedRoute) | class | ×2 | ×2 | Refuses a malformed request without FastAPI's echo of what was sent. | `src/backend/http_plumbing.py:44-59` |
 | [`live_stream`](#interface-live_stream) | function | ×2 | ×2 | Serve long-lived SSE events, pinging idle connections so proxies keep them open. | `src/backend/http_plumbing.py:122-124` |
 | [`stream_completion`](#interface-stream_completion) | function | ×2 | ×2 | Stream a completion as SSE: text becomes `token` events, the usage dict a `usage` event, a failure an `error` event. | `src/backend/http_plumbing.py:100-108` |
 | [`REVALIDATE`](#interface-REVALIDATE) | constant | ×1 | ×2 |  | `src/backend/http_plumbing.py:128` |
@@ -101,13 +101,25 @@ Facts:
 
 <a id="interface-http_errors"></a>
 
-**`http_errors`** · `src/backend/http_plumbing.py:33-41` · function · ×28 files · ×152 uses
+**`http_errors`** · `src/backend/http_plumbing.py:33-41` · function · ×28 files · ×153 uses
 
 ```python
 def http_errors(*rules: Rule) -> Iterator[None]
 ```
 
 Re-raise as `HTTPException` per the first matching `(exception, status, detail)` rule, a `None` detail uses `str(exc)`.
+
+<a id="interface-UnquotedRoute"></a>
+
+**`UnquotedRoute`** · `src/backend/http_plumbing.py:44-59` · class · ×4 files · ×4 uses
+
+```python
+class UnquotedRoute(APIRoute)
+```
+
+Refuses a malformed request without FastAPI's echo of what was sent.
+
+For requests that hold a secret, or a value the echo cannot write as JSON, such as NaN.
 
 <a id="interface-content_policy"></a>
 
@@ -120,18 +132,6 @@ def content_policy(mime: str) -> dict[str, str]
 User bytes render on the API origin, so they are sandboxed: HTML or SVG among them cannot run script there.
 
 PDFs stay unsandboxed: browsers refuse to show them in a sandboxed document, and their viewer runs apart from the page.
-
-<a id="interface-UnquotedRoute"></a>
-
-**`UnquotedRoute`** · `src/backend/http_plumbing.py:44-59` · class · ×2 files · ×2 uses
-
-```python
-class UnquotedRoute(APIRoute)
-```
-
-Refuses a malformed request without FastAPI's echo of what was sent.
-
-For requests that hold a secret, or a value the echo cannot write as JSON, such as NaN.
 
 <a id="interface-live_stream"></a>
 

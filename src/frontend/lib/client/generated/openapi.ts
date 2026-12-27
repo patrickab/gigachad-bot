@@ -885,6 +885,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/claude-api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Claude Api Keys
+         * @description The accounts with an API key and an estimate of the credit each has left. Never the keys.
+         */
+        get: operations["get_claude_api_keys_api_claude_api_keys_get"];
+        put?: never;
+        /**
+         * Save Claude Api Key
+         * @description Store an account's API key, whose credits are used once every subscription is used up.
+         */
+        post: operations["save_claude_api_key_api_claude_api_keys_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/claude-api-keys/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove Claude Api Key */
+        post: operations["remove_claude_api_key_api_claude_api_keys_remove_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/models/reasoning-levels": {
         parameters: {
             query?: never;
@@ -1630,6 +1671,46 @@ export interface paths {
          * @description Answer another host of the owner with the logins this one has newer (`lib.machine_sync.login_sync`). Holds secrets.
          */
         post: operations["post_logins_api_machines_logins_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/machines/claude-api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Claude Api Keys
+         * @description Answer another host of the owner with the Claude API keys this one has newer, and their spending. Holds secrets.
+         */
+        post: operations["post_claude_api_keys_api_machines_claude_api_keys_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/machines/claude-limit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Claude Limit
+         * @description Look at the Claude accounts now, since a call was refused on the asking host; null unless this one may switch them.
+         */
+        post: operations["post_claude_limit_api_machines_claude_limit_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4672,6 +4753,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/internal/tools/claude-relief": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Claude Credit
+         * @description Whether a call that reached the limit would get an API key now.
+         */
+        get: operations["get_claude_credit_api_internal_tools_claude_relief_get"];
+        put?: never;
+        /**
+         * Post Claude Relief
+         * @description How a call goes on that reached the limit of Pi's Claude login. May hold an API key.
+         */
+        post: operations["post_claude_relief_api_internal_tools_claude_relief_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/internal/tools/claude-spend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Claude Spend
+         * @description Record what a call on an API key cost.
+         */
+        post: operations["post_claude_spend_api_internal_tools_claude_spend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/factory/call": {
         parameters: {
             query?: never;
@@ -5025,6 +5150,29 @@ export interface components {
             option?: number | null;
             /** Text */
             text?: string | null;
+        };
+        /**
+         * ApiCredit
+         * @description An account's key as the owner sees it. `spent_usd` counts only calls made through gigachad.
+         */
+        ApiCredit: {
+            /** Account */
+            account: string;
+            /** Key Ending */
+            key_ending: string;
+            /** Monthly Usd */
+            monthly_usd: number;
+            /** Renewal Day */
+            renewal_day: number;
+            /** Spent Usd */
+            spent_usd: number;
+            /**
+             * Renews At
+             * Format: date-time
+             */
+            renews_at: string;
+            /** Is Exhausted */
+            is_exhausted: boolean;
         };
         /** ArchiveBody */
         ArchiveBody: {
@@ -5559,6 +5707,43 @@ export interface components {
             /** Others */
             others: string[];
         };
+        /** ClaudeApiKey */
+        ClaudeApiKey: {
+            /** Account */
+            account: string;
+            /**
+             * Key
+             * Format: password
+             * @description An Anthropic API key, `sk-ant-api...`
+             */
+            key: string;
+            /** Monthly Usd */
+            monthly_usd: number;
+            /** Renewal Day */
+            renewal_day: number;
+        };
+        /** ClaudeCredit */
+        ClaudeCredit: {
+            /** Is Available */
+            is_available: boolean;
+        };
+        /** ClaudeSpend */
+        ClaudeSpend: {
+            /** Account */
+            account: string;
+            /**
+             * Key Saved At
+             * Format: date-time
+             */
+            key_saved_at: string;
+            /** Usd */
+            usd: number;
+            /**
+             * Is Refused
+             * @default false
+             */
+            is_refused: boolean;
+        };
         /** CloneBody */
         CloneBody: {
             /** Url */
@@ -5687,6 +5872,23 @@ export interface components {
             low: number;
             /** High */
             high: number;
+        };
+        /** DaySpend */
+        DaySpend: {
+            /** Account */
+            account: string;
+            /**
+             * Host
+             * Format: uuid
+             */
+            host: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Usd */
+            usd: number;
         };
         /** DecidedEntry */
         DecidedEntry: {
@@ -5868,6 +6070,17 @@ export interface components {
             /** Known */
             known: string[];
         };
+        /**
+         * Exchange
+         * @description The answer to a host that asked.
+         */
+        Exchange: {
+            /** Keys */
+            keys: components["schemas"]["StoredKey"][];
+            /** Spend */
+            spend: components["schemas"]["DaySpend"][];
+            finding?: components["schemas"]["Finding"] | null;
+        };
         /** Explanation */
         Explanation: {
             /** Problem */
@@ -6030,6 +6243,19 @@ export interface components {
             enabled: boolean;
             /** Tree */
             tree: components["schemas"]["FileTreeNode"][];
+        };
+        /**
+         * Finding
+         * @description Until when all accounts are used up, None while one has room.
+         */
+        Finding: {
+            /**
+             * Found At
+             * Format: date-time
+             */
+            found_at: string;
+            /** Used Up Until */
+            used_up_until: string | null;
         };
         /** FindingDetails */
         FindingDetails: {
@@ -6336,6 +6562,19 @@ export interface components {
              * @enum {string}
              */
             source: "builtin" | "extension" | "skill" | "prompt";
+        };
+        /**
+         * HeldKey
+         * @description What a host tells of a key when it asks another one.
+         */
+        HeldKey: {
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Exhausted At */
+            exhausted_at: string | null;
         };
         /**
          * HeldLogin
@@ -7559,6 +7798,20 @@ export interface components {
             /** Levels */
             levels: string[];
         };
+        /**
+         * Relief
+         * @description What a call that reached the limit does next: repeat with `key` until `until`, or without one on Pi's login.
+         */
+        Relief: {
+            /** Account */
+            account?: string | null;
+            /** Key */
+            key?: string | null;
+            /** Key Saved At */
+            key_saved_at?: string | null;
+            /** Until */
+            until?: string | null;
+        };
         /** RemoveTurnAnswer */
         RemoveTurnAnswer: {
             /** Droppedturns */
@@ -8355,6 +8608,27 @@ export interface components {
              * @default []
              */
             changed: string[];
+        };
+        /**
+         * StoredKey
+         * @description A key on its way to another host; `api_key` is None once removed.
+         */
+        StoredKey: {
+            /** Account */
+            account: string;
+            /** Api Key */
+            api_key: string | null;
+            /** Monthly Usd */
+            monthly_usd: number;
+            /** Renewal Day */
+            renewal_day: number;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Exhausted At */
+            exhausted_at: string | null;
         };
         /**
          * SynctexClickedSource
@@ -11257,6 +11531,109 @@ export interface operations {
             };
         };
     };
+    get_claude_api_keys_api_claude_api_keys_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiCredit"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_claude_api_key_api_claude_api_keys_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaudeApiKey"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_claude_api_key_api_claude_api_keys_remove_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaudeAccountChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_reasoning_levels_api_models_reasoning_levels_get: {
         parameters: {
             query: {
@@ -12715,6 +13092,78 @@ export interface operations {
                     "application/json": {
                         [key: string]: components["schemas"]["NewerLogin"];
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_claude_api_keys_api_machines_claude_api_keys_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: components["schemas"]["HeldKey"];
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Exchange"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_claude_limit_api_machines_claude_limit_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Finding"] | null;
                 };
             };
             /** @description Validation Error */
@@ -18931,6 +19380,101 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": unknown;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_claude_credit_api_internal_tools_claude_relief_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaudeCredit"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_claude_relief_api_internal_tools_claude_relief_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Relief"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_claude_spend_api_internal_tools_claude_spend_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaudeSpend"];
             };
         };
         responses: {

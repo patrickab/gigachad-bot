@@ -8,6 +8,7 @@ import type { ProviderUsageReport } from "@/lib/domain/types"
 const api = vi.hoisted(() => ({ fetchProviderUsage: vi.fn<(refresh?: boolean) => Promise<{ reports: ProviderUsageReport[] }>>(),
   fetchClaudeAccounts: vi.fn(), switchClaudeAccount: vi.fn(), removeClaudeAccount: vi.fn(), resetProviderUsage: vi.fn(),
   fetchLogins: vi.fn(), startSignIn: vi.fn(),
+  fetchClaudeApiKeys: vi.fn(), saveClaudeApiKey: vi.fn(), removeClaudeApiKey: vi.fn(),
 }))
 vi.mock("@/lib/client/api", () => api)
 const login = vi.hoisted(() => ({ hostAccess: false }))
@@ -33,6 +34,7 @@ beforeEach(() => {
   const stored = new Map<string, string>()
   vi.stubGlobal("localStorage", { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value) } })
   api.fetchProviderUsage.mockReset().mockResolvedValue({ reports })
+  api.fetchClaudeApiKeys.mockReset().mockResolvedValue([])
   sidebarFrame.collapsed = false
   login.hostAccess = false
 })
@@ -122,6 +124,50 @@ describe("Claude accounts", () => {
     fireEvent.click(view.getByRole("button", { name: "anthropic" }))
     expect(view.queryByRole("button", { name: "Claude accounts" })).not.toBeInTheDocument()
     expect(api.fetchClaudeAccounts).not.toHaveBeenCalled()
+  })
+
+  const claudeLimits = (view: ReturnType<typeof render>) => view.getByRole("button", { name: "anthropic" }).closest("div.relative")?.querySelector("ul.mt-0\\.5")
+  const credit = { account: "me@example.com", key_ending: "wxyz", monthly_usd: 200, renewal_day: 27, spent_usd: 50, renews_at: new Date(Date.now() + 86_400_000).toISOString(), is_exhausted: false }
+
+  it("take an API key each, whose credits become a limit of their own", async () => {
+    const view = await openAccounts()
+    api.saveClaudeApiKey.mockReset().mockImplementation(async () => { api.fetchClaudeApiKeys.mockResolvedValue([credit]) })
+    fireEvent.click(await view.findByRole("button", { name: "API key of me@example.com" }))
+    const save = view.getByRole("button", { name: "Save" })
+    expect(view.getByLabelText("API key")).toHaveAttribute("type", "password")
+    fireEvent.change(view.getByLabelText("API key"), { target: { value: " sk-ant-api03-test " } })
+    expect(save).toBeDisabled()
+    fireEvent.change(view.getByLabelText("Monthly credit in $"), { target: { value: "200" } })
+    fireEvent.change(view.getByLabelText("Day of the month it renews"), { target: { value: "27" } })
+    fireEvent.click(save)
+
+    await waitFor(() => expect(view.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(api.saveClaudeApiKey).toHaveBeenCalledWith("me@example.com", "sk-ant-api03-test", 200, 27)
+    await waitFor(() => expect(claudeLimits(view)).toHaveTextContent("api25%"))
+    fireEvent.click(view.getByRole("button", { name: "anthropic" }))
+    expect(view.getByText("API: about $50.00 of $200 spent")).toBeVisible()
+  })
+
+  it("let a stored API key be removed and say when its credits are gone", async () => {
+    api.fetchClaudeApiKeys.mockResolvedValue([{ ...credit, is_exhausted: true }])
+    api.removeClaudeApiKey.mockReset().mockImplementation(async () => { api.fetchClaudeApiKeys.mockResolvedValue([]) })
+    const view = await openAccounts()
+    await waitFor(() => expect(claudeLimits(view)).toHaveTextContent("api100%"))
+    fireEvent.click(await view.findByRole("button", { name: "API key of me@example.com" }))
+    expect(view.getByText("Key, now …wxyz")).toBeInTheDocument()
+    fireEvent.click(view.getByRole("button", { name: "Remove key" }))
+    await waitFor(() => expect(claudeLimits(view)).not.toHaveTextContent("api"))
+    expect(api.removeClaudeApiKey).toHaveBeenCalledWith("me@example.com")
+  })
+
+  it("keep the key of an account without a login removable", async () => {
+    api.fetchClaudeApiKeys.mockResolvedValue([{ ...credit, account: "gone@example.com" }])
+    api.removeClaudeApiKey.mockReset().mockImplementation(async () => { api.fetchClaudeApiKeys.mockResolvedValue([]) })
+    const view = await openAccounts()
+    fireEvent.click(await view.findByRole("button", { name: "API key of gone@example.com" }))
+    fireEvent.click(view.getByRole("button", { name: "Remove key" }))
+    await waitFor(() => expect(view.queryByRole("button", { name: "API key of gone@example.com" })).not.toBeInTheDocument())
+    expect(api.removeClaudeApiKey).toHaveBeenCalledWith("gone@example.com")
   })
 
   it("switches on a click and reads the new account's usage past the cache", async () => {

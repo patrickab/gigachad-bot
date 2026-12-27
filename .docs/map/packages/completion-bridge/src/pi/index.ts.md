@@ -28,6 +28,7 @@ Facts:
 - [`packages/completion-bridge/src/contract.ts`](../contract.ts.md)
 - [`packages/completion-bridge/src/pi/completions.ts`](completions.ts.md)
 - [`packages/completion-bridge/src/pi/models.ts`](models.ts.md)
+- [`packages/completion-bridge/src/pi/relief.ts`](relief.ts.md)
 - [`packages/completion-bridge/src/pi/runtime.ts`](runtime.ts.md)
 - [`packages/completion-bridge/src/pi/usage.ts`](usage.ts.md)
 
@@ -35,23 +36,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createPiBridge`](#interface-createPiBridge) | function | ×0 | ×0 | The bridge over Pi's runtime; the options are test seams (pi-ai's faux provider, a fake quota endpoint). | `packages/completion-bridge/src/pi/index.ts:14-27` |
-| [`renewLogin`](runtime.ts.md#interface-renewLogin) | re-export | ×0 | ×0 | from packages/completion-bridge/src/pi/runtime.ts | `packages/completion-bridge/src/pi/index.ts:10` |
+| [`createPiBridge`](#interface-createPiBridge) | function | ×0 | ×0 | The bridge over Pi's runtime. `claudeCredits`: without it no API key is used; the other options are test seams. | `packages/completion-bridge/src/pi/index.ts:15-32` |
+| [`renewLogin`](runtime.ts.md#interface-renewLogin) | re-export | ×0 | ×0 | from packages/completion-bridge/src/pi/runtime.ts | `packages/completion-bridge/src/pi/index.ts:11` |
 
 <a id="interface-createPiBridge"></a>
 
-**`createPiBridge`** · `packages/completion-bridge/src/pi/index.ts:14-27` · function · ×0 files · ×0 uses
+**`createPiBridge`** · `packages/completion-bridge/src/pi/index.ts:15-32` · function · ×0 files · ×0 uses
 
 ```ts
 export function createPiBridge(
-  options: { models?: () => Promise<Models>; fetchJson?: FetchJson; postJson?: PostJson } = {},
+  options: { claudeCredits?: ClaudeCredits; models?: () => Promise<Models>; fetchJson?: FetchJson; postJson?: PostJson } = {},
 ): CompletionBridge
 ```
 
-The bridge over Pi's runtime; the options are test seams (pi-ai's faux provider, a fake quota endpoint).
+The bridge over Pi's runtime. `claudeCredits`: without it no API key is used; the other options are test seams.
 
 <a id="interface-renewLogin"></a>
 
-**`renewLogin`** · `packages/completion-bridge/src/pi/index.ts:10` · re-export · ×0 files · ×0 uses
+**`renewLogin`** · `packages/completion-bridge/src/pi/index.ts:11` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/completion-bridge/src/pi/runtime.ts`](runtime.ts.md#interface-renewLogin)

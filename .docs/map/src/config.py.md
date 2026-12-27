@@ -31,6 +31,7 @@ Facts:
 - [`src/backend/preview_gate.py`](backend/preview_gate.py.md)
 - [`src/backend/routes/chat.py`](backend/routes/chat.py.md)
 - [`src/backend/routes/pi.py`](backend/routes/pi.py.md)
+- [`src/backend/routes/tool_server.py`](backend/routes/tool_server.py.md)
 - [`src/backend/routes/workbench.py`](backend/routes/workbench.py.md)
 - [`src/backend/server.py`](backend/server.py.md)
 - [`src/backend/ui.py`](backend/ui.py.md)
@@ -76,10 +77,10 @@ Facts:
 | [`is_preview`](#interface-is_preview) | function | ×4 | ×6 | Whether this backend runs in a preview, beside the instance that owns the real state. | `src/config.py:64-66` |
 | [`APP_ORIGINS`](#interface-APP_ORIGINS) | constant | ×3 | ×3 |  | `src/config.py:78` |
 | [`CORS_ORIGINS`](#interface-CORS_ORIGINS) | constant | ×3 | ×7 |  | `src/config.py:20` |
+| [`is_production`](#interface-is_production) | function | ×3 | ×4 | Whether this process runs as the production deployment. | `src/config.py:38-40` |
 | [`memory_store_root`](#interface-memory_store_root) | function | ×3 | ×3 | The memory store's folder, `MEMORY_STORE_ROOT` or `~/.pi/memory_store`, resolved on every call. | `src/config.py:33-35` |
 | [`DOCUMENTS`](#interface-DOCUMENTS) | constant | ×2 | ×3 |  | `src/config.py:13` |
 | [`is_development`](#interface-is_development) | function | ×2 | ×2 | Whether this process runs as a local development checkout. | `src/config.py:43-45` |
-| [`is_production`](#interface-is_production) | function | ×2 | ×3 | Whether this process runs as the production deployment. | `src/config.py:38-40` |
 | [`FACTORY_SANDBOX_VARIABLE`](#interface-FACTORY_SANDBOX_VARIABLE) | constant | ×1 | ×1 |  | `src/config.py:61` |
 | [`MINERU_SERVER_URL`](#interface-MINERU_SERVER_URL) | constant | ×1 | ×2 |  | `src/config.py:99` |
 | [`MODEL_DEFAULT_KEYS`](#interface-MODEL_DEFAULT_KEYS) | constant | ×1 | ×1 |  | `src/config.py:91` |
@@ -139,6 +140,16 @@ APP_ORIGINS
 CORS_ORIGINS
 ```
 
+<a id="interface-is_production"></a>
+
+**`is_production`** · `src/config.py:38-40` · function · ×3 files · ×4 uses
+
+```python
+def is_production() -> bool
+```
+
+Whether this process runs as the production deployment.
+
 <a id="interface-memory_store_root"></a>
 
 **`memory_store_root`** · `src/config.py:33-35` · function · ×3 files · ×3 uses
@@ -166,16 +177,6 @@ def is_development() -> bool
 ```
 
 Whether this process runs as a local development checkout.
-
-<a id="interface-is_production"></a>
-
-**`is_production`** · `src/config.py:38-40` · function · ×2 files · ×3 uses
-
-```python
-def is_production() -> bool
-```
-
-Whether this process runs as the production deployment.
 
 <a id="interface-FACTORY_SANDBOX_VARIABLE"></a>
 

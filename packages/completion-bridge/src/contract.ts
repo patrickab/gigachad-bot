@@ -141,6 +141,21 @@ export type ResetRedemption = { grantId: string; requestId: string };
 export const RESET_RESULTS = ["reset", "already_used", "not_limited", "cooldown", "ineligible", "unavailable"] as const;
 export type ResetResult = (typeof RESET_RESULTS)[number];
 
+/**
+ * How a call goes on whose allowance is used up: with the API `key` of `account`, or with `isApiBudget` on the
+ * provider's API budget, until `until`. Empty: repeat it as it was, perhaps on another login by now.
+ */
+export type Relief = { account?: string; key?: string; keySavedAt?: string; isApiBudget?: boolean; until?: string };
+/** What a call on an account's API key cost; `keySavedAt` as its `Relief` named the key, `isRefused`: Anthropic refused the key. */
+export type KeySpend = { account: string; keySavedAt: string; usd: number; isRefused: boolean };
+/** The host's Claude accounts and their API keys. */
+export interface ClaudeCredits {
+  relieve(): Promise<Relief>;
+  /** Whether `relieve` would give a key now: every account is used up and a key has credit left. */
+  hasCredit(): Promise<boolean>;
+  spent(spend: KeySpend): Promise<void>;
+}
+
 /** Completions plus the catalogue and the quota: what genai-host holds. */
 export interface CompletionBridge extends Completer {
   /** The models with a usable login. */
@@ -154,6 +169,15 @@ export interface CompletionBridge extends Completer {
   usage(options?: { refresh?: boolean }): Promise<UsageBody>;
   /** Spend one banked reset of the Anthropic login in use now; the next `usage` reads anew. */
   redeemUsageReset(redemption: ResetRedemption): Promise<ResetResult>;
+  /**
+   * For a caller outside the bridge whose own call to `provider` was refused for its limit; `complete` does it by itself.
+   * Undefined when repeating the call now gains nothing.
+   */
+  relieve(provider: string): Promise<Relief | undefined>;
+  /** Whether calls to `provider` go on by paid credit now, although its subscription is used up. */
+  hasCredit(provider: string): Promise<boolean>;
+  /** Report the cost of a call made with the key of a `Relief`. */
+  spent(spend: KeySpend): Promise<void>;
 }
 
 /** An upstream or request failure with a known HTTP status; any other error is an internal failure. */

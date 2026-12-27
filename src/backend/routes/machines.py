@@ -4,13 +4,18 @@ import asyncio
 
 from fastapi import APIRouter, HTTPException, Response
 
-from backend.http_plumbing import http_errors
+from backend.http_plumbing import UnquotedRoute, http_errors
 from backend.identity import host_access_only
-from lib.machine_sync import login_sync, machines
+from lib.machine_sync import claude_accounts, claude_api_keys, login_sync, machines
 from lib.machine_sync.machines import HostChoice, Machine, MachinesFileInvalid, MachineStatus
 from lib.storage.postgres_pool import get_postgres_pool
 
-router = APIRouter(prefix="/api/machines", tags=["machines"], dependencies=[host_access_only("managing machines")])
+router = APIRouter(
+    prefix="/api/machines",
+    tags=["machines"],
+    dependencies=[host_access_only("managing machines")],
+    route_class=UnquotedRoute,
+)
 
 
 @router.get("")
@@ -49,3 +54,16 @@ def post_logins(held: dict[str, login_sync.HeldLogin], response: Response) -> di
     response.headers["Cache-Control"] = "no-store"
     with http_errors((login_sync.LoginsUnreadable, 503, None)):
         return login_sync.newer_than(get_postgres_pool(), held)
+
+
+@router.post("/claude-api-keys")
+def post_claude_api_keys(held: dict[str, claude_api_keys.HeldKey], response: Response) -> claude_api_keys.Exchange:
+    """Answer another host of the owner with the Claude API keys this one has newer, and their spending. Holds secrets."""
+    response.headers["Cache-Control"] = "no-store"
+    return claude_api_keys.newer_than(get_postgres_pool(), held)
+
+
+@router.post("/claude-limit")
+async def post_claude_limit() -> claude_api_keys.Finding | None:
+    """Look at the Claude accounts now, since a call was refused on the asking host; null unless this one may switch them."""
+    return await claude_accounts.look_for_other_host(get_postgres_pool())

@@ -92,7 +92,18 @@ function fakeBridge(operations: Partial<CompletionBridge>): CompletionBridge {
   const notFaked = async () => {
     throw new Error("this bridge operation is not faked");
   };
-  return { complete: notFaked, models: notFaked, serves: notFaked, usage: notFaked, redeemUsageReset: notFaked, close() {}, ...operations };
+  return {
+    complete: notFaked,
+    models: notFaked,
+    serves: notFaked,
+    usage: notFaked,
+    redeemUsageReset: notFaked,
+    relieve: notFaked,
+    hasCredit: notFaked,
+    spent: notFaked,
+    close() {},
+    ...operations,
+  };
 }
 
 /** Serve one request over a gateway on `bridge`. */
@@ -102,6 +113,29 @@ async function answer(bridge: CompletionBridge, path: string, init?: RequestInit
   if (!response) throw new Error(`no route for ${path}`);
   return response;
 }
+
+test("an agent's process gets the way around a limit and reports what a call on a key cost", async () => {
+  const spends: unknown[] = [];
+  const bridge = fakeBridge({
+    relieve: async (provider) => ({ account: provider, key: "k", until: "2027-01-01T00:00:00Z" }),
+    spent: async (spend) => void spends.push(spend),
+  });
+  const post = (path: string, body: object) => answer(bridge, path, { method: "POST", body: JSON.stringify(body) });
+  const relief = await post("/v1/relief", { provider: "anthropic" });
+  expect(relief.headers.get("cache-control")).toBe("no-store");
+  expect(await relief.json()).toEqual({ account: "anthropic", key: "k", until: "2027-01-01T00:00:00Z" });
+  expect((await post("/v1/relief", {})).status).toBe(400);
+  const spend = { account: "a", keySavedAt: "2026-12-28T10:00:00Z", usd: 0.5, isRefused: false };
+  expect((await post("/v1/spend", spend)).status).toBe(204);
+  expect((await post("/v1/spend", { account: "a" })).status).toBe(400);
+  expect(spends).toEqual([spend]);
+});
+
+test("a waiting agent learns whether paid credit takes over", async () => {
+  const bridge = fakeBridge({ hasCredit: async (provider) => provider === "anthropic" });
+  expect(await (await answer(bridge, "/usage/credit?provider=anthropic")).json()).toEqual({ isAvailable: true });
+  expect(await (await answer(bridge, "/usage/credit")).json()).toEqual({ isAvailable: false });
+});
 
 test("a usage reset is redeemed with its grant and request id", async () => {
   const bridge = fakeBridge({ redeemUsageReset: async ({ grantId, requestId }) => (grantId === "g" && requestId === "r" ? "reset" : "unavailable") });

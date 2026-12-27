@@ -3,6 +3,9 @@
 - Consumes Pi's `auth.json` (`lib.machine_sync.login_sync`), which also names the account of a login, and genai-host's
   renewal
 - `leave_used_up_forever` switches by itself once the account in use has reached its limit, on one host of the network
+- `relieve` is asked by a call that reached the limit: it waits for that switch, and hands out an API key
+  (`lib.machine_sync.claude_api_keys`) only when no account has room. On a host that may not switch it has the one that may
+  look at once (`look_for_other_host`)
 - Provides `accounts`, `switch`, `add_login`, `remove` and `while_active` for the routes. They block, and run in FastAPI's threadpool:
   genai-host's calls go back to the event loop. The sign-in itself is the shared one (login `claude:account`), at whose
   end genai-host posts the login to `add_login`'s route
@@ -13,6 +16,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections import Counter
 from contextlib import contextmanager, suppress
 from datetime import UTC, datetime, timedelta
@@ -21,14 +25,17 @@ import time
 from typing import TYPE_CHECKING, Any
 
 from anyio import from_thread, to_thread
-from pydantic import BaseModel
+from pydantic import AwareDatetime, BaseModel, SecretStr, field_serializer
 
 from lib.foundation import background
 from lib.foundation.file_lock import async_file_lock
 from lib.foundation.upstream import UpstreamRequestFailed, UpstreamUnavailable
+from lib.machine_sync import claude_api_keys
 from lib.machine_sync.login_sync import (
     CLAUDE,
+    LOOK_SECONDS,
     PARKED_PREFIX,
+    LoginsUnreadable,
     OAuthLogin,
     ProfileUnavailable,
     RenewalTurn,
@@ -59,11 +66,34 @@ _LIMIT_LOOK_SECONDS = 60
 _LONGEST_REST = timedelta(hours=1)
 # Long enough to redeem a banked limit reset, which works only for the account in use
 _OWNERS_CHOICE_HOLDS = timedelta(minutes=15)
+_ASKED_POLL_SECONDS = 1
+# Many agents reach the limit at once: one look answers all refused before it, and that all is used up holds a little longer
+_LOOKS_APART = timedelta(seconds=5)
+_USED_UP_COUNTS_FOR = timedelta(seconds=10)
+_RELIEF_WAIT_SECONDS = 20
+# Two looks of the login sync
+_LOGIN_ARRIVES_SECONDS = 2 * LOOK_SECONDS
+# Then the caller tries the subscription again
+_KEY_LENT_FOR = timedelta(minutes=2)
 
 
 class ClaudeAccounts(BaseModel):
     active: str | None
     others: list[str]
+
+
+class Relief(BaseModel):
+    """What a call that reached the limit does next: repeat with `key` until `until`, or without one on Pi's login."""
+
+    account: str | None = None
+    key: SecretStr | None = None
+    key_saved_at: AwareDatetime | None = None
+    """Names the key when its spending is reported."""
+    until: AwareDatetime | None = None
+
+    @field_serializer("key", when_used="json")
+    def _reveal(self, key: SecretStr | None) -> str | None:
+        return None if key is None else key.get_secret_value()
 
 
 class AccountUnknown(Exception):
@@ -199,17 +229,51 @@ class LimitWatch:
         self._failed_switches: Counter[str] = Counter()
         self._active: str | None = None
         self._owners_choice_until: datetime | None = None
+        # The accounts there were when all were found used up, and until when
+        self._found: tuple[set[str | None], datetime] | None = None
 
-    def look(self) -> None:
+    def look(self, is_asked: bool = False) -> datetime | None:
         """Switch if the account in use is used up and another one may have room; else change nothing.
 
-        An account someone else chose since the last look is kept for a while, used up or not.
+        Returns until when no account has room, None while one has or may have. While Anthropic does not tell the quota, what
+        was last found still holds; without that it raises `UsageUnavailable`. An account someone else chose since the last
+        look is kept for a while, used up or not. *is_asked*: a call was just refused, so a cached report is too old.
         """
         # A switch renews the login it takes, and two hosts renewing one could end it
-        if not self._turn.is_own():
-            self._active = None
-            return
-        is_used_up = provider_usage.used_up_until(CLAUDE) is not None
+        may_switch = self.may_switch
+        try:
+            used_up_until = self._leave_used_up(is_asked) if may_switch else self._ask_switching_host(is_asked)
+        except provider_usage.UsageUnavailable:
+            if self._found is None or self._found[0] != self._names() or self._found[1] <= datetime.now(UTC):
+                raise
+            return self._found[1]
+        self._found = None if used_up_until is None else (self._names(), used_up_until)
+        if may_switch:
+            claude_api_keys.note_finding(self._pool, used_up_until)
+        return used_up_until
+
+    @property
+    def may_switch(self) -> bool:
+        return self._turn.is_own()
+
+    def _names(self) -> set[str | None]:
+        """All accounts, without renewing a login."""
+        logins = read_logins()
+        active = None
+        with suppress(ProfileUnavailable), self._pool.connection() as connection:
+            active = _name_in(connection, logins)
+        return {active, *(name.removeprefix(PARKED_PREFIX) for name in logins if name.startswith(PARKED_PREFIX))}
+
+    def _ask_switching_host(self, is_asked: bool) -> datetime | None:
+        """This host knows only the account in use; whether a parked one has room, the host that may switch found out."""
+        self._active = None
+        used_up_until = provider_usage.used_up_until(CLAUDE, refresh=is_asked)
+        if used_up_until is None or not any(name.startswith(PARKED_PREFIX) for name in read_logins()):
+            return used_up_until
+        return claude_api_keys.all_used_up_until(self._pool)
+
+    def _leave_used_up(self, is_asked: bool) -> datetime | None:
+        is_used_up = provider_usage.used_up_until(CLAUDE, refresh=is_asked) is not None
         held = accounts(self._pool)
         now = datetime.now(UTC)
         if held.active is not None:
@@ -218,15 +282,15 @@ class LimitWatch:
             self._active = held.active
             if not is_used_up:
                 self._rests_until.pop(held.active, None)
-        if not is_used_up or (self._owners_choice_until is not None and now < self._owners_choice_until):
-            return
+        if not is_used_up or held.active is None:
+            return None
         candidates = [name for name in held.others if self._rests_until.get(name, now) <= now]
-        if held.active is None or not candidates:
-            return
+        if candidates and self._owners_choice_until is not None and now < self._owners_choice_until:
+            return None
         # The first answer may be a cached one about the account used before
         used_up_until = provider_usage.used_up_until(CLAUDE, refresh=True)
         if used_up_until is None:
-            return
+            return None
         self._rests_until[held.active] = used_up_until
         for name in candidates:
             try:
@@ -239,7 +303,9 @@ class LimitWatch:
             self._failed_switches.pop(name, None)
             provider_usage.forget_report(CLAUDE)
             log.warning("Claude account %s is used up until %s, Pi now uses %s", held.active, used_up_until, name)
-            return
+            # It may be used up too. Ends, since every account left this way rests
+            return self._leave_used_up(is_asked=True)
+        return min([used_up_until, *(self._rests_until[name] for name in held.others)])
 
     def _rest_after_failure(self, name: str, now: datetime) -> None:
         """Try *name* again at the next look, then ever later: a lost connection passes, an ended login does not."""
@@ -249,14 +315,147 @@ class LimitWatch:
 
 
 async def leave_used_up_forever(pool: ConnectionPool, turn: RenewalTurn) -> None:
-    """Keep Pi off used-up accounts while it is this host's *turn*, in one backend process at a time."""
+    """Keep Pi off used-up accounts while it is this host's *turn*, in one backend process at a time.
+
+    Looks every `_LIMIT_LOOK_SECONDS`, and at once when `relieve` asks.
+    """
     watch = LimitWatch(pool, turn)
 
-    async def look() -> None:
-        try:
-            await to_thread.run_sync(watch.look)
-        except (provider_usage.UsageUnavailable, ProfileUnavailable) as error:
-            log.info("The Claude limit could not be checked: %s", error)
+    async def look_when_due() -> None:
+        if await to_thread.run_sync(_is_look_due, pool):
+            await to_thread.run_sync(look_and_answer, pool, watch)
 
     async with async_file_lock("claude-limit-watch", _LIMIT_LOOK_SECONDS):
-        await background.repeat(look, _LIMIT_LOOK_SECONDS, "The Claude limit could not be checked")
+        await background.repeat(
+            look_when_due, _ASKED_POLL_SECONDS, "The Claude limit could not be checked", retry_seconds=_LIMIT_LOOK_SECONDS
+        )
+
+
+def look_and_answer(pool: ConnectionPool, watch: LimitWatch) -> None:
+    """Have *watch* look and note the outcome for `relieve`."""
+    with pool.connection() as connection:
+        # As text, since '-infinity' has no datetime
+        [(is_asked, asked_at)] = connection.execute(
+            "SELECT asked_at > answered_at, asked_at::text FROM claude_limit_look"
+        ).fetchall()
+    looked_at = datetime.now(UTC)
+    used_up_until = None
+    try:
+        used_up_until = watch.look(is_asked)
+    except (provider_usage.UsageUnavailable, ProfileUnavailable, LoginsUnreadable) as error:
+        log.info("The Claude limit could not be checked: %s", error)
+    with pool.connection() as connection:
+        connection.execute(
+            "UPDATE claude_limit_look SET looked_at = %s, answered_at = %s::timestamptz, used_up_until = %s,"
+            " is_switching_host = %s",
+            (looked_at, asked_at, used_up_until, watch.may_switch),
+        )
+
+
+def _is_look_due(pool: ConnectionPool) -> bool:
+    with pool.connection() as connection:
+        [(is_due,)] = connection.execute(
+            "SELECT (asked_at > answered_at AND looked_at < now() - %s) OR looked_at < now() - %s FROM claude_limit_look",
+            (_LOOKS_APART, timedelta(seconds=_LIMIT_LOOK_SECONDS)),
+        ).fetchall()
+    return is_due
+
+
+def _answer_for(pool: ConnectionPool, refused_at: datetime) -> list[tuple[datetime | None]]:
+    """The outcome of a look that counts for a call refused at *refused_at*; empty while there is none."""
+    with pool.connection() as connection:
+        return connection.execute(
+            "SELECT used_up_until FROM claude_limit_look"
+            " WHERE answered_at >= %s OR (answered_at >= %s AND used_up_until > now())",
+            (refused_at, refused_at - _USED_UP_COUNTS_FOR),
+        ).fetchall()
+
+
+async def relieve(pool: ConnectionPool) -> Relief:
+    """Find a call that Anthropic refused for its limit another way: another account, else an API key with credit left."""
+    refused_at = datetime.now(UTC)
+    give_up_at = time.monotonic() + _RELIEF_WAIT_SECONDS
+    answer = await to_thread.run_sync(_answer_for, pool, refused_at)
+    login = None
+    has_asked_others = False
+    if not answer:
+        login = await to_thread.run_sync(_login_in_use)
+        if not await to_thread.run_sync(_is_switching_host, pool):
+            has_asked_others = await claude_api_keys.ask_other_hosts(pool)
+        answer = await _asked_look(pool, refused_at, give_up_at)
+    if not answer:
+        log.warning("No limit watch answered, so a refused Claude call gets no API key")
+        return Relief()
+    [(used_up_until,)] = answer
+    if used_up_until is not None:
+        return await to_thread.run_sync(_lend, pool, used_up_until)
+    if has_asked_others and await to_thread.run_sync(_is_login_used_up):
+        await _other_login(login, min(give_up_at, time.monotonic() + _LOGIN_ARRIVES_SECONDS))
+    return Relief()
+
+
+async def _asked_look(pool: ConnectionPool, refused_at: datetime, give_up_at: float) -> list[tuple[datetime | None]]:
+    """Have the limit watch look and wait for its answer; empty when none comes until *give_up_at*."""
+    await to_thread.run_sync(_ask_for_look, pool, refused_at)
+    while not (answer := await to_thread.run_sync(_answer_for, pool, refused_at)) and time.monotonic() < give_up_at:
+        await asyncio.sleep(_ASKED_POLL_SECONDS / 4)
+    return answer
+
+
+def _ask_for_look(pool: ConnectionPool, refused_at: datetime) -> None:
+    with pool.connection() as connection:
+        connection.execute("UPDATE claude_limit_look SET asked_at = greatest(asked_at, %s)", (refused_at,))
+
+
+def _is_switching_host(pool: ConnectionPool) -> bool:
+    with pool.connection() as connection:
+        [(is_switching_host,)] = connection.execute("SELECT is_switching_host FROM claude_limit_look").fetchall()
+    return is_switching_host
+
+
+def _login_in_use() -> object:
+    with suppress(LoginsUnreadable):
+        return read_logins().get(CLAUDE)
+    return None
+
+
+def _is_login_used_up() -> bool:
+    with suppress(provider_usage.UsageUnavailable):
+        return provider_usage.used_up_until(CLAUDE) is not None
+    return False
+
+
+async def _other_login(login: object, give_up_at: float) -> None:
+    """Wait until the login the switching host chose has replaced *login* here."""
+    while time.monotonic() < give_up_at and await to_thread.run_sync(_login_in_use) in (login, None):
+        await asyncio.sleep(_ASKED_POLL_SECONDS / 4)
+
+
+def _lend(pool: ConnectionPool, used_up_until: datetime) -> Relief:
+    active = None
+    # The name only decides whose key comes first
+    with suppress(ProfileUnavailable, LoginsUnreadable), pool.connection() as connection:
+        active = _name_in(connection, read_logins())
+    lent = claude_api_keys.key_to_spend(pool, active)
+    if lent is None:
+        return Relief()
+    until = min(used_up_until, datetime.now(UTC) + _KEY_LENT_FOR)
+    return Relief(account=lent.account, key=lent.key, key_saved_at=lent.saved_at, until=until)
+
+
+def can_lend(pool: ConnectionPool) -> bool:
+    """Whether a refused call would get an API key now: all accounts are used up and a key has credit left."""
+    with pool.connection() as connection:
+        is_used_up = connection.execute("SELECT 1 FROM claude_limit_look WHERE used_up_until > now()").fetchall()
+    return bool(is_used_up) and claude_api_keys.key_to_spend(pool) is not None
+
+
+async def look_for_other_host(pool: ConnectionPool) -> claude_api_keys.Finding | None:
+    """What this host finds now that a call was refused on another one; None unless it may switch accounts.
+
+    Never asks further hosts, so no question goes in circles.
+    """
+    if not await to_thread.run_sync(_is_switching_host, pool):
+        return None
+    answer = await _asked_look(pool, datetime.now(UTC), time.monotonic() + claude_api_keys.OTHER_HOST_SECONDS)
+    return await to_thread.run_sync(claude_api_keys.finding, pool) if answer else None

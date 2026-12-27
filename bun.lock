@@ -52,6 +52,7 @@
       },
       "dependencies": {
         "agent-definitions": "workspace:*",
+        "completion-bridge": "workspace:*",
         "harness-bridge": "workspace:*",
         "machine-settings": "workspace:*",
         "memory-store": "workspace:*",

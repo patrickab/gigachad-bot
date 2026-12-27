@@ -70,6 +70,7 @@ Facts:
 | [`callFactory`](factory.ts.md#interface-callFactory) | re-export | ×2 | ×3 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/api/index.ts:30` |
 | [`fetchThreadHistory`](threads.ts.md#interface-fetchThreadHistory) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`fetchThreadItems`](threads.ts.md#interface-fetchThreadItems) | re-export | ×2 | ×3 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
+| [`ApiCredit`](system.ts.md#interface-ApiCredit) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:5` |
 | [`ApiError`](../http/request.ts.md#interface-ApiError) | re-export | ×1 | ×2 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/api/index.ts:3` |
 | [`ClaudeAccounts`](system.ts.md#interface-ClaudeAccounts) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:5` |
 | [`NewThread`](threads.ts.md#interface-NewThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
@@ -84,6 +85,7 @@ Facts:
 | [`fetchBranchMeta`](chat.ts.md#interface-fetchBranchMeta) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/api/index.ts:8` |
 | [`fetchChatTools`](chat.ts.md#interface-fetchChatTools) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/api/index.ts:8` |
 | [`fetchClaudeAccounts`](system.ts.md#interface-fetchClaudeAccounts) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:5` |
+| [`fetchClaudeApiKeys`](system.ts.md#interface-fetchClaudeApiKeys) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:5` |
 | [`fetchHarnesses`](threads.ts.md#interface-fetchHarnesses) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`fetchHosts`](system.ts.md#interface-fetchHosts) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:5` |
 | [`fetchModels`](models.ts.md#interface-fetchModels) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/api/index.ts:4` |
@@ -150,6 +152,12 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fe
 **`fetchThreadItems`** · `src/frontend/lib/client/api/index.ts:26` · re-export · ×2 files · ×3 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fetchThreadItems)
+
+<a id="interface-ApiCredit"></a>
+
+**`ApiCredit`** · `src/frontend/lib/client/api/index.ts:5` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/system.ts`](system.ts.md#interface-ApiCredit)
 
 <a id="interface-ApiError"></a>
 
@@ -234,6 +242,12 @@ Defined in [`src/frontend/lib/client/api/chat.ts`](chat.ts.md#interface-fetchCha
 **`fetchClaudeAccounts`** · `src/frontend/lib/client/api/index.ts:5` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/system.ts`](system.ts.md#interface-fetchClaudeAccounts)
+
+<a id="interface-fetchClaudeApiKeys"></a>
+
+**`fetchClaudeApiKeys`** · `src/frontend/lib/client/api/index.ts:5` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/system.ts`](system.ts.md#interface-fetchClaudeApiKeys)
 
 <a id="interface-fetchHarnesses"></a>
 

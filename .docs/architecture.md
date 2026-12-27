@@ -226,6 +226,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 - Stored model selectors keep their historical spelling and are translated by `pi_models.gateway_model_id` and its frontend mirror `gatewayModelId` (`lib/models.ts`): change both together. A model the gateway does not serve fails with its name; nothing falls back silently.
 - The backend's only write into Pi's agent directory is the `ollama` entry of `models.json` (`lib/model_access/pi_models_json.py`).
 - All completions run through Pi with Pi's own logins, so a switched Claude account is billed from the next request.
+- A call refused with 429 for a used-up allowance is repeated as the backend's `relieve` says (another account or an API key), in completion-bridge for chats and by its extension `apiCreditsExtension.ts` in every agent's Pi, threads and factory agents. An agent reaches it through genai-host's `/v1/relief` and `/v1/spend` with the gateway token. A factory agent already waiting for a reset learns from genai-host's `/usage/credit` that paid credit takes over
 - `/api/chat` streams one turn as SSE. A request on a dead connection is sent again, so a reply may be generated twice.
 - A stopped chat or OCR stream closes its gateway request, which stops the model, and cancels the running tool. This holds only while every generator on the way is read inside `aclosing`.
 - The local chat has no tools of its own: `lib/assistant/chat_tools.py` lists and calls those of the agents' tool server through genai-host's `POST /tools/chat`, without an agent session.

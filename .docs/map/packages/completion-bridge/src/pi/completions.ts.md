@@ -29,6 +29,7 @@ Facts:
 
 - [`packages/completion-bridge/src/contract.ts`](../contract.ts.md)
 - [`packages/completion-bridge/src/pi/models.ts`](models.ts.md)
+- [`packages/completion-bridge/src/pi/relief.ts`](relief.ts.md)
 - [`packages/completion-bridge/src/pi/request.ts`](request.ts.md)
 - [`packages/completion-bridge/src/pi/response.ts`](response.ts.md)
 
@@ -40,14 +41,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runCompletion`](#interface-runCompletion) | function | ×1 | ×1 | Run one chat completion on the model the request names. | `packages/completion-bridge/src/pi/completions.ts:52-64` |
+| [`runCompletion`](#interface-runCompletion) | function | ×1 | ×1 | Run one chat completion on the model the request names. One refused for its limit is repeated once as `desk` says, and… | `packages/completion-bridge/src/pi/completions.ts:81-129` |
 
 <a id="interface-runCompletion"></a>
 
-**`runCompletion`** · `packages/completion-bridge/src/pi/completions.ts:52-64` · function · ×1 files · ×1 uses
+**`runCompletion`** · `packages/completion-bridge/src/pi/completions.ts:81-129` · function · ×1 files · ×1 uses
 
 ```ts
-export async function runCompletion(models: Models, request: CompletionRequest, signal: AbortSignal): Promise<CompletionResult>
+export async function runCompletion(
+  models: Models,
+  request: CompletionRequest,
+  signal: AbortSignal,
+  desk: ReliefDesk,
+): Promise<CompletionResult>
 ```
 
-Run one chat completion on the model the request names.
+Run one chat completion on the model the request names. One refused for its limit is repeated once as `desk` says, and
+again after a refused API key: on the next key it names, or on the login when it names none.

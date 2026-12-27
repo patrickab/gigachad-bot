@@ -8,15 +8,16 @@
 
 import asyncio
 from contextlib import AbstractContextManager
+import re
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
-from backend.http_plumbing import http_errors
+from backend.http_plumbing import UnquotedRoute, http_errors
 from backend.identity import get_request_identity, host_access_only
 from lib.foundation.upstream import UpstreamRequestFailed, UpstreamUnavailable
-from lib.machine_sync import claude_accounts
+from lib.machine_sync import claude_accounts, claude_api_keys
 from lib.machine_sync.claude_accounts import AccountRefused, AccountUnknown, ClaudeAccounts, ProfileUnavailable
 from lib.machine_sync.login_sync import LoginsUnreadable
 from lib.model_access import genai_host, ollama_models, pi_models, reasoning_levels
@@ -28,7 +29,7 @@ from lib.storage.postgres_pool import get_postgres_pool
 from .deps import get_model_provider_store, get_prompt_store
 
 # The catalogue and usage routes take no user store, so the login is demanded here.
-router = APIRouter(prefix="/api", tags=["models"], dependencies=[Depends(get_request_identity)])
+router = APIRouter(prefix="/api", tags=["models"], dependencies=[Depends(get_request_identity)], route_class=UnquotedRoute)
 
 _ACCOUNTS_ACCESS = host_access_only("managing Claude accounts")
 
@@ -143,6 +144,12 @@ class ProviderUsage(BaseModel):
 
 class ClaudeAccountChoice(BaseModel):
     account: str = Field(min_length=1)
+
+
+class ClaudeApiKey(ClaudeAccountChoice):
+    key: SecretStr = Field(description="An Anthropic API key, `sk-ant-api...`")
+    monthly_usd: float = Field(gt=0, le=100_000)
+    renewal_day: int = Field(ge=1, le=31)
 
 
 class UsageResetRequest(BaseModel):
@@ -286,6 +293,26 @@ def remove_claude_account(body: ClaudeAccountChoice) -> None:
     """Forget a subscription Pi does not use now."""
     with _account_errors():
         claude_accounts.remove(get_postgres_pool(), body.account)
+
+
+@router.get("/claude-api-keys", dependencies=[_ACCOUNTS_ACCESS])
+def get_claude_api_keys() -> list[claude_api_keys.ApiCredit]:
+    """The accounts with an API key and an estimate of the credit each has left. Never the keys."""
+    return claude_api_keys.credits_of(get_postgres_pool())
+
+
+@router.post("/claude-api-keys", status_code=204, dependencies=[_ACCOUNTS_ACCESS])
+def save_claude_api_key(body: ClaudeApiKey) -> None:
+    """Store an account's API key, whose credits are used once every subscription is used up."""
+    if re.fullmatch(claude_api_keys.KEY_PATTERN, body.key.get_secret_value()) is None:
+        raise HTTPException(status_code=422, detail="This is no Anthropic API key: they start with sk-ant-api")
+    claude_api_keys.save_key(get_postgres_pool(), body.account, body.key, body.monthly_usd, body.renewal_day)
+
+
+@router.post("/claude-api-keys/remove", status_code=204, dependencies=[_ACCOUNTS_ACCESS])
+def remove_claude_api_key(body: ClaudeAccountChoice) -> None:
+    with http_errors((claude_api_keys.KeyUnknown, 404, None)):
+        claude_api_keys.remove_key(get_postgres_pool(), body.account)
 
 
 @router.get("/models/reasoning-levels", response_model=ReasoningLevels)

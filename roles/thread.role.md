@@ -34,6 +34,8 @@ harness:
       # Fold and prune: every gigachad thread needs it, so it does not hang on the global place file (which lists it
       # too; a repeated item keeps the global file's position). Its settings are copied, since it refuses symlinks.
       - ~/.pi/agent/git/github.com/patrickab/pi-context-prune/index.ts
+      # Last: it undoes what the user's Vibe extension marks
+      - ../packages/completion-bridge/src/pi/apiCreditsExtension.ts
     agentDirCopies:
       - context-prune
 ---

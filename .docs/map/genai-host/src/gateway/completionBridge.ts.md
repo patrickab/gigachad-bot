@@ -25,6 +25,11 @@ Facts:
 
 - [`genai-host/src/gateway/`](../gateway.md)
 
+## Imports
+
+- [`genai-host/src/auth.ts`](../auth.ts.md)
+- [`genai-host/src/tools/backend.ts`](../tools/backend.ts.md)
+
 ## Imported by
 
 - [`genai-host/src/gateway/cheapModel.ts`](cheapModel.ts.md)
@@ -36,14 +41,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`completionBridge`](#interface-completionBridge) | constant | ×4 | ×4 | Everything runs on Pi, so a completion is billed to the account Pi is switched to. | `genai-host/src/gateway/completionBridge.ts:14` |
+| [`completionBridge`](#interface-completionBridge) | constant | ×4 | ×4 | Everything runs on Pi, so a completion is billed to the account Pi is switched to, or to an API key once all are used… | `genai-host/src/gateway/completionBridge.ts:40-42` |
+| [`backendClaudeCredits`](#interface-backendClaudeCredits) | function | ×0 | ×0 | The Claude accounts and API keys the backend keeps. | `genai-host/src/gateway/completionBridge.ts:19-37` |
 
 <a id="interface-completionBridge"></a>
 
-**`completionBridge`** · `genai-host/src/gateway/completionBridge.ts:14` · constant · ×4 files · ×4 uses
+**`completionBridge`** · `genai-host/src/gateway/completionBridge.ts:40-42` · constant · ×4 files · ×4 uses
 
 ```ts
 export const completionBridge: CompletionBridge
 ```
 
-Everything runs on Pi, so a completion is billed to the account Pi is switched to.
+Everything runs on Pi, so a completion is billed to the account Pi is switched to, or to an API key once all are used up.
+
+<a id="interface-backendClaudeCredits"></a>
+
+**`backendClaudeCredits`** · `genai-host/src/gateway/completionBridge.ts:19-37` · function · ×0 files · ×0 uses
+
+```ts
+export function backendClaudeCredits(requestBackend: () => Promise<BackendRequest>): ClaudeCredits
+```
+
+The Claude accounts and API keys the backend keeps.

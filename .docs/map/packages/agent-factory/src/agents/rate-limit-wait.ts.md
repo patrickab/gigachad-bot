@@ -23,12 +23,12 @@ The wait before an agent's rerun after the provider's rate limit, for the two pl
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`rateLimitWait`](#interface-rateLimitWait) | function | ×2 | ×2 | The wait before the next run of an agent on `model` (provider/id) that hit a rate limit; null: its retries are used up. | `packages/agent-factory/src/agents/rate-limit-wait.ts:59-76` |
-| [`waitForQuota`](#interface-waitForQuota) | function | ×2 | ×2 | Sleeps through `wait`, or until `model` has quota again before the reset; answers false once `cancelled()`. | `packages/agent-factory/src/agents/rate-limit-wait.ts:89-98` |
+| [`waitForQuota`](#interface-waitForQuota) | function | ×2 | ×2 | Sleeps through `wait`, or until `model` has quota again or can go on by paid credit before the reset; answers false… | `packages/agent-factory/src/agents/rate-limit-wait.ts:89-98` |
 | [`CANCEL_POLL_MS`](#interface-CANCEL_POLL_MS) | constant | ×1 | ×1 | How often a wait looks for a cancel. | `packages/agent-factory/src/agents/rate-limit-wait.ts:25` |
-| [`forgetWait`](#interface-forgetWait) | constant | ×1 | ×2 | Forgets the noted wait of `session`: one that was cut short says nothing about a later run of it. | `packages/agent-factory/src/agents/rate-limit-wait.ts:117` |
-| [`noteWait`](#interface-noteWait) | constant | ×1 | ×2 | Notes until when the agent of `session` waits; a later wait replaces it. | `packages/agent-factory/src/agents/rate-limit-wait.ts:114` |
-| [`notedWaitEnd`](#interface-notedWaitEnd) | function | ×1 | ×1 | When the last noted wait of `session` ends or ended, in ms; null: it never waited. | `packages/agent-factory/src/agents/rate-limit-wait.ts:120-123` |
-| [`timeText`](#interface-timeText) | constant | ×1 | ×1 | A time as a person on this machine reads it: `2026-12-27 14:05 CET`. | `packages/agent-factory/src/agents/rate-limit-wait.ts:126-127` |
+| [`forgetWait`](#interface-forgetWait) | constant | ×1 | ×2 | Forgets the noted wait of `session`: one that was cut short says nothing about a later run of it. | `packages/agent-factory/src/agents/rate-limit-wait.ts:127` |
+| [`noteWait`](#interface-noteWait) | constant | ×1 | ×2 | Notes until when the agent of `session` waits; a later wait replaces it. | `packages/agent-factory/src/agents/rate-limit-wait.ts:124` |
+| [`notedWaitEnd`](#interface-notedWaitEnd) | function | ×1 | ×1 | When the last noted wait of `session` ends or ended, in ms; null: it never waited. | `packages/agent-factory/src/agents/rate-limit-wait.ts:130-133` |
+| [`timeText`](#interface-timeText) | constant | ×1 | ×1 | A time as a person on this machine reads it: `2026-12-27 14:05 CET`. | `packages/agent-factory/src/agents/rate-limit-wait.ts:136-137` |
 | [`waitUnlessCancelled`](#interface-waitUnlessCancelled) | function | ×1 | ×1 | Sleeps until `until`, ending within a second once `cancelled()`; answers whether it slept to the end. | `packages/agent-factory/src/agents/rate-limit-wait.ts:79-86` |
 | [`GENAI_HOST_URLS`](#interface-GENAI_HOST_URLS) | constant | ×0 | ×0 | genai-host of production, then of development: copies of `deploy/addresses.json`, which a factory release lacks. | `packages/agent-factory/src/agents/rate-limit-wait.ts:29` |
 | [`RATE_LIMIT_RETRIES`](#interface-RATE_LIMIT_RETRIES) | constant | ×0 | ×0 | Growing waits in a row; the n-th is `firstWaitMs() * 2 ** n`: about 31 minutes in all. | `packages/agent-factory/src/agents/rate-limit-wait.ts:22` |
@@ -52,7 +52,7 @@ The wait before the next run of an agent on `model` (provider/id) that hit a rat
 export async function waitForQuota(wait: RateLimitWait, model: string, cancelled: () => boolean): Promise<boolean>
 ```
 
-Sleeps through `wait`, or until `model` has quota again before the reset; answers false once `cancelled()`.
+Sleeps through `wait`, or until `model` has quota again or can go on by paid credit before the reset; answers false once `cancelled()`.
 
 <a id="interface-CANCEL_POLL_MS"></a>
 
@@ -66,7 +66,7 @@ How often a wait looks for a cancel.
 
 <a id="interface-forgetWait"></a>
 
-**`forgetWait`** · `packages/agent-factory/src/agents/rate-limit-wait.ts:117` · constant · ×1 files · ×2 uses
+**`forgetWait`** · `packages/agent-factory/src/agents/rate-limit-wait.ts:127` · constant · ×1 files · ×2 uses
 
 ```ts
 export const forgetWait
@@ -76,7 +76,7 @@ Forgets the noted wait of `session`: one that was cut short says nothing about a
 
 <a id="interface-noteWait"></a>
 
-**`noteWait`** · `packages/agent-factory/src/agents/rate-limit-wait.ts:114` · constant · ×1 files · ×2 uses
+**`noteWait`** · `packages/agent-factory/src/agents/rate-limit-wait.ts:124` · constant · ×1 files · ×2 uses
 
 ```ts
 export const noteWait
@@ -86,7 +86,7 @@ Notes until when the agent of `session` waits; a later wait replaces it.
 
 <a id="interface-notedWaitEnd"></a>
 
-**`notedWaitEnd`** · `packages/agent-factory/src/agents/rate-limit-wait.ts:120-123` · function · ×1 files · ×1 uses
+**`notedWaitEnd`** · `packages/agent-factory/src/agents/rate-limit-wait.ts:130-133` · function · ×1 files · ×1 uses
 
 ```ts
 export async function notedWaitEnd(session: AgentSession): Promise<number | null>
@@ -96,7 +96,7 @@ When the last noted wait of `session` ends or ended, in ms; null: it never waite
 
 <a id="interface-timeText"></a>
 
-**`timeText`** · `packages/agent-factory/src/agents/rate-limit-wait.ts:126-127` · constant · ×1 files · ×1 uses
+**`timeText`** · `packages/agent-factory/src/agents/rate-limit-wait.ts:136-137` · constant · ×1 files · ×1 uses
 
 ```ts
 export const timeText

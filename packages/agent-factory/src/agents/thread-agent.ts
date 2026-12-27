@@ -27,6 +27,7 @@
  * - The one module of the factory that names a harness's own settings
  */
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { agentRole, copiedAgentDirFiles, type AgentDefinition, type Engine, type HarnessId, type Json, type ModelId, type PiExtras, type Role, type ThinkingLevel, type ToolCallRequest, type ToolDecision } from "harness-bridge";
 import type { AgentLaunch } from "../answers.ts";
 import { AGENTS_SLICE } from "../base/control-group.ts";
@@ -61,6 +62,8 @@ const FACTORY_HOME_ENTRY = "factory";
 const LEVELS_ASCENDING: readonly ThinkingLevel[] = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
 // `import.meta.dirname`, not Bun's `import.meta.dir`: inside Pi the latter is no path.
 const THREAD_SHELL_EXTENSION = join(import.meta.dirname, "..", "pi", "thread-shell.ts");
+/** Loads last: it undoes what a configured Vibe extension marks. */
+const API_CREDITS_EXTENSION = fileURLToPath(import.meta.resolve("completion-bridge/api-credits-extension"));
 
 /** `Role` requires them; `startThread` gives every thread the harness and model of its launch. */
 const UNUSED_DEFAULTS: Role["defaults"] = { harness: "pi-bare" as HarnessId, model: "set-per-run" as ModelId };
@@ -116,7 +119,7 @@ function hasReadOnlyShell(role: AgentRole): boolean {
 async function piExtras(leadingExtensions: readonly string[]): Promise<PiExtras> {
   const configured = factoryExtensions();
   return {
-    extensions: [...leadingExtensions, ...configured.filter((source) => !source.startsWith(BUILTIN_PREFIX))],
+    extensions: [...leadingExtensions, ...configured.filter((source) => !source.startsWith(BUILTIN_PREFIX)), API_CREDITS_EXTENSION],
     codemode: configured.includes(CODEMODE_EXTENSION),
     agentDirEntries: [FACTORY_HOME_ENTRY],
     agentDirFiles: await copiedAgentDirFiles({ agentDirCopies: EXTENSION_SETTINGS }),

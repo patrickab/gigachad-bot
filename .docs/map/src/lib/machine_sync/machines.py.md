@@ -24,6 +24,7 @@ Invariants:
 - [`src/backend/routes/machines.py`](../../backend/routes/machines.py.md)
 - [`src/backend/routes/threads.py`](../../backend/routes/threads.py.md)
 - [`src/backend/routes/tool_server.py`](../../backend/routes/tool_server.py.md)
+- [`src/lib/machine_sync/claude_api_keys.py`](claude_api_keys.py.md)
 - [`src/lib/machine_sync/login_sync.py`](login_sync.py.md)
 - [`src/lib/machine_sync/settings_sync.py`](settings_sync.py.md)
 - [`src/lib/machine_sync/usage_sync.py`](usage_sync.py.md)
