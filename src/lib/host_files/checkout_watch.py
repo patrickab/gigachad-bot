@@ -171,7 +171,11 @@ def _file_stamp(file: Path) -> _FileStamp | None:
 def _repository_top(checkout: Path) -> Path:
     """The work tree *checkout* lies in, found without asking git once more."""
     folder = checkout.resolve()
-    return next(parent for parent in (folder, *folder.parents) if (parent / ".git").exists())
+    for candidate in (folder, *folder.parents):
+        if (candidate / ".git").exists():
+            return candidate
+    # An OSError, so that the watch tries again: the repository went away since git answered
+    raise FileNotFoundError(f"No .git in {folder} or above it")
 
 
 def _state(checkout: Path) -> _State:

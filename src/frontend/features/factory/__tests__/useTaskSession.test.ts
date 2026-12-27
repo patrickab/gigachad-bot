@@ -10,7 +10,7 @@ const api = vi.hoisted(() => ({ fetchLegacySessionItems: vi.fn<(id: string) => P
 vi.mock("@/lib/client/api", () => api)
 
 import { useTaskSession } from "@/features/factory/useTaskSession"
-import { sendNotice, stubNoticeSocket } from "./factoryNotices"
+import { sendNotice, stubNoticeSocket } from "@/__tests__/fakeNoticeSocket"
 
 const MINUTES_MS = 5 * 60_000
 

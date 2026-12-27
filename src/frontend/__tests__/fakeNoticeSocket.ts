@@ -1,6 +1,6 @@
 // The backend's end of the factory notice socket, for tests of views that keep the real notice stream.
 // - `stubNoticeSocket` once per test file: the page's stream holds its socket across the file's tests
-// - Used by the tests of the shared factory reads and of the release indicator
+// - Used by the tests of the views and reads that follow factory notices
 import { vi } from "vitest"
 
 class FakeNoticeSocket {
@@ -21,7 +21,7 @@ export function stubNoticeSocket() {
 }
 
 /** A change notice; without `topics` it says that everything may have changed. */
-export function sendNotice(topics?: string[]) {
+export function sendNotice(topics?: readonly string[]) {
   FakeNoticeSocket.latest?.onmessage?.({ data: JSON.stringify({ type: "factory_changed", topics }) })
 }
 

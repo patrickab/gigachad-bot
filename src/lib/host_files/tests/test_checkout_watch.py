@@ -175,6 +175,24 @@ async def test_a_watch_goes_on_after_git_failed_and_after_its_folder_was_made_ag
         await asyncio.wait_for(reports.get(), 10)
 
 
+async def test_a_watch_goes_on_after_the_repository_vanished_between_two_questions_to_git(checkout, tmp_path, monkeypatch):
+    ask_git, vanished = checkout_watch.git_text, threading.Event()
+
+    def ask_then_vanish(folder: Path, *args: str, **kwargs: str) -> str:
+        answer = ask_git(folder, *args, **kwargs)
+        if args[0] == "for-each-ref" and not vanished.is_set():
+            (checkout / ".git").rename(tmp_path / "away")
+            vanished.set()
+        return answer
+
+    async with watched(checkout) as (_watcher, reports):
+        monkeypatch.setattr(checkout_watch, "git_text", ask_then_vanish)
+        (checkout / "src" / "a.txt").write_text("changed")
+        assert await asyncio.to_thread(vanished.wait, 10)
+        (tmp_path / "away").rename(checkout / ".git")
+        assert await asyncio.wait_for(reports.get(), 10) == (str(checkout), CheckoutReport.CHANGED)
+
+
 async def test_the_watch_rests_between_looks_while_folders_come_and_go(checkout, monkeypatch):
     look, looks = checkout_watch._state, []
     monkeypatch.setattr(checkout_watch, "_state", lambda folder: looks.append(folder) or look(folder))

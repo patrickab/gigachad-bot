@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import type { FactoryPreview, FactoryTask, FactoryTaskAction, FactoryTaskState, FactoryTimeline, FactoryTimelineEntry } from "@/lib/domain/factory"
 import { NOTICE_REST_MS } from "@/lib/client"
 import { RUNNING_FALLBACK_MS } from "@/hooks/useFactoryNotices"
-import { sendNotice, stubNoticeSocket } from "./factoryNotices"
+import { sendNotice, stubNoticeSocket } from "@/__tests__/fakeNoticeSocket"
 import { factoryTask } from "./factoryTask"
 
 const core = vi.hoisted(() => ({

@@ -16,7 +16,7 @@ const api = vi.hoisted(() => ({
 vi.mock("@/lib/client/api", () => api)
 
 import { groupTimeline, useTaskTimeline } from "@/features/factory/useTaskTimeline"
-import { sendNotice, stubNoticeSocket } from "./factoryNotices"
+import { sendNotice, stubNoticeSocket } from "@/__tests__/fakeNoticeSocket"
 
 const USAGE = { input: 10, output: 5, cacheRead: 3, cacheWrite: 2, cost: 0.25 }
 

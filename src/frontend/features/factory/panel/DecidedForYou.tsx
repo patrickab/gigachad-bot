@@ -4,6 +4,7 @@
 //   on a factory notice of `decisions` (contract change-topics), on the thread socket's `decided_changed` (contract
 //   decision-push) and on an open of the thread socket or reopen of the factory's: never on a timer, as each read starts a
 //   factory process. Hidden it holds no socket. The last entries stay meanwhile
+// - A thread socket's first open while the read of showing is still under way reads nothing more: that read covers it
 // - The announced reads share one pacing (`pacedRuns`): never two at a time, `NOTICE_REST_MS` apart
 // - A read superseded by a newer one (also after `origin` changed) is ignored
 // - A failed read keeps the last entries and reports its error, which the list shows above them
@@ -19,7 +20,9 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { useTabActive } from "@/contexts/TabContext"
 import { useNowMs } from "@/hooks/useNowMs"
 import { usePageVisible } from "@/hooks/usePolling"
-import { listDecided, NOTICE_REST_MS, observeFactoryChanges, observeThreadSocket, overruleDecided, pacedRuns } from "@/lib/client"
+import {
+  isThreadSocketOpen, listDecided, NOTICE_REST_MS, observeFactoryChanges, observeThreadSocket, overruleDecided, pacedRuns,
+} from "@/lib/client"
 import type { DecidedEntry, Overrule } from "@/lib/domain/decisions"
 import { ageLabel } from "./decideInbox"
 import { describeError } from "@/lib/utils"
@@ -58,8 +61,13 @@ export function useDecidedForYou(origin: string | null, isShown: boolean): {
     const runs = pacedRuns(refresh, () => NOTICE_REST_MS)
     const readAgain = () => { void runs.ask() }
     const stopNotices = observeFactoryChanges(readAgain, ["decisions"])
-    const stopSocket = observeThreadSocket({ onDecidedChanged: readAgain, onOpen: readAgain }, { hold: true })
-    readAgain()
+    let isFirstOpenCovered = !isThreadSocketOpen()
+    const readUnlessCovered = () => {
+      if (!isFirstOpenCovered) readAgain()
+      isFirstOpenCovered = false
+    }
+    const stopSocket = observeThreadSocket({ onDecidedChanged: readAgain, onOpen: readUnlessCovered }, { hold: true })
+    void runs.ask()?.finally(() => { isFirstOpenCovered = false })
     return () => {
       stopNotices()
       stopSocket()
