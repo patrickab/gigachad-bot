@@ -19,12 +19,12 @@ An install takes the lock that all processes share, copies the content into a fo
 
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
-| [`claudeAgentFile.ts`](library/claudeAgentFile.ts.md)   | Claude's agent file (`*.md` with frontmatter) as a general agent (contract `agent-library`), and the reading of… |
-| [`claudeBundle.ts`](library/claudeBundle.ts.md)         | Claude's plugin bundle (a folder with `.claude-plugin/plugin.json`) as one general agent with the skills and connectors… |
+| [`claudeAgentFile.ts`](library/claudeAgentFile.ts.md)   | Reads Claude's agent file as a general agent, as leniently as Claude reads its frontmatter. |
+| [`claudeBundle.ts`](library/claudeBundle.ts.md)         | Reads Claude's plugin bundle as one agent with the skills and connectors it brings. |
 | [`claudeFormats.ts`](library/claudeFormats.ts.md)       | The outside agent formats the library reads by itself (contract `agent-library`): Claude's plugin bundle and Claude's… |
-| [`claudeMcpServers.ts`](library/claudeMcpServers.ts.md) | The MCP servers of a Claude bundle (`.mcp.json`, `mcpServers` of plugin.json) as connectors (contract `connectors`). |
-| [`library.ts`](library/library.ts.md)                   | `openLibrary` (contract `agent-library`): installs, previews, updates, lists and removes agents, skills and connectors,… |
-| [`storage.ts`](library/storage.ts.md)                   | The library's files on disk: the index of everything ever installed and the copied content. Internal to `library.ts`. |
+| [`claudeMcpServers.ts`](library/claudeMcpServers.ts.md) | Reads the MCP servers of a Claude bundle as connectors. |
+| [`library.ts`](library/library.ts.md)                   | Installs, updates, lists and removes the owner's agents, skills and connectors, and is a source of all three. |
+| [`storage.ts`](library/storage.ts.md)                   | The library's files on disk: the index of everything ever installed and the copied content. |
 | [`types.ts`](library/types.ts.md)                       | Public types of contract `agent-library`: what the owner installed (agents, skills, connectors), the operations on it… |
 
 ## Imports from

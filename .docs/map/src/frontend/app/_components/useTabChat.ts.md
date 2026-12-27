@@ -16,9 +16,10 @@ Provides:
 - Shortcuts for save and open file, only while the tab is active and shows its chat
 - The reason a history load failed, with a retry that loads again
 - One busy state for attaching a file and for a send that prepares its attachments
-- An edited message whose answer does not complete, because it failed or was stopped, is put back into the composer, ahead of any draft
+- An edited message that was not sent, or whose answer failed or was stopped, is put back into the composer, ahead of any draft; its attachments too when they could not be read
 - A branch at a turn, opened once created; a failure keeps the chat and is shown as the turn error
 - A failed save-as or quick save shown as the turn error; the save-as dialog closes either way
+- One composer notice that joins the turn error and the attach error, the latter also taking the file picker's failures
 
 Invariants:
 - While a saved chat's history is missing, also after a failed load, nothing is sent and quick save does nothing: either would replace a history nobody read
@@ -41,6 +42,7 @@ Facts:
 - A failed load leaves the chat in its loading state, so its empty messages are not taken for an empty chat
 - The shortcuts listen in the capture phase to win over focused editors, but leave keys typed in a terminal alone
 - A history that arrives after the tab moved to another chat is dropped
+- The project documents hook must run before the file picker, which reports through its attach error
 
 ## Directory
 

@@ -28,11 +28,11 @@ An agent calls the tool, which finds the recipient through the owner and hands t
 | [`agentText.ts`](messagePools/agentText.ts.md)             | Words a pool message as the text an agent reads and as a one-line summary for people. |
 | [`delivery.ts`](messagePools/delivery.ts.md)               | Delivers stored agent-to-agent messages, returns undeliverable ones and runs the owner's reactions. |
 | [`index.ts`](messagePools/index.ts.md)                     | Entry of the message pools: opens them over one store so that agents can message each other. |
-| [`newMessage.ts`](messagePools/newMessage.ts.md)           | Checks a message the owner's program writes itself (`MessagePools.post`) before it reaches the store. |
+| [`newMessage.ts`](messagePools/newMessage.ts.md)           | Checks the form of a message the owner's program writes itself. |
 | [`sessionDelivery.ts`](messagePools/sessionDelivery.ts.md) | Defines how the message pools and the tool server work together to get messages into sessions. |
 | [`store.ts`](messagePools/store.ts.md)                     | The message store of the message pools: one SQLite file with one inbox per address, in the order stored. |
-| [`tool.ts`](messagePools/tool.ts.md)                       | The one tool through which agents use their pools: list, send, ask, reply, read. |
-| [`types.ts`](messagePools/types.ts.md)                     | Public types of the message pools: agents that share a pool message each other through one tool. Consumes: the engine… |
+| [`tool.ts`](messagePools/tool.ts.md)                       | The one tool through which agents use their pools. |
+| [`types.ts`](messagePools/types.ts.md)                     | Public types of the message pools: what their owner implements and what it gets back. |
 
 ## Entry points
 

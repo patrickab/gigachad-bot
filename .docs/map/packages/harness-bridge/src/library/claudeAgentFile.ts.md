@@ -1,6 +1,20 @@
 # `packages/harness-bridge/src/library/claudeAgentFile.ts`
 
-Claude's agent file (`*.md` with frontmatter) as a general agent (contract `agent-library`), and the reading of…
+Reads Claude's agent file as a general agent, as leniently as Claude reads its frontmatter.
+
+Consumes:
+- The package's frontmatter split and thinking levels
+
+Provides:
+- The agent of one file and an `unapplied` entry for each field without effect here
+- The frontmatter and tool-name reading that the bundle and lone skills share
+
+Invariants:
+- Nothing is dropped silently: what has no effect becomes a sentence for the owner
+
+Facts:
+- An unquoted one-line value holding `: ` or going on behind a list is no YAML, so it is quoted and read again
+- A field written without a value counts as absent
 
 ## Directory
 

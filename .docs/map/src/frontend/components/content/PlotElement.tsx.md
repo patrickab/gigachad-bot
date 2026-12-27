@@ -12,6 +12,7 @@ Consumes:
 Provides:
 - A chart that follows its host's width, or also its height in fill mode and in fullscreen
 - PNG download and image copy on the page's background color, although the live chart is transparent
+- A failed PNG download shown for a moment on the button and told to screen readers
 - Formulas written as `$…$` in any text of a figure are typeset on the first draw
 
 Invariants:
@@ -27,7 +28,7 @@ Facts:
 - The options of `next/dynamic` must be an object literal at the call
 - Fill mode needs a parent with a definite height
 - Trackpad pinches (trusted ctrl+wheel) are swallowed; touch pinches are replayed as synthetic wheel events, which that handler lets pass
-- A failed PNG download is silently ignored, whatever its cause
+- A click on download before the chart is drawn does nothing
 - The export changes the live chart's background and restores it even when the export fails
 
 ## Directory
