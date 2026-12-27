@@ -31,7 +31,7 @@ For the insights answer, `insights.ts` reads the waves' records, the recorded ru
 | [`insights-roles.ts`](stats/insights-roles.ts.md)           | Computes the factory's statistics per agent role: context cost, tool input, coordination overhead and waiting. |
 | [`insights-runtime.ts`](stats/insights-runtime.ts.md)       | Splits each wave's elapsed time into agents, checks, landing, and the waits in queues, for reviews and for answers. |
 | [`insights-specs.ts`](stats/insights-specs.ts.md)           | Compares what each specification asked for with what building it took: waves, tasks, rounds, cost and duration. |
-| [`insights-summary.ts`](stats/insights-summary.ts.md)       | The `summary` section of the `insights` answer: what stands out in the recent waves, said in words by fixed rules. |
+| [`insights-summary.ts`](stats/insights-summary.ts.md)       | Words what stands out in the factory's recent waves against the weeks before, plus a daily trend and outliers. |
 | [`insights-task-times.ts`](stats/insights-task-times.ts.md) | Computes where each task's time went (queue, model, tools, tests, review) and how much of its work was discarded. |
 | [`insights.ts`](stats/insights.ts.md)                       | Builds the factory's statistics answer: cost, time, tokens and outliers per role, task and plan. |
 | [`plan-report.ts`](stats/plan-report.ts.md)                 | Builds a plan's report: cost, time and reviews per wave and task, with failures, machine use and a closing summary. |

@@ -1,0 +1,33 @@
+# `perf/bench`
+
+Commands that measure one user-visible wait or size each on demand, to compare commits and instances.
+
+Each benchmark is a command of its own (`python -m perf.bench.<name>`): starting a session, searching all sessions, opening a long session, the first load of the factory's views, the script size per page of a frontend build, and a run through the web page. All but the one for the script size measure a running backend, by default the development one.
+
+Most time their own requests: such a command finds the backend's address and the checkout it runs from, repeats its measurement for each variant, stores every single result as a performance record under the measured checkout's commit, and ends with a small table. A failed request ends the command, so failures never mix into the times. They send no prompt, and the one that starts sessions deletes each right after its measurement.
+
+The run through the page works differently: it drives a headless browser through the app on desktop and phone size and measures nothing itself. The page records its waits, the backend stores them, and the command reads them back, prints a browser report per device and fails when an expected record is missing. It creates its own content, sends short prompts to a model and removes the content afterwards.
+
+## Where to change
+
+- Cover a new interaction of the web page in the scripted run, or adapt it to a changed label: `perf/bench/page.py`
+
+## Parent
+
+- [`perf/`](../perf.md)
+
+## Contents
+
+| Name                                            | Description |
+| ----------------------------------------------- | --- |
+| [`bundle_size.py`](bench/bundle_size.py.md)     | Measures the script bytes each page of an existing static build of the web frontend loads at first. |
+| [`common.py`](bench/common.py.md)               | What the benchmarks share: which backend they measure, timed reads of it, and their results as records and a table. |
+| [`factory_views.py`](bench/factory_views.py.md) | Measures the first read of what the factory's Plans view and its task board load for a repository. |
+| [`open_session.py`](bench/open_session.py.md)   | Measures opening a long session: the reads that must be answered before its conversation shows. |
+| [`page.py`](bench/page.py.md)                   | Drives a headless browser through what a user waits for and reports what the page recorded of it. |
+| [`search.py`](bench/search.py.md)               | Measures the search over all sessions of the user, for words that many, few and no sessions hold. |
+| [`session_start.py`](bench/session_start.py.md) | Measures how long a new session takes until its agent is ready, with and without a spare thread to take over. |
+
+## Imports from
+
+- [`perf/`](../perf.md)

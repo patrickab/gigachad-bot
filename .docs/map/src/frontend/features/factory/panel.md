@@ -27,6 +27,7 @@
 | [`InsightSummary.tsx`](panel/InsightSummary.tsx.md)               | The top of the Factory sidebar's Analytics tab: the answer's `summary` of the recent waves against those before. |
 | [`InsightSwimlanes.tsx`](panel/InsightSwimlanes.tsx.md)           | Timeline of one wave's agents: one bar per agent on a shared time axis, grouped by role |
 | [`PlanTree.tsx`](panel/PlanTree.tsx.md)                           | A plan card's tree (contract plan-tree-model): the plan row, its specification and minors branches, their tasks and… |
+| [`UnloadedPlan.tsx`](panel/UnloadedPlan.tsx.md)                   | What a view shows of an ended plan it opens before the plan's waves, agents, points and feedback are loaded (contract… |
 | [`WaveAnalytics.tsx`](panel/WaveAnalytics.tsx.md)                 | Analytics tab of the Factory sidebar: where the factory's money and time went, for all waves or a single one |
 | [`agentWindow.ts`](panel/agentWindow.ts.md)                       | Opens an agent's floating window by its factory handle (`coder:&lt;taskId>`, `orchestrator:&lt;waveId>`, ...). |
 | [`brainstormDocument.ts`](panel/brainstormDocument.ts.md)         | Builds the readable page of one brainstorm idea or plan: its tabs, headings and merged question and decision lists |
@@ -56,6 +57,7 @@
 - [`src/frontend/lib/client/`](../../lib/client.md)
 - [`src/frontend/lib/domain/`](../../lib/domain.md)
 - [`src/frontend/lib/factory-answers/`](../../lib/factory-answers.md)
+- [`src/frontend/lib/perf/`](../../lib/perf.md)
 - [`src/frontend/lib/settings/`](../../lib/settings.md)
 
 ## Imported by
@@ -70,9 +72,9 @@
 | [`useAgentWindow`](panel/agentWindow.ts.md#interface-useAgentWindow) | function | ×3 | ×3 |  | `src/frontend/features/factory/panel/agentWindow.ts:12-14` |
 | [`AgentLine`](panel/AgentLine.tsx.md#interface-AgentLine) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/AgentLine.tsx:19-31` |
 | [`AgentWindowContext`](panel/agentWindow.ts.md#interface-AgentWindowContext) | constant | ×1 | ×2 |  | `src/frontend/features/factory/panel/agentWindow.ts:10` |
-| [`FACTORY_TAB_ID`](panel/factoryTab.ts.md#interface-FACTORY_TAB_ID) | constant | ×1 | ×1 | The panel's pinned tab in the file panel. | `src/frontend/features/factory/panel/factoryTab.ts:5` |
+| [`FACTORY_TAB_ID`](panel/factoryTab.ts.md#interface-FACTORY_TAB_ID) | constant | ×1 | ×2 | The panel's pinned tab in the file panel. | `src/frontend/features/factory/panel/factoryTab.ts:5` |
 | [`OpenAgentWindow`](panel/agentWindow.ts.md#interface-OpenAgentWindow) | type | ×1 | ×1 |  | `src/frontend/features/factory/panel/agentWindow.ts:8` |
-| [`PlanDiscussion`](panel/BrainstormDocument.tsx.md#interface-PlanDiscussion) | interface | ×1 | ×1 | The chat beside the document: who gets its comments, and how a question about it is answered. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:37-41` |
+| [`PlanDiscussion`](panel/BrainstormDocument.tsx.md#interface-PlanDiscussion) | interface | ×1 | ×1 | The chat beside the document: who gets its comments, and how a question about it is answered. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:39-43` |
 | [`SessionFactory`](panel/useSessionWaves.ts.md#interface-SessionFactory) | interface | ×1 | ×5 | The factory's part of a session's panel. | `src/frontend/features/factory/panel/useSessionWaves.ts:19-32` |
 | [`useSessionWaves`](panel/useSessionWaves.ts.md#interface-useSessionWaves) | function | ×1 | ×3 | The factory's part of session `sessionId`, as the factory selected and computed it. | `src/frontend/features/factory/panel/useSessionWaves.ts:107-123` |
 
@@ -94,7 +96,7 @@ export function AgentLine({ role, name, tier, tokens, cost, onOpen }: AgentLineP
 export const AgentWindowContext
 ```
 
-**`FACTORY_TAB_ID`** · `src/frontend/features/factory/panel/factoryTab.ts:5` · constant · ×1 files · ×1 uses
+**`FACTORY_TAB_ID`** · `src/frontend/features/factory/panel/factoryTab.ts:5` · constant · ×1 files · ×2 uses
 
 ```ts
 export const FACTORY_TAB_ID
@@ -108,7 +110,7 @@ The panel's pinned tab in the file panel.
 export type OpenAgentWindow
 ```
 
-**`PlanDiscussion`** · `src/frontend/features/factory/panel/BrainstormDocument.tsx:37-41` · interface · ×1 files · ×1 uses
+**`PlanDiscussion`** · `src/frontend/features/factory/panel/BrainstormDocument.tsx:39-43` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface PlanDiscussion

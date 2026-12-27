@@ -34,6 +34,7 @@ Facts:
 - [`src/frontend/hooks/useDebouncedSearch.ts`](../../../hooks/useDebouncedSearch.ts.md)
 - [`src/frontend/hooks/useNowMs.ts`](../../../hooks/useNowMs.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
+- [`src/frontend/lib/perf/index.ts`](../../../lib/perf/index.ts.md)
 - [`src/frontend/lib/platform/index.ts`](../../../lib/platform/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
@@ -45,11 +46,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionsScreen`](#interface-SessionsScreen) | function | ×1 | ×1 | Agent sessions and chats under their groups, newest first in each, searchable across both and narrowed by kind and… | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:129-186` |
+| [`SessionsScreen`](#interface-SessionsScreen) | function | ×1 | ×1 | Agent sessions and chats under their groups, newest first in each, searchable across both and narrowed by kind and… | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:143-209` |
 
 <a id="interface-SessionsScreen"></a>
 
-**`SessionsScreen`** · `src/frontend/features/mobile/sessions/SessionsScreen.tsx:129-186` · function · ×1 files · ×1 uses
+**`SessionsScreen`** · `src/frontend/features/mobile/sessions/SessionsScreen.tsx:143-209` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionsScreen()

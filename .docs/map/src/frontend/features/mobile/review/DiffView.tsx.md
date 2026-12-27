@@ -16,6 +16,7 @@ A branch's changes at phone width: one card per file that opens to its unified d
 - [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
 - [`src/frontend/lib/diff.ts`](../../../lib/diff.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
+- [`src/frontend/lib/perf/index.ts`](../../../lib/perf/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
@@ -27,12 +28,12 @@ A branch's changes at phone width: one card per file that opens to its unified d
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DiffView`](#interface-DiffView) | function | ×2 | ×2 | `files` undefined while loading. `canSend` false: comments wait until their receiver takes messages. | `src/frontend/features/mobile/review/DiffView.tsx:139-160` |
-| [`LineCounts`](#interface-LineCounts) | function | ×0 | ×0 |  | `src/frontend/features/mobile/review/DiffView.tsx:32-39` |
+| [`DiffView`](#interface-DiffView) | function | ×2 | ×2 | `files` undefined while loading. `canSend` false: comments wait until their receiver takes messages. | `src/frontend/features/mobile/review/DiffView.tsx:141-167` |
+| [`LineCounts`](#interface-LineCounts) | function | ×0 | ×0 |  | `src/frontend/features/mobile/review/DiffView.tsx:34-41` |
 
 <a id="interface-DiffView"></a>
 
-**`DiffView`** · `src/frontend/features/mobile/review/DiffView.tsx:139-160` · function · ×2 files · ×2 uses
+**`DiffView`** · `src/frontend/features/mobile/review/DiffView.tsx:141-167` · function · ×2 files · ×2 uses
 
 ```tsx
 export function DiffView({ files, review, canSend = true }: { files: BranchDiffFile[] | undefined; review: ReviewSession; canSend?: boolean })
@@ -42,7 +43,7 @@ export function DiffView({ files, review, canSend = true }: { files: BranchDiffF
 
 <a id="interface-LineCounts"></a>
 
-**`LineCounts`** · `src/frontend/features/mobile/review/DiffView.tsx:32-39` · function · ×0 files · ×0 uses
+**`LineCounts`** · `src/frontend/features/mobile/review/DiffView.tsx:34-41` · function · ×0 files · ×0 uses
 
 ```tsx
 export function LineCounts({ added, removed }: { added: number | null; removed: number | null })

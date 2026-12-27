@@ -2,9 +2,12 @@
 // overview, then on request one of its sessions as a transcript, in the same window.
 // - Overview by role: coder and documenter their task's brief and messages (`taskBrief`, with the task keys j k h l);
 //   orchestrator, reviewer and architect the builders of ./factoryDetail; scout its concern and report
-// - Session ids: the agent's row `sessionIds`; a task outside a wave has no row, its own `sessionId` stands in;
+// - Session ids: the agent's row `sessionIds`; a task outside a wave has no row, its detail's `sessionId` stands in;
 //   none: no "Open session"
-// - Trap: a task's repo comes from `tasks.get` (`useTaskRepo`): its wave's siblings and the brief need it
+// - While its agent works, an overview is loaded again on the slow fallback: only that tells that the agent stopped, which
+//   ends the fallback reads of an open session
+// - Trap: the handle names no repo: the task's detail does (`useOpenedTask`), then the repo's list keeps its row current
+// - The wave's tasks and its agents' rows come from `waves.list` of that one wave, held while h and l step through its tasks
 // - The window leads nowhere else: no route to the factory task page
 // - Works with useFactoryTasks, useTaskTimeline and useTaskSession (the transcript, `TaskSession`)
 "use client"
@@ -16,14 +19,15 @@ import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { callFactory, factoryRead, FACTORY_VIEWS } from "@/lib/client"
-import type { FactoryPlan, FactoryTask, FactoryWave, FactoryWaveDetail, FactoryWaveList } from "@/lib/domain/factory"
+import { RUNNING_FALLBACK_MS, useFactoryNotices } from "@/hooks/useFactoryNotices"
+import type { FactoryPlan, FactoryTaskDetail, FactoryWaveDetail, FactoryWaveList } from "@/lib/domain/factory"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 import { errorMessage } from "@/lib/utils"
 import { taskBrief } from "./taskBrief"
 import { TaskSession } from "./TaskSession"
 import { orchestratorDetail, planDetail, reviewerDetail, scoutDetail, type FactoryScout } from "./factoryDetail"
 import { taskRevision } from "./states"
-import { useFactoryTask, useFactoryTasks, useTaskLastMessage, useTaskRepo } from "./useFactoryTasks"
+import { useFactoryTasks, useOpenedDetail, useOpenedTask } from "./useFactoryTasks"
 import { useTaskSession } from "./useTaskSession"
 import { useTaskTimeline } from "./useTaskTimeline"
 
@@ -112,7 +116,7 @@ async function scoutRowScope(scout: FactoryScout & { caller: { kind: string; id:
   if (kind === "plan" && scout.plan) return { plan: scout.plan }
   if (kind === "session" && id) return { origin: id }
   if (kind !== "task" || !id) return null
-  const task = await callFactory<FactoryTask>("tasks.get", { id })
+  const task = await callFactory<FactoryTaskDetail>("tasks.get", { id })
   return task.wave ? { id: task.wave } : null
 }
 
@@ -131,15 +135,10 @@ const TASK_AGENT_ROLES = ["coder", "documenter"] as const
 const isDetailRole = (role: string): role is DetailRole => Object.hasOwn(DETAIL_LOADERS, role)
 const isTaskRole = (role: string): boolean => (TASK_AGENT_ROLES as readonly string[]).includes(role)
 
-/** The live transcript of session `sessionId`, read again while the agent works. */
+/** The live transcript of session `sessionId`, read again on its news. */
 function SessionView({ sessionId, isActive }: { sessionId: string; isActive: boolean }) {
-  const session = useTaskSession(sessionId, "", isActive)
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      {session.error && <ErrorText className="px-6 py-2">{session.error}</ErrorText>}
-      <div className="min-h-0 flex-1"><TaskSession transcript={session.transcript} /></div>
-    </div>
-  )
+  const session = useTaskSession(sessionId, isActive)
+  return <div className="min-h-0 flex-1"><TaskSession session={session} /></div>
 }
 
 const HEADER_BUTTON_CLASS = "shrink-0 rounded-lg px-2 py-1 text-ink-muted hover:bg-surface-elevated hover:text-ink"
@@ -200,23 +199,34 @@ function AgentFrame({ role, subject, badge, sessions, scroller, footer, children
   )
 }
 
-/** An orchestrator, reviewer, architect or scout, loaded by its handle. */
+/** An orchestrator, reviewer, architect or scout, loaded by its handle; a failed repeat keeps what is shown. */
 function DetailAgent({ handle, role, id }: { handle: string; role: DetailRole; id: string }) {
-  const read = useRead(handle, () => DETAIL_LOADERS[role](handle, id))
-  const detail = read !== null && "value" in read ? read.value : null
+  const [detail, setDetail] = useState<AgentDetail | null>(null)
+  const [error, setError] = useState("")
+  const load = async () => {
+    try {
+      setDetail(await DETAIL_LOADERS[role](handle, id))
+      setError("")
+    } catch (cause) {
+      setError(errorMessage(cause, "Could not load the agent"))
+    }
+  }
+  useFactoryNotices(load, { topics: [], fallbackMs: detail?.isActive ? RUNNING_FALLBACK_MS : null })
   return (
     <AgentFrame role={role} subject={detail?.subject ?? id.slice(0, 8)} sessions={detail ?? NO_SESSIONS}>
-      {read === null ? <p className="text-ink-faint">Loading…</p>
-        : "error" in read ? <ErrorText>{read.error}</ErrorText>
-        : <LaTeXMarkdown content={read.value.markdown} />}
+      {error && <ErrorText>{error}</ErrorText>}
+      {detail ? <LaTeXMarkdown content={detail.markdown} /> : !error && <p className="text-ink-faint">Loading…</p>}
     </AgentFrame>
   )
 }
 
-/** The started tasks of the wave holding `taskId`, in declared order; just `taskId` when no wave holds it. */
-function waveSiblings(waves: readonly FactoryWave[], taskId: string): string[] {
-  const wave = waves.find((candidate) => candidate.tasks.some((task) => task.taskId === taskId))
-  return wave ? wave.tasks.flatMap((task) => (task.taskId ? [task.taskId] : [])) : [taskId]
+type OpenedTask = ReturnType<typeof useOpenedTask>
+
+/** The whole answer for a task's wave: its tasks with key and role, its agents' rows. */
+const WAVE_LIST = {
+  read: (id: string) => readWaveList({ id }),
+  revisionOf: () => null,
+  failureText: "Could not load the task's wave",
 }
 
 const TEXT_FIELD_SELECTOR = "input, textarea, select, [contenteditable]:not([contenteditable=false])"
@@ -226,49 +236,48 @@ function isInTextField(element: EventTarget | null): boolean {
   return element instanceof Element && element.closest(TEXT_FIELD_SELECTOR) !== null
 }
 
-/** The brief of `taskId`; `loadError` is why its task cannot be loaded, shown instead of loading forever. */
-function Brief({ taskId, loadError }: { taskId: string; loadError: string | null }) {
-  const task = useFactoryTask(taskId)
-  const timeline = useTaskTimeline(taskId, taskRevision(task), task?.running ?? false)
-  const { lastMessage, error: lastMessageError } = useTaskLastMessage(taskId, taskRevision(task))
+/** The brief of the opened task `taskId`; `listError` is why its list cannot be read, shown instead of loading forever. */
+function Brief({ taskId, opened: { task, detail, error }, listError }: { taskId: string; opened: OpenedTask; listError: string | null }) {
+  const timeline = useTaskTimeline(taskId, detail?.sessionId ?? "", task?.running ?? false)
+  const loadError = error ?? listError
   if (!task) return loadError ? <ErrorText>{loadError}</ErrorText> : <p className="text-ink-faint">Loading…</p>
   return (
     <>
       {timeline.error && <ErrorText>{timeline.error}</ErrorText>}
-      {lastMessageError && <ErrorText>{lastMessageError}</ErrorText>}
-      <LaTeXMarkdown outline content={taskBrief(task, lastMessage, timeline.entries)} />
+      {error && <ErrorText>{error}</ErrorText>}
+      <LaTeXMarkdown outline content={taskBrief(task, detail?.lastMessage ?? null, timeline.entries)} />
     </>
   )
 }
 
-/** The sessions of task `task`'s coder or documenter: its wave's agent row; outside a wave the task's own `sessionId`. */
-function useTaskSessions(task: FactoryTask | undefined): AgentSessions {
-  const ownSession: AgentSessions = task?.sessionId ? { sessionIds: [task.sessionId], isActive: task.running } : NO_SESSIONS
-  const waveId = task?.wave ?? null
-  const read = useRead(`${task?.id ?? ""}|${waveId ?? ""}|${taskRevision(task)}`, async () => {
-    if (!task || !waveId) return ownSession
-    const list = await readWaveList({ id: waveId })
-    const isTaskAgent = (row: AgentRow) => row.task === task.id && isTaskRole(row.type)
-    return { ...sessionsOf(list.agents.rows, isTaskAgent), isActive: task.running }
-  })
-  const isWaveTask = waveId !== null
-  if (read !== null && "value" in read) return read.value
-  return isWaveTask ? NO_SESSIONS : ownSession
+/** The sessions of an opened task's coder or documenter: its row among the `agents` of its wave; outside a wave its own `sessionId`. */
+function taskSessions({ task, detail }: OpenedTask, agents: readonly AgentRow[]): AgentSessions {
+  if (!task) return NO_SESSIONS
+  if (task.wave === null) return { sessionIds: detail?.sessionId ? [detail.sessionId] : [], isActive: task.running }
+  const isTaskAgent = (row: AgentRow) => row.task === task.id && isTaskRole(row.type)
+  return { ...sessionsOf(agents, isTaskAgent), isActive: task.running }
 }
 
 /**
- * A coder's or documenter's task in repo `repo`: its brief, final message and messages.
+ * A coder's or documenter's task: its brief, final message and messages.
  *
  * - Keys: j up, k down, h and l the previous and next started task of its wave
  */
-function TaskAgent({ role, taskId, repo }: { role: string; taskId: string; repo: string }) {
-  const { waves, error: listError } = useFactoryTasks(repo)
+function TaskAgent({ role, taskId }: { role: string; taskId: string }) {
   const [shownId, setShownId] = useState(taskId)
   const scroller = useRef<HTMLDivElement>(null)
-  const task = useFactoryTask(shownId)
-  const sessions = useTaskSessions(task)
-  const siblings = waveSiblings(waves, shownId)
-  const waveTask = waves.flatMap((wave) => wave.tasks).find((candidate) => candidate.taskId === shownId)
+  const opened = useOpenedTask(shownId)
+  const { task } = opened
+  /** The repo and wave of the window's first task, which h and l never leave; null until it is known. */
+  const [home, setHome] = useState<{ repo: string; waveId: string | null } | null>(null)
+  if (home === null && task) setHome({ repo: task.repo, waveId: task.wave })
+  const { error: listError } = useFactoryTasks(home?.repo ?? null)
+  const waveId = home?.waveId ?? null
+  const { detail: waveList, error: waveError } = useOpenedDetail(waveId, task ? taskRevision(task) : null, WAVE_LIST)
+  const sessions = taskSessions(opened, waveList?.agents.rows ?? [])
+  const waveTasks = waveList?.waves.find((wave) => wave.id === waveId)?.tasks ?? []
+  const waveTask = waveTasks.find((candidate) => candidate.taskId === shownId)
+  const siblings = waveTask ? waveTasks.flatMap((candidate) => candidate.taskId ?? []) : [shownId]
   const position = siblings.indexOf(shownId)
 
   useEffect(() => {
@@ -300,24 +309,17 @@ function TaskAgent({ role, taskId, repo }: { role: string; taskId: string; repo:
       scroller={scroller}
       footer="j k scroll · h l task · Esc closes"
     >
-      <Brief taskId={shownId} loadError={listError} />
+      {waveError && <ErrorText>{waveError}</ErrorText>}
+      <Brief taskId={shownId} opened={opened} listError={listError} />
     </AgentFrame>
   )
-}
-
-/** Waits for the task's repo (`tasks.get`), then shows the task; the core's refusal shows as the error. */
-function TaskAgentOfHandle({ role, taskId }: { role: string; taskId: string }) {
-  const location = useTaskRepo(taskId)
-  if (location.repo !== null) return <TaskAgent role={role} taskId={taskId} repo={location.repo} />
-  const body = location.error ? <ErrorText>{location.error}</ErrorText> : <p className="text-ink-faint">Loading…</p>
-  return <AgentFrame role={role} subject={taskId.slice(0, 8)} sessions={NO_SESSIONS}>{body}</AgentFrame>
 }
 
 function AgentBody({ handle }: { handle: string }) {
   const separator = handle.indexOf(":")
   const role = handle.slice(0, separator)
   const id = handle.slice(separator + 1)
-  if (separator > 0 && id && isTaskRole(role)) return <TaskAgentOfHandle role={role} taskId={id} />
+  if (separator > 0 && id && isTaskRole(role)) return <TaskAgent role={role} taskId={id} />
   if (separator > 0 && id && isDetailRole(role)) return <DetailAgent handle={handle} role={role} id={id} />
   return <AgentFrame role="agent" subject={handle} sessions={NO_SESSIONS}><ErrorText>Not an agent handle: {handle}</ErrorText></AgentFrame>
 }

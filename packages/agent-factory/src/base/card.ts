@@ -4,6 +4,9 @@
  * - `FactoryCard.cost` is in cents, every other cost in unrounded dollars. A card has no undefined field and no empty
  *   list: it survives a JSON round trip unchanged
  */
+/** The type of the session message whose card shows what changed in the session's brainstorm. */
+export const BRAINSTORM_DIFF = "brainstorm-diff";
+
 export type CardKind = "wave" | "task" | "scout" | "proof" | "contract" | "decision" | "action" | "brainstorm" | "plan";
 export type CardTone = "attention" | "quiet";
 export type CardRow = { label: string; text: string };

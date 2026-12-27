@@ -16,6 +16,7 @@ Provides:
 - A close that waits for Pi's own exit and signals the whole process group only when Pi still runs after a second
 - Resource figures of the process and everything it started that stays in its scope: null once it exited, each figure null when it cannot be read
 - A scope in the launch's slice, else in the starter's, that ends with the starter's unit only where that unit ends its whole group
+- Performance records of how long a session's process takes to run and then to answer its first command; the process that lists models records none
 
 Invariants:
 - Open requests are rejected only after stdout was drained or 500 ms passed since the exit, so a response written just before the exit still arrives
@@ -73,12 +74,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiRecord`](#interface-PiRecord) | type | ×10 | ×27 | A record Pi writes on stdout: an event, or a response to a command. | `packages/harness-bridge/src/pi/piProcess.ts:39` |
-| [`PiProcess`](#interface-PiProcess) | class | ×2 | ×3 |  | `packages/harness-bridge/src/pi/piProcess.ts:52-214` |
+| [`PiRecord`](#interface-PiRecord) | type | ×10 | ×27 | A record Pi writes on stdout: an event, or a response to a command. | `packages/harness-bridge/src/pi/piProcess.ts:42` |
+| [`PiProcess`](#interface-PiProcess) | class | ×2 | ×5 |  | `packages/harness-bridge/src/pi/piProcess.ts:89-259` |
 
 <a id="interface-PiRecord"></a>
 
-**`PiRecord`** · `packages/harness-bridge/src/pi/piProcess.ts:39` · type · ×10 files · ×27 uses
+**`PiRecord`** · `packages/harness-bridge/src/pi/piProcess.ts:42` · type · ×10 files · ×27 uses
 
 ```ts
 export type PiRecord
@@ -88,7 +89,7 @@ A record Pi writes on stdout: an event, or a response to a command.
 
 <a id="interface-PiProcess"></a>
 
-**`PiProcess`** · `packages/harness-bridge/src/pi/piProcess.ts:52-214` · class · ×2 files · ×3 uses
+**`PiProcess`** · `packages/harness-bridge/src/pi/piProcess.ts:89-259` · class · ×2 files · ×5 uses
 
 ```ts
 export class PiProcess

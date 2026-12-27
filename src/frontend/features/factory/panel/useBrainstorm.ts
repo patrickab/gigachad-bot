@@ -1,4 +1,5 @@
-// The brainstorm of a factory session and the owner's edits: add (e.g. the answer field's decision), edit and purge.
+// The brainstorm of a factory session, loading what hangs under an ended plan, and the owner's edits: add (e.g. the answer
+// field's decision), edit and purge.
 // Consumes `brainstorm.get` through `useFactoryRead` (contract factory-read-client) and the core's `brainstorm.call`
 // (contract brainstorm-graph), provides `useBrainstorm`.
 // - The answer is shared by every view of the repo and outlives them, so the purged ids do too: kept per view, a remounted
@@ -6,7 +7,7 @@
 import { useCallback, useMemo } from "react"
 import { useFactoryRead } from "@/hooks/useFactoryRead"
 import { useStore } from "@/hooks/useStore"
-import { callFactory, FACTORY_VIEWS, onResourcesReset } from "@/lib/client"
+import { callFactory, factoryRead, FACTORY_VIEWS, onResourcesReset } from "@/lib/client"
 import type { BrainstormRecordName } from "agent-factory/answers"
 import {
   type Brainstorm, type BrainstormFields, type BrainstormItem, type BrainstormRef,
@@ -18,7 +19,7 @@ import { createStore } from "@/lib/store"
 export interface BrainstormData {
   /** Null until `brainstorm.get` answered, and for a null ref. */
   brainstorm: Brainstorm | null
-  /** Why the last `brainstorm.get` failed; null once a read succeeds. */
+  /** Why the last `brainstorm.get`, or the load of the texts it left out, failed; null once a read succeeds. */
   readError: string | null
   /** `reason`: why, stored on the log line; sent only when not blank. */
   add<R extends EditableRecordKind>(record: R, data: Partial<BrainstormFields[R]>, reason?: string): Promise<void>
@@ -26,6 +27,11 @@ export interface BrainstormData {
   edit<R extends BrainstormRecordName>(record: R, item: BrainstormItem<R>, changes: Partial<BrainstormFields[R]>, reason?: string): Promise<void>
   /** Delete: the item leaves `brainstorm` at once and returns if the call is refused. */
   purge(record: BrainstormRecordName, id: string): Promise<void>
+  /**
+   * Loads what hangs under the ended plan `planId`: then it is in `brainstorm` and `settledPlans` lacks it. Nothing for a plan
+   * that is loaded, being loaded or not ended; rejects with the read's failure, and a later call tries again.
+   */
+  loadPlan(planId: string): Promise<void>
 }
 
 /** An item hidden from every answer; its repo tells it apart, as two repos' brainstorms number their items alike. */
@@ -81,6 +87,10 @@ export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: strin
     }
   }, [repo, origin, refresh])
 
+  const loadPlan = useCallback(async (planId: string) => {
+    if (repo !== null) await factoryRead(FACTORY_VIEWS.plansPanel.brainstorm(repo)).loadPart(planId)
+  }, [repo])
+
   return useMemo<BrainstormData>(() => ({
     brainstorm,
     readError,
@@ -88,7 +98,8 @@ export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: strin
     edit: (record, item, changes, reason) =>
       callRecord(record, "edit", { id: item.id, based_on_seq: item.seq, data: changes, ...reasonParam(reason) }),
     purge,
-  }), [brainstorm, readError, callRecord, purge])
+    loadPlan,
+  }), [brainstorm, readError, callRecord, purge, loadPlan])
 }
 
 /** `brainstorm` without the log items of `ids` and without them in `work`; their nodes in `graph` stay, a card or line needs both. */

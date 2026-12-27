@@ -33,16 +33,18 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BranchDiff`](#interface-BranchDiff) | function | ×1 | ×1 | A branch's changes. `files` come parsed by `parseBranchDiff` (undefined while the first read runs), `root` names the… | `src/frontend/features/editor/diff/BranchDiff.tsx:14-18` |
+| [`BranchDiff`](#interface-BranchDiff) | function | ×1 | ×1 | A branch's changes. `files` come parsed by `parseBranchDiff` (undefined while the first read runs), `root` names the… | `src/frontend/features/editor/diff/BranchDiff.tsx:14-20` |
 | [`BranchDiffReview`](#interface-BranchDiffReview) | type | ×0 | ×0 | The pending review comments, the open draft and what edits them, as `useBranchReview` answers them. | `src/frontend/features/editor/diff/BranchDiff.tsx:11` |
 
 <a id="interface-BranchDiff"></a>
 
-**`BranchDiff`** · `src/frontend/features/editor/diff/BranchDiff.tsx:14-18` · function · ×1 files · ×1 uses
+**`BranchDiff`** · `src/frontend/features/editor/diff/BranchDiff.tsx:14-20` · function · ×1 files · ×1 uses
 
 ```tsx
-export function BranchDiff({ files, root, review, renderAsk, onClose }: {
+export function BranchDiff({ files, root, review, renderAsk, onClose, isShown }: {
   files: BranchDiffFile[] | undefined; root: string; review: BranchDiffReview; renderAsk?: (props: AskProps) => ReactNode; onClose?: () => void
+  /** As in `DiffSurface`. */
+  isShown?: boolean
 })
 ```
 

@@ -244,9 +244,13 @@ Deeper behavior from here on.
 - **Two views of every answer**: the full view (JSON, stable: board, backend, scripts with `factory ... --json`) and
   the agent view (short text lines without paths, timestamps or session ids: the `factory` tool, the MCP tool, the CLI
   by default).
-- **genai-host** runs no factory action and no factory session. Task sessions written before threads stay Pi session
-  files: never imported as threads, read by the task view as read-only transcripts
-  (`GET /api/threads/legacy/{sessionId}/items`).
+- **genai-host** runs no factory action and no factory session.
+- **Session view**: the task view reads an agent's session as a read-only transcript
+  (`GET /api/threads/legacy/{sessionId}/items`, the factory's session id), from Pi session files, never imported as threads
+  - An agent that ran as engine threads: found through its launch record and `thread.json`
+    (`lib/factory_client/factory_agent_sessions.py`); answers its threads' messages, oldest thread first, preceded by
+    what its own file holds beside the factory's log entries. 404 with a sentence of its own while no thread file exists
+  - Any other session (written before threads): its own file
 - **Backend** (`routes/factory.py`, `lib/factory_client/factory_cli.py`): `POST /api/factory/call` and `GET /api/factory/actions`
   run the `factory` CLI once per call (`factory <action> - --call`, params on stdin; an optional `origin` becomes that
   run's `PI_SESSION_ID`), in the release current at that call's start, so no factory update needs a restart; a pass
@@ -288,6 +292,8 @@ Deeper behavior from here on.
     - The brainstorm and its plans' and waves' logs are a copy; tasks, running processes and agents are read live from the
       real factory. A wave's own events after the feeding, and a wave declared since, are missing until the preview is fed
       again, which also drops changes to the copy
+    - The factory that reads is the feeding checkout's (`packages/agent-factory`), not the installed release, so a change
+      of its answers and the views reading them are judged together
     - Invariant: a fed preview never changes the real factory. `factory/preview_factory.py` stands in for its `factory` command and
       lets through only what the factory's catalogue marks `mutates: false`; approving a plan or changing links writes the
       copy and starts nothing. Everything else is refused, `grants.*` too: a supervisor thread does not start there
@@ -319,17 +325,34 @@ Deeper behavior from here on.
     - Replacing a running dev server's whole package folder breaks it: packages are synced in place
   - factory change notices (`lib/factory_client/factory_changes.py`, `WS /api/factory/changes`): one watch of `~/.pi/agent/factory`
     (without `releases`, `cache` and `run-facts`, following symlinks only into the factory folder and the memory store) and the memory
-    stores' brainstorm logs, sent as `factory_changed` at most once per 500 ms, for agents' session transcripts alone once
-    per 10 s, and once per started watch for what changed before it stood. What a read of the factory writes (temporary files, folds, locks no runner holds) is no notice; the board, the task view and the Pi tab's
-    factory panel re-read on it and on each reopen (`lib/client/streams/factoryChanges.ts`), no polling.
+    stores' brainstorm logs, sent as `factory_changed` at most once per 500 ms, and once per started watch for what changed
+    before it stood. What a read of the factory writes (temporary files, folds, locks no runner holds) is no notice.
+    - A notice names what changed in `topics` (`session:<id>`, `task:<id>`, `wave:<first 8 characters>`, `workspace`,
+      `brainstorm`, `decisions`, `release`, `other`), derived from the changed paths in `factory_changes.py` alone. Without
+      `topics` everything may have changed: an unknown path or a new watch. A new folder or file of the factory home needs
+      its entry there, else each change of it makes every view read again
+    - Engine threads keep their session files outside the watched folders: the markers `thread-activity/<session id>` and
+      `thread-news/<session id>` tell of their news
+    - The task, wave and brainstorm lists re-read on every notice. The timeline and transcript of an agent, the decided
+      list and the release state follow their topics
+    - All re-read after a reopened connection (`lib/client/streams/factoryChanges.ts`). Views of a running agent or
+      promotion also repeat every 45 s: a killed runner writes nothing, so no notice tells that its work stopped
+
+    A read that no other view shares follows only the notices of its topics, through `hooks/useFactoryNotices.ts`.
     Views read `tasks.list`, `waves.list`, `brainstorm.get` and `release.status` through `hooks/useFactoryRead.ts` only: one
     shared read per action and params, none while no view of it is visible. What each view reads and how long it rests after
     a notice (10 s, the release status 30 s) is declared in `lib/client/state/factoryViews.ts`.
     The repeated `waves.list` reads name the `parts` they show (its help lists them), since the full answer of a long session is
-    megabytes: the board `waves`, a session `waveRows`, `activeAgents`, `cost` and `brainstormRef`. The parser requires
+    megabytes: the board and the inbox `waveRows`, a session `waveRows`, `activeAgents`, `cost` and `brainstormRef`. The parser requires
     each part asked for.
-    `brainstorm.get` is read again without what hangs under ended plans, most of its megabytes: the page names the part it
-    holds by its hash (`held`) and gets it anew only once that changed (`lib/client/state/brainstormReader.ts`).
+    The board, the phone and the fast lane list tasks and waves as rows (`tasks.list` with `rows`, the part `waveRows`). What a row
+    lacks is read by `tasks.get` or `waves.get` when that task or wave is opened, and again once its row moved
+    (`features/factory/useFactoryTasks.ts`). A factory before the rows is asked for whole tasks and waves.
+    `brainstorm.get` is read `slim`, without long texts and without what hangs under ended plans, most of its megabytes. The page
+    then loads by `brainstorm.details` the texts that are new or changed, and an ended plan's part once a view asks for it
+    (`lib/client/state/brainstormReader.ts`). The Plans tab shows a closed ended plan from the figures the answer gives for it and
+    loads it where it is opened (`features/factory/panel/UnloadedPlan.tsx`); a text not loaded yet offers no editor, which would
+    save an empty text over the stored one.
   - `tasks.list` answers the current tasks (its help names the window); only the board's "Show all" and the phone's factory
     channel read the whole history with `all`. Its window for tasks outside waves and the Plans tab's are two constants that must
     agree: `RECENT_TASKS_MS` (`task/task-views.ts` of the package) and `RECENT_DAYS` (`features/factory/panel/fastLaneCards.ts`)
@@ -543,6 +566,8 @@ look build the work tree, not in print, JSON and RPC sessions nor for engine thr
   - the note that an agent waits for cores or a slot
 - `packages/agent-factory/scripts/measure-looks.ts [factory root] [seconds]` measures looks and their CPU on a synthetic
   store, for this checkout or any installed release
+  - With `idle` as third argument: what one running task costs per minute in CPU, reads and whole engine threads read,
+    through a `tasks.wait`, a supervisor's notifier and an open board
 
 ## Failures
 
@@ -585,8 +610,8 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   (`localStorage` `gigachad:factory-column-gap`).
 - **Cards on the board**: state, round, blocked reason, the open question, tokens in and out, cost (coder plus reviews).
   Tokens in count cache reads; cost is the provider's figure. Cards in a Pi tab's transcript: [notices](#notices).
-- **Waves on the board** (`waveTree.ts`, `WaveTree.tsx`): built from `waves.list`, read with `tasks.list` on the same
-  refresh events. A wave is a container inside a column (`waveColumn`): `building` (once a task of it is done),
+- **Waves on the board** (`waveTree.ts`, `WaveTree.tsx`): built from the rows of `waves.list`, read with `tasks.list` on the same
+  refresh events; an open container reads its outcome by `waves.get`, a closed one nothing. A wave is a container inside a column (`waveColumn`): `building` (once a task of it is done),
   `reviewing`, `merging` in Merging; `blocked` (a rejected wave too) or interrupted in the Waiting block;
   `merged`, `cancelled` in Finished, closed by default. Inside: its done tasks, a link to the declaring session, the
   outcome (`WaveOutcome.tsx`: reviews newest first with findings and a link to the reviewer's session, failed gate

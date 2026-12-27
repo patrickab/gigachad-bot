@@ -60,6 +60,7 @@ Facts:
 - [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
+- [`src/frontend/lib/perf/index.ts`](../../lib/perf/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -70,11 +71,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskView`](#interface-TaskView) | function | ×1 | ×1 | One task: its diff as the surface (or its preview, or its brief with what was said to and by its coder, `taskBrief`),… | `src/frontend/features/factory/TaskView.tsx:72-174` |
+| [`TaskView`](#interface-TaskView) | function | ×1 | ×1 | One task: its diff as the surface (or its preview, or its brief with what was said to and by its coder, `taskBrief`),… | `src/frontend/features/factory/TaskView.tsx:74-188` |
 
 <a id="interface-TaskView"></a>
 
-**`TaskView`** · `src/frontend/features/factory/TaskView.tsx:72-174` · function · ×1 files · ×1 uses
+**`TaskView`** · `src/frontend/features/factory/TaskView.tsx:74-188` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TaskView({ repo, taskId, onBack }: {
@@ -86,8 +87,8 @@ export function TaskView({ repo, taskId, onBack }: {
 
 One task: its diff as the surface (or its preview, or its brief with what was said to and by its coder, `taskBrief`), its timeline and a message box to its coder in the tab's file panel.
 
-- The task comes from its repo's task list (`useFactoryTasks` keeps it current), undefined until the list has it
-- The timeline is read on whenever the task moves and, while a runner holds it, on a poll; the diff follows its
+- The task comes from its repo's task list (`useFactoryTasks` keeps it current) and its detail, undefined until either has it
+- The timeline is read on at each news of the task's session; the diff follows its
   growth while the Changes or Handoff pane is shown or review comments are pending
 - The session is read only while the Session pane is shown
 - A command or message answers the task as the core has it then, the list is read again after it

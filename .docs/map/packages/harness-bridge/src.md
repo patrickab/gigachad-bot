@@ -58,9 +58,22 @@ gigachad-bot and agent-factory use this library so that their code does not have
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`stopService`](src/pi/client.ts.md#interface-stopService) | function | ×3 | ×3 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. A service that is… | `packages/harness-bridge/src/pi/client.ts:269-280` |
+| [`stopService`](src/pi/client.ts.md#interface-stopService) | function | ×3 | ×3 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. A service that is… | `packages/harness-bridge/src/pi/client.ts:271-282` |
+| [`CORE_METHODS`](src/pi/wire/protocol.ts.md#interface-CORE_METHODS) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:42-48` |
+| [`ClientFrame`](src/pi/wire/protocol.ts.md#interface-ClientFrame) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:71-74` |
+| [`LineSplitter`](src/pi/wire/protocol.ts.md#interface-LineSplitter) | class | ×1 | ×1 | Splits a stream of text chunks into complete lines, holding a partial last line until its end arrives. | `packages/harness-bridge/src/pi/wire/protocol.ts:129-138` |
+| [`MODEL_REQUEST_METHODS`](src/pi/wire/operations.ts.md#interface-MODEL_REQUEST_METHODS) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:266-268` |
+| [`PROTOCOL_VERSION`](src/pi/wire/protocol.ts.md#interface-PROTOCOL_VERSION) | constant | ×1 | ×1 | Raised with a change to an existing method's shape, to the core methods or to which events a scope carries; a new… | `packages/harness-bridge/src/pi/wire/protocol.ts:40` |
+| [`SESSION_METHODS`](src/pi/wire/operations.ts.md#interface-SESSION_METHODS) | constant | ×1 | ×2 | What the sessions themselves answer, in no operation group. | `packages/harness-bridge/src/pi/wire/operations.ts:81-89` |
+| [`ServiceInfo`](src/pi/wire/protocol.ts.md#interface-ServiceInfo) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:50-60` |
+| [`SessionPageInput`](src/pi/wire/operations.ts.md#interface-SessionPageInput) | type | ×1 | ×2 | A page of a session's list, by the offset cursor the service pages by. | `packages/harness-bridge/src/pi/wire/operations.ts:57` |
+| [`decodeFrameOrNull`](src/pi/wire/protocol.ts.md#interface-decodeFrameOrNull) | function | ×1 | ×1 | The frame a line holds, or `null` for a line that is no JSON. | `packages/harness-bridge/src/pi/wire/protocol.ts:88-95` |
+| [`defaultStateDir`](src/pi/wire/paths.ts.md#interface-defaultStateDir) | function | ×1 | ×1 | The state dir a Pi service uses for `agentDir` when the consumer names none. | `packages/harness-bridge/src/pi/wire/paths.ts:30-32` |
+| [`encodeFrame`](src/pi/wire/protocol.ts.md#interface-encodeFrame) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:83-85` |
+| [`pageOf`](src/values.ts.md#interface-pageOf) | function | ×1 | ×2 | One page of `items`: from the `cursor`'s offset (default 0), `limit` items (default all). | `packages/harness-bridge/src/values.ts:30-36` |
+| [`servicePaths`](src/pi/wire/paths.ts.md#interface-servicePaths) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/paths.ts:39-48` |
 
-**`stopService`** · `packages/harness-bridge/src/pi/client.ts:269-280` · function · ×3 files · ×3 uses
+**`stopService`** · `packages/harness-bridge/src/pi/client.ts:271-282` · function · ×3 files · ×3 uses
 
 ```ts
 export async function stopService(stateDir: string): Promise<void>
@@ -68,3 +81,97 @@ export async function stopService(stateDir: string): Promise<void>
 
 Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs.
 A service that is already stopping is not waited for: its process may still use `stateDir` afterwards.
+
+**`CORE_METHODS`** · `packages/harness-bridge/src/pi/wire/protocol.ts:42-48` · constant · ×1 files · ×1 uses
+
+```ts
+export const CORE_METHODS
+```
+
+**`ClientFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:71-74` · type · ×1 files · ×1 uses
+
+```ts
+export type ClientFrame
+```
+
+**`LineSplitter`** · `packages/harness-bridge/src/pi/wire/protocol.ts:129-138` · class · ×1 files · ×1 uses
+
+```ts
+export class LineSplitter
+```
+
+Splits a stream of text chunks into complete lines, holding a partial last line until its end arrives.
+- Only the new chunk is searched: searching the held part again would cost the square of a line's length
+
+**`MODEL_REQUEST_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:266-268` · constant · ×1 files · ×1 uses
+
+```ts
+export const MODEL_REQUEST_METHODS
+```
+
+**`PROTOCOL_VERSION`** · `packages/harness-bridge/src/pi/wire/protocol.ts:40` · constant · ×1 files · ×1 uses
+
+```ts
+export const PROTOCOL_VERSION
+```
+
+Raised with a change to an existing method's shape, to the core methods or to which events a scope carries; a new
+method needs no raise.
+
+**`SESSION_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:81-89` · constant · ×1 files · ×2 uses
+
+```ts
+export const SESSION_METHODS
+```
+
+What the sessions themselves answer, in no operation group.
+
+**`ServiceInfo`** · `packages/harness-bridge/src/pi/wire/protocol.ts:50-60` · type · ×1 files · ×1 uses
+
+```ts
+export type ServiceInfo
+```
+
+**`SessionPageInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:57` · type · ×1 files · ×2 uses
+
+```ts
+export type SessionPageInput
+```
+
+A page of a session's list, by the offset cursor the service pages by.
+
+**`decodeFrameOrNull`** · `packages/harness-bridge/src/pi/wire/protocol.ts:88-95` · function · ×1 files · ×1 uses
+
+```ts
+export function decodeFrameOrNull<Frame extends ClientFrame | ServiceFrame>(line: string): Frame | null
+```
+
+The frame a line holds, or `null` for a line that is no JSON.
+
+**`defaultStateDir`** · `packages/harness-bridge/src/pi/wire/paths.ts:30-32` · function · ×1 files · ×1 uses
+
+```ts
+export function defaultStateDir(agentDir: string): string
+```
+
+The state dir a Pi service uses for `agentDir` when the consumer names none.
+
+**`encodeFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:83-85` · function · ×1 files · ×1 uses
+
+```ts
+export function encodeFrame(frame: ClientFrame | ServiceFrame): string
+```
+
+**`pageOf`** · `packages/harness-bridge/src/values.ts:30-36` · function · ×1 files · ×2 uses
+
+```ts
+export function pageOf<T>(items: readonly T[], options: { cursor?: Cursor; limit?: number } = {}): Page<T>
+```
+
+One page of `items`: from the `cursor`'s offset (default 0), `limit` items (default all).
+
+**`servicePaths`** · `packages/harness-bridge/src/pi/wire/paths.ts:39-48` · function · ×1 files · ×1 uses
+
+```ts
+export function servicePaths(stateDir: string): ServicePaths
+```

@@ -1,8 +1,9 @@
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
-import type { AgentRow, OrchestratorView } from "agent-factory/answers"
+import type { AgentRow, ListedTask, OrchestratorView } from "agent-factory/answers"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import type { FactoryTask, FactoryWaveDetail, FactoryWaveList, FactoryWaveReview } from "@/lib/domain/factory"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { RUNNING_FALLBACK_MS } from "@/hooks/useFactoryNotices"
+import type { FactoryWaveDetail, FactoryWaveList, FactoryWaveReview } from "@/lib/domain/factory"
 import type { FactoryScout } from "@/features/factory/factoryDetail"
 import { factoryTask, factoryWave, waveTask } from "./factoryTask"
 
@@ -11,7 +12,7 @@ const [SAMPLE_ROW] = WAVES_SAMPLE.agents.rows
 
 /** What the factory holds; each case sets the parts it is about. */
 const core = vi.hoisted(() => ({
-  tasks: [] as FactoryTask[],
+  tasks: [] as ListedTask[],
   waveList: null as FactoryWaveList | null,
   waveDetail: null as { wave: FactoryWaveDetail; agents: AgentRow[] } | null,
   scout: null as (FactoryScout & { caller: { kind: string; id: string | null }; plan: string | null }) | null,
@@ -21,7 +22,7 @@ const api = vi.hoisted(() => ({
   callFactory: vi.fn(async (action: string, params: Record<string, unknown>) => {
     if (action === "tasks.list") return { tasks: core.tasks.filter((task) => task.repo === params.repo) }
     if (action === "tasks.timeline") return { entries: [], next: 0 }
-    if (action === "waves.list") return core.waveList
+    if (action === "waves.list") return { ...core.waveList, waveRows: core.waveList?.waves }
     if (action === "waves.get") return core.waveDetail
     if (action === "plans.get") return { ...ANSWER_SAMPLES["plans.get"], plan: params.plan }
     if (action === "scouts.get") return { scout: core.scout }
@@ -127,11 +128,13 @@ const CASES: { name: string; handle: string; arrange: () => void; overview: RegE
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   core.tasks = []
   core.waveList = null
   core.waveDetail = null
   core.scout = null
   api.fetchLegacySessionItems.mockClear()
+  api.callFactory.mockClear()
 })
 
 describe("AgentWindow", () => {
@@ -151,6 +154,26 @@ describe("AgentWindow", () => {
     fireEvent.click(sessionButtons.at(-1)!)
     expect(await screen.findByRole("button", { name: "Overview" })).toBeTruthy()
     expect(api.fetchLegacySessionItems).toHaveBeenCalledWith(lastSessionId)
+  })
+
+  it("reads an open session of an orchestrator no more once the fallback found it stopped", async () => {
+    vi.useFakeTimers()
+    const listWith = (active: boolean) => waveList({
+      orchestrators: [ORCHESTRATOR],
+      agents: { ...WAVES_SAMPLE.agents, rows: [agentRow("orchestrator:w1", { sessionIds: ["o-1"], active })] },
+    })
+    core.waveList = listWith(true)
+    render(<AgentWindow handle="orchestrator:w1" onClose={vi.fn()} />)
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    fireEvent.click(screen.getByRole("button", { name: "Open session" }))
+
+    core.waveList = listWith(false)
+    await act(() => vi.advanceTimersByTimeAsync(2 * RUNNING_FALLBACK_MS))
+    api.callFactory.mockClear()
+    api.fetchLegacySessionItems.mockClear()
+    await act(() => vi.advanceTimersByTimeAsync(10 * RUNNING_FALLBACK_MS))
+    expect(api.callFactory).not.toHaveBeenCalled()
+    expect(api.fetchLegacySessionItems).not.toHaveBeenCalled()
   })
 
   it("says why a task cannot be loaded instead of loading forever", async () => {
@@ -196,6 +219,9 @@ describe("AgentWindow", () => {
 
       expect(scrollBy).toHaveBeenCalledTimes(1)
       expect(await screen.findByText("task 2/2")).toBeTruthy()
+      expect(await screen.findByText("Second")).toBeTruthy()
+      const taskReads = api.callFactory.mock.calls.filter(([action]) => action === "tasks.get").map(([, { id }]) => id)
+      expect(taskReads).toEqual(["t1", "t2"])
     })
   })
 })

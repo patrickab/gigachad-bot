@@ -36,10 +36,11 @@ The frontend reaches stored data, host files, agents and the agent factory throu
 | [`jupyter_service.py`](backend/jupyter_service.py.md)   | Separate process that runs the Jupyter Server and its notebook kernels for all backend workers. |
 | [`plugin_service.py`](backend/plugin_service.py.md)     | Separate process that runs the servers of project plugins for all backend workers. |
 | [`preview_gate.py`](backend/preview_gate.py.md)         | Access gate in front of factory previews: lets only logins with host access reach a preview's running app. |
+| [`request_records.py`](backend/request_records.py.md)   | Records how the backend performs (requests, socket messages, event loop stalls) and starts the records' compaction. |
 | [`reverse_proxy.py`](backend/reverse_proxy.py.md)       | Shared helpers for passing HTTP answers and WebSockets from another local server on to the browser. |
 | [`server.py`](backend/server.py.md)                     | The backend application: puts together all routes, browser access rules, background services and the built web app. |
 | [`sync.py`](backend/sync.py.md)                         | Passes database change notifications on to each user's open browser tabs, so devices stay in sync. |
-| [`thread_feed.py`](backend/thread_feed.py.md)           | Serves the page's agent-thread socket: live events of subscribed threads and notices that threads changed. |
+| [`thread_feed.py`](backend/thread_feed.py.md)           | Serves the page's agent-thread socket: live events of subscribed threads and notices that threads or decisions changed. |
 | [`ui.py`](backend/ui.py.md)                             | Serves the built web app's static files from the backend's own address and sets how long browsers keep them. |
 | [`websocket_origin.py`](backend/websocket_origin.py.md) | Decides under which host names the backend answers and which web pages may reach it, to stop hostile sites. |
 

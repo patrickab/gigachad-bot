@@ -52,6 +52,7 @@ When a file opens, `useTexProject.ts` asks the backend for its project, and `Lat
 - [`src/frontend/lib/`](../lib.md)
 - [`src/frontend/lib/client/`](../lib/client.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
+- [`src/frontend/lib/perf/`](../lib/perf.md)
 
 ## Imported by
 

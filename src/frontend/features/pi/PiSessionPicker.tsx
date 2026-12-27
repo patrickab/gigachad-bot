@@ -11,7 +11,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 import type { FileLinks } from "@/components/content/LaTeXMarkdown"
 import { Pin } from "lucide-react"
-import { FloatingPicker, isRemoveRowKey, neighbourKey, PreviewControls, useAltKeyPicker, useProjectFilter, type PickerGroup } from "@/components/ui/CommandPicker"
+import { FloatingPicker, isRemoveRowKey, neighbourKey, PreviewControls, useAltKeyPicker, useProjectFilter, useReportPreview, type PickerGroup } from "@/components/ui/CommandPicker"
 import { LoadFailure } from "@/components/ui/DocumentLoadState"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { SESSION_TEXT_WIDTH, SessionCard } from "@/components/ui/SessionCard"
@@ -149,6 +149,7 @@ function SessionPreview({ row, neighbours }: { row: SessionRow; neighbours: read
   const failure = failures.get(row.key)
   // An older version stays on screen while a newer one is read, so the reader's scroll stays
   const transcript = previews.get(row.key)?.transcript
+  useReportPreview(transcript !== undefined)
   return <div className="relative flex h-full w-full flex-col overflow-hidden">
     {failure && <PreviewControls><LoadFailure message={failure} onRetry={() => retry(row.key)} /></PreviewControls>}
     {transcript && <ThreadTranscript transcript={transcript} fileLinks={NO_FILE_LINKS} />}
@@ -184,7 +185,7 @@ function SessionRowView({ entry: { row, hit, first = true }, status, repositorie
  */
 export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void }) {
   const hostAccess = useHostAccess()
-  const { rows: listed, error: listError, retry: retryList } = useSessionRows()
+  const { rows: listed, loading: isListLoading, error: listError, retry: retryList } = useSessionRows()
   const statuses = useSessionStatuses(listed)
   const repositories = usePiRepositories()
   const now = useNowMs()
@@ -289,6 +290,9 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
 
   return <>{dialog}<FloatingPicker<Entry>
     label="Agents"
+    kind="sessions"
+    isLoading={isListLoading || (isSearching && search.hits === null)}
+    hasSearchFailed={!!search.error}
     onClose={close}
     groups={groups}
     itemKey={entryKey}

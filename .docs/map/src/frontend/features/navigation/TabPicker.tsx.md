@@ -51,11 +51,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TabPicker`](#interface-TabPicker) | function | ×1 | ×1 | Picker over every open tab, opened by Space: most recently active first, the highlight starting on the tab in front,… | `src/frontend/features/navigation/TabPicker.tsx:104-192` |
+| [`TabPicker`](#interface-TabPicker) | function | ×1 | ×1 | Picker over every open tab, opened by Space: most recently active first, the highlight starting on the tab in front,… | `src/frontend/features/navigation/TabPicker.tsx:106-195` |
 
 <a id="interface-TabPicker"></a>
 
-**`TabPicker`** · `src/frontend/features/navigation/TabPicker.tsx:104-192` · function · ×1 files · ×1 uses
+**`TabPicker`** · `src/frontend/features/navigation/TabPicker.tsx:106-195` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TabPicker()

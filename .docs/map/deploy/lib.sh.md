@@ -32,6 +32,7 @@ Facts:
 - GIGACHAD_ENV_FILE being set is what marks a process as a production unit: the gateway address then defaults to production's genai-host instead of development's
 - A replaced gateway token needs an engine restart, since the engine's children inherit it
 - A changed root package.json or bun.lock redeploys backend and genai-host: the C4 service, which the backend's launcher starts, runs on the workspace's packages too
+- A change below perf/ redeploys backend and genai-host, but not the factory
 - packages/agent-factory and packages/merge-queue are matched before the other packages: they redeploy the factory, the others genai-host
 - Freeing a port spares any process with a `run*.sh` launcher among its ancestors, so renaming launchers away from that pattern would make a live stack look orphaned
 - scripts/compress_ui.py redeploys the frontend, like a file under src/frontend/

@@ -267,6 +267,19 @@ function lockedWorkspaceRepo(): { repo: string; commit: string; lock: string } {
   return { repo, commit, lock };
 }
 
+/** A repository with the npm package `@scope/first` installed, whose installs hold `.git/packages.lock`. */
+function lockedNpmRepo(): { repo: string; commit: string } {
+  const repo = makeRepo(false);
+  writeFileSync(join(repo, ".git", "packages.lock"), "");
+  writeFileSync(join(repo, ".gitignore"), "node_modules\n");
+  mkdirSync(join(repo, "local", "@scope", "first"), { recursive: true });
+  writeFileSync(join(repo, "local", "@scope", "first", "package.json"), JSON.stringify({ name: "@scope/first", version: "1.0.0" }));
+  writeFileSync(join(repo, "package.json"), JSON.stringify({ name: "root", private: true, dependencies: { "@scope/first": "file:local/@scope/first" } }));
+  const installed = Bun.spawnSync(["npm", "install", "--offline", "--no-audit", "--no-fund"], { cwd: repo, env: process.env });
+  expect(installed.exitCode).toBe(0);
+  return { repo, commit: commitAll(repo, "npm package") };
+}
+
 /** A `flock` first on PATH that creates the answered file and then runs the real one. */
 function withAnnouncedFlock(): string {
   const bin = join(caseDir, "flock-bin");
@@ -340,15 +353,7 @@ describe("prepareSlotFolder on a primary whose installs hold packages.lock", () 
 
   test("npm installs again only once something changed what it installed", async () => {
     withFakeAgentSubvol();
-    const repo = makeRepo(false);
-    writeFileSync(join(repo, ".git", "packages.lock"), "");
-    writeFileSync(join(repo, ".gitignore"), "node_modules\n");
-    mkdirSync(join(repo, "local", "@scope", "first"), { recursive: true });
-    writeFileSync(join(repo, "local", "@scope", "first", "package.json"), JSON.stringify({ name: "@scope/first", version: "1.0.0" }));
-    writeFileSync(join(repo, "package.json"), JSON.stringify({ name: "root", private: true, dependencies: { "@scope/first": "file:local/@scope/first" } }));
-    const installed = Bun.spawnSync(["npm", "install", "--offline", "--no-audit", "--no-fund"], { cwd: repo, env: process.env });
-    expect(installed.exitCode).toBe(0);
-    const commit = commitAll(repo, "npm package");
+    const { repo, commit } = lockedNpmRepo();
     const npmRuns = withCountedNpm();
     const dir = slotDir();
     await prepareSlotFolder(repo, dir, { commit });
@@ -361,6 +366,23 @@ describe("prepareSlotFolder on a primary whose installs hold packages.lock", () 
     await prepareSlotFolder(repo, dir, { commit });
     expect(npmRuns()).toBe(2);
     expect(isLinked(dir, "@scope/first")).toBe(true);
+  });
+
+  test("npm runs in one clone of a complete primary, and in every clone of one that lacks a package", async () => {
+    withFakeAgentSubvol();
+    const { repo, commit } = lockedNpmRepo();
+    const npmRuns = withCountedNpm();
+    await prepareSlotFolder(repo, slotDir(), { commit });
+    await prepareSlotFolder(repo, join(caseDir, "second-slot"), { commit });
+    expect(npmRuns()).toBe(1);
+    expect(isLinked(join(caseDir, "second-slot"), "@scope/first")).toBe(true);
+
+    rmSync(join(repo, "node_modules", "@scope", "first"), { recursive: true });
+    for (const [name, runs] of [["third-slot", 2], ["fourth-slot", 3]] as const) {
+      await prepareSlotFolder(repo, join(caseDir, name), { commit });
+      expect(npmRuns()).toBe(runs);
+      expect(isLinked(join(caseDir, name), "@scope/first")).toBe(true);
+    }
   });
 
   test("a failed install fails the prepare with its reason and is done anew", async () => {

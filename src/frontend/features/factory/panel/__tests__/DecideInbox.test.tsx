@@ -13,7 +13,7 @@ import type { IdeaCard, OverviewCard, PlanCard, QuestionLine, SpecificationLine 
 import type { BrainstormData } from "../useBrainstorm"
 import "@/components/content/markdown/MarkdownRenderer" // drawn at once, not loaded on use
 
-const BRAINSTORM: BrainstormData = { brainstorm: null, readError: null, add: vi.fn(async () => {}), edit: vi.fn(), purge: vi.fn() }
+const BRAINSTORM: BrainstormData = { brainstorm: null, readError: null, add: vi.fn(async () => {}), edit: vi.fn(), purge: vi.fn(), loadPlan: vi.fn() }
 const QUESTION_LINE: QuestionLine = {
   question: { id: "q1", seq: 1, at: new Date().toISOString(), by: "user", title: "Which branch?", text: "(a) main (b) dev" },
   answers: [], ideaIds: ["i1"],

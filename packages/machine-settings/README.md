@@ -30,6 +30,7 @@ reserved: 8
 | `appCompressBelowMb` | integer from 0 | 12000 | available memory below which frozen apps are compressed |
 | `appStopBelowMb` | integer from 0 | 5000 | available memory below which apps and thread browsers unused for 5 minutes end |
 | `warmPreviews` | integer from 0 | 2 | warm live previews per repository |
+| `perfDetailDays` | integer from 1 | 90 | days for which single performance records are kept; their daily summaries stay |
 
 - A name of digits alone needs quotes (`name: "42"`), else YAML reads a number
 - An entry without a value (`tailnet:`) is invalid: leave its line out

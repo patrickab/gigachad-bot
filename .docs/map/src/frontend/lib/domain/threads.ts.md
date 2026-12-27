@@ -101,14 +101,14 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ThreadSummary`](#interface-ThreadSummary) | type | ×19 | ×57 | A thread as lists and headers show it; `role` is null or absent for a plain coding thread. `harnessSessionId` is the… | `src/frontend/lib/domain/threads.ts:236` |
-| [`ThreadItem`](#interface-ThreadItem) | type | ×16 | ×94 | The engine-neutral transcript item every agent view renders (contract thread-view). | `src/frontend/lib/domain/threads.ts:199-222` |
+| [`ThreadItem`](#interface-ThreadItem) | type | ×18 | ×96 | The engine-neutral transcript item every agent view renders (contract thread-view). | `src/frontend/lib/domain/threads.ts:199-222` |
 | [`ModelRef`](#interface-ModelRef) | type | ×10 | ×19 | The model a thread runs: harness, model id and thinking level. | `src/frontend/lib/domain/threads.ts:92` |
 | [`TakenBackMessage`](#interface-TakenBackMessage) | type | ×9 | ×9 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:89` |
 | [`Harness`](#interface-Harness) | type | ×8 | ×10 | An agent harness (Pi, Claude Code, Codex): a capability it lacks is hidden or disabled in the UI; `available` false: it… | `src/frontend/lib/domain/threads.ts:62` |
 | [`OutgoingImage`](#interface-OutgoingImage) | type | ×8 | ×11 | An image the user attaches to a message, its bytes base64-encoded. | `src/frontend/lib/domain/threads.ts:264` |
 | [`ContextBreakdown`](#interface-ContextBreakdown) | type | ×7 | ×14 | Where the thread's context tokens go (`GET /threads/{id}/context-breakdown`); `estimated` parts are not measured. | `src/frontend/lib/domain/threads.ts:68` |
 | [`Json`](#interface-Json) | type | ×7 | ×16 |  | `src/frontend/lib/domain/threads.ts:39` |
-| [`ThreadId`](#interface-ThreadId) | type | ×7 | ×60 |  | `src/frontend/lib/domain/threads.ts:33` |
+| [`ThreadId`](#interface-ThreadId) | type | ×7 | ×61 |  | `src/frontend/lib/domain/threads.ts:33` |
 | [`CheckpointId`](#interface-CheckpointId) | type | ×6 | ×6 |  | `src/frontend/lib/domain/threads.ts:35` |
 | [`ThreadImage`](#interface-ThreadImage) | interface | ×6 | ×10 | An image a transcript item shows, `url` under `/api/threads`. | `src/frontend/lib/domain/threads.ts:132-137` |
 | [`NestedToolCall`](#interface-NestedToolCall) | interface | ×5 | ×7 | A call another tool call made while it ran (a codemode script's call); `args` null when only their size was kept. | `src/frontend/lib/domain/threads.ts:166-174` |
@@ -117,14 +117,14 @@ Facts:
 | [`UiPart`](#interface-UiPart) | type | ×5 | ×13 | Tool output for people, never model context (contract gigachad-tool-server, "UI-only parts in a thread"). `at` is an… | `src/frontend/lib/domain/threads.ts:228` |
 | [`AgentChoice`](#interface-AgentChoice) | type | ×4 | ×9 | An agent a new thread can start with (contract thread-agents); `source` may hold values this client does not know. | `src/frontend/lib/domain/threads.ts:103` |
 | [`Checkpoint`](#interface-Checkpoint) | type | ×4 | ×8 | The state captured when `turn` completed: rewinding to it keeps that turn and drops every later one. | `src/frontend/lib/domain/threads.ts:83` |
-| [`OpenSecretRequest`](#interface-OpenSecretRequest) | type | ×4 | ×5 | A secret an agent asked for, open until the user answers it with a reference or declines it (gigachad's, not the… | `src/frontend/lib/domain/threads.ts:299` |
+| [`OpenSecretRequest`](#interface-OpenSecretRequest) | type | ×4 | ×5 | A secret an agent asked for, open until the user answers it with a reference or declines it (gigachad's, not the… | `src/frontend/lib/domain/threads.ts:303` |
 | [`ThreadUsage`](#interface-ThreadUsage) | type | ×4 | ×9 | The thread's token and cost sums (`GET /threads/{id}/usage`); `costUsd` is null or absent when the harness reports none. | `src/frontend/lib/domain/threads.ts:86` |
 | [`ThreadWorkspace`](#interface-ThreadWorkspace) | type | ×4 | ×13 | The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has, what… | `src/frontend/lib/domain/threads.ts:270` |
 | [`ToolStatusLine`](#interface-ToolStatusLine) | type | ×4 | ×7 | A tool server's status line set now on a thread (`GET /threads/{id}/tool-status`); a cleared line is absent. | `src/frontend/lib/domain/threads.ts:71` |
 | [`TurnId`](#interface-TurnId) | type | ×4 | ×11 |  | `src/frontend/lib/domain/threads.ts:34` |
-| [`isTurnInProgress`](#interface-isTurnInProgress) | constant | ×4 | ×4 | A turn that waits for an answer still runs: the user can stop it, steer it or queue a follow-up. | `src/frontend/lib/domain/threads.ts:129` |
-| [`modelRefFor`](#interface-modelRefFor) | function | ×4 | ×6 | `model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without… | `src/frontend/lib/domain/threads.ts:312-315` |
-| [`selectableHarnesses`](#interface-selectableHarnesses) | function | ×4 | ×5 | Harnesses a thread may start on or switch to: bare, available, with models. | `src/frontend/lib/domain/threads.ts:332-334` |
+| [`isTurnInProgress`](#interface-isTurnInProgress) | constant | ×4 | ×5 | A turn that waits for an answer still runs: the user can stop it, steer it or queue a follow-up. | `src/frontend/lib/domain/threads.ts:129` |
+| [`modelRefFor`](#interface-modelRefFor) | function | ×4 | ×6 | `model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without… | `src/frontend/lib/domain/threads.ts:316-319` |
+| [`selectableHarnesses`](#interface-selectableHarnesses) | function | ×4 | ×5 | Harnesses a thread may start on or switch to: bare, available, with models. | `src/frontend/lib/domain/threads.ts:336-338` |
 | [`Capability`](#interface-Capability) | type | ×3 | ×4 |  | `src/frontend/lib/domain/threads.ts:40` |
 | [`ContextUsage`](#interface-ContextUsage) | type | ×3 | ×4 |  | `src/frontend/lib/domain/threads.ts:54` |
 | [`EngineEvent`](#interface-EngineEvent) | type | ×3 | ×5 |  | `src/frontend/lib/domain/threads.ts:57` |
@@ -140,65 +140,65 @@ Facts:
 | [`ThreadWorkspaceState`](#interface-ThreadWorkspaceState) | type | ×3 | ×11 | A thread's factory workspace (`workspace` null: it has none) and its live preview (contract thread-workspaces). | `src/frontend/lib/domain/threads.ts:267` |
 | [`TranscriptItem`](#interface-TranscriptItem) | type | ×3 | ×14 | The engine's item as the backend sends it: a long tool output shortened, then `outputChars` tells how long it is. | `src/frontend/lib/domain/threads.ts:51-53` |
 | [`WorkspacePreview`](#interface-WorkspacePreview) | type | ×3 | ×6 | A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the… | `src/frontend/lib/domain/threads.ts:273` |
-| [`piCustomText`](#interface-piCustomText) | function | ×3 | ×3 | The text of a Pi custom message's `content`: a string, or the text blocks of a block list. | `src/frontend/lib/domain/threads.ts:528-532` |
+| [`piCustomText`](#interface-piCustomText) | function | ×3 | ×3 | The text of a Pi custom message's `content`: a string, or the text blocks of a block list. | `src/frontend/lib/domain/threads.ts:532-536` |
 | [`AgentIssue`](#interface-AgentIssue) | type | ×2 | ×2 | Why an agent does not work as described; `text` is ready to show. It never blocks a start. | `src/frontend/lib/domain/threads.ts:100` |
 | [`CODING_AGENT_NAME`](#interface-CODING_AGENT_NAME) | constant | ×2 | ×4 | The name clients show where no agent was chosen. | `src/frontend/lib/domain/threads.ts:112` |
 | [`Cursor`](#interface-Cursor) | type | ×2 | ×1 | Opaque resume point of an event stream: subscribing with it replays every event after it. | `src/frontend/lib/domain/threads.ts:37` |
 | [`DialogRequest`](#interface-DialogRequest) | type | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:55` |
 | [`ImageRef`](#interface-ImageRef) | type | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:42` |
 | [`Model`](#interface-Model) | type | ×2 | ×1 |  | `src/frontend/lib/domain/threads.ts:59` |
-| [`NestedCallState`](#interface-NestedCallState) | type | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:502` |
+| [`NestedCallState`](#interface-NestedCallState) | type | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:506` |
 | [`NoticeLevel`](#interface-NoticeLevel) | type | ×2 | ×1 |  | `src/frontend/lib/domain/threads.ts:44` |
-| [`PI_HARNESS`](#interface-PI_HARNESS) | constant | ×2 | ×4 | The engine's id of Pi as gigachad runs it: bare, loading only what the thread's role lists. | `src/frontend/lib/domain/threads.ts:318` |
-| [`PLOT_UI_PART_TOOL`](#interface-PLOT_UI_PART_TOOL) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:387` |
-| [`PREVIEW_UI_PART_TOOL`](#interface-PREVIEW_UI_PART_TOOL) | constant | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:386` |
-| [`SHELL_UI_PART_TOOL`](#interface-SHELL_UI_PART_TOOL) | constant | ×2 | ×2 | The tool name of the UI-only part a thread's `!`/`!!` run records. | `src/frontend/lib/domain/threads.ts:358` |
+| [`PI_HARNESS`](#interface-PI_HARNESS) | constant | ×2 | ×4 | The engine's id of Pi as gigachad runs it: bare, loading only what the thread's role lists. | `src/frontend/lib/domain/threads.ts:322` |
+| [`PLOT_UI_PART_TOOL`](#interface-PLOT_UI_PART_TOOL) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:391` |
+| [`PREVIEW_UI_PART_TOOL`](#interface-PREVIEW_UI_PART_TOOL) | constant | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:390` |
+| [`SHELL_UI_PART_TOOL`](#interface-SHELL_UI_PART_TOOL) | constant | ×2 | ×2 | The tool name of the UI-only part a thread's `!`/`!!` run records. | `src/frontend/lib/domain/threads.ts:362` |
 | [`ToolNotice`](#interface-ToolNotice) | interface | ×2 | ×2 | A tool server's notice as the `tool_notice` frame relays it; `id` is unique per notice. | `src/frontend/lib/domain/threads.ts:74-80` |
-| [`WIDGET_ERROR_UI_PART_TOOL`](#interface-WIDGET_ERROR_UI_PART_TOOL) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:415` |
-| [`WIDGET_UI_PART_TOOL`](#interface-WIDGET_UI_PART_TOOL) | constant | ×2 | ×3 | The tool whose UI-only parts are widgets: HTML pages the agent shows the user. | `src/frontend/lib/domain/threads.ts:385` |
-| [`codemodeScriptOf`](#interface-codemodeScriptOf) | function | ×2 | ×2 | The script of a codemode call; null for any other call or arguments without a script. | `src/frontend/lib/domain/threads.ts:497-500` |
-| [`filePreviewOf`](#interface-filePreviewOf) | function | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:400-404` |
-| [`firstNamedModel`](#interface-firstNamedModel) | function | ×2 | ×2 | A harness's first model that names a model, else its first. | `src/frontend/lib/domain/threads.ts:324-326` |
-| [`injectedContextLabel`](#interface-injectedContextLabel) | function | ×2 | ×2 | The one line an injected context shows: an ended process's name and how it ended, any other injection's summary. | `src/frontend/lib/domain/threads.ts:489-491` |
+| [`WIDGET_ERROR_UI_PART_TOOL`](#interface-WIDGET_ERROR_UI_PART_TOOL) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:419` |
+| [`WIDGET_UI_PART_TOOL`](#interface-WIDGET_UI_PART_TOOL) | constant | ×2 | ×3 | The tool whose UI-only parts are widgets: HTML pages the agent shows the user. | `src/frontend/lib/domain/threads.ts:389` |
+| [`codemodeScriptOf`](#interface-codemodeScriptOf) | function | ×2 | ×2 | The script of a codemode call; null for any other call or arguments without a script. | `src/frontend/lib/domain/threads.ts:501-504` |
+| [`filePreviewOf`](#interface-filePreviewOf) | function | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:404-408` |
+| [`firstNamedModel`](#interface-firstNamedModel) | function | ×2 | ×2 | A harness's first model that names a model, else its first. | `src/frontend/lib/domain/threads.ts:328-330` |
+| [`injectedContextLabel`](#interface-injectedContextLabel) | function | ×2 | ×2 | The one line an injected context shows: an ended process's name and how it ended, any other injection's summary. | `src/frontend/lib/domain/threads.ts:493-495` |
 | [`isBrowserTool`](#interface-isBrowserTool) | constant | ×2 | ×4 |  | `src/frontend/lib/domain/threads.ts:163` |
 | [`isModelSetByPlace`](#interface-isModelSetByPlace) | function | ×2 | ×2 | Whether the model is set by a place the user's most recently used model does not override: project, agent or thread. | `src/frontend/lib/domain/threads.ts:121-123` |
-| [`nestedCallDepths`](#interface-nestedCallDepths) | function | ×2 | ×2 | Each nested call's depth below the row's own call: 0 for a call the row's tool made itself. | `src/frontend/lib/domain/threads.ts:511-515` |
-| [`nestedCallState`](#interface-nestedCallState) | function | ×2 | ×2 | How a nested call ended: no result means it never finished (contract codemode-calls). | `src/frontend/lib/domain/threads.ts:505-508` |
-| [`newestWidgets`](#interface-newestWidgets) | function | ×2 | ×2 | The newest version of every widget, by id. | `src/frontend/lib/domain/threads.ts:446-449` |
-| [`plotTitleOf`](#interface-plotTitleOf) | function | ×2 | ×2 | The name of the plot a part's content shows, null for any other content; the figure is read apart (`fetchThreadPlot`). | `src/frontend/lib/domain/threads.ts:390-392` |
-| [`shellRunOf`](#interface-shellRunOf) | function | ×2 | ×2 | The run a `shell` part's content holds; null for content without a command. | `src/frontend/lib/domain/threads.ts:372-382` |
-| [`shownFiles`](#interface-shownFiles) | function | ×2 | ×2 | The files the agent showed, each with its newest title. | `src/frontend/lib/domain/threads.ts:452-455` |
+| [`nestedCallDepths`](#interface-nestedCallDepths) | function | ×2 | ×2 | Each nested call's depth below the row's own call: 0 for a call the row's tool made itself. | `src/frontend/lib/domain/threads.ts:515-519` |
+| [`nestedCallState`](#interface-nestedCallState) | function | ×2 | ×2 | How a nested call ended: no result means it never finished (contract codemode-calls). | `src/frontend/lib/domain/threads.ts:509-512` |
+| [`newestWidgets`](#interface-newestWidgets) | function | ×2 | ×2 | The newest version of every widget, by id. | `src/frontend/lib/domain/threads.ts:450-453` |
+| [`plotTitleOf`](#interface-plotTitleOf) | function | ×2 | ×2 | The name of the plot a part's content shows, null for any other content; the figure is read apart (`fetchThreadPlot`). | `src/frontend/lib/domain/threads.ts:394-396` |
+| [`shellRunOf`](#interface-shellRunOf) | function | ×2 | ×2 | The run a `shell` part's content holds; null for content without a command. | `src/frontend/lib/domain/threads.ts:376-386` |
+| [`shownFiles`](#interface-shownFiles) | function | ×2 | ×2 | The files the agent showed, each with its newest title. | `src/frontend/lib/domain/threads.ts:456-459` |
 | [`threadAgentName`](#interface-threadAgentName) | function | ×2 | ×2 | The agent a thread's header names: its agent's stored name, else `Coding`; null where neither is true (a role or an… | `src/frontend/lib/domain/threads.ts:115-118` |
-| [`widgetErrorOf`](#interface-widgetErrorOf) | function | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:424-428` |
-| [`widgetOf`](#interface-widgetOf) | function | ×2 | ×3 | The widget version a part's content holds, null for any other content. | `src/frontend/lib/domain/threads.ts:438-443` |
-| [`CODEMODE_TOOL`](#interface-CODEMODE_TOOL) | constant | ×1 | ×2 | The tool of Pi's codemode: its call runs a JavaScript script (`{ code }`) whose calls are the call's nested calls. | `src/frontend/lib/domain/threads.ts:494` |
-| [`INHERITED_MODEL`](#interface-INHERITED_MODEL) | constant | ×1 | ×1 | The model id a harness lists for "its own pick" (Pi's default): names no model, so it is never offered or chosen by… | `src/frontend/lib/domain/threads.ts:321` |
+| [`widgetErrorOf`](#interface-widgetErrorOf) | function | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:428-432` |
+| [`widgetOf`](#interface-widgetOf) | function | ×2 | ×3 | The widget version a part's content holds, null for any other content. | `src/frontend/lib/domain/threads.ts:442-447` |
+| [`CODEMODE_TOOL`](#interface-CODEMODE_TOOL) | constant | ×1 | ×2 | The tool of Pi's codemode: its call runs a JavaScript script (`{ code }`) whose calls are the call's nested calls. | `src/frontend/lib/domain/threads.ts:498` |
+| [`INHERITED_MODEL`](#interface-INHERITED_MODEL) | constant | ×1 | ×1 | The model id a harness lists for "its own pick" (Pi's default): names no model, so it is never offered or chosen by… | `src/frontend/lib/domain/threads.ts:325` |
 | [`ImportedFrom`](#interface-ImportedFrom) | type | ×1 | ×0 | The original session file (absolute `path`); `continuable` false: the engine refused it, so no engine action works on… | `src/frontend/lib/domain/threads.ts:239` |
-| [`ProcessExit`](#interface-ProcessExit) | interface | ×1 | ×4 | A background process's end as its `processExit` part records it (contract engine-choice, "A background process that… | `src/frontend/lib/domain/threads.ts:461-468` |
-| [`ShellRun`](#interface-ShellRun) | interface | ×1 | ×2 | A `!`/`!!` run as its `shell` UI-only part records it (contract pi-tab-threads, "Shell commands"). | `src/frontend/lib/domain/threads.ts:361-369` |
-| [`TERMINAL_UI_PART_TOOL`](#interface-TERMINAL_UI_PART_TOOL) | constant | ×1 | ×2 | The tool name of the UI-only parts of the `terminal` tool, among them each ended background process's `processExit`… | `src/frontend/lib/domain/threads.ts:458` |
+| [`ProcessExit`](#interface-ProcessExit) | interface | ×1 | ×4 | A background process's end as its `processExit` part records it (contract engine-choice, "A background process that… | `src/frontend/lib/domain/threads.ts:465-472` |
+| [`ShellRun`](#interface-ShellRun) | interface | ×1 | ×2 | A `!`/`!!` run as its `shell` UI-only part records it (contract pi-tab-threads, "Shell commands"). | `src/frontend/lib/domain/threads.ts:365-373` |
+| [`TERMINAL_UI_PART_TOOL`](#interface-TERMINAL_UI_PART_TOOL) | constant | ×1 | ×2 | The tool name of the UI-only parts of the `terminal` tool, among them each ended background process's `processExit`… | `src/frontend/lib/domain/threads.ts:462` |
 | [`ThinkingLevel`](#interface-ThinkingLevel) | type | ×1 | ×0 |  | `src/frontend/lib/domain/threads.ts:41` |
 | [`ThreadActivity`](#interface-ThreadActivity) | type | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:56` |
 | [`ThreadBranches`](#interface-ThreadBranches) | type | ×1 | ×2 | The branches a new thread can start from, `current` preselected. | `src/frontend/lib/domain/threads.ts:97` |
 | [`ThreadClientFrame`](#interface-ThreadClientFrame) | type | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:275-277` |
 | [`ThreadConfiguration`](#interface-ThreadConfiguration) | type | ×1 | ×2 | A thread's record and what it resolves to now; `agent` is the record's, `issues` are today's. | `src/frontend/lib/domain/threads.ts:109` |
-| [`ThreadServerFrame`](#interface-ThreadServerFrame) | type | ×1 | ×5 |  | `src/frontend/lib/domain/threads.ts:279-296` |
+| [`ThreadServerFrame`](#interface-ThreadServerFrame) | type | ×1 | ×5 |  | `src/frontend/lib/domain/threads.ts:279-300` |
 | [`ToolResult`](#interface-ToolResult) | interface | ×1 | ×0 |  | `src/frontend/lib/domain/threads.ts:146-158` |
 | [`TurnResult`](#interface-TurnResult) | type | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:43` |
 | [`WireContextFold`](#interface-WireContextFold) | type | ×1 | ×1 | A fold as the wire carries it, `from` / `to` being transcript item ids, an inclusive range; `ThreadContextFold` names… | `src/frontend/lib/domain/threads.ts:48` |
-| [`ZETTELKASTEN_UI_PART_TOOL`](#interface-ZETTELKASTEN_UI_PART_TOOL) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:406` |
-| [`branchSyncTitle`](#interface-branchSyncTitle) | function | ×1 | ×1 | One line for the user on a `factory-sync` message, whose wording agent-factory owns (`syncMessage`, `conflictText`). | `src/frontend/lib/domain/threads.ts:518-525` |
-| [`choiceOnServedHarness`](#interface-choiceOnServedHarness) | function | ×1 | ×1 | A stored model choice as Pi serves it: a choice on the retired Claude harness becomes Pi's listed `anthropic/&lt;slug>`. | `src/frontend/lib/domain/threads.ts:346-353` |
-| [`processExitOf`](#interface-processExitOf) | function | ×1 | ×2 | The end a `processExit` part's content holds; null for any other content. | `src/frontend/lib/domain/threads.ts:471-475` |
+| [`ZETTELKASTEN_UI_PART_TOOL`](#interface-ZETTELKASTEN_UI_PART_TOOL) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/threads.ts:410` |
+| [`branchSyncTitle`](#interface-branchSyncTitle) | function | ×1 | ×1 | One line for the user on a `factory-sync` message, whose wording agent-factory owns (`syncMessage`, `conflictText`). | `src/frontend/lib/domain/threads.ts:522-529` |
+| [`choiceOnServedHarness`](#interface-choiceOnServedHarness) | function | ×1 | ×1 | A stored model choice as Pi serves it: a choice on the retired Claude harness becomes Pi's listed `anthropic/&lt;slug>`. | `src/frontend/lib/domain/threads.ts:350-357` |
+| [`processExitOf`](#interface-processExitOf) | function | ×1 | ×2 | The end a `processExit` part's content holds; null for any other content. | `src/frontend/lib/domain/threads.ts:475-479` |
 | [`sessionSkillText`](#interface-sessionSkillText) | function | ×1 | ×1 | `text` with a `$&lt;name>` call of a skill only the session itself offers as `/skill:&lt;name>`, how the harness expands it. | `src/frontend/lib/domain/threads.ts:252-255` |
-| [`writtenNoteOf`](#interface-writtenNoteOf) | function | ×1 | ×1 | The zettelkasten note a part's content says was written, null for any other content. | `src/frontend/lib/domain/threads.ts:409-413` |
+| [`writtenNoteOf`](#interface-writtenNoteOf) | function | ×1 | ×1 | The zettelkasten note a part's content says was written, null for any other content. | `src/frontend/lib/domain/threads.ts:413-417` |
 | [`HarnessId`](#interface-HarnessId) | type | ×0 | ×0 |  | `src/frontend/lib/domain/threads.ts:31` |
 | [`ModelId`](#interface-ModelId) | type | ×0 | ×0 |  | `src/frontend/lib/domain/threads.ts:32` |
-| [`ShownFilePreview`](#interface-ShownFilePreview) | interface | ×0 | ×0 | A file of the thread's working directory the agent showed, by its absolute path. | `src/frontend/lib/domain/threads.ts:395-398` |
+| [`ShownFilePreview`](#interface-ShownFilePreview) | interface | ×0 | ×0 | A file of the thread's working directory the agent showed, by its absolute path. | `src/frontend/lib/domain/threads.ts:399-402` |
 | [`ThreadAgent`](#interface-ThreadAgent) | type | ×0 | ×0 | The agent of a thread; `name` as it was at the thread's start. | `src/frontend/lib/domain/threads.ts:106` |
-| [`ThreadWidget`](#interface-ThreadWidget) | interface | ×0 | ×0 | One version of a widget; `widget` is its id in the thread, the newest version counts. | `src/frontend/lib/domain/threads.ts:431-435` |
-| [`ThreadWidgetError`](#interface-ThreadWidgetError) | interface | ×0 | ×0 | A script error of a widget; pending until the thread's next message takes it to the agent. | `src/frontend/lib/domain/threads.ts:418-422` |
-| [`clampThinking`](#interface-clampThinking) | function | ×0 | ×0 | `level` if `levels` offers it, else medium, else the highest offered. Any level for a model without reasoning (Pi turns… | `src/frontend/lib/domain/threads.ts:306-309` |
+| [`ThreadWidget`](#interface-ThreadWidget) | interface | ×0 | ×0 | One version of a widget; `widget` is its id in the thread, the newest version counts. | `src/frontend/lib/domain/threads.ts:435-439` |
+| [`ThreadWidgetError`](#interface-ThreadWidgetError) | interface | ×0 | ×0 | A script error of a widget; pending until the thread's next message takes it to the agent. | `src/frontend/lib/domain/threads.ts:422-426` |
+| [`clampThinking`](#interface-clampThinking) | function | ×0 | ×0 | `level` if `levels` offers it, else medium, else the highest offered. Any level for a model without reasoning (Pi turns… | `src/frontend/lib/domain/threads.ts:310-313` |
 
 <a id="interface-ThreadSummary"></a>
 
@@ -215,7 +215,7 @@ thread's work under it. `isSupervisor`: it started a factory wave.
 
 <a id="interface-ThreadItem"></a>
 
-**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:199-222` · type · ×16 files · ×94 uses
+**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:199-222` · type · ×18 files · ×96 uses
 
 ```ts
 export type ThreadItem
@@ -283,7 +283,7 @@ export type Json
 
 <a id="interface-ThreadId"></a>
 
-**`ThreadId`** · `src/frontend/lib/domain/threads.ts:33` · type · ×7 files · ×60 uses
+**`ThreadId`** · `src/frontend/lib/domain/threads.ts:33` · type · ×7 files · ×61 uses
 
 ```ts
 export type ThreadId
@@ -370,7 +370,7 @@ The state captured when `turn` completed: rewinding to it keeps that turn and dr
 
 <a id="interface-OpenSecretRequest"></a>
 
-**`OpenSecretRequest`** · `src/frontend/lib/domain/threads.ts:299` · type · ×4 files · ×5 uses
+**`OpenSecretRequest`** · `src/frontend/lib/domain/threads.ts:303` · type · ×4 files · ×5 uses
 
 ```ts
 export type OpenSecretRequest
@@ -418,7 +418,7 @@ export type TurnId
 
 <a id="interface-isTurnInProgress"></a>
 
-**`isTurnInProgress`** · `src/frontend/lib/domain/threads.ts:129` · constant · ×4 files · ×4 uses
+**`isTurnInProgress`** · `src/frontend/lib/domain/threads.ts:129` · constant · ×4 files · ×5 uses
 
 ```ts
 export const isTurnInProgress
@@ -428,7 +428,7 @@ A turn that waits for an answer still runs: the user can stop it, steer it or qu
 
 <a id="interface-modelRefFor"></a>
 
-**`modelRefFor`** · `src/frontend/lib/domain/threads.ts:312-315` · function · ×4 files · ×6 uses
+**`modelRefFor`** · `src/frontend/lib/domain/threads.ts:316-319` · function · ×4 files · ×6 uses
 
 ```ts
 export function modelRefFor(harness: Harness, model: Model, thinking: string | null): ModelRef
@@ -438,7 +438,7 @@ export function modelRefFor(harness: Harness, model: Model, thinking: string | n
 
 <a id="interface-selectableHarnesses"></a>
 
-**`selectableHarnesses`** · `src/frontend/lib/domain/threads.ts:332-334` · function · ×4 files · ×5 uses
+**`selectableHarnesses`** · `src/frontend/lib/domain/threads.ts:336-338` · function · ×4 files · ×5 uses
 
 ```ts
 export function selectableHarnesses(harnesses: Harness[]): Harness[]
@@ -590,7 +590,7 @@ A workspace's preview: `url` is what the browser frames, `agent_url` what the ag
 
 <a id="interface-piCustomText"></a>
 
-**`piCustomText`** · `src/frontend/lib/domain/threads.ts:528-532` · function · ×3 files · ×3 uses
+**`piCustomText`** · `src/frontend/lib/domain/threads.ts:532-536` · function · ×3 files · ×3 uses
 
 ```ts
 export function piCustomText(content: unknown): string
@@ -654,7 +654,7 @@ export type Model
 
 <a id="interface-NestedCallState"></a>
 
-**`NestedCallState`** · `src/frontend/lib/domain/threads.ts:502` · type · ×2 files · ×3 uses
+**`NestedCallState`** · `src/frontend/lib/domain/threads.ts:506` · type · ×2 files · ×3 uses
 
 ```ts
 export type NestedCallState
@@ -670,7 +670,7 @@ export type NoticeLevel
 
 <a id="interface-PI_HARNESS"></a>
 
-**`PI_HARNESS`** · `src/frontend/lib/domain/threads.ts:318` · constant · ×2 files · ×4 uses
+**`PI_HARNESS`** · `src/frontend/lib/domain/threads.ts:322` · constant · ×2 files · ×4 uses
 
 ```ts
 export const PI_HARNESS
@@ -680,7 +680,7 @@ The engine's id of Pi as gigachad runs it: bare, loading only what the thread's 
 
 <a id="interface-PLOT_UI_PART_TOOL"></a>
 
-**`PLOT_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:387` · constant · ×2 files · ×2 uses
+**`PLOT_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:391` · constant · ×2 files · ×2 uses
 
 ```ts
 export const PLOT_UI_PART_TOOL
@@ -688,7 +688,7 @@ export const PLOT_UI_PART_TOOL
 
 <a id="interface-PREVIEW_UI_PART_TOOL"></a>
 
-**`PREVIEW_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:386` · constant · ×2 files · ×3 uses
+**`PREVIEW_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:390` · constant · ×2 files · ×3 uses
 
 ```ts
 export const PREVIEW_UI_PART_TOOL
@@ -696,7 +696,7 @@ export const PREVIEW_UI_PART_TOOL
 
 <a id="interface-SHELL_UI_PART_TOOL"></a>
 
-**`SHELL_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:358` · constant · ×2 files · ×2 uses
+**`SHELL_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:362` · constant · ×2 files · ×2 uses
 
 ```ts
 export const SHELL_UI_PART_TOOL
@@ -716,7 +716,7 @@ A tool server's notice as the `tool_notice` frame relays it; `id` is unique per 
 
 <a id="interface-WIDGET_ERROR_UI_PART_TOOL"></a>
 
-**`WIDGET_ERROR_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:415` · constant · ×2 files · ×2 uses
+**`WIDGET_ERROR_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:419` · constant · ×2 files · ×2 uses
 
 ```ts
 export const WIDGET_ERROR_UI_PART_TOOL
@@ -724,7 +724,7 @@ export const WIDGET_ERROR_UI_PART_TOOL
 
 <a id="interface-WIDGET_UI_PART_TOOL"></a>
 
-**`WIDGET_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:385` · constant · ×2 files · ×3 uses
+**`WIDGET_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:389` · constant · ×2 files · ×3 uses
 
 ```ts
 export const WIDGET_UI_PART_TOOL
@@ -734,7 +734,7 @@ The tool whose UI-only parts are widgets: HTML pages the agent shows the user.
 
 <a id="interface-codemodeScriptOf"></a>
 
-**`codemodeScriptOf`** · `src/frontend/lib/domain/threads.ts:497-500` · function · ×2 files · ×2 uses
+**`codemodeScriptOf`** · `src/frontend/lib/domain/threads.ts:501-504` · function · ×2 files · ×2 uses
 
 ```ts
 export function codemodeScriptOf(toolName: string, args: unknown): string | null
@@ -744,7 +744,7 @@ The script of a codemode call; null for any other call or arguments without a sc
 
 <a id="interface-filePreviewOf"></a>
 
-**`filePreviewOf`** · `src/frontend/lib/domain/threads.ts:400-404` · function · ×2 files · ×3 uses
+**`filePreviewOf`** · `src/frontend/lib/domain/threads.ts:404-408` · function · ×2 files · ×3 uses
 
 ```ts
 export function filePreviewOf(content: unknown): ShownFilePreview | null
@@ -752,7 +752,7 @@ export function filePreviewOf(content: unknown): ShownFilePreview | null
 
 <a id="interface-firstNamedModel"></a>
 
-**`firstNamedModel`** · `src/frontend/lib/domain/threads.ts:324-326` · function · ×2 files · ×2 uses
+**`firstNamedModel`** · `src/frontend/lib/domain/threads.ts:328-330` · function · ×2 files · ×2 uses
 
 ```ts
 export function firstNamedModel(harness: Harness): Model | undefined
@@ -762,7 +762,7 @@ A harness's first model that names a model, else its first.
 
 <a id="interface-injectedContextLabel"></a>
 
-**`injectedContextLabel`** · `src/frontend/lib/domain/threads.ts:489-491` · function · ×2 files · ×2 uses
+**`injectedContextLabel`** · `src/frontend/lib/domain/threads.ts:493-495` · function · ×2 files · ×2 uses
 
 ```ts
 export function injectedContextLabel(item: InjectedContextItem): string
@@ -790,7 +790,7 @@ Whether the model is set by a place the user's most recently used model does not
 
 <a id="interface-nestedCallDepths"></a>
 
-**`nestedCallDepths`** · `src/frontend/lib/domain/threads.ts:511-515` · function · ×2 files · ×2 uses
+**`nestedCallDepths`** · `src/frontend/lib/domain/threads.ts:515-519` · function · ×2 files · ×2 uses
 
 ```ts
 export function nestedCallDepths(calls: readonly NestedToolCall[]): Map<string, number>
@@ -800,7 +800,7 @@ Each nested call's depth below the row's own call: 0 for a call the row's tool m
 
 <a id="interface-nestedCallState"></a>
 
-**`nestedCallState`** · `src/frontend/lib/domain/threads.ts:505-508` · function · ×2 files · ×2 uses
+**`nestedCallState`** · `src/frontend/lib/domain/threads.ts:509-512` · function · ×2 files · ×2 uses
 
 ```ts
 export function nestedCallState(call: NestedToolCall): NestedCallState
@@ -810,7 +810,7 @@ How a nested call ended: no result means it never finished (contract codemode-ca
 
 <a id="interface-newestWidgets"></a>
 
-**`newestWidgets`** · `src/frontend/lib/domain/threads.ts:446-449` · function · ×2 files · ×2 uses
+**`newestWidgets`** · `src/frontend/lib/domain/threads.ts:450-453` · function · ×2 files · ×2 uses
 
 ```ts
 export function newestWidgets(parts: readonly UiPart[]): Map<string, ThreadWidget>
@@ -820,7 +820,7 @@ The newest version of every widget, by id.
 
 <a id="interface-plotTitleOf"></a>
 
-**`plotTitleOf`** · `src/frontend/lib/domain/threads.ts:390-392` · function · ×2 files · ×2 uses
+**`plotTitleOf`** · `src/frontend/lib/domain/threads.ts:394-396` · function · ×2 files · ×2 uses
 
 ```ts
 export function plotTitleOf(content: unknown): string | null
@@ -830,7 +830,7 @@ The name of the plot a part's content shows, null for any other content; the fig
 
 <a id="interface-shellRunOf"></a>
 
-**`shellRunOf`** · `src/frontend/lib/domain/threads.ts:372-382` · function · ×2 files · ×2 uses
+**`shellRunOf`** · `src/frontend/lib/domain/threads.ts:376-386` · function · ×2 files · ×2 uses
 
 ```ts
 export function shellRunOf(content: unknown): ShellRun | null
@@ -840,7 +840,7 @@ The run a `shell` part's content holds; null for content without a command.
 
 <a id="interface-shownFiles"></a>
 
-**`shownFiles`** · `src/frontend/lib/domain/threads.ts:452-455` · function · ×2 files · ×2 uses
+**`shownFiles`** · `src/frontend/lib/domain/threads.ts:456-459` · function · ×2 files · ×2 uses
 
 ```ts
 export function shownFiles(parts: readonly UiPart[]): ShownFilePreview[]
@@ -860,7 +860,7 @@ The agent a thread's header names: its agent's stored name, else `Coding`; null 
 
 <a id="interface-widgetErrorOf"></a>
 
-**`widgetErrorOf`** · `src/frontend/lib/domain/threads.ts:424-428` · function · ×2 files · ×2 uses
+**`widgetErrorOf`** · `src/frontend/lib/domain/threads.ts:428-432` · function · ×2 files · ×2 uses
 
 ```ts
 export function widgetErrorOf(content: unknown): ThreadWidgetError | null
@@ -868,7 +868,7 @@ export function widgetErrorOf(content: unknown): ThreadWidgetError | null
 
 <a id="interface-widgetOf"></a>
 
-**`widgetOf`** · `src/frontend/lib/domain/threads.ts:438-443` · function · ×2 files · ×3 uses
+**`widgetOf`** · `src/frontend/lib/domain/threads.ts:442-447` · function · ×2 files · ×3 uses
 
 ```ts
 export function widgetOf(content: unknown): ThreadWidget | null
@@ -878,7 +878,7 @@ The widget version a part's content holds, null for any other content.
 
 <a id="interface-CODEMODE_TOOL"></a>
 
-**`CODEMODE_TOOL`** · `src/frontend/lib/domain/threads.ts:494` · constant · ×1 files · ×2 uses
+**`CODEMODE_TOOL`** · `src/frontend/lib/domain/threads.ts:498` · constant · ×1 files · ×2 uses
 
 ```ts
 export const CODEMODE_TOOL
@@ -888,7 +888,7 @@ The tool of Pi's codemode: its call runs a JavaScript script (`{ code }`) whose 
 
 <a id="interface-INHERITED_MODEL"></a>
 
-**`INHERITED_MODEL`** · `src/frontend/lib/domain/threads.ts:321` · constant · ×1 files · ×1 uses
+**`INHERITED_MODEL`** · `src/frontend/lib/domain/threads.ts:325` · constant · ×1 files · ×1 uses
 
 ```ts
 export const INHERITED_MODEL
@@ -908,7 +908,7 @@ The original session file (absolute `path`); `continuable` false: the engine ref
 
 <a id="interface-ProcessExit"></a>
 
-**`ProcessExit`** · `src/frontend/lib/domain/threads.ts:461-468` · interface · ×1 files · ×4 uses
+**`ProcessExit`** · `src/frontend/lib/domain/threads.ts:465-472` · interface · ×1 files · ×4 uses
 
 ```ts
 export interface ProcessExit
@@ -918,7 +918,7 @@ A background process's end as its `processExit` part records it (contract engine
 
 <a id="interface-ShellRun"></a>
 
-**`ShellRun`** · `src/frontend/lib/domain/threads.ts:361-369` · interface · ×1 files · ×2 uses
+**`ShellRun`** · `src/frontend/lib/domain/threads.ts:365-373` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface ShellRun
@@ -928,7 +928,7 @@ A `!`/`!!` run as its `shell` UI-only part records it (contract pi-tab-threads, 
 
 <a id="interface-TERMINAL_UI_PART_TOOL"></a>
 
-**`TERMINAL_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:458` · constant · ×1 files · ×2 uses
+**`TERMINAL_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:462` · constant · ×1 files · ×2 uses
 
 ```ts
 export const TERMINAL_UI_PART_TOOL
@@ -982,7 +982,7 @@ A thread's record and what it resolves to now; `agent` is the record's, `issues`
 
 <a id="interface-ThreadServerFrame"></a>
 
-**`ThreadServerFrame`** · `src/frontend/lib/domain/threads.ts:279-296` · type · ×1 files · ×5 uses
+**`ThreadServerFrame`** · `src/frontend/lib/domain/threads.ts:279-300` · type · ×1 files · ×5 uses
 
 ```ts
 export type ThreadServerFrame
@@ -1016,7 +1016,7 @@ A fold as the wire carries it, `from` / `to` being transcript item ids, an inclu
 
 <a id="interface-ZETTELKASTEN_UI_PART_TOOL"></a>
 
-**`ZETTELKASTEN_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:406` · constant · ×1 files · ×1 uses
+**`ZETTELKASTEN_UI_PART_TOOL`** · `src/frontend/lib/domain/threads.ts:410` · constant · ×1 files · ×1 uses
 
 ```ts
 export const ZETTELKASTEN_UI_PART_TOOL
@@ -1024,7 +1024,7 @@ export const ZETTELKASTEN_UI_PART_TOOL
 
 <a id="interface-branchSyncTitle"></a>
 
-**`branchSyncTitle`** · `src/frontend/lib/domain/threads.ts:518-525` · function · ×1 files · ×1 uses
+**`branchSyncTitle`** · `src/frontend/lib/domain/threads.ts:522-529` · function · ×1 files · ×1 uses
 
 ```ts
 export function branchSyncTitle(text: string): string
@@ -1034,7 +1034,7 @@ One line for the user on a `factory-sync` message, whose wording agent-factory o
 
 <a id="interface-choiceOnServedHarness"></a>
 
-**`choiceOnServedHarness`** · `src/frontend/lib/domain/threads.ts:346-353` · function · ×1 files · ×1 uses
+**`choiceOnServedHarness`** · `src/frontend/lib/domain/threads.ts:350-357` · function · ×1 files · ×1 uses
 
 ```ts
 export function choiceOnServedHarness(choice: ModelRef, harnesses: Harness[]): ModelRef | null
@@ -1047,7 +1047,7 @@ A stored model choice as Pi serves it: a choice on the retired Claude harness be
 
 <a id="interface-processExitOf"></a>
 
-**`processExitOf`** · `src/frontend/lib/domain/threads.ts:471-475` · function · ×1 files · ×2 uses
+**`processExitOf`** · `src/frontend/lib/domain/threads.ts:475-479` · function · ×1 files · ×2 uses
 
 ```ts
 export function processExitOf(content: unknown): ProcessExit | null
@@ -1067,7 +1067,7 @@ export function sessionSkillText(text: string, commands: readonly Pick<ThreadCom
 
 <a id="interface-writtenNoteOf"></a>
 
-**`writtenNoteOf`** · `src/frontend/lib/domain/threads.ts:409-413` · function · ×1 files · ×1 uses
+**`writtenNoteOf`** · `src/frontend/lib/domain/threads.ts:413-417` · function · ×1 files · ×1 uses
 
 ```ts
 export function writtenNoteOf(content: unknown): { name: string; title: string } | null
@@ -1093,7 +1093,7 @@ export type ModelId
 
 <a id="interface-ShownFilePreview"></a>
 
-**`ShownFilePreview`** · `src/frontend/lib/domain/threads.ts:395-398` · interface · ×0 files · ×0 uses
+**`ShownFilePreview`** · `src/frontend/lib/domain/threads.ts:399-402` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ShownFilePreview
@@ -1113,7 +1113,7 @@ The agent of a thread; `name` as it was at the thread's start.
 
 <a id="interface-ThreadWidget"></a>
 
-**`ThreadWidget`** · `src/frontend/lib/domain/threads.ts:431-435` · interface · ×0 files · ×0 uses
+**`ThreadWidget`** · `src/frontend/lib/domain/threads.ts:435-439` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ThreadWidget
@@ -1123,7 +1123,7 @@ One version of a widget; `widget` is its id in the thread, the newest version co
 
 <a id="interface-ThreadWidgetError"></a>
 
-**`ThreadWidgetError`** · `src/frontend/lib/domain/threads.ts:418-422` · interface · ×0 files · ×0 uses
+**`ThreadWidgetError`** · `src/frontend/lib/domain/threads.ts:422-426` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ThreadWidgetError
@@ -1133,7 +1133,7 @@ A script error of a widget; pending until the thread's next message takes it to 
 
 <a id="interface-clampThinking"></a>
 
-**`clampThinking`** · `src/frontend/lib/domain/threads.ts:306-309` · function · ×0 files · ×0 uses
+**`clampThinking`** · `src/frontend/lib/domain/threads.ts:310-313` · function · ×0 files · ×0 uses
 
 ```ts
 export function clampThinking(level: string, levels: string[]): string

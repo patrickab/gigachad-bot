@@ -1,6 +1,9 @@
 // Pacing of a repeated read that notices trigger, for the factory notice stream and the shared factory reads.
 // - A run that starts no read (answers undefined) costs nothing, so it takes no rest
 
+/** The least time between the end of a read and the next one a factory notice causes. */
+export const NOTICE_REST_MS = 2_000
+
 /** Asks for runs of one function, never two at a time and at least a rest apart. */
 export interface PacedRuns {
   /** Run now, or once more after the run under way and its rest. Answers the run it started, undefined when it started none. */

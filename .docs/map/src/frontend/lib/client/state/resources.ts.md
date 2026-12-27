@@ -73,7 +73,7 @@ Facts:
 | [`architectureResource`](#interface-architectureResource) | constant | ×3 | ×8 | A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives. | `src/frontend/lib/client/state/resources.ts:158-161` |
 | [`promptsResource`](#interface-promptsResource) | constant | ×3 | ×3 | Resolved system prompt per prompt slug. | `src/frontend/lib/client/state/resources.ts:79` |
 | [`watchDocumentLists`](#interface-watchDocumentLists) | function | ×3 | ×3 | Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe. | `src/frontend/lib/client/state/resources.ts:258-322` |
-| [`KEEP_EQUAL`](#interface-KEEP_EQUAL) | constant | ×2 | ×2 | For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders. | `src/frontend/lib/client/state/resources.ts:28` |
+| [`KEEP_EQUAL`](#interface-KEEP_EQUAL) | constant | ×2 | ×3 | For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders. | `src/frontend/lib/client/state/resources.ts:28` |
 | [`allDocumentsResource`](#interface-allDocumentsResource) | constant | ×2 | ×2 | Every document any project references, the document picker's global list. | `src/frontend/lib/client/state/resources.ts:136` |
 | [`backendConfigResource`](#interface-backendConfigResource) | constant | ×2 | ×3 | The backend's config for this login: default models, host access, Neovim, the animated background. | `src/frontend/lib/client/state/resources.ts:31` |
 | [`fileRootsEnabledResource`](#interface-fileRootsEnabledResource) | constant | ×2 | ×3 | Whether any file root is mounted. | `src/frontend/lib/client/state/resources.ts:88` |
@@ -210,7 +210,7 @@ Keep the document lists and the mount tree current for every tab with one subscr
 
 <a id="interface-KEEP_EQUAL"></a>
 
-**`KEEP_EQUAL`** · `src/frontend/lib/client/state/resources.ts:28` · constant · ×2 files · ×2 uses
+**`KEEP_EQUAL`** · `src/frontend/lib/client/state/resources.ts:28` · constant · ×2 files · ×3 uses
 
 ```ts
 export const KEEP_EQUAL

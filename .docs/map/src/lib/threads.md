@@ -76,24 +76,24 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | [`WorkspaceBusy`](threads/thread_workspaces.py.md#interface-WorkspaceBusy) | class | ×2 | ×3 | The workspace's state allows no review or merge now; the message names the state. | `src/lib/threads/thread_workspaces.py:175-179` |
 | [`AgentRef`](threads/thread_configs.py.md#interface-AgentRef) | class | ×1 | ×2 | harness-bridge's `AgentRef`; `version` None: read live, or, to start with, whatever is current. | `src/lib/threads/thread_configs.py:70-80` |
 | [`AllowListRefused`](threads/secret_allow_list.py.md#interface-AllowListRefused) | class | ×1 | ×2 | The allow-list file is shared with group or others, or holds a malformed line or a repeated name. | `src/lib/threads/secret_allow_list.py:27-28` |
-| [`AnswerRequest`](threads/decision_asks.py.md#interface-AnswerRequest) | class | ×1 | ×1 | Exactly one of `option` (an index into the ask's options) or `text` (the owner's own answer). | `src/lib/threads/decision_asks.py:134-146` |
-| [`Ask`](threads/decision_asks.py.md#interface-Ask) | class | ×1 | ×7 |  | `src/lib/threads/decision_asks.py:155-166` |
+| [`AnswerRequest`](threads/decision_asks.py.md#interface-AnswerRequest) | class | ×1 | ×1 | Exactly one of `option` (an index into the ask's options) or `text` (the owner's own answer). | `src/lib/threads/decision_asks.py:146-158` |
+| [`Ask`](threads/decision_asks.py.md#interface-Ask) | class | ×1 | ×7 |  | `src/lib/threads/decision_asks.py:167-178` |
 | [`ChatFileNotFound`](threads/workbench_chats.py.md#interface-ChatFileNotFound) | class | ×1 | ×1 | No file or stored canvas lives at the path. | `src/lib/threads/workbench_chats.py:50-51` |
 | [`ChatList`](threads/workbench_chats.py.md#interface-ChatList) | class | ×1 | ×1 | The file's link and its linked threads the user owns and the engine still has, unarchived, in link order. | `src/lib/threads/workbench_chats.py:86-90` |
 | [`ChatThreadNotFound`](threads/workbench_chats.py.md#interface-ChatThreadNotFound) | class | ×1 | ×1 | The thread asked for by id is not the user's, or the engine lost it. | `src/lib/threads/workbench_chats.py:54-55` |
-| [`DecidedEntry`](threads/decision_asks.py.md#interface-DecidedEntry) | class | ×1 | ×5 |  | `src/lib/threads/decision_asks.py:200-207` |
+| [`DecidedEntry`](threads/decision_asks.py.md#interface-DecidedEntry) | class | ×1 | ×5 |  | `src/lib/threads/decision_asks.py:212-219` |
 | [`Deviations`](threads/thread_configs.py.md#interface-Deviations) | class | ×1 | ×1 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/threads/thread_configs.py:44-67` |
 | [`DocumentChats`](threads/workbench_chats.py.md#interface-DocumentChats) | class | ×1 | ×3 | The chats of one user's workbench files. | `src/lib/threads/workbench_chats.py:103-200` |
 | [`LinkedSession`](threads/workbench_chats.py.md#interface-LinkedSession) | class | ×1 | ×1 | The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path. | `src/lib/threads/workbench_chats.py:58-63` |
 | [`MAX_REQUEST_TIMEOUT_SECONDS`](threads/thread_secrets.py.md#interface-MAX_REQUEST_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/threads/thread_secrets.py:42` |
-| [`NewAsk`](threads/decision_asks.py.md#interface-NewAsk) | class | ×1 | ×1 |  | `src/lib/threads/decision_asks.py:107-131` |
-| [`NewDecided`](threads/decision_asks.py.md#interface-NewDecided) | class | ×1 | ×1 |  | `src/lib/threads/decision_asks.py:169-179` |
+| [`NewAsk`](threads/decision_asks.py.md#interface-NewAsk) | class | ×1 | ×1 |  | `src/lib/threads/decision_asks.py:119-143` |
+| [`NewDecided`](threads/decision_asks.py.md#interface-NewDecided) | class | ×1 | ×1 |  | `src/lib/threads/decision_asks.py:181-191` |
 | [`NoHeldMerge`](threads/thread_workspaces.py.md#interface-NoHeldMerge) | class | ×1 | ×1 | No review runs whose merge is on hold. | `src/lib/threads/thread_workspaces.py:206-213` |
 | [`NoMergePending`](threads/thread_workspaces.py.md#interface-NoMergePending) | class | ×1 | ×1 | No merge is to follow by itself, or it started already. | `src/lib/threads/thread_workspaces.py:199-203` |
 | [`NotReading`](threads/thread_workspaces.py.md#interface-NotReading) | class | ×1 | ×1 | The agent asked for a worktree though it can change files where it is. | `src/lib/threads/thread_workspaces.py:159-165` |
 | [`OpenedChat`](threads/workbench_chats.py.md#interface-OpenedChat) | class | ×1 | ×1 | The thread (camelCase), the file's link, the chat's kind and folder, for a PDF its text and for LaTeX the absolute… | `src/lib/threads/workbench_chats.py:74-83` |
 | [`OutcomeState`](threads/thread_secrets.py.md#interface-OutcomeState) | constant | ×1 | ×1 |  | `src/lib/threads/thread_secrets.py:50` |
-| [`OverruleRequest`](threads/decision_asks.py.md#interface-OverruleRequest) | class | ×1 | ×1 |  | `src/lib/threads/decision_asks.py:182-190` |
+| [`OverruleRequest`](threads/decision_asks.py.md#interface-OverruleRequest) | class | ×1 | ×1 |  | `src/lib/threads/decision_asks.py:194-202` |
 | [`PathNotAllowed`](threads/workbench_chats.py.md#interface-PathNotAllowed) | class | ×1 | ×1 | The path lies outside the user's file roots. | `src/lib/threads/workbench_chats.py:46-47` |
 | [`ROLE_NAME_PATTERN`](threads/thread_configs.py.md#interface-ROLE_NAME_PATTERN) | constant | ×1 | ×1 |  | `src/lib/threads/thread_configs.py:32` |
 | [`ReviewLimitReached`](threads/thread_workspaces.py.md#interface-ReviewLimitReached) | class | ×1 | ×1 | The agent had its `MAX_REVIEWS` reviews since the user last had a say. | `src/lib/threads/thread_workspaces.py:190-196` |
@@ -107,6 +107,7 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | [`ThreadConfigs`](threads/thread_configs.py.md#interface-ThreadConfigs) | class | ×1 | ×3 | The configuration record of every thread; callers check thread ownership themselves. | `src/lib/threads/thread_configs.py:104-174` |
 | [`ThreadWorkspace`](threads/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×1 | ×3 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/threads/thread_workspaces.py:242-257` |
 | [`canvas_key`](threads/workbench_chats.py.md#interface-canvas_key) | function | ×1 | ×1 | *path* as a stored `.canvas` key, None for anything else. Its chat is linked by the key, which renames and moves… | `src/lib/threads/workbench_chats.py:203-209` |
+| [`decision_changes`](threads/decision_asks.py.md#interface-decision_changes) | function | ×1 | ×1 | Listen on one dedicated connection; yields the `DecisionList` of each announced change, on any worker. | `src/lib/threads/decision_asks.py:295-298` |
 | [`thread_changes`](threads/thread_owners.py.md#interface-thread_changes) | function | ×1 | ×1 | Listen on one dedicated connection; yields the ids `announce_change` was given, of every user, on any worker. | `src/lib/threads/thread_owners.py:97-100` |
 
 **`ThreadOwners`** · `src/lib/threads/thread_owners.py:121-291` · class · ×7 files · ×12 uses
@@ -251,7 +252,7 @@ class AllowListRefused(ValueError)
 
 The allow-list file is shared with group or others, or holds a malformed line or a repeated name.
 
-**`AnswerRequest`** · `src/lib/threads/decision_asks.py:134-146` · class · ×1 files · ×1 uses
+**`AnswerRequest`** · `src/lib/threads/decision_asks.py:146-158` · class · ×1 files · ×1 uses
 
 ```python
 class AnswerRequest(_Request)
@@ -259,7 +260,7 @@ class AnswerRequest(_Request)
 
 Exactly one of `option` (an index into the ask's options) or `text` (the owner's own answer).
 
-**`Ask`** · `src/lib/threads/decision_asks.py:155-166` · class · ×1 files · ×7 uses
+**`Ask`** · `src/lib/threads/decision_asks.py:167-178` · class · ×1 files · ×7 uses
 
 ```python
 class Ask(_Model)
@@ -289,7 +290,7 @@ class ChatThreadNotFound(Exception)
 
 The thread asked for by id is not the user's, or the engine lost it.
 
-**`DecidedEntry`** · `src/lib/threads/decision_asks.py:200-207` · class · ×1 files · ×5 uses
+**`DecidedEntry`** · `src/lib/threads/decision_asks.py:212-219` · class · ×1 files · ×5 uses
 
 ```python
 class DecidedEntry(_Model)
@@ -325,13 +326,13 @@ The active thread (None: a new one), every thread the file had (first linked fir
 MAX_REQUEST_TIMEOUT_SECONDS
 ```
 
-**`NewAsk`** · `src/lib/threads/decision_asks.py:107-131` · class · ×1 files · ×1 uses
+**`NewAsk`** · `src/lib/threads/decision_asks.py:119-143` · class · ×1 files · ×1 uses
 
 ```python
 class NewAsk(_Request)
 ```
 
-**`NewDecided`** · `src/lib/threads/decision_asks.py:169-179` · class · ×1 files · ×1 uses
+**`NewDecided`** · `src/lib/threads/decision_asks.py:181-191` · class · ×1 files · ×1 uses
 
 ```python
 class NewDecided(_Request)
@@ -376,7 +377,7 @@ absolute folder of the template sets.
 OutcomeState
 ```
 
-**`OverruleRequest`** · `src/lib/threads/decision_asks.py:182-190` · class · ×1 files · ×1 uses
+**`OverruleRequest`** · `src/lib/threads/decision_asks.py:194-202` · class · ×1 files · ×1 uses
 
 ```python
 class OverruleRequest(_Request)
@@ -480,6 +481,14 @@ def canvas_key(path: str) -> str | None
 ```
 
 *path* as a stored `.canvas` key, None for anything else. Its chat is linked by the key, which renames and moves rewrite.
+
+**`decision_changes`** · `src/lib/threads/decision_asks.py:295-298` · function · ×1 files · ×1 uses
+
+```python
+async def decision_changes(pool: ConnectionPool) -> AsyncIterator[AsyncIterator[str]]
+```
+
+Listen on one dedicated connection; yields the `DecisionList` of each announced change, on any worker.
 
 **`thread_changes`** · `src/lib/threads/thread_owners.py:97-100` · function · ×1 files · ×1 uses
 

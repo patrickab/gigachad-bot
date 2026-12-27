@@ -36,6 +36,7 @@ Editing a canvas stays on the desktop; the phone shows it as it is now. `useCanv
 - [`src/frontend/lib/`](../../lib.md)
 - [`src/frontend/lib/client/`](../../lib/client.md)
 - [`src/frontend/lib/domain/`](../../lib/domain.md)
+- [`src/frontend/lib/perf/`](../../lib/perf.md)
 
 ## Imported by
 
@@ -47,13 +48,13 @@ Editing a canvas stays on the desktop; the phone shows it as it is now. `useCanv
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasList`](canvas/CanvasList.tsx.md#interface-CanvasList) | function | ×1 | ×1 | Every global and project canvas, grouped by project. | `src/frontend/features/mobile/canvas/CanvasList.tsx:30-42` |
+| [`CanvasList`](canvas/CanvasList.tsx.md#interface-CanvasList) | function | ×1 | ×1 | Every global and project canvas, grouped by project. | `src/frontend/features/mobile/canvas/CanvasList.tsx:31-44` |
 | [`CanvasViewer`](canvas/CanvasViewer.tsx.md#interface-CanvasViewer) | function | ×1 | ×1 | One canvas, read-only, fitted to the screen on first show. | `src/frontend/features/mobile/canvas/CanvasViewer.tsx:51-129` |
-| [`canvasName`](canvas/CanvasList.tsx.md#interface-canvasName) | function | ×1 | ×1 | A canvas's name as listed: its display name without the `.canvas` extension. | `src/frontend/features/mobile/canvas/CanvasList.tsx:24-27` |
-| [`isCanvasPath`](canvas/CanvasList.tsx.md#interface-isCanvasPath) | function | ×1 | ×2 |  | `src/frontend/features/mobile/canvas/CanvasList.tsx:19-21` |
+| [`canvasName`](canvas/CanvasList.tsx.md#interface-canvasName) | function | ×1 | ×1 | A canvas's name as listed: its display name without the `.canvas` extension. | `src/frontend/features/mobile/canvas/CanvasList.tsx:25-28` |
+| [`isCanvasPath`](canvas/CanvasList.tsx.md#interface-isCanvasPath) | function | ×1 | ×2 |  | `src/frontend/features/mobile/canvas/CanvasList.tsx:20-22` |
 | [`useCanvasDocument`](canvas/useCanvasDocument.ts.md#interface-useCanvasDocument) | function | ×1 | ×1 | Canvas `canvasKey` as stored now, null until loaded; mount it once per key. | `src/frontend/features/mobile/canvas/useCanvasDocument.ts:25-66` |
 
-**`CanvasList`** · `src/frontend/features/mobile/canvas/CanvasList.tsx:30-42` · function · ×1 files · ×1 uses
+**`CanvasList`** · `src/frontend/features/mobile/canvas/CanvasList.tsx:31-44` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasList()
@@ -69,7 +70,7 @@ export function CanvasViewer({ document }: { document: CanvasDocument })
 
 One canvas, read-only, fitted to the screen on first show.
 
-**`canvasName`** · `src/frontend/features/mobile/canvas/CanvasList.tsx:24-27` · function · ×1 files · ×1 uses
+**`canvasName`** · `src/frontend/features/mobile/canvas/CanvasList.tsx:25-28` · function · ×1 files · ×1 uses
 
 ```tsx
 export function canvasName(nameOrPath: string): string
@@ -77,7 +78,7 @@ export function canvasName(nameOrPath: string): string
 
 A canvas's name as listed: its display name without the `.canvas` extension.
 
-**`isCanvasPath`** · `src/frontend/features/mobile/canvas/CanvasList.tsx:19-21` · function · ×1 files · ×2 uses
+**`isCanvasPath`** · `src/frontend/features/mobile/canvas/CanvasList.tsx:20-22` · function · ×1 files · ×2 uses
 
 ```tsx
 export function isCanvasPath(path: string): boolean

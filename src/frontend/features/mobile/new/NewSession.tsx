@@ -9,6 +9,7 @@
 //   in the background and the kind stays put until then
 // - Picking another host of the network opens this screen there with the text and the project's name (`lib/hostHandoff`);
 //   images stay behind, and so does the agent, which belongs to a host. A project that host lacks is left for the user to pick
+// - A send that creates an agent session or a chat is recorded as `send` and as `new_session`, which the view it leads to ends
 // - A task's title is the request's first line, cut by `chatTitleOf`. The factory refuses one that is no commit subject, so
 //   the title really sent is checked before anything leaves the phone
 "use client"
@@ -30,6 +31,7 @@ import { agentsResource, createThread, fetchThreadBranches, fetchThreadDefaults,
 import type { AgentChoice, AgentIssue, Harness, ThreadDefaults } from "@/lib/domain/threads"
 import { CODING_AGENT_NAME, isModelSetByPlace, modelRefFor, PI_HARNESS, selectableHarnesses } from "@/lib/domain/threads"
 import { handoffUrl, readHostHandoff, takeHostHandoff } from "@/lib/hostHandoff"
+import { handOutTrace, startInteraction } from "@/lib/perf"
 import { platform } from "@/lib/platform"
 import { baseName, shortPath } from "@/lib/paths"
 import { rememberLastModel, useUserSetting } from "@/lib/settings/userSettings"
@@ -44,7 +46,7 @@ import { MobileScreen } from "../MobileScreen"
 import { chatHref, FACTORY_HREF, newSessionHref, SESSIONS_HREF, threadHref, type NewSessionKind } from "../routes"
 import { dropQueryParam, noteRewrittenAddress, useReplaceScreen } from "../screenTrail"
 import { ThreadModelPicker } from "../thread/ThreadModelPicker"
-import { ChoiceSheet, Segments, type Choice, type RowIssue } from "../ui"
+import { ChoiceSheet, Segments, useShownSurface, type Choice, type RowIssue } from "../ui"
 
 /** One draft for all kinds: switching the kind keeps what was typed. */
 const DRAFT_KEY = "new"
@@ -82,6 +84,7 @@ export function NewSession({ kind: firstKind, repo, text }: NewSessionProps) {
     if (takeHostHandoff()) noteRewrittenAddress()
     dropQueryParam("text")
   }, [])
+  useShownSurface("start", { isReady: true })
   // A chat's project is a slug, the other kinds' a checkout
   const handedCheckout = firstKind === "chat" ? null : handedRepo
   return (
@@ -204,6 +207,7 @@ function NewAgent({ repo, handedRepo }: RepoProps) {
   const created = useRef<{ setup: string; threadId: string } | null>(null)
 
   const start = async (message: string, _mode: ComposerSendMode, files: readonly File[]) => {
+    startInteraction("new_session")
     if (!folder) throw new Error("Pick a project first")
     if (!files.every(isImageFile)) throw new Error("An agent takes images only")
     const images = await outgoingImages(files)
@@ -223,6 +227,8 @@ function NewAgent({ repo, handedRepo }: RepoProps) {
       created.current = { setup, threadId: thread.threadId }
     }
     const { threadId } = created.current
+    // The creation carried the trace of `new_session`: the message carries that of `send`
+    handOutTrace("send")
     await sendToThread(threadId, message, images, "prompt")
     writeStorage(FOLDER_KEY, folder)
     showStarted(threadHref(threadId))
@@ -239,7 +245,7 @@ function NewAgent({ repo, handedRepo }: RepoProps) {
       <HostPill kind="agent" project={folder} />
     </div>
     <ErrorText className="px-4">{agentsError}</ErrorText>
-    <MobileComposer isRunning={false} minRows={2} accept="image/*" draftKey={DRAFT_KEY} onSend={start}
+    <MobileComposer isRunning={false} minRows={2} accept="image/*" draftKey={DRAFT_KEY} sendRecord={{}} onSend={start}
       controls={<ThreadModelPicker current={shownModel} onChange={setPickedModel} />} />
   </>
 }
@@ -258,6 +264,7 @@ function NewChat({ handedProject }: { handedProject: string | null }) {
   const model = pickedModel ?? servedModel(catalog.value, lastModel)
   const choices = [{ value: NO_PROJECT, label: "No project" }, ...(projects ?? []).filter((listed) => !listed.archived).map((listed) => ({ value: listed.slug, label: listed.name }))]
   const start = async (message: string, _mode: ComposerSendMode, files: readonly File[]) => {
+    startInteraction("new_session")
     if (!model) throw new Error("Pick a model first")
     // Unread they would hide the handed-over project
     const chatProject = handedProject && !projects ? projectIn(await projectsResource.load()) : project
@@ -267,7 +274,7 @@ function NewChat({ handedProject }: { handedProject: string | null }) {
   return <>
     <div className="flex shrink-0 gap-2 px-3"><ChoicePill label="Project" icon={Shapes} value={project} choices={choices} onChange={setPickedProject} /><HostPill kind="chat" project={project || null} /></div>
     <ErrorText className="px-4">{catalog.error}</ErrorText>
-    <MobileComposer isRunning={false} minRows={2} accept="*/*" draftKey={DRAFT_KEY} onSend={start}
+    <MobileComposer isRunning={false} minRows={2} accept="*/*" draftKey={DRAFT_KEY} sendRecord={{}} onSend={start}
       controls={<ChatModelPicker catalog={catalog.value} current={model} onChange={setPickedModel} />} />
   </>
 }

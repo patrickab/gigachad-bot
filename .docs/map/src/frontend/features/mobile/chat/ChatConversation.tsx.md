@@ -39,10 +39,12 @@ Facts:
 - [`src/frontend/features/mobile/chat/useChatSession.ts`](useChatSession.ts.md)
 - [`src/frontend/features/mobile/drafts.ts`](../drafts.ts.md)
 - [`src/frontend/features/mobile/thread/transcriptParts.tsx`](../thread/transcriptParts.tsx.md)
+- [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
 - [`src/frontend/hooks/useResource.ts`](../../../hooks/useResource.ts.md)
 - [`src/frontend/lib/answerSegments.ts`](../../../lib/answerSegments.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../../lib/domain/types.ts.md)
+- [`src/frontend/lib/perf/index.ts`](../../../lib/perf/index.ts.md)
 - [`src/frontend/lib/settings/userSettings.ts`](../../../lib/settings/userSettings.ts.md)
 
 ## Imported by
@@ -53,11 +55,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatConversation`](#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:111-155` |
+| [`ChatConversation`](#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:149-198` |
 
 <a id="interface-ChatConversation"></a>
 
-**`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:111-155` · function · ×1 files · ×1 uses
+**`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:149-198` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatConversation({ session }: { session: ChatSession })

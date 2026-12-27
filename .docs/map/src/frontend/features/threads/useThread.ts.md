@@ -64,7 +64,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadSelector`](#interface-useThreadSelector) | function | ×17 | ×46 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:107-112` |
+| [`useThreadSelector`](#interface-useThreadSelector) | function | ×17 | ×63 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:107-112` |
 | [`useThreadActions`](#interface-useThreadActions) | function | ×5 | ×5 | The actions on `threadId`, stable for the thread. | `src/frontend/features/threads/useThread.ts:124-127` |
 | [`useThreadCapabilities`](#interface-useThreadCapabilities) | function | ×2 | ×2 | The capabilities of the thread's harness; empty until both the harness catalog and the thread's summary are read. | `src/frontend/features/threads/useThread.ts:133-140` |
 | [`useThreadConfiguration`](#interface-useThreadConfiguration) | function | ×2 | ×2 | The thread's configuration, read on mount and by `readAgain`; undefined meanwhile, after a failure and for a null id. | `src/frontend/features/threads/useThread.ts:23-28` |
@@ -74,7 +74,7 @@ Facts:
 
 <a id="interface-useThreadSelector"></a>
 
-**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:107-112` · function · ×17 files · ×46 uses
+**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:107-112` · function · ×17 files · ×63 uses
 
 ```ts
 export function useThreadSelector<T>(threadId: string, select: (state: LiveThreadState) => T): T

@@ -5,6 +5,7 @@
 // - Finished work grows without end: `FINISHED_PAGE` entries at a time
 // - Reads the current tasks (`useFactoryTasks`); the whole history only once more finished tasks are asked for than they hold
 //   (`useOlderTasks`). The finished count and the supervisor sessions span the tasks read
+// - In the performance records it is the surface `board`, sized by the waves and tasks read, and ends `open_board`
 "use client"
 
 import Link from "next/link"
@@ -21,11 +22,12 @@ import { useNowMs } from "@/hooks/useNowMs"
 import { callFactory } from "@/lib/client"
 import type { FactoryTask } from "@/lib/domain/factory"
 import { baseName, shortPath } from "@/lib/paths"
+import { cancelInteraction, interactionPainted } from "@/lib/perf"
 import { readStorage, writeStorage } from "@/lib/storage"
 import { describeError } from "@/lib/utils"
 import { MobileScreen } from "../MobileScreen"
 import { newSessionHref, threadHref } from "../routes"
-import { EmptyNote, HeaderPicker, LinkRow, QUIET_BUTTON, SectionHeading } from "../ui"
+import { EmptyNote, HeaderPicker, LinkRow, QUIET_BUTTON, SectionHeading, startSessionOpening, useShownSurface } from "../ui"
 import { isWaveFinal, TaskRow, WaveRow } from "./FactoryRows"
 
 const REPO_KEY = "mobile-factory-repo"
@@ -85,9 +87,16 @@ function RepoFactory({ repo }: { repo: string }) {
   const waitingWaves = waves.filter((wave) => wave.attention && !isWaveFinal(wave))
   const workingWaves = waves.filter((wave) => !wave.attention && !isWaveFinal(wave))
   const finished = [
-    ...waves.filter(isWaveFinal).map((wave) => ({ key: wave.id, at: wave.merge?.at ?? wave.reviews.at(-1)?.at ?? "", row: <WaveRow wave={wave} /> })),
+    ...waves.filter(isWaveFinal).map((wave) => ({ key: wave.id, at: wave.endedAt ?? "", row: <WaveRow wave={wave} /> })),
     ...tasks.filter((task) => task.wave === null && FINISHED_STATES.includes(shownState(task))).map((task) => ({ key: task.id, at: task.at ?? task.createdAt, row: <TaskRow task={task} /> })),
   ].sort((left, right) => right.at.localeCompare(left.at))
+
+  const rowCount = isRead ? waves.length + currentTasks.length : undefined
+  useShownSurface("board", { count: rowCount, isReady: isRead })
+  useEffect(() => {
+    if (rowCount !== undefined) interactionPainted("open_board", "shown", { count: rowCount })
+    else if (error) cancelInteraction("open_board")
+  }, [rowCount, error])
 
   if (!isRead && !error) return <LoadingPlaceholder />
   const waitingCount = waitingWaves.length + needsYou.length
@@ -141,7 +150,7 @@ function Supervisors({ tasks }: { tasks: FactoryTask[] }) {
   const { rows } = useSessionRows()
   const statuses = useSessionStatuses(rows)
   const nowMs = useNowMs()
-  const origins = new Set(tasks.flatMap((task) => (task as { origin?: string | null }).origin ?? []))
+  const origins = new Set(tasks.flatMap((task) => task.origin ?? []))
   const supervisors = rows.filter(({ thread }) => origins.has(thread.threadId) || (thread.harnessSessionId != null && origins.has(thread.harnessSessionId)))
   if (supervisors.length === 0) return null
   return <>
@@ -149,7 +158,7 @@ function Supervisors({ tasks }: { tasks: FactoryTask[] }) {
     {supervisors.map((row) => {
       const status = statuses.get(row.key)
       const mark = status ? sessionStatusMark(status, nowMs) : null
-      return <LinkRow key={row.key} href={threadHref(row.thread.threadId)} label={row.title} detail={mark?.label ?? "Idle"}
+      return <LinkRow key={row.key} href={threadHref(row.thread.threadId)} onClick={() => startSessionOpening(row.thread.threadId)} label={row.title} detail={mark?.label ?? "Idle"}
         trailing={mark ? <StatusDot tone={mark.tone} hollow={mark.hollow} /> : undefined} />
     })}
   </>

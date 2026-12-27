@@ -20,6 +20,7 @@ State:
 Facts:
 - During a pinch the frame is only CSS-scaled; the real width follows 150 ms after the zoom rests, because each width change re-renders the pages
 - Horizontal scrolling belongs to this file's frame, vertical scrolling to the viewer
+- It ends `open_file` and `app_load` once a first page has drawn
 
 ## Directory
 
@@ -30,6 +31,7 @@ Facts:
 - [`src/frontend/components/content/LazyPdfViewer.tsx`](../../../components/content/LazyPdfViewer.tsx.md)
 - [`src/frontend/components/content/pdf/pdfLayout.ts`](../../../components/content/pdf/pdfLayout.ts.md)
 - [`src/frontend/features/mobile/files/ViewControls.tsx`](ViewControls.tsx.md)
+- [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
 - [`src/frontend/hooks/useDebouncedValue.ts`](../../../hooks/useDebouncedValue.ts.md)
 - [`src/frontend/hooks/useElementSize.ts`](../../../hooks/useElementSize.ts.md)
 - [`src/frontend/hooks/useTwoFingerGesture.ts`](../../../hooks/useTwoFingerGesture.ts.md)
@@ -44,11 +46,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PdfFileView`](#interface-PdfFileView) | function | ×4 | ×3 | A PDF at phone width with pinch and button zoom. `documentKey` names the document when its `path` changes with its… | `src/frontend/features/mobile/files/PdfFileView.tsx:28-81` |
+| [`PdfFileView`](#interface-PdfFileView) | function | ×4 | ×3 | A PDF at phone width with pinch and button zoom. `documentKey` names the document when its `path` changes with its… | `src/frontend/features/mobile/files/PdfFileView.tsx:29-84` |
 
 <a id="interface-PdfFileView"></a>
 
-**`PdfFileView`** · `src/frontend/features/mobile/files/PdfFileView.tsx:28-81` · function · ×4 files · ×3 uses
+**`PdfFileView`** · `src/frontend/features/mobile/files/PdfFileView.tsx:29-84` · function · ×4 files · ×3 uses
 
 ```tsx
 export function PdfFileView({ path, documentKey = path }: { path: string; documentKey?: string })

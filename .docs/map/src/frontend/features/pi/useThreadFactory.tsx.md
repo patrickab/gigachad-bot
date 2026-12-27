@@ -12,6 +12,7 @@ Provides:
 - The Factory panel for the thread view, null while the thread has no factory work and opening did not fail
 - The active agents, total known cost and Factory button of the top bar
 - Text of a plan or idea in the panel is asked about and commented on with this thread
+- The start of the `open_plans` performance record when the button opens the plans, cancelled when the panel is hidden or opening fails
 
 Invariants:
 - A brainstorm is opened only when every id has an answer and no failed read: opening after a failed read would re-point an existing brainstorm at this thread's folder
@@ -39,6 +40,8 @@ Facts:
 - [`src/frontend/features/pi/useThreadWork.ts`](useThreadWork.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
+- [`src/frontend/lib/perf/index.ts`](../../lib/perf/index.ts.md)
+- [`src/frontend/lib/settings/userSettings.ts`](../../lib/settings/userSettings.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -49,12 +52,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadFactory`](#interface-ThreadFactory) | interface | ×1 | ×1 |  | `src/frontend/features/pi/useThreadFactory.tsx:35-42` |
-| [`useThreadFactory`](#interface-useThreadFactory) | function | ×1 | ×1 | The Factory panel and top bar fields of thread `threadId`, whose folder is `repo`. | `src/frontend/features/pi/useThreadFactory.tsx:45-85` |
+| [`ThreadFactory`](#interface-ThreadFactory) | interface | ×1 | ×1 |  | `src/frontend/features/pi/useThreadFactory.tsx:37-44` |
+| [`useThreadFactory`](#interface-useThreadFactory) | function | ×1 | ×1 | The Factory panel and top bar fields of thread `threadId`, whose folder is `repo`. | `src/frontend/features/pi/useThreadFactory.tsx:47-93` |
 
 <a id="interface-ThreadFactory"></a>
 
-**`ThreadFactory`** · `src/frontend/features/pi/useThreadFactory.tsx:35-42` · interface · ×1 files · ×1 uses
+**`ThreadFactory`** · `src/frontend/features/pi/useThreadFactory.tsx:37-44` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface ThreadFactory
@@ -62,7 +65,7 @@ export interface ThreadFactory
 
 <a id="interface-useThreadFactory"></a>
 
-**`useThreadFactory`** · `src/frontend/features/pi/useThreadFactory.tsx:45-85` · function · ×1 files · ×1 uses
+**`useThreadFactory`** · `src/frontend/features/pi/useThreadFactory.tsx:47-93` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useThreadFactory(threadId: string, repo: string): ThreadFactory

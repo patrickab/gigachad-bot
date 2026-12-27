@@ -19,6 +19,7 @@ Invariants:
 - The catalogue's close is registered after the sessions' and groups' stop callbacks, so it takes in what they still change
 
 Facts:
+- The models are asked for as the service starts, without waiting: the first created session would otherwise wait for a whole Pi start
 - Extra groups count in what the service answers, but not in the capabilities the client derives from the built-in list
 - Capabilities cross the socket as an array, because the protocol refuses sets
 - A group may declare no method, only a capability that other operations serve
@@ -102,7 +103,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`OperationGroup`](#interface-OperationGroup) | type | ×27 | ×29 |  | `packages/harness-bridge/src/pi/service/sessionMethods.ts:53-56` |
 | [`GroupContext`](#interface-GroupContext) | type | ×1 | ×3 | What an operation group gets inside the service: the service and the state the groups share. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:46-51` |
-| [`sessionMethods`](#interface-sessionMethods) | function | ×0 | ×0 | The service module of the sessions, with the built-in operation groups and `extraGroups`. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:88-111` |
+| [`sessionMethods`](#interface-sessionMethods) | function | ×0 | ×0 | The service module of the sessions, with the built-in operation groups and `extraGroups`. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:88-114` |
 
 <a id="interface-OperationGroup"></a>
 
@@ -124,7 +125,7 @@ What an operation group gets inside the service: the service and the state the g
 
 <a id="interface-sessionMethods"></a>
 
-**`sessionMethods`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:88-111` · function · ×0 files · ×0 uses
+**`sessionMethods`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:88-114` · function · ×0 files · ×0 uses
 
 ```ts
 export function sessionMethods(extraGroups: readonly OperationGroup[] = []): ServiceModule

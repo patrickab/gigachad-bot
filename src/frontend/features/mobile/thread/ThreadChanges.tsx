@@ -2,7 +2,7 @@
 // `features/threads/threadWorkspace`), its preview and its diff with review comments, which go to the thread's agent.
 "use client"
 
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { GitBranch, Eye, RefreshCw } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
@@ -10,6 +10,7 @@ import { useBranchDiff, useBranchReview } from "@/features/editor/diff/useBranch
 import { ACTION_LABELS, ACTION_REQUESTS, LANDING_FAILURES, offeredActions, useThreadWorkspaceState, workspaceStatus, type WorkspaceAction } from "@/features/threads/threadWorkspace"
 import { readThreadWorkspaceDiff, sendToThread, threadWorkspaceResource } from "@/lib/client"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
+import { cancelInteraction } from "@/lib/perf"
 import { cn, describeError } from "@/lib/utils"
 import { DiffView } from "../review/DiffView"
 import { BottomSheet, EmptyNote, ICON_BUTTON, PRIMARY_BUTTON, QUIET_BUTTON } from "../ui"
@@ -86,9 +87,14 @@ function WorkspaceChanges({ threadId, workspace, onPreview, isRunning }: { threa
 export function ThreadChanges({ threadId, isRunning, onPreview }: { threadId: string; isRunning: boolean; onPreview: () => void }) {
   const { state, error } = useThreadWorkspaceState(threadId)
   const workspace = state?.workspace
+  const isMerged = workspace?.state === "landed" || workspace?.state === "released"
+  const hasNoDiff = error !== null || (state !== null && !workspace) || isMerged
+  useEffect(() => {
+    if (hasNoDiff) cancelInteraction("open_diff")
+  }, [hasNoDiff])
   if (error) return <ErrorText className="px-4 py-3">{error}</ErrorText>
   if (!workspace) return <EmptyNote>{state ? "This session has no worktree of its own" : "Loading…"}</EmptyNote>
-  if (workspace.state === "landed" || workspace.state === "released") {
+  if (isMerged) {
     return <WorkspaceCard threadId={threadId} workspace={workspace} onPreview={null} onRefresh={() => threadWorkspaceResource(threadId).invalidate()} />
   }
   return <WorkspaceChanges threadId={threadId} workspace={workspace} onPreview={state.preview && onPreview} isRunning={isRunning} />

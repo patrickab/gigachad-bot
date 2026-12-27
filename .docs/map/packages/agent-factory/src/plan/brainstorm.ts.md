@@ -87,6 +87,7 @@ Facts:
 - [`packages/agent-factory/src/notify/older-plan-messages.ts`](../notify/older-plan-messages.ts.md)
 - [`packages/agent-factory/src/notify/planner-report.ts`](../notify/planner-report.ts.md)
 - [`packages/agent-factory/src/pi/brainstorm-session.ts`](../pi/brainstorm-session.ts.md)
+- [`packages/agent-factory/src/pi/supervisor-session.ts`](../pi/supervisor-session.ts.md)
 - [`packages/agent-factory/src/plan/architect-runner.ts`](architect-runner.ts.md)
 - [`packages/agent-factory/src/plan/feedback.ts`](feedback.ts.md)
 - [`packages/agent-factory/src/plan/graph-apply.ts`](graph-apply.ts.md)
@@ -121,9 +122,9 @@ Facts:
 | [`requireBrainstorm`](#interface-requireBrainstorm) | function | ×14 | ×17 | The brainstorm of `repo`; `not_found` when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:474-477` |
 | [`findBrainstorm`](#interface-findBrainstorm) | function | ×12 | ×15 | The brainstorm of `repo`, or null when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:469-471` |
 | [`sessionsOf`](#interface-sessionsOf) | function | ×7 | ×9 | The sessions a record's values name; none for a record older than the field. | `packages/agent-factory/src/plan/brainstorm.ts:90-92` |
-| [`lookBrainstorm`](#interface-lookBrainstorm) | function | ×6 | ×6 | Every log of the brainstorm as the user sees it. | `packages/agent-factory/src/plan/brainstorm.ts:533-537` |
+| [`brainstormSession`](#interface-brainstormSession) | function | ×6 | ×8 | The brainstorm `origin` opened, null for an ordinary session. | `packages/agent-factory/src/plan/brainstorm.ts:500-508` |
+| [`lookBrainstorm`](#interface-lookBrainstorm) | function | ×6 | ×7 | Every log of the brainstorm as the user sees it. | `packages/agent-factory/src/plan/brainstorm.ts:533-537` |
 | [`openBrainstorm`](#interface-openBrainstorm) | function | ×6 | ×7 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:461-466` |
-| [`brainstormSession`](#interface-brainstormSession) | function | ×5 | ×6 | The brainstorm `origin` opened, null for an ordinary session. | `packages/agent-factory/src/plan/brainstorm.ts:500-508` |
 | [`withPlanRecordsLock`](#interface-withPlanRecordsLock) | function | ×4 | ×5 | Runs `run` while no other process starts a plan of `repo`'s brainstorm, writes a plan's approval or name, or gives one… | `packages/agent-factory/src/plan/brainstorm.ts:411-413` |
 | [`markBrainstormSession`](#interface-markBrainstormSession) | function | ×2 | ×2 | Make `origin` a factory session of the brainstorm of `repo`, with each log's last seq as its baseline; a later call… | `packages/agent-factory/src/plan/brainstorm.ts:491-497` |
 | [`sessionBrainstormLook`](#interface-sessionBrainstormLook) | function | ×2 | ×2 | The brainstorm of the session's mark; null for an ordinary session or a brainstorm without store (never creates one). | `packages/agent-factory/src/plan/brainstorm.ts:540-545` |
@@ -178,9 +179,19 @@ export function sessionsOf(values: Record<string, unknown> | undefined): string[
 
 The sessions a record's values name; none for a record older than the field.
 
+<a id="interface-brainstormSession"></a>
+
+**`brainstormSession`** · `packages/agent-factory/src/plan/brainstorm.ts:500-508` · function · ×6 files · ×8 uses
+
+```ts
+export function brainstormSession(origin: string): BrainstormMark | null
+```
+
+The brainstorm `origin` opened, null for an ordinary session.
+
 <a id="interface-lookBrainstorm"></a>
 
-**`lookBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:533-537` · function · ×6 files · ×6 uses
+**`lookBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:533-537` · function · ×6 files · ×7 uses
 
 ```ts
 export async function lookBrainstorm(brainstorm: Brainstorm): Promise<BrainstormLook>
@@ -197,16 +208,6 @@ export async function openBrainstorm(repo: string, origin?: string): Promise<Bra
 ```
 
 The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as that session's.
-
-<a id="interface-brainstormSession"></a>
-
-**`brainstormSession`** · `packages/agent-factory/src/plan/brainstorm.ts:500-508` · function · ×5 files · ×6 uses
-
-```ts
-export function brainstormSession(origin: string): BrainstormMark | null
-```
-
-The brainstorm `origin` opened, null for an ordinary session.
 
 <a id="interface-withPlanRecordsLock"></a>
 

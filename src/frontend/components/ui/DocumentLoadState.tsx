@@ -1,3 +1,4 @@
+// What a view shows while its document loads (`LoadingPlaceholder`) and when that failed (`LoadFailure`).
 import type { ReactNode } from "react"
 
 /** `fill` fits a small embedded frame (full height, tiny text), the default pads a document view. */
@@ -18,9 +19,9 @@ export function LoadFailure({ message, onRetry, size = "panel" }: { message: Rea
   )
 }
 
-/** Placeholder while a document loads. */
+/** Placeholder while a document loads; its data attribute tells the app shell's performance record that content is still missing. */
 export function LoadingPlaceholder({ size = "panel" }: { size?: LoadStateSize }) {
   return size === "fill"
-    ? <div className="flex h-full items-center justify-center text-[10px] text-ink-faint">Loading…</div>
-    : <div className="flex items-center justify-center py-6 text-xs text-ink-faint">Loading...</div>
+    ? <div data-loading-placeholder className="flex h-full items-center justify-center text-[10px] text-ink-faint">Loading…</div>
+    : <div data-loading-placeholder className="flex items-center justify-center py-6 text-xs text-ink-faint">Loading...</div>
 }

@@ -10,10 +10,11 @@ Consumes:
 
 Provides:
 - `map_read` and `map_write` for a task's Pi session
-- A supervisor's read-only `map_read` on its checkout at HEAD, which can register hidden
+- A supervisor's read-only `map_read` on its checkout at HEAD
 
 Facts:
 - A thrown error of a tool is turned into an error result naming the tool
+- Importing it loads the repository map's package, so a supervisor session imports it only once the user asks for the factory; until then a hidden stand-in of `supervisor-session.ts` holds the name
 
 ## Directory
 
@@ -27,25 +28,14 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/pi/index.ts`](index.ts.md)
-- [`packages/agent-factory/src/pi/supervisor-session.ts`](supervisor-session.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](task-session.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerSupervisorMapRead`](#interface-registerSupervisorMapRead) | function | ×2 | ×2 | A supervisor session's read-only `map_read`: the repository its cwd is a checkout of, at HEAD. | `packages/agent-factory/src/pi/map-tools.ts:50-52` |
 | [`registerMapTools`](#interface-registerMapTools) | function | ×1 | ×1 | Registers the map tools `names`; `context` is asked at every call. | `packages/agent-factory/src/pi/map-tools.ts:43-45` |
-
-<a id="interface-registerSupervisorMapRead"></a>
-
-**`registerSupervisorMapRead`** · `packages/agent-factory/src/pi/map-tools.ts:50-52` · function · ×2 files · ×2 uses
-
-```ts
-export function registerSupervisorMapRead(pi: ExtensionAPI, exposure: ToolExposure = "direct"): void
-```
-
-A supervisor session's read-only `map_read`: the repository its cwd is a checkout of, at HEAD.
+| [`registerSupervisorMapRead`](#interface-registerSupervisorMapRead) | function | ×0 | ×0 | A supervisor session's read-only `map_read`: the repository its cwd is a checkout of, at HEAD. | `packages/agent-factory/src/pi/map-tools.ts:50-52` |
 
 <a id="interface-registerMapTools"></a>
 
@@ -56,3 +46,13 @@ export function registerMapTools(pi: ExtensionAPI, names: readonly MapToolName[]
 ```
 
 Registers the map tools `names`; `context` is asked at every call.
+
+<a id="interface-registerSupervisorMapRead"></a>
+
+**`registerSupervisorMapRead`** · `packages/agent-factory/src/pi/map-tools.ts:50-52` · function · ×0 files · ×0 uses
+
+```ts
+export function registerSupervisorMapRead(pi: ExtensionAPI): void
+```
+
+A supervisor session's read-only `map_read`: the repository its cwd is a checkout of, at HEAD.

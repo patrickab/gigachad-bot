@@ -74,6 +74,7 @@ The backend and the other packages of the backend's library reach the database t
 | [`PDFS`](storage/storage_namespace.py.md#interface-PDFS) | constant | ×3 | ×9 |  | `src/lib/storage/storage_namespace.py:24` |
 | [`PROMPT`](storage/storage_namespace.py.md#interface-PROMPT) | constant | ×3 | ×13 |  | `src/lib/storage/storage_namespace.py:20` |
 | [`SANDBOX`](storage/storage_namespace.py.md#interface-SANDBOX) | constant | ×3 | ×6 |  | `src/lib/storage/storage_namespace.py:26` |
+| [`listen`](storage/postgres_pool.py.md#interface-listen) | function | ×3 | ×4 | Listen to *channel* of the pool's database on one dedicated connection; yields the payloads committed from now on. | `src/lib/storage/postgres_pool.py:45-52` |
 | [`pdf_stem`](storage/storage_namespace.py.md#interface-pdf_stem) | function | ×3 | ×6 | *name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by. | `src/lib/storage/storage_namespace.py:74-76` |
 | [`resolve_user`](storage/identity_store.py.md#interface-resolve_user) | function | ×3 | ×3 | Return the user owning *login*, registering the user and *device_id* when new, reassigned or not seen recently. | `src/lib/storage/identity_store.py:17-49` |
 | [`sandbox_asset`](storage/storage_namespace.py.md#interface-sandbox_asset) | function | ×3 | ×8 | Content-addressed asset key shared across all chats. | `src/lib/storage/storage_namespace.py:172-174` |
@@ -92,7 +93,6 @@ The backend and the other packages of the backend's library reach the database t
 | [`chat_upload_prefix`](storage/storage_namespace.py.md#interface-chat_upload_prefix) | function | ×2 | ×2 | Attachment prefix for a chat, project-scoped when *slug* is given. | `src/lib/storage/storage_namespace.py:95-100` |
 | [`create_text`](storage/data_store.py.md#interface-create_text) | function | ×2 | ×2 | Store new text at *key*, raising FileExistsError when the key is taken. | `src/lib/storage/data_store.py:124-126` |
 | [`library_markdown`](storage/storage_namespace.py.md#interface-library_markdown) | function | ×2 | ×4 | MinerU markdown extracted from the library PDF with *stem*. | `src/lib/storage/storage_namespace.py:79-81` |
-| [`listen`](storage/postgres_pool.py.md#interface-listen) | function | ×2 | ×3 | Listen to *channel* of the pool's database on one dedicated connection; yields the payloads committed from now on. | `src/lib/storage/postgres_pool.py:45-52` |
 | [`overwrite_text`](storage/data_store.py.md#interface-overwrite_text) | function | ×2 | ×3 |  | `src/lib/storage/data_store.py:143-144` |
 | [`parse_sandbox_key`](storage/storage_namespace.py.md#interface-parse_sandbox_key) | function | ×2 | ×3 | The parts of a sandbox manifest or run key, None for any other key. | `src/lib/storage/storage_namespace.py:162-167` |
 | [`project_document_prefix`](storage/storage_namespace.py.md#interface-project_document_prefix) | function | ×2 | ×3 |  | `src/lib/storage/storage_namespace.py:53-54` |
@@ -303,6 +303,14 @@ PROMPT
 SANDBOX
 ```
 
+**`listen`** · `src/lib/storage/postgres_pool.py:45-52` · function · ×3 files · ×4 uses
+
+```python
+async def listen(pool: ConnectionPool, channel: str) -> AsyncIterator[AsyncIterator[str]]
+```
+
+Listen to *channel* of the pool's database on one dedicated connection; yields the payloads committed from now on.
+
 **`pdf_stem`** · `src/lib/storage/storage_namespace.py:74-76` · function · ×3 files · ×6 uses
 
 ```python
@@ -434,14 +442,6 @@ def library_markdown(stem: str) -> str
 ```
 
 MinerU markdown extracted from the library PDF with *stem*.
-
-**`listen`** · `src/lib/storage/postgres_pool.py:45-52` · function · ×2 files · ×3 uses
-
-```python
-async def listen(pool: ConnectionPool, channel: str) -> AsyncIterator[AsyncIterator[str]]
-```
-
-Listen to *channel* of the pool's database on one dedicated connection; yields the payloads committed from now on.
 
 **`overwrite_text`** · `src/lib/storage/data_store.py:143-144` · function · ×2 files · ×3 uses
 

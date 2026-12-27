@@ -70,12 +70,7 @@ One JSON record per workspace in the factory home holds its state and is changed
 | [`listWorkspaces`](workspace/workspaces.ts.md#interface-listWorkspaces) | function | ×2 | ×2 | The workspaces that hold a worktree, oldest first; `repo` a primary checkout. | `packages/agent-factory/src/workspace/workspaces.ts:167-172` |
 | [`openWorkspace`](workspace/workspaces.ts.md#interface-openWorkspace) | function | ×2 | ×2 | A new workspace in state `open`; `repo` a primary checkout registered with `repos.add`, `target` the branch it forks… | `packages/agent-factory/src/workspace/workspaces.ts:275-305` |
 | [`readWorkspace`](workspace/workspace-land.ts.md#interface-readWorkspace) | function | ×2 | ×3 | The view of the workspace `id` (or a unique prefix) for a caller; its interrupted land or review starts again first. | `packages/agent-factory/src/workspace/workspace-land.ts:142-146` |
-| [`workspaceOfRoot`](workspace/workspace-turns.ts.md#interface-workspaceOfRoot) | function | ×2 | ×3 | The workspace whose worktree is `root`, also a landed one whose folder is not freed yet; undefined when it is none. A… | `packages/agent-factory/src/workspace/workspace-turns.ts:23-29` |
 | [`workspaceView`](workspace/workspaces.ts.md#interface-workspaceView) | function | ×2 | ×8 | The published view: `base` and `behind` from git, `cost` the sum of `costs`, `repo` the primary checkout as… | `packages/agent-factory/src/workspace/workspaces.ts:197-203` |
-| [`announceSession`](workspace/workspace-turns.ts.md#interface-announceSession) | function | ×1 | ×2 | From now on the sessions working in the workspace announce their turns. | `packages/agent-factory/src/workspace/workspace-turns.ts:32-34` |
-| [`beginTurn`](workspace/workspace-turns.ts.md#interface-beginTurn) | function | ×1 | ×1 | Marks `session`'s turn as running, once no sync runs; `refused` from the workspace's landing on until that failed. | `packages/agent-factory/src/workspace/workspace-turns.ts:37-44` |
-| [`catchUp`](workspace/workspace-sync.ts.md#interface-catchUp) | function | ×1 | ×1 | Starts the sync of a workspace that came to rest behind its target: a move while it was busy passed it by. | `packages/agent-factory/src/workspace/workspace-sync.ts:68-71` |
-| [`endTurn`](workspace/workspace-turns.ts.md#interface-endTurn) | function | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspace-turns.ts:46-48` |
 | [`findWorkspace`](workspace/workspaces.ts.md#interface-findWorkspace) | function | ×1 | ×1 | By id or a unique prefix; `not_found` else. | `packages/agent-factory/src/workspace/workspaces.ts:162-164` |
 | [`releaseWorkspace`](workspace/workspaces.ts.md#interface-releaseWorkspace) | function | ×1 | ×1 | Frees the workspace's slot; its open work committed onto its branch first. The branch stays while it holds commits its… | `packages/agent-factory/src/workspace/workspaces.ts:338-344` |
 | [`renameCentralBranch`](workspace/workspaces.ts.md#interface-renameCentralBranch) | function | ×1 | ×1 | Renames the workspace's central branch (`git branch -m`: its worktree follows). Refused while it lands or is reviewed… | `packages/agent-factory/src/workspace/workspaces.ts:381-393` |
@@ -83,10 +78,11 @@ One JSON record per workspace in the factory home holds its state and is changed
 | [`startReview`](workspace/workspace-review.ts.md#interface-startReview) | function | ×1 | ×1 | Puts the workspace in state `reviewing` with its review running at once and starts the review job; a blank `brief`… | `packages/agent-factory/src/workspace/workspace-review.ts:61-97` |
 | [`storeChangelog`](workspace/workspaces.ts.md#interface-storeChangelog) | function | ×1 | ×1 | Stores who words the workspace's landing: the changelog entry `text`, `thread` to ask for what is not written yet. Each… | `packages/agent-factory/src/workspace/workspaces.ts:409-418` |
 | [`storeCommitMessage`](workspace/workspaces.ts.md#interface-storeCommitMessage) | function | ×1 | ×1 | Stores the message the workspace's landing commits, replacing an earlier one. Refused while it lands and once it ended. | `packages/agent-factory/src/workspace/workspaces.ts:396-403` |
-| [`syncAtStep`](workspace/workspace-sync.ts.md#interface-syncAtStep) | function | ×1 | ×1 | The sync between two steps of `session`'s running turn; what its agent must read of it, null when nothing. Left alone… | `packages/agent-factory/src/workspace/workspace-sync.ts:87-101` |
 | [`syncWorkspace`](workspace/workspace-sync.ts.md#interface-syncWorkspace) | function | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspace-sync.ts:50-59` |
 | [`workspaceCentral`](workspace/workspaces.ts.md#interface-workspaceCentral) | constant | ×1 | ×1 | The workspace's central branch as the shared code of `central-worktree/` takes it. | `packages/agent-factory/src/workspace/workspaces.ts:93` |
+| [`workspaceOfRoot`](workspace/workspace-turns.ts.md#interface-workspaceOfRoot) | function | ×1 | ×1 | The workspace whose worktree is `root`, also a landed one whose folder is not freed yet; undefined when it is none. A… | `packages/agent-factory/src/workspace/workspace-turns.ts:23-29` |
 | [`workspaceTargets`](workspace/workspaces.ts.md#interface-workspaceTargets) | function | ×1 | ×1 | The local branches of `repo` that hold a `factory.yaml`, the last committed first, without those a pi-slot has checked… | `packages/agent-factory/src/workspace/workspaces.ts:241-249` |
+| [`workspacesDir`](workspace/workspaces.ts.md#interface-workspacesDir) | constant | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspaces.ts:80` |
 
 **`listWorkspaces`** · `packages/agent-factory/src/workspace/workspaces.ts:167-172` · function · ×2 files · ×2 uses
 
@@ -113,16 +109,6 @@ export async function readWorkspace(id: string, env: RunnerEnv): Promise<Workspa
 
 The view of the workspace `id` (or a unique prefix) for a caller; its interrupted land or review starts again first.
 
-**`workspaceOfRoot`** · `packages/agent-factory/src/workspace/workspace-turns.ts:23-29` · function · ×2 files · ×3 uses
-
-```ts
-export async function workspaceOfRoot(root: string): Promise<WorkspaceRecord | undefined>
-```
-
-The workspace whose worktree is `root`, also a landed one whose folder is not freed yet; undefined when it is none.
-A release cut short after the unpin leaves a record on a slot another workspace then gets: one that has not landed comes
-first, and among those the one the slot is pinned to.
-
 **`workspaceView`** · `packages/agent-factory/src/workspace/workspaces.ts:197-203` · function · ×2 files · ×8 uses
 
 ```ts
@@ -130,36 +116,6 @@ export async function workspaceView(record: WorkspaceRecord): Promise<WorkspaceV
 ```
 
 The published view: `base` and `behind` from git, `cost` the sum of `costs`, `repo` the primary checkout as `repos.list` names it.
-
-**`announceSession`** · `packages/agent-factory/src/workspace/workspace-turns.ts:32-34` · function · ×1 files · ×2 uses
-
-```ts
-export async function announceSession(record: WorkspaceRecord): Promise<void>
-```
-
-From now on the sessions working in the workspace announce their turns.
-
-**`beginTurn`** · `packages/agent-factory/src/workspace/workspace-turns.ts:37-44` · function · ×1 files · ×1 uses
-
-```ts
-export async function beginTurn(id: string, session: string): Promise<void>
-```
-
-Marks `session`'s turn as running, once no sync runs; `refused` from the workspace's landing on until that failed.
-
-**`catchUp`** · `packages/agent-factory/src/workspace/workspace-sync.ts:68-71` · function · ×1 files · ×1 uses
-
-```ts
-export async function catchUp(id: string, env: RunnerEnv): Promise<void>
-```
-
-Starts the sync of a workspace that came to rest behind its target: a move while it was busy passed it by.
-
-**`endTurn`** · `packages/agent-factory/src/workspace/workspace-turns.ts:46-48` · function · ×1 files · ×1 uses
-
-```ts
-export async function endTurn(id: string, session: string): Promise<void>
-```
 
 **`findWorkspace`** · `packages/agent-factory/src/workspace/workspaces.ts:162-164` · function · ×1 files · ×1 uses
 
@@ -222,16 +178,6 @@ export async function storeCommitMessage(id: string, message: string): Promise<W
 
 Stores the message the workspace's landing commits, replacing an earlier one. Refused while it lands and once it ended.
 
-**`syncAtStep`** · `packages/agent-factory/src/workspace/workspace-sync.ts:87-101` · function · ×1 files · ×1 uses
-
-```ts
-export async function syncAtStep(id: string, session: string, env: RunnerEnv): Promise<StepSync | null>
-```
-
-The sync between two steps of `session`'s running turn; what its agent must read of it, null when nothing. Left alone
-while another session of the same worktree is in a turn (its tool may run) and while the index holds staged changes:
-a sync resets it, and the agent's next step may commit them.
-
 **`syncWorkspace`** · `packages/agent-factory/src/workspace/workspace-sync.ts:50-59` · function · ×1 files · ×1 uses
 
 ```ts
@@ -246,6 +192,16 @@ export const workspaceCentral
 
 The workspace's central branch as the shared code of `central-worktree/` takes it.
 
+**`workspaceOfRoot`** · `packages/agent-factory/src/workspace/workspace-turns.ts:23-29` · function · ×1 files · ×1 uses
+
+```ts
+export async function workspaceOfRoot(root: string): Promise<WorkspaceRecord | undefined>
+```
+
+The workspace whose worktree is `root`, also a landed one whose folder is not freed yet; undefined when it is none.
+A release cut short after the unpin leaves a record on a slot another workspace then gets: one that has not landed comes
+first, and among those the one the slot is pinned to.
+
 **`workspaceTargets`** · `packages/agent-factory/src/workspace/workspaces.ts:241-249` · function · ×1 files · ×1 uses
 
 ```ts
@@ -254,3 +210,9 @@ export async function workspaceTargets(repo: string): Promise<WorkspaceTargets>
 
 The local branches of `repo` that hold a `factory.yaml`, the last committed first, without those a pi-slot has checked
 out: they belong to a running task or workspace. `current` is the primary checkout's branch, else the default branch.
+
+**`workspacesDir`** · `packages/agent-factory/src/workspace/workspaces.ts:80` · constant · ×1 files · ×1 uses
+
+```ts
+export const workspacesDir
+```

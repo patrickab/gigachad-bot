@@ -47,7 +47,7 @@ export interface FastLaneSections
 **`fastLaneSections`** · `src/frontend/features/factory/panel/fastLaneCards.ts:113-120` · function · ×1 files · ×1 uses
 
 ```ts
-export function fastLaneSections(tasks: readonly FactoryListedTask[], nowMs: number, shownIds: ReadonlySet<string>): FastLaneSections
+export function fastLaneSections(tasks: readonly FactoryTask[], nowMs: number, shownIds: ReadonlySet<string>): FastLaneSections
 ```
 
 The fast-lane tasks of `tasks` not in `shownIds` as cards of the Building and Landed sections, newest change first.

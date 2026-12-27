@@ -2,6 +2,7 @@
  * The chat view: the pairs on the shared `ConversationColumn`, the floating composer and the attachment preview.
  * - A reveal is settled once, for its own chat; its search hit opens the answer's reasoning in the same commit, as the hit may lie there
  * - While the saved history is missing the composer does not send; a failed load is told in the column with a retry
+ * - For the performance records it marks when an opened chat, a sent message and its answer's first output are painted (`@/lib/perf`)
  * - Trap: settled pairs need equal props on every streamed frame, else the whole conversation re-renders per token
  */
 "use client"
@@ -18,10 +19,13 @@ import { REPLY, readAnswerPassage } from "@/features/conversation/answerPassage"
 import { ConversationColumn, scrollToTurn, type ConversationReveal, type ConversationTurn } from "@/features/conversation/ConversationColumn"
 import { currentRange, scrollToRange, useTextHighlights, type TextHighlight, type TextMatcher } from "@/features/conversation/useTextHighlights"
 import { TurnEditsPaused } from "@/features/conversation/TurnQuestion"
+import { useConversationRecording, useSendWatch } from "@/features/conversation/useConversationRecording"
+import { useTabActive } from "@/contexts/TabContext"
 import { answerText } from "@/lib/answerSegments"
 import { ChatPairBody, chatPairPreview, pairLabel } from "./ChatPair"
 import { findAttachment } from "@/features/chat/attachments"
 import { keyPairs, pairMessages, type Pair } from "@/lib/domain/pairs"
+import { cancelInteraction, interactionPainted, startInteraction } from "@/lib/perf"
 import { ComposerDock, useComposerDock } from "@/features/conversation/ComposerDock"
 import { ToolsMenu } from "./ToolsMenu"
 
@@ -122,6 +126,11 @@ function useKeptWhileSame(entries: ChatContext["attachments"]): ChatContext["att
   return entries
 }
 
+/** Whether the model gave text, reasoning or a tool call: `answer.content` holds the reasoning too. */
+function hasModelOutput(answer: Message | undefined): boolean {
+  return answer?.role === "assistant" && (answer.content.trim() !== "" || Boolean(answer.tool_calls?.length))
+}
+
 /** Where a branched chat left its parent: after the pair it branched at. */
 function BranchSeparator({ at }: { at: number }) {
   return (
@@ -173,6 +182,28 @@ export function ChatContainer({
   const pairsRef = useRef(pairs)
   useLayoutEffect(() => { pairsRef.current = pairs }, [pairs])
   const laterTurnsOf = useCallback((index: number) => pairsRef.current.filter((pair) => pair.globalIndex > index).length, [])
+
+  const sendWatch = useSendWatch()
+  useConversationRecording(sendWatch, {
+    // The tab manager reports an empty chat, as the start page it is
+    surface: isEmpty ? null : "chat",
+    messageCount: historyLoading ? undefined : messages.length,
+    isStreaming,
+    isTurnRunning: isStreaming,
+    ownMessage: pairs.length,
+    question: pairs.length,
+    // Text outside a stream is no output: attachments that could not be read are told in the answer too
+    hasOutput: isStreaming && hasModelOutput(messages.at(-1)),
+  })
+  const isInFront = useTabActive()
+  const isOpened = historyFile !== null && !historyLoading
+  const hasLoadFailed = loadFailure !== null
+  useEffect(() => {
+    if (!isInFront || historyFile === null) return
+    if (hasLoadFailed) cancelInteraction("open_chat")
+    else if (isOpened) interactionPainted("open_chat", "complete", { key: historyFile, count: messages.length })
+  }, [isInFront, historyFile, hasLoadFailed, isOpened, messages.length])
+
   const keys = usePairKeys(pairs)
   const turns = useMemo(() => pairs.map((pair, index): ChatTurn => ({
     key: keys[index],
@@ -226,11 +257,17 @@ export function ChatContainer({
 
   // Sending re-pins to bottom so the new answer streams into view
   const handleSend = useCallback((text: string, attachments: Attachment[]) => {
-    if (historyLoading || onSend(text, attachments) === false) return false
+    if (historyLoading) return false
+    startInteraction("send")
+    sendWatch.start()
+    if (onSend(text, attachments) === false) {
+      sendWatch.end()
+      return false
+    }
     setFollowSeq((seq) => seq + 1)
     if (messages.length === 0) setLaunchedChatId(chatId)
     return true
-  }, [historyLoading, onSend, messages.length, chatId])
+  }, [historyLoading, onSend, messages.length, chatId, sendWatch])
 
   // Not while `extracting`, which blocks the send by itself: a disabled editor would lose the focus on every send
   const composerDisabled = isStreaming || historyLoading

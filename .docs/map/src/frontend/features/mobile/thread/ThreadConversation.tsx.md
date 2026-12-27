@@ -50,6 +50,7 @@ Facts:
 - [`src/frontend/features/threads/useThreadFollowUps.ts`](../../threads/useThreadFollowUps.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../../lib/domain/threads.ts.md)
+- [`src/frontend/lib/perf/index.ts`](../../../lib/perf/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
@@ -61,11 +62,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadConversation`](#interface-ThreadConversation) | function | ×2 | ×2 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:101-168` |
+| [`ThreadConversation`](#interface-ThreadConversation) | function | ×2 | ×2 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:159-232` |
 
 <a id="interface-ThreadConversation"></a>
 
-**`ThreadConversation`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:101-168` · function · ×2 files · ×2 uses
+**`ThreadConversation`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:159-232` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConversationProps)

@@ -34,16 +34,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ANSWER_SAMPLES`](#interface-ANSWER_SAMPLES) | constant | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answer-samples.ts:9-4663` |
+| [`ANSWER_SAMPLES`](#interface-ANSWER_SAMPLES) | constant | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answer-samples.ts:9-5466` |
 
 <a id="interface-ANSWER_SAMPLES"></a>
 
-**`ANSWER_SAMPLES`** · `src/frontend/lib/factory-answers/answer-samples.ts:9-4663` · constant · ×0 files · ×0 uses
+**`ANSWER_SAMPLES`** · `src/frontend/lib/factory-answers/answer-samples.ts:9-5466` · constant · ×0 files · ×0 uses
 
 ```ts
 export const ANSWER_SAMPLES: {
   "waves.list": WavesListAnswer;
   "brainstorm.get": BrainstormAnswer;
+  "brainstorm.get slim": BrainstormSlimAnswer;
+  "brainstorm.details": BrainstormDetails;
   "plans.get": PlanAnswer;
   insights: Insights;
   "workspaces.get": WorkspaceView;

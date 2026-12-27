@@ -1,10 +1,11 @@
 // What the factory screens show of a task's state. Consumes the core's task (`state`, `interrupted`, `running`),
-// provides the shown state, its tone and the board columns; its words are `TASK_STATE_LABELS` of `@/lib/domain/factory`. Which actions a task takes comes from the
-// core (`FactoryTask.actions`).
+// provides the shown state, its tone, the board columns, and the revision of a task's or wave's row, which tells when its
+// details are read again; a state's words are `TASK_STATE_LABELS` of `@/lib/domain/factory`. Which actions a task takes comes
+// from the core (`FactoryTask.actions`).
 // - A state this frontend does not know (one the factory dropped, still stored on an old task) shows as `unknown`:
 //   a neutral label and tone, in the Working column
 import type { StatusTone } from "@/components/ui/StatusDot"
-import { TASK_STATE_LABELS, type FactoryShownState, type FactoryTask, type FactoryTaskState } from "@/lib/domain/factory"
+import { TASK_STATE_LABELS, type FactoryBoardWave, type FactoryShownState, type FactoryTask, type FactoryTaskState } from "@/lib/domain/factory"
 
 /**
  * The state the screens show for `task`.
@@ -71,4 +72,10 @@ export function taskTone(task: Pick<FactoryTask, "state" | "interrupted" | "runn
 export function taskRevision(task: FactoryTask | undefined): string {
   if (!task) return ""
   return `${task.state ?? ""}|${task.round ?? ""}|${task.at ?? ""}|${Number(task.running)}|${task.usage?.output ?? ""}`
+}
+
+/** What moves when a wave's work does: its stage, its runner, what it waits for, its tasks' states, its last review or merge and its usage. */
+export function waveRevision(wave: FactoryBoardWave): string {
+  const taskStates = wave.tasks.map((task) => task.state).join(",")
+  return `${wave.stage}|${wave.reason ?? ""}|${Number(wave.running)}|${Number(wave.interrupted)}|${Number(wave.attention)}|${taskStates}|${wave.endedAt ?? ""}|${wave.usage?.output ?? ""}`
 }

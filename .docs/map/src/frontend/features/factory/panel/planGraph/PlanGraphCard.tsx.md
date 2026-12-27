@@ -11,6 +11,7 @@ Consumes:
 
 Provides:
 - A React Flow node with one button to select the card and, when it has contents, one to open or close it
+- An opened plan that is still loading says so on its closed card; after a failed load the card tells why and its open control loads again
 
 Invariants:
 - It renders again only for a new `data` object or another level of detail: anything new it shows has to come in through `data`
@@ -24,7 +25,8 @@ Facts:
 - The invisible connection handles are needed: React Flow draws no edge without them
 - The line on what goes on gets a second line through a container query on the height a one-line title leaves free, so its box must keep a definite height
 - An issue below the card takes the border and a sign of its own; the state keeps its place
-- At the smallest level of detail the open control is left out, as it would be a target of a few pixels
+- At the smallest level of detail the open control is left out, as it would be a target of a few pixels; a running or failed load is not shown there either
+- The note on a load takes the place of the detail line, at the middle level of detail that of the state
 - At the smallest level of detail a closed card that is blocked or needs the owner is tinted, as its sign shrinks to a few pixels near the smallest zoom; an open one shows it by border and sign only
 - A card reports being reached only for a visible keyboard focus, not for a mouse press
 
@@ -50,14 +52,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CardActions`](#interface-CardActions) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx:37-42` |
-| [`CardActionsContext`](#interface-CardActionsContext) | constant | ×1 | ×2 | What a card's buttons do, provided by the surface. | `src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx:45` |
-| [`PlanGraphCard`](#interface-PlanGraphCard) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx:85-126` |
-| [`PlanGraphCardNode`](#interface-PlanGraphCardNode) | type | ×1 | ×3 |  | `src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx:28-35` |
+| [`CardActions`](#interface-CardActions) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx:42-49` |
+| [`CardActionsContext`](#interface-CardActionsContext) | constant | ×1 | ×2 | What a card's buttons do, provided by the surface. | `src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx:52` |
+| [`PartLoad`](#interface-PartLoad) | interface | ×1 | ×1 | The load of an opened plan's waves; `failure`: why it failed, null while it runs. | `src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx:30` |
+| [`PlanGraphCard`](#interface-PlanGraphCard) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx:92-135` |
+| [`PlanGraphCardNode`](#interface-PlanGraphCardNode) | type | ×1 | ×3 |  | `src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx:32-40` |
 
 <a id="interface-CardActions"></a>
 
-**`CardActions`** · `src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx:37-42` · interface · ×1 files · ×1 uses
+**`CardActions`** · `src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx:42-49` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface CardActions
@@ -65,7 +68,7 @@ export interface CardActions
 
 <a id="interface-CardActionsContext"></a>
 
-**`CardActionsContext`** · `src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx:45` · constant · ×1 files · ×2 uses
+**`CardActionsContext`** · `src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx:52` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const CardActionsContext
@@ -73,9 +76,19 @@ export const CardActionsContext
 
 What a card's buttons do, provided by the surface.
 
+<a id="interface-PartLoad"></a>
+
+**`PartLoad`** · `src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx:30` · interface · ×1 files · ×1 uses
+
+```tsx
+export interface PartLoad
+```
+
+The load of an opened plan's waves; `failure`: why it failed, null while it runs.
+
 <a id="interface-PlanGraphCard"></a>
 
-**`PlanGraphCard`** · `src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx:85-126` · constant · ×1 files · ×1 uses
+**`PlanGraphCard`** · `src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx:92-135` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const PlanGraphCard
@@ -83,7 +96,7 @@ export const PlanGraphCard
 
 <a id="interface-PlanGraphCardNode"></a>
 
-**`PlanGraphCardNode`** · `src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx:28-35` · type · ×1 files · ×3 uses
+**`PlanGraphCardNode`** · `src/frontend/features/factory/panel/planGraph/PlanGraphCard.tsx:32-40` · type · ×1 files · ×3 uses
 
 ```tsx
 export type PlanGraphCardNode

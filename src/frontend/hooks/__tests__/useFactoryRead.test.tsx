@@ -5,27 +5,14 @@ import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const api = vi.hoisted(() => ({ callFactory: vi.fn<(action: string, params: Record<string, unknown>) => Promise<unknown>>() }))
-const changes = vi.hoisted(() => ({ listeners: new Set<() => unknown>() }))
 
 vi.mock("@/lib/client/api", () => api)
-// Like the real stream: a listener's next run waits for the promise its last one returned, here without a rest
-vi.mock("@/lib/client/streams/factoryChanges", async () => {
-  const { pacedRuns } = await import("@/lib/client/streams/pacedRuns")
-  return {
-    observeFactoryChanges: (listener: () => unknown) => {
-      const runs = pacedRuns(listener, () => 0)
-      changes.listeners.add(runs.ask)
-      return () => {
-        runs.stop()
-        changes.listeners.delete(runs.ask)
-      }
-    },
-  }
-})
 
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { useFactoryRead } from "@/hooks/useFactoryRead"
 import { factoryRead, FACTORY_VIEWS } from "@/lib/client"
+import { reopenNoticeSocket, sendNotice, stubNoticeSocket } from "@/__tests__/fakeNoticeSocket"
+import { CAPTURED_RELEASE_STATUS } from "@/lib/domain/__tests__/releaseStatusCaptured"
 import { CAPTURED_TASKS_LIST } from "@/lib/domain/__tests__/tasksListCaptured"
 
 const REPO = "/git/repo"
@@ -34,9 +21,9 @@ const REST_MS = FACTORY_VIEWS.board.tasks(REPO).restMs
 const listOf = (id: string) => ({ tasks: [{ ...CAPTURED_TASKS_LIST.tasks[0], id }] })
 const settle = () => act(async () => { await vi.advanceTimersByTimeAsync(0) })
 
-/** A factory change notice, or a reopened notice socket. */
-async function notify() {
-  act(() => changes.listeners.forEach((listener) => { void listener() }))
+/** A factory change notice, without `topics` one that says everything may have changed. */
+async function notify(topics?: string[]) {
+  act(() => sendNotice(topics))
   await settle()
 }
 
@@ -62,6 +49,8 @@ async function mountReader(options: ReaderOptions = {}) {
   return reader
 }
 
+stubNoticeSocket()
+
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   api.callFactory.mockReset().mockResolvedValue(listOf("task0001"))
@@ -77,7 +66,7 @@ describe("useFactoryRead", () => {
     const first = await mountReader()
     const second = await mountReader()
     expect(api.callFactory).toHaveBeenCalledTimes(1)
-    expect(api.callFactory).toHaveBeenCalledWith("tasks.list", PARAMS)
+    expect(api.callFactory).toHaveBeenCalledWith("tasks.list", { ...PARAMS, rows: true })
 
     api.callFactory.mockResolvedValue(listOf("task0002"))
     await notify()
@@ -117,7 +106,7 @@ describe("useFactoryRead", () => {
     expect(taskReads()).toBe(3)
 
     rerender({ isShown: false })
-    await notify()
+    await notifyAfterRest()
     rerender({ isShown: true })
     await settle()
     expect(taskReads()).toBe(4)
@@ -255,6 +244,39 @@ describe("useFactoryRead", () => {
     api.callFactory.mockRejectedValue(new Error("Factory is down"))
     await notifyAfterRest()
     expect(result.current.error).toBe("Factory is down")
+  })
+
+  it("reads a read without topics on every notice", async () => {
+    await mountReader()
+    await notify(["session:other"])
+    expect(api.callFactory).toHaveBeenCalledTimes(2)
+  })
+
+  it("reads a read with topics on its own notices, ones without topics and a reconnect, on no other", async () => {
+    api.callFactory.mockResolvedValue(CAPTURED_RELEASE_STATUS)
+    renderHook(() => useFactoryRead(FACTORY_VIEWS.releaseIndicator.status(REPO)))
+    await settle()
+    const releaseRestMs = FACTORY_VIEWS.releaseIndicator.status(REPO).restMs
+    const readCount = () => api.callFactory.mock.calls.length
+    const afterRest = () => act(async () => { await vi.advanceTimersByTimeAsync(releaseRestMs) })
+
+    await notify(["task:a", "session:b"])
+    await setPageVisibility("hidden")
+    await notify(["wave:c"])
+    await setPageVisibility("visible")
+    expect(readCount()).toBe(1)
+
+    await notify(["release", "task:a"])
+    expect(readCount()).toBe(2)
+
+    await afterRest()
+    await notify()
+    expect(readCount()).toBe(3)
+
+    await afterRest()
+    await act(() => reopenNoticeSocket())
+    await settle()
+    expect(readCount()).toBe(4)
   })
 
   it("reads a notice within the declared rest at its end", async () => {

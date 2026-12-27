@@ -7,7 +7,7 @@ import { loadFileViewerText } from "@/lib/client"
 import { RawFileView } from "./RawFileView"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { PlotElement } from "@/components/content/PlotElement"
-import { FloatingPicker } from "@/components/ui/CommandPicker"
+import { FloatingPicker, useReportPreview } from "@/components/ui/CommandPicker"
 import { fileContentOf } from "@/lib/domain/fileContent"
 import { fuzzyPathScore, rankByScore } from "@/lib/fuzzy"
 import { baseName, dirName, extOf, kindOf, type FileKind } from "@/lib/paths"
@@ -64,11 +64,13 @@ function FilePreview({ path, cache }: { path: string; cache: Map<string, string>
   const text = useLoaded(textPath, loadCached).value ?? null
   const content = useMemo(() => textPath === null || text === null ? null : fileContentOf(textPath, text), [textPath, text])
   const isRendered = content?.kind === "markdown" || content?.kind === "diagram"
+  const [shownRawPath, setShownRawPath] = useState<string | null>(null)
+  useReportPreview(text !== null || shownRawPath !== null)
 
   return <div className="flex h-full min-h-0 flex-col">
     <div className="truncate border-b border-divider/30 px-4 py-2 text-[11px] text-ink-subtle">{path}</div>
     {shownPath && (kind === "image" || kind === "pdf") ? (
-      <RawFileView path={shownPath} kind={kind} />
+      <RawFileView path={shownPath} kind={kind} onShown={() => setShownRawPath(shownPath)} />
     ) : (
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {text === null ? <div className="text-xs text-ink-faint">Loading preview…</div>
@@ -93,6 +95,10 @@ interface FileViewerProps {
   onArrowLeft?: () => void
   /** Name a file row shows, its file name without. */
   nameOf?: (path: string) => string
+  /** Name under which the picker is recorded. */
+  kind?: "files" | "documents"
+  /** `files` are still being listed. */
+  isLoading?: boolean
 }
 
 /** File picker with fuzzy search, directory drill-down (ArrowRight in, ArrowLeft up) and the highlighted file previewed in the picker's window. */
@@ -106,6 +112,8 @@ export function FileViewer({
   renderRowSuffix,
   onArrowLeft,
   nameOf = baseName,
+  kind = "files",
+  isLoading,
 }: FileViewerProps) {
   const [query, setQuery] = useState("")
   const [cache] = useState(() => new Map<string, string>())
@@ -142,6 +150,8 @@ export function FileViewer({
 
   return <FloatingPicker<Row>
     label={placeholder}
+    kind={kind}
+    isLoading={isLoading}
     groups={[{ key: "rows", items: rows }]}
     itemKey={(row) => `${row.type}:${row.path}`}
     searchPlaceholder={placeholder}

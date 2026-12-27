@@ -9,6 +9,7 @@ Consumes:
 
 Provides:
 - An abortable stream iterated event by event
+- A report of every event to the platform, for the performance records
 
 Facts:
 - The request starts when the stream is created, not when it is first iterated
@@ -19,6 +20,10 @@ Facts:
 ## Directory
 
 - [`src/frontend/lib/client/http/`](../http.md)
+
+## Imports
+
+- [`src/frontend/lib/client/setup.ts`](../setup.ts.md)
 
 ## Imported by
 
@@ -32,13 +37,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SSEStreamResult`](#interface-SSEStreamResult) | interface | ×3 | ×3 |  | `src/frontend/lib/client/http/sse.ts:7-10` |
-| [`SSEEvent`](#interface-SSEEvent) | interface | ×1 | ×1 | Reads a `text/event-stream` response body into events, for the POST streams `EventSource` cannot open (chat, OCR). | `src/frontend/lib/client/http/sse.ts:2-5` |
-| [`createSSEStream`](#interface-createSSEStream) | function | ×1 | ×1 | POST-based SSE (EventSource cannot POST): `open` sends the request. Aborting cancels it. Iteration throws on non-2xx. | `src/frontend/lib/client/http/sse.ts:36-80` |
+| [`SSEStreamResult`](#interface-SSEStreamResult) | interface | ×3 | ×3 |  | `src/frontend/lib/client/http/sse.ts:10-13` |
+| [`SSEEvent`](#interface-SSEEvent) | interface | ×1 | ×1 |  | `src/frontend/lib/client/http/sse.ts:5-8` |
+| [`createSSEStream`](#interface-createSSEStream) | function | ×1 | ×1 | POST-based SSE (EventSource cannot POST): `open` sends the request. Aborting cancels it. Iteration throws on non-2xx. | `src/frontend/lib/client/http/sse.ts:39-86` |
 
 <a id="interface-SSEStreamResult"></a>
 
-**`SSEStreamResult`** · `src/frontend/lib/client/http/sse.ts:7-10` · interface · ×3 files · ×3 uses
+**`SSEStreamResult`** · `src/frontend/lib/client/http/sse.ts:10-13` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface SSEStreamResult
@@ -46,17 +51,15 @@ export interface SSEStreamResult
 
 <a id="interface-SSEEvent"></a>
 
-**`SSEEvent`** · `src/frontend/lib/client/http/sse.ts:2-5` · interface · ×1 files · ×1 uses
+**`SSEEvent`** · `src/frontend/lib/client/http/sse.ts:5-8` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface SSEEvent
 ```
 
-Reads a `text/event-stream` response body into events, for the POST streams `EventSource` cannot open (chat, OCR).
-
 <a id="interface-createSSEStream"></a>
 
-**`createSSEStream`** · `src/frontend/lib/client/http/sse.ts:36-80` · function · ×1 files · ×1 uses
+**`createSSEStream`** · `src/frontend/lib/client/http/sse.ts:39-86` · function · ×1 files · ×1 uses
 
 ```ts
 export function createSSEStream(open: (signal: AbortSignal) => Promise<Response>): SSEStreamResult

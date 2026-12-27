@@ -449,3 +449,38 @@ describe("chain", () => {
     expect(simplePlan.chain.map((group) => group.idea?.id ?? null)).toEqual(["i"])
   })
 })
+
+describe("an ended plan that is not loaded", () => {
+  const [START, MIDDLE, END] = ["2026-01-01T10:00:00.000Z", "2026-01-01T11:00:00.000Z", "2026-01-01T12:00:00.000Z"]
+  const TOKENS = { input: 1, output: 2, cacheWrite: 3, cacheRead: 4 }
+  const coder = {
+    title: "", cost: 2, tokens: TOKENS, span: { start: MIDDLE, end: END },
+    agent: { role: "coder", tier: "big", model: null, thinking: null, cacheShare: null, handle: "coder:t1" } as BrainstormGraphNode["agent"],
+  }
+  const partNodes = [
+    graphNode("wave", "w", ["s"], { state: "merged", span: { start: START, end: MIDDLE } }),
+    graphNode("task", "t1", ["w"], { state: "done" }),
+    graphNode("task", "t2", ["w"], { state: "cancelled" }),
+    graphNode("agent", "coder:t1", ["t1"], coder),
+  ]
+  /** A plan `p` with one specification, whole and with what hangs under the plan left out. */
+  const wholeAndSlim = (status: "landed" | "cancelled") => {
+    const records = { idea: [idea("i")], plan: [plan("p", { from: ["i"], factory_plans: ["x/p"] })], specification: [specification("s", "p", "")] }
+    const points = { point: [point("open1", "open", ["p"]), point("closed1", "closed", ["p"])], feedback: [feedback("f", ["p"])] }
+    const statuses = { p: status, s: status }
+    const slim = brainstormOf(records, [], statuses)
+    const settled = { key: "k", span: { start: START, end: END }, tasksDone: 1, tasksTotal: 2, openPoints: 1, tokens: TOKENS, cost: 2 }
+    return { whole: brainstormOf({ ...records, ...points }, partNodes, statuses), slim: { ...slim, settledPlans: { p: settled } } }
+  }
+  const shownOf = (brainstorm: Brainstorm) => {
+    const overview = brainstormOverview(brainstorm)
+    const section = overview.find(({ cards }) => cards.some(({ id }) => id === "p"))!
+    const { dot, landedCount, cost, isCancelled, tree, specifications } = section.cards.find(({ id }) => id === "p") as PlanCard
+    return { section: section.key, dot, landedCount, cost, isCancelled, status: tree.status, summary: tree.summary, specificationDots: specifications.map((line) => line.dot) }
+  }
+
+  it.each(["landed", "cancelled"] as const)("has the section, dot, counts, cost and span of its loaded card when %s", (status) => {
+    const { whole, slim } = wholeAndSlim(status)
+    expect(shownOf(slim)).toEqual(shownOf(whole))
+  })
+})

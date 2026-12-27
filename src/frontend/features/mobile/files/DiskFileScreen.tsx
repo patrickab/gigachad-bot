@@ -9,8 +9,8 @@ import { useResourceOnMount } from "@/hooks/useResource"
 import { rootTreeKey, rootTreeResource } from "@/lib/client"
 import { baseName, dirName, isDiskPath, isInside, kindOf, relativeIn, shortPath } from "@/lib/paths"
 import { MobileScreen } from "../MobileScreen"
+import { ICON_BUTTON, Segments, useShownSurface } from "../ui"
 import { FILES_HREF, folderHref, newSessionHref } from "../routes"
-import { ICON_BUTTON, Segments } from "../ui"
 import { FileReader } from "./FileReader"
 import { SourceEditor } from "./SourceEditor"
 
@@ -22,6 +22,8 @@ export function DiskFileScreen({ path }: { path: string }) {
   const folder = roots?.find((root) => isInside(path, root.path))?.path ?? dirName(path)
   const kind = kindOf(path)
   const isText = isDiskPath(path) && kind !== "image" && kind !== "pdf"
+  // Its content's paint is marked by the views that draw it
+  useShownSurface("document", { isReady: false })
   return (
     <MobileScreen title={baseName(path)} subtitle={shortPath(dirName(path))} back={isDiskPath(path) ? folderHref(dirName(path)) : FILES_HREF} actions={isDiskPath(path) &&
       <Link href={newSessionHref({ kind: "agent", repo: folder, text: `${relativeIn(folder, path)}: ` })} aria-label="Ask an agent about this file" className={ICON_BUTTON}><Bot className="h-5 w-5" aria-hidden="true" /></Link>

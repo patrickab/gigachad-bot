@@ -25,7 +25,6 @@ The repository's brainstorm inside a factory session: a Pi session that holds no
 - [`packages/agent-factory/src/actions/actions-brainstorm.ts`](actions-brainstorm.ts.md)
 - [`packages/agent-factory/src/actions/agent-tools.ts`](agent-tools.ts.md)
 - [`packages/agent-factory/src/pi/brainstorm-session.ts`](../pi/brainstorm-session.ts.md)
-- [`packages/agent-factory/src/pi/cards-tui.ts`](../pi/cards-tui.ts.md)
 - [`packages/agent-factory/src/pi/supervisor-session.ts`](../pi/supervisor-session.ts.md)
 
 ## Interfaces
@@ -33,13 +32,13 @@ The repository's brainstorm inside a factory session: a Pi session that holds no
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`supervisorBrainstormTool`](#interface-supervisorBrainstormTool) | function | ×2 | ×3 | The supervisor's brainstorm tool of `brainstorm` for session `origin`, with its plan approval. | `packages/agent-factory/src/actions/brainstorm-session.ts:98-101` |
-| [`BRAINSTORM_DIFF`](#interface-BRAINSTORM_DIFF) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/brainstorm-session.ts:42` |
 | [`BRAINSTORM_TOOL`](#interface-BRAINSTORM_TOOL) | constant | ×1 | ×2 |  | `packages/agent-factory/src/actions/brainstorm-session.ts:43` |
-| [`brainstormDiffMessage`](#interface-brainstormDiffMessage) | function | ×1 | ×1 | The marked brainstorm's turn diff for its supervisor. | `packages/agent-factory/src/actions/brainstorm-session.ts:243-255` |
 | [`sessionBrainstorm`](#interface-sessionBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo` as session `origin` writes it: a plan it approves lands where the session's work does. | `packages/agent-factory/src/actions/brainstorm-session.ts:93-95` |
 | [`threadSupervisorDigest`](#interface-threadSupervisorDigest) | function | ×1 | ×1 | What changed in the brainstorm records of the bound supervisor thread `session` since it was last told; null when… | `packages/agent-factory/src/actions/brainstorm-session.ts:261-284` |
+| [`BRAINSTORM_DIFF`](../base/card.ts.md#interface-BRAINSTORM_DIFF) | re-export | ×0 | ×0 | from packages/agent-factory/src/base/card.ts | `packages/agent-factory/src/actions/brainstorm-session.ts:42` |
 | [`BrainstormTool`](#interface-BrainstormTool) | type | ×0 | ×0 |  | `packages/agent-factory/src/actions/brainstorm-session.ts:103` |
 | [`BranchEntry`](#interface-BranchEntry) | type | ×0 | ×0 |  | `packages/agent-factory/src/actions/brainstorm-session.ts:45` |
+| [`brainstormDiffMessage`](#interface-brainstormDiffMessage) | function | ×0 | ×0 | The marked brainstorm's turn diff for its supervisor. | `packages/agent-factory/src/actions/brainstorm-session.ts:243-255` |
 | [`supervisorDiffs`](#interface-supervisorDiffs) | function | ×0 | ×0 | The supervisor's view of each brainstorm log's changes since the seqs `seen` to the records of session `origin`, with… | `packages/agent-factory/src/actions/brainstorm-session.ts:194-240` |
 
 <a id="interface-supervisorBrainstormTool"></a>
@@ -52,14 +51,6 @@ export function supervisorBrainstormTool({ repo }: Brainstorm, origin: string): 
 
 The supervisor's brainstorm tool of `brainstorm` for session `origin`, with its plan approval.
 
-<a id="interface-BRAINSTORM_DIFF"></a>
-
-**`BRAINSTORM_DIFF`** · `packages/agent-factory/src/actions/brainstorm-session.ts:42` · constant · ×1 files · ×1 uses
-
-```ts
-export const BRAINSTORM_DIFF
-```
-
 <a id="interface-BRAINSTORM_TOOL"></a>
 
 **`BRAINSTORM_TOOL`** · `packages/agent-factory/src/actions/brainstorm-session.ts:43` · constant · ×1 files · ×2 uses
@@ -67,16 +58,6 @@ export const BRAINSTORM_DIFF
 ```ts
 export const BRAINSTORM_TOOL
 ```
-
-<a id="interface-brainstormDiffMessage"></a>
-
-**`brainstormDiffMessage`** · `packages/agent-factory/src/actions/brainstorm-session.ts:243-255` · function · ×1 files · ×1 uses
-
-```ts
-export async function brainstormDiffMessage(origin: string, branch: Iterable<BranchEntry>)
-```
-
-The marked brainstorm's turn diff for its supervisor.
 
 <a id="interface-sessionBrainstorm"></a>
 
@@ -99,6 +80,12 @@ export async function threadSupervisorDigest(session: string): Promise<{ text: s
 What changed in the brainstorm records of the bound supervisor thread `session` since it was last told; null when
 nothing did, or the session is unbound or opened no brainstorm. `tell` records the seqs read as the binding's `seen`.
 
+<a id="interface-BRAINSTORM_DIFF"></a>
+
+**`BRAINSTORM_DIFF`** · `packages/agent-factory/src/actions/brainstorm-session.ts:42` · re-export · ×0 files · ×0 uses
+
+Defined in [`packages/agent-factory/src/base/card.ts`](../base/card.ts.md#interface-BRAINSTORM_DIFF)
+
 <a id="interface-BrainstormTool"></a>
 
 **`BrainstormTool`** · `packages/agent-factory/src/actions/brainstorm-session.ts:103` · type · ×0 files · ×0 uses
@@ -114,6 +101,16 @@ export type BrainstormTool
 ```ts
 export type BranchEntry
 ```
+
+<a id="interface-brainstormDiffMessage"></a>
+
+**`brainstormDiffMessage`** · `packages/agent-factory/src/actions/brainstorm-session.ts:243-255` · function · ×0 files · ×0 uses
+
+```ts
+export async function brainstormDiffMessage(origin: string, branch: Iterable<BranchEntry>)
+```
+
+The marked brainstorm's turn diff for its supervisor.
 
 <a id="interface-supervisorDiffs"></a>
 

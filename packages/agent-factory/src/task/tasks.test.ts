@@ -1,8 +1,10 @@
-import { afterAll, beforeEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { afterAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import * as fsPromises from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { indexedTasks, listTasks, lockTask, removeTask, signalTaskChanged, taskLockPath, taskLogPath, tasksDir, taskStart, writeTask, writeTaskStart, type TaskRecord } from "./tasks.ts";
+import { tasksIn } from "./task-views.ts";
 import { unlockFile } from "../base/lock.ts";
 import { restoreEnv } from "../base/base-test-kit.ts";
 
@@ -72,15 +74,15 @@ describe("task records", () => {
 describe("task index", () => {
   const [first, second] = [uuid(2), uuid(3)];
   const indexPath = () => join(tasksDir(), "index", "records.jsonl");
-  const firstEntry = { id: first, origin: "session-a", wave: "wave-a", repo: "/repo/a" };
-  const secondEntry = { id: second, origin: null, wave: null, repo: "/repo/b" };
+  const firstEntry = { id: first, origin: "session-a", wave: "wave-a", repo: "/repo/a", tag: "team/a" };
+  const secondEntry = { id: second, origin: null, wave: null, repo: "/repo/b", tag: "other" };
   const byIds = async () => (await indexedTasks()).sort((a, b) => a.id.localeCompare(b.id));
 
   beforeEach(async () => {
     for (const { id, ...fields } of [firstEntry, secondEntry]) await writeTask(record(id, fields));
   });
 
-  test("without a file it names every valid record by id, origin, wave and repo; a second reader appends nothing", async () => {
+  test("without a file it names every valid record by id, origin, wave, repo and tag; a second reader appends nothing", async () => {
     writeFileSync(join(tasksDir(), `${uuid(5)}.json`), "{");
     expect(await byIds()).toEqual([firstEntry, secondEntry]);
     const written = readFileSync(indexPath(), "utf8");
@@ -91,7 +93,7 @@ describe("task index", () => {
   test("it adds the records it lacks and reads none it holds", async () => {
     await removeTask(second);
     await indexedTasks();
-    await writeTask(record(second, { repo: "/repo/b" }));
+    await writeTask(record(second, { repo: "/repo/b", tag: "other" }));
     writeFileSync(join(tasksDir(), `${first}.json`), "{");
     expect(await byIds()).toEqual([firstEntry, secondEntry]);
   });
@@ -104,6 +106,26 @@ describe("task index", () => {
     const written = readFileSync(indexPath(), "utf8");
     expect(await byIds()).toEqual([firstEntry, secondEntry]);
     expect(readFileSync(indexPath(), "utf8")).toBe(written);
+  });
+
+  test("lines without a tag are completed by reading each record once; a tag's tasks are then answered without reading another tag's", async () => {
+    mkdirSync(join(tasksDir(), "index"), { recursive: true });
+    const untaggedLines = [firstEntry, secondEntry].map(({ tag: _tag, ...line }) => `${JSON.stringify(line)}\n`).join("");
+    writeFileSync(indexPath(), untaggedLines);
+    const readFile = spyOn(fsPromises, "readFile");
+    const recordReads = () => [first, second].map((id) => readFile.mock.calls.filter(([path]) => path === join(tasksDir(), `${id}.json`)).length);
+    try {
+      expect(await byIds()).toEqual([firstEntry, secondEntry]);
+      // An older release running beside this one goes on adding lines without a tag.
+      appendFileSync(indexPath(), untaggedLines);
+      expect(await byIds()).toEqual([firstEntry, secondEntry]);
+      expect(recordReads()).toEqual([1, 1]);
+
+      expect((await tasksIn(undefined, "team")).map((task) => task.id)).toEqual([first]);
+      expect(recordReads()).toEqual([2, 1]);
+    } finally {
+      readFile.mockRestore();
+    }
   });
 
   test("a removed task is not answered", async () => {

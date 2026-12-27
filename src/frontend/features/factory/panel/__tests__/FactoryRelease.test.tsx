@@ -13,17 +13,13 @@ const api = vi.hoisted(() => {
   return { callFactory: vi.fn(), ApiError }
 })
 
-const changes = vi.hoisted(() => ({ listeners: new Set<() => unknown>() }))
-
 vi.mock("@/lib/client/api", () => api)
-vi.mock("@/lib/client/streams/factoryChanges", () => ({
-  observeFactoryChanges: (listener: () => unknown) => {
-    changes.listeners.add(listener)
-    return () => { changes.listeners.delete(listener) }
-  },
-}))
 
+import { RUNNING_FALLBACK_MS } from "@/hooks/useFactoryNotices"
+import { sendNotice, stubNoticeSocket } from "@/__tests__/fakeNoticeSocket"
 import { FactoryReleaseRow } from "../FactoryRelease"
+
+stubNoticeSocket()
 
 const CAPTURED = CAPTURED_RELEASE_STATUS as FactoryReleaseStatus
 const UP_TO_DATE: FactoryReleaseStatus = { ...CAPTURED, current: CAPTURED.master, behind: false, ahead: 0, commits: [], canPromote: false }
@@ -46,7 +42,18 @@ function serveRelease(statuses: FactoryReleaseStatus[], promote: () => Promise<u
 
 const statusReads = () => api.callFactory.mock.calls.filter(([action]) => action === "release.status").length
 const advance = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
-const notify = () => act(async () => { changes.listeners.forEach((listener) => { void listener() }) })
+const notify = (topics = ["release"]) => act(async () => { sendNotice(topics) })
+
+/** The status reads of the shown row per minute, over three minutes of a factory noticing other work twice a second. */
+async function countReadsPerMinute(): Promise<number> {
+  const MINUTES = 3
+  const readsBefore = statusReads()
+  for (let elapsedMs = 0; elapsedMs < MINUTES * 60_000; elapsedMs += 500) {
+    await notify(["task:a1", "session:b2", "wave:c3"])
+    await advance(500)
+  }
+  return (statusReads() - readsBefore) / MINUTES
+}
 
 const promoteCalls = () => api.callFactory.mock.calls.filter(([action]) => action === "release.promote")
 const renderRow = (isShown = true) => render(<FactoryReleaseRow isShown={isShown}><div role="tablist" aria-label="Factory views" /></FactoryReleaseRow>)
@@ -153,21 +160,44 @@ describe("FactoryReleaseRow's reads", () => {
     expect(statusReads()).toBe(0)
   })
 
-  it("polls a running promotion until it ends, then shows its outcome and stops", async () => {
-    let status: FactoryReleaseStatus = promoting
+  it("shows the end of a watched promotion within 3 s of its notice, then repeats no read", async () => {
+    let status: FactoryReleaseStatus = IDLE_BEHIND
     api.callFactory.mockImplementation(async () => status)
     renderRow()
     await advance(0)
-    const readsAtStart = statusReads()
-    await advance(6_000)
-    expect(statusReads()).toBe(readsAtStart + 2)
+    status = promoting
+    await notify()
+    await advance(0)
 
     status = promoted
+    await advance(500)
+    await notify()
     await advance(3_000)
     expect(screen.getByRole("status")).toHaveTextContent("The new release is active")
     const readsAtEnd = statusReads()
     await advance(10 * 60_000)
     expect(statusReads()).toBe(readsAtEnd)
+  })
+
+  it("sees a promotion that ended without a notice at the fallback", async () => {
+    let status: FactoryReleaseStatus = promoting
+    api.callFactory.mockImplementation(async () => status)
+    renderRow()
+    await advance(0)
+
+    status = promoted
+    await advance(RUNNING_FALLBACK_MS)
+    expect(screen.getByRole("status")).toHaveTextContent("The new release is active")
+  })
+
+  it.each([
+    ["at rest", IDLE_BEHIND, 0],
+    ["during a promotion", promoting, 4 / 3],
+  ])("reads %s only by itself beside a busy factory", async (_name, status, readsPerMinute) => {
+    serveRelease([status])
+    renderRow()
+    await advance(0)
+    expect(await countReadsPerMinute()).toBeCloseTo(readsPerMinute)
   })
 
   it("starts one promotion however often the button is clicked until it ends, then says the new release is active", async () => {
@@ -189,17 +219,19 @@ describe("FactoryReleaseRow's reads", () => {
     expect(promoteCalls()).toHaveLength(1)
 
     status = promoting
+    await notify()
     await advance(3_000)
     clickPromote()
     expect(promoteCalls()).toHaveLength(1)
     expect(screen.queryByRole("status")).toBeNull()
 
     status = promoted
+    await notify()
     await advance(3_000)
     expect(screen.getByRole("status")).toHaveTextContent("The new release is active")
   })
 
-  it("polls on when the read after the promotion's start fails, without an earlier promotion's outcome", async () => {
+  it("reads again when the read after the promotion's start fails, without an earlier promotion's outcome", async () => {
     const earlier = { ...PROMOTION, state: "failed" as const, startedAt: "2026-12-14T21:00:00.000Z", error: "scenarios failed" }
     let isUnreadable = false
     let status: FactoryReleaseStatus = { ...IDLE_BEHIND, lastPromotion: earlier }
@@ -220,7 +252,16 @@ describe("FactoryReleaseRow's reads", () => {
 
     isUnreadable = false
     status = promoted
-    await advance(3_000)
+    await advance(RUNNING_FALLBACK_MS)
     expect(screen.getByRole("status")).toHaveTextContent("The new release is active")
+  })
+
+  it("shows the started promotion at once on a click", async () => {
+    serveRelease([IDLE_BEHIND, promoting])
+    renderRow()
+    await advance(0)
+    fireEvent.click(screen.getByRole("button", { name: "Promote the factory release" }))
+    await advance(0)
+    expect(screen.getByText("Promoting the factory to master")).toBeInTheDocument()
   })
 })

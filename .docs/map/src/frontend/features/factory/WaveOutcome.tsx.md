@@ -5,7 +5,7 @@ What happened to a factory wave as a whole: its reviews, failed checks and the m
 A wave is a group of tasks reviewed and merged together. This closes the wave's container on the board, below its tasks.
 
 Consumes:
-- The factory's wave records, whose reviews are mapped to the shared review row
+- The reviews, gate runs and merge of the wave's detail (`waves.get`), its reviews mapped to the shared review row
 
 Provides:
 - The quiet button that opens an agent's session, also used for a wave's supervisor
@@ -52,7 +52,7 @@ A link to a Pi session: quiet until its row is hovered or it has focus.
 **`WaveOutcome`** · `src/frontend/features/factory/WaveOutcome.tsx:40-78` · function · ×1 files · ×1 uses
 
 ```tsx
-export function WaveOutcome({ wave, onOpenSession }: { wave: FactoryWave; onOpenSession: (sessionId: string) => void })
+export function WaveOutcome({ wave, onOpenSession }: { wave: Pick<FactoryWave, "reviews" | "gates" | "merge">; onOpenSession: (sessionId: string) => void })
 ```
 
 What happened to a wave as a whole, below its tasks: its reviews newest first (the newest one's findings open, a link

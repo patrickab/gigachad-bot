@@ -33,6 +33,7 @@ Facts:
 - [`src/frontend/lib/client/http/deviceId.ts`](../http/deviceId.ts.md)
 - [`src/frontend/lib/client/setup.ts`](../setup.ts.md)
 - [`src/frontend/lib/client/streams/connection.ts`](connection.ts.md)
+- [`src/frontend/lib/client/streams/transports.ts`](transports.ts.md)
 
 ## Imported by
 
@@ -44,13 +45,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`syncCursorReady`](#interface-syncCursorReady) | function | ×5 | ×5 | Resolve once the change feed knows the head it starts from, opening the feed if needed. | `src/frontend/lib/client/streams/changes.ts:108-114` |
-| [`subscribeToChanges`](#interface-subscribeToChanges) | function | ×3 | ×5 | Subscribe to this user's change feed, to other devices' changes only unless `ownDevice`. Returns an unsubscribe… | `src/frontend/lib/client/streams/changes.ts:117-127` |
-| [`ChangeEvent`](#interface-ChangeEvent) | interface | ×0 | ×0 |  | `src/frontend/lib/client/streams/changes.ts:12-22` |
+| [`syncCursorReady`](#interface-syncCursorReady) | function | ×5 | ×5 | Resolve once the change feed knows the head it starts from, opening the feed if needed. | `src/frontend/lib/client/streams/changes.ts:109-115` |
+| [`subscribeToChanges`](#interface-subscribeToChanges) | function | ×3 | ×5 | Subscribe to this user's change feed, to other devices' changes only unless `ownDevice`. Returns an unsubscribe… | `src/frontend/lib/client/streams/changes.ts:118-128` |
+| [`ChangeEvent`](#interface-ChangeEvent) | interface | ×0 | ×0 |  | `src/frontend/lib/client/streams/changes.ts:13-23` |
 
 <a id="interface-syncCursorReady"></a>
 
-**`syncCursorReady`** · `src/frontend/lib/client/streams/changes.ts:108-114` · function · ×5 files · ×5 uses
+**`syncCursorReady`** · `src/frontend/lib/client/streams/changes.ts:109-115` · function · ×5 files · ×5 uses
 
 ```ts
 export function syncCursorReady(): Promise<void>
@@ -63,7 +64,7 @@ Resolve once the change feed knows the head it starts from, opening the feed if 
 
 <a id="interface-subscribeToChanges"></a>
 
-**`subscribeToChanges`** · `src/frontend/lib/client/streams/changes.ts:117-127` · function · ×3 files · ×5 uses
+**`subscribeToChanges`** · `src/frontend/lib/client/streams/changes.ts:118-128` · function · ×3 files · ×5 uses
 
 ```ts
 export function subscribeToChanges(listener: Listener, { ownDevice = false }: { ownDevice?: boolean } = {}): () => void
@@ -73,7 +74,7 @@ Subscribe to this user's change feed, to other devices' changes only unless `own
 
 <a id="interface-ChangeEvent"></a>
 
-**`ChangeEvent`** · `src/frontend/lib/client/streams/changes.ts:12-22` · interface · ×0 files · ×0 uses
+**`ChangeEvent`** · `src/frontend/lib/client/streams/changes.ts:13-23` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ChangeEvent

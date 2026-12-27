@@ -34,6 +34,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/app/_components/TabContent.tsx`](../../app/_components/TabContent.tsx.md)
+- [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/components/content/AssistantChat.tsx`](../../components/content/AssistantChat.tsx.md)
 - [`src/frontend/components/content/PlotElement.tsx`](../../components/content/PlotElement.tsx.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
@@ -103,7 +104,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Attachment`](#interface-Attachment) | interface | ×25 | ×97 |  | `src/frontend/lib/domain/types.ts:19-38` |
-| [`Message`](#interface-Message) | type | ×15 | ×88 |  | `src/frontend/lib/domain/types.ts:152-159` |
+| [`Message`](#interface-Message) | type | ×15 | ×89 |  | `src/frontend/lib/domain/types.ts:152-159` |
 | [`ModelsResponse`](#interface-ModelsResponse) | type | ×9 | ×23 |  | `src/frontend/lib/domain/types.ts:172` |
 | [`PlotFigure`](#interface-PlotFigure) | interface | ×9 | ×14 | Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the interior. | `src/frontend/lib/domain/types.ts:56-60` |
 | [`Usage`](#interface-Usage) | type | ×9 | ×21 | `Usage` and `Message` are type aliases, not interfaces: only those fit the schema's loose dicts of a saved chat | `src/frontend/lib/domain/types.ts:13-17` |
@@ -112,9 +113,9 @@ Facts:
 | [`ModelProvider`](#interface-ModelProvider) | type | ×5 | ×16 |  | `src/frontend/lib/domain/types.ts:179` |
 | [`ModelDefaults`](#interface-ModelDefaults) | type | ×4 | ×10 |  | `src/frontend/lib/domain/types.ts:177` |
 | [`PiCatalog`](#interface-PiCatalog) | type | ×3 | ×8 |  | `src/frontend/lib/domain/types.ts:181` |
+| [`PiView`](#interface-PiView) | type | ×3 | ×4 | What a Pi tab shows: an agent thread in `repo` (an absolute folder, or a checkout name under `~/git`), `threadId` null… | `src/frontend/lib/domain/types.ts:194-196` |
 | [`ProviderUsageReport`](#interface-ProviderUsageReport) | type | ×3 | ×5 |  | `src/frontend/lib/domain/types.ts:185` |
 | [`ToolName`](#interface-ToolName) | type | ×3 | ×7 | The tools this build can actually offer the model. | `src/frontend/lib/domain/types.ts:41` |
-| [`PiView`](#interface-PiView) | type | ×2 | ×3 | What a Pi tab shows: an agent thread in `repo` (an absolute folder, or a checkout name under `~/git`), `threadId` null… | `src/frontend/lib/domain/types.ts:194-196` |
 | [`PromptMeta`](#interface-PromptMeta) | type | ×2 | ×5 |  | `src/frontend/lib/domain/types.ts:187` |
 | [`BackendConfig`](#interface-BackendConfig) | type | ×1 | ×1 |  | `src/frontend/lib/domain/types.ts:183` |
 | [`ReasoningLevels`](#interface-ReasoningLevels) | type | ×1 | ×1 | Ordered `reasoning_effort` values the model accepts, `none` = off, empty = can't reason. | `src/frontend/lib/domain/types.ts:175` |
@@ -136,7 +137,7 @@ export interface Attachment
 
 <a id="interface-Message"></a>
 
-**`Message`** · `src/frontend/lib/domain/types.ts:152-159` · type · ×15 files · ×88 uses
+**`Message`** · `src/frontend/lib/domain/types.ts:152-159` · type · ×15 files · ×89 uses
 
 ```ts
 export type Message
@@ -217,6 +218,18 @@ export type ModelDefaults
 export type PiCatalog
 ```
 
+<a id="interface-PiView"></a>
+
+**`PiView`** · `src/frontend/lib/domain/types.ts:194-196` · type · ×3 files · ×4 uses
+
+```ts
+export type PiView
+```
+
+What a Pi tab shows: an agent thread in `repo` (an absolute folder, or a checkout name under `~/git`), `threadId` null until its
+first message creates one. Legacy: a tab naming a Pi session from before agent threads (`sessionId`), read only until that
+session is imported as a thread.
+
 <a id="interface-ProviderUsageReport"></a>
 
 **`ProviderUsageReport`** · `src/frontend/lib/domain/types.ts:185` · type · ×3 files · ×5 uses
@@ -234,18 +247,6 @@ export type ToolName
 ```
 
 The tools this build can actually offer the model.
-
-<a id="interface-PiView"></a>
-
-**`PiView`** · `src/frontend/lib/domain/types.ts:194-196` · type · ×2 files · ×3 uses
-
-```ts
-export type PiView
-```
-
-What a Pi tab shows: an agent thread in `repo` (an absolute folder, or a checkout name under `~/git`), `threadId` null until its
-first message creates one. Legacy: a tab naming a Pi session from before agent threads (`sessionId`), read only until that
-session is imported as a thread.
 
 <a id="interface-PromptMeta"></a>
 

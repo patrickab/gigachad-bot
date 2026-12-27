@@ -5,6 +5,7 @@
 // - While a reply streams the composer offers only Stop: chats have no steer or follow-up
 // - Follows the bottom while the reader is there; scrolled up, streamed text does not move the view
 // - Fills its parent (`h-full`)
+// - Marks in the performance records what it has painted of the chat (`useChatMarks`)
 "use client"
 
 import { memo, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react"
@@ -13,10 +14,12 @@ import { useResourceOnMount } from "@/hooks/useResource"
 import { splitAnswer } from "@/lib/answerSegments"
 import { modelsResource, type Json } from "@/lib/client"
 import type { Message, ToolCallRecord } from "@/lib/domain/types"
+import { cancelInteraction, handOutTrace, interactionPainted, setStreaming } from "@/lib/perf"
 import { rememberLastModel, useUserSetting } from "@/lib/settings/userSettings"
 import { submitDraft, useDraft, type DraftMessage } from "../drafts"
 import { MobileComposer, type ComposerSendMode } from "../MobileComposer"
 import { AssistantMessage, ReasoningBlock, ToolCallRow, UserMessage } from "../thread/transcriptParts"
+import { useShownSurface } from "../ui"
 import { ChatModelPicker, servedModel } from "./ChatModelPicker"
 import { chatDraftKey, takeFirstModel } from "./newChat"
 import type { ChatSession } from "./useChatSession"
@@ -108,12 +111,48 @@ function ChatMessages({ messages, isStreaming, outgoing }: { messages: Message[]
   )
 }
 
+/** Marks what the conversation has painted of its chat; each mark is a no-op unless its interaction runs. */
+function useChatMarks({ historyFile, chat, messages, isStreaming, error }: ChatSession) {
+  const isLoaded = chat !== null
+  const messageCount = messages.length
+  useShownSurface("chat", { count: isLoaded ? messageCount : undefined, isReady: isLoaded })
+
+  useEffect(() => {
+    if (!isLoaded) return
+    interactionPainted("open_chat", "complete", { key: historyFile, count: messageCount })
+    interactionPainted("new_session", "ready")
+  }, [historyFile, isLoaded, messageCount])
+  const isUnreadable = !isLoaded && error !== null
+  useEffect(() => {
+    if (!isUnreadable) return
+    cancelInteraction("open_chat")
+    cancelInteraction("new_session")
+  }, [isUnreadable])
+
+  // Its request went out: only now, so that it carries the trace of `send`
+  const key = chatDraftKey(historyFile)
+  useEffect(() => {
+    if (isStreaming) interactionPainted("send", "own_message", { key })
+  }, [key, isStreaming, messageCount])
+  const reply = messages.at(-1)
+  const hasReply = reply?.role === "assistant" && (reply.content !== "" || (reply.tool_calls?.length ?? 0) > 0)
+  useEffect(() => {
+    if (hasReply) interactionPainted("send", "first_output", { key })
+  }, [key, hasReply])
+
+  useEffect(() => {
+    setStreaming(isStreaming)
+    return () => setStreaming(false)
+  }, [isStreaming])
+}
+
 export function ChatConversation({ session }: { session: ChatSession }) {
   const { historyFile, chat, messages, isStreaming, error, send, interrupt } = session
   const catalog = useResourceOnMount(modelsResource)
   const [pickedModel, setPickedModel] = useState<string | null>(null)
   const [lastModel] = useUserSetting("last_model")
   const model = pickedModel ?? servedModel(catalog.value, lastModel)
+  useChatMarks(session)
 
   const sendWithModel = async (text: string, _mode: ComposerSendMode, files: readonly File[]) => {
     if (!model) throw new Error("Pick a model first")
@@ -131,7 +170,10 @@ export function ChatConversation({ session }: { session: ChatSession }) {
   // The first message of a chat begun on the new-session screen waits as this chat's draft
   const sendFirst = useEffectEvent(() => {
     const firstModel = takeFirstModel(historyFile)
-    if (firstModel) void submitDraft(draftKey, (first) => send(first.text, firstModel, first.files))
+    if (!firstModel) return
+    // The chat's creation carried the trace of `new_session`: the message carries that of `send`
+    handOutTrace("send")
+    void submitDraft(draftKey, (first) => send(first.text, firstModel, first.files))
   })
   const isLoaded = chat !== null
   useEffect(() => { if (isLoaded) sendFirst() }, [isLoaded])
@@ -148,6 +190,7 @@ export function ChatConversation({ session }: { session: ChatSession }) {
         onInterrupt={stop}
         accept="*/*"
         draftKey={draftKey}
+        sendRecord={{ key: draftKey }}
         controls={<ChatModelPicker catalog={catalog.value} current={model} onChange={setPickedModel} />}
       />
     </div>

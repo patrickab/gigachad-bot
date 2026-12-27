@@ -1,15 +1,26 @@
-// Tests of the wave tree: tracks and milestones from the waves' tags with their sums, a wave's board column, and the containers drawn.
-import { describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen, within } from "@testing-library/react"
+// Tests of the wave tree: tracks and milestones from the waves' tags with their sums, a wave's board column, and the containers
+// drawn, an open one with what `waves.get` answers.
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+
+const api = vi.hoisted(() => ({ callFactory: vi.fn<(action: string, params: { id: string }) => Promise<unknown>>() }))
+
+vi.mock("@/lib/client/api", () => api)
 
 import { WaveContainers } from "@/features/factory/WaveTree"
 import { waveStageLabel } from "@/lib/domain/factory"
 import { treeOfWaves, waveColumn, type WaveGroup } from "@/features/factory/waveTree"
-import type { FactoryTask, FactoryWave, FactoryWaveReview, FactoryWaveStage } from "@/lib/domain/factory"
+import type { FactoryBoardWave, FactoryTask, FactoryWave, FactoryWaveReview, FactoryWaveStage } from "@/lib/domain/factory"
 import { factoryTask, factoryWave } from "./factoryTask"
 
-/** The waves' containers, open unless `defaultOpen` is false, `done` their done tasks. */
-function renderTree(waves: FactoryWave[], done: FactoryTask[] = [], onOpenSession = vi.fn<(sessionId: string) => void>(), defaultOpen = true) {
+beforeEach(() => { api.callFactory.mockReset() })
+
+/** The waves' containers, open unless `defaultOpen` is false, `done` their done tasks; `waves.get` answers each wave whole. */
+function renderTree(waves: (FactoryWave & FactoryBoardWave)[], done: FactoryTask[] = [], onOpenSession = vi.fn<(sessionId: string) => void>(), defaultOpen = true) {
+  api.callFactory.mockImplementation(async (action, { id }) => {
+    if (action !== "waves.get") throw new Error(`unexpected ${action}`)
+    return { wave: waves.find((wave) => wave.id === id), agents: [], unknown: [] }
+  })
   const doneTasks = new Map<string, FactoryTask[]>()
   for (const task of done) doneTasks.set(task.wave!, [...(doneTasks.get(task.wave!) ?? []), task])
   return render(
@@ -101,7 +112,32 @@ describe("WaveContainers", () => {
     expect(content).not.toContainElement(screen.getByLabelText("Stage"))
   })
 
-  it("shows a wave's reviews newest first: a rejected one with its findings open, an approved one", () => {
+  it("reads nothing for a closed wave, and once opened shows its reviews, failed gates and merge from waves.get", async () => {
+    renderTree([factoryWave("a", {
+      tag: "w1", title: "Wave one", stage: "merged", reviews: [review()],
+      gates: [{ at: "2026-01-01T02:00:00Z", phase: "merge", passed: false, wallMs: 2000, log: "1 test failed" }],
+      merge: { at: "2026-01-01T03:00:00Z", from: "0123456789abcdef", to: "fedcba9876543210" },
+    })], [], vi.fn(), false)
+    await act(async () => {})
+    expect(api.callFactory).not.toHaveBeenCalled()
+
+    fireEvent.click(header("Wave one"))
+    const outcome = await screen.findByRole("list", { name: "Outcome" })
+    expect(api.callFactory.mock.calls).toEqual([["waves.get", { id: "a" }]])
+    expect(outcome).toHaveTextContent("approved")
+    expect(outcome).toHaveTextContent("1 test failed")
+    expect(outcome).toHaveTextContent("01234567..fedcba98")
+  })
+
+  it("shows why a wave's details could not be read, below its title and stage", async () => {
+    renderTree([factoryWave("a", { tag: "w1", title: "Wave one" })], [], vi.fn(), false)
+    api.callFactory.mockRejectedValue(new Error("Factory is down"))
+    fireEvent.click(header("Wave one"))
+    expect(await screen.findByRole("alert")).toHaveTextContent("Factory is down")
+    expect(screen.getByLabelText("Stage")).toBeTruthy()
+  })
+
+  it("shows a wave's reviews newest first: a rejected one with its findings open, an approved one", async () => {
     renderTree([factoryWave("a", { tag: "w1", reviews: [
       review({ round: 1, verdict: "rejected", agent: { tier: "big", model: "gpt-5", thinking: null }, findings: [
         { severity: "blocker", file: "src/app.ts", line: 12, text: "Leaks the token" },
@@ -110,7 +146,7 @@ describe("WaveContainers", () => {
       review({ round: 2, at: "2026-01-01T02:00:00Z" }),
     ] })])
 
-    const rows = within(screen.getByRole("list", { name: "Outcome" })).getAllByRole("listitem").filter((item) => item.textContent?.startsWith("review"))
+    const rows = within(await screen.findByRole("list", { name: "Outcome" })).getAllByRole("listitem").filter((item) => item.textContent?.startsWith("review"))
     expect(rows).toHaveLength(2)
     expect(rows[0]).toHaveTextContent("claude-opus")
     expect(rows[0]).toHaveTextContent("1.2k in / 300 out · $0.05 · ")
@@ -124,46 +160,48 @@ describe("WaveContainers", () => {
     expect(within(rows[1]).getByText("README.md")).toBeTruthy()
   })
 
-  it("names a failed review by its status", () => {
+  it("names a failed review by its status", async () => {
     renderTree([factoryWave("a", { tag: "w1", reviews: [review({ verdict: "failed", status: "timeout" })] })])
-    expect(screen.getByRole("list", { name: "Outcome" })).toHaveTextContent("timed out")
+    expect(await screen.findByRole("list", { name: "Outcome" })).toHaveTextContent("timed out")
   })
 
-  it("shows the merged commit range short in the outcome", () => {
+  it("shows the merged commit range short in the outcome", async () => {
     renderTree([factoryWave("a", { tag: "w1", stage: "merged", merge: { at: "2026-01-01T03:00:00Z", from: "0123456789abcdef", to: "fedcba9876543210" } })])
-    const outcome = screen.getByRole("list", { name: "Outcome" })
+    const outcome = await screen.findByRole("list", { name: "Outcome" })
     expect(within(outcome).getByLabelText("Merged range")).toHaveTextContent("01234567..fedcba98")
   })
 
-  it("shows a failed gate run with its log, and no passed one", () => {
+  it("shows a failed gate run with its log, and no passed one", async () => {
     renderTree([factoryWave("a", { tag: "w1", gates: [
       { at: "2026-01-01T01:00:00Z", phase: "review", passed: true, wallMs: 1000, log: "all green" },
       { at: "2026-01-01T02:00:00Z", phase: "merge", passed: false, wallMs: 2000, log: "1 test failed" },
     ] })])
-    const outcome = screen.getByRole("list", { name: "Outcome" })
+    const outcome = await screen.findByRole("list", { name: "Outcome" })
     expect(outcome).toHaveTextContent("merge gate")
     expect(outcome).toHaveTextContent("1 test failed")
     expect(outcome).not.toHaveTextContent("review gate")
     expect(outcome).not.toHaveTextContent("all green")
   })
 
-  it("shows nothing of the outcome while only passed gates ran", () => {
+  it("shows nothing of the outcome while only passed gates ran", async () => {
     renderTree([factoryWave("a", { tag: "w1", gates: [{ at: "2026-01-01T01:00:00Z", phase: "review", passed: true, wallMs: 1000, log: null }] })])
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull())
     expect(screen.queryByRole("list", { name: "Outcome" })).toBeNull()
   })
 
-  it("opens the supervisor's and the reviewer's Pi sessions by their ids", () => {
+  it("opens the supervisor's and the reviewer's Pi sessions by their ids", async () => {
     const onOpenSession = vi.fn<(sessionId: string) => void>()
     renderTree([factoryWave("a", { tag: "w1", title: "Board shows waves", origin: "supervisor-1", reviews: [review({ sessionId: "reviewer-1" })] })], [], onOpenSession)
 
     expect(screen.getByText("Board shows waves")).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: "Open supervisor session" }))
-    fireEvent.click(screen.getByRole("button", { name: "Open reviewer session" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Open reviewer session" }))
     expect(onOpenSession.mock.calls).toEqual([["supervisor-1"], ["reviewer-1"]])
   })
 
-  it("has no session links without the sessions' ids", () => {
+  it("has no session links without the sessions' ids", async () => {
     renderTree([factoryWave("a", { tag: "w1", origin: null, reviews: [review({ sessionId: null })] })])
+    await screen.findByRole("list", { name: "Outcome" })
     expect(screen.queryByRole("button", { name: "Open supervisor session" })).toBeNull()
     expect(screen.queryByRole("button", { name: "Open reviewer session" })).toBeNull()
   })

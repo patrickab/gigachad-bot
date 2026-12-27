@@ -26,17 +26,18 @@ Facts:
 - [`src/frontend/features/mobile/files/DiskFileScreen.tsx`](../../../features/mobile/files/DiskFileScreen.tsx.md)
 - [`src/frontend/features/mobile/files/index.ts`](../../../features/mobile/files/index.ts.md)
 - [`src/frontend/features/mobile/routes.ts`](../../../features/mobile/routes.ts.md)
+- [`src/frontend/features/mobile/ui.tsx`](../../../features/mobile/ui.tsx.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/m/file/page.tsx:40-46` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/m/file/page.tsx:48-54` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/app/m/file/page.tsx:40-46` · function · ×0 files · ×0 uses
+**`default`** · `src/frontend/app/m/file/page.tsx:48-54` · function · ×0 files · ×0 uses
 
 ```tsx
 export default function MobileFilePage()

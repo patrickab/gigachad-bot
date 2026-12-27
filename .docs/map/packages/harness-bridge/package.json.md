@@ -7,6 +7,7 @@ Consumes:
 - Pi's own packages `pi-ai` and `pi-coding-agent`, whose types and functions the engine's Pi extension and the model provider logins use
 - Pi's MCP package `pi-mcp` and `proper-lockfile`, for keeping connector logins in Pi's login file under Pi's own locks
 - Pi's schema library `pi-schema`, which the `schema` entry re-exports
+- The workspace member `perf`, the recorder of performance figures: declaring it here makes its changes count for the factory's release
 
 Provides:
 - Seven import paths for other packages: the main contract, the Pi engine, the conformance suite, the tool server kit, the message pools, the text about a failed browser command and the schema library

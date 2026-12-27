@@ -69,7 +69,9 @@
  *
  * Slow calls: a call through `POST /engine/call` or `connection` that takes longer than `SLOW_REQUEST_MS` is logged once,
  * with its method and outcome and never its arguments, which hold user text. `server.ts` therefore leaves `CALL_PATH`
- * out of its own slow-request log.
+ * out of its own slow-request log. Each of these calls is also recorded as perf area `engine.call` under its method
+ * (contract perf-records), but for `btw` and `handoff`: they wait for a model, which the Pi service records.
+ * `awaitTurn` is neither logged nor recorded.
  *
  * Thread deletion (contract session-browser): each `deleteSession` that succeeded is told to the one listener
  * `onSessionDeleted` set, after the tokens were revoked: the tool host (`../tools/host.ts`) closes the thread's browser
@@ -80,6 +82,7 @@ import { isAbsolute, join } from "node:path";
 import { EngineError, listSkills, readSkill, type AgentDefinition, type AgentRef, type AgentSource, type Engine, type ErrorCode, type LayerKind, type ResolvedPlace, type SessionId, type SessionSummary, type ThinkingLevel } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 import type { RunningToolServer } from "harness-bridge/tools";
+import { measure } from "perf";
 import addresses from "../../../deploy/addresses.json";
 import { gatewayTokenPath, loadToken } from "../auth.ts";
 import { isRecord } from "../json.ts";
@@ -113,6 +116,9 @@ const CONNECTION_METHODS: ReadonlySet<string> = new Set([...CALLABLE_METHOD_NAME
 
 /** Waits for a turn to end by design, so its duration says nothing about a stall. */
 const TURN_WAITING_METHOD: keyof Engine = "awaitTurn";
+
+/** Wait for a model, which the Pi service records as `model.call`: an `engine.call` record would hold model time. */
+const MODEL_WAITING_METHODS: ReadonlySet<string> = new Set(["btw", "handoff"]);
 
 /** A request or engine call answered slower than this is logged, so a stall names its route or method. */
 const SLOW_REQUEST_MS = 5_000;
@@ -202,13 +208,17 @@ export function listenAddress(): { hostname: string; port: number } {
   };
 }
 
-/** The Pi engine whose service and sessions lie in `directory`, started on connect when it does not run. */
-async function connectOwnEngine(directory: string): Promise<Engine> {
+/**
+ * The Pi engine whose service and sessions lie in `directory`, started on connect when it does not run;
+ * `perfInstance` turns on the service's perf recording.
+ */
+async function connectOwnEngine(directory: string, perfInstance?: string): Promise<Engine> {
   if (!isAbsolute(directory)) throw new Error(`GIGACHAD_ENGINE_DIR must be an absolute folder, got ${directory}`);
   const { hostname, port } = listenAddress();
   const environment = {
     PI_GATEWAY_URL: `http://${hostname}:${port}/v1`,
     PI_GATEWAY_TOKEN: await loadToken(gatewayTokenPath),
+    ...(perfInstance === undefined ? {} : { GIGACHAD_PERF_INSTANCE: perfInstance }),
   };
   return connectPi({
     sessionsDir: join(directory, "sessions"),
@@ -226,7 +236,7 @@ async function connectOwnEngine(directory: string): Promise<Engine> {
  * `engineDirectory` holds an engine of this genai-host's own (unset or empty: the machine's shared one), which the default `connect` reaches;
  * `skillLibrary`, `agentsDirectory` and `promptsDirectory` are the folders of the user's skills, agents and the prompts
  * agents name (default: harness-bridge's); `installed` is the source of the installed agents (default: the machine's
- * library). `connectorLayer` gives agents the connectors they name.
+ * library). `connectorLayer` gives agents the connectors they name. `perfInstance` is handed to an engine of its own.
  */
 export interface EngineBridgeOptions {
   connect?: () => Promise<Engine>;
@@ -242,11 +252,13 @@ export interface EngineBridgeOptions {
   promptsDirectory?: string;
   installed?: AgentSource;
   connectorLayer?: LayerKind;
+  perfInstance?: string;
 }
 
 export function createEngineBridge({
   engineDirectory = process.env.GIGACHAD_ENGINE_DIR,
-  connect = engineDirectory ? () => connectOwnEngine(engineDirectory) : connectPiThreads,
+  perfInstance,
+  connect = engineDirectory ? () => connectOwnEngine(engineDirectory, perfInstance) : connectPiThreads,
   rolesDirectory = ROLES_DIRECTORY,
   globalPlaceFile,
   pinnedModel = PREVIEW_MODEL,
@@ -595,13 +607,13 @@ export function warnWhenSlow(label: string, started: number, outcome: string | n
   if (elapsed > SLOW_REQUEST_MS) console.warn(`genai-host: ${label} took ${(elapsed / 1000).toFixed(1)} s (${outcome})`);
 }
 
-/** Run one engine call and log it when slow, by method and outcome only: its arguments hold user text. */
+/** Run one engine call, record it unless it waits for a model, and log it when slow, never with its arguments. */
 async function loggedWhenSlow(method: string, run: () => Promise<unknown>): Promise<unknown> {
   if (method === TURN_WAITING_METHOD) return run();
   const started = performance.now();
   let outcome = "ok";
   try {
-    return await run();
+    return await (MODEL_WAITING_METHODS.has(method) ? run() : measure("engine.call", method, run));
   } catch (error) {
     outcome = error instanceof EngineError ? error.code : "failed";
     throw error;

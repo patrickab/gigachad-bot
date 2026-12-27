@@ -5,6 +5,7 @@
 // - Changes and Factory show only for a session that has them
 // - Widgets, files and the app preview it shows open above it (`shown.tsx`)
 // - Seeing the thread clears its unread mark
+// - In the performance records it is the surface `session`, sized by its loaded items; opening the Changes view starts `open_diff`
 // - The agent's name is the summary's, so it stays when the agent was deleted; the configuration read then says why.
 //   An issue that a sign-in settles offers it beside its text
 "use client"
@@ -21,12 +22,13 @@ import { useThreadConfiguration, useThreadSelector } from "@/features/threads/us
 import { useNowMs } from "@/hooks/useNowMs"
 import { markThreadRead, type LiveThreadState } from "@/lib/client"
 import { isTurnInProgress, threadAgentName } from "@/lib/domain/threads"
+import { cancelInteraction, startInteraction } from "@/lib/perf"
 import { abbreviatePath, baseName, shortPath } from "@/lib/paths"
 import { cn, describeError } from "@/lib/utils"
 import { MobileScreen } from "../MobileScreen"
 import { folderHref, newSessionHref, SESSIONS_HREF, threadHref } from "../routes"
 import { SessionActions } from "../sessions/SessionActions"
-import { BottomSheet, ICON_BUTTON, IssueLine, Segments, SheetRow } from "../ui"
+import { BottomSheet, ICON_BUTTON, IssueLine, Segments, SheetRow, startSessionOpening, useShownSurface } from "../ui"
 import { ThreadChanges } from "./ThreadChanges"
 import { ThreadConversation } from "./ThreadConversation"
 import { replaceScreen } from "../screenTrail"
@@ -45,6 +47,14 @@ const selectUpdatedAt = (state: LiveThreadState) => state.summary?.updatedAt ?? 
 const selectAgentName = (state: LiveThreadState) => state.summary && threadAgentName(state.summary)
 const selectHasOwnAgent = (state: LiveThreadState) => !!state.summary?.agent
 const selectIsRunning = (state: LiveThreadState) => isTurnInProgress(state.thread.transcript.status)
+const selectItemCount = (state: LiveThreadState) => state.isLoaded ? state.thread.transcript.items.length : undefined
+
+/** Draws nothing: apart from the screen so that a new item re-renders only this. */
+function SessionSurface({ threadId }: { threadId: string }) {
+  const count = useThreadSelector(threadId, selectItemCount)
+  useShownSurface("session", { count, isReady: count !== undefined })
+  return null
+}
 
 export function ThreadScreen({ threadId }: { threadId: string }) {
   const router = useRouter()
@@ -68,6 +78,11 @@ export function ThreadScreen({ threadId }: { threadId: string }) {
   useEffect(() => { markThreadRead(threadId) }, [threadId, updatedAt, listedAt, isRunning])
 
   const closeSheet = () => setSheet(null)
+  const showView = (next: ThreadView) => {
+    if (next === "changes" && view !== "changes") startInteraction("open_diff")
+    else if (next !== "changes") cancelInteraction("open_diff")
+    setView(next)
+  }
   const folder = workspace?.path ?? cwd
   return (
     <MobileScreen
@@ -77,9 +92,10 @@ export function ThreadScreen({ threadId }: { threadId: string }) {
       back={SESSIONS_HREF}
       actions={<button type="button" aria-label="Session actions" onClick={() => setSheet("menu")} className={ICON_BUTTON}><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></button>}
     >
+      <SessionSurface threadId={threadId} />
       <div className="flex h-full flex-col">
         {(workspace || hasFactory) && (
-          <Segments label="Thread view" value={view} onChange={setView} options={[
+          <Segments label="Thread view" value={view} onChange={showView} options={[
             { value: "chat", label: "Chat" },
             ...(workspace ? [{ value: "changes" as const, label: "Changes" }] : []),
             ...(hasFactory ? [{ value: "factory" as const, label: "Factory", count: work.activeAgents.length }] : []),
@@ -91,7 +107,12 @@ export function ThreadScreen({ threadId }: { threadId: string }) {
       </div>
       {shown && <ShownView shown={shown} threadId={threadId} onClose={close} />}
       <BottomSheet title="Recent sessions" isOpen={sheet === "switch"} onClose={closeSheet}>
-        <RecentSessions currentId={threadId} onPick={(id) => { closeSheet(); if (id !== threadId) replaceScreen(router, threadHref(id)) }} />
+        <RecentSessions currentId={threadId} onPick={(id) => {
+          closeSheet()
+          if (id === threadId) return
+          startSessionOpening(id)
+          replaceScreen(router, threadHref(id))
+        }} />
       </BottomSheet>
       <BottomSheet title="Session" isOpen={sheet === "menu"} onClose={closeSheet}>
         <SessionAgent threadId={threadId} />

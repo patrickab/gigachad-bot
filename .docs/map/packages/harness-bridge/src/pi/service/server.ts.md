@@ -14,12 +14,14 @@ Provides:
 - The interface session code uses to add methods, append events, write session files, report being busy and clean up
 - Replacement by a newer client, only while no part of the service reports being busy
 - The fingerprint of the sources the service was started from, passed in by its starter, in the answer to a greeting
+- One performance record per answered call, under the caller's trace: `refused` for an engine error other than `unavailable`, `cancelled` when the caller's connection closed first
 
 Invariants:
 - The ownership lock is taken before the socket file is touched and given up after the stop callbacks ran and the connections closed, so an ending service never removes its successor's socket
 - Session code writes session files inside the session writer lock offered here, except a model change sent to a session's live Pi process; a run Pi starts by itself is already writing when it takes the lock
 - Frames that arrive early wait until every module is registered, so a client never sees a partial method set
 - A method name can be registered only once
+- A method that only waits for a turn has to be listed as such, else its waiting is recorded as the service's own time; one that waits for a model belongs into the list of model methods
 
 State:
 - Registered methods, open connections and their subscriptions, in memory
@@ -43,6 +45,7 @@ Facts:
 
 - [`packages/harness-bridge/src/pi/service/eventLog.ts`](eventLog.ts.md)
 - [`packages/harness-bridge/src/pi/service/writerLock.ts`](writerLock.ts.md)
+- [`packages/harness-bridge/src/pi/wire/operations.ts`](../wire/operations.ts.md)
 - [`packages/harness-bridge/src/pi/wire/paths.ts`](../wire/paths.ts.md)
 - [`packages/harness-bridge/src/pi/wire/protocol.ts`](../wire/protocol.ts.md)
 - [`packages/harness-bridge/src/pi/wire/serviceLaunch.ts`](../wire/serviceLaunch.ts.md)
@@ -69,15 +72,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ServiceApi`](#interface-ServiceApi) | type | ×13 | ×16 | What session code gets inside the service. | `packages/harness-bridge/src/pi/service/server.ts:44-68` |
-| [`ServiceModule`](#interface-ServiceModule) | type | ×2 | ×3 |  | `packages/harness-bridge/src/pi/service/server.ts:70` |
-| [`MethodHandler`](#interface-MethodHandler) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/server.ts:41` |
-| [`RunningService`](#interface-RunningService) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/server.ts:72-76` |
-| [`runService`](#interface-runService) | function | ×0 | ×0 | Starts the service of `settings.stateDir`, or answers "already_running" when another one serves it. It reports… | `packages/harness-bridge/src/pi/service/server.ts:86-107` |
+| [`ServiceApi`](#interface-ServiceApi) | type | ×13 | ×16 | What session code gets inside the service. | `packages/harness-bridge/src/pi/service/server.ts:48-72` |
+| [`ServiceModule`](#interface-ServiceModule) | type | ×2 | ×3 |  | `packages/harness-bridge/src/pi/service/server.ts:74` |
+| [`MethodHandler`](#interface-MethodHandler) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/server.ts:45` |
+| [`RunningService`](#interface-RunningService) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/server.ts:76-80` |
+| [`runService`](#interface-runService) | function | ×0 | ×0 | Starts the service of `settings.stateDir`, or answers "already_running" when another one serves it. It reports… | `packages/harness-bridge/src/pi/service/server.ts:99-120` |
 
 <a id="interface-ServiceApi"></a>
 
-**`ServiceApi`** · `packages/harness-bridge/src/pi/service/server.ts:44-68` · type · ×13 files · ×16 uses
+**`ServiceApi`** · `packages/harness-bridge/src/pi/service/server.ts:48-72` · type · ×13 files · ×16 uses
 
 ```ts
 export type ServiceApi
@@ -87,7 +90,7 @@ What session code gets inside the service.
 
 <a id="interface-ServiceModule"></a>
 
-**`ServiceModule`** · `packages/harness-bridge/src/pi/service/server.ts:70` · type · ×2 files · ×3 uses
+**`ServiceModule`** · `packages/harness-bridge/src/pi/service/server.ts:74` · type · ×2 files · ×3 uses
 
 ```ts
 export type ServiceModule
@@ -95,7 +98,7 @@ export type ServiceModule
 
 <a id="interface-MethodHandler"></a>
 
-**`MethodHandler`** · `packages/harness-bridge/src/pi/service/server.ts:41` · type · ×0 files · ×0 uses
+**`MethodHandler`** · `packages/harness-bridge/src/pi/service/server.ts:45` · type · ×0 files · ×0 uses
 
 ```ts
 export type MethodHandler<Input, Output>
@@ -103,7 +106,7 @@ export type MethodHandler<Input, Output>
 
 <a id="interface-RunningService"></a>
 
-**`RunningService`** · `packages/harness-bridge/src/pi/service/server.ts:72-76` · type · ×0 files · ×0 uses
+**`RunningService`** · `packages/harness-bridge/src/pi/service/server.ts:76-80` · type · ×0 files · ×0 uses
 
 ```ts
 export type RunningService
@@ -111,7 +114,7 @@ export type RunningService
 
 <a id="interface-runService"></a>
 
-**`runService`** · `packages/harness-bridge/src/pi/service/server.ts:86-107` · function · ×0 files · ×0 uses
+**`runService`** · `packages/harness-bridge/src/pi/service/server.ts:99-120` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runService(

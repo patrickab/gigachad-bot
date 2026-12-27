@@ -102,8 +102,8 @@ Facts:
 | [`turnLockPath`](#interface-turnLockPath) | constant | ×1 | ×2 |  | `packages/agent-factory/src/workspace/workspaces.ts:89` |
 | [`turnsDir`](#interface-turnsDir) | constant | ×1 | ×1 | Holds one lock per session whose turn runs in the workspace. | `packages/agent-factory/src/workspace/workspaces.ts:88` |
 | [`workspaceTargets`](#interface-workspaceTargets) | function | ×1 | ×1 | The local branches of `repo` that hold a `factory.yaml`, the last committed first, without those a pi-slot has checked… | `packages/agent-factory/src/workspace/workspaces.ts:241-249` |
+| [`workspacesDir`](#interface-workspacesDir) | constant | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspaces.ts:80` |
 | [`WorkspaceTargets`](#interface-WorkspaceTargets) | interface | ×0 | ×0 | The branches a workspace can fork from and land on; `current` is the one it takes when none is named. | `packages/agent-factory/src/workspace/workspaces.ts:229-232` |
-| [`workspacesDir`](#interface-workspacesDir) | constant | ×0 | ×0 |  | `packages/agent-factory/src/workspace/workspaces.ts:80` |
 
 <a id="interface-WorkspaceRecord"></a>
 
@@ -378,6 +378,14 @@ export async function workspaceTargets(repo: string): Promise<WorkspaceTargets>
 The local branches of `repo` that hold a `factory.yaml`, the last committed first, without those a pi-slot has checked
 out: they belong to a running task or workspace. `current` is the primary checkout's branch, else the default branch.
 
+<a id="interface-workspacesDir"></a>
+
+**`workspacesDir`** · `packages/agent-factory/src/workspace/workspaces.ts:80` · constant · ×1 files · ×1 uses
+
+```ts
+export const workspacesDir
+```
+
 <a id="interface-WorkspaceTargets"></a>
 
 **`WorkspaceTargets`** · `packages/agent-factory/src/workspace/workspaces.ts:229-232` · interface · ×0 files · ×0 uses
@@ -387,11 +395,3 @@ export interface WorkspaceTargets
 ```
 
 The branches a workspace can fork from and land on; `current` is the one it takes when none is named.
-
-<a id="interface-workspacesDir"></a>
-
-**`workspacesDir`** · `packages/agent-factory/src/workspace/workspaces.ts:80` · constant · ×0 files · ×0 uses
-
-```ts
-export const workspacesDir
-```

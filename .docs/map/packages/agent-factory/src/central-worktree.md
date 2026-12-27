@@ -90,6 +90,8 @@
 | [`proofKind`](central-worktree/proof.ts.md#interface-proofKind) | constant | ×2 | ×2 | A proof as a detached job. | `packages/agent-factory/src/central-worktree/proof.ts:130-138` |
 | [`proofNeedsAttention`](central-worktree/proof.ts.md#interface-proofNeedsAttention) | re-export | ×2 | ×3 | from packages/agent-factory/src/central-worktree/proof.ts | `packages/agent-factory/src/central-worktree/central.ts:189` |
 | [`proofNeedsAttention`](central-worktree/proof.ts.md#interface-proofNeedsAttention) | function | ×2 | ×3 | It waits for the supervisor: `failing` or interrupted. | `packages/agent-factory/src/central-worktree/proof.ts:182-184` |
+| [`proofsDir`](central-worktree/proof.ts.md#interface-proofsDir) | re-export | ×2 | ×2 | from packages/agent-factory/src/central-worktree/proof.ts | `packages/agent-factory/src/central-worktree/central.ts:191` |
+| [`proofsDir`](central-worktree/proof.ts.md#interface-proofsDir) | function | ×2 | ×2 |  | `packages/agent-factory/src/central-worktree/proof.ts:93-95` |
 | [`removeLeftover`](central-worktree/fork.ts.md#interface-removeLeftover) | re-export | ×2 | ×2 | from packages/agent-factory/src/central-worktree/fork.ts | `packages/agent-factory/src/central-worktree/central.ts:182` |
 | [`removeLeftover`](central-worktree/fork.ts.md#interface-removeLeftover) | function | ×2 | ×2 | Cleans up what a cut-off fork left under the name of a new central branch; `refused` when it holds work its target… | `packages/agent-factory/src/central-worktree/fork.ts:153-157` |
 | [`touchedFiles`](central-worktree/sync.ts.md#interface-touchedFiles) | re-export | ×2 | ×2 | from packages/agent-factory/src/central-worktree/sync.ts | `packages/agent-factory/src/central-worktree/central.ts:220` |
@@ -110,8 +112,6 @@
 | [`markedFiles`](central-worktree/sync.ts.md#interface-markedFiles) | function | ×1 | ×2 | The files of the worktree that hold conflict markers HEAD does not, sorted. | `packages/agent-factory/src/central-worktree/sync.ts:206-208` |
 | [`ownChangeBaseSince`](central-worktree/sync.ts.md#interface-ownChangeBaseSince) | re-export | ×1 | ×1 | from packages/agent-factory/src/central-worktree/sync.ts | `packages/agent-factory/src/central-worktree/central.ts:212` |
 | [`ownChangeBaseSince`](central-worktree/sync.ts.md#interface-ownChangeBaseSince) | function | ×1 | ×1 | A commit whose diff to the branch's tip is only what the branch itself changed after `since`, a commit of its history:… | `packages/agent-factory/src/central-worktree/sync.ts:247-255` |
-| [`proofsDir`](central-worktree/proof.ts.md#interface-proofsDir) | re-export | ×1 | ×1 | from packages/agent-factory/src/central-worktree/proof.ts | `packages/agent-factory/src/central-worktree/central.ts:191` |
-| [`proofsDir`](central-worktree/proof.ts.md#interface-proofsDir) | function | ×1 | ×1 |  | `packages/agent-factory/src/central-worktree/proof.ts:93-95` |
 | [`proofsOf`](central-worktree/proof.ts.md#interface-proofsOf) | re-export | ×1 | ×1 | from packages/agent-factory/src/central-worktree/proof.ts | `packages/agent-factory/src/central-worktree/central.ts:192` |
 | [`proofsOf`](central-worktree/proof.ts.md#interface-proofsOf) | function | ×1 | ×1 | The views of the proofs Pi session `origin` declared. | `packages/agent-factory/src/central-worktree/proof.ts:187-189` |
 | [`proofsOfCommit`](central-worktree/proof.ts.md#interface-proofsOfCommit) | re-export | ×1 | ×1 | from packages/agent-factory/src/central-worktree/proof.ts | `packages/agent-factory/src/central-worktree/central.ts:193` |
@@ -452,6 +452,16 @@ export function proofNeedsAttention(view: ProofView): boolean
 
 It waits for the supervisor: `failing` or interrupted.
 
+**`proofsDir`** · `packages/agent-factory/src/central-worktree/central.ts:191` · re-export · ×2 files · ×2 uses
+
+Defined in [`packages/agent-factory/src/central-worktree/proof.ts`](central-worktree/proof.ts.md#interface-proofsDir)
+
+**`proofsDir`** · `packages/agent-factory/src/central-worktree/proof.ts:93-95` · function · ×2 files · ×2 uses
+
+```ts
+export function proofsDir(): string
+```
+
 **`removeLeftover`** · `packages/agent-factory/src/central-worktree/central.ts:182` · re-export · ×2 files · ×2 uses
 
 Defined in [`packages/agent-factory/src/central-worktree/fork.ts`](central-worktree/fork.ts.md#interface-removeLeftover)
@@ -577,16 +587,6 @@ A commit whose diff to the branch's tip is only what the branch itself changed a
 - Null when such a conflict leaves a file without markers (one side deleted it, or it is binary): no base shows how the
   branch resolved it
 - Creates commits without a ref, moves nothing
-
-**`proofsDir`** · `packages/agent-factory/src/central-worktree/central.ts:191` · re-export · ×1 files · ×1 uses
-
-Defined in [`packages/agent-factory/src/central-worktree/proof.ts`](central-worktree/proof.ts.md#interface-proofsDir)
-
-**`proofsDir`** · `packages/agent-factory/src/central-worktree/proof.ts:93-95` · function · ×1 files · ×1 uses
-
-```ts
-export function proofsDir(): string
-```
 
 **`proofsOf`** · `packages/agent-factory/src/central-worktree/central.ts:192` · re-export · ×1 files · ×1 uses
 

@@ -1,5 +1,5 @@
 /**
- * `agent-factory/answers`: the answer types of `waves.list`, `brainstorm.get`, `plans.get`, `insights`, `workspaces.get`,
+ * `agent-factory/answers`: the answer types of `waves.list`, `brainstorm.get`, `brainstorm.details`, `plans.get`, `insights`, `workspaces.get`,
  * `workspaces.list`, `map.agentView`, `tasks.list`, `tasks.get`, `tasks.timeline`, `release.status`, `release.promote` and the resolved
  * settings, and every type and enumeration they reach, for clients such as gigachad-bot (contract `factory-answer-types`).
  * Their one home: the factory's modules import them from here.
@@ -9,7 +9,7 @@
  *   and a removed or retyped key path raises it (`answer-shapes.json` holds the committed shapes)
  */
 /** The current version of each published answer; a break of `brainstorm.get` raises `waves.list` too, which nests it. */
-export const ANSWER_VERSIONS = { "waves.list": 1, "brainstorm.get": 1, "plans.get": 1, insights: 1, "workspaces.get": 1 } as const;
+export const ANSWER_VERSIONS = { "waves.list": 1, "brainstorm.get": 1, "brainstorm.details": 1, "plans.get": 1, insights: 1, "workspaces.get": 1 } as const;
 /** A brainstorm record's item as memory-store stores it: its record's fields beside these. */
 export type BrainstormItem = { id: string; seq: number; at: string; by: string } & Record<string, unknown>;
 
@@ -333,6 +333,11 @@ export interface TaskView {
 }
 /** A row of `tasks.list`: the view without the texts and histories that grow with its rounds; `tasks.get` answers those. */
 export type ListedTask = Omit<TaskView, "lastMessage" | "review" | "minors" | "notes" | "rounds">;
+/** A task as a row of `tasks.list` with `rows`: the fields a list shows, each equal to the same field of `ListedTask`. */
+export type TaskListRow = Pick<
+  TaskView,
+  "id" | "repo" | "title" | "role" | "createdAt" | "wave" | "origin" | "state" | "round" | "reason" | "at" | "question" | "running" | "interrupted" | "usage" | "merged" | "actions"
+> & { agents: { coder: Pick<TaskAgents["coder"], "tier" | "model"> } | null };
 
 // The factory's release
 
@@ -1257,10 +1262,42 @@ export interface OrchestratorView {
 }
 /** The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs, its relation graph and the work of its plans. */
 export type BrainstormAnswer = BrainstormLook & { version: number; graph: BrainstormGraph; work: WorkGraph };
-/** What hangs under the plans that ended: waves, tasks, agents and points with their graph nodes. */
-export type BrainstormSettledPart = { graphNodes: GraphNode[]; workNodes: WorkNode[]; points: BrainstormItem[] };
-/** The answer of `brainstorm.get` with `held`: the settled part is left out of the rest and comes apart, `part` null when `held` is its `key`. */
-export type BrainstormSplitAnswer = BrainstormAnswer & { settled: { key: string; part: BrainstormSettledPart | null } };
+/** The item fields a slim answer leaves out, per record. */
+export const BRAINSTORM_TEXT_FIELDS = {
+  idea: ["text"],
+  decision: ["text"],
+  specification: ["today", "requirements", "constraints"],
+} as const satisfies Partial<Record<BrainstormRecordName, readonly string[]>>;
+/** An ended plan as its closed row shows it. */
+export type BrainstormSettledPlan = {
+  /** Hash of the plan's part: changes whenever the part does. */
+  key: string;
+  /** Earliest start and latest end over its waves, tasks and agents, `end` null while one of them has none; null when none carries time. */
+  span: GraphSpan | null;
+  tasksDone: number;
+  tasksTotal: number;
+  openPoints: number;
+  /** Sums over the plan's agents, each handle once; null when there is none or one is unknown. */
+  tokens: GraphTokens | null;
+  cost: number | null;
+};
+/**
+ * The answer of `brainstorm.get` with `slim`: without the fields of `BRAINSTORM_TEXT_FIELDS` and without what hangs under
+ * ended plans (`BrainstormPlanPart`), which `brainstorm.details` answers.
+ * - `settledPlans`: every ended plan by its record's id
+ * - `work` keeps a wave or task of an ended plan that a node outside the plan's part names in `after`, with its wave: the part holds it too
+ */
+export type BrainstormSlimAnswer = BrainstormAnswer & { settledPlans: Record<string, BrainstormSettledPlan> };
+/** What hangs under one ended plan: its waves, tasks, agents, points and feedback, each list in the order of the whole answer. */
+export type BrainstormPlanPart = { graphNodes: GraphNode[]; workNodes: WorkNode[]; points: BrainstormItem[]; feedback: BrainstormItem[] };
+/** The answer of `brainstorm.details`; an id asked for that is unknown, or no ended plan, is left out. */
+export type BrainstormDetails = {
+  version: number;
+  /** By plan id. */
+  plans: Record<string, { key: string; part: BrainstormPlanPart }>;
+  /** By item id: the item's `seq` and its fields of `BRAINSTORM_TEXT_FIELDS`. */
+  texts: Record<string, { seq: number; fields: Record<string, unknown> }>;
+};
 /**
  * The answer of `waves.list`.
  * - `brainstormRef`: the brainstorm of the session `origin`; null without a brainstorm session's `origin`
@@ -1268,8 +1305,13 @@ export type BrainstormSplitAnswer = BrainstormAnswer & { settled: { key: string;
  * - `workspaces`: the open workspaces of the listing's repository, every open one without a repository
  */
 export type WavesListAnswer = { version: number; waves: WaveView[]; orchestrators: OrchestratorView[]; plans: PlanView[]; tree: FactoryTree; agents: AgentTable; brainstormRef: Pick<BrainstormLook, "repo" | "store"> | null; brainstorm: BrainstormAnswer | null; workspaces: WorkspaceView[] };
-/** A wave as one line of a listing: the fields of its `WaveView` that need no text of its work. `origin`: absent in the answer of a release before it. */
-export type WaveListRow = Pick<WaveView, "id" | "tag" | "repo" | "title" | "stage" | "reason" | "running" | "interrupted" | "attention" | "counts"> & Partial<Pick<WaveView, "origin">> & { tasks: Pick<WaveView["tasks"][number], "id" | "state">[] };
+/** A wave as one line of a listing: the fields of its `WaveView` that need no text of its work. The optional ones are absent in the answer of a release before them. */
+export type WaveListRow = Pick<WaveView, "id" | "tag" | "repo" | "title" | "stage" | "reason" | "running" | "interrupted" | "attention" | "counts"> &
+  Partial<Pick<WaveView, "origin" | "createdAt" | "usage">> & {
+    /** When it merged, else its last review's time; null before both. */
+    endedAt?: string | null;
+    tasks: Pick<WaveView["tasks"][number], "id" | "state">[];
+  };
 /**
  * Every part a `waves.list` call can name in `parts`: those of the full answer and three short ones.
  * - `waveRows`: `waves` as rows; `activeAgents`: the active ones of `agents.rows`; `cost`: `tree.header.cost`

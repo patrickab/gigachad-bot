@@ -5,7 +5,7 @@ Decides which board column a factory wave belongs to and nests waves by track an
 A wave is a group of tasks reviewed and merged together; its tag, such as `plugin/m1/w1`, names the track and milestone it belongs to. The board uses this to place the waves and to total their progress and spend.
 
 Consumes:
-- The factory's wave records: stage, interruption, tag and usage
+- The rows of the factory's waves: stage, interruption, tag, creation time and usage
 
 Provides:
 - A tree of tag prefixes with the number of waves, merged waves and summed usage at each level
@@ -47,7 +47,7 @@ Facts:
 **`waveName`** · `src/frontend/features/factory/waveTree.ts:44-46` · function · ×3 files · ×3 uses
 
 ```ts
-export function waveName(wave: Pick<FactoryWave, "tag">): string
+export function waveName(wave: Pick<FactoryBoardWave, "tag">): string
 ```
 
 The last segment of a wave's tag: its name on its tasks' cards.
@@ -77,7 +77,7 @@ The board columns a wave's container sits in: Working holds only tasks.
 **`treeOfWaves`** · `src/frontend/features/factory/waveTree.ts:79-95` · function · ×1 files · ×1 uses
 
 ```ts
-export function treeOfWaves(waves: readonly FactoryWave[]): WaveGroup
+export function treeOfWaves(waves: readonly FactoryBoardWave[]): WaveGroup
 ```
 
 The waves as a tree: a group per tag prefix, nested, each wave in the group of its prefix (a one-segment tag at the
@@ -88,7 +88,7 @@ root). Groups and waves sort by name, numbers by value (`w2` before `w10`).
 **`waveColumn`** · `src/frontend/features/factory/waveTree.ts:14-27` · function · ×1 files · ×1 uses
 
 ```ts
-export function waveColumn(wave: Pick<FactoryWave, "stage" | "interrupted">, hasDone: boolean): WaveColumn | null
+export function waveColumn(wave: Pick<FactoryBoardWave, "stage" | "interrupted">, hasDone: boolean): WaveColumn | null
 ```
 
 The column of a wave's container, null while it has none: a building wave shows only once a task of it is done.

@@ -2,7 +2,7 @@
 
 Test helper that speeds up tests of the Pi extension by reading its tool descriptions once per test file
 
-The extension asks the factory's command line for its tools' descriptions in a child process at every registration, and each child loads the whole factory. With this helper the first read per command runs that child and later ones get the same answer.
+The extension asks the factory's command line for the `factory` tool's description in a child process each time it offers that tool, and each child loads the whole factory. With this helper the first read per command runs that child and later ones get the same answer.
 
 Consumes:
 - The extension reading its descriptions through `Bun.spawnSync` with the command line's path as second word

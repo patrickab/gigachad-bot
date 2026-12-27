@@ -25,16 +25,17 @@ Facts:
 - [`src/frontend/features/mobile/canvas/CanvasViewer.tsx`](../../../features/mobile/canvas/CanvasViewer.tsx.md)
 - [`src/frontend/features/mobile/canvas/useCanvasDocument.ts`](../../../features/mobile/canvas/useCanvasDocument.ts.md)
 - [`src/frontend/features/mobile/routes.ts`](../../../features/mobile/routes.ts.md)
+- [`src/frontend/features/mobile/ui.tsx`](../../../features/mobile/ui.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/m/canvas/page.tsx:15-21` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/m/canvas/page.tsx:16-22` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/app/m/canvas/page.tsx:15-21` · function · ×0 files · ×0 uses
+**`default`** · `src/frontend/app/m/canvas/page.tsx:16-22` · function · ×0 files · ×0 uses
 
 ```tsx
 export default function MobileCanvasPage()

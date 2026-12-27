@@ -64,6 +64,7 @@ The same editing surface serves every place a canvas is edited on the desktop: a
 - [`src/frontend/lib/`](../../lib.md)
 - [`src/frontend/lib/client/`](../../lib/client.md)
 - [`src/frontend/lib/domain/`](../../lib/domain.md)
+- [`src/frontend/lib/perf/`](../../lib/perf.md)
 
 ## Imported by
 

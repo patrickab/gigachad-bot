@@ -52,4 +52,6 @@ One regenerates the published sample answers of the factory, so that apps readin
 - [`packages/agent-factory/src/task/`](src/task.md)
 - [`packages/agent-factory/src/views/`](src/views.md)
 - [`packages/agent-factory/src/wave/`](src/wave.md)
+- [`packages/harness-bridge/src/`](../harness-bridge/src.md)
 - [`packages/harness-bridge/src/pi/`](../harness-bridge/src/pi.md)
+- [`packages/harness-bridge/src/pi/wire/`](../harness-bridge/src/pi/wire.md)

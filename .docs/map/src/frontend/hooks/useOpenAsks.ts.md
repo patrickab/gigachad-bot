@@ -1,23 +1,26 @@
 # `src/frontend/hooks/useOpenAsks.ts`
 
-Shares the list of agents' open questions between views and polls it while one of them is visible.
+Shares the list of agents' open questions between views and keeps it current while one of them is visible.
 
 Consumes:
 - The backend's list of open decision asks
+- The thread socket's `asks_changed` frame and each open of that socket (contract decision-push)
 
 Provides:
 - The open asks, oldest first, and a way to hide an answered one at once
 
 Invariants:
-- One visible reader polls at a time
 - An answered ask stays filtered from every later answer
+- The list is never read on a timer
 
 State:
-- The shared list, the answered ids and the visible readers, in module memory
+- The shared list and the answered ids, in module memory
 
 Facts:
-- Polls every 10 seconds and on window focus, only while the page, the app tab and the view are visible
-- A failed read keeps the asks shown
+- A view is visible while the page, the app tab and `isShown` are; it reads on becoming visible and holds the thread socket only meanwhile
+- Each view observes the socket itself: the shared resource turns the calls of one change into one request
+- A read invalidates before it loads, so it never settles for a request begun before the change
+- A failed read keeps the asks shown and is not retried by a timer
 
 ## Directory
 
@@ -39,11 +42,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useOpenAsks`](#interface-useOpenAsks) | function | ×2 | ×2 | The open asks, oldest first; call `markAnswered` once an answer was stored. | `src/frontend/hooks/useOpenAsks.ts:61-71` |
+| [`useOpenAsks`](#interface-useOpenAsks) | function | ×2 | ×2 | The open asks, oldest first; call `markAnswered` once an answer was stored. | `src/frontend/hooks/useOpenAsks.ts:38-52` |
 
 <a id="interface-useOpenAsks"></a>
 
-**`useOpenAsks`** · `src/frontend/hooks/useOpenAsks.ts:61-71` · function · ×2 files · ×2 uses
+**`useOpenAsks`** · `src/frontend/hooks/useOpenAsks.ts:38-52` · function · ×2 files · ×2 uses
 
 ```ts
 export function useOpenAsks({ isShown = true }: { isShown?: boolean } = {}): {

@@ -1,6 +1,7 @@
 """One way to run git: captured output, a timeout, and a locale-independent environment.
 
 Commands that only read a checkout never lock or rewrite its index, so they cannot fail a commit an agent makes meanwhile.
+Each command is recorded as `child.git` under its subcommand alone, never with its arguments (contract perf-records).
 `snapshot_tree` turns a folder's files as they are into a tree, on an index of its own.
 
 `remembered_main_checkout` keeps answers for the life of the process and compares each with the folder's current git dir,
@@ -16,6 +17,8 @@ import subprocess
 import tempfile
 from typing import TYPE_CHECKING
 
+from lib.foundation import perf
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
@@ -24,6 +27,19 @@ DEFAULT_TIMEOUT_SECONDS = 10
 # `git status` heeds only the variable and `git diff` only the setting. Commands that must write the index ignore both.
 _NO_OPTIONAL_LOCKS_ENV = {"GIT_OPTIONAL_LOCKS": "0"}
 _NO_INDEX_REFRESH_ON_DIFF = ("-c", "diff.autoRefreshIndex=false")
+# The options before a subcommand that take the next argument as their value.
+_GLOBAL_OPTIONS_WITH_VALUE = frozenset({"-c", "-C", "--git-dir", "--work-tree", "--namespace", "--config-env", "--attr-source"})
+
+
+def _subcommand(args: tuple[str, ...]) -> str:
+    """The git subcommand among *args*, past any global options."""
+    remaining = iter(args)
+    for argument in remaining:
+        if argument in _GLOBAL_OPTIONS_WITH_VALUE:
+            next(remaining, None)
+        elif not argument.startswith("-"):
+            return argument
+    return "(none)"
 
 
 def run_git(
@@ -40,11 +56,12 @@ def run_git(
 
     *errors* is how text output that is not UTF-8 is decoded, as for `bytes.decode`: by default it raises.
     """
-    return subprocess.run(
-        ["git", *_NO_INDEX_REFRESH_ON_DIFF, "-C", str(directory), *args],
-        capture_output=True, text=text, errors=errors, timeout=timeout, check=check, input=stdin,
-        env={**os.environ, "LC_ALL": "C", **_NO_OPTIONAL_LOCKS_ENV, **(env or {})},
-    )
+    with perf.measure("child.git", _subcommand(args)):
+        return subprocess.run(
+            ["git", *_NO_INDEX_REFRESH_ON_DIFF, "-C", str(directory), *args],
+            capture_output=True, text=text, errors=errors, timeout=timeout, check=check, input=stdin,
+            env={**os.environ, "LC_ALL": "C", **_NO_OPTIONAL_LOCKS_ENV, **(env or {})},
+        )
 
 
 class GitError(RuntimeError):

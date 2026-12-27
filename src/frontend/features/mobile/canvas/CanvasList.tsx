@@ -9,10 +9,11 @@ import { Shapes } from "lucide-react"
 import { notesResource, projectDocumentsResource, projectsResource, watchDocumentLists } from "@/lib/client"
 import type { ProjectDocument, ProjectListItem } from "@/lib/domain/projects"
 import { useResourceOnMount } from "@/hooks/useResource"
+import { startInteraction } from "@/lib/perf"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { canvasHref } from "../routes"
-import { EmptyNote, LinkRow, SectionHeading } from "../ui"
+import { EmptyNote, LinkRow, SectionHeading, useShownSurface } from "../ui"
 
 const CANVAS_EXTENSION = ".canvas"
 
@@ -31,6 +32,7 @@ export function CanvasList() {
   const projects = useResourceOnMount(projectsResource)
   const activeProjects = projects.value?.filter((project) => !project.archived) ?? []
   useEffect(() => watchDocumentLists(), [])
+  useShownSurface("workbench", { isReady: !!projects.value })
   return (
     <div className="flex flex-col py-1">
       <GlobalCanvases />
@@ -61,7 +63,7 @@ function CanvasGroup({ title, documents }: { title: string; documents: ProjectDo
   return (
     <section aria-label={title}>
       <SectionHeading>{title}</SectionHeading>
-      {canvases.map((canvas) => <LinkRow key={canvas.path} href={canvasHref(canvas.path)} icon={Shapes} label={canvasName(canvas.name)} />)}
+      {canvases.map((canvas) => <LinkRow key={canvas.path} href={canvasHref(canvas.path)} onClick={() => startInteraction("open_file", { key: canvas.path })} icon={Shapes} label={canvasName(canvas.name)} />)}
     </section>
   )
 }

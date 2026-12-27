@@ -9,6 +9,7 @@ Consumes:
 
 Provides:
 - One screen with a title that switches to another recent session and a menu that names the session's agent and holds its actions
+- Reports the surface `session` and starts `open_diff` on opening the Changes view and the session opening on a pick among recent sessions
 
 Facts:
 - The chat stays mounted under the other views, so its draft and place survive
@@ -44,6 +45,7 @@ Facts:
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../../lib/domain/threads.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
+- [`src/frontend/lib/perf/index.ts`](../../../lib/perf/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
@@ -54,11 +56,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadScreen`](#interface-ThreadScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadScreen.tsx:49-104` |
+| [`ThreadScreen`](#interface-ThreadScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadScreen.tsx:59-125` |
 
 <a id="interface-ThreadScreen"></a>
 
-**`ThreadScreen`** · `src/frontend/features/mobile/thread/ThreadScreen.tsx:49-104` · function · ×1 files · ×1 uses
+**`ThreadScreen`** · `src/frontend/features/mobile/thread/ThreadScreen.tsx:59-125` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadScreen({ threadId }: { threadId: string })

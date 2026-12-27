@@ -1,21 +1,24 @@
-"""Live reports of git checkouts whose state changed: files changed, added or removed against HEAD, a commit, a branch switch.
+"""Live reports of git checkouts: a changed state (files against HEAD, a commit, a branch switch) or a changed file saved again.
 
-Built for the sidebar, which shows that state of whole repositories. `file_watch` reports single files and walks a folder's
-whole tree. Here only the folders git does not ignore are watched, each by itself, plus what git writes on a commit: a
-repository with 8,000 folders of dependencies costs a few hundred watches.
+Built for readers that show that state of whole repositories, as the sidebar does, or the changes themselves. `file_watch`
+reports single files and walks a folder's whole tree. Here only the folders git does not ignore are watched, each by itself,
+plus what git writes on a commit: a repository with 8,000 folders of dependencies costs a few hundred watches.
 
-- A change on disk only makes the watch ask git. A checkout is reported when git's answer differs from the one before, so
-  ignored files and further saves of a changed file report nothing
+- A change on disk only makes the watch ask git. A look reports `CHANGED` when git's answer differs from the one before, else
+  `SAVED` when the modification time or size of a file git lists as changed does. Ignored files report nothing
 - Bursts are bundled, and after every look the watch rests: a slow repository is asked less often
 - Every checkout is reported once when its watch runs: what changed between the reader's last look and then nobody saw
 - While git does not answer (a timeout, a folder that is gone or outside a repository) the watch tries again, ever less often
-- A checkout with more than `MAX_FOLDERS` folders is not watched: the user's other programs share the system's limit of watches
+- A checkout with more than `MAX_FOLDERS` folders is not watched and reported as `UNWATCHED`, once and last: the user's other
+  programs share the system's limit of watches
 """
 
 from __future__ import annotations
 
 import asyncio
 import contextlib
+from dataclasses import dataclass
+from enum import StrEnum
 import logging
 import os
 from pathlib import Path
@@ -30,7 +33,7 @@ from watchfiles._rust_notify import WatchfilesRustInternalError
 from lib.foundation.git import GitError, git_text, run_git
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Iterable
+    from collections.abc import Awaitable, Callable, Iterable, Iterator
 
 log = logging.getLogger(__name__)
 
@@ -44,6 +47,33 @@ LONGEST_RETRY_SECONDS = 60.0
 MAX_COUNTED_FAILURES = 10
 # Ten times what a large repository has
 MAX_FOLDERS = 5000
+# By the kind of an entry of `git status --porcelain=v2`, the space-separated fields before its path
+FIELDS_BEFORE_PATH = {"1": 8, "2": 9, "u": 10, "?": 1}
+RENAMED_ENTRY = "2"
+
+
+class CheckoutReport(StrEnum):
+    """What the watch tells of a checkout."""
+
+    CHANGED = "changed"
+    SAVED = "saved"
+    UNWATCHED = "unwatched"
+
+
+@dataclass(frozen=True)
+class _FileStamp:
+    modified_ns: int
+    size_bytes: int
+
+
+@dataclass(frozen=True)
+class _State:
+    """What a reader shows of a checkout."""
+
+    # The changed files, the commit and the branches the checkout may be ahead of or behind, as git words them
+    git: str
+    # Of each changed file in git's order, None for one that is gone
+    file_stamps: tuple[_FileStamp | None, ...]
 
 
 class _TooManyFolders(Exception):
@@ -119,11 +149,42 @@ def _watched_folders(checkout: Path) -> set[Path]:
     return {folder for folder in folders if _is_utf8(folder) and folder.is_dir()}
 
 
-def _state(checkout: Path) -> str:
-    """What a reader shows of *checkout*: its changed files, its commit and the branches it may be ahead of or behind."""
+def _changed_paths(status: str) -> Iterator[str]:
+    """The paths a `git status --porcelain=v2 -z` lists, relative to the repository's top."""
+    entries = iter(status.split("\0"))
+    for entry in entries:
+        kind = entry[:1]
+        if kind in FIELDS_BEFORE_PATH:
+            yield entry.split(" ", FIELDS_BEFORE_PATH[kind])[-1]
+        if kind == RENAMED_ENTRY:
+            next(entries)  # the path it was renamed from, an entry of its own
+
+
+def _file_stamp(file: Path) -> _FileStamp | None:
+    try:
+        status = file.lstat()
+    except OSError:  # deleted, also meanwhile
+        return None
+    return _FileStamp(status.st_mtime_ns, status.st_size)
+
+
+def _repository_top(checkout: Path) -> Path:
+    """The work tree *checkout* lies in, found without asking git once more."""
+    folder = checkout.resolve()
+    for candidate in (folder, *folder.parents):
+        if (candidate / ".git").exists():
+            return candidate
+    # An OSError, so that the watch tries again: the repository went away since git answered
+    raise FileNotFoundError(f"No .git in {folder} or above it")
+
+
+def _state(checkout: Path) -> _State:
     options = ("--porcelain=v2", "--branch", "--untracked-files=all", "-z")
     status = git_text(checkout, "status", *options, "--", ".", errors="surrogateescape")
-    return status + git_text(checkout, "for-each-ref", "refs/heads")
+    branches = git_text(checkout, "for-each-ref", "refs/heads")
+    top = _repository_top(checkout)
+    file_stamps = tuple(_file_stamp(top / path) for path in _changed_paths(status))
+    return _State(status + branches, file_stamps)
 
 
 def _moves_folders(change: Change, path: str, watched: set[Path]) -> bool:
@@ -137,12 +198,12 @@ def _moves_folders(change: Change, path: str, watched: set[Path]) -> bool:
 class _CheckoutWatch:
     """The watch of one checkout in a thread of its own, calling *report* from it until *stop* is set."""
 
-    def __init__(self, checkout: Path, report: Callable[[], None], on_end: Callable[[], None]) -> None:
+    def __init__(self, checkout: Path, report: Callable[[CheckoutReport], None], on_end: Callable[[], None]) -> None:
         self.stop = threading.Event()
         self._checkout = checkout
         self._report = report
         self._on_end = on_end
-        self._shown: str | None = None
+        self._shown: _State | None = None
         self._failures = 0
         threading.Thread(target=self._run, name="checkout-watch", daemon=True).start()
 
@@ -155,6 +216,7 @@ class _CheckoutWatch:
                     self._wait_after(error)
         except _TooManyFolders:
             log.warning("Not watching %s: it has more than %s folders", self._checkout, MAX_FOLDERS)
+            self._report(CheckoutReport.UNWATCHED)
         except Exception:
             log.exception("Watching the checkout %s failed", self._checkout)
         finally:
@@ -183,9 +245,11 @@ class _CheckoutWatch:
                 continue
             started = time.monotonic()
             state = _state(self._checkout)
-            if state != self._shown:
-                self._shown = state
-                self._report()
+            if self._shown is None or state.git != self._shown.git:
+                self._report(CheckoutReport.CHANGED)
+            elif state.file_stamps != self._shown.file_stamps:
+                self._report(CheckoutReport.SAVED)
+            self._shown = state
             fits = not any(_moves_folders(change, path, folders) for change, path in batch)
             if is_first and fits:
                 # A folder made after the listing and before the watch ran gave no event
@@ -199,12 +263,12 @@ class _CheckoutWatch:
 
 
 class CheckoutWatcher:
-    """Reports the changed checkouts of one watch set to *on_change*, by the paths the caller gave; `replace` swaps the set."""
+    """Tells *on_report* of the checkouts of one watch set, by the paths the caller gave; `replace` swaps the set."""
 
-    def __init__(self, on_change: Callable[[str], Awaitable[None]]) -> None:
-        self._on_change = on_change
+    def __init__(self, on_report: Callable[[str, CheckoutReport], Awaitable[None]]) -> None:
+        self._on_report = on_report
         self._loop = asyncio.get_running_loop()
-        self._changed: asyncio.Queue[str] = asyncio.Queue()
+        self._reports: asyncio.Queue[tuple[str, CheckoutReport]] = asyncio.Queue()
         self._watches: dict[str, _CheckoutWatch] = {}
         self._ended: list[asyncio.Future[None]] = []
         self._delivery = asyncio.create_task(self._deliver())
@@ -228,7 +292,7 @@ class CheckoutWatcher:
         self._ended = [future for future in self._ended if not future.done()] + [ended]
         return _CheckoutWatch(
             Path(checkout),
-            report=lambda: self._post(self._changed.put_nowait, checkout),
+            report=lambda report: self._post(self._reports.put_nowait, (checkout, report)),
             on_end=lambda: self._post(ended.set_result, None),
         )
 
@@ -239,6 +303,6 @@ class CheckoutWatcher:
 
     async def _deliver(self) -> None:
         while True:
-            checkout = await self._changed.get()
+            checkout, report = await self._reports.get()
             if checkout in self._watches:
-                await self._on_change(checkout)
+                await self._on_report(checkout, report)

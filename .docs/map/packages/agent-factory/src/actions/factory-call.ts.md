@@ -32,6 +32,7 @@ The calls behind the `factory` tool, Pi-free: every core action for an agent, on
 - [`packages/agent-factory/src/pi/pool-tool.ts`](../pi/pool-tool.ts.md)
 - [`packages/agent-factory/src/pi/register-factory-tool.ts`](../pi/register-factory-tool.ts.md)
 - [`packages/agent-factory/src/pi/scout-tool.ts`](../pi/scout-tool.ts.md)
+- [`packages/agent-factory/src/pi/supervisor-session.ts`](../pi/supervisor-session.ts.md)
 - [`packages/agent-factory/src/pi/task-detail-tui.ts`](../pi/task-detail-tui.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 
@@ -39,13 +40,13 @@ The calls behind the `factory` tool, Pi-free: every core action for an agent, on
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`toolError`](#interface-toolError) | constant | ×6 | ×13 |  | `packages/agent-factory/src/actions/factory-call.ts:28` |
+| [`toolError`](#interface-toolError) | constant | ×7 | ×14 |  | `packages/agent-factory/src/actions/factory-call.ts:28` |
 | [`factoryCall`](#interface-factoryCall) | function | ×5 | ×16 | Runs one core action in the own CLI (`--call`); throws the core's `FactoryError`. | `packages/agent-factory/src/actions/factory-call.ts:85-89` |
 | [`toolText`](#interface-toolText) | constant | ×5 | ×12 | A Pi tool's text result, and its error form. | `packages/agent-factory/src/actions/factory-call.ts:27` |
 | [`callFactoryToolChild`](#interface-callFactoryToolChild) | function | ×3 | ×4 | Runs one factory tool call (`{action, ...}`) in the own CLI; its failure throws a `ToolCallFailure`, a CLI that cannot… | `packages/agent-factory/src/actions/factory-call.ts:56-66` |
-| [`cliJsonSync`](#interface-cliJsonSync) | function | ×3 | ×3 | Runs the own CLI with `args` once and answers the JSON it prints: the registration-time reads of the actions' specs. | `packages/agent-factory/src/actions/factory-call.ts:76-82` |
 | [`toolFailureLine`](#interface-toolFailureLine) | constant | ×3 | ×5 | The agent's line for a failure of a factory tool call. | `packages/agent-factory/src/actions/factory-call.ts:38` |
 | [`FACTORY_TOOL_NAME`](#interface-FACTORY_TOOL_NAME) | constant | ×2 | ×5 |  | `packages/agent-factory/src/actions/factory-call.ts:30` |
+| [`cliJsonSync`](#interface-cliJsonSync) | function | ×2 | ×2 | Runs the own CLI with `args` once and answers the JSON it prints: the registration-time reads of the actions' specs. | `packages/agent-factory/src/actions/factory-call.ts:76-82` |
 | [`factoryView`](#interface-factoryView) | function | ×2 | ×2 | The card and the agent's text of `action`'s `result`, rendered by the own CLI (`--view`); throws as… | `packages/agent-factory/src/actions/factory-call.ts:69-73` |
 | [`isTaskSession`](#interface-isTaskSession) | function | ×2 | ×2 | Whether the tool runs in a factory task's session: Pi started by the runner, or a session branch holding a… | `packages/agent-factory/src/actions/factory-call.ts:92-96` |
 | [`announceFactoryCallEnd`](#interface-announceFactoryCallEnd) | function | ×1 | ×1 | Tells the listeners that a factory tool call of the session `origin` ended. | `packages/agent-factory/src/actions/factory-call.ts:49-51` |
@@ -55,7 +56,7 @@ The calls behind the `factory` tool, Pi-free: every core action for an agent, on
 
 <a id="interface-toolError"></a>
 
-**`toolError`** · `packages/agent-factory/src/actions/factory-call.ts:28` · constant · ×6 files · ×13 uses
+**`toolError`** · `packages/agent-factory/src/actions/factory-call.ts:28` · constant · ×7 files · ×14 uses
 
 ```ts
 export const toolError
@@ -91,16 +92,6 @@ export async function callFactoryToolChild(call: FactoryToolCall): Promise<{ tex
 
 Runs one factory tool call (`{action, ...}`) in the own CLI; its failure throws a `ToolCallFailure`, a CLI that cannot run a `FactoryError`.
 
-<a id="interface-cliJsonSync"></a>
-
-**`cliJsonSync`** · `packages/agent-factory/src/actions/factory-call.ts:76-82` · function · ×3 files · ×3 uses
-
-```ts
-export function cliJsonSync<Answer extends object>(args: string[], env: Record<string, string | undefined>): Answer
-```
-
-Runs the own CLI with `args` once and answers the JSON it prints: the registration-time reads of the actions' specs.
-
 <a id="interface-toolFailureLine"></a>
 
 **`toolFailureLine`** · `packages/agent-factory/src/actions/factory-call.ts:38` · constant · ×3 files · ×5 uses
@@ -118,6 +109,16 @@ The agent's line for a failure of a factory tool call.
 ```ts
 export const FACTORY_TOOL_NAME
 ```
+
+<a id="interface-cliJsonSync"></a>
+
+**`cliJsonSync`** · `packages/agent-factory/src/actions/factory-call.ts:76-82` · function · ×2 files · ×2 uses
+
+```ts
+export function cliJsonSync<Answer extends object>(args: string[], env: Record<string, string | undefined>): Answer
+```
+
+Runs the own CLI with `args` once and answers the JSON it prints: the registration-time reads of the actions' specs.
 
 <a id="interface-factoryView"></a>
 

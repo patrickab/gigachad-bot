@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
   loadFileViewerText: vi.fn<typeof import("@/lib/client/api").loadFileViewerText>(),
 }))
 vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/streams/fileWatch", () => ({ watchCheckouts: () => () => {} }))
 const neovim = vi.hoisted(() => ({ enabled: false, setContent: vi.fn(), document: null as { content: string } | null, save: async (_text: string, _path: string, _base: string): Promise<string> => "" }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => neovim }))
 vi.mock("@/features/editor/NeovimEditor", () => ({
@@ -86,7 +87,7 @@ describe("DiffViewer", () => {
     expect(view.queryByText(/no longer in diff/)).toBeNull()
   })
 
-  it("polls git only while its tab is frontmost", async () => {
+  it("reads git once when its tab comes to the front, not before", async () => {
     vi.useFakeTimers()
     try {
       const inTab = (isActive: boolean) => <TabContext.Provider value={{ isActive, tab: { id: "diff" } } as TabContextValue}><DiffViewer root="/repo" /></TabContext.Provider>
@@ -96,7 +97,7 @@ describe("DiffViewer", () => {
 
       view.rerender(inTab(true))
       await act(async () => { await vi.advanceTimersByTimeAsync(10_000) })
-      expect(api.fetchRootDiffFiles).toHaveBeenCalledTimes(6)
+      expect(api.fetchRootDiffFiles).toHaveBeenCalledTimes(1)
     } finally {
       vi.useRealTimers()
     }

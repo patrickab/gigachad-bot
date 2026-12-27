@@ -15,7 +15,7 @@ Provides:
 
 Invariants:
 - The generated module imports only the published answer types, a closed set the answers test holds it to
-- The type list in the generated text names every action the samples cover
+- The type list in the generated text names every key of the samples: the actions and `brainstorm.get slim`, a second sample of one action
 
 State:
 - Overwrites the two generated files in `src/`

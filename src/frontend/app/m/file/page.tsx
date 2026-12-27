@@ -10,6 +10,7 @@ import { MobileScreen } from "@/features/mobile/MobileScreen"
 import { CANVASES_HREF, type MobileFileKind } from "@/features/mobile/routes"
 import { ArchitectureFileView, MarkdownFileView, PdfFileView } from "@/features/mobile/files"
 import { DiskFileScreen } from "@/features/mobile/files/DiskFileScreen"
+import { useShownSurface } from "@/features/mobile/ui"
 import { baseName } from "@/lib/paths"
 
 const FILE_KINDS: readonly MobileFileKind[] = ["document", "pdf", "architecture"]
@@ -33,8 +34,15 @@ function FileScreen() {
       {kind === "document" && <MarkdownFileView path={path} />}
       {kind === "pdf" && <PdfFileView path={path} />}
       {kind === "architecture" && <ArchitectureFileView path={path} />}
+      <FileSurface />
     </MobileScreen>
   )
+}
+
+/** Draws nothing: the file views mark their own paint. */
+function FileSurface() {
+  useShownSurface("document", { isReady: false })
+  return null
 }
 
 export default function MobileFilePage() {

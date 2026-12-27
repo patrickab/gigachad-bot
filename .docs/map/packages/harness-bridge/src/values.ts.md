@@ -31,6 +31,7 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/scripts/measure-looks.ts`](../../agent-factory/scripts/measure-looks.ts.md)
 - [`packages/harness-bridge/src/agents/layerKinds.ts`](agents/layerKinds.ts.md)
 - [`packages/harness-bridge/src/connectors/connector.ts`](connectors/connector.ts.md)
 - [`packages/harness-bridge/src/connectors/connectorKinds.ts`](connectors/connectorKinds.ts.md)
@@ -69,7 +70,7 @@ Facts:
 | [`isPlainObject`](#interface-isPlainObject) | function | ×24 | ×70 | Whether `value` is an object that is neither `null` nor an array. | `packages/harness-bridge/src/values.ts:9` |
 | [`parsedJson`](#interface-parsedJson) | function | ×8 | ×12 | The JSON value of `text`; `undefined` when it is no JSON. | `packages/harness-bridge/src/values.ts:21-27` |
 | [`isFilledString`](#interface-isFilledString) | function | ×6 | ×25 | Whether `value` is a string with more than whitespace. | `packages/harness-bridge/src/values.ts:16-18` |
-| [`pageOf`](#interface-pageOf) | function | ×3 | ×3 | One page of `items`: from the `cursor`'s offset (default 0), `limit` items (default all). | `packages/harness-bridge/src/values.ts:30-36` |
+| [`pageOf`](#interface-pageOf) | function | ×4 | ×5 | One page of `items`: from the `cursor`'s offset (default 0), `limit` items (default all). | `packages/harness-bridge/src/values.ts:30-36` |
 | [`sourceOf`](#interface-sourceOf) | function | ×2 | ×2 | The injection source a stored `value` names; `undefined` when it names none. | `packages/harness-bridge/src/values.ts:47-53` |
 | [`validLimit`](#interface-validLimit) | function | ×1 | ×1 | `limit` when it is a positive integer or `undefined`; rejects any other with `invalid_input`. | `packages/harness-bridge/src/values.ts:39-44` |
 
@@ -105,7 +106,7 @@ Whether `value` is a string with more than whitespace.
 
 <a id="interface-pageOf"></a>
 
-**`pageOf`** · `packages/harness-bridge/src/values.ts:30-36` · function · ×3 files · ×3 uses
+**`pageOf`** · `packages/harness-bridge/src/values.ts:30-36` · function · ×4 files · ×5 uses
 
 ```ts
 export function pageOf<T>(items: readonly T[], options: { cursor?: Cursor; limit?: number } = {}): Page<T>

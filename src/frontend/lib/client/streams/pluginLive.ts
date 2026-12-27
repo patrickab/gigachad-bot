@@ -3,6 +3,7 @@
 // - Cursorless: a reopen after a drop reports `changed`, since a change during the outage was missed
 import { apiWsUrl } from "../urls"
 import { createReconnectingStream } from "./connection"
+import { openWebSocket } from "./transports"
 
 export type PluginEvent = "changed" | "reload"
 
@@ -20,12 +21,11 @@ export function watchPlugin(slug: string, name: string, onEvent: (event: PluginE
   const path = `/plugins/${encodeURIComponent(slug)}/${encodeURIComponent(name)}/live`
   const stream = createReconnectingStream<PluginEvent>({
     connect: (_cursor, link) => {
-      const socket = new WebSocket(apiWsUrl(path))
-      socket.onopen = () => link.opened()
-      socket.onmessage = ({ data }) => {
+      const socket = openWebSocket(apiWsUrl(path), (data) => {
         const event = eventOf(data)
         if (event) link.deliver(event)
-      }
+      })
+      socket.onopen = () => link.opened()
       socket.onclose = () => link.dropped()
       return {
         close() {

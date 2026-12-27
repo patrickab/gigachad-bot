@@ -12,6 +12,7 @@ import type { CanvasAcceptedBatch } from "@/lib/domain/canvasDocument"
 import type { CanvasEndpoint } from "../api/canvases"
 import { canvasMutationStreamUrl, canvasSocketUrl } from "../urls"
 import { createReconnectingStream, type ConnectionState, type StreamLink, type StreamTransport } from "./connection"
+import { openEventSource, openWebSocket } from "./transports"
 
 const RECONNECT_BACKOFF = { initialMs: 250, maxMs: 5_000 }
 const OWNED_CANVAS_PREFIX = "/canvases/"
@@ -59,11 +60,10 @@ function receive(frame: CanvasServerFrame): void {
 }
 
 function openSocket(): WebSocket {
-  const opened = new WebSocket(canvasSocketUrl())
+  const opened = openWebSocket(canvasSocketUrl(), (data) => receive(JSON.parse(String(data)) as CanvasServerFrame))
   opened.onopen = () => {
     for (const [id, channel] of channels) sendSubscribe(id, channel)
   }
-  opened.onmessage = (message) => receive(JSON.parse(String(message.data)) as CanvasServerFrame)
   opened.onclose = () => {
     socket = null
     for (const { link } of [...channels.values()]) link.dropped()
@@ -93,20 +93,21 @@ function openChannel(canvasKey: string, sinceRevision: number, link: CanvasLink)
   }
 }
 
-function openEventSource(endpoint: CanvasEndpoint, revision: number, link: CanvasLink): StreamTransport {
-  const source = new EventSource(canvasMutationStreamUrl(endpoint, revision))
-  source.onopen = () => link.opened()
-  source.addEventListener("batch", (message) => {
-    const batch = JSON.parse((message as MessageEvent<string>).data) as CanvasAcceptedBatch
-    link.deliver(batch, batch.revision)
+function openGuestFeed(endpoint: CanvasEndpoint, revision: number, link: CanvasLink): StreamTransport {
+  const source = openEventSource(canvasMutationStreamUrl(endpoint, revision), {
+    batch(message) {
+      const batch = JSON.parse((message as MessageEvent<string>).data) as CanvasAcceptedBatch
+      link.deliver(batch, batch.revision)
+    },
+    resync: () => link.resync(),
   })
-  source.addEventListener("resync", () => link.resync())
+  source.onopen = () => link.opened()
   source.onerror = () => link.dropped()
   return { close: () => source.close() }
 }
 
 function openCanvasFeed(endpoint: CanvasEndpoint, revision: number, link: CanvasLink): StreamTransport {
-  if (!endpoint.startsWith(OWNED_CANVAS_PREFIX)) return openEventSource(endpoint, revision, link)
+  if (!endpoint.startsWith(OWNED_CANVAS_PREFIX)) return openGuestFeed(endpoint, revision, link)
   const canvasKey = endpoint.slice(OWNED_CANVAS_PREFIX.length).split("/").map(decodeURIComponent).join("/")
   return openChannel(canvasKey, revision, link)
 }

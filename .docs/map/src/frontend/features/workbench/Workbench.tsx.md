@@ -45,6 +45,7 @@ Facts:
 - [`src/frontend/features/workbench/snapWorkbenchView.tsx`](snapWorkbenchView.tsx.md)
 - [`src/frontend/features/workbench/useWorkbenchNotice.ts`](useWorkbenchNotice.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
+- [`src/frontend/lib/perf/index.ts`](../../lib/perf/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 - [`src/frontend/lib/workbenchLead.ts`](../../lib/workbenchLead.ts.md)
 
@@ -59,18 +60,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Workbench`](#interface-Workbench) | function | ×2 | ×2 | One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neovim on the left, the rendered file in… | `src/frontend/features/workbench/Workbench.tsx:112-179` |
-| [`WorkbenchPane`](#interface-WorkbenchPane) | interface | ×2 | ×2 | What the rendered pane draws from: where it sits, the synced text, why it could not load, and what it may do to Neovim. | `src/frontend/features/workbench/Workbench.tsx:40-57` |
-| [`WorkbenchProps`](#interface-WorkbenchProps) | interface | ×2 | ×2 |  | `src/frontend/features/workbench/Workbench.tsx:75-97` |
-| [`WorkbenchComments`](#interface-WorkbenchComments) | interface | ×1 | ×1 | Where the comments on the workbench's files go: its chat. | `src/frontend/features/workbench/Workbench.tsx:60-65` |
-| [`WorkbenchEditorActions`](#interface-WorkbenchEditorActions) | interface | ×1 | ×1 | What the rendered pane and the `center` controls may do to Neovim. Refusals show in the workbench's notice. | `src/frontend/features/workbench/Workbench.tsx:31-37` |
+| [`Workbench`](#interface-Workbench) | function | ×2 | ×2 | One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neovim on the left, the rendered file in… | `src/frontend/features/workbench/Workbench.tsx:115-190` |
+| [`WorkbenchPane`](#interface-WorkbenchPane) | interface | ×2 | ×2 | What the rendered pane draws from: where it sits, the synced text, why it could not load, and what it may do to Neovim. | `src/frontend/features/workbench/Workbench.tsx:41-58` |
+| [`WorkbenchProps`](#interface-WorkbenchProps) | interface | ×2 | ×2 |  | `src/frontend/features/workbench/Workbench.tsx:76-100` |
+| [`WorkbenchComments`](#interface-WorkbenchComments) | interface | ×1 | ×1 | Where the comments on the workbench's files go: its chat. | `src/frontend/features/workbench/Workbench.tsx:61-66` |
+| [`WorkbenchEditorActions`](#interface-WorkbenchEditorActions) | interface | ×1 | ×1 | What the rendered pane and the `center` controls may do to Neovim. Refusals show in the workbench's notice. | `src/frontend/features/workbench/Workbench.tsx:32-38` |
 
 <a id="interface-Workbench"></a>
 
-**`Workbench`** · `src/frontend/features/workbench/Workbench.tsx:112-179` · function · ×2 files · ×2 uses
+**`Workbench`** · `src/frontend/features/workbench/Workbench.tsx:115-190` · function · ×2 files · ×2 uses
 
 ```tsx
-export function Workbench({ path, project, onPathChange, onClose, renderPane, status, center, notices, onSaved, quoteLanguage, onForwardSearch, originThread, ...chatProps }: WorkbenchProps)
+export function Workbench({ path, project, onPathChange, onClose, renderPane, status, center, notices, onSaved, quoteLanguage, onForwardSearch, originThread, isPaneDrawnLater = false, ...chatProps }: WorkbenchProps)
 ```
 
 One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neovim on the left, the rendered file in the middle, the Pi chat in a drawer on the right.
@@ -87,7 +88,7 @@ One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neov
 
 <a id="interface-WorkbenchPane"></a>
 
-**`WorkbenchPane`** · `src/frontend/features/workbench/Workbench.tsx:40-57` · interface · ×2 files · ×2 uses
+**`WorkbenchPane`** · `src/frontend/features/workbench/Workbench.tsx:41-58` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface WorkbenchPane
@@ -97,7 +98,7 @@ What the rendered pane draws from: where it sits, the synced text, why it could 
 
 <a id="interface-WorkbenchProps"></a>
 
-**`WorkbenchProps`** · `src/frontend/features/workbench/Workbench.tsx:75-97` · interface · ×2 files · ×2 uses
+**`WorkbenchProps`** · `src/frontend/features/workbench/Workbench.tsx:76-100` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface WorkbenchProps extends WorkbenchChatProps
@@ -105,7 +106,7 @@ export interface WorkbenchProps extends WorkbenchChatProps
 
 <a id="interface-WorkbenchComments"></a>
 
-**`WorkbenchComments`** · `src/frontend/features/workbench/Workbench.tsx:60-65` · interface · ×1 files · ×1 uses
+**`WorkbenchComments`** · `src/frontend/features/workbench/Workbench.tsx:61-66` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface WorkbenchComments extends Pick<WorkbenchChatState, "submit">
@@ -115,7 +116,7 @@ Where the comments on the workbench's files go: its chat.
 
 <a id="interface-WorkbenchEditorActions"></a>
 
-**`WorkbenchEditorActions`** · `src/frontend/features/workbench/Workbench.tsx:31-37` · interface · ×1 files · ×1 uses
+**`WorkbenchEditorActions`** · `src/frontend/features/workbench/Workbench.tsx:32-38` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface WorkbenchEditorActions

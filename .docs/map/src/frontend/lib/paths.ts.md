@@ -105,6 +105,8 @@ Facts:
 - [`src/frontend/lib/domain/workbench.ts`](domain/workbench.ts.md)
 - [`src/frontend/lib/fuzzy.ts`](fuzzy.ts.md)
 - [`src/frontend/lib/pathTree.ts`](pathTree.ts.md)
+- [`src/frontend/lib/perf/smoothness.ts`](perf/smoothness.ts.md)
+- [`src/frontend/lib/perf/view.ts`](perf/view.ts.md)
 - [`src/frontend/lib/workbenchLead.ts`](workbenchLead.ts.md)
 
 ## Interfaces
@@ -118,9 +120,9 @@ Facts:
 | [`shortPath`](#interface-shortPath) | function | ×11 | ×19 | `path` with a home directory shown as `~`. | `src/frontend/lib/paths.ts:14-16` |
 | [`relativeIn`](#interface-relativeIn) | function | ×9 | ×13 | `path` relative to the directory `base` when below it, else unchanged. | `src/frontend/lib/paths.ts:78-81` |
 | [`isDiskPath`](#interface-isDiskPath) | constant | ×8 | ×12 | Disk paths are absolute, a stored key like `project/notes.md` is not and gets its change events from the sync feed. | `src/frontend/lib/paths.ts:61` |
+| [`appPath`](#interface-appPath) | function | ×7 | ×10 | `path` (with its leading slash) of this app under the base path it is served at. | `src/frontend/lib/paths.ts:31-33` |
 | [`extOf`](#interface-extOf) | function | ×7 | ×7 | Lowercase extension of the file name without the dot, "" for none (dotfiles like ".env" have none). | `src/frontend/lib/paths.ts:40-44` |
 | [`PATH_COLLATOR`](#interface-PATH_COLLATOR) | constant | ×6 | ×7 | Natural, case-insensitive order for paths and file names ("file2" before "file10"). | `src/frontend/lib/paths.ts:64` |
-| [`appPath`](#interface-appPath) | function | ×5 | ×8 | `path` (with its leading slash) of this app under the base path it is served at. | `src/frontend/lib/paths.ts:31-33` |
 | [`trimSlash`](#interface-trimSlash) | function | ×5 | ×14 | `path` without trailing slashes, the root `/` stays. | `src/frontend/lib/paths.ts:67-69` |
 | [`abbreviatePath`](#interface-abbreviatePath) | function | ×2 | ×4 | `path` cut to `&lt;root>&lt;first dir>/.../&lt;last dir>`, e.g. `~/git/.../feat`; paths with fewer than three dirs stay whole. | `src/frontend/lib/paths.ts:19-23` |
 | [`isNotebookPath`](#interface-isNotebookPath) | function | ×2 | ×2 | Whether `path` is a notebook the notebook editor opens: an absolute `.ipynb` (kernels and saves need the host path). | `src/frontend/lib/paths.ts:56-58` |
@@ -197,6 +199,19 @@ export const isDiskPath
 
 Disk paths are absolute, a stored key like `project/notes.md` is not and gets its change events from the sync feed.
 
+<a id="interface-appPath"></a>
+
+**`appPath`** · `src/frontend/lib/paths.ts:31-33` · function · ×7 files · ×10 uses
+
+```ts
+export function appPath(path: string): string
+```
+
+`path` (with its leading slash) of this app under the base path it is served at.
+
+- A factory preview sits under `NEXT_PUBLIC_BASE_PATH` behind the preview gate, next.config.mjs reads the same variable
+- Next prefixes its own links and bundles, not `public/` files or URLs opened by hand
+
 <a id="interface-extOf"></a>
 
 **`extOf`** · `src/frontend/lib/paths.ts:40-44` · function · ×7 files · ×7 uses
@@ -216,19 +231,6 @@ export const PATH_COLLATOR
 ```
 
 Natural, case-insensitive order for paths and file names ("file2" before "file10").
-
-<a id="interface-appPath"></a>
-
-**`appPath`** · `src/frontend/lib/paths.ts:31-33` · function · ×5 files · ×8 uses
-
-```ts
-export function appPath(path: string): string
-```
-
-`path` (with its leading slash) of this app under the base path it is served at.
-
-- A factory preview sits under `NEXT_PUBLIC_BASE_PATH` behind the preview gate, next.config.mjs reads the same variable
-- Next prefixes its own links and bundles, not `public/` files or URLs opened by hand
 
 <a id="interface-trimSlash"></a>
 

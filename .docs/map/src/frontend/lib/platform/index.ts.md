@@ -46,6 +46,7 @@ Facts:
 - [`src/frontend/features/settings/ServerAddress.tsx`](../../features/settings/ServerAddress.tsx.md)
 - [`src/frontend/features/settings/SettingsMenu.tsx`](../../features/settings/SettingsMenu.tsx.md)
 - [`src/frontend/lib/clientSetup.ts`](../clientSetup.ts.md)
+- [`src/frontend/lib/perf/view.ts`](../perf/view.ts.md)
 - [`src/frontend/lib/platform/browser.ts`](browser.ts.md)
 - [`src/frontend/lib/platform/desktop.ts`](desktop.ts.md)
 
@@ -53,7 +54,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`platform`](#interface-platform) | constant | ×12 | ×24 |  | `src/frontend/lib/platform/index.ts:52` |
+| [`platform`](#interface-platform) | constant | ×13 | ×25 |  | `src/frontend/lib/platform/index.ts:52` |
 | [`Platform`](#interface-Platform) | interface | ×2 | ×2 |  | `src/frontend/lib/platform/index.ts:25-45` |
 | [`NotificationDetails`](#interface-NotificationDetails) | interface | ×1 | ×1 |  | `src/frontend/lib/platform/index.ts:15-23` |
 | [`DesktopMode`](desktop.ts.md#interface-DesktopMode) | re-export | ×0 | ×0 | from src/frontend/lib/platform/desktop.ts | `src/frontend/lib/platform/index.ts:9` |
@@ -62,7 +63,7 @@ Facts:
 
 <a id="interface-platform"></a>
 
-**`platform`** · `src/frontend/lib/platform/index.ts:52` · constant · ×12 files · ×24 uses
+**`platform`** · `src/frontend/lib/platform/index.ts:52` · constant · ×13 files · ×25 uses
 
 ```ts
 export const platform: Platform

@@ -52,7 +52,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`SESSIONS_HREF`](#interface-SESSIONS_HREF) | constant | ×7 | ×9 |  | `src/frontend/features/mobile/routes.ts:8` |
-| [`FACTORY_HREF`](#interface-FACTORY_HREF) | constant | ×6 | ×6 |  | `src/frontend/features/mobile/routes.ts:12` |
+| [`FACTORY_HREF`](#interface-FACTORY_HREF) | constant | ×6 | ×7 |  | `src/frontend/features/mobile/routes.ts:12` |
 | [`CANVASES_HREF`](#interface-CANVASES_HREF) | constant | ×5 | ×6 |  | `src/frontend/features/mobile/routes.ts:9` |
 | [`WORKBENCH_HREF`](#interface-WORKBENCH_HREF) | constant | ×5 | ×5 |  | `src/frontend/features/mobile/routes.ts:10` |
 | [`newSessionHref`](#interface-newSessionHref) | function | ×5 | ×6 | The new-session screen, set up for a kind, a folder and a first text; the page reads `kind`, `repo` and `text`. | `src/frontend/features/mobile/routes.ts:68-70` |
@@ -81,7 +81,7 @@ export const SESSIONS_HREF
 
 <a id="interface-FACTORY_HREF"></a>
 
-**`FACTORY_HREF`** · `src/frontend/features/mobile/routes.ts:12` · constant · ×6 files · ×6 uses
+**`FACTORY_HREF`** · `src/frontend/features/mobile/routes.ts:12` · constant · ×6 files · ×7 uses
 
 ```ts
 export const FACTORY_HREF

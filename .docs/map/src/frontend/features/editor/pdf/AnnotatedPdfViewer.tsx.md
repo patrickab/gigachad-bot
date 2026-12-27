@@ -54,6 +54,7 @@ Facts:
 - [`src/frontend/lib/domain/canvasDocument.ts`](../../../lib/domain/canvasDocument.ts.md)
 - [`src/frontend/lib/download.ts`](../../../lib/download.ts.md)
 - [`src/frontend/lib/drawing.ts`](../../../lib/drawing.ts.md)
+- [`src/frontend/lib/perf/index.ts`](../../../lib/perf/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
@@ -64,11 +65,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AnnotatedPdfViewer`](#interface-AnnotatedPdfViewer) | function | ×0 | ×0 | PDF viewer with ink and highlighter annotations, shared by every copy of the same PDF. Falls back to the plain viewer… | `src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx:45-58` |
+| [`AnnotatedPdfViewer`](#interface-AnnotatedPdfViewer) | function | ×0 | ×0 | PDF viewer with ink and highlighter annotations, shared by every copy of the same PDF. Falls back to the plain viewer… | `src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx:46-60` |
 
 <a id="interface-AnnotatedPdfViewer"></a>
 
-**`AnnotatedPdfViewer`** · `src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx:45-58` · function · ×0 files · ×0 uses
+**`AnnotatedPdfViewer`** · `src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx:46-60` · function · ×0 files · ×0 uses
 
 ```tsx
 export function AnnotatedPdfViewer({ path, pen, clipToPages = false, ...viewerProps }: AnnotatedPdfViewerProps)

@@ -93,29 +93,29 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createTaskSession`](#interface-createTaskSession) | function | ×1 | ×1 | The task session of `pi`; `onTask` is told each time `/factory start` leaves the session holding a task. | `packages/agent-factory/src/pi/task-session.ts:202-755` |
-| [`TaskSession`](#interface-TaskSession) | interface | ×0 | ×0 | The task session's part of the extension: `pi/index.ts` runs its hooks while the session is a task's. | `packages/agent-factory/src/pi/task-session.ts:182-199` |
+| [`TaskSession`](#interface-TaskSession) | interface | ×1 | ×3 | The task session's part of the extension: `pi/index.ts` runs its hooks while the session is a task's. | `packages/agent-factory/src/pi/task-session.ts:182-199` |
+| [`createTaskSession`](#interface-createTaskSession) | function | ×0 | ×0 | The task session of `pi`; `onTask` is told each time `/factory start` leaves the session holding a task. | `packages/agent-factory/src/pi/task-session.ts:202-755` |
 | [`sessionWave`](#interface-sessionWave) | function | ×0 | ×0 | `taskRunWave` of the task in this Pi's session `sessionId`. | `packages/agent-factory/src/pi/task-session.ts:148-151` |
-
-<a id="interface-createTaskSession"></a>
-
-**`createTaskSession`** · `packages/agent-factory/src/pi/task-session.ts:202-755` · function · ×1 files · ×1 uses
-
-```ts
-export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSession
-```
-
-The task session of `pi`; `onTask` is told each time `/factory start` leaves the session holding a task.
 
 <a id="interface-TaskSession"></a>
 
-**`TaskSession`** · `packages/agent-factory/src/pi/task-session.ts:182-199` · interface · ×0 files · ×0 uses
+**`TaskSession`** · `packages/agent-factory/src/pi/task-session.ts:182-199` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface TaskSession
 ```
 
 The task session's part of the extension: `pi/index.ts` runs its hooks while the session is a task's.
+
+<a id="interface-createTaskSession"></a>
+
+**`createTaskSession`** · `packages/agent-factory/src/pi/task-session.ts:202-755` · function · ×0 files · ×0 uses
+
+```ts
+export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSession
+```
+
+The task session of `pi`; `onTask` is told each time `/factory start` leaves the session holding a task.
 
 <a id="interface-sessionWave"></a>
 

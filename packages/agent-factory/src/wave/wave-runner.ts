@@ -26,10 +26,10 @@ import { postAddress } from "../agents/messages.ts";
 import { waveUpstreams, type WaveUpstream } from "./wave-links.ts";
 import { noteLostUpstreams, pokeLinkedWaves, startQueuedWave } from "./wave-queue.ts";
 import { recordTimeoutsIn } from "../base/run.ts";
-import { errorText, FactoryError, isBusy } from "../base/util.ts";
+import { errorText, FactoryError, fileStamp, isBusy } from "../base/util.ts";
 import { awaitsWaveRuling, waveRests, waveFinal, type WaveFile, type WaveFold } from "./wave-record.ts";
 import { PoolsUnreachableError } from "./orchestrator.ts";
-import { clearPoke, lockWave, noteToSupervisor, planNameOf, waveLockPath, wavePokePath, appendWaveEvents, readWave } from "./wave-store.ts";
+import { clearPoke, lockWave, noteToSupervisor, planNameOf, waveLockPath, wavePokePath, appendWaveEvents, readWave, waveChangedPath } from "./wave-store.ts";
 import { lockHolderPid, unlockFile } from "../base/lock.ts";
 import type { WaveStage } from "../answers.ts";
 import { targetMoved } from "../central-worktree/central.ts";
@@ -56,26 +56,37 @@ const POLL_MS = Number(process.env.FACTORY_WAVE_POLL_MS) || 10_000;
 /** How long a runner waits for the lock: a poke that started it hands it over right after the spawn. */
 const HAND_WAIT_MS = 10_000;
 
-/** How often a running review looks at the log for a stage change. */
+/** How often a running step looks at the wave's change marker for a stage change. */
 const STAGE_POLL_MS = 250;
+
+/** How long an unchanged marker is trusted: an append whose marker was not written is seen after this at the latest. */
+const STAGE_REREAD_MS = 45_000;
 
 const isNotFound = (error: unknown): boolean => error instanceof FactoryError && error.code === "not_found";
 
 /**
- * Runs `act` while watching the wave's log: once the wave left `stage` (a `waves.add` moved it back to `building`,
+ * Runs `act` while watching the wave's change marker, and its log where the marker moved: once the wave left `stage` (a `waves.add` moved it back to `building`,
  * the wave was removed) the running commands are killed, so the step ends at once; its stage change then loses its
  * compare-and-append. The commands run again afterwards unless the runner stops.
  */
 async function whileAt<T>(id: string, stage: WaveStage, act: () => Promise<T>): Promise<T> {
   let done = false;
   const watch = (async () => {
+    let lastRead: { stamp: string | null; at: number } | null = null;
     while (!done) {
       await Bun.sleep(STAGE_POLL_MS);
       if (done) return;
+      // Taken before the read, so that an append during the read makes the next look read again.
+      const stamp = fileStamp(waveChangedPath(id));
+      const isReadCurrent = lastRead !== null && lastRead.stamp === stamp && Date.now() - lastRead.at < STAGE_REREAD_MS;
+      if (isReadCurrent) continue;
       const now = await readWave(id).then(
         (file) => file.fold.stage,
-        (error: unknown) => (isNotFound(error) ? "removed" : stage),
+        (error: unknown) => (isNotFound(error) ? "removed" : null),
       );
+      // A failed read tells nothing: the next look reads again.
+      if (now === null) continue;
+      lastRead = { stamp, at: Date.now() };
       if (now !== stage) {
         log(id, `the wave left ${stage} (${now}): stopping the running step`);
         runner.cancel();

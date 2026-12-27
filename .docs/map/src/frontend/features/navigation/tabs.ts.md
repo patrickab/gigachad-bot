@@ -69,7 +69,7 @@ Facts:
 | [`tabLabel`](#interface-tabLabel) | function | ×1 | ×1 | Activity description of `tab` for screen readers; a chat shows its latest mode label. | `src/frontend/features/navigation/tabs.ts:190-193` |
 | [`tabLocation`](#interface-tabLocation) | function | ×1 | ×1 | Describe the visible surface, not a background item retained by the tab; `shownName` resolves project display names. | `src/frontend/features/navigation/tabs.ts:183-187` |
 | [`tabsAfterRemoval`](#interface-tabsAfterRemoval) | function | ×1 | ×1 | `tabs` without the ones showing the deleted `path`, and the tab to show: `activeId` while it stays, else the nearest… | `src/frontend/features/navigation/tabs.ts:159-172` |
-| [`texBufferShown`](#interface-texBufferShown) | function | ×1 | ×1 | `tab` showing the file at `path` as another buffer of its workbench item: the editor session, chat and project folder… | `src/frontend/features/navigation/tabs.ts:71-75` |
+| [`texBufferShown`](#interface-texBufferShown) | function | ×1 | ×2 | `tab` showing the file at `path` as another buffer of its workbench item: the editor session, chat and project folder… | `src/frontend/features/navigation/tabs.ts:71-75` |
 | [`texProjectTab`](#interface-texProjectTab) | function | ×1 | ×1 | The tab to show LaTeX file `item` in as another buffer: a workbench tab whose project folder holds it, the active one… | `src/frontend/features/navigation/tabs.ts:63-68` |
 | [`SavedTabs`](#interface-SavedTabs) | interface | ×0 | ×0 | Open tabs saved across a reload of this browser tab. | `src/frontend/features/navigation/tabs.ts:106` |
 | [`showsRemoved`](#interface-showsRemoved) | function | ×0 | ×0 | Whether `tab` shows the deleted `path` (a file or a folder): its file item lies inside it, or it is a workbench of a… | `src/frontend/features/navigation/tabs.ts:149-153` |
@@ -228,7 +228,7 @@ A tab holding it hidden behind its chat stays and lets go of it. Every tab gone 
 
 <a id="interface-texBufferShown"></a>
 
-**`texBufferShown`** · `src/frontend/features/navigation/tabs.ts:71-75` · function · ×1 files · ×1 uses
+**`texBufferShown`** · `src/frontend/features/navigation/tabs.ts:71-75` · function · ×1 files · ×2 uses
 
 ```ts
 export function texBufferShown(tab: Tab, path: string): Tab

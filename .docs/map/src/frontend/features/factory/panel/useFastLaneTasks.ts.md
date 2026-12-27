@@ -5,7 +5,7 @@ Gives the Plans tab a repository's fast-lane factory tasks and the time they wer
 The Plans tab shows these tasks as cards beside the plans. The list is the shared read that the task board of the same repository uses too.
 
 Consumes:
-- The shared factory read of `tasks.list`
+- The shared factory read of `tasks.list` as rows
 - Whether the caller is shown: a hidden one causes no read
 
 Provides:

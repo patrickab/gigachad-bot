@@ -18,6 +18,7 @@
 // - A branch title drops what every row repeats: a minors branch reads "minor findings", a specification's
 //   `type(scope):` prefix becomes a small tag (the scope, else the type)
 // - A finished plan shows only its header and plan row; the plan row toggles the rest. An active plan starts open
+// - A plan that is not loaded opens like any other: `unloadedPart` then stands where its agents and branches will be
 // - The tree scrolls horizontally below its minimum width; the title area shrinks first (ellipsis)
 // - Agent rows carry no name: the task row above names the work
 // - No native tooltips: the rows show their figures already. Only a truncated specification title shows its full text in
@@ -502,8 +503,10 @@ function TimelineOverlay({ axis, isPlanRunning, nowMs, crosshair }: { axis: Time
 }
 
 /** One plan's tree: the plan row (the card's only title), what waits below it, its agents and branches, then its landing commit. */
-export function PlanTree({ tree, planTitle, planHeader, belowPlanRow, onOpenSpecification }: {
+export function PlanTree({ tree, unloadedPart, planTitle, planHeader, belowPlanRow, onOpenSpecification }: {
   tree: PlanTreeModel
+  /** What the open plan shows in place of the agents and branches `tree` does not hold yet; mounted only while the plan is open. */
+  unloadedPart?: ReactNode
   planTitle: string
   /** Replaces the plan row's status mark and plain title: the caller's title row with its controls (rename,
    * delete), starting with its status dot in a 12 px box (`PLAN_TEXT_PX`). */
@@ -538,7 +541,7 @@ export function PlanTree({ tree, planTitle, planHeader, belowPlanRow, onOpenSpec
   }
 
   const childCount = tree.agents.length + tree.branches.length + (tree.landing ? 1 : 0)
-  const hasChildren = childCount > 0
+  const hasChildren = childCount > 0 || unloadedPart !== undefined
   const planChevron = hasChildren
     ? <TreeChevron isOpen={isPlanOpen} />
     : undefined
@@ -559,13 +562,14 @@ export function PlanTree({ tree, planTitle, planHeader, belowPlanRow, onOpenSpec
       {belowPlanRow !== undefined && <div className="flex min-w-0 flex-col gap-0.5 py-0.5">{belowPlanRow}</div>}
       <RowFrame onClick={hasChildren ? () => setPlanOpenOverride(!isPlanOpen) : undefined} expanded={hasChildren ? isPlanOpen : undefined}
         label={hasChildren ? `${isPlanOpen ? "Collapse" : "Expand"} ${planTitle}` : undefined}>
-        <Lead placement={ROOT_PLACEMENT} status={tree.status} hasChildrenShown={isPlanOpen && hasChildren} chevron={planChevron} lineHeight={TALL_LINE_PX} />
+        <Lead placement={ROOT_PLACEMENT} status={tree.status} hasChildrenShown={isPlanOpen && childCount > 0} chevron={planChevron} lineHeight={TALL_LINE_PX} />
         <span data-cell="text" style={{ height: TALL_LINE_PX, gridColumn: TEXT_COLUMNS, paddingLeft: textStartPx(2) }} className="flex min-w-0 items-center gap-1 pr-3">
           <TaskCount summary={tree.summary} />
           <SpanText summary={tree.summary} nowMs={nowMs} />
         </span>
         <FigureValues tokens={tree.summary.tokens} lineHeight={TALL_LINE_PX} />
       </RowFrame>
+      {isPlanOpen && unloadedPart !== undefined && <div style={{ paddingLeft: textStartPx(2) }} className="min-w-0 py-0.5">{unloadedPart}</div>}
       {isPlanOpen && tree.agents.map((agent, index) => (
         <AgentRow key={agent.handle} agent={agent} placement={rootChild(index)} axis={axis} nowMs={nowMs} />
       ))}

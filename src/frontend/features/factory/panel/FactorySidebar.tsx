@@ -19,6 +19,8 @@
 // - The open document target is state mirrored to localStorage `brainstorm-document:<store>`, read once at mount, removed on
 //   the way back; once an answer is loaded a target whose card is gone is dropped. The document is keyed by its id only, so a re-read
 //   keeps its tab, scroll and drafts. The list's scroll position is saved on the way in and restored on the way back
+// - The answer may name ended plans that are not loaded (contract plans-view-slim): lists, counts and filters work without them, and
+//   whatever opens one loads it (./UnloadedPlan)
 // - A failed edit's message is held per card id (contract brainstorm-owner-actions): each card gets its own `run`, so the actions
 //   of the card and its lines report there; it survives refreshes and section moves, and drops once its card leaves the overview
 // - Only the read error shows at the brainstorm's top
@@ -49,6 +51,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { PillTabs } from "@/components/ui/PillTabs"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
 import { ROW_SWITCH_CLASSES, ViewSwitch } from "@/components/ui/ViewSwitch"
+import { useTabActive } from "@/contexts/TabContext"
 import { PinnedPanel, usePanelTabShown } from "@/features/editor/FilePanel"
 import { useFactoryRead } from "@/hooks/useFactoryRead"
 import { useOpenAsks } from "@/hooks/useOpenAsks"
@@ -57,6 +60,7 @@ import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import type { WorkGraph, WorkNode } from "agent-factory/answers"
 import { readStorage, removeStorage, writeStorage } from "@/lib/storage"
 import { useUserSetting } from "@/lib/settings/userSettings"
+import { cancelInteraction, interactionPainted, showSurface, startInteraction } from "@/lib/perf"
 import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { cn, describeError } from "@/lib/utils"
 import { FastLaneCardView, OverviewCardView, type OverviewActions } from "./BrainstormCards"
@@ -209,6 +213,8 @@ export function FactorySidebar({ factory, origin = null, otherOwnIds = NO_IDS, r
   }, [openTab])
 
   const switchTab = (tab: PanelTab) => {
+    if (tab !== "plans") cancelInteraction("open_plans")
+    else if (openTab !== "plans" && brainstorm) startInteraction("open_plans")
     scrollTopByTab.current[openTab] = scroller.current?.scrollTop ?? 0
     setOpenTab(tab)
   }
@@ -340,6 +346,25 @@ function readStoredTarget(storageKey: string): DocumentTarget | null {
   }
 }
 
+/** Tell the performance records that the plans are in front, and end `open_plans` once they are drawn. */
+function usePlansRecords({ isInFront, entryCount, isDrawn, hasFailed }: {
+  isInFront: boolean
+  /** Undefined until the brainstorm is read. */
+  entryCount: number | undefined
+  isDrawn: boolean
+  hasFailed: boolean
+}) {
+  useEffect(() => {
+    if (isInFront && entryCount !== undefined) return showSurface("plans", entryCount)
+  }, [isInFront, entryCount])
+  useEffect(() => {
+    if (!isInFront) return
+    if (entryCount === undefined) {
+      if (hasFailed) cancelInteraction("open_plans")
+    } else if (isDrawn) interactionPainted("open_plans", "shown", { count: entryCount })
+  }, [isInFront, entryCount, isDrawn, hasFailed])
+}
+
 /**
  * The read error, the Decide inbox and the brainstorm's groups of cards or plan graph, or the open document with the way back in their place.
  * `scrollerRef` is the panel's scrolling element, whose position the way to a document and back saves and restores.
@@ -395,6 +420,9 @@ export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwn
     return section.cards.length + fastLaneCards.length > 0 ? [{ section, fastLaneCards }] : []
   }), [sections, fastLane, shownOwnerIds])
   const shownPlanIds = useShownPlanIds(allCards, shownOwnerIds)
+  const isTabActive = useTabActive()
+  const [isGraphDrawn, setIsGraphDrawn] = useState(false)
+  const markGraphDrawn = useCallback(() => setIsGraphDrawn(true), [])
   const openDocument = openTarget === null ? null : documentOf(sections, openTarget.documentId)
   const isOpenTargetGone = answer !== null && openTarget !== null && openDocument === null
   const [prunedForSections, setPrunedForSections] = useState(sections)
@@ -407,10 +435,19 @@ export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwn
   }
   if (isOpenTargetGone) setOpenTarget(null)
   const work = answer?.work
+  const { loadPlan } = brainstorm
+  const settledPlans = answer?.settledPlans
+  const unloadedPlans = useMemo(() => (settledPlans === undefined ? null : { settledById: settledPlans, loadPlan }), [settledPlans, loadPlan])
   const decisionsByNodeId = useDecisionsByNodeId(decisions, allCards, work)
   const shownView: PlanView = work === undefined ? "tree" : view
   const isGraphShown = shownView === "graph" && openDocument === null
   if (isGraphShown && isShown && !isGraphVisited) setIsGraphVisited(true)
+  usePlansRecords({
+    isInFront: isShown && isTabActive,
+    entryCount: answer === null ? undefined : cardCountOf(listedSections),
+    isDrawn: !isGraphShown || isGraphDrawn,
+    hasFailed: brainstorm.readError !== null,
+  })
   const isDecideOpen = decideOpenOverrides[shownView] ?? shownView === "tree"
   const setIsDecideOpen = useCallback((isOpen: boolean) =>
     setDecideOpenOverrides((overrides) => ({ ...overrides, [shownView]: isOpen })), [shownView])
@@ -562,7 +599,7 @@ export function FactoryBrainstorm({ brainstormRef, origin, scrollerRef, shownOwn
         <div hidden={!isGraphShown} className={cn("relative -mx-2 -mb-3 mt-1 min-h-96 grow", !isGraphShown && "hidden")}>
           <div className="absolute inset-0">
             <LazyPlanGraph work={work} graphNodes={answer?.graph.nodes ?? []} shownPlanIds={shownPlanIds} changePlan={changePlan} detailsOpenerOf={detailsOpenerOf}
-              decisionsByNodeId={decisionsByNodeId} renderDecisions={renderDecisions} />
+              decisionsByNodeId={decisionsByNodeId} renderDecisions={renderDecisions} unloadedPlans={unloadedPlans} onDrawn={markGraphDrawn} />
           </div>
         </div>
       )}

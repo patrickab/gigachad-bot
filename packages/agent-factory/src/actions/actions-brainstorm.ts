@@ -1,16 +1,16 @@
 /**
  * The brainstorm namespace: the views' access to the repository's brainstorm (`brainstorm.ts`) as the human role
  * `user`, and the notice of a plan's ended architect turn.
- * - `brainstorm.get` reads every log and their relation graph, `brainstorm.call` runs one of the user's generated tools
+ * - `brainstorm.get` reads every log and their relation graph, `brainstorm.details` what its slim answer leaves out, `brainstorm.call` runs one of the user's generated tools
  *   as the calling session (its records belong to that session) through `Log.perform` (`performUserCall`, `plan-approval.ts`), which then runs the approval of a written plan or
  *   specification; links it changed take effect in the same call (`withLinksChanged`, `link-changes.ts`)
- * - `brainstorm.get` and `brainstorm.call` have no view: an agent is never offered them, since they write under the user's name
+ * - `brainstorm.get`, `brainstorm.details` and `brainstorm.call` have no view: an agent is never offered them; the call writes under the user's name
  * - `brainstorm.open` marks the calling session as a factory session of the repository's brainstorm (creating the store);
  *   it has a view, so the supervisor's `factory` tool offers it
  */
-import { map, num, opt, str, unknown } from "harness-bridge/schema";
+import { arr, bool, map, num, opt, str, unknown } from "harness-bridge/schema";
 import { action, namespace, primaryOf, REPO } from "./action.ts";
-import { BRAINSTORM_RECORDS, type BrainstormRecordName, type PlanView } from "../answers.ts";
+import { ANSWER_VERSIONS, BRAINSTORM_RECORDS, type BrainstormAnswer, type BrainstormDetails, type BrainstormRecordName, type BrainstormSlimAnswer, type PlanView } from "../answers.ts";
 import { lookBrainstorm, markBrainstormSession, requireBrainstorm, type Brainstorm } from "../plan/brainstorm.ts";
 import { lineNotice, notice } from "../views/cards.ts";
 import { card } from "../base/card.ts";
@@ -20,7 +20,7 @@ import { performUserCall } from "../plan/plan-approval.ts";
 import { FactoryError } from "../base/util.ts";
 import { sessionBrainstorm } from "./brainstorm-session.ts";
 import { brainstormAnswer } from "../views/brainstorm-answer.ts";
-import { splitSettled } from "../views/brainstorm-settled.ts";
+import { itemTexts, planDetails, slimAnswer } from "../views/brainstorm-settled.ts";
 
 async function brainstormOf(repoParam: string | undefined, cwd: string | undefined): Promise<Brainstorm> {
   return requireBrainstorm(await primaryOf(repoParam as string, cwd));
@@ -64,15 +64,41 @@ export const BRAINSTORM = namespace({
         "    - `state`: `draft` (a plan not approved), `parked` (such a plan set aside), `waiting` (goes on by itself once the `after` that hold it back are fulfilled), `ready`, `running`, `done`, `cancelled` or `stuck` (does not go on by itself); `why`: what it waits for or needs",
         "    - `after`: `{id, reason, fulfilled}[]`, what it waits for: of a task tasks of its wave; of a wave the waves its goals link to, also of other plans; of a plan the plans its goals link to, before it can land. `fulfilled`: it no longer holds back the next step",
         "    - `actions`: what `brainstorm.call` takes for the plan now: `approve`, `withdraw`, `park`, `unpark` (an edit of `parked`)",
-        "- With `held` what hangs under ended plans (their waves, tasks, agents and points) is left out of the above and comes as `settled`: `{key, part: {graphNodes, workNodes, points}}`",
-        "  - `held`: the `key` of the part you already hold, empty for none; `part` is null while that key still holds",
+        "- With `slim` two things are left out, which `brainstorm.details` answers:",
+        "  - The long texts of items: an idea's and a decision's `text`, a specification's `today`, `requirements` and `constraints`",
+        "  - What hangs under ended plans (`work` state `done` or `cancelled`): their waves, tasks, agents, points and feedback. A wave or task that a node outside its plan's part names in `after` stays in `work`, with its wave",
+        "  - `settledPlans` comes with it: per ended plan `{key, span, tasksDone, tasksTotal, openPoints, tokens, cost}`; `key` changes whenever what was left out under the plan does",
         "- Refused (`not_found`) when the repository has no brainstorm store",
       ].join("\n"),
-      params: { repo: REPO, held: opt(str({ description: "The `settled.key` of the last answer, to be sent the part of ended plans only when it changed; empty for none" })) },
+      params: { repo: REPO, slim: opt(bool({ description: "true: without the long texts and what hangs under ended plans" })) },
       mutates: false,
-      run: async ({ repo, held }, { cwd }) => {
+      run: async ({ repo, slim }, { cwd }): Promise<BrainstormAnswer | BrainstormSlimAnswer> => {
         const answer = await brainstormAnswer(await lookBrainstorm(await brainstormOf(repo, cwd)));
-        return held === undefined ? answer : splitSettled(answer, held);
+        return slim ? slimAnswer(answer) : answer;
+      },
+    }),
+    "brainstorm.details": action({
+      summary: "Read what a slim `brainstorm.get` leaves out: ended plans and long texts",
+      help: [
+        "- Answers `{version, plans, texts}`, each by the ids asked for; an id that is unknown, or no ended plan, is left out",
+        "  - `plans`: per ended plan `{key, part: {graphNodes, workNodes, points, feedback}}`, each list in the order of the whole `brainstorm.get`; `key` as in its `settledPlans`",
+        "  - `texts`: per item `{seq, fields}`: its `seq` and the long texts it has; an item of a record without long texts has empty `fields`",
+        "- Refused (`not_found`) when the repository has no brainstorm store",
+      ].join("\n"),
+      params: {
+        repo: REPO,
+        plans: opt(arr(str(), { description: "Record ids of ended plans, `plan-<n>`" })),
+        texts: opt(arr(str(), { description: "Record ids of items, `<record>-<n>`" })),
+      },
+      mutates: false,
+      run: async ({ repo, plans = [], texts = [] }, { cwd }): Promise<BrainstormDetails> => {
+        const look = await lookBrainstorm(await brainstormOf(repo, cwd));
+        return {
+          version: ANSWER_VERSIONS["brainstorm.details"],
+          // The graph reads every wave: texts alone do without it.
+          plans: plans.length === 0 ? {} : planDetails(await brainstormAnswer(look), plans),
+          texts: itemTexts(look.logs, texts),
+        };
       },
     }),
     "brainstorm.call": action({

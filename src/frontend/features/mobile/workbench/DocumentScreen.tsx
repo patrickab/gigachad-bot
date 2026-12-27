@@ -22,7 +22,7 @@ import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { MobileScreen } from "../MobileScreen"
 import { MarkdownFileView, PdfFileView } from "../files"
 import { SourceEditor } from "../files/SourceEditor"
-import { BottomSheet, Segments, SheetRow } from "../ui"
+import { BottomSheet, Segments, SheetRow, useShownSurface } from "../ui"
 import { WORKBENCH_HREF } from "../routes"
 import { DocumentChatSheet } from "./DocumentChatSheet"
 
@@ -76,6 +76,8 @@ export function DocumentScreen({ listedPath }: { listedPath: string }) {
   )
 
   const loadError = prepared.error ?? project.error
+  // Its content's paint is marked by the views that draw it
+  useShownSurface("document", { isReady: false })
   return (
     <MobileScreen title={baseName(diskPath ?? listedPath)} back={WORKBENCH_HREF} actions={chatButton}>
       <div className="flex h-full flex-col">

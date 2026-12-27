@@ -56,7 +56,9 @@ import { canvasView, diagramView, documentView } from "@/features/editor/snapVie
 import { pluginView } from "@/features/plugins/snapPluginView"
 import { architectureSlug } from "@/lib/domain/architecturePaths"
 import type { EdgeStyle } from "@/lib/domain/edgeRouting"
+import type { PiView } from "@/lib/domain/types"
 import { isDiskPath, isNotebookPath } from "@/lib/paths"
+import { cancelInteraction, type InteractionName } from "@/lib/perf"
 import { platform } from "@/lib/platform"
 
 /** Model picker props shared by the chat, document and Pi top bars. */
@@ -90,6 +92,9 @@ interface Surface {
   body: ReactNode
 }
 
+/** The performance records a changed item of the tab in front starts (TabManager). */
+const ITEM_OPENINGS: readonly InteractionName[] = ["open_session", "return_session", "open_file"]
+
 /** Width of a canvas's chat panel, the PDF chat's. */
 const CANVAS_CHAT_WIDTH_PX = 320
 
@@ -109,16 +114,18 @@ function SidebarOpenButton() {
  * - A LaTeX item's path may change under the same `sessionKey` too: another file of its project is a buffer switch in the same editor, the item keeps its `texFolder`
  * - A LaTeX item learns its project folder (`texFolder`) from the file's project, so the sidebar can route clicks on the project's files to this tab
  */
-function WorkbenchItemBody({ item, onItemChange, onModeLabel, drawerOpen, onDrawerOpenChange, onClose, modelProps }: {
+function WorkbenchItemBody({ item, onItemChange, onItemMoved, onModeLabel, drawerOpen, onDrawerOpenChange, onClose, modelProps }: {
   item: WorkspaceItem
   onItemChange: (item: WorkspaceItem) => void
+  /** The stored document moved to disk, `item` has its new path. */
+  onItemMoved: (item: WorkspaceItem) => void
   onModeLabel: (label: string) => void
   drawerOpen: boolean
   onDrawerOpenChange: (open: boolean) => void
   onClose: () => void
   modelProps: ModelProps
 }) {
-  const { ready, error, retry } = usePreparedWorkbench(item.path, (path) => onItemChange({ ...item, path }), item.sessionKey)
+  const { ready, error, retry } = usePreparedWorkbench(item.path, (path) => onItemMoved({ ...item, path }), item.sessionKey)
   if (error) return <div className={BARRIER_PAD}><LoadFailure message={error} onRetry={retry} /></div>
   if (!ready) return <div className={BARRIER_PAD}><LoadingPlaceholder /></div>
   const sessionKey = item.sessionKey ?? item.path
@@ -184,7 +191,7 @@ export function useSidebarInsets(surfaceRef: RefObject<HTMLElement | null>, runs
 
 /** The top bar and the surface of the tab's current mode. */
 export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort, chat, chatBody, launcher, launchHarness }: WorkspaceSurfaceProps) {
-  const { tab, setModeLabel, updateConfig, hideItem, dropItem, setWorkspaceItem } = useTab()
+  const { tab, isActive, setModeLabel, updateConfig, hideItem, dropItem, setWorkspaceItem } = useTab()
   const [pdfChatOpen, setPdfChatOpen] = useState(false)
   /** How the conversation bar fits against the chat column (collapsed names, or a card), see `TopBarFit`. */
   const [barFit, setBarFit] = useState<TopBarFit>(NO_TOP_BAR_FIT)
@@ -273,6 +280,18 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
     </>,
     raised: true,
   })
+  /** Show what the tab's item itself turned into: the user opened nothing, so no performance record runs for it. */
+  const followItem = (item: WorkspaceItem) => {
+    setWorkspaceItem(item)
+    // The records are those of the tab in front
+    if (isActive) ITEM_OPENINGS.forEach(cancelInteraction)
+  }
+  const changePiView = (item: WorkspaceItem, pi: PiView) => {
+    const isOpenedByUser = Boolean(item.pi?.threadId)
+    // Without a thread before, it is the launcher's new one or that of a legacy session
+    if (isOpenedByUser) setWorkspaceItem({ ...item, pi })
+    else followItem({ ...item, pi })
+  }
   const surfaceFor = (): Surface => {
     switch (shown?.kind) {
       // An empty chat picks the harness its first message starts a session on, in the model dropdown: Pi keeps the chat's own thinking
@@ -405,7 +424,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
         }),
         body: shown.pi ? (
           <div className="flex h-full min-h-0 flex-col">
-            <PiTab view={shown.pi} onViewChange={(pi) => setWorkspaceItem({ ...shown, pi })} modelProps={modelProps} slots={piSlots} {...launcher} />
+            <PiTab view={shown.pi} onViewChange={(pi) => changePiView(shown, pi)} modelProps={modelProps} slots={piSlots} {...launcher} />
           </div>
         ) : chatBody,
       }
@@ -429,6 +448,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
           <WorkbenchItemBody
             item={shown}
             onItemChange={setWorkspaceItem}
+            onItemMoved={followItem}
             onModeLabel={setModeLabel}
             // `:q` in a window closes the window, the chat in the tab stays
             onClose={ownView ? () => closeView(ownView.id) : hideItem}

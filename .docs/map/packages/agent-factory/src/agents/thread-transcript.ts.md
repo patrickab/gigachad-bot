@@ -15,6 +15,8 @@ Provides:
 - A follower that delivers a run's events once each, in order, and records prices, context changes and failed tool calls, nested ones included
 - The cancelling of every dialog an extension opens in a followed thread, also one opened before the follower attached, so its turn does not wait without end
 - An answer from a session's last thread outside its conversation, or null so that the caller asks in a turn instead
+- An activity marker per session, whose mtime tells readers in other processes that its threads had news: at the first news at once, then at most every 10 s, and once more when a run ends and when the follower closes
+- A news file per session, written by the follower on the same occasions but at most once a second, for an app that watches it to show news at once (contract change-topics)
 
 Invariants:
 - This is the one reader that covers a session's threads: reading only the file misses everything done in threads
@@ -25,13 +27,15 @@ Invariants:
 - A follower's read position never passes an answer of the open turn whose request is not listed; such items are read again
 - Status lines and notices are listed after the conversation's items and are left out of the read position
 - Every question asked outside a turn of a factory session must have its usage recorded here, since no transcript holds that cost; a workspace's landing asks its thread by itself and records the cost on the workspace
+- The activity marker must stay slow: the session summary cache reads a thread anew after each change of it, so fast news goes to the news file only
 
 State:
 - `<session id>.btw.jsonl` in the session's folder: the usage of questions asked outside turns, append only
 - In a follower, in memory: the read position, the last turn's last answer and message, undelivered messages and side items, known prices and context size
+- `<factoryHome>/thread-activity/<session id>` and `<factoryHome>/thread-news/<session id>`: empty files; only their mtime counts
 
 Facts:
-- Without an engine, and when reading a thread fails `unavailable` (a connection made before the engine went down), only the file's entries are returned and the gap is not reported; a thread the engine lost is skipped the same way
+- Without an engine, and when reading a thread fails `unavailable` (a connection made before the engine went down), only the file's entries are returned; `readSessionEntries` tells that gap, `agentSessionEntries` does not; a thread the engine lost is skipped and counts as no gap
 - A follower treats the thread's last turn as open until it is handed that turn's result, so a handoff that turns a failed result into a completed one adds no error message
 - A read spanning more than one turn lists the model requests a second time, so an ended turn's last request is not missed and delivered again later
 - A follower attaching to an existing thread reads it whole without awaiting the earlier turns
@@ -40,7 +44,10 @@ Facts:
 - A compaction is seen only live (`compacting` activity, then context usage 0); the stored transcript holds none
 - A nested call's result is delivered before the message of the call that made it
 - The events watch and the check of already open dialogs may both cancel one dialog; the engine's `not_found` for the second is ignored
-- A follower must be closed, which records context changes no answer came after
+- A follower must be closed, which records context changes no answer came after and writes both marker files a last time
+- A killed runner writes no marker, so an unchanged one does not prove that a running thread had no news
+- A question asked outside the conversation rewrites the activity marker only, not the news file
+- A failed marker write is only logged
 
 ## Directory
 
@@ -53,6 +60,7 @@ Facts:
 - [`packages/agent-factory/src/agents/tool-failures.ts`](tool-failures.ts.md)
 - [`packages/agent-factory/src/agents/tool-server.ts`](tool-server.ts.md)
 - [`packages/agent-factory/src/base/engine.ts`](../base/engine.ts.md)
+- [`packages/agent-factory/src/base/home.ts`](../base/home.ts.md)
 - [`packages/agent-factory/src/base/pi-events.ts`](../base/pi-events.ts.md)
 - [`packages/agent-factory/src/base/run-facts.ts`](../base/run-facts.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
@@ -77,34 +85,36 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`agentSessionEntries`](#interface-agentSessionEntries) | function | ×7 | ×11 | The session's entries in Pi's shapes: its file's entries merged in time order with its threads' transcripts as message… | `packages/agent-factory/src/agents/thread-transcript.ts:289-308` |
-| [`transcriptItems`](#interface-transcriptItems) | function | ×3 | ×3 | The thread's transcript items after the first `skip`, oldest first, over all their pages. | `packages/agent-factory/src/agents/thread-transcript.ts:44-52` |
-| [`SERVER_TOOL_PREFIX`](#interface-SERVER_TOOL_PREFIX) | constant | ×2 | ×5 | How a thread's harness names a tool of the factory's tool server; events carry the bare name, as on Pi. | `packages/agent-factory/src/agents/thread-transcript.ts:39` |
-| [`ThreadFollower`](#interface-ThreadFollower) | class | ×2 | ×5 | Follows a thread's runs, delivering their Pi events while they go on. | `packages/agent-factory/src/agents/thread-transcript.ts:473-617` |
-| [`askThread`](#interface-askThread) | function | ×2 | ×2 | The text the session's last thread answers `question` with, outside its conversation; null, logged, when it has no… | `packages/agent-factory/src/agents/thread-transcript.ts:316-329` |
-| [`bareToolName`](#interface-bareToolName) | constant | ×2 | ×3 |  | `packages/agent-factory/src/agents/thread-transcript.ts:99` |
-| [`modelRequests`](#interface-modelRequests) | function | ×1 | ×1 | The model requests of the thread's conversation after the first `skip`, oldest first, over all their pages. | `packages/agent-factory/src/agents/thread-transcript.ts:178-186` |
-| [`recordAskedUsage`](#interface-recordAskedUsage) | function | ×1 | ×1 | Counts what asking the session's thread outside its turns cost. | `packages/agent-factory/src/agents/thread-transcript.ts:332-337` |
-| [`FollowOptions`](#interface-FollowOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/agents/thread-transcript.ts:464-470` |
-| [`FollowedAgent`](#interface-FollowedAgent) | type | ×0 | ×0 | Whom the run facts of a followed thread are about: the factory session, and the role and plan of its agent. | `packages/agent-factory/src/agents/thread-transcript.ts:366` |
-| [`PiMessage`](#interface-PiMessage) | type | ×0 | ×0 |  | `packages/agent-factory/src/agents/thread-transcript.ts:54` |
-| [`TurnMessage`](#interface-TurnMessage) | type | ×0 | ×0 | A message of a turn: when it ended (ms) and, on an answer of the model, the request behind it. | `packages/agent-factory/src/agents/thread-transcript.ts:57` |
-| [`answeredMessages`](#interface-answeredMessages) | function | ×0 | ×0 | A turn's transcript items and model requests as Pi messages, oldest first. `items` may be a later part of the turn:… | `packages/agent-factory/src/agents/thread-transcript.ts:110-142` |
+| [`agentSessionEntries`](#interface-agentSessionEntries) | function | ×7 | ×9 | The session's entries (`readSessionEntries`); its file's only while the engine is unreachable. | `packages/agent-factory/src/agents/thread-transcript.ts:292-294` |
+| [`transcriptItems`](#interface-transcriptItems) | function | ×3 | ×3 | The thread's transcript items after the first `skip`, oldest first, over all their pages. | `packages/agent-factory/src/agents/thread-transcript.ts:50-58` |
+| [`SERVER_TOOL_PREFIX`](#interface-SERVER_TOOL_PREFIX) | constant | ×2 | ×5 | How a thread's harness names a tool of the factory's tool server; events carry the bare name, as on Pi. | `packages/agent-factory/src/agents/thread-transcript.ts:45` |
+| [`ThreadFollower`](#interface-ThreadFollower) | class | ×2 | ×5 | Follows a thread's runs, delivering their Pi events while they go on. | `packages/agent-factory/src/agents/thread-transcript.ts:540-700` |
+| [`askThread`](#interface-askThread) | function | ×2 | ×2 | The text the session's last thread answers `question` with, outside its conversation; null, logged, when it has no… | `packages/agent-factory/src/agents/thread-transcript.ts:380-393` |
+| [`bareToolName`](#interface-bareToolName) | constant | ×2 | ×3 |  | `packages/agent-factory/src/agents/thread-transcript.ts:105` |
+| [`modelRequests`](#interface-modelRequests) | function | ×1 | ×1 | The model requests of the thread's conversation after the first `skip`, oldest first, over all their pages. | `packages/agent-factory/src/agents/thread-transcript.ts:184-192` |
+| [`readSessionEntries`](#interface-readSessionEntries) | function | ×1 | ×1 | The session's entries in Pi's shapes: its file's entries merged in time order with its threads' transcripts as message… | `packages/agent-factory/src/agents/thread-transcript.ts:301-321` |
+| [`recordAskedUsage`](#interface-recordAskedUsage) | function | ×1 | ×1 | Counts what asking the session's thread outside its turns cost. | `packages/agent-factory/src/agents/thread-transcript.ts:396-402` |
+| [`threadActivityPath`](#interface-threadActivityPath) | constant | ×1 | ×1 | The session's activity marker: an empty file whose mtime tells when its threads last had news. | `packages/agent-factory/src/agents/thread-transcript.ts:324` |
+| [`FollowOptions`](#interface-FollowOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/agents/thread-transcript.ts:529-537` |
+| [`FollowedAgent`](#interface-FollowedAgent) | type | ×0 | ×0 | Whom the run facts of a followed thread are about: the factory session, and the role and plan of its agent. | `packages/agent-factory/src/agents/thread-transcript.ts:431` |
+| [`PiMessage`](#interface-PiMessage) | type | ×0 | ×0 |  | `packages/agent-factory/src/agents/thread-transcript.ts:60` |
+| [`TurnMessage`](#interface-TurnMessage) | type | ×0 | ×0 | A message of a turn: when it ended (ms) and, on an answer of the model, the request behind it. | `packages/agent-factory/src/agents/thread-transcript.ts:63` |
+| [`answeredMessages`](#interface-answeredMessages) | function | ×0 | ×0 | A turn's transcript items and model requests as Pi messages, oldest first. `items` may be a later part of the turn:… | `packages/agent-factory/src/agents/thread-transcript.ts:116-148` |
+| [`threadNewsPath`](#interface-threadNewsPath) | constant | ×0 | ×0 | The session's news file: as the activity marker, but rewritten soon enough for a page to show the news. | `packages/agent-factory/src/agents/thread-transcript.ts:327` |
 
 <a id="interface-agentSessionEntries"></a>
 
-**`agentSessionEntries`** · `packages/agent-factory/src/agents/thread-transcript.ts:289-308` · function · ×7 files · ×11 uses
+**`agentSessionEntries`** · `packages/agent-factory/src/agents/thread-transcript.ts:292-294` · function · ×7 files · ×9 uses
 
 ```ts
 export async function agentSessionEntries(session: AgentSession): Promise<Entry[]>
 ```
 
-The session's entries in Pi's shapes: its file's entries merged in time order with its threads' transcripts as
-message entries. A file entry keeps its place before a thread message of the same time.
+The session's entries (`readSessionEntries`); its file's only while the engine is unreachable.
 
 <a id="interface-transcriptItems"></a>
 
-**`transcriptItems`** · `packages/agent-factory/src/agents/thread-transcript.ts:44-52` · function · ×3 files · ×3 uses
+**`transcriptItems`** · `packages/agent-factory/src/agents/thread-transcript.ts:50-58` · function · ×3 files · ×3 uses
 
 ```ts
 export async function transcriptItems(engine: Engine, thread: SessionId, skip = 0): Promise<TranscriptItem[]>
@@ -114,7 +124,7 @@ The thread's transcript items after the first `skip`, oldest first, over all the
 
 <a id="interface-SERVER_TOOL_PREFIX"></a>
 
-**`SERVER_TOOL_PREFIX`** · `packages/agent-factory/src/agents/thread-transcript.ts:39` · constant · ×2 files · ×5 uses
+**`SERVER_TOOL_PREFIX`** · `packages/agent-factory/src/agents/thread-transcript.ts:45` · constant · ×2 files · ×5 uses
 
 ```ts
 export const SERVER_TOOL_PREFIX
@@ -124,7 +134,7 @@ How a thread's harness names a tool of the factory's tool server; events carry t
 
 <a id="interface-ThreadFollower"></a>
 
-**`ThreadFollower`** · `packages/agent-factory/src/agents/thread-transcript.ts:473-617` · class · ×2 files · ×5 uses
+**`ThreadFollower`** · `packages/agent-factory/src/agents/thread-transcript.ts:540-700` · class · ×2 files · ×5 uses
 
 ```ts
 export class ThreadFollower
@@ -134,7 +144,7 @@ Follows a thread's runs, delivering their Pi events while they go on.
 
 <a id="interface-askThread"></a>
 
-**`askThread`** · `packages/agent-factory/src/agents/thread-transcript.ts:316-329` · function · ×2 files · ×2 uses
+**`askThread`** · `packages/agent-factory/src/agents/thread-transcript.ts:380-393` · function · ×2 files · ×2 uses
 
 ```ts
 export async function askThread(engine: Engine, session: AgentSession, question: string, log: (line: string) => void): Promise<string | null>
@@ -145,7 +155,7 @@ thread or gives no answer: the caller then asks in a turn.
 
 <a id="interface-bareToolName"></a>
 
-**`bareToolName`** · `packages/agent-factory/src/agents/thread-transcript.ts:99` · constant · ×2 files · ×3 uses
+**`bareToolName`** · `packages/agent-factory/src/agents/thread-transcript.ts:105` · constant · ×2 files · ×3 uses
 
 ```ts
 export const bareToolName
@@ -153,7 +163,7 @@ export const bareToolName
 
 <a id="interface-modelRequests"></a>
 
-**`modelRequests`** · `packages/agent-factory/src/agents/thread-transcript.ts:178-186` · function · ×1 files · ×1 uses
+**`modelRequests`** · `packages/agent-factory/src/agents/thread-transcript.ts:184-192` · function · ×1 files · ×1 uses
 
 ```ts
 export async function modelRequests(engine: Engine, thread: SessionId, skip = 0): Promise<ModelRequest[]>
@@ -161,9 +171,21 @@ export async function modelRequests(engine: Engine, thread: SessionId, skip = 0)
 
 The model requests of the thread's conversation after the first `skip`, oldest first, over all their pages.
 
+<a id="interface-readSessionEntries"></a>
+
+**`readSessionEntries`** · `packages/agent-factory/src/agents/thread-transcript.ts:301-321` · function · ×1 files · ×1 uses
+
+```ts
+export async function readSessionEntries(session: AgentSession): Promise<{ entries: Entry[]; isComplete: boolean }>
+```
+
+The session's entries in Pi's shapes: its file's entries merged in time order with its threads' transcripts as
+message entries. A file entry keeps its place before a thread message of the same time.
+`isComplete`: false when the engine was unreachable, so that the threads' messages are missing.
+
 <a id="interface-recordAskedUsage"></a>
 
-**`recordAskedUsage`** · `packages/agent-factory/src/agents/thread-transcript.ts:332-337` · function · ×1 files · ×1 uses
+**`recordAskedUsage`** · `packages/agent-factory/src/agents/thread-transcript.ts:396-402` · function · ×1 files · ×1 uses
 
 ```ts
 export async function recordAskedUsage(session: AgentSession, modelId: string, usage: TurnUsage): Promise<void>
@@ -171,9 +193,19 @@ export async function recordAskedUsage(session: AgentSession, modelId: string, u
 
 Counts what asking the session's thread outside its turns cost.
 
+<a id="interface-threadActivityPath"></a>
+
+**`threadActivityPath`** · `packages/agent-factory/src/agents/thread-transcript.ts:324` · constant · ×1 files · ×1 uses
+
+```ts
+export const threadActivityPath
+```
+
+The session's activity marker: an empty file whose mtime tells when its threads last had news.
+
 <a id="interface-FollowOptions"></a>
 
-**`FollowOptions`** · `packages/agent-factory/src/agents/thread-transcript.ts:464-470` · interface · ×0 files · ×0 uses
+**`FollowOptions`** · `packages/agent-factory/src/agents/thread-transcript.ts:529-537` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface FollowOptions
@@ -181,7 +213,7 @@ export interface FollowOptions
 
 <a id="interface-FollowedAgent"></a>
 
-**`FollowedAgent`** · `packages/agent-factory/src/agents/thread-transcript.ts:366` · type · ×0 files · ×0 uses
+**`FollowedAgent`** · `packages/agent-factory/src/agents/thread-transcript.ts:431` · type · ×0 files · ×0 uses
 
 ```ts
 export type FollowedAgent
@@ -191,7 +223,7 @@ Whom the run facts of a followed thread are about: the factory session, and the 
 
 <a id="interface-PiMessage"></a>
 
-**`PiMessage`** · `packages/agent-factory/src/agents/thread-transcript.ts:54` · type · ×0 files · ×0 uses
+**`PiMessage`** · `packages/agent-factory/src/agents/thread-transcript.ts:60` · type · ×0 files · ×0 uses
 
 ```ts
 export type PiMessage
@@ -199,7 +231,7 @@ export type PiMessage
 
 <a id="interface-TurnMessage"></a>
 
-**`TurnMessage`** · `packages/agent-factory/src/agents/thread-transcript.ts:57` · type · ×0 files · ×0 uses
+**`TurnMessage`** · `packages/agent-factory/src/agents/thread-transcript.ts:63` · type · ×0 files · ×0 uses
 
 ```ts
 export type TurnMessage
@@ -209,7 +241,7 @@ A message of a turn: when it ended (ms) and, on an answer of the model, the requ
 
 <a id="interface-answeredMessages"></a>
 
-**`answeredMessages`** · `packages/agent-factory/src/agents/thread-transcript.ts:110-142` · function · ×0 files · ×0 uses
+**`answeredMessages`** · `packages/agent-factory/src/agents/thread-transcript.ts:116-148` · function · ×0 files · ×0 uses
 
 ```ts
 export function answeredMessages(items: readonly TranscriptItem[], requests: readonly ModelRequest[], isOpen: boolean, model: string, toolNames: Map<string, string>): TurnMessage[]
@@ -218,3 +250,13 @@ export function answeredMessages(items: readonly TranscriptItem[], requests: rea
 A turn's transcript items and model requests as Pi messages, oldest first. `items` may be a later part of the turn:
 `toolNames` then holds the calls of the earlier parts. An open turn ends before the first answer whose request has not
 ended. `model`: of the answers no request tells of.
+
+<a id="interface-threadNewsPath"></a>
+
+**`threadNewsPath`** · `packages/agent-factory/src/agents/thread-transcript.ts:327` · constant · ×0 files · ×0 uses
+
+```ts
+export const threadNewsPath
+```
+
+The session's news file: as the activity marker, but rewritten soon enough for a page to show the news.

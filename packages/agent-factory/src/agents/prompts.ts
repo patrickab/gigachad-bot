@@ -11,7 +11,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ScoutLength } from "./scouts.ts";
+import type { ScoutLength } from "./scout-params.ts";
 
 /** The read-only roles' role files (harness-bridge's role file format) and the files they load as context. */
 export const ROLES_DIR = join(import.meta.dirname, "..", "..", "roles");

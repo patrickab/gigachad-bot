@@ -26,22 +26,23 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 
 ## Contents
 
-| Name                                                                   | Description |
-| ---------------------------------------------------------------------- | --- |
-| [`composer/`](conversation/composer.md)                                | ? |
-| [`preview/`](conversation/preview.md)                                  | ? |
-| [`tools/`](conversation/tools.md)                                      | Shows the tool calls of chats and agent threads: status rows, input, output, diffs, and tool-specific displays. |
-| [`ComposerDock.tsx`](conversation/ComposerDock.tsx.md)                 | Floats the message box of a chat or agent thread over its conversation: at the bottom, or lifted under a greeting while… |
-| [`ConversationColumn.tsx`](conversation/ConversationColumn.tsx.md)     | The scrolling column that shows a conversation's turns as open or collapsed cards, for the chat and agent threads. |
-| [`ConversationTurnCard.tsx`](conversation/ConversationTurnCard.tsx.md) | The card of one conversation turn, open or collapsed to a header with a preview. |
-| [`MessageAttachments.tsx`](conversation/MessageAttachments.tsx.md)     | Draws the attachments of a message as small image tiles and file chips, each opening a preview. |
-| [`TurnQuestion.tsx`](conversation/TurnQuestion.tsx.md)                 | The question and answer parts of a conversation turn, with their edit, copy and branch actions. |
-| [`TurnRail.tsx`](conversation/TurnRail.tsx.md)                         | Tick marks at a conversation's right edge, one per turn, that preview a turn on hover and jump to it on click. |
-| [`WideModeToggle.tsx`](conversation/WideModeToggle.tsx.md)             | The top bar button that switches a conversation between its set column width and the full pane width. |
-| [`answerPassage.ts`](conversation/answerPassage.ts.md)                 | The selected passage of an answer in a conversation, for `Passages`. |
-| [`attachments.ts`](conversation/attachments.ts.md)                     | What the message box and message views do with an attachment: re-reading a live reference from its source and saving… |
-| [`useAttachmentLabel.ts`](conversation/useAttachmentLabel.ts.md)       | The name an attachment is shown under, on chips, message tiles and previews. |
-| [`useTextHighlights.ts`](conversation/useTextHighlights.ts.md)         | Highlights search hits in a conversation's rendered text and scrolls to the one being shown. |
+| Name                                                                         | Description |
+| ---------------------------------------------------------------------------- | --- |
+| [`composer/`](conversation/composer.md)                                      | ? |
+| [`preview/`](conversation/preview.md)                                        | ? |
+| [`tools/`](conversation/tools.md)                                            | Shows the tool calls of chats and agent threads: status rows, input, output, diffs, and tool-specific displays. |
+| [`ComposerDock.tsx`](conversation/ComposerDock.tsx.md)                       | Floats the message box of a chat or agent thread over its conversation: at the bottom, or lifted under a greeting while… |
+| [`ConversationColumn.tsx`](conversation/ConversationColumn.tsx.md)           | The scrolling column that shows a conversation's turns as open or collapsed cards, for the chat and agent threads. |
+| [`ConversationTurnCard.tsx`](conversation/ConversationTurnCard.tsx.md)       | The card of one conversation turn, open or collapsed to a header with a preview. |
+| [`MessageAttachments.tsx`](conversation/MessageAttachments.tsx.md)           | Draws the attachments of a message as small image tiles and file chips, each opening a preview. |
+| [`TurnQuestion.tsx`](conversation/TurnQuestion.tsx.md)                       | The question and answer parts of a conversation turn, with their edit, copy and branch actions. |
+| [`TurnRail.tsx`](conversation/TurnRail.tsx.md)                               | Tick marks at a conversation's right edge, one per turn, that preview a turn on hover and jump to it on click. |
+| [`WideModeToggle.tsx`](conversation/WideModeToggle.tsx.md)                   | The top bar button that switches a conversation between its set column width and the full pane width. |
+| [`answerPassage.ts`](conversation/answerPassage.ts.md)                       | The selected passage of an answer in a conversation, for `Passages`. |
+| [`attachments.ts`](conversation/attachments.ts.md)                           | What the message box and message views do with an attachment: re-reading a live reference from its source and saving… |
+| [`useAttachmentLabel.ts`](conversation/useAttachmentLabel.ts.md)             | The name an attachment is shown under, on chips, message tiles and previews. |
+| [`useConversationRecording.ts`](conversation/useConversationRecording.ts.md) | What the performance records learn from a conversation in front (`@/lib/perf`): its surface, whether an answer streams,… |
+| [`useTextHighlights.ts`](conversation/useTextHighlights.ts.md)               | Highlights search hits in a conversation's rendered text and scrolls to the one being shown. |
 
 ## Imports from
 
@@ -55,6 +56,7 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 - [`src/frontend/lib/`](../lib.md)
 - [`src/frontend/lib/client/`](../lib/client.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
+- [`src/frontend/lib/perf/`](../lib/perf.md)
 - [`src/frontend/packages/chat-ui/src/`](../packages/chat-ui/src.md)
 
 ## Imported by
@@ -103,6 +105,8 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`scrollToTurn`](conversation/ConversationColumn.tsx.md#interface-scrollToTurn) | function | ×2 | ×2 | Scrolls the turn `key` to the top of the view, true when it is mounted. | `src/frontend/features/conversation/ConversationColumn.tsx:117-121` |
 | [`tabDraftKey`](conversation/composer/useComposerDraft.ts.md#interface-tabDraftKey) | function | ×2 | ×3 | The draft key of the chat a tab shows: by its history file once it has one. | `src/frontend/features/conversation/composer/useComposerDraft.ts:42-44` |
 | [`useComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-useComposerDraft) | function | ×2 | ×2 | The composer's unsent text, kept in `localStorage` under `draftKey` so it survives closing the tab or reloading. | `src/frontend/features/conversation/composer/useComposerDraft.ts:81-93` |
+| [`useConversationRecording`](conversation/useConversationRecording.ts.md#interface-useConversationRecording) | function | ×2 | ×2 | Report the conversation while the enclosing tab is in front, and the steps of the send `watch` waits for. | `src/frontend/features/conversation/useConversationRecording.ts:72-89` |
+| [`useSendWatch`](conversation/useConversationRecording.ts.md#interface-useSendWatch) | function | ×2 | ×2 |  | `src/frontend/features/conversation/useConversationRecording.ts:67-69` |
 | [`useTextHighlights`](conversation/useTextHighlights.ts.md#interface-useTextHighlights) | function | ×2 | ×2 | Paints every hit of `highlight` in the texts mounted in `container` and the shown one apart, with the CSS Custom… | `src/frontend/features/conversation/useTextHighlights.ts:67-101` |
 | [`withReferenceRead`](conversation/attachments.ts.md#interface-withReferenceRead) | function | ×2 | ×2 | `attachment` updated from the read of its source, itself when it was not read or the read failed. | `src/frontend/features/conversation/attachments.ts:37-45` |
 | [`COMPOSER_MENU_CLASS`](conversation/composer/ComposerControls.tsx.md#interface-COMPOSER_MENU_CLASS) | constant | ×1 | ×1 | The panel of a menu in the composer's action row. | `src/frontend/features/conversation/composer/ComposerControls.tsx:12` |
@@ -114,6 +118,7 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`ProcessDetails`](conversation/tools/ProcessDetails.tsx.md#interface-ProcessDetails) | function | ×1 | ×2 | Folded "Process details · N messages · M tool calls" toggle; `children` renders only while expanded, `folded` below the… | `src/frontend/features/conversation/tools/ProcessDetails.tsx:30-52` |
 | [`ProcessSummary`](conversation/tools/ProcessDetails.tsx.md#interface-ProcessSummary) | function | ×1 | ×1 | One quiet line for all the activity of a collapsed turn: the counts alone, the rows are in the open turn. | `src/frontend/features/conversation/tools/ProcessDetails.tsx:20-27` |
 | [`ReferenceReads`](conversation/attachments.ts.md#interface-ReferenceReads) | type | ×1 | ×1 | Result per re-read path: the fresh attachment, `"missing"` for a 404, null for any other failure (kept as is, retried… | `src/frontend/features/conversation/attachments.ts:14` |
+| [`SendWatch`](conversation/useConversationRecording.ts.md#interface-SendWatch) | interface | ×1 | ×1 | A view's wait for the message it sent and for its answer, on behalf of the running `send`. | `src/frontend/features/conversation/useConversationRecording.ts:35-42` |
 | [`ShellCommand`](conversation/tools/DiffView.tsx.md#interface-ShellCommand) | function | ×1 | ×1 | A shell command behind its prompt, in full. | `src/frontend/features/conversation/tools/DiffView.tsx:137-145` |
 | [`TextContent`](conversation/tools/types.ts.md#interface-TextContent) | interface | ×1 | ×1 |  | `src/frontend/features/conversation/tools/types.ts:4` |
 | [`TextFinder`](conversation/useTextHighlights.ts.md#interface-TextFinder) | type | ×1 | ×2 | Where a query matches in one text: its spans in text order, never overlapping. | `src/frontend/features/conversation/useTextHighlights.ts:6` |
@@ -444,6 +449,22 @@ The composer's unsent text, kept in `localStorage` under `draftKey` so it surviv
 - `draftKey` names the conversation (a chat's history file, an agent session), null keeps the text in memory only
 - An empty draft removes its key
 
+**`useConversationRecording`** · `src/frontend/features/conversation/useConversationRecording.ts:72-89` · function · ×2 files · ×2 uses
+
+```ts
+export function useConversationRecording(watch: SendWatch, {
+  surface, messageCount, isStreaming, isTurnRunning, ownMessage, question, hasOutput,
+}: ConversationRecording): void
+```
+
+Report the conversation while the enclosing tab is in front, and the steps of the send `watch` waits for.
+
+**`useSendWatch`** · `src/frontend/features/conversation/useConversationRecording.ts:67-69` · function · ×2 files · ×2 uses
+
+```ts
+export function useSendWatch(): SendWatch
+```
+
 **`useTextHighlights`** · `src/frontend/features/conversation/useTextHighlights.ts:67-101` · function · ×2 files · ×2 uses
 
 ```ts
@@ -540,6 +561,14 @@ export type ReferenceReads
 ```
 
 Result per re-read path: the fresh attachment, `"missing"` for a 404, null for any other failure (kept as is, retried next time).
+
+**`SendWatch`** · `src/frontend/features/conversation/useConversationRecording.ts:35-42` · interface · ×1 files · ×1 uses
+
+```ts
+export interface SendWatch
+```
+
+A view's wait for the message it sent and for its answer, on behalf of the running `send`.
 
 **`ShellCommand`** · `src/frontend/features/conversation/tools/DiffView.tsx:137-145` · function · ×1 files · ×1 uses
 

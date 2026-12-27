@@ -7,13 +7,16 @@ Text frames carry JSON, the watch lives as long as the socket:
   watch set of this socket. A folder reports the files below it that changed, not LaTeX build output, `.git` or `node_modules`.
   A path new in the set is reported once it is watched, changed or not, a folder by its own path. So is one that stays when
   the folders around it changed in a way that another watch takes it over.
-  A checkout is a folder of a git repository, reported when its git state changes (`lib.host_files.checkout_watch`) and once
-  when it is watched; one outside a repository never is.
+  A checkout is a folder of a git repository, watched by `lib.host_files.checkout_watch`; one outside a repository is never
+  reported.
   Frames that are not a watch message are ignored
 - server -> client: `{"type": "changed", "path"}` for a created, modified, moved-in or deleted watched file (a deleted file
   is reported too, the client reads it again and handles the 404),
-  `{"type": "checkout_changed", "path"}` for a checkout and `{"type": "refused", "path", "message"}` for a path the
-  file roots refuse to read or that has no folder to watch in, the rest of the set is watched anyway
+  `{"type": "refused", "path", "message"}` for a path the file roots refuse to read or that has no folder to watch in, the
+  rest of the set is watched anyway. For a checkout:
+  - `{"type": "checkout_changed", "path"}` when its git state changes and once when it is watched
+  - `{"type": "checkout_saved", "path"}` when the state is the same but a file that counts as changed was saved again
+  - `{"type": "checkout_unwatched", "path"}` once when it has too many folders to be watched, no frame of it follows
 """
 
 from __future__ import annotations
@@ -29,7 +32,7 @@ from pydantic import BaseModel, ValidationError
 
 from backend.routes.deps import get_file_roots
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
-from lib.host_files.checkout_watch import CheckoutWatcher
+from lib.host_files.checkout_watch import CheckoutReport, CheckoutWatcher
 from lib.host_files.file_roots import FileRoots
 from lib.host_files.file_watch import FileWatcher
 
@@ -104,8 +107,8 @@ async def watch_files(websocket: WebSocket, roots: FileRoots = Depends(get_file_
     async def report(path: str) -> None:
         await websocket.send_json({"type": "changed", "path": path})
 
-    async def report_checkout(path: str) -> None:
-        await websocket.send_json({"type": "checkout_changed", "path": path})
+    async def report_checkout(path: str, report: CheckoutReport) -> None:
+        await websocket.send_json({"type": f"checkout_{report}", "path": path})
 
     watcher = FileWatcher(report)
     checkout_watcher = CheckoutWatcher(report_checkout)
