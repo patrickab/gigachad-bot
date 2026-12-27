@@ -1,6 +1,20 @@
 # `packages/harness-bridge/src/agents/agentRole.ts`
 
-`agentRole`: makes a `Role` that runs one agent with no base role below it, for `runRole`.
+Makes a role that runs one agent without a base role below it.
+
+An application that ships its own agents runs them this way, with the harness and model it passes.
+
+Consumes:
+- An agent and the check of a role's tool list
+
+Provides:
+- A role for the role runner
+
+Invariants:
+- Nothing of the agent is left out silently: an agent that names no tools, a tool that is not built in, or any layer beside tools is refused
+
+Facts:
+- Absent `tools` are refused because without a base role they would mean no tools at all
 
 ## Directory
 

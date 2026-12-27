@@ -16,7 +16,7 @@ gigachad-bot and agent-factory use this library so that their code does not have
 - Add or change an operation every engine offers: `packages/harness-bridge/src/conformance`, `packages/harness-bridge/src/contract.ts`, `packages/harness-bridge/src/pi`
 - Support another agent program: `packages/harness-bridge/src/conformance`, `packages/harness-bridge/src/contract.ts`
 - Change which setting wins when several sources set it: `packages/harness-bridge/src/places`
-- Correct the token figures shown for an agent's context window: `packages/harness-bridge/src/contextBreakdown.ts`
+- Correct the token figures shown for an agent's context window: `packages/harness-bridge/src/pi/contextBreakdown.ts`
 
 ## Parent
 
@@ -35,7 +35,7 @@ gigachad-bot and agent-factory use this library so that their code does not have
 | [`pi/`](src/pi.md)                                  | The Pi adapter of harness-bridge: lets a program run, follow and read sessions of the Pi coding agent. |
 | [`places/`](src/places.md)                          | Works out an agent thread's full setup by merging global, role, project, agent and per-thread settings. |
 | [`roles/`](src/roles.md)                            | Loads reusable agent descriptions (roles) from files and runs them as agent sessions that return a result. |
-| [`schema/`](src/schema.md)                          | ? |
+| [`schema/`](src/schema.md)                          | Passes Pi's schema library on to consumers whose own code is to name no Pi package. |
 | [`skills/`](src/skills.md)                          | Looks up the user's personal skills on disk, so a person can list them and call one by name. |
 | [`tools/`](src/tools.md)                            | The tool server kit: lets a program offer its own tools to agent threads of any harness over local HTTP. |
 | [`contextBreakdown.ts`](src/contextBreakdown.ts.md) | Works out what fills an agent's context window: prompt, context files, tools, skills and conversation, in tokens. |

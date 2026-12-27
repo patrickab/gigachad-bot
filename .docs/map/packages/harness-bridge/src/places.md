@@ -26,7 +26,7 @@ Resolution starts from a working folder plus the thread's own deviations and, if
 
 | Name                                           | Description |
 | ---------------------------------------------- | --- |
-| [`expandHome.ts`](places/expandHome.ts.md)     | The package's one expansion of a leading `~`, used for place and role files, extras identities, the Pi agent dir and… |
+| [`expandHome.ts`](places/expandHome.ts.md)     | Expands a leading `~` in a path to the home directory. |
 | [`layer.ts`](places/layer.ts.md)               | Defines the common in-memory shape every source of agent settings is read into before the sources are merged. |
 | [`layerFile.ts`](places/layerFile.ts.md)       | Reads and validates place files and role files, including the base roles a role file includes. |
 | [`merge.ts`](places/merge.ts.md)               | Merges the layered agent settings into one agent definition and records which layer set each value. |

@@ -8,9 +8,9 @@
  * - `wavePath`, `messageMarksDir` and `messageMark` live here: the notifier of every Pi session needs them at its start, and
  *   the modules that write these files load most of the factory
  */
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, lstatSync, readlinkSync, realpathSync } from "node:fs";
 import { readdir } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { piAgentDir } from "harness-bridge";
 import { ifMissing, writeAtomic } from "./util.ts";
 
@@ -21,6 +21,20 @@ import { ifMissing, writeAtomic } from "./util.ts";
 export function factoryHome(): string {
   const home = join(piAgentDir(), "factory");
   return existsSync(home) ? realpathSync(home) : home;
+}
+
+/**
+ * `env` with the user's agent dir in place of a launched session's, which is removed with its launch folder: such a
+ * one holds `factory` as a link into the user's. An agent dir without that link stays.
+ */
+export function withUserAgentDir(env: Record<string, string | undefined>): Record<string, string | undefined> {
+  if (!env.PI_CODING_AGENT_DIR) return env;
+  const agentDir = piAgentDir(env);
+  const home = join(agentDir, "factory");
+  const isLinkedHome = lstatSync(home, { throwIfNoEntry: false })?.isSymbolicLink() ?? false;
+  if (!isLinkedHome) return env;
+  // One link only: the user's `factory` may itself link elsewhere.
+  return { ...env, PI_CODING_AGENT_DIR: dirname(resolve(agentDir, readlinkSync(home))) };
 }
 
 /** The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run. */
