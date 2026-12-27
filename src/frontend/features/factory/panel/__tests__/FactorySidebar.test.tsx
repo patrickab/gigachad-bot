@@ -138,6 +138,8 @@ beforeEach(() => {
   scrolledCards.length = 0
   storedEntries.clear()
   vi.stubGlobal("localStorage", storage)
+  // A thread socket that never opens: each opening would read the asks and decisions again, at its own moment
+  vi.stubGlobal("WebSocket", class { send() {} close() {} })
   api.callFactory.mockImplementation(async (action: string) => {
     if (action === "brainstorm.get") return BRAINSTORM
     throw new api.ApiError("unknown", 404, "not_found")

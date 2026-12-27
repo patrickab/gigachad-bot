@@ -303,9 +303,20 @@ Deeper behavior from here on.
     - Replacing a running dev server's whole package folder breaks it: packages are synced in place
   - factory change notices (`lib/factory_client/factory_changes.py`, `WS /api/factory/changes`): one watch of `~/.pi/agent/factory`
     (without `releases`, `cache` and `run-facts`, following symlinks only into the factory folder and the memory store) and the memory
-    stores' brainstorm logs, sent as `factory_changed` at most once per 500 ms, for agents' session transcripts and activity
-    markers (`thread-activity/`, the news of engine threads) alone once per 10 s, and once per started watch for what changed before it stood. What a read of the factory writes (temporary files, folds, locks no runner holds) is no notice; the board, the task view and the Pi tab's
-    factory panel re-read on it and on each reopen (`lib/client/streams/factoryChanges.ts`), no polling.
+    stores' brainstorm logs, sent as `factory_changed` at most once per 500 ms, and once per started watch for what changed
+    before it stood. What a read of the factory writes (temporary files, folds, locks no runner holds) is no notice.
+    - A notice names what changed in `topics` (`session:<id>`, `task:<id>`, `wave:<first 8 characters>`, `workspace`,
+      `brainstorm`, `decisions`, `release`, `other`), derived from the changed paths in `factory_changes.py` alone. Without
+      `topics` everything may have changed: an unknown path or a new watch. A new folder or file of the factory home needs
+      its entry there, else each change of it makes every view read again
+    - Engine threads keep their session files outside the watched folders: the markers `thread-activity/<session id>` and
+      `thread-news/<session id>` tell of their news
+    - The task, wave and brainstorm lists re-read on every notice. The timeline and transcript of an agent, the decided
+      list and the release state follow their topics
+    - All re-read after a reopened connection (`lib/client/streams/factoryChanges.ts`). Views of a running agent or
+      promotion also repeat every 45 s: a killed runner writes nothing, so no notice tells that its work stopped
+
+    A read that no other view shares follows only the notices of its topics, through `hooks/useFactoryNotices.ts`.
     Views read `tasks.list`, `waves.list`, `brainstorm.get` and `release.status` through `hooks/useFactoryRead.ts` only: one
     shared read per action and params, none while no view of it is visible. What each view reads and how long it rests after
     a notice (10 s, the release status 30 s) is declared in `lib/client/state/factoryViews.ts`.
