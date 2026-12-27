@@ -10,6 +10,7 @@ Consumes:
 
 Provides:
 - The reads and commands of a thread, and the URL of an image in its transcript
+- A send with a message key, which can be repeated without the message arriving twice
 - What a new thread in a folder, with or without a picked agent, starts on, and what an existing thread runs on now
 - The usage dashboard's report and the user's skill library, which belong to no single thread
 
@@ -17,6 +18,7 @@ Invariants:
 - After a rewind or a real turn removal the caller must read the items again: the engine announces no removed items
 
 Facts:
+- A message key is accepted only in mode `prompt`; a repeat of a key the thread holds succeeds and changes nothing
 - The archived filter is left out when false, so such a list holds archived and active threads alike
 - 409 has several causes, among them a capability the thread's harness lacks (checkpoints, pending messages, context breakdown), a turn that still runs (turn removal), a waiting message the agent is just taking, a read-only import and an ended workspace
 - 404 on a waiting message means it is gone from the queue

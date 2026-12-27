@@ -11,6 +11,9 @@ export type Cause = "user" | "background"
 
 export const isAgentBrowser = () => navigator.webdriver || navigator.userAgent.includes("HeadlessChrome")
 
+/** A preview (the only app served under a base path) or a browser an agent drives. */
+export const isUnwatched = () => Boolean(process.env.NEXT_PUBLIC_BASE_PATH) || isAgentBrowser()
+
 /** Whether what the page does now counts as caused by the user: a rule of time, no proof. */
 export function currentCause(): Cause {
   return tracingInteraction() || isPressRecent() ? "user" : "background"
