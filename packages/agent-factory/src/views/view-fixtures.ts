@@ -7,7 +7,7 @@
  */
 import type { Item } from "memory-store";
 import type { TaskView } from "../answers.ts";
-import { ANSWER_VERSIONS, WORKSPACE_ACTIONS, type CoderTime, type CommandFact, type MachineSample, type WaveTable, type WaveTableRow, type AgentType, type Insights, type SessionFigures, type AgentRow, type ArchitectView, type BrainstormAnswer, type BrainstormDetails, type BrainstormLook, type BrainstormSlimAnswer, type PlanAnswer, type PlanSpecification, type PlanState, type PlanView, type WavesListAnswer, type WaveView, type WorkspacesListAnswer, type WorkspaceView } from "../answers.ts";
+import { ANSWER_VERSIONS, WORKSPACE_ACTIONS, type CoderTime, type CommandFact, type MachineSample, type WaveTable, type WaveTableRow, type AgentType, type Insights, type SessionFigures, type StandstillFigure, type AgentRow, type ArchitectView, type BrainstormAnswer, type BrainstormDetails, type BrainstormLook, type BrainstormSlimAnswer, type PlanAnswer, type PlanSpecification, type PlanState, type PlanView, type WavesListAnswer, type WaveView, type WorkspacesListAnswer, type WorkspaceView } from "../answers.ts";
 import type { EndedFold } from "../wave/wave-record.ts";
 import type { ProofView } from "../central-worktree/central.ts";
 import type { PlanStanding } from "../plan/plan-standing.ts";
@@ -434,7 +434,7 @@ function insightWave(id: string, tag: string, began: string, ended: string, keys
   });
   const tasks = keys.map((key, index) => ({ key, id: taskIds[index], state: "done" as const, time: 600_000 * (index + 1) }));
   const table: WaveTable = { ...EMPTY_TABLE, wave: id, tag, plan: PLAN, at: ended, rows, estimated: "Estimated: tool argument and result tokens are characters divided by 4." };
-  return { id, tag, plan: PLAN, began, ended, table, runs, tasks, titles: Object.fromEntries(keys.map((key) => [key, `feat: ${key}`])), specifications, mergedAt: ended, queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [] };
+  return { id, tag, plan: PLAN, began, ended, table, runs, tasks, titles: Object.fromEntries(keys.map((key) => [key, `feat: ${key}`])), specifications, mergedAt: ended, queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [], rests: { phases: [], questions: [], isAtRest: true } };
 }
 
 const CODER_SESSION = "0197c0de-6666-7666-8777-888899990000";
@@ -574,7 +574,10 @@ function insightsSample(): Insights {
     { at: "2025-01-02T10:13:00.000Z", role: "coder", agent: CODER_SESSION, tool: "bash", action: null, error: "(no output)\n\nCommand exited with code 1" },
   ];
   const window = { from: "2025-01-02T09:00:00.000Z", to: NOW };
-  return insightsOf({ scope: "all", waves, landings: [{ plan: PLAN, landedAt: "2025-01-02T10:45:00.000Z" }], split: RELEASE, at: NOW, facts: insightRunFacts(), window, failures });
+  const answer = insightsOf({ scope: "all", waves, landings: [{ plan: PLAN, landedAt: "2025-01-02T10:45:00.000Z" }], split: RELEASE, at: NOW, facts: insightRunFacts(), window, failures });
+  // Neither wave stood still; without a figure its key paths would not be in the committed shape.
+  const figures: StandstillFigure[] = [{ plan: PLAN, week: "2024-12-30", cause: "task_stopped", count: 1, ms: 1_200_000 }];
+  return { ...answer, standstills: { ...answer.standstills, figures } };
 }
 
 const WORKSPACE: WorkspaceView = {

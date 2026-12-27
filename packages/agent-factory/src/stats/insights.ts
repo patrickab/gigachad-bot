@@ -17,7 +17,7 @@ import { sumFigures } from "../agents/session-figures.ts";
 import { readRunFacts, type RunFacts, type TimeWindow } from "../base/run-facts.ts";
 import { FactoryError } from "../base/util.ts";
 import { readPlanState } from "../plan/plan-state.ts";
-import type { WaveFold } from "../wave/wave-record.ts";
+import { waveFinal, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
 import { findWave, listWaves } from "../wave/wave-store.ts";
 import { computeWaveTable } from "../wave/wave-table.ts";
 import { lookWave, type WaveLook } from "../wave/wave-views.ts";
@@ -27,6 +27,7 @@ import { machineInsightOf } from "./insights-machine.ts";
 import { contextOf, folderWaitsOf, overheadOf, parallelismOf, toolInputOf, waitingOf } from "./insights-roles.ts";
 import { runtimeOf } from "./insights-runtime.ts";
 import { roundsOf, specificationsOf } from "./insights-specs.ts";
+import { restsOf, standstillsOf, type WaveRests } from "./insights-standstills.ts";
 import { summaryOf } from "./insights-summary.ts";
 import { taskTimesOf } from "./insights-task-times.ts";
 import { readToolFailures, type ToolFailure } from "../agents/tool-failures.ts";
@@ -57,6 +58,8 @@ export type InsightWave = {
   mergeHold: WaveFold["mergeHold"];
   /** Of its tasks and of the wave itself. */
   reviews: readonly Pick<WaveReview, "scope" | "usage" | "wallMs">[];
+  /** From its log. */
+  rests: WaveRests;
 };
 /** A landed plan store and when it landed (ISO). */
 export type PlanLanding = { plan: string; landedAt: string };
@@ -112,6 +115,7 @@ export function insightsOf(input: InsightsInput): Insights {
     summary: input.scope === "all" ? summaryOf(waves, tasks, taskTimes, input.failures ?? [], at) : null,
     measures,
     comparison: split === undefined ? null : comparisonOf(measures, facts, split),
+    standstills: standstillsOf(waves, facts, at),
   };
 }
 
@@ -123,16 +127,16 @@ export async function insights({ wave, split, ...asked }: { wave?: string; split
   if (wave !== undefined && split !== undefined) throw new FactoryError("invalid", "insights: split compares all waves, it does not go together with wave");
   const at = new Date().toISOString();
   if (wave !== undefined) {
-    const { fold } = await findWave(wave);
-    const insightWave = await insightWaveOf(fold);
+    const file = await findWave(wave);
+    const insightWave = await insightWaveOf(file);
     const window = machineWindow(asked, at, insightWave);
-    const facts = await readRunFacts({ wave: fold.id }, { samples: window });
+    const facts = await readRunFacts({ wave: insightWave.id }, { samples: window });
     return insightsOf({ scope: "wave", wave: insightWave, at, facts, window, failures: await waveFailures(insightWave, facts) });
   }
   const window = machineWindow(asked, at, null);
   const files = await listWaves({ scope: "all" });
-  const keptFolds = files.map(({ fold }) => fold).filter((fold) => fold.kept !== undefined);
-  const waves = await Promise.all(keptFolds.map((fold) => insightWaveOf(fold)));
+  const kept = files.filter(({ fold }) => fold.kept !== undefined);
+  const waves = await Promise.all(kept.map((file) => insightWaveOf(file)));
   const [landings, facts, failures] = await Promise.all([landingsOf(waves), readRunFacts("all", { samples: window }), plansFailures(waves)]);
   return insightsOf({ scope: "all", waves, landings, split, at, facts, window, failures });
 }
@@ -170,8 +174,9 @@ async function plansFailures(waves: readonly InsightWave[]): Promise<ToolFailure
 }
 
 /** The wave from its kept record, else computed now from `look` (read here when the caller has none). */
-export async function insightWaveOf(fold: WaveFold, look?: WaveLook): Promise<InsightWave> {
-  const { began, ended, table, runs, tasks } = fold.kept ?? (await liveFigures(look ?? (await lookWave(fold.id))));
+export async function insightWaveOf(file: WaveFile, look?: WaveLook): Promise<InsightWave> {
+  const { fold } = file;
+  const { began, ended, table, runs, tasks, isAtRest } = fold.kept === undefined ? await liveFigures(look ?? (await lookWave(fold.id))) : { ...fold.kept, isAtRest: true };
   const titles = Object.fromEntries(fold.tasks.map((task) => [task.key, task.title]));
   return {
     id: fold.id,
@@ -188,13 +193,16 @@ export async function insightWaveOf(fold: WaveFold, look?: WaveLook): Promise<In
     queued: { ms: fold.spent.ms.queued ?? 0, since: fold.stage === "queued" ? fold.spent.since : null },
     mergeHold: fold.mergeHold,
     reviews: [...fold.taskReviews, ...fold.reviews],
+    rests: restsOf(file, isAtRest),
   };
 }
 
 /** What a kept record would hold, computed now; the start of a wave not yet started is its declaration. */
-async function liveFigures(look: WaveLook): Promise<Pick<InsightWave, "began" | "ended" | "table" | "runs" | "tasks">> {
+async function liveFigures(look: WaveLook): Promise<Pick<InsightWave, "began" | "ended" | "table" | "runs" | "tasks"> & Pick<WaveRests, "isAtRest">> {
   const table = await computeWaveTable(look);
-  return { began: look.began ?? look.view.createdAt, ended: look.ended, table, runs: look.runs, tasks: look.view.tasks };
+  const { stage, standstill = null, interrupted, createdAt, tasks } = look.view;
+  const isAtRest = waveFinal(stage) || stage === "blocked" || interrupted || standstill !== null;
+  return { began: look.began ?? createdAt, ended: look.ended, table, runs: look.runs, tasks, isAtRest };
 }
 
 /** The landings of the landed plan stores among `waves`' plans. */

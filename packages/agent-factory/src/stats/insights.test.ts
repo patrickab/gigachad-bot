@@ -43,7 +43,7 @@ function run(id: string, type: AgentType, task: string | null, cost: number | nu
 }
 
 function wave(id: string, parts: Partial<InsightWave> = {}): InsightWave {
-  return { id, tag: `tag/${id}`, plan: "", began: BEGAN, ended: "2025-01-01T11:00:00.000Z", table: { wave: id, tag: `tag/${id}`, plan: "", at: AT, rows: [], byRole: {}, flow: { coders: null, longestChain: null, idleMs: 0 }, estimated: "note" }, runs: [], tasks: [], titles: {}, specifications: [], mergedAt: null, queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [], ...parts };
+  return { id, tag: `tag/${id}`, plan: "", began: BEGAN, ended: "2025-01-01T11:00:00.000Z", table: { wave: id, tag: `tag/${id}`, plan: "", at: AT, rows: [], byRole: {}, flow: { coders: null, longestChain: null, idleMs: 0 }, estimated: "note" }, runs: [], tasks: [], titles: {}, specifications: [], mergedAt: null, queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [], rests: { phases: [], questions: [], isAtRest: true }, ...parts };
 }
 
 function withRows(id: string, rows: WaveTableRow[], parts: Partial<InsightWave> = {}): InsightWave {

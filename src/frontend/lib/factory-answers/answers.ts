@@ -1196,6 +1196,23 @@ export type WaveComparison = {
   /** Ids of the merged waves on both sides of the split or, for a release, with no known release: counted nowhere. */
   leftOut: string[];
 };
+/** The standstills of a plan ("" without one) by one cause that began in one week; `ms`: summed. */
+export type StandstillFigure = {
+  plan: string;
+  /** Monday of the UTC week it began in, YYYY-MM-DD. */
+  week: string;
+  cause: StandstillCause | WaveReason | "unrecorded";
+  count: number;
+  ms: number;
+};
+/** How often and how long waves stood still: stretches of at least 5 minutes in which nothing of a wave ran, nobody was asked and it waited for no other wave. */
+export type StandstillInsight = {
+  coveredWaves: number;
+  /** Waves that predate the run facts: their standstills are unknown. */
+  uncoveredWaves: number;
+  /** Longest first. */
+  figures: StandstillFigure[];
+};
 /** The `insights` answer: every final wave's kept figures (`all`), or one wave's (`wave`). `lanes` only for a wave, `trend` only for all. */
 export interface Insights {
   version: number;
@@ -1239,6 +1256,7 @@ export interface Insights {
   measures?: WaveMeasures[];
   /** null without `split`; absent in the answer of a release before it. */
   comparison?: WaveComparison | null;
+  standstills: StandstillInsight;
 }
 /** Data a derivation could not know; `why`: one line. */
 export interface Unknown {

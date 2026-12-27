@@ -752,6 +752,12 @@ const INSIGHTS: Spec<Insights> = {
     summary: { optional: { nullable: INSIGHT_SUMMARY } },
     measures: { optional: { array: WAVE_MEASURES } },
     comparison: { optional: { nullable: WAVE_COMPARISON } },
+    standstills: {
+      fields: {
+        coveredWaves: "number", uncoveredWaves: "number",
+        figures: { array: { fields: { plan: "string", week: "string", cause: "string", count: "number", ms: "number" } } },
+      },
+    },
     specifications: { nullable: { array: SPECIFICATION_OUTCOME } },
   },
 }

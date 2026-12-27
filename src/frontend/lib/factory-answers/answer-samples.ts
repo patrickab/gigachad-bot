@@ -5423,6 +5423,19 @@ export const ANSWER_SAMPLES: {
         }
       ],
       "leftOut": []
+    },
+    "standstills": {
+      "coveredWaves": 1,
+      "uncoveredWaves": 1,
+      "figures": [
+        {
+          "plan": "agent-factory/waves",
+          "week": "2024-12-30",
+          "cause": "task_stopped",
+          "count": 1,
+          "ms": 1200000
+        }
+      ]
     }
   },
   "workspaces.get": {
