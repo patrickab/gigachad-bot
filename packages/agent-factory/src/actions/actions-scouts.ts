@@ -15,7 +15,7 @@ import { notice, scoutCard, scoutEndTitle } from "../views/cards.ts";
 import { claimNotices } from "../notify/notified.ts";
 import { scoutNoticeKey, type Notice } from "../notify/notify.ts";
 import { SCOUT_MEMORY_SECTION, SCOUT_REPORT_HEAD_COUNT, SCOUT_REPORT_SECTIONS } from "../agents/prompts.ts";
-import { describeSubagents, SUBAGENT_START_PARAMS } from "../agents/subagents.ts";
+import { describeSubagentsOrFault, SUBAGENT_START_PARAMS } from "../agents/subagents.ts";
 import { realPath, scoutDirOf, scoutTier, scoutView, sendScout, subagentParams, waitForScout, type ScoutView } from "../agents/scouts.ts";
 import { scoutCallerOf } from "../wave/scout-caller.ts";
 import { FactoryError, nonEmpty, short } from "../base/util.ts";
@@ -67,8 +67,8 @@ export const SCOUTS = namespace({
   actions: {
     "scouts.start": action({
       summary: "Send a read-only agent (a scout or an explainer) that does one task and returns one report",
-      help: [
-        describeSubagents(),
+      help: () => [
+        describeSubagentsOrFault(),
         "Rules:",
         "- It runs in the caller's working directory (or `params.repo`) on the tier of its type's role: scout small, explainer big by default",
         "- The supervisor's notice of a scout carries RESULT and ANSWERS, the report file the rest",

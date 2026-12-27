@@ -67,7 +67,8 @@ export type AnyAction = Action<Record<string, unknown>, unknown>;
 
 interface ActionDeclaration<P extends Properties, R> {
   summary: string;
-  help: string;
+  /** A function is called when the text is read, not while the module loads. */
+  help: string | (() => string);
   /** Each key required unless `opt()`. */
   params: P;
   mutates: boolean;
@@ -82,7 +83,9 @@ export function action<const P extends Properties, R>(declared: ActionDeclaratio
   const { summary, help, params, mutates, repair, run, view, decides } = declared;
   return {
     summary,
-    help,
+    get help() {
+      return typeof help === "function" ? help() : help;
+    },
     params: obj(params) as ActionSpec["params"],
     mutates,
     ...(repair === undefined ? {} : { repair }),

@@ -32,6 +32,7 @@ import { toolError } from "../actions/factory-call.ts";
 import { startNotifier, type Notifier } from "../actions/notifier.ts";
 import type { ScoutTracker } from "../actions/spawn-subagent-tool.ts";
 import { registerSpawnSubagentTool } from "./spawn-subagent-tool.ts";
+import { SPAWN_SUBAGENT_TOOL_NAME } from "../agents/subagents.ts";
 import { createSessionMessages, type SessionMessages } from "./session-messages.ts";
 import { NOTICE_TYPE } from "./cards-tui.ts";
 import type { DetailTarget } from "./task-detail-tui.ts";
@@ -127,7 +128,7 @@ export interface SupervisorSession {
 /** The supervisor session of `pi`; `scouts` is the extension's scout tracker. */
 export function createSupervisorSession(pi: ExtensionAPI, scouts: Pick<ScoutTracker, "call" | "waiting">): SupervisorSession {
   // A coder starts no subagent: it reads its files and the map, and asks.
-  registerSpawnSubagentTool(pi, scouts);
+  const subagentToolFault = registerSpawnSubagentTool(pi, scouts);
   // A later task session's map tools replace this one by name. The supervisor's `map_read` and `factory_message` wait
   // hidden until the user asks for the factory, like the `factory` tool.
   registerHiddenMapRead(pi);
@@ -297,6 +298,11 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: Pick<ScoutTrac
     },
 
     async sessionStart(ctx) {
+      if (subagentToolFault !== null) {
+        const text = `factory: no ${SPAWN_SUBAGENT_TOOL_NAME} tool: ${subagentToolFault.message}`;
+        if (ctx.hasUI) ctx.ui.notify(text, "error");
+        else console.error(text);
+      }
       // Resolved before the old notifier stops: no await between its stop and the new one's start.
       const repo = await sessionRepo(ctx.cwd);
       const session = ctx.sessionManager.getSessionId();

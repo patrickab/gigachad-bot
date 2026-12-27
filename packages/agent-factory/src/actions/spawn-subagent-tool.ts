@@ -8,8 +8,9 @@
  *   leaves the claim to the call. A joined scout's notice stays due to the session that started it
  * - Scouts are started and read through the CLI child (`callFactoryToolChild`, `factoryCall`), in the caller's cwd.
  *   A wait is one child (`scouts.get` with `wait`) per scout, ended by its abort signal
- * - The agent tool table (`agent-tools.ts`) builds a factory agent's tool from `FACTORY_AGENT_SPAWN_TOOL` and
- *   `spawnForFactoryAgent`; a supervisor's Pi session registers its own (`pi/spawn-subagent-tool.ts`)
+ * - The agent tool table (`agent-tools.ts`) builds a factory agent's tool from `FACTORY_AGENT_SPAWN_TOOL`,
+ *   `describeFactoryAgentSpawnTool` and `spawnForFactoryAgent`; a supervisor's Pi session registers its own
+ *   (`pi/spawn-subagent-tool.ts`)
  * - `RETIRED_SCOUT_TOOL` is the tool's form before subagents had types: orchestrator threads of an older release know
  *   only its name and arguments, which `callOfRetiredScout` turns into today's call
  */
@@ -18,7 +19,7 @@ import { present, scoutCard, scoutEndTitle } from "../views/cards.ts";
 import { FINAL_SCOUT_STATES } from "../answers.ts";
 import type { ScoutView } from "../agents/scouts.ts";
 import { FactoryError, isRecord, short } from "../base/util.ts";
-import { CALL_PARAMS, describeSubagents, SPAWN_SUBAGENT_TOOL_NAME, SUBAGENT_START_PARAMS, SUBAGENT_TYPES, SUBAGENTS } from "../agents/subagents.ts";
+import { CALL_PARAMS, describeSubagentsOrFault, SPAWN_SUBAGENT_TOOL_NAME, SUBAGENT_START_PARAMS, SUBAGENT_TYPES, SUBAGENTS } from "../agents/subagents.ts";
 import { callFactoryToolChild, factoryCall, factoryView } from "./factory-call.ts";
 
 /** The custom message that carries a scout's report to a coder. */
@@ -172,10 +173,13 @@ const { tier: _tier, ...FACTORY_AGENT_PARAMS } = SUBAGENT_START_PARAMS;
 export const FACTORY_AGENT_SPAWN_TOOL = {
   name: SPAWN_SUBAGENT_TOOL_NAME,
   label: "Subagent",
-  description: `Give a read-only agent one task in your folder; the call waits for its report, 15 minutes at the latest.\n${describeSubagents(CALL_PARAMS)}`,
   promptSnippet: "Give a read-only agent one task and wait for its report",
   parameters: obj(FACTORY_AGENT_PARAMS),
 };
+
+/** Names a faulty definition instead of failing: a thread lists its tools as a whole. */
+export const describeFactoryAgentSpawnTool = (): string =>
+  `Give a read-only agent one task in your folder; the call waits for its report, 15 minutes at the latest.\n${describeSubagentsOrFault(CALL_PARAMS)}`;
 
 const { questions, length, writes } = SUBAGENTS.scout.params;
 const RETIRED_SCOUT_PARAMS = { questions, length, writes };

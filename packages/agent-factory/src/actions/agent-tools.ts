@@ -69,7 +69,7 @@ import { FEEDBACK_SPEC, FEEDBACK_TOOL as FEEDBACK_TOOL_NAME, type FeedbackParams
 import { reportFindingTool, reportThreadFeedback, reportThreadFinding, threadFindingCategories } from "../plan/report-finding.ts";
 import { GIT_TOOL } from "./git-tool.ts";
 import { MAP_TOOL_SPECS, mapToolContext, taskMapContext, type MapTool, type MapToolContext } from "./map-tools.ts";
-import { callOfRetiredScout, createScoutTracker, FACTORY_AGENT_SPAWN_TOOL, RETIRED_SCOUT_TOOL, spawnForFactoryAgent } from "./spawn-subagent-tool.ts";
+import { callOfRetiredScout, createScoutTracker, describeFactoryAgentSpawnTool, FACTORY_AGENT_SPAWN_TOOL, RETIRED_SCOUT_TOOL, spawnForFactoryAgent } from "./spawn-subagent-tool.ts";
 import { callFactoryToolChild, cliJsonSync, FACTORY_TOOL_NAME, toolFailureLine } from "./factory-call.ts";
 import { AGENT_VALUE, agentChildEnv, agentValue, isScoutPi, type AgentValueName } from "../base/agent-values.ts";
 
@@ -479,6 +479,9 @@ const REPORT_FINDING: AgentTool = {
 const threadScouts = createScoutTracker({ isCoder: () => true, holds: () => false });
 const SPAWN_SUBAGENT_TOOL: AgentTool = {
   ...FACTORY_AGENT_SPAWN_TOOL,
+  get description() {
+    return describeFactoryAgentSpawnTool();
+  },
   async execute(params, { cwd, sessionId, signal }) {
     if (isScoutPi()) return { text: "a scout starts no scout", isError: true };
     try {

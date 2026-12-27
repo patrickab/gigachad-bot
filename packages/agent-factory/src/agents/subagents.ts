@@ -4,12 +4,17 @@
  * and description.
  * - The action (`actions/actions-scouts.ts`), the tools (`spawn-subagent-tool.ts` in `actions/` and `pi/`), the stored record
  *   (`scouts.ts`) and the runner (`scout-runner.ts`) read the entries: a further type is a further entry and its role row
- * - What the agents themselves are (prompt, tools) stands in their role files and rows (`agent-roles.ts`), not here
+ * - What an agent is (description, prompt, built-in tools) stands in its definition (`agent-definitions.ts`), what the
+ *   factory adds in its protocol (`prompts.ts`) and role row (`agent-roles.ts`)
+ * - The texts that hold the definitions' descriptions are built when asked for: one faulty definition must not stop a Pi
+ *   session or a factory command at load
  * - `subagentParams` (`scouts.ts`) checks a call's `params` against its type's entry; the call's schema leaves them open
  * - Loads next to nothing: every Pi session registers the tool at its start
  */
+import { PlaceError } from "harness-bridge";
 import { arr, bool, map, obj, oneOf, opt, type Properties, type Schema, type Static, type StaticObject, str, unknown } from "harness-bridge/schema";
 import type { Tier } from "../answers.ts";
+import { agentDefinition } from "./agent-definitions.ts";
 import type { AgentRole } from "./agent-roles.ts";
 
 /** How long a scout's report may be; each has its budget text (`SCOUT_REPORT_BUDGETS`). */
@@ -20,8 +25,8 @@ export type ScoutLength = (typeof SCOUT_LENGTHS)[number];
 export const SUPERVISOR_SCOUT_TIERS = ["mini", "small"] as const satisfies readonly Tier[];
 
 export interface SubagentDefinition {
-  /** One line for the model. */
-  description: string;
+  /** What only the factory knows about its report: follows the definition's description in the model's line of the type. */
+  reportForm: string;
   /** The parameters the type takes beside its task. */
   params: Properties;
   /** Whether the supervisor may pick its tier. */
@@ -39,8 +44,8 @@ const QUESTIONS = opt(arr(str({ minLength: 1 }), { description: "Questions the r
 
 export const SUBAGENTS = {
   scout: {
-    description:
-      "answers its task and questions from the repository's map, explores where the map is not current, writes the notes of the files it reads and reports RESULT / ANSWERS (one per question), then MISSING / DECISIONS / KEY FACTS / FILES / MEMORY (the map entries it wrote or confirmed)",
+    reportForm:
+      "It answers from the map, explores where that is not current, writes notes of the files it reads and reports RESULT / ANSWERS (one per question), MISSING / DECISIONS / KEY FACTS / FILES / MEMORY (map entries it wrote or confirmed).",
     params: {
       questions: QUESTIONS,
       length: opt(oneOf(SCOUT_LENGTHS, { description: "How long the report may be: brief, normal (default) or full (complete, untruncated)" })),
@@ -51,7 +56,7 @@ export const SUBAGENTS = {
     report: obj({ report: str({ description: "The report: its sections in order, each name alone on its line" }) }),
   },
   explainer: {
-    description: "checks and explains what its task gives it, writes no map; the task is its whole brief and says which form the report has",
+    reportForm: "It writes no map; its task, the whole brief, says the report's form.",
     params: { questions: QUESTIONS, ...CALL_PARAMS },
     mayPickTier: false,
     report: obj({ report: str({ description: "The whole answer the brief asks for, in its form" }) }),
@@ -89,7 +94,7 @@ function paramForm(schema: Schema): string {
 /** One line per type, then one per parameter: its form, the types that take it when not all do, what it means. `without`: parameters left out. */
 export function describeSubagents(without: Properties = {}): string {
   const allParams: Properties = Object.assign({}, ...SUBAGENT_TYPES.map((type) => SUBAGENTS[type].params));
-  const typeLines = SUBAGENT_TYPES.map((type) => `- ${type}: ${SUBAGENTS[type].description}`);
+  const typeLines = SUBAGENT_TYPES.map((type) => `- ${type}: ${agentDefinition(type).description} ${SUBAGENTS[type].reportForm}`);
   const paramLines = Object.entries(allParams)
     .filter(([name]) => !Object.hasOwn(without, name))
     .map(([name, param]) => {
@@ -101,14 +106,26 @@ export function describeSubagents(without: Properties = {}): string {
   return ["Types:", ...typeLines, "`params`, all optional:", ...paramLines].join("\n");
 }
 
+/** `describeSubagents`, or which definition is faulty: for a text whose failure would take the other actions or tools with it. */
+export function describeSubagentsOrFault(without?: Properties): string {
+  try {
+    return describeSubagents(without);
+  } catch (error) {
+    if (!(error instanceof PlaceError)) throw error;
+    return `Types: not described, ${error.message}`;
+  }
+}
+
 export const SPAWN_SUBAGENT_TOOL_NAME = "spawn_subagent";
 
 /** The supervisor's form; a factory agent is not offered `tier` and `CALL_PARAMS`. */
-export const SPAWN_SUBAGENT_TOOL_DESCRIPTION = [
-  "Give a read-only agent one task in your working directory; it returns one report.",
-  describeSubagents(),
-  "Rules:",
-  "- wait: true returns after 15 minutes at the latest, then with what it wrote so far; else you get its id at once and the report follows by itself, cut to its head with the file for the rest",
-  "- At most four of yours run at once, more queue",
-  "- A task an agent of the same type is working on in the same repository is joined, whoever started it: you get that agent's report",
-].join("\n");
+export function describeSpawnSubagentTool(): string {
+  return [
+    "Give a read-only agent one task in your working directory; it returns one report.",
+    describeSubagents(),
+    "Rules:",
+    "- wait: true returns after 15 minutes at the latest, then with what it wrote so far; else you get its id at once and the report follows by itself, cut to its head with the file for the rest",
+    "- At most four of yours run at once, more queue",
+    "- A task an agent of the same type is working on in the same repository is joined, whoever started it: you get that agent's report",
+  ].join("\n");
+}
