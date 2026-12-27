@@ -5,7 +5,7 @@
 import { useMemo, useState } from "react"
 import { RUNNING_FALLBACK_MS, useFactoryNotices } from "@/hooks/useFactoryNotices"
 import { fetchLegacySessionItems, type LegacySessionItems } from "@/lib/client"
-import type { Transcript } from "@/features/pi/ThreadTranscript"
+import type { Transcript } from "@/lib/client"
 import { errorMessage } from "@/lib/utils"
 
 /** A session as last read: `transcript` is null until a read worked, `error` is "" unless the last read failed. */

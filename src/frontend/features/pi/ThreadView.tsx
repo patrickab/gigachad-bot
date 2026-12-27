@@ -1,26 +1,6 @@
-// The thread view (contracts thread-view, thread-view-docked, pi-tab-threads): one agent thread on any harness, read through
-// `features/threads` and drawn with the Pi tab's components (`ThreadTranscript`, `PiComposer`). Docked in a side panel (a workbench
-// chat) or filling a Pi tab (`layout="tab"`: an empty thread lifts the composer under the greeting, like a chat).
-// - Re-render scope: the view reads its chrome (summary, status, dialog, usage) through `useThreadSelector`, only the transcript child
-//   reads the items, so a streamed delta re-renders neither the header nor the composer, and nothing at all in a tab that is not shown
-// - Model and thinking reach the header (`renderHeader`) as Pi model controls (`threadModelControls`): a Pi model's slug is
-//   `<provider>/<id>`, which the catalog dropdown names it by; a model of another harness has no catalog entry and shows in no dropdown
-// - The composer: a listed `/command` runs as a harness command, `/compact` as Pi's (Alt+Enter while running: after the turn).
-//   Images go as base64 (`OutgoingImage`). A command call has no place for them: with images a prompt or skill command is sent as
-//   a message, which Pi expands too, any other command is refused; both are decided on the read command list
-// - The command list is read at the first typed edit, not on showing the thread; a sent `/` text waits for it
-// - A first message (`firstSubmit`) that fails goes into this thread's composer, text and images
-// - Later parts plug into optional props, each absent until built: `onShell` (`!`/`!!`; absent: refused with a notice),
-//   `onSideQuestion` (/btw), `turnActions` (fork, edit), `search`, `contextBreakdown`, `aside` (factory and btw panels)
-// - A message goes through `useThreadFollowUps`, which holds it when it must wait
-// - A passage selected in an answer can be asked about (`ThreadAsk`) or commented on (sent with the next message), through `Passages`
-// - A Pi `/files` pick arriving live opens in the tab's file panel (`openFile.tsx`)
-// - The composer shows the thread's live state on every harness: its status lines (`agent-proc` stays `PiComposer`'s inline
-//   running control), its live notices after the view's own (an action runs a harness command or opens a link), and the
-//   messages the agent has not read yet (`PendingMessages`). `editorText` stays null: no harness-neutral source
-// - `ThreadRecording` marks for the performance records when the thread's content is painted; it draws nothing, so reading the items
-//   there renders nothing per delta
-// - Data only through `features/threads`, except the command list (`fetchThreadCommands`), for which it has no hook yet
+// One agent thread on any harness: its header, transcript and composer.
+// - `docked` keeps the composer at the bottom, for a side panel; `tab` lifts it under a greeting while the thread is empty
+// - A streamed delta re-renders only the transcript, and nothing while the tab is hidden: `ThreadView` itself must not hold the items
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react"
@@ -30,7 +10,6 @@ import { Passages } from "@/components/content/passages/Passages"
 import type { StatusTone } from "@/components/ui/StatusDot"
 import { useMarkTabActivity, useTabActive, useTabShown } from "@/contexts/TabContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
-import { useLoaded } from "@/hooks/useLoaded"
 import { ComposerDock, useComposerDock } from "@/features/conversation/ComposerDock"
 import { useComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { useConversationRecording, useSendWatch, type SendWatch } from "@/features/conversation/useConversationRecording"
@@ -40,7 +19,7 @@ import { REPLY, readAnswerPassage } from "@/features/conversation/answerPassage"
 import { useOpenFile } from "@/features/editor/FilePanel"
 import {
   type LiveThreadState, type LiveNotice, type ContextUsage, type Dialog, type Harness, type ModelRef,
-  type NoticeAction, type OutgoingImage, type TakenBackMessage, type ThreadCommand, type ThreadSummary, fetchThreadCommands, liveThread,
+  type NoticeAction, type OutgoingImage, type TakenBackMessage, type ThreadCommand, type ThreadSummary, liveThread,
   type PiFileScope, type ThreadItem,
 } from "@/lib/client"
 import { firstNamedModel, INHERITED_MODEL, isTurnInProgress, modelRefFor, selectableHarnesses, SKILL_CALL } from "@/lib/domain/threads"
@@ -51,6 +30,7 @@ import { typedPrompt } from "@/features/threads/skillText"
 import { SecretRequestCard } from "@/features/threads/SecretRequestCard"
 import { useHarnesses } from "@/features/threads/threadLists"
 import { useThreadActions, useThreadSelector, useWholeTranscript } from "@/features/threads/useThread"
+import { useThreadCommands } from "@/features/threads/useThreadCommands"
 import { PendingMessages } from "@/features/threads/PendingMessages"
 import { compactAfterTurn, useFailedCompaction, useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import { useThreadSecrets } from "@/features/threads/useThreadSecrets"
@@ -64,21 +44,19 @@ import { ThreadTranscript, type ThreadTranscriptSearch, type ThreadTurnActions }
 import type { ExtensionDialog, PiCommand } from "./types"
 import { describeError } from "@/lib/utils"
 
-/** What a thread view's header shows and changes: a Pi tab's top bar header plus the thread itself, null until first read. */
+/** `summary` is null until the thread is first read. */
 export type ThreadHeaderProps = PiPanelHeader & { summary: ThreadSummary | null }
 
 const SHELL_REFUSAL = "Shell commands (!) are not available in this chat"
 const OFFLINE_NOTICE = "Disconnected, retrying"
 
-// ---- Model controls
-
-/** A started thread's harness, shown but not offered for a switch: the engine refuses to move a thread to another harness. */
+/** `choice` offering no other harness: the engine refuses to move a started thread to another one. */
 export function fixedHarness(choice: HarnessChoice): HarnessChoice {
   return { ...choice, harnesses: choice.harnesses.filter(({ id }) => id === choice.harness) }
 }
 
 /**
- * Model, thinking and harness controls over `harnesses`, showing `current` (none: nothing picked yet); a pick reaches `onChange`.
+ * Model, thinking and harness controls that show `current`; null: nothing picked yet.
  *
  * A model pick keeps the thinking level where the new model offers it; a harness pick starts on that harness's first model.
  */
@@ -97,7 +75,7 @@ export function threadModelControls(
     thinkingLevel: thinking,
     thinkingLevels: currentChoice?.model.thinkingLevels ?? [],
     onModel: (control) => {
-      // By name, not identity: a dropdown may hand back a control of an earlier render
+      // By name, as a dropdown may hand back a control of an earlier render
       const picked = choices.find((choice) => choice.control.provider === control.provider && choice.control.id === control.id)
       if (harness && picked) onChange(modelRefFor(harness, picked.model, thinking))
     },
@@ -118,8 +96,6 @@ export function threadModelControls(
   return { controls, harnessChoice }
 }
 
-// ---- Header
-
 function usageStatsOf(contextUsage: ContextUsage | null): PiUsageStats | null {
   if (!contextUsage?.windowTokens) return null
   const { usedTokens, windowTokens } = contextUsage
@@ -132,61 +108,12 @@ function toneOf(summary: ThreadSummary | null, isConnected: boolean): StatusTone
   return summary.status === "idle" ? "ready" : "active"
 }
 
-// ---- Composer
-
-const NO_COMMANDS: PiCommand[] = []
-
 function piCommandOf(command: ThreadCommand): PiCommand {
   const source = command.source === "prompt" || command.source === "skill" ? command.source : "extension"
   return { name: command.name, description: command.description, source }
 }
 
-async function loadCommands(threadId: string): Promise<PiCommand[]> {
-  const commands = await fetchThreadCommands(threadId)
-  return commands.map(piCommandOf)
-}
-
-interface CommandsRequest {
-  threadId: string
-  commands: Promise<PiCommand[]>
-  hasFailed: boolean
-}
-
-const commandsOf = (request: CommandsRequest) => request.commands
-
-/**
- * The thread's slash commands, read only when asked for: reading them starts the thread's harness process.
- *
- * - `requestCommands` reads them once
- * - `awaitCommands` answers that read, or reads again after it failed
- */
-function useThreadCommands(threadId: string) {
-  const latestRequest = useRef<CommandsRequest | null>(null)
-  const [request, setRequest] = useState<CommandsRequest | null>(null)
-
-  const read = useCallback(() => {
-    const next: CommandsRequest = { threadId, commands: loadCommands(threadId), hasFailed: false }
-    next.commands.catch(() => { next.hasFailed = true })
-    latestRequest.current = next
-    setRequest(next)
-    return next.commands
-  }, [threadId])
-  const requestCommands = useCallback(() => {
-    if (latestRequest.current?.threadId !== threadId) void read()
-  }, [threadId, read])
-  const awaitCommands = useCallback(() => {
-    const latest = latestRequest.current
-    const isReusable = latest?.threadId === threadId && !latest.hasFailed
-    return isReusable ? latest.commands : read()
-  }, [threadId, read])
-
-  const currentRequest = request?.threadId === threadId ? request : null
-  const { value, error } = useLoaded(currentRequest, commandsOf)
-  const isLoading = currentRequest !== null && value === undefined && !error
-  return { commands: value ?? NO_COMMANDS, isLoading, requestCommands, awaitCommands }
-}
-
-/** `/name args` naming a listed command, or `$name args` naming a skill the session itself offers, as that command's call; null for any other text. */
+/** `text` as the call of a listed command (`/name args`) or of a skill the session offers (`$name args`), null for any other text. */
 function commandCallOf(text: string, commands: PiCommand[]): { name: string; args: string; source: PiCommand["source"] } | null {
   const match = /^([/$])(\S+)\s*([\s\S]*)$/.exec(text.trim())
   const called = match && (match[1] === "$" ? `skill:${match[2]}` : match[2])
@@ -195,7 +122,6 @@ function commandCallOf(text: string, commands: PiCommand[]): { name: string; arg
   return { name: command.name, args: match[3], source: command.source }
 }
 
-/** A live notice as a composer notice; its action runs `runCommand` (a `command` action) or opens its link in a new tab. */
 function composerNotice(notice: LiveNotice, runCommand: (name: string, args: string) => void): Notice {
   const { id, level, text, action } = notice
   if (!action) return { id, text, tone: level }
@@ -207,7 +133,6 @@ function runNoticeAction(action: NoticeAction, runCommand: (name: string, args: 
   else window.open(action.url, "_blank", "noopener,noreferrer")
 }
 
-/** The composer's dialog for an open extension dialog; secret requests show as cards instead. */
 function composerDialog(dialog: Dialog | null): ExtensionDialog | undefined {
   if (!dialog) return undefined
   const { request } = dialog
@@ -218,8 +143,7 @@ function composerDialog(dialog: Dialog | null): ExtensionDialog | undefined {
   return { id, method: "input", title: request.title, placeholder: request.placeholder ?? undefined }
 }
 
-// ---- Live state: each selector answers a field or a primitive, so the view re-renders only when it changes
-
+// Each selector answers a field or a primitive, so the view re-renders only when it changes
 const selectSummary = (state: LiveThreadState) => state.summary
 const selectStatus = (state: LiveThreadState) => state.thread.transcript.status
 const selectDialog = (state: LiveThreadState) => state.thread.transcript.dialog
@@ -249,14 +173,14 @@ function isModelOutput(item: ThreadItem): boolean {
   return item.kind === "toolCall"
 }
 
-/** Whether the model gave anything after the newest question. */
+/** Whether the model answered anything after the newest question. */
 function selectHasOutput({ thread: { transcript: { items, streaming } } }: LiveThreadState): boolean {
   if (streaming && isModelOutput(streaming)) return true
   const latest = items.findLast((item) => item.kind === "user" || isModelOutput(item))
   return latest !== undefined && latest.kind !== "user"
 }
 
-/** Marks for the performance records what of the thread is painted, while its tab is in front. */
+/** Records for the performance measurements when the thread's content is painted. Draws nothing. */
 function ThreadRecording({ threadId, sendWatch }: { threadId: string; sendWatch: SendWatch }) {
   const isInFront = useTabActive()
   const isShown = useThreadSelector(threadId, selectIsShown)
@@ -292,7 +216,7 @@ function ThreadRecording({ threadId, sendWatch }: { threadId: string; sendWatch:
   return null
 }
 
-/** The transcript: the only part of the view that follows a streamed delta. While the thread runs in a tab that is not shown, it keeps the transcript it had. */
+/** Follows the live transcript. While the thread runs in a tab that is not shown, it stands still. */
 function LiveThreadTranscript({ threadId, ...props }: { threadId: string } & Omit<ComponentProps<typeof ThreadTranscript>, "transcript">) {
   const isLive = useThreadSelector(threadId, selectIsLive)
   const isShown = useTabShown()
@@ -309,39 +233,36 @@ export interface ThreadViewProps {
   cwd: string
   /** Whose files `@` completes; the thread's folder by default. */
   files?: PiFileScope
-  /** `docked` keeps the composer at the bottom (a side panel), `tab` lifts it under the greeting while the thread is empty. */
   layout?: "docked" | "tab"
   renderHeader?: (header: ThreadHeaderProps) => ReactNode
-  /** Controls of the composer's action row after its "+" menu (a tab's repo label). */
+  /** Before the composer's controls, after its "+" menu. */
   composerLeading?: (header: ThreadHeaderProps) => ReactNode
-  /** The readout before the composer's dictation button (a tab's cost and cached share). */
+  /** Before the composer's dictation button. */
   composerTrailing?: (header: ThreadHeaderProps) => ReactNode
+  /** Goes into the composer once it is enabled. */
   insertion?: PiInsertion | null
   onInserted?: () => void
+  /** Opens the next prompt once, never a command (a PDF chat's `Text: <path>`). */
   lead?: string
   onLeadSent?: () => void
-  /** Submitted once the thread is read (a new thread's first message) and reported through `onFirstSubmitted`; a failed one goes into the composer. */
+  /** The first message of a new thread, submitted once the thread is read; a failed one goes into the composer. */
   firstSubmit?: PiSubmit | null
   onFirstSubmitted?: () => void
   outgoing?: OutgoingText | null
-  /** Runs a `!` (`context` true: the next message's context) or `!!` command; absent, shell commands are refused. */
+  /** Runs a `!` command (`context` true: its output goes with the next message) or a `!!` one; absent, both are refused. */
   onShell?: (command: string, context: boolean) => Promise<void>
   /** Takes a `/btw` side question and its images instead of the thread; rejects when it was not delivered. */
   onSideQuestion?: (text: string, images: OutgoingImage[]) => Promise<void>
   turnActions?: ThreadTurnActions
   search?: ThreadTranscriptSearch
-  /** What the context is made of; the header's context readout opens it. */
   contextBreakdown?: ContextBreakdown | null
-  /** Panels beside the thread's column (/btw, browser, preview). */
+  /** Panels beside the thread's column. */
   aside?: ReactNode
 }
 
 /**
- * One agent thread: its header (`renderHeader`), transcript and composer, with its open secret requests.
- *
- * - `insertion` goes into the composer once it is enabled (a quote, a canvas screenshot), `onInserted` follows
- * - `lead`, else one a document attached to the thread owes (`owedLeads`), leads the next prompt once (a PDF chat's `Text: <path>`, a moved file's new path), `onLeadSent` follows. Commands never carry it
- * - A refused or failed send keeps the draft and shows why with the composer's notices
+ * One agent thread with its header, transcript, composer and open secret requests. A refused or failed send keeps the draft
+ * and shows why above the composer.
  */
 export function ThreadView({
   threadId, cwd, files, layout = "docked", renderHeader, composerLeading, composerTrailing, insertion, onInserted, lead: ownLead, onLeadSent,
@@ -371,12 +292,12 @@ export function ThreadView({
   }, [isMessageHeld, sendWatch])
   const harnesses = useHarnesses()
   const secrets = useThreadSecrets(threadId)
-  const { commands, isLoading: areCommandsLoading, requestCommands, awaitCommands } = useThreadCommands(threadId)
+  const { commands: threadCommands, isLoading: areCommandsLoading, requestCommands, awaitCommands } = useThreadCommands(threadId)
+  const commands = useMemo(() => threadCommands.map(piCommandOf), [threadCommands])
   const [notice, setNotice] = useState<Notice | null>(null)
   const [returned, setReturned] = useState<PiInsertion | null>(null)
   const [column, setColumn] = useState<HTMLDivElement | null>(null)
   const isRunning = isTurnInProgress(status)
-  // A message sent and a model turn that ended count as the tab's activity (the tab picker's order)
   const markActivity = useMarkTabActivity()
   const wasRunning = useRef(isRunning)
   useEffect(() => {
@@ -402,11 +323,11 @@ export function ThreadView({
     harnessChoice: harnessChoice && fixedHarness(harnessChoice),
   }
 
-  // A document attached to this thread elsewhere may owe it a lead too
+  // A document attached to this thread may owe it a lead too, e.g. a moved file's new path
   const owed = useStore(owedLeads, (leads) => leads.find((other) => other.threadId === threadId))
   const lead = ownLead ?? owed?.lead
   const leadSent = ownLead === undefined ? owed?.onSent : onLeadSent
-  // The lead already sent: one the owner has not cleared yet never leads a second prompt
+  // The owner may clear a sent lead late: it must not open a second prompt
   const sentLead = useRef<string | null>(null)
   useEffect(() => {
     if (!lead) sentLead.current = null
@@ -414,7 +335,6 @@ export function ThreadView({
 
   const [compactionFailure, forgetCompactionFailure] = useFailedCompaction(threadId)
 
-  // A handler may return a promise: its rejection is shown, a handler returning nothing is unaffected.
   // A failed edit gives its text back to the composer unless the user has typed a draft meanwhile
   const [, setDraft] = useComposerDraft(piDraftKey(threadId))
   const reportingTurnActions = useMemo<ThreadTurnActions | undefined>(() => {
@@ -444,17 +364,17 @@ export function ThreadView({
     return false
   }
 
-  /** Send `fullText` as the message it is, or as the command it is without the waiting comments; false when it was refused. */
+  /** Sends `fullText` as a message, or without the waiting comments as the command it calls. */
   const sendPrompt = async (fullText: string, images: OutgoingImage[], mode: PiSubmit["mode"], textWithoutComments = fullText): Promise<PiSubmitResult> => {
     const hasImages = images.length > 0
     const isCall = fullText.trim().startsWith("/") || SKILL_CALL.test(fullText)
     // Without images an unreadable list leaves the text a message; with them it could name an extension command, which takes none
-    const listed = !isCall ? NO_COMMANDS : await awaitCommands().catch((reason: unknown) => {
+    const readCommands = !isCall ? [] : await awaitCommands().catch((reason: unknown) => {
       if (hasImages) throw reason
-      return NO_COMMANDS
+      return []
     })
+    const listed = readCommands.map(piCommandOf)
     const called = commandCallOf(fullText, listed)
-    // A command is no message to the agent, a skill's call is
     const isCommand = called !== null && called.source !== "skill"
     const text = isCommand ? textWithoutComments : fullText
     const commandCall = isCommand ? commandCallOf(text, listed) : called
@@ -482,7 +402,7 @@ export function ThreadView({
     setNotice(null)
     forgetCompactionFailure()
     markActivity()
-    // A message into a running turn is no `send` of the performance records, and must not end the wait for an earlier one
+    // A message into a running turn is not measured as a send and must not end the wait for an earlier one
     const isSend = action.kind === "prompt" && !isRunning
     if (isSend) sendWatch.start()
     try {
@@ -515,7 +435,7 @@ export function ThreadView({
       cancelInteraction("send")
     }
     const submission = submit(first)
-    // Before it settles: a view mounted again meanwhile must not send it twice
+    // Before the submission settles: a view mounted again meanwhile must not send it twice
     onFirstSubmitted?.()
     if (await submission) return
     setReturned(returnedMessage(first.action, first.images.map(({ attachment }) => attachment)))
@@ -538,7 +458,7 @@ export function ThreadView({
     return () => window.clearTimeout(soon)
   }, [outgoing, isLoaded])
 
-  /** Put `messages` into the composer as one insertion: it holds one at a time, a second would replace the first. */
+  /** Puts all `messages` into the composer at once: it holds one insertion, a second would replace the first. */
   const editTakenBack = (messages: TakenBackMessage[]) => {
     if (messages.length === 0) return
     sendWatch.end()
@@ -546,7 +466,7 @@ export function ThreadView({
     setReturned(takenBackMessage(text, messages.flatMap(({ images }) => images)))
   }
 
-  /** Stop the turn; answers no texts for the draft, as what comes back goes in with its images. */
+  /** Stops the turn. Answers no texts for the draft: what comes back goes in with its images. */
   const interrupt = async (): Promise<string[]> => {
     const { returned: messages, error: failure } = await actions.interrupt()
     if (failure !== null) showError(failure)

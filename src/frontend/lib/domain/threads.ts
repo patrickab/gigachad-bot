@@ -221,6 +221,11 @@ export type ThreadItem = ItemBase & (
   | { kind: "uiPart"; callId: string; tool: string; at: string; content: Json }
 )
 
+/** The key of the turn that `firstItem` opens: a turn starts at each user item, or at the transcript's first item. */
+export function threadTurnKey(firstItem: ThreadItem): string {
+  return firstItem.kind === "user" ? firstItem.itemId : `before-${firstItem.itemId}`
+}
+
 /**
  * Tool output for people, never model context (contract gigachad-tool-server, "UI-only parts in a thread").
  * `at` is an ISO time.

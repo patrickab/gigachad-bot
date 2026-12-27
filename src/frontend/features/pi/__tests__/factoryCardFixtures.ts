@@ -1,5 +1,5 @@
-// One card of contract `cards` per kind, as the factory sends it in `details.card` (unknown fields included: a
-// renderer ignores them). Shared by the tests of the card, the notices, the factory tool and the session strip.
+// Sample factory cards as the factory sends them in `details.card`, one per kind and some special ones. Some carry fields a renderer
+// must ignore.
 
 import type { FactoryCard, FactoryCardKind } from "../factoryCard"
 
@@ -80,7 +80,6 @@ export const CARD_FIXTURES = {
     progress: { done: 3, total: 3 },
     cost: 512,
   },
-  /** A fake of contract cards-plan (store gigachad-bot/plan-card): the producer has not shipped it yet. */
   plan: {
     v: 1,
     kind: "plan",
@@ -118,7 +117,7 @@ export const CARD_FIXTURES = {
   },
 } satisfies Record<FactoryCardKind, FactoryCard & Record<string, unknown>>
 
-/** A contract change notice as the factory sends it: per changed part a change row, then its `old` and `new` rows. */
+/** Per changed part a change row, then its `old` and `new` rows. */
 export const CONTRACT_CHANGES_CARD = {
   v: 1,
   kind: "contract",
@@ -139,7 +138,6 @@ export const CONTRACT_CHANGES_CARD = {
   ],
 } satisfies FactoryCard
 
-/** A merged wave's notice as the factory sends it: its minors and open points as rows. */
 export const MERGED_POINTS_CARD = {
   v: 1,
   kind: "wave",
@@ -158,7 +156,6 @@ export const MERGED_POINTS_CARD = {
   ],
 } satisfies FactoryCard
 
-/** A milestone notice as the factory sends it: its open points as its only row. */
 export const MILESTONE_POINTS_CARD = {
   v: 1,
   kind: "action",
@@ -167,7 +164,6 @@ export const MILESTONE_POINTS_CARD = {
   rows: [{ label: "open points", text: "4 left open by the milestone's waves" }],
 } satisfies FactoryCard
 
-/** A merged wave's card with its own `tasks` (a fake of contract cards-plan). */
 export const WAVE_TASKS_CARD = {
   v: 1,
   kind: "wave",
