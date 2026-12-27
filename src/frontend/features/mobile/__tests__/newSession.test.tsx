@@ -11,7 +11,7 @@ const backend = vi.hoisted(() => ({
   createThread: vi.fn(), startTask: vi.fn(), sendToThread: vi.fn(), fetchThreadDefaults: vi.fn(), fetchThreadBranches: vi.fn(), saveChat: vi.fn(),
   uploadFactoryImage: vi.fn(),
 }))
-const REPOSITORIES = vi.hoisted(() => [{ path: "/w/repo", name: "repo" }])
+const REPOSITORIES = vi.hoisted(() => [{ path: "/w/repo", name: "repo", worktrees_path: "/w/worktrees/repo" }])
 const HARNESSES = vi.hoisted(() => [{
   id: "pi-bare", label: "Pi", available: true, capabilities: [],
   models: [{ id: "anthropic/opus", label: "Opus", thinkingLevels: [], contextWindow: null }, { id: "openai/gpt", label: "GPT", thinkingLevels: [], contextWindow: null }],

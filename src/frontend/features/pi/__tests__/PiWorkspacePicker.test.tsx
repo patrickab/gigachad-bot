@@ -34,9 +34,9 @@ function threadRow(threadId: string, cwd: string, ageMs: number): SessionRow {
 }
 
 const REPOSITORIES: PiRepository[] = [
-  { name: "alpha", path: "/home/u/git/alpha" },
-  { name: "beta", path: "/home/u/git/beta" },
-  { name: "gamma", path: "/home/u/git/gamma" },
+  { name: "alpha", path: "/home/u/git/alpha", worktrees_path: "/home/u/git/worktrees/alpha" },
+  { name: "beta", path: "/home/u/git/beta", worktrees_path: "/home/u/git/worktrees/beta" },
+  { name: "gamma", path: "/home/u/git/gamma", worktrees_path: "/home/u/git/worktrees/gamma" },
 ]
 
 afterEach(() => {

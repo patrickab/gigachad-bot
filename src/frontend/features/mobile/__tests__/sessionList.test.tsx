@@ -41,7 +41,7 @@ function chat(historyFile: string, updatedAt: string, projectSlug: string | null
 
 const backend = {
   threads: [] as ThreadSummary[],
-  repositories: ["/git/pde_frog", "/git/other"].map((path) => ({ path, name: path.slice(5) })),
+  repositories: ["pde_frog", "other"].map((name) => ({ name, path: `/git/${name}`, worktrees_path: `/git/worktrees/${name}` })),
   chats: [] as ChatListing[],
   threadSearch: new Map<string, string[]>(),
   chatSearch: new Map<string, ChatListing[]>(),

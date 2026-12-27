@@ -134,7 +134,7 @@ describe("useThreadWorkspace", () => {
 
   it("polls a workspace with a pending follow-up at the fast pace", async () => {
     vi.useFakeTimers()
-    const pending: ThreadWorkspace = { ...OPEN, follow_up: { kind: "merge", attempt: null, waits_for: [] } }
+    const pending: ThreadWorkspace = { ...OPEN, follow_up: { kind: "merge", attempt: null, max_attempts: 2, waits_for: [] } }
     api.readThreadWorkspace.mockResolvedValue({ workspace: pending, preview: null })
     threadWorkspaceResource("polled").set({ workspace: pending, preview: null })
     const unwatch = watchThreadWorkspace("polled")

@@ -6455,7 +6455,7 @@ export interface components {
          * FollowUp
          * @description What the backend does next by itself: `merge` once no session works in the worktree, or `fix` a failed landing.
          *
-         *     - `attempt`: 1 or 2 for a fix
+         *     - `attempt`: which fix this is, from 1 to `max_attempts`; None for a merge
          *     - `waits_for`: the bound sessions that work now, the asking and the reading one included. Filled by
          *       `as_shown` for the UI only
          */
@@ -6467,6 +6467,11 @@ export interface components {
             kind: "merge" | "fix";
             /** Attempt */
             attempt: number | null;
+            /**
+             * Max Attempts
+             * @default 2
+             */
+            max_attempts: number;
             /** Waits For */
             waits_for: components["schemas"]["WorkingSession"][];
         };
@@ -7879,12 +7884,17 @@ export interface components {
             /** Changed */
             changed?: string[];
         };
-        /** RepositoryOut */
+        /**
+         * RepositoryOut
+         * @description A checkout and the folder that holds its worktrees, which need not exist.
+         */
         RepositoryOut: {
             /** Name */
             name: string;
             /** Path */
             path: string;
+            /** Worktrees Path */
+            worktrees_path: string;
         };
         /**
          * RequestedSchedule

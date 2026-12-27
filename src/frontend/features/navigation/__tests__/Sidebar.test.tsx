@@ -128,7 +128,7 @@ function piThread(threadId: string, cwd: string, extra: Partial<ThreadSummary> =
 }
 
 /** Pi checkouts `/git/<name>` for every name. */
-const piRepositories = (...names: string[]) => names.map((name) => ({ name, path: `/git/${name}` }))
+const piRepositories = (...names: string[]) => names.map((name) => ({ name, path: `/git/${name}`, worktrees_path: `/git/worktrees/${name}` }))
 
 const unlinkedProjects = fixtures.projects
 

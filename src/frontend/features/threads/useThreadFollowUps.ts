@@ -1,22 +1,8 @@
-// Messages the engine could not take (it must be replaced first, or was unreachable), held by the browser: each is sent as
-// a `prompt` once a turn ends, one per turn, oldest first. `features/pi`'s `ThreadView` and the phone's `ThreadConversation`
-// send through `send`. Steers and follow-ups the engine took wait in its own queue (`PendingMessages`).
-// - `send` holds a message when the engine is outdated, once sending a held one failed, and a prompt while any is held
-// - Held per thread at module level, not per view: they survive a tab switch while the page stays open and still go out
-//   while no view of the thread is mounted; a thread with held follow-ups is kept live (`liveThread`) until they are gone
-// - A turn has ended when the loaded thread is idle or failed and its `revision` moved since the last send (bumped by
-//   every applied `turn.ended` and every reload), so a prompt whose turn ends within one event batch still counts;
-//   the revision of the last send is forgotten when the queue lets the thread go, as its revisions restart then
-// - Each has a key of its own, sent with every attempt: the engine takes a key once (contract thread-send-once)
-// - Not sent while the thread runs or waits on a dialog, except to repeat one that may have arrived: the engine refuses it
-//   when it did not. A failed send puts the text back in front, `waiting` says why
-// - Repeated every `RETRY_MS` until it goes out: a send refused `engine_outdated` (the engine must be replaced first,
-//   which happens once no session runs) and one that failed while a service was unreachable
-// - Any other failure is final: the text waits for the next turn end or for `takeBack`
-// - `compactAfterTurn` holds a `/compact` the same way: it runs once no turn is in progress, with or without a view. A
-//   failure waits for the next view of the thread (`useFailedCompaction`)
-// - `takeBack` returns the unsent messages, text and images, and forgets them (an interrupt puts them into the composer).
-//   One in flight then cannot be returned: if its send fails, it is listed until taken back and never sent again by itself
+// Messages the engine could not take yet, and a compaction asked for during a turn, held by the browser until they can go out.
+// - Held: a message an outdated engine refused, every message after a held one failed to go out, and a prompt while any is held
+// - Order: oldest first, one per ended turn
+// - Lifetime: they go out also while no view of the thread is open, and are lost when the page is closed or reloaded
+// - Retry: every `RETRY_MS` while the engine is outdated or a service is unreachable; after any other failure at the next turn end
 import { useCallback, useMemo, useSyncExternalStore } from "react"
 import { ApiError, runThreadCommand, sendToThread, liveThread, type LiveThreadState, type OutgoingImage, type SendMode, type TakenBackMessage } from "@/lib/client"
 import { isTurnInProgress } from "@/lib/domain/threads"
@@ -27,7 +13,7 @@ const RETRY_MS = 10_000
 /** Bad gateway, service unavailable, gateway timeout: a service behind the backend was away. */
 const UNREACHABLE_STATUSES = [502, 503, 504]
 
-/** Whether a send failed only because the engine must be replaced first: hold the message, it goes out afterwards. */
+/** Whether a send failed only because the engine must be replaced first. */
 function isEngineOutdated(reason: unknown): reason is ApiError {
   return reason instanceof ApiError && reason.code === "engine_outdated"
 }
@@ -38,24 +24,23 @@ function isUnreachable(reason: unknown): boolean {
   return reason instanceof TypeError // fetch's network failure
 }
 
-/** Messages the engine could not take yet, listed above the composer and sent once it can. */
 interface HeldFollowUps {
   /** The held texts, oldest first. */
   texts: string[]
   /** Why the oldest text did not go out and whether it is repeated, as shown to the user; null when no send failed. */
   waiting: string | null
-  /** A send is in flight: `takeBack` cannot return its message. */
+  /** A held message is on its way: `takeBack` cannot return it. */
   isSending: boolean
   /** Send the message, or hold it when it must wait; any other failure rejects. */
   send: (text: string, images: OutgoingImage[], mode: SendMode) => Promise<void>
-  /** Hand every unsent message back, oldest first, and forget it. */
+  /** Hand every unsent message back, oldest first, and forget it. One in flight that then fails is listed, but not sent again. */
   takeBack: () => TakenBackMessage[]
 }
 
 interface HeldFollowUp {
   text: string
   images: OutgoingImage[]
-  /** Its id for the engine, the same in every attempt. */
+  /** Sent with every attempt: the engine takes a key only once. */
   key: string
   /** An attempt got no answer: the message may have arrived. */
   isUncertain: boolean
@@ -66,7 +51,7 @@ interface QueueState {
   /** The one being sent, no longer in `held`. */
   sending: HeldFollowUp | null
   waiting: string | null
-  /** The one whose send failed after `takeBack` was called: only listed, and nothing waits behind it. */
+  /** The one whose send failed after `takeBack` was called: only listed, nothing waits behind it. */
   stopped: { message: HeldFollowUp; reason: string } | null
 }
 
@@ -163,6 +148,7 @@ function createFollowUpQueue(threadId: string): FollowUpQueue {
   const sendNextIfTurnEnded = () => {
     const state = live.store.get()
     const { held, sending } = store.get()
+    // The revision moves with every ended turn and reload, so a turn that began and ended within one update counts too
     const hasTurnEndedSinceLastSend = isTurnOver(state) && state.revision !== revisionAtLastSend
     // One that may have arrived waits for its retry: an interrupt fails the send and ends the turn before it calls `takeBack`
     if (sending || held.length === 0 || held[0].isUncertain || !hasTurnEndedSinceLastSend) return
@@ -209,7 +195,7 @@ function createFollowUpQueue(threadId: string): FollowUpQueue {
   }
 }
 
-/** What drops the compaction a thread waits for, by thread. */
+/** What drops each thread's pending compaction. */
 const pendingCompactions = new Map<string, () => void>()
 const failedCompactions = createStore<ReadonlyMap<string, unknown>>(new Map())
 
@@ -220,7 +206,7 @@ function setFailedCompaction(threadId: string, reason?: unknown) {
   failedCompactions.set(failed)
 }
 
-/** Compact the thread once its turn ended: at once it would abort the turn. A later call replaces one still waiting. */
+/** Compact the thread once no turn is in progress, as compacting aborts one. A later call replaces one still waiting. */
 export function compactAfterTurn(threadId: string, instructions: string): void {
   pendingCompactions.get(threadId)?.()
   const live = liveThread(threadId)
@@ -241,7 +227,7 @@ export function compactAfterTurn(threadId: string, instructions: string): void {
   compactOnceIdle()
 }
 
-/** Why the thread's held compaction failed, undefined when none did, and what forgets it once shown. */
+/** Why the last `compactAfterTurn` of the thread failed, undefined when it did not. */
 export function useFailedCompaction(threadId: string): [reason: unknown, forget: () => void] {
   const failed = useSyncExternalStore(failedCompactions.subscribe, failedCompactions.get, failedCompactions.get)
   return [failed.get(threadId), useCallback(() => setFailedCompaction(threadId), [threadId])]

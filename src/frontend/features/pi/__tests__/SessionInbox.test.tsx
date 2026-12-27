@@ -180,7 +180,7 @@ it("groups sessions by what they need, a review or merge of their work with the 
     thread("scheduled", 5 * MINUTE), { ...thread("broken", 6 * MINUTE), status: "failed" }, { ...thread("asking", 7 * MINUTE), status: "waiting" }]
   api.workspaces = {
     done: workspace("open"), reviewed: workspace("reviewing"), merged: workspace("landing"),
-    scheduled: workspace("open", { kind: "merge", attempt: null, waits_for: [] }),
+    scheduled: workspace("open", { kind: "merge", attempt: null, max_attempts: 2, waits_for: [] }),
   }
   await renderInbox(["broken", "asking", "working", "reviewed", "merged", "scheduled", "done"])
   const group = (name: string) => within(screen.getByRole("region", { name }))
@@ -200,7 +200,7 @@ it("counts an idle session whose subagents still work as running, one that waits
 it("says why a session needs the user, a failed merge nobody works on included", async () => {
   const failed = (followUp: ThreadWorkspace["follow_up"] = null) => ({ ...workspace("open", followUp), last_land: { ok: false, commit: null, reason: "gates", detail: null } })
   api.threads = [thread("stuck", MINUTE), thread("stuck long", 300 * MINUTE), { ...thread("asking", 2 * MINUTE), status: "waiting" }, thread("repairing", 3 * MINUTE)]
-  api.workspaces = { stuck: failed(), repairing: failed({ kind: "fix", attempt: 1, waits_for: [] }) }
+  api.workspaces = { stuck: failed(), repairing: failed({ kind: "fix", attempt: 1, max_attempts: 2, waits_for: [] }) }
   await renderInbox(["stuck", "asking", "repairing"])
   api.workspaces["stuck long"] = failed()
   act(() => threadWorkspaceResource("stuck long").set({ workspace: failed(), preview: null }))

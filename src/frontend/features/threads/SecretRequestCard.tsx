@@ -1,8 +1,5 @@
-// One open secret request of an agent thread, answered with a reference (contract thread-view, "Secret requests").
-// - One masked input: a `bw://` / `op://` reference (resolved by the backend) or a literal value
-// - The value is never shown back and the input is cleared once the answer is sent
-// - A refused answer (the route's 422) shows its message in the card; the request stays open
-// - Fed by `useThreadSecrets`; shown beside the thread view's composer
+// The card that asks the user for a secret an agent needs: a reference to a password manager or the value itself, never shown.
+// A refused answer says why and leaves the request open.
 "use client"
 
 import { useState } from "react"

@@ -128,7 +128,7 @@ afterEach(() => {
 
 describe("PiSessionPicker", () => {
   it("opens on Alt+A with every session newest first, its age, project and worktree, marks them, and opens a picked one", async () => {
-    pi.repositories = [{ name: "proj", path: "/git/proj" }]
+    pi.repositories = [{ name: "proj", path: "/git/proj", worktrees_path: "/git/worktrees/proj" }]
     pi.threads = [
       thread("old", 3 * HOUR),
       thread("busy", 2 * HOUR, { status: "running" }),
@@ -209,7 +209,7 @@ describe("PiSessionPicker", () => {
   })
 
   it("searches the transcripts while typing and shows the matched text of each hit beside title matches", async () => {
-    pi.repositories = [{ name: "proj", path: "/git/proj" }]
+    pi.repositories = [{ name: "proj", path: "/git/proj", worktrees_path: "/git/worktrees/proj" }]
     pi.threads = [thread("refactor tabs", HOUR), thread("unrelated", 2 * HOUR)]
     pi.search.mockResolvedValue([
       { threadId: "refactor tabs", hits: [{ itemId: "e1", ordinal: 0, snippet: "about refactor" }] },
