@@ -16,7 +16,7 @@ Invariants:
 
 Facts:
 - Actions move onto the answer's last line only when it ends in a paragraph; the selector depends on the markdown renderer's exact nesting
-- Actions show on hover or focus, and always on touch devices
+- Actions show on hover or focus, while one of them is marked failed, and always on touch devices
 - The preview's padding equals its edge fade, so the first line is not dimmed while scrolled to the top, nor the last while scrolled to the end
 
 ## Directory
