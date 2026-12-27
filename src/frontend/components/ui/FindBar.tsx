@@ -1,7 +1,8 @@
 // The app's find bar on Ctrl+F (Cmd+F), in place of the browser's: which the desktop app does not have.
 // - Terminals keep the key. A notebook does not: JupyterLab's search, which its library binds, finds nothing outside of it
 // - Hits are painted with the CSS Custom Highlight API (`find-in-page` in globals.css), the page's DOM stays untouched
-// - A hit in a collapsed turn of a conversation opens it while the hit is shown; stepping on or closing the bar collapses it again
+// - A hit in a collapsed turn of a conversation opens it while the hit is shown; stepping on collapses it again.
+//   Closing the bar never moves the view: a turn in view stays open, one out of it collapses
 // - The page goes on changing below an open bar (streaming, tab switches): hits are searched again, the shown one is kept
 "use client"
 
@@ -206,7 +207,7 @@ export function FindBar() {
     clearTimeout(unfoldTimerRef.current)
     unfoldTimerRef.current = undefined
     awaitedRef.current = null
-    unfoldedRef.current?.column.unfold(null)
+    unfoldedRef.current?.column.release()
     unfoldedRef.current = null
     hitsRef.current = []
     shownRef.current = null

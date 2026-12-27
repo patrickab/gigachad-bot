@@ -2,6 +2,19 @@
 
 # 2026-12-27
 
+## fix(ui): closing the find bar leaves the view where it is
+
+*Interactive session*
+
+- Closing the find bar with Esc no longer moves the page: you stay exactly where you were reading
+- A collapsed card the find bar opened stays open if you are looking at it when you close the bar. Cards out of view still collapse again
+
+<details><summary>What changed</summary>
+
+- Conversation columns have a separate step for the end of a search, which collapses a turn only when it is out of view and holds the visible turn in place
+
+</details>
+
 ## feat(usage): one meter per limit; drop the unused OMP adapter
 
 *Interactive session*

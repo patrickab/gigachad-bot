@@ -22,11 +22,11 @@ The app's find bar on Ctrl+F (Cmd+F), in place of the browser's: which the deskt
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FindBar`](#interface-FindBar) | function | ×1 | ×1 | Mount once per page. Enter and Shift+Enter step through the hits, Escape closes. | `src/frontend/components/ui/FindBar.tsx:52-307` |
+| [`FindBar`](#interface-FindBar) | function | ×1 | ×1 | Mount once per page. Enter and Shift+Enter step through the hits, Escape closes. | `src/frontend/components/ui/FindBar.tsx:53-308` |
 
 <a id="interface-FindBar"></a>
 
-**`FindBar`** · `src/frontend/components/ui/FindBar.tsx:52-307` · function · ×1 files · ×1 uses
+**`FindBar`** · `src/frontend/components/ui/FindBar.tsx:53-308` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FindBar()

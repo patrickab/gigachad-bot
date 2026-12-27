@@ -36,6 +36,8 @@ export interface FoldingColumn {
   foldedTurns: () => FoldedTurn[]
   /** Opens the turn, on the page when this returns, and folds back the one opened before; null only folds back. */
   unfold: (key: string | null) => void
+  /** The search ended: folds back the turn opened before without moving the view, so one in view stays open. */
+  release: () => void
 }
 
 /** The `ordinal`-th hit in the text of a folded turn. */
