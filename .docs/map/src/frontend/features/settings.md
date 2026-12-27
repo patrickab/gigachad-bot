@@ -17,7 +17,6 @@ Holds the controls with which the user decides which model answers, how much it 
 | [`ModelDropdown.tsx`](settings/ModelDropdown.tsx.md)           | The model picker: a dropdown with one tab per provider, plus the way into managing providers and default models. |
 | [`ModelSettingsPanel.tsx`](settings/ModelSettingsPanel.tsx.md) | The "Manage models" view: model providers and models, Pi picks with their sign-ins, and the default models. |
 | [`NetworkMap.tsx`](settings/NetworkMap.tsx.md)                 | The gigachad network as a read-only React Flow surface: this host in the middle, the workhorses left of it, the other… |
-| [`ParamSlider.tsx`](settings/ParamSlider.tsx.md)               | A labelled slider for whole-number settings, showing the current value. |
 | [`PromptEditor.tsx`](settings/PromptEditor.tsx.md)             | Window for managing system prompts: edit, create, reorder and delete them, and insert reusable text blocks. |
 | [`ReasoningSelector.tsx`](settings/ReasoningSelector.tsx.md)   | The control for how much a model should reason, and the rule for which effort level a model actually gets. |
 | [`ServerAddress.tsx`](settings/ServerAddress.tsx.md)           | The desktop app's server settings: the first-start prompt for the server address and the rows to change it or dev mode. |
@@ -62,7 +61,7 @@ Holds the controls with which the user decides which model answers, how much it 
 | [`ServerAddressForm`](settings/ServerAddress.tsx.md#interface-ServerAddressForm) | function | ×1 | ×1 | Address input that stores what the user submits; the app restarts on success. | `src/frontend/features/settings/ServerAddress.tsx:22-52` |
 | [`ServerAddressGate`](settings/ServerAddress.tsx.md#interface-ServerAddressGate) | function | ×1 | ×2 | The phone UI, or the prompt while the app has no server address; for the browser only, the prerender knows no platform. | `src/frontend/features/settings/ServerAddress.tsx:60-62` |
 | [`ServerAddressPrompt`](settings/ServerAddress.tsx.md#interface-ServerAddressPrompt) | function | ×1 | ×1 | Full-window prompt for the server address, shown by the desktop app before it reaches any backend. | `src/frontend/features/settings/ServerAddress.tsx:65-78` |
-| [`SettingsMenu`](settings/SettingsMenu.tsx.md#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:77-314` |
+| [`SettingsMenu`](settings/SettingsMenu.tsx.md#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:67-239` |
 | [`ThemeToggle`](settings/ThemeToggle.tsx.md#interface-ThemeToggle) | function | ×1 | ×4 |  | `src/frontend/features/settings/ThemeToggle.tsx:10-32` |
 | [`effectiveReasoningEffort`](settings/ReasoningSelector.tsx.md#interface-effectiveReasoningEffort) | function | ×1 | ×1 | Effort actually used for the model, derived so the stored choice survives model switches. | `src/frontend/features/settings/ReasoningSelector.tsx:42-47` |
 | [`isServerAddressMissing`](settings/ServerAddress.tsx.md#interface-isServerAddressMissing) | function | ×1 | ×2 | Whether this is the app before its first server address: nothing may call the backend yet. | `src/frontend/features/settings/ServerAddress.tsx:55-57` |
@@ -130,7 +129,7 @@ export function ServerAddressPrompt()
 
 Full-window prompt for the server address, shown by the desktop app before it reaches any backend.
 
-**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:77-314` · function · ×1 files · ×1 uses
+**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:67-239` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SettingsMenu({
@@ -140,8 +139,6 @@ export function SettingsMenu({
   onEditPrompts,
   onOpenStore,
   onOpenMachines,
-  models,
-  researchEnabled,
   searchEnabled,
 }: SettingsMenuProps)
 ```

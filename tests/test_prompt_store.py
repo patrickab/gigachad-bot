@@ -7,7 +7,6 @@ import pytest
 
 from backend.routes.models import PromptSave, save_prompt
 import config
-from lib.assistant.tools import BUILTIN_TOOLS
 from lib.model_access.prompt_store import PromptStore, seed_prompts
 from tests.support.database import clean_database_fixture, data_store_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
@@ -67,4 +66,5 @@ def test_the_tutor_prompt_names_only_tools_the_chat_offers():
     named_tools = set(re.findall(r"`(\w+)`", tutor_prompt))
 
     assert named_tools, "the Tutor prompt names no tool"
-    assert {name for name in named_tools if name not in BUILTIN_TOOLS} == set()
+    # CHAT_TOOLS of genai-host/src/tools/chatTools.ts, and the code blocks a reply draws as pictures.
+    assert named_tools <= {"show_plot", "web_search", "web_fetch", "mermaid", "markmap"}

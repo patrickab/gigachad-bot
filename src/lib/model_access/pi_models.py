@@ -48,8 +48,9 @@ _REQUEST_TIMEOUT_SECONDS = 3.0
 
 _PROVIDER_LABELS = {"openai": "OpenAI", "openrouter": "OpenRouter", "xai": "xAI", "zai": "Z.AI"}
 
-# A catalog caches its failure too (a stopped genai-host is a normal state), thinking levels only a successful read.
+# A catalog caches its failure too (a stopped genai-host is a normal state), vision and thinking levels only a successful read.
 _catalog = TtlCache[dict[str, Any]](_CATALOG_TTL_SECONDS)
+_vision = TtlCache[set[str]](_CATALOG_TTL_SECONDS)
 _thinking = TtlCache[dict[str, list[str]]](_CATALOG_TTL_SECONDS)
 
 
@@ -145,8 +146,25 @@ def catalog(*, refresh: bool = False) -> dict[str, Any]:
     return _catalog.get(_read_catalog, refresh=refresh)
 
 
+def sees_images(model_id: str) -> bool:
+    """Whether `<provider>/<model>` takes images; False for a model the gateway does not serve now.
+
+    True when the gateway's list cannot be read: Pi leaves images out for a model that takes none, while a wrong False
+    would keep them from one that does.
+    """
+    try:
+        return gateway_model_id(model_id) in _vision.get(_vision_models)
+    except GatewayUnavailable:
+        return True
+
+
+def _vision_models() -> set[str]:
+    return {model["id"] for provider in group_by_provider(catalog_entries()) for model in provider["models"] if model["vision"]}
+
+
 def reset_cache() -> None:
     _catalog.clear()
+    _vision.clear()
     _thinking.clear()
 
 

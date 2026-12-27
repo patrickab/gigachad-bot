@@ -8,7 +8,7 @@ Shrinks what older versions stored: `compact_stored_data.py [--apply --backup <f
 
 ## Imports
 
-- [`src/lib/assistant/sandbox_service.py`](../src/lib/assistant/sandbox_service.py.md)
+- [`src/lib/assistant/sandbox_files.py`](../src/lib/assistant/sandbox_files.py.md)
 - [`src/lib/content/canvas_store.py`](../src/lib/content/canvas_store.py.md)
 - [`src/lib/content/chat_store.py`](../src/lib/content/chat_store.py.md)
 - [`src/lib/content/references.py`](../src/lib/content/references.py.md)

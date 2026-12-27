@@ -137,6 +137,8 @@ it("keeps a model's reasoning out of the shown reply, of its actions and of the 
 
   fakeReply()
   ask()
+  // Its replies go into the document as they are, so it never asks for diagrams
+  expect(createChatStream.mock.lastCall?.[0]).not.toHaveProperty("draws_diagrams")
   expect(createChatStream.mock.lastCall?.[0].messages).toEqual([
     { role: "user", content: "question" }, { role: "assistant", content: "the answer" },
   ])

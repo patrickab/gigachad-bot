@@ -54,6 +54,7 @@ The backend and its other libraries share these modules, so that rules such as h
 - [`src/backend/`](../backend.md)
 - [`src/backend/routes/`](../backend/routes.md)
 - [`src/lib/assistant/`](assistant.md)
+- [`src/lib/assistant/legacy/`](assistant/legacy.md)
 - [`src/lib/content/`](content.md)
 - [`src/lib/factory_client/`](factory_client.md)
 - [`src/lib/host_files/`](host_files.md)
@@ -77,7 +78,6 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`machine_settings`](foundation/machine_settings.py.md#interface-machine_settings) | function | ×6 | ×6 | Read the settings; `MachineFileError` for a refused file, `MachineSettingsUnavailable` when the reader fails. | `src/lib/foundation/machine_settings.py:46-55` |
 | [`mime_for`](foundation/mime.py.md#interface-mime_for) | function | ×5 | ×13 | Best-effort MIME for a document path: PDF and registered types by suffix, everything else is text. | `src/lib/foundation/mime.py:9-18` |
 | [`run_git`](foundation/git.py.md#interface-run_git) | function | ×5 | ×8 | Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment, *stdin* as its input. | `src/lib/foundation/git.py:45-64` |
-| [`tls_context`](foundation/upstream.py.md#interface-tls_context) | function | ×5 | ×5 | The one TLS context of the process: building one per client reloads the CA bundle each time. | `src/lib/foundation/upstream.py:42-44` |
 | [`user_program_environment`](foundation/process_owner.py.md#interface-user_program_environment) | function | ×5 | ×6 | The backend's environment without what only the backend has, for a program started for a user. | `src/lib/foundation/process_owner.py:65-70` |
 | [`MachineFileError`](foundation/machine_settings.py.md#interface-MachineFileError) | class | ×4 | ×4 | The machine file is refused; the message names the file and, if one is at fault, the entry. | `src/lib/foundation/machine_settings.py:19-20` |
 | [`MachineSettingsUnavailable`](foundation/machine_settings.py.md#interface-MachineSettingsUnavailable) | class | ×4 | ×4 | The reader itself failed, e.g. without `bun` on PATH: nothing is known about the machine file. | `src/lib/foundation/machine_settings.py:23-24` |
@@ -87,6 +87,7 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`load_json`](foundation/json_io.py.md#interface-load_json) | function | ×4 | ×8 | Parse a stored document. ValueError when it is malformed. | `src/lib/foundation/json_io.py:12-18` |
 | [`main_checkout`](foundation/git.py.md#interface-main_checkout) | function | ×4 | ×6 | The primary checkout of the repository whose work tree holds *directory*, None outside a work tree. | `src/lib/foundation/git.py:129-141` |
 | [`owned_environment`](foundation/process_owner.py.md#interface-owned_environment) | function | ×4 | ×4 | *environment* for a child of this process, marked as owned by it. | `src/lib/foundation/process_owner.py:81-83` |
+| [`tls_context`](foundation/upstream.py.md#interface-tls_context) | function | ×4 | ×4 | The one TLS context of the process: building one per client reloads the CA bundle each time. | `src/lib/foundation/upstream.py:42-44` |
 | [`TextMergeConflict`](foundation/text_merge.py.md#interface-TextMergeConflict) | class | ×3 | ×3 | Both sides changed the same lines, or a file that is never merged. | `src/lib/foundation/text_merge.py:27-28` |
 | [`UpstreamClient`](foundation/upstream.py.md#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/foundation/upstream.py:93-159` |
 | [`error_message`](foundation/upstream.py.md#interface-error_message) | function | ×3 | ×7 | The upstream's own error text: `detail` or `error` of a JSON body, else the body's start, else the status. | `src/lib/foundation/upstream.py:52-60` |
@@ -96,10 +97,9 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`unreachable`](foundation/upstream.py.md#interface-unreachable) | function | ×3 | ×5 | Report a failed HTTP exchange inside the block as `UpstreamUnavailable` naming *service*. | `src/lib/foundation/upstream.py:70-75` |
 | [`validate_answer`](foundation/upstream.py.md#interface-validate_answer) | function | ×3 | ×4 | The JSON *content* of *label*'s answer to *path* as *result*, `UpstreamContractError` naming the first bad field… | `src/lib/foundation/upstream.py:83-90` |
 | [`IMAGE_SUFFIXES`](foundation/mime.py.md#interface-IMAGE_SUFFIXES) | constant | ×2 | ×2 |  | `src/lib/foundation/mime.py:6` |
-| [`KeyedLocks`](foundation/async_utils.py.md#interface-KeyedLocks) | class | ×2 | ×4 | One `asyncio.Lock` per key, forgotten once nobody holds or waits for it. | `src/lib/foundation/async_utils.py:9-19` |
 | [`PREVIEW_PORTS`](foundation/addresses.py.md#interface-PREVIEW_PORTS) | constant | ×2 | ×5 |  | `src/lib/foundation/addresses.py:34` |
 | [`TIMEOUT_SECONDS`](foundation/upstream.py.md#interface-TIMEOUT_SECONDS) | constant | ×2 | ×7 |  | `src/lib/foundation/upstream.py:21` |
-| [`TtlCache`](foundation/ttl_cache.py.md#interface-TtlCache) | class | ×2 | ×4 | Holds the last computed value until it is *seconds* old. A raising compute stores nothing. | `src/lib/foundation/ttl_cache.py:12-33` |
+| [`TtlCache`](foundation/ttl_cache.py.md#interface-TtlCache) | class | ×2 | ×5 | Holds the last computed value until it is *seconds* old. A raising compute stores nothing. | `src/lib/foundation/ttl_cache.py:12-33` |
 | [`file_lock`](foundation/file_lock.py.md#interface-file_lock) | function | ×2 | ×2 | Hold the lock *name*. Blocks the thread while another holds it, so never call it on the event loop. | `src/lib/foundation/file_lock.py:34-38` |
 | [`git_ok`](foundation/git.py.md#interface-git_ok) | function | ×2 | ×2 | Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe. | `src/lib/foundation/git.py:120-126` |
 | [`reap_orphans`](foundation/process_owner.py.md#interface-reap_orphans) | function | ×2 | ×2 | SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids. | `src/lib/foundation/process_owner.py:148-150` |
@@ -115,6 +115,7 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`CronInvalid`](foundation/cron.py.md#interface-CronInvalid) | class | ×1 | ×1 | The text is no cron expression; the message says why. | `src/lib/foundation/cron.py:24-25` |
 | [`HeavyJobFailedError`](foundation/heavy_jobs.py.md#interface-HeavyJobFailedError) | class | ×1 | ×1 | A program failed or left no result, the message ends with the end of its *output*. | `src/lib/foundation/heavy_jobs.py:51-56` |
 | [`HeavyJobsEnvironmentError`](foundation/heavy_jobs.py.md#interface-HeavyJobsEnvironmentError) | class | ×1 | ×1 | The environment of the heavy jobs is missing or outdated, the message says how to install it. | `src/lib/foundation/heavy_jobs.py:47-48` |
+| [`KeyedLocks`](foundation/async_utils.py.md#interface-KeyedLocks) | class | ×1 | ×2 | One `asyncio.Lock` per key, forgotten once nobody holds or waits for it. | `src/lib/foundation/async_utils.py:9-19` |
 | [`MAIN_CHECKOUT_VARIABLE`](foundation/heavy_jobs.py.md#interface-MAIN_CHECKOUT_VARIABLE) | constant | ×1 | ×1 |  | `src/lib/foundation/heavy_jobs.py:36` |
 | [`MachineSettings`](foundation/machine_settings.py.md#interface-MachineSettings) | class | ×1 | ×3 | The effective value of every entry; `packages/machine-settings/README.md` says what each means. | `src/lib/foundation/machine_settings.py:28-43` |
 | [`Outcome`](../../perf/recorder.py.md#interface-Outcome) | re-export | ×1 | ×2 | from perf/recorder.py | `src/lib/foundation/perf.py:18` |
@@ -230,14 +231,6 @@ Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited e
 
 *errors* is how text output that is not UTF-8 is decoded, as for `bytes.decode`: by default it raises.
 
-**`tls_context`** · `src/lib/foundation/upstream.py:42-44` · function · ×5 files · ×5 uses
-
-```python
-def tls_context() -> ssl.SSLContext
-```
-
-The one TLS context of the process: building one per client reloads the CA bundle each time.
-
 **`user_program_environment`** · `src/lib/foundation/process_owner.py:65-70` · function · ×5 files · ×6 uses
 
 ```python
@@ -313,6 +306,14 @@ def owned_environment(environment: Mapping[str, str]) -> dict[str, str]
 
 *environment* for a child of this process, marked as owned by it.
 
+**`tls_context`** · `src/lib/foundation/upstream.py:42-44` · function · ×4 files · ×4 uses
+
+```python
+def tls_context() -> ssl.SSLContext
+```
+
+The one TLS context of the process: building one per client reloads the CA bundle each time.
+
 **`TextMergeConflict`** · `src/lib/foundation/text_merge.py:27-28` · class · ×3 files · ×3 uses
 
 ```python
@@ -387,14 +388,6 @@ The JSON *content* of *label*'s answer to *path* as *result*, `UpstreamContractE
 IMAGE_SUFFIXES
 ```
 
-**`KeyedLocks`** · `src/lib/foundation/async_utils.py:9-19` · class · ×2 files · ×4 uses
-
-```python
-class KeyedLocks[K]
-```
-
-One `asyncio.Lock` per key, forgotten once nobody holds or waits for it.
-
 **`PREVIEW_PORTS`** · `src/lib/foundation/addresses.py:34` · constant · ×2 files · ×5 uses
 
 ```python
@@ -407,7 +400,7 @@ PREVIEW_PORTS
 TIMEOUT_SECONDS
 ```
 
-**`TtlCache`** · `src/lib/foundation/ttl_cache.py:12-33` · class · ×2 files · ×4 uses
+**`TtlCache`** · `src/lib/foundation/ttl_cache.py:12-33` · class · ×2 files · ×5 uses
 
 ```python
 class TtlCache[T]
@@ -542,6 +535,14 @@ class HeavyJobsEnvironmentError(RuntimeError)
 ```
 
 The environment of the heavy jobs is missing or outdated, the message says how to install it.
+
+**`KeyedLocks`** · `src/lib/foundation/async_utils.py:9-19` · class · ×1 files · ×2 uses
+
+```python
+class KeyedLocks[K]
+```
+
+One `asyncio.Lock` per key, forgotten once nobody holds or waits for it.
 
 **`MAIN_CHECKOUT_VARIABLE`** · `src/lib/foundation/heavy_jobs.py:36` · constant · ×1 files · ×1 uses
 

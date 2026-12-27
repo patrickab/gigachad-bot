@@ -192,7 +192,7 @@ describe("the phone's chat session", () => {
   it("streams the reply into the view and saves the chat with both messages", async () => {
     const stream = await openChatAndSend("And three plus three?")
     expect(chatRequests[0]).toMatchObject({
-      model: "openai/gpt", chat_id: "chat-1", user_msg: "And three plus three?",
+      model: "openai/gpt", chat_id: "chat-1", user_msg: "And three plus three?", draws_diagrams: true,
       messages: [{ role: "user", content: "What is two plus two?" }, { role: "assistant", content: "Four." }],
     })
 

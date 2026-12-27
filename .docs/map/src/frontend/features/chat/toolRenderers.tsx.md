@@ -47,11 +47,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatToolCall`](#interface-ChatToolCall) | constant | ×1 | ×1 | One chat tool call as Pi's tool row, through the registered renderers, then the family's result under it. Re-renders… | `src/frontend/features/chat/toolRenderers.tsx:116-123` |
+| [`ChatToolCall`](#interface-ChatToolCall) | constant | ×1 | ×1 | One chat tool call as Pi's tool row, through the registered renderers, then the family's result under it. Re-renders… | `src/frontend/features/chat/toolRenderers.tsx:117-124` |
 
 <a id="interface-ChatToolCall"></a>
 
-**`ChatToolCall`** · `src/frontend/features/chat/toolRenderers.tsx:116-123` · constant · ×1 files · ×1 uses
+**`ChatToolCall`** · `src/frontend/features/chat/toolRenderers.tsx:117-124` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const ChatToolCall

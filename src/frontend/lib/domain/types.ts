@@ -38,7 +38,7 @@ export interface Attachment {
 }
 
 /** The tools this build can actually offer the model. */
-export type ToolName = "web_search" | "deep_research" | "sandbox_plot" | "diagram" | "mindmap" | "latex_ocr" | "workspace_agent"
+export type ToolName = "web_search" | "web_fetch" | "show_plot"
 
 /** A name read back from a saved chat. Widened past `ToolName` so old chats still render,
  *  while only `ToolName` may be sent as an offered tool. */
@@ -71,6 +71,9 @@ interface ToolCallDetail {
   /** Storage key of the plot's figure; chats saved before it hold the `figure` itself. */
   figureAsset?: string
   figure?: PlotFigure
+  title?: string
+  /** The model that drew the plot cannot see images, so it never looked at it. */
+  isUnseen?: boolean
   brief?: string
   script?: string
   mermaid?: string
@@ -109,7 +112,6 @@ export interface ToolCallResult {
   sources: ToolSource[]
   detail: ToolCallDetail
   error: string | null
-  sandbox: SandboxToolResultRecord | null
 }
 
 /** A tool invocation the model made on its own, rendered as its own chat element.
@@ -124,6 +126,7 @@ export interface ToolCallRecord {
   sources?: ToolSource[]
   detail?: ToolCallDetail
   error?: string | null
+  /** Outputs of the retired workspace agent, in older chats only. */
   sandbox?: SandboxToolResultRecord | null
   stages?: ToolStage[]
 }
@@ -159,7 +162,7 @@ export type Message = {
 }
 
 type ChatRequestWire = Schemas["ChatRequest"]
-type BackendDefaultedField = "system_prompt" | "downscale_images"
+type BackendDefaultedField = "system_prompt" | "downscale_images" | "draws_diagrams"
 
 /**
  * The chat stream's request (`POST /api/chat`). Narrowed from the schema: fields the backend defaults stay optional, prior

@@ -24,12 +24,15 @@ Facts:
 ## Imports
 
 - [`src/backend/http_plumbing.py`](../http_plumbing.py.md)
+- [`src/backend/identity.py`](../identity.py.md)
 - [`src/backend/routes/deps.py`](deps.py.md)
+- [`src/config.py`](../../config.py.md)
+- [`src/lib/assistant/chat_skills.py`](../../lib/assistant/chat_skills.py.md)
+- [`src/lib/assistant/chat_tools.py`](../../lib/assistant/chat_tools.py.md)
 - [`src/lib/assistant/image_paths.py`](../../lib/assistant/image_paths.py.md)
-- [`src/lib/assistant/sandbox_service.py`](../../lib/assistant/sandbox_service.py.md)
-- [`src/lib/assistant/tool_context.py`](../../lib/assistant/tool_context.py.md)
-- [`src/lib/assistant/tools.py`](../../lib/assistant/tools.py.md)
+- [`src/lib/assistant/sandbox_files.py`](../../lib/assistant/sandbox_files.py.md)
 - [`src/lib/model_access/completions.py`](../../lib/model_access/completions.py.md)
+- [`src/lib/model_access/pi_models.py`](../../lib/model_access/pi_models.py.md)
 - [`src/lib/model_access/reasoning_levels.py`](../../lib/model_access/reasoning_levels.py.md)
 - [`src/lib/storage/asset_store.py`](../../lib/storage/asset_store.py.md)
 
@@ -41,36 +44,56 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatRequest`](#interface-ChatRequest) | class | ×0 | ×0 |  | `src/backend/routes/chat.py:32-45` |
-| [`chat`](#interface-chat) | function | ×0 | ×0 | Stream a completion as SSE, running the tool loop when `req.tools` is non-empty. | `src/backend/routes/chat.py:62-103` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/chat.py:29` |
+| [`ChatRequest`](#interface-ChatRequest) | class | ×0 | ×0 |  | `src/backend/routes/chat.py:53-68` |
+| [`ChatSkillEntry`](#interface-ChatSkillEntry) | class | ×0 | ×0 |  | `src/backend/routes/chat.py:42-44` |
+| [`chat`](#interface-chat) | function | ×0 | ×0 | Stream a completion as SSE, running the tool loop when `req.tools` is non-empty. | `src/backend/routes/chat.py:85-124` |
+| [`get_chat_skills`](#interface-get_chat_skills) | function | ×0 | ×0 | The skills a message calls by opening with `$&lt;name>`. | `src/backend/routes/chat.py:48-50` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/chat.py:34` |
 
 <a id="interface-ChatRequest"></a>
 
-**`ChatRequest`** · `src/backend/routes/chat.py:32-45` · class · ×0 files · ×0 uses
+**`ChatRequest`** · `src/backend/routes/chat.py:53-68` · class · ×0 files · ×0 uses
 
 ```python
 class ChatRequest(BaseModel)
 ```
 
+<a id="interface-ChatSkillEntry"></a>
+
+**`ChatSkillEntry`** · `src/backend/routes/chat.py:42-44` · class · ×0 files · ×0 uses
+
+```python
+class ChatSkillEntry(BaseModel)
+```
+
 <a id="interface-chat"></a>
 
-**`chat`** · `src/backend/routes/chat.py:62-103` · function · ×0 files · ×0 uses
+**`chat`** · `src/backend/routes/chat.py:85-124` · function · ×0 files · ×0 uses
 
 ```python
 async def chat(
     req: ChatRequest,
     assets: Annotated[AssetStore, Depends(get_asset_store)],
-    sandbox_service: Annotated[SandboxService, Depends(get_sandbox_service)],
+    files: Annotated[SandboxFiles, Depends(get_sandbox_files)],
     model_defaults: Annotated[dict[str, str], Depends(get_model_defaults)],
 ) -> EventSourceResponse
 ```
 
 Stream a completion as SSE, running the tool loop when `req.tools` is non-empty.
 
+<a id="interface-get_chat_skills"></a>
+
+**`get_chat_skills`** · `src/backend/routes/chat.py:48-50` · function · ×0 files · ×0 uses
+
+```python
+def get_chat_skills() -> list[ChatSkillEntry]
+```
+
+The skills a message calls by opening with `$<name>`.
+
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/chat.py:29` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/chat.py:34` · constant · ×0 files · ×0 uses
 
 ```python
 router

@@ -1016,7 +1016,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── run-pi-engine.sh                              Starts the Pi engine: the long-lived service that holds the running coding-agent process of every thread.
 ├── run-preview-gate.sh                           Starts the shared preview gate, through which a browser reaches the app previews of factory tasks and sessions.
 ├── run.sh                                        Starts the whole development stack with one command: agent engine, genai-host, preview gate, backend, frontend.
-├── scripts/                                      Maintenance and helper commands: databases, machine settings and jobs, the built web UI, and the factory's copied types.
+├── scripts/                                      Maintenance and helper scripts: databases, machine settings and jobs, the web UI, copied types, test temp folders.
 │   ├── compact_stored_data.py                    Shrinks what older versions stored: `compact_stored_data.py [--apply --backup <fresh dump>]`, once per database.
 │   ├── compress_ui.py                            Prepares a freshly built web UI for transfer by writing compressed copies of its files before a deploy serves it.
 │   ├── dev-db-from-prod.sh                       Replaces the development database with a copy of production's, to try things on real data.
@@ -1434,6 +1434,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── useChatConfig.ts              Gives every tab the available models and system prompts, and saves changes to the model setup.
 │   │   │   │   ├── useChatPersistence.ts         Saves a tab's chat to its history file: save-as, quick save and the save after each turn.
 │   │   │   │   ├── useChatPicker.ts              Loads the chat picker's data: the login's listed chats and search hits in their content.
+│   │   │   │   ├── useChatSkills.ts              The plain chat's own skills as the composer's `$<name>` suggestions. The backend runs a call when its message is sent…
 │   │   │   │   ├── useChatTurns.ts               Runs a chat's turns: sending a message, editing an earlier question, and changing its attachments.
 │   │   │   │   ├── useEnabledTools.ts            Which tools the model may call in a tab's chat: `config.tools` of the tab, the last choice saved per user for new chats.
 │   │   │   │   ├── useFilePicker.ts              Runs the chat's picker for files on the host: opens the file from an empty chat, attaches it to a started one.
@@ -1897,7 +1898,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── ModelDropdown.tsx             The model picker: a dropdown with one tab per provider, plus the way into managing providers and default models.
 │   │   │   │   ├── ModelSettingsPanel.tsx        The "Manage models" view: model providers and models, Pi picks with their sign-ins, and the default models.
 │   │   │   │   ├── NetworkMap.tsx                The gigachad network as a read-only React Flow surface: this host in the middle, the workhorses left of it, the other…
-│   │   │   │   ├── ParamSlider.tsx               A labelled slider for whole-number settings, showing the current value.
 │   │   │   │   ├── PromptEditor.tsx              Window for managing system prompts: edit, create, reorder and delete them, and insert reusable text blocks.
 │   │   │   │   ├── ReasoningSelector.tsx         The control for how much a model should reason, and the rule for which effort level a model actually gets.
 │   │   │   │   ├── ServerAddress.tsx             The desktop app's server settings: the first-start prompt for the server address and the rows to change it or dev mode.
@@ -2203,18 +2203,18 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   ├── __init__.py                       ?
 │       │   ├── agent_sandbox_adapter.py          Lets async backend code run commands and scripts in the blocking native sandbox.
 │       │   ├── chat_cleanup.py                   Release what deleted chats leave behind once a store deletion committed: uploads, derived data, sandbox state.
+│       │   ├── chat_skills.py                    The skills a plain chat offers: a message opening with `$<name>` runs with that skill's instructions as its system…
+│       │   ├── chat_tools.py                     The plain chat's tools: gigachad's MCP tools, listed and called over genai-host's chat route, bound to one turn.
 │       │   ├── image_paths.py                    Loads the images a user uploaded to a chat so they can be sent along with a prompt.
+│       │   ├── legacy/                           ?
+│       │   │   ├── __init__.py                   ?
+│       │   │   └── deep_research.py              Parked: nothing offers or calls this. Kept for a later return of the chat's deep research.
 │       │   ├── non_user_prompts.py               System prompts the backend uses itself: study mind maps, Mermaid diagrams and text recognition from images.
 │       │   ├── plot_image.py                     Still images of visuals: a Plotly figure as the PNG an agent checks it by or the PDF for a LaTeX document, a diagram as…
-│       │   ├── plots.py                          Draw a Plotly figure from a Python script an agent wrote, in the disposable sandbox.
+│       │   ├── plots.py                          Draw a Plotly figure from a Python script an agent or a chat's model wrote, in the disposable sandbox.
 │       │   ├── pyproject.toml                    ?
-│       │   ├── research.py                       Configure and execute GPT-Researcher runs, its chat models served by genai-host's gateway.
-│       │   ├── sandbox_plot.py                   Create interactive Plotly figures through the fast or persistent sandbox path.
-│       │   ├── sandbox_service.py                Coordinate workspace snapshots and durable rich sandbox outputs.
-│       │   ├── tool_context.py                   Request-owned settings and dependencies handed to one built-in tool call.
-│       │   ├── toolcalling.py                    Runs a chat turn in which the model may call at most one tool and then answers with its result.
-│       │   ├── tools.py                          Bind Gigachad's built-in tools to the generic one-call runtime.
-│       │   └── web_search.py                     Retrieve citation-ready web evidence from the Brave LLM-context API for the chat's `web_search` tool…
+│       │   ├── sandbox_files.py                  The stored files of a chat's plots, and what older chats' sandbox runs left behind.
+│       │   └── toolcalling.py                    Runs a chat turn in which the model may call at most one tool and then answers with its result.
 │       ├── content/                              Manages what users create in the app: projects, chats, documents, canvases, diagrams, attachments and share links.
 │       │   ├── __init__.py                       ?
 │       │   ├── architecture_service.py           Validated architecture writes: read the workspace, apply through the C4 service, commit, retry on a lost race.

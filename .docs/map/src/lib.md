@@ -84,7 +84,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`ThreadNotOwned`](lib/threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×9 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:87-88` |
 | [`UserScope`](lib/storage/changes.py.md#interface-UserScope) | class | ×5 | ×24 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/storage/changes.py:29-63` |
 | [`ArchitectureStore`](lib/content/architecture_workspace.py.md#interface-ArchitectureStore) | class | ×4 | ×11 | Reads and commits the workspace rooted at one location of *files*. | `src/lib/content/architecture_workspace.py:164-258` |
-| [`ContractModel`](lib/model_access/genai_host.py.md#interface-ContractModel) | class | ×4 | ×60 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/model_access/genai_host.py:98-101` |
+| [`ContractModel`](lib/model_access/genai_host.py.md#interface-ContractModel) | class | ×4 | ×60 | genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes). | `src/lib/model_access/genai_host.py:99-102` |
 | [`GitError`](lib/foundation/git.py.md#interface-GitError) | class | ×4 | ×5 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:67-68` |
 | [`ModelProviderStore`](lib/model_access/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 | Persists the editable provider catalog, defaults and tab order in the ``model`` namespace. | `src/lib/model_access/model_provider_store.py:164-247` |
 | [`UpstreamContractError`](lib/foundation/upstream.py.md#interface-UpstreamContractError) | class | ×4 | ×6 | The upstream service answered with a shape the adapter does not know. | `src/lib/foundation/upstream.py:29-30` |
@@ -120,7 +120,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`NOTE`](lib/storage/storage_namespace.py.md#interface-NOTE) | constant | ×2 | ×2 |  | `src/lib/storage/storage_namespace.py:17` |
 | [`NoThreadWorkspace`](lib/threads/thread_workspaces.py.md#interface-NoThreadWorkspace) | class | ×2 | ×5 | The thread works in no workspace. | `src/lib/threads/thread_workspaces.py:140-141` |
 | [`NoticeLevel`](lib/threads/thread_tool_status.py.md#interface-NoticeLevel) | constant | ×2 | ×2 |  | `src/lib/threads/thread_tool_status.py:38` |
-| [`PLOTLY_MEDIA_TYPE`](lib/assistant/sandbox_service.py.md#interface-PLOTLY_MEDIA_TYPE) | constant | ×2 | ×2 |  | `src/lib/assistant/sandbox_service.py:54` |
+| [`PLOTLY_MEDIA_TYPE`](lib/assistant/sandbox_files.py.md#interface-PLOTLY_MEDIA_TYPE) | constant | ×2 | ×2 |  | `src/lib/assistant/sandbox_files.py:23` |
 | [`Plugin`](lib/host_programs/plugins.py.md#interface-Plugin) | class | ×2 | ×4 |  | `src/lib/host_programs/plugins.py:65-72` |
 | [`PluginFailed`](lib/host_programs/plugins.py.md#interface-PluginFailed) | class | ×2 | ×3 | The plugin's own failure: its server does not start or ended, its page does not compile, its action raised. | `src/lib/host_programs/plugins.py:60-61` |
 | [`PostgresDataStore`](lib/storage/postgres_data_store.py.md#interface-PostgresDataStore) | class | ×2 | ×3 | A document store permanently scoped to one authenticated user. | `src/lib/storage/postgres_data_store.py:28-349` |
@@ -129,8 +129,8 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`ProfileUnavailable`](lib/machine_sync/login_sync.py.md#interface-ProfileUnavailable) | re-export | ×2 | ×2 | from src/lib/machine_sync/login_sync.py | `src/lib/machine_sync/claude_accounts.py:28` |
 | [`ProfileUnavailable`](lib/machine_sync/login_sync.py.md#interface-ProfileUnavailable) | class | ×2 | ×2 | Anthropic did not say whose login this is. | `src/lib/machine_sync/login_sync.py:138-139` |
 | [`PromptStore`](lib/model_access/prompt_store.py.md#interface-PromptStore) | class | ×2 | ×3 | Reads, resolves, and manages stored prompt definitions. The library is read on first use. | `src/lib/model_access/prompt_store.py:77-183` |
-| [`SandboxRunner`](lib/assistant/agent_sandbox_adapter.py.md#interface-SandboxRunner) | class | ×2 | ×3 |  | `src/lib/assistant/agent_sandbox_adapter.py:15-18` |
-| [`SandboxService`](lib/assistant/sandbox_service.py.md#interface-SandboxService) | class | ×2 | ×4 | Architecture & Behavior. | `src/lib/assistant/sandbox_service.py:170-514` |
+| [`SandboxFiles`](lib/assistant/sandbox_files.py.md#interface-SandboxFiles) | class | ×2 | ×4 |  | `src/lib/assistant/sandbox_files.py:29-77` |
+| [`SandboxRunner`](lib/assistant/agent_sandbox_adapter.py.md#interface-SandboxRunner) | class | ×2 | ×3 |  | `src/lib/assistant/agent_sandbox_adapter.py:15-16` |
 | [`ScheduledTask`](lib/threads/scheduled_tasks.py.md#interface-ScheduledTask) | class | ×2 | ×8 | `next_run_at` is None while the task is paused and once a single run is over. | `src/lib/threads/scheduled_tasks.py:98-105` |
 | [`ScheduledTasks`](lib/threads/scheduled_tasks.py.md#interface-ScheduledTasks) | class | ×2 | ×5 | One user's scheduled tasks. | `src/lib/threads/scheduled_tasks.py:209-343` |
 | [`SecretReferenceRefused`](lib/threads/thread_secrets.py.md#interface-SecretReferenceRefused) | class | ×2 | ×2 | A reference that cannot be used: malformed, of another scheme, or not resolvable now. | `src/lib/threads/thread_secrets.py:61-62` |
@@ -144,7 +144,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`ThreadUiParts`](lib/threads/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×2 | ×4 | The UI-only parts of every thread; callers check thread ownership themselves (`lib.threads.thread_owners`). | `src/lib/threads/thread_ui_parts.py:72-182` |
 | [`ToolNotice`](lib/threads/thread_tool_status.py.md#interface-ToolNotice) | class | ×2 | ×2 | A notice of a thread's tool server; `notice_id` is unique per notice, `action` harness-bridge's `NoticeAction`. | `src/lib/threads/thread_tool_status.py:50-58` |
 | [`UiPart`](lib/threads/thread_ui_parts.py.md#interface-UiPart) | class | ×2 | ×2 | One tool call's output for people. | `src/lib/threads/thread_ui_parts.py:50-56` |
-| [`UserSettingsStore`](lib/storage/user_settings.py.md#interface-UserSettingsStore) | class | ×2 | ×5 | One user's settings. | `src/lib/storage/user_settings.py:110-130` |
+| [`UserSettingsStore`](lib/storage/user_settings.py.md#interface-UserSettingsStore) | class | ×2 | ×4 | One user's settings. | `src/lib/storage/user_settings.py:110-130` |
 | [`WorkspaceBusy`](lib/threads/thread_workspaces.py.md#interface-WorkspaceBusy) | class | ×2 | ×3 | The workspace's state allows no review or merge now; the message names the state. | `src/lib/threads/thread_workspaces.py:175-179` |
 | [`database_url`](lib/storage/db_schema.py.md#interface-database_url) | function | ×2 | ×3 | Return an explicit URL or the required runtime configuration value. | `src/lib/storage/db_schema.py:40-47` |
 | [`document_folder`](lib/content/workbench.py.md#interface-document_folder) | function | ×2 | ×4 | The folder of document *stem* of project *slug*, ValueError for an empty, nested or hidden segment or a control… | `src/lib/content/workbench.py:58-60` |
@@ -164,13 +164,14 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`AccountUnknown`](lib/machine_sync/claude_accounts.py.md#interface-AccountUnknown) | class | ×1 | ×1 | No parked login has this name. | `src/lib/machine_sync/claude_accounts.py:55-56` |
 | [`Action`](../perf/recorder.py.md#interface-Action) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:15` |
 | [`AgentRef`](lib/threads/thread_configs.py.md#interface-AgentRef) | class | ×1 | ×2 | harness-bridge's `AgentRef`; `version` None: read live, or, to start with, whatever is current. | `src/lib/threads/thread_configs.py:70-80` |
-| [`AgentSandboxRunnerAdapter`](lib/assistant/agent_sandbox_adapter.py.md#interface-AgentSandboxRunnerAdapter) | class | ×1 | ×1 | Bridge one application-lifetime native sandbox into asyncio. | `src/lib/assistant/agent_sandbox_adapter.py:21-37` |
+| [`AgentSandboxRunnerAdapter`](lib/assistant/agent_sandbox_adapter.py.md#interface-AgentSandboxRunnerAdapter) | class | ×1 | ×1 | Bridge one application-lifetime native sandbox into asyncio. | `src/lib/assistant/agent_sandbox_adapter.py:19-32` |
 | [`AllowListRefused`](lib/threads/secret_allow_list.py.md#interface-AllowListRefused) | class | ×1 | ×2 | The allow-list file is shared with group or others, or holds a malformed line or a repeated name. | `src/lib/threads/secret_allow_list.py:27-28` |
 | [`AnswerRequest`](lib/threads/decision_asks.py.md#interface-AnswerRequest) | class | ×1 | ×1 | Exactly one of `option` (an index into the ask's options) or `text` (the owner's own answer). | `src/lib/threads/decision_asks.py:146-158` |
 | [`Ask`](lib/threads/decision_asks.py.md#interface-Ask) | class | ×1 | ×7 |  | `src/lib/threads/decision_asks.py:167-178` |
 | [`BackgroundJobs`](lib/foundation/background.py.md#interface-BackgroundJobs) | class | ×1 | ×2 | The jobs that run for the backend's lifetime. | `src/lib/foundation/background.py:37-51` |
 | [`C4Model`](lib/content/c4_service.py.md#interface-C4Model) | class | ×1 | ×2 | The model as the UI draws it; only its parse errors are read here, the rest passes through to the browser as is. | `src/lib/content/c4_service.py:35-40` |
 | [`C4ServiceUnavailable`](lib/content/c4_service.py.md#interface-C4ServiceUnavailable) | class | ×1 | ×1 | The C4 service is not running or failed internally. | `src/lib/content/c4_service.py:23-24` |
+| [`CHAT_SKILLS`](lib/assistant/chat_skills.py.md#interface-CHAT_SKILLS) | constant | ×1 | ×1 |  | `src/lib/assistant/chat_skills.py:25-33` |
 | [`COPY_ACTIONS`](lib/previews/preview_plans.py.md#interface-COPY_ACTIONS) | constant | ×1 | ×1 |  | `src/lib/previews/preview_plans.py:59` |
 | [`CanvasMutation`](lib/content/canvas_store.py.md#interface-CanvasMutation) | class | ×1 | ×1 |  | `src/lib/content/canvas_store.py:66-82` |
 | [`CanvasNotFound`](lib/content/canvas_store.py.md#interface-CanvasNotFound) | class | ×1 | ×1 | The authenticated user does not own the requested canvas snapshot. | `src/lib/content/canvas_store.py:53-54` |
@@ -178,6 +179,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`ChatFileNotFound`](lib/threads/workbench_chats.py.md#interface-ChatFileNotFound) | class | ×1 | ×1 | No file or stored canvas lives at the path. | `src/lib/threads/workbench_chats.py:50-51` |
 | [`ChatList`](lib/threads/workbench_chats.py.md#interface-ChatList) | class | ×1 | ×1 | The file's link and its linked threads the user owns and the engine still has, unarchived, in link order. | `src/lib/threads/workbench_chats.py:86-90` |
 | [`ChatThreadNotFound`](lib/threads/workbench_chats.py.md#interface-ChatThreadNotFound) | class | ×1 | ×1 | The thread asked for by id is not the user's, or the engine lost it. | `src/lib/threads/workbench_chats.py:54-55` |
+| [`ChatTools`](lib/assistant/chat_tools.py.md#interface-ChatTools) | class | ×1 | ×1 | Runs the calls of one turn. Its labels stay unique across all of the turn's calls. | `src/lib/assistant/chat_tools.py:116-218` |
 | [`ChatUploads`](lib/content/attachments.py.md#interface-ChatUploads) | class | ×1 | ×3 | The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey. | `src/lib/content/attachments.py:131-253` |
 | [`CheckoutReport`](lib/host_files/checkout_watch.py.md#interface-CheckoutReport) | class | ×1 | ×1 | What the watch tells of a checkout. | `src/lib/host_files/checkout_watch.py:55-60` |
 | [`CheckoutWatcher`](lib/host_files/checkout_watch.py.md#interface-CheckoutWatcher) | class | ×1 | ×2 | Tells *on_report* of the checkouts of one watch set, by the paths the caller gave; `replace` swaps the set. | `src/lib/host_files/checkout_watch.py:265-308` |
@@ -203,8 +205,8 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`Kind`](lib/content/share_links.py.md#interface-Kind) | constant | ×1 | ×4 |  | `src/lib/content/share_links.py:33` |
 | [`Kind`](lib/content/workbench.py.md#interface-Kind) | constant | ×1 | ×5 |  | `src/lib/content/workbench.py:23` |
 | [`LinkedSession`](lib/threads/workbench_chats.py.md#interface-LinkedSession) | class | ×1 | ×1 | The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path. | `src/lib/threads/workbench_chats.py:58-63` |
-| [`Login`](lib/model_access/genai_host.py.md#interface-Login) | class | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:295-301` |
-| [`LoginMethod`](lib/model_access/genai_host.py.md#interface-LoginMethod) | constant | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:287` |
+| [`Login`](lib/model_access/genai_host.py.md#interface-Login) | class | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:297-303` |
+| [`LoginMethod`](lib/model_access/genai_host.py.md#interface-LoginMethod) | constant | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:289` |
 | [`MAX_REQUEST_TIMEOUT_SECONDS`](lib/threads/thread_secrets.py.md#interface-MAX_REQUEST_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/threads/thread_secrets.py:42` |
 | [`Machine`](lib/machine_sync/machines.py.md#interface-Machine) | class | ×1 | ×3 | One machine; `ssh` is what follows `ssh` on the command line, None for the machine gigachad runs on. | `src/lib/machine_sync/machines.py:121-142` |
 | [`MachineFileError`](lib/foundation/machine_settings.py.md#interface-MachineFileError) | class | ×1 | ×1 | The machine file is refused; the message names the file and, if one is at fault, the entry. | `src/lib/foundation/machine_settings.py:19-20` |
@@ -246,8 +248,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`RoleName`](lib/threads/thread_configs.py.md#interface-RoleName) | constant | ×1 | ×1 |  | `src/lib/threads/thread_configs.py:33` |
 | [`Runner`](lib/machine_sync/machines.py.md#interface-Runner) | class | ×1 | ×1 | A reserved place on a machine: the session to run the job in. | `src/lib/machine_sync/machines.py:192-200` |
 | [`RunnerRequest`](lib/machine_sync/machines.py.md#interface-RunnerRequest) | class | ×1 | ×1 | What a task needs. | `src/lib/machine_sync/machines.py:170-180` |
-| [`SYS_OCR_TEXT_EXTRACTION`](lib/assistant/non_user_prompts.py.md#interface-SYS_OCR_TEXT_EXTRACTION) | constant | ×1 | ×1 |  | `src/lib/assistant/non_user_prompts.py:57-77` |
-| [`SandboxRuntimeState`](lib/assistant/sandbox_service.py.md#interface-SandboxRuntimeState) | class | ×1 | ×1 | Per-slot locks and the asset lock of this process. | `src/lib/assistant/sandbox_service.py:106-112` |
+| [`SYS_OCR_TEXT_EXTRACTION`](lib/assistant/non_user_prompts.py.md#interface-SYS_OCR_TEXT_EXTRACTION) | constant | ×1 | ×1 |  | `src/lib/assistant/non_user_prompts.py:8-28` |
 | [`Schedule`](lib/threads/scheduled_tasks.py.md#interface-Schedule) | class | ×1 | ×2 | Exactly one of `cron`, `every_minutes` and `run_at`; a `run_at` without an offset is a wall time of `timezone`. | `src/lib/threads/scheduled_tasks.py:66-72` |
 | [`SecretHandleUnusable`](lib/threads/thread_secrets.py.md#interface-SecretHandleUnusable) | class | ×1 | ×1 | The thread's request holds no reference to fetch: still open, declined, or answered with a value. | `src/lib/threads/thread_secrets.py:57-58` |
 | [`SecretNameUnknown`](lib/threads/secret_allow_list.py.md#interface-SecretNameUnknown) | class | ×1 | ×1 | The name is not on the allow list. | `src/lib/threads/secret_allow_list.py:31-32` |
@@ -257,12 +258,12 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`ShareGrant`](lib/content/share_links.py.md#interface-ShareGrant) | class | ×1 | ×10 | What a live secret grants: its owner's resource, acted on with the owner's authority. | `src/lib/content/share_links.py:84-88` |
 | [`ShareTarget`](lib/content/share_links.py.md#interface-ShareTarget) | class | ×1 | ×2 | One shareable resource of a user: a document key or an asset path. | `src/lib/content/share_links.py:64-80` |
 | [`ShareTargetNotFound`](lib/content/share_links.py.md#interface-ShareTargetNotFound) | class | ×1 | ×1 | The owner has no such resource to share. | `src/lib/content/share_links.py:38-39` |
-| [`SignInFlow`](lib/model_access/genai_host.py.md#interface-SignInFlow) | class | ×1 | ×3 |  | `src/lib/model_access/genai_host.py:336-344` |
+| [`SignInFlow`](lib/model_access/genai_host.py.md#interface-SignInFlow) | class | ×1 | ×3 |  | `src/lib/model_access/genai_host.py:338-346` |
 | [`Snapshot`](lib/content/architecture_workspace.py.md#interface-Snapshot) | class | ×1 | ×1 | Workspace contents plus the revisions a commit must still match. | `src/lib/content/architecture_workspace.py:66-74` |
 | [`StandInScope`](lib/previews/preview_plans.py.md#interface-StandInScope) | class | ×1 | ×1 | What a stand-in shows and lets a preview change. | `src/lib/previews/preview_plans.py:112-139` |
 | [`StatusLine`](lib/threads/thread_tool_status.py.md#interface-StatusLine) | class | ×1 | ×1 |  | `src/lib/threads/thread_tool_status.py:42-46` |
-| [`StoreItemDetail`](lib/model_access/genai_host.py.md#interface-StoreItemDetail) | class | ×1 | ×3 |  | `src/lib/model_access/genai_host.py:404-408` |
-| [`StoreItemPage`](lib/model_access/genai_host.py.md#interface-StoreItemPage) | class | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:411-414` |
+| [`StoreItemDetail`](lib/model_access/genai_host.py.md#interface-StoreItemDetail) | class | ×1 | ×3 |  | `src/lib/model_access/genai_host.py:406-410` |
+| [`StoreItemPage`](lib/model_access/genai_host.py.md#interface-StoreItemPage) | class | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:413-416` |
 | [`THUMBNAIL_MIME`](lib/model_access/completions.py.md#interface-THUMBNAIL_MIME) | constant | ×1 | ×1 |  | `src/lib/model_access/completions.py:201` |
 | [`TITLE_MAX_LENGTH`](lib/threads/scheduled_tasks.py.md#interface-TITLE_MAX_LENGTH) | constant | ×1 | ×1 |  | `src/lib/threads/scheduled_tasks.py:38` |
 | [`TaskNotFound`](lib/threads/scheduled_tasks.py.md#interface-TaskNotFound) | class | ×1 | ×1 | The user has no such task. | `src/lib/threads/scheduled_tasks.py:58-59` |
@@ -272,8 +273,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`ThreadConfig`](lib/threads/thread_configs.py.md#interface-ThreadConfig) | class | ×1 | ×3 | A thread's role (file `roles/&lt;role>.role.md`), its agent and its deviations. | `src/lib/threads/thread_configs.py:98-101` |
 | [`ThreadConfigs`](lib/threads/thread_configs.py.md#interface-ThreadConfigs) | class | ×1 | ×3 | The configuration record of every thread; callers check thread ownership themselves. | `src/lib/threads/thread_configs.py:104-174` |
 | [`ThreadWorkspace`](lib/threads/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×1 | ×3 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/threads/thread_workspaces.py:242-257` |
-| [`ToolContext`](lib/assistant/tool_context.py.md#interface-ToolContext) | class | ×1 | ×1 | Provide one tool call with request-owned dependencies. | `src/lib/assistant/tool_context.py:31-43` |
-| [`ToolOptions`](lib/assistant/tool_context.py.md#interface-ToolOptions) | class | ×1 | ×2 | Hold the per-request settings the browser already owns. | `src/lib/assistant/tool_context.py:16-27` |
+| [`ToolOptions`](lib/assistant/chat_tools.py.md#interface-ToolOptions) | class | ×1 | ×2 | The per-request settings the browser owns. | `src/lib/assistant/chat_tools.py:70-74` |
 | [`Topics`](lib/factory_client/factory_changes.py.md#interface-Topics) | unknown | ×1 | ×1 |  | `src/lib/factory_client/factory_changes.py` |
 | [`UnsupportedPath`](lib/content/workbench.py.md#interface-UnsupportedPath) | class | ×1 | ×2 | The workbench does not work on what the path names, the message says why. | `src/lib/content/workbench.py:31-32` |
 | [`UpstreamClient`](lib/foundation/upstream.py.md#interface-UpstreamClient) | class | ×1 | ×1 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/foundation/upstream.py:93-159` |
@@ -293,6 +293,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`attach_project_pdf`](lib/content/attachments.py.md#interface-attach_project_pdf) | function | ×1 | ×1 | The stored project PDF *key* with its cached markdown, its bytes *content* first synced into the shared library. | `src/lib/content/attachments.py:107-111` |
 | [`build_tree`](lib/host_files/file_walk.py.md#interface-build_tree) | function | ×1 | ×1 | Folder and file nodes below *directory*, folders without listed files pruned. | `src/lib/host_files/file_walk.py:193-214` |
 | [`bun_program`](lib/previews/preview_plans.py.md#interface-bun_program) | function | ×1 | ×1 | The bun program itself on *path*: a version manager's shim needs a PATH the stand-in does not give. | `src/lib/previews/preview_plans.py:244-249` |
+| [`called_skill`](lib/assistant/chat_skills.py.md#interface-called_skill) | function | ×1 | ×1 | The skill the typed text of *message* opens with and what it asks of it, attached files included. None when it calls… | `src/lib/assistant/chat_skills.py:40-46` |
 | [`cancel_jobs`](lib/foundation/heavy_jobs.py.md#interface-cancel_jobs) | function | ×1 | ×1 | Stop every running job and refuse new ones until `reset_cancel`. | `src/lib/foundation/heavy_jobs.py:64-69` |
 | [`canonical_snapshot`](lib/content/canvas_store.py.md#interface-canonical_snapshot) | function | ×1 | ×1 | Parse stored canvas bytes into the ID-keyed v1 shape; fail closed on anything else. | `src/lib/content/canvas_store.py:135-173` |
 | [`canvas_key`](lib/threads/workbench_chats.py.md#interface-canvas_key) | function | ×1 | ×1 | *path* as a stored `.canvas` key, None for anything else. Its chat is linked by the key, which renames and moves… | `src/lib/threads/workbench_chats.py:203-209` |
@@ -339,10 +340,9 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`require_kind`](lib/content/workbench.py.md#interface-require_kind) | function | ×1 | ×1 | `kind_of` *path*, `UnsupportedPath` for a file the workbench does not edit. | `src/lib/content/workbench.py:40-45` |
 | [`require_project`](lib/content/architecture_service.py.md#interface-require_project) | function | ×1 | ×3 | Raise ``ArchitectureNotFound`` unless *slug* is one of the user's projects. | `src/lib/content/architecture_service.py:43-48` |
 | [`reset_cancel`](lib/foundation/heavy_jobs.py.md#interface-reset_cancel) | function | ×1 | ×1 |  | `src/lib/foundation/heavy_jobs.py:72-73` |
-| [`resolve_chat_image_paths`](lib/assistant/image_paths.py.md#interface-resolve_chat_image_paths) | function | ×1 | ×1 | Load the named uploads, optionally downscaled to 2048 tokens. | `src/lib/assistant/image_paths.py:81-93` |
-| [`resolve_sandbox_prompt_images`](lib/assistant/image_paths.py.md#interface-resolve_sandbox_prompt_images) | function | ×1 | ×1 | Read the named image uploads for the workspace agent, which refuses two images of one filename. | `src/lib/assistant/image_paths.py:70-78` |
+| [`resolve_chat_image_paths`](lib/assistant/image_paths.py.md#interface-resolve_chat_image_paths) | function | ×1 | ×1 | Load the named uploads, optionally downscaled to 2048 tokens. | `src/lib/assistant/image_paths.py:57-69` |
 | [`restore_library_image`](lib/content/attachment_materialize.py.md#interface-restore_library_image) | function | ×1 | ×1 | Store the MinerU image *logical_path* from its Nextcloud copy, None when it is no MinerU image key or has no copy. | `src/lib/content/attachment_materialize.py:100-117` |
-| [`sandbox_asset`](lib/storage/storage_namespace.py.md#interface-sandbox_asset) | function | ×1 | ×1 | Content-addressed asset key shared across all chats. | `src/lib/storage/storage_namespace.py:172-174` |
+| [`sandbox_asset`](lib/storage/storage_namespace.py.md#interface-sandbox_asset) | function | ×1 | ×1 | Content-addressed asset key shared across all chats. | `src/lib/storage/storage_namespace.py:168-170` |
 | [`search_files`](lib/host_files/file_search.py.md#interface-search_files) | function | ×1 | ×1 | The *limit* best matches of *query* as ``{path, name}``, best first. Within *folder* only its files, by their path in… | `src/lib/host_files/file_search.py:92-108` |
 | [`seed_prompts`](lib/model_access/prompt_store.py.md#interface-seed_prompts) | function | ×1 | ×1 | Initialize editable prompts once from the shipped defaults. | `src/lib/model_access/prompt_store.py:54-70` |
 | [`split_source_path`](lib/content/architecture_workspace.py.md#interface-split_source_path) | function | ×1 | ×1 | ``("shop", "backend/api.c4")`` for the logical path ``graph/shop/backend/api.c4``, else None. | `src/lib/content/architecture_workspace.py:58-62` |
@@ -350,7 +350,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`start_recording`](../perf/recorder.py.md#interface-start_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:26` |
 | [`stop_preview`](lib/previews/preview_runtime.py.md#interface-stop_preview) | function | ×1 | ×1 | End the preview of *task_id*: its process groups (SIGTERM, then SIGKILL), its database, its directory. | `src/lib/previews/preview_runtime.py:436-445` |
 | [`stop_recording`](../perf/recorder.py.md#interface-stop_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:27` |
-| [`stream_chat_with_tools`](lib/assistant/tools.py.md#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream one optional tool call and the answer, each call bound to *context* with its id. | `src/lib/assistant/tools.py:251-270` |
+| [`stream_chat_with_tools`](lib/assistant/chat_tools.py.md#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream a turn that may call the *enabled* tools. | `src/lib/assistant/chat_tools.py:221-234` |
 | [`suffix_of`](lib/content/workbench.py.md#interface-suffix_of) | function | ×1 | ×2 | The file suffix of a new document of *kind*. | `src/lib/content/workbench.py:48-50` |
 | [`sync_library_pdf`](lib/content/attachment_materialize.py.md#interface-sync_library_pdf) | function | ×1 | ×1 | `replace_library_pdf`, skipped when the library copy already equals *content*. Returns the SHA-256 of *content*. | `src/lib/content/attachment_materialize.py:58-63` |
 | [`tally`](../perf/recorder.py.md#interface-tally) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:28` |
@@ -488,7 +488,7 @@ class ArchitectureStore
 
 Reads and commits the workspace rooted at one location of *files*.
 
-**`ContractModel`** · `src/lib/model_access/genai_host.py:98-101` · class · ×4 files · ×60 uses
+**`ContractModel`** · `src/lib/model_access/genai_host.py:99-102` · class · ×4 files · ×60 uses
 
 ```python
 class ContractModel(BaseModel)
@@ -754,7 +754,7 @@ The thread works in no workspace.
 NoticeLevel
 ```
 
-**`PLOTLY_MEDIA_TYPE`** · `src/lib/assistant/sandbox_service.py:54` · constant · ×2 files · ×2 uses
+**`PLOTLY_MEDIA_TYPE`** · `src/lib/assistant/sandbox_files.py:23` · constant · ×2 files · ×2 uses
 
 ```python
 PLOTLY_MEDIA_TYPE
@@ -824,26 +824,17 @@ class PromptStore
 
 Reads, resolves, and manages stored prompt definitions. The library is read on first use.
 
-**`SandboxRunner`** · `src/lib/assistant/agent_sandbox_adapter.py:15-18` · class · ×2 files · ×3 uses
+**`SandboxFiles`** · `src/lib/assistant/sandbox_files.py:29-77` · class · ×2 files · ×4 uses
+
+```python
+class SandboxFiles
+```
+
+**`SandboxRunner`** · `src/lib/assistant/agent_sandbox_adapter.py:15-16` · class · ×2 files · ×3 uses
 
 ```python
 class SandboxRunner(Protocol)
 ```
-
-**`SandboxService`** · `src/lib/assistant/sandbox_service.py:170-514` · class · ×2 files · ×4 uses
-
-```python
-class SandboxService
-```
-
-Architecture & Behavior.
-
-Invocation:
-    Materialize Gigachad workspace bytes, then call the native sandbox seam.
-Persistence:
-    Persist a run's workspace snapshot, outputs and record when it returns.
-Safety:
-    Contain native failures, remove restore files, and release every native run.
 
 **`ScheduledTask`** · `src/lib/threads/scheduled_tasks.py:98-105` · class · ×2 files · ×8 uses
 
@@ -949,7 +940,7 @@ class UiPart
 
 One tool call's output for people.
 
-**`UserSettingsStore`** · `src/lib/storage/user_settings.py:110-130` · class · ×2 files · ×5 uses
+**`UserSettingsStore`** · `src/lib/storage/user_settings.py:110-130` · class · ×2 files · ×4 uses
 
 ```python
 class UserSettingsStore
@@ -1103,7 +1094,7 @@ class AgentRef(BaseModel)
 
 harness-bridge's `AgentRef`; `version` None: read live, or, to start with, whatever is current.
 
-**`AgentSandboxRunnerAdapter`** · `src/lib/assistant/agent_sandbox_adapter.py:21-37` · class · ×1 files · ×1 uses
+**`AgentSandboxRunnerAdapter`** · `src/lib/assistant/agent_sandbox_adapter.py:19-32` · class · ×1 files · ×1 uses
 
 ```python
 class AgentSandboxRunnerAdapter
@@ -1156,6 +1147,12 @@ class C4ServiceUnavailable(RuntimeError)
 ```
 
 The C4 service is not running or failed internally.
+
+**`CHAT_SKILLS`** · `src/lib/assistant/chat_skills.py:25-33` · constant · ×1 files · ×1 uses
+
+```python
+CHAT_SKILLS
+```
 
 **`COPY_ACTIONS`** · `src/lib/previews/preview_plans.py:59` · constant · ×1 files · ×1 uses
 
@@ -1213,6 +1210,14 @@ class ChatThreadNotFound(Exception)
 ```
 
 The thread asked for by id is not the user's, or the engine lost it.
+
+**`ChatTools`** · `src/lib/assistant/chat_tools.py:116-218` · class · ×1 files · ×1 uses
+
+```python
+class ChatTools
+```
+
+Runs the calls of one turn. Its labels stay unique across all of the turn's calls.
 
 **`ChatUploads`** · `src/lib/content/attachments.py:131-253` · class · ×1 files · ×3 uses
 
@@ -1404,13 +1409,13 @@ class LinkedSession(BaseModel)
 
 The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path.
 
-**`Login`** · `src/lib/model_access/genai_host.py:295-301` · class · ×1 files · ×1 uses
+**`Login`** · `src/lib/model_access/genai_host.py:297-303` · class · ×1 files · ×1 uses
 
 ```python
 class Login(ContractModel)
 ```
 
-**`LoginMethod`** · `src/lib/model_access/genai_host.py:287` · constant · ×1 files · ×1 uses
+**`LoginMethod`** · `src/lib/model_access/genai_host.py:289` · constant · ×1 files · ×1 uses
 
 ```python
 LoginMethod
@@ -1740,19 +1745,11 @@ What a task needs.
 
 `machine` names one by its id, or by its name where only one has it. It is the only way to one with preference `manual`.
 
-**`SYS_OCR_TEXT_EXTRACTION`** · `src/lib/assistant/non_user_prompts.py:57-77` · constant · ×1 files · ×1 uses
+**`SYS_OCR_TEXT_EXTRACTION`** · `src/lib/assistant/non_user_prompts.py:8-28` · constant · ×1 files · ×1 uses
 
 ```python
 SYS_OCR_TEXT_EXTRACTION
 ```
-
-**`SandboxRuntimeState`** · `src/lib/assistant/sandbox_service.py:106-112` · class · ×1 files · ×1 uses
-
-```python
-class SandboxRuntimeState
-```
-
-Per-slot locks and the asset lock of this process.
 
 **`Schedule`** · `src/lib/threads/scheduled_tasks.py:66-72` · class · ×1 files · ×2 uses
 
@@ -1824,7 +1821,7 @@ class ShareTargetNotFound(LookupError)
 
 The owner has no such resource to share.
 
-**`SignInFlow`** · `src/lib/model_access/genai_host.py:336-344` · class · ×1 files · ×3 uses
+**`SignInFlow`** · `src/lib/model_access/genai_host.py:338-346` · class · ×1 files · ×3 uses
 
 ```python
 class SignInFlow(ContractModel)
@@ -1869,13 +1866,13 @@ notice : str
 class StatusLine
 ```
 
-**`StoreItemDetail`** · `src/lib/model_access/genai_host.py:404-408` · class · ×1 files · ×3 uses
+**`StoreItemDetail`** · `src/lib/model_access/genai_host.py:406-410` · class · ×1 files · ×3 uses
 
 ```python
 class StoreItemDetail(StoreItem)
 ```
 
-**`StoreItemPage`** · `src/lib/model_access/genai_host.py:411-414` · class · ×1 files · ×1 uses
+**`StoreItemPage`** · `src/lib/model_access/genai_host.py:413-416` · class · ×1 files · ×1 uses
 
 ```python
 class StoreItemPage(ContractModel)
@@ -1952,21 +1949,13 @@ A thread's factory workspace: its branch, its folder (None once released) and it
 - `has_uncommitted_changes`: its folder holds changed or new files no commit holds. Filled by `as_shown` for the UI only
 - `has_unmerged_work`: its target lacks commits of its branch or uncommitted files. Filled by `as_shown` for the UI only
 
-**`ToolContext`** · `src/lib/assistant/tool_context.py:31-43` · class · ×1 files · ×1 uses
-
-```python
-class ToolContext
-```
-
-Provide one tool call with request-owned dependencies.
-
-**`ToolOptions`** · `src/lib/assistant/tool_context.py:16-27` · class · ×1 files · ×2 uses
+**`ToolOptions`** · `src/lib/assistant/chat_tools.py:70-74` · class · ×1 files · ×2 uses
 
 ```python
 class ToolOptions(BaseModel)
 ```
 
-Hold the per-request settings the browser already owns.
+The per-request settings the browser owns.
 
 **`Topics`** · `src/lib/factory_client/factory_changes.py` · unknown · ×1 files · ×1 uses
 
@@ -2111,6 +2100,14 @@ def bun_program(path: str) -> str
 ```
 
 The bun program itself on *path*: a version manager's shim needs a PATH the stand-in does not give.
+
+**`called_skill`** · `src/lib/assistant/chat_skills.py:40-46` · function · ×1 files · ×1 uses
+
+```python
+def called_skill(message: str) -> tuple[ChatSkill, str] | None
+```
+
+The skill the typed text of *message* opens with and what it asks of it, attached files included. None when it calls none.
 
 **`cancel_jobs`** · `src/lib/foundation/heavy_jobs.py:64-69` · function · ×1 files · ×1 uses
 
@@ -2509,7 +2506,7 @@ Raise ``ArchitectureNotFound`` unless *slug* is one of the user's projects.
 def reset_cancel() -> None
 ```
 
-**`resolve_chat_image_paths`** · `src/lib/assistant/image_paths.py:81-93` · function · ×1 files · ×1 uses
+**`resolve_chat_image_paths`** · `src/lib/assistant/image_paths.py:57-69` · function · ×1 files · ×1 uses
 
 ```python
 def resolve_chat_image_paths(
@@ -2523,14 +2520,6 @@ def resolve_chat_image_paths(
 
 Load the named uploads, optionally downscaled to 2048 tokens.
 
-**`resolve_sandbox_prompt_images`** · `src/lib/assistant/image_paths.py:70-78` · function · ×1 files · ×1 uses
-
-```python
-def resolve_sandbox_prompt_images(chat_id: str, slug: str | None, images: list[str], assets: AssetStore) -> tuple[PromptImage, ...]
-```
-
-Read the named image uploads for the workspace agent, which refuses two images of one filename.
-
 **`restore_library_image`** · `src/lib/content/attachment_materialize.py:100-117` · function · ×1 files · ×1 uses
 
 ```python
@@ -2542,7 +2531,7 @@ Store the MinerU image *logical_path* from its Nextcloud copy, None when it is n
 - Looks at the mirror layout `Mineru/images/<stem>/<name>`, then the flat `Mineru/images/<name>` older extractions wrote
 - Lets a migrated database fill images it lacks on first open, without moving folders
 
-**`sandbox_asset`** · `src/lib/storage/storage_namespace.py:172-174` · function · ×1 files · ×1 uses
+**`sandbox_asset`** · `src/lib/storage/storage_namespace.py:168-170` · function · ×1 files · ×1 uses
 
 ```python
 def sandbox_asset(sha256: str) -> str
@@ -2608,19 +2597,18 @@ Nothing to stop is fine. `PreviewError` when the database cannot be dropped: the
 
 Defined in [`perf/recorder.py`](../perf/recorder.py.md#interface-stop_recording)
 
-**`stream_chat_with_tools`** · `src/lib/assistant/tools.py:251-270` · function · ×1 files · ×1 uses
+**`stream_chat_with_tools`** · `src/lib/assistant/chat_tools.py:221-234` · function · ×1 files · ×1 uses
 
 ```python
-def stream_chat_with_tools(
-    context: ToolContext,
+async def stream_chat_with_tools(
+    tools: ChatTools,
     *,
-    system_prompt: str,
     enabled: list[str],
-    **kwargs: Any,  # noqa: ANN401 - completion options pass through to the provider
+    **turn: Any,  # noqa: ANN401 - the turn's fields pass through to the loop
 ) -> AsyncGenerator[tuple[str, Any], None]
 ```
 
-Stream one optional tool call and the answer, each call bound to *context* with its id.
+Stream a turn that may call the *enabled* tools.
 
 **`suffix_of`** · `src/lib/content/workbench.py:48-50` · function · ×1 files · ×2 uses
 

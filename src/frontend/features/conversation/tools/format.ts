@@ -120,7 +120,7 @@ export function getToolPreview(call: ToolCall): string {
   }
   const description = getShellDescription(call)
   if (description !== null) return description
-  const key = ["command", "commands", "path", "file_path", "pattern", "query", "queries", "url"].find((name) => name in input) ?? Object.keys(input)[0]
+  const key = ["command", "commands", "path", "file_path", "pattern", "query", "queries", "url", "title"].find((name) => name in input) ?? Object.keys(input)[0]
   return key === undefined ? "" : formatPreviewValue(input[key]).slice(0, PREVIEW_LIMIT)
 }
 

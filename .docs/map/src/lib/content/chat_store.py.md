@@ -34,7 +34,7 @@ Facts:
 - [`scripts/compact_stored_data.py`](../../../scripts/compact_stored_data.py.md)
 - [`src/backend/routes/deps.py`](../../backend/routes/deps.py.md)
 - [`src/backend/routes/histories.py`](../../backend/routes/histories.py.md)
-- [`src/lib/assistant/sandbox_service.py`](../assistant/sandbox_service.py.md)
+- [`src/lib/assistant/sandbox_files.py`](../assistant/sandbox_files.py.md)
 - [`src/lib/content/project_store.py`](project_store.py.md)
 - [`src/lib/content/references.py`](references.py.md)
 

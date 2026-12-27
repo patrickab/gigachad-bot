@@ -5,6 +5,7 @@
 // - `show: false` publishes nothing and answers the plot as an image (`POST /plots/image`), by which its agent improves it
 // - `show: true` publishes the figure its session drew as a draft from the same script or file, without running it again: with
 //   random numbers or the time in it, a second run would draw a plot its agent has not seen
+// - Any other version stays a draft, also when its call says `show: true` or nothing: refusing it cost its agent a call more
 // - A chat (role `chat`) passes only a script and gets the shown plot as the result's structured content
 // - A failed script answers its error, so the agent repairs it itself; nothing is shown then
 // - The description holds the owner's rules for a plot's style: change their wording only on the owner's word
@@ -101,10 +102,13 @@ export const plotTools: ToolFactory = (deps) => {
     }
   }
 
-  async function draft(figure: Figure, signal: AbortSignal): Promise<ToolResult> {
+  async function draft(figure: Figure, isShowAsked: boolean, signal: AbortSignal): Promise<ToolResult> {
     try {
       const { data } = await deps.requestBackend<{ data: string }>("POST", "/plots/image", { body: { figure }, signal });
-      return { text: "Your draft, not shown to the user yet. Improve it, or call again with `show: true`.", images: [{ data, mimeType: "image/png" }] };
+      const text = isShowAsked
+        ? "Not shown to the user yet: you had not seen this version, here it is as your draft. If it is good, call again with `show: true` and exactly this version, else improve it."
+        : "Your draft, not shown to the user yet. Improve it, or call again with `show: true` and exactly this version.";
+      return { text, images: [{ data, mimeType: "image/png" }] };
     } catch (error) {
       if (!(error instanceof BackendError)) throw error;
       return { text: `The script works, but no image of it could be drawn: ${error.message}\nThat is a fault of gigachad, not of the script: do not look for another way to draw it. Call again with \`show: true\` and tell the user that you have not seen the plot.` };
@@ -146,7 +150,6 @@ export const plotTools: ToolFactory = (deps) => {
       const file = typeof input.file === "string" && input.file ? input.file : null;
       if (!title) return refusal("Pass a non-empty `title`.");
       if (role === CHAT_ROLE && file !== null) return refusal("A chat has no working directory: pass `script`.");
-      if (typeof input.show !== "boolean") return refusal("Pass `show`: false for a draft only you see, true for the finished plot.");
 
       let source: string;
       if (script !== null && file === null) {
@@ -161,9 +164,9 @@ export const plotTools: ToolFactory = (deps) => {
       }
 
       const draftKey = createHash("sha256").update(JSON.stringify([session, source])).digest("hex");
-      if (input.show) {
-        const seen = drafts.get(draftKey);
-        if (!seen) return refusal("Not shown: you have not seen this version yet. Call with `show: false` first, look at it, then show exactly that version.");
+      const isShowAsked = input.show === true;
+      const seen = isShowAsked ? drafts.get(draftKey) : undefined;
+      if (seen) {
         // A chat is no thread that could hold a part: its caller draws the figure from the result
         if (role === CHAT_ROLE) return { text: `Shown to the user as "${title}".`, structured: { title, script, figure: seen.figure } };
         await deps.publishUiPart({ session, role, tool: TOOL_NAME, at: new Date().toISOString(), content: { title, script, figure: seen.figure } }, { isThreadRequired: true });
@@ -184,7 +187,7 @@ export const plotTools: ToolFactory = (deps) => {
       }
       const bytes = Buffer.byteLength(JSON.stringify(figure));
       if (bytes > MAX_FIGURE_BYTES) return tooLarge();
-      const answer = await draft(figure, signal);
+      const answer = await draft(figure, isShowAsked, signal);
       rememberDraft(draftKey, figure, bytes);
       return answer;
     },

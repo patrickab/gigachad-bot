@@ -129,10 +129,6 @@ def sandbox_prefix(chat_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str:
     return f"{SANDBOX}/{_part(chat_id, 'chat ID')}/{sandbox_scope(scope)}"
 
 
-def sandbox_active(chat_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str:
-    return f"{sandbox_prefix(chat_id, scope)}/active.json"
-
-
 def sandbox_run(chat_id: str, tool_call_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str:
     return f"{sandbox_prefix(chat_id, scope)}/runs/{_part(tool_call_id, 'tool call ID')}.json"
 

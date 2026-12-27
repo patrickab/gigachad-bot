@@ -46,7 +46,6 @@ Facts:
 - [`src/backend/routes/upstream.py`](../../backend/routes/upstream.py.md)
 - [`src/backend/server.py`](../../backend/server.py.md)
 - [`src/backend/thread_feed.py`](../../backend/thread_feed.py.md)
-- [`src/lib/assistant/web_search.py`](../assistant/web_search.py.md)
 - [`src/lib/content/c4_service.py`](../content/c4_service.py.md)
 - [`src/lib/factory_client/factory_cli.py`](../factory_client/factory_cli.py.md)
 - [`src/lib/factory_client/factory_workspaces.py`](../factory_client/factory_workspaces.py.md)
@@ -72,7 +71,7 @@ Facts:
 | [`UpstreamUnavailable`](#interface-UpstreamUnavailable) | class | ×18 | ×30 | The upstream service does not answer. | `src/lib/foundation/upstream.py:25-26` |
 | [`UpstreamRequestFailed`](#interface-UpstreamRequestFailed) | class | ×17 | ×31 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/foundation/upstream.py:33-38` |
 | [`UpstreamContractError`](#interface-UpstreamContractError) | class | ×14 | ×23 | The upstream service answered with a shape the adapter does not know. | `src/lib/foundation/upstream.py:29-30` |
-| [`tls_context`](#interface-tls_context) | function | ×5 | ×5 | The one TLS context of the process: building one per client reloads the CA bundle each time. | `src/lib/foundation/upstream.py:42-44` |
+| [`tls_context`](#interface-tls_context) | function | ×4 | ×4 | The one TLS context of the process: building one per client reloads the CA bundle each time. | `src/lib/foundation/upstream.py:42-44` |
 | [`UpstreamClient`](#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/foundation/upstream.py:93-159` |
 | [`error_message`](#interface-error_message) | function | ×3 | ×7 | The upstream's own error text: `detail` or `error` of a JSON body, else the body's start, else the status. | `src/lib/foundation/upstream.py:52-60` |
 | [`forwardable_headers`](#interface-forwardable_headers) | function | ×3 | ×3 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/foundation/upstream.py:63-66` |
@@ -115,7 +114,7 @@ The upstream service answered with a shape the adapter does not know.
 
 <a id="interface-tls_context"></a>
 
-**`tls_context`** · `src/lib/foundation/upstream.py:42-44` · function · ×5 files · ×5 uses
+**`tls_context`** · `src/lib/foundation/upstream.py:42-44` · function · ×4 files · ×4 uses
 
 ```python
 def tls_context() -> ssl.SSLContext

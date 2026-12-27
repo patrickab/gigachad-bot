@@ -1,26 +1,21 @@
-// The sidebar's settings popover: system prompt, Deep Research tuning, web search guidance, the theme (`ThemeSection.tsx`), display switches, the
+// The sidebar's settings popover: system prompt, web search guidance, the theme (`ThemeSection.tsx`), display switches, the
 // desktop app's server address, and the host-access actions (store, machines, redeploy).
-// - The domain filter and system instructions are read by the web search tool alone (`_web_search` in src/lib/assistant/tools.py)
+// - The domain filter and system instructions are read by the web search tool alone (`src/lib/assistant/chat_tools.py`)
 // - Rows that depend on the backend (host access, Neovim, Pi resume) show only once `SettingsContext` knows them
 // - The server-address and dev-mode rows show only in the desktop app (`@/lib/platform`, `ServerAddress.tsx`)
 "use client"
 
 import { useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { Blend, Palette, Waves, Check, ChevronDown, ChevronUp, ImageDown, Settings, BookOpen, Globe, Pencil, Telescope, SquareTerminal, Store, Network, Rocket, type LucideIcon } from "lucide-react"
-import { ParamSlider } from "./ParamSlider"
+import { Blend, Palette, Waves, Check, ChevronDown, ChevronUp, ImageDown, Settings, BookOpen, Globe, Pencil, SquareTerminal, Store, Network, Rocket, type LucideIcon } from "lucide-react"
 import { DesktopModeSetting, ServerAddressSetting } from "./ServerAddress"
 import { ThemeSection } from "./ThemeSection"
-import { StyledSelect } from "@/components/ui/StyledSelect"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { Field } from "@/components/ui/Field"
 import { MenuPopover } from "@/components/ui/MenuPopover"
 import { cn } from "@/lib/utils"
-import { REASONING_LEVELS } from "@/lib/models"
-import { displayName, modelGroups } from "@/lib/models"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useUserSetting } from "@/lib/settings/userSettings"
-import type { ModelsResponse } from "@/lib/domain/types"
 import { useAnimatedBackground, useHostAccess, useNeovimSetting, type TabConfig } from "@/contexts/SettingsContext"
 import { startRedeploy } from "@/lib/client"
 import { Switch } from "@/components/ui/Switch"
@@ -35,11 +30,6 @@ interface SettingsMenuProps {
   onOpenStore: () => void
   /** Opens the list of machines; its row only shows with host access. */
   onOpenMachines: () => void
-  /** Populates the research model-tier selects; the chat model picker owns
-   *  its own copy and stays in the topbar. */
-  models: ModelsResponse | null
-  /** Whether the Deep Research tool is on; its settings only show then. */
-  researchEnabled: boolean
   /** Whether the Web Search tool is on; its settings only show then. */
   searchEnabled: boolean
 }
@@ -81,11 +71,8 @@ export function SettingsMenu({
   onEditPrompts,
   onOpenStore,
   onOpenMachines,
-  models,
-  researchEnabled,
   searchEnabled,
 }: SettingsMenuProps) {
-  const [researchOpen, setResearchOpen] = useState(false)
   const [promptOpen, setPromptOpen] = useState(false)
   const [themeOpen, setThemeOpen] = useState(false)
   const neovim = useNeovimSetting()
@@ -98,11 +85,6 @@ export function SettingsMenu({
     await startRedeploy()
     setRedeployStarted(true)
   }, "Redeploy failed")
-
-  // The tiers can pick any model the chat picker can, without pulling in its provider-editing UI
-  const modelChoices = models
-    ? modelGroups(models).flatMap((group) => group.models).map((id) => ({ value: id, label: displayName(id) }))
-    : []
 
   return (
     <MenuPopover trigger={(open, toggle) => (
@@ -158,63 +140,6 @@ export function SettingsMenu({
                 </div>
               )}
             </div>
-
-            {researchEnabled && (
-              <div className={SECTION_CLASS}>
-                <div className={cn(ROW_CLASS, "justify-start", ROW_LABEL_CLASS)}>
-                  <Telescope className="h-3.5 w-3.5" />
-                  Deep Research
-                  <ChevronToggle ariaLabel="Deep Research" open={researchOpen} onToggle={() => setResearchOpen((o) => !o)} />
-                </div>
-                {researchOpen && (
-                  <div className="space-y-3 pt-2 pb-1">
-                    <ParamSlider
-                      label="Depth"
-                      value={config.researchDepth}
-                      onChange={(v) => onConfigChange({ researchDepth: v })}
-                      min={1}
-                      max={4}
-                    />
-                    <ParamSlider
-                      label="Breadth"
-                      value={config.researchBreadth}
-                      onChange={(v) => onConfigChange({ researchBreadth: v })}
-                      min={2}
-                      max={6}
-                    />
-                    <Field label="Reasoning effort" compact>
-                      <StyledSelect
-                        options={REASONING_LEVELS.map((l) => ({
-                          value: l,
-                          label: l === "none" ? "None" : l.charAt(0).toUpperCase() + l.slice(1),
-                        }))}
-                        value={config.researchReasoning}
-                        onChange={(v) => onConfigChange({ researchReasoning: v })}
-                      />
-                    </Field>
-                    <Field label="Fast model" compact>
-                      <StyledSelect options={modelChoices} value={config.researchFastModel} onChange={(v) => onConfigChange({ researchFastModel: v })} />
-                    </Field>
-                    <Field label="Smart model" compact>
-                      <StyledSelect options={modelChoices} value={config.researchSmartModel} onChange={(v) => onConfigChange({ researchSmartModel: v })} />
-                    </Field>
-                    <Field label="Strategic model" compact>
-                      <StyledSelect options={modelChoices} value={config.researchStrategicModel} onChange={(v) => onConfigChange({ researchStrategicModel: v })} />
-                    </Field>
-                    <Field label="Report type" compact>
-                      <StyledSelect
-                        options={[
-                          { value: "deep", label: "Deep (recursive)" },
-                          { value: "research_report", label: "Standard (single-pass)" },
-                        ]}
-                        value={config.researchReportType}
-                        onChange={(v) => onConfigChange({ researchReportType: v })}
-                      />
-                    </Field>
-                  </div>
-                )}
-              </div>
-            )}
 
             {searchEnabled && (
               <div className={SECTION_CLASS}>

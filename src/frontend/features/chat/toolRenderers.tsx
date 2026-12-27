@@ -38,9 +38,9 @@ function Disclosure({ label, children }: { label: string; children: ReactNode })
 }
 
 /** A plot whose figure is a stored file, read when the card is drawn. */
-function StoredPlot({ assetPath }: { assetPath: string }) {
+function StoredPlot({ assetPath, name }: { assetPath: string; name?: string }) {
   const { value: figure, error } = useLoaded(assetPath, fetchPlotFigure)
-  if (figure) return <PlotElement figure={figure} />
+  if (figure) return <PlotElement figure={figure} name={name} />
   if (error) return <p className="text-xs text-danger">The plot could not be loaded.</p>
   return <div className="flex h-64 items-center justify-center text-xs text-ink-faint">Loading plot…</div>
 }
@@ -67,7 +67,8 @@ function chatToolBody(record: ToolCallRecord): ReactNode {
           </Disclosure>
         )}
         {shown.figure && <PlotElement figure={shown.figure} />}
-        {shown.figureAsset && <StoredPlot assetPath={shown.figureAsset} />}
+        {shown.figureAsset && <StoredPlot assetPath={shown.figureAsset} name={shown.title ?? undefined} />}
+        {shown.isUnseen && <p className="text-xs text-ink-faint">This model cannot see images, so it has not checked how the plot looks.</p>}
         {shown.script && (
           <Disclosure label="Code">
             <div className="mt-2"><ScriptBlock script={shown.script} /></div>

@@ -1,6 +1,6 @@
 # `src/lib/assistant/plots.py`
 
-Draw a Plotly figure from a Python script an agent wrote, in the disposable sandbox.
+Draw a Plotly figure from a Python script an agent or a chat's model wrote, in the disposable sandbox.
 
 ## Directory
 
@@ -9,7 +9,6 @@ Draw a Plotly figure from a Python script an agent wrote, in the disposable sand
 ## Imports
 
 - [`src/lib/assistant/agent_sandbox_adapter.py`](agent_sandbox_adapter.py.md)
-- [`src/lib/assistant/sandbox_service.py`](sandbox_service.py.md)
 
 ## Imported by
 

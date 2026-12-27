@@ -4,7 +4,7 @@ import asyncio
 from collections.abc import Callable
 import logging
 
-from lib.assistant.sandbox_service import SandboxService
+from lib.assistant.sandbox_files import SandboxFiles
 from lib.content.references import References, Released
 
 log = logging.getLogger(__name__)
@@ -13,7 +13,7 @@ log = logging.getLogger(__name__)
 class ChatCleanup:
     """Runs a chat-deleting store call, then releases what it deleted and clears each deleted chat's sandbox state."""
 
-    def __init__(self, references: References, sandbox: SandboxService) -> None:
+    def __init__(self, references: References, sandbox: SandboxFiles) -> None:
         self._references = references
         self._sandbox = sandbox
 

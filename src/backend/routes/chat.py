@@ -1,32 +1,53 @@
-"""The non-Pi chat's completion route: one SSE turn, plain or through the built-in tool loop.
+"""The plain chat's completion route: one SSE turn, with the tools the request enables or none.
 
-- Tool names the catalog does not know (such as the retired `memory` toggle old clients still send) are never
-  offered and never an error; `lib.assistant.tools` drops them
-- Works with `lib.assistant.tools` (tool loop), `lib.assistant.image_paths` (uploads) and `backend.http_plumbing` (SSE)
+- Works with `lib.assistant.chat_tools` (tools), `lib.assistant.chat_skills` (`$<name>` calls), `lib.assistant.image_paths` (uploads)
+  and `backend.http_plumbing` (SSE)
+- Tool names nobody offers, which open tabs of an older version still send, are ignored
+- A turn with `draws_diagrams` is told what the chat can draw (`templates/thread/diagrams.md`, the agents' own text). The editor's
+  assistants leave it out: their replies go into the document as they are
 """
 
 import asyncio
+from functools import cache
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
 from backend.http_plumbing import sse_tool_event_stream, stream_completion
-from lib.assistant.image_paths import resolve_chat_image_paths, resolve_sandbox_prompt_images
-from lib.assistant.sandbox_service import SandboxService
-from lib.assistant.tool_context import ToolContext, ToolOptions
-from lib.assistant.tools import stream_chat_with_tools
-from lib.model_access import completions, reasoning_levels
+from backend.identity import get_request_identity
+from config import TEMPLATES
+from lib.assistant.chat_skills import CHAT_SKILLS, called_skill
+from lib.assistant.chat_tools import ChatTools, ToolOptions, stream_chat_with_tools
+from lib.assistant.image_paths import resolve_chat_image_paths
+from lib.assistant.sandbox_files import SandboxFiles
+from lib.model_access import completions, pi_models, reasoning_levels
 from lib.storage.asset_store import AssetStore
 
 from .deps import (
     get_asset_store,
     get_model_defaults,
-    get_sandbox_service,
+    get_sandbox_files,
 )
 
 router = APIRouter(prefix="/api", tags=["chat"])
+
+
+@cache
+def _drawing_prompt() -> str:
+    return (TEMPLATES / "thread" / "diagrams.md").read_text().strip()
+
+
+class ChatSkillEntry(BaseModel):
+    name: str
+    description: str
+
+
+@router.get("/chat/skills", dependencies=[Depends(get_request_identity)])
+def get_chat_skills() -> list[ChatSkillEntry]:
+    """The skills a message calls by opening with `$<name>`."""
+    return [ChatSkillEntry(name=skill.name, description=skill.description) for skill in CHAT_SKILLS]
 
 
 class ChatRequest(BaseModel):
@@ -43,6 +64,8 @@ class ChatRequest(BaseModel):
     """Tool names the model may call this turn. Empty means a plain, tool-free completion."""
     tools: list[str] = []
     tool_options: ToolOptions = ToolOptions()
+    draws_diagrams: bool = False
+    """Whether the reply is shown where `mermaid` and `markmap` blocks are drawn as pictures."""
 
 
 def _resolve_images(req: ChatRequest, assets: AssetStore) -> list | None:
@@ -62,42 +85,40 @@ def _resolve_images(req: ChatRequest, assets: AssetStore) -> list | None:
 async def chat(
     req: ChatRequest,
     assets: Annotated[AssetStore, Depends(get_asset_store)],
-    sandbox_service: Annotated[SandboxService, Depends(get_sandbox_service)],
+    files: Annotated[SandboxFiles, Depends(get_sandbox_files)],
     model_defaults: Annotated[dict[str, str], Depends(get_model_defaults)],
 ) -> EventSourceResponse:
     """Stream a completion as SSE, running the tool loop when `req.tools` is non-empty."""
     kwargs = reasoning_levels.effort_kwargs(req.reasoning_effort)
-
-    def prepare() -> tuple[list | bytes | str | None, tuple]:
-        img = _resolve_images(req, assets)
-        prompt_images = (
-            resolve_sandbox_prompt_images(req.chat_id, req.project_slug, req.img_paths, assets)
-            if {"workspace_agent", "sandbox_plot"}.intersection(req.tools)
-            else ()
-        )
-        return img, prompt_images
-
     # Upload reads and downscaling block, so they run off the event loop.
-    img, prompt_images = await asyncio.to_thread(prepare)
-    if req.tools:
+    img = await asyncio.to_thread(_resolve_images, req, assets)
+    model, user_msg = req.model, req.user_msg
+    system_prompt = req.system_prompt
+    if req.draws_diagrams:
+        system_prompt = "\n\n".join(filter(None, [system_prompt, _drawing_prompt()]))
+    call = called_skill(req.user_msg)
+    if call is not None:
+        skill, user_msg = call
+        if skill.needs_vision and img is None:
+            # A model asked to read an image it did not get invents one.
+            raise HTTPException(400, f"Attach the image that ${skill.name} should read to the same message.")
+        system_prompt = skill.instructions
+        if skill.needs_vision and not await asyncio.to_thread(pi_models.sees_images, model):
+            model, kwargs = model_defaults["vision_model"], {}
+    elif req.tools:
+        sees_images = await asyncio.to_thread(pi_models.sees_images, model)
         return sse_tool_event_stream(
             stream_chat_with_tools(
-                ToolContext(
-                    model=req.model,
-                    opts=req.tool_options,
-                    chat_id=req.chat_id,
-                    sandbox_service=sandbox_service,
-                    prompt_images=prompt_images,
-                    history=tuple(req.messages),
-                    user_msg=req.user_msg,
-                    img=img,
-                    vision_model=model_defaults["vision_model"],
-                ),
-                system_prompt=req.system_prompt,
+                ChatTools(req.chat_id, req.tool_options, files, sees_images),
                 enabled=req.tools,
+                model=model,
+                user_msg=user_msg,
+                history=req.messages,
+                system_prompt=system_prompt,
+                img=img,
                 **kwargs,
             )
         )
     # Encoding undownscaled uploads as data URIs blocks too.
-    messages = await asyncio.to_thread(completions.build_messages, req.user_msg, req.messages, req.system_prompt, img)
-    return stream_completion(req.model, messages, **kwargs)
+    messages = await asyncio.to_thread(completions.build_messages, user_msg, req.messages, system_prompt, img)
+    return stream_completion(model, messages, **kwargs)

@@ -14,8 +14,6 @@ interface EnabledToolsState {
   /** Tool names the model may call on the next send. */
   enabledTools: ToolName[]
   toggleTool: (name: ToolName) => void
-  /** Deep Research is enabled: gates its section in the settings menu. */
-  researchEnabled: boolean
   /** Web Search is enabled: gates its section in the settings menu. */
   searchEnabled: boolean
 }
@@ -26,13 +24,26 @@ function defaultTools(): ToolName[] {
 
 /**
  * The tools a chat starts with: the user's saved list, else the defaults. A default-on tool the list did not know
- * yet starts enabled; the next save records it as known, so a later opt-out sticks.
+ * yet starts enabled, unless it follows one the user switched off; the next save records it as known, so a later opt-out sticks.
  */
 function startingTools(saved: SavedTools | null): ToolName[] {
   if (!saved) return defaultTools()
+  const isOn = (name: string) => saved.enabled.includes(name)
+  const isKnown = (name: string) => saved.known.includes(name)
   return TOOLS
-    .filter((tool) => saved.enabled.includes(tool.name) || (tool.defaultEnabled && !saved.known.includes(tool.name)))
+    .filter((tool) => {
+      if (isKnown(tool.name)) return isOn(tool.name)
+      return tool.follows && isKnown(tool.follows) ? isOn(tool.follows) : tool.defaultEnabled
+    })
     .map((tool) => tool.name)
+}
+
+/**
+ * The tools a tab holds, null when it holds none yet. An open tab outlives an update: a list naming a tool no longer offered
+ * is of an older build and counts as none, else every tool new since then would show as switched off.
+ */
+function toolsOfTab(tools: ToolName[] | null): ToolName[] | null {
+  return tools?.every((name) => TOOLS.some((tool) => tool.name === name)) ? tools : null
 }
 
 /** Keep in the enclosing tab the tools its chat starts with, once the saved choice is known. */
@@ -41,7 +52,7 @@ export function useSeedEnabledTools(): void {
   const [saved] = useUserSetting("enabled_tools")
   const ready = useUserSettingsReady()
   useEffect(() => {
-    if (ready && !config.tools) updateConfig({ tools: startingTools(saved) })
+    if (ready && !toolsOfTab(config.tools)) updateConfig({ tools: startingTools(saved) })
   }, [ready, config.tools, saved, updateConfig])
 }
 
@@ -49,7 +60,7 @@ export function useSeedEnabledTools(): void {
 export function useEnabledTools(): EnabledToolsState {
   const { tab: { config }, updateConfig } = useTab()
   const [saved] = useUserSetting("enabled_tools")
-  const enabledTools = useMemo(() => config.tools ?? startingTools(saved), [config.tools, saved])
+  const enabledTools = useMemo(() => toolsOfTab(config.tools) ?? startingTools(saved), [config.tools, saved])
   // Tools are independent: enabling one must not disable another, because a chat can call a different tool on every turn.
   const toggleTool = useCallback((name: ToolName) => {
     const tools = enabledTools.includes(name) ? enabledTools.filter((tool) => tool !== name) : [...enabledTools, name]
@@ -59,7 +70,6 @@ export function useEnabledTools(): EnabledToolsState {
   return useMemo(() => ({
     enabledTools,
     toggleTool,
-    researchEnabled: enabledTools.includes("deep_research"),
     searchEnabled: enabledTools.includes("web_search"),
   }), [enabledTools, toggleTool])
 }

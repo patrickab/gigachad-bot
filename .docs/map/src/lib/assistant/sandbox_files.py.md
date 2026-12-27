@@ -1,0 +1,47 @@
+# `src/lib/assistant/sandbox_files.py`
+
+The stored files of a chat's plots, and what older chats' sandbox runs left behind.
+
+## Directory
+
+- [`src/lib/assistant/`](../assistant.md)
+
+## Imports
+
+- [`src/lib/content/chat_store.py`](../content/chat_store.py.md)
+- [`src/lib/content/sandbox_store.py`](../content/sandbox_store.py.md)
+- [`src/lib/storage/asset_store.py`](../storage/asset_store.py.md)
+- [`src/lib/storage/data_store.py`](../storage/data_store.py.md)
+- [`src/lib/storage/storage_namespace.py`](../storage/storage_namespace.py.md)
+
+## Imported by
+
+- [`scripts/compact_stored_data.py`](../../../scripts/compact_stored_data.py.md)
+- [`src/backend/routes/assets.py`](../../backend/routes/assets.py.md)
+- [`src/backend/routes/chat.py`](../../backend/routes/chat.py.md)
+- [`src/backend/routes/deps.py`](../../backend/routes/deps.py.md)
+- [`src/lib/assistant/chat_cleanup.py`](chat_cleanup.py.md)
+- [`src/lib/assistant/chat_tools.py`](chat_tools.py.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`SandboxFiles`](#interface-SandboxFiles) | class | ×4 | ×6 |  | `src/lib/assistant/sandbox_files.py:29-77` |
+| [`PLOTLY_MEDIA_TYPE`](#interface-PLOTLY_MEDIA_TYPE) | constant | ×2 | ×2 |  | `src/lib/assistant/sandbox_files.py:23` |
+
+<a id="interface-SandboxFiles"></a>
+
+**`SandboxFiles`** · `src/lib/assistant/sandbox_files.py:29-77` · class · ×4 files · ×6 uses
+
+```python
+class SandboxFiles
+```
+
+<a id="interface-PLOTLY_MEDIA_TYPE"></a>
+
+**`PLOTLY_MEDIA_TYPE`** · `src/lib/assistant/sandbox_files.py:23` · constant · ×2 files · ×2 uses
+
+```python
+PLOTLY_MEDIA_TYPE
+```

@@ -85,14 +85,18 @@ test.each<{ [key: string]: string }>([
   expect(shown).toEqual([]);
 });
 
-test("a script changed since its draft is refused until it was drafted itself", async () => {
+test("a script changed since its draft becomes a draft first and is shown by the next call", async () => {
   await server.callTool("show_plot", { title: "Sine", show: false, script: "print(1)" });
 
   const result = await server.callTool("show_plot", { title: "Sine", show: true, script: "print(2)" });
 
-  expect(result.isError).toBe(true);
-  expect(JSON.stringify(result)).toContain("show: false");
+  expect(result.isError).toBe(false);
+  expect(result.images).toEqual(["aW1hZ2U="]);
+  expect(JSON.stringify(result)).toContain("Not shown to the user yet");
   expect(shown).toEqual([]);
+
+  await server.callTool("show_plot", { title: "Sine", show: true, script: "print(2)" });
+  expect(shown).toHaveLength(1);
 });
 
 test("a draft answers its image to the agent and shows the user nothing", async () => {
@@ -113,8 +117,8 @@ test("a draft whose image cannot be drawn says so instead of failing", async () 
   expect((await server.callTool("show_plot", { title: "Sine", script: "print(1)", show: true })).isError).toBe(false);
 });
 
-test("a call that does not say whether it shows the plot is refused", async () => {
-  expect((await server.callTool("show_plot", { title: "Sine", script: "print(1)" })).isError).toBe(true);
+test("a call that does not say whether it shows the plot is a draft", async () => {
+  expect((await server.callTool("show_plot", { title: "Sine", script: "print(1)" })).images).toEqual(["aW1hZ2U="]);
   expect(shown).toEqual([]);
 });
 
