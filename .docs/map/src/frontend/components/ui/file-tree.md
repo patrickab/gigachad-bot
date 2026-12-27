@@ -47,22 +47,22 @@ A caller passes its rows as data with optional callbacks; an action without a ca
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileTreeItem`](file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×6 | ×26 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` |
-| [`FileTree`](file-tree/FileTree.tsx.md#interface-FileTree) | function | ×4 | ×6 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:200-468` |
+| [`FileTreeItem`](file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×6 | ×26 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:44-101` |
+| [`FileTree`](file-tree/FileTree.tsx.md#interface-FileTree) | function | ×4 | ×6 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:199-467` |
 | [`useFileTree`](file-tree/useFileTree.ts.md#interface-useFileTree) | function | ×3 | ×3 | Share persisted expansion across mounted tabs without activating their contents. | `src/frontend/components/ui/file-tree/useFileTree.ts:25-49` |
 | [`useInlineRename`](file-tree/useInlineRename.ts.md#interface-useInlineRename) | function | ×2 | ×2 | Which row of a tree is being renamed: one at a time, by a `key` unique across the trees showing it. | `src/frontend/components/ui/file-tree/useInlineRename.ts:20-30` |
 | [`usePathTree`](file-tree/useFileTree.ts.md#interface-usePathTree) | function | ×2 | ×2 | Expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents. With… | `src/frontend/components/ui/file-tree/useFileTree.ts:64-84` |
-| [`DEFAULT_DRAG_KIND`](file-tree/FileTree.tsx.md#interface-DEFAULT_DRAG_KIND) | constant | ×1 | ×1 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:122` |
-| [`FileTreeCreateChoice`](file-tree/FileTree.tsx.md#interface-FileTreeCreateChoice) | interface | ×1 | ×1 | A second input of a create form, e.g. the branch a new worktree starts from. | `src/frontend/components/ui/file-tree/FileTree.tsx:22-30` |
-| [`TreeActionButton`](file-tree/FileTree.tsx.md#interface-TreeActionButton) | function | ×1 | ×5 | A sidebar row's small icon action: faint ink, brighter on hover, red on hover when `danger`. | `src/frontend/components/ui/file-tree/FileTree.tsx:139-151` |
+| [`DEFAULT_DRAG_KIND`](file-tree/FileTree.tsx.md#interface-DEFAULT_DRAG_KIND) | constant | ×1 | ×1 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:121` |
+| [`FileTreeCreateChoice`](file-tree/FileTree.tsx.md#interface-FileTreeCreateChoice) | interface | ×1 | ×1 | A second input of a create form, e.g. the branch a new worktree starts from. | `src/frontend/components/ui/file-tree/FileTree.tsx:21-29` |
+| [`TreeActionButton`](file-tree/FileTree.tsx.md#interface-TreeActionButton) | function | ×1 | ×5 | A sidebar row's small icon action: faint ink, brighter on hover, red on hover when `danger`. | `src/frontend/components/ui/file-tree/FileTree.tsx:138-150` |
 
-**`FileTreeItem`** · `src/frontend/components/ui/file-tree/FileTree.tsx:45-102` · interface · ×6 files · ×26 uses
+**`FileTreeItem`** · `src/frontend/components/ui/file-tree/FileTree.tsx:44-101` · interface · ×6 files · ×26 uses
 
 ```tsx
 export interface FileTreeItem<T = unknown>
 ```
 
-**`FileTree`** · `src/frontend/components/ui/file-tree/FileTree.tsx:200-468` · function · ×4 files · ×6 uses
+**`FileTree`** · `src/frontend/components/ui/file-tree/FileTree.tsx:199-467` · function · ×4 files · ×6 uses
 
 ```tsx
 export function FileTree<T>({ items, controller, label, loading, create, headerActions, renderBeforeItem, onMoveToRoot, hidesLabel, labelAction }: FileTreeProps<T>)
@@ -97,13 +97,13 @@ export function usePathTree(storageKey?: string): FileBranchController & { expan
 Expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents.
 With `storageKey` the open folders are kept in `localStorage` (a device setting, `lib/settings/deviceSettings.ts`).
 
-**`DEFAULT_DRAG_KIND`** · `src/frontend/components/ui/file-tree/FileTree.tsx:122` · constant · ×1 files · ×1 uses
+**`DEFAULT_DRAG_KIND`** · `src/frontend/components/ui/file-tree/FileTree.tsx:121` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const DEFAULT_DRAG_KIND
 ```
 
-**`FileTreeCreateChoice`** · `src/frontend/components/ui/file-tree/FileTree.tsx:22-30` · interface · ×1 files · ×1 uses
+**`FileTreeCreateChoice`** · `src/frontend/components/ui/file-tree/FileTree.tsx:21-29` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface FileTreeCreateChoice
@@ -111,7 +111,7 @@ export interface FileTreeCreateChoice
 
 A second input of a create form, e.g. the branch a new worktree starts from.
 
-**`TreeActionButton`** · `src/frontend/components/ui/file-tree/FileTree.tsx:139-151` · function · ×1 files · ×5 uses
+**`TreeActionButton`** · `src/frontend/components/ui/file-tree/FileTree.tsx:138-150` · function · ×1 files · ×5 uses
 
 ```tsx
 export function TreeActionButton({ icon: Icon, label, onClick, disabled, danger }: {

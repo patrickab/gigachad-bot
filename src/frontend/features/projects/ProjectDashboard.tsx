@@ -4,11 +4,10 @@
 
 import { useCallback, useState, useRef } from "react"
 import { motion } from "framer-motion"
-import { Plus, X } from "lucide-react"
+import { LayoutDashboard, Plus, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { loadProject, addProjectCard, moveProjectCard, deleteProjectCard } from "@/lib/client"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
-import { Dialog } from "@/components/ui/Dialog"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useResetOnOpen } from "@/hooks/useResetOnChange"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
@@ -38,7 +37,7 @@ const PREV_STATE: Record<KanbanColumnId, KanbanColumnId> = {
 }
 
 const INPUT_CLASS = cn(
-  "w-full rounded-lg border border-divider-strong bg-surface-elevated/60 px-3 py-2.5 text-sm text-ink placeholder-ink-faint",
+  "w-full rounded-lg border border-divider-strong px-3 py-2.5 text-sm text-ink placeholder-ink-faint",
   "outline-none transition-all focus:border-ink-muted"
 )
 
@@ -61,7 +60,6 @@ interface AddCardModalProps {
 function AddCardModal({ open, onClose, onAdd, defaultState }: AddCardModalProps) {
   const [title, setTitle] = useState("")
   const [desc, setDesc] = useState("")
-  const titleRef = useRef<HTMLInputElement>(null)
 
   const { run: submit, pending: saving, error, setError } = useAsyncAction(async () => {
     await onAdd(title.trim(), desc.trim(), defaultState)
@@ -83,16 +81,10 @@ function AddCardModal({ open, onClose, onAdd, defaultState }: AddCardModalProps)
   }
 
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      icon={Plus}
-      title={<>Add Card to <span className="text-ink-muted font-semibold uppercase text-xs">{defaultState}</span></>}
-      initialFocusRef={titleRef}
-    >
-      <form onKeyDown={handleKeyDown} className="px-5 pb-5 space-y-3">
+    <FloatingWindow open={open} variant="dialog" onClose={onClose} icon={Plus} title="Add card" page={defaultState}>
+      <form onKeyDown={handleKeyDown} className="space-y-3">
         <input
-          ref={titleRef}
+          autoFocus
           type="text"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -113,7 +105,7 @@ function AddCardModal({ open, onClose, onAdd, defaultState }: AddCardModalProps)
         />
         <ErrorText>{error}</ErrorText>
       </form>
-    </Dialog>
+    </FloatingWindow>
   )
 }
 
@@ -181,16 +173,8 @@ export function ProjectDashboard({ slug, onClose }: { slug: string; onClose: () 
         defaultState={addModalState ?? "backlog"}
       />
 
-      <FloatingWindow onClose={onClose} panelClassName="w-11/12">
+      <FloatingWindow onClose={onClose} title={`${projectData.name || slug} Dashboard`} icon={LayoutDashboard}>
         <ElevationProvider base={1}>
-          <div className="pt-6 px-8 flex items-center justify-between border-b border-divider/20 pb-4 select-none shrink-0">
-            <div className="flex items-center gap-3">
-               <h2 className="text-lg font-semibold tracking-tight text-ink">
-                 {projectData.name || slug} Dashboard
-               </h2>
-            </div>
-          </div>
-
           <div className="flex-1 p-10 pt-8 flex gap-6 overflow-hidden">
             {COLUMNS.map((col) => {
               const cards = cardsByColumn(col.id)

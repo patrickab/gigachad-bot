@@ -27,11 +27,11 @@
  :root {
   /* Stacking layers of the app's overlays, bottom to top. The tab picker sits above floating windows, so a window
      open in the active tab never covers it, and below dialogs.
-     --z-floating   FloatingWindow (MemoryViewer 95 shifts it within the band)
+     --z-floating   FloatingWindow; of two, the one opened last is on top
      --z-picker     the tab picker's dimmed page and preview window (components/ui/CommandPicker.tsx)
      --z-picker-tab the previewed tab, scaled into the window at full layout size (TabManager)
      --z-picker-list   the picker's list, portaled out of the top bar
-     --z-dialog     Dialog */
+     --z-dialog     FloatingWindow's dialog and form variants, and its top layer */
   --z-floating: 90;
   --z-picker: 96;
   --z-picker-tab: 98;
@@ -214,6 +214,11 @@
   --radius-xl: 0.75rem;
 
   /* Shadows use mode-specific definitions from :root / .light */
+}
+
+/* Look of a main action (Save, Install, Send): a raised fill with a hairline. Never an ink fill, which is a white button on a dark theme. The caller gives shape and size */
+@utility button-primary {
+  @apply border border-divider bg-surface-elevated text-ink hover:border-divider-strong;
 }
 
 /* Chip of a raised top bar: its own fill and a soft shadow stand it off canvas and PDF pages */

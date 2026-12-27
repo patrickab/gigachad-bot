@@ -7,7 +7,7 @@
 
 import { createContext, useContext, useState, type ComponentProps } from "react"
 import { Check, EyeOff, Minus } from "lucide-react"
-import { Dialog } from "@/components/ui/Dialog"
+import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { DISMISSAL_WORDING, useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { dismissFindings, reopenFindings, startFindingsCleanUp, type FindingRef, type FindingsPanel } from "@/lib/client"
@@ -130,9 +130,9 @@ export function useFindingActions({ repo, onFix, onDismissed, readAgain }: {
       setSelectedKeys((keys) => new Set([...keys].filter((key) => openKeys.has(key))))
     },
     dialog: (
-      <Dialog open={dismissing !== null} onClose={() => setDismissing(null)} icon={EyeOff} title={`Dismiss ${describeFindings(dismissing ?? [])}`}>
+      <FloatingWindow open={dismissing !== null} variant="dialog" onClose={() => setDismissing(null)} icon={EyeOff} title={`Dismiss ${describeFindings(dismissing ?? [])}`}>
         {dismissing !== null && <DismissForm onCancel={() => setDismissing(null)} onDismiss={(reason) => dismissWithReason(dismissing, reason)} />}
-      </Dialog>
+      </FloatingWindow>
     ),
   }
 }
@@ -140,12 +140,12 @@ export function useFindingActions({ repo, onFix, onDismissed, readAgain }: {
 function DismissForm({ onCancel, onDismiss }: { onCancel: () => void; onDismiss: (reason: string) => void }) {
   const [reason, setReason] = useState("")
   return (
-    <form onSubmit={(event) => { event.preventDefault(); onDismiss(reason.trim()) }} className="flex flex-col gap-3 px-5 pb-5">
+    <form onSubmit={(event) => { event.preventDefault(); onDismiss(reason.trim()) }} className="flex flex-col gap-3">
       <label className="flex flex-col gap-1 text-xs text-ink-subtle">
         Reason (optional)
         <input
           autoFocus autoComplete="off" value={reason} onChange={(event) => setReason(event.target.value)}
-          className="w-full rounded-lg border border-divider bg-surface/60 px-3 py-2 text-sm text-ink outline-none focus:border-ink-muted"
+          className="w-full rounded-lg border border-divider px-3 py-2 text-sm text-ink outline-none focus:border-ink-muted"
         />
       </label>
       <div className="flex justify-end gap-1">

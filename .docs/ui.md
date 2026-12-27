@@ -11,7 +11,13 @@ Clean, calm UI that lets the user focus on the content (chat, document, canvas).
 - **Consistent**: new controls copy the shape, size, colors and states of their neighbors.
 - **Stable**: adding a control must not shift or resize existing ones.
 - **Shared primitives**: reuse the components in `src/frontend/components/ui/` before writing custom markup. Extend a primitive if it falls short, rather than forking a one-off.
-- **Floating surfaces**: `FloatingWindow` and `Dialog` fill with `bg-card`, like sidebars and turn cards, never `bg-paper` (the app's background). Blocks inside them are `bg-surface` insets; menus are `bg-surface`.
+- **Main actions**: the button of a main action wears `button-primary` (`app/globals.css`). No button is filled with `bg-ink`: on a dark theme that is a white button on a dark background.
+- **Floating surfaces**: `FloatingWindow` fills with `bg-card`, like sidebars and turn cards, never `bg-paper` (the app's background). Blocks inside them are `bg-surface` insets; menus are `bg-surface`.
+  - `FloatingWindow` fills its text fields with `bg-surface` itself. A form sets no background: only a seamless search bar or inline editor sets `bg-transparent`.
+  - A caller of `FloatingWindow` says what the window is (`title`, `icon`, `actions`, `onBack`, a `variant`), never how it looks: it takes no class.
+  - By default a window has the app window's aspect ratio. A special size or look is a `variant` added to the primitive, not styling at the call.
+  - Every window has the shared header (`WindowHeader`): icon, title, controls, close. Content that owns the header's controls renders it itself. Exceptions without a header, named by a `label` only: the variants `content` (an image), `menu` (the file-type choice) and `terminal`.
+  - A small pop-up is a `FloatingWindow` too: variant `dialog` for a question or a few fields, `form` for a wider one. A yes/no question is `ConfirmDialog`.
 - **Sidebars**: every sidebar is a `SidePanel` with a `SidePanelScroll` for its scrolling content. No hand-rolled `<aside>` panels.
   - One surface; sections are parted by the thin line (`SIDEBAR_LINE_CLASS`), which also cuts scrolling content. No fades.
   - What the right sidebar can open is a tab in its row, there before it is opened (`PanelLauncher`).

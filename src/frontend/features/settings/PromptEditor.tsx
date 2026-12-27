@@ -2,9 +2,10 @@
 "use client"
 
 import { useState, useEffect, useCallback, useRef } from "react"
-import { Plus, Trash2, Save, X, RefreshCw } from "lucide-react"
+import { BookOpen, Plus, Trash2, Save, RefreshCw } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
+import { IconButton } from "@/components/ui/IconButton"
 import { cn, isModKey } from "@/lib/utils"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
@@ -146,23 +147,35 @@ export function PromptEditor({ open, onClose }: PromptEditorProps) {
 
   if (!open) return null
 
+  const selectedName = selected ? prompts.find(p => p.slug === selected)?.name ?? selected : undefined
   return (
-    <FloatingWindow onClose={onClose}>
-      <div className="flex h-full">
+    <FloatingWindow
+      onClose={onClose}
+      title="Prompts"
+      icon={BookOpen}
+      page={selectedName && dirty ? `${selectedName} (unsaved)` : selectedName}
+      actions={<>
+        <IconButton icon={Plus} label="Create prompt" onClick={startCreating} />
+        <IconButton icon={RefreshCw} label="Refresh prompts" onClick={() => void reload(false)} />
+        {selected && (
+          <>
+            <button
+              onClick={handleSave}
+              disabled={!dirty}
+              className="button-primary flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs transition-colors disabled:opacity-40"
+            >
+              <Save className="h-3.5 w-3.5" /> Save
+            </button>
+            <button onClick={handleDelete} className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs text-danger hover:bg-danger-soft transition-colors">
+              <Trash2 className="h-3.5 w-3.5" /> Delete
+            </button>
+          </>
+        )}
+      </>}
+    >
+      <div className="flex min-h-0 flex-1">
         {/* Sidebar: prompt list */}
         <div className="w-56 shrink-0 border-r border-divider/50 flex flex-col">
-          <div className="flex items-center justify-between p-3 border-b border-divider/50">
-            <span className="text-xs font-medium text-ink-subtle">Prompts</span>
-            <div className="flex gap-1">
-              <button aria-label="Create prompt" onClick={startCreating} className="p-1 rounded hover:bg-hover text-ink-muted hover:text-ink">
-                <Plus className="h-3.5 w-3.5" />
-              </button>
-              <button aria-label="Refresh prompts" onClick={() => void reload(false)} className="p-1 rounded hover:bg-hover text-ink-muted hover:text-ink">
-                <RefreshCw className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-
           {creating && (
             <div className="p-2 border-b border-divider/50 flex flex-wrap gap-1">
               <input
@@ -171,7 +184,7 @@ export function PromptEditor({ open, onClose }: PromptEditorProps) {
                 onChange={e => setNewName(e.target.value)}
                 onKeyDown={e => { if (e.key === "Enter") handleCreate() }}
                 placeholder="Prompt name..."
-                className="min-w-0 flex-1 rounded border border-divider bg-surface px-2 py-1 text-xs text-ink outline-none"
+                className="min-w-0 flex-1 rounded border border-divider px-2 py-1 text-xs text-ink outline-none"
               />
               <button aria-label="Save new prompt" onClick={handleCreate} className="p-1 rounded hover:bg-hover text-ink-muted hover:text-ink">
                 <Save className="h-3.5 w-3.5" />
@@ -204,40 +217,6 @@ export function PromptEditor({ open, onClose }: PromptEditorProps) {
 
         {/* Main editor area */}
         <div className="flex-1 flex flex-col min-w-0">
-          <div className="flex items-center justify-between p-3 border-b border-divider/50">
-            <div className="flex items-center gap-2">
-              {selected && (
-                <>
-                  <span className="text-sm font-medium text-ink">
-                    {prompts.find(p => p.slug === selected)?.name ?? selected}
-                  </span>
-                  {dirty && <span className="text-[10px] text-ink-faint">(unsaved)</span>}
-                </>
-              )}
-            </div>
-            <div className="flex items-center gap-1">
-              {selected && (
-                <>
-                  <button
-                    onClick={handleSave}
-                    disabled={!dirty}
-                    className={cn("flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs transition-colors",
-                      dirty ? "bg-surface-elevated text-ink hover:bg-hover-strong" : "text-ink-faint cursor-default"
-                    )}
-                  >
-                    <Save className="h-3.5 w-3.5" /> Save
-                  </button>
-                  <button onClick={handleDelete} className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs text-danger hover:bg-danger-soft transition-colors">
-                    <Trash2 className="h-3.5 w-3.5" /> Delete
-                  </button>
-                </>
-              )}
-              <button aria-label="Close prompt editor" onClick={onClose} className="p-1.5 rounded-lg hover:bg-hover text-ink-muted hover:text-ink ml-2">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-
           {selected ? (
             <div className="flex-1 flex min-h-0">
               <textarea

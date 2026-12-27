@@ -1,6 +1,6 @@
 # `src/frontend/components/ui/PageChrome.tsx`
 
-The parts a window with a list and pages below it shares: the way back and the loading sign (memory, scheduled tasks).
+The loading sign of a window with a list and pages below it (memory, scheduled tasks). The way back is in the window's…
 
 ## Directory
 
@@ -15,18 +15,7 @@ The parts a window with a list and pages below it shares: the way back and the l
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PageHeader`](#interface-PageHeader) | function | ×2 | ×2 | Breadcrumb back link: the parent level to return to, then the current one. | `src/frontend/components/ui/PageChrome.tsx:16-26` |
 | [`Spinner`](#interface-Spinner) | function | ×2 | ×3 | Centered loading indicator of a window's content. | `src/frontend/components/ui/PageChrome.tsx:7-13` |
-
-<a id="interface-PageHeader"></a>
-
-**`PageHeader`** · `src/frontend/components/ui/PageChrome.tsx:16-26` · function · ×2 files · ×2 uses
-
-```tsx
-export function PageHeader({ parent, current, onBack }: { parent: string; current: string; onBack: () => void })
-```
-
-Breadcrumb back link: the parent level to return to, then the current one.
 
 <a id="interface-Spinner"></a>
 

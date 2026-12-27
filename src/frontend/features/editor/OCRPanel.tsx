@@ -102,7 +102,7 @@ export function OCRPanel({ image, model, onComplete, onClose }: OCRPanelProps) {
             <button
               onClick={doConfirm}
               disabled={!output}
-              className="flex items-center gap-1.5 rounded-md bg-surface-elevated border border-divider-strong px-3 py-1.5 text-xs font-medium text-ink hover:bg-surface-elevated disabled:opacity-30 transition-colors"
+              className="button-primary flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium disabled:opacity-40 transition-colors"
             >
               <Check className="h-3 w-3" />
               Confirm

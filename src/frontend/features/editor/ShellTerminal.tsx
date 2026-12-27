@@ -186,8 +186,8 @@ function TabShell({ tabId, sessionKey, threadId, shown, onExit, onHide, onRestar
   const onClose = threadId !== null && failure !== null ? onExit : onHide
   if (!shown) return null
   return (
-    // Black in both modes, xterm's colors and prompts need a dark background. `shellTheme` reads it from here
-    <FloatingWindow onClose={onClose} label={threadId === null ? "Terminal" : "Agent processes"} panelClassName="h-[66.667vh] max-h-full w-[66.667vw] max-w-full p-3 bg-[#000]">
+    // `shellTheme` reads the black from the window's panel
+    <FloatingWindow onClose={onClose} label={threadId === null ? "Terminal" : "Agent processes"} variant="terminal">
       <ShellTerminalSlot terminal={terminal} failure={failure} onRestart={onRestart} />
     </FloatingWindow>
   )

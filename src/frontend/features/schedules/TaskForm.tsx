@@ -13,7 +13,7 @@ import { browserTimezone, draftOf, newScheduleDraft, scheduleOf, type Frequency,
 import { INHERITED_MODEL, modelRefFor, selectableHarnesses } from "@/lib/domain/threads"
 import { baseName } from "@/lib/paths"
 
-const INPUT_CLASS = "w-full min-w-0 rounded-lg border border-divider bg-paper px-2.5 py-2 text-xs text-ink outline-none shadow-[var(--inner-highlight)] focus:border-divider-strong"
+const INPUT_CLASS = "w-full min-w-0 rounded-lg border border-divider px-2.5 py-2 text-xs text-ink outline-none shadow-[var(--inner-highlight)] focus:border-divider-strong"
 
 const FREQUENCIES: { value: Frequency; label: string }[] = [
   { value: "once", label: "Once" },

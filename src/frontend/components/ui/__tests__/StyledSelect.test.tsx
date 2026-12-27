@@ -2,15 +2,15 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { Package } from "lucide-react"
 import { expect, it, vi } from "vitest"
-import { Dialog } from "@/components/ui/Dialog"
+import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { StyledSelect } from "@/components/ui/StyledSelect"
 
 it("closes the open select first and its dialog on the second Escape", () => {
   const onClose = vi.fn()
   render(
-    <Dialog open onClose={onClose} icon={Package} title="New task">
+    <FloatingWindow variant="dialog" onClose={onClose} icon={Package} title="New task">
       <StyledSelect ariaLabel="Model" value="a" onChange={() => {}} options={[{ value: "a", label: "A" }, { value: "b", label: "B" }]} />
-    </Dialog>,
+    </FloatingWindow>,
   )
   const trigger = screen.getByRole("button", { name: "Model" })
   fireEvent.click(trigger)

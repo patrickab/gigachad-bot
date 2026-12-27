@@ -14,8 +14,9 @@
 
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 import { keyScopeOf } from "@/contexts/KeyScope"
+import { Bot } from "lucide-react"
 import type { AgentRow } from "agent-factory/answers"
-import { FloatingWindow } from "@/components/ui/FloatingWindow"
+import { FloatingWindow, WindowHeader } from "@/components/ui/FloatingWindow"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { callFactory, factoryRead, FACTORY_VIEWS } from "@/lib/client"
@@ -181,17 +182,16 @@ function AgentFrame({ role, subject, badge, sessions, scroller, footer, children
   const [shownSessionId, setShownSessionId] = useState<string | null>(null)
   return (
     <>
-      <header className="flex items-center gap-3 border-b border-divider/50 px-6 py-3 text-sm">
-        <span className="shrink-0 font-mono text-ink-faint">{role}</span>
-        <span className="min-w-0 flex-1 truncate font-medium text-ink">{subject}</span>
-        {badge}
-        <SessionButtons sessionIds={sessions.sessionIds} shownSessionId={shownSessionId} onShow={setShownSessionId} />
-      </header>
+      <WindowHeader title={role} icon={Bot} page={subject}
+        actions={<div className="flex items-center gap-2 text-sm">
+          {badge}
+          <SessionButtons sessionIds={sessions.sessionIds} shownSessionId={shownSessionId} onShow={setShownSessionId} />
+        </div>} />
       {shownSessionId !== null
         ? <SessionView key={shownSessionId} sessionId={shownSessionId} isActive={sessions.isActive} />
         : (
           <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
-            <article className="px-10 py-8 text-sm leading-relaxed text-ink">{children}</article>
+            <article className="mx-auto max-w-3xl px-10 py-8 text-sm leading-relaxed text-ink">{children}</article>
           </div>
         )}
       {footer && <footer className="border-t border-divider/50 px-6 py-2 text-xs text-ink-faint">{footer}</footer>}
@@ -327,7 +327,7 @@ function AgentBody({ handle }: { handle: string }) {
 /** The agent `handle` in a floating window; Escape and a click on the backdrop call `onClose`. Key it by `handle`. */
 export function AgentWindow({ handle, onClose }: { handle: string; onClose: () => void }) {
   return (
-    <FloatingWindow onClose={onClose} label="Agent" panelClassName="max-w-3xl">
+    <FloatingWindow onClose={onClose} label="Agent">
       <AgentBody handle={handle} />
     </FloatingWindow>
   )

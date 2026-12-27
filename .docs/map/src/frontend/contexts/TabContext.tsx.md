@@ -57,6 +57,7 @@ Facts:
 - [`src/frontend/components/content/passages/Passages.tsx`](../components/content/passages/Passages.tsx.md)
 - [`src/frontend/components/diagram/DiagramSurface.tsx`](../components/diagram/DiagramSurface.tsx.md)
 - [`src/frontend/components/ui/CommandPicker.tsx`](../components/ui/CommandPicker.tsx.md)
+- [`src/frontend/components/ui/FloatingWindow.tsx`](../components/ui/FloatingWindow.tsx.md)
 - [`src/frontend/components/ui/snap-view/defineSnapView.ts`](../components/ui/snap-view/defineSnapView.ts.md)
 - [`src/frontend/contexts/tabWorkingDirectory.ts`](tabWorkingDirectory.ts.md)
 - [`src/frontend/features/chat/ChatContainer.tsx`](../features/chat/ChatContainer.tsx.md)
@@ -65,7 +66,7 @@ Facts:
 - [`src/frontend/features/chat/useEnabledTools.ts`](../features/chat/useEnabledTools.ts.md)
 - [`src/frontend/features/chat/useFilePicker.ts`](../features/chat/useFilePicker.ts.md)
 - [`src/frontend/features/conversation/ConversationColumn.tsx`](../features/conversation/ConversationColumn.tsx.md)
-- [`src/frontend/features/conversation/preview/AttachmentPreview.tsx`](../features/conversation/preview/AttachmentPreview.tsx.md)
+- [`src/frontend/features/conversation/composer/DrawingCanvas.tsx`](../features/conversation/composer/DrawingCanvas.tsx.md)
 - [`src/frontend/features/conversation/useAttachmentLabel.ts`](../features/conversation/useAttachmentLabel.ts.md)
 - [`src/frontend/features/conversation/useConversationRecording.ts`](../features/conversation/useConversationRecording.ts.md)
 - [`src/frontend/features/editor/DockedViews.tsx`](../features/editor/DockedViews.tsx.md)
@@ -117,7 +118,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTabActive`](#interface-useTabActive) | function | ×30 | ×32 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:160-162` |
+| [`useTabActive`](#interface-useTabActive) | function | ×31 | ×33 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:160-162` |
 | [`WorkspaceItem`](#interface-WorkspaceItem) | interface | ×25 | ×46 |  | `src/frontend/contexts/TabContext.tsx:20-37` |
 | [`useTab`](#interface-useTab) | function | ×15 | ×17 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:153-157` |
 | [`threadItem`](#interface-threadItem) | function | ×9 | ×9 | The Pi tab item that shows the existing thread `summary`, in its folder. | `src/frontend/contexts/TabContext.tsx:64-66` |
@@ -144,7 +145,7 @@ Facts:
 
 <a id="interface-useTabActive"></a>
 
-**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:160-162` · function · ×30 files · ×32 uses
+**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:160-162` · function · ×31 files · ×33 uses
 
 ```tsx
 export function useTabActive(): boolean

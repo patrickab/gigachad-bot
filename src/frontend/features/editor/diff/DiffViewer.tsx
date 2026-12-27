@@ -47,7 +47,7 @@ export function DiffViewer({ root, review }: { root: string; review?: ReviewTarg
         type="button"
         disabled={(review && !review.canSend) || sending}
         onClick={() => void send()}
-        className={cn("rounded-full bg-ink px-3 py-1.5 text-xs font-medium text-paper transition-opacity hover:opacity-90 focus-visible:outline-offset-2 disabled:opacity-40", FOCUS_RING)}
+        className={cn("button-primary rounded-full px-3 py-1.5 text-xs font-medium focus-visible:outline-offset-2 disabled:opacity-40", FOCUS_RING)}
       >{sending ? "Exporting…" : review ? "Send review" : "Copy review"}</button>
     </div>
     {review && !review.canSend && <p className="mt-1.5 text-[11px] text-ink-faint">Sendable once the agent waits for you</p>}

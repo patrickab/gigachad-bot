@@ -70,7 +70,7 @@ function FileTile({ file, onRemove }: { file: File; onRemove: () => void }) {
         ? <img ref={showImage} alt={file.name} className="h-16 w-16 rounded-xl border border-divider object-cover" />
         : <span className="flex h-16 max-w-44 items-center gap-2 rounded-xl border border-divider px-3 text-xs text-ink-muted"><FileText className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="truncate">{file.name}</span></span>}
       <button type="button" aria-label={`Remove ${file.name}`} onClick={onRemove} className="absolute -right-3 -top-3 flex h-11 w-11 items-center justify-center">
-        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-ink text-paper"><X className="h-3 w-3" aria-hidden="true" /></span>
+        <span className="button-primary flex h-5 w-5 items-center justify-center rounded-full"><X className="h-3 w-3" aria-hidden="true" /></span>
       </button>
     </li>
   )
@@ -169,7 +169,7 @@ export function MobileComposer({
             </button>
           )}
           <button type="submit" aria-label="Send" disabled={!canSend} className="flex h-11 w-11 shrink-0 items-center justify-center disabled:opacity-40">
-            <span className="flex h-9 w-9 items-center justify-center accent-send rounded-full bg-ink text-paper active:opacity-80">
+            <span className="button-primary accent-send flex h-9 w-9 items-center justify-center rounded-full active:opacity-80">
               {outgoing ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <ArrowUp className="h-5 w-5" aria-hidden="true" />}
             </span>
           </button>

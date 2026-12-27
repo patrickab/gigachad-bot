@@ -16,7 +16,7 @@ import { cn, describeError } from "@/lib/utils"
 
 const ADDRESS_EXAMPLE = "https://host.tailnet.ts.net"
 const INPUT_CLASS = "w-full rounded-md border border-divider bg-surface px-2 py-1 text-xs text-ink placeholder:text-ink-faint outline-none focus:border-divider-strong"
-const BUTTON_CLASS = "rounded-full border border-divider bg-surface-elevated px-3 py-1 text-xs font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ink-muted disabled:opacity-40"
+const BUTTON_CLASS = "button-primary rounded-full px-3 py-1 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ink-muted disabled:opacity-40"
 
 /** Address input that stores what the user submits; the app restarts on success. */
 export function ServerAddressForm({ initialAddress, autoFocus }: { initialAddress: string; autoFocus?: boolean }) {

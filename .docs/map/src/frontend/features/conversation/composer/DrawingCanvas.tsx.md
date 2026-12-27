@@ -8,9 +8,9 @@ Full-screen drawing pad of the composer: pen and eraser strokes, confirmed as an
 
 ## Imports
 
-- [`src/frontend/components/ui/ModalBackdrop.tsx`](../../../components/ui/ModalBackdrop.tsx.md)
+- [`src/frontend/components/ui/FloatingWindow.tsx`](../../../components/ui/FloatingWindow.tsx.md)
 - [`src/frontend/contexts/KeyScope.tsx`](../../../contexts/KeyScope.tsx.md)
-- [`src/frontend/hooks/useEscapeLayer.ts`](../../../hooks/useEscapeLayer.ts.md)
+- [`src/frontend/contexts/TabContext.tsx`](../../../contexts/TabContext.tsx.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../../hooks/useEventListener.ts.md)
 - [`src/frontend/hooks/usePaletteKey.ts`](../../../hooks/usePaletteKey.ts.md)
 - [`src/frontend/hooks/useThemeName.ts`](../../../hooks/useThemeName.ts.md)
@@ -29,11 +29,11 @@ Full-screen drawing pad of the composer: pen and eraser strokes, confirmed as an
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DrawingCanvas`](#interface-DrawingCanvas) | function | ×0 | ×0 |  | `src/frontend/features/conversation/composer/DrawingCanvas.tsx:49-268` |
+| [`DrawingCanvas`](#interface-DrawingCanvas) | function | ×0 | ×0 |  | `src/frontend/features/conversation/composer/DrawingCanvas.tsx:47-221` |
 
 <a id="interface-DrawingCanvas"></a>
 
-**`DrawingCanvas`** · `src/frontend/features/conversation/composer/DrawingCanvas.tsx:49-268` · function · ×0 files · ×0 uses
+**`DrawingCanvas`** · `src/frontend/features/conversation/composer/DrawingCanvas.tsx:47-221` · function · ×0 files · ×0 uses
 
 ```tsx
 export function DrawingCanvas({ chatId, onConfirm, onClose, slug = null }: DrawingCanvasProps)

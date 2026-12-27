@@ -1,15 +1,13 @@
 // The shared sign-in dialog (contract sign-in): draws whatever question, page, device code, progress or refusal a flow reports.
 // It knows no service; what it says comes from the login and its flow.
-// - Drawn into the body and there into the browser's top layer: a popover around the caller may lie in that layer too, above every z-index
-// - A press inside stays inside, so a popover that closes on a press outside it stays open
+// - A `topLayer` window: a popover around the caller may lie in the browser's top layer too, above every z-index
 // - Traps: an answer may be a key, so it lives only in the field and is gone once sent; an address may come from a
 //   service nobody checked, so only web addresses become links
 "use client"
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { createPortal } from "react-dom"
+import { useState, type ReactNode } from "react"
 import { LogIn } from "lucide-react"
-import { Dialog } from "@/components/ui/Dialog"
+import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { useResourceOnMount } from "@/hooks/useResource"
@@ -23,27 +21,6 @@ const CHOICE_CLASS = "block w-full rounded-lg border border-divider px-3 py-2 te
 const LINK_CLASS = "break-words text-ink underline underline-offset-2"
 const WEB_ADDRESS = /(https?:\/\/[^\s]+)/
 const WHOLE_WEB_ADDRESS = /^https?:\/\/\S+$/
-
-/** Draws `children` above everything on the page, with the focus until it goes back to where it was. */
-function TopLayer({ children }: { children: ReactNode }) {
-  const layerRef = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const focusedBefore = document.activeElement
-    // A browser without popovers shows the layer by its z-index
-    layerRef.current?.showPopover?.()
-    layerRef.current?.focus()
-    return () => { if (focusedBefore instanceof HTMLElement) focusedBefore.focus() }
-  }, [])
-  return createPortal(
-    <div
-      ref={layerRef} popover="manual" tabIndex={-1} onMouseDown={(event) => event.stopPropagation()}
-      className="fixed inset-0 z-[var(--z-dialog)] m-0 h-auto w-auto max-w-none border-0 bg-transparent p-0 text-ink outline-none"
-    >
-      {children}
-    </div>,
-    document.body,
-  )
-}
 
 function WebLink({ url, children }: { url: string; children: ReactNode }) {
   return <a href={url} target="_blank" rel="noreferrer" className={LINK_CLASS}>{children}</a>
@@ -108,10 +85,10 @@ function Question({ question, onAnswer }: { question: SignInQuestion; onAnswer: 
       autoFocus type={isSecret ? "password" : "text"} autoComplete={isSecret ? "new-password" : "off"} spellCheck={false}
       aria-label={question.message} placeholder={question.placeholder ?? undefined}
       value={value} onChange={(event) => setValue(event.target.value)}
-      className="w-full rounded-lg border border-divider bg-surface/60 px-3 py-2.5 text-sm text-ink placeholder-ink-faint outline-none transition-all focus:border-ink-muted"
+      className="w-full rounded-lg border border-divider px-3 py-2.5 text-sm text-ink placeholder-ink-faint outline-none transition-all focus:border-ink-muted"
     />
     <div className="flex justify-end">
-      <button disabled={!canSend} className="rounded-lg bg-ink px-3 py-1.5 text-paper disabled:opacity-40">Continue</button>
+      <button disabled={!canSend} className="button-primary rounded-lg px-3 py-1.5 disabled:opacity-40">Continue</button>
     </div>
   </form>
 }
@@ -169,15 +146,15 @@ export function SignInDialog({ login: loginId, onClose, onDone }: {
     onDone()
   }
 
-  return <TopLayer>
-    <Dialog open onClose={onClose} icon={LogIn} title={login ? `Sign in to ${login.label}` : "Sign in"}>
-      <div className="space-y-3 px-5 pb-5 text-xs">
+  return (
+    <FloatingWindow variant="dialog" topLayer onClose={onClose} icon={LogIn} title={login ? `Sign in to ${login.label}` : "Sign in"}>
+      <div className="space-y-3 text-xs">
         {!listed && !error && <Waiting message="Loading…" />}
         <ErrorText>{listed ? !login && "There is no such login" : error}</ErrorText>
         {login && (method
           ? <RunningSignIn login={loginId} method={method} onDone={finish} />
           : <MethodChoice methods={login.methods} onChoose={setChosen} />)}
       </div>
-    </Dialog>
-  </TopLayer>
+    </FloatingWindow>
+  )
 }

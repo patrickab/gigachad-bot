@@ -31,9 +31,9 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/components/ui/Dialog.tsx`](../../components/ui/Dialog.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/Field.tsx`](../../components/ui/Field.tsx.md)
+- [`src/frontend/components/ui/FloatingWindow.tsx`](../../components/ui/FloatingWindow.tsx.md)
 - [`src/frontend/components/ui/IconButton.tsx`](../../components/ui/IconButton.tsx.md)
 - [`src/frontend/components/ui/StyledSelect.tsx`](../../components/ui/StyledSelect.tsx.md)
 - [`src/frontend/features/factory/styles.ts`](styles.ts.md)

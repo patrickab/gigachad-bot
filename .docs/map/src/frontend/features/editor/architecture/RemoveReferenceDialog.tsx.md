@@ -19,7 +19,7 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/components/ui/Dialog.tsx`](../../../components/ui/Dialog.tsx.md)
+- [`src/frontend/components/ui/FloatingWindow.tsx`](../../../components/ui/FloatingWindow.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureMenu.tsx`](ArchitectureMenu.tsx.md)
 - [`src/frontend/lib/domain/architecture.ts`](../../../lib/domain/architecture.ts.md)
 
@@ -31,11 +31,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RemoveReferenceDialog`](#interface-RemoveReferenceDialog) | function | ×1 | ×1 | Asks whether elements just removed from a saved view should leave the model too; Enter and Escape come from… | `src/frontend/features/editor/architecture/RemoveReferenceDialog.tsx:12-31` |
+| [`RemoveReferenceDialog`](#interface-RemoveReferenceDialog) | function | ×1 | ×1 | Asks whether elements just removed from a saved view should leave the model too; Enter and Escape come from… | `src/frontend/features/editor/architecture/RemoveReferenceDialog.tsx:10-24` |
 
 <a id="interface-RemoveReferenceDialog"></a>
 
-**`RemoveReferenceDialog`** · `src/frontend/features/editor/architecture/RemoveReferenceDialog.tsx:12-31` · function · ×1 files · ×1 uses
+**`RemoveReferenceDialog`** · `src/frontend/features/editor/architecture/RemoveReferenceDialog.tsx:10-24` · function · ×1 files · ×1 uses
 
 ```tsx
 export function RemoveReferenceDialog({ elements, onAnswer }: {

@@ -112,7 +112,7 @@ function SaveVisual({ visual }: { visual: Visual }) {
                 {global ? "Global" : "Project"}
               </button>
             ))}
-            <button type="submit" disabled={!fileName || isSaving} className="ml-auto rounded-md bg-surface-elevated px-2.5 py-1 text-ink disabled:opacity-50">Save</button>
+            <button type="submit" disabled={!fileName || isSaving} className="button-primary ml-auto rounded-md px-2.5 py-1 disabled:opacity-40">Save</button>
           </div>
           <ErrorText className="mt-1 px-1">{error}</ErrorText>
         </form>

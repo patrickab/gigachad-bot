@@ -17,7 +17,7 @@ it("opens an image outside its transcript and closes it", async () => {
   const onClose = vi.fn()
   const { container } = render(<AttachmentPreview attachment={image} onClose={onClose} />)
   expect(container).not.toContainElement(await screen.findByRole("dialog"))
-  fireEvent.click(screen.getByRole("button", { name: "Close image" }))
+  fireEvent.click(screen.getByRole("button", { name: "Close" }))
   expect(onClose).toHaveBeenCalledOnce()
 })
 

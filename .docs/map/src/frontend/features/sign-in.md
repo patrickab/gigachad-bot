@@ -43,7 +43,7 @@ One flow for everything that needs a login, such as the model providers of the c
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`SignInControl`](sign-in/SignInControl.tsx.md#interface-SignInControl) | function | ×5 | ×5 | Shows whether `login` is signed in, with sign in, sign in again and sign out, and opens the shared dialog. An id no… | `src/frontend/features/sign-in/SignInControl.tsx:35-80` |
-| [`SignInDialog`](sign-in/SignInDialog.tsx.md#interface-SignInDialog) | function | ×2 | ×2 | The shared sign-in dialog for `login`, open while mounted. | `src/frontend/features/sign-in/SignInDialog.tsx:155-183` |
+| [`SignInDialog`](sign-in/SignInDialog.tsx.md#interface-SignInDialog) | function | ×2 | ×2 | The shared sign-in dialog for `login`, open while mounted. | `src/frontend/features/sign-in/SignInDialog.tsx:132-160` |
 | [`LoginStateDot`](sign-in/SignInControl.tsx.md#interface-LoginStateDot) | function | ×1 | ×1 | The state of a login as a dot, named for screen readers only: for a row that has no room for `SignInControl`. | `src/frontend/features/sign-in/SignInControl.tsx:26-29` |
 | [`loginsResource`](sign-in/loginsResource.ts.md#interface-loginsResource) | constant | ×1 | ×1 |  | `src/frontend/features/sign-in/loginsResource.ts:5` |
 
@@ -56,7 +56,7 @@ export function SignInControl({ login: loginId, compact = false, onChanged }: { 
 Shows whether `login` is signed in, with sign in, sign in again and sign out, and opens the shared dialog. An id no kind lists renders nothing.
 `compact` is the sign-in button alone, in the text size around it.
 
-**`SignInDialog`** · `src/frontend/features/sign-in/SignInDialog.tsx:155-183` · function · ×2 files · ×2 uses
+**`SignInDialog`** · `src/frontend/features/sign-in/SignInDialog.tsx:132-160` · function · ×2 files · ×2 uses
 
 ```tsx
 export function SignInDialog({ login: loginId, onClose, onDone }: {

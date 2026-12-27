@@ -36,11 +36,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MachinesWindow`](#interface-MachinesWindow) | function | ×0 | ×0 |  | `src/frontend/features/settings/MachinesWindow.tsx:99-183` |
+| [`MachinesWindow`](#interface-MachinesWindow) | function | ×0 | ×0 |  | `src/frontend/features/settings/MachinesWindow.tsx:99-179` |
 
 <a id="interface-MachinesWindow"></a>
 
-**`MachinesWindow`** · `src/frontend/features/settings/MachinesWindow.tsx:99-183` · function · ×0 files · ×0 uses
+**`MachinesWindow`** · `src/frontend/features/settings/MachinesWindow.tsx:99-179` · function · ×0 files · ×0 uses
 
 ```tsx
 export function MachinesWindow({ onClose }: { onClose: () => void })

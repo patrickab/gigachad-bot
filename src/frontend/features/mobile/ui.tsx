@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils"
 /** How far (px) a pull on the header must go to close the sheet. */
 const CLOSE_PULL_PX = 90
 
-export const PRIMARY_BUTTON = "flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-paper active:opacity-80 disabled:opacity-40"
+export const PRIMARY_BUTTON = "button-primary flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-medium active:opacity-80 disabled:opacity-40"
 export const QUIET_BUTTON = "flex min-h-11 items-center justify-center gap-2 rounded-full border border-divider px-4 text-sm text-ink active:bg-hover disabled:opacity-40"
 export const ICON_BUTTON = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-subtle active:bg-hover disabled:opacity-40"
 /** 16 px text: iOS zooms into smaller inputs on focus */

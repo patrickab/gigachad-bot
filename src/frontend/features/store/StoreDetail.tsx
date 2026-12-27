@@ -92,7 +92,7 @@ export function StoreButton({ primary = false, type = "button", ...props }: { pr
       type={type}
       className={cn(
         "shrink-0 rounded-lg border px-3 py-1.5 text-xs transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ink-muted disabled:pointer-events-none disabled:opacity-50",
-        primary ? "border-ink bg-ink font-medium text-paper hover:opacity-90" : "border-divider text-ink-muted hover:bg-hover hover:text-ink",
+        primary ? "button-primary font-medium" : "border-divider text-ink-muted hover:bg-hover hover:text-ink",
       )}
     />
   )

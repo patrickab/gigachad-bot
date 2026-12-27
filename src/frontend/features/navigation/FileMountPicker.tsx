@@ -3,7 +3,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from "react"
 import { ChevronUp, Folder, FolderPlus } from "lucide-react"
-import { Dialog } from "@/components/ui/Dialog"
+import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useResetOnOpen } from "@/hooks/useResetOnChange"
@@ -146,37 +146,38 @@ export function FileMountPicker({ open, onClose, onConfirm, onClone }: {
   }, [active, shown.length])
 
   return (
-    <Dialog open={open} onClose={onClose} icon={FolderPlus} title="Add file mount" initialFocusRef={inputRef} widthClassName="max-w-lg">
-      <form onSubmit={(event) => { event.preventDefault(); confirm() }} className="flex items-center gap-2 px-5 pb-3">
+    <FloatingWindow open={open} variant="form" onClose={onClose} icon={FolderPlus} title="Add file mount">
+      <form onSubmit={(event) => { event.preventDefault(); confirm() }} className="flex items-center gap-2">
         <button
           type="button"
           aria-label="Open parent directory"
           disabled={!listing?.parent}
           onClick={() => listing?.parent && openDirectory(listing.parent)}
-          className="shrink-0 rounded-lg border border-divider bg-surface/60 p-2 text-ink-subtle hover:text-ink disabled:opacity-30 focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted transition-colors"
+          className="shrink-0 rounded-lg border border-divider bg-surface p-2 text-ink-subtle hover:text-ink disabled:opacity-30 focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted transition-colors"
         >
           <ChevronUp className="h-4 w-4" />
         </button>
         <input
           ref={inputRef}
+          autoFocus
           aria-label="File mount path"
           value={path}
           onChange={(event) => { setPath(event.target.value); typeTarget(event.target.value) }}
           onKeyDown={onKeyDown}
           autoComplete="off"
           spellCheck={false}
-          className="min-w-0 flex-1 rounded-lg border border-divider bg-surface/60 px-3 py-2 font-mono text-xs text-ink placeholder-ink-faint outline-none transition-all focus:border-ink-muted"
+          className="min-w-0 flex-1 rounded-lg border border-divider px-3 py-2 font-mono text-xs text-ink placeholder-ink-faint outline-none transition-all focus:border-ink-muted"
         />
         <button
           type="submit"
           disabled={confirming || !path.trim()}
-          className="shrink-0 rounded-lg border border-divider bg-surface/60 px-3 py-2 text-xs text-ink-muted hover:text-ink disabled:opacity-30 focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted transition-colors"
+          className="shrink-0 rounded-lg border border-divider bg-surface px-3 py-2 text-xs text-ink-muted hover:text-ink disabled:opacity-30 focus-visible:outline focus-visible:outline-1 focus-visible:outline-ink-muted transition-colors"
         >
           {isRepositoryLink(path) ? (confirming ? "Cloning…" : "Clone") : "Add"}
         </button>
       </form>
-      <ErrorText className="px-5 pb-2">{confirmError || listingError}</ErrorText>
-      <div ref={listRef} role="list" aria-label="Directories" className="h-72 overflow-y-auto border-t border-divider/50 px-2 py-2">
+      <ErrorText className="pt-2">{confirmError || listingError}</ErrorText>
+      <div ref={listRef} role="list" aria-label="Directories" className="-mx-4 -mb-4 mt-3 h-72 overflow-y-auto border-t border-divider/50 px-2 py-2">
         {shown.map((name) => (
           <div role="listitem" key={name}>
             <button
@@ -197,6 +198,6 @@ export function FileMountPicker({ open, onClose, onConfirm, onClone }: {
         ))}
         {listing && shown.length === 0 && <p className="px-2.5 py-1 text-xs text-ink-faint">{fragment ? "No matching folders" : "No subdirectories"}</p>}
       </div>
-    </Dialog>
+    </FloatingWindow>
   )
 }

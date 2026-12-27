@@ -10,7 +10,7 @@ import { useCallback, useId, useRef, useState } from "react"
 import { COMMIT_TITLE_RE } from "agent-factory/answers"
 import { Factory } from "lucide-react"
 import { handleListKey } from "@gigachad/chat-ui"
-import { Dialog } from "@/components/ui/Dialog"
+import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { StyledSelect } from "@/components/ui/StyledSelect"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { cn, errorMessage } from "@/lib/utils"
@@ -62,7 +62,6 @@ export function NewTaskDialog({ repo, open, onClose }: {
   const [factoryModels, setFactoryModels] = useState<string[] | null>(null)
   const [error, setError] = useState("")
   const pictures = useRequestImages()
-  const titleRef = useRef<HTMLInputElement>(null)
   const titleHintId = useId()
 
   // Every opening starts from an empty form and the repo's saved settings.
@@ -97,14 +96,14 @@ export function NewTaskDialog({ repo, open, onClose }: {
   }
 
   return (
-    <Dialog open={open} onClose={onClose} icon={Factory} title="New factory task" initialFocusRef={titleRef} widthClassName="max-w-lg">
+    <FloatingWindow open={open} variant="form" onClose={onClose} icon={Factory} title="New factory task">
       <form
         onSubmit={(event) => { event.preventDefault(); submit() }}
-        className="flex flex-col gap-3 px-5 pb-5"
+        className="flex flex-col gap-3"
       >
         <div className="flex flex-col gap-1">
           <input
-            ref={titleRef}
+            autoFocus
             type="text"
             aria-label="Title"
             aria-invalid={isTitleRefused}
@@ -152,6 +151,6 @@ export function NewTaskDialog({ repo, open, onClose }: {
           <button type="submit" disabled={!canSubmit} className={PRIMARY_BUTTON_CLASS}>Start</button>
         </div>
       </form>
-    </Dialog>
+    </FloatingWindow>
   )
 }
