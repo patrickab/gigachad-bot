@@ -8,6 +8,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { isUnwatched } from "@/lib/perf/requestHeaders"
 import { readSceneAnchor, startNightOcean, type NightOceanFrame } from "deepfocus-ambient"
 import { toRgba } from "@gigachad/chat-ui/themeColors"
 import { useAnimatedBackground } from "@/contexts/SettingsContext"
@@ -35,9 +36,6 @@ function toRgb(cssColor: string): [number, number, number] {
   const [red, green, blue] = toRgba(cssColor) ?? [0, 0, 0]
   return [red / 255, green / 255, blue / 255]
 }
-
-/** A preview (the only app served under a base path) or a browser an agent drives. */
-const isUnwatched = () => Boolean(process.env.NEXT_PUBLIC_BASE_PATH) || navigator.webdriver
 
 /**
  * The night ocean of `deepfocus-ambient` behind the whole app, in the theme's colors.
