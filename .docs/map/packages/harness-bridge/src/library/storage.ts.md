@@ -1,6 +1,22 @@
 # `packages/harness-bridge/src/library/storage.ts`
 
-The library's files on disk: the index of everything ever installed and the copied content. Internal to `library.ts`.
+The library's files on disk: the index of everything ever installed and the copied content.
+
+Consumes:
+- The library folder
+- `bun:sqlite`, used only as a lock between processes
+
+Provides:
+- Lock-free reads of the index and changes that run alone among all processes and leave nothing behind when they fail
+
+Invariants:
+- `index.json` is the only truth about what is installed: synced and replaced by rename, so a reader needs no lock and a power failure leaves an old or new file
+- Content the index names is never changed, moved or deleted: threads fixed to a version read it by its path
+- A missing index is an empty library; one that cannot be read or parsed is `unavailable`, never empty
+
+Facts:
+- Links are copied as what they point to: an absolute link would lead back to the caller's download
+- The lock is an SQLite exclusive transaction, so the operating system frees it when its holder dies; `bun:sqlite` is imported late because the package entry must load without Bun
 
 ## Directory
 
