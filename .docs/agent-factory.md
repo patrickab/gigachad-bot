@@ -279,7 +279,7 @@ Deeper behavior from here on.
     - `start` gives up 15 s before the factory's `ready_timeout_s` and then leaves nothing; `stop` frees processes,
       ports, database and directory, and exits 0 when nothing runs
   - a made-up plan in a claimed app (`factory/preview_sample_plan.py`, `add_sample_plan`): a running, a blocked and a merged wave
-    of the sample repository, through the same folders and stand-in as the owner's plans, whose feeding replaces it
+    of the sample repository, through the same folders and stand-in as the owner's plans; `factory/preview.sh plans` replaces it by them
     - The board shows it at once; a thread's Factory panel once `brainstorm.open` ran for the thread, then under Global
   - the owner's plans in a preview (`src/lib/previews/preview_plans.py`): `factory/preview.sh plans <preview url>` feeds a running
     task, review or workspace preview or a claimed app; `start` feeds the review preview, a failure is only reported
@@ -306,6 +306,9 @@ Deeper behavior from here on.
       (`restart_on`, `keeps_running`), `sync` runs a language's own package manager when its lockfile changed. A new
       language needs a start command, a sync command and its restart paths, no factory code
     - An agent's app is freed with its folder, at the latest after 30 minutes without use
+    - A claimed app of `main` holds a mounted git repository with one uncommitted change and a committed `factory.yaml`,
+      sample documents (Markdown, LaTeX, PDF, image, notebook), three agent chats and the sample factory plan below
+      - All of it comes from `factory/preview_seed.py` (an `on_claim` step), the files from `factory/preview_samples/`
     - A claim and a refresh answer direct links to the app's sample content: an `on_claim` step writes them to
       `{data_dir}/links.json` as `[{name, path}]`, each path appended to the app's URL
     - Unused apps are frozen after 5 minutes, compressed into swap when memory gets short, ended after 30 minutes. While

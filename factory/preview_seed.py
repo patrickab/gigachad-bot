@@ -3,15 +3,17 @@
 - An `on_claim` step of `factory.yaml`: runs in the slot's checkout with the preview's environment, on an empty database
   without a schema. It runs at every claim, so it calls no model and no network
 - Afterwards the login `GIGACHAD_DEV_USER` has a mounted git repository, a Markdown document in the project of that
-  repository, and three stored threads that work in the repository: a finished one, one ending in an error and a very
-  long one
-- The repository's commit holds the files of `preview_samples/` (LaTeX, PDF, image, notebook, long Markdown), so that
-  its uncommitted change stays the one of the finished thread
+  repository (a workbench file on disk: a stored document would move there when first opened and break its link), and
+  three stored threads that work in the repository: a finished one, one ending in an error and a very long one.
+  `preview_sample_plan.py` gives the repository a made-up factory plan
+- The repository's commit holds the files of `preview_samples/` (LaTeX, PDF, image, notebook, long Markdown) and a
+  `factory.yaml`, without which the factory board shows no columns. So its uncommitted change stays the one of the
+  finished thread
 - `links.json` in the data folder names a `?open=` link to each of these (contract app-links); the pool shows them to
   whoever claims the app, and `src/frontend/app/_components/deepLink.ts` reads the payloads
-- Writes only into the preview's database, its data folder and its engine folder. HOME and the state folder are the
-  owner's: the thread is owned through `ThreadOwners.adopt`, as `register` would append to the owner's record of threads,
-  and git runs without the owner's settings
+- Writes only into the preview's database, its data folder (which holds its memory stores) and its engine folder.
+  HOME and the state folder are the owner's: the thread is owned through `ThreadOwners.adopt`, as `register` would
+  append to the owner's record of threads, and git runs without the owner's settings
 - The session file follows Pi's format as `packages/harness-bridge/src/pi/sessionFile.ts` reads it; the engine lists
   every session file it finds when it starts
 - A failed run needs no repair: the next claim or refresh starts it on fresh data
@@ -29,13 +31,14 @@ import shutil
 import sys
 from uuid import uuid4
 
+from preview_sample_plan import add_sample_plan
 from psycopg_pool import ConnectionPool
 
-from lib.content import document_service
+from config import WORKBENCH
 from lib.content.chat_store import ChatStore
-from lib.content.document_service import DocumentScope
 from lib.content.project_rename import PostgresProjectRenamer
 from lib.content.project_store import ProjectStore
+from lib.content.workbench import document_folder
 from lib.foundation.git import git_text
 from lib.host_files.file_roots import FileRoots
 from lib.host_files.file_roots_repository import PostgresFileRootRepository
@@ -77,6 +80,7 @@ COMMITTED_FILES = {
     "test_converter.py": CONVERTER_TEST,
     # Where the app builds a LaTeX file: opening one must not change the repository.
     ".gitignore": ".latex-build/\n",
+    "factory.yaml": "gates:\n  - [python3, -m, unittest]\n",
 }
 SAMPLE_FILES = Path(__file__).with_name("preview_samples")
 # The folder of the repository that holds the copy of `SAMPLE_FILES`.
@@ -132,6 +136,7 @@ class PreviewTarget:
     data_folder: Path
     login: str
     engine_folder: Path
+    memory_stores: Path
 
 
 @dataclass
@@ -200,7 +205,7 @@ class SampleThreads:
 
 @dataclass(frozen=True, kw_only=True)
 class ProjectDocument:
-    key: str
+    path: Path
     project_slug: str
 
 
@@ -222,7 +227,7 @@ def _iso_timestamp(moment: datetime) -> str:
 
 def read_target() -> PreviewTarget:
     """The preview named by the environment; exits with a message when a variable is missing."""
-    names = ("GIGACHAD_DATABASE_URL", "GIGACHAD_BASE_DIR", "GIGACHAD_DEV_USER", "GIGACHAD_ENGINE_DIR")
+    names = ("GIGACHAD_DATABASE_URL", "GIGACHAD_BASE_DIR", "GIGACHAD_DEV_USER", "GIGACHAD_ENGINE_DIR", "MEMORY_STORE_ROOT")
     missing = [name for name in names if not os.environ.get(name)]
     if missing:
         sys.exit(f"The preview seed needs {', '.join(missing)} in its environment")
@@ -231,6 +236,7 @@ def read_target() -> PreviewTarget:
         data_folder=Path(os.environ["GIGACHAD_BASE_DIR"]),
         login=os.environ["GIGACHAD_DEV_USER"],
         engine_folder=Path(os.environ["GIGACHAD_ENGINE_DIR"]),
+        memory_stores=Path(os.environ["MEMORY_STORE_ROOT"]),
     )
 
 
@@ -252,13 +258,15 @@ def mount_repository(scope: UserScope, folder: Path) -> Path:
 
 
 def add_document(scope: UserScope, repository: Path) -> ProjectDocument:
-    """Store the Markdown document in the project linked to *repository*."""
-    documents = PostgresDataStore(scope)
+    """Write the Markdown document into the workbench folder of the project linked to *repository*."""
     rename = PostgresProjectRenamer(scope, has_host_access=True).rename
-    projects = ProjectStore(ChatStore(data_store=documents), rename=rename)
-    project = DocumentScope(projects.ensure_folder_project(str(repository)))
-    key = document_service.create(projects, documents, project, DOCUMENT_NAME, DOCUMENT.encode())
-    return ProjectDocument(key=key, project_slug=project.slug)
+    projects = ProjectStore(ChatStore(data_store=PostgresDataStore(scope)), rename=rename)
+    slug = projects.ensure_folder_project(str(repository))
+    path = document_folder(WORKBENCH, "markdown", slug, Path(DOCUMENT_NAME).stem) / DOCUMENT_NAME
+    path.parent.mkdir(parents=True)
+    path.write_text(DOCUMENT)
+    projects.add_file(slug, str(path))
+    return ProjectDocument(path=path, project_slug=slug)
 
 
 def start_session(repository: Path, title: str, age: timedelta) -> SessionFile:
@@ -344,16 +352,17 @@ def open_link(name: str, **payload: str) -> AppLink:
 
 
 def build_links(repository: Path, document: ProjectDocument, threads: SampleThreads) -> list[AppLink]:
-    """A link to every sample, in the order shown: the document, agent chat and repository first."""
+    """A link to every sample, in the order shown: the document, agent chat, repository and factory board first."""
     slug = document.project_slug
 
     def thread_link(name: str, session: SessionFile) -> AppLink:
         return open_link(name, kind="thread", thread_id=session.thread_id, cwd=str(repository), project_slug=slug)
 
     first_links = [
-        open_link("Markdown document", kind="workbench", path=document.key, project_slug=slug),
+        open_link("Markdown document", kind="workbench", path=str(document.path), project_slug=slug),
         thread_link("Finished agent chat", threads.finished),
         open_link("Uncommitted changes of the repository", kind="diff", path=str(repository)),
+        open_link("Factory board of the repository", kind="factory", path=str(repository)),
     ]
     file_links = [
         open_link(name, kind=kind, path=str(repository / SAMPLE_FOLDER / file_name), project_slug=slug)
@@ -376,6 +385,7 @@ def main() -> None:
         repository = mount_repository(scope, folder)
         document = add_document(scope, repository)
         threads = add_threads(pool, scope, repository, target.engine_folder / "sessions")
+    add_sample_plan(repository, target.data_folder, target.memory_stores)
     links = [asdict(link) for link in build_links(repository, document, threads)]
     (target.data_folder / "links.json").write_text(json.dumps(links))
 
