@@ -1,4 +1,4 @@
-/** Listing and reading of memory_stores; takes no lock and writes nothing. */
+/** Lists and reads memory stores; takes no lock and writes nothing. */
 import { readdir, stat } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { MemoryStoreError } from "../util.ts";
@@ -51,7 +51,6 @@ function baseName(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1);
 }
 
-/** Memory_stores below `folder`, depth-first, not descending into memory_stores. */
 async function findMemoryStores(root: string, folder: string, skip: readonly string[] = []): Promise<string[]> {
   const found: string[] = [];
   for (const child of await sortedChildren(folder)) {
@@ -86,7 +85,6 @@ async function fileEntry(store: string, file: string): Promise<DocumentEntry | L
   return { path: posixRelative(store, file), bytes: stats.size, modified: timestamp(stats.mtime) };
 }
 
-/** Those of `memoryStores` (root-relative) whose marker holds the brainstorm mark, in their order. */
 async function brainstormsOf(root: string, memoryStores: readonly string[]): Promise<string[]> {
   const brainstorms: string[] = [];
   for (const memoryStore of memoryStores) {

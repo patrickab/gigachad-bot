@@ -1,25 +1,6 @@
 /**
- * Records: the owner's log primitive. A Log is an append-only `.jsonl` file of actions on items of one record; the
- * state is replayed from it and every view and tool is rendered from that state through a Schema. A Role holds the logs
- * one actor sees and generates its one tool over all of them (`tool(name)`, e.g. the supervisor's and the planner's
- * `brainstorm`); its list answers a compact index (id, seq and one-line fields), one item in full by id, or the index
- * narrowed by field values, and add and edit answer one line `<op> <id> seq <n>`. A Log given a `Fold` keeps the
- * folded state of its actions in `<base>.fold`, written under the append's lock; it is only a cache of the log, and
- * `folded()` rebuilds it whenever it is missing, stale or of another version.
- * `appendWith` lands a batch of add, edit, remove, purge and event changes all or nothing, each checked against the
- * items as the earlier ones leave them. A purge, alone or in a batch, erases the item: the file is replaced in one
- * atomic write without any line of it but one id-only purge line, which keeps seqs and ids unique.
- * A record's `validate` holds rules across fields and items: every add and edit passes it under the lock, a batch's
- * change by change, and its throw writes nothing. A record's `validateResult` judges instead the state a whole write
- * ends in, once per add, edit or `appendWith`, so a batch may break it between two changes. Reading calls neither, so
- * lines older than a rule stay readable.
- * Reading is strict: every non-blank line ending in a newline must be an action (a JSON object with seq number, at and
- * by strings and a known op; id, based_on_seq, data and reason typed when present), else the read throws `corrupt`
- * naming the file and its 1-based line number; blank committed lines are skipped. Only the unterminated last line is
- * ignored: an append writes its lines, each ending in "\n", in one `appendFile` under the lock, so a crash or full disk
- * can tear only that tail, and a lock-free reader may see an append in progress there. The next append, holding the
- * lock, truncates a torn tail before writing.
- * Consumes `ts/lock.ts` (`withLock`) and `ts/util.ts` (`jsonLines`, `ifMissing`, `writeAtomic`, `MemoryStoreError`).
+ * Append-only `.jsonl` logs of actions on the items of a record, from which the items, their views and an agent's tool
+ * are derived. A write is all or nothing; reading throws `corrupt` on a damaged line and ignores an unfinished last one.
  */
 import { appendFile, readFile, truncate } from "node:fs";
 import { promisify } from "node:util";
@@ -33,7 +14,6 @@ const LOCK_WAIT_MS = 30_000;
 
 type FieldKind = "line" | "text" | "number" | "priority" | "choice" | "lines" | "boolean" | "json";
 type FieldOptions = { describe?: string; editable?: boolean; required?: boolean; nullable?: boolean; initial?: unknown };
-/** The value type of a field, widened by null when its options say `nullable: true`. */
 type Typed<Value, Options extends FieldOptions> = Options extends { nullable: true } ? Value | null : Value;
 
 export type Field<Value = unknown> = {
@@ -44,7 +24,7 @@ export type Field<Value = unknown> = {
   required: boolean;
   nullable: boolean;
   options?: readonly string[];
-  /** The value a missing field takes on add; undefined: no default, a missing value is refused. */
+  /** The value a missing field takes on add; undefined refuses a missing value. */
   initial: Value | undefined;
   check(value: unknown): Value;
 };
@@ -85,14 +65,13 @@ export function choice<const Options extends readonly string[], O extends FieldO
   return field<Typed<Options[number], O>>("choice", undefined, (value) => options.includes(value as string), fieldOptions, options);
 }
 export const boolean = <O extends FieldOptions>(options = {} as O): Field<Typed<boolean, O>> => field("boolean", false, (value) => typeof value === "boolean", options);
-/** Any JSON value, stored as itself; `T` is the caller's claim and is not checked. No default: a missing value is refused. */
+/** Any JSON value; `T` is not checked. A missing value is refused unless the field is nullable. */
 export function json<T = unknown>(options: FieldOptions & { nullable: true }): Field<T | null>;
 export function json<T = unknown>(options?: FieldOptions): Field<T>;
 export function json<T = unknown>(options: FieldOptions = {}): Field<T> {
   return field<T>("json", undefined, isJsonValue, options);
 }
 
-/** True when `value` survives `JSON.parse(JSON.stringify(value))` unchanged. */
 function isJsonValue(value: unknown): boolean {
   if (value === null || typeof value === "boolean" || typeof value === "string") return true;
   if (typeof value === "number") return Number.isFinite(value);
@@ -114,16 +93,16 @@ export type RecordType<F extends Fields = Fields> = {
   fields: F;
   /** Throws `invalid` on a missing, unknown or wrong value. */
   check(data: Record<string, unknown>): Values<F>;
-  /** Throws MemoryStoreError to refuse a write; runs under the log's lock, after the per-field checks. */
+  /** Throws MemoryStoreError to refuse a single add or edit; reading never calls it. */
   validate?(write: RecordWrite<F>): void;
-  /** Throws to refuse a write; called once per add, edit or `appendWith`, under the log's lock, with the state the whole write ends in. */
+  /** Throws to refuse a whole write by the state it ends in, so a batch may break the rule between two changes. */
   validateResult?(result: { changes: readonly { id: string; data: Partial<Values<F>> }[]; items: Item<F>[] }): void;
 };
 type AnyRecord = RecordType<Fields>;
 
 /** An add or edit as a record's `validate` sees it; it is an edit when `items` holds `id`. */
 export type RecordWrite<F extends Fields = Fields> = {
-  /** The item's id; on add the id it will get. */
+  /** On add the id the item will get. */
   id: string;
   /** All field values as the write would leave them. */
   values: Values<F>;
@@ -164,12 +143,12 @@ function checkKnown(fields: Fields, data: Record<string, unknown>): void {
 export type Op = "add" | "edit" | "remove" | "purge" | "event";
 export type Action = { seq: number; at: string; by: string; op: Op; id?: string; based_on_seq?: number; data?: Record<string, unknown>; reason?: string };
 
-/** A consumer's reduction of a log's actions into one state, kept in `<base>.fold` beside the log. */
+/** A reduction of a log's actions into one state, cached beside the log. */
 export type Fold<S> = {
-  /** Changes whenever `step` or the shape of S changes; a kept state of another version is never returned. */
+  /** Change it whenever `step` or the shape of S changes, so that no older cached state is returned. */
   version: string;
   initial: S;
-  /** Pure: the state after one action. Called for every action kind (add, edit, remove, purge, event) in seq order. */
+  /** Pure: the state after one action. Called for actions of every op, in seq order. */
   step(state: S, action: Action): S;
 };
 export type Folded<S> = { seq: number; state: S };
@@ -191,6 +170,8 @@ type SchemaOptions = {
   fields: Field[];
   ops?: SchemaOp[];
   writable?: Writable;
+  /** One more piece of an item's index line, after its fields; an empty one adds nothing. */
+  indexExtra?(item: Item): string;
 };
 
 function writableFields(shown: Schema, op: SchemaOp): Field[] {
@@ -198,7 +179,6 @@ function writableFields(shown: Schema, op: SchemaOp): Field[] {
   return named ?? shown.fields.filter((visible) => visible.editable);
 }
 
-/** A schema as a Log holds it: bound to its record, and answering the compact index a tool's list gives. */
 type BoundSchema = Schema & {
   bind(owner: AnyRecord): void;
   /** One line per item matching every filter (field name to value), ordered as `render` orders; `no items` for none. */
@@ -208,7 +188,7 @@ type BoundSchema = Schema & {
 /** Kinds whose value is one short line, shown in the index and usable as a list filter. */
 const INDEX_KINDS: readonly FieldKind[] = ["line", "number", "choice", "boolean"];
 
-/** What one audience sees and may edit. The owning record is known once a Log binds the schema. */
+/** What one audience sees and may edit. */
 export function schema(options: SchemaOptions): BoundSchema {
   let owner: AnyRecord | undefined;
   const visible = options.fields;
@@ -234,7 +214,8 @@ export function schema(options: SchemaOptions): BoundSchema {
   const indexLine = (item: Item): string => {
     const hasValue = (shown: Field): boolean => item[shown.name] !== null && item[shown.name] !== undefined && item[shown.name] !== "";
     const values = indexFields.filter(hasValue).map((shown) => `${shown.name}: ${show(shown, item[shown.name])}`);
-    return [`${item.id} seq ${item.seq}`, ...values].join(" | ");
+    const extra = options.indexExtra?.(item);
+    return [`${item.id} seq ${item.seq}`, ...values, ...(extra ? [extra] : [])].join(" | ");
   };
   const filterField = (fieldName: string): Field => {
     const found = indexFields.find((shown) => shown.name === fieldName);
@@ -339,7 +320,7 @@ export class Log<F extends Fields = Fields, S = unknown> {
     const filled = this.withDefaults(data as Record<string, unknown>);
     this.record.check(filled);
     const action = await this.append((seq, actions) => {
-      const id = `${this.record.name}-${nextIdNumber(actions)}`;
+      const id = itemId(this.record.name, nextIdNumber(actions));
       const live = liveItems(actions);
       this.validateWrite(live, id, filled);
       const draft = { op: "add" as const, id, data: filled, seq, by, reason };
@@ -376,7 +357,7 @@ export class Log<F extends Fields = Fields, S = unknown> {
     });
   }
 
-  /** Deletes the item entirely: the file is rewritten without its lines, one id-only purge line keeps seq and ids unique. */
+  /** Erases the item's data from the file; its id is never given again. */
   async purge(id: string, by: string, reason?: string): Promise<void> {
     await this.locked(async () => {
       const actions = await this.readActions();
@@ -390,11 +371,10 @@ export class Log<F extends Fields = Fields, S = unknown> {
   }
 
   /**
-   * Compare-and-append: `decide` sees the log under its lock and returns the changes to append, or null for none.
-   * - All changes are checked before any is written, then written in one append, or with a purge in one atomic rewrite
-   * - Resolves the batch's lines as they stand in the file (none of a purged item but its purge line), or null for null
-   * - An edit carries no based_on_seq: `decide` sees the items under the lock and checks conflicts itself
-   * - `decide` must not call a write method of this Log: it runs inside the lock they wait for
+   * Writes the changes `decide` returns for the log as it stands, all or none; resolves the written lines, or null when
+   * `decide` returns null.
+   * - An edit carries no based_on_seq: `decide` checks conflicts itself
+   * - `decide` must not write to this Log: that write waits for the lock `decide` runs under
    */
   async appendWith(decide: (view: LogView<F, S>) => Change<F>[] | null | Promise<Change<F>[] | null>, by: string): Promise<Action[] | null> {
     return this.locked(async () => {
@@ -412,7 +392,7 @@ export class Log<F extends Fields = Fields, S = unknown> {
     return replay(await this.readActions()) as Item<F>[];
   }
 
-  /** The fold over every action of the log; a current kept state is returned without lock or replay. */
+  /** The fold over every action of the log. */
   async folded(): Promise<Folded<S>> {
     const fold = this.fold;
     if (!fold) throw new MemoryStoreError("invalid", `log ${this.file} has no fold`);
@@ -477,10 +457,7 @@ export class Log<F extends Fields = Fields, S = unknown> {
     }
   }
 
-  /**
-   * Runs one op as a tool call. Answers list as `list` does; add and edit as `<op> <id> seq <n>`, the seq after the
-   * write; remove and purge as `removed <id>` / `purged <id>`; an error as its message.
-   */
+  /** Runs one op as a tool call: add and edit answer `<op> <id> seq <n>`, an error is answered with its message. */
   async answer(schemaName: string, op: SchemaOp, params: Record<string, unknown>, by: string): Promise<ToolAnswer> {
     try {
       if (op === "list") return textAnswer(await this.list(schemaName, params));
@@ -491,10 +468,7 @@ export class Log<F extends Fields = Fields, S = unknown> {
     }
   }
 
-  /**
-   * The list a tool call answers: the index of the live items, narrowed by the field values in `params`, or with `id`
-   * that item rendered in full. `id` together with field values is refused: an item is not filtered.
-   */
+  /** The index of the live items, narrowed by the field values in `params`, or with `id` that item in full; not both. */
   private async list(schemaName: string, params: Record<string, unknown>): Promise<string> {
     const shown = this.boundSchema(schemaName);
     const { id, based_on_seq, reason, ...fieldValues } = params;
@@ -507,12 +481,11 @@ export class Log<F extends Fields = Fields, S = unknown> {
     return shown.render([item]);
   }
 
-  /** What a tool's list without an id answers; a log may override it to leave items out by default. */
+  /** What a tool's list without an id answers. */
   protected listIndex(schemaName: string, items: Item<F>[], filters: Record<string, unknown>): string {
     return this.boundSchema(schemaName).index(items, filters);
   }
 
-  /** Runs `act` under the log's lock file, queued behind this process's other holders by `withLock`. */
   private locked<T>(act: () => Promise<T>): Promise<T> {
     return withLock(this.lockPath, `log ${this.file} is busy`, LOCK_WAIT_MS, act);
   }
@@ -537,7 +510,6 @@ export class Log<F extends Fields = Fields, S = unknown> {
     return filled;
   }
 
-  /** Runs the record's `validate` on a write that sets `changes` on item `id`, before it is applied to `live`. */
   private validateWrite(live: Map<string, Item>, id: string, changes: Record<string, unknown>): void {
     if (!this.record.validate) return;
     const written: Record<string, unknown> = { ...live.get(id), ...changes };
@@ -545,7 +517,6 @@ export class Log<F extends Fields = Fields, S = unknown> {
     this.record.validate({ id, values: values as Values<F>, changes: { ...changes } as Partial<Values<F>>, items: [...live.values()] as Item<F>[] });
   }
 
-  /** Runs the record's `validateResult` on a whole write of `drafts`, `live` being the items all of them leave. */
   private validateWrittenResult(live: Map<string, Item>, drafts: Omit<Action, "at">[]): void {
     if (!this.record.validateResult) return;
     const written = drafts.filter((draft) => draft.op === "add" || draft.op === "edit");
@@ -566,13 +537,11 @@ export class Log<F extends Fields = Fields, S = unknown> {
     });
   }
 
-  /**
-   * The append path of add, edit, remove, event and of a batch without purge. Holding the lock, `drafts` follow `actions` (the
-   * lines read under it) in one append, after the kept fold is stepped over them, so a throwing step writes nothing.
-   */
+  /** Appends `drafts` after `actions`; the caller holds the lock and read `actions` under it. */
   private async appendLocked(actions: Action[], drafts: Omit<Action, "at">[]): Promise<Action[]> {
     const appended = stamped(drafts);
     const fold = this.fold;
+    // Folded before the append, so a throwing step writes nothing.
     const foldedAfterAppend = fold ? await this.foldAfter(fold, actions, appended) : undefined;
     const fileText = await ifMissing(readText(this.file, "utf8"), "");
     const committedText = fileText.slice(0, fileText.lastIndexOf("\n") + 1);
@@ -584,11 +553,7 @@ export class Log<F extends Fields = Fields, S = unknown> {
     return appended;
   }
 
-  /**
-   * The write path of purge and appendWith: `drafts` follow `actions` in one append or, when they purge items, the file
-   * is replaced in one atomic write holding no line of a purged item but its purge line. Resolves the drafts' lines as
-   * written.
-   */
+  /** Like `appendLocked`, but a purge among `drafts` rewrites the file; resolves the lines written. */
   private async writeLocked(actions: Action[], drafts: Omit<Action, "at">[]): Promise<Action[]> {
     const purgedIds = new Set(drafts.filter((draft) => draft.op === "purge").map((draft) => draft.id));
     if (purgedIds.size === 0) return this.appendLocked(actions, drafts);
@@ -603,19 +568,17 @@ export class Log<F extends Fields = Fields, S = unknown> {
     return written;
   }
 
-  /** The fold once `appended` follow `actions`. */
   private async foldAfter(fold: Fold<S>, actions: Action[], appended: Action[]): Promise<Folded<S>> {
     const base = await this.foldOf(fold, actions);
     return { seq: lastSeq([...actions, ...appended]), state: foldActions({ ...fold, initial: base }, appended) };
   }
 
-  /** The fold's state after `actions`: the kept state when it is current for them, else a replay. */
   private async foldOf(fold: Fold<S>, actions: Action[]): Promise<S> {
     const kept = await this.readKeptFold(fold);
     return kept?.seq === lastSeq(actions) ? kept.state : foldActions(fold, actions);
   }
 
-  /** The actions `changes` stand for after `actions`, checked in order against the items as the earlier changes leave them. */
+  /** `changes` as actions, each checked against the items the earlier ones leave. */
   private draftChanges(actions: Action[], changes: Change<F>[], by: string): Omit<Action, "at">[] {
     const live = liveItems(actions);
     const at = new Date().toISOString();
@@ -628,7 +591,7 @@ export class Log<F extends Fields = Fields, S = unknown> {
         case "add": {
           const filled = this.withDefaults(change.data as Record<string, unknown>);
           this.record.check(filled);
-          const id = `${this.record.name}-${nextId++}`;
+          const id = itemId(this.record.name, nextId++);
           this.validateWrite(live, id, filled);
           addedIds.add(id);
           return { op: "add", id, data: filled, seq, by, reason: change.reason };
@@ -661,7 +624,7 @@ export class Log<F extends Fields = Fields, S = unknown> {
     return drafts;
   }
 
-  /** The kept fold of `fold`'s version; undefined when the file is missing, malformed or of another version. */
+  /** Undefined when the cache file is missing, malformed or of another version. */
   private async readKeptFold(fold: Fold<S>): Promise<Folded<S> | undefined> {
     const [kept] = jsonLines<Partial<KeptFold<S>>>(await ifMissing(readText(this.foldPath, "utf8"), ""));
     const isOfThisFold = kept?.version === fold.version && typeof kept.seq === "number" && "state" in kept;
@@ -674,7 +637,6 @@ export class Log<F extends Fields = Fields, S = unknown> {
   }
 }
 
-/** One change `appendWith`'s decide asks for. */
 export type Change<F extends Fields = Fields> =
   | { op: "add"; data: Partial<Values<F>>; reason?: string }
   | { op: "edit"; id: string; data: Partial<Values<F>>; reason?: string }
@@ -682,9 +644,7 @@ export type Change<F extends Fields = Fields> =
   | { op: "purge"; id: string; reason?: string }
   | { op: "event"; data: Record<string, unknown> };
 
-/** The log as `appendWith`'s decide sees it under the lock. */
 export type LogView<F extends Fields = Fields, S = unknown> = {
-  /** Live items, as state() answers at this moment. */
   items: Item<F>[];
   /** Last seq of the log, 0 when empty or missing. */
   seq: number;
@@ -692,41 +652,43 @@ export type LogView<F extends Fields = Fields, S = unknown> = {
   fold: S | undefined;
 };
 
-/** The content of `<base>.fold`. */
 type KeptFold<S> = { version: string } & Folded<S>;
 
-/** `drafts` as written lines, all stamped with this moment and with the keys in file order. */
 const stamped = (drafts: Omit<Action, "at">[]): Action[] => {
   const at = new Date().toISOString();
+  // The key order here is the key order of the written line.
   return drafts.map((draft) => ({ seq: draft.seq, at, by: draft.by, op: draft.op, id: draft.id, based_on_seq: draft.based_on_seq, data: draft.data, reason: draft.reason }));
 };
 
-const nextIdNumber = (actions: Action[]): number => Math.max(0, ...actions.map((action) => idNumber(action.id))) + 1;
+/** The number in the id that a log holding `actions` gives its next add. */
+export const nextIdNumber = (actions: readonly Action[]): number => actions.reduce((next, action) => Math.max(next, idNumber(action.id) + 1), 1);
+
+/** The id of the record's item number `number`. */
+export const itemId = (recordName: string, number: number): string => `${recordName}-${number}`;
 
 const foldActions = <S>(fold: Pick<Fold<S>, "initial" | "step">, actions: Action[]): S => actions.reduce((state, action) => fold.step(state, action), fold.initial);
 
 const lastSeq = (actions: Action[]): number => actions.at(-1)?.seq ?? 0;
 
-/** The seq of the last non-blank committed line, parsing only that line; throws `corrupt` when it is no action. */
+/** 0 without a line; throws `corrupt` when the last one is no action. */
 function lastLineSeq(file: string, fileText: string): number {
   const fileLines = committedLines(fileText);
   const lastIndex = fileLines.findLastIndex((fileLine) => !isBlank(fileLine));
   return lastIndex === -1 ? 0 : parseAction(file, fileLines[lastIndex], lastIndex + 1).seq;
 }
 
-/** The lines of `fileText` that end in a newline; the unterminated tail is an append in progress or torn. */
+/** Leaves out an unterminated tail, which is an append in progress or torn. */
 function committedLines(fileText: string): string[] {
   return fileText.split("\n").slice(0, -1);
 }
 
 const isBlank = (fileLine: string): boolean => fileLine === "";
 
-/** The actions of a log's text; blank committed lines are skipped, any other that is no action throws `corrupt`. */
+/** Skips blank lines; any other line that is no action throws `corrupt`. */
 function parseActions(file: string, fileText: string): Action[] {
   return committedLines(fileText).flatMap((fileLine, index) => (isBlank(fileLine) ? [] : [parseAction(file, fileLine, index + 1)]));
 }
 
-/** `lineNumber` is the line's 1-based number in the file, blank lines counted. */
 function parseAction(file: string, fileLine: string, lineNumber: number): Action {
   const [value] = jsonLines<Record<string, unknown>>(fileLine);
   if (!value || !isAction(value)) {
@@ -739,7 +701,6 @@ const OPS: ReadonlySet<string> = new Set<Op>(["add", "edit", "remove", "purge", 
 
 const isJsonObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** True for the shape of `Action`: seq, at, by and a known op always; id, based_on_seq, data and reason typed when present. */
 function isAction(value: Record<string, unknown>): value is Action {
   const hasRequiredFields = typeof value.seq === "number" && typeof value.at === "string" && typeof value.by === "string" && OPS.has(value.op as string);
   const hasValidOptionalFields =
@@ -750,19 +711,16 @@ function isAction(value: Record<string, unknown>): value is Action {
   return hasRequiredFields && hasValidOptionalFields;
 }
 
-/** The live items after applying `actions` in order. */
 function replay(actions: Action[]): Item[] {
   return [...liveItems(actions).values()];
 }
 
-/** The live items after applying `actions` in order, by id. */
 function liveItems(actions: Action[]): Map<string, Item> {
   const items = new Map<string, Item>();
   for (const action of actions) applyAction(items, action);
   return items;
 }
 
-/** Changes `items` by one action. */
 function applyAction(items: Map<string, Item>, action: Action): void {
   const stamp = { seq: action.seq, at: action.at, by: action.by };
   const id = action.id as string;
@@ -781,7 +739,7 @@ export class Role {
     this.table = table;
   }
 
-  /** One tool over every log of the table: `record` and `op` pick the log and op, `id`, `based_on_seq`, `reason` and `data` feed it. */
+  /** One tool over every log of the table, writing as this role. */
   tool(name: string): RecordTool {
     const byRecord = new Map(this.table.map(([log, schemaName]) => [log.record.name, { log, shown: log.schema(schemaName), schemaName }]));
     const ops = [...new Set([...byRecord.values()].flatMap(({ shown }) => shown.ops))];

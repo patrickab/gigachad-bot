@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createMemoryStore, listMemories } from "../store/index.ts";
 import { MemoryStoreError, type ErrorCode } from "../util.ts";
-import { Log, Role, StaleEdit, boolean, choice, json, line, lines as linesField, number, priority, record, schema, text, type Action, type Change, type Fold, type Item, type LogView, type RecordWrite } from "./index.ts";
+import { Log, Role, StaleEdit, boolean, choice, itemId, json, line, lines as linesField, nextIdNumber, number, priority, record, schema, text, type Action, type Change, type Fold, type Item, type LogView, type RecordWrite } from "./index.ts";
 
 const idea = record("idea", {
   describe: "An idea to build.",
@@ -248,6 +248,29 @@ test("Role.tool bundles the role's records into one tool that checks each call",
   }
   expect(await readFile(file, "utf8")).toBe(before);
   expect((await notes.state()).length).toBe(1);
+});
+
+test("the ids answered ahead equal the ids the next batch writes, also after a remove and a purge", async () => {
+  const log = newLog();
+  const removed = await log.add({ title: "a", size: 1 }, "user");
+  const purged = await log.add({ title: "b", size: 1 }, "user");
+  await log.remove(removed.id, "user");
+  await log.purge(purged.id, "user");
+  const first = nextIdNumber(await log.since(0));
+  const ahead = [itemId(idea.name, first), itemId(idea.name, first + 1)];
+  const written = await log.appendWith(() => [{ op: "add", data: { title: "c", size: 1 } }, { op: "add", data: { title: "d", size: 1 } }], "user");
+  expect(written?.map((action) => action.id)).toEqual(ahead);
+  expect(ahead).toEqual(["idea-3", "idea-4"]);
+});
+
+test("an extra index piece stands on its item's line, and an item without one gets nothing", async () => {
+  const log = new Log(idea, file, {
+    user: schema({ fields: [idea.fields.title, idea.fields.size], ops: ["add", "list"], indexExtra: (item) => (item.title === "a" ? "extra: x" : "") }),
+  });
+  await log.add({ title: "a", size: 1 }, "user");
+  await log.add({ title: "b", size: 2 }, "user");
+  const listed = await log.answer("user", "list", {}, "user");
+  expect(listed.content[0].text).toBe("idea-1 seq 1 | title: a | size: 1 | extra: x\nidea-2 seq 2 | title: b | size: 2");
 });
 
 test("every write op stores its reason on its line; a non-string reason writes nothing", async () => {

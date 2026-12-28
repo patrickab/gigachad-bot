@@ -1,6 +1,4 @@
-/* The wiki panel's page (client/wiki.ts and wiki-lib.ts), inside #wiki: head, sections, path lists, interfaces and
-   rendered markdown. Typography follows gigachad-bot's rendered markdown (components/content/markdown/markdown.css) with the
-   tokens of styles.css; state colours come from its .state-<state> classes (--state-color). */
+/* The page panel's content: head, sections, path lists, interfaces and rendered markdown. */
 
 #wiki {
   font-size: 14px;
@@ -8,7 +6,6 @@
   color: var(--text);
 }
 
-/* Head: kind, path, place and state */
 #wiki .page-kind {
   font-size: 12px;
   letter-spacing: 0.02em;
@@ -84,7 +81,6 @@
   color: var(--state-stale-color);
 }
 
-/* Sections */
 #wiki .page-section {
   margin-top: 28px;
   padding-top: 18px;
@@ -154,7 +150,6 @@
   color: var(--faint);
 }
 
-/* Path lists: state dot, link, one line */
 #wiki .path-list {
   list-style: none;
   padding: 0;
@@ -189,7 +184,6 @@
   border-radius: 1.5px;
 }
 
-/* Links: a path naming a node; plain text when it names none */
 #wiki .path-link,
 #wiki .path-text {
   font-family: var(--font-mono);
@@ -230,7 +224,6 @@
   text-decoration-color: var(--text);
 }
 
-/* Interfaces: one folded row each, so long lists stay scannable */
 #wiki .interfaces {
   border: 1px solid var(--edge);
   border-radius: var(--radius);
@@ -341,7 +334,6 @@
   color: var(--faint);
 }
 
-/* Inline code, in rendered markdown and in one-line strings */
 #wiki :not(pre) > code {
   font-family: var(--font-mono);
   font-size: 0.875em;
@@ -360,7 +352,6 @@
   padding: 0;
 }
 
-/* Rendered markdown */
 #wiki .markdown {
   line-height: 1.7;
 }

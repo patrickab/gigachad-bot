@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
- * The memory-store command: parses argv, makes one store call, renders its result.
- * - `exploration` is handed over whole to `ts/exploration/cli.ts`, which has its own options and usage text
+ * The `memory-store` command line: creates, lists, reads and changes memory stores. `exploration` calls go to the
+ * exploration command, with its own options and usage.
  */
 import { parseArgs } from "node:util";
 import {
@@ -10,7 +10,6 @@ import {
 import { EXPLORATION_OPTIONS, runExplorationCli } from "../exploration/cli.ts";
 import { MemoryStoreError } from "../util.ts";
 
-/** What one invocation prints and returns. */
 export interface CliOutput { exitCode: number; stdout: string; stderr: string }
 
 const USAGE = `usage:
@@ -38,7 +37,7 @@ const OPTIONS = {
 
 type Values = { root?: string; brainstorm?: boolean; "no-ids"?: boolean; ops?: string };
 
-/** The thrown usage error: exit 2 with the usage text. */
+/** Ends the call with exit code 2 and the usage text. */
 class UsageError extends Error {}
 
 interface Command {
@@ -128,14 +127,13 @@ function parse(argv: readonly string[]): { command: Command; args: string[]; val
   return { command, args, values };
 }
 
-/** Whether `argv` calls `exploration`, whose options `parse` does not know. */
 function isExplorationCall(argv: readonly string[]): boolean {
   const options = { ...OPTIONS, ...EXPLORATION_OPTIONS };
   const { positionals } = parseArgs({ args: [...argv], options, strict: false, allowPositionals: true });
   return positionals[0] === "exploration";
 }
 
-/** One invocation: `argv` without runtime and script; `readStdin` is called only by a command whose data is on no option. */
+/** Runs `argv` (without runtime and script); `readStdin` is called only when the call's input is on no option. */
 export async function runCli(
   argv: readonly string[],
   readStdin: () => Promise<string> = () => Bun.stdin.text(),

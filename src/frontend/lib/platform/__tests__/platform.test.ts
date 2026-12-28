@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { zoomForKey, zoomForWheel, zoomFromStored } from "../../../../../packages/memory-store/apps/repo-map-explorer/page/zoom.ts"
 
 type DesktopSettings = { mode: "prod" | "dev"; serverOrigin: string | null; os?: string }
 type TauriTestWindow = Window & { __TAURI_INTERNALS__?: unknown; __GIGACHAD_DESKTOP__?: DesktopSettings }
@@ -181,6 +182,52 @@ describe("desktop platform", () => {
     window.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, ctrlKey: true }))
     window.dispatchEvent(new WheelEvent("wheel", { deltaY: -100 }))
     expect(zooms().at(-1)).toBe(1.35)
+  })
+})
+
+describe("the map explorer app's copy of the zoom", () => {
+  /** The zoom the desktop app shows when it starts with `stored`, and after `event` when one is given. */
+  async function desktopZoom(stored: string | null, event?: Event): Promise<number> {
+    fakeTauri()
+    localStorage.removeItem("page-zoom")
+    if (stored !== null) localStorage.setItem("page-zoom", stored)
+    await loadPlatform()
+    if (event) window.dispatchEvent(event)
+    return invoke.mock.calls.filter(([command]) => command === "plugin:webview|set_webview_zoom").at(-1)?.[1]?.value as number
+  }
+
+  const ZOOM_LEVELS = [0.5, 0.55, 1, 1.13, 1.25, 2.95, 3]
+
+  it.each([null, "", "big", "0", "-1", "0.49", "0.5", "1.13", " 2 ", "3", "3.01", "Infinity"])("starts at the same zoom when %j is stored", async (stored) => {
+    expect(zoomFromStored(stored)).toBe(await desktopZoom(stored))
+  })
+
+  it.each<KeyboardEventInit>([
+    ...["=", "+", "-", "_", "0", "a"].map((key) => ({ key, ctrlKey: true })),
+    ...["Equal", "NumpadAdd", "Minus", "NumpadSubtract", "Digit0", "Numpad0", "KeyA"].map((code) => ({ key: "Unidentified", code, ctrlKey: true })),
+    { key: "=", metaKey: true },
+    { key: "=", ctrlKey: true, altKey: true },
+    { key: "=", ctrlKey: true, shiftKey: true },
+    { key: "=" },
+  ])("answers the key press %j alike", async (key) => {
+    const event = new KeyboardEvent("keydown", key)
+    for (const level of ZOOM_LEVELS) {
+      expect(zoomForKey(event, level) ?? level, `from ${level}`).toBe(await desktopZoom(String(level), event))
+    }
+  })
+
+  it.each<WheelEventInit>([
+    { deltaY: -100, ctrlKey: true },
+    { deltaY: 100, ctrlKey: true },
+    { deltaY: -1, ctrlKey: true },
+    { deltaY: 0, deltaX: 50, ctrlKey: true },
+    { deltaY: -100, metaKey: true },
+    { deltaY: -100 },
+  ])("answers the wheel step %j alike", async (step) => {
+    const event = new WheelEvent("wheel", step)
+    for (const level of ZOOM_LEVELS) {
+      expect(zoomForWheel(event, level) ?? level, `from ${level}`).toBe(await desktopZoom(String(level), event))
+    }
   })
 })
 

@@ -1,4 +1,3 @@
-/** Tests of the command `repo-map affected-tests`; one case runs it as a process, the way the factory's gate does. */
 import { afterEach, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";

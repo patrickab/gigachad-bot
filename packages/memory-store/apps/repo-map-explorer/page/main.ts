@@ -1,9 +1,5 @@
-// The app's own page: asks for the explorer server's address, stores it and replaces itself with the explorer page.
-// - Served from the app's bundle (tauri://localhost); `?change` (the menu's "Change server address") shows the
-//   prompt with the stored address instead of opening it
-// - Leaves the window with `location.replace`, so this page is no history entry behind the explorer
-// - Calls the Rust commands of src/main.rs through the injected `__TAURI_INTERNALS__` (no npm package); before an
-//   address is chosen it makes no request to any server
+// The app's own page: opens the explorer of the stored server address, or asks for an address when none is stored, the
+// server cannot be reached or the page was opened with `?change`.
 import { normalizeServerAddress } from "./address.ts";
 
 interface TauriInternals {
@@ -37,6 +33,7 @@ async function openServer(address: string): Promise<void> {
     showPrompt(address, `Could not reach ${address}: ${String(error)}`);
     return;
   }
+  // Not `location.href`: going back in the explorer must not end on this page
   location.replace(address);
 }
 

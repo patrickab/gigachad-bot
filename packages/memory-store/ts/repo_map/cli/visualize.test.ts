@@ -1,7 +1,3 @@
-/**
- * Tests of the viewer command `repo-map [<name>|<path>]` with its own store root.
- * - A serving case runs it as a process, except where the browser launch is stubbed: there it runs in this process
- */
 import { afterEach, expect, spyOn, test } from "bun:test";
 import * as childProcess from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -21,7 +17,6 @@ const EXIT_USAGE = 2;
 /** A port no other test of the suite prefers; the server moves to a following one when it is taken. */
 const TEST_PORT = "47321";
 
-/** A committed repository with two files. */
 function createTestRepository(): string {
   return createCommittedRepository({
     "README.md": "# Readme\n",
@@ -29,7 +24,6 @@ function createTestRepository(): string {
   }).repositoryDir;
 }
 
-/** A committed repository recorded under `root`, answering its store name. */
 async function createKnownRepository(root: string): Promise<{ repository: string; name: string }> {
   const repository = createTestRepository();
   const { store } = await resolveStore(repository, { root });
@@ -44,7 +38,6 @@ function runCommand(args: readonly string[], cwd: string, root: string): Promise
   return runCommandInProcess(args, cwd, { MEMORY_STORE_ROOT: root });
 }
 
-/** The StaticDocument a static copy in `outputDir` holds. */
 function readStaticDocument(outputDir: string): StaticDocument {
   const staticScript = readFileSync(join(outputDir, "graph.js"), "utf8");
   expect(staticScript.startsWith(STATIC_SCRIPT_PREFIX)).toBe(true);
@@ -60,7 +53,6 @@ function isProcessAlive(pid: number): boolean {
   }
 }
 
-/** The first line of `stream`, read until its newline. */
 async function readFirstLine(stream: ReadableStream<Uint8Array>): Promise<string> {
   const decoder = new TextDecoder();
   let text = "";
@@ -71,10 +63,7 @@ async function readFirstLine(stream: ReadableStream<Uint8Array>): Promise<string
   return text.split("\n")[0]!;
 }
 
-/**
- * Run the server with `args` in `cwd`, hand its printed URL to `inspect`, then stop it with SIGINT and expect exit 0.
- * `environment` replaces the command's environment, e.g. to let it open a browser.
- */
+/** Stops the server with SIGINT and expects exit 0. A given `environment` also lets it open a browser. */
 async function withServer(
   args: readonly string[],
   cwd: string,
@@ -247,7 +236,6 @@ test("--host with a value that is no IP address exits 1 with the reason, before 
   expect(result.stderr).toContain("example.com");
 });
 
-/** The status of GET / sent to the server at `url` with `hostHeader` as its Host header. */
 function statusForHost(url: string, hostHeader: string): Promise<number> {
   const { hostname, port } = new URL(url);
   return new Promise((resolve, reject) => {
@@ -285,7 +273,6 @@ test("--allow-host is ignored with --export", async () => {
   expect(readStaticDocument(outputDir).openRepository).toBe(name);
 });
 
-/** A directory with fake browser launchers that record the URL they get in `marker`; put first on PATH. */
 function createFakeBrowserLaunchers(marker: string): string {
   const directory = createTemporaryDirectory();
   for (const launcher of ["xdg-open", "open"]) {
@@ -296,7 +283,6 @@ function createFakeBrowserLaunchers(marker: string): string {
   return directory;
 }
 
-/** The command's environment with the fake launchers first on PATH and no SSH session unless `sshEnvironment` sets one. */
 function browserEnvironment(root: string, marker: string, sshEnvironment: Record<string, string>): Record<string, string | undefined> {
   const path = `${createFakeBrowserLaunchers(marker)}:${process.env.PATH}`;
   return { ...commandEnvironment(root), PATH: path, SSH_CONNECTION: undefined, SSH_TTY: undefined, ...sshEnvironment };
@@ -316,7 +302,7 @@ test("outside an SSH session the printed URL is opened in the browser", async ()
   }, browserEnvironment(root, marker, {}));
 });
 
-/** Serve on `host` in this process, outside an SSH session, and stop at once; launchedUrls: what a browser was started with. */
+/** Serves in this process as outside an SSH session and stops at once. */
 async function serveBriefly(host: string): Promise<{ result: CommandRun; launchedUrls: string[] }> {
   const { SSH_CONNECTION, SSH_TTY } = process.env;
   delete process.env.SSH_CONNECTION;

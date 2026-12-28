@@ -1,8 +1,3 @@
-/**
- * Tests of `renderMap` on committed temporary repositories: the rendered files, their layout, links and determinism.
- *
- * - Works with renderMap (ts/render/render.ts), the note and overview writers to build the map, readRepository for expected values
- */
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
@@ -69,14 +64,12 @@ async function writeStructuredOverview(world: World, directory: string, parts: O
   await writeOverview({ repositoryDir: world.repositoryDir, ...world.options, author: coder, directory, base: null, parts });
 }
 
-/** Every file under `outDir`, relative POSIX path -> text. */
 function readOutDir(outDir: string): Map<string, string> {
   const entries = readdirSync(outDir, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
   const paths = entries.map((entry) => relative(outDir, join(entry.parentPath, entry.name))).sort();
   return new Map(paths.map((path) => [path, readFileSync(join(outDir, path), "utf8")]));
 }
 
-/** The text of `page` outside its fenced code blocks, and the text inside them. */
 function splitCodeBlocks(page: string): { prose: string; code: string } {
   const segments = page.split("```");
   return {
@@ -89,7 +82,6 @@ function linksOf(page: string): string[] {
   return [...page.matchAll(LINK_PATTERN)].map((match) => match[1]!);
 }
 
-/** Every link outside a code block resolves to a rendered file and its anchor, and holds no space; no code block holds a link. */
 function expectEveryLinkResolves(outDir: string, pages: ReadonlyMap<string, string>): void {
   for (const [path, page] of pages) {
     const { prose, code } = splitCodeBlocks(page);
@@ -137,13 +129,11 @@ async function createInterfaceWorld(): Promise<World> {
   return { repositoryDir, options: { store: "repo", root: createTemporaryDirectory() } };
 }
 
-/** The `## Interfaces` section of `page` up to its end, null when it has none. */
 function interfacesSectionOf(page: string): string | null {
   const start = page.indexOf("## Interfaces");
   return start === -1 ? null : page.slice(start);
 }
 
-/** The cells of a markdown table row, an escaped `\\|` kept inside its cell. */
 function tableCellsOf(row: string): string[] {
   return row.slice(1, -1).split(/(?<!\\)\|/).map((cell) => cell.trim());
 }

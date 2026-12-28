@@ -1,4 +1,3 @@
-/** Tests of the palette's ranking: which entries match a query, in which order, and which ranges of a result are marked. */
 import { expect, test } from "bun:test";
 import type { SearchEntry } from "../types.ts";
 import { type SearchResult, prepareSearch, rankEntries, resultRowHtml } from "./palette-lib.ts";

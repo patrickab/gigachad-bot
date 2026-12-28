@@ -1,12 +1,9 @@
-// Runs git for the marketplace catalogues and reads what it answers.
-// - The addresses and paths come from strangers: git reads no settings of the user or the machine, runs no hook, asks for
-//   no password and speaks https only, also when a server redirects it
-// - `GIT_ALLOW_PROTOCOL` is the last word on the https rule; whoever builds an address checks it first (`marketplace.ts`)
-// - Filters such as Git LFS are settings too, so their files are delivered as the repository holds them
-// Used by `repositoryCache.ts`, `marketplace.ts` and `download.ts`.
+// Runs git on repositories of strangers: it reads no settings of the user or the machine, runs no hook, asks for no
+// password and speaks https only, also when a server redirects it. Git LFS files are therefore delivered unresolved.
 import { join } from "node:path";
 import { EngineError } from "harness-bridge";
 
+// Addresses and paths come from strangers, so these must keep git from acting on anything but https.
 const ISOLATED_ENVIRONMENT = {
   GIT_CONFIG_NOSYSTEM: "1",
   GIT_CONFIG_GLOBAL: "/dev/null",
@@ -29,12 +26,12 @@ export type GitOptions = {
   signal?: AbortSignal;
 };
 
-/** One file, link or folder of a commit; `path` has no leading `./`. */
+/** `path` has no leading `./`. */
 export type TreeEntry = { mode: string; hash: string; path: string };
 
 /**
- * The output of a git command. Rejects `EngineError`: `unavailable` with git's last words when it fails, `invalid_input`
- * when the repository asks for a login.
+ * The output of a git command. Rejects `EngineError`: `invalid_input` when the repository asks for a login, else
+ * `unavailable` with git's last words.
  */
 export async function git(args: string[], options: GitOptions = {}): Promise<Buffer> {
   const { gitDirectory, checkout, input, signal, timeoutMs = DEFAULT_TIMEOUT_MS } = options;
@@ -78,7 +75,7 @@ export async function fetchCommit(
   await git(["fetch", "--quiet", "--depth=1", "--no-tags", ...filter, "origin", commit], { gitDirectory, signal });
 }
 
-/** Everything in a commit or tree, folders included; first itself, with the path `""`. */
+/** Everything in a commit or tree, folders included, after its root with the path `""`. */
 export async function listTree(gitDirectory: string, commitOrTree: string): Promise<TreeEntry[]> {
   const rootHash = await git(["rev-parse", "--verify", `${commitOrTree}^{tree}`], { gitDirectory });
   const root = { mode: FOLDER_MODE, hash: rootHash.toString("utf8").trim(), path: "" };
@@ -92,7 +89,6 @@ export async function listTree(gitDirectory: string, commitOrTree: string): Prom
   return [root, ...entries];
 }
 
-/** The texts of the files with these hashes, in their order. */
 export async function readTexts(gitDirectory: string, hashes: string[]): Promise<string[]> {
   if (hashes.length === 0) return [];
   const output = await git(["cat-file", "--batch"], { gitDirectory, input: `${hashes.join("\n")}\n` });
@@ -107,7 +103,7 @@ export async function readTexts(gitDirectory: string, hashes: string[]): Promise
   });
 }
 
-/** Writes the files of a folder's `tree` into the existing, empty `folder`. */
+/** Writes the files of `tree` into the existing, empty `folder`. */
 export async function checkOutTree(
   request: { gitDirectory: string; tree: string; folder: string; scratchFolder: string; signal?: AbortSignal },
 ): Promise<void> {
@@ -116,7 +112,7 @@ export async function checkOutTree(
   await git(["read-tree", "-m", "-u", tree], { gitDirectory, checkout, signal });
 }
 
-/** Without variables such as `GIT_DIR`, which a git hook that started this program would pass on. */
+// A git hook that started this program would pass on variables such as `GIT_DIR`.
 function environmentWithoutGit(): Record<string, string | undefined> {
   return Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")));
 }

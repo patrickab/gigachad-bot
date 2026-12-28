@@ -1,43 +1,49 @@
-/**
- * Shapes the scouting modules and their callers pass around (types only, no behaviour).
- *
- * - Consumes nothing
- * - Provides measured files, their groups and packs, and the run of one scout to scouting, populate, checks and explore
- */
+/** Types of the measured files, their groups and packs, and the run of a scout. */
 
-/** A file of the map with its Repomix token count; path repository-relative POSIX. */
 export interface SizedFile {
+  /** Repository-relative POSIX path. */
   path: string;
+  /** Repomix's token count. */
   tokens: number;
 }
 
-/** files sorted by path (code unit); skipped: candidates Repomix left out, sorted; tooLarge: files no scout can read whole, sorted. */
+/** Every list is sorted by path (code unit). */
 export interface Measurement {
   files: SizedFile[];
+  /** Candidates Repomix left out. */
   skipped: string[];
+  /** Files no scout can read whole. */
   tooLarge: SizedFile[];
 }
 
-/** index 1-based in run order; parts: the labels of its parts in tree order; files in tree order; tokens: their sum. */
 export interface Group {
+  /** 1-based, in run order. */
   index: number;
+  /** Labels of its parts, in tree order. */
   parts: string[];
+  /** In tree order. */
   files: SizedFile[];
+  /** The sum of the files' tokens. */
   tokens: number;
 }
 
-/** directory: absolute, outside the repository; partPaths: absolute, in reading order; entryCandidates: the packed files no file of the map imports, in the given order. */
 export interface GroupPack {
+  /** Absolute, outside the repository. */
   directory: string;
+  /** Absolute, in reading order. */
   partPaths: string[];
+  /** The packed files that no file of the map imports. */
   entryCandidates: string[];
 }
 
-/** One started scout. failure: null when the factory answered a scout in state done, else the reason as text. costDollars: scout.usage.cost of the answer, null when absent. report: the whole report of a scout in state done, else null. mayStillRun: the engine stopped waiting without having seen a final state. */
 export interface ScoutRun {
+  /** null when no scout was started. */
   scoutId: string | null;
+  /** null when the scout ended in state done. */
   failure: string | null;
   costDollars: number | null;
+  /** Set only for a scout in state done. */
   report: string | null;
+  /** No final state was seen, so the scout may still be running. */
   mayStillRun: boolean;
 }

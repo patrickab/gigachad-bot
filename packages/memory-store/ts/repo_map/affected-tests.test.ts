@@ -1,4 +1,4 @@
-/** Tests of affectedTests on temporary repositories: the rule, test configurations, the Python src layout and conftest.py, the documentation exception, every row of `all` and `base`. */
+/** Tests of affectedTests on temporary repositories. */
 import { afterEach, describe, expect, test } from "bun:test";
 import { unlinkSync } from "node:fs";
 import { join } from "node:path";

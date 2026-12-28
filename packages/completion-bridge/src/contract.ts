@@ -1,8 +1,7 @@
-// The contract every completion adapter fulfils: OpenAI's chat-completions JSON as plain values, the operations and `CompletionError`.
-// - Imports nothing: no Pi type may leak in, and HTTP (`Request`, `Response`, SSE bytes, `[DONE]`) stays with the caller.
-// - Fields these types do not name still pass through an adapter that forwards; no layer strips or validates them away.
+// The completion bridge's contract: OpenAI's chat-completions JSON as plain values, the operations and `CompletionError`.
+// It imports nothing: no Pi type may leak in, and HTTP stays with the caller.
 
-/** Pi's thinking ladder: the same values as pi-ai's `ModelThinkingLevel`. */
+/** The values of pi-ai's `ModelThinkingLevel`. */
 export type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
 
 /** One row of `GET /v1/models`. */
@@ -26,7 +25,7 @@ export type ContentPart = { type: "text"; text: string } | { type: "image_url"; 
 
 export type ToolCall = { id: string; type: "function"; function: { name: string; arguments: string } };
 
-/** LiteLLM's Anthropic convention: signed thinking carried across turns. */
+/** Anthropic's signed thinking, carried across turns. */
 export type ThinkingBlock =
   | { type: "thinking"; thinking: string; signature?: string }
   | { type: "redacted_thinking"; data?: string };
@@ -117,7 +116,6 @@ export type CompletionResult =
   /** `request.stream` true. Single use; iterating never throws, a failure is one last `StreamFailure`. */
   | { type: "stream"; chunks: AsyncIterable<CompletionChunk | StreamFailure> };
 
-/** Runs completions. Every adapter is one. */
 export interface Completer {
   /**
    * Run one chat completion.
@@ -126,7 +124,7 @@ export interface Completer {
    * - `signal` is the one way to cancel the upstream call: a caller that stops iterating early must abort it
    */
   complete(request: CompletionRequest, signal: AbortSignal): Promise<CompletionResult>;
-  /** Ends what this instance itself started. Synchronous, idempotent, never throws. No call may follow. */
+  /** Ends what this instance itself started. Idempotent, never throws; no call may follow. */
   close(): void;
 }
 
@@ -136,7 +134,7 @@ export type UsageLimit = { window: UsageWindow; label?: string; usedPercent: num
 export type UsageReset = { id: string; kind: "5h" | "weekly" | "model" | "full"; count: number; endsAt: string | null };
 export type UsageReport = { provider: string; limits?: UsageLimit[]; resets?: UsageReset[]; error?: { message: string; status: number } };
 export type UsageBody = { fetchedAt: string; reports: UsageReport[] };
-/** `requestId` makes a repeated request redeem once. */
+/** A repeated `requestId` redeems once. */
 export type ResetRedemption = { grantId: string; requestId: string };
 export const RESET_RESULTS = ["reset", "already_used", "not_limited", "cooldown", "ineligible", "unavailable"] as const;
 export type ResetResult = (typeof RESET_RESULTS)[number];
@@ -148,7 +146,6 @@ export type ResetResult = (typeof RESET_RESULTS)[number];
 export type Relief = { account?: string; key?: string; keySavedAt?: string; isApiBudget?: boolean; until?: string };
 /** What a call on an account's API key cost; `keySavedAt` as its `Relief` named the key, `isRefused`: Anthropic refused the key. */
 export type KeySpend = { account: string; keySavedAt: string; usd: number; isRefused: boolean };
-/** The host's Claude accounts and their API keys. */
 export interface ClaudeCredits {
   relieve(): Promise<Relief>;
   /** Whether `relieve` would give a key now: every account is used up and a key has credit left. */
@@ -156,7 +153,6 @@ export interface ClaudeCredits {
   spent(spend: KeySpend): Promise<void>;
 }
 
-/** Completions plus the catalogue and the quota: what genai-host holds. */
 export interface CompletionBridge extends Completer {
   /** The models with a usable login. */
   models(): Promise<CompletionModel[]>;

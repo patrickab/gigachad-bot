@@ -136,6 +136,18 @@ test("pub use hands names on as re-exports", async () => {
   expect(analyses.get("src/util/mod.rs")!.reExports).toEqual([{ path: "src/util/shape.rs", name: "Shape", exportedName: "Shape", line: 3 }]);
 });
 
+test("path, alias and wildcard entries of a group nested once are imports and offered names", async () => {
+  const content = "pub use crate::{outer::{inner::Item, inner::Kind as ItemKind, shapes::*}};\n";
+  const context = { files: new Set(["src/lib.rs"]), configs: new Map<string, string>(), storeDirectory: null };
+  const lib = (await analyseFiles([{ path: "src/lib.rs", content }], context)).get("src/lib.rs")!;
+  expect(importFacts(lib)).toEqual([
+    "crate::outer::inner 1 ->  [Item]",
+    "crate::outer::inner 1 ->  [Kind as ItemKind]",
+    "crate::outer::shapes 1 ->  []",
+  ]);
+  expect(definitionFacts(lib)).toEqual(["Item re-export true 1-1", "ItemKind re-export true 1-1"]);
+});
+
 test("a file with a syntax error still gives what its tree holds", async () => {
   const broken = (await analyseTree()).get("src/broken.rs")!;
   expect(broken.outcome).toBe("errors");

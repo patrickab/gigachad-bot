@@ -1,23 +1,5 @@
-//! Opens the app's one window over the explorer page and keeps its settings (contract explorer-app).
-//!
-//! - The window starts on the app's own page (page/main.ts); that page asks for or reads the stored address, checks
-//!   that the server is reachable and replaces itself with the explorer page, so the explorer is the top-level document
-//! - Every page the window shows runs page/shell.ts (zoom keys and Ctrl+wheel), bundled to dist/shell.js before the
-//!   Rust build; the title follows the page's `document.title`
-//! - The mouse back/forward buttons need no code here: WebKitGTK steps through history as the default action of the
-//!   button, which the explorer page prevents when it steps itself, so one press is one step
-//! - Only the app's page and pages of the stored address's origin are shown: any other navigation or new window opens
-//!   in the system browser (`xdg-open`) and the window stays where it is
-//! - IPC: the address commands are granted to the app's page only (capabilities/default.json); the zoom commands also
-//!   to each origin ever stored, added at runtime, and they check that the calling page is trusted now, so an origin
-//!   stored before an address change is refused
-//! - Settings are plain text files in the app data directory: `server-address` (only a normalised http(s) address
-//!   ending with `/` counts as stored), `page-zoom` (raw, page/zoom.ts decides what is valid), `window-size` and
-//!   `window-position` (logical pixels, "a b"); Wayland compositors may not report or honour a position
-//! - The menu item "Change server address" (Ctrl+Shift+L) navigates back to the app's page with `?change`; being
-//!   native, it works on every page, also the WebKit error page and the server's plain-text 403
-//! - NVIDIA on Wayland: WebKitGTK's window dies with "Error 71 (Protocol error)" under the driver's explicit sync,
-//!   so it is switched off for this process unless the user set it; other GPUs ignore the variable
+//! The repo-map explorer's desktop app: one window that shows the explorer page of a chosen server. Links to other
+//! sites open in the system browser. Address, zoom and window placement survive a restart.
 
 use std::collections::HashSet;
 use std::fs;
@@ -49,7 +31,7 @@ const SHELL_SCRIPT: &str = include_str!("../dist/shell.js");
 #[derive(Default)]
 struct GrantedOrigins(Mutex<HashSet<String>>);
 
-/// `address` as a URL when it is a normalised explorer page address: http(s), with a host, path ending with `/`, no query or fragment.
+/// Accepts only http(s) with a host, a path ending with `/` and neither query nor fragment.
 fn parse_server_address(address: &str) -> Result<Url, String> {
     let url = Url::parse(address).map_err(|error| format!("\"{address}\" is no URL: {error}"))?;
     let is_web_url = matches!(url.scheme(), "http" | "https") && url.host_str().is_some();
@@ -80,7 +62,7 @@ fn write_setting(app: &AppHandle, name: &str, text: &str) -> Result<(), String> 
     write().map_err(|error| format!("cannot write {}: {error}", path.display()))
 }
 
-/// Two finite numbers stored as "a b", None when the file holds anything else.
+/// Two finite numbers written as "a b", None when the file holds anything else.
 fn read_number_pair(app: &AppHandle, name: &str) -> Option<(f64, f64)> {
     let text = read_setting(app, name)?;
     let numbers: Vec<f64> = text.split_whitespace().map(str::parse).collect::<Result<_, _>>().ok()?;
@@ -94,7 +76,7 @@ fn stored_server_url(app: &AppHandle) -> Option<Url> {
     parse_server_address(&read_setting(app, ADDRESS_FILE_NAME)?).ok()
 }
 
-/// The stored address, None when none or no valid one is stored.
+/// None also when the stored address is not valid.
 #[tauri::command]
 fn stored_server_address(app: AppHandle) -> Option<String> {
     stored_server_url(&app).map(String::from)
@@ -128,13 +110,14 @@ fn connect(address: &str) -> Result<(), String> {
     Err(last_error)
 }
 
-/// True for the app's own page and pages of the stored address's origin: the only pages the window shows.
+/// True for the app's own page and for pages of the stored address's origin.
 fn is_trusted_page(app: &AppHandle, url: &Url) -> bool {
     let is_app_page = url.scheme() == "tauri" && url.host_str() == Some("localhost");
     is_app_page || stored_server_url(app).is_some_and(|server| server.origin() == url.origin())
 }
 
 fn ensure_trusted_caller(app: &AppHandle, webview: &Webview) -> Result<(), String> {
+    // An origin keeps its grant after the address changed, so the grant alone proves nothing
     let url = webview.url().map_err(|error| error.to_string())?;
     if !is_trusted_page(app, &url) {
         return Err(format!("{url} may not call the app: it is neither the app's page nor the stored server's"));
@@ -142,7 +125,7 @@ fn ensure_trusted_caller(app: &AppHandle, webview: &Webview) -> Result<(), Strin
     Ok(())
 }
 
-/// Let pages of `server`'s origin call the zoom commands, which still check the caller against the stored address.
+/// Let pages of `server`'s origin call the zoom commands until the app ends.
 fn grant_zoom_commands(app: &AppHandle, server: &Url) -> Result<(), String> {
     let origin = server.origin().ascii_serialization();
     let granted_origins = app.state::<GrantedOrigins>();
@@ -159,7 +142,7 @@ fn grant_zoom_commands(app: &AppHandle, server: &Url) -> Result<(), String> {
     app.add_capability(capability).map_err(|error| error.to_string())
 }
 
-/// The stored page zoom as written, None when none is stored; page/zoom.ts decides whether it is valid.
+/// The stored page zoom as written, not checked for a valid level.
 #[tauri::command]
 fn stored_page_zoom(app: AppHandle, webview: Webview) -> Result<Option<String>, String> {
     ensure_trusted_caller(&app, &webview)?;
@@ -189,7 +172,7 @@ fn open_in_system_browser(url: &Url) {
     }
 }
 
-/// Store the window's size and position unless it is maximized or minimized, so a restart restores its normal state.
+/// Store the window's size and position in logical pixels, unless it is maximized or minimized.
 fn save_window_geometry(window: &Window) -> Result<(), String> {
     let is_normal_state = !window.is_maximized().unwrap_or(false) && !window.is_minimized().unwrap_or(false);
     if !is_normal_state {
@@ -199,6 +182,7 @@ fn save_window_geometry(window: &Window) -> Result<(), String> {
     let scale_factor = window.scale_factor().map_err(|error| error.to_string())?;
     let size = window.inner_size().map_err(|error| error.to_string())?.to_logical::<f64>(scale_factor);
     write_setting(app, WINDOW_SIZE_FILE_NAME, &format!("{} {}", size.width, size.height))?;
+    // Some Wayland compositors do not report a position
     if let Ok(position) = window.outer_position() {
         let position = position.to_logical::<f64>(scale_factor);
         write_setting(app, WINDOW_POSITION_FILE_NAME, &format!("{} {}", position.x, position.y))?;
@@ -255,6 +239,7 @@ fn show_address_page(app: &AppHandle) {
 }
 
 fn main() {
+    // WebKitGTK's window dies with "Error 71 (Protocol error)" on Wayland under the NVIDIA driver's explicit sync
     #[cfg(target_os = "linux")]
     if std::env::var_os("__NV_DISABLE_EXPLICIT_SYNC").is_none() {
         std::env::set_var("__NV_DISABLE_EXPLICIT_SYNC", "1");

@@ -1,8 +1,3 @@
-/**
- * Tests of ./pack.ts: the part cutting, the entry candidates and a group pack on a temp git repository with a fake `repomix` on PATH.
- *
- * - repo-map's store root points at a temp directory (MEMORY_STORE_ROOT); no real repomix runs
- */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -132,7 +127,6 @@ describe("writeGroupPack", () => {
   });
 });
 
-/** The text the fake repomix writes for `paths`: each file's content inside a `<file>` element. */
 function fakePackOf(paths: readonly string[], files: Record<string, string>): string {
   return paths.map((path) => `<file path="${path}">\n${files[path]}</file>\n`).join("");
 }

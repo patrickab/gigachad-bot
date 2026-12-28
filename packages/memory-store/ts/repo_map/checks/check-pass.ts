@@ -1,24 +1,6 @@
 /**
- * The check pass: scouts that did not write a page compare it with the source, correct it and answer verdicts.
- *
- * - A verdict counts only when it fits the stored map (`refusalOf`); a refused page gets the engine's one retry, unless
- *   its source changed, since no retry could be accepted then
- * - With an `exploration` the scouts also report findings about the code; a report without that list is unusable then
- * - Consumes the scout engine and the measuring, splitting, packing and grouping of ../scouting,
- *   ./records.ts (what was checked, which scouts are open), ./verdicts.ts (the report's block), and for findings
- *   ../explore/findings.ts (their rules and form) and `memory-store/exploration` (where they are stored)
- * - Provides `checkNotes`, `checkOverviews` and `planCheck` to `repo-map populate`
- * - Invariants:
- *   - Every scout is recorded before it is waited for and settled as soon as it ended, so an aborted run loses no result
- *   - Findings go to the exploration their scout was started for, whether or not its pages count, and are stored before
- *     the check is settled: an abort in between loads the report again, which adds nothing twice
- *   - Findings for an exploration deleted meanwhile are dropped, else their scout would stay open and fail every later run
- *   - Open scouts of an earlier run are collected before a page is chosen; a page whose scout may still run gets no other
- *     one, be it a check scout or the page's writer (`heldPaths`)
- *   - Both scouts of a job are judged against the text before the first one, which the retry's scout is shown
- *   - Overviews run one depth at a time, deepest first, each depth planned from the map as it is then
- *   - The concern overrules two rules of the scout's standing prompt: that header comments and current overviews are
- *     reliable, and that the note of every file read is written or confirmed
+ * The check pass of `repo-map populate`: scouts that did not write a page of the map compare it with the source, correct
+ * it and answer verdicts. A page counts as checked only when the verdict on it fits the stored map.
  */
 import { mkdir } from "node:fs/promises";
 import { join, resolve, sep } from "node:path";
@@ -72,11 +54,12 @@ interface CheckRun {
 
 interface StoredPage {
   state: PageState;
-  /** As readers of the map see it. */
   text: string;
 }
 
-/** Why a page does not count as checked. */
+/** A scout's report as read: its verdicts, or why it has none that can be used. */
+type ReportReading = { verdicts: Verdicts } | { unusableReason: string };
+
 interface Refusal {
   reason: string;
   isRetryUseful: boolean;
@@ -85,12 +68,9 @@ interface Refusal {
 /** What one scout's report is worth against the stored map. */
 interface RunJudgement {
   checked: PageState[];
-  /** By path. */
-  refusals: Map<string, Refusal>;
-  /** Of the checked pages. */
+  refusalsByPath: Map<string, Refusal>;
   corrections: Correction[];
   wrongDocumentation: WrongDocumentation[];
-  /** Added to the exploration. */
   findingCount: number;
 }
 
@@ -142,21 +122,18 @@ async function check(kind: PageKind, options: CheckPassOptions): Promise<CheckOu
   return { groups: [...withoutPagesOf(started, collected), ...started], alreadyChecked, uncheckable };
 }
 
-/** Pages no scout was started for, because the one that writes them may still run. */
 function heldGroup(kind: PageKind, index: number, paths: readonly string[]): CheckGroupOutcome {
   const pages = paths.map((path) => ({ path }));
   return groupOutcome(kind, index, [], [refusedJudgement(pages, HELD_REASON)]);
 }
 
-/** `collected` without the unchecked pages a group of `started` took over: how those ended is told there. */
+/** `collected` without the unchecked pages that a group of `started` took over and reports itself. */
 function withoutPagesOf(started: readonly CheckGroupOutcome[], collected: readonly CheckGroupOutcome[]): CheckGroupOutcome[] {
   const takenOver = new Set(started.flatMap(({ checked, unchecked }) => [...checked, ...unchecked.map((page) => page.path)]));
   return collected.map((group) => ({ ...group, unchecked: group.unchecked.filter((page) => !takenOver.has(page.path)) }));
 }
 
-// Choosing pages
-
-/** The requested paths, in rounds of which one ends before the next is planned: all notes at once, overviews by depth, deepest first. */
+/** The requested paths in rounds, each to end before the next is planned: notes in one, overviews by depth, deepest first. */
 async function requestedRounds(kind: PageKind, { repositoryDir, scope, pages }: PlanOptions): Promise<string[][]> {
   const { directories, headers } = await readDirectories(repositoryDir);
   const filePaths = [...headers.keys()];
@@ -196,14 +173,11 @@ async function planRound(kind: PageKind, options: PlanOptions, store: ResolvedSt
   return { kind, groups, alreadyChecked, uncheckable };
 }
 
-/** `directories` (sorted) in groups near the token target by the size of their views. */
 async function overviewGroups({ repositoryDir, targetTokens }: PlanOptions, directories: readonly string[]): Promise<string[][]> {
   const viewTexts = await readDirectoryViewTexts(repositoryDir, directories);
   const sizedDirectories = directories.map((path) => ({ path, tokens: estimatedTokens(entryOf(viewTexts, path)) }));
   return groupDirectories(sizedDirectories, targetTokens).map((group) => group.map((directory) => directory.path));
 }
-
-// Running scouts
 
 /** Waits for the scouts an aborted run left open and settles them; one group each. */
 async function collectOpenChecks(run: CheckRun): Promise<CheckGroupOutcome[]> {
@@ -218,13 +192,11 @@ async function collectOpenChecks(run: CheckRun): Promise<CheckGroupOutcome[]> {
   });
 }
 
-/** Whether the log holds the scout; the factory can answer a start with a scout it already runs on the same concern. */
 async function hasCheckOf(store: ResolvedStore, scoutId: string, states: readonly ("open" | "settled")[]): Promise<boolean> {
   const checkLog = await readCheckLog(store);
   return states.some((state) => checkLog[state].some((recorded) => recorded.scoutId === scoutId));
 }
 
-/** One job per group; outcomes in group order, numbered from `firstIndex`. */
 async function runGroups(run: CheckRun, groups: readonly string[][], firstIndex: number): Promise<CheckGroupOutcome[]> {
   const { kind, store, options } = run;
   const { repositoryDir, factoryCommand, workDirectory, exploration } = options;
@@ -242,13 +214,14 @@ async function runGroups(run: CheckRun, groups: readonly string[][], firstIndex:
       return prepareRequest(run, paths, pagesBefore, refusedBefore, knownRules, deliveryDirectory);
     },
     started: async (scoutId, paths) => {
+      // The factory can answer a start with a scout it already runs on the same task
       const isRecorded = await hasCheckOf(store, scoutId, ["open", "settled"]);
       if (!isRecorded) await recordStartedCheck(store, { scoutId, pages: statesBefore(paths), exploration });
     },
     missedOf: async (paths, scoutRun) => {
       const judgement = await settleRun(run, { pages: statesBefore(paths), exploration }, scoutRun);
       judgements.set(scoutRun, judgement);
-      return paths.filter((path) => judgement.refusals.get(path)?.isRetryUseful);
+      return paths.filter((path) => judgement.refusalsByPath.get(path)?.isRetryUseful);
     },
   };
   const jobs = groups.map((paths, position) => ({
@@ -275,7 +248,7 @@ function groupOutcome(kind: PageKind, index: number, scoutRuns: ScoutRun[], judg
   };
 }
 
-/** Each wrong claim of a place once, as named first: a job's two scouts can meet the same docstring. */
+/** Each wrong claim of a place once: a job's two scouts can meet the same docstring. */
 function withoutRepeats(wrongDocumentation: readonly WrongDocumentation[]): WrongDocumentation[] {
   const keyOf = ({ place, claim }: WrongDocumentation): string => JSON.stringify([place.path, place.line, claim]);
   const firstByKey = new Map<string, WrongDocumentation>();
@@ -288,11 +261,9 @@ function withoutRepeats(wrongDocumentation: readonly WrongDocumentation[]): Wron
 /** The pages no judgement accepted, each with its last reason. */
 function uncheckedPages(kind: PageKind, judgements: readonly RunJudgement[]): UncheckedPage[] {
   const checkedPaths = new Set(judgements.flatMap(({ checked }) => checked.map((page) => page.path)));
-  const lastRefusals = new Map(judgements.flatMap(({ refusals }) => [...refusals]));
+  const lastRefusals = new Map(judgements.flatMap(({ refusalsByPath }) => [...refusalsByPath]));
   return [...lastRefusals].filter(([path]) => !checkedPaths.has(path)).map(([path, { reason }]) => ({ kind, path, reason }));
 }
-
-// Judging a report
 
 /** Stores the findings of a scout's report, judges its verdicts and settles its check, unless the scout may still run. */
 async function settleRun(
@@ -303,12 +274,13 @@ async function settleRun(
   if (scoutRun.mayStillRun) return refusedJudgement(pagesBefore, scoutRun.failure ?? "its scout may still run");
 
   const { scoutId } = scoutRun;
-  const verdicts = verdictsOf(scoutRun, exploration !== null);
-  const findings = typeof verdicts === "string" ? [] : (verdicts.findings ?? []);
+  const reading = readReport(scoutRun, exploration !== null);
+  const findings = "verdicts" in reading ? (reading.verdicts.findings ?? []) : [];
   const isStoringFindings = exploration !== null && findings.length > 0;
+  // Before the check is settled: an abort in between reads the report again, which adds no finding twice
   const findingCount = isStoringFindings ? await storeFindings(run.store, exploration, findings, `scout:${scoutId}`) : 0;
 
-  const judgement = { ...(await judgeVerdicts(run, pagesBefore, verdicts)), findingCount };
+  const judgement = { ...(await judgeVerdicts(run, pagesBefore, reading)), findingCount };
   const { checked, corrections, wrongDocumentation } = judgement;
   const hasOpenCheck = scoutId !== null && (await hasCheckOf(run.store, scoutId, ["open"]));
   if (hasOpenCheck) await settleCheck(run.store, { scoutId, checked, corrections, wrongDocumentation });
@@ -322,42 +294,42 @@ async function storeFindings(store: ResolvedStore, exploration: string, findings
   } catch (error) {
     const isExplorationDeleted = error instanceof MemoryStoreError && error.code === "not_found";
     if (!isExplorationDeleted) throw error;
+    // Dropped, else the scout would stay open and fail every later run
     return 0;
   }
 }
 
 function refusedJudgement(pages: readonly Pick<PageState, "path">[], reason: string): RunJudgement {
-  const refusals = new Map(pages.map((page) => [page.path, { reason, isRetryUseful: true }]));
-  return { checked: [], refusals, corrections: [], wrongDocumentation: [], findingCount: 0 };
+  const refusalsByPath = new Map(pages.map((page) => [page.path, { reason, isRetryUseful: true }]));
+  return { checked: [], refusalsByPath, corrections: [], wrongDocumentation: [], findingCount: 0 };
 }
 
-/** `verdicts` as text: why the report has no usable ones. */
 async function judgeVerdicts(
   { kind, options }: CheckRun,
   pagesBefore: readonly PageState[],
-  verdicts: Verdicts | string,
+  reading: ReportReading,
 ): Promise<Omit<RunJudgement, "findingCount">> {
   const { repositoryDir } = options;
   const pagesNow = await readStoredPages(repositoryDir, kind, pagesBefore.map((page) => page.path));
-  const wrongDocumentation = typeof verdicts === "string" ? [] : verdicts.wrongDocumentation;
-  const judgement: Omit<RunJudgement, "findingCount"> = { checked: [], refusals: new Map(), corrections: [], wrongDocumentation };
+  const wrongDocumentation = "verdicts" in reading ? reading.verdicts.wrongDocumentation : [];
+  const judgement: Omit<RunJudgement, "findingCount"> = { checked: [], refusalsByPath: new Map(), corrections: [], wrongDocumentation };
 
   for (const pageBefore of pagesBefore) {
     const { path } = pageBefore;
     const pageNow = pagesNow.get(path);
     if (pageNow === undefined || pageNow.state.sourceDigest !== pageBefore.sourceDigest) {
-      judgement.refusals.set(path, { reason: "its source changed during the check", isRetryUseful: false });
+      judgement.refusalsByPath.set(path, { reason: "its source changed during the check", isRetryUseful: false });
       continue;
     }
-    if (typeof verdicts === "string") {
-      judgement.refusals.set(path, { reason: verdicts, isRetryUseful: true });
+    if ("unusableReason" in reading) {
+      judgement.refusalsByPath.set(path, { reason: reading.unusableReason, isRetryUseful: true });
       continue;
     }
-    const [verdict, ...furtherVerdicts] = verdicts.pages.filter((candidate) => candidate.path === path);
+    const [verdict, ...furtherVerdicts] = reading.verdicts.pages.filter((candidate) => candidate.path === path);
     const isNamedTwice = furtherVerdicts.length > 0;
-    const reason = isNamedTwice ? "the report names it more than once" : await refusalOf(repositoryDir, verdict, pageBefore, pageNow);
+    const reason = isNamedTwice ? "the report names it more than once" : await refusalReasonOf(repositoryDir, verdict, pageBefore, pageNow);
     if (reason !== null) {
-      judgement.refusals.set(path, { reason, isRetryUseful: true });
+      judgement.refusalsByPath.set(path, { reason, isRetryUseful: true });
       continue;
     }
     judgement.checked.push(pageNow.state);
@@ -366,21 +338,20 @@ async function judgeVerdicts(
   return judgement;
 }
 
-/** The report's verdicts, or as text why it has no usable ones; an exploring scout owes the list of findings too. */
-function verdictsOf({ failure, report }: ScoutRun, isExploring: boolean): Verdicts | string {
-  if (failure !== null) return failure;
-  if (report === null) return "its scout gave no report";
+/** An exploring scout owes the list of findings too. */
+function readReport({ failure, report }: ScoutRun, isExploring: boolean): ReportReading {
+  if (failure !== null) return { unusableReason: failure };
+  if (report === null) return { unusableReason: "its scout gave no report" };
   try {
     const verdicts = parseVerdicts(report);
     const isFindingsListMissing = isExploring && verdicts.findings === null;
-    return isFindingsListMissing ? "the json block has no list `findings`" : verdicts;
+    return isFindingsListMissing ? { unusableReason: "the json block has no list `findings`" } : { verdicts };
   } catch (error) {
-    return (error as Error).message;
+    return { unusableReason: (error as Error).message };
   }
 }
 
-/** Why the verdict does not fit the stored page, or null when it does. */
-async function refusalOf(
+async function refusalReasonOf(
   repositoryDir: string,
   verdict: PageVerdict | undefined,
   pageBefore: PageState,
@@ -442,9 +413,7 @@ function entryOf<Key, Value>(entries: ReadonlyMap<Key, Value>, key: Key): Value 
   return value;
 }
 
-// What a scout is told
-
-/** Delivers the pages' text before the job and what they describe, and words the request; `refusedBefore`: why an earlier scout's result did not count. */
+/** Writes what the scout reads into `deliveryDirectory` and words its task. */
 async function prepareRequest(
   { kind, options }: CheckRun,
   paths: readonly string[],
@@ -458,7 +427,7 @@ async function prepareRequest(
   await mkdir(deliveryDirectory, { recursive: true });
   const pageTexts = paths.map((path) => `===== ${pageLabel(path)} =====\n${entryOf(pagesBefore, path).text}\n`);
   const pageParts = await writeParts(deliveryDirectory, "pages", pageTexts.join("\n"));
-  const concernOf = (materialParts: readonly string[]): string =>
+  const taskWith = (materialParts: readonly string[]): string =>
     [
       ...taskLines(kind, paths, pageParts, materialParts),
       ...retryLines(refusedBefore),
@@ -473,11 +442,11 @@ async function prepareRequest(
 
   if (kind === "note") {
     const pack = await writeGroupPack(repositoryDir, paths, deliveryDirectory);
-    return { concern: concernOf(pack.partPaths), length: "full" };
+    return { task: taskWith(pack.partPaths), length: "full" };
   }
   const viewTexts = await readDirectoryViewTexts(repositoryDir, paths);
   const viewParts = await writeParts(deliveryDirectory, "views", paths.map((path) => entryOf(viewTexts, path)).join("\n"));
-  return { concern: concernOf(viewParts), writes: paths.map(pageLabel), length: "full" };
+  return { task: taskWith(viewParts), writes: paths.map(pageLabel), length: "full" };
 }
 
 /** A page as a scout names it, in its writes and in its verdicts. */
@@ -511,7 +480,6 @@ function taskLines(kind: PageKind, paths: readonly string[], pageParts: readonly
   ];
 }
 
-/** What only the second scout of a job is told. */
 function retryLines(refusedBefore: readonly UncheckedPage[]): string[] {
   if (refusedBefore.length === 0) return [];
   return [
@@ -528,6 +496,7 @@ function retryLines(refusedBefore: readonly UncheckedPage[]): string[] {
   ];
 }
 
+// The factory has no option to change a scout's standing prompt, so the task overrules it
 const OVERRULED_INSTRUCTIONS = [
   "## Two of your standing instructions do not hold here",
   "",
@@ -592,7 +561,6 @@ function correctingRules(kind: PageKind): string[] {
   ];
 }
 
-/** What an exploring scout is told before the rules for findings. */
 const EXPLORING_RULES = [
   "## Second task: findings about the code",
   "",
