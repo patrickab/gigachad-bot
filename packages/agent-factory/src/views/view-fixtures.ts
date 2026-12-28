@@ -551,6 +551,10 @@ function insightRunFacts(): RunFacts {
       { at: "2025-01-02T10:00:00.000Z", endedAt: "2025-01-02T10:04:00.000Z", wave: WAVE_ID, plan: PLAN, session: SESSION, reason: "started", outcome: "settled", usage: { input: 100, output: 6000, cacheRead: 40_000, cacheWrite: 9000, cost: 0.9 }, acted: true },
       { at: "2025-01-02T10:26:00.000Z", endedAt: "2025-01-02T10:27:00.000Z", wave: WAVE_ID, plan: PLAN, session: SESSION, reason: "handoff_overdue", outcome: "settled", usage: { input: 50, output: 2000, cacheRead: 50_000, cacheWrite: 1000, cost: 0.3 }, acted: false },
     ],
+    handOvers: [
+      { at: "2025-01-02T10:30:00.000Z", agent: `orchestrator:${WAVE_ID}`, role: "orchestrator", wave: WAVE_ID, plan: PLAN, session: SESSION, path: "tool", expect: "required", outcome: "accepted", wasMissing: true, malformed: 0, refused: 1 },
+      { at: "2025-01-02T09:58:00.000Z", agent: "planner", role: "planner", wave: null, plan: PLAN, session: SESSION, path: "text", expect: "required", outcome: "accepted", wasMissing: false, malformed: 1, refused: 0 },
+    ],
     commands: commandFacts(storeCoder),
     agentReadings: AGENT_READINGS,
     machineSamples: MACHINE_SAMPLES,

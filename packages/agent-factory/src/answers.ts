@@ -856,6 +856,20 @@ export interface RoleInsight {
   box: { cost: FiveNumbers | null; wallMs: FiveNumbers | null; output: FiveNumbers | null };
   outliers: InsightOutlier[];
 }
+/** The hand-overs of one role on one path (contract hand-over-figures); null: the stored data cannot tell. */
+export type HandOverCounts = {
+  /** Turns that required or allowed one. */
+  expected: number | null;
+  accepted: number | null;
+  /** Turns whose required hand-over was missing at their end, before it was asked for again. */
+  missing: number | null;
+  /** Calls or answers that did not fit the schema. */
+  malformed: number | null;
+  /** Those that fitted it and failed a check or could not be applied. */
+  refused: number | null;
+  /** Turns that ended without a usable hand-over although one was required. */
+  failed: number | null;
+};
 /** Every kind of part in an agent's first context. */
 export const CONTEXT_PART_KINDS = ["systemPrompt", "brief", "map", "contracts", "other"] as const;
 export type ContextPartKind = (typeof CONTEXT_PART_KINDS)[number];
@@ -1223,6 +1237,8 @@ export interface Insights {
   /** null without `split`; absent in the answer of a release before it. */
   comparison?: WaveComparison | null;
   standstills: StandstillInsight;
+  /** A role without a recorded hand-over is absent, a path without one null; absent in the answer of a release before it. */
+  handOvers?: Partial<Record<AgentType, { text: HandOverCounts | null; tool: HandOverCounts | null }>>;
 }
 /** Data a derivation could not know; `why`: one line. */
 export interface Unknown {

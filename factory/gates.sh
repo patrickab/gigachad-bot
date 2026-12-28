@@ -455,6 +455,8 @@ set_reached_steps() {
         # The source of the frontend's copies, which openapi compares.
         packages/agent-factory/*) reached_steps="packages types genai-host openapi" ;;
         packages/*) reached_steps="packages types genai-host" ;;
+        # The contracts of the agents' hand-overs: the factory's package compiles them (its tsconfig.json).
+        agents/*.ts|agents/package.json) reached_steps="types packages openapi" ;;
         # The agent definitions, which the factory's package reads and whose descriptions its answers' copies hold.
         agents/*) reached_steps="packages openapi" ;;
         # tests/test_postgres_mode_end_to_end.py starts the service.

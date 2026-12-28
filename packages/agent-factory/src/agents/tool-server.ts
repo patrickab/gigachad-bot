@@ -32,6 +32,7 @@ import { readFile, rm } from "node:fs/promises";
 import { createConnection } from "node:net";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
+import type { AgentContract } from "agent-definitions/contracts";
 import type { McpServer, SessionId } from "harness-bridge";
 import type { ToolGrant, ToolServer } from "harness-bridge/tools";
 import type { FindingCategories } from "memory-store/report-finding";
@@ -40,6 +41,7 @@ import { currentFactoryRoot, ownFactoryRoot } from "../base/release-roots.ts";
 import { factoryHome } from "../base/home.ts";
 import { errorText, FactoryError, writeAtomic, type FactoryErrorCode } from "../base/util.ts";
 import { threadRecordIn } from "../base/thread-record.ts";
+import type { AgentSession } from "./agent-contexts.ts";
 import type { MessageRequest } from "./message-host.ts";
 
 export const TOOL_SERVER_NAME = "factory";
@@ -88,9 +90,22 @@ const NO_PROCESS = { pid: 0, start: "" };
 /**
  * The assignment file shape (`base/agent-values.ts`) plus the thread's workspace as given (a symlink is not resolved).
  * `factoryRoot`: the factory root of the release that launched the run; its tool calls run from there.
- * `findingCategories`: what the agent may report a finding as; absent on a thread of an older release.
+ * Absent on a thread of an older release:
+ * - `findingCategories`: what the agent may report a finding as
+ * - `session`: the factory session the thread belongs to, where its opened turn is found (`hand-over.ts`)
+ * - `contracts`: the hand-over contracts the thread was started with, as they were then
  */
-export type ThreadRecord = { role: string; systemPrompt: string; values: Record<string, string>; startedAt: number; workspace: string; factoryRoot?: string; findingCategories?: FindingCategories };
+export type ThreadRecord = {
+  role: string;
+  systemPrompt: string;
+  values: Record<string, string>;
+  startedAt: number;
+  workspace: string;
+  factoryRoot?: string;
+  findingCategories?: FindingCategories;
+  session?: AgentSession;
+  contracts?: AgentContract<unknown>[];
+};
 
 /** The message store in the folder of its holder. */
 export const MESSAGE_STORE_FILE = "messages.sqlite";
@@ -143,6 +158,11 @@ async function readJsonFile<Value>(path: string): Promise<Value | null> {
 /** The thread record of the engine session; null when it has none. */
 export function readThreadRecord(session: string): Promise<ThreadRecord | null> {
   return readJsonFile(threadRecordPath(session));
+}
+
+/** The contract `name` as the thread of `record` was started with it; undefined when it has no such tool. */
+export function threadContract(record: ThreadRecord | null, name: string): AgentContract<unknown> | undefined {
+  return record?.contracts?.find((contract) => contract.name === name);
 }
 
 /** The supervisor binding of the engine session; null when it has none. */

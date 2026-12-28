@@ -5482,6 +5482,30 @@ export const ANSWER_SAMPLES: {
           "ms": 1200000
         }
       ]
+    },
+    "handOvers": {
+      "orchestrator": {
+        "text": null,
+        "tool": {
+          "expected": 1,
+          "accepted": 1,
+          "missing": 1,
+          "malformed": 0,
+          "refused": 1,
+          "failed": 0
+        }
+      },
+      "planner": {
+        "text": {
+          "expected": 1,
+          "accepted": 1,
+          "missing": 0,
+          "malformed": 1,
+          "refused": 0,
+          "failed": 0
+        },
+        "tool": null
+      }
     }
   },
   "workspaces.get": {

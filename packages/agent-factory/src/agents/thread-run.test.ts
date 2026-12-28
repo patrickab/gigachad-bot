@@ -282,7 +282,7 @@ async function runReadingRole(repo: string, argvDir: string, stateDir: string) {
     extensions: configuredExtensions(),
     tools: roleTools("orchestrator"),
     startedRoot: record.factoryRoot,
-    resumed: { isSameThread: (await sessionThread(session)) === thread, factoryRoot: threadRecordOf(thread).factoryRoot },
+    resumed: { isSameThread: (await sessionThread(session)) === thread, factoryRoot: threadRecordOf(thread).factoryRoot, isSessionKept: Bun.deepEquals(threadRecordOf(thread).session, session) },
   };
 }
 
@@ -451,7 +451,7 @@ test(
     expect(launch.systemPrompt).not.toContain(REPOSITORY_NOTE);
     expect(launch.firstMessage).toBe(prompt);
     expect(startedRoot).toBe(ownFactoryRoot);
-    expect(resumed).toEqual({ isSameThread: true, factoryRoot: ownFactoryRoot });
+    expect(resumed).toEqual({ isSameThread: true, factoryRoot: ownFactoryRoot, isSessionKept: true });
   },
   ENGINE_TEST_TIMEOUT_MS,
 );

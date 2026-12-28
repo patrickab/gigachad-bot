@@ -8,6 +8,7 @@ import { cp, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Engine, HarnessId, ModelId, SessionId } from "harness-bridge";
+import { PLANNER_DONE } from "agent-definitions/contracts";
 import { agentActions, factoryToolDescription, factoryToolParameters } from "../actions/factory-tool.ts";
 import { connectPi } from "harness-bridge/pi";
 import { fakePiNativeCommand } from "../../../harness-bridge/test/support/fakePi.ts";
@@ -21,6 +22,7 @@ import { fakePiEngine, until, type FakePiEngine } from "../base/base-test-kit.ts
 import { stopToolServer, TASK_ENTRY, writeSession } from "../task/core-test-kit.ts";
 import { writeTask, type TaskRecord } from "../task/tasks.ts";
 import { openQuestions, pendingMessages, pendingPosts, pointClientAt, postMessage, type PoolQuestion } from "./message-client.ts";
+import { openHandOver, readHandOver } from "./hand-over.ts";
 import { openMessageHost } from "./message-host.ts";
 import type { PoolKindName } from "./messages.ts";
 import { bindGrant, deliveryRecordPath, issueGrant, recordDelivery, revokeGrant, revokeSession, supervisorBindingPath, threadRecordPath, toolServerFor, toolServerPaths, type DeliveryRecord, type SupervisorBinding, type ThreadRecord } from "./tool-server.ts";
@@ -149,6 +151,20 @@ test("two threads of one role are each listed report_finding with the categories
     const [listed] = await listMcpTools(await boundEntry("scout", ["report_finding"], session));
     expect(listed).toMatchObject({ name: "report_finding", inputSchema: { properties: { category: { enum: [name] } } } });
   }
+});
+
+test("a planner's thread is listed its hand-over tool as it was started with it, and its call is stored with its session", async () => {
+  const older = { ...PLANNER_DONE, description: "The older one" };
+  const done = { summary: "one link less", proposals: [], goal_conflicts: [] };
+  const session = { dir: join(root, "planner-session"), id: "run-1" };
+  await writeThreadRecord("session-planner", { role: "planner", values: {}, session, contracts: [older] });
+  await openHandOver(session, { contract: older, expect: "required" });
+  const entry = await boundEntry("planner", [older.name], "session-planner");
+
+  const listed = (await listMcpTools(entry)).find(({ name }) => name === older.name);
+  expect(listed).toMatchObject({ description: older.description, inputSchema: older.schema });
+  await callMcpTool(entry, older.name, done);
+  expect(await readHandOver(session, PLANNER_DONE)).toMatchObject({ kind: "accepted", value: done });
 });
 
 test("two dependent calls of one thread sent together take effect in order while another thread's call does not wait", async () => {

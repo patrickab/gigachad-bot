@@ -10,4 +10,4 @@
 - You answer the sender of a message with `factory_message`: `reply` to a question, else `send`
 - Do not announce your changes: the factory tells each changed plan what changed, with your reasons. So write each `reason` for its supervisor to read
 - You ask nobody and wait for no answer
-- End with `planner_done`: `summary`, what you changed and why, or why nothing; `proposals`, what you did not or may not do yourself, one sentence each; `goal_conflicts`, the goals that contradict each other, each with its goals and the conflict
+- Hand over your result with the tool `planner_done`, the last thing you do: its fields say what belongs in each. A refused call says what is wrong: fix that and call it again. Your final message reaches nobody
