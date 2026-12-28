@@ -3,7 +3,7 @@ import { expect } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
-import { COMMIT_MESSAGE_PROMPT } from "../task/commitmsg.ts";
+import { COMMIT_MESSAGE_QUESTION } from "../task/commitmsg.ts";
 import { askSupervisor, bash, events, isPoolMessage, scenario, write, writesNamed, type Script } from "./scenario-kit.ts";
 
 scenario(
@@ -76,8 +76,8 @@ scenario(
 );
 
 scenario(
-  "S8 a message to a done task outside a wave: a new run on the target's tip merges again, the view sums both runs",
-  ({ prompt }) => (prompt.includes(COMMIT_MESSAGE_PROMPT) ? "feat: add c\n\n- c.txt" : [write(prompt.includes("FOLLOW-C") ? "c.txt" : "b.txt", "x\n")]),
+  "S8 a message to a done task outside a wave: a new run on the target's tip merges again under the coder's title, the view sums both runs",
+  ({ prompt }) => (prompt.includes(COMMIT_MESSAGE_QUESTION) ? JSON.stringify({ title: "feat: add c", body: "- c.txt" }) : [write(prompt.includes("FOLLOW-C") ? "c.txt" : "b.txt", "x\n")]),
   async (c) => {
     const task = await c.act("tasks.start", { title: "feat: add b", request: "add b.txt" });
     await c.wait({ ids: [task.id] });
@@ -152,9 +152,8 @@ scenario(
   },
 );
 
-/** A coder writes `b.txt` with the text its request names (`B=<text>`); a commit message request gets the request's subject. */
+/** A coder writes `b.txt` with the text its request names (`B=<text>`). */
 const writesB: Script = ({ prompt }) => {
-  if (prompt.includes(COMMIT_MESSAGE_PROMPT)) return "feat: b";
   const text = prompt.match(/B=(\S+)/)?.[1];
   return text === undefined ? undefined : [write("b.txt", `${text}\n`)];
 };

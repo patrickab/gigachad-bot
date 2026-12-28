@@ -18,6 +18,7 @@ import { TASK_ACTIONS, type GraphSpan, type RoundData, type State, type StateDat
 import { readFile, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import type { FindingAnswer } from "agent-definitions/contracts";
+import { HAND_OVER_ASK_TYPE } from "./coder-hand-over.ts";
 import { handOverText, leavesSomethingOpen, storedHandOver } from "./hand-over-text.ts";
 import { DONE_REFUSAL, liveRunners, MERGING_REFUSAL, refusesDone } from "./launch.ts";
 import { agentSessionIds, agentSessions, readAgentRecords, sessionFile, sessionThreads, type AgentCaller } from "../agents/agent-runs.ts";
@@ -95,6 +96,8 @@ export function summarize(entries: Record<string, unknown>[]): SessionSummary {
   const findingAnswers = new Map<string, FindingAnswer>();
   let context: number | null = null;
   let answeringCommitAsk = false;
+  /** The factory's last ask of the coder: a thread's transcript also holds it, as the start of a user message. */
+  let lastAsk: string | null = null;
   let threadActivityAt: string | null = null;
   let openTurn: unknown;
   const rounds: SessionSummary["rounds"] = [];
@@ -103,6 +106,7 @@ export function summarize(entries: Record<string, unknown>[]): SessionSummary {
     if (entry.type === "message") openTurn = entry.turn;
     if (entry.type === "custom" && entry.customType === "factory-round") rounds.push(entry.data as RoundData);
     if (entry.type === "custom_message" && entry.customType === COMMIT_ASK_TYPE) answeringCommitAsk = true;
+    if (entry.type === "custom_message" && (entry.customType === COMMIT_ASK_TYPE || entry.customType === HAND_OVER_ASK_TYPE)) lastAsk = String(entry.content);
     if (entry.type === "custom" && entry.customType === "factory-round") answeringCommitAsk = false;
     if (entry.type === "custom" && entry.customType === "factory-question") {
       handoff = null;
@@ -124,7 +128,8 @@ export function summarize(entries: Record<string, unknown>[]): SessionSummary {
     if (entry.type !== "message" || !isRecord(entry.message)) continue;
     const message = entry.message;
     const text = messageText(message).trim();
-    if (message.role === "user" && !isFactoryPrompt(text)) answeringCommitAsk = false;
+    const isAskItself = lastAsk !== null && text.startsWith(lastAsk);
+    if (message.role === "user" && !isFactoryPrompt(text) && !isAskItself) answeringCommitAsk = false;
     if (message.role !== "assistant") continue;
     if (text !== "" && !answeringCommitAsk) lastMessage = text;
     firstTurnUsage ??= requestUsage;

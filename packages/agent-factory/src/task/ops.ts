@@ -21,7 +21,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { repoStoreName } from "memory-store/repo-map";
-import { changelogText, commitMessageFallback, isConventionalTitle, parseCommitMessage } from "./commitmsg.ts";
+import { changelogText, commitMessageFallback, isConventionalTitle, type CommitMessage } from "./commitmsg.ts";
 import { loadTaskFiles, type TaskFiles } from "../base/config.ts";
 import { initDraft } from "../base/draft.ts";
 import { coderFirstMessage, refusesDone, storedStartPayload } from "./launch.ts";
@@ -339,12 +339,17 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
   };
 }
 
+/** Whether the coder changed files since the ask: a message for what passed is then none for its change. */
+export async function hasChangedSince(deps: OpsDeps, asked: CommitAsk): Promise<boolean> {
+  return (await snapshotTree(deps.session.runner.run, deps.cwd)) !== asked.tree;
+}
+
 /**
  * The steps of the round a coder run ended, not aborted: `stopReason` blocks it as it is (an agent error, the output
- * limit); else the answer `answer` (the run's last text) to the open commit message ask `asked`, unless the coder
- * changed files with it, else the round's pipeline. Answers its entries and, for a passed round, its commit message ask.
+ * limit); else `commitMessage`, what the coder handed over for the open commit message ask `asked` (null: nothing accepted),
+ * unless the coder changed files with it, else the round's pipeline. Answers its entries and, for a passed round, its commit message ask.
  */
-export async function endRound(deps: OpsDeps, current: Snapshot, run: { stopReason: string | null; answer: string }, asked: CommitAsk | undefined): Promise<{ result: RoundResult; commitAsk?: CommitAsk }> {
+export async function endRound(deps: OpsDeps, current: Snapshot, run: { stopReason: string | null; commitMessage: CommitMessage | null }, asked: CommitAsk | undefined): Promise<{ result: RoundResult; commitAsk?: CommitAsk }> {
   const { round, task } = current;
   const stopped = (reason: string): RoundResult => {
     const entries: Draft[] = [stateDraft("blocked", round, reason)];
@@ -354,14 +359,14 @@ export async function endRound(deps: OpsDeps, current: Snapshot, run: { stopReas
   if (run.stopReason !== null) return { result: stopped(run.stopReason) };
   try {
     const { runner } = deps.session;
-    if (asked && (await snapshotTree(runner.run, deps.cwd)) === asked.tree) {
+    if (asked !== undefined && !(await hasChangedSince(deps, asked))) {
       // The coder's subject becomes the title of a task dropped in plain words; a follow-up run keeps the first title.
-      const subject = parseCommitMessage(run.answer)?.title;
+      const subject = run.commitMessage?.title;
       // A title that cannot be written leaves the old one: the commit still lands.
       if (subject !== undefined && !isConventionalTitle(task.title) && current.mergedCommit == null) {
         await deps.retitle(subject).catch((error: unknown) => console.error(`factory: the commit subject did not become the task's title: ${errorText(error)}`));
       }
-      return { result: commitAnswerDrafts(current, run.answer, asked.passedInto, deps.hasPendingMessages()) };
+      return { result: commitAnswerDrafts(current, run.commitMessage, asked.passedInto, deps.hasPendingMessages()) };
     }
     const result = await runRound(current, pipelineSteps(deps, task, await taskFiles(deps, task), false));
     if (!result.commitAsk) return { result };

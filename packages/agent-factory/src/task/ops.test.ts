@@ -378,7 +378,7 @@ describe("an unexpected error blocks the task with its text", () => {
     const pi = fake(dir);
     pi.holdTask("running");
 
-    const { result, commitAsk } = await endRound(pi.deps, pi.deps.session.snapshot!, { stopReason: null, answer: "feat: add task file" }, asked);
+    const { result, commitAsk } = await endRound(pi.deps, pi.deps.session.snapshot!, { stopReason: null, commitMessage: { title: "feat: add task file", body: "" } }, asked);
 
     expect(result.entries).toEqual([expect.objectContaining({ customType: "factory-state", data: { state: "blocked", round: 1, reason: expect.stringMatching(/^pipeline_error: .*not a git repository/s) } })]);
     expect([result.continue, commitAsk]).toEqual([false, undefined]);
@@ -514,7 +514,7 @@ describe("the task's signal in a Pi process", () => {
       session.agentStart(ctx);
       expect(isSignalled()).toBe(true);
 
-      answer("feat: add the task file");
+      await call("commit_message", { title: "feat: add the task file", body: "" });
       await endTurn();
       expect(lastState()).toBe("merging");
       await session.settled({ aborted: false } as never, ctx);

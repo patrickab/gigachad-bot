@@ -184,20 +184,21 @@ function session(cwd: string, branch: Entry[] = [], stored: Record<string, unkno
   };
 }
 
-test("the answer to the commit message ask is the commit message, also when the new title cannot be written", async () => {
+test("the commit_message a coder calls when asked is the commit message, once it keeps the rules, also when the new title cannot be written", async () => {
   // A task of a wave that is gone: its title reaches the task record, the wave's log refuses it. Null last: the later
   // tests of this file share the session id and read its record.
   for (const wave of ["33000000-0000-4000-8000-0000000000aa", null]) {
-    const branch: Entry[] = [];
     const worktree = addTaskWorktree();
-    const pi = session(worktree, branch);
+    const pi = session(worktree);
     const { readTask, writeTask } = await import("../task/tasks.ts");
     await writeTask({ id: "43000000-0000-4000-8000-0000000000aa", repo, branch: "task", title: "Add task file", sessionId: "test-session", sessionDir: scratch, createdAt: "2026-01-01T00:00:00.000Z", tag: "t/title", plan: null, wave, origin: null, start: "" });
     await pi.command(`start ${JSON.stringify({ request: "Add task.txt", title: "Add task file", settings: { branch: "main", maxRounds: 3 }, agents: TASK_AGENTS })}`);
     writeFileSync(join(worktree, "task.txt"), "done\n");
     expect(await pi.boundary()).toBe(true);
     expect(pi.of("factory-commit-ask")).toHaveLength(1);
-    branch.push({ type: "message", message: { role: "assistant", content: [{ type: "text", text: "feat: add the task file\n\n- adds task.txt" }] } } as never);
+    const refused = await pi.tool("commit_message", { title: "Add the task file", body: "" });
+    expect([refused.isError, refused.content[0].text]).toEqual([true, expect.stringContaining("title:")]);
+    expect((await pi.tool("commit_message", { title: "feat: add the task file", body: "- adds task.txt" })).isError).toBeUndefined();
     expect(await pi.boundary()).toBe(false);
     expect(pi.of("factory-commit-message")).toEqual([{ title: "feat: add the task file", body: "- adds task.txt" }]);
     if (wave === null) expect((await readTask("43000000-0000-4000-8000-0000000000aa")).title).toBe("feat: add the task file");

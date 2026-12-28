@@ -760,7 +760,7 @@ thread-workspaces).
     agent turns; never edit that file by hand
   - A missing entry or a failed write never stops a merge. A commit made directly on the branch has no entry
   - Asked on the side: what the agent did not hand over, message or entry, its thread is asked for through harness-bridge's
-    `btw`, on cached input and without a trace in its conversation. The committer steps in after 30 idle minutes
+    `handoff`, on cached input and without a trace in its conversation. The committer steps in after 30 idle minutes
 - **What ends a workspace**: a successful Merge (landing), archiving or deleting the thread it was opened for (refused while
   a fork or side question works in it), or parking, which keeps its work on its branch
 - **Branch of a new session**: picked in the new session's composer, by default the one the main checkout is on; the
