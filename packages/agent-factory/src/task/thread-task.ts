@@ -38,11 +38,15 @@
  *   hold both, as sent texts are joined, counts as a factory word
  * - At a run end: what the old tools left in the outbox is posted, then the round's steps and, for a passed round, its
  *   merge run before the hook answers
- * - Guards, as on Pi: `beforeTool` refuses a write outside the worktree (`worktreeRefusal`), every gated call after the output stop, and an ask that could not end the turn
+ * - The coder hands over with `coder_done` (`coder-hand-over.ts`): its turn is opened before a message goes out (`nextMessage`),
+ *   the accepted call logged at each run end and as a runner starts, a missing one asked for before the round's steps, unless
+ *   a message waits that gets the next round. A run that broke off right after the accepted call counts as ended. A thread
+ *   started without the tool reports in prose
+ * - Guards, as on Pi: `beforeTool` refuses a write outside the worktree (`worktreeRefusal`), every gated call after the output stop but `coder_done`, and an ask that could not end the turn
  *   (`askTurnRefusal`); it ranges an unranged `read` (`rangedReadDecision`)
  * - Between steps (`afterStep`), as Pi's `turn_end`: a pausing question ends the turn; else the coder reads a sync of its
- *   worktree and its output limit's report or stop (`boundaryDrafts`). The step after the stop ends the turn, and
- *   the round ends blocked with `OUTPUT_LIMIT_REASON`. A run end does the same for the run's last answer, continuing
+ *   worktree and its output limit's report or stop (`boundaryDrafts`). The step after the stop ends the turn,
+ *   unless its hand-over was refused and may be corrected, and the round ends blocked with `OUTPUT_LIMIT_REASON`. A run end does the same for the run's last answer, continuing
  *   the run. A thread created without `afterStep` (an earlier release's) has the run ends alone
  * - A step that ends the turn takes the pending messages back: the engine would start a turn of its own with them. The
  *   run end sends them in the next run, reopening the task it rests unless a question pauses it. A step that failed ends the turn the same way. A
@@ -72,6 +76,7 @@
 import { appendFileSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { CODER_DONE } from "agent-definitions/contracts";
 import { EngineError, type Engine, type RunEnd, type RunEndDecision, type RunHooks, type RunStep, type SessionId, type StepDecision, type ToolCallRequest, type ToolDecision, type TurnId, type TurnResult } from "harness-bridge";
 import type { PoolMessage } from "harness-bridge/message-pools";
 import { TURN_LEFT_WITHOUT_END } from "harness-bridge/pi";
@@ -84,7 +89,7 @@ import { agentSessionEntries, askThread, bareToolName, modelRequests, SERVER_TOO
 import { MESSAGE_TOOL_NAME } from "../agents/message-host.ts";
 import { messageData } from "../agents/messages.ts";
 import { loadThreadRole, rangedReadDecision } from "../agents/thread-agent.ts";
-import type { ThreadRecord } from "../agents/tool-server.ts";
+import { readThreadRecord, threadContract, type ThreadRecord } from "../agents/tool-server.ts";
 import { rateLimitError, type PiEvent } from "../base/pi-events.ts";
 import { viewEngine } from "../base/engine.ts";
 import { recordTimeoutsIn } from "../base/run.ts";
@@ -93,6 +98,7 @@ import { ownFactoryRoot } from "../base/release-roots.ts";
 import { errorText, fileStamp, jsonLines, oneLine } from "../base/util.ts";
 import type { ThreadMeasurement } from "../pool/agent-usage.ts";
 import { COMMIT_MESSAGE_PROMPT } from "./commitmsg.ts";
+import { createCoderHandOver, HAND_OVER_ASK_TYPE } from "./coder-hand-over.ts";
 import { type CoderHost, openCoderInbox, PoolsUnreachableError, recordAnswerWait } from "./coder-inbox.ts";
 import { coderFirstMessage, DONE_REFUSAL, MERGING_REFUSAL } from "./launch.ts";
 import {
@@ -120,7 +126,7 @@ import {
 import { completeLines, inboxLineText, readFactoryStates, readInboxOffset, writeInboxOffset } from "./session-inbox.ts";
 import { messageRoundDrafts } from "./pipeline.ts";
 import { createScratchFolder } from "./prepare-branch.ts";
-import { boundaryDrafts, isOutputStopped, OUTPUT_LIMIT_REASON, OUTPUT_STOP_REFUSAL, type SessionEntry, stepEntry } from "./output-limits.ts";
+import { boundaryDrafts, isOutputStopped, OUTPUT_LIMIT_REASON, outputStopRefusal, type SessionEntry, stepEntry } from "./output-limits.ts";
 import { COMMIT_ASK_TYPE, ENGINE_REASON_PREFIX, isResting, rebuild, type Draft, type Snapshot } from "./state.ts";
 import { isCancelRequested, readTask, signalTaskChanged, taskChangedPath, type TaskRecord } from "./tasks.ts";
 import { askTurnRefusal, hasUndrainedAsk, olderMessage, type OlderMessage } from "./tool-outbox.ts";
@@ -342,6 +348,8 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     factoryRoot: ownFactoryRoot,
   };
   let thread: SessionId | null = null;
+  /** Whether the thread was started with `coder_done`, as every new one is. */
+  let hasHandOverTool = true;
   /** Texts for the coder not yet sent, joined into one message. */
   const outgoing: string[] = [];
   let isRunActive = false;
@@ -377,6 +385,7 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     outgoing.push(text);
     if (isInRunEnd || isTurnStopped) return;
     const delivery = isRunActive ? "steer" : "send";
+    if (isRunActive) handOver.steered();
     isRunActive = true;
     sending = sending.then(() => send(delivery));
   };
@@ -391,6 +400,8 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     appendEntry: (customType, data) => {
       log.append({ type: "custom", customType, data });
       signalTaskChanged(input.taskId);
+      // An ask an aborted run left open is not the new round's.
+      if (customType === "factory-round") commitAsk = undefined;
     },
     sendUserMessage: deliver,
     sendMessage: (message, { triggerTurn }) => tell(message, triggerTurn),
@@ -407,6 +418,8 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     retitle: input.retitle,
   };
   recordTimeoutsIn((timeout) => record(deps, "factory-timeout", timeout));
+  const handOver = createCoderHandOver({ ...deps, logEntries: () => sessionEntries(log.path), hasTool: () => hasHandOverTool });
+  const openTurn = () => handOver.open({ isStopped: stoppedRound === taskSession.snapshot!.round, isAskedForCommit: commitAsk !== undefined });
 
   let follower: Promise<ThreadFollower> | undefined;
   const followerOf = (followed: SessionId, isNewThread: boolean): Promise<ThreadFollower> => {
@@ -447,6 +460,7 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
       } finally {
         isInRunEnd = false;
         isRunActive = decision.action === "continue";
+        if (isRunActive) handOver.goesOn();
         steps.resolve();
       }
       return decision;
@@ -464,8 +478,10 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
 
   async function decideToolCall(call: ToolCallRequest): Promise<ToolDecision> {
     const current = taskSession.snapshot;
-    // In a running round past its output stop every tool call is refused.
-    if (current?.state === "running" && stoppedRound === current.round) return { allow: false, reason: OUTPUT_STOP_REFUSAL };
+    // In a running round past its output stop every tool call but the hand-over is refused.
+    if (current?.state === "running" && stoppedRound === current.round) {
+      return bareToolName(call.name) === CODER_DONE.name ? { allow: true } : { allow: false, reason: outputStopRefusal(hasHandOverTool) };
+    }
     if (call.name === MESSAGE_TOOL) messageCalls.set(call.callId, call.input);
     // A write by bash passes, as on Pi: the round's check of the main checkout catches it.
     const writeRefusal = worktreeRefusal(call.name, call.input, workspace);
@@ -511,12 +527,15 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
    * its output limit's report or stop. Null: nothing.
    */
   async function boundaryNotice(current: Snapshot, entries: SessionEntry[], goesOn: boolean): Promise<string | null> {
-    const drafts = await boundaryDrafts(entries, current.task.settings, goesOn, () => syncOf(current));
+    const drafts = await boundaryDrafts(entries, current.task.settings, { goesOn, hasHandOverTool }, () => syncOf(current));
     for (const draft of drafts) {
       tell(draft, false);
       entries.push(draft);
     }
-    if (isOutputStopped(entries)) stoppedRound = current.round;
+    if (isOutputStopped(entries)) {
+      stoppedRound = current.round;
+      await openTurn();
+    }
     return drafts.length === 0 ? null : drafts.map((draft) => draft.content).join("\n\n");
   }
 
@@ -527,16 +546,23 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
   }
 
   async function stepEnded(step: RunStep): Promise<StepDecision> {
+    const calledTools = step.calls.map(({ name }) => bareToolName(name));
+    handOver.stepEnded(calledTools);
     // The question ends the turn; the run end records it.
     if (await hasUndrainedAsk(session)) return stopOnQuestion(step.session);
     const current = taskSession.snapshot;
     if (current?.state !== "running") return { action: "continue" };
-    // Past its output stop the coder was to write its handoff, not to call tools.
-    if (stoppedRound === current.round) return stopTurn(step.session);
-    const hasMessaged = step.calls.some(({ name }) => bareToolName(name) === MESSAGE_TOOL_NAME);
+    // Past its output stop the coder was to hand over, nothing else.
+    if (stoppedRound === current.round) {
+      const isCorrecting = calledTools.includes(CODER_DONE.name) && (await handOver.mayCorrect());
+      return isCorrecting ? { action: "continue" } : stopTurn(step.session);
+    }
+    const hasMessaged = calledTools.includes(MESSAGE_TOOL_NAME);
     if ((hasMessaged || isPauseDue) && (await hasPausingQuestion())) return stopOnQuestion(step.session);
     const notice = await boundaryNotice(current, await runEntries(step.turn, step.run.outputTokens, step.calls), true);
-    return notice === null ? { action: "continue" } : { action: "continue", message: notice };
+    if (notice === null) return { action: "continue" };
+    handOver.goesOn();
+    return { action: "continue", message: notice };
   }
 
   /** Without the pools the coder goes on: the run end asks them again. */
@@ -567,8 +593,9 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     outgoing.unshift(...(await takeBackPending(engine, ended)));
   }
 
-  /** The outgoing texts, with the changed contracts' follow-ups. */
+  /** The outgoing texts, with the changed contracts' follow-ups; the turn they belong to is open. */
   const nextMessage = async (): Promise<string> => {
+    await openTurn();
     const notes = await input.contractNotes();
     return [...outgoing.splice(0), ...(notes === null ? [] : [notes])].join("\n\n");
   };
@@ -578,7 +605,7 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     if (outgoing.length === 0 || (delivery === "steer" && (isTurnStopped || isStartCancelled()))) return;
     // Before a new run, as Pi's `before_agent_start`: the coder reads a sync with the message that starts it.
     const current = taskSession.snapshot;
-    // A stopped coder may only write its handoff: no conflict to resolve is put before it.
+    // A stopped coder may only hand over: no conflict to resolve is put before it.
     if (delivery === "send" && current?.state === "running" && stoppedRound !== current.round) {
       const synced = await syncOf(current);
       if (synced !== undefined) {
@@ -586,8 +613,8 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
         outgoing.push(synced.content);
       }
     }
-    const message = await nextMessage();
     try {
+      const message = await nextMessage();
       if (thread === null) {
         thread = await startCoderThread(message);
         if (thread === null) endCancelledStart(message);
@@ -651,21 +678,34 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     input.measurement.read();
     const current = taskSession.snapshot;
     if (current === undefined) return RUN_DONE;
+    await handOver.record();
     if (current.state === "running" && run.result.status !== "interrupted" && !isStopping()) {
       const pause = await pauseOnQuestion(run.session);
       if (pause !== null) return pause;
       const given = await inbox.fetch(() => false);
       const isAnswered = wasStoppedOnQuestion || given.some(({ kind }) => kind === "answer" || kind === "returned");
       const canGoOn = run.result.status === "completed" && stoppedRound !== current.round && !isStopping();
-      if (isAnswered && canGoOn && outgoing.length > 0) return { action: "continue", message: await nextMessage() };
+      if (isAnswered && canGoOn && outgoing.length > 0) {
+        handOver.endOnQuestion();
+        return { action: "continue", message: await nextMessage() };
+      }
     }
-    const carry = current.state === "running" && !isStopping() ? await carryOn(current, run, events) : null;
+    // All that was missing of it is the short reply after the hand-over.
+    const isBrokenOffWhenDone = run.result.status === "failed" && (await handOver.isHandedOver());
+    const carry = current.state === "running" && !isStopping() && !isBrokenOffWhenDone ? await carryOn(current, run, events) : null;
     if (carry === "continue") return { action: "continue", message: await nextMessage() };
     const isAborted = run.result.status === "interrupted" || carry === "cancelled";
     let ended: State | undefined;
     if (current.state === "running" && !isAborted) {
-      const failureReason = run.result.status !== "failed" ? null : isEngineLoss(run.result) ? engineReason(run.result.message) : "agent_error";
+      const failureReason = run.result.status !== "failed" || isBrokenOffWhenDone ? null : isEngineLoss(run.result) ? engineReason(run.result.message) : "agent_error";
       const stopReason = stoppedRound === current.round ? OUTPUT_LIMIT_REASON : failureReason;
+      // A message that waits gets a round of its own, which hands over for itself.
+      const handOverAsk = failureReason === null ? await handOver.finish({ mayAsk: outgoing.length === 0 }) : null;
+      if (handOverAsk !== null) {
+        tell({ customType: HAND_OVER_ASK_TYPE, content: handOverAsk, display: true }, false);
+        outgoing.push(handOverAsk);
+        return { action: "continue", message: await nextMessage() };
+      }
       const asked = commitAsk;
       let { result, commitAsk: nextAsk } = await endRound(deps, current, { stopReason, answer: run.finalText ?? "" }, asked);
       // A message that came meanwhile goes to the coder before the merge: the ask is then a turn of its own with it, and a
@@ -778,6 +818,7 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     const current = taskSession.snapshot;
     if (current?.state !== "running") return null;
     askSupervisor(deps, current, question.text, messageData(question).ask, question.id);
+    handOver.endOnQuestion();
     return RUN_DONE;
   }
 
@@ -878,10 +919,13 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     attached.unsent,
   );
   if (thread !== null) {
+    hasHandOverTool = threadContract(await readThreadRecord(thread), CODER_DONE.name) !== undefined;
     await writeThreadRecord(thread, threadRecord);
     // Before a run is resumed: all that comes after is news.
     await followerOf(thread, false);
   }
+  // Accepted right before a runner died: it belongs to the round the task is found in.
+  await handOver.record();
   // A run is active only inside the runner that started it: a task found in a state that does not rest was interrupted.
   if (taskSession.snapshot && !isResting(taskSession.snapshot.state)) await resumeTask(deps, taskSession.snapshot);
 
@@ -945,7 +989,7 @@ export async function cancelWithoutRunner(taskRecord: TaskRecord): Promise<void>
     },
     taskRecord: async () => taskRecord,
     // Nothing merges here: only whether the task has a wave counts.
-    wave: async () => (wave === null ? null : { id: wave, mergeRefusal: null, testFiles: [], key: null, plan }),
+    wave: async () => (wave === null ? null : { id: wave, mergeRefusal: null, testFiles: [], key: null, plan, pointIds: [] }),
   };
   await cancelLeftTask(deps, taskRecord);
   await endLeftTurn(session);

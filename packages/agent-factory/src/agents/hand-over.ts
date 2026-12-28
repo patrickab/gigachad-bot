@@ -106,6 +106,13 @@ export async function readHandOver<T>(session: AgentSession, contract: AgentCont
   return lastRefusal === undefined ? { kind: "missing" } : { kind: "refused", reason: lastRefusal.reason };
 }
 
+/** Whether a turn that ended by itself is asked for its hand-over: a required one that is missing, once. */
+export const isHandOverAskDue = (outcome: HandOverOutcome<unknown>, expect: TurnHandOver<unknown>["expect"], wasAsked: boolean): boolean =>
+  outcome.kind === "missing" && expect === "required" && !wasAsked;
+
+/** Asks an agent that has the tool `name` for the hand-over its turn ended without. */
+export const missingHandOverPrompt = (name: string): string => `Your turn ended without ${name}, which hands over your result: call it now, then end the turn.`;
+
 /** The accepted hand-over `id` could not be applied: counts as a refusal, once per id. False when the limit is reached. */
 export async function refuseHandOver(session: AgentSession, id: HandOverId, reason: string): Promise<boolean> {
   const turn = await openedTurn(session);

@@ -182,7 +182,7 @@ describe("the merge step", () => {
     let asked = 0;
     pi.deps.wave = async () => {
       asked += 1;
-      return { id: "w", mergeRefusal: "its wave is reviewing", testFiles: [], key: null, plan: null };
+      return { id: "w", mergeRefusal: "its wave is reviewing", testFiles: [], key: null, plan: null, pointIds: [] };
     };
     const main = gitIn(repo, "rev-parse", "main");
     const files = await loadTaskFiles(new CommandRunner().run, worktree, main);
@@ -210,7 +210,7 @@ describe("the merge step", () => {
     const main = gitIn(repo, "rev-parse", "main");
     const pi = fake(worktree);
     pi.holdTask("running");
-    pi.deps.wave = async () => (wave === null ? null : { id: wave, mergeRefusal: null, testFiles: [], key: null, plan: null });
+    pi.deps.wave = async () => (wave === null ? null : { id: wave, mergeRefusal: null, testFiles: [], key: null, plan: null, pointIds: [] });
     writeFileSync(join(worktree, "task.txt"), "work\n");
     const files = await loadTaskFiles(new CommandRunner().run, worktree, main);
     const steps = pipelineSteps(pi.deps, pi.deps.session.snapshot!.task, files, false);
@@ -252,7 +252,7 @@ describe("hooks.after_land at a task's merge", () => {
     const pi = fake(worktree);
     pi.holdTask("merging");
     if (taskRecord) pi.deps.taskRecord = taskRecord;
-    pi.deps.wave = async () => (wave === null ? null : { id: wave, mergeRefusal: null, testFiles: [], key: null, plan: null });
+    pi.deps.wave = async () => (wave === null ? null : { id: wave, mergeRefusal: null, testFiles: [], key: null, plan: null, pointIds: [] });
     pi.deps.session.files = loadTaskFiles(new CommandRunner().run, worktree, gitIn(repo, "rev-parse", "main"));
     writeFileSync(join(worktree, "task.txt"), "work\n");
     await finishMerge(pi.deps, pi.deps.session.snapshot!);
@@ -451,7 +451,7 @@ describe("the task's signal in a Pi process", () => {
         },
       },
       modelRegistry: { find: (provider: string, id: string) => ({ provider, id }), hasConfiguredAuth: () => true },
-      sessionManager: { getSessionId: () => `session-${TASK_ID}`, getSessionFile: () => sessionPath, getBranch: () => branch },
+      sessionManager: { getSessionId: () => `session-${TASK_ID}`, getSessionFile: () => sessionPath, getBranch: () => branch, getEntries: () => branch },
     };
     return {
       session: createTaskSession(pi as never, () => undefined),
@@ -509,6 +509,7 @@ describe("the task's signal in a Pi process", () => {
 
       await message();
       writeFileSync(join(worktree, "task.txt"), "work\n");
+      await call("coder_done", { done: "task.txt is there", open_points: [] });
       await endTurn();
       session.agentStart(ctx);
       expect(isSignalled()).toBe(true);

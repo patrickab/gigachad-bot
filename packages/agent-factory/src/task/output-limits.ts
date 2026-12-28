@@ -7,22 +7,24 @@
  *   `factory_message` or the retired `factory_ask_supervisor`; the call's own message is not counted
  * - Trap: a `factory_message` call without its arguments counts as no report, so `stepEntry` needs them of it
  * - Each telling is a `custom_message` entry of its own type: told once per span, a new span may be told again
- * - The stop told in the current round means: no more tool calls, the round ends blocked with `OUTPUT_LIMIT_REASON`
- *   (the host acts on it)
+ * - The stop told in the current round means: no more tool calls but `coder_done`, the round ends blocked with
+ *   `OUTPUT_LIMIT_REASON` (the host acts on it). An agent without that tool (a thread of an older release) is asked for text
  * - The orchestrator's notice (`dueOrchestratorNotice`, for `wave/orchestrator.ts`): told once
  *   per crossing of `ORCHESTRATOR_NOTICE_TOKENS` since its last prompt or call that returns a result; no stop
  * - `boundaryDrafts` is what an agent is told at a step boundary: a sync of its worktree, then its limit
- * - The stop asks for the same handoff as the task agent's prompt does (`agents/prompts.ts`)
  */
+import { CODER_DONE } from "agent-definitions/contracts";
 import type { Settings } from "../answers.ts";
-import { PROMPT_HANDOFF_CONTENT } from "../agents/prompts.ts";
 import { isRecord } from "../base/util.ts";
 import { FILE_CHANGE_TOOLS, isMessageAsk } from "../agents/session-figures.ts";
 
 /** The reason a task rests `blocked` with after its stop. */
 export const OUTPUT_LIMIT_REASON = "output limit";
+const STOP_REQUEST = `call ${CODER_DONE.name} now, with what is unfinished`;
+const STOP_REQUEST_WITHOUT_TOOL = "write your handoff as text, no tool call";
 /** Why a tool call after the stop is refused. */
-export const OUTPUT_STOP_REFUSAL = "the round reached its output limit: write your handoff as text, no tool call";
+export const outputStopRefusal = (hasHandOverTool: boolean): string =>
+  `the round reached its output limit: ${hasHandOverTool ? STOP_REQUEST : STOP_REQUEST_WITHOUT_TOOL}`;
 export const OUTPUT_REPORT_TYPE = "factory-output-report";
 export const OUTPUT_STOP_TYPE = "factory-output-stop";
 
@@ -109,23 +111,26 @@ export function dueTelling(entries: readonly SessionEntry[], settings: Settings)
 }
 
 /** The message that tells the agent, a user-role `custom_message` draft. */
-export function tellingDraft(telling: OutputTelling, settings: Settings) {
+export function tellingDraft(telling: OutputTelling, settings: Settings, hasHandOverTool: boolean) {
+  const stopRequest = hasHandOverTool
+    ? `Do no further work: ${STOP_REQUEST}. Every other tool call is refused.`
+    : "Write your report now as text, with the handoff your instructions describe, the state of each file and the next steps. Do no further work: every tool call is refused.";
   const text =
     telling === "report"
       ? `You have written ${settings.outputReportTokens} output tokens since your last file change or report. Report now: ask your partner through factory_message, without a default: where you are, what is unclear, what you would do next.`
-      : `This round reached its output limit of ${settings.outputStopTokens} tokens. Write your report now as text, with no tool call. It ends with a handoff, opened by a line \`Handoff\`: ${PROMPT_HANDOFF_CONTENT}. Since your task is stopped, add the state of each file and the next steps. Do no further work: every tool call is refused.`;
+      : `This round reached its output limit of ${settings.outputStopTokens} tokens. ${stopRequest}`;
   return { type: "custom_message" as const, customType: telling === "report" ? OUTPUT_REPORT_TYPE : OUTPUT_STOP_TYPE, content: text, display: true };
 }
 
 /**
  * The messages due at a step boundary of a running agent. `goesOn`: another model request follows anyway. A report is
- * asked only of an agent that goes on; the stop always gets its one handoff turn.
+ * asked only of an agent that goes on; the stop always gets its one turn to hand over.
  */
-export async function boundaryDrafts<SyncDraft>(entries: readonly SessionEntry[], settings: Settings, goesOn: boolean, sync: () => Promise<SyncDraft | undefined>) {
+export async function boundaryDrafts<SyncDraft>(entries: readonly SessionEntry[], settings: Settings, { goesOn, hasHandOverTool }: { goesOn: boolean; hasHandOverTool: boolean }, sync: () => Promise<SyncDraft | undefined>) {
   const telling = dueTelling(entries, settings);
-  // A stopped coder may only write its handoff: no conflict to resolve is put before it.
+  // A stopped coder may only hand over: no conflict to resolve is put before it.
   const isStopping = telling === "stop" || isOutputStopped(entries);
   const synced = isStopping ? undefined : await sync();
   const isTold = telling === "stop" || (telling === "report" && (goesOn || synced !== undefined));
-  return [...(synced === undefined ? [] : [synced]), ...(isTold ? [tellingDraft(telling, settings)] : [])];
+  return [...(synced === undefined ? [] : [synced]), ...(isTold ? [tellingDraft(telling, settings, hasHandOverTool)] : [])];
 }

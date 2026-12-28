@@ -58,7 +58,7 @@ import type { Schema } from "harness-bridge/schema";
 import { awaitHandoff, EngineError, PlaceError, type Engine, type Json, type Awaitable, type JsonSchema, type Role, type RunHooks, type SessionId, type TurnId, type TurnResult, type TurnUsage } from "harness-bridge";
 import { agentEngine } from "../base/engine.ts";
 import { recordRunFact, type HandOverFact } from "../base/run-facts.ts";
-import { canHandOverAgain, handOverRefusals, openHandOver, readHandOver, refuseHandOver, refuseTextAnswer, takeHandOver, type HandOverCheck, type HandOverId, type HandOverOutcome, type TurnHandOver } from "./hand-over.ts";
+import { canHandOverAgain, handOverRefusals, isHandOverAskDue, missingHandOverPrompt, openHandOver, readHandOver, refuseHandOver, refuseTextAnswer, takeHandOver, type HandOverCheck, type HandOverId, type HandOverOutcome, type TurnHandOver } from "./hand-over.ts";
 import { readThreadRecord, revokeThread, threadContract, TOOL_SERVER_NAME, type ThreadRecord } from "./tool-server.ts";
 import { git, nulList, snapshotTree } from "../base/git.ts";
 import { compose, type ContextInput } from "./context-launcher.ts";
@@ -573,10 +573,10 @@ async function contractHandOver(role: ReadOnlyRole, input: RoleLaunch, handOver:
       continue;
     }
     // The text path's turns were asked already (`awaitHandoff`).
-    const isAskDue = course.path === "tool" && turn.end.kind === "settled" && outcome.kind === "missing" && expect === "required" && !course.wasMissing;
+    const isAskDue = course.path === "tool" && turn.end.kind === "settled" && isHandOverAskDue(outcome, expect, course.wasMissing);
     if (isAskDue) {
       course.wasMissing = true;
-      turn = await endedOrFailed(next(`Your turn ended without ${contract.name}, which hands over your result: call it now, then end the turn.`));
+      turn = await endedOrFailed(next(missingHandOverPrompt(contract.name)));
       continue;
     }
 

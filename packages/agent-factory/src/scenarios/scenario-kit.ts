@@ -13,11 +13,15 @@
  * - The model: a request that ends on a tool result asks `Setup.afterTool`, else is answered "done" (the turn ends); any
  *   other asks the script, with the role (`reviewer` when `submit_verdict` or `read_diff` is offered, `orchestrator` when
  *   `contract_write` is, else `coder`), the text of the last message and the request. A script that returns nothing ends the turn
+ * - A coder whose script handed over nothing is asked for it: the kit answers that ask with a `coder_done` that leaves a point
+ *   open and keeps both requests from the script and from `calls`
  * - A script names tools as Pi does. A thread is offered the factory's tools as `mcp__factory__<name>`,
  *   and has no `submit_verdict`: its reviewer's call of it is answered as the JSON text the thread hands off
  * - An orchestrator closes by the call `CLOSING`. The answer to that call reaches `afterTool` too: it must end the turn
  *   then (`isClosingAnswer`), or the orchestrator closes again and again
  */
+import { CODER_DONE } from "agent-definitions/contracts";
+import { missingHandOverPrompt } from "../agents/hand-over.ts";
 import { registerRepo } from "../base/home.ts";
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -151,6 +155,9 @@ function asOffered(reply: Reply, offered: Set<string>): Reply {
   });
 }
 
+const HAND_OVER_ASK = missingHandOverPrompt(CODER_DONE.name);
+const CODER_HAND_OVER: ToolCall = { name: CODER_DONE.name, args: { done: "what the script says", open_points: ["the script handed over nothing"] } };
+
 function serveModel(script: Script, calls: ModelCall[], afterTool?: Script) {
   let n = 0;
   const chunk = (delta: unknown, finish: string | null) =>
@@ -163,7 +170,10 @@ function serveModel(script: Script, calls: ModelCall[], afterTool?: Script) {
       const offered = new Set((body.tools ?? []).map((tool) => tool.function.name));
       const call = { role: roleOffered(offered), prompt: lastText(body.messages), request: text };
       let reply: Reply | undefined;
-      if (body.messages.at(-1)?.role === "tool") reply = await afterTool?.(call);
+      const isToolResult = body.messages.at(-1)?.role === "tool";
+      const isAskedForHandOver = lastText(body.messages.filter(({ role }) => role === "user")).includes(HAND_OVER_ASK);
+      if (isAskedForHandOver) reply = isToolResult ? undefined : [CODER_HAND_OVER];
+      else if (isToolResult) reply = await afterTool?.(call);
       else {
         calls.push(call);
         reply = await script(call);

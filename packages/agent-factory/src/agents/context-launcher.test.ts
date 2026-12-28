@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { compose } from "./context-launcher.ts";
 import { AGENT_ROLES, ROLES, type ContextRole, type RoleRow } from "./agent-roles.ts";
-import { PROMPT_CODER, PROMPT_DOCUMENTER, PROMPT_NO_FULL_SUITES, PROMPT_ORCHESTRATOR, PROMPT_REVIEWER, SCOUT_BRIEF_INSTRUCTION } from "./prompts.ts";
+import { PROMPT_CODER, PROMPT_HAND_OVER, PROMPT_NO_FULL_SUITES, PROMPT_ORCHESTRATOR, SCOUT_BRIEF_INSTRUCTION } from "./prompts.ts";
 import { agentDefinition, agentDefinitionPath } from "./agent-definitions.ts";
 import { agentConfigPath } from "../base/settings.ts";
 
@@ -132,9 +132,9 @@ test("storyFormat answers the file's text, and null when the file is missing", (
   expect(asked()).toBe("STORY\n");
 });
 
-test("the coder and the documenter end their report with a handoff, the reviewer does not", () => {
-  for (const prompt of [PROMPT_CODER, PROMPT_DOCUMENTER]) expect(prompt).toContain("**Handoff**");
-  expect(PROMPT_REVIEWER).not.toContain("**Handoff**");
+test("the coder in both lanes and the documenter are told when to hand over, the reviewer is not", async () => {
+  const isTold = async (role: ContextRole, lane?: "fast") => (await compose(role, { root, lane })).system.includes(PROMPT_HAND_OVER);
+  expect([await isTold("coder"), await isTold("coder", "fast"), await isTold("documenter"), await isTold("reviewer")]).toEqual([true, true, true, false]);
 });
 
 test("both reviews judge whether an improvement is worth its complexity; the coder reports its figures and removes what is not", async () => {

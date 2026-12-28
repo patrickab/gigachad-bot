@@ -27,15 +27,16 @@ export const SCRATCH_FOLDER = ".factory-scratch";
 
 /** What the coder asks its partner (never the owner); the orchestrator's protocol holds the same rule for its supervisor. */
 const PROMPT_PARTNER_ASKS_ONLY =
-  "Asks go to your partner only, never to the owner; your partner alone decides whether to escalate. The decisions you record stand in your handoff";
+  "Asks go to your partner only, never to the owner; your partner alone decides whether to escalate. The decisions you record stand in your hand-over";
 
 /** How the coder fills an ask that needs a decision; the orchestrator's protocol holds the same rule. */
 const PROMPT_STRUCTURED_ASK =
   "A decision: put it into `data.ask` too: `{question, problem, implications, options: [{label, implications, recommended?}], default?}`, `question` in one line, `problem` and `implications` in a few sentences, exactly one option `recommended`, `default` the label of the option that is safe to take unanswered. `message` must be understood without it";
 
-/** What a task agent's handoff holds, asked at the end of its work and by the stop at its output limit. */
-export const PROMPT_HANDOFF_CONTENT =
-  "terse and concise, with no line limit, it tells the orchestrator all relevant information: first what changed and was achieved, with the relevant numbers, then what you found that the request did not say, where you deviated from a contract and why, what a later task should not repeat";
+/** When a task agent hands over, in either lane; what it hands over stands in the contract `coder_done`. */
+export const PROMPT_HAND_OVER = `- **Hand-over**: once your work is finished, call \`coder_done\`, as the last thing you do: your final message reaches nobody
+  - Each time you are sent back to work, you end that work with a call of its own
+  - A refused call says what is wrong: fix it and call again`;
 
 // The rules every task agent keeps, whatever it writes: joined after each role's own lines.
 const PROMPT_TASK_AGENT_RULES = `- **Map**: your first message holds the map's index of directories and the overviews of your task's directories; your contracts are there in full
@@ -52,13 +53,9 @@ const PROMPT_TASK_AGENT_RULES = `- **Map**: your first message holds the map's i
 ${PROMPT_NO_FULL_SUITES}
 - **End of turn**: the factory returns you once with the code files of your change that lack a header: add the headers
 - **Map pages**: notes and overviews are not your work, because the factory updates them when the wave is reviewed; use \`map_write\` only where your task asks for a map page
-- **Handoff**: your last message ends with a handoff, opened by a line \`Handoff\`: ${PROMPT_HANDOFF_CONTENT}
-  - When the request asks for facts in the handoff, answer each one first, also with "not found" or "not measured"
-  - Its last line is \`Open points: none\` or \`Open points: <what is open>\`; a handoff without it counts as leaving something open
-  - Open is whatever a later task, the orchestrator or the owner still has to know, decide or do: a deviation from the request or a contract, something not done or not checked, a changed shape others build on, a limit met in use, and every fact the request asks to be reported in the handoff
+${PROMPT_HAND_OVER}
 - **Output limit**: after many output tokens without a file change or a question, the factory asks you to report: \`ask\` your partner without a \`default\` (where you are, what is unclear, what you would do next): do so at once
-  - At the hard limit the factory stops the round and asks for your handoff: write it then as text, with no further work and no tool calls (they are refused)
-  - That handoff takes the form of the \`Handoff\` report plus the state of each file and the next steps`;
+  - At the hard limit the factory stops the round: call \`coder_done\` then, with what is unfinished, and do no further work (every other call is refused)`;
 
 export const PROMPT_CODER = `## Factory coder
 
@@ -120,6 +117,7 @@ export const PROMPT_FAST_LANE = `## Fast lane
 - When your turn ends the factory returns you once for missing headers: add them
 - Notes and overviews of the map are not your work: those your change makes stale stay marked stale
 - Then the factory commits the change, rebases it and merges it once the gates pass
+${PROMPT_HAND_OVER}
 ${PROMPT_NO_FULL_SUITES}
 - Do not commit, and run no tests or gates`;
 
