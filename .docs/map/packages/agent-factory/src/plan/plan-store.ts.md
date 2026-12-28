@@ -14,9 +14,11 @@ Consumes:
 Provides:
 - A new plan store named `<repo dir>/<plan name>`, whose branch has the plan's name
 - The plan's central branch in the form the shared code of `central-worktree/` takes, derived from the plan's state on each use
+- The plan record of a plan store, null when the store is no plan or has no record
 - The order in which a plan's stores land, built-on repositories first, by the links of its goals
 - The Markdown of a specification that serves as its wave's goal
 - The plan-specific steps that declaring, updating and retrying a wave need
+- Which specifications merged waves serve, and whether a plan is built: every wave final, one merged, and a merged one for each specification
 - The waves a plan's last landing does not cover, and by it whether a plan has landed with no wave declared since; the rule itself lies in `plan-state.ts`
 - Whether a landing moved the target without having ended
 - Whether a plan's latest landing brought a commit to the target, which then needs no gate proof; a commit the landing only found there does not count
@@ -33,13 +35,13 @@ State:
 - The central branch and its worktree in the repository; the plan's identity is in the store's plan log
 
 Facts:
+- The creation does not check the plan name: the reserved names `map` and `brainstorm`, stores of which exist per repository, are refused by the start's checks in `plan-startable.ts`
 - A landing covers the waves declared until it read them; one recorded without that time covers those declared until the landing
 - A wave gets its declaration time shortly before its record is written: a landing that reads the waves in between counts it as covered
 - An unfinished landing may still be running: only its lock tells it from an interrupted one
 - The sync before a wave's start or retry takes the target's tip without asking for its proof: the wave's own proof runs on the synced tip
 - A store exists as a plan only once its plan log has a declaration
 - Any change of the specification Markdown changes, at the next approval, the goal of every specification's wave that still takes one: not reviewing, merging, merged or cancelled
-- `map` and `brainstorm` are no valid plan names: stores of these names exist per repository
 - A cycle among specifications, which only records older than the field `after` can hold, makes the landing order throw
 - A sync conflict is an answer and not an error; it refuses the start or blocks the retry of a wave only while no fix wave for such a conflict is open, else that fix wave itself could never be retried
 - Uncommitted worktree changes that do not apply on the synced tip fail the sync here; the landing calls the shared sync itself and handles them

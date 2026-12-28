@@ -1,16 +1,15 @@
 # `packages/agent-factory/src/base/decision-ask.ts`
 
-Defines how an agent asks its supervisor for a decision: the fields, their validation and the plain-text form.
+Defines the fields of a structured question an agent asks for a decision, and checks them.
 
-A coder or a wave's orchestrator that needs a ruling can ask in free text or as a structured ask with problem, implications, options and a default. Both put the fields into the data of a pool message, threads of an older release pass them to their ask tool; shared rules make every ask read the same to whoever answers it.
+A coder or a wave's orchestrator that needs a ruling can ask in free text or as a structured ask with problem, implications, options and a default. The fields travel in the data of a pool message (a message between agents), and shared rules make every structured ask read the same to whoever answers it.
 
 Consumes:
 - The fields of an ask as the model wrote them
 
 Provides:
-- The parameter schema of the structured fields, spread by the retired ask tools
-- An error naming the first broken rule, meant for the asking agent
-- The one text rendering shown in notices, the orchestrator's answer turn and task detail
+- The schema of the structured fields, from which the reader of pool messages builds the shape of an ask
+- An error naming the first broken rule
 
 Invariants:
 - Any single structured field makes the whole ask structured, and then every rule applies

@@ -8,13 +8,14 @@ Agents running as engine threads reach the factory's tools over MCP, the protoco
 Consumes:
 - The agent engine, to wake sessions, to read a supervisor's workspace and to inject notices into engine sessions
 - The agents' and the supervisor's tool tables
-- Control requests over a local socket: issue, bind, revoke, wake, messages and retire
+- Control requests over a local socket: issue, bind, revoke a grant, revoke a session, messages and retire
 - A thread record's `factoryRoot`: the release whose `agent-call.ts` runs that thread's calls
 - The kinds of message pools and the reactions to arrived messages, which it hands to the message host
+- harness-bridge's tool server kit, which addresses a supervisor's session by the engine id this process names for it
 
 Provides:
 - Tool calls restricted to what a thread's token was granted
-- `factory_message` on both servers, run in this process and seated by the session id the grant is bound to: for a supervisor gigachad's thread id
+- The message tool `intercom` on both servers, and under the name `factory_message` for threads an older release granted it, run in this process and seated by the session id the grant is bound to: for a supervisor gigachad's thread id
 - Answers to the message client of every other process
 - A listing per role for a tool with `listingFor`, and one thread's calls of tools marked `inOrder` in the order the model wrote them
 - Supervisor bindings, written when a supervisor grant is bound, dropped with the session's tokens or its last supervisor token
@@ -38,16 +39,15 @@ State:
 - Bound tokens, ports and the message store in files under the tool server's folder
 
 Facts:
-- A bound supervisor's pool message goes to the engine directly, since the kit's wake has no key by which a repeat is harmless
-- Message requests and `factory_message` calls that arrive once the store is to close are answered by the successor; on a plain stop they get no answer, and the message client repeats all but calls of the pool tool at the next server
+- Message requests and `intercom` calls that arrive once the store is to close are answered by the successor; on a plain stop they get no answer, and the message client repeats all but calls of the pool tool at the next server
 - The forwarders set `reusePort`: the successor listens on the same ports while this process still does
-- A call other than `factory_message` runs from its thread record's release, from this process's root without one on disk; a bound supervisor's from the current release. Listed names and schemas are this process's
+- A call other than the message tool runs from its thread record's release, from this process's root without one on disk; a bound supervisor's from the current release. Listed names and schemas are this process's
 - A tool's schema is read from the CLI when a thread first lists it, not at start
 - An `issue` asked while retiring is answered by the successor
 - The forwarder disables fetch's timeout: a silent long call would otherwise be cut
 - Without a reachable engine the process releases its lock and exits with code 1
 - The control socket checks no role: that `grants.issue` serves the role supervisor only is the action's schema
-- A wake request reaches only agent threads; supervisors are woken by the notice delivery
+- A control request of an unknown kind is answered with an error
 - Messages that arrive before the delivery has started set off nothing; the first look finds them
 
 ## Directory
