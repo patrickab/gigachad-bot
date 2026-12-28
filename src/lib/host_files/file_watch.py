@@ -59,6 +59,7 @@ class _FolderWatch:
 
     folder: _WatchedFolder
     followed: frozenset[str]
+    started: asyncio.Future[None]
     ended: asyncio.Future[None]
     stop: threading.Event = field(default_factory=threading.Event)
     is_running: bool = False
@@ -146,6 +147,11 @@ class FileWatcher:
             else:  # a new watch would walk the whole tree again and lose changes not reported yet
                 self._follow(current, paths)
 
+    async def until_running(self) -> None:
+        """Wait until every folder of the current set is watched or its watch has failed."""
+        for folder_watch in list(self._watches.values()):
+            await asyncio.wait({folder_watch.started, folder_watch.ended}, return_when=asyncio.FIRST_COMPLETED)
+
     async def close(self) -> None:
         """Stop watching and wait until every watch has ended."""
         for folder_watch in self._watches.values():
@@ -154,7 +160,7 @@ class FileWatcher:
         await asyncio.gather(self._delivery, *self._ended, return_exceptions=True)
 
     def _start(self, folder: _WatchedFolder, paths: frozenset[str]) -> _FolderWatch:
-        folder_watch = _FolderWatch(folder, paths, ended=self._loop.create_future())
+        folder_watch = _FolderWatch(folder, paths, started=self._loop.create_future(), ended=self._loop.create_future())
         self._ended = [future for future in self._ended if not future.done()] + [folder_watch.ended]
         # A thread of its own: a watch would block the executors that sync routes share
         threading.Thread(target=self._watch, args=(folder_watch,), name="file-watch", daemon=True).start()
@@ -176,6 +182,7 @@ class FileWatcher:
                 paths = {path for change, path in batch if folder_watch.reports(change, path)}
                 if not folder_watch.is_running:
                     folder_watch.is_running = True
+                    self._post(folder_watch.started.set_result, None)
                     paths |= folder_watch.followed
                 if paths:
                     self._post(self._reports.put_nowait, (folder_watch, sorted(paths)))

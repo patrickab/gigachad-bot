@@ -1,22 +1,9 @@
-"""Shell terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`).
+"""Shell terminals in the browser: each `WS /api/terminal/session` runs the user's login shell, for logins with host access.
 
-`WS /api/terminal/session` runs the user's login shell in the tab's working directory (the open message's `cwd`, the home
-directory when it is absent or not a directory), one per connection. Binary frames carry
-terminal bytes both ways, text frames carry JSON control messages:
-
-With `"thread"` it attaches to the tmux session of that agent thread's running `terminal` processes instead, which
-genai-host names (`lib.model_access.genai_host.running_terminal`). Only an existing session is attached to, none is ever created. When
-the login does not own the thread, none of its processes runs or genai-host fails, the socket closes with a reason for the user.
-
-- client -> server: `{"type": "open", "rows", "cols", "cwd"?, "thread"?}` first, then
-  `{"type": "resize", "rows", "cols"}`,
-  `{"type": "escape"}` (Esc pressed: the shell gets it while a program runs in the foreground, else the browser is told to leave)
-  and `{"type": "processed", "bytes"}` (how many terminal bytes of this connection the page has processed so far). From the first
-  one on, output waits while more than `_MAX_UNPROCESSED_BYTES` are on their way: xterm discards what overruns it. A page
-  that never sends one, an older desktop app, is not held back
-- server -> client: `{"type": "leave"}` for an Esc at the shell's prompt, `{"type": "exit", "code"}` when the shell exits
-
-Leaving hangs up the shell's process group. Host code execution: the origin and host-access gate of `is_allowed_websocket`.
+Binary frames carry terminal bytes, text frames JSON messages named by `type`:
+- Received: `open` first (`OpenMessage`), then `resize {rows, cols}`, `escape` for a pressed Esc and `processed {bytes}`, all the
+  terminal bytes the page has processed so far
+- Sent: `leave` for an Esc at the shell's prompt, `exit {code}`
 """
 
 from __future__ import annotations
@@ -46,10 +33,13 @@ router = APIRouter(prefix="/api/terminal", tags=["terminal"])
 
 log = logging.getLogger(__name__)
 
+# xterm discards output it cannot keep up with
 _MAX_UNPROCESSED_BYTES = 1024 * 1024
 
 
 class OpenMessage(BaseModel):
+    """Opens a shell in `cwd`, or with `thread` the running processes of that agent thread."""
+
     type: str = Field(pattern="^open$")
     rows: int = Field(gt=0, le=1000)
     cols: int = Field(gt=0, le=1000)
@@ -67,7 +57,7 @@ class AttachRefused(Exception):
 
 
 async def attach_command(thread_id: str, identity: RequestIdentity) -> list[str]:
-    """tmux attaching to the running processes of the login's thread *thread_id*, `AttachRefused` when there is nothing to show."""
+    """The command that shows the running processes of a thread the login owns, `AttachRefused` when there is nothing to show."""
     try:
         await asyncio.to_thread(get_thread_owners(identity).require, thread_id)
         terminal = await genai_host.running_terminal(thread_id)
@@ -78,16 +68,16 @@ async def attach_command(thread_id: str, identity: RequestIdentity) -> list[str]
         raise AttachRefused(status.WS_1011_INTERNAL_ERROR, "Could not look up the agent's processes.") from exc
     if terminal is None:
         raise AttachRefused(status.WS_1000_NORMAL_CLOSURE, "The agent's processes have ended.")
+    # Never creates a session: ended processes must not turn into an empty shell
     return ["tmux", "-S", terminal.socket_path, "attach-session", "-t", f"={terminal.session}"]
 
 
 def login_shell() -> str:
-    """`$SHELL`, else the shell of the backend's user account."""
     return os.environ.get("SHELL") or pwd.getpwuid(os.getuid()).pw_shell or "/bin/sh"
 
 
 def start_directory(requested: str | None) -> Path:
-    """`requested` when it is an existing directory, else the home directory."""
+    """*requested* when it is an existing absolute directory, else the home directory."""
     if requested:
         path = Path(requested).expanduser()
         if path.is_absolute() and path.is_dir():
@@ -100,7 +90,7 @@ class _PageProgress:
 
     def __init__(self) -> None:
         self._sent_bytes = 0
-        self._processed_bytes: int | None = None  # None until the page reports
+        self._processed_bytes: int | None = None  # an older desktop app never reports: it is not held back
         self._may_send = asyncio.Event()
         self._may_send.set()
 

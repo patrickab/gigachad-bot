@@ -9,6 +9,7 @@ Run: `uvicorn backend.plugin_service:app --app-dir src --uds "$GIGACHAD_PLUGINS_
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from contextlib import asynccontextmanager
 import logging
 from pathlib import Path
@@ -18,7 +19,7 @@ from fastapi import FastAPI, WebSocket
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette import status
-from starlette.websockets import WebSocketState
+from starlette.websockets import WebSocketDisconnect, WebSocketState
 
 from backend.http_plumbing import http_errors
 from lib.foundation.process_owner import reap_orphans, stop_owned
@@ -95,7 +96,11 @@ async def report_page(websocket: WebSocket, host: PluginHost | RemotePluginHost,
     """Send the plugin's events to the accepted *websocket* until its client leaves or *host* is gone."""
 
     async def report(event: str) -> None:
-        await websocket.send_json({"type": event})
+        is_open = websocket.client_state is websocket.application_state is WebSocketState.CONNECTED
+        if not is_open:
+            return
+        with contextlib.suppress(WebSocketDisconnect):
+            await websocket.send_json({"type": event})
 
     async def client_left() -> None:
         while (await websocket.receive())["type"] != "websocket.disconnect":
