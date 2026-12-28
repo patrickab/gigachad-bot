@@ -32,7 +32,7 @@ import {
 } from "./overviews.ts";
 import { pageBaseline, staleReasons } from "./staleness.ts";
 
-const MAX_TEXT_CHARACTERS = 4_000;
+export const MAX_TEXT_CHARACTERS = 4_000;
 const ROOT_DIRECTORY = "";
 
 /** The own files of a directory with their headers, and its child directories. */

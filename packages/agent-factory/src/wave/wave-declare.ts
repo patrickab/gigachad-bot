@@ -5,9 +5,11 @@
  * - A plan's wave that gets a gate proof starts on its central branch synced with the plan's target
  * - A wave with upstreams waits in the queue (`wave-queue.ts`): one with `after`, or one whose goals link to other goals
  *   (`wave-links.ts`; its record says `isQueued` and stores no upstreams). Any other starts at once on a base proof
- *   (`central-worktree/proof.ts`), or on none when a wave's merge or a plan's landing produced its base
- * - One declared for a conflict of its plan's branch with the plan's target (`WaveInput.conflict`) starts at once on that
- *   branch as it is, without sync or proof: neither can hold back what resolves the conflict
+ *   (`central-worktree/proof.ts`), or on none when a wave's merge or a plan's landing produced its base; on a base whose
+ *   recorded proof a gate failed it is blocked (`gates`) from the start
+ * - A plan's fix wave, declared for a conflict of its plan's branch with the plan's target (`WaveInput.conflict`) or for
+ *   another landing stop (`WaveInput.repairsTarget`), starts at once on that branch as it is, without sync or proof:
+ *   neither can hold back what repairs the branch
  * - A wave with `specifications` is recorded under the plan-records lock, after a look that its goals still belong to its
  *   plan (`withGoalsKept`); the sync, the proof, the fork and the runner's start stay outside that lock
  * - The plan's steps (`WavePlanSteps`) come from the caller in plan/ or actions/: plan/ lies above wave
@@ -36,7 +38,7 @@ import { appendWaveEvent, appendWaveEvents, createWave, findWave, listWaves, rea
 import { checkTaskGraph, isOpenTask, unreachableKeys, validateTaskSpecs, checkFileOverlaps, type TaskStates } from "./wave-tasks.ts";
 import { lookWave, taskView, waveTaskViews } from "./wave-views.ts";
 import type { PlanConflict } from "./wave-fixes.ts";
-import { isWaveMerge } from "./wave-proof-gate.ts";
+import { isWaveMerge, redBaseBlock } from "./wave-proof-gate.ts";
 import { resolveAfter } from "./wave-queue.ts";
 import { hasGoalUpstreams } from "./wave-links.ts";
 
@@ -120,6 +122,8 @@ export interface WaveInput {
   overrides?: StoredSettings;
   /** The conflict of the plan's central branch that the first of `tasks` resolves; only the plan's own steps give one. */
   conflict?: PlanConflict["conflict"];
+  /** `tasks` repair the tip of the plan's central branch, known not to hold; only the plan's own steps set it. */
+  repairsTarget?: boolean;
 }
 
 /** Who declares: `cwd` names the target of a wave without a plan (its checked-out branch). */
@@ -185,16 +189,17 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
   const after = resolveAfter(params.after, waves, { id: "", tag, plan: params.plan ?? null, target }, "waves.start");
   const hasLinkedGoals = plan !== null && specifications !== undefined && (await hasGoalUpstreams(plan.brainstormRepo, specifications));
   const isQueued = after.length > 0 || hasLinkedGoals;
+  const isFixWave = conflict !== undefined || params.repairsTarget === true;
   checkFileOverlaps(specs);
   // The tip proven below holds what landed on the plan's target meanwhile; a queued wave starts on the tip of its later start.
-  if (plan !== null && !isQueued && conflict === undefined) await planSteps.syncCentralBranch(plan);
+  if (plan !== null && !isQueued && !isFixWave) await planSteps.syncCentralBranch(plan);
   // Last of the checks: freeing changes git state, so a refused start leaves it as it was.
   if (await localBranchExists(repo, branch)) await freeCancelledWavesBranch(repo, branch, target, tag);
   // A queued wave's central branch moves to the target's tip when it starts (`startQueuedWave`); any other starts at once, its tasks wait for the proof.
   const base = await git(runCommand, repo, ["rev-parse", "--verify", `refs/heads/${target}^{commit}`]);
   const proofDependencies = params.plan === undefined ? null : { plan: planNameOf(params.plan), dependencies };
   // A queued wave's base is not the commit it starts on: nothing to prove yet.
-  const proof = isQueued || conflict !== undefined ? null : await proveCentral(repo, target, base, origin ?? null, env ?? process.env, { dependencies: proofDependencies, isWaveMerge, isPlanLanding: planSteps.isPlanLanding });
+  const proof = isQueued || isFixWave ? null : await proveCentral(repo, target, base, origin ?? null, env ?? process.env, { dependencies: proofDependencies, isWaveMerge, isPlanLanding: planSteps.isPlanLanding });
   const declaration: WaveDeclaration = {
     id: crypto.randomUUID(),
     repo,
@@ -218,6 +223,7 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
     createdAt: new Date().toISOString(),
     overrides,
   };
+  const blockedAtStart = await redBaseBlock(declaration);
   // Declared in full or not at all: a step that fails undoes the branch, the record and any task a runner started.
   await forkCentral({ ...waveCentral(declaration), base }, async () => {
     try {
@@ -225,6 +231,7 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
       else await createWave(declaration);
       if (conflict !== undefined) await appendWaveEvent(declaration.id, { kind: "conflict", key: specs[0].key, ...conflict });
       if (specs.length > 0) await appendWaveEvent(declaration.id, { kind: "tasks", tasks: specs });
+      for (const event of blockedAtStart) await appendWaveEvent(declaration.id, event);
       await pokeWaveRunner(declaration.id, env);
     } catch (error) {
       throw withLeftovers(error, await undoWaveStart(declaration.id));

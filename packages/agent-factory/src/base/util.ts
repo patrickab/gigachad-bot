@@ -59,6 +59,12 @@ export function checked<T>(validator: Validator<T>, value: unknown, name: string
   throw new FactoryError("invalid", `${name}: ${problems.join("; ")}`);
 }
 
+/** The path of every key in `value` that `validator`'s closed objects do not name, whatever else is wrong with it. */
+export function unknownKeyPaths(validator: Validator<unknown>, value: unknown): string[][] {
+  const unknownKeys = validator.errors(value).filter((error) => error.keyword === "additionalProperties");
+  return unknownKeys.map(({ path }) => path.slice(1).split("/").map((key) => key.replaceAll("~1", "/").replaceAll("~0", "~")));
+}
+
 export function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }

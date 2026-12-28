@@ -54,7 +54,7 @@ Pool messages take another way through the same look: `supervisor-inbox.ts` find
 | [`ClaimedNotice`](notify/notice-look.ts.md#interface-ClaimedNotice) | type | ×2 | ×8 | A notice as a look answers it: `sendings` are the ids of the claims `notices.release` undoes. `claim`: set for a pool… | `packages/agent-factory/src/notify/notice-look.ts:59` |
 | [`appendDecision`](notify/decisions.ts.md#interface-appendDecision) | function | ×2 | ×2 |  | `packages/agent-factory/src/notify/decisions.ts:117-119` |
 | [`claimNotices`](notify/notified.ts.md#interface-claimNotices) | function | ×2 | ×2 | `claimSendings` for a caller that never undoes its claim: the claimed notices alone. | `packages/agent-factory/src/notify/notified.ts:65-67` |
-| [`scoutNoticeKey`](notify/notify.ts.md#interface-scoutNoticeKey) | function | ×2 | ×2 | The one key of a scout's report, whoever delivers it. | `packages/agent-factory/src/notify/notify.ts:367-369` |
+| [`scoutNoticeKey`](notify/notify.ts.md#interface-scoutNoticeKey) | function | ×2 | ×2 | The one key of a scout's report, whoever delivers it. | `packages/agent-factory/src/notify/notify.ts:371-373` |
 | [`waveCause`](notify/decisions.ts.md#interface-waveCause) | function | ×2 | ×5 | The cause of an action on wave `id`. `stages`: only a wave in one of them is settled (null: not a decision). | `packages/agent-factory/src/notify/decisions.ts:81-86` |
 | [`LookedItems`](notify/notify.ts.md#interface-LookedItems) | type | ×1 | ×1 | Items a look read, by the name of the namespace (or other reader) they are for. | `packages/agent-factory/src/notify/notify.ts:52` |
 | [`OnBehalf`](notify/decisions.ts.md#interface-OnBehalf) | type | ×1 | ×2 | A decision taken on the owner's behalf: what was decided, the option rejected, the record id it belongs to. | `packages/agent-factory/src/notify/decisions.ts:33` |
@@ -115,7 +115,7 @@ export async function claimNotices<N extends Claimable>(notices: readonly N[]): 
 
 `claimSendings` for a caller that never undoes its claim: the claimed notices alone.
 
-**`scoutNoticeKey`** · `packages/agent-factory/src/notify/notify.ts:367-369` · function · ×2 files · ×2 uses
+**`scoutNoticeKey`** · `packages/agent-factory/src/notify/notify.ts:371-373` · function · ×2 files · ×2 uses
 
 ```ts
 export function scoutNoticeKey(id: string): string

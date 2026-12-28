@@ -33,14 +33,16 @@ Reads the goals of a brainstorm, each joined with its current wave. Reads only.
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`readGraph`](#interface-readGraph) | function | ×4 | ×5 |  | `packages/agent-factory/src/plan/graph.ts:159-180` |
-| [`GraphAnswer`](#interface-GraphAnswer) | type | ×2 | ×3 |  | `packages/agent-factory/src/plan/graph.ts:28-33` |
+| [`GraphAnswer`](#interface-GraphAnswer) | type | ×2 | ×5 |  | `packages/agent-factory/src/plan/graph.ts:28-33` |
 | [`GraphGoal`](#interface-GraphGoal) | type | ×2 | ×5 |  | `packages/agent-factory/src/plan/graph.ts:43-55` |
+| [`ContractName`](#interface-ContractName) | type | ×1 | ×2 |  | `packages/agent-factory/src/plan/graph.ts:57` |
 | [`GoalDetails`](#interface-GoalDetails) | type | ×1 | ×4 | One goal in full: also of a landed, parked or cancelled plan. | `packages/agent-factory/src/plan/graph.ts:60-75` |
 | [`GraphPlan`](#interface-GraphPlan) | type | ×1 | ×2 |  | `packages/agent-factory/src/plan/graph.ts:35-41` |
 | [`RelatedGoal`](#interface-RelatedGoal) | type | ×1 | ×4 |  | `packages/agent-factory/src/plan/graph.ts:77-80` |
 | [`Surroundings`](#interface-Surroundings) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/graph.ts:82-86` |
-| [`readGoal`](#interface-readGoal) | function | ×1 | ×1 | `not_found` for an id of no live specification. | `packages/agent-factory/src/plan/graph.ts:214-219` |
-| [`readSurroundings`](#interface-readSurroundings) | function | ×1 | ×1 | What surrounds a wave of the plan store `store` that serves `goalIds` (empty: a wave without goals). `neededGoalIds`:… | `packages/agent-factory/src/plan/graph.ts:235-257` |
+| [`readGoal`](#interface-readGoal) | function | ×1 | ×1 | `not_found` for an id of no live specification. | `packages/agent-factory/src/plan/graph.ts:227-232` |
+| [`readGoalContracts`](#interface-readGoalContracts) | function | ×1 | ×2 | The contracts of each of `goalIds` that is a live specification, by goal id. | `packages/agent-factory/src/plan/graph.ts:202-207` |
+| [`readSurroundings`](#interface-readSurroundings) | function | ×1 | ×1 | What surrounds a wave of the plan store `store` that serves `goalIds` (empty: a wave without goals). `neededGoalIds`:… | `packages/agent-factory/src/plan/graph.ts:248-270` |
 | [`revisionSeqs`](#interface-revisionSeqs) | function | ×1 | ×4 | The last seqs a revision stands for; throws `invalid` for an unknown one. | `packages/agent-factory/src/plan/graph.ts:97-101` |
 | [`revisionOf`](#interface-revisionOf) | function | ×0 | ×0 |  | `packages/agent-factory/src/plan/graph.ts:92-94` |
 
@@ -54,7 +56,7 @@ export async function readGraph(brainstorm: Brainstorm): Promise<GraphAnswer>
 
 <a id="interface-GraphAnswer"></a>
 
-**`GraphAnswer`** · `packages/agent-factory/src/plan/graph.ts:28-33` · type · ×2 files · ×3 uses
+**`GraphAnswer`** · `packages/agent-factory/src/plan/graph.ts:28-33` · type · ×2 files · ×5 uses
 
 ```ts
 export type GraphAnswer
@@ -66,6 +68,14 @@ export type GraphAnswer
 
 ```ts
 export type GraphGoal
+```
+
+<a id="interface-ContractName"></a>
+
+**`ContractName`** · `packages/agent-factory/src/plan/graph.ts:57` · type · ×1 files · ×2 uses
+
+```ts
+export type ContractName
 ```
 
 <a id="interface-GoalDetails"></a>
@@ -104,7 +114,7 @@ export type Surroundings
 
 <a id="interface-readGoal"></a>
 
-**`readGoal`** · `packages/agent-factory/src/plan/graph.ts:214-219` · function · ×1 files · ×1 uses
+**`readGoal`** · `packages/agent-factory/src/plan/graph.ts:227-232` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readGoal(brainstorm: Brainstorm, goalId: string): Promise<GoalDetails>
@@ -112,9 +122,19 @@ export async function readGoal(brainstorm: Brainstorm, goalId: string): Promise<
 
 `not_found` for an id of no live specification.
 
+<a id="interface-readGoalContracts"></a>
+
+**`readGoalContracts`** · `packages/agent-factory/src/plan/graph.ts:202-207` · function · ×1 files · ×2 uses
+
+```ts
+export async function readGoalContracts(brainstorm: Brainstorm, goalIds: readonly string[]): Promise<Map<string, ContractName[]>>
+```
+
+The contracts of each of `goalIds` that is a live specification, by goal id.
+
 <a id="interface-readSurroundings"></a>
 
-**`readSurroundings`** · `packages/agent-factory/src/plan/graph.ts:235-257` · function · ×1 files · ×1 uses
+**`readSurroundings`** · `packages/agent-factory/src/plan/graph.ts:248-270` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readSurroundings(brainstorm: Brainstorm, store: string, goalIds: readonly string[], neededGoalIds: readonly string[] = []): Promise<Surroundings>

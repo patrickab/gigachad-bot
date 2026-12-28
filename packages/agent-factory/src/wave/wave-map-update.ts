@@ -134,7 +134,10 @@ ${list(overviews)}
 
 - Work page by page, the notes first, then the overviews, the deepest directory first
 - See what changed with your git tool, one file or directory at a time: \`git diff ${base} ${tip} -- <path>\`; read the source only where the diff does not settle whether the page still holds
-- Read the page with map_read; confirm it with map_write when it still holds, else rewrite it
+- A note: read it with map_read, whose content hash a write needs
+- An overview: it stands whole in this message, with its version (the \`base\` of a write) and the stale reasons that name the diffs to look at; do not read it with map_read
+- Confirm a page with map_write when it still holds, else rewrite it
+- A write refused because the overview changed answers the newer one: go on from that
 - A rewritten overview makes the one above it stale: confirm or rewrite that one too, up to the root
 - Explore nothing else and write no other page, also not of a file you read: other scouts own the other pages of this change
 - Your report is RESULT alone: how many pages you confirmed and rewrote, and each page you did not reach`;

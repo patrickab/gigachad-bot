@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { git, until } from "../base/base-test-kit.ts";
 import { caseDir, folderStateDir, makeRepo, setMachine, useCoreFixture } from "../task/core-test-kit.ts";
@@ -211,6 +211,35 @@ describe("acquireSlot on temp git repositories", () => {
     expect(await pinnedSlot(workspace)).toEqual(pinned);
     expect(existsSync(join(pinned.dir, "open-work.txt"))).toBe(true);
     expect((await lookPiSlots()).slots.map(({ slot, owner }) => ({ id: slot.id, owner }))).toEqual([{ id: pinned.id, owner: workspace }]);
+  });
+
+  test("an unreadable record of a pinned slot fails the acquire, naming it, and keeps the folder's work", async () => {
+    setMachine({ agentSlots: 1 });
+    const repo = makeRepo(true, "a");
+    const pinned = (await pin(repo, workspace))!;
+    writeFileSync(join(pinned.dir, "open-work.txt"), "work");
+    const record = join(folderStateDir(pinned), "slot.json");
+    // A link to itself cannot be read, by root neither, yet a new record could replace it.
+    rmSync(record);
+    symlinkSync(record, record);
+
+    const failure = await acquireAtOnce(repo, { kind: "task", id: "t1" }).then(() => "", String);
+
+    expect(failure).toContain(record);
+    expect(readFileSync(join(pinned.dir, "open-work.txt"), "utf8")).toBe("work");
+  });
+
+  test("a slot whose record is missing is no slot: the acquire takes its folder anew", async () => {
+    setMachine({ agentSlots: 1 });
+    const repo = makeRepo(true, "a");
+    const first = (await acquire(repo, { kind: "task", id: "t1" }))!;
+    await first.release();
+    rmSync(join(folderStateDir(first.slot), "slot.json"));
+
+    const second = (await acquireAtOnce(repo, { kind: "task", id: "t2" }))!;
+
+    expect(second.slot).toEqual(first.slot);
+    await second.release();
   });
 
   test("pinSlot answers null when every slot within the cap is held or pinned", async () => {
