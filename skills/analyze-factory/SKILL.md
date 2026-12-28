@@ -9,6 +9,14 @@ The factory records what every agent of a wave cost, read, wrote and waited for.
 
 The user's first rule: quality of the software is not negotiable. Judge by **cost per merged task**, and never propose a saving without the quality figures of [sections/rework.md](sections/rework.md) beside it.
 
+## A round
+
+These steps hold for a round, an evaluation of the area as a whole such as a weekly one, not for every small question this skill is read for. Terms, verdicts and the form of an entry: [.docs/evaluation.md](../../.docs/evaluation.md).
+
+1. At the start: read [open-measurements.md](open-measurements.md)
+2. Answer each entry that is answerable by now, and close it with its result and verdict
+3. At the end: add there what a later round has to measure. The report holds no list of its own for the next round, it links there
+
 ## Get the data
 
 The figures lie on this machine as Parquet, one row per finished wave, task, agent, review and gate run, kept for good (`perf/README.md`, "Factory records"). Start at the root of a gigachad-bot checkout: bring them up to date, see what space they take, then what stands out.

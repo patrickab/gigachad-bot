@@ -147,6 +147,7 @@ sizes()  # per table: rows, bytes, oldest and newest row, bytes_per_week
 
 - `perf/reports/` holds what the scheduled performance rounds measured and changed, `perf/reports/factory/` the same for the agent factory's cost and run time
 - Per round, under one timestamp (local time in the file name, the title also names UTC, which the records use): `-analysis.md` (key waits against the last round, regressions, findings) and `-optimization.md` (before and after per change, what was rejected and why). Read the latest pair before you measure or optimize: compare only figures of the same machine and kind of instance
+- Questions that only later records can answer lie in one place per area, not in the reports: [performance](../skills/analyze-performance/open-measurements.md), `skills/analyze-factory/open-measurements.md` for the factory. A report links there instead of keeping a list for the next round; the form is in [`.docs/evaluation.md`](../.docs/evaluation.md)
 
 ## Find a bottleneck
 
