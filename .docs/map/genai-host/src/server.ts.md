@@ -12,45 +12,41 @@ Consumes:
 - The backend's internal `claude-accounts` route, which stores the login of a further Claude subscription
 - The library of installed items and Pi's connector logins, from which the connectors' layer and login kinds are made
 - The catalogues of the agent-catalogues package and the owner's agent files, which the store's routes list beside the library
-- The listen address the engine bridge works out from GENAI_HOST_BIND_HOST and GENAI_HOST_PORT, by default 127.0.0.1:8300
+- The listen address from GENAI_HOST_BIND_HOST and GENAI_HOST_PORT, by default 127.0.0.1:8300
 - GIGACHAD_PERF_INSTANCE, read at the process entry before the `perf` recorder removes it, and handed to the engine bridge
 
 Provides:
 - The model gateway and usage, agent engine routes and events, memory routes, the Findings panel's routes, tool secrets and the browser stream
-- The store's routes under `/library`: list, detail, install, update and removal of agents, skills and connectors
+- The store's routes under `/library`
 - A health answer with Pi's version, which redeploy.sh compares with the installed Pi
 - Renewal of a Pi login
-- The sign-in, sign-out and listing of every login kind under `/logins`: Pi's model providers, the adding of a further Claude subscription and the installed connectors
+- The sign-in, sign-out and listing of every login kind under `/logins`
 - Log lines for requests over five seconds and for an event loop blocked for more than one second
 - The tmux socket and session of a thread's running terminal processes, null when none runs, for the backend's floating terminal
 - The zettelkasten's routes under `/zettelkasten`
-- Each request to the main port runs under the trace of its `X-Trace-Id`, so engine calls are recorded with it
-- Perf records of event-loop stalls and samples of the loop's lag, when started as the process entry with an instance set
+- Each request to the main port runs under the trace of its `X-Trace-Id`
 
 Invariants:
 - Every route, health and sockets included, passes the origin and token check first; the gateway token opens the model gateway's `/v1/*` only
 - Factory grants and thread config versions lie beside the tool server's token state; development and production keep them apart because production's unit sets a GIGACHAD_TOOLS_STATE_DIR of its own
 - The connectors' layer kind and login kind come from one `connectorKinds` call, so they share what was learned about servers that need no login
 - The store's routes, the connector logins and the agents a thread can choose use the one library instance of `engine/agents.ts`
-- The tool server is handed to the engine bridge with nothing awaited after the tool host started: stored messages between sessions can start turns at once, and those need the bridge's thread setup
-- Shutdown marks zettelkasten note writes as interrupted before it closes the tool server and the engine, so the next start finishes them
+- At shutdown the tool host closes before the engine, because work the tools end or save still needs it
 - The perf recording starts before its event-loop watch, which does nothing while recording is off, and only at the process entry
 
 State:
 - factory-grants.json and thread-config-versions.pi.json in the tool state directory
 
 Facts:
-- A backend refusal to store a Claude login fails the sign-in with the backend's text, cut out of `BackendError`'s message by removing its `backend POST <path>: ` prefix; other failures show the flow's general text
-- The websocket handler sets no backpressure limit and forwards Bun's drain callback to engine sockets only: a browser stream socket never gets it
+- `Bun.spawn` without `env` still hands a child the removed GIGACHAD_PERF_INSTANCE: a child that could record needs `env: process.env`
+- thread-config-versions.pi.json is separate so that versions recorded under the retired engine never count as applied
+- A backend refusal to store a Claude login fails the sign-in with the backend's detail text
+- The websocket handler sets no backpressure limit and forwards Bun's drain callback to engine sockets only
 - It exits with an error at start when pi cannot be run or the tool server cannot open, also when the stored messages between sessions cannot be opened
 - The Pi version is fixed at start: after a Pi update health reports the old one until a restart
-- It hands the machine's real browsers and terminals to the tool host and tells it of each deleted session; the tool host decides when they end
 - Slow engine calls are missing from the request log here, because the engine bridge logs them itself by method
-- One websocket handler serves engine events and the browser stream; the socket's data decides which one gets a frame
-- The config versions file is named for Pi so that versions recorded under the retired engine never count as applied
 - `/logins/renew` is answered here, before the shared sign-in flow of `logins.ts` sees a request
-- `Bun.spawn` without `env` still hands a child the removed GIGACHAD_PERF_INSTANCE: a child that could record needs `env: process.env`
-- The exported `watchEventLoop` here logs stalls over one second; the recorder's watch of the same name, imported as `recordEventLoopLag`, records stalls from 200 ms and samples of the tick lag
+- The exported `watchEventLoop` here logs stalls over one second; the recorder's watch, imported as `recordEventLoopLag`, records perf data
 
 ## Directory
 

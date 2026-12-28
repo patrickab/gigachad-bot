@@ -2,7 +2,7 @@
 
 Measures what the user waits for in the web app and sends the timings to the backend as performance records.
 
-Performance on the user's own devices is visible only in the page itself. Views report here when an interaction starts and when its content is shown, and which surface (session, chat, file and so on) is in front; the app's page and the phone's frame turn recording on, the share and presentation pages do not. Records hold names, sizes and times, never user text, paths or ids.
+Performance on the user's own devices is visible only in the page itself. Views report here when an interaction starts and when its content is shown, and which surface (session, chat, file and so on) is in front; the app's page and the phone UI (through `features/mobile/MobileClient.tsx`) turn recording on, the share and presentation pages do not. Records hold names, sizes and times, never user text, paths or ids.
 
 An interaction starts at the key press or click being handled, in `interactions.ts`, and each of its steps is timed after the next paint. While it runs, `requestHeaders.ts` marks the data layer's requests with its trace, so the backend's records of the same action can be joined to it. `streamMessages.ts` counts the messages the data layer's streams receive, per minute, type and cause. `smoothness.ts` collects long frames, slow inputs and the frames dropped while an answer streams or something scrolls, hands them over once a minute, and samples memory about every 10 minutes. Finished records wait in the bounded buffer of `records.ts`; `sending.ts` sends them about every 30 seconds while the page is idle and no interaction runs, and at once when the page gets hidden, which also drops running interactions. A failed sending is dropped.
 
@@ -27,7 +27,7 @@ An interaction starts at the key press or click being handled, in `interactions.
 | [`requestHeaders.ts`](perf/requestHeaders.ts.md) | The two headers that mark every request of the data layer for the performance records (contract browser-records). |
 | [`requestTimings.ts`](perf/requestTimings.ts.md) | Which requests ran under an interaction's trace, and how long: from the browser's resource timing. |
 | [`sending.ts`](perf/sending.ts.md)               | Sends the buffered records to the backend (contract browser-records). |
-| [`smoothness.ts`](perf/smoothness.ts.md)         | Records how smoothly the page runs: long frames, dropped frames, slow inputs and memory (contract browser-records). |
+| [`smoothness.ts`](perf/smoothness.ts.md)         | Records how smoothly the page runs: long frames, dropped frames, slow inputs and memory. |
 | [`streamMessages.ts`](perf/streamMessages.ts.md) | Counts the messages the data layer receives, as one `browser.socket` record per minute, type and cause (contract… |
 | [`view.ts`](perf/view.ts.md)                     | What the user has in front: surface, size class, device and whether an answer streams (contract browser-records). |
 

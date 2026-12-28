@@ -7,16 +7,19 @@ A new note is written by the calling thread's model beside its conversation, so 
 Consumes:
 - The note store, the cheap model for folder and tags, and the thread's model asked aside
 - Engine and backend answering for the thread: a write waits until both do before asking the model and before showing the link
-- GIGACHAD_ZK_ABSOLUTE_PATHS, which previews set so search answers real paths instead of `$ZK_ROOT/...`
+- The tool lifecycle: interrupted writes are resumed at the start and writes under way are marked as interrupted at shutdown
+- GIGACHAD_ZK_ABSOLUTE_PATHS, which previews set so search answers real paths
 
 Provides:
-- Search answering file paths
+- Search answering `$ZK_ROOT/...` paths, which `extensions/zettelkasten.ts` resolves for the agents' file tools
 - Writing a new note in the background
-- Finishing at the next start the note writes a stop interrupted: an unstored note is written, a stored one only gets its link
+- Finishing at the next start the writes a stop interrupted: an unstored note is written, a stored one only gets its link
 
 Invariants:
 - A write leaves the state file only once it succeeded or its failure reached the thread
-- `interruptNotes` runs before anything a write needs is closed, so a write failing from then on stays recorded
+- The `onClose` hook runs before anything a write needs is closed, so a write failing from then on stays recorded
+- The agent is told of a failed write too, because it has already said the note is on its way
+- A note whose sorting failed because of a stop is not saved unsorted; the next start writes it again
 
 State:
 - zettelkasten-writes.json in the tool state directory: each unfinished write by its status key, with what is needed to finish it, the stored note or the untold failure
@@ -26,7 +29,7 @@ Facts:
 - An engine answer `unavailable` to the model question is retried at most 3 times, since the engine also says it for failures of its own
 - A failure whose notice could not be delivered is stored and reported at the next start without writing the note again
 - A note saved but not yet marked as stored in the state file is written again by the next start
-- `resumeNotes` and `interruptNotes` work on the instance the production factory created
+- `extensions/zettelkasten.ts` marks notes the agents change with `edit` or `write` as unread, not those changed through bash
 
 ## Directory
 

@@ -18,6 +18,7 @@ Facts:
 - The Escape layer takes the key in the window's capture phase, so a key handler on the select's own box would not see it
 - The list is placed in the trigger's box, not in a portal, so a clipping ancestor cuts it off
 - The class prop styles only the inline variant and is ignored for the box
+- The inline variant sits on diagram nodes, so lifting its list into the top layer would need a check under the diagram's scaling
 
 ## Directory
 

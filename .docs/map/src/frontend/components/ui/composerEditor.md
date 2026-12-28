@@ -1,12 +1,12 @@
 # `src/frontend/components/ui/composerEditor`
 
-Editor extensions for the message box: markdown colours, rendered formulas and typing aids while a draft is written.
+Editor extensions for markdown text fields: colours, rendered formulas and typing aids while text is written.
 
-The text editor of the message box, one level up, loads these three independent extensions. They change how the draft looks and how keys behave, but colours and rendered formulas never alter its text. All three read the editor's markdown syntax tree to spare code: formulas and word marks skip inline code and code blocks, the typing aids only code blocks.
+The message box and the in-place editing of rendered markdown load the same setup from here (`markdownDraft.ts`), so writing behaves alike in both. It joins the markdown language, undo and three extensions for colours, formulas and typing aids. They change how the text looks and how keys behave, but colours and rendered formulas never alter it. All three read the editor's markdown syntax tree to spare code: formulas and word marks skip inline code and code blocks, the typing aids only code blocks.
 
 ## Boundaries
 
-- Keys handled here rank below the message box's own, which keep plain Enter for sending
+- Keys handled here run at high precedence, so a field's own keys, such as the message box's Enter for sending, need the highest
 - Live math takes its single-dollar rule from the markdown renderer (src/frontend/components/content/markdown/math.ts), so a change to that rule reaches drafts too
 - List continuation follows the shared rule of the chat UI package, which plain text fields use too
 
