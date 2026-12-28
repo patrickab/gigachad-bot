@@ -1,5 +1,5 @@
-// Planners that edit a view's `include`/`exclude` rules, and the follow-up that
-// makes a gesture's visible effect match the view.
+// Edits the `include`/`exclude` rules of views, so that what a view draws matches
+// the user's drawing gesture.
 import type { AstNode } from 'langium'
 import { expressionEntries, isFqnRef, isPredicate, type ViewNode } from '../ast.ts'
 import type { Workspace } from '../workspace.ts'
@@ -14,7 +14,7 @@ function editableView(c: PlanContext, id: string): ViewNode {
   return view
 }
 
-/** Every `include`/`exclude` rule of a view, with the element each plain entry names. */
+/** The view's `include`/`exclude` rules, with the element each plain entry names. */
 export function predicates(c: PlanContext, view: ViewNode) {
   const rules = view.body?.rules ?? []
   return rules.filter(isPredicate).map((rule) => {
@@ -27,14 +27,13 @@ export function predicates(c: PlanContext, view: ViewNode) {
   })
 }
 
-/** The plain entries of the view's include (or exclude) rules that name one of `elements`. */
 function entriesNaming(c: PlanContext, view: ViewNode, elements: string[], include: boolean) {
   const wanted = new Set(elements)
   return predicates(c, view).filter((rule) => rule.include === include).flatMap((rule) => rule.entries)
     .filter((entry) => entry.element && wanted.has(entry.element))
 }
 
-/** Drops the given entries from their rules; a rule left empty goes entirely. */
+/** A rule left empty goes entirely. */
 export function dropEntries(c: PlanContext, view: ViewNode, doomed: Set<AstNode>): TextEdit[] {
   const file = c.ws.documentPath(view)
   const edits: TextEdit[] = []
@@ -76,7 +75,7 @@ export function includeInView(c: PlanContext, op: Op<'includeInView'>): Plan {
   return { edits }
 }
 
-/** Drops the element's own include; when something broader still draws it, excludes it by name. */
+/** Drops the element's own include, or excludes it by name when it has none. */
 export function removeFromView(c: PlanContext, op: Op<'removeFromView'>): Plan {
   const view = editableView(c, op.view)
   for (const fqn of op.elements) c.element(fqn)
@@ -89,10 +88,8 @@ export function removeFromView(c: PlanContext, op: Op<'removeFromView'>): Plan {
 }
 
 /**
- * A follow-up that makes a gesture's visible effect match the view: a new
- * element drawn in a view the view's rules do not reach, or one whose exclusion
- * was dropped but no rule reaches, gets included by name; an element still drawn
- * after its own include went is excluded by name.
+ * The extra operation needed when the view does not yet show what `operation` intended:
+ * an element no rule reaches is included by name, one still drawn after its removal is excluded.
  */
 export async function followUp(ws: Workspace, operation: Operation, created: string | null): Promise<Operation | null> {
   if (operation.op === 'addElement' && created && operation.layout && ws.isEditable(operation.layout.view)) {

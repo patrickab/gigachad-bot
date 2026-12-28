@@ -1,12 +1,6 @@
-// Runs many test files in one worker, each as if it had the worker for itself: every file gets fresh modules of the app, its own
-// mocks and an unchanged browser, while jsdom, React and the other packages stay loaded, which is most of what a file costs.
-// - vitest.config.ts turns `isolate` off, so that vitest keeps the worker. Set here for the loop inside the worker, it makes
-//   vitest drop the mocks and evaluated modules before each file. Node keeps the packages, which vitest does not evaluate
-// - What a file changes on the globals, on their classes and prototypes or on the objects of `CHANGEABLE_OBJECTS` is undone after
-//   it, also what it adds; its listeners on window, document and the page's elements are removed: a module of the app that listens has no end of its own
-// - A step of this that fails fails the file it belongs to, and the others still run
-// - Tested by __tests__/sharedWorker.test.ts
-// - Not undone: state inside a package, and work still running when its file ends. A file must await what it starts
+// Runs many test files in one worker, each with fresh app modules, its own mocks and an unchanged browser, while the
+// packages stay loaded. Changes to globals, classes and prototypes, listeners and timers are undone after each file.
+// Not undone: state inside a package and work still running when its file ends, so a file must await what it starts.
 import { TestRunner, vi } from "vitest"
 
 type RunnerFile = Parameters<TestRunner["onCollectStart"]>[0]
@@ -18,17 +12,19 @@ const IMPORTS_END_WITHIN_MS = 30_000
 
 export default class SharedWorkerRunner extends TestRunner {
   private undoFile: Undo[] | null = null
-  /** Of the environment: a file in the node environment may stub a `document`. */
+  // Asked before the file runs: a file in the node environment may stub a `document`
   private hasPage = false
 
   constructor(config: ConstructorParameters<typeof TestRunner>[0]) {
     super(config)
+    // vitest.config.ts turns it off to keep the worker; on here, vitest drops mocks and evaluated modules before each file
     config.isolate = true
   }
 
   override onCollectStart(file: RunnerFile) {
     this.hasPage = typeof document !== "undefined"
     if (this.hasPage) waitingFrames()
+    // The snapshots come first: they also restore what the two recorders replace
     this.undoFile = [undoAssignments(), ...changeableObjects().map(undoChangesOf), ...recordListeners(), ...recordTimers()]
     return super.onCollectStart(file)
   }
@@ -78,7 +74,7 @@ export default class SharedWorkerRunner extends TestRunner {
   }
 }
 
-/** No test's time limit counts any more here: an import that never ends would stop the worker without naming the file. */
+// No test's time limit counts here: an import that never ends would stop the worker without naming the file
 async function importsEnd() {
   let timer: ReturnType<typeof setTimeout> | undefined
   const limit = new Promise<never>((_resolve, reject) => {
@@ -99,7 +95,6 @@ function reported(error: unknown) {
 
 const CHANGEABLE_OBJECTS = ["document", "navigator", "performance", "crypto", "history", "location", "screen"]
 
-/** The objects a test may change to stand in for a browser: also all classes, for their static members, and their prototypes. */
 function changeableObjects(): object[] {
   const values = globalThis as Record<string, unknown>
   const isObject = (value: unknown): value is object => (typeof value === "object" && value !== null) || typeof value === "function"
@@ -112,7 +107,7 @@ function changeableObjects(): object[] {
   return [...new Set([globalThis, ...objects, ...pageElements(), ...classes, ...prototypes])]
 }
 
-/** The elements that live as long as the worker. */
+// The elements that live as long as the worker
 function pageElements(): HTMLElement[] {
   return typeof document === "undefined" ? [] : [document.documentElement, document.head, document.body]
 }
@@ -138,7 +133,7 @@ function restore(object: object, before: Record<PropertyKey, PropertyDescriptor>
   }
 }
 
-/** For the window's properties: vitest keeps what is assigned to one behind its getter, where the descriptor does not change. */
+// vitest keeps what is assigned to a window property behind its getter, so its descriptor does not change
 function undoAssignments(): Undo {
   const names = Object.entries(Object.getOwnPropertyDescriptors(globalThis)).filter(([, { get, set }]) => get && set).map(([name]) => name)
   const values = globalThis as Record<string, unknown>
@@ -148,7 +143,6 @@ function undoAssignments(): Undo {
   })
 }
 
-/** Records what is added to window, document and the page's elements from now on. The functions put in place go with the file's other changes. */
 function recordListeners(): Undo[] {
   if (typeof document === "undefined") return []
   return [window, document, ...pageElements()].map((target: EventTarget) => {
@@ -165,9 +159,7 @@ function recordListeners(): Undo[] {
 
 type Frames = Map<number, FrameRequestCallback>
 
-/**
- * The animation frames that wait, recorded from the worker's first file on: a package keeps the function it found when loaded.
- */
+// Patched once per worker: a package keeps the function it found when loaded
 function waitingFrames(): Frames {
   const worker = globalThis as { __waitingFrames?: Frames }
   if (worker.__waitingFrames) return worker.__waitingFrames
@@ -189,12 +181,8 @@ function waitingFrames(): Frames {
   return (worker.__waitingFrames = waiting)
 }
 
-/**
- * Runs the frames that still wait, and those they ask for, instead of dropping them.
- *
- * - jsdom has one timer for all frames, possibly a fake one of the file, and starts it anew only once no frame waits
- * - framer-motion asks for no further frame while it waits for one
- */
+// Runs the waiting frames instead of dropping them: jsdom starts its one frame timer, possibly a fake one of the file, anew
+// only once no frame waits, and framer-motion asks for no further frame while it waits for one
 function runWaitingFrames(waiting: Frames) {
   const errors: unknown[] = []
   for (let round = 0; round < MAX_FRAME_ROUNDS && waiting.size > 0; round++) {
@@ -215,7 +203,7 @@ function runWaitingFrames(waiting: Frames) {
   if (errors.length > 0) throw new AggregateError(errors)
 }
 
-/** Records the timers started from now on: a stream of the app that reconnects would do so in the next file's fake backend. */
+// Else a stream of the app that reconnects would do so in the next file's fake backend
 function recordTimers(): Undo[] {
   const { setTimeout, setInterval, clearTimeout, clearInterval } = globalThis
   const timeouts = new Set<ReturnType<typeof setTimeout>>()

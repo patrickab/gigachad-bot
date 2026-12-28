@@ -1,5 +1,4 @@
-// Project mutations (create, rename, archive, delete) bound to the shared project list.
-// - Which project a chat belongs to is the tab's `projectSlug`, never provider state
+// Shares the project list and the actions that create, rename, archive and delete projects.
 "use client"
 
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react"
@@ -29,13 +28,12 @@ export function useProject(): ProjectContextState {
 
 const NO_PROJECTS: ProjectListItem[] = []
 
-/** `(slug, path)` to the display name project `slug` gives its file `path`; none outside a ProjectProvider. */
+/** Looks up the name a project gives one of its files; finds none outside a `ProjectProvider`. */
 export function useDisplayName(): (slug: string | null | undefined, path: string) => string | undefined {
   const projects = useContext(ProjectContext)?.projects ?? NO_PROJECTS
   return useCallback((slug, path) => displayName(projects, slug, path), [projects])
 }
 
-/** Binds the project mutations to the shared project list. Which project a chat belongs to is the tab's `projectSlug`, never provider state. */
 export function ProjectProvider({ children }: { children: ReactNode }) {
   const projects = useResource("Projects", projectsResource) ?? NO_PROJECTS
   const refreshProjects = useCallback(() => refresh(projectsResource), [])

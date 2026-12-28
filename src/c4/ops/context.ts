@@ -1,5 +1,5 @@
-// What every planner works against: the parsed workspace, the window's file,
-// and the syntax-tree-aware edit builders they share.
+// What planning an operation works with: the parsed workspace, the window's file and
+// builders for source edits that follow the syntax tree.
 import { GrammarUtils, type AstNode, type CstNode } from 'langium'
 import { modelBlockOf, type ElementNode, type RelationNode } from '../ast.ts'
 import { nameOf, parentOf } from '../fqn.ts'
@@ -19,7 +19,7 @@ export const propertyNode = (node: AstNode, property: string, index = 0): CstNod
 
 export class PlanContext {
   readonly ws: Workspace
-  /** The file a window edits: new top-level elements go there; null when the request names none. */
+  /** The window's file, where new top-level elements go; null when the request names none. */
   private readonly home: string | null
   private readonly unreadableLayouts: UnreadableLayout[]
 
@@ -64,7 +64,7 @@ export class PlanContext {
     return new Set(ids.filter((id) => parentOf(id) === parent).map(nameOf))
   }
 
-  /** Appends `lines` to `file`'s first `model { }`, creating one at the end of the file when it has none. */
+  /** Creates the `model { }` block when the file has none. */
   appendToModel(file: string, lines: string[]): TextEdit {
     const entry = this.ws.documents().find(({ path }) => path === file)
     const model = entry && modelBlockOf(entry.document)
@@ -73,9 +73,8 @@ export class PlanContext {
   }
 
   /**
-   * Inserts `lines` (relative indentation, "" for blank) as the last children
-   * of `parent`, creating the element's `{ }` body when it has none yet. Top-level
-   * elements go into the home file's model block.
+   * Inserts `lines` (relative indentation, "" for blank) as the last children of `parent`,
+   * or into the home file's model block when `parent` is null.
    */
   appendChildren(parent: string | null, lines: string[]): TextEdit {
     if (parent === null) return this.appendToModel(this.homeFile(), lines)
@@ -83,7 +82,7 @@ export class PlanContext {
     return element.body ? this.appendToBlock(element.body, lines) : this.openBody(element, lines)
   }
 
-  /** Gives an element without a body a `{ }` one holding `lines`. */
+  /** For an element that has no `{ }` body yet. */
   openBody(element: ElementNode, lines: string[]): TextEdit {
     const file = this.ws.documentPath(element)
     const indent = indentAt(this.text(file), cst(element).offset)
@@ -91,7 +90,7 @@ export class PlanContext {
     return insertAt(file, end, ` {\n${indented(lines, indent + INDENT_UNIT)}\n${indent}}`)
   }
 
-  /** Inserts `lines` (relative indentation) as the last lines inside a `{ }` block. */
+  /** Inserts `lines` as the last lines inside a `{ }` block. */
   appendToBlock(block: AstNode, lines: string[]): TextEdit {
     const file = this.ws.documentPath(block)
     const text = this.text(file)
@@ -109,7 +108,7 @@ export class PlanContext {
     return { file, start: node.offset, end: node.end, text }
   }
 
-  /** Deletes a span, widened to whole lines when nothing else shares them. */
+  /** Widens the span to whole lines when nothing else shares them. */
   remove(file: string, start: number, end: number): TextEdit {
     const [from, to] = wholeLines(this.text(file), start, end)
     return { file, start: from, end: to, text: '' }

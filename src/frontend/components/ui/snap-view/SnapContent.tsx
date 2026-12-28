@@ -113,7 +113,7 @@ export function OwnSnapContent({ id, isInFrame, children }: { id: string; isInFr
     }
   }, [id])
   return createPortal(
-    <KeyScope name={id} isBox={isInFrame} className="flex min-h-0 flex-1 flex-col" onPointerDownCapture={() => { if (openViews.get().some((view) => view.id === id && view.dockedIn === null)) placeView(id) }}>
+    <KeyScope name={id} hasOwnKeys={isInFrame} className="flex min-h-0 flex-1 flex-col" onPointerDownCapture={() => { if (openViews.get().some((view) => view.id === id && view.dockedIn === null)) placeView(id) }}>
       {children}
     </KeyScope>,
     hostOf(id),

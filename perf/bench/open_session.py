@@ -1,7 +1,6 @@
 """Measures opening a long session: the reads that must be answered before its conversation shows.
 
-- Read-only. `newest_page` is what opening a session loads (`readThread` in
-  `src/frontend/lib/client/state/liveThread.ts`), `whole_transcript` the same with every earlier turn
+- Read-only. `newest_page` is what opening a session loads, `whole_transcript` the same with every earlier turn
 - The first run of a session whose agent rests is the slow one: the read of its context usage starts the agent
 - Default session: the user's one with the largest session file in Pi's folder on this machine. A preview keeps its files
   elsewhere, so it needs `--thread`

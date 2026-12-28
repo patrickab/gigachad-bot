@@ -221,7 +221,7 @@ function PickerPreview({ finder, aspect, hasControls, onClose, children }: { fin
   const shown = children !== null && children !== undefined && children !== false
   // Instant: a picker is opened by key many times an hour, so a fade is only a wait
   return createPortal(<ModalBackdrop isInstant onClose={onClose} className="z-[var(--z-picker)] bg-paper/50 backdrop-blur-[14px]">
-    {shown && box && <FloatingPanel isInstant aria-hidden={!hasControls} className="pointer-events-none fixed"
+    {shown && box && <FloatingPanel isInstant data-picker-preview aria-hidden={!hasControls} className="pointer-events-none fixed"
       style={{ left: box.left, top: box.top, width: box.width, height: box.height, borderRadius: PICKER_PANEL_RADIUS_PX }}>
       <AmbientCopy left={box.left} top={box.top} />
       <div ref={content} className="contents">{children}</div>
