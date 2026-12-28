@@ -1,11 +1,11 @@
 """Runs the scheduled tasks: starts what is due and follows each run's turn to its end.
 
-A run that cannot reach the engine becomes due again, any other failure ends it with its reason. A task whose thread is
-gone or archived is paused.
+A run whose start failed without effect, the engine unreached or its lock not taken, becomes due again unless started by
+hand. Any other failure ends it with its reason. A task whose thread is gone or archived is paused.
 """
 
 import asyncio
-from contextlib import AbstractAsyncContextManager
+from contextlib import AbstractAsyncContextManager, AsyncExitStack
 from datetime import timedelta
 import logging
 from pathlib import Path
@@ -46,7 +46,14 @@ def _start_lock(pool: ConnectionPool, run_id: UUID) -> AbstractAsyncContextManag
 
 
 async def _start(pool: ConnectionPool, run: ClaimedRun, *, is_manual: bool) -> None:
-    async with _start_lock(pool, run.id):
+    async with AsyncExitStack() as held_locks:
+        try:
+            await held_locks.enter_async_context(_start_lock(pool, run.id))
+        except Exception as exc:
+            log.warning("The start lock of scheduled task %s could not be taken: %s", run.task_id, exc)
+            await _end_start_without_effect(pool, run, exc, is_manual=is_manual)
+            return
+        # Outside the `try`: a failing release must not give back the claim of a sent prompt.
         await _send_prompt(pool, run, is_manual=is_manual)
 
 
@@ -66,12 +73,24 @@ async def _send_prompt(pool: ConnectionPool, run: ClaimedRun, *, is_manual: bool
         await asyncio.to_thread(scheduled_tasks.pause, pool, run.task_id)
     except Exception as exc:
         is_without_effect = isinstance(exc, engine.EngineUnreached) and thread_id == run.definition.thread_id
-        if is_without_effect and not is_manual:
-            await asyncio.to_thread(scheduled_tasks.return_claim, pool, run)
-            return
-        log.warning("Scheduled task %s did not start: %s", run.task_id, exc)
-        reason = str(exc) or type(exc).__name__
-        await asyncio.to_thread(scheduled_tasks.finish, pool, run.id, "failed", reason, thread_id=thread_id)
+        if is_without_effect:
+            await _end_start_without_effect(pool, run, exc, is_manual=is_manual)
+        else:
+            await _fail_start(pool, run, exc, thread_id)
+
+
+async def _end_start_without_effect(pool: ConnectionPool, run: ClaimedRun, error: Exception, *, is_manual: bool) -> None:
+    """Leave a due run to be claimed again; a manual one fails."""
+    if is_manual:
+        await _fail_start(pool, run, error, run.definition.thread_id)
+    else:
+        await asyncio.to_thread(scheduled_tasks.return_claim, pool, run)
+
+
+async def _fail_start(pool: ConnectionPool, run: ClaimedRun, error: Exception, thread_id: str | None) -> None:
+    log.warning("Scheduled task %s did not start: %s", run.task_id, error)
+    reason = str(error) or type(error).__name__
+    await asyncio.to_thread(scheduled_tasks.finish, pool, run.id, "failed", reason, thread_id=thread_id)
 
 
 async def _new_thread(pool: ConnectionPool, run: ClaimedRun) -> str:

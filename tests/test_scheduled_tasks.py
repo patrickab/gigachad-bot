@@ -8,7 +8,7 @@ from typing import Any
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
-from psycopg_pool import ConnectionPool
+from psycopg_pool import ConnectionPool, PoolTimeout
 import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
@@ -358,6 +358,33 @@ def test_failed_start_keeps_its_reason_and_the_schedule(postgres_pool, tasks, de
     tick(postgres_pool)
     failed = tasks.get(task.id)
     assert (failed.last_run.status, failed.last_run.error, failed.enabled) == ("failed", "no worktree free", True)
+
+
+@pytest.mark.parametrize("is_manual", [False, True], ids=["due", "manual"])
+def test_start_without_its_lock_sends_nothing(postgres_pool, tasks, definition, fake_engine, monkeypatch, is_manual):
+    task = tasks.create(definition)
+    due_at = make_due(postgres_pool, task)
+    run = tasks.claim_now(task.id) if is_manual else scheduled_tasks.claim_due(postgres_pool)
+    getconn = postgres_pool.getconn
+
+    def fail_once(timeout=None):
+        monkeypatch.setattr(postgres_pool, "getconn", getconn)
+        raise PoolTimeout("no connection free")
+
+    async def start() -> None:
+        # The start's first connection is the one for its lock.
+        monkeypatch.setattr(postgres_pool, "getconn", fail_once)
+        task_scheduler.begin(postgres_pool, run, is_manual=is_manual)
+        await asyncio.gather(*task_scheduler._starts)
+
+    asyncio.run(start())
+    assert fake_engine.sends == []
+    after = tasks.get(task.id)
+    if is_manual:
+        assert (after.last_run.status, after.last_run.error) == ("failed", "no connection free")
+    else:
+        assert (after.last_run, after.next_run_at) == (None, due_at)
+        assert scheduled_tasks.claim_due(postgres_pool) is not None
 
 
 def test_start_lost_with_its_worker_is_failed_not_repeated(postgres_pool, tasks, definition, fake_engine):
