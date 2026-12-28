@@ -1,6 +1,6 @@
 /** The answers of waves.list and waves.get (`wave-answers.ts`) and the tree of the same waves (`tree-input.ts`), over the fixture of `core-test-kit.ts`. */
 import { describe, expect } from "bun:test";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 import { ACTIONS, callAction } from "../core.ts";
 import { caseSerial, caseTests, expectError, RUN } from "../base/base-test-kit.ts";
@@ -23,7 +23,7 @@ import { factoryTree, LISTED_WINDOW, type FactoryTree, type TreeRow } from "./vi
 import { writeMapReport } from "../agents/map-use.ts";
 import { taskLockPath, writeTask } from "../task/tasks.ts";
 import { appendWaveEvent, createWave, RECENT_WAVES_MS } from "../wave/wave-store.ts";
-import { countWaveReads, declaration, endedScout, seedOrchestratorRecord, sessionCall } from "../wave/wave-test-kit.ts";
+import { countWaveReads, declaration, endedScout, seedOrchestratorRecord, sessionCall, writeOrchestratorSession, writeStartedTask } from "../wave/wave-test-kit.ts";
 
 useCoreFixture();
 
@@ -34,7 +34,7 @@ describe("waves", () => {
     const repo = makeRepo();
     const declare = async (n: number, goal: string | undefined) => {
       const id = waveId(7, n);
-      await createWave({ id, repo, tag: `plan/w${n}`, plan: "plan-store", ...(goal === undefined ? {} : { goal }), title: "feat: w", request: "r", branch: `main-plan-w${n}`, target: "main", base: "abc", origin: null, createdAt: new Date().toISOString(), overrides: {} });
+      await createWave(declaration(id, { repo, tag: `plan/w${n}`, plan: "plan-store", goal, origin: null, createdAt: new Date().toISOString() }));
       return id;
     };
     const orchestrated = await declare(1, "GOAL");
@@ -49,9 +49,7 @@ describe("waves", () => {
       { type: "message", timestamp, message: { role: "user", content: [{ type: "text", text: "A wave needs orchestrating: its brief is in /x/brief.md, read it" }] } },
       { type: "message", timestamp, message: { role: "assistant", content: calls, usage: { input: 1, output: 1, cost: { total: 0.5 } } } },
     ];
-    mkdirSync(orchestratorHome(orchestrated).dir, { recursive: true });
-    writeFileSync(join(orchestratorHome(orchestrated).dir, `0_${orchestratorHome(orchestrated).sessionId}.jsonl`), session.map((entry) => JSON.stringify(entry)).join("\n"));
-    await seedOrchestratorRecord(orchestrated);
+    await writeOrchestratorSession(orchestrated, session);
     const { orchestrators } = (await callAction("waves.list", {}, { cwd: repo })) as { orchestrators: OrchestratorView[] };
     expect(orchestrators).toHaveLength(1);
     expect(orchestrators[0]).toMatchObject({ wave: orchestrated, tag: "plan/w1", usage: { cost: 0.5 }, doing: null, contracts: [{ name: "api" }], tasks: [{ key: "k" }] });
@@ -61,7 +59,7 @@ describe("waves", () => {
     const repo = makeRepo();
     const id = waveId(7, 6);
     const at = (second: number) => `2026-01-01T00:00:${String(second).padStart(2, "0")}.000Z`;
-    await createWave({ id, repo, tag: "plan/w6", plan: "plan-store", goal: "GOAL", title: "feat: w", request: "r", branch: "main-plan-w6", target: "main", base: "abc", origin: null, createdAt: at(0), overrides: {} });
+    await createWave(declaration(id, { repo, tag: "plan/w6", plan: "plan-store", goal: "GOAL", origin: null }));
     await appendWaveEvent(id, { at: at(0), kind: "task", key: "b", taskId: taskId(2), sessionId: "s" });
     const agent = { tier: "big" as const, model: "x/o", thinking: "low" as const };
     const asks = [{ task: "a", question: "Q-a" }, { task: "b", question: "Q-b" }, { task: "c", question: "Q-c" }, { task: "d", question: "Q-d" }];
@@ -85,10 +83,7 @@ describe("waves", () => {
       message(at(8), "assistant", [sendMessage({ id: "d" }, "USE-W", "call-2")]),
       toolResult(at(8), "call-2", false),
     ];
-    const { dir, sessionId } = orchestratorHome(id);
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, `0_${sessionId}.jsonl`), session.map((entry) => JSON.stringify(entry)).join("\n"));
-    await seedOrchestratorRecord(id);
+    await writeOrchestratorSession(id, session);
     const { orchestrators } = (await callAction("waves.list", {}, { cwd: repo })) as { orchestrators: OrchestratorView[] };
     expect(orchestrators[0]?.questions).toEqual([
       { task: "a", question: "Q-a", answer: "USE-X" },
@@ -102,16 +97,14 @@ describe("waves", () => {
     const repo = makeRepo();
     const id = waveId(7, 8);
     const minute = (n: number) => `2026-01-01T00:0${n}:00.000Z`;
-    await createWave({ id, repo, tag: "plan/w8", plan: "plan-store", goal: "GOAL", title: "feat: w", request: "r", branch: "main-plan-w8", target: "main", base: "abc", origin: null, createdAt: minute(0), overrides: {} });
+    await createWave(declaration(id, { repo, tag: "plan/w8", plan: "plan-store", goal: "GOAL", origin: null }));
     const keys = ["replied", "older-tool", "messaged", "open", "defaulted", "not-given"];
     const tasks = keys.map((key) => taskEntry(key));
     await appendWaveEvent(id, { kind: "tasks", tasks });
     // The coder of `not-given` rests on a question asked while the turn ran.
     const waiting = { ...fakeRecord(tasks.at(-1)!.id, repo), wave: id };
-    await writeTask(waiting);
     const logEntry = (customType: string, data: object) => ({ type: "custom", customType, timestamp: minute(4), data });
-    writeSession(waiting, [TASK_ENTRY, logEntry("factory-question", { text: "Q-not-given" }), logEntry("factory-state", { state: "waiting_answer", round: 1, reason: "question" })]);
-    await appendWaveEvent(id, { kind: "task", key: "not-given", taskId: waiting.id, sessionId: waiting.sessionId });
+    await writeStartedTask(waiting, "not-given", [TASK_ENTRY, logEntry("factory-question", { text: "Q-not-given" }), logEntry("factory-state", { state: "waiting_answer", round: 1, reason: "question" })]);
 
     const orchestrator = postAddress({ role: "orchestrator", wave: id });
     const thread = `thread-${id}`;
@@ -142,7 +135,6 @@ describe("waves", () => {
     const text = (value: string) => ({ type: "text", text: value });
     const toolCall = (callId: string, name: string, args: object) => ({ type: "toolCall", id: callId, name, arguments: args });
     const refusedReply = { ...reply, message: "REFUSED" };
-    const { dir, sessionId } = orchestratorHome(id);
     const session = [
       message(minute(1), "user", [text(given)]),
       message(minute(1), "assistant", [toolCall("c1", "intercom", refusedReply), toolCall("c2", "intercom", reply), toolCall("c5", "factory_message", olderReply)]),
@@ -154,9 +146,7 @@ describe("waves", () => {
       message(minute(2), "assistant", [toolCall("c3", "factory", { action: "tasks.message", wave: id, key: "messaged", text: "USE-Y" })]),
       message(minute(3), "assistant", [toolCall("c4", "factory", { action: "tasks.message", wave: id, key: "replied", text: "NO-ANSWER" })]),
     ];
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, `0_${sessionId}.jsonl`), session.map((entry) => JSON.stringify(entry)).join("\n"));
-    await seedOrchestratorRecord(id);
+    await writeOrchestratorSession(id, session);
 
     const { orchestrators } = (await callAction("waves.list", {}, { cwd: repo })) as { orchestrators: OrchestratorView[] };
     expect(orchestrators[0]?.questions).toEqual([
@@ -173,18 +163,15 @@ describe("waves", () => {
     const repo = makeRepo();
     const id = waveId(7, 5);
     const at = (second: number) => `2026-01-01T00:00:0${second}.000Z`;
-    await createWave({ id, repo, tag: "plan/w5", plan: "plan-store", goal: "GOAL", title: "feat: w", request: "r", branch: "main-plan-w5", target: "main", base: "abc", origin: null, createdAt: at(0), overrides: {} });
+    await createWave(declaration(id, { repo, tag: "plan/w5", plan: "plan-store", goal: "GOAL", origin: null }));
     const agent = { tier: "big" as const, model: "x/o", thinking: "low" as const };
     await appendWaveEvent(id, { at: at(1), kind: "orchestrator_launch", agent, turn: { task: "a", question: "Which?" } });
     await appendWaveEvent(id, { at: at(3), kind: "orchestrator_launch", agent });
     const message = (timestamp: string, role: string, text: string) => ({ type: "message", timestamp, message: { role, content: [{ type: "text", text }] } });
     const answer = { type: "toolCall", name: "factory", arguments: { action: "tasks.message", key: "a", text: "USE-X" } };
     const session = [message(at(2), "user", "PROMPT-1"), { type: "message", timestamp: at(2), message: { role: "assistant", content: [answer] } }, message(at(4), "user", "PROMPT-2"), message(at(4), "assistant", "ok")];
-    const { dir, sessionId } = orchestratorHome(id);
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, `0_${sessionId}.jsonl`), session.map((entry) => JSON.stringify(entry)).join("\n"));
-    await seedOrchestratorRecord(id);
-    await lockFile(join(dir, ORCHESTRATOR_TURN_LOCK), "a turn runs");
+    await writeOrchestratorSession(id, session);
+    await lockFile(join(orchestratorHome(id).dir, ORCHESTRATOR_TURN_LOCK), "a turn runs");
     const orchestratorOf = async () => ((await callAction("waves.list", {}, { cwd: repo })) as { orchestrators: OrchestratorView[] }).orchestrators[0];
 
     expect(await orchestratorOf()).toMatchObject({ doing: null, questions: [{ task: "a", question: "Which?", answer: "USE-X" }] });
@@ -198,16 +185,16 @@ describe("waves", () => {
     const repo = makeRepo();
     const store = `team/plan-${caseSerial()}`;
     const id = waveId(6, 1);
-    await createWave({ id, repo, tag: "p/w1", plan: store, title: "feat: p/w1", request: "r", branch: "main-p-w1", target: "main", base: "abc", origin: "session-a", createdAt: new Date().toISOString(), overrides: {} });
+    await createWave(declaration(id, { repo, tag: "p/w1", plan: store, origin: "session-a", createdAt: new Date().toISOString() }));
     await appendWaveEvent(id, { kind: "tasks", tasks: [{ key: "t", title: "feat: T", request: "r", after: [], id: taskId(1) }] });
     const inWave = { ...fakeRecord(taskId(1), repo), wave: id, origin: "session-a" };
     const outsideA = { ...fakeRecord(taskId(2), repo), origin: "session-a" };
     const outsideB = { ...fakeRecord(taskId(3), repo), origin: "session-b" };
-    for (const record of [inWave, outsideA, outsideB]) {
+    await writeStartedTask(inWave, "t", [TASK_ENTRY]);
+    for (const record of [outsideA, outsideB]) {
       await writeTask(record);
       writeSession(record, [TASK_ENTRY]);
     }
-    await appendWaveEvent(id, { kind: "task", key: "t", taskId: inWave.id, sessionId: inWave.sessionId });
     const list = async (params: object) => (await callAction("waves.list", params, { cwd: repo })) as Listing;
 
     const all = await list({});
@@ -234,7 +221,7 @@ describe("waves", () => {
     const repo = await registeredRepo();
     const wave = async (n: number, tag: string, origin: string | null, stage?: "merged" | "cancelled" | "blocked", waveRepo = repo) => {
       const id = `5a000000-${RUN}-4000-8000-00000000000${n}`;
-      await createWave({ id, repo: waveRepo, tag, plan: null, title: `feat: wave ${tag}`, request: "r", branch: `main-${tag}`, target: "main", base: "abc", origin, createdAt: `2026-01-01T00:00:0${n}.000Z`, overrides: {} });
+      await createWave(declaration(id, { repo: waveRepo, tag, plan: null, origin, createdAt: `2026-01-01T00:00:0${n}.000Z` }));
       if (stage !== undefined) await appendWaveEvent(id, { kind: "stage", stage, reason: stage === "blocked" ? "infra" : null });
     };
     await wave(1, "o/w1", "session-a", "merged");
@@ -281,7 +268,7 @@ describe("waves", () => {
     const longAgo = new Date(Date.now() - 2 * RECENT_WAVES_MS).toISOString();
     const waves: [string, string, string, string | null][] = [[recent, "t/recent", "session-a", null], [old, "t/old", "session-a", store], [otherSession, "t/other", "session-b", null]];
     for (const [id, tag, origin, plan] of waves) {
-      await createWave({ id, repo, tag, plan, title: `feat: ${tag}`, request: "r", branch: `main-${tag}`, target: "main", base: "abc", origin, createdAt: longAgo, overrides: {} });
+      await createWave(declaration(id, { repo, tag, plan, title: `feat: ${tag}`, origin, createdAt: longAgo }));
     }
     await appendWaveEvent(recent, { kind: "stage", stage: "merged", reason: null });
     for (const id of [old, otherSession]) {
@@ -310,15 +297,13 @@ describe("waves", () => {
     const longAgo = new Date(Date.now() - 2 * RECENT_WAVES_MS).toISOString();
     const [old, broken] = [waveId(6, 1), waveId(6, 2)];
     for (const [id, tag] of [[old, "k/old"], [broken, "k/broken"]] as const) {
-      await createWave({ id, repo, tag, plan: store, title: `feat: ${tag}`, request: "r", branch: `main-${tag}`, target: "main", base: "abc", origin, createdAt: longAgo, overrides: {} });
+      await createWave(declaration(id, { repo, tag, plan: store, origin, createdAt: longAgo }));
     }
     const coder = { ...fakeRecord(taskId(1), repo), wave: old, origin, createdAt: longAgo };
-    await writeTask(coder);
     const usageEntry = { type: "usage", kind: "cache_warm", timestamp: TASK_ENTRY.timestamp, usage: { input: 5, output: 0, cost: { total: 0.25 } } };
     const doneEntry = { type: "custom", customType: "factory-state", timestamp: new Date(Date.parse(TASK_ENTRY.timestamp) + 60_000).toISOString(), data: { state: "done", round: 1, reason: "" } };
-    writeSession(coder, [TASK_ENTRY, { type: "message", timestamp: TASK_ENTRY.timestamp, message: { role: "assistant", content: [], usage: { input: 10, output: 1, cost: { total: 0.5 } } } }, usageEntry, doneEntry]);
     await appendWaveEvent(old, { kind: "tasks", tasks: [{ key: "t", title: coder.title, request: "r", after: [], id: coder.id }] });
-    await appendWaveEvent(old, { kind: "task", key: "t", taskId: coder.id, sessionId: coder.sessionId });
+    await writeStartedTask(coder, "t", [TASK_ENTRY, { type: "message", timestamp: TASK_ENTRY.timestamp, message: { role: "assistant", content: [], usage: { input: 10, output: 1, cost: { total: 0.5 } } } }, usageEntry, doneEntry]);
     await appendWaveEvent(old, { at: longAgo, kind: "stage", stage: "merged", reason: null });
     await appendWaveEvent(broken, { at: longAgo, kind: "stage", stage: "cancelled", reason: null });
     // The plan has no wave inside the window: its own agents count in the totals all the same.
@@ -357,14 +342,12 @@ describe("waves", () => {
     const [recent, old] = [waveId(8, 1), waveId(8, 2)];
     const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
     const longAgo = new Date(Date.now() - 2 * RECENT_WAVES_MS).toISOString();
-    await createWave({ id: recent, repo, tag: "m/recent", plan: null, title: "feat: recent", request: "r", branch: "main-m-recent", target: "main", base: "abc", origin: "session-a", createdAt: minutesAgo(3), overrides: {} });
-    await createWave({ id: old, repo, tag: "m/old", plan: null, title: "feat: old", request: "r", branch: "main-m-old", target: "main", base: "abc", origin: "session-a", createdAt: longAgo, overrides: {} });
+    await createWave(declaration(recent, { repo, tag: "m/recent", plan: null, origin: "session-a", createdAt: minutesAgo(3) }));
+    await createWave(declaration(old, { repo, tag: "m/old", plan: null, origin: "session-a", createdAt: longAgo }));
     const record = { ...fakeRecord(taskId(1), repo), wave: recent, origin: "session-a" };
-    await writeTask(record);
     const twoMinutesLater = new Date(Date.parse(TASK_ENTRY.timestamp) + 2 * 60_000).toISOString();
-    writeSession(record, [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: twoMinutesLater, data: { state: "done", round: 1, reason: "" } }]);
     await appendWaveEvent(recent, { kind: "tasks", tasks: [{ key: "t", title: record.title, request: "r", after: [], id: record.id }] });
-    await appendWaveEvent(recent, { kind: "task", key: "t", taskId: record.id, sessionId: record.sessionId });
+    await writeStartedTask(record, "t", [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: twoMinutesLater, data: { state: "done", round: 1, reason: "" } }]);
     await appendWaveEvent(recent, { kind: "stage", stage: "merged", reason: null });
     await appendWaveEvent(old, { at: longAgo, kind: "stage", stage: "merged", reason: null });
     await appendWaveEvent(old, { at: longAgo, kind: "kept", runs: [], tasks: [], began: longAgo, ended: longAgo, table: EMPTY_TABLE });
@@ -384,7 +367,7 @@ describe("waves", () => {
     const longAgo = new Date(Date.now() - 2 * RECENT_WAVES_MS).toISOString();
     const [listed, old] = [waveId(9, 1), waveId(9, 2)];
     for (const [id, tag, createdAt] of [[listed, "s/listed", new Date().toISOString()], [old, "s/old", longAgo]] as const) {
-      await createWave({ id, repo, tag, plan: store, title: `feat: ${tag}`, request: "r", branch: `main-${tag}`, target: "main", base: "abc", origin, createdAt, overrides: {} });
+      await createWave(declaration(id, { repo, tag, plan: store, origin, createdAt }));
     }
     const run = { id: `reviewer:${old}`, type: "reviewer" as const, origin, plan: store, wave: old, task: null, started: longAgo, time: 0, usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, cost: 1.5 }, firstTurn: null, active: false };
     await appendWaveEvent(old, { at: longAgo, kind: "stage", stage: "merged", reason: null });
@@ -429,7 +412,7 @@ describe("waves", () => {
     const review = (round: number, at: string) => ({ at, kind: "review" as const, round, sessionId: null, agent: { tier: "small" as const, model: "a/b", thinking: null }, verdict: "rejected" as const, status: "ok", findings: [], usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 }, wallMs: 0 });
     const declare = async (n: number) => {
       const id = waveId(7, n);
-      await createWave({ id, repo, tag: `plan/w${n}`, plan: null, title: "feat: w", request: "r", branch: `main-w${n}`, target: "main", base: "abc", origin: null, createdAt: new Date().toISOString(), overrides: {} });
+      await createWave(declaration(id, { repo, tag: `plan/w${n}`, plan: null, origin: null, createdAt: new Date().toISOString() }));
       return id;
     };
     const [unreviewed, reviewed, merged] = [await declare(1), await declare(2), await declare(3)];
@@ -463,7 +446,7 @@ describe("waves", () => {
   test("the card of waves.get of a wave that stands still reads `standing still` with its reason", async () => {
     const repo = await registeredRepo();
     const id = `5b000000-${RUN}-4000-8000-000000000009`;
-    await createWave({ id, repo, tag: "g/w9", plan: null, title: "feat: w", request: "r", branch: "main-g9", target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    await createWave(declaration(id, { repo, tag: "g/w9", plan: null }));
     // The task `b` waits for was removed: it can never start.
     await appendWaveEvent(id, { kind: "tasks", tasks: [{ ...taskEntry("b"), after: ["a"] }] });
     await appendWaveEvent(id, { kind: "stage", stage: "building", reason: null });
@@ -477,7 +460,7 @@ describe("waves", () => {
     const repo = await registeredRepo();
     const declare = async (n: number, contracts?: string[]) => {
       const id = `5b000000-${RUN}-4000-8000-00000000000${n}`;
-      await createWave({ id, repo, tag: `g/w${n}`, plan: null, title: "feat: w", request: "r", branch: `main-g${n}`, target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, ...(contracts ? { contracts } : {}) });
+      await createWave(declaration(id, { repo, tag: `g/w${n}`, plan: null, contracts }));
       return id;
     };
     const id = await declare(1, ["api"]);
@@ -495,7 +478,7 @@ describe("waves", () => {
 
   test("waves.get answers a finding with its text derived and the new fields beside it", async () => {
     const id = waveId(8, 1);
-    await createWave({ id, repo: await registeredRepo(), tag: "g/w1", plan: null, title: "feat: w", request: "r", branch: "main-g1", target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    await createWave(declaration(id, { repo: await registeredRepo(), tag: "g/w1", plan: null }));
     const finding = { id: "f1", file: "a.ts", line: 1, severity: "medium" as const, claim: "the claim", failing_scenario: "the scenario", fix: "the fix" };
     const review = { round: 1, sessionId: null, agent: { tier: "small" as const, model: "a/b", thinking: null }, verdict: "approved" as const, status: "ok", findings: [finding], usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 }, wallMs: 0 };
     await appendWaveEvent(id, { kind: "task_review", key: "a", taskId: taskId(1), tree: "t", base: "b", change: "c", contracts: null, ...review });
