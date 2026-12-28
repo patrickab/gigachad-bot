@@ -1,7 +1,5 @@
-"""genai-host's `/usage` becomes one row per configured login with its worst limit per window, the last good one per
-provider outliving failures."""
-
 from datetime import UTC, datetime
+import json
 import ssl
 
 import httpx
@@ -88,7 +86,7 @@ def test_an_unreadable_answer_is_unavailable_not_empty():
 
 @pytest.fixture
 def genai_host_usage(monkeypatch, tmp_path):
-    """genai-host answering `/usage` from a queue of responses, with the clocks pinned."""
+    """The queue of genai-host's answers to `/usage`, and the requests it got. The wall clock stands still."""
     (tmp_path / "genai-host.token").write_text("host-token\n", encoding="utf-8")
     monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(tmp_path / "genai-host.token"))
     monkeypatch.setenv("GIGACHAD_GENAI_HOST_URL", "http://127.0.0.1:8399")
@@ -135,6 +133,33 @@ def test_a_failed_provider_serves_its_own_last_report_aged_then_becomes_unavaila
     assert aged["windows"] == [{"id": "month", "percent": 10.0, "resets_in_minutes": 90}]
     [unavailable] = usage.provider_usage()["reports"]
     assert unavailable["unavailable"] is True
+
+
+def test_a_worker_never_answers_the_quota_of_an_account_another_worker_switched_away_from(
+    genai_host_usage, tmp_path, monkeypatch
+):
+    monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path))
+
+    def sign_in(account: str) -> None:
+        (tmp_path / "auth.json").write_text(json.dumps({"anthropic": {"type": "oauth", "access": account}}))
+
+    answers, _ = genai_host_usage
+    answers += [
+        httpx.Response(200, json=_payload(_provider("anthropic", {"window": "5h", "usedPercent": 40, "resetsAt": _iso(600)}))),
+        httpx.Response(429, json={"error": {"message": "rate limited", "status": 429}}),
+        httpx.Response(429, json={"error": {"message": "rate limited", "status": 429}}),
+        httpx.Response(200, json=_payload({"provider": "anthropic", "error": {"message": "HTTP 429", "status": 429}})),
+    ]
+    sign_in("old")
+    usage.provider_usage()
+    assert usage.provider_usage()["reports"][0]["windows"][0]["percent"] == 40.0
+
+    sign_in("new")
+
+    with pytest.raises(UsageUnavailable):
+        usage.provider_usage()
+    [report] = usage.provider_usage()["reports"]
+    assert (report["unavailable"], report["windows"]) == (True, [])
 
 
 def test_the_route_answers_a_refused_quota_as_unavailable_beside_the_readable_ones(genai_host_usage):

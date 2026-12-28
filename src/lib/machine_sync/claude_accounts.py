@@ -325,7 +325,6 @@ class LimitWatch:
                 continue
             self._active = name
             self._failed_switches.pop(name, None)
-            provider_usage.forget_report(CLAUDE)
             log.warning("Claude account %s is used up until %s, Pi now uses %s", held.active, used_up_until, name)
             # It may be used up too. Ends, since every account left this way rests
             return self._leave_used_up(is_asked=True)

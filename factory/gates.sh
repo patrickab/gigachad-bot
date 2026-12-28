@@ -442,6 +442,8 @@ set_reached_steps() {
         # tests/test_threads_routes.py compares its content policy with the widget page's.
         src/frontend/components/content/HtmlFrame.tsx) reached_steps="lint types frontend python" ;;
         src/frontend/*) reached_steps="lint types frontend" ;;
+        # tests/test_prompt_store.py reads the tools a chat offers.
+        genai-host/src/tools/chatTools.ts) reached_steps="types genai-host python" ;;
         genai-host/*|pi-extensions/*) reached_steps="types genai-host" ;;
         # tests/test_gates_selection.py runs the import graph's command, tests/test_deploy_units.py reads the units.
         packages/memory-store/ts/repo_map/*.ts|packages/memory-store/ts/repo_map/deploy/*) reached_steps="packages types genai-host python" ;;

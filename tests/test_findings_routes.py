@@ -1,5 +1,3 @@
-"""`/api/pi/findings/*`: the Findings panel's host-only relay to genai-host's exploration routes (genai-host stubbed)."""
-
 import json
 from pathlib import Path
 
@@ -99,8 +97,6 @@ def primary_checkout(tmp_path, monkeypatch) -> Path:
 
 
 class FakeHost:
-    """Answers every request with `status` and `body` and keeps the requests."""
-
     def __init__(self, status: int, body: object) -> None:
         self.status = status
         self.body = body

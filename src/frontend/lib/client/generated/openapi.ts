@@ -180,14 +180,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Settings */
+        /**
+         * Get Settings
+         * @description Only the settings the user has set.
+         */
         get: operations["get_settings_api_settings_get"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Update Settings */
+        /**
+         * Update Settings
+         * @description Set the settings `changes` names; null resets one.
+         */
         patch: operations["update_settings_api_settings_patch"];
         trace?: never;
     };
@@ -787,7 +793,7 @@ export interface paths {
         };
         /**
          * Get Provider Usage
-         * @description Subscription rate-limit usage of Pi's login; `refresh` bypasses genai-host's 60 s cache.
+         * @description Subscription rate-limit usage of Pi's login; `refresh` reads it anew instead of up to a minute old.
          */
         get: operations["get_provider_usage_api_provider_usage_get"];
         put?: never;
@@ -999,10 +1005,7 @@ export interface paths {
         };
         /**
          * Get Pi Models
-         * @description Providers genai-host's gateway serves, and their models.
-         *
-         *     Reachability is part of the payload, never an HTTP error: genai-host can be
-         *     stopped, and the settings panel renders that instead of failing to load.
+         * @description Providers genai-host's gateway serves, and their models. A stopped genai-host is part of the answer, no error.
          */
         get: operations["get_pi_models_api_models_pi_get"];
         put?: never;
@@ -2645,9 +2648,7 @@ export interface paths {
         };
         /**
          * Get Repositories
-         * @description Start folders, the most recently used (newest thread activity) first, never-used ones after.
-         *
-         *     Worktrees in `~/git/worktrees` are left out: the sidebar lists them under their clone, and their sessions belong to it.
+         * @description Folders a thread can start in, the most recently used first. Worktrees in `~/git/worktrees` are left out.
          */
         get: operations["get_repositories_api_pi_repos_get"];
         put?: never;
@@ -2667,8 +2668,7 @@ export interface paths {
         };
         /**
          * Get Files
-         * @description Files of *repo*, or of the absolute folder *cwd* of a workbench chat, for `@` completion: unranked (the UI
-         *     ranks it), cut to *limit* when given.
+         * @description Files of the repository `repo`, or of the absolute folder `cwd`, unranked.
          */
         get: operations["get_files_api_pi_files_get"];
         put?: never;
@@ -2690,8 +2690,7 @@ export interface paths {
         put?: never;
         /**
          * Post Paste
-         * @description Store a video pasted into the composer of a session in *repo* or the absolute folder *cwd* as
-         *     `.pi/pastes/<YYYYMMDD-HHMMSS>-<name>.<ext>`. Unknown folder 404, no mp4/webm/mov/mkv 400, over 200 MB 413.
+         * @description Store an mp4, webm, mov or mkv video of at most 200 MB in the repository `repo` or the absolute folder `cwd`.
          */
         post: operations["post_paste_api_pi_pastes_post"];
         delete?: never;
@@ -2709,7 +2708,7 @@ export interface paths {
         };
         /**
          * Get Memory Tree
-         * @description The user memory's topics below *path*, the whole tree without it.
+         * @description The user memory's topics below `path`, the whole tree without it.
          */
         get: operations["get_memory_tree_api_pi_memory_tree_get"];
         put?: never;
@@ -2727,10 +2726,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Memory Topic
-         * @description The user memory's topic *path* with its facts.
-         */
+        /** Get Memory Topic */
         get: operations["get_memory_topic_api_pi_memory_topic_get"];
         put?: never;
         post?: never;
@@ -2751,7 +2747,7 @@ export interface paths {
         put?: never;
         /**
          * Post Memory Edit
-         * @description Apply *edits* to the user memory as the user, one result per edit.
+         * @description Apply edits to the user memory as the user, one result per edit.
          */
         post: operations["post_memory_edit_api_pi_memory_edit_post"];
         delete?: never;
@@ -2769,7 +2765,7 @@ export interface paths {
         };
         /**
          * Get Zettelkasten Notes
-         * @description The zettelkasten's notes that match every regular expression in *query*, all of them without one.
+         * @description The zettelkasten's notes that match every regular expression in `query`, all of them without one.
          */
         get: operations["get_zettelkasten_notes_api_pi_zettelkasten_notes_get"];
         put?: never;
@@ -2791,7 +2787,7 @@ export interface paths {
         put?: never;
         /**
          * Post Zettelkasten Plot
-         * @description Store a saved plot as a still image in the zettelkasten; the caller puts its reference into a note.
+         * @description Store a saved plot as a still image in the zettelkasten and answer the reference that shows it in a note.
          */
         post: operations["post_zettelkasten_plot_api_pi_zettelkasten_plot_post"];
         delete?: never;
@@ -2807,10 +2803,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Zettelkasten Image
-         * @description The PNG *name* of the zettelkasten's `imgs` folder.
-         */
+        /** Get Zettelkasten Image */
         get: operations["get_zettelkasten_image_api_pi_zettelkasten_image_get"];
         put?: never;
         post?: never;
@@ -2827,10 +2820,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Zettelkasten Note
-         * @description The note *name* with its text.
-         */
+        /** Get Zettelkasten Note */
         get: operations["get_zettelkasten_note_api_pi_zettelkasten_note_get"];
         put?: never;
         post?: never;
@@ -2849,10 +2839,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Post Zettelkasten Read
-         * @description Mark a note as read.
-         */
+        /** Post Zettelkasten Read */
         post: operations["post_zettelkasten_read_api_pi_zettelkasten_read_post"];
         delete?: never;
         options?: never;
@@ -2869,10 +2856,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Post Zettelkasten Delete
-         * @description Delete a note from disk.
-         */
+        /** Post Zettelkasten Delete */
         post: operations["post_zettelkasten_delete_api_pi_zettelkasten_delete_post"];
         delete?: never;
         options?: never;
@@ -2949,10 +2933,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Post Zettelkasten Folder
-         * @description Create an empty folder.
-         */
+        /** Post Zettelkasten Folder */
         post: operations["post_zettelkasten_folder_api_pi_zettelkasten_folders_create_post"];
         delete?: never;
         options?: never;
@@ -3009,7 +2990,7 @@ export interface paths {
         };
         /**
          * Get Findings Panel
-         * @description The Findings panel of the repository at folder *repo*; *open* names the collapsed sections to fill.
+         * @description The Findings panel of the repository at folder `repo`; `open` names the collapsed sections to fill.
          */
         get: operations["get_findings_panel_api_pi_findings_panel_get"];
         put?: never;
@@ -5225,20 +5206,11 @@ export interface components {
         /**
          * BackendConfig
          * @description The stored model defaults and what this login may use.
-         *
-         *     The store always holds every model default; the empty defaults only serve stub stores in tests,
-         *     so the schema still lists the model defaults as required.
          */
         BackendConfig: {
-            /**
-             * Small Model
-             * @default
-             */
+            /** Small Model */
             small_model: string;
-            /**
-             * Vision Model
-             * @default
-             */
+            /** Vision Model */
             vision_model: string;
             /** Host Access */
             host_access: boolean;
@@ -6139,7 +6111,7 @@ export interface components {
         };
         /**
          * FileMatch
-         * @description A completion candidate: *path* relative to the folder; *score* is always 0, the UI ranks.
+         * @description A file, `path` relative to the folder; `score` is always 0.
          */
         FileMatch: {
             /** Path */
@@ -6590,7 +6562,7 @@ export interface components {
         };
         /**
          * InstalledPackage
-         * @description A `packages` entry of Pi's user `settings.json`: its source as written, the npm name for an `npm:` source.
+         * @description A package of Pi's user settings: its source as written, and the npm name of an `npm:` source.
          */
         InstalledPackage: {
             /** Source */
@@ -6900,7 +6872,7 @@ export interface components {
         };
         /**
          * MemoryEditRequest
-         * @description The plugin's `TopicEdit` list, passed on unchecked: the plugin answers a bad edit in its result.
+         * @description Edits of the user memory; a bad one is answered in its result.
          */
         MemoryEditRequest: {
             /** Edits */
@@ -7301,7 +7273,7 @@ export interface components {
         };
         /**
          * PastedVideo
-         * @description A stored paste: `path` absolute, `mention` relative to the session folder (what the composer puts after `@`).
+         * @description A stored paste: `path` absolute, `mention` relative to the session folder.
          */
         PastedVideo: {
             /** Path */
@@ -9699,10 +9671,7 @@ export interface components {
             /** Name */
             name: string;
         };
-        /**
-         * ZettelkastenPlot
-         * @description The key of a saved plot.
-         */
+        /** ZettelkastenPlot */
         ZettelkastenPlot: {
             /** Plot */
             plot: string;

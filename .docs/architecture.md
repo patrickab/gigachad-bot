@@ -519,7 +519,7 @@ any writer -> WS /api/files/watch -> every open view follows -> Neovim merges
 ## Provider usage
 
 - `GET /api/provider-usage` relays genai-host's `/usage`: the limits of Anthropic (subscription) and Mistral (budget), when Pi holds their login. Other providers have no report.
-- A failing provider keeps its last good report for up to an hour, then shows as unavailable.
+- A failing provider keeps its last good report for up to an hour, then shows as unavailable. A report holds only for the login it was read with, so a changed login shows as unavailable at once.
 - A weekly value never stands in for a missing five-hour limit.
 - `POST /api/provider-usage/reset` spends a banked Claude limit reset. It holds the account lock during the call, a request id is repeated until the claim is settled, and the backend's timeout stays above genai-host's own limits.
 

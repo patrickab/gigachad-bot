@@ -78,7 +78,7 @@ class BlockingRoots(BlockingStore):
 @pytest.mark.parametrize(
     ("router", "path", "dependency", "results"),
     [
-        (config.router, "/api/config", get_model_provider_store, {"load_defaults": {}}),
+        (config.router, "/api/config", get_model_provider_store, {"load_defaults": DEFAULT_MODEL_DEFAULTS}),
         (
             models.router,
             "/api/models",
