@@ -314,12 +314,16 @@ export class LiveSession {
       turn.isPromptAccepted = true;
       listener.promptTaken();
       if (disposition !== "handled") turn.awaitsOutputSince = performance.now();
+      // Before an abort: the aborted run ends the turn, and only this record holds a keyed command's message
+      if (disposition === "handled") await this.request({ type: "prompt", message: `/${TURN_HANDLED_COMMAND} ${key}` });
       // Also a handled prompt can have a run to abort: the command that injects a context starts one
       if (turn.isAbortRequested) {
         await this.request({ type: "abort" });
         await this.inEventOrder(async () => {});
       }
-      if (disposition === "handled" && this.activeTurn === turn) await this.endHandledTurn(key);
+      if (disposition === "handled" && this.activeTurn === turn) {
+        this.queueEvent(() => this.settle(TURN_HANDLED_WITHOUT_RUN));
+      }
     } catch (error) {
       // A turn whose Pi a stop ended is no refused one: the process's exit ends it interrupted.
       if (!turn.isEndedByStop) {
@@ -339,11 +343,6 @@ export class LiveSession {
     } catch (error) {
       if (this.isAlive) console.error(`Pi session ${this.id}: the refused turn ${key} could not be closed in Pi:`, error);
     }
-  }
-
-  private async endHandledTurn(key: string): Promise<void> {
-    await this.request({ type: "prompt", message: `/${TURN_HANDLED_COMMAND} ${key}` });
-    this.queueEvent(() => this.settle(TURN_HANDLED_WITHOUT_RUN));
   }
 
   /** Stops the active turn; resolves once Pi is idle, or at once when Pi has not accepted the prompt yet. */

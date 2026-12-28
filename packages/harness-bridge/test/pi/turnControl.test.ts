@@ -613,6 +613,51 @@ test(
   TURN_TIMEOUT_MS,
 );
 
+const SLOW_COMMAND_RECORD = "turn-control.slow-command-ran";
+
+/** A Pi extension whose command `/slow-start` waits for `<file>.released`, then records itself and starts a run. */
+const slowStartExtension = (file: string) => `
+import { existsSync, writeFileSync } from "node:fs";
+export default function slowStart(pi) {
+  pi.registerCommand("slow-start", {
+    description: "Waits, then starts a run",
+    handler: async (args) => {
+      writeFileSync(${JSON.stringify(`${file}.asked`)}, "");
+      while (!existsSync(${JSON.stringify(`${file}.released`)})) await Bun.sleep(10);
+      pi.appendEntry(${JSON.stringify(SLOW_COMMAND_RECORD)}, {});
+      pi.sendMessage({ customType: "turn-control.notice", content: args, display: false }, { triggerTurn: true });
+    },
+  });
+}
+`;
+
+test(
+  "a keyed command that starts a run and is stopped while being handled is not run again by its repeat",
+  async () => {
+    const extension = join(root, "slow-start.ts");
+    await writeFile(extension, slowStartExtension(extension));
+    const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
+    const session = await createFakeSession(engine, { agent, workspace });
+    const command = `/slow-start ${busyUntilAborted()}`;
+
+    const sent = sendOnce(session, command);
+    await untilFileExists(`${extension}.asked`);
+    const interrupted = engine.interrupt(session);
+    // Answered only after the interrupt arrived
+    await engine.getSession(session);
+    await writeFile(`${extension}.released`, "");
+    await interrupted;
+    const { turn } = await sent;
+    await engine.awaitTurn(turn);
+
+    expect(await sendOnce(session, command)).toEqual({ turn, isRepeat: true });
+    const [file] = await Array.fromAsync(new Bun.Glob(`sessions/**/*_${session}.jsonl`).scan({ cwd: agentDir, absolute: true }));
+    const { entries } = parseSessionFile(await readFile(file!));
+    expect(entries.filter((entry) => entry.type === "custom" && entry.customType === SLOW_COMMAND_RECORD)).toHaveLength(1);
+  },
+  TURN_TIMEOUT_MS,
+);
+
 test(
   "a fork holds the key of a message it holds, as its own turn",
   async () => {
