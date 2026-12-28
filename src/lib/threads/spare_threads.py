@@ -162,7 +162,7 @@ def _start_process_behind(thread_id: str) -> None:
 
 async def _start_process(thread_id: str) -> None:
     try:
-        await engine.commands(thread_id)  # the cheapest call that needs the process
+        await engine.start_process(thread_id)
     except _FAILURES as exc:
         log.warning("The process of thread %s was not started early: %s", thread_id, exc)
 
@@ -301,7 +301,7 @@ async def _prepare(pool: ConnectionPool, place: StartPlace) -> None:
         )
         # Before the process reads them: a change in between replaces the spare once too often, never too rarely
         instructions = await asyncio.to_thread(_instructions, Path(thread.cwd))
-        await engine.commands(thread.thread_id)  # the cheapest call that needs the process
+        await engine.start_process(thread.thread_id)
     except _FAILURES as exc:
         log.warning("No spare thread for %s: %s", place.cwd, exc)
         if thread is not None:
@@ -324,7 +324,7 @@ async def _is_refreshed(pool: ConnectionPool, spare: _Spare) -> bool:
         is_behind = workspace is not None and workspace.behind > 0
         if is_behind and await factory_workspaces.sync_workspace(workspace.id) is not None:
             return False
-        await engine.commands(spare.thread_id)
+        await engine.start_process(spare.thread_id)
     except UpstreamUnavailable as exc:  # no reason to replace it: the next round asks again
         log.warning("The spare thread %s was not checked: %s", spare.thread_id, exc)
     except _FAILURES as exc:

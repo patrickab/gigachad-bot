@@ -1,34 +1,6 @@
-"""The backend's one client of the agent engine: threads over genai-host's engine bridge (contract engine-client).
+"""The backend's client of the agent engine: starts, reads, steers and follows agent threads.
 
-- Speaks only genai-host's engine routes (contract engine-host-api): `POST /engine/call` runs one harness-bridge `Engine`
-  method, `WS /engine/events` streams its `EngineEvent`s (one thread's, or every thread's through `?all=1`).
-  A resume sends its cursor in a first `resume` frame (contract engine-events-resume), never in the URL
-- Reuses `lib.model_access.genai_host` for genai-host's URL, bearer token and HTTP plumbing, so genai-host stays
-  configured in one place
-- Maps harness-bridge shapes to the client's: `SessionSummary` -> `ThreadSummary` (`waiting` while a dialog is pending),
-  send modes prompt/steer/followUp -> deliveries send/steer/queue; transcript items and events pass through as JSON
-- Errors map by the error body's `code`, never by status: `not_found` -> `ThreadNotFound`, `unsupported` ->
-  `CapabilityUnsupported`, `unavailable` and connection failures -> `EngineUnavailable`, `outdated` -> its subclass
-  `EngineOutdated`, others -> `EngineRejected`
-- Never checks thread ownership: callers do (contract thread-ownership)
-- `create_thread` sends the thread's role and deviations (contract thread-config), never a top-level harness, model or
-  thinking: genai-host resolves them from the places, `{}` starting the thread on the defaults
-- `resolve` asks genai-host's `POST /engine/resolve` what a role and deviations resolve to in a workspace, also whether its
-  place wants a worktree of its own (`Resolution.worktree`); it writes nothing
-- A thread's agent (contract thread-agents) is sent to `createSession` and `resolve` beside its role, and only when it has
-  one. A genai-host that knows no agents yet answers none: `agents` is empty, `Resolution.agent` None. A `ThreadSummary`
-  made here has no `agent`, as the engine knows no records: `lib.threads.user_threads` fills it in
-- `skills` and `skill` read the user's skill library (genai-host's `GET /engine/skills`), which no thread loads
-- `list_sessions` pages through every session the engine lists, for the update message of `backend.routes.threads`
-- `image` reads genai-host's `GET /engine/images/{id}`, which serves any image id: callers check the thread is the user's
-- `list_threads` answers from an in-memory directory once the backend started it (`start_directory`): each asked thread
-  is fetched once and kept current by the all-threads event stream; without it (tests, scripts) it asks per thread
-- `thread_usage` is the engine's own sum (contract engine-session-usage); an engine without it raises `EngineOutdated`
-- `move_thread` can move a thread read-only (contract reading-session): its turns then see the folder as a read-only mount.
-  An engine that ignores the option answers a thread without the mark, which raises `EngineOutdated`
-- `send` answers the id of the message's turn, `turn_outcome` how that turn ended: None while it is queued or runs.
-  It asks `awaitTurn` only once the thread runs no turn: genai-host keeps an abandoned one open until the turn ends, so
-  polling a running turn with it piles them up
+Nothing here checks that a thread or image belongs to the user: callers do.
 """
 
 import asyncio
@@ -40,7 +12,7 @@ from functools import cache
 import json
 import logging
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Literal, cast
 from urllib.parse import quote, urlencode
 
 import httpx
@@ -56,18 +28,13 @@ from lib.threads.thread_configs import AgentRef, Deviations, ThreadAgent
 log = logging.getLogger(__name__)
 
 LABEL = "engine"
-# Calls that wait on the harness (starting, forking or rewinding a session, a turn, a command) get longer than reads'
-# `TIMEOUT_SECONDS`, so the backend does not hang up on work genai-host's engine is still doing.
+# For calls that wait on the agent process instead of only reading.
 HARNESS_TIMEOUT_SECONDS = 75.0
-# Summaries one list asks for at once. Hundreds at once queue in the HTTP pool, whose waiters block the event loop for
-# seconds (every other request stalls) and time out; a few lists at this bound stay under the pool's 100 connections.
+# Keeps a few lists under the HTTP pool's 100 connections: requests waiting for one block the event loop.
 LIST_CONCURRENCY = 16
-# How long `turn_outcome` waits before it calls the turn still open, e.g. one queued on an idle thread; an ended turn
-# answers at once.
 OPEN_TURN_WAIT_SECONDS = 2.0
-# The thread directory's fill reads `list` in pages; the engine asks its runs per listed thread, so a page stays bounded.
 DIRECTORY_RETRY_SECONDS = 2.0
-# genai-host's status per error code (contract engine-host-api); used for codes arriving on the event socket.
+# genai-host's HTTP status per error code, for errors that arrive on the event socket without one.
 ERROR_STATUS = {
     "invalid_input": 400,
     "not_found": 404,
@@ -103,15 +70,15 @@ class EngineUnreached(EngineUnavailable):
 
 
 class EngineOutdated(EngineUnavailable):
-    """The running engine is an older version lacking the operation; it is replaced once no session runs a turn."""
+    """The running engine is an older version that lacks the operation."""
 
 
 class EngineBadResponse(UpstreamContractError):
-    """The engine answered with a shape this client does not know, the message names the field."""
+    """The engine answered with a shape this client does not know."""
 
 
 class EngineRejected(UpstreamRequestFailed):
-    """The engine refused the request: `status` is genai-host's, `code` harness-bridge's `ErrorCode` (None when absent)."""
+    """The engine refused the request."""
 
     def __init__(self, status: int, message: str, code: str | None = None) -> None:
         super().__init__(status, message)
@@ -119,15 +86,17 @@ class EngineRejected(UpstreamRequestFailed):
 
 
 class CapabilityUnsupported(EngineRejected):
-    """The thread's harness lacks `capability`."""
-
     def __init__(self, status: int, message: str, capability: str | None) -> None:
         super().__init__(status, message, "unsupported")
         self.capability = capability
 
 
 class ThreadNotFound(LookupError):
-    """The engine knows no such thread (or no such item the operation names)."""
+    """The engine knows no such thread, or not the turn, skill or image asked for."""
+
+
+class ItemNotFound(LookupError):
+    """The transcript holds no such item."""
 
 
 class ModelRef(ContractModel):
@@ -144,8 +113,6 @@ class Model(ContractModel):
 
 
 class Harness(ContractModel):
-    """A harness for the model picker; `capabilities` a plain list, so it dumps to the browser's JSON string array."""
-
     id: HarnessId
     label: str
     available: bool = True
@@ -166,7 +133,7 @@ class ThreadSummary(ContractModel):
     cwd: str
     harness: HarnessId
     model: ModelRef
-    # Both from the thread's record (`lib.threads.user_threads`); role None: `coding` or no record; agent None: the role alone
+    # Known only from the thread's record: `lib.threads.user_threads` fills both in. A role of None is `coding`
     role: str | None = None
     agent: ThreadAgent | None = None
     created_at: str
@@ -174,20 +141,18 @@ class ThreadSummary(ContractModel):
     status: ThreadStatus
     archived: bool
     pinned: bool
-    # Its turns see `cwd` as a read-only mount
     is_read_only: bool = False
-    # `hidden` keeps it from adoption (contract factory-agent-visibility); not sent to the browser, which has no use for it
     visibility: Visibility = Field(default="listed", exclude=True)
     parent_thread_id: ThreadId | None = None
-    # The harness's own id of the session (Pi's, Claude's), under which its tools file their work; None until it started
+    # The harness's own id of the session, None until it started
     harness_session_id: str | None = None
-    # It started a factory wave (`lib.factory_client.factory_supervisors`); the thread routes fill it in
+    # Whether it started a factory wave: the thread routes fill it in
     is_supervisor: bool = False
     imported: ImportedFrom | None = None
 
 
 class SearchHit(ContractModel):
-    """The *ordinal*th hit (0-based) within item *item_id*; None when the engine names no item."""
+    """The *ordinal*th hit (0-based) within the item, if the engine names one."""
 
     item_id: str | None
     ordinal: int
@@ -213,7 +178,7 @@ class SkillSummary(ContractModel):
 
 
 class Skill(SkillSummary):
-    """The whole skill: its file's *path*, the *directory* its relative paths refer to and its text."""
+    """A whole skill; its relative paths refer to *directory*."""
 
     path: str
     directory: str
@@ -221,7 +186,7 @@ class Skill(SkillSummary):
 
 
 class Checkpoint(ContractModel):
-    """harness-bridge's `Checkpoint`: the thread's state once *turn* completed, captured *at* (ISO)."""
+    """The thread's state once *turn* completed."""
 
     id: str
     turn: str
@@ -229,7 +194,7 @@ class Checkpoint(ContractModel):
 
 
 class PendingMessage(ContractModel):
-    """harness-bridge's `PendingMessage`: a message waiting for delivery; `queue` is a follow-up."""
+    """A message waiting for delivery; `queue` is a follow-up."""
 
     id: str
     delivery: Literal["steer", "queue"]
@@ -238,8 +203,6 @@ class PendingMessage(ContractModel):
 
 
 class _MessagePart(ContractModel):
-    """harness-bridge's `UserContent`."""
-
     type: Literal["text", "image"]
     text: str = ""
     mime_type: str = ""
@@ -247,7 +210,7 @@ class _MessagePart(ContractModel):
 
 
 class MessageImage(ContractModel):
-    """An image of a message: its bytes as base64."""
+    """An image of a message, its bytes as base64."""
 
     mime_type: str
     data: str
@@ -289,7 +252,7 @@ class ConversationParts(ContractModel):
 
 
 class ContextBreakdown(ContractModel):
-    """harness-bridge's `ContextBreakdown`: where the thread's context tokens go."""
+    """Where the thread's context tokens go."""
 
     used_tokens: int
     window_tokens: int | None
@@ -304,7 +267,7 @@ class ContextBreakdown(ContractModel):
 
 
 class TokenUsage(ContractModel):
-    """harness-bridge's `TurnUsage`, here the sums over a thread's turns; `cost_usd` None: no cost reported."""
+    """The sums over a thread's turns; without a reported cost `cost_usd` is None."""
 
     input_tokens: int = 0
     output_tokens: int = 0
@@ -315,15 +278,11 @@ class TokenUsage(ContractModel):
 
 @dataclass(frozen=True)
 class ImageRef:
-    """An image the user attaches to a message: its bytes and MIME type."""
-
     mime_type: str
     data: bytes
 
 
 class _Session(ContractModel):
-    """harness-bridge's `SessionSummary`."""
-
     id: ThreadId
     harness: HarnessId
     model: str
@@ -356,7 +315,7 @@ class _SessionPage(ContractModel):
     next_cursor: Cursor | None
 
 
-class _TranscriptPage(ContractModel):
+class _StoredItems(ContractModel):
     items: list[Item]
     next_cursor: Cursor | None
 
@@ -366,25 +325,18 @@ TurnStatus = Literal["completed", "interrupted", "failed"]
 
 @dataclass(frozen=True)
 class TurnOutcome:
-    """How a turn ended."""
-
     status: TurnStatus
 
 
 class _InjectResult(ContractModel):
-    """harness-bridge's `InjectResult` of an injection the agent reacts to: always part of a turn."""
-
     turn: str
 
 
 class _TurnResult(ContractModel):
-    """How a turn ended, of harness-bridge's `TurnResult`."""
-
     status: TurnStatus
 
 
 def _error(code: object, message: str, capability: object = None, status: int | None = None) -> Exception:
-    """The client's exception for harness-bridge error *code*."""
     status = status or ERROR_STATUS.get(str(code), UNKNOWN_ERROR_STATUS)
     if code == "not_found":
         return ThreadNotFound(message)
@@ -398,7 +350,6 @@ def _error(code: object, message: str, capability: object = None, status: int | 
 
 
 def _rejection(exc: genai_host.GenaiHostRejected) -> Exception:
-    """genai-host's refusal `{error: {code, message, capability?}}` as the client's exception."""
     error = exc.body.get("error") if isinstance(exc.body, dict) else None
     if not isinstance(error, dict):
         return EngineRejected(exc.status, str(exc))
@@ -409,7 +360,6 @@ def _rejection(exc: genai_host.GenaiHostRejected) -> Exception:
 async def _request(
     method: str, path: str, *, json: JsonValue = None, params: dict[str, str] | None = None, timeout: float = TIMEOUT_SECONDS
 ) -> httpx.Response:
-    """One request to genai-host's engine routes, its failures as the client's exceptions."""
     try:
         return await genai_host.send_request(method, path, json=json, params=params, timeout=timeout)
     except genai_host.GenaiHostUnreached as exc:
@@ -421,7 +371,7 @@ async def _request(
 
 
 async def _call(method: str, *args: JsonValue, timeout: float = TIMEOUT_SECONDS) -> JsonValue:
-    """Run the engine's *method* with *args* through genai-host and return its `result`."""
+    """The result of the engine's *method*."""
     body: JsonValue = {"method": method, "args": list(args)}
     response = await _request("POST", "/engine/call", json=body, timeout=timeout)
     try:
@@ -439,12 +389,10 @@ def _adapter[Result](result: type[Result]) -> TypeAdapter[Result]:
 
 
 async def _call_as[Result](result: type[Result], method: str, *args: JsonValue, timeout: float = TIMEOUT_SECONDS) -> Result:
-    """`_call` with its result validated as *result*, `EngineBadResponse` naming the first bad field otherwise."""
     return _validated(result, await _call(method, *args, timeout=timeout), method)
 
 
 def _validated[Result](result: type[Result], value: JsonValue, method: str) -> Result:
-    """*value* as *result*, `EngineBadResponse` naming *method* and the first bad field otherwise."""
     try:
         return _adapter(result).validate_python(value)
     except ValidationError as exc:
@@ -454,7 +402,7 @@ def _validated[Result](result: type[Result], value: JsonValue, method: str) -> R
 
 
 async def _has_pending_dialog(thread_id: ThreadId) -> bool:
-    """Whether an extension dialog waits for the user; a harness without dialogs never has one."""
+    """Whether an extension dialog waits for the user."""
     try:
         dialogs = await _call_as(list[_Dialog], "pendingDialogs", thread_id)
     except CapabilityUnsupported:
@@ -463,7 +411,7 @@ async def _has_pending_dialog(thread_id: ThreadId) -> bool:
 
 
 async def _is_waiting(session: _Session) -> bool:
-    # A dialog only waits inside a running turn: asking an idle thread would double a list's engine calls.
+    # A dialog only waits inside a running turn: an idle thread need not be asked
     return session.status == "running" and await _has_pending_dialog(session.id)
 
 
@@ -497,7 +445,6 @@ async def harnesses() -> list[Harness]:
 
 
 CODING_ROLE = "coding"
-"""The interactive coding role: tools, extensions and the gateway a Pi tab thread runs with."""
 
 
 async def create_thread(
@@ -507,11 +454,7 @@ async def create_thread(
     title: str | None = None,
     agent: ThreadAgent | None = None,
 ) -> ThreadSummary:
-    """A new thread in *cwd* of role file *role* and *agent*, on what the places resolve with *deviations*.
-
-    genai-host's `role: null` is the empty definition (no tools, no extensions, no gateway), never what a user's thread
-    wants, so it is never sent.
-    """
+    """Start a thread in *cwd* with the settings its places, *role* and *agent* give, changed by *deviations*."""
     request: dict[str, JsonValue] = {"role": role, "workspace": str(cwd), "deviations": deviations.as_json()}
     if title is not None:
         request["title"] = title
@@ -525,10 +468,10 @@ PlaceName = Literal["global", "role", "project", "agent", "thread"]
 
 
 class PlaceSource(ContractModel):
-    """harness-bridge's `PlaceSource`: a layer read; `name` for a role, `commit` for a project place.
+    """A layer of settings that was read.
 
-    The `thread` place is the thread's deviations and the `agent` place the agent named by `id` and `version`: they have
-    no `path`.
+    - `global`, `role` and `project` have a `path`, a role also its `name`, a project its `commit`
+    - `agent` has the agent's `id` and `version`, `thread` (the thread's own deviations) nothing more
     """
 
     place: PlaceName
@@ -540,7 +483,7 @@ class PlaceSource(ContractModel):
 
 
 class ProvenanceEntry(ContractModel):
-    """harness-bridge's `ProvenanceEntry`: the layer that set a value (`from`), and the one that hid it."""
+    """The layer that set a value, and the one that hid it."""
 
     field: str
     item: str | None = None
@@ -574,11 +517,10 @@ class UnappliedFieldIssue(ContractModel):
 
 
 AgentIssue = Annotated[MissingLayerIssue | SignInIssue | UnappliedFieldIssue, Field(discriminator="kind")]
-"""harness-bridge's `AgentIssue`: what a person must know about an agent, `text` ready to show."""
 
 
 class AgentChoice(ContractModel):
-    """An agent a thread can start with; `origin` tells where an installed one came from."""
+    """An agent a thread can start with."""
 
     id: str
     version: str | None
@@ -598,14 +540,10 @@ class ThreadDefaults(ContractModel):
 
 
 class Resolution(ThreadDefaults):
-    """genai-host's resolve answer: what a thread runs on and where each value comes from; `version` is opaque.
-
-    `worktree`: the resolved place asks for a workspace of its own (contract places-worktree); a genai-host that does
-    not answer it yet asks for none.
-    `agent`: the one it was resolved with, its version fixed and its present name; `issues` are that agent's.
-    """
+    """What a thread runs on and where each value comes from; `issues` are those of its `agent`."""
 
     server_tools: dict[str, list[str]]
+    # Whether the thread wants a worktree of its own. An older genai-host does not answer it
     worktree: bool = False
     provenance: list[ProvenanceEntry]
     layers: list[PlaceSource]
@@ -614,15 +552,12 @@ class Resolution(ThreadDefaults):
     issues: list[AgentIssue] = Field(default_factory=list)
 
     def place_of(self, field: str) -> PlaceName | None:
-        """The layer (`global`, `role`, `project`, `agent`, `thread`) that set the single value *field*; None when none did."""
+        """The layer that set the single value *field*, None when none did."""
         return next((entry.from_.place for entry in self.provenance if entry.field == field and entry.item is None), None)
 
 
 class NewThreadDefaults(ThreadDefaults):
-    """A new thread's harness, model and thinking, and the layer that set the model.
-
-    The launcher lets the user's most recently used model override a global or role default, never a project's or an agent's.
-    """
+    """What a new thread runs on, and the layer that set its model."""
 
     model_place: PlaceName | None
 
@@ -630,9 +565,9 @@ class NewThreadDefaults(ThreadDefaults):
 async def resolve(
     cwd: Path, role: str, deviations: Deviations | None = None, agent: AgentRef | None = None
 ) -> Resolution:
-    """What a thread of *role* in *cwd* resolves to with *deviations* and *agent*.
+    """What a thread started with these would run on; starts nothing.
 
-    A bad place, role file or agent is `EngineRejected` 400, an unknown agent `ThreadNotFound`.
+    A bad place, role or agent raises `EngineRejected` (400), an unknown agent `ThreadNotFound`.
     """
     body: dict[str, JsonValue] = {"workspace": str(cwd), "role": role}
     if deviations is not None:
@@ -649,7 +584,7 @@ async def agents() -> list[AgentChoice]:
         response = await _request("GET", "/engine/agents")
     except EngineRejected as exc:
         is_route_unknown = exc.status == 404
-        if is_route_unknown:
+        if is_route_unknown:  # an older genai-host
             return []
         raise
     return _answer(list[AgentChoice], response, "agents")
@@ -661,7 +596,7 @@ async def skills() -> list[SkillSummary]:
 
 
 async def skill(name: str) -> Skill | None:
-    """The library's skill *name*, None when it has none."""
+    """The skill of the user's library."""
     if name in {".", ".."}:
         # As a path segment they would name another route: `quote` keeps dots, httpx resolves them
         return None
@@ -673,7 +608,6 @@ async def skill(name: str) -> Skill | None:
 
 
 def _answer[Result](result: type[Result], response: httpx.Response, method: str) -> Result:
-    """The JSON body of *response* as *result*, `EngineBadResponse` otherwise."""
     try:
         answer = response.json()
     except ValueError as exc:
@@ -693,17 +627,7 @@ async def _thread_or_none(thread_id: ThreadId) -> ThreadSummary | None:
 
 
 class _Directory:
-    """The summaries of the threads lists asked for, in memory: each fetched once, the all-threads event stream keeps them current.
-
-    - A repeated thread list then costs no engine call. Asking `getSession` per thread on every list made each list hundreds
-      of calls, and the reloads after a backend restart queued them in genai-host until other calls timed out
-    - Lazy on purpose: the engine's paged `list` asks a run projection per listed thread, so filling every thread (hidden
-      factory threads included) made thousands of engine calls per backend worker after each restart
-    - The stream is opened before any fetch, so no change between the two is lost; an event outranks a fetch still in flight
-    - A broken stream reconnects and forgets everything, since changes in between are lost. Meanwhile a list waits for
-      the reconnect, so one read on another stream's announcement is not answered with the state from before the drop;
-      past `TIMEOUT_SECONDS` it answers from the last state. Before the first connect it raises instead
-    """
+    """The summaries of the threads asked for, each fetched once and then kept current by the engine's events."""
 
     def __init__(self) -> None:
         self.sessions: dict[ThreadId, _Session] = {}
@@ -711,7 +635,6 @@ class _Directory:
         self.absent: set[ThreadId] = set()
         self.fetching: dict[ThreadId, asyncio.Future[None]] = {}
         self.slots = asyncio.Semaphore(LIST_CONCURRENCY)
-        # Set while the stream stands
         self.ready = asyncio.Event()
         self.has_connected = False
         self.task: asyncio.Task[None] | None = None
@@ -736,7 +659,7 @@ class _Directory:
         return None if session is None else _summary_of(session, thread_id in self.waiting)
 
     async def ensure(self, thread_ids: list[ThreadId]) -> None:
-        """Fetches the ids not known yet; a fetch another list started is awaited, not repeated."""
+        """Fetch the threads not known yet."""
         unknown = [thread_id for thread_id in thread_ids if thread_id not in self.sessions and thread_id not in self.absent]
         await asyncio.gather(*(self._fetch_once(thread_id) for thread_id in dict.fromkeys(unknown)))
 
@@ -786,7 +709,7 @@ class _Directory:
             try:
                 stream = await open_all_events()
                 try:
-                    self.forget()
+                    self.forget()  # changes during the break are lost
                     self.ready.set()
                     self.has_connected = True
                     async for event in stream:
@@ -801,6 +724,7 @@ class _Directory:
             await asyncio.sleep(DIRECTORY_RETRY_SECONDS)
 
     async def wait_ready(self) -> None:
+        """Wait for the event stream. In a long outage return with the last known state, or raise when there is none."""
         try:
             await asyncio.wait_for(self.ready.wait(), TIMEOUT_SECONDS)
         except TimeoutError as exc:
@@ -812,9 +736,10 @@ _directory = _Directory()
 
 
 def start_directory() -> None:
-    """Follows the thread directory's event stream in the background (backend lifespan); lists ask per thread before."""
+    """Keep thread summaries in memory from now on, so that `list_threads` need not ask the engine for each."""
     if _directory.task is None:
-        _directory.ready = asyncio.Event()  # bound to the running loop on first use
+        # New ones, as asyncio binds them to the loop that first waits on them
+        _directory.ready = asyncio.Event()
         _directory.has_connected = False
         _directory.slots = asyncio.Semaphore(LIST_CONCURRENCY)
         _directory.task = asyncio.create_task(_directory._run(), name="engine-thread-directory")
@@ -830,7 +755,7 @@ async def stop_directory() -> None:
 
 
 async def list_threads(thread_ids: Iterable[ThreadId]) -> list[ThreadSummary]:
-    """The summaries of *thread_ids* in their order, unknown ids left out; from the directory once it runs."""
+    """The summaries of *thread_ids* in their order, unknown ids left out."""
     ids = list(thread_ids)
     if _directory.task is None:
         return await _list_each(ids)
@@ -841,7 +766,6 @@ async def list_threads(thread_ids: Iterable[ThreadId]) -> list[ThreadSummary]:
 
 
 async def _list_each(thread_ids: list[ThreadId]) -> list[ThreadSummary]:
-    """The summaries of *thread_ids* asked one `getSession` each, a bounded number at once."""
     slots = asyncio.Semaphore(LIST_CONCURRENCY)
 
     async def bounded(thread_id: ThreadId) -> ThreadSummary | None:
@@ -853,7 +777,7 @@ async def _list_each(thread_ids: list[ThreadId]) -> list[ThreadSummary]:
 
 
 async def list_sessions() -> list[ThreadSummary]:
-    """Every session the engine lists, of any user, newest first; `status` never says `waiting` (no dialog is asked)."""
+    """Every session the engine lists, of any user, newest first; one that waits for the user has status `running`."""
     summaries: list[ThreadSummary] = []
     cursor: Cursor | None = None
     while True:
@@ -871,7 +795,7 @@ async def search_threads(thread_ids: Iterable[ThreadId], query: str) -> list[Thr
     matches = await _call_as(list[_SearchMatch], "search", query, {"sessions": [*sorted(wanted)]})
     hits_by_thread: dict[ThreadId, list[SearchHit]] = {}
     for match in matches:
-        # An engine service not yet replaced after an update ignores `sessions` and answers other users' threads too.
+        # An older engine ignores `sessions` and answers other users' threads too
         if match.session not in wanted:
             continue
         hits = hits_by_thread.setdefault(match.session, [])
@@ -889,12 +813,11 @@ async def set_pinned(thread_id: ThreadId, pinned: bool) -> None:
 
 
 async def set_visibility(thread_id: ThreadId, visibility: Visibility) -> None:
-    """Mark the session listed or hidden; `EngineOutdated` while the running engine knows no visibility."""
     await _call("setVisibility", thread_id, visibility)
 
 
 async def rename_thread(thread_id: ThreadId, title: str) -> None:
-    """Name the session, also in its harness's own UI; a blank title is refused."""
+    """Name the thread, also in its harness's own UI; a blank title is refused."""
     await _call("rename", thread_id, title)
 
 
@@ -908,7 +831,7 @@ async def delete_thread(thread_id: ThreadId) -> None:
 
 
 async def send(thread_id: ThreadId, text: str, images: Iterable[ImageRef] = (), mode: SendMode = "prompt") -> str:
-    """Send a user message; the id of the turn it is part of."""
+    """Send a user message and return the id of its turn."""
     image_contents: list[JsonValue] = [
         {"type": "image", "mimeType": image.mime_type, "data": base64.b64encode(image.data).decode()} for image in images
     ]
@@ -920,7 +843,7 @@ async def send(thread_id: ThreadId, text: str, images: Iterable[ImageRef] = (), 
 
 
 async def inject(thread_id: ThreadId, text: str, summary: str, outcome: InjectionOutcome = "info") -> str:
-    """Give the agent *text* that is no user message, shown to the user as the one line *summary*; the id of its turn.
+    """Give the agent *text* that is no user message, shown to the user as the line *summary*, and return its turn's id.
 
     A running turn gets it between its steps, an idle thread starts one with it.
     """
@@ -929,7 +852,7 @@ async def inject(thread_id: ThreadId, text: str, summary: str, outcome: Injectio
 
 
 async def add_context(thread_id: ThreadId, text: str, summary: str, outcome: InjectionOutcome = "info") -> None:
-    """`inject` without a turn of its own: an idle thread's agent reads *text* with the next message."""
+    """`inject` that starts no turn: an idle thread's agent reads *text* with the next message."""
     context = _injected_context(text, summary, outcome, is_to_react=False)
     await _call("injectContext", thread_id, context, timeout=HARNESS_TIMEOUT_SECONDS)
 
@@ -940,12 +863,9 @@ def _injected_context(text: str, summary: str, outcome: InjectionOutcome, *, is_
 
 
 async def latest_turn(thread_id: ThreadId) -> str:
-    """The id of the thread's latest turn: the running one while a turn runs.
-
-    Notices and status lines do not count: the engine lists them after the whole conversation, with the turn they were
-    raised in, which may be long over, or none.
-    """
+    """The id of the thread's latest turn, also while it runs."""
     for item in reversed(await items(thread_id)):
+        # Notices and status lines come after the conversation and can name an older turn or none
         if item["type"] not in ("notice", "status") and item["turn"]:
             return str(item["turn"])
     raise ThreadNotFound(f"thread {thread_id} has no turn")
@@ -959,6 +879,7 @@ async def turn_outcome(thread_id: ThreadId, turn_id: str) -> TurnOutcome | None:
     try:
         async with asyncio.timeout(OPEN_TURN_WAIT_SECONDS):
             session = await _call_as(_Session, "getSession", thread_id)
+            # genai-host keeps every `awaitTurn` open until the turn ends, also one given up here
             if session.status not in TURN_STARTING_STATUSES:
                 return None
             result = await _call_as(_TurnResult, "awaitTurn", turn_id)
@@ -972,7 +893,7 @@ async def interrupt(thread_id: ThreadId) -> None:
 
 
 async def set_model(thread_id: ThreadId, model: ModelRef) -> None:
-    """Switch the thread's model and thinking level from its next turn; the harness cannot change."""
+    """Switch the thread's model and thinking level from its next turn; another harness is refused."""
     session = await _call_as(_Session, "getSession", thread_id)
     if model.harness != session.harness:
         message = f"thread {thread_id} runs on harness {session.harness!r}, cannot switch to {model.harness!r}"
@@ -992,8 +913,13 @@ async def commands(thread_id: ThreadId) -> list[HarnessCommand]:
     return await _call_as(list[HarnessCommand], "commands", thread_id, timeout=HARNESS_TIMEOUT_SECONDS)
 
 
+async def start_process(thread_id: ThreadId) -> None:
+    """Start the thread's agent process unless it runs, so that the next message need not wait for it."""
+    await commands(thread_id)  # the cheapest call for which the engine starts it
+
+
 async def answer_dialog(thread_id: ThreadId, dialog_id: str, answer: JsonValue) -> None:
-    """Answer an extension dialog of *thread_id*; a dialog not pending on it is refused 404, also when another thread's."""
+    """Answer an extension dialog; one not pending on this thread is refused (404)."""
     dialogs = await _call_as(list[_Dialog], "pendingDialogs", thread_id)
     if all(dialog.request_id != dialog_id for dialog in dialogs):
         raise EngineRejected(ERROR_STATUS["not_found"], f"no dialog {dialog_id} is pending on thread {thread_id}", "not_found")
@@ -1001,18 +927,13 @@ async def answer_dialog(thread_id: ThreadId, dialog_id: str, answer: JsonValue) 
 
 
 async def items(thread_id: ThreadId) -> list[Item]:
-    """The whole persisted transcript, oldest first, as harness-bridge's `TranscriptItem` JSON."""
-    # No limit: the engine rebuilds the whole transcript for every page, 10 pages of a long thread took 4.5 s instead of 0.5 s
-    return (await _call_as(_TranscriptPage, "transcript", thread_id)).items
+    """The whole stored transcript, oldest first."""
+    # In one call: the engine rebuilds the whole transcript for every page
+    return (await _call_as(_StoredItems, "transcript", thread_id)).items
 
 
-def without_unread_output(items: list[Item]) -> list[Item]:
-    """*items* with the output of Pi extension records no view reads emptied: most of a long thread's bytes.
-
-    - Emptied: every `pi.entry/*` (extension state, e.g. the pruner's index) and each `pi.widget/*` snapshot a later one replaced
-    - Kept whole: a widget's latest snapshot
-    - The items themselves stay: folds name their range by item id
-    """
+def _without_unread_output(items: list[Item]) -> list[Item]:
+    """*items* with the output of Pi extensions emptied that no view reads: their state and replaced widget snapshots."""
     names = {item["callId"]: str(item["name"]) for item in items if item["type"] == "tool_call"}
     results = [item for item in items if item["type"] == "tool_result"]
     latest_call_ids = {names.get(item["callId"]): item["callId"] for item in results}
@@ -1022,12 +943,46 @@ def without_unread_output(items: list[Item]) -> list[Item]:
         is_replaced = name.startswith("pi.widget/") and latest_call_ids[name] != item["callId"]
         return name.startswith("pi.entry/") or is_replaced
 
+    # The items themselves stay: folds name their range by item id
     return [{**item, "output": ""} if is_unread(item) else item for item in items]
 
 
-# A longer result is sent as its first and last characters: enough for a closed row (first line, exit status).
 MAX_INLINE_OUTPUT_CHARS = 3_000
+# Kept at each end of a longer output
 KEPT_OUTPUT_CHARS = 1_000
+
+
+class _OutputShortener:
+    """Shortens the long tool outputs of one thread's items, which must come in transcript order.
+
+    A result whose call it has not seen stays whole.
+    """
+
+    def __init__(self) -> None:
+        self._shortened_calls: set[JsonValue] = set()
+
+    def shorten(self, item: Item) -> Item:
+        # Views show a nested call's output without opening it, and read a Pi extension's as JSON
+        if item["type"] == "tool_call" and item.get("parentCallId") is None and not str(item["name"]).startswith("pi."):
+            self._shortened_calls.add(item["callId"])
+        if item["type"] != "tool_result" or item["callId"] not in self._shortened_calls or item.get("card") is not None:
+            return item
+        output = str(item["output"])
+        if len(output) <= MAX_INLINE_OUTPUT_CHARS:
+            return item
+        left_out = len(output) - 2 * KEPT_OUTPUT_CHARS
+        shortened = f"{output[:KEPT_OUTPUT_CHARS]}\n⋯ {left_out} characters left out ⋯\n{output[-KEPT_OUTPUT_CHARS:]}"
+        return {**item, "output": shortened, "outputChars": len(output)}
+
+
+async def with_short_outputs(thread_events: AsyncIterator[Event]) -> AsyncIterator[Event]:
+    """One thread's events with long tool outputs shortened as in `transcript_page`."""
+    shortener = _OutputShortener()
+    async for event in thread_events:
+        if event.get("type") in ("item.added", "item.updated"):
+            yield {**event, "item": shortener.shorten(cast("Item", event["item"]))}
+        else:
+            yield event
 
 
 TRANSCRIPT_PAGE_ITEMS = 200
@@ -1035,30 +990,36 @@ TRANSCRIPT_PAGE_ITEMS = 200
 
 @dataclass(frozen=True)
 class EarlierItems:
-    """What lies before a transcript page."""
+    """What lies before a transcript page; `cursor` is the `before` that reads the next older one."""
 
-    # The `before` of the next older page
     cursor: str
     tool_names: list[str]
 
 
-def transcript_page(
-    items: list[Item], before: str | None = None, *, since: str | None = None, whole: bool = False
-) -> tuple[list[Item], EarlierItems | None]:
-    """
-    The newest page of `items` (oldest first), or the one ending before item `before`, and what lies before it.
+@dataclass(frozen=True)
+class TranscriptPage:
+    items: list[Item]
+    earlier: EarlierItems | None
 
-    - A page holds at least `TRANSCRIPT_PAGE_ITEMS` items and starts where a turn starts, so no tool call is cut from its result
-    - With `since` the page reaches back at least to that item, unless it is gone; with `whole` to the first one. One read
-      answers it: each costs the engine the whole transcript, however little it answers
-    - The newest page opens with the last status line of each key set earlier: a status line shows until it is replaced
-    - Raises `KeyError` when `before` is not among `items` (its turn was removed)
+
+def transcript_page(
+    transcript: list[Item], before: str | None = None, *, since: str | None = None, whole: bool = False
+) -> TranscriptPage:
+    """The newest page of a thread's whole *transcript*, or the one ending before item *before*, as the browser gets it.
+
+    - A long tool output is shortened and says its length in `outputChars`, output that no view reads is emptied
+    - The page starts where a turn starts. *since* widens it back to that item unless it is gone, *whole* to the first one
+    - The newest page opens with the earlier status lines that still show
+    - An unknown *before* raises `ItemNotFound`
     """
+    shortener = _OutputShortener()
+    # Before the cut: what happens to a result depends on its call and on later results, also those of other pages
+    items = [shortener.shorten(item) for item in _without_unread_output(transcript)]
     end = len(items)
     if before is not None:
         end = next((index for index, item in enumerate(items) if item["id"] == before), -1)
         if end < 0:
-            raise KeyError(before)
+            raise ItemNotFound(before)
     start = 0 if whole else max(0, end - TRANSCRIPT_PAGE_ITEMS)
     if since is not None:
         start = next((index for index, item in enumerate(items[:start]) if item["id"] == since), start)
@@ -1072,31 +1033,7 @@ def transcript_page(
     if before is None:
         earlier_status = {item["key"]: item for item in items[:start] if item["type"] == "status"}
         page = [*earlier_status.values(), *page]
-    return page, earlier
-
-
-class OutputShortener:
-    """Shortens the long tool outputs of one thread's items, which come in transcript order: most of a thread's bytes.
-
-    - A shortened result says how long it was (`outputChars`); `tool_output` answers the whole one
-    - Kept whole: a result with a card (its text belongs to the card), Pi extension output (`pi.*`, read as JSON), a nested
-      call's (its row shows it without opening), and one whose call this object has not seen, as it may be any of these
-    """
-
-    def __init__(self) -> None:
-        self._shortened_calls: set[JsonValue] = set()
-
-    def shorten(self, item: Item) -> Item:
-        if item["type"] == "tool_call" and item.get("parentCallId") is None and not str(item["name"]).startswith("pi."):
-            self._shortened_calls.add(item["callId"])
-        if item["type"] != "tool_result" or item["callId"] not in self._shortened_calls or item.get("card") is not None:
-            return item
-        output = str(item["output"])
-        if len(output) <= MAX_INLINE_OUTPUT_CHARS:
-            return item
-        left_out = len(output) - 2 * KEPT_OUTPUT_CHARS
-        shortened = f"{output[:KEPT_OUTPUT_CHARS]}\n⋯ {left_out} characters left out ⋯\n{output[-KEPT_OUTPUT_CHARS:]}"
-        return {**item, "output": shortened, "outputChars": len(output)}
+    return TranscriptPage(page, earlier)
 
 
 async def tool_output(thread_id: ThreadId, call_id: str) -> str | None:
@@ -1107,7 +1044,6 @@ async def tool_output(thread_id: ThreadId, call_id: str) -> str | None:
 
 
 async def context_usage(thread_id: ThreadId) -> JsonValue:
-    """The thread's context fill as harness-bridge's `ContextUsage` JSON."""
     return await _call("contextUsage", thread_id)
 
 
@@ -1117,7 +1053,7 @@ async def checkpoints(thread_id: ThreadId) -> list[Checkpoint]:
 
 
 async def fork(thread_id: ThreadId, checkpoint_id: str) -> ThreadSummary:
-    """A new thread continuing *thread_id* from *checkpoint_id*; the caller registers it to its user."""
+    """A new thread continuing *thread_id* from *checkpoint_id*. It belongs to no user yet."""
     session = await _call_as(_Session, "fork", thread_id, checkpoint_id, timeout=HARNESS_TIMEOUT_SECONDS)
     return await _thread_summary(session)
 
@@ -1125,21 +1061,18 @@ async def fork(thread_id: ThreadId, checkpoint_id: str) -> ThreadSummary:
 async def move_thread(thread_id: ThreadId, folder: Path, *, read_only: bool = False) -> ThreadSummary:
     """Have the idle thread's next turns run in *folder*, its history kept; the old folder may be gone already.
 
-    With *read_only* they cannot change the folder, else they can again. `EngineOutdated` when the engine did not mark the
-    thread read-only.
+    With *read_only* they cannot change the folder, else they can again.
     """
     options: list[JsonValue] = [{"readOnly": True}] if read_only else []
     session = await _call_as(_Session, "moveSession", thread_id, str(folder), *options, timeout=HARNESS_TIMEOUT_SECONDS)
-    if read_only and not session.is_read_only:
+    if read_only and not session.is_read_only:  # an older engine ignores the option
         raise EngineOutdated("The running engine cannot open a session read-only yet")
     return await _thread_summary(session)
 
 
 async def require_move(thread_id: ThreadId) -> None:
-    """Raise `EngineOutdated` when the running engine cannot move threads yet; changes nothing.
-
-    An engine that can refuses the empty folder `invalid_input` before it touches the thread.
-    """
+    """Raise `EngineOutdated` when the running engine cannot move threads yet; changes nothing."""
+    # An engine that can move threads refuses the empty folder before it touches the thread
     try:
         await _call("moveSession", thread_id, "")
     except EngineRejected as exc:
@@ -1161,19 +1094,19 @@ async def pending_messages(thread_id: ThreadId) -> list[PendingMessage]:
 
 
 async def take_back_pending(thread_id: ThreadId, message_id: str) -> TakenBackMessage:
-    """Remove a message still waiting and answer its content; one the agent took is refused 409, an unknown one 404."""
+    """Remove a waiting message and return its content; one the agent took is refused (409)."""
     parts = await _call_as(list[_MessagePart], "takeBackPending", thread_id, message_id)
     images = [MessageImage(mime_type=part.mime_type, data=part.data) for part in parts if part.type == "image"]
     return TakenBackMessage(text="\n".join(part.text for part in parts if part.type == "text"), images=images)
 
 
 async def steer_pending(thread_id: ThreadId, message_id: str) -> None:
-    """Give a waiting follow-up to the running turn; refused as `take_back_pending`."""
+    """Give a waiting follow-up to the running turn; one the agent took is refused (409)."""
     await _call("steerPending", thread_id, message_id)
 
 
 async def remove_turn(thread_id: ThreadId, turn: str, dry_run: bool, restore_files: bool) -> list[str]:
-    """Remove *turn* and every later turn, answering them oldest first; a *dry_run* only answers them."""
+    """Remove *turn* and every later one and return them oldest first; a *dry_run* only returns them."""
     options: dict[str, JsonValue] = {"dryRun": dry_run, "restoreFiles": restore_files}
     return await _call_as(list[str], "removeTurn", thread_id, turn, options, timeout=HARNESS_TIMEOUT_SECONDS)
 
@@ -1188,13 +1121,13 @@ async def thread_usage(thread_id: ThreadId) -> TokenUsage:
 
 
 async def image(image_id: str, mime_type: str) -> bytes:
-    """The bytes of a transcript image; *mime_type* is its `ImageRef`'s, an unknown image raises `ThreadNotFound`."""
+    """The bytes of a transcript image; an unknown one raises `ThreadNotFound`."""
     response = await _request("GET", f"/engine/images/{quote(image_id, safe='')}", params={"mime": mime_type})
     return response.content
 
 
 def _event(frame: str | bytes) -> Event:
-    """One socket frame as an `EngineEvent`, an error frame raised as the client's exception."""
+    """The event of a socket frame; an error frame is raised."""
     try:
         event = json.loads(frame)
     except ValueError as exc:
@@ -1210,18 +1143,14 @@ def _event(frame: str | bytes) -> Event:
 
 
 def _connection_failure(exc: Exception) -> str:
-    """A short reason for a failed event socket: an HTTP status or the error's kind, never its URL."""
+    """A short reason that the browser may see: it names neither URL nor cursor."""
     if isinstance(exc, InvalidStatus):
         return f"HTTP {exc.response.status_code}"
     return type(exc).__name__
 
 
 async def _connect_events(scope: dict[str, str], cursor: Cursor | None) -> ClientConnection:
-    """genai-host's event socket for *scope* (`session` or `all`), from after *cursor* when given.
-
-    - A cursor travels in the first frame (contract engine-events-resume): in the URL a long thread's cursor makes
-      genai-host answer 431. Errors name neither URL nor cursor, they reach the browser as the thread's error
-    """
+    # The cursor travels in the first frame: a long thread's makes the URL too long for genai-host (431)
     query = scope | ({"resume": "1"} if cursor is not None else {})
     url = "ws" + genai_host.base_url().removeprefix("http") + "/engine/events?" + urlencode(query)
     try:
@@ -1243,7 +1172,6 @@ async def _connect_events(scope: dict[str, str], cursor: Cursor | None) -> Clien
 
 
 async def _socket_events(socket: ClientConnection, source: str) -> AsyncIterator[Event]:
-    """The socket's frames as events until it closes; *source* names the stream in errors."""
     async with socket:
         try:
             async for frame in socket:
@@ -1254,22 +1182,16 @@ async def _socket_events(socket: ClientConnection, source: str) -> AsyncIterator
 
 
 async def events(thread_id: ThreadId, cursor: Cursor | None = None) -> AsyncIterator[Event]:
-    """The thread's live `EngineEvent`s, connected before it returns: those after *cursor*, else from now on.
+    """Connect to the thread's live events: those after *cursor*, else from now on. The stream ends once it is deleted.
 
-    - A refused connection raises `EngineUnavailable` here, so a returned stream stands; iterate it at once, it owns
-      the socket
-    - The stream ends when the engine closes it (after `session.deleted`); a refused cursor raises `EngineRejected`
-      (410 `cursor_expired`, 400 `invalid_input`) from the stream
+    - A refused connection raises here, a refused cursor (`EngineRejected` 410 or 400) from the stream
+    - Iterate the stream at once: only that closes its connection
     """
     socket = await _connect_events({"session": thread_id}, cursor)
     return _socket_events(socket, f"thread {thread_id}")
 
 
 async def open_all_events(cursor: Cursor | None = None) -> AsyncIterator[Event]:
-    """The live `EngineEvent`s of every thread, connected before it returns: those after *cursor*, else from now on.
-
-    - A refused connection raises `EngineUnavailable` here, so a returned stream stands; iterate it at once, it owns
-      the socket. A refused cursor raises `EngineRejected` (410 `cursor_expired`, 400 `invalid_input`) from the stream
-    """
+    """`events` of every thread at once."""
     socket = await _connect_events({"all": "1"}, cursor)
     return _socket_events(socket, "all threads")

@@ -5040,7 +5040,7 @@ export interface components {
         };
         /**
          * AgentChoice
-         * @description An agent a thread can start with; `origin` tells where an installed one came from.
+         * @description An agent a thread can start with.
          */
         AgentChoice: {
             /** Id */
@@ -5598,7 +5598,7 @@ export interface components {
         };
         /**
          * Checkpoint
-         * @description harness-bridge's `Checkpoint`: the thread's state once *turn* completed, captured *at* (ISO).
+         * @description The thread's state once *turn* completed.
          */
         Checkpoint: {
             /** Id */
@@ -5704,7 +5704,7 @@ export interface components {
         };
         /**
          * ContextBreakdown
-         * @description harness-bridge's `ContextBreakdown`: where the thread's context tokens go.
+         * @description Where the thread's context tokens go.
          */
         ContextBreakdown: {
             /** Usedtokens */
@@ -6436,10 +6436,7 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
-        /**
-         * Harness
-         * @description A harness for the model picker; `capabilities` a plain list, so it dumps to the browser's JSON string array.
-         */
+        /** Harness */
         Harness: {
             /** Id */
             id: string;
@@ -6865,7 +6862,7 @@ export interface components {
         };
         /**
          * MessageImage
-         * @description An image of a message: its bytes as base64.
+         * @description An image of a message, its bytes as base64.
          */
         MessageImage: {
             /** Mimetype */
@@ -7064,9 +7061,7 @@ export interface components {
         };
         /**
          * NewThreadDefaults
-         * @description A new thread's harness, model and thinking, and the layer that set the model.
-         *
-         *     The launcher lets the user's most recently used model override a global or role default, never a project's or an agent's.
+         * @description What a new thread runs on, and the layer that set its model.
          */
         NewThreadDefaults: {
             /** Harness */
@@ -7274,7 +7269,7 @@ export interface components {
         };
         /**
          * PendingMessage
-         * @description harness-bridge's `PendingMessage`: a message waiting for delivery; `queue` is a follow-up.
+         * @description A message waiting for delivery; `queue` is a follow-up.
          */
         PendingMessage: {
             /** Id */
@@ -7338,10 +7333,10 @@ export interface components {
         };
         /**
          * PlaceSource
-         * @description harness-bridge's `PlaceSource`: a layer read; `name` for a role, `commit` for a project place.
+         * @description A layer of settings that was read.
          *
-         *     The `thread` place is the thread's deviations and the `agent` place the agent named by `id` and `version`: they have
-         *     no `path`.
+         *     - `global`, `role` and `project` have a `path`, a role also its `name`, a project its `commit`
+         *     - `agent` has the agent's `id` and `version`, `thread` (the thread's own deviations) nothing more
          */
         PlaceSource: {
             /**
@@ -7616,7 +7611,7 @@ export interface components {
         };
         /**
          * ProvenanceEntry
-         * @description harness-bridge's `ProvenanceEntry`: the layer that set a value (`from`), and the one that hid it.
+         * @description The layer that set a value, and the one that hid it.
          */
         ProvenanceEntry: {
             /** Field */
@@ -8084,7 +8079,7 @@ export interface components {
         };
         /**
          * SearchHit
-         * @description The *ordinal*th hit (0-based) within item *item_id*; None when the engine names no item.
+         * @description The *ordinal*th hit (0-based) within the item, if the engine names one.
          */
         SearchHit: {
             /** Itemid */
@@ -8955,7 +8950,7 @@ export interface components {
         };
         /**
          * TokenUsage
-         * @description harness-bridge's `TurnUsage`, here the sums over a thread's turns; `cost_usd` None: no cost reported.
+         * @description The sums over a thread's turns; without a reported cost `cost_usd` is None.
          */
         TokenUsage: {
             /**

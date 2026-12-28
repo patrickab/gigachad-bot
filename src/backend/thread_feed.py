@@ -92,15 +92,12 @@ class _ThreadConnection:
     async def _relay(self, thread_id: str, cursor: engine.Cursor | None) -> None:
         """Pass the thread's engine events on until the stream ends, a failure as a `resync` or `error` frame."""
         last_event_type = None
-        shortener = engine.OutputShortener()
         try:
             events = await engine.events(thread_id, cursor)
             # Only once connected: from `subscribed` on the browser counts on missing no event
             self.post(_subscribed_frame(thread_id, cursor))
-            async for event in events:
+            async for event in engine.with_short_outputs(events):
                 last_event_type = event.get("type")
-                if last_event_type in ("item.added", "item.updated"):
-                    event = {**event, "item": shortener.shorten(cast("engine.Item", event["item"]))}
                 if last_event_type == "pending.updated":
                     event = await _with_typed_texts(self.pool, thread_id, event)
                 self.post({"type": "event", "threadId": thread_id, "event": event})

@@ -579,15 +579,13 @@ async def get_items(
     if forked_at is not None:
         # Items copied at the fork keep their old times
         items = [item for item in items if datetime.fromisoformat(str(item["at"])) > forked_at]
-    shortener = engine.OutputShortener()
-    # Before the cut: the shortener reads a result's tool from the call it saw
-    shown = [shortener.shorten(item) for item in engine.without_unread_output(items)]
     try:
-        page, earlier = engine.transcript_page(shown, before, since=since, whole=whole)
-    except KeyError as error:
+        page = engine.transcript_page(items, before, since=since, whole=whole)
+    except engine.ItemNotFound as error:
         raise HTTPException(status_code=404, detail="Transcript item not found") from error
+    earlier = page.earlier
     left_out = EarlierItemsAnswer(before=earlier.cursor, tool_names=earlier.tool_names) if earlier else None
-    return ItemsAnswer(items=page, earlier=left_out)
+    return ItemsAnswer(items=page.items, earlier=left_out)
 
 
 @http_router.get("/{thread_id}/tool-outputs/{call_id:path}", dependencies=[Depends(engine_thread)])

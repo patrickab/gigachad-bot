@@ -21,7 +21,7 @@ class FakeEngine:
         self.cwds: dict[str, str] = {}
         self.processes: list[str] = []
         self.create_failures: list[Exception] = []
-        self.command_failures: list[Exception] = []
+        self.process_failures: list[Exception] = []
         self.worktree = False
         self.created = 0
 
@@ -48,12 +48,11 @@ class FakeEngine:
             created_at="2026-11-19T10:00:00Z", updated_at="2026-11-19T10:00:00Z", status="idle", archived=False, pinned=False,
         )
 
-    async def commands(self, thread_id: str) -> list[engine.HarnessCommand]:
+    async def start_process(self, thread_id: str) -> None:
         await self.get_thread(thread_id)
-        if self.command_failures:
-            raise self.command_failures.pop(0)
+        if self.process_failures:
+            raise self.process_failures.pop(0)
         self.processes.append(thread_id)
-        return []
 
     async def set_model(self, thread_id: str, model: engine.ModelRef) -> None:
         self.models[thread_id] = model
@@ -70,7 +69,7 @@ class FakeEngine:
 def fake_fixture(monkeypatch, tmp_path) -> FakeEngine:
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     fake = FakeEngine()
-    for name in ("resolve", "create_thread", "get_thread", "commands", "set_model", "require_deletable", "delete_thread"):
+    for name in ("resolve", "create_thread", "get_thread", "start_process", "set_model", "require_deletable", "delete_thread"):
         monkeypatch.setattr(engine, name, getattr(fake, name))
     return fake
 

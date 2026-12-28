@@ -50,14 +50,13 @@ def test_a_start_without_a_spare_answers_before_its_process_is_up(
     async def scenario() -> None:
         is_process_up = asyncio.Event()
 
-        async def commands(thread_id: str) -> list[engine.HarnessCommand]:
+        async def start_process(thread_id: str) -> None:
             asked.append(thread_id)
             await is_process_up.wait()
             if failure:
                 raise failure
-            return []
 
-        monkeypatch.setattr(engine, "commands", commands)
+        monkeypatch.setattr(engine, "start_process", start_process)
         thread = await spare_threads.start_thread(
             postgres_pool, user, Path("/repo"), role=engine.CODING_ROLE, model=OPUS, agent=None, title=None, branch=None
         )
@@ -215,7 +214,7 @@ def test_instructions_changed_in_the_folder_since_the_process_started_refuse_the
 def test_a_process_that_does_not_start_leaves_one_spare_at_most(start, fake, postgres_pool):
     start("/a")
     start("/b")
-    fake.command_failures = [engine.EngineUnavailable("slow")]
+    fake.process_failures = [engine.EngineUnavailable("slow")]
 
     _keep(postgres_pool)
     assert fake.processes == ["thread-1", "thread-2", "thread-4"]  # the other place still got its spare

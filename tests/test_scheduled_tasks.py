@@ -72,8 +72,8 @@ class FakeEngine:
         self.sends.append((thread_id, text, mode))
         return f"turn-{len(self.sends)}"
 
-    async def commands(self, thread_id):
-        return []
+    async def start_process(self, thread_id):
+        pass
 
     async def turn_outcome(self, thread_id, turn_id):
         return self.outcome
@@ -86,7 +86,7 @@ def fake_engine(postgres_pool, user, monkeypatch) -> FakeEngine:
     monkeypatch.setattr(thread_sends, "send", fake.send)
     monkeypatch.setattr(engine, "get_thread", fake.get_thread)
     monkeypatch.setattr(engine, "turn_outcome", fake.turn_outcome)
-    monkeypatch.setattr(engine, "commands", fake.commands)
+    monkeypatch.setattr(engine, "start_process", fake.start_process)
     return fake
 
 
