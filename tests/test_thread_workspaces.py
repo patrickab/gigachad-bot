@@ -1056,7 +1056,7 @@ def test_a_repeat_during_the_first_attempt_waits_for_it_and_changes_nothing(clie
             with pool.connection() as connection:
                 connection.execute(
                     "UPDATE thread_workspaces SET follow_up = %s WHERE thread_id = %s",
-                    (Jsonb(planned_turn.model_dump(mode="json", by_alias=True)), thread_id),
+                    (Jsonb(planned_turn.model_dump()), thread_id),
                 )
             factory.view["behind"] = 1
             asked_before = len(fake_engine.asked_keys)
