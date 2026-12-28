@@ -295,6 +295,7 @@ describe("withWriter with a session on disk", () => {
       stateDir: root,
       piCommand: STAND_IN_PI_COMMAND,
       extensions: [],
+      connectSignedInServer: async (server) => server,
     });
     const ownPi = PiProcess.start(launch);
     try {

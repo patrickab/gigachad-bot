@@ -21,7 +21,7 @@ function differsBeyondCopiedFiles(stored: AgentDefinition | undefined, agent: Ag
 }
 
 /** Rejects what `createSession` rejects and then keeps the old setup; a running turn keeps it too. */
-export async function replaceSetup(sessions: Sessions, { id, agent }: SetAgentInput): Promise<void> {
+async function replaceSetup(sessions: Sessions, { id, agent }: SetAgentInput): Promise<void> {
   await sessions.getSession(id);
   const { systemPrompt } = await resolvePiDefinition(agent);
   // The process holds the context files' texts of its launch, which an equal definition may no longer match
@@ -37,8 +37,6 @@ const setAgent: OperationGroup = {
   ...OPERATIONS.setAgent,
   register: ({ service, sessions }) => {
     service.registerMethod(SET_AGENT_METHODS.setAgent, (input) => replaceSetup(sessions, input));
-    service.registerMethod(SET_AGENT_METHODS.createSessionWithConnectors, (input) => sessions.createSession(input));
-    service.registerMethod(SET_AGENT_METHODS.setAgentWithConnectors, (input) => replaceSetup(sessions, input));
   },
 };
 

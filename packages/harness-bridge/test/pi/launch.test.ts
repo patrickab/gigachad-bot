@@ -128,7 +128,7 @@ function launchInput(world: LaunchWorld, setup: AgentDefinition | undefined): Pi
     stateDir: world.stateDir,
     piCommand: PI_COMMAND,
     extensions: [ENGINE_EXTENSION],
-    environment: { PATH: "/usr/bin", UNSET: undefined },
+    connectSignedInServer: async (server) => server,
   };
 }
 
@@ -177,7 +177,7 @@ describe("launch with a setup", () => {
     expect(launch.command).toBe("bun");
     expect(launch.args[0]).toBe("fakePi.ts");
     expect(launch.cwd).toBe(world.workspace);
-    expect(launch.env).toEqual({ PATH: "/usr/bin" });
+    expect(launch.env).toEqual(process.env as Record<string, string>);
     expect(valuesOf(launch.args, "--mode")).toEqual(["rpc"]);
     expect(valuesOf(launch.args, "--session")).toEqual([world.sessionFile]);
     expect(valuesOf(launch.args, "--provider")).toEqual(["anthropic"]);

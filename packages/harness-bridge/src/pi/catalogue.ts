@@ -46,9 +46,6 @@ export type CatalogueEntry = {
   lastTurn: LastTurnState | null;
 };
 
-/** Reads of session files since the catalogue opened: a file counts once per read, its bytes as read. */
-export type CatalogueReadCounts = { files: number; bytes: number };
-
 type SessionHeader = { id: string; cwd: string; isReadOnly: boolean; timestamp: string; parentSession?: string };
 
 type StoredAnswer = { stopReason: string };
@@ -493,7 +490,8 @@ class SessionRecords {
 }
 
 export class SessionCatalogue {
-  readonly reads: CatalogueReadCounts = { files: 0, bytes: 0 };
+  /** Reads of session files since the catalogue opened: a file counts once per read, its bytes as read. */
+  readonly reads = { files: 0, bytes: 0 };
   private readonly records: SessionRecords;
   private pendingWork: Promise<unknown> = Promise.resolve();
   private indexWriteTimer: ReturnType<typeof setTimeout> | null = null;
@@ -508,14 +506,10 @@ export class SessionCatalogue {
     this.records = new SessionRecords(records);
   }
 
-  /** Open the catalogue of `sessionsDir`; `invalid_input` for a `stateDir`, where it keeps its index, inside it. */
+  /** Open the catalogue of `sessionsDir`; its index lies in `stateDir`. */
   static async open(options: { agentDir: string; sessionsDir?: string; stateDir: string }): Promise<SessionCatalogue> {
     const sessionsDirectory = resolve(options.sessionsDir ?? defaultSessionsDir(options.agentDir));
-    const stateDir = resolve(options.stateDir);
-    if (isInside(stateDir, sessionsDirectory)) {
-      throw new EngineError("invalid_input", `stateDir ${stateDir} lies inside the sessions directory ${sessionsDirectory}`);
-    }
-    const indexPath = join(stateDir, INDEX_FILE_NAME);
+    const indexPath = join(resolve(options.stateDir), INDEX_FILE_NAME);
     return new SessionCatalogue(sessionsDirectory, indexPath, await loadIndex(indexPath, sessionsDirectory));
   }
 

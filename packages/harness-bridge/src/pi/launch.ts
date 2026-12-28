@@ -74,10 +74,8 @@ export type PiLaunchInput = {
   extensions: string[];
   /** `undefined` for a session created without `beforeTool`. */
   toolGate?: ToolGate;
-  /** Answers a server with `signIn` as the session reaches it; required once the setup has one. */
-  connectSignedInServer?: (server: McpServer) => Promise<McpServer>;
-  /** Default: this process's environment. */
-  environment?: Record<string, string | undefined>;
+  /** Answers a server with `signIn` as the session reaches it. */
+  connectSignedInServer: (server: McpServer) => Promise<McpServer>;
 };
 
 export type PiLaunch = {
@@ -143,7 +141,7 @@ export async function buildPiLaunch(input: PiLaunchInput): Promise<PiLaunch> {
       : await preparedSetup(input, input.setup);
   const gateExtensions = input.toolGate === undefined ? [] : [engineExtensionPaths(input.stateDir).toolHook];
   const extensionArguments = [...input.extensions, ...gateExtensions].flatMap((extension) => ["--extension", extension]);
-  const environment = definedValues(input.environment ?? process.env);
+  const environment = definedValues(process.env);
   const gateEnvironment: Record<string, string> =
     input.toolGate === undefined ? {} : { [ALSO_TOOLS_VARIABLE]: JSON.stringify(input.toolGate.alsoTools) };
   const launch: PiLaunch = {
@@ -217,14 +215,7 @@ async function preparedSetup(input: PiLaunchInput, setup: AgentDefinition): Prom
 }
 
 function reachableServers(servers: McpServer[], { connectSignedInServer }: PiLaunchInput): Promise<McpServer[]> {
-  const reachableServer = async (server: McpServer) => {
-    if (server.signIn === undefined) return server;
-    if (connectSignedInServer === undefined) {
-      throw new EngineError("invalid_input", `The MCP server "${server.name}" has a sign-in, but the launch got no way to its login`);
-    }
-    return connectSignedInServer(server);
-  };
-  return Promise.all(servers.map(reachableServer));
+  return Promise.all(servers.map((server) => (server.signIn === undefined ? server : connectSignedInServer(server))));
 }
 
 function hasOnDemandServer(definition: ResolvedPiDefinition): boolean {

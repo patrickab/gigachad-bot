@@ -34,7 +34,6 @@ const stepHooks: OperationGroup = {
   ...OPERATIONS.stepHooks,
   register: ({ service, sessions, turnControl }) => {
     const steps = new StepGates(service, sessions, turnControl);
-    service.registerMethod(STEP_HOOK_METHODS.createSession, (input) => sessions.createSession(input));
     service.registerMethod(STEP_HOOK_METHODS.isHooked, (input) => steps.isHooked(input.id));
     service.registerMethod(STEP_HOOK_METHODS.nextStep, (input) => steps.next(input));
     service.registerMethod(STEP_HOOK_METHODS.decide, (input) => steps.decide(input));
