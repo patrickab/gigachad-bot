@@ -1,36 +1,6 @@
 /**
- * The Engine genai-host serves (contracts pi-only-engine, threads-store "What genai-host's engine serves from it"):
- * harness-bridge's Pi engine with the moved and frozen threads of the threads store, so every thread the app ever
- * showed keeps its id. Engine in, Engine out: the bridge, the tool server, the backend and the frontend see one
- * `Engine` and gigachad thread ids only.
- *
- * - Consumes: a connected Pi `Engine` (`connectPi`), the threads store (`threadsStore.ts`), written only by `rename`
- * - Provides: `PiThreadsEngine`, the bridge's default connection (`index.ts`)
- *
- * Thread directory, read from the store on first use and kept once it was read whole, so a later change to the store shows
- * after a restart of genai-host (the bridge keeps the engine it connected):
- * - A moved thread is served by its Pi session under its old id everywhere a session id appears, with the stored
- *   title until it is renamed; its summary keeps Pi's `harnessSessionId`, which is the Pi session id (how a caller learns it). The Pi
- *   session is never listed under its own id as well; once Pi no longer has it, calls answer Pi's `not_found`
- * - A frozen thread (one the frozen index lists, whatever its harness: also `pi-bare`) is listed, searched by title and read from the store (summary never running, transcript, images);
- *   live-state reads with an empty value answer it, every other call rejects `unsupported` in plain words. Its harness
- *   is answered after Pi's, with no capabilities and no models
- * - Every other Pi session is served under its own id
- *
- * Failures:
- * - Moved threads unreadable: every call rejects `unavailable` (ids cannot be told apart)
- * - Frozen threads unreadable: `list`, `search` and `harnesses` answer Pi's part; an id Pi does not know rejects the
- *   store's `unavailable`. While the frozen index is missing, every call on a Pi-native thread costs one extra
- *   `getSession` (`requirePiSession`), `send` and `events` included
- * - Either way the next call reads the store again; the same frozen failure is logged once, not per call
- *
- * Invariants:
- * - The store is only read, but for `rename`: it blanks a moved thread's stored title, so Pi's name shows from then on
- * - `list` merges Pi's whole listing with the frozen threads and pages them itself (newest first, ties by id), each
- *   thread once; every page costs a whole listing of Pi, so a call without a limit answers everything in one page
- * - `search` answers each thread once, Pi's matches first; its `sessions` are thread ids and restrict frozen threads too
- *
- * Accepted limit: run hooks reach Pi as given, their callbacks see Pi's session ids (genai-host registers none).
+ * The engine genai-host serves: the Pi engine plus the threads of a retired engine, which keep their ids. A moved thread
+ * is continued by a Pi session; a frozen one is read-only.
  */
 import {
   EngineError,
@@ -81,11 +51,9 @@ type EventScope = Parameters<Engine["events"]>[0];
 type ThreadDirectory = {
   piSessionOfThread: ReadonlyMap<string, SessionId>;
   threadOfPiSession: ReadonlyMap<string, SessionId>;
-  /** The engine's own titles, shared by every directory it loads. */
   movedTitles: ReadonlyMap<string, string>;
   frozenThreads: ReadonlyMap<string, SessionSummary>;
   frozenHarnesses: FrozenHarness[];
-  /** Why the frozen threads could not be read; undefined while they can. */
   frozenFailure: EngineError | undefined;
 };
 
@@ -95,7 +63,7 @@ export class PiThreadsEngine implements Engine {
   readonly capabilities: ReadonlySet<Capability>;
   private readonly pi: Engine;
   private readonly store: ThreadsStore;
-  /** Kept across directory loads, so a rename also reaches event streams opened with an earlier directory. */
+  // Outlives a directory load, so a rename also reaches event streams opened with an earlier one
   private readonly movedTitles = new Map<string, string>();
   private directoryLoad: Promise<ThreadDirectory> | undefined;
   private loggedFrozenFailure: string | undefined;
@@ -125,7 +93,7 @@ export class PiThreadsEngine implements Engine {
   }
 
   getSession(id: SessionId): Promise<SessionSummary> {
-    return this.readable(
+    return this.onPiOrFrozen(
       id,
       async (session, directory) => threadSummary(directory, await this.pi.getSession(session)),
       async (thread) => thread,
@@ -171,7 +139,7 @@ export class PiThreadsEngine implements Engine {
     return this.onPi(id, (session) => this.pi.setVisibility(session, visibility));
   }
 
-  /** A moved thread loses its stored title, which would hide the name Pi records. */
+  // A moved thread's stored title would hide the name Pi records, so it is blanked
   rename(id: SessionId, title: string): Promise<void> {
     return this.onPi(id, async (session) => {
       const storedTitle = this.movedTitles.get(id);
@@ -180,7 +148,7 @@ export class PiThreadsEngine implements Engine {
       this.movedTitles.set(id, "");
       try {
         await this.pi.rename(session, title);
-        await this.store.recordMovedThread(id, { piSession: session, title: "" });
+        await this.store.blankMovedTitle(id);
       } catch (error) {
         // Also when only the store failed: a retry then blanks it again
         this.movedTitles.set(id, storedTitle);
@@ -198,7 +166,7 @@ export class PiThreadsEngine implements Engine {
   }
 
   sentTurn(id: SessionId, key: string): Promise<TurnId | null> {
-    return this.readable(id, (session) => this.pi.sentTurn(session, key), async () => null);
+    return this.onPiOrFrozen(id, (session) => this.pi.sentTurn(session, key), async () => null);
   }
 
   interrupt(id: SessionId): Promise<void> {
@@ -210,7 +178,6 @@ export class PiThreadsEngine implements Engine {
     return this.pi.awaitTurn(turn);
   }
 
-  /** A frozen thread's store holds no usage, so it rejects `unsupported` instead of answering zeros. */
   sessionUsage(id: SessionId): Promise<TurnUsage> {
     return this.onPi(id, (session) => this.pi.sessionUsage(session));
   }
@@ -235,7 +202,7 @@ export class PiThreadsEngine implements Engine {
   }
 
   transcript(id: SessionId, opts?: { cursor?: Cursor; limit?: number }): Promise<Page<TranscriptItem>> {
-    return this.readable(
+    return this.onPiOrFrozen(
       id,
       async (session, directory) => {
         const page = await this.pi.transcript(session, opts);
@@ -245,7 +212,6 @@ export class PiThreadsEngine implements Engine {
     );
   }
 
-  /** Pi's image, else a frozen thread's; neither having it answers Pi's `not_found`. */
   async image(id: ImageId): Promise<Uint8Array> {
     await this.directory();
     try {
@@ -263,7 +229,7 @@ export class PiThreadsEngine implements Engine {
   }
 
   checkpoints(id: SessionId): Promise<Checkpoint[]> {
-    return this.readable(id, (session) => this.pi.checkpoints(session), async () => []);
+    return this.onPiOrFrozen(id, (session) => this.pi.checkpoints(session), async () => []);
   }
 
   rewind(id: SessionId, checkpoint: CheckpointId, opts?: { restoreFiles?: boolean }): Promise<void> {
@@ -287,7 +253,7 @@ export class PiThreadsEngine implements Engine {
   }
 
   pendingDialogs(id: SessionId): Promise<DialogRequest[]> {
-    return this.readable(
+    return this.onPiOrFrozen(
       id,
       async (session, directory) => (await this.pi.pendingDialogs(session)).map((request) => ({ ...request, session: threadOf(directory, request.session) })),
       async () => [],
@@ -308,7 +274,7 @@ export class PiThreadsEngine implements Engine {
   }
 
   pendingMessages(id: SessionId): Promise<PendingMessage[]> {
-    return this.readable(id, (session) => this.pi.pendingMessages(session), async () => []);
+    return this.onPiOrFrozen(id, (session) => this.pi.pendingMessages(session), async () => []);
   }
 
   takeBackPending(id: SessionId, message: string): Promise<UserContent[]> {
@@ -351,12 +317,10 @@ export class PiThreadsEngine implements Engine {
     return this.pi.close();
   }
 
-  /** Whether `id` is a frozen thread: one that is never run, so its setup is never refreshed. */
   async isFrozen(id: SessionId): Promise<boolean> {
     return (await this.route(id)).engine === "frozen";
   }
 
-  /** The thread directory, loaded once; one that failed, wholly or for the frozen threads, is loaded again on the next call. */
   private directory(): Promise<ThreadDirectory> {
     if (this.directoryLoad !== undefined) return this.directoryLoad;
     const load = loadDirectory(this.store, this.movedTitles);
@@ -372,20 +336,20 @@ export class PiThreadsEngine implements Engine {
     return load;
   }
 
-  /** Log why the frozen threads are left out, once per reason: every call reads them again while they fail. */
   private logFrozenFailure({ message }: EngineError): void {
+    // Once per reason: every call reads the frozen threads again while they fail
     if (message === this.loggedFrozenFailure) return;
     this.loggedFrozenFailure = message;
     console.warn(`genai-host: serving Pi's threads without the frozen ones: ${message}`);
   }
 
-  /** Where `id` is served; with the frozen threads unreadable, an id Pi does not know rejects their `unavailable`. */
   private async route(id: SessionId): Promise<Route> {
     const directory = await this.directory();
     const piSession = directory.piSessionOfThread.get(id);
     if (piSession !== undefined) return { engine: "pi", session: piSession, directory };
     const frozenThread = directory.frozenThreads.get(id);
     if (frozenThread !== undefined) return { engine: "frozen", thread: frozenThread };
+    // An id Pi does not know may be one of the unreadable frozen threads
     if (directory.frozenFailure !== undefined) await this.requirePiSession(id, directory.frozenFailure);
     return { engine: "pi", session: id, directory };
   }
@@ -398,8 +362,7 @@ export class PiThreadsEngine implements Engine {
     }
   }
 
-  /** A read: Pi's session of the thread, or `onFrozen` for a frozen thread. */
-  private async readable<Result>(
+  private async onPiOrFrozen<Result>(
     id: SessionId,
     onPi: (session: SessionId, directory: ThreadDirectory) => Promise<Result>,
     onFrozen: (thread: SessionSummary) => Promise<Result>,
@@ -409,7 +372,6 @@ export class PiThreadsEngine implements Engine {
     return onPi(route.session, route.directory);
   }
 
-  /** Any other call: Pi's session of the thread; a frozen thread rejects `unsupported`. */
   private async onPi<Result>(id: SessionId, operation: (session: SessionId, directory: ThreadDirectory) => Promise<Result>): Promise<Result> {
     const route = await this.route(id);
     if (route.engine === "frozen") throw readOnlyError(route.thread);
@@ -417,12 +379,9 @@ export class PiThreadsEngine implements Engine {
   }
 }
 
-/**
- * The directory from the store; the frozen threads failing `unavailable` leaves them out and keeps the reason.
- * Adds the titles `movedTitles` lacks; one it holds stays, as a rename under way is not in the store yet.
- */
 async function loadDirectory(store: ThreadsStore, movedTitles: Map<string, string>): Promise<ThreadDirectory> {
   const movedThreads = Object.entries(await store.movedThreads());
+  // A title already held stays: a rename under way is not in the store yet
   for (const [thread, { title }] of movedThreads) if (!movedTitles.has(thread)) movedTitles.set(thread, title);
   let frozenIndex: FrozenIndex = { harnesses: [], threads: [] };
   let frozenFailure: EngineError | undefined;
@@ -442,7 +401,7 @@ async function loadDirectory(store: ThreadsStore, movedTitles: Map<string, strin
   };
 }
 
-/** A frozen thread runs no turn, whatever its stored status said when it was frozen, and was never moved read-only nor hidden. */
+// A stored summary may say "running" or lack `visibility`, and a frozen thread runs no turn
 function frozenSummary(thread: SessionSummary): SessionSummary {
   return { ...thread, status: thread.status === "running" ? "idle" : thread.status, isReadOnly: false, visibility: "listed" };
 }
@@ -458,7 +417,6 @@ async function allSessions(listPage: (cursor?: Cursor) => Promise<Page<SessionSu
   return sessions;
 }
 
-/** Frozen threads whose title holds the query, case-insensitively, newest first. */
 function frozenTitleMatches(directory: ThreadDirectory, query: string, opts: SearchOptions): SearchMatch[] {
   const needle = query.trim().toLowerCase();
   if (needle === "") return [];
@@ -471,7 +429,6 @@ function frozenTitleMatches(directory: ThreadDirectory, query: string, opts: Sea
   return matching.map((thread) => ({ session: thread.id, snippet: thread.title }));
 }
 
-/** One page of a stored transcript; a cursor is the offset of the page's first item, no limit pages to the end. */
 function storedTranscriptPage(items: TranscriptItem[], opts: { cursor?: Cursor; limit?: number } = {}): Page<TranscriptItem> {
   const start = opts.cursor === undefined ? 0 : decodeOffsetCursor(opts.cursor);
   const end = start + pageSizeOf(opts.limit);
@@ -492,7 +449,6 @@ function threadOf(directory: ThreadDirectory, piSession: SessionId): SessionId {
   return directory.threadOfPiSession.get(piSession) ?? piSession;
 }
 
-/** Pi's summary under the thread's id, with the stored title for a moved thread; `harnessSessionId` stays Pi's. */
 function threadSummary(directory: ThreadDirectory, summary: SessionSummary): SessionSummary {
   const id = threadOf(directory, summary.id);
   const parent = summary.parent === undefined ? {} : { parent: threadOf(directory, summary.parent) };
@@ -518,7 +474,7 @@ function threadEvent(directory: ThreadDirectory, event: EngineEvent): EngineEven
   }
 }
 
-/** A frozen thread's stream: silent and open until it is returned, since a session's stream ends only with its deletion. */
+// Stays open until returned: a session's stream ends only with its deletion
 function noEvents(): AsyncIterable<EngineEvent> {
   const ended = Promise.withResolvers<IteratorResult<EngineEvent>>();
   return {
@@ -533,10 +489,7 @@ function noEvents(): AsyncIterable<EngineEvent> {
   };
 }
 
-/**
- * Events of a stream `open` picks once iterated, each passed through `toThread`. `return` reaches the opened stream at
- * once, also while a `next` waits, so the bridge's stop ends the subscription.
- */
+// `return` must reach the opened stream even while a `next` waits, else a stopped subscription never ends
 function deferredEvents(
   open: () => Promise<{ events: AsyncIterable<EngineEvent>; toThread: (event: EngineEvent) => EngineEvent }>,
 ): AsyncIterable<EngineEvent> {
@@ -583,14 +536,13 @@ function isListed(thread: SessionSummary, opts: ListOptions): boolean {
 
 type SortKey = { updatedAt: string; id: string };
 
-/** Newest `updatedAt` first, ties by id, so a cursor names one position in the order. */
+// Ties by id, so a cursor names one position in the order
 function newestFirst(first: SortKey, second: SortKey): number {
   const byUpdatedAt = Date.parse(second.updatedAt) - Date.parse(first.updatedAt);
   if (byUpdatedAt !== 0) return byUpdatedAt;
   return second.id < first.id ? -1 : second.id > first.id ? 1 : 0;
 }
 
-/** The checked limit; without one a page has no end. */
 function pageSizeOf(limit: number | undefined): number {
   if (limit === undefined) return Infinity;
   if (!Number.isInteger(limit) || limit < 1) throw new EngineError("invalid_input", `A limit must be a positive integer, got ${limit}`);

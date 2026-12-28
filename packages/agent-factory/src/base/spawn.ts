@@ -9,13 +9,14 @@
  * - A runner's scope whose `systemd-run` fails at once is not a runner: the plain detached spawn takes its place, so the lock
  *   is never handed to a dead pid
  * - A caller in a session's read-only view starts its runner outside it (`read-only-view.ts`), in the same slice, or fails
- * - Imports only node built-ins, `control-group.ts` and `read-only-view.ts`, which keep to them too: a task's runner
- *   imports it
+ * - Imports only node built-ins, `control-group.ts`, `read-only-view.ts` and `machine-settings/browser-scope`, which
+ *   load nothing further: a task's runner imports it
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { closeSync, existsSync, openSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { AGENTS_SLICE, BROWSER_SLICE, FACTORY_SLICE, STANDING_SLICE, readCpuWeight, sliceControlGroup } from "./control-group.ts";
+import { BROWSER_SCOPE_OPTIONS, BROWSER_SLICE } from "machine-settings/browser-scope";
+import { AGENTS_SLICE, FACTORY_SLICE, STANDING_SLICE, readCpuWeight, sliceControlGroup } from "./control-group.ts";
 import { resemblesReadOnlyView, startRunnerOutsideView } from "./read-only-view.ts";
 
 /** The environment of the runners a caller starts (`process.env` when it gives none). */
@@ -32,10 +33,8 @@ export function onPath(binary: string): string | null {
  */
 const RUNNER_CPU_WEIGHT = 20;
 
-/** The most cores one browser, and all browsers together, may use: their CPU quotas. */
-const CORES_PER_BROWSER = 2;
+/** The most cores all browsers together may use: their CPU quota. */
 const MAX_BROWSER_CORES = 4;
-const BROWSER_CPU_QUOTA_PERCENT = CORES_PER_BROWSER * 100;
 const ALL_BROWSERS_CPU_QUOTA_PERCENT = MAX_BROWSER_CORES * 100;
 
 /** Where a runner's scope is placed; the machine sampler takes only those outside `STANDING_SLICE` for work. */
@@ -122,9 +121,7 @@ export function browserScope(command: string[]): string[] {
   if (systemdRun === null) return command;
   holdBrowserCpuQuota();
   return [
-    // Without `--expand-environment=no` systemd-run rewrites `${NAME}` and `$$` in text typed into a page.
-    ...[systemdRun, "--user", "--scope", "--quiet", "--collect", "--expand-environment=no"],
-    ...[`--slice=${BROWSER_SLICE}`, `--property=CPUQuota=${BROWSER_CPU_QUOTA_PERCENT}%`],
+    ...[systemdRun, "--user", "--scope", "--quiet", "--collect", ...BROWSER_SCOPE_OPTIONS],
     "--",
     ...WITHOUT_SESSION_BUS,
     ...command,

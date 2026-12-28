@@ -27,7 +27,6 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-/** The extension loaded into a stubbed Pi: starts a session and answers each turn's system prompt. */
 function loadExtension() {
   const handlers = new Map<string, Handler>();
   const notices: Notice[] = [];

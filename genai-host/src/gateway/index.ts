@@ -1,16 +1,6 @@
 /**
- * Completion gateway and quota over HTTP: `GET /v1/models`, `POST /v1/chat/completions`, `GET /usage`,
- * `GET /usage/credit`, `POST /usage/reset` (contract completion-gateway-http), `POST /v1/relief` and `POST /v1/spend` for agents' Pi processes, and in a preview `GET` and `POST /preview/models`.
- *
- * - Consumes: a `CompletionBridge` (contract completion-bridge), which runs the completions, reads catalogue and
- *   quota and redeems a banked limit reset; the preview model pin (`previewModel.ts`, contract preview-model-pin):
- *   while set, a chat completion runs on it unless the model the request names was picked through `POST /preview/models`
- * - Provides: `handleGateway(request, url)` for `server.ts` (undefined for other routes), `createGateway` for tests
- *
- * Invariants:
- * - The request body reaches the bridge as the client sent it, apart from the pinned model
- * - A failure before the first chunk keeps its status; a later one is a frame of the 200 stream, before `[DONE]`
- * - The one signal given to the bridge aborts when the client disconnects and when the response body is cancelled
+ * The completion gateway and the providers' quota over HTTP. In a preview, a chat completion runs on the pinned model
+ * unless the request names one picked through `POST /preview/models`.
  */
 import {
   type CompletionBridge,
@@ -73,7 +63,7 @@ function sseStream(chunks: AsyncIterable<CompletionChunk | StreamFailure>, onCan
   });
 }
 
-/** The gateway routes over `bridge`; `pin` decides the model of every chat completion. */
+/** The gateway routes over `bridge`, answering `undefined` for other routes; `pin` decides the model of every chat completion. */
 export function createGateway(bridge: CompletionBridge, pin?: PreviewPin): GatewayHandler {
   async function models(): Promise<Response> {
     return Response.json({ object: "list", data: await bridge.models() });
@@ -89,10 +79,8 @@ export function createGateway(bridge: CompletionBridge, pin?: PreviewPin): Gatew
     return new Response(sseStream(result.chunks, () => bodyCancelled.abort()), { headers: SSE_HEADERS });
   }
 
-  /**
-   * Take the pick of a person in a model menu: nothing else may call this. Not checked against `bridge`: agent menus
-   * offer models only the engine runs, and a call for a model nobody runs fails with its own error.
-   */
+  // Only a person's pick in a model menu may come here. Not checked against `bridge`: agent menus offer models only
+  // the engine runs.
   async function pickModel(request: Request, previewPin: PreviewPin): Promise<Response> {
     const { model } = asRecord(await readCompletionRequest(request));
     if (typeof model !== "string" || !model) throw new CompletionError(400, "model is required");
@@ -103,8 +91,7 @@ export function createGateway(bridge: CompletionBridge, pin?: PreviewPin): Gatew
     return Response.json(await bridge.usage({ refresh: url.searchParams.get("refresh") === "1" }));
   }
 
-  /** Whether calls to `?provider=` go on by paid credit now. */
-  async function credit(url: URL): Promise<Response> {
+  async function hasCredit(url: URL): Promise<Response> {
     return Response.json({ isAvailable: await bridge.hasCredit(url.searchParams.get("provider") ?? "") });
   }
 
@@ -116,7 +103,7 @@ export function createGateway(bridge: CompletionBridge, pin?: PreviewPin): Gatew
     return Response.json({ result: await bridge.redeemUsageReset({ grantId: body.grant_id, requestId: body.request_id }) });
   }
 
-  /** The answer may hold an API key: never log it. */
+  // The answer may hold an API key: never log it.
   async function relief(request: Request): Promise<Response> {
     const { provider } = asRecord(await readCompletionRequest(request));
     if (typeof provider !== "string") throw new CompletionError(400, "provider is required");
@@ -145,7 +132,7 @@ export function createGateway(bridge: CompletionBridge, pin?: PreviewPin): Gatew
       case "GET /usage":
         return usage(url).catch(usageErrorResponse);
       case "GET /usage/credit":
-        return credit(url).catch(usageErrorResponse);
+        return hasCredit(url).catch(usageErrorResponse);
       case "GET /preview/models":
         return pin && pin.models().then((models) => Response.json(models)).catch(completionErrorResponse);
       case "POST /preview/models":
@@ -158,5 +145,4 @@ export function createGateway(bridge: CompletionBridge, pin?: PreviewPin): Gatew
   };
 }
 
-/** The gateway routes of this genai-host. */
 export const handleGateway: GatewayHandler = createGateway(completionBridge, PREVIEW_PIN);

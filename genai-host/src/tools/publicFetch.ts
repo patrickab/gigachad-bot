@@ -1,8 +1,5 @@
-// `fetchPublic`: a GET that reaches the public internet only, for callers who may not read what this host can (chats).
-// - Every hop's host is resolved here, refused unless all its addresses are public, and connected to by the checked
-//   address, so a name that resolves differently a moment later gains nothing. TLS still verifies the host's name
-// - Not public: loopback, private, link-local, shared (Tailscale's 100.64.0.0/10) and reserved ranges, every IPv6 range
-//   but global unicast, IPv6 ranges that embed an IPv4 address, and the networks this host itself is in
+// A GET that reaches public internet addresses only, on every redirect hop, for callers who may not read what this
+// host can.
 import { lookup } from "node:dns/promises";
 import { BlockList, isIP } from "node:net";
 import { networkInterfaces } from "node:os";
@@ -22,6 +19,7 @@ const RESERVED_IPV6: readonly [string, number][] = [["2001::", 23], ["2001:db8::
 const reserved = new BlockList();
 for (const [network, prefix] of RESERVED_IPV4) reserved.addSubnet(network, prefix, "ipv4");
 for (const [network, prefix] of RESERVED_IPV6) reserved.addSubnet(network, prefix, "ipv6");
+// No other IPv6 range is public, which also refuses the ones that embed an IPv4 address
 const globalUnicast = new BlockList();
 globalUnicast.addSubnet("2000::", 3, "ipv6");
 
@@ -33,7 +31,7 @@ export function isPublicAddress(address: string): boolean {
   return !reserved.check(address, family) && !ownNetworks().check(address, family);
 }
 
-/** The networks of this host's interfaces, read each time: they change with the network it is in. */
+// Read on every check: the host's networks change while it runs
 function ownNetworks(): BlockList {
   const networks = new BlockList();
   for (const { address, cidr, family } of Object.values(networkInterfaces()).flatMap((entries) => entries ?? [])) {
@@ -72,6 +70,7 @@ async function fetchPinned(url: URL, headers: Record<string, string>, signal: Ab
     throw new Error(`${url.hostname} is not a public address: chats read public web pages only`);
   }
   let failure: unknown;
+  // Connect to the checked address: a name that resolves differently a moment later gains nothing
   for (const address of addresses) {
     const pinned = new URL(url);
     pinned.hostname = isIP(address) === 6 ? `[${address}]` : address;

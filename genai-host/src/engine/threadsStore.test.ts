@@ -1,9 +1,7 @@
-/**
- * The threads store in a temp directory: frozen threads read back whole, and each half fails `unavailable` on its own
- * without affecting the other.
- */
+/** The threads store over files in a temp directory. */
 import { afterEach, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -16,6 +14,7 @@ import {
   type TranscriptItem,
   type TurnId,
 } from "harness-bridge";
+import { writeAtomically } from "../json.ts";
 import { openThreadsStore } from "./threadsStore.ts";
 
 const directories: string[] = [];
@@ -56,18 +55,46 @@ const transcript: TranscriptItem[] = [
   { id: "item-2", turn: "turn-1" as TurnId, at: summary.updatedAt, type: "assistant", text: "Hello" },
 ];
 
-test("a frozen thread written and indexed reads back with its transcript and image", async () => {
-  const directory = temporaryDirectory();
-  const bytes = new Uint8Array([1, 2, 3]);
-  const writer = openThreadsStore(directory);
-  await writer.writeFrozenThread({ summary, transcript, images: new Map([[image, bytes]]) });
-  await writer.writeFrozenIndex({ harnesses: [{ id: harness, label: "Claude" }], threads: [summary] });
+const hashed = (id: string) => createHash("sha256").update(id).digest("hex");
 
-  const reader = openThreadsStore(directory);
-  expect(await reader.frozenIndex()).toEqual({ harnesses: [{ id: harness, label: "Claude" }], threads: [summary] });
-  expect(await reader.frozenTranscript(summary.id)).toEqual(transcript);
-  expect(await reader.frozenImage(image)).toEqual(bytes);
-  expect(await reader.frozenImage("unknown" as ImageId)).toBeUndefined();
+function writeJson(path: string, content: object): Promise<void> {
+  return writeAtomically(path, JSON.stringify({ version: 1, ...content }));
+}
+
+test("frozen threads read back with their transcripts and images", async () => {
+  const directory = temporaryDirectory();
+  const frozen = join(directory, "frozen-threads");
+  const bytes = new Uint8Array([1, 2, 3]);
+  const index = { harnesses: [{ id: harness, label: "Claude" }], threads: [summary] };
+  await writeJson(join(frozen, "index.json"), index);
+  await writeJson(join(frozen, "transcripts", `${hashed(summary.id)}.json`), { transcript });
+  await writeAtomically(join(frozen, "images", hashed(image)), bytes);
+
+  const store = openThreadsStore(directory);
+
+  expect(await store.frozenIndex()).toEqual(index);
+  expect(await store.frozenTranscript(summary.id)).toEqual(transcript);
+  expect(await store.frozenImage(image)).toEqual(bytes);
+  expect(await store.frozenImage("unknown" as ImageId)).toBeUndefined();
+});
+
+test("without the frozen folder there are no frozen threads and no image", async () => {
+  const store = openThreadsStore(temporaryDirectory());
+
+  expect(await store.frozenIndex()).toEqual({ harnesses: [], threads: [] });
+  expect(await store.frozenImage(image)).toBeUndefined();
+});
+
+test("a frozen folder without index, a broken index and a missing transcript reject unavailable", async () => {
+  const directory = temporaryDirectory();
+  mkdirSync(join(directory, "frozen-threads"));
+  const store = openThreadsStore(directory);
+
+  expect(await rejectionCode(store.frozenIndex())).toBe("unavailable");
+  expect(await rejectionCode(store.frozenTranscript(summary.id))).toBe("unavailable");
+
+  await writeAtomically(join(directory, "frozen-threads", "index.json"), "{ broken");
+  expect(await rejectionCode(store.frozenIndex())).toBe("unavailable");
 });
 
 test("a missing moved file is empty, a broken one rejects unavailable while the frozen half still reads", async () => {
@@ -75,23 +102,24 @@ test("a missing moved file is empty, a broken one rejects unavailable while the 
   const store = openThreadsStore(directory);
   expect(await store.movedThreads()).toEqual({});
 
-  await store.writeFrozenIndex({ harnesses: [], threads: [summary] });
-  writeFileSync(join(directory, "moved-threads.json"), "{ broken");
+  await writeAtomically(join(directory, "moved-threads.json"), "{ broken");
 
   expect(await rejectionCode(store.movedThreads())).toBe("unavailable");
-  expect((await store.frozenIndex()).threads).toEqual([summary]);
+  expect((await store.frozenIndex()).threads).toEqual([]);
 });
 
-test("a missing frozen index rejects unavailable while the moved half still reads", async () => {
+test("blanking titles at the same time keeps every alias and blanks only the named threads", async () => {
   const directory = temporaryDirectory();
+  const moved = Object.fromEntries(["a", "b", "c"].map((name) => [name, { piSession: `pi-${name}`, title: name }]));
+  await writeJson(join(directory, "moved-threads.json"), { moved });
   const store = openThreadsStore(directory);
-  await store.recordMovedThread("old", { piSession: "pi-a" as SessionId, title: "Moved" });
 
-  expect(await rejectionCode(store.frozenIndex())).toBe("unavailable");
-  expect(await rejectionCode(store.frozenTranscript(summary.id))).toBe("unavailable");
-  expect(await rejectionCode(store.frozenImage(image))).toBe("unavailable");
-  expect(Object.keys(await store.movedThreads())).toEqual(["old"]);
+  await Promise.all([store.blankMovedTitle("a"), store.blankMovedTitle("b")]);
 
-  mkdirSync(join(directory, "frozen-threads"));
-  expect(await rejectionCode(store.frozenIndex())).toBe("unavailable");
+  expect(await openThreadsStore(directory).movedThreads()).toEqual({
+    a: { piSession: "pi-a" as SessionId, title: "" },
+    b: { piSession: "pi-b" as SessionId, title: "" },
+    c: { piSession: "pi-c" as SessionId, title: "c" },
+  });
+  expect(await rejectionCode(store.blankMovedTitle("unknown"))).toBe("unavailable");
 });

@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./browser-scope": "./src/browser-scope.ts",
     "./test-run-folder": "./src/test-run-folder.ts"
   },
   "scripts": {

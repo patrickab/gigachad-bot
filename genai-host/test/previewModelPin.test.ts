@@ -1,8 +1,3 @@
-/**
- * Contract preview-model-pin: with a pinned model every gateway completion and every thread start or model change the
- * engine bridge forwards runs on it, apart from models picked in the preview; unpinned they pass unchanged; an unknown value fails at start. Over pi-ai's faux
- * provider and a fake `Engine`: no Pi runtime, no Pi engine, no network.
- */
 import { beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -60,7 +55,6 @@ describe("gateway completions", () => {
 
 type Call = { method: string; args: unknown[] };
 
-/** A bridge over an engine recording `createSession` and `setModel`. */
 function bridgeRecording(calls: Call[], previewPin: PreviewPin | null) {
   const record = (method: string) => async (...args: unknown[]) => {
     calls.push({ method, args });
@@ -97,8 +91,7 @@ describe("engine bridge", () => {
 });
 
 describe("a thread made before the pin", () => {
-  /** The methods that reached the engine for `method` on an idle or running thread on `model`, and the model change among them. */
-  async function reached(method: string, { model = REQUESTED, status = "idle", isPinned = true, isPicked = false, setModel = async () => {} } = {}) {
+  async function callThread(method: string, { model = REQUESTED, status = "idle", isPinned = true, isPicked = false, setModel = async () => {} } = {}) {
     const calls: Call[] = [];
     const pin = createPreviewPin(PINNED);
     if (isPicked) await pin.pick(REQUESTED);
@@ -118,13 +111,13 @@ describe("a thread made before the pin", () => {
   }
 
   test("moves to the pinned model, with a level it has, before its next message", async () => {
-    const { calls } = await reached("send");
+    const { calls } = await callThread("send");
     expect(calls.map(({ method }) => method)).toEqual(["setModel", "send"]);
     expect(calls[0].args).toEqual(["session-1", { model: PINNED, thinking: "high" }]);
   });
 
   test("gets no message when it cannot be moved", async () => {
-    const { calls, isRefused } = await reached("send", { setModel: () => Promise.reject(new EngineError("invalid_input", "no such model")) });
+    const { calls, isRefused } = await callThread("send", { setModel: () => Promise.reject(new EngineError("invalid_input", "no such model")) });
     expect({ calls, isRefused }).toEqual({ calls: [], isRefused: true });
   });
 
@@ -135,13 +128,12 @@ describe("a thread made before the pin", () => {
     { label: "asked for its commands only", method: "commands", options: {} },
     { label: "without a pin", method: "send", options: { isPinned: false } },
   ])("$label is left as it is", async ({ method, options }) => {
-    const { calls } = await reached(method, options);
+    const { calls } = await callThread(method, options);
     expect(calls.map((call) => call.method)).toEqual([method]);
   });
 });
 
 describe("a model picked in the preview", () => {
-  /** What `gateway` answers for `method` on `/preview/models`. */
   async function previewModels(gateway: ReturnType<typeof createGateway>, method = "GET", body?: unknown) {
     const url = new URL("http://genai-host/preview/models");
     return gateway(new Request(url, { method, body: body === undefined ? undefined : JSON.stringify(body) }), url);

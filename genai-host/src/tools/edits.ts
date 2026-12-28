@@ -1,12 +1,9 @@
-// Exact text replacements by which an agent changes a text it wrote before (`plot.ts`, `widget.ts`) instead of sending it again.
-// - `old` must occur exactly once. Lines that differ from it only in their indentation count as found: `new` is then
-//   indented alike, and where that is not clear the edit is refused
-// - A refusal shows what the text holds instead: agents mostly misremember it, and the next edit then fits
+// Exact text replacements by which an agent changes a text it wrote before instead of sending it again.
 import { isRecord } from "../json.ts";
 
 export type Edit = { old: string; new: string };
 
-/** Its message is the answer the agent repairs its call from. */
+/** Its message is meant for the agent, to repair its call from. */
 export class EditRefused extends Error {}
 
 export const EDITS_SCHEMA = {
@@ -15,14 +12,13 @@ export const EDITS_SCHEMA = {
   items: { type: "object", properties: { old: { type: "string" }, new: { type: "string" } }, required: ["old", "new"] },
 };
 
-/** Less alike, a passage helps nobody. */
-const MIN_LIKENESS = 0.5;
+const MIN_SHOWN_LIKENESS = 0.5;
 const MAX_SHOWN_CHARS = 1500;
 const MAX_SHOWN_LINES = 5;
-/** Lines of the text times lines of `old`: a search line by line holds up the whole process. */
+// Lines of the text times lines of `old`: a larger line-by-line search would block the process
 const MAX_COMPARED_LINES = 200_000;
 
-/** False for no value, also for an empty list: some models fill every field of a call. */
+/** False also for an empty value or list: some models fill every field of a call. */
 export function hasEdits(value: unknown): boolean {
   if (value === undefined || value === null || value === "") return false;
   const edits = parsed(value);
@@ -38,7 +34,7 @@ export function readEdits(value: unknown): Edit[] {
   return edits;
 }
 
-/** Some models pass the list as JSON text. */
+// Some models pass the list as JSON text
 function parsed(value: unknown): unknown {
   if (typeof value !== "string") return value;
   try {
@@ -48,21 +44,23 @@ function parsed(value: unknown): unknown {
   }
 }
 
-/** `text` with every edit applied in order. */
+/**
+ * Applies the edits in order, or throws `EditRefused`. Each `old` must occur exactly once; whole lines that differ only
+ * in indentation also match, and `new` is indented like them.
+ */
 export function applyEdits(text: string, edits: readonly Edit[]): string {
   return edits.reduce((current, edit, index) => {
     const parts = current.split(edit.old);
     if (parts.length === 2) return parts.join(edit.new);
     const changed = parts.length === 1 ? withOtherIndentation(current, edit) : undefined;
     if (changed !== undefined) return changed;
-    const reason = parts.length === 1 ? "was not found" : `occurs ${parts.length - 1} times (lines ${startLines(parts, edit.old)})`;
-    const closest = parts.length === 1 ? closestLines(current, edit.old) : "";
+    const reason = parts.length === 1 ? "was not found" : `occurs ${parts.length - 1} times (lines ${occurrenceLineNumbers(parts, edit.old)})`;
+    const closest = parts.length === 1 ? closestPassageHint(current, edit.old) : "";
     throw new EditRefused(`Edit ${index + 1}: \`old\` ${reason}, it must match exactly once. Nothing was changed.${closest}`);
   }, text);
 }
 
-/** The lines the first occurrences of `old` start in. */
-function startLines(parts: readonly string[], old: string): string {
+function occurrenceLineNumbers(parts: readonly string[], old: string): string {
   const breaks = (text: string): number => text.split("\n").length - 1;
   let line = 1;
   const starts = parts.slice(0, -1).slice(0, MAX_SHOWN_LINES).map((part) => {
@@ -97,7 +95,6 @@ function withOtherIndentation(text: string, edit: Edit): string | undefined {
 
 type Shift = `+${string}` | `-${string}`;
 
-/** What to add before a line indented by `from`, or to take off it, to indent it by `to`. */
 function shiftBetween(from: string, to: string): Shift | undefined {
   if (to.endsWith(from)) return `+${to.slice(0, to.length - from.length)}`;
   return from.endsWith(to) ? `-${from.slice(0, from.length - to.length)}` : undefined;
@@ -109,8 +106,7 @@ function shifted(line: string, shift: Shift): string | undefined {
   return line.startsWith(space) ? line.slice(space.length) : undefined;
 }
 
-/** The passage most like `old`, as the end of a refusal; empty when none is. */
-function closestLines(text: string, old: string): string {
+function closestPassageHint(text: string, old: string): string {
   const lines = text.split("\n");
   const oldLines = old.replace(/^\n+|\n+$/g, "").split("\n");
   if (lines.length * oldLines.length > MAX_COMPARED_LINES) return "";
@@ -131,7 +127,7 @@ function closestLines(text: string, old: string): string {
     if (likeness > best.likeness) best = { start, likeness };
   }
   const passage = lines.slice(best.start, best.start + wanted.length).join("\n");
-  if (best.likeness < MIN_LIKENESS || passage.length > MAX_SHOWN_CHARS) return "";
+  if (best.likeness < MIN_SHOWN_LIKENESS || passage.length > MAX_SHOWN_CHARS) return "";
   return `\nThe closest text, from line ${best.start + 1}:\n${passage}\n`;
 }
 

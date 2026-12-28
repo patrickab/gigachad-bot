@@ -1,8 +1,4 @@
-/**
- * Factory grants of supervisor threads with an alias (contract factory-pi-engine) and of deleted threads: a fake
- * `factory` CLI recording each call, the bound grant record in a temp folder. A moved thread's Pi session id differs
- * from its thread id.
- */
+/** Factory grants of moved threads, whose Pi session id differs from the thread id, and of deleted ones. */
 import { afterEach, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,7 +17,6 @@ afterEach(() => {
   for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true });
 });
 
-/** Factory grants over a fake CLI, recording in a temp file that holds `recorded` at first. */
 function world(recorded: unknown[] = []) {
   const folder = mkdtempSync(join(tmpdir(), "factory-grants-"));
   folders.push(folder);

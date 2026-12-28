@@ -1,10 +1,5 @@
-// The `show_widget` tool of gigachad's MCP tool server: an HTML page the agent shows the user in the thread's file panel.
-// - Every version is a UI-only part of the thread (tool `show_widget`), the newest one is shown; the backend finds it by
-//   that tool name (`lib.threads.thread_ui_parts` `WIDGET_TOOL`)
-// - An edit replaces exact text of the newest version, so the agent never sends an unchanged page again
-// - The page is untrusted: the frontend frames it and the backend serves it without access to the app (`HtmlFrame.tsx`,
-//   `routes/threads.py` `get_widget_page`)
-// - The model gets one line back, never the page
+// The `show_widget` tool: shows the user an HTML page beside the thread, which the agent can later change by exact
+// text replacements.
 import { isRecord } from "../json.ts";
 import type { SessionId } from "harness-bridge";
 import type { Tool, ToolResult } from "harness-bridge/tools";
@@ -14,14 +9,13 @@ import { applyEdits, EditRefused, EDITS_SCHEMA, readEdits } from "./edits.ts";
 
 const TOOL_NAME = "show_widget";
 const HTTP_NOT_FOUND = 404;
-/** A page beyond it is refused: every open view of the thread loads its widgets. */
+// Every open view of the thread loads its widgets
 const MAX_HTML_BYTES = 512 * 1024;
 const MAX_TITLE_LENGTH = 80;
 
-/** One version of a page; `widget` is its id in the thread. */
+/** `widget` is the page's id in the thread. */
 export type Widget = { widget: string; title: string; html: string };
 
-/** Its message is the answer the agent repairs its call from, like that of `EditRefused`. */
 class WidgetRefused extends Error {}
 
 function readTitle(value: unknown): string | undefined {
@@ -31,7 +25,6 @@ function readTitle(value: unknown): string | undefined {
 }
 
 export const widgetTools: ToolFactory = ({ publishUiPart, requestBackend }) => {
-  /** The newest version, undefined when the thread has no such widget. */
   async function shownWidget(session: SessionId, id: string): Promise<Widget | undefined> {
     try {
       return await requestBackend<Widget>("GET", threadPath(session, `widgets/${encodeURIComponent(id)}`));

@@ -1,7 +1,4 @@
-/**
- * The systemd scope around a tool process or a browser: used only where the user manager can be reached; without it
- * terminals are ended.
- */
+// Tests the systemd scopes around tool processes and browsers, and the end of the terminal server.
 import { expect, test } from "bun:test";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
