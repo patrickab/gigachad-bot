@@ -15,12 +15,15 @@
  *   `contract_write` is, else `coder`), the text of the last message and the request. A script that returns nothing ends the turn
  * - A script names tools as Pi does. A thread is offered the factory's tools as `mcp__factory__<name>`,
  *   and has no `submit_verdict`: its reviewer's call of it is answered as the JSON text the thread hands off
+ * - An orchestrator closes by the call `CLOSING`. The answer to that call reaches `afterTool` too: it must end the turn
+ *   then (`isClosingAnswer`), or the orchestrator closes again and again
  */
 import { registerRepo } from "../base/home.ts";
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { test } from "bun:test";
+import { ORCHESTRATION_DONE } from "agent-definitions/contracts";
 import { callAction } from "../core.ts";
 import { git, GIT_ENV, removeHome, restoreEnv, until } from "../base/base-test-kit.ts";
 import { setMachine, stopAllRunners, stopToolServer } from "../task/core-test-kit.ts";
@@ -105,6 +108,16 @@ export const askSupervisor = (question: string): ToolCall => ({ name: MESSAGE_TO
 export const verdict = (...findings: { file: string; severity: "blocker" | "major" | "minor"; text: string }[]): Reply => [
   { name: "submit_verdict", args: { findings: findings.map((finding) => ({ line: null, ...finding })) } },
 ];
+
+/** An orchestrator's closing of a wave of one task. */
+export const CLOSING: Reply = [
+  { name: ORCHESTRATION_DONE.name, args: { summary: "one task", plan_complete: false, decisions: [{ key: "one-task", decision: "one task", reason: "one file" }] } },
+];
+/** Whether the tool result `prompt` answers a closing. */
+export const isClosingAnswer = (prompt: string): boolean => prompt.startsWith(`${ORCHESTRATION_DONE.name}: `);
+/** Whether an orchestrator is asked for its reviewed wave's texts, which it answers outside its conversation with `WAVE_TEXTS`. */
+export const isAskedForWaveTexts = (prompt: string): boolean => prompt.includes("passed its review and is about to merge");
+export const WAVE_TEXTS: Reply = JSON.stringify({ entry: "- The file is there", summary: "The file is there" });
 
 /** The coder writes the file its request names (`WRITE <path>`); the reviewer approves. */
 export const writesNamed: Script = ({ role, prompt }) => {
