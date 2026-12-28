@@ -143,7 +143,7 @@ function world(options: WorldOptions = {}) {
   const places = { rolesDirectory, globalPlaceFile: null };
   const configVersions = configVersionStore();
   const bridge = createEngineBridge({ connect: async () => engine, ...places, factoryGrants, configVersions, previewPin: options.pin ? createPreviewPin(options.pin.model) : null });
-  bridge.serveTools(toolServer, { records });
+  bridge.serveTools({ server: toolServer }, { records });
 
   async function resolvedPlace() {
     return resolveThreadPlace(workspace, "worker", {}, places);

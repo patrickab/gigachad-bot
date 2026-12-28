@@ -166,7 +166,7 @@ export class PiThreadsEngine implements Engine {
   }
 
   sentTurn(id: SessionId, key: string): Promise<TurnId | null> {
-    return this.readable(id, (session) => this.pi.sentTurn(session, key), async () => null);
+    return this.onPiOrFrozen(id, (session) => this.pi.sentTurn(session, key), async () => null);
   }
 
   interrupt(id: SessionId): Promise<void> {

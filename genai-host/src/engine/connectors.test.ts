@@ -64,7 +64,7 @@ async function startWithAgentNamingTracker() {
   });
   const toolServer = { notice: () => undefined, latestGrant: () => undefined } as unknown as RunningToolServer;
   const record = { role: "coding", deviations: {}, agent: { id: "own:triage", version: null, name: "Triage" } };
-  bridge.serveTools(toolServer, {
+  bridge.serveTools({ server: toolServer }, {
     records: { threadConfig: async () => record, createThreadConfig: async () => true, hasPlugins: async () => false },
   });
   const logins = createLogins([connectors.loginKind]);

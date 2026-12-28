@@ -1,12 +1,5 @@
-// Test support for the tool modules of gigachad's MCP tool server (contract gigachad-tool-server, "Seam types"):
-// a harness-bridge kit server over a test's tools, reached over plain HTTP JSON-RPC like a harness, and a fake
-// `ToolDeps` (src/tools/deps.ts). Tool tests drive their tools only through it.
-// - The MCP client is hand-written (no SDK import) after the kit contract's "What a client can rely on": one POST
-//   to `/mcp` per message, stateless, answers read as `application/json` or a `message` event of `text/event-stream`
-// - The fake engine of `startToolServer` implements only `send` (the kit's wake of a bound session); any other method
-//   throws. `FakeSessionEngine` is one that knows sessions and takes injected context
-// - `close()` must run after every test (e.g. in `afterEach`): it stops the server and aborts running calls
-import { EngineError, type Engine, type InjectedContext, type Json, type SessionId, type SessionSummary, type TurnId } from "harness-bridge";
+/** Test support for tool modules: a tool server over a test's tools, an MCP client for it, a fake engine and fake `ToolDeps`. */
+import { EngineError, type Engine, type InjectedContext, type Json, type McpServer, type SessionId, type SessionSummary, type TurnId } from "harness-bridge";
 import { createToolServer, type RunningToolServer, type Tool, type ToolServer } from "harness-bridge/tools";
 import type { BackendRequest } from "../../src/tools/backend";
 import type { PublishedUiPart, SecretStore, ToolDeps } from "../../src/tools/deps";
@@ -22,9 +15,7 @@ export type ListedTool = { name: string; description?: string; inputSchema?: Jso
 /** `images`: the base64 data of each image, left out without one. */
 export type CalledToolResult = { text: string; images?: string[]; isError: boolean };
 
-/** An MCP client that calls as one session. */
 export type ToolClient = {
-  /** `tools/list` with the session's token. */
   listTools(): Promise<ListedTool[]>;
   /** `tools/call`; a JSON-RPC error answers as a failed result holding its message. */
   callTool(name: string, args?: { [key: string]: Json }): Promise<CalledToolResult>;
@@ -59,8 +50,13 @@ export async function startToolServer(options: {
 export async function connectSession(server: RunningToolServer, session: SessionId, role = TEST_ROLE): Promise<ToolClient> {
   const grant = server.issue({ role, tools: [...server.toolNames] });
   await grant.bind(session);
-  if (!("url" in grant.mcpServer)) throw new Error("The kit's grant is expected to be an HTTP MCP entry");
-  return connect({ url: grant.mcpServer.url, headers: grant.mcpServer.headers ?? {} });
+  return connectMcpServer(grant.mcpServer);
+}
+
+/** A client of a thread's MCP `entry`, with the token it holds. */
+export function connectMcpServer(entry: McpServer): Promise<ToolClient> {
+  if (!("url" in entry)) throw new Error(`The MCP entry ${entry.name} is expected to be an HTTP one`);
+  return connect({ url: entry.url, headers: entry.headers ?? {} });
 }
 
 /** A client of `server` with its fixed token, which names its session itself, as a terminal Pi does. */
@@ -160,10 +156,8 @@ export function fakeBackendRequest(routes: BackendRoutes): BackendRequest {
 }
 
 /**
- * A `ToolDeps` that records wakes, injections, published UI-only parts, status lines and error notices; every part a
- * test passes replaces the default.
- * Defaults: no known session (`sessionWorkspace` undefined, not read-only), secrets reject as not faked, hooks for a
- * deleted session and for closing are dropped.
+ * A `ToolDeps` that records what tools hand it and knows no session. `overrides` replace its parts; secrets and models
+ * reject as not faked, hooks for a deleted session and for closing are dropped.
  */
 export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
   const wakes: FakeToolDeps["wakes"] = [];
@@ -219,7 +213,7 @@ function notFaked(part: string): never {
   throw new Error(`fakeToolDeps: ${part} is not faked by this test`);
 }
 
-/** An `Engine` whose `send` answers a turn id; the kit calls nothing else. */
+/** An `Engine` that only takes `send`. */
 function sendingEngine(): Engine {
   const send: Engine["send"] = async () => "turn-1" as TurnId;
   return new Proxy({ send } as Engine, {
@@ -230,7 +224,7 @@ function sendingEngine(): Engine {
   });
 }
 
-// --- A minimal MCP client over Streamable HTTP ---
+// Written by hand: a test must see what any harness sees, not what an SDK makes of it
 
 type McpEndpoint = { url: string; headers: Record<string, string> };
 type JsonRpcResponse = { result?: Json; error?: { code: number; message: string } };

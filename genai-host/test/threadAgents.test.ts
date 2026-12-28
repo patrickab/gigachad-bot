@@ -135,7 +135,7 @@ function world() {
     previewPin: null,
   });
   const records = new Map<string, ThreadConfig>();
-  bridge.serveTools(toolServer, { records: backendThreadRecords(createBackendRequest("token", fakeBackend(records))) });
+  bridge.serveTools({ server: toolServer }, { records: backendThreadRecords(createBackendRequest("token", fakeBackend(records))) });
 
   async function request(path: string, body?: unknown): Promise<{ status: number; body: any }> {
     const url = new URL(`http://genai-host${path}`);

@@ -127,7 +127,7 @@ function world(options: { boundGrantRole?: string } = {}) {
     notice: (_session: string, notice: { text: string }) => void notices.push(notice.text),
   } as unknown as RunningToolServer;
   const bridge = createEngineBridge({ connect: async () => engine, rolesDirectory, globalPlaceFile: null, previewPin: null });
-  bridge.serveTools(toolServer, { records: threadRecords });
+  bridge.serveTools({ server: toolServer }, { records: threadRecords });
 
   async function post(path: string, body: unknown): Promise<Response> {
     const url = new URL(`http://genai-host${path}`);
