@@ -29,17 +29,18 @@ A target branch and its upstream, which other hosts land on too: first come, fir
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`bringUpstreamIn`](#interface-bringUpstreamIn) | function | ×2 | ×2 | Fetches the upstream of `branch` and brings it into the local branch. Without an upstream or with `push: false` it does… | `packages/agent-factory/src/task/upstream.ts:93-119` |
+| [`bringUpstreamIn`](#interface-bringUpstreamIn) | function | ×2 | ×2 | Fetches the upstream of `branch` and brings it into the local branch. Without an upstream or with `push: false` it does… | `packages/agent-factory/src/task/upstream.ts:99-125` |
 | [`gatesOnMerge`](#interface-gatesOnMerge) | function | ×2 | ×2 | The check that runs the gates of `required` on the merge, in a borrowed folder: a change's measured against the… | `packages/agent-factory/src/task/upstream.ts:59-87` |
-| [`refreshTarget`](#interface-refreshTarget) | function | ×2 | ×2 | `MergeInput.refreshTarget` for a landing on `branch`: only fast-forwards it. A problem is logged only, the landing goes… | `packages/agent-factory/src/task/upstream.ts:132-137` |
-| [`Upstream`](#interface-Upstream) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/upstream.ts:28-34` |
+| [`refreshTarget`](#interface-refreshTarget) | function | ×2 | ×2 | `MergeInput.refreshTarget` for a landing on `branch`: only fast-forwards it. A problem is logged only, the landing goes… | `packages/agent-factory/src/task/upstream.ts:138-143` |
+| [`MergeCheck`](#interface-MergeCheck) | type | ×1 | ×2 | Judges `commit`, the merge of a branch with its upstream's `theirs`: why the branch must not move to it, else null. | `packages/agent-factory/src/task/upstream.ts:53` |
+| [`Upstream`](#interface-Upstream) | interface | ×1 | ×4 |  | `packages/agent-factory/src/task/upstream.ts:28-34` |
+| [`fetchUpstream`](#interface-fetchUpstream) | function | ×1 | ×1 | Moves the tracking ref to what the remote holds; why the remote cannot be reached, else null. | `packages/agent-factory/src/task/upstream.ts:90-93` |
 | [`upstreamOf`](#interface-upstreamOf) | function | ×1 | ×2 | The upstream of `branch` in `repo`, null when it tracks none. | `packages/agent-factory/src/task/upstream.ts:37-41` |
 | [`BroughtIn`](#interface-BroughtIn) | interface | ×0 | ×0 | Where the local branch stands afterwards. | `packages/agent-factory/src/task/upstream.ts:44-50` |
-| [`MergeCheck`](#interface-MergeCheck) | type | ×0 | ×0 | Judges `commit`, the merge of a branch with its upstream's `theirs`: why the branch must not move to it, else null. | `packages/agent-factory/src/task/upstream.ts:53` |
 
 <a id="interface-bringUpstreamIn"></a>
 
-**`bringUpstreamIn`** · `packages/agent-factory/src/task/upstream.ts:93-119` · function · ×2 files · ×2 uses
+**`bringUpstreamIn`** · `packages/agent-factory/src/task/upstream.ts:99-125` · function · ×2 files · ×2 uses
 
 ```ts
 export async function bringUpstreamIn(repo: string, branch: string, config: FactoryConfig, check: MergeCheck): Promise<BroughtIn>
@@ -61,7 +62,7 @@ side, a full suite without a base. The merge they refused last is refused again 
 
 <a id="interface-refreshTarget"></a>
 
-**`refreshTarget`** · `packages/agent-factory/src/task/upstream.ts:132-137` · function · ×2 files · ×2 uses
+**`refreshTarget`** · `packages/agent-factory/src/task/upstream.ts:138-143` · function · ×2 files · ×2 uses
 
 ```ts
 export function refreshTarget(repo: string, branch: string, config: FactoryConfig, log: (text: string) => void = console.error): () => Promise<void>
@@ -70,13 +71,33 @@ export function refreshTarget(repo: string, branch: string, config: FactoryConfi
 `MergeInput.refreshTarget` for a landing on `branch`: only fast-forwards it. A problem is logged only, the landing goes on
 with the local branch.
 
+<a id="interface-MergeCheck"></a>
+
+**`MergeCheck`** · `packages/agent-factory/src/task/upstream.ts:53` · type · ×1 files · ×2 uses
+
+```ts
+export type MergeCheck
+```
+
+Judges `commit`, the merge of a branch with its upstream's `theirs`: why the branch must not move to it, else null.
+
 <a id="interface-Upstream"></a>
 
-**`Upstream`** · `packages/agent-factory/src/task/upstream.ts:28-34` · interface · ×1 files · ×1 uses
+**`Upstream`** · `packages/agent-factory/src/task/upstream.ts:28-34` · interface · ×1 files · ×4 uses
 
 ```ts
 export interface Upstream
 ```
+
+<a id="interface-fetchUpstream"></a>
+
+**`fetchUpstream`** · `packages/agent-factory/src/task/upstream.ts:90-93` · function · ×1 files · ×1 uses
+
+```ts
+export async function fetchUpstream(repo: string, { remote, ref, trackingRef }: Upstream): Promise<string | null>
+```
+
+Moves the tracking ref to what the remote holds; why the remote cannot be reached, else null.
 
 <a id="interface-upstreamOf"></a>
 
@@ -97,13 +118,3 @@ export interface BroughtIn
 ```
 
 Where the local branch stands afterwards.
-
-<a id="interface-MergeCheck"></a>
-
-**`MergeCheck`** · `packages/agent-factory/src/task/upstream.ts:53` · type · ×0 files · ×0 uses
-
-```ts
-export type MergeCheck
-```
-
-Judges `commit`, the merge of a branch with its upstream's `theirs`: why the branch must not move to it, else null.

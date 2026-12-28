@@ -13,22 +13,23 @@ Provides:
 - Which states rest, which are final and which wait for the factory's own next step
 - The reason prefix of a task blocked because it lost the engine, and the test for such a task resting without a runner
 - The cause code of a blocked task, read from how its stored reason begins; `other` for no reason or one it does not know
-- The task's snapshot: round, budget, last review, failure, merge result, notes and time spent
+- The task's snapshot: round, budget, last review, the rejecting finding ids of the last review that gave a verdict, failure, merge result, notes and time spent
 - The rule that approves a review from its status and severities
 - The minor findings of a review's round, as published
 - The pool ids of the open question and of every handled message, where the log's entries carry one
 - The messages sent to a task after its request, for its reviewer: a Pi coder's user messages, a thread coder's `factory-message` entries
 - The shape of the entry that holds a coder's accepted hand-over (`coder_done`) with its id and round
-- Feedback texts for failed gates, conflicts, protected paths, missing tests, map gaps and review findings
+- Feedback texts for failed gates, conflicts, protected paths, missing tests, map gaps and review findings; the latter asks the coder to answer each finding as fixed, rejected or left open and says why one was kept open or upheld
 
 Invariants:
 - The same reducer tracks a task live and rebuilds it, so both must see every entry in order
 - `SNAPSHOT_VERSION` must be raised with every change of the snapshot or the cached session summary, else old cached summaries are read as current
-- Approval needs a review of status `ok` without a rejecting (blocker or major) finding, whatever the reviewer claims
+- Approval needs a review of status `ok` without a rejecting (critical or high) finding, whatever the reviewer claims
 - Conflict and map rounds are never charged against the round budget; conflict rounds are counted in a row for a limit of their own, and a map round is flagged once for the whole task
 - The open question, its structured ask and its pool id are cleared together by the next state other than `waiting_answer`
 
 Facts:
+- A review that judged nothing keeps the rejecting finding ids of the one before, so the coder can still answer them
 - Recorded review findings are read on folding, so those of releases without finding ids come out in today's form
 - The blocked cause hangs on the wording of the reasons other modules store: a reworded or new reason reads `other` until its prefix is listed here
 - `reviewing` counts as resting although the factory acts next, so watchers must check the factory-turn flag too

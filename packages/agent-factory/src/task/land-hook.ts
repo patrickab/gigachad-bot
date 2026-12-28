@@ -4,7 +4,10 @@
  * - Consumed by `publishLanding` (`central-worktree/land.ts`), the one caller of `pushLanded` and `startLandHook` on the landing
  *   path. Consumes `upstream.ts` to bring in what other hosts landed and to check that merge
  * - `pushLanded`: the push of the landed commit to its target's upstream (unless `push: false`), at once, so its outcome is
- *   recorded. Never the branch by name: a commit made on it after the landing is unchecked
+ *   recorded. Never the branch by name: a commit made on it after the landing is unchecked. A landing whose checks refused
+ *   its push stays on the branch, so its gates are remembered (`REFUSED_PUSHES`) and every later push that holds it passes
+ *   them too, whatever the gates of the landing that pushes. A change's gates with a command that is no longer configured
+ *   give way to the configured ones
  * - `pushPlanCentral`: the same push of a plan's central branch at a merged commit to the remote of its target's upstream, so
  *   another repository's plan can pin it by git (`plan-approval.ts`, which asks again after a refused one)
  * - `startLandHook`: `hooks.after_land` (contract after-land-hook), detached in the main checkout, so it may outlive its
@@ -20,13 +23,13 @@ import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { MERGE_ATTEMPTS } from "merge-queue";
 import { hookTimeoutMs, type FactoryConfig } from "../base/config.ts";
-import { git, isAncestor } from "../base/git.ts";
+import { git, isAncestor, isCommitPresent, primaryCheckout } from "../base/git.ts";
 import { jobsOf, runJob, startJob, type JobKind } from "../base/job.ts";
 import { runCommand } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
-import type { GateRequirement } from "./merge.ts";
-import { bringUpstreamIn, gatesOnMerge, upstreamOf, type Upstream } from "./upstream.ts";
+import { requiredGates, type GateRequirement } from "./merge.ts";
+import { bringUpstreamIn, fetchUpstream, gatesOnMerge, upstreamOf, type MergeCheck, type Upstream } from "./upstream.ts";
 import { errorText, FactoryError, ifMissing, short, writeAtomic } from "../base/util.ts";
 
 export interface LandHook {
@@ -66,6 +69,12 @@ export interface LandHookEnd extends LandHook {
   log: string;
 }
 
+/** A landed commit and the gates it has to pass before it is pushed. */
+interface GatedLanding {
+  commit: string;
+  gates: GateRequirement;
+}
+
 /** A hook's declaration and its exit code, null while it runs. */
 type LandHookRecord = LandHook & { exitCode: number | null };
 
@@ -74,6 +83,11 @@ const TAIL_LINES = 10;
 const NOT_STARTED_EXIT = 127;
 /** Hex digits of a hook's id: unique enough among one factory home's landings. */
 const ID_LENGTH = 32;
+/**
+ * In the git common dir, `<branch>/<commit>.json` per landing whose checks refused its push: the gates it needs. A file
+ * each, so landings at the same time neither overwrite nor clear one another's.
+ */
+const REFUSED_PUSHES = "factory-refused-pushes";
 
 export const landHooksDir = () => join(factoryHome(), "land-hooks");
 const declarationPath = (id: string) => join(landHooksDir(), `${id}.json`);
@@ -142,6 +156,87 @@ async function isHeldByUpstream(repo: string, { trackingRef }: Upstream, commit:
   return (await git(runCommand, repo, ["for-each-ref", "--contains", commit, trackingRef])) !== "";
 }
 
+async function refusedPushesDir(repo: string, branch: string): Promise<string> {
+  const { gitDir } = await primaryCheckout(runCommand, repo);
+  return join(gitDir, REFUSED_PUSHES, encodeURIComponent(branch));
+}
+
+/** The landings on `branch` whose checks refused their push. */
+async function refusedLandings(repo: string, branch: string): Promise<GatedLanding[]> {
+  const dir = await refusedPushesDir(repo, branch);
+  const names = (await ifMissing(readdir(dir), [])).filter((name) => name.endsWith(".json"));
+  const landings = await Promise.all(
+    names.map(async (name): Promise<GatedLanding[]> => {
+      const gates = await ifMissing(readFile(join(dir, name), "utf8"), null);
+      return gates === null ? [] : [{ commit: name.slice(0, -".json".length), gates: JSON.parse(gates) as GateRequirement }];
+    }),
+  );
+  return landings.flat();
+}
+
+async function rememberRefused(repo: string, branch: string, { commit, gates }: GatedLanding): Promise<void> {
+  await writeAtomic(join(await refusedPushesDir(repo, branch), `${commit}.json`), JSON.stringify(gates));
+}
+
+async function forgetRefused(repo: string, branch: string, commit: string): Promise<void> {
+  await rm(join(await refusedPushesDir(repo, branch), `${commit}.json`), { force: true });
+}
+
+/** The refused landings `candidate` holds and the upstream lacks; forgets those the upstream holds or the repository lost. */
+async function refusedLandingsIn(repo: string, branch: string, upstream: Upstream, candidate: string): Promise<GatedLanding[]> {
+  const held: GatedLanding[] = [];
+  for (const landing of await refusedLandings(repo, branch)) {
+    const isSettled = !(await isCommitPresent(runCommand, repo, landing.commit)) || (await isHeldByUpstream(repo, upstream, landing.commit));
+    if (isSettled) await forgetRefused(repo, branch, landing.commit);
+    else if (await isAncestor(runCommand, repo, landing.commit, candidate)) held.push(landing);
+  }
+  return held;
+}
+
+/**
+ * The gates a remembered landing has to pass now. A change's list naming a command that was renamed, removed or
+ * corrected since could fail for ever, so the configured change gates, else `merge_gates`, stand in for it.
+ */
+function currentGates(remembered: GateRequirement, config: FactoryConfig): GateRequirement {
+  if (remembered.kind !== "change") return remembered;
+  const configured = new Set([...config.gates, ...config.task_gates, ...config.merge_gates].map((argv) => JSON.stringify(argv)));
+  if (remembered.list.every((argv) => configured.has(JSON.stringify(argv)))) return remembered;
+  const changeGates = [...config.gates, ...config.task_gates];
+  return { ...remembered, list: changeGates.length > 0 ? changeGates : config.merge_gates };
+}
+
+/**
+ * The check of what is to be pushed: the gates of every refused landing it holds, then those of `own`, if given. Equal
+ * gates run once.
+ */
+function pushCheck(repo: string, branch: string, upstream: Upstream, config: FactoryConfig, own: GatedLanding | null): MergeCheck {
+  const gatesKey = ({ gates }: GatedLanding) => JSON.stringify([gates.kind, requiredGates(gates, config)]);
+  return async (candidate, theirs) => {
+    const passed = new Set<string>();
+    // Read again after each run: another landing may have been refused meanwhile.
+    const nextLanding = async () => {
+      const remembered = await refusedLandingsIn(repo, branch, upstream, candidate);
+      const refused = remembered.map((landing) => ({ ...landing, gates: currentGates(landing.gates, config) }));
+      return [...refused, ...(own === null ? [] : [own])].find((landing) => !passed.has(gatesKey(landing)));
+    };
+    for (let landing = await nextLanding(); landing !== undefined; landing = await nextLanding()) {
+      const refusal = await gatesOnMerge(repo, config, landing.gates)(candidate, theirs);
+      if (refusal !== null) return landing === own ? refusal : `the earlier landing ${short(landing.commit)}, whose push was refused, still fails its checks: ${refusal}`;
+      passed.add(gatesKey(landing));
+    }
+    return null;
+  };
+}
+
+/** Fetches the upstream of `branch`; why a push of `commit` cannot fast-forward it, else null. */
+async function behindUpstream(repo: string, branch: string, upstream: Upstream, commit: string): Promise<string | null> {
+  if (upstream.trackingRef === "") return null;
+  const problem = await fetchUpstream(repo, upstream);
+  if (problem !== null) return problem;
+  const isFastForward = await isAncestor(runCommand, repo, upstream.trackingRef, commit);
+  return isFastForward ? null : `${upstream.remote}/${branch} holds commits that ${short(commit)} lacks`;
+}
+
 /** Pushes `refspec` to `remote`; null when it was pushed, else git's error line. */
 async function pushRefused(repo: string, remote: string, refspec: string): Promise<string | null> {
   // Nobody could answer a credentials prompt.
@@ -154,14 +249,34 @@ async function pushRefused(repo: string, remote: string, refspec: string): Promi
 /**
  * Pushes `commit`, landed on `branch`, to the branch's upstream; null with `push: false`. When other hosts landed
  * meanwhile, their commits come in and the merge of both is pushed once `gates`, those of the landing itself, passed on it.
+ * Whatever is pushed also passes the gates of each earlier landing in it whose push was refused by its checks.
  */
 export async function pushLanded(repo: string, branch: string, commit: string, config: FactoryConfig, gates: GateRequirement): Promise<LandedPush | null> {
   if (!config.push) return null;
   const upstream = await upstreamOf(repo, branch);
   if (upstream === null) return { line: "not pushed: no upstream", error: null, isTargetMoved: false };
-  const check = gatesOnMerge(repo, config, gates);
+  const landing: GatedLanding = { commit, gates };
+  const checkMerge = pushCheck(repo, branch, upstream, config, landing);
+  const check: MergeCheck = async (merge, theirs) => {
+    const refusal = await checkMerge(merge, theirs);
+    if (refusal !== null && requiredGates(gates, config).length > 0) await rememberRefused(repo, branch, landing);
+    return refusal;
+  };
+  const push = async (pushed: string) => {
+    const refusal = await pushRefused(repo, upstream.remote, `${pushed}:${upstream.ref}`);
+    if (refusal !== null) return refusal;
+    for (const refused of await refusedLandingsIn(repo, branch, upstream, pushed)) await forgetRefused(repo, branch, refused.commit);
+    return null;
+  };
   let isTargetMoved = false;
-  let error = await pushRefused(repo, upstream.remote, `${commit}:${upstream.ref}`);
+  let error: string | null = null;
+  if ((await refusedLandings(repo, branch)).length > 0) {
+    error = await behindUpstream(repo, branch, upstream, commit);
+    // Behind it, the merge with the upstream is what gets pushed and checked, below.
+    const refusal = error === null ? await pushCheck(repo, branch, upstream, config, null)(commit, upstream.trackingRef) : null;
+    if (refusal !== null) return { line: `push refused: ${refusal}`, error: refusal, isTargetMoved };
+  }
+  error ??= await push(commit);
   for (let attempt = 0; error !== null && attempt < MERGE_ATTEMPTS; attempt += 1) {
     const { tip, isMoved, holdsUpstream, problem } = await bringUpstreamIn(repo, branch, config, check);
     isTargetMoved ||= isMoved;
@@ -187,7 +302,7 @@ export async function pushLanded(repo: string, branch: string, commit: string, c
         break;
       }
     }
-    error = await pushRefused(repo, upstream.remote, `${tip}:${upstream.ref}`);
+    error = await push(tip);
   }
   if (error === null) return { line: `pushed ${branch} to ${upstream.remote} at ${short(commit)}`, error: null, isTargetMoved };
   return { line: `push refused: ${error}`, error, isTargetMoved };

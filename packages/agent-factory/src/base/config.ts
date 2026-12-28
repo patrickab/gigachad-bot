@@ -66,6 +66,7 @@ export interface FactoryConfig {
    * its rounds ran `gates` and the wave runs `merge_gates` before it lands. A task outside a wave keeps both.
    * A workspace's landing is refused by `task_gates` only with `false`, by `gates` too with `true` or without `task_gates`.
    * A landing's push, once merged with another host's landing, passes the same gates as the landing.
+   * Every push also passes the gates of the earlier landings in it whose push was refused by their checks.
    */
   gates_at_task_merge: boolean;
   /** How many waiting merges into one target share a gate run at most (package `merge-queue`); 1: each runs its own. */

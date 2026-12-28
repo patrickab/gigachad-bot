@@ -8,6 +8,7 @@ Consumes:
 - Workspace records and the jobs that sync, land and review them
 - The shared read of a workspace, which restarts an interrupted landing or review first
 - A registered repository
+- The shape of an earlier finding with its answer and ruling from `agents/contracts`, for the review's `earlier`
 
 Provides:
 - The workspace view after each operation
@@ -23,6 +24,7 @@ Facts:
 - Which state accepts which action is decided in src/workspace/workspaces.ts, not here
 - Only a released workspace can be gone on with; the new one gets an id of its own and works on the released one's branch, or on a fresh branch from it while another worktree has it checked out; when that branch is gone, on a fresh one from its last commit if the target lacks it, else from the target
 - Syncing belongs at the agent's turn boundary, never while its tool runs; it merges, so conflicts are left as markers in the files
+- The factory does not carry findings from one finished review into the next: the caller of a review passes the earlier ones each time
 - Landing on a branch other than the default neither pushes nor runs the after-landing commands, and records no changelog entry
 - Skipping the gates lands ahead of the merge queue and is meant only for an explicit request of the user
 
