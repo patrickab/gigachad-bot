@@ -1,7 +1,7 @@
 // The sidebar's usage section with the app shell's poll: a meter per limit the provider reports, refreshing by hand,
 // and the Claude accounts beside Anthropic's name.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { fireEvent, render, waitFor } from "@testing-library/react"
 import { ProviderUsage, ProviderUsagePoll } from "@/features/navigation/ProviderUsage"
 import type { ProviderUsageReport } from "@/lib/domain/types"
 
@@ -31,16 +31,10 @@ const reports: ProviderUsageReport[] = [
 const renderApp = () => render(<><ProviderUsagePoll /><ProviderUsage /></>)
 
 beforeEach(() => {
-  const stored = new Map<string, string>()
-  vi.stubGlobal("localStorage", { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value) } })
   api.fetchProviderUsage.mockReset().mockResolvedValue({ reports })
   api.fetchClaudeApiKeys.mockReset().mockResolvedValue([])
   sidebarFrame.collapsed = false
   login.hostAccess = false
-})
-afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
 })
 
 describe("ProviderUsage", () => {
