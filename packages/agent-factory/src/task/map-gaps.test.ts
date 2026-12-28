@@ -6,7 +6,7 @@ import { confirmOverview, readDirectories, readNote, writeNote, writeOverview, t
 import { git } from "../base/base-test-kit.ts";
 import { makeRepo, useCoreFixture } from "./core-test-kit.ts";
 import { snapshotCommit } from "../base/git.ts";
-import { mapGaps, staleNotes, type MapGaps } from "./map-gaps.ts";
+import { headerlessFiles, staleMapPages, staleNotes, type StaleMapPages } from "./map-gaps.ts";
 import { runCommand } from "../base/run.ts";
 
 useCoreFixture();
@@ -35,6 +35,8 @@ async function repoWithOverview(): Promise<string> {
   await writeOverview({ store: STORE, repositoryDir: repo, directory: "src", base: null, author: CODER, parts: { summary: "The sources." } });
   return repo;
 }
+
+type MapGaps = StaleMapPages & { headerless: string[] };
 
 const none: MapGaps = { headerless: [], staleOverviews: [], staleNotes: [] };
 /** `changed`: null deletes the file; `rootOverview`: the root has an overview too, written before `committed`. */
@@ -83,7 +85,9 @@ test.each(cases)("$name", async ({ rootOverview, committed, changed, confirm, ex
   }
 
   const commit = await snapshotCommit(runCommand, repo, "turn's snapshot");
-  expect(await mapGaps(repo, Object.keys(changed), { store: STORE, commit })).toEqual(expected);
+  const paths = Object.keys(changed);
+  const headerless = await headerlessFiles(repo, paths, { commit });
+  expect({ headerless, ...(await staleMapPages(repo, paths, { store: STORE, commit })) }).toEqual(expected);
 });
 
 /** Each file noted by the coder at its committed content. */

@@ -131,7 +131,7 @@ test("an update running for the same tip is not started again, one for an older 
 });
 
 /** The attempts to find stale pages: each fails, as with a map store that does not read. */
-const breakMapStore = () => spyOn(mapGapsModule, "mapGaps").mockRejectedValue(new Error("the map store does not read"));
+const breakMapStore = () => spyOn(mapGapsModule, "staleMapPages").mockRejectedValue(new Error("the map store does not read"));
 const breakScoutRunner = () => void (scoutJob.runner = "/missing/scout-runner.ts");
 
 test.each([

@@ -48,7 +48,7 @@ import {
 } from "../base/git.ts";
 import { publishLanding, targetMoved } from "../central-worktree/central.ts";
 import { refreshTarget } from "./upstream.ts";
-import { confirmCarriedNotes, mapGaps } from "./map-gaps.ts";
+import { confirmCarriedNotes, headerlessFiles } from "./map-gaps.ts";
 import { needsAfterMerge } from "./after-merge.ts";
 import { mergeTask, type GateRequirement, type MergeRecord } from "./merge.ts";
 import { prepareTaskBranch, rebaseWorktree } from "./prepare-branch.ts";
@@ -329,19 +329,22 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
     askCommitMessage: (inWave) => (!inWave && taskFilesNow.config.changelog) || !isConventionalTitle(task.title) || session.snapshot?.mergedCommit != null,
     inWave: async () => (await deps.wave()) !== null,
     testFiles: async () => (await deps.wave())?.testFiles ?? [],
-    mapGaps: async (paths) => {
-      const store = await repoStoreName(root);
+    headerlessFiles: async (paths) => {
       const record = await deps.taskRecord();
       if (record !== undefined) {
         const author = { role: record.role ?? "coder", id: record.id };
-        // Never blocks the task: a note left carried is confirmed after the next turn, a failed log write is dropped.
-        const confirmed = await confirmCarriedNotes(root, paths, { store, author }).catch(() => []);
+        const store = await repoStoreName(root);
+        // Never blocks the task: a note left carried is confirmed after the next turn, a failed log write is only reported.
+        const confirmed = await confirmCarriedNotes(root, paths, { store, author }).catch((error: unknown) => {
+          console.error(`factory: the notes of moved files were not confirmed: ${errorText(error)}`);
+          return [];
+        });
         const uses = confirmed.map((path) => ({ kind: "note" as const, role: author.role, session: deps.sessionId(), author: author.id, path, outcome: "confirm" as const }));
-        await recordMapUse(record.plan, uses).catch(() => undefined);
+        await recordMapUse(record.plan, uses).catch((error: unknown) => console.error(`factory: the map use of the confirmed notes was not recorded: ${errorText(error)}`));
       }
-      if (session.snapshot?.mapReturned) return { headerless: [], staleOverviews: [], staleNotes: [] };
+      if (session.snapshot?.mapReturned) return [];
       const commit = await snapshotCommit(runner.run, root, "factory: map gaps");
-      return mapGaps(root, paths, { store, commit });
+      return headerlessFiles(root, paths, { commit });
     },
   };
 }

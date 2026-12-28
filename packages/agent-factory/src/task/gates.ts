@@ -10,7 +10,8 @@
  *   so a lockfile changed since the folder was prepared never runs the gates on old `node_modules`
  * - Throws only for an empty root, its own git failure or a failed package refresh; a failing command is a verdict
  * - A task gate run (`base` set) gives each step `FACTORY_BASE` and `FACTORY_CHANGED` (contract task-gate-env), computed
- *   before the step from the worktree as it is then; a git failure computing them leaves both unset and the step runs
+ *   before the step from the worktree as it is then; a failure computing them leaves both unset, is logged and the step
+ *   runs
  * - A task gate step's whole output may hold the selection line (`factory-tests: …`, contract task-gate-env): its step
  *   keeps the last valid one as `selection`; it never changes the verdict, which stays the exit code's
  * - With `onProgress` each step can report its tests while it runs (contract gate-progress, `gate-progress.ts`)
@@ -28,6 +29,7 @@ import type { CoreBooking, GateStep, TestSelection } from "../answers.ts";
 import { INFRA_EXIT, KILLED_EXIT, OUTPUT_TAIL_CHARS, passed } from "./state.ts";
 import { refreshSlotPackages } from "../pool/pi-slots-folder.ts";
 import { runBooked, type CoreRequest } from "../pool/core-budget.ts";
+import { errorText } from "../base/util.ts";
 import { withTestProgress, type StepProgress, type TestProgress } from "./gate-progress.ts";
 
 export type GateVerdict = "passed" | "flaky" | "failed" | "infra";
@@ -310,7 +312,10 @@ async function withChangeEnv<T>(tree: GateTree, run: (changeEnv: Record<string, 
   const dir = await mkdtemp(join(tmpdir(), "factory-changed-"));
   try {
     // The contract's fallback: a gate run never fails for these variables, the step runs without them.
-    const changeEnv = await taskGateEnv(tree, tree.base, join(dir, "changed")).catch(() => ({}));
+    const changeEnv = await taskGateEnv(tree, tree.base, join(dir, "changed")).catch((error: unknown) => {
+      console.error(`factory: the gate step runs without its change variables: ${errorText(error)}`);
+      return {};
+    });
     return await run(changeEnv);
   } finally {
     await rm(dir, { recursive: true, force: true });
