@@ -1,4 +1,3 @@
-/** The report's grouping and counts, and that no model-written text reaches past its own finding. */
 import { expect, test } from "bun:test";
 import type { Exploration, Finding } from "./records.ts";
 import { overviewMarkdown, reportMarkdown } from "./report.ts";
@@ -48,7 +47,7 @@ function finding(id: string, fields: Partial<Finding> = {}): Finding {
   };
 }
 
-/** The report's own headings as a Markdown parser sees them; those inside a quoted text are not among them. */
+/** The report's own headings as a Markdown parser sees them, without those inside a quoted text. */
 function headings(markdown: string): string[] {
   const html = Bun.markdown.html(markdown).replace(/<blockquote>.*?<\/blockquote>/gs, "");
   return [...html.matchAll(/<h([1-6])>(.*?)<\/h\1>/gs)].map(([, level, title]) => `${"#".repeat(Number(level))} ${title}`);

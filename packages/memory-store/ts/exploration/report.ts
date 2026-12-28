@@ -1,37 +1,21 @@
 /**
- * The report of an exploration: its confirmed findings as Markdown by impact and area, its rejected ones as one line each.
- * Confirmed map errors stand in a section of their own, so that the impacts hold only findings about the code. So do
- * findings with a boundary, together per boundary whatever their impact, so that work can be planned per boundary.
- * Resolved findings are left out unless all are asked for; the counts always cover them.
- * The overview is the short form to decide from: every open finding by category and priority, then what is not checked
- * yet, was closed or was settled.
- * Both show an explanation where there is one, who closed a finding and why, and that a finding could not be explained.
- * A proposed change, expected gain and added complexity stand only on findings stored in the old format.
- * Pure: `records.ts` gives the types, the order of categories and statuses, what is resolved and what is due for a check,
- * `explainer.ts` what could not be explained, the caller the items.
- *
- * The texts come from models, so nothing in them may reach past their own finding:
- * - A multi-line text stands in a block quote, whose end closes every heading, list and fence opened inside it
- * - The input and output of a command stand there as code, fenced longer than any fence inside them
- * - Raw HTML ignores that end (an open comment hides the rest of the page), so every `<` outside code is escaped
- * - The app's renderer reads text between two `$` as a formula, so every `$` outside code is escaped too
- * - Where code is has to be certain: `quoted` moves fences to the start of their line, out of any list that could end
- *   them early, and `escapedLine` leaves no backtick that could pair up with one on another line
- * - A link is parsed before code, so a backtick in its target would shift every later pair: only links whose target is
- *   plain and complete stay links
+ * Renders an exploration as Markdown: the report with its findings in full, and the overview, the short form to decide
+ * from. The findings' texts come from models, so each is contained: nothing in it changes the page around its finding.
  */
-import { explanationState, isClosedByExplainer } from "./explainer.ts";
+import { hasExplanationFailed, isClosedByExplainer } from "./explainer.ts";
 import {
   evidencePlace, EXPLORATION_CATEGORIES, isJudgementDue, isResolved, isSeenBy, LEVELS, STATUSES, type Exploration, type Finding,
 } from "./records.ts";
 import { IMPACTS, type Evidence } from "./report-tool.ts";
-import { REPORTED_EXPLORATION } from "./reported.ts";
 
 const BOUNDARY_SEPARATOR = " | ";
 const LINE_BREAK = /\r\n|\r|\n/;
 /** A line that opens a code fence: its marker, then its info string, which holds no backtick after a backtick marker. */
 const FENCE_OPENING = /^\s*(?:(`{3,})[^`]*|(~{3,}).*)$/s;
-/** The rest of a link after its `]`: a target or a reference without backticks, nesting or escapes, closed on the line. */
+/**
+ * The rest of a link after its `]`: a target or a reference without backticks, nesting or escapes, closed on the line.
+ * Markdown parses links before code, so a backtick in any other target would shift every later pair of backticks.
+ */
 const PLAIN_LINK_TARGET = /\([^\s`()<\\]*\)|\[[^`[\]\\]*\]/;
 /** The `]` of a link with any other target. */
 const UNSAFE_LINK_BRACKET = new RegExp(`\\](?=[([])(?!${PLAIN_LINK_TARGET.source})`);
@@ -43,7 +27,10 @@ function escapeCharacters(source: string): string {
   return source.replaceAll("<", "&lt;").replaceAll("$", "&#36;").replaceAll("`", "&#96;").replaceAll("]", "&#93;");
 }
 
-/** One line of Markdown with its raw HTML and dollar signs shown as text; code spans keep their content. */
+/**
+ * One line of Markdown without raw HTML, which would reach past the end of a block quote, and without `$`, which the app
+ * renders as a formula. Code spans keep their content.
+ */
 function escapedLine(source: string): string {
   // A table splits its cells at a pipe even inside a code span, which would turn the span's content into prose.
   const hasSpanWithPipe = [...source.matchAll(INLINE_TOKEN)].some(([, , code]) => code?.includes("|"));
@@ -59,7 +46,7 @@ function isFenceClosing(source: string, openMarker: string): boolean {
   return marker.startsWith(openMarker) && marker === openMarker.charAt(0).repeat(marker.length);
 }
 
-/** A text as a block quote. */
+/** A text as a block quote, whose end closes every heading, list and fence opened inside it. */
 function quoted(source: string): string {
   let openMarker: string | null = null;
   const shownLines = source.trim().split(LINE_BREAK).map((sourceLine) => {
@@ -71,6 +58,7 @@ function quoted(source: string): string {
     const opening = FENCE_OPENING.exec(sourceLine);
     if (opening === null) return escapedLine(sourceLine);
     openMarker = opening[1] ?? opening[2] ?? null;
+    // An indented fence can belong to a list item, whose end would close it early.
     return sourceLine.trim();
   });
   return shownLines.map((shown) => `> ${shown}`.trimEnd()).join("\n");
@@ -90,7 +78,7 @@ function shownPlace(entry: Evidence): string {
   return place.includes("`") ? escapedLine(place) : `\`${place}\``;
 }
 
-/** The clearest place of a finding, as a list with one entry; none for an imported finding without evidence. */
+/** The clearest place of a finding as a list of one; empty for an imported finding without evidence. */
 function firstPlace({ evidence }: Finding): string[] {
   return evidence.slice(0, 1).map(shownPlace);
 }
@@ -106,14 +94,13 @@ function quotedCode(source: string): string {
   return [fence, ...source.split(LINE_BREAK), fence].map((shown) => `> ${shown}`.trimEnd()).join("\n");
 }
 
-/** What went into a command and came out of it; nothing for a line of a file, whose place says it all. */
 function commandBlocks(entry: Evidence): string[] {
   if ("file" in entry) return [];
   const parts = [["Input", entry.input], ["Output", entry.output]] as const;
   return parts.flatMap(([label, source]) => (source === undefined ? [] : [`**${label}** of ${shownPlace(entry)}\n\n${quotedCode(source)}`]));
 }
 
-/** The categories `findings` have: those of an exploration in their order, then all others by name. */
+/** The categories `findings` have: those of `EXPLORATION_CATEGORIES` in their order, then all others by name. */
 export function categoriesOf(findings: readonly Finding[]): string[] {
   const used = new Set(findings.map(({ category }) => category));
   const known: string[] = EXPLORATION_CATEGORIES.filter((category) => used.has(category));
@@ -135,7 +122,6 @@ export function categoryCounts(counted: readonly Finding[], findings: readonly F
   });
 }
 
-/** What became of a resolved finding, on one line. */
 function outcome({ resolution, resolved_commit, resolved_on, resolution_reason, closed_by }: Finding): string {
   const closer = closed_by === null ? "" : ` by the ${closed_by}`;
   const commit = resolved_commit === "" ? "" : ` at ${resolved_commit}`;
@@ -144,8 +130,7 @@ function outcome({ resolution, resolved_commit, resolved_on, resolution_reason, 
 
 /** Why a finding could not be explained; null for every other. */
 function explainFailure(finding: Finding): string | null {
-  // Failures are only recorded on findings that were to be explained, so whichever log it is in counts as the reported one.
-  if (explanationState(finding, REPORTED_EXPLORATION) !== "failed") return null;
+  if (!hasExplanationFailed(finding)) return null;
   return `Could not be explained: ${inline(finding.explain_failures.at(-1)!.reason)}`;
 }
 
@@ -202,7 +187,6 @@ function findingSection(finding: Finding): string[] {
   ];
 }
 
-/** Findings in full under `heading`, grouped by area; nothing when there are none. */
 function sectionByArea(heading: string, findings: readonly Finding[]): string[] {
   if (findings.length === 0) return [];
   const areas = [...new Set(findings.map((finding) => finding.area))].toSorted((a, b) => a.localeCompare(b, "en"));
@@ -218,7 +202,7 @@ function impactSection(impact: Finding["impact"], codeFindings: readonly Finding
   return sectionByArea(heading, codeFindings.filter((finding) => finding.impact === impact));
 }
 
-/** Orders folders, and boundaries as `boundaryName` writes them, so that a folder comes right before those inside it. */
+/** Orders folders, and boundary names made of them, so that a folder comes right before those inside it. */
 function byPath(left: string, right: string): number {
   // Both separators sort before every character of a name: `src/a/b` belongs before `src/a-b`.
   const [leftKey, rightKey] = [left, right].map((path) => path.replaceAll(BOUNDARY_SEPARATOR, "\u0000").replaceAll("/", "\u0001"));
@@ -257,7 +241,7 @@ function rejectedSection(rejected: readonly Finding[]): string[] {
   return ["## Rejected", entries.join("\n")];
 }
 
-/** The report of `exploration` over `findings`, given in the order they were added; `all` shows the resolved ones too. */
+/** The report of `exploration` over all its `findings`; `all` shows the resolved ones too, which always count. */
 export function reportMarkdown(exploration: Exploration, findings: readonly Finding[], { all = false } = {}): string {
   const listed = all ? findings : findings.filter((finding) => !isResolved(finding, findings));
   const confirmed = listed.filter((finding) => finding.status === "confirmed");
@@ -284,7 +268,6 @@ export function byPriority(left: Finding, right: Finding): number {
 
 const shortId = (finding: Finding): string => finding.id.replace("finding-", "");
 
-/** The lines below an open finding: its explanation in short, or why it has none. */
 function entryNotes(finding: Finding): string[] {
   const { explanation } = finding;
   if (explanation === null) {
@@ -295,7 +278,6 @@ function entryNotes(finding: Finding): string[] {
   return [`  - Problem: ${inline(explanation.problem)}`, `  - Recommended: ${inline(solution.title)} (effort ${solution.effort})`];
 }
 
-/** The findings as one list per impact, the most valuable first. */
 function priorityLists(findings: readonly Finding[]): string[] {
   return IMPACTS.flatMap((impact) => {
     const ofImpact = findings.filter((finding) => finding.impact === impact).toSorted(byPriority);
@@ -315,9 +297,9 @@ function lineSection(heading: string, findings: readonly Finding[], note: (findi
   return [`## ${heading} (${findings.length})`, findings.map((finding) => `- ${finding.id}: ${inline(finding.title)}${note(finding)}`).join("\n")];
 }
 
-/** The findings of `exploration` by phase: what is open to decide on, what is not checked yet, what was closed or settled; with `sessions` only what these recorded or saw again. */
+/** The overview of `exploration` over all its `findings`; with `sessions` it shows only what these recorded or saw again. */
 export function overviewMarkdown(exploration: Exploration, findings: readonly Finding[], { sessions }: { sessions?: readonly string[] } = {}): string {
-  // A duplicate's original may be another session's, so states are read against all findings
+  // A duplicate's original may be another session's, so states are read against all findings.
   const listed = sessions === undefined ? findings : findings.filter((finding) => isSeenBy(finding, sessions));
   const open = listed.filter((finding) => finding.status === "confirmed" && !isResolved(finding, findings));
   const unchecked = listed.filter((finding) => isJudgementDue(finding, findings));

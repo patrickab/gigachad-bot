@@ -1,4 +1,3 @@
-/** The tool `report_finding`: which categories an agent gets, what it is shown and which calls are refused. */
 import { describe, expect, test } from "bun:test";
 
 import { checkedCategories, checkedReport, findingCategories, reportFindingSpec, type FindingCategories } from "./report-tool.ts";

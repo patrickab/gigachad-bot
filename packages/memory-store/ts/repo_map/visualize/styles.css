@@ -1,12 +1,4 @@
-/* The viewer's look follows gigachad-bot's UI: warm near-black or warm paper surfaces, ink instead of a colour accent,
-   floating cards with a symmetric shadow and no outline, Outfit for text and JetBrains Mono for paths.
-   The values copy gigachad-bot's src/frontend/packages/chat-ui/src/palette.css; change them together.
-   The fonts' @font-face rules are prepended by assets.ts from ts/visualize/fonts/.
-   Variables the graph canvas reads (--graph-bg, --node-label, --imports-edge, --cluster-fill, --selected-ring) are plain
-   oklch() literals: the canvas cannot resolve var() or color-mix().
-   The state colours come from client-lib.ts STATE_COLORS through --state-<state>-color (set by client.ts).
-   This file holds the tokens and the regions' frame; what a panel draws inside its region lives in client/<panel>.css,
-   which assets.ts appends after this file in file-name order. */
+/* The map viewer's design tokens for its dark and light theme, and the look of the page around its panels. */
 
 :root {
   --font-sans: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -53,6 +45,7 @@
   --code-bg: color-mix(in oklab, var(--ink) 6%, transparent);
   --tag-bg: color-mix(in oklab, var(--ink) 5%, transparent);
 
+  /* The graph canvas cannot resolve var() or color-mix(): the colours it reads are plain oklch() */
   --graph-bg: oklch(9% 0.006 70);
   --node-label: oklch(75% 0.013 70);
   --cluster-fill: oklch(94% 0.01 75 / 0.035);
@@ -135,7 +128,6 @@ svg {
   flex: 0 0 auto;
 }
 
-/* Scrollbars: thin and quiet everywhere */
 .detail,
 .start {
   scrollbar-width: thin;
@@ -151,8 +143,6 @@ svg {
   background-clip: padding-box;
   border-radius: 10px;
 }
-
-/* --- Top bar ----------------------------------------------------------------- */
 
 .topbar {
   display: flex;
@@ -222,7 +212,6 @@ svg {
   min-width: 0;
 }
 
-/* Quiet chrome: icon buttons are bare glyphs until hovered */
 .icon-btn {
   display: inline-flex;
   align-items: center;
@@ -307,11 +296,6 @@ svg {
   display: none;
 }
 
-/* --- Main split ------------------------------------------------------------------ */
-
-/* A row of the sidebar card, the canvas and the page panel's frame (client/shell.ts sets the classes and
-   --wiki-width). The canvas takes what is left; the frame's width is limited here only, so the canvas keeps
-   --min-canvas-width at every window size and a drag reads the width back from the layout. */
 .main {
   --sidebar-width: 264px;
   --sidebar-space: calc(var(--sidebar-width) + var(--gap));
@@ -408,10 +392,10 @@ svg {
   cursor: col-resize;
   user-select: none;
 }
-/* A drag follows the pointer without easing, and the canvas never sees the pointer, not even the release. */
 .main.dragging .wiki-frame {
   transition: none;
 }
+/* The canvas must not see the pointer of a drag, not even its release */
 .main.dragging #canvas {
   pointer-events: none;
 }
@@ -439,7 +423,6 @@ svg {
   max-width: 760px;
 }
 
-/* Empty and error states */
 .empty {
   max-width: none;
   color: var(--faint);
@@ -450,7 +433,6 @@ svg {
 .empty.error {
   color: var(--state-stale-color);
 }
-/* A repository's failed first load (client.ts), centred over the regions below the top bar */
 .load-error {
   position: fixed;
   top: 64px;
@@ -469,7 +451,6 @@ svg {
   display: none;
 }
 
-/* Toast */
 .toast {
   position: fixed;
   bottom: 20px;
@@ -495,7 +476,7 @@ svg {
   transform: translateX(-50%) translateY(0);
 }
 
-/* State colours: client.ts defines --state-<state>-color from STATE_COLORS of client-lib.ts */
+/* The page's script defines each --state-<state>-color */
 .state-stale {
   --state-color: var(--state-stale-color);
 }
@@ -513,15 +494,12 @@ svg {
   background: var(--state-color);
 }
 
-/* --- Views: client.ts sets body[data-view] to "start" or "graph" ----------------- */
-
 body[data-view="start"] .main,
 body[data-view="start"] .graph-only,
 body[data-view="graph"] .start {
   display: none !important;
 }
 
-/* Start page: one entry per known repository */
 .start {
   flex: 1;
   min-height: 0;

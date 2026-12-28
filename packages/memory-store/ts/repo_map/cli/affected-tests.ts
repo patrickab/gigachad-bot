@@ -1,14 +1,6 @@
 /**
- * `repo-map affected-tests <name or path> [--base <commit>] [--format <text|json>] [<changed path>...]`: prints the
- *   test files the changed paths can affect (affectedTests of the contract repo-map-affected-tests).
- *
- * - The first positional selects the repository by the rule of `repo-map render` (ts/cli/repository.ts); every further
- *   positional is a changed path, relative to the repository root
- * - Text: one path per line, sorted; empty for no affected test; `all` on the first line and the reason on the second
- * - JSON: one line, the AffectedTests object
- * - Exit 0 for every answer, `all` included; usage errors exit 2 and read nothing; a failure (unknown repository or
- *   commit, no git repository) rejects and ts/cli.ts reports it (exit 1)
- * - Loaded only by ts/cli.ts through dynamic import(); loads no viewer module
+ * `repo-map affected-tests`: prints the test files that the changed paths, relative to the repository root, can
+ * affect. Text is one path per line, or `all` and the reason; every answer exits 0, a usage error 2.
  */
 import { affectedTests, type AffectedTests } from "../affected-tests.ts";
 import { resolveRepositoryArgument } from "./repository.ts";
@@ -31,7 +23,7 @@ function isOutputFormat(value: string): value is OutputFormat {
   return (OUTPUT_FORMATS as readonly string[]).includes(value);
 }
 
-/** The options `args` give, or null for a usage error. */
+/** Null for a usage error. */
 function parseArguments(args: readonly string[]): AffectedTestsCommandOptions | null {
   const positionals: string[] = [];
   let base: string | undefined;

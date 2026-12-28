@@ -1,5 +1,5 @@
-/* The canvas's content (client/canvas.ts), inside #canvas: the drawing surface, the fit, imports and focus controls, and the legend that doubles as the state filter.
-   The --canvas-selection-* colours are read by canvas.ts from #canvas, so they are plain oklch() literals. */
+/* The map canvas's controls and legend. canvas.ts cannot resolve var() or color-mix(): the --canvas-selection-*
+   colours it reads are plain oklch(). */
 
 #canvas {
   --canvas-selection-imports: oklch(74% 0.13 230);
@@ -56,7 +56,6 @@
   box-shadow: inset 0 0 0 1px var(--edge);
 }
 
-/* Focus mode: a toggle and the hop count with its steps, one pill */
 .canvas-focus {
   display: flex;
   align-items: center;
@@ -104,7 +103,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Legend and hint, anchored inside #canvas so they only ever cover the canvas */
 .canvas-overlay {
   position: absolute;
   left: 14px;
@@ -208,7 +206,6 @@ button.canvas-legend-item[aria-pressed="false"] {
   top: -4.5px;
   border-left-color: var(--canvas-selection-imports);
 }
-/* An open arrowhead, as the canvas draws the imports into the selection */
 .canvas-edge-line.selection-importers::after {
   top: -4.5px;
   right: 0;
@@ -219,7 +216,7 @@ button.canvas-legend-item[aria-pressed="false"] {
   border-bottom-color: transparent;
   transform: rotate(45deg);
 }
-/* The hint lies over the drawing too, so it gets the legend's translucent backdrop to stay readable */
+/* The hint lies over the drawing: the backdrop keeps it readable */
 .canvas-hint {
   padding: 2px 8px;
   border-radius: 999px;

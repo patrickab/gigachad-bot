@@ -1,4 +1,3 @@
-// The MCP registry catalogue against a registry faked as a local server.
 import { afterAll, beforeEach, expect, test } from "bun:test";
 import { mcpRegistry } from "../src/mcpRegistry";
 

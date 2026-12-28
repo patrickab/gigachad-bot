@@ -1,23 +1,5 @@
-/**
- * Every write of the user_memory plugin: `editTopics` (contracts user-memory-plugin and user-memory-storage).
- * - The whole call runs under the plugin's writer lock `<root>/.locks/user_memory.lock`, queued per process
- * - Edits are grouped by their `topic`; a group with a failing edit applies none: the failing edit reports its cause,
- *   the others `aborted`. Edits are checked in call order against the state earlier applied edits leave, so a failed
- *   group is taken out and the call checked again from the start until no new group fails
- * - The applied changes of one topic's log land in one `appendWith` batch; its fact ids are predicted while checking
- *   (`fact-<n>`, as the Log numbers them) and the batch refuses a log that changed since it was read
- * - Write order: batches in the order the call first changed their topic, except that a fact move's target is written
- *   before its source, so a crash between two logs leaves the fact in both, never in neither. A fact move that would
- *   need its source written before its target (moves in both directions between topics) is refused as `invalid`
- * - A topic move appends its `moved` event, then renames log and child folder after the batches. Paths at or below
- *   a moved topic's old path answer `not_found` for the rest of the call; the planned topics below it are re-keyed.
- *   Not crash-safe: a crash between renaming the log and the child folder leaves the children under the old path,
- *   where no topic exists, so the tree walk does not list them until the folder is renamed by hand
- *   A topic created at a path an earlier move emptied is written after that move's rename (its `phase`)
- * - Reads and paths come from `topics.ts`; the store `user` is created with `createMemoryStore` on the first write
- * - Messages reach agents unchanged through memory_edit, whose op names differ (`create_topic`): they name no op literal
- */
-import { lstat, mkdir, rename } from "node:fs/promises";
+/** Edits of the user memory: creates, describes and moves topics, and adds, changes, moves and erases their facts. */
+import { lstat, mkdir, readFile, rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import {
   LOCKS_DIR,
@@ -25,9 +7,11 @@ import {
   ifMissing,
   isBusy,
   isMemoryStore,
+  itemId,
   resolveRoot,
   shown,
   withLock,
+  writeAtomic,
   type Change,
 } from "../plugin-kit.ts";
 import {
@@ -53,11 +37,14 @@ import {
 const WRITER_LOCK_NAME = "user_memory.lock";
 const WRITER_LOCK_WAIT_MS = 10_000;
 const DIRECTORY_MODE = 0o700;
+/** The leading dot keeps it out of every topic path and listing. */
+const PENDING_MOVE_FILE = ".pending_topic_move";
+const PENDING_MOVE_MODE = 0o600;
 
 type FactChange = Change<typeof factRecord.fields>;
 type EditFields = Record<string, unknown>;
 
-/** A topic as the checking of one call sees it: its state after the call's earlier applied edits. */
+/** A topic as the call's earlier applied edits leave it. */
 type PlannedTopic = {
   /** The topic's path now, after the call's earlier topic moves. */
   path: string;
@@ -73,30 +60,32 @@ type PlannedTopic = {
   /** Topics whose batch must land before this one's: the targets of its fact moves. */
   writtenAfter: Set<PlannedTopic>;
 };
-/** One change to one topic's log, in call order. */
 type PlannedWrite = { topic: PlannedTopic; change: FactChange };
-/** One topic move: paths, log and folder as they lie when it is renamed. */
-type TopicMove = { from: string; to: string; fromFile: string; toFile: string; fromFolder: string; toFolder: string };
+type TopicMove = { from: string; to: string; why: string };
+/** `seq`: the last seq of the topic's log before the move. */
+type PendingMove = TopicMove & { actor: string; seq: number };
 /** Checks one edit against `plan` and records its changes there; answers the fact id it creates. */
 type OpHandler = (edit: EditFields, plan: Plan) => Promise<string | undefined>;
 
 /**
- * Applies `edits` in order, all-or-nothing per topic; one result per edit, in order.
- * Rejects only with `busy` (lock not obtained) or `corrupt` (a topic log that does not parse).
+ * Applies `edits` in order and answers one result per edit; when an edit fails, no edit naming the same `topic` applies.
+ * Rejects with `invalid` (no actor or no list), `busy` (another writer holds the memory) or `corrupt` (a damaged file).
  */
 export async function editTopics(edits: TopicEdit[], options: UserMemoryOptions & { actor: string }): Promise<EditResult[]> {
   if (typeof options.actor !== "string" || options.actor === "") throw new UserMemoryError("invalid", `actor must be a non-empty string, got ${shown(options.actor)}`);
   if (!Array.isArray(edits)) throw new UserMemoryError("invalid", `edits must be a list, got ${shown(edits)}`);
   const root = resolveRoot(options.root);
   try {
-    return await withWriterLock(root, () => editLocked(root, edits, options.actor));
+    return await withWriterLock(root, async () => {
+      await finishPendingMove(root);
+      return editLocked(root, edits, options.actor);
+    });
   } catch (error) {
     if (isBusy(error)) throw new UserMemoryError("busy", `${(error as Error).message}; try again shortly`);
     throw error;
   }
 }
 
-/** Runs `act` holding the writer lock; `withLock` queues the callers of this process. */
 async function withWriterLock<T>(root: string, act: () => Promise<T>): Promise<T> {
   const locksDir = join(root, LOCKS_DIR);
   await mkdir(locksDir, { recursive: true, mode: DIRECTORY_MODE });
@@ -123,7 +112,7 @@ async function editLocked(root: string, edits: unknown[], actor: string): Promis
   }
 }
 
-/** Edits of one group share a key: their `topic`; an edit without a string topic is a group of its own. */
+/** The key of the edits that apply together or not at all; an edit without a string topic stands alone. */
 function groupKey(edit: unknown, index: number): string {
   const topic = isEditObject(edit) ? edit.topic : undefined;
   return typeof topic === "string" ? topic : `\0edit ${index}`;
@@ -195,7 +184,7 @@ class Plan {
     private readonly diskStates: Map<string, Promise<TopicState>>,
   ) {}
 
-  /** The topic at `path` (validated) as the earlier applied edits of the call leave it; a moved-away path is `not_found`. */
+  /** The topic at `path`, existing or not; a bad path is `invalid`, one moved away earlier in the call `not_found`. */
   async topic(path: unknown): Promise<PlannedTopic> {
     const segments = topicSegments(path);
     const key = segments.join("/");
@@ -204,7 +193,6 @@ class Plan {
     return this.topics.get(key) ?? (await this.load(key));
   }
 
-  /** Records `change` for `topic`'s batch. */
   write(topic: PlannedTopic, change: FactChange): void {
     this.writes.push({ topic, change });
   }
@@ -225,28 +213,19 @@ class Plan {
     return (await existsOnDisk(target.file)) || (await existsOnDisk(target.folder));
   }
 
-  /** Moves `topic` and the planned topics below it to `to`; the files follow after the batches of this phase. */
-  async moveTopic(topic: PlannedTopic, to: string[]): Promise<void> {
+  /** Moves `topic` and the planned topics below it to the path `to`. */
+  moveTopic(topic: PlannedTopic, to: string, why: string): void {
     const from = topic.path;
-    const toPath = to.join("/");
-    const move: TopicMove = {
-      from,
-      to: toPath,
-      fromFile: await topicFile(this.root, topic.segments),
-      toFile: await topicFile(this.root, to),
-      fromFolder: topicFolder(this.root, topic.segments),
-      toFolder: topicFolder(this.root, to),
-    };
     // Planned topics at the target are missing ones looked up while checking; the moved subtree takes their place.
-    for (const key of [...this.topics.keys()]) if (isAtOrBelow(key, toPath)) this.topics.delete(key);
+    for (const key of [...this.topics.keys()]) if (isAtOrBelow(key, to)) this.topics.delete(key);
     const subtree = [...this.topics.values()].filter((planned) => isAtOrBelow(planned.path, from));
     for (const planned of subtree) {
       this.topics.delete(planned.path);
-      planned.path = rebased(planned.path, from, toPath);
+      planned.path = rebased(planned.path, from, to);
       planned.segments = planned.path.split("/");
       this.topics.set(planned.path, planned);
     }
-    this.moves.push(move);
+    this.moves.push({ from, to, why });
   }
 
   /** The state of `file` on disk when this call first read it. */
@@ -307,13 +286,12 @@ function mustPrecede(earlier: PlannedTopic, later: PlannedTopic): boolean {
   return false;
 }
 
-/** Writes each topic's changes in one batch and renames the moved topics, phase by phase. */
 async function writePlan(root: string, plan: Plan, actor: string): Promise<void> {
-  if (plan.writes.length === 0) return;
+  if (plan.writes.length === 0 && plan.moves.length === 0) return;
   if (!(await isMemoryStore(userStoreDir(root)))) await createMemoryStore("user", [], { root });
   const batches = Map.groupBy(plan.writes, (write) => write.topic);
   for (let phase = 0; phase <= plan.moves.length; phase++) {
-    if (phase > 0) await moveTopicFiles(plan.moves[phase - 1]!);
+    if (phase > 0) await moveTopicOnDisk(root, plan.moves[phase - 1]!, actor);
     const topics = inWriteOrder([...batches.keys()].filter((topic) => topic.phase === phase));
     for (const topic of topics) await writeBatch(topic, batches.get(topic)!.map((write) => write.change), actor);
   }
@@ -338,10 +316,71 @@ async function writeBatch(topic: PlannedTopic, changes: FactChange[], actor: str
   }, actor);
 }
 
-async function moveTopicFiles(move: TopicMove): Promise<void> {
-  await mkdir(dirname(move.toFile), { recursive: true, mode: DIRECTORY_MODE });
-  await rename(move.fromFile, move.toFile);
-  if (await existsOnDisk(move.fromFolder)) await rename(move.fromFolder, move.toFolder);
+async function moveTopicOnDisk(root: string, move: TopicMove, actor: string): Promise<void> {
+  const { seq } = await readTopicState(await topicFile(root, move.from.split("/")));
+  const pendingMove: PendingMove = { ...move, actor, seq };
+  await writeAtomic(pendingMoveFile(root), JSON.stringify(pendingMove), PENDING_MOVE_MODE);
+  await finishPendingMove(root);
+}
+
+function pendingMoveFile(root: string): string {
+  return join(userStoreDir(root), PENDING_MOVE_FILE);
+}
+
+async function readPendingMove(root: string): Promise<PendingMove | undefined> {
+  const file = pendingMoveFile(root);
+  const text = await ifMissing(readFile(file, "utf8"), undefined);
+  if (text === undefined) return undefined;
+  try {
+    const move = JSON.parse(text) as PendingMove;
+    topicSegments(move.from);
+    topicSegments(move.to);
+    return move;
+  } catch (error) {
+    throw new UserMemoryError("corrupt", `${file} holds no topic move: ${(error as Error).message}`);
+  }
+}
+
+/** Completes the topic move that is under way, from whichever step it reached; does nothing without one. */
+async function finishPendingMove(root: string): Promise<void> {
+  const move = await readPendingMove(root);
+  if (!move) return;
+  await moveLog(root, move);
+  await moveChildren(root, move);
+  await rm(pendingMoveFile(root));
+}
+
+/** Leaves the topic where it is when `to` was taken or lost its parent since the move began. */
+async function moveLog(root: string, move: PendingMove): Promise<void> {
+  const to = move.to.split("/");
+  const parent = to.slice(0, -1);
+  const fromFile = await topicFile(root, move.from.split("/"));
+  const toFile = await topicFile(root, to);
+  const hasParent = parent.length === 0 || (await existsOnDisk(await topicFile(root, parent)));
+  const isTargetOpen = hasParent && !(await existsOnDisk(toFile));
+  if (!isTargetOpen || !(await existsOnDisk(fromFile))) return;
+
+  const isMoveLogged = (await readTopicState(fromFile)).seq > move.seq;
+  if (!isMoveLogged) {
+    await topicLog(fromFile).event({ moved_from: move.from, moved_to: move.to, why: move.why }, move.actor);
+  }
+  await mkdir(dirname(toFile), { recursive: true, mode: DIRECTORY_MODE });
+  await rename(fromFile, toFile);
+}
+
+/** Brings the child topics after their moved parent; where they cannot follow, a new topic at `from` keeps them readable. */
+async function moveChildren(root: string, move: PendingMove): Promise<void> {
+  const from = move.from.split("/");
+  const to = move.to.split("/");
+  const fromFile = await topicFile(root, from);
+  const fromFolder = topicFolder(root, from);
+  const toFolder = topicFolder(root, to);
+  const areChildrenLeftBehind = (await existsOnDisk(fromFolder)) && !(await existsOnDisk(fromFile));
+  if (!areChildrenLeftBehind) return;
+
+  const canFollow = (await existsOnDisk(await topicFile(root, to))) && !(await existsOnDisk(toFolder));
+  if (canFollow) await rename(fromFolder, toFolder);
+  else await topicLog(fromFile).event({ descriptor: `Subtopics left behind when the topic moved to ${move.to}` }, move.actor);
 }
 
 /** Fails with `invalid` when `edit` holds a key `allowed` does not name; a key set to undefined counts as absent. */
@@ -412,9 +451,9 @@ function setDescriptor(plan: Plan, topic: PlannedTopic, descriptor: string | und
   plan.write(topic, { op: "event", data });
 }
 
-/** Records a new fact in `topic`; answers its id as the Log will number it. */
+/** Records a new fact in `topic`; answers the id it will have once written. */
 function appendFact(plan: Plan, topic: PlannedTopic, text: string, why: string): string {
-  const id = `${factRecord.name}-${topic.state.nextFactNumber++}`;
+  const id = itemId(factRecord.name, topic.state.nextFactNumber++);
   topic.state.facts.push({ id, text, at: "", by: "", why });
   topic.state.addedFactIds.add(id);
   plan.write(topic, { op: "add", data: { text }, reason: why });
@@ -500,7 +539,6 @@ async function move(edit: EditFields, plan: Plan): Promise<string | undefined> {
   return edit.id === undefined ? moveTopic(edit, plan) : moveFact(edit, plan);
 }
 
-/** Adds the fact to the target before it leaves the source, in write order too. */
 async function moveFact(edit: EditFields, plan: Plan): Promise<string> {
   const source = await plan.topic(edit.topic);
   const id = factIdOf(edit.id);
@@ -510,6 +548,7 @@ async function moveFact(edit: EditFields, plan: Plan): Promise<string> {
   const target = await plan.topic(edit.to);
   if (target === source) throw new UserMemoryError("invalid", `fact ${id} is in topic ${source.path} already; move it to another topic`);
   requireTopic(target);
+  // A crash between the two logs then leaves the fact in both, never in neither.
   plan.writeBefore(target, source);
   const newId = appendFact(plan, target, fact.text, why);
   dropFact(source, id);
@@ -528,8 +567,7 @@ async function moveTopic(edit: EditFields, plan: Plan): Promise<undefined> {
   if (isExistingTopic(target.state)) throw new UserMemoryError("exists", `topic ${toPath} exists already; move the facts into it one by one, or choose another path`);
   await requireParent(plan, to);
   if (await plan.isOccupied(target)) throw new UserMemoryError("exists", `path ${toPath} holds files that are no topic; choose another path`);
-  plan.write(topic, { op: "event", data: { moved_from: topic.path, moved_to: toPath, why } });
-  await plan.moveTopic(topic, to);
+  plan.moveTopic(topic, toPath, why);
   return undefined;
 }
 

@@ -13,8 +13,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { MemoryStoreError } from "memory-store";
-import { finishCleanUp, readReportedFindings, requestCleanUp, requestedCleanUp, waitingForExplanation } from "memory-store/exploration";
+import { canHoldExplorations, finishCleanUp, readReportedFindings, requestCleanUp, waitingForExplanation } from "memory-store/exploration";
 import { headCommit, repoStoreName } from "memory-store/repo-map";
 import type { ExplainerState } from "../answers.ts";
 import { AGENT_VALUE_NAMES } from "../base/agent-values.ts";
@@ -74,21 +73,10 @@ export function scoutExplainer(repo: string): ExplainerAgent {
   };
 }
 
-/** Whether the memory_store of this name can hold findings: a folder name such as `.os` cannot. */
-async function canHoldFindings(store: string): Promise<boolean> {
-  try {
-    await requestedCleanUp(store);
-    return true;
-  } catch (error) {
-    if (error instanceof MemoryStoreError && error.code === "invalid_path") return false;
-    throw error;
-  }
-}
-
 /** The state of the explainer of the repository with the primary checkout `repo`. */
 export async function explainerState(repo: string): Promise<ExplainerState> {
   const store = await repoStoreName(repo);
-  if (!(await canHoldFindings(store))) return { repo, running: null, findings: [], waiting: 0, coolingDownUntil: null, cleanUp: null };
+  if (!(await canHoldExplorations(store))) return { repo, running: null, findings: [], waiting: 0, coolingDownUntil: null, cleanUp: null };
 
   const { current, coolingDownUntil, cleanUpMisses } = await readQueueRecord(explainerDir(store));
   const findings = (current?.run.ids ?? []).map((id) => ({ exploration: current!.run.exploration, id }));
@@ -149,7 +137,7 @@ export async function cleanUpFindings(repo: string, env: RunnerEnv = process.env
   if (isSandboxCall()) throw new FactoryError("refused", "a preview starts no clean-up of findings");
   return startInRelease(await currentFactoryRoot(), "explainers.cleanUp", { repo }, { env: withoutAgentValues(env) }, async () => {
     const store = await repoStoreName(repo);
-    if (!(await canHoldFindings(store))) throw new FactoryError("refused", `no findings can be kept for a repository whose folder is named ${store}, so there is nothing to clean up`);
+    if (!(await canHoldExplorations(store))) throw new FactoryError("refused", `no findings can be kept for a repository whose folder is named ${store}, so there is nothing to clean up`);
     // Before the request: a process that dies in between leaves none the sweep does not know of.
     await rememberCheckout(repo);
     await requestCleanUp(store);

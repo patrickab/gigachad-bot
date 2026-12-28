@@ -1,21 +1,17 @@
 /**
- * Caches extractions on disk under the store directory, keyed by file content, language unit and parser versions.
+ * Caches extractions on disk under the store directory, keyed by file content, language unit, analysis code and parser versions.
  *
  * - Never a source of truth: a damaged entry is a miss, a failing write is ignored
  * - Bounded: the least recently used entries are dropped, but none the running analysis used
  */
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import type { Extraction } from "./extract.ts";
 import { packageVersions } from "./grammars.ts";
 import type { LanguageUnit } from "./languages/unit.ts";
 
-/** Bump whenever ./extract.ts changes what an extraction holds. */
-export const CORE_EXTRACTION_VERSION = 3;
-
 export const CACHE_DIRECTORY = ".repo-map-cache";
-// Bump the number when the layout of an entry changes
 const ENTRIES_DIRECTORY = "extractions-2";
 
 const SHARD_KEY_DIGITS = 2;
@@ -37,9 +33,22 @@ export interface ExtractionCache {
   put(key: string, extraction: Extraction): Extraction;
 }
 
-export function openExtractionCache(storeDirectory: string | null): ExtractionCache {
+/** A hash of the source files under `directory`, tests and fixtures aside. */
+export function codeFingerprint(directory: string): string {
+  const sourceFiles = readdirSync(directory, { recursive: true, encoding: "utf8" })
+    .filter((path) => path.endsWith(".ts") && !path.endsWith(".test.ts") && !path.startsWith("fixtures"))
+    .sort();
+  const hash = createHash("sha256");
+  for (const path of sourceFiles) hash.update(path).update("\0").update(readFileSync(join(directory, path))).update("\0");
+  return hash.digest("hex");
+}
+
+// Taken as the modules load, so that a later edit of the sources is not credited to the code already running
+const ANALYSIS_FINGERPRINT = codeFingerprint(import.meta.dirname);
+
+export function openExtractionCache(storeDirectory: string | null, fingerprint = ANALYSIS_FINGERPRINT): ExtractionCache {
   if (storeDirectory === null) return { get: () => ({ key: "", extraction: undefined }), put: (_key, extraction) => extraction };
-  return new DirectoryExtractionCache(storeDirectory);
+  return new DirectoryExtractionCache(storeDirectory, fingerprint);
 }
 
 export function cacheEntriesDirectory(storeDirectory: string): string {
@@ -47,7 +56,7 @@ export function cacheEntriesDirectory(storeDirectory: string): string {
 }
 
 export function cacheEntryPath(storeDirectory: string, content: string, unit: LanguageUnit): string {
-  return entryPathOf(storeDirectory, cacheKey(content, unit));
+  return entryPathOf(storeDirectory, cacheKey(content, unit, ANALYSIS_FINGERPRINT));
 }
 
 function entryPathOf(storeDirectory: string, key: string): string {
@@ -59,10 +68,13 @@ class DirectoryExtractionCache implements ExtractionCache {
   private readonly usedFiles = new Set<string>();
   private readonly shardCounts = new Map<string, ShardCount>();
 
-  constructor(private readonly storeDirectory: string) {}
+  constructor(
+    private readonly storeDirectory: string,
+    private readonly fingerprint: string,
+  ) {}
 
   get(content: string, unit: LanguageUnit): CacheLookup {
-    const key = cacheKey(content, unit);
+    const key = cacheKey(content, unit, this.fingerprint);
     const file = entryPathOf(this.storeDirectory, key);
     const extraction = readExtraction(file);
     if (extraction !== undefined) {
@@ -93,12 +105,12 @@ class DirectoryExtractionCache implements ExtractionCache {
 
 let versionsKeyPart: string | undefined;
 
-function cacheKey(content: string, unit: LanguageUnit): string {
+function cacheKey(content: string, unit: LanguageUnit, fingerprint: string): string {
   if (versionsKeyPart === undefined) {
     const { runtime, grammars } = packageVersions();
-    versionsKeyPart = JSON.stringify([CORE_EXTRACTION_VERSION, runtime, grammars]);
+    versionsKeyPart = JSON.stringify([runtime, grammars]);
   }
-  const unitKeyPart = JSON.stringify([unit.id, unit.grammar, unit.version]);
+  const unitKeyPart = JSON.stringify([unit.id, unit.grammar, fingerprint]);
   return createHash("sha256").update(versionsKeyPart).update(unitKeyPart).update("\0").update(content).digest("hex");
 }
 

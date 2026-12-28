@@ -1,4 +1,3 @@
-/** Tests of ./read.ts on temporary git repositories: the state of notes on disk and at a commit, and what a read answers. */
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import * as fsPromises from "node:fs/promises";
@@ -19,7 +18,6 @@ interface TestWorld {
   root: string;
 }
 
-/** A repository holding `files`, committed, with its own empty memory-store root. */
 function createWorld(files: Record<string, string>): TestWorld {
   return { repositoryDir: createCommittedRepository(files).repositoryDir, root: createTemporaryDirectory() };
 }

@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { CACHE_DIRECTORY, cacheEntryPath, MAX_CACHE_ENTRIES, MAX_ENTRIES_PER_SHARD } from "./cache.ts";
+import { CACHE_DIRECTORY, cacheEntryPath, codeFingerprint, MAX_CACHE_ENTRIES, MAX_ENTRIES_PER_SHARD, openExtractionCache } from "./cache.ts";
 import { analyseFiles } from "./index.ts";
 import { MIN_FILES_FOR_WORKERS } from "./pool.ts";
 import { unitFor } from "./languages/index.ts";
@@ -90,6 +90,23 @@ test("a store directory that cannot be written fails nothing", async () => {
   writeFileSync(storeThatIsAFile, "");
   expect(await analyse(storeThatIsAFile)).toEqual(await analyse(null));
   expect(existsSync(`${storeThatIsAFile}/${CACHE_DIRECTORY}`)).toBe(false);
+});
+
+test("an entry is a miss for another state of the extraction code and a hit for the same one", () => {
+  const store = temporaryStore();
+  const codeDirectory = temporaryStore();
+  const codeFile = join(codeDirectory, "extract.ts");
+  writeFileSync(codeFile, "export const extracted = 1;\n");
+  const cache = openExtractionCache(store, codeFingerprint(codeDirectory));
+  const extraction = { outcome: "ok" as const, definitions: [], imports: [] };
+  cache.put(cache.get(CONTENT, UNIT).key, extraction);
+
+  const reopened = openExtractionCache(store, codeFingerprint(codeDirectory));
+  expect(reopened.get(CONTENT, UNIT).extraction).toEqual(extraction);
+
+  writeFileSync(codeFile, "export const extracted = 2;\n");
+  const changed = openExtractionCache(store, codeFingerprint(codeDirectory));
+  expect(changed.get(CONTENT, UNIT).extraction).toBeUndefined();
 });
 
 // The child SIGKILLs itself as it is about to write cache entry number `writeCount`

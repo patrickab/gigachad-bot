@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { procAlive, procStart } from "./lock.ts";
@@ -49,6 +49,26 @@ describe("the queue", () => {
     await slots.release(1);
     await Promise.all([first, second, gate]);
     expect(taken).toEqual(["gate", "first", "second"]);
+  });
+
+  test("a partly written marker of a living process fails neither look nor take", async () => {
+    const slots = onePool();
+    await slots.holdFree();
+    const waitingDir = join(dir, "pool", "waiting");
+    const namePrefix = `${process.pid}-${await procStart(process.pid)}-${process.ppid}-`;
+    const partialName = `${namePrefix}${crypto.randomUUID()}`;
+    mkdirSync(waitingDir, { recursive: true });
+    writeFileSync(join(waitingDir, partialName), '{"owner":"older","pri');
+
+    expect(await slots.look()).toEqual([]);
+    const waiting = slots.take("new", { choose: () => slots.holdFree(), stop: never });
+    await until(async () => (await slots.look()).length === 1);
+
+    const [name] = readdirSync(waitingDir).filter((entry) => entry !== partialName);
+    expect(name).toMatch(new RegExp(`^${namePrefix}[0-9a-f-]{36}$`));
+    expect(JSON.parse(readFileSync(join(waitingDir, name!), "utf8"))).toEqual({ owner: "new", priority: false, at: expect.any(Number) });
+    await slots.release(1);
+    expect(await waiting).toBe(1);
   });
 
   test("a waiter's marker is removed once its process died", async () => {

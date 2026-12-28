@@ -1,9 +1,4 @@
-/**
- * The public shapes of file notes: states, notes, file views, the repository snapshot and write requests.
- *
- * - Consumes the shared shapes of ts/types.ts; provides types only, no behaviour
- * - Every module of the notes feature imports its shapes from here
- */
+/** The shapes of file notes: states, notes, file views, interface rows, the repository snapshot and write requests. */
 
 import type { Author, DirectoryPath, Overview, StoreOptions } from "../types.ts";
 
@@ -13,80 +8,72 @@ export type FileStatus =
   /** No note and no header comment. */
   | { state: "unexplored" }
   | { state: "current" }
-  /** Content differs from the content the note was written or confirmed against. */
+  /** The content changed since the note was written or confirmed. */
   | { state: "stale" }
-  /** Content unchanged; these imported files changed since confirmation (non-empty, sorted). */
+  /** The content is unchanged, but these imported files changed since. */
   | { state: "check"; changedImports: string[] };
 
 /** Opaque; compare for equality only. */
 export type NoteVersion = string;
 
-/** sha256 hex of a file's bytes; opaque: pass back what a read gave. */
+/** Opaque: pass back what a read gave. */
 export type ContentHash = string;
 
 export interface FileNote {
-  /** One line. */
   summary: string;
-  /** May span lines. */
   description: string;
-  /** One line each. */
   consumes: string[];
   provides: string[];
   invariants: string[];
   state: string[];
-  /** Free facts without category. */
   facts: string[];
-  /** One line: what a reader enters the system through here; the key is absent when the note has none. */
+  /** What a reader enters the system through here. */
   entry?: string;
   version: NoteVersion;
   author: Author;
-  /** ISO 8601 UTC, of this version. */
+  /** ISO 8601 UTC. */
   time: string;
 }
 
-/** The text of a note as its writer supplies it. */
+/** The text of a note as its writer supplies it; each element of a list is one line. */
 export interface NoteText {
-  /** One standalone line, at most the map's line cut (120 characters). */
+  /** One line, at most 120 characters. */
   summary: string;
-  /** What the file does and why it exists; may span lines, may be empty. */
+  /** May span lines or be empty. */
   description: string;
-  /** One line each; may be empty. */
   consumes: string[];
   provides: string[];
   invariants?: string[];
   state?: string[];
   facts?: string[];
-  /** One line, at most the map's line cut: what a reader enters the system through here; omitted = none. */
+  /** What a reader enters the system through here: one line, at most 120 characters. */
   entry?: string;
 }
 
-/** A file of the map with its note, state and imports. */
 export interface FileEntry {
   /** Repository-relative POSIX. */
   path: string;
   status: FileStatus;
-  /** The note's summary, else the header comment's first line, else null. Kept when stale. */
+  /** The note's, also when it is stale, else the first line of the header comment. */
   summary: string | null;
-  /** Latest version; a carried note when `carriedFrom` is present. */
   note: FileNote | null;
-  /** Files of the tree this file imports, sorted; [] for types without import analysis. */
+  /** The files of the tree it imports, sorted; empty for a language without import analysis. */
   imports: string[];
-  /** The path `note` is stored under while it follows a moved file; the key is absent when the note is not carried. */
+  /** Present for a moved file that shows the note of its earlier path: that path. */
   carriedFrom?: string;
 }
 
 export interface FileView extends FileEntry {
-  /** Files of the tree importing this file, sorted. */
+  /** Sorted. */
   importedBy: string[];
 }
 
-/** One file read whole. */
 export interface NoteRead extends FileView {
-  /** Of the file's content at the read; null when the file has no content. */
+  /** Null when the file has no content: missing on disk or no regular file. */
   contentHash: ContentHash | null;
 }
 
-/** `commit`: the tree read; omitted = the working tree. */
+/** `commit`: read its tree instead of the working tree. */
 export type NotesReadOptions = Partial<StoreOptions> & { commit?: string };
 
 export interface NoteWrite extends NoteText, Partial<StoreOptions> {
@@ -97,15 +84,14 @@ export interface NoteWrite extends NoteText, Partial<StoreOptions> {
   author: Author;
 }
 
-/** Many notes of one author, checked against one read of the working tree. */
 export interface NotesWrite extends Partial<StoreOptions> {
   repositoryDir: string;
   author: Author;
-  /** `contentHash`: the content the writer read, as in NoteWrite. */
+  /** `contentHash` as in NoteWrite. */
   notes: (NoteText & { path: string; contentHash: ContentHash })[];
 }
 
-/** The entry of an accepted note, or what `writeNote` throws for a refused one. */
+/** `error`: why the note was refused. */
 export type NoteWriteResult = { path: string; entry: FileEntry } | { path: string; error: Error };
 
 export interface NotesConfirm extends Partial<StoreOptions> {
@@ -114,40 +100,36 @@ export interface NotesConfirm extends Partial<StoreOptions> {
   author: Author;
 }
 
-/** What an interface row offers, by the export or definition keyword; "interface" is a TypeScript interface declaration. */
 export type InterfaceKind = "function" | "class" | "constant" | "type" | "interface" | "re-export" | "unknown";
 
-/** One interface row: a name `path` offers (an exported definition or a name another file imports from it) and its importers. */
+/** A name a file offers, exported or imported by another file, with its importers. */
 export interface FileInterface {
-  /** The file offering it, repository-relative POSIX. */
   path: string;
-  /** The exported name as an import statement names it, "default" for a default export. */
+  /** "default" for a default export. */
   name: string;
   kind: InterfaceKind;
-  /** 1-based start line of the export or definition; null when the file's analysis holds no definition of the name. */
+  /** Where the definition starts, 1-based; null when none was found. */
   line: number | null;
-  /** 1-based last line of the export or definition, its body included; null exactly when `line` is null; equal to `line` for a re-export row. */
+  /** Where its body ends; null when `line` is. */
   endLine: number | null;
-  /** The first paragraph of the doc comment or docstring as one line (`paragraphLine`), `from <definedIn>` for a followed re-export; "" when none. */
+  /** The first paragraph of `documentation` as one line; `from <definedIn>` for a re-export. */
   description: string;
-  /** The whole doc comment or docstring, markers stripped, line breaks kept; "" when none. */
+  /** The whole doc comment or docstring without its markers; "" when none. */
   documentation: string;
-  /** The export or definition text up to its body, never a body; "" for kinds "re-export" and "unknown". */
+  /** The definition's text up to its body; "" for a re-export or an unknown definition. */
   signature: string;
-  /** Kind "re-export" only, when the name is followed to its definition: the defining file (the whole file for a namespace). */
+  /** For a re-export: the file that defines the name, or that a namespace stands for. */
   definedIn?: string;
-  /** With `definedIn` of a name: the name it has there; absent for a namespace. */
+  /** The name in `definedIn`; absent for a namespace. */
   definedAs?: string;
-  /** The distinct files importing the name, from any directory, never the file itself, sorted; empty when nobody imports it. */
+  /** The other files importing the name, sorted. */
   importedBy: string[];
-  /** How often the importing files use the name, summed over `importedBy`; references to the imported binding, see `nameUses` of ts/analysis. */
+  /** How often the importing files use the name after importing it. */
   useCount: number;
-  /** Each of `importedBy` -> its uses of the name. */
   useCountByImporter: Record<string, number>;
 }
 
 export interface DirectoryView {
-  /** "" = root. */
   path: DirectoryPath;
   overview: Overview | null;
 }
@@ -155,15 +137,14 @@ export interface DirectoryView {
 export interface RepositorySnapshot {
   /** Exactly the files the module map shows, sorted by path. */
   files: FileView[];
-  /** Every directory containing a shown file, root included, sorted by path. */
+  /** The root and every directory with a shown file below it, sorted by path. */
   directories: DirectoryView[];
-  /** Every row of every file, importers from every directory; sorted by path, then name. */
+  /** Of every file, sorted by path, then name. */
   interfaces: FileInterface[];
   diagnostics: SnapshotDiagnostics;
 }
 
-/** What the reads of a snapshot could not parse cleanly. */
 export interface SnapshotDiagnostics {
-  /** The files of the map whose text gave a syntax tree with errors or no tree at all (ParseOutcome "errors" or "failed"), sorted. */
+  /** The files that parsed with errors or not at all, sorted; what they still gave is part of the snapshot. */
   parseErrorFiles: string[];
 }
