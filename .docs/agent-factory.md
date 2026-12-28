@@ -722,7 +722,7 @@ thread-workspaces).
     - The review itself failed: nothing was judged, so no fix, report or merge follows. The agent is told why and asks again with
       the same brief. It counts as one of the three reviews, and after the third, or with the merge on hold, the user decides
     - Approved: it fixes what is left, then the merge follows by itself, with the gates
-    - Before it goes on it reports each finding as fixed or rejected (`report_fixes`), which the popover links to the finding
+    - Before it goes on it reports each finding as fixed, rejected or left open (`report_fixes`), which the popover links to the finding
     - An approval holds until the worktree or the target changes: asked for again after a called-off merge, the merge follows
       without a new review
   - **Going on by itself**: a task the user wants merged in several steps runs through without them. With each review the agent
