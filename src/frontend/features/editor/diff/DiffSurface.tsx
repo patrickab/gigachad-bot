@@ -18,7 +18,7 @@ import { SIDEBAR_CARD_CLASS, SidePanelScroll } from "@/components/ui/SidePanel"
 import { SidebarTakeoverContent, useSidebarTakeover } from "@/components/ui/SidebarTakeover"
 import { ViewSwitch } from "@/components/ui/ViewSwitch"
 import { useTabActive } from "@/contexts/TabContext"
-import { useSelectionAction } from "@/hooks/useSelectionAction"
+import { useLiveSelection } from "@/hooks/useSelectionAction"
 import type { DiffStart, RootDiffFiles } from "@/lib/domain/files"
 import { cancelInteraction, interactionPainted, showSurface } from "@/lib/perf"
 import { cn, isModKey } from "@/lib/utils"
@@ -135,7 +135,7 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
   const { layout, choose: chooseLayout, split } = useDiffLayout(scrollContainer)
   const { width: columnWidth, startResize } = useColumnWidth()
   const { notesByPath, draft, setDraft, actions, patches } = review
-  const { selected: selectionAction, clear: clearSelectionAction } = useSelectionAction(scrollContainer, (container) => selectedComment(container, patches), { live: true })
+  const { selected: selectionAction, clear: clearSelectionAction } = useLiveSelection(scrollContainer, (container) => selectedComment(container, patches))
 
   const isTabActive = useTabActive()
   const surface = useRef<HTMLDivElement>(null)

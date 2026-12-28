@@ -1,17 +1,6 @@
-// What `LaTeXMarkdown` draws with: Streamdown with KaTeX math, code, diagrams, copy-as-markdown and optional editing.
-// - Hosts use `LaTeXMarkdown`, which loads this module on use; importing it makes `LaTeXMarkdown` draw at once (the phone, tests)
-// - First the app's wiring (theme, images, file links), then the renderer; its parts live beside this file
-// - Read-only by default: tables sort by header (SortableTable.tsx), a click on a display equation copies its LaTeX
-// - `onContentChange` makes it editable: task checkboxes, pipe tables (TableCellEditor.tsx) and any block's source (BlockLayer.tsx)
-// - Content passes `escapeCurrencyDollars` then `normalizeMathDelimiters` (math.ts) before Streamdown parses it
-// - Formulas are drawn once and cached, however often the text around them is parsed again (formulas.tsx)
-// - Links and images with an unsafe address show as blocked (addresses.ts): images unless `imageDirectory` or `fileLinks` is set, links unless `fileLinks` is
-// - Raw HTML tags outside the sanitize schema, or unpaired, render as text (literalTags.ts)
-// - `[Title](#title)` jumps to that heading of the same text (anchors.ts), else the click is left to the element around it
-// - Box characters (☐ ☑) become read-only checkboxes (boxGlyphs.ts)
-// - Root-relative image paths the backend emits resolve against the backend (`apiRoot`), not the frontend's origin
-// - An image that does not load shows the shared missing state (`MissingFile`), named by its alt text or file
-// - Trap: Streamdown's `components` and `remarkPlugins` must stay referentially stable, or it re-parses every block
+// What `LaTeXMarkdown` draws with: markdown with formulas, highlighted code, diagrams and copying as markdown.
+// Read-only, tables sort and a click on a display equation copies its LaTeX; with `onContentChange` checkboxes, tables and blocks are edited in place.
+// Importing it makes `LaTeXMarkdown` draw at once instead of loading it on use.
 "use client"
 
 import { Streamdown, defaultRehypePlugins, defaultRemarkPlugins, type Components } from "streamdown"
@@ -59,12 +48,11 @@ function ShellMarkmap({ code }: { code: string }) {
 
 const PROSE_COMPONENTS: Components = { ...proseComponents({ code: ShellCodeBlock, mermaid: ShellMermaid, markmap: ShellMarkmap }), ...FORMULA_COMPONENTS }
 
-/** A path relative to the document (`images/a.png`, `./a.png`, `../a.png`): no scheme, not root-relative, no fragment. */
 function isRelativePath(src: string): boolean {
   return src !== "" && !/^[a-z][a-z\d+.-]*:/i.test(src) && !src.startsWith("/") && !src.startsWith("#")
 }
 
-/** `src` as the browser loads it: backend-emitted root-relative paths (e.g. /mineru/images/...) against the backend, not whichever origin serves the frontend, relative ones against `imageDirectory` through the file API. */
+/** `src` as the browser loads it: root-relative paths lie on the backend, relative ones in `imageDirectory`. */
 function imageUrl(src: unknown, imageDirectory: string | undefined): unknown {
   if (typeof src !== "string") return src
   if (src.startsWith("/") && !src.startsWith("//")) return `${apiRoot()}${src}`
@@ -72,7 +60,6 @@ function imageUrl(src: unknown, imageDirectory: string | undefined): unknown {
   return src
 }
 
-/** What a missing image is called: its alt text, else its file name. */
 function imageName(src: unknown, alt: string | undefined): string {
   if (alt) return alt
   const isFileUrl = typeof src === "string" && !src.startsWith("data:")
@@ -88,7 +75,7 @@ function imageComponent(imageDirectory: string | undefined): Components["img"] {
 type StreamdownProps = ComponentProps<typeof Streamdown>
 type PluginList = NonNullable<StreamdownProps["remarkPlugins"]>
 
-// Its editor brings CodeMirror, which a read-only text and the phone never need
+// Loaded on use: it brings CodeMirror, which a read-only text never needs
 const BlockLayer = lazy(() => import("@/components/content/markdown/BlockLayer").then((module) => ({ default: module.BlockLayer })))
 
 // Not `@streamdown/math`, whose import brings KaTeX along
@@ -101,7 +88,7 @@ const DEFAULT_REMARK_PLUGINS: PluginList = [
 ]
 // Paths in code spans become links the shell opens
 const FILE_LINK_REMARK_PLUGINS: PluginList = [...DEFAULT_REMARK_PLUGINS, remarkInlineCodeFileLinks]
-/** Streamdown's default rehype chain without its URL hardening: the host resolves relative paths and `file:` links itself. */
+/** Streamdown's sanitizing chain without its URL hardening, which would block the relative paths and `file:` links a host resolves. */
 const HOST_RESOLVED_ADDRESSES: PluginList = Object.entries(defaultRehypePlugins).flatMap(([name, plugin]) => name === "harden" ? [] : [plugin])
 const SAFE_ADDRESSES: PluginList = [...HOST_RESOLVED_ADDRESSES, rehypeSafeAddresses]
 const SAFE_LINKS: PluginList = [...HOST_RESOLVED_ADDRESSES, rehypeSafeLinks]
@@ -115,8 +102,8 @@ function rehypePluginsFor(imageDirectory: string | undefined, fileLinks: FileLin
 const COPIED_MS = 1200
 const COPY_FAILED_MS = 4000
 
-/** Says in `equation` for a moment that it was not copied. An element of its own, as screen readers do not announce a mark. */
 function showCopyFailure(equation: HTMLElement) {
+  // An element of its own: screen readers do not announce a mark
   const notice = document.createElement("span")
   notice.role = "alert"
   notice.className = "gc-copy-failed"
@@ -162,14 +149,12 @@ function MarkdownRenderer({
   // Streamdown draws its two modes as different trees: a text that has streamed stays in the streaming one, so its end keeps the mounted nodes.
   const [hasStreamed, setHasStreamed] = useState(!!streaming)
   if (streaming && !hasStreamed) setHasStreamed(true)
-  // Escape cancels an open cell or block, not the panel around it.
   const [cancelEdit, setCancelEdit] = useState<(() => void) | null>(null)
   const handleEditingChange = useCallback((cancel: (() => void) | null) => setCancelEdit(() => cancel), [])
   useEscapeLayer(() => cancelEdit?.(), cancelEdit !== null)
 
-
   const togglingEnabled = !!onContentChange
-  // The latest source, read when an edit is made: a handler that changed with every streamed character would rebuild `components`, and Streamdown then re-parses every block.
+  // Read when an edit is made: a handler that changed with the content would rebuild `components`
   const latest = useRef(content)
   useLayoutEffect(() => { latest.current = content }, [content])
   const readSource = useCallback(() => latest.current, [])
@@ -180,14 +165,14 @@ function MarkdownRenderer({
     setHeldText(cancel && latest.current)
   }, [handleEditingChange])
   const shown = heldText ?? content
+  // Prices first, else the dollars of `\(` formulas would count as some
   const processed = useMemo(() => normalizeMathDelimiters(escapeCurrencyDollars(shown)), [shown])
   const writeSource = useCallback((next: string) => {
     // A host that saves before it re-renders must not lose this edit to the next one.
     latest.current = next
     onContentChange?.(next)
   }, [onContentChange])
-  // Rendered checkboxes follow source order, so a checkbox's index among its root's checkboxes is its task index.
-  // Read from the DOM at toggle time: Streamdown re-renders blocks independently, so render order can't number them.
+  // Numbered in the DOM: Streamdown re-renders blocks independently, so render order cannot tell a checkbox's place
   const handleToggle = useCallback((checkbox: HTMLInputElement, wasChecked: boolean) => {
     const boxes = [...checkbox.closest("[data-markdown-root]")?.querySelectorAll(TASK_CHECKBOX) ?? []]
     const next = withTask(readSource(), boxes.indexOf(checkbox), boxes.length, !wasChecked)
@@ -198,6 +183,7 @@ function MarkdownRenderer({
   const tablesEditable = useMemo(() => togglingEnabled && !streaming && sourceTables(shown).length > 0, [shown, togglingEnabled, streaming])
   const tableEditing = useTableEditing({ root: rootRef, readSource, writeSource: tablesEditable ? writeSource : undefined, onEditingChange: handleEditingChange })
 
+  // Must stay the same object between renders, or Streamdown parses every block again
   const components = useMemo<Components>(() => {
     const base: Components = { ...PROSE_COMPONENTS, ...(tablesEditable ? EDITABLE_TABLE_COMPONENTS : {}), ...linksAndImages }
     if (onContentChange) {
@@ -222,7 +208,7 @@ function MarkdownRenderer({
     if (event.target instanceof Element && event.target.closest("textarea, .gc-markdown-block-editor")) return
     const selection = window.getSelection()
     if (!selection || selection.rangeCount === 0) return
-    // Reaching beyond this text: `copyAcrossTexts` takes it
+    // One reaching beyond this text is the document's `copyAcrossTexts` to take
     if (!event.currentTarget.contains(selection.getRangeAt(0).commonAncestorContainer)) return
     const rendered = event.currentTarget.querySelector<HTMLElement>(":scope > div") ?? event.currentTarget
     const renderedText = rendered.innerText ?? rendered.textContent ?? ""
@@ -233,7 +219,7 @@ function MarkdownRenderer({
     event.clipboardData.setData("text/plain", markdown)
   }, [content])
 
-  // The same function for every text: the document keeps it once
+  // Never removed: every text adds the same function, which the document keeps once
   useEffect(() => { document.addEventListener("copy", copyAcrossTexts) }, [])
 
   const handleClick = (event: ReactMouseEvent<HTMLDivElement>) => {

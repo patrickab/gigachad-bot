@@ -1,33 +1,28 @@
 // Which element or component draws each markdown element: plain elements for `markdown.css`, the app's own renderers for fenced code and tables.
-// - Fenced code shows as a diagram when its language says so, or its text while it is untagged or `text`, else as a code block
-// - Trap: `code` must keep its identity, or every code block and diagram of a text mounts anew
-// - Used by LaTeXMarkdown.tsx, which adds links, images and formulas
+// Fenced code shows as a diagram when its language says so, or its text while it is untagged or `text`, else as a code block.
 
 import type { ComponentType } from "react"
 import type { Components } from "streamdown"
 import type { CodeBlockProps } from "@gigachad/chat-ui"
 import { SORTABLE_TABLE_COMPONENTS } from "@/components/content/markdown/SortableTable"
 
-/** Renderers of fenced code, bound to the app's theme by LaTeXMarkdown.tsx. */
 export interface CodeRenderers {
   code: ComponentType<CodeBlockProps>
   mermaid: ComponentType<{ code: string }>
   markmap: ComponentType<{ code: string }>
 }
 
-// Detect mermaid code in untagged and `text` fences by its diagram keyword.
 function isMermaidCode(code: string): boolean {
   return /^\s*(graph|flowchart|sequenceDiagram|classDiagram|stateDiagram|erDiagram|gantt|pie|gitGraph|journey|requirementDiagram|mindmap|timeline|sankey|xychart|block-beta|packet-beta|architecture-beta)\b/i.test(code)
 }
 
-// Box-drawing (U+2500-257F) and block element (U+2580-259F) chars: treat as a diagram when dense enough.
 function containsAsciiTableArt(code: string): boolean {
   const boxChars = (code.match(/[─-╿▀-▟]/g) || []).length
   const lines = code.split("\n").length
   return boxChars >= 8 && lines >= 3
 }
 
-/** Table elements of an editable document: focusable cells and the strips that add a row or a column (TableCellEditor.tsx handles both). */
+/** Table elements of an editable document: focusable cells and the strips that add a row or a column. */
 export const EDITABLE_TABLE_COMPONENTS: Components = {
   table: ({ children, node: _node, ...props }) => (
     <div className="gc-markdown-table-frame gc-markdown-table-editable">
@@ -43,10 +38,7 @@ export const EDITABLE_TABLE_COMPONENTS: Components = {
   td: ({ node: _node, ...props }) => <td tabIndex={0} {...props} />,
 }
 
-/**
- * Plain elements instead of Streamdown's Tailwind-styled defaults, so `markdown.css` styles them.
- * Fenced code goes to `renderers`, links and images are LaTeXMarkdown.tsx's own.
- */
+/** Plain elements for everything but links, images and formulas, with fenced code drawn by `renderers`. */
 export function proseComponents(renderers: CodeRenderers): Components {
   const { code: Code, mermaid: Mermaid, markmap: Markmap } = renderers
   return {
@@ -69,7 +61,7 @@ export function proseComponents(renderers: CodeRenderers): Components {
     thead: "thead",
     tr: "tr",
     td: "td",
-    // Inline code is told apart here, not through Streamdown's `inlineCode`: that wraps `code` anew whenever the component map changes, and every code block and diagram would mount anew.
+    // Not split through Streamdown's `inlineCode`: that wraps `code` anew with every new component map, and each code block and diagram would mount anew
     code: (props) => {
       const isFenced = "data-block" in props
       if (!isFenced) return <code {...props} />

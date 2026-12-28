@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 import { removeComment, useComments } from "./commentStore"
 import type { PassageComment } from "./passage"
 
-/** Asks the surface that shows a comment to bring it into view (`Passages`). */
+/** Window event that asks the surface showing a comment to bring it into view, the comment's id as its detail. */
 export const REVEAL_COMMENT = "gigachad:reveal-comment"
 
 const reveal = (comment: PassageComment) => window.dispatchEvent(new CustomEvent(REVEAL_COMMENT, { detail: comment.id }))

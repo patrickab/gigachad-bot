@@ -1,6 +1,4 @@
-// The source lines of a passage selected in rendered Markdown, for the agent and for showing it in Neovim.
-// - The blocks the passage touches are certain (sourceBlocks.ts); inside them it is found by its letters and digits, as
-//   rendering drops the syntax between them. Not found (a formula, an entity): the lines of the whole blocks
+// Finds where the source holds a passage selected in rendered Markdown.
 
 import { blocksShownBy } from "@/components/content/markdown/sourceBlocks"
 import { linesOf, type LineRange } from "./passage"
@@ -15,7 +13,7 @@ export function rowAndColumn(text: string, offset: number): [number, number] {
 
 const WORD_CHARACTER = /[\p{L}\p{N}]/u
 
-/** The letters and digits of `text` and where each stands. */
+/** The letters and digits of `text`, all that rendering keeps of the source, and where each stands. */
 function wordCharacters(text: string): { characters: string; places: number[] } {
   const places: number[] = []
   let characters = ""
@@ -33,7 +31,10 @@ function occurrences(text: string, part: string): number[] {
   return places
 }
 
-/** Where `source` holds the text of `range`, null when the rendered blocks cannot be matched to it. */
+/**
+ * Where `source` holds the text of `range`, null when the rendered blocks cannot be matched to it.
+ * A passage not found inside its blocks (a formula, an entity) gets the place of the whole blocks.
+ */
 export function sourcePlaceOf(markdownRoot: HTMLElement, source: string, range: Range): SourcePlace | null {
   const elements = [...(markdownRoot.querySelector(":scope > div")?.children ?? [])]
   const blocks = blocksShownBy(elements, source)

@@ -1,8 +1,4 @@
-// Highlights the commented passages of a container with the CSS Custom Highlight API: the content's DOM stays as it is, so
-// marks follow scrolling, zoom and streaming, and React never meets a node it did not make.
-// - One registry entry per kind for the whole page; every container adds and removes only its own ranges
-// - A changed content is searched again in the next frame, then at most every `SEARCH_PAUSE_MS`: a reply streaming into a long
-//   conversation changes it on every frame, and the marks in the text it leaves alone stay right meanwhile
+// Highlights the commented passages of a container and finds them again when its content changes, leaving its DOM as it is.
 "use client"
 
 import { useEffect, useEffectEvent, useState } from "react"
@@ -12,10 +8,12 @@ import { rangeAt, shownText } from "./shownText"
 export const MARK = "gc-comment"
 export const ACTIVE_MARK = "gc-comment-active"
 
+/** A streaming reply changes a long conversation on every frame, too often to search it each time. */
 const SEARCH_PAUSE_MS = 250
 
 export interface Mark { id: string; range: Range }
 
+/** The page's one highlight of that name, which all containers share. */
 function registered(name: string): Highlight | null {
   if (typeof Highlight === "undefined" || !CSS.highlights) return null
   let highlight = CSS.highlights.get(name)
