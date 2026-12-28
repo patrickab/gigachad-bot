@@ -1,16 +1,16 @@
 // The message pools end to end, over the package entries. Each test has a consumer of its own on the one Pi service.
-import { afterAll, afterEach, beforeAll, beforeEach, expect, setSystemTime, test } from "bun:test";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
+import { mkdtemp } from "node:fs/promises";
 import { join } from "node:path";
 
-import type { Engine, HarnessId, Json, ModelId, SessionId, TranscriptItem } from "harness-bridge";
+import type { Json, SessionId, TranscriptItem } from "harness-bridge";
 import type { PostAddress } from "harness-bridge/message-pools";
 
-import { stopService } from "../../src/pi/client";
-import { callServerTool, FAKE_PI_MODEL } from "../support/fakePi";
+import { EMPTY_AGENT, transcriptOf } from "../../src/conformance/subject";
+import { callServerTool } from "../support/fakePi";
 import { callMcpTool } from "../support/mcpClient";
-import { connectQuietPi, whileTerminalPiHolds } from "../support/quietService";
+import { createFakeSession, findSessionFile, sendText, waitFor } from "../support/piSessions";
+import { usePi, whileTerminalPiHolds } from "../support/quietService";
 import {
   openPoolConsumer,
   OUTSIDE_TOKEN,
@@ -21,45 +21,23 @@ import {
   writeSeating,
 } from "./poolConsumer";
 
-const PI_BARE = "pi-bare" as HarnessId;
-const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const LEAD: PostAddress = "post:lead";
 const DAY_MS = 24 * 60 * 60 * 1000;
-const POLL_INTERVAL_MS = 20;
 /** Below the pools' retry interval, so that no test passes by a repeat it did not mean. */
 const TEST_TIMEOUT_MS = 25_000;
 
-let root: string;
-let agentDir: string;
-let stateDir: string;
-let workspace: string;
-let engine: Engine;
+const home = usePi();
 let consumerDirectory: string;
 let consumer: PoolConsumer;
 
-beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "pools-end-to-end-"));
-  agentDir = join(root, "agent");
-  stateDir = join(root, "state");
-  workspace = join(root, "workspace");
-  await Promise.all([mkdir(agentDir), mkdir(workspace)]);
-  engine = await connectQuietPi({ agentDir, stateDir });
-});
-
 beforeEach(async () => {
-  consumerDirectory = await mkdtemp(join(root, "consumer-"));
-  consumer = await openPoolConsumer(consumerDirectory, engine);
+  consumerDirectory = await mkdtemp(join(home.root, "consumer-"));
+  consumer = await openPoolConsumer(consumerDirectory, home.engine);
 });
 
 afterEach(async () => {
   setSystemTime();
   await closeConsumer();
-});
-
-afterAll(async () => {
-  await engine.close();
-  await stopService(stateDir);
-  await rm(root, { recursive: true, force: true });
 });
 
 async function closeConsumer(): Promise<void> {
@@ -69,7 +47,7 @@ async function closeConsumer(): Promise<void> {
 
 async function reopenConsumer(): Promise<void> {
   await closeConsumer();
-  consumer = await openPoolConsumer(consumerDirectory, engine);
+  consumer = await openPoolConsumer(consumerDirectory, home.engine);
 }
 
 const seat = (seating: Seating) => writeSeating(consumerDirectory, seating);
@@ -77,8 +55,8 @@ const seat = (seating: Seating) => writeSeating(consumerDirectory, seating);
 /** An engine session whose agent has the pools' tool. */
 async function newEngineSession(): Promise<SessionId> {
   const grant = consumer.server.issue({ role: "builder", tools: [TOOL_NAME] });
-  const agent = { systemPrompt: "", tools: [], mcpServers: [grant.mcpServer], skills: [], contextFiles: [] };
-  const { id } = await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace });
+  const agent = { ...EMPTY_AGENT, mcpServers: [grant.mcpServer] };
+  const id = await createFakeSession(home.engine, { agent, workspace: home.workspace });
   await grant.bind(id);
   return id;
 }
@@ -87,8 +65,8 @@ const newOutsideSession = () => `terminal-${crypto.randomUUID()}` as SessionId;
 
 async function agentCallsTool(session: SessionId, input: { [key: string]: Json }): Promise<void> {
   const text = callServerTool(SERVER_NAME, TOOL_NAME, input);
-  const turn = await engine.send(session, { message: [{ type: "text", text }] });
-  expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
+  const turn = await sendText(home.engine, session, text);
+  expect(await home.engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
 }
 
 async function outsideCallsTool(session: SessionId, input: { [key: string]: Json }, url = consumer.server.url) {
@@ -99,18 +77,19 @@ async function outsideCallsTool(session: SessionId, input: { [key: string]: Json
 type InjectedItem = Extract<TranscriptItem, { type: "context_injected" }>;
 
 async function itemsOf<Type extends TranscriptItem["type"]>(session: SessionId, type: Type) {
-  const { items } = await engine.transcript(session);
+  const items = await transcriptOf(home.engine, session);
   return items.filter((item): item is Extract<TranscriptItem, { type: Type }> => item.type === type);
 }
 
 /** What `session` was woken with, once that is `count` messages and its agent is done with them. */
 async function wakesOf(session: SessionId, count: number): Promise<InjectedItem[]> {
-  while (true) {
-    const wakes = await itemsOf(session, "context_injected");
-    const isDone = (await engine.getSession(session)).status === "idle";
-    if (wakes.length >= count && isDone) return wakes;
-    await Bun.sleep(POLL_INTERVAL_MS);
-  }
+  let wakes: InjectedItem[] = [];
+  await waitFor(async () => {
+    wakes = await itemsOf(session, "context_injected");
+    const isDone = (await home.engine.getSession(session)).status === "idle";
+    return wakes.length >= count && isDone;
+  }, `${session} was woken ${count} times and is idle`);
+  return wakes;
 }
 
 type OutsideMessage = { id: string; text: string };
@@ -147,7 +126,7 @@ async function confirm(session: SessionId, id: string): Promise<number> {
 /** Runs `action` against a consumer in a process of its own, then kills that process. */
 async function withKilledConsumer(action: (url: string) => Promise<void>): Promise<void> {
   const program = join(import.meta.dir, "poolConsumer.ts");
-  const child = Bun.spawn([process.execPath, program, agentDir, stateDir, consumerDirectory], {
+  const child = Bun.spawn([process.execPath, program, home.agentDir, home.stateDir, consumerDirectory], {
     stdout: "pipe",
     stderr: "ignore",
   });
@@ -191,10 +170,9 @@ test(
     const sender = newOutsideSession();
     await seat({ [recipient]: recipient, [sender]: sender });
     await closeConsumer();
-    const sessionFiles = new Bun.Glob(`sessions/**/*_${recipient}.jsonl`);
-    const [file] = await Array.fromAsync(sessionFiles.scan({ cwd: agentDir, absolute: true }));
+    const file = await findSessionFile(home.agentDir, recipient);
 
-    await whileTerminalPiHolds({ file: file!, workspace, stateDir }, () =>
+    await whileTerminalPiHolds({ file, workspace: home.workspace, stateDir: home.stateDir }, () =>
       withKilledConsumer(async (url) => {
         const stored = await outsideCallsTool(sender, { action: "send", to: recipient, message: "first" }, url);
         expect(stored.isError).toBe(false);
@@ -202,7 +180,7 @@ test(
     );
     expect(await itemsOf(recipient, "context_injected")).toEqual([]);
 
-    consumer = await openPoolConsumer(consumerDirectory, engine);
+    consumer = await openPoolConsumer(consumerDirectory, home.engine);
     await wakesOf(recipient, 1);
     await reopenConsumer();
     await outsideCallsTool(sender, { action: "send", to: recipient, message: "second" });
