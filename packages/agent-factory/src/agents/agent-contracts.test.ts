@@ -48,10 +48,19 @@ test("an unknown field of an object that may be null is dropped when stored", ()
 });
 
 test("a stored verdict of the older form is read with its text as claim and an empty fix, and refused from an agent", () => {
-  const place = { file: "a.ts", line: 3, severity: "major" };
-  const older = { findings: [{ ...place, text: "x is wrong" }] };
-  expect(readStored(SUBMIT_VERDICT, older)).toEqual({ findings: [{ ...place, severity: "major", claim: "x is wrong", fix: "" }] });
+  const place = { file: "a.ts", line: 3 };
+  const older = { findings: [{ ...place, severity: "major", text: "x is wrong" }] };
+  expect(readStored(SUBMIT_VERDICT, older)).toEqual({ findings: [{ ...place, severity: "high", claim: "x is wrong", fix: "" }] });
   expect(checkWritten(SUBMIT_VERDICT, older)).toEqual({ ok: false, fault: expect.stringContaining("findings.0") });
+});
+
+test("a stored verdict with the older names of severities is read with today's, and refused from an agent", () => {
+  const finding = { file: "a.ts", line: 3, claim: "x is wrong", failing_scenario: "an empty x", fix: "fill x" };
+  const older = { findings: ["blocker", "major", "minor"].map((severity) => ({ ...finding, severity })) };
+  const read = readStored(SUBMIT_VERDICT, older);
+  expect(read).toMatchObject({ findings: [finding, finding, finding] });
+  expect(read.findings.map(({ severity }) => severity)).toEqual(["critical", "high", "medium"]);
+  expect(checkWritten(SUBMIT_VERDICT, older)).toEqual({ ok: false, fault: expect.stringContaining("findings.0.severity") });
 });
 
 test("a stored value that does not fit the contract throws", () => {

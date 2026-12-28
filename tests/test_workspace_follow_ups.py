@@ -49,13 +49,13 @@ SHARING_THREAD = "thread-1-shared"
 TURN = "turn-1"
 BRIEF = "The user wanted a form; plain HTML was deliberate."
 GATE_FAILURE = "the gate pytest failed: fix the worktree, then land again\nE  assert {1} == {2}\n\nRerun only this: `pytest -k one`\n"
-FINDINGS = ["src/a.py:3 major: loses the note", "src/b.py minor: typo", "src/c.py minor: name"]
+FINDINGS = ["src/a.py:3 high: loses the note", "src/b.py medium: typo", "src/c.py medium: name"]
 TYPED_FINDINGS = [
     {
         "id": "f-one",
         "file": "src/a.py",
         "line": 3,
-        "severity": "major",
+        "severity": "high",
         "claim": "loses the note\nwhen saved twice",
         "failing_scenario": "Save, then save again",
         "fix": "Keep the revision",
@@ -64,7 +64,7 @@ TYPED_FINDINGS = [
         "id": "f-two",
         "file": "src/b.py",
         "line": None,
-        "severity": "minor",
+        "severity": "medium",
         "claim": "typo",
         "failing_scenario": None,
         "fix": "Write `the`",
@@ -373,7 +373,7 @@ def test_the_agent_gets_a_reviews_findings_once_it_ended(client, pool, factory, 
 
     assert (number, factory.reviews) == (1, [{"id": f"ws-{THREAD}", "brief": BRIEF}])
     assert told_while_reviewing == []
-    assert fake_engine.told == [(THREAD, "Review 1 of 3: changes requested, 1 major, 2 minor")]
+    assert fake_engine.told == [(THREAD, "Review 1 of 3: changes requested, 1 high, 2 medium")]
     assert all(finding in fake_engine.texts[0] for finding in FINDINGS)
     assert "call `review_fix_merge` again" in fake_engine.texts[0]
     assert workspace_follow_up_store.pending_follow_ups(pool) == {}
@@ -511,7 +511,7 @@ def test_an_approved_review_merges_with_its_gates_once_the_agents_turn_completed
     fake_engine.outcome = FIXED
     _advance(pool)
 
-    assert fake_engine.told == [(THREAD, "Review 1 of 3: approved, 2 minor")]
+    assert fake_engine.told == [(THREAD, "Review 1 of 3: approved, 2 medium")]
     assert "merge starts by itself" in fake_engine.texts[0]
     assert (landings_during_the_turn, shown) == ([], {"kind": "merge", "attempt": None, "waits_for": []})
     assert factory.landings == [{"id": f"ws-{THREAD}"}]

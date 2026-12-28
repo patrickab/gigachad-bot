@@ -13,7 +13,7 @@ import type { Finding } from "agent-definitions/contracts";
 import { entryText, type Landing } from "memory-store/changelog";
 import { type AgentLaunch, type DecisionAsk, type PointsSummary, type Standstill, type StandstillCause, type State, type TaskRole, type ThinkingLevel, type Tier, type Timeout, type WaveDeclaration, type WaveGate, type WaveMerge, type WaveReason, type WaveReview, type WaveStage, type WaveUpdate } from "../answers.ts";
 import { RULES, type CentralBranch, type SyncConflict } from "../central-worktree/central.ts";
-import { readFindings, type RecordedFinding } from "../task/findings.ts";
+import { readFindings, readSeverityCounts, type RecordedFinding } from "../task/findings.ts";
 import { gateStepPassed } from "../task/gates.ts";
 import type { GateStep } from "../answers.ts";
 import { OUTPUT_LIMIT_REASON } from "../task/output-limits.ts";
@@ -397,6 +397,18 @@ function firstStage(declaration: WaveDeclaration): WaveStage {
   return declaration.goal === undefined ? "building" : "orchestrating";
 }
 
+/** The kept record with its reviewer's counts under today's severities; one from before tables were kept has none. */
+function withReadSeverities(kept: Omit<Kept, "table"> & Partial<Pick<Kept, "table">>): Kept {
+  const { table } = kept;
+  // SAFETY: every reader of `Kept` already meets the record of such an early wave without its table.
+  if (table === undefined) return kept as Kept;
+  const rows = table.rows.map((row) => {
+    if (row.reviewer === undefined) return row;
+    return { ...row, reviewer: { ...row.reviewer, findings: readSeverityCounts(row.reviewer.findings) } };
+  });
+  return { ...kept, table: { ...table, rows } };
+}
+
 /** A `gate` event as the wave shows it: passed when every step passed, the output tail of the last step run. */
 function waveGate(event: Extract<WaveEvent, { kind: "gate" }>): WaveGate {
   const { at, phase, steps } = event;
@@ -544,7 +556,7 @@ export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, eve
     }
     case "kept": {
       const { kind: _kind, at: _at, ...kept } = event;
-      fold.kept = kept;
+      fold.kept = withReadSeverities(kept);
       break;
     }
     default:

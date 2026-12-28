@@ -12,16 +12,25 @@ from lib.threads import workspace_reviews
 @pytest.mark.parametrize(
     ("finding", "expected"),
     [
-        ("src/a.tsx:12 minor: Typo in `b`", ("minor", "src/a.tsx", 12, "Typo in `b`")),
-        ("src/a.py major: No line\nand two", ("major", "src/a.py", None, "No line\nand two")),
-        ("Something is off", ("minor", "", None, "Something is off")),
-        ("src/a.py:1 note: No severity", ("minor", "", None, "src/a.py:1 note: No severity")),
+        ("src/a.tsx:12 medium: Typo in `b`", ("medium", "src/a.tsx", 12, "Typo in `b`")),
+        ("src/a.py high: No line\nand two", ("high", "src/a.py", None, "No line\nand two")),
+        ("Something is off", ("medium", "", None, "Something is off")),
+        ("src/a.py:1 note: No severity", ("medium", "", None, "src/a.py:1 note: No severity")),
+        ("src/a.py:1 blocker: Crash", ("critical", "src/a.py", 1, "Crash")),
+        ("src/a.py:1 major: Bug", ("high", "src/a.py", 1, "Bug")),
+        ("src/a.py:1 minor: Typo", ("medium", "src/a.py", 1, "Typo")),
     ],
 )
 def test_a_finding_is_split_into_place_severity_and_text(finding, expected):
     parsed = WorkspaceFinding.of_line(finding, 1, "1")
     assert (parsed.severity, parsed.file, parsed.line, parsed.claim) == expected
-    assert (parsed.failing_scenario, parsed.fix, parsed.text) == (None, None, finding)
+    assert (parsed.failing_scenario, parsed.fix) == (None, None)
+
+
+def test_the_text_of_a_finding_read_from_a_line_names_todays_severity():
+    lines = ["src/a.py:1 high: Bug", "src/a.py:1 major: Bug", "Something is off"]
+    texts = [WorkspaceFinding.of_line(line, 1, "1").text for line in lines]
+    assert texts == ["src/a.py:1 high: Bug", "src/a.py:1 high: Bug", "Something is off"]
 
 
 def _stored_round(number: int, findings: list) -> workspace_reviews.ReviewRound:
@@ -32,7 +41,7 @@ def _stored_round(number: int, findings: list) -> workspace_reviews.ReviewRound:
 
 
 def test_the_lines_of_a_stored_round_get_ids_that_stay_and_differ_between_places_and_rounds():
-    lines = ["a.py:1 minor: x", "a.py:1 minor: x"]
+    lines = ["a.py:1 medium: x", "a.py:1 medium: x"]
     first, again, second = (
         [finding.id for finding in _stored_round(number, lines).findings] for number in (1, 1, 2)
     )
@@ -41,7 +50,7 @@ def test_the_lines_of_a_stored_round_get_ids_that_stay_and_differ_between_places
 
 
 def test_the_lines_of_an_older_factory_are_stored_with_the_ids_they_were_read_with():
-    done = WorkspaceReviewDone(state="done", verdict="changes", findings=["a.py:1 major: x", "off"], brief="b")
+    done = WorkspaceReviewDone(state="done", verdict="changes", findings=["a.py:1 high: x", "off"], brief="b")
     read, again = WorkspaceReview.of(done), WorkspaceReview.of(done)
     shown = _stored_round(1, [finding.model_dump(mode="json") for finding in read.findings]).findings
     assert [finding.id for finding in shown] == [finding.id for finding in again.findings]
@@ -95,7 +104,7 @@ def test_the_short_version_is_read_in_forms_close_to_the_asked_one(answer, probl
 
 def test_an_unrecorded_short_version_is_ignored_once_the_findings_changed(monkeypatch):
     digest = workspace_reviews._read_digest("Summary: Old\n1.\nProblem: Old problem", 1)
-    monkeypatch.setattr(workspace_reviews, "_unrecorded_digests", {"w": (["a.py:1 minor: Old"], digest)})
+    monkeypatch.setattr(workspace_reviews, "_unrecorded_digests", {"w": (["a.py:1 medium: Old"], digest)})
     asked = []
     monkeypatch.setattr(workspace_reviews, "_write_digest_once", lambda pool, key, findings: asked.extend(findings))
 
@@ -103,8 +112,8 @@ def test_an_unrecorded_short_version_is_ignored_once_the_findings_changed(monkey
         review = WorkspaceReview(state="done", verdict="changes", findings=[WorkspaceFinding.of_line(finding, 1, "")], has_brief=True)
         return workspace_reviews._unrecorded_round(None, "w", review).summary  # ty: ignore[invalid-argument-type]
 
-    assert (shown("a.py:1 minor: Old"), asked) == ("Old", [])
-    assert (shown("a.py:1 minor: New"), [finding.text for finding in asked]) == (None, ["a.py:1 minor: New"])
+    assert (shown("a.py:1 medium: Old"), asked) == ("Old", [])
+    assert (shown("a.py:1 medium: New"), [finding.text for finding in asked]) == (None, ["a.py:1 medium: New"])
 
 
 def test_a_stored_short_version_of_the_former_shape_is_written_anew():

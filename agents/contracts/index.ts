@@ -16,7 +16,7 @@ export { ARCHITECT_DONE, type ArchitectDone } from "./architect-done.ts";
 export { checkWritten, readStored, type AgentContract } from "./contract.ts";
 export { ORCHESTRATION_DONE, type OrchestrationDone } from "./orchestration-done.ts";
 export { PLANNER_DONE, type PlannerDone } from "./planner-done.ts";
-export { AUDIENCES, finding, isRejecting, readSeverity, severity, type Finding, type Severity } from "./shapes.ts";
+export { AUDIENCES, finding, isRejecting, readSeverity, SEVERITIES, severity, type Finding, type Severity } from "./shapes.ts";
 export { SUBMIT_REPORT, type SubmitReport } from "./submit-report.ts";
 export { SUBMIT_VERDICT, type SubmitVerdict } from "./submit-verdict.ts";
 export { WAVE_CHANGELOG, type WaveChangelog } from "./wave-changelog.ts";

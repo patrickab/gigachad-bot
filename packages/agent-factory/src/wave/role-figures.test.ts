@@ -37,13 +37,13 @@ test("a rejected review's finding led to a change only when the next review's tr
   const treeWithA = git(repo, "rev-parse", `${BRANCH}~2^{tree}`);
   const treeWithB = git(repo, "rev-parse", `${BRANCH}~1^{tree}`);
   await appendWaveEvents(WAVE(), [
-    taskReview("a", "2026-01-01T00:01:00.000Z", "rejected", treeWithA, [finding("b.txt", "major"), finding("c.txt", "blocker"), finding("b.txt", "minor")]),
-    taskReview("b", "2026-01-01T00:02:00.000Z", "rejected", treeWithA, [finding("b.txt", "major")]),
+    taskReview("a", "2026-01-01T00:01:00.000Z", "rejected", treeWithA, [finding("b.txt", "high"), finding("c.txt", "critical"), finding("b.txt", "medium")]),
+    taskReview("b", "2026-01-01T00:02:00.000Z", "rejected", treeWithA, [finding("b.txt", "high")]),
     taskReview("a", "2026-01-01T00:03:00.000Z", "approved", treeWithB, []),
   ]);
   const figures = await reviewerFigures(repo, (await readWave(WAVE())).fold);
   expect(figures.changeFindings).toEqual({ total: 3, ledToChange: 1 });
-  expect(figures.findings).toEqual({ blocker: 1, major: 2, minor: 1 });
+  expect(figures.findings).toEqual({ critical: 1, high: 2, medium: 1 });
   expect(figures.reviews).toEqual({ approved: 1, rejected: 2, failed: 0 });
   expect(figures.tokensPerReview).toBe(20);
 });
@@ -74,11 +74,11 @@ test("a commit gone from git makes its figures unknown and leaves the rest", asy
 
   const treeWithA = git(repo, "rev-parse", `${BRANCH}~2^{tree}`);
   await appendWaveEvents(WAVE(), [
-    taskReview("a", "2026-01-01T00:01:00.000Z", "rejected", treeWithA, [finding("b.txt", "major")]),
+    taskReview("a", "2026-01-01T00:01:00.000Z", "rejected", treeWithA, [finding("b.txt", "high")]),
     taskReview("a", "2026-01-01T00:03:00.000Z", "approved", GONE_COMMIT, []),
   ]);
   const figures = await reviewerFigures(repo, (await readWave(WAVE())).fold);
   expect(figures.changeFindings).toEqual({ total: 1, ledToChange: null });
-  expect(figures.findings.major).toBe(1);
+  expect(figures.findings.high).toBe(1);
   expect(figures.reviews).toEqual({ approved: 1, rejected: 1, failed: 0 });
 });

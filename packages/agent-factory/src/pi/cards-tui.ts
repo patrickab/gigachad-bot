@@ -8,6 +8,7 @@
  */
 import { getMarkdownTheme, type ExtensionAPI, type Theme, type ToolRenderResultOptions } from "@earendil-works/pi-coding-agent";
 import { Markdown, Text, truncateToWidth, wrapTextWithAnsi, type Component } from "@earendil-works/pi-tui";
+import { readSeverity, SEVERITIES, type Severity } from "agent-definitions/contracts";
 import { BRAINSTORM_DIFF, type CardFinding, type CardTask, type FactoryCard } from "../base/card.ts";
 import { dollars, duration, splitTitle } from "../base/util.ts";
 
@@ -18,7 +19,6 @@ export const CARD_SWITCH_KEY = "alt+v";
 const STATUS_KEY = "factory-cards";
 const ROWS = 4;
 const TEXT_LINES = 8;
-const SEVERITIES: readonly CardFinding["severity"][] = ["blocker", "major", "minor"];
 const COLUMN_GAP = "  ";
 
 export type CardTheme = Pick<Theme, "fg" | "bold">;
@@ -34,11 +34,14 @@ export interface CardRenderOptions {
   hint?: string;
 }
 
-/** A `FactoryCard` of version 1 in `value`, else undefined: a renderer ignores what it does not know. */
+/** A `FactoryCard` of version 1 in `value`, its severities read, else undefined: a renderer ignores what it does not know. */
 export function asCard(value: unknown): FactoryCard | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   const card = value as Partial<FactoryCard>;
-  return card.v === 1 && typeof card.title === "string" && typeof card.kind === "string" ? (card as FactoryCard) : undefined;
+  const isKnownCard = card.v === 1 && typeof card.title === "string" && typeof card.kind === "string";
+  if (!isKnownCard) return undefined;
+  const findings = card.findings?.map((finding) => ({ ...finding, severity: readSeverity(finding.severity) }));
+  return { ...(card as FactoryCard), ...(findings === undefined ? {} : { findings }) };
 }
 
 /** The card of a message's or tool result's `details` (`{key, card}` or `{result, card}`). */
@@ -102,7 +105,7 @@ function findingPlace(finding: CardFinding): string {
   return finding.line === undefined ? finding.file : `${finding.file}:${finding.line}`;
 }
 
-const SEVERITY_COLOR = { blocker: "error", major: "warning", minor: "muted" } as const;
+const SEVERITY_COLOR = { critical: "error", high: "warning", medium: "muted" } as const satisfies Record<Severity, string>;
 
 /** The readable card as lines, none wider than `width`. */
 export function cardLines(card: FactoryCard, options: CardRenderOptions, theme: CardTheme, width: number): string[] {

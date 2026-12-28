@@ -52,7 +52,7 @@ export interface FactoryCard {
   time?: number
   /** Plan card: one per goal of the plan, in plan order. */
   specifications?: FactoryCardSpecification[]
-  /** Plan card: minor findings over all its waves. */
+  /** Plan card: medium findings over all its waves. */
   minors?: { fixed: number; open: number }
   /** Merged wave: Markdown for the user, shown without a click. Plan card: the plan summary's sections, in order. */
   summary?: string | FactoryCardSection[]

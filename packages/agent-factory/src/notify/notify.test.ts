@@ -371,7 +371,7 @@ test("a notice wakes the supervisor only when a plan is done, something went wro
 test("a notice's brief stays short and leaves its report to the transcript; a question keeps its text whole", () => {
   const BRIEF_CHARS = 600;
   const merge = { at: "t", from: "a", to: "b", subjects: ["feat: one"] };
-  const openPoints = Array.from({ length: 40 }, (_, index) => `major: OPEN-POINT-${index} a reviewer left for later (src/file-${index}.ts:1)`);
+  const openPoints = Array.from({ length: 40 }, (_, index) => `high: OPEN-POINT-${index} a reviewer left for later (src/file-${index}.ts:1)`);
   const landingCard = card("plan", "quiet", "plan p landed", { tag: "p", cost: 1234, landing: { sha: "abc12345", subject: "feat: p", target: "main" }, summary: [{ title: "open points", items: openPoints }] });
   const planNote = { kind: "note", by: "plan", taskId: null, text: "", card: landingCard } as { kind: string };
   const [landed] = pendingNotices([], [wave({ stage: "merged", plan: "r/p", merge }, [{ kind: "stage" }, planNote])]).filter((notice) => notice.key.includes(":note:"));

@@ -56,7 +56,7 @@ type Call = { key: string; prompt: string; diff: string | null; base: string; st
 
 /**
  * The wave's reviewer without its agent: it notes its calls and waits for `$FAKE_REVIEW_GATE`, rejects the tasks
- * `rejected` with a major finding of `finding` and a minor one, and approves all else.
+ * `rejected` with a high finding of `finding` and a medium one, and approves all else.
  */
 function standInReviewer(rejected: string[] = [], finding = "x is wrong"): void {
   const note = (kind: string, value: unknown) => appendFileSync(process.env.FAKE_PI_LOG!, `${kind} ${JSON.stringify(value)}\n`);
@@ -69,8 +69,8 @@ function standInReviewer(rejected: string[] = [], finding = "x is wrong"): void 
     const call: Call = { key, prompt, diff: JSON.stringify(diff), base, start: now, end: now };
     note("reviewed", call);
     const findings = rejected.includes(key) ? [
-      { id: "rejecting", file: "x.txt", line: 1, severity: "major" as const, claim: finding, failing_scenario: "an empty x", fix: "fill x\nthen stop" },
-      { id: "kept", file: "x.txt", line: null, severity: "minor" as const, claim: "style", failing_scenario: null, fix: null },
+      { id: "rejecting", file: "x.txt", line: 1, severity: "high" as const, claim: finding, failing_scenario: "an empty x", fix: "fill x\nthen stop" },
+      { id: "kept", file: "x.txt", line: null, severity: "medium" as const, claim: "style", failing_scenario: null, fix: null },
     ] : [];
     return { status: "ok", findings, uiChecks: [], sessionId, agent, usage: NO_USAGE, wallMs: 0, edited: [] };
   };
@@ -210,7 +210,7 @@ describe("review per task", () => {
     expect((await taskReviews()).map((review) => review.scope)).toEqual(["whole", "since_rejection", "since_approval", "unchanged", "whole"]);
   });
 
-  test("a major finding goes to the task's next round; its second review reads only what changed since, and its approval merges the task", async () => {
+  test("a high finding goes to the task's next round; its second review reads only what changed since, and its approval merges the task", async () => {
     installStandInRunners(["wave"]);
     runThreadCoder(await eachWave(["a"]));
     // The coder's next turn plays the finding it is handed: the fix.
@@ -228,12 +228,12 @@ describe("review per task", () => {
     expect(await handOver()).toBe(true);
     await until(() => lastState("a") === "done", 60_000);
     const [first, second] = taken();
-    expect([first!.round, first!.findings.map((finding) => finding.severity), second!.approved]).toEqual([1, ["major", "minor"], true]);
+    expect([first!.round, first!.findings.map((finding) => finding.severity), second!.approved]).toEqual([1, ["high", "medium"], true]);
     const two = readDiffText(taskCalls()[1]!.diff!);
     expect([two.includes("fix.txt"), two.includes("+a one")]).toEqual([true, false]);
     expect(first!.findings).toEqual((await taskReviews())[0]!.findings);
     // The second review is told the earlier findings; both rounds are of one reviewer session, named by the task.
-    expect(taskCalls()[1]!.prompt).toContain("[major] x.txt:1");
+    expect(taskCalls()[1]!.prompt).toContain("[high] x.txt:1");
     expect((await taskReviews()).map((review) => [review.round, review.verdict, review.sessionId])).toEqual([
       [1, "rejected", id],
       [2, "approved", id],
@@ -366,7 +366,7 @@ describe("the UI check is the final review's", () => {
 
   /**
    * The final review of a wave whose tasks a and b are done (b.txt user-visible), each with a `ui` test and a's
-   * earlier verdict with a minor finding; `startTail` ends the preview's start.
+   * earlier verdict with a medium finding; `startTail` ends the preview's start.
    */
   async function finalReview(startTail: string, isACancelled = false) {
     standInReviewer();
@@ -374,7 +374,7 @@ describe("the UI check is the final review's", () => {
     if (isACancelled) setState("a", "cancelled");
     fakeAgentBrowser();
     const a = await readTask(taskId(1));
-    const nit = { file: "a.txt", line: 1, severity: "minor" as const, text: "EARLIER-NIT" };
+    const nit = { file: "a.txt", line: 1, severity: "medium" as const, text: "EARLIER-NIT" };
     await appendWaveEvent(WAVE(), { kind: "task_review", key: "a", taskId: a.id, round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: a.id, agent: { tier: "small", model: "test/reviewer", thinking: null }, verdict: "approved", status: "ok", findings: [nit], usage: NO_USAGE, wallMs: 1 });
     const { fold } = await readWave(WAVE());
     const withUiTests = { ...fold, tasks: fold.tasks.map((task) => ({ ...task, tests: [{ kind: "ui" as const, file: `src/${task.key}.tsx`, proves: `${task.key} shows` }] })) } as WaveFold;
