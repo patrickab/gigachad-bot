@@ -1,41 +1,13 @@
 // An imported thread's old history leads its live transcript.
 // @vitest-environment node
-import { act } from "@testing-library/react"
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
-import type { EngineEvent, ImportedFrom, ThreadItem, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  addThread, backend, type EventBody, installFakeThreadBackend, resetFakeThreadBackend, socket, threadReads,
+} from "@/__tests__/threadBackend"
+import { assistantItem, threadSummary } from "@/__tests__/threadFixtures"
+import type { ImportedFrom, ThreadItem } from "@/lib/domain/threads"
 import { liveThread } from "../liveThread"
 
-/** The backend's end of the page's socket: the real `threadSocket` talks to it. */
-class FakeSocket {
-  static OPEN = 1
-  static instances: FakeSocket[] = []
-  readyState = 0
-  onopen: (() => void) | null = null
-  onmessage: ((message: { data: string }) => void) | null = null
-  onclose: ((event: { reason: string }) => void) | null = null
-
-  constructor() {
-    FakeSocket.instances.push(this)
-  }
-
-  send(data: string) {
-    const { type, threadId, cursor } = JSON.parse(data)
-    if (type === "subscribe") this.emit({ type: "subscribed", threadId, resumed: cursor !== undefined })
-  }
-
-  close() {}
-
-  open() {
-    this.readyState = FakeSocket.OPEN
-    act(() => this.onopen?.())
-  }
-
-  emit(frame: object) {
-    act(() => this.onmessage?.({ data: JSON.stringify(frame) }))
-  }
-}
-
-const at = "2026-01-01T00:00:00Z"
 const IMPORTED: ImportedFrom = { source: "pi", path: "/home/u/.pi/agent/sessions/s.jsonl", continuable: true }
 
 const HISTORY: ThreadItem[] = [
@@ -44,55 +16,24 @@ const HISTORY: ThreadItem[] = [
   { kind: "harness", itemId: "history:c1", harness: "pi", type: "custom/factory-state", payload: { content: "x" } },
 ]
 
-function assistant(id: string): TranscriptItem {
-  return { id, turn: "turn-1", at, type: "assistant", text: id }
-}
-
-function added(threadId: string, id: string): object {
-  const event: EngineEvent = { type: "item.added", item: assistant(id), cursor: `c-${id}`, session: threadId, at }
-  return { type: "event", threadId, event }
-}
-
-function summary(threadId: string): ThreadSummary {
-  return {
-    threadId, title: null, cwd: "/repo", harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: at, updatedAt: at, status: "idle", archived: false, pinned: false, isReadOnly: false, parentThreadId: null,
-    imported: threadId.startsWith("imported") ? IMPORTED : null,
-  }
-}
+const assistant = (id: string) => assistantItem(id, "turn-1", id)
+const added = (id: string): EventBody => ({ type: "item.added", item: assistant(id) })
 
 const NEWER_HISTORY: ThreadItem[] = [
   ...HISTORY,
   { kind: "user", itemId: "history:u2", text: "terminal question", contextLabels: [], images: [] },
 ]
 
-const historyReads: string[] = []
 /** The `/history` answers still to give, oldest first; once spent, every read answers `HISTORY`. */
 const historyAnswers: (() => Response)[] = []
 
-function jsonResponse(body: unknown): Response {
-  return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } })
+function historyResponse(items: ThreadItem[]): Response {
+  return Response.json({ items, complete: true })
 }
 
-async function fakeFetch(input: RequestInfo | URL): Promise<Response> {
-  const path = new URL(String(input)).pathname
-  const [, threadId, rest] = path.match(/\/threads\/([^/]+)(\/items|\/history|\/checkpoints|\/pending|\/tool-status)?$/) ?? []
-  if (!threadId) throw new Error(`Unexpected request ${path}`)
-  if (rest === "/checkpoints") return jsonResponse([])
-  if (rest === "/pending") return jsonResponse([])
-  if (rest === "/tool-status") return jsonResponse({ lines: [] })
-  if (rest === "/items") return jsonResponse({ items: [assistant(`${threadId}-live0`)] })
-  if (rest === "/history") {
-    historyReads.push(threadId)
-    return historyAnswers.shift()?.() ?? jsonResponse({ items: HISTORY, complete: true })
-  }
-  return jsonResponse(summary(threadId))
-}
-
-function openSocket(): FakeSocket {
-  const socket = FakeSocket.instances.at(-1)!
-  if (socket.readyState !== FakeSocket.OPEN) socket.open()
-  return socket
+/** A thread with one live item; its history is read only if it is `imported`. */
+function addLiveThread(threadId: string, imported: ImportedFrom | null = IMPORTED) {
+  addThread(threadId, { summary: threadSummary(threadId, { imported }), items: [assistant(`${threadId}-live0`)] })
 }
 
 function items(threadId: string): ThreadItem[] {
@@ -106,64 +47,66 @@ function itemIds(threadId: string): string[] {
 
 const releases: (() => void)[] = []
 
-beforeAll(() => {
-  vi.stubGlobal("WebSocket", FakeSocket)
-  // The platform's online and focus signals listen on both, the only DOM a live thread needs
-  vi.stubGlobal("window", new EventTarget())
-  vi.stubGlobal("document", new EventTarget())
-  vi.stubGlobal("fetch", vi.fn(fakeFetch))
+beforeAll(() => installFakeThreadBackend())
+
+beforeEach(() => {
+  backend.answers.set("GET /history", () => historyAnswers.shift()?.() ?? historyResponse(HISTORY))
 })
 
 afterEach(() => {
   releases.splice(0).forEach((release) => release())
-  historyReads.length = 0
+  resetFakeThreadBackend()
   historyAnswers.length = 0
 })
 
 describe("an imported thread's history", () => {
   it("leads the live items, also after live events and a resync, and is read once", async () => {
+    addLiveThread("imported-1")
     releases.push(liveThread("imported-1").attach())
-    const socket = openSocket()
+    socket()
     await vi.waitFor(() => expect(itemIds("imported-1")).toEqual(["history:u1", "history:t1", "history:c1", "imported-1-live0"]))
 
-    socket.emit(added("imported-1", "live1"))
+    socket().emit("imported-1", added("live1"))
     await vi.waitFor(() => expect(itemIds("imported-1")).toEqual(["history:u1", "history:t1", "history:c1", "imported-1-live0", "live1"]))
 
-    socket.emit({ type: "resync", threadId: "imported-1" })
+    socket().frame({ type: "resync", threadId: "imported-1" })
     await vi.waitFor(() => expect(liveThread("imported-1").store.get().isLoaded).toBe(true))
     expect(itemIds("imported-1")).toEqual(["history:u1", "history:t1", "history:c1", "imported-1-live0"])
-    expect(historyReads).toEqual(["imported-1"])
+    expect(threadReads("/history")).toEqual(["imported-1"])
   })
 
   it("answers history image URLs on the API base, not as bare /api paths", async () => {
+    addLiveThread("imported-2")
     releases.push(liveThread("imported-2").attach())
-    openSocket()
+    socket()
     await vi.waitFor(() => expect(itemIds("imported-2")).toContain("history:u1"))
     const [user] = items("imported-2")
     expect(user.kind === "user" && user.images[0].url).toMatch(/^https?:\/\/.+\/threads\/legacy\/s\/images\/u1\/0$/)
   })
 
   it("is replaced by a re-read after threads_changed, and kept when the re-read fails", async () => {
+    addLiveThread("imported-3")
     releases.push(liveThread("imported-3").attach())
-    const socket = openSocket()
+    socket()
     await vi.waitFor(() => expect(itemIds("imported-3")).toEqual(["history:u1", "history:t1", "history:c1", "imported-3-live0"]))
 
-    historyAnswers.push(() => jsonResponse({ items: NEWER_HISTORY, complete: true }))
-    socket.emit({ type: "threads_changed", threadIds: ["imported-3"] })
+    historyAnswers.push(() => historyResponse(NEWER_HISTORY))
+    socket().frame({ type: "threads_changed", threadIds: ["imported-3"] })
     const withTerminalTurn = ["history:u1", "history:t1", "history:c1", "history:u2", "imported-3-live0"]
     await vi.waitFor(() => expect(itemIds("imported-3")).toEqual(withTerminalTurn))
 
     historyAnswers.push(() => new Response("down", { status: 500 }))
-    socket.emit({ type: "threads_changed", threadIds: ["imported-3"] })
-    await vi.waitFor(() => expect(historyReads).toHaveLength(3))
+    socket().frame({ type: "threads_changed", threadIds: ["imported-3"] })
+    await vi.waitFor(() => expect(threadReads("/history")).toHaveLength(3))
     await vi.waitFor(() => expect(liveThread("imported-3").store.get().error).not.toBeNull())
     expect(itemIds("imported-3")).toEqual(withTerminalTurn)
   })
 
   it("never reads history for a thread that is not imported", async () => {
+    addLiveThread("plain", null)
     releases.push(liveThread("plain").attach())
-    openSocket()
+    socket()
     await vi.waitFor(() => expect(itemIds("plain")).toEqual(["plain-live0"]))
-    expect(historyReads).toEqual([])
+    expect(threadReads("/history")).toEqual([])
   })
 })
