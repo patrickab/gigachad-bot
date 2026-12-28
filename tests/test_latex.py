@@ -64,7 +64,7 @@ def test_errors_come_from_file_line_messages_and_bare_bang_lines_with_their_cont
     assert errors == [
         latex.LatexIssue(42, "Undefined control sequence.", "/work/paper/main.tex"),
         latex.LatexIssue(7, "Missing $ inserted.", "/work/paper/chapter.tex"),
-        latex.LatexIssue(3, "LaTeX Error: File `foo.sty' not found."),
+        latex.LatexIssue(3, "LaTeX Error: File `foo.sty' not found.", None),
     ]
 
 
@@ -77,7 +77,7 @@ def test_errors_name_the_input_file_they_are_in_resolved_against_the_roots_folde
     )
     assert latex.parse_errors(log, Path("/work/paper/main.tex")) == [
         latex.LatexIssue(3, "Undefined control sequence.", "/work/paper/sections/intro.tex"),
-        latex.LatexIssue(None, "macros.tex:9: Missing } inserted."),
+        latex.LatexIssue(None, "macros.tex:9: Missing } inserted.", None),
         latex.LatexIssue(1, "Illegal, another \\bibdata command.", "/work/paper/refs.bib"),
     ]
 

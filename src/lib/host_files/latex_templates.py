@@ -48,7 +48,7 @@ class LatexPrimitive:
     description: str
     summary: str
     text: str
-    preview: int | None = None
+    preview: int | None
 
 
 @dataclass(frozen=True)

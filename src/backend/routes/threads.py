@@ -202,7 +202,7 @@ class NewThreadBody(ContractModel):
     title: str | None = None
 
 
-class ThreadConfiguration(engine.Resolution):
+class ThreadConfiguration(engine.Resolution, json_schema_serialization_defaults_required=True):
     """A thread's record and what genai-host resolves it to now; `agent` is the record's, `issues` are today's."""
 
     role: str

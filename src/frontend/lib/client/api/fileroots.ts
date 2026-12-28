@@ -1,4 +1,4 @@
-// File root routes under /api/fileroots (and the file viewer's text read), typed by the backend's schema through `apiClient`.
+// Calls to the file routes: mounted folders, their trees and search, and reading, writing and attaching their files.
 import { fileViewerRawUrl } from "../urls"
 import { apiClient, dataOf } from "../http/request"
 import type { components } from "../generated/openapi"
@@ -70,25 +70,22 @@ export async function readFileRootRendered(path: string): Promise<string> {
 /**
  * Write a mounted file.
  * - With `base`, the text `content` was made from, changes the file got since are merged in and the stored text is answered;
- *   an `ApiError` of status 409 when they cannot be, nothing is written then: they touch the same lines, or the file is a
- *   `.canvas` or `.ipynb`, which is never merged
- * - With `base` undefined, for a caller that does not know that text, the file is overwritten whatever it holds
+ *   rejects with ApiError 409, without writing, when they touch the same lines or the file is a `.canvas` or `.ipynb`
+ * - Without `base` the file is overwritten whatever it holds
  */
 export async function writeRootFile(path: string, content: string, base: string | undefined): Promise<string | undefined> {
   const written = await dataOf(apiClient.POST("/api/fileroots/file", { body: { path, content, base } }))
   return written.content ?? (base === undefined ? undefined : content)
 }
 
-/** Read a file's text content (markdown / unknown-treated-as-text). */
 export async function loadFileViewerText(path: string): Promise<string> {
   const { content } = await dataOf(apiClient.GET("/api/fileviewer/text", { params: { query: { path } } }))
   return content
 }
 
-/** Attach a FileRoots file as a live reference: no copy, content is read from the source. */
+/** Attach the file at `path` as a live reference, without a copy. */
 export async function attachRootFile(path: string): Promise<Attachment> {
   const attached = await dataOf(apiClient.POST("/api/fileroots/attach", { params: { query: { path } } }))
-  // The schema shares its model with uploads; a file-root attach always answers with where the file is now
   if (!attached.path) throw new Error(`The file-root attach of ${path} answered without a path`)
   return {
     ...attached,

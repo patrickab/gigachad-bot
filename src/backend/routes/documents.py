@@ -13,7 +13,7 @@ from pathlib import Path, PurePosixPath
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from backend.http_plumbing import http_errors
 from backend.routes.deps import (
@@ -105,7 +105,7 @@ class RenameDocumentRequest(BaseModel):
 class RenamedDocument(FileMeta):
     """The renamed document and the absolute paths of the other files whose content the rename rewrote."""
 
-    changed: list[str] = Field(default_factory=list)
+    changed: list[str]
 
 
 class RemovedDocuments(StatusResponse):
@@ -385,4 +385,4 @@ def rename_document(
     with http_errors(*errors):
         destination, name = document_service.rename(store, docs, relocate, scope, key, req.name)
     document_service.follow_library_pdf(assets, references, PurePosixPath(key).name, name, lambda: docs.read_bytes(destination)[0])
-    return RenamedDocument(**file_meta(destination, name=name).model_dump())
+    return RenamedDocument(**file_meta(destination, name=name).model_dump(), changed=[])

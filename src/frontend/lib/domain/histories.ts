@@ -7,8 +7,8 @@ type Schemas = components["schemas"]
 
 export type ChatHistoriesResponse = Schemas["ChatHistoriesResponse"]
 
-/** `qa_count` is null when the chat's messages are malformed. */
-export type BranchMeta = Schemas["BranchMeta"]
+/** Empty for a chat that cannot be read; `qa_count` is null when its messages are malformed. */
+export type BranchMeta = Partial<Schemas["BranchMeta"]>
 
 export type BranchChild = Schemas["BranchChild"]
 

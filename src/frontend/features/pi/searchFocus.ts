@@ -32,7 +32,7 @@ const TURN_KEY_ATTRIBUTE = "data-turn-key"
 
 /** One search hit: the `ordinal`-th match in the whole text of item `itemId`, its skill file included. */
 export interface ThreadSearchHit {
-  itemId: string
+  itemId: string | null
   ordinal: number
   snippet: string
 }

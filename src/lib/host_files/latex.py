@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 import hashlib
 import logging
 import os
@@ -94,7 +94,7 @@ class LatexIssue:
 
     line: int | None
     message: str
-    file: str | None = None
+    file: str | None
 
 
 @dataclass(frozen=True)
@@ -112,9 +112,9 @@ class LatexBuild:
 
     ok: bool
     pdf_path: str | None
-    errors: list[LatexIssue] = field(default_factory=list)
-    log_tail: str = ""
-    duration_ms: int = 0
+    errors: list[LatexIssue]
+    log_tail: str
+    duration_ms: int
 
 
 def is_latexmk_installed() -> bool:
@@ -141,7 +141,7 @@ def parse_errors(output: str, source: Path) -> list[LatexIssue]:
         if match := _FILE_LINE_ERROR.match(text):
             issue = _issue_in(match["file"], int(match["line"]), match["message"], source)
         elif match := _BARE_ERROR.match(text):
-            issue = LatexIssue(_context_line(lines[index + 1 : index + 1 + _BARE_ERROR_LOOKAHEAD]), match["message"])
+            issue = LatexIssue(_context_line(lines[index + 1 : index + 1 + _BARE_ERROR_LOOKAHEAD]), match["message"], None)
         else:
             continue
         if issue not in errors:
@@ -153,7 +153,7 @@ def _issue_in(file: str, line: int, message: str, source: Path) -> LatexIssue:
     path = Path(os.path.normpath(source.parent / file))
     if path.is_relative_to(source.parent):
         return LatexIssue(line, message, str(path))
-    return LatexIssue(None, f"{path.name}:{line}: {message}")
+    return LatexIssue(None, f"{path.name}:{line}: {message}", None)
 
 
 def _context_line(following: list[str]) -> int | None:
@@ -246,12 +246,12 @@ async def build(source: Path) -> LatexBuild:
         published = await asyncio.to_thread(_published_copies, output_directory / f"{source.stem}.pdf")
         duration_ms = round((time.monotonic() - started) * 1000)
     if code is None:
-        errors = [LatexIssue(None, f"The build was stopped after {_BUILD_TIMEOUT_SECONDS} seconds")]
+        errors = [LatexIssue(None, f"The build was stopped after {_BUILD_TIMEOUT_SECONDS} seconds", None)]
     else:
         log = output_directory / f"{source.stem}.log"
         errors = [] if code == 0 else (
             parse_errors(await asyncio.to_thread(_read_log, log), source) or parse_errors(output, source)
-            or [LatexIssue(None, f"latexmk exited with code {code}")]
+            or [LatexIssue(None, f"latexmk exited with code {code}", None)]
         )
     return LatexBuild(
         ok=code == 0,

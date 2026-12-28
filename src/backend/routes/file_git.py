@@ -26,8 +26,8 @@ class DiffFile(BaseModel):
     path: str
     status: git_diff.ChangeStatus
     stamp: str
-    added: int | None = None
-    removed: int | None = None
+    added: int | None
+    removed: int | None
 
 
 class DiffStatusResponse(BaseModel):
