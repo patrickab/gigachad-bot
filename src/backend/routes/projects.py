@@ -174,6 +174,9 @@ def save_project_tab(
     data: SaveTabRequest,
     store: ProjectStore = Depends(get_project_store),
 ) -> dict[str, str]:
-    """Save a project's chat and its tab: 409 when the file holds another chat, 412 when it no longer has the expected revision."""
+    """Save a project's chat and its tab.
+
+    409 when the file holds another chat or the stored chat cannot be read, 412 when it no longer has the expected revision.
+    """
     with http_errors(_PROJECT_NOT_FOUND, (ValueError, 409, None)):
         return store.save_tab(slug, filename, data.model_dump())

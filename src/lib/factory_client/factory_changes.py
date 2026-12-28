@@ -35,7 +35,8 @@ IDLE_ANSWER_MS = 200
 _SKIPPED_FACTORY_FOLDERS = ("releases", "cache", "run-facts", "gate-progress")
 _BRAINSTORM_LOGS = os.path.join(os.sep + "brainstorm", "run")
 
-# A read of the factory writes these. A notice of one would make every page read again, without end.
+# Written by reads of the factory, or caches derived from its records: a notice would make every page read again, without end.
+# Only the sizes of core-budget: views show who waits for cores, so its bookings must stay noticed.
 _DERIVED_SUFFIXES = (
     ".tmp", ".stale", ".fold", "/core-budget/sizes.json",
     "/tasks/index/records.jsonl", "/waves/index/origins.jsonl", "/waves/index/ended.jsonl",

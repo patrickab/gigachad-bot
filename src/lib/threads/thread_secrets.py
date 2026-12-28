@@ -102,7 +102,7 @@ class ThreadSecrets:
         return [SecretRequest(*row) for row in rows]
 
     def threads_with_open_requests(self, thread_ids: list[str]) -> set[str]:
-        """Those of *thread_ids* that `open_requests` has requests of."""
+        """Those of *thread_ids* with an open request; declines their abandoned requests."""
         with self._pool.connection() as connection:
             _decline_abandoned(connection, thread_ids)
             rows = connection.execute(

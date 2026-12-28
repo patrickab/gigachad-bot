@@ -127,8 +127,9 @@ async def create_source(
 async def delete_source(
     path: Annotated[list[str], Query()], store: ArchitectureStore = Depends(get_architecture_store),
 ) -> WorkspaceResponse:
-    """Delete every `path` together, with the connections, view entries and layouts that name their elements.
+    """Delete every `path` together, with the connections, view entries and views that name their elements.
 
+    Only the layouts of views that are gone afterwards are deleted.
     Refused while the remaining files need something else in them, such as the element kinds a `specification` declares.
     """
 

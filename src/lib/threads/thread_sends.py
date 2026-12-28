@@ -47,8 +47,9 @@ async def send(
     mode: engine.SendMode = "prompt",
     message_key: str | None = None,
 ) -> str:
-    """Send *text* where the thread's next turn belongs; the id of its turn. `WorkspaceEnded` when that place stays in use.
+    """Send *text* where the thread's next turn belongs; the id of its turn.
 
+    `WorkspaceEnded` when the turn cannot start there now: the place is gone or stays in use.
     With a *message_key*, which only mode `prompt` takes, `MessageAlreadySent` when the thread holds that message.
     """
     if message_key is not None:
@@ -62,7 +63,10 @@ async def send(
 
 
 async def run_command(pool: ConnectionPool, thread_id: str, name: str, args: str) -> None:
-    """Run a command of the agent program where the thread's next turn belongs; `WorkspaceEnded` when that place is gone."""
+    """Run a command of the agent program where the thread's next turn belongs.
+
+    `WorkspaceEnded` when the turn cannot start there now: the place is gone or stays in use.
+    """
     async with spare_threads.place_for_turn(pool, thread_id, "command"):
         await engine.command(thread_id, name, args)
 

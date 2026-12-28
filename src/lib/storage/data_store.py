@@ -139,7 +139,10 @@ def read_text_or(store: DataStore, key: str, default: str | None = None) -> str 
 
 
 def overwrite_bytes(store: DataStore, key: str, content: bytes) -> Revision:
-    """Replace whatever *key* holds. StorageConflictError when someone writes it at the same moment."""
+    """Replace whatever *key* holds.
+
+    StorageConflictError when an existing file changes meanwhile; one created meanwhile is overwritten.
+    """
     current = store.stat(key)
     return store.write_bytes(key, content, expected=current.revision if current else None)
 

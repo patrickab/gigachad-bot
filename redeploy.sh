@@ -11,7 +11,7 @@
 #   redeploy.sh restart-genai-host <report file>                the deferred genai-host restart job
 #
 # Full, landed and catch-up runs hold deploy.lock in the state folder (state_dir in deploy/lib.sh) and write a report
-# (deploys/<time>-<mode>.log there, `<status> <step>: <detail>` per step, path printed first).
+# (deploys/<UTC time>-<mode>-<6 random characters>.log there, `<status> <step>: <detail>` per step, path printed first).
 #
 # Areas (deploy_areas in deploy/lib.sh):
 # - backend: rebases the production worktree onto origin/master (deps as needed), restarts gigachad-bot.service

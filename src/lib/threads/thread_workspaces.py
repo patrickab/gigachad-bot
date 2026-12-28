@@ -285,7 +285,8 @@ async def open_workspace(
 
     - It forks from and lands on the branch *target*, by default the repository's default branch
     - With *earlier_id* it goes on with that ended workspace: on its branch after a release, afresh after a landing
-    - Where sessions work in the main checkout it answers None, but raises when *target* or *earlier_id* is given
+    - For a repository the factory does not know, or whose sessions work in its main checkout, it answers None, but
+      raises when *target* or *earlier_id* is given
     """
     try:
         opened = await factory_workspaces.open_workspace(cwd, title, owner, target, earlier_id)

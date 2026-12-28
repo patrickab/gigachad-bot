@@ -146,8 +146,9 @@ export interface paths {
         post: operations["create_source_api_architecture__slug__source_post"];
         /**
          * Delete Source
-         * @description Delete every `path` together, with the connections, view entries and layouts that name their elements.
+         * @description Delete every `path` together, with the connections, view entries and views that name their elements.
          *
+         *     Only the layouts of views that are gone afterwards are deleted.
          *     Refused while the remaining files need something else in them, such as the element kinds a `specification` declares.
          */
         delete: operations["delete_source_api_architecture__slug__source_delete"];
@@ -643,7 +644,9 @@ export interface paths {
         get: operations["load_chat_history_api_chat_histories__filename__get"];
         /**
          * Save Chat History
-         * @description Save a chat: 409 when the file holds another chat, 412 when it no longer has the expected revision.
+         * @description Save a chat.
+         *
+         *     409 when the file holds another chat or the stored chat cannot be read, 412 when it no longer has the expected revision.
          */
         put: operations["save_chat_history_api_chat_histories__filename__put"];
         post?: never;
@@ -2351,7 +2354,9 @@ export interface paths {
         get?: never;
         /**
          * Save Project Tab
-         * @description Save a project's chat and its tab: 409 when the file holds another chat, 412 when it no longer has the expected revision.
+         * @description Save a project's chat and its tab.
+         *
+         *     409 when the file holds another chat or the stored chat cannot be read, 412 when it no longer has the expected revision.
          */
         put: operations["save_project_tab_api_projects__slug__tabs__filename__put"];
         post?: never;
@@ -4731,7 +4736,8 @@ export interface paths {
          * @description Run the factory's *action* with *params*, for the Pi session *origin* if given, and answer its result.
          *
          *     - `tasks.start` without a tag gets the login as its tag
-         *     - `tasks.remove` also stops the task's preview and reverts its merged commit
+         *     - `tasks.remove` also stops the task's preview and reverts its merged commit. It answers 409 and removes nothing
+         *       for a merged task of a wave or when the revert would not apply
          */
         post: operations["post_call_api_factory_call_post"];
         delete?: never;
@@ -4749,7 +4755,7 @@ export interface paths {
         };
         /**
          * Get Read
-         * @description The answer of an action that changes nothing, with *params* as JSON; 304 while it is unchanged.
+         * @description The answer of a shared read, with *params* as JSON; 304 while it is unchanged, 400 for any other action.
          */
         get: operations["get_read_api_factory_read_get"];
         put?: never;

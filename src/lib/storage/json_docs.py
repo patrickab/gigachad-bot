@@ -63,7 +63,10 @@ class JsonDocs:
         return self._store.write_bytes(key, dump_json(data), expected=expected, meta=meta)
 
     def overwrite(self, key: str, data: JsonValue) -> Revision:
-        """Replace whatever *key* holds. StorageConflictError when someone writes it at the same moment."""
+        """Replace whatever *key* holds.
+
+        StorageConflictError when an existing file changes meanwhile; one created meanwhile is overwritten.
+        """
         return overwrite_bytes(self._store, key, dump_json(data))
 
     def apply(

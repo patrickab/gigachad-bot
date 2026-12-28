@@ -147,7 +147,8 @@ async def post_call(body: FactoryCall, identity: Annotated[RequestIdentity, Depe
     """Run the factory's *action* with *params*, for the Pi session *origin* if given, and answer its result.
 
     - `tasks.start` without a tag gets the login as its tag
-    - `tasks.remove` also stops the task's preview and reverts its merged commit
+    - `tasks.remove` also stops the task's preview and reverts its merged commit. It answers 409 and removes nothing
+      for a merged task of a wave or when the revert would not apply
     """
     # Without a tag the factory would take the host's system user, which every login shares.
     params = {"tag": login_tag(identity.login)} | body.params if body.action == "tasks.start" else body.params
@@ -162,7 +163,7 @@ async def post_call(body: FactoryCall, identity: Annotated[RequestIdentity, Depe
 
 @router.get("/read")
 async def get_read(action: str, params: str = "{}") -> Response:
-    """The answer of an action that changes nothing, with *params* as JSON; 304 while it is unchanged."""
+    """The answer of a shared read, with *params* as JSON; 304 while it is unchanged, 400 for any other action."""
     if action not in factory_cli.SHARED_READS:
         raise _error(400, "invalid", f"{action} is no shared read, call it through /factory/call")
     with http_errors((ValueError, 422, "params is no JSON")):

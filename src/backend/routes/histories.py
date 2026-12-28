@@ -155,7 +155,10 @@ def save_chat_history(
     data: ChatSnapshot | None = None,
     store: ChatStore = Depends(get_chat_store),
 ) -> dict[str, str]:
-    """Save a chat: 409 when the file holds another chat, 412 when it no longer has the expected revision."""
+    """Save a chat.
+
+    409 when the file holds another chat or the stored chat cannot be read, 412 when it no longer has the expected revision.
+    """
     with http_errors((ValueError, 409, None)):
         return store.save(filename, data.model_dump() if data else None)
 
