@@ -10,6 +10,7 @@ Consumes:
 
 Provides:
 - The map inputs of a launch context, with the list of overviews delivered for the map-use log
+- A task map shows the existing overview of each directory the caller names as writable whole, with version and stale reasons, so its reader can write it without reading it first
 - Whether a goal names any mapped directory, which the choice of the orchestrator's model tier depends on
 
 Invariants:
@@ -21,6 +22,7 @@ Invariants:
 
 Facts:
 - The index in a launch context lists directories only, for goal roles and task roles alike
+- A writable directory's overview is shown whole only where that directory is also one of the views chosen from the task's paths
 - A task map always carries the owner's note-writing instructions, but of its receivers only the scout's role declares them, so the inspection view leaves them out
 - The inspection view knows the roles orchestrator (full views) and coder (description views)
 - In a goal only tokens holding a `/` count as paths, so a top-level directory named without a slash is not found
@@ -57,17 +59,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`deliveredUses`](#interface-deliveredUses) | function | ×5 | ×5 | The `delivered` lines of a launch context's map, for `recordMapUse`. | `packages/agent-factory/src/agents/context-map.ts:48-50` |
-| [`taskMap`](#interface-taskMap) | function | ×4 | ×4 | The map of a task's `paths` (repository-relative files or directories; none = the root): the index of directories and… | `packages/agent-factory/src/agents/context-map.ts:101-105` |
-| [`goalMap`](#interface-goalMap) | function | ×3 | ×3 | The map of a goal: the index of directories and the `full` views of the directories the goal names (`goalDirectories`). | `packages/agent-factory/src/agents/context-map.ts:185-192` |
-| [`DeliveredOverview`](#interface-DeliveredOverview) | type | ×2 | ×2 |  | `packages/agent-factory/src/agents/context-map.ts:41` |
-| [`MapContext`](#interface-MapContext) | type | ×1 | ×2 | The map parts of a launch context and the overviews they hold. | `packages/agent-factory/src/agents/context-map.ts:43` |
-| [`agentMapView`](#interface-agentMapView) | function | ×1 | ×1 | What a launch of `role` sees of the map at HEAD: the parts every launch holds (`always`: the index of directories) and… | `packages/agent-factory/src/agents/context-map.ts:137-161` |
-| [`goalNamesMapDirectory`](#interface-goalNamesMapDirectory) | function | ×1 | ×1 | Whether `goal` names a file or directory of the map, so `goalMap` gives it views to start from; false when the map… | `packages/agent-factory/src/agents/context-map.ts:198-205` |
+| [`deliveredUses`](#interface-deliveredUses) | function | ×5 | ×5 | The `delivered` lines of a launch context's map, for `recordMapUse`. | `packages/agent-factory/src/agents/context-map.ts:50-52` |
+| [`taskMap`](#interface-taskMap) | function | ×4 | ×4 | The map of a task's `paths` (repository-relative files or directories; none = the root): the index of directories and… | `packages/agent-factory/src/agents/context-map.ts:114-118` |
+| [`goalMap`](#interface-goalMap) | function | ×3 | ×3 | The map of a goal: the index of directories and the `full` views of the directories the goal names (`goalDirectories`). | `packages/agent-factory/src/agents/context-map.ts:204-211` |
+| [`DeliveredOverview`](#interface-DeliveredOverview) | type | ×2 | ×2 |  | `packages/agent-factory/src/agents/context-map.ts:43` |
+| [`MapContext`](#interface-MapContext) | type | ×1 | ×2 | The map parts of a launch context and the overviews they hold. | `packages/agent-factory/src/agents/context-map.ts:45` |
+| [`agentMapView`](#interface-agentMapView) | function | ×1 | ×1 | What a launch of `role` sees of the map at HEAD: the parts every launch holds (`always`: the index of directories) and… | `packages/agent-factory/src/agents/context-map.ts:156-180` |
+| [`goalNamesMapDirectory`](#interface-goalNamesMapDirectory) | function | ×1 | ×1 | Whether `goal` names a file or directory of the map, so `goalMap` gives it views to start from; false when the map… | `packages/agent-factory/src/agents/context-map.ts:217-224` |
 
 <a id="interface-deliveredUses"></a>
 
-**`deliveredUses`** · `packages/agent-factory/src/agents/context-map.ts:48-50` · function · ×5 files · ×5 uses
+**`deliveredUses`** · `packages/agent-factory/src/agents/context-map.ts:50-52` · function · ×5 files · ×5 uses
 
 ```ts
 export function deliveredUses(delivered: readonly DeliveredOverview[], role: AgentRole, session: string): MapUse[]
@@ -77,20 +79,21 @@ The `delivered` lines of a launch context's map, for `recordMapUse`.
 
 <a id="interface-taskMap"></a>
 
-**`taskMap`** · `packages/agent-factory/src/agents/context-map.ts:101-105` · function · ×4 files · ×4 uses
+**`taskMap`** · `packages/agent-factory/src/agents/context-map.ts:114-118` · function · ×4 files · ×4 uses
 
 ```ts
-export async function taskMap(dir: string, paths: readonly string[], commit?: string): Promise<MapContext>
+export async function taskMap(dir: string, paths: readonly string[], commit?: string, writableDirectories: readonly DirectoryPath[] = []): Promise<MapContext>
 ```
 
 The map of a task's `paths` (repository-relative files or directories; none = the root): the index of directories
 and the `description` views of the task's directories; and the writer instructions.
 - A path's directory: itself when it ends in `/` or is a directory, else its dirname; then its nearest ancestor that
   is a directory of the map, so a folder the task creates counts as its existing parent
+- `writableDirectories` (a scout's): their overviews are shown whole, with version and stale reasons
 
 <a id="interface-goalMap"></a>
 
-**`goalMap`** · `packages/agent-factory/src/agents/context-map.ts:185-192` · function · ×3 files · ×3 uses
+**`goalMap`** · `packages/agent-factory/src/agents/context-map.ts:204-211` · function · ×3 files · ×3 uses
 
 ```ts
 export async function goalMap(dir: string, goal: string, commit?: string): Promise<MapContext>
@@ -100,7 +103,7 @@ The map of a goal: the index of directories and the `full` views of the director
 
 <a id="interface-DeliveredOverview"></a>
 
-**`DeliveredOverview`** · `packages/agent-factory/src/agents/context-map.ts:41` · type · ×2 files · ×2 uses
+**`DeliveredOverview`** · `packages/agent-factory/src/agents/context-map.ts:43` · type · ×2 files · ×2 uses
 
 ```ts
 export type DeliveredOverview
@@ -108,7 +111,7 @@ export type DeliveredOverview
 
 <a id="interface-MapContext"></a>
 
-**`MapContext`** · `packages/agent-factory/src/agents/context-map.ts:43` · type · ×1 files · ×2 uses
+**`MapContext`** · `packages/agent-factory/src/agents/context-map.ts:45` · type · ×1 files · ×2 uses
 
 ```ts
 export type MapContext
@@ -118,7 +121,7 @@ The map parts of a launch context and the overviews they hold.
 
 <a id="interface-agentMapView"></a>
 
-**`agentMapView`** · `packages/agent-factory/src/agents/context-map.ts:137-161` · function · ×1 files · ×1 uses
+**`agentMapView`** · `packages/agent-factory/src/agents/context-map.ts:156-180` · function · ×1 files · ×1 uses
 
 ```ts
 export async function agentMapView(dir: string, role: MapViewRole): Promise<MapAgentView>
@@ -131,7 +134,7 @@ directories) and one part per directory a goal or task may name
 
 <a id="interface-goalNamesMapDirectory"></a>
 
-**`goalNamesMapDirectory`** · `packages/agent-factory/src/agents/context-map.ts:198-205` · function · ×1 files · ×1 uses
+**`goalNamesMapDirectory`** · `packages/agent-factory/src/agents/context-map.ts:217-224` · function · ×1 files · ×1 uses
 
 ```ts
 export async function goalNamesMapDirectory(dir: string, goal: string, commit?: string): Promise<boolean>

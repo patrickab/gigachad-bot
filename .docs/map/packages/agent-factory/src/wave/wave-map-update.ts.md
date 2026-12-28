@@ -8,6 +8,7 @@ Consumes:
 - The wave's own change: the central branch's tip and its base without what other waves brought
 - The stale pages reported by task/map-gaps.ts
 - The scouts of agents/scouts.ts: sending, listing live ones, cancelling
+- A scout's brief that holds whole each overview among its `writes`: the concern tells the scout not to read those with `map_read`
 
 Provides:
 - At most the scout limit less one scouts per update, about 25 pages each, all overviews in one share
@@ -15,6 +16,7 @@ Provides:
 
 Invariants:
 - A running update for the same tip is left alone; one for an older tip is cancelled before the stale pages are read
+- A scout's `writes` must cover every overview in its share, since the concern points it to its brief for their text
 
 Facts:
 - A map update scout is told apart only by the first words of its concern, so that older releases can still read its record

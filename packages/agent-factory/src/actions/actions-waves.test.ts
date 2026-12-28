@@ -370,7 +370,7 @@ describe("waves", () => {
     expect(git(repo, "ls-tree", "--name-only", "HEAD", "planned.txt")).toBe("");
   });
 
-  test("plans.finish on a tip whose proof failed proves it again and lands once the gates pass", async () => {
+  test("plans.finish on a tip whose proof failed fails, and lands once a gates.prove of that tip passed", async () => {
     mkdirSync(join(caseDir, "stores"));
     Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
     const repo = await registeredRepo();
@@ -386,6 +386,7 @@ describe("waves", () => {
     await until(async () => (await failingProof(repo, git(repo, "rev-parse", plan.branch))) !== undefined);
     writeFileSync(green, "");
     await expectError(finish(), "failed");
+    await callAction("gates.prove", { branch: plan.branch }, { cwd: repo });
     await until(() => finish().then((answer) => "commit" in answer, () => false));
     expect(git(repo, "rev-parse", "HEAD^2")).toBe(git(repo, "rev-parse", plan.branch));
   });

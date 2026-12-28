@@ -69,18 +69,24 @@ function standInLanding(): void {
 
 describe("the wave runner", () => {
 
-  /** The wave's two conflict tasks, used up (their `conflict` events only): the next conflict blocks it. */
-  async function usedUpConflicts(): Promise<void> {
-    for (const key of ["conflict-1", "conflict-2"]) await appendWaveEvent(WAVE(), { kind: "conflict", phase: "review", key, head: "0".repeat(40), onto: "1".repeat(40), files: ["a.txt"] });
+  /** A wave and its target that both changed `a.txt`. */
+  async function conflictingWaveRepo(): Promise<string> {
+    const repo = await waveRepo();
+    waveCommit(repo, "a.txt", "wave's a\n", "feat: change a");
+    commit(repo, "a.txt", "main's a\n", "main: change a");
+    return repo;
   }
 
-  test("a third rebase conflict that changes a line blocks it with reason conflict and deletes nothing", async () => {
-    const repo = await waveRepo();
-    await usedUpConflicts();
-    waveCommit(repo, "a.txt", "wave's a\n", "feat: change a");
+  /** Two earlier conflicts of the wave's review with the target commit `onto` (their `conflict` events only). */
+  async function earlierConflicts(onto: string): Promise<void> {
+    for (const key of ["conflict-1", "conflict-2"]) await appendWaveEvent(WAVE(), { kind: "conflict", phase: "review", key, head: "0".repeat(40), onto, files: ["a.txt"] });
+  }
+
+  test("a third rebase conflict against the same target commit blocks it with reason conflict and deletes nothing", async () => {
+    const repo = await conflictingWaveRepo();
     const wave = git(repo, "rev-parse", BRANCH);
-    commit(repo, "a.txt", "main's a\n", "main: change a");
     const main = git(repo, "rev-parse", "main");
+    await earlierConflicts(main);
     await runWave(WAVE());
     const view = await getWave();
     expect([view.stage, view.reason]).toEqual(["blocked", "conflict"]);
@@ -88,6 +94,18 @@ describe("the wave runner", () => {
     expect(view.reviews).toEqual([]);
     expect([view.tasks.map((task) => task.key), (await readWave(WAVE())).events.filter((event) => event.kind === "conflict").length]).toEqual([["a", "b"], 2]);
   });
+
+  test("a conflict with a new target commit gets its task, however many there were with older ones", async () => {
+    const repo = await conflictingWaveRepo();
+    await earlierConflicts(git(repo, "rev-parse", "main~1"));
+    const running = runWave(WAVE());
+    await until(async () => (await getWave()).tasks.some((task) => task.key === "conflict-3"));
+    expect((await getWave()).stage).toBe("building");
+    await callAction("waves.cancel", { id: WAVE() });
+    // The runner is this process, which the cancel cannot stop: the poke lets it see the end at once.
+    await pokeWave(WAVE());
+    await running;
+  }, 30_000);
 
   test("a failing gate blocks it with reason gates, its output in the gate event; the wave's commits stay", async () => {
     const repo = await waveRepo('gates:\n  - ["sh", "-c", "echo gate broke; exit 1"]\n');

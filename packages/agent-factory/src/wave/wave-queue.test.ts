@@ -13,7 +13,8 @@ import { waveUpstreams } from "./wave-links.ts";
 import { addGoal, beforePlanRecordsLock, editGoal, goalWave, setBuilt } from "./wave-test-kit.ts";
 import { declareWave } from "./wave-declare.ts";
 import { syncSources } from "./wave-sync.ts";
-import { proofView } from "../central-worktree/central.ts";
+import { proofsOfCommit, proofView } from "../central-worktree/central.ts";
+import { recordProof } from "../central-worktree/central-test-kit.ts";
 import { openBrainstorm, withPlanRecordsLock } from "../plan/brainstorm.ts";
 import { createPlanStore, WAVE_PLAN_STEPS } from "../plan/plan-store.ts";
 import type { WaveReason, WaveView } from "../answers.ts";
@@ -208,6 +209,23 @@ describe("waves", () => {
       const record = await recordById(taskOf(started, "a").taskId);
       expect(git(repo, "show", `${record.branch}:1.txt`)).toBe("1");
     }, 40_000);
+
+    test("started on a tip recorded red it blocks at once naming that failure, without a second proof", async () => {
+      const repo = await registeredRepo();
+      writeFileSync(join(repo, "factory.yaml"), 'gates: []\nmerge_gates:\n  - ["true"]\n');
+      git(repo, "commit", "--quiet", "-am", "chore: gates");
+      const p1 = await predecessor(repo, "factory/p1", 1);
+      const queued = await startWave(repo, [spec("a")], { tag: "factory/w3", after: ["factory/p1"] });
+      await restsQueued(queued.id);
+      const red = await recordProof(repo, git(repo, "rev-parse", "main"), "gate");
+      await build(p1);
+
+      expect(await startQueued(queued.id)).toBe(true);
+      const { fold } = await readWave(queued.id);
+      expect([fold.stage, fold.reason, fold.proof, fold.tasks[0].started]).toEqual(["blocked", "gates", red, false]);
+      expect(fold.detail).toContain("recorded failure");
+      expect(await proofsOfCommit(repo, fold.base)).toHaveLength(1);
+    });
 
     /** The predecessor is built, by a `built` event; it rests blocked after it, as a rejected wave does. */
     const build = (id: string) => appendWaveEvent(id, { kind: "stage", stage: "blocked", reason: "rejected", built: true });

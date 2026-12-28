@@ -142,12 +142,12 @@ function delays(claim: CoreClaim, overdue: CoreClaim, held: readonly CoreClaim[]
   return hasMoreToAwait || claim.cores + overdue.cores > freeCoresAtItsTurn;
 }
 
-/** The held claims that must end before `claim` may start, however many cores are free; of the suites the smallest. */
+/** The held claims that must end before `claim` may start; of further suites over the limit the smallest. */
 function mustEndBefore(claim: CoreClaim, held: readonly CoreClaim[], budget: MachineBudget): CoreClaim[] {
-  const excluding = held.filter((other) => isExcluding(claim, other));
-  if (excluding.length > 0 || claim.use !== "suite") return excluding;
-  const suites = held.filter(({ use }) => use === "suite").sort((a, b) => a.cores - b.cores);
-  return suites.slice(0, Math.max(0, suites.length - budget.suites + 1));
+  const blocking = held.filter((other) => isExcluding(claim, other) || claim.cores + other.cores > bookableCores(budget));
+  if (claim.use !== "suite") return blocking;
+  const otherSuites = held.filter((other) => other.use === "suite" && !blocking.includes(other)).sort((a, b) => a.cores - b.cores);
+  return [...blocking, ...otherSuites.slice(0, Math.max(0, otherSuites.length - budget.suites + 1))];
 }
 
 /** Whether the two never run together: a measurement and any other command. */
