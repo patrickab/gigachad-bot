@@ -1,15 +1,13 @@
 /**
  * Reads the machine file and answers every entry's effective value and source.
- * - The file is read at every call, so a change acts at the next one; it is never written
- * - A file with any fault is refused whole: no caller works with half of it
- * - Works with `entries.ts`, which declares the entries; `command.ts` prints what this answers
+ * A change of the file acts at the next call; a file with any fault is refused whole.
  */
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { ENTRIES, ENTRY_NAMES, type EntryName, isEntryName, type MachineSettings, type SettingSource } from "./entries";
 
-/** The machine file is refused; the message is one line that names the file and, if one is at fault, the entry. */
+/** The message is one line that names the file and, if one is at fault, the entry. */
 export class MachineFileError extends Error {
   override name = "MachineFileError";
 }
@@ -26,7 +24,6 @@ export function machineSettingSources(): Record<EntryName, SettingSource> {
   return forEveryEntry((name) => settings[name].source);
 }
 
-/** Every entry with its value and source, in the order of their declaration. */
 export function effectiveSettings(): Record<EntryName, EffectiveSetting> {
   const fileValues = readMachineFile(machineFilePath());
   return forEveryEntry((name) => {
@@ -48,7 +45,6 @@ function machineFilePath(): string {
   return join(configHome, "gigachad-bot", "machine.yaml");
 }
 
-/** The entries the file sets, all of them valid. */
 function readMachineFile(path: string): Partial<MachineSettings> {
   const content = parseYaml(path, readIfExists(path)) ?? {};
   if (typeof content !== "object" || Array.isArray(content)) {

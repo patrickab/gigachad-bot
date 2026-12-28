@@ -1,7 +1,3 @@
-/**
- * Tests of loadViewerAssets: the client is one classic script, vendor/ is complete, the pages load every vendor script
- * and name only local files, and the stylesheet holds styles.css and every client/*.css.
- */
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,7 +10,6 @@ const LIBRARIES = ["marked.min.js", "purify.min.js"];
 const LICENCE_PREFIXES = ["LICENSE.marked", "LICENSE.dompurify", "LICENSE.openwiki"];
 const REMOTE_URL = /https?:|(["'(=\s])\/\//i;
 
-/** Every src and href value of `page`. */
 function pageUrls(page: string): string[] {
   return [...page.matchAll(/\b(?:src|href)="([^"]*)"/g)].map((match) => match[1]!);
 }

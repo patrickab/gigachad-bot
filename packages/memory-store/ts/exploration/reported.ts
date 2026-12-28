@@ -1,12 +1,6 @@
 /**
- * The rules for findings that agents report while working on something else, kept in one log per repository:
- * what a report does to the findings held already, what its agent is answered, and what is read from the log afterwards.
- * - `decideReport` and `newImports` only decide. `index.ts` runs them under the log's lock, so parallel reports are
- *   decided one after the other
- * - A finding of status `duplicate` stands for its original, here and in the numbers
- * - The first sighting is written with the report: the log's `at` moves with every edit
- * - `outdatedFindings` compares file contents of two trees, never ancestry: the factory squashes commits on landing
- * - Works with the records in `records.ts` and the report's shape in `report-tool.ts`; starts git, read only
+ * The rules for findings that agents report while working on something else: what a report does to the findings held
+ * already, what its agent is answered, and which findings are outdated.
  */
 import { posix } from "node:path";
 import { MemoryStoreError, type Change } from "../plugin-kit.ts";
@@ -16,7 +10,7 @@ import { IMPACTS, type Evidence, type FindingReport } from "./report-tool.ts";
 /** The name of the exploration that holds a repository's reported findings. */
 export const REPORTED_EXPLORATION = "reported";
 
-/** Where a report comes from; set by the tool, never by the agent. */
+/** Where a report comes from, set by the program that takes it, never by the agent. */
 export interface ReportSource {
   session: string;
   chat?: string;
@@ -60,7 +54,6 @@ export interface CategoryNumbers {
 export type FindingChange = Change<typeof FINDING_RECORD.fields>;
 type FindingState = "open" | "fixed" | "dismissed" | "notReal";
 
-/** An outcome before it is written: the change to append instead of the finding it leaves. */
 export type ReportDecision =
   | { kind: "stored"; change: FindingChange; samePlace: Finding[] }
   | { kind: "counted"; change: FindingChange }
@@ -93,7 +86,7 @@ export function decideReport(report: FindingReport, source: ReportSource, findin
   return { kind: "stored", samePlace, change: { op: "add", data: firstReport(report, source, date) } };
 }
 
-/** The text the reporting agent gets: names the same-place findings (id and title), or the reason of a dismissal. */
+/** The text the reporting agent gets. */
 export function reportAnswer(outcome: ReportOutcome): string {
   const { id, title } = outcome.finding;
   if (outcome.kind === "counted") return `Already known as ${id}: ${title}\nYour report was counted as one more sighting.`;
@@ -105,7 +98,7 @@ export function reportAnswer(outcome: ReportOutcome): string {
   return [stored, "Open findings on the same file or command:", ...samePlaceLines].join("\n");
 }
 
-/** Those of `imports` whose source record neither `findings` nor an earlier one of `imports` stands for. */
+/** Those of `imports` whose source record is neither among `findings` nor earlier in `imports`. */
 export function newImports(imports: readonly ImportedFinding[], findings: readonly Finding[]): ImportedFinding[] {
   const withoutSource = imports.find(({ imported_from }) => imported_from.trim() === "");
   if (withoutSource) throw new MemoryStoreError("invalid", `the import "${withoutSource.title}" needs imported_from, the id of its source record`);
@@ -117,7 +110,6 @@ export function newImports(imports: readonly ImportedFinding[], findings: readon
   });
 }
 
-/** The add of an import, first seen at its original date. */
 export function importChange(imported: ImportedFinding): FindingChange {
   return { op: "add", data: { ...firstReport(imported, imported, imported.date), imported_from: imported.imported_from } };
 }
@@ -137,14 +129,13 @@ export function categoryNumbers(findings: readonly Finding[]): Record<string, Ca
 }
 
 /**
- * Ids of the findings one of whose evidence files differs between the finding's `commit` and HEAD of `repositoryDir`, or is gone.
- *
- * - A finding without files or without a commit is never outdated, one whose commit git no longer has is
- * - A file in neither tree, such as an ignored one, does not make its finding outdated
+ * Those of `findings` with an evidence file that changed or went between the finding's `commit` and HEAD of `repositoryDir`,
+ * or whose commit git no longer has. One without files or without a commit is never outdated.
  */
-export async function outdatedFindings(findings: readonly Finding[], repositoryDir: string): Promise<Set<string>> {
+export async function outdatedFindings(findings: readonly Finding[], repositoryDir: string): Promise<Set<Finding>> {
+  // Contents are compared, never ancestry: work lands squashed, so the commit it was seen at is no ancestor of HEAD.
   const comparable = findings
-    .map(({ id, commit, evidence }) => ({ id, tree: `${commit}^{tree}`, commit, files: evidenceFiles(evidence) }))
+    .map((finding) => ({ finding, tree: `${finding.commit}^{tree}`, commit: finding.commit, files: evidenceFiles(finding.evidence) }))
     .filter(({ commit, files }) => commit !== "" && files.length > 0);
   const objectNames = comparable.flatMap(({ tree, commit, files }) => [tree, ...files.flatMap((file) => [`${commit}:${file}`, `HEAD:${file}`])]);
   const objectIds = await gitObjectIds(repositoryDir, [...new Set(objectNames)]);
@@ -153,7 +144,7 @@ export async function outdatedFindings(findings: readonly Finding[], repositoryD
     const isCommitGone = !objectIds.has(tree);
     return isCommitGone || files.some((file) => objectIds.get(`${commit}:${file}`) !== objectIds.get(`HEAD:${file}`));
   });
-  return new Set(outdated.map(({ id }) => id));
+  return new Set(outdated.map(({ finding }) => finding));
 }
 
 /** The id of each object git finds under `names`; a name it finds nothing under has no entry. */
@@ -182,14 +173,13 @@ function sightingOf({ session, chat = "", task = "" }: ReportSource, date: strin
   return { session, chat, task, date };
 }
 
-/** The fields of a new finding. */
 function firstReport(report: FindingReport, source: ReportSource, date: string) {
   const { category, impact, title, problem, evidence } = report;
   const { session, chat = "", task = "", wave = "", plan = "", commit = "" } = source;
   return { category, impact, title, problem, evidence, session, chat, task, wave, plan, commit, sightings: [sightingOf(source, date)] };
 }
 
-/** Whether `report` has the category and title of `finding`, which others were merged into, and no place it does not hold. */
+/** Whether others were merged into `finding`, and `report` has its category and title and only places it holds. */
 function isRepeatOfMergeTarget(report: FindingReport, finding: Finding, findings: readonly Finding[]): boolean {
   const isMergeTarget = findings.some(({ status, duplicate_of }) => status === "duplicate" && duplicate_of === finding.id);
   const isSameSubject = finding.category === report.category && finding.title.trim() === report.title.trim();

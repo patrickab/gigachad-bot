@@ -1,13 +1,4 @@
-/**
- * Renders file notes as compact markdown for agents (tool answers, contexts) and people (the CLI).
- *
- * - Consumes the NoteRead, FileNote and FileStatus of ts/notes/types.ts; pure, no I/O
- * - Provides `renderNote` (one file read whole), `noteLines` (the note's text alone, for a file's rendered page
- *   and the check pass) and `stateMarker` (the one home of the state markers the module map and the views share)
- * - `noteLines` shows the entry line when the note has one, so a writer reading a note back sees the whole text it replaces
- * - `noteLines` holds nothing of the file's state, so each user shows the state its own way
- * - A carried note (`carriedFrom`) names the earlier path it is stored under in `renderNote`
- */
+/** Renders file notes as compact markdown for agents and people. */
 
 import type { FileNote, FileStatus, NoteRead } from "./types.ts";
 
@@ -20,7 +11,6 @@ const STATE_MARKERS: Record<FileStatus["state"], string> = {
   current: "",
 };
 
-/** The lists of a note in the order they render, with their headings. */
 const NOTE_LISTS: ReadonlyArray<[heading: string, key: "consumes" | "provides" | "invariants" | "state" | "facts"]> = [
   ["Consumes", "consumes"],
   ["Provides", "provides"],
@@ -34,7 +24,7 @@ export function stateMarker(status: FileStatus): string {
   return STATE_MARKERS[status.state];
 }
 
-/** The note's text alone as lines: summary, entry, description, each non-empty list under its heading. */
+/** The whole text of a note as lines, without its version or the file's state. */
 export function noteLines(note: FileNote): string[] {
   const lines = [note.summary];
   if (note.entry !== undefined) lines.push(`Entry: ${note.entry}`);

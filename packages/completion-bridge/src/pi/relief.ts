@@ -1,9 +1,7 @@
-// What a call does whose allowance is used up: another Claude account, an API key's credits, or Mistral's API budget.
-// - Consumes the host's `ClaudeCredits` (it switches accounts and keeps the keys) and the quota for Mistral.
-// - Provides `createRelief`: `relieve` and `spent` of the bridge, used by its own completions and by agents' Pi processes.
+// How a call goes on whose allowance is used up: another Claude account, an API key's credits, or Mistral's API budget.
 import type { ClaudeCredits, KeySpend, Relief, UsageReport } from "../contract";
 
-/** Then the plan's allowance is tried again. */
+// Then the plan's allowance is tried again
 const API_BUDGET_FOR_MS = 2 * 60_000;
 const USED_UP_PERCENT = 100;
 
@@ -13,12 +11,12 @@ export type ReliefDesk = {
   spent(spend: KeySpend): Promise<void>;
 };
 
-/** Whether Anthropic refused an API key because its credits are gone or a spend limit set in the Console is reached. */
+/** Whether Anthropic refused an API key for gone credits or a reached spend limit. */
 export function isCreditGone(errorMessage: string | undefined): boolean {
   return /credit balance is too low|reached your (?:specified )?(?:workspace )?API usage limits/i.test(errorMessage ?? "");
 }
 
-/** Whether Anthropic refused the API key of a call: no credit left, or the key is wrong, revoked or not permitted. */
+/** Whether Anthropic refused a call's API key: no credit left, or the key is wrong, revoked or not permitted. */
 export function isKeyRefused(errorMessage: string | undefined): boolean {
   return isCreditGone(errorMessage) || /^40[13]\b/.test(errorMessage ?? "");
 }

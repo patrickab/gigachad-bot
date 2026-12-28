@@ -1,15 +1,4 @@
-/**
- * The git helpers of repo-map: the only place that starts a git process.
- *
- * - Every helper reads only and throws on a failing git call
- * - Commit-based helpers speak in paths relative to the repository root
- * - `trackedFiles` and `trackedFilesAt` answer no submodule: git tracks it as a commit of another repository, not as a file
- * - Reading at a commit (ignoredFilesAt, fileContentsAt, fileBytesAt) never writes the repository's index, working tree or refs,
- *   and starts a number of git processes that does not depend on the number of paths
- * - changedPathsSince compares a commit with the working tree (not the index) and adds the untracked files git does not ignore
- * - changedPathsByCommit reads the history of HEAD without merges, whose changes their own commits already show
- * - fileBytesAt answers regular files only: a symlink's blob is its link text, which the disk read never gives
- */
+/** What repo-map reads from git. No helper changes the repository; a failing git call throws `GitCommandError`. */
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -29,7 +18,8 @@ interface GitInput {
   env?: Record<string, string>;
 }
 
-/** Run git with `args` in `directory` and return its raw stdout bytes; throw on a non-zero exit. */
+export class GitCommandError extends Error {}
+
 async function runGitBytes(directory: string, args: string[], input: GitInput = {}): Promise<Uint8Array> {
   const gitProcess = Bun.spawn(["git", ...args], {
     cwd: directory,
@@ -44,17 +34,15 @@ async function runGitBytes(directory: string, args: string[], input: GitInput = 
     gitProcess.exited,
   ]);
   if (exitCode !== 0) {
-    throw new Error(`git ${args.join(" ")} failed in ${directory} (exit ${exitCode}): ${stderr.trim()}`);
+    throw new GitCommandError(`git ${args.join(" ")} failed in ${directory} (exit ${exitCode}): ${stderr.trim()}`);
   }
   return new Uint8Array(stdout);
 }
 
-/** Run git with `args` in `directory` and return its stdout as text; throw on a non-zero exit. */
 async function runGit(directory: string, args: string[], input: GitInput = {}): Promise<string> {
   return new TextDecoder().decode(await runGitBytes(directory, args, input));
 }
 
-/** Split NUL-separated git output into its non-empty entries. */
 function splitNul(output: string): string[] {
   return output.split("\0").filter((entry) => entry.length > 0);
 }
@@ -75,7 +63,7 @@ export async function trackedFiles(repositoryDir: string): Promise<string[]> {
   return filePathsOf(splitNul(await runGit(repositoryDir, ["ls-files", "-z", "--stage"])));
 }
 
-/** Tracked paths of the index matching the gitignore patterns of `ignoreFiles` (absolute; must exist); a later file overrules an earlier one. */
+/** Tracked paths of the index matching the gitignore patterns of `ignoreFiles` (absolute paths); a later file overrules an earlier one. */
 export async function ignoredTrackedFiles(repositoryDir: string, ignoreFiles: string[], env?: Record<string, string>): Promise<string[]> {
   if (ignoreFiles.length === 0) return [];
   const excludeArguments = ignoreFiles.map((ignoreFile) => `--exclude-from=${ignoreFile}`);
@@ -113,7 +101,7 @@ export async function ignoredFilesAt(
   }
 }
 
-/** The content of each of `paths` in the tree of `commit` as text; a path that is no file of the tree has no entry (see fileBytesAt). */
+/** `fileBytesAt` as text. */
 export async function fileContentsAt(
   repositoryDir: string,
   commit: string,
@@ -124,13 +112,14 @@ export async function fileContentsAt(
   return new Map([...bytesByPath].map(([path, bytes]) => [path, decoder.decode(bytes)]));
 }
 
-/** The bytes of each of `paths` in the tree of `commit`; a path that is no regular file of the tree (missing, a submodule, a symlink) has no entry. Paths with a newline are skipped: they break the line protocol of `cat-file --batch`. */
+/** The bytes of each of `paths` in the tree of `commit`; a path that is no regular file there (missing, a submodule, a symlink) or holds a newline has no entry. */
 export async function fileBytesAt(
   repositoryDir: string,
   commit: string,
   paths: readonly string[],
 ): Promise<Map<string, Uint8Array>> {
   const tree = (await runGit(repositoryDir, ["rev-parse", "--verify", `${commit}^{tree}`])).trim();
+  // A newline would break the line protocol of `cat-file --batch`
   const requestablePaths = paths.filter((path) => !path.includes("\n"));
   if (requestablePaths.length === 0) return new Map();
   const requests = requestablePaths.map((path) => `${tree}:${path}\n`).join("");
@@ -138,7 +127,7 @@ export async function fileBytesAt(
   return parseBlobBytes(output, requestablePaths);
 }
 
-/** The regular file bytes of `git cat-file --batch` output, keyed by the path each answer was requested for. */
+/** The regular files in the output of `git cat-file --batch` for `paths`, which it answers in their order. */
 function parseBlobBytes(output: Uint8Array, paths: readonly string[]): Map<string, Uint8Array> {
   const decoder = new TextDecoder();
   const contents = new Map<string, Uint8Array>();
@@ -150,6 +139,7 @@ function parseBlobBytes(output: Uint8Array, paths: readonly string[]): Map<strin
     if (header === null) continue;
     const [, mode, objectType, sizeText] = header;
     const contentEnd = offset + Number(sizeText);
+    // A symlink's blob is its link text, not the content of a file
     const isRegularFile = objectType === "blob" && mode !== SYMLINK_MODE;
     if (isRegularFile) contents.set(path, output.subarray(offset, contentEnd));
     offset = contentEnd + 1;
@@ -158,8 +148,8 @@ function parseBlobBytes(output: Uint8Array, paths: readonly string[]): Map<strin
 }
 
 /**
- * Every path whose content differs between `commit` and the working tree (added, changed, deleted; a rename is its old
- * and its new path), plus the untracked files git does not ignore; relative to the repository root, sorted, each once.
+ * Every path that differs between `commit` and the working tree, and the untracked files git does not ignore; relative to
+ * the repository root and sorted. A rename is its old and its new path.
  */
 export async function changedPathsSince(repositoryDir: string, commit: string): Promise<string[]> {
   const root = await repositoryRoot(repositoryDir);
@@ -171,7 +161,7 @@ export async function changedPathsSince(repositoryDir: string, commit: string): 
   return [...new Set([...splitNul(differing), ...splitNul(untracked)])].sort();
 }
 
-/** The paths each commit of HEAD's history changed (added, changed, deleted; a rename is its old and its new path), without merges, in no promised order; relative to the repository root. */
+/** The paths each commit of HEAD's history changed, without merges and in no promised order; relative to the repository root. A rename is its old and its new path. */
 export async function changedPathsByCommit(repositoryDir: string): Promise<string[][]> {
   const root = await repositoryRoot(repositoryDir);
   const format = `--format=tformat:${COMMIT_MARKER}`;
@@ -185,7 +175,6 @@ export async function changedPathsByCommit(repositoryDir: string): Promise<strin
   return commits;
 }
 
-/** Full 40-character sha of HEAD. */
 export async function headCommit(repositoryDir: string): Promise<string> {
   const output = await runGit(repositoryDir, ["rev-parse", "--verify", "HEAD"]);
   return output.trim();

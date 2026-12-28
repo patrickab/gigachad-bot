@@ -24,7 +24,7 @@ import { accessSync, constants, existsSync, readdirSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
-import { isMachineScarce } from "../machineScarcity";
+import { isMachineScarce } from "machine-settings";
 import { childEnv, inBrowserScope } from "./childEnv";
 import { toolsStateDir } from "./process";
 

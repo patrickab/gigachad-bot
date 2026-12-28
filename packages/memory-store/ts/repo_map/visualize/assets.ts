@@ -1,17 +1,4 @@
-/**
- * The viewer's assets: `loadViewerAssets` of the contract repo-map-visualize, the only code reading the package's own viewer files.
- *
- * - The client is bundled from client.ts by Bun's own bundler (target browser, format iife) in memory: one classic
- *   script that also loads from file://; nothing is written to disk, no build step
- * - styles.css, client/*.css and every file of vendor/ are read from beside this module, so it works wherever the
- *   package is installed
- * - The served stylesheet is the fonts, then styles.css, then every client/*.css in file-name order: each panel's own
- *   stylesheet without a hand-kept list
- * - Both pages load every `.js` file of vendor/ in file-name order (page.ts)
- * - The fonts of fonts/ are inlined into the stylesheet as data: URLs (the policy's font-src), so the served page and
- *   the static copy need no font files of their own
- * - Read once per call; server.ts and export.ts take the result as a value
- */
+/** Loads the viewer's own files as text: both forms of the page, the bundled client, the stylesheet with its fonts, and the libraries. */
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { renderPage } from "./page.ts";
@@ -23,13 +10,11 @@ const CLIENT_DIRECTORY = join(import.meta.dir, "client");
 const VENDOR_DIRECTORY = join(import.meta.dir, "vendor");
 const FONTS_DIRECTORY = join(import.meta.dir, "fonts");
 
-/** The fonts styles.css names: family, file of fonts/ and the weight range of the variable font. */
 const FONTS = [
   { family: "Outfit", file: "Outfit-Variable.woff2", weights: "100 900" },
   { family: "JetBrains Mono", file: "JetBrainsMono-Variable.woff2", weights: "100 800" },
 ];
 
-/** client.ts and what it imports as one classic script. */
 async function bundleClient(): Promise<string> {
   const build = await Bun.build({ entrypoints: [CLIENT_ENTRY], target: "browser", format: "iife" });
   const [bundle] = build.outputs;
@@ -40,14 +25,12 @@ async function bundleClient(): Promise<string> {
   return bundle.text();
 }
 
-/** Every file of vendor/ by file name. */
 async function readVendorFiles(): Promise<Record<string, string>> {
   const fileNames = (await readdir(VENDOR_DIRECTORY)).sort();
   const contents = await Promise.all(fileNames.map((fileName) => readFile(join(VENDOR_DIRECTORY, fileName), "utf8")));
   return Object.fromEntries(fileNames.map((fileName, index) => [fileName, contents[index]!]));
 }
 
-/** styles.css followed by every client/*.css in file-name order. */
 async function readStylesheets(): Promise<string> {
   const panelFileNames = (await readdir(CLIENT_DIRECTORY)).filter((fileName) => fileName.endsWith(".css")).sort();
   const panelPaths = panelFileNames.map((fileName) => join(CLIENT_DIRECTORY, fileName));
@@ -55,7 +38,7 @@ async function readStylesheets(): Promise<string> {
   return texts.join("\n");
 }
 
-/** One @font-face rule per font, its file inlined. */
+/** The fonts are inlined because the content security policy allows them only as data: URLs. */
 async function fontFaces(): Promise<string> {
   const rules = await Promise.all(
     FONTS.map(async ({ family, file, weights }) => {

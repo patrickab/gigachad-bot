@@ -1,5 +1,4 @@
-/* The search palette (client/palette.ts) inside #palette: a blurred backdrop over the page and a floating card with
-   the search field, the ranked results and a status line. Follows gigachad-bot's command picker. */
+/* The search palette: a blurred backdrop over the page and a card with the search field and the results. */
 
 .palette:not([hidden]) {
   position: fixed;

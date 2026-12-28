@@ -1,22 +1,12 @@
-/**
- * The user_memory plugin's four agent tools: definitions for MCP and one call entry (contracts user-memory-plugin
- * and user-memory-text).
- * - A tool validates its arguments against its own `inputSchema`, translates them to `topicTree`, `readTopic` and
- *   `editTopics` (topics.ts, edit.ts) and formats the answer through lines.ts; it holds no memory logic
- * - memory_edit passes every op to `editTopics` as it is, `create_topic` renamed `create`: the ops and fields an edit
- *   takes are checked there
- * - A call never rejects for a bad call, unknown topic, conflict or busy store: it answers a `failed` line; only a
- *   corrupt topic log (and an error that is no `UserMemoryError`) rejects
- * - `isError` is derived from the text: true exactly when it holds a `failed` line
- */
+/** The four memory tools of an agent: their definitions for an MCP server and the function that runs a call. */
 import { editTopics } from "./edit.ts";
-import { failedLine, flattenTopics, hasFailedLine, topicText, treeText, writeResultLine } from "./lines.ts";
-import { INBOX, UserMemoryError, readTopic, topicTree, type TopicEdit, type UserMemoryOptions } from "./topics.ts";
+import { failedLine, topicText, treeText, writeResultLine } from "./lines.ts";
+import { INBOX, UserMemoryError, checkTopicExists, readTopic, topicTree, type TopicEdit, type UserMemoryOptions } from "./topics.ts";
 
 export type UserMemoryToolName = "memory_tree" | "memory_read" | "memory_remember" | "memory_edit";
 export type UserMemoryToolContext = UserMemoryOptions & { actor: string };
 
-/** The subset of JSON Schema the tools' inputs use; `validate` checks exactly these keywords. */
+/** The JSON Schema keywords `validate` checks; a tool's input uses no others. */
 type JsonSchema = {
   type: "object" | "array" | "string" | "boolean";
   description?: string;
@@ -92,7 +82,9 @@ export const USER_MEMORY_TOOLS: readonly ToolDefinition[] = [
   },
 ];
 
-type ToolHandler = (args: never, context: UserMemoryToolContext) => Promise<string>;
+/** `isError`: the call or a part of it failed. */
+type ToolAnswer = { text: string; isError: boolean };
+type ToolHandler = (args: never, context: UserMemoryToolContext) => Promise<ToolAnswer>;
 
 const HANDLERS: Record<UserMemoryToolName, ToolHandler> = {
   memory_tree: treeAnswer,
@@ -101,33 +93,30 @@ const HANDLERS: Record<UserMemoryToolName, ToolHandler> = {
   memory_edit: editAnswer,
 };
 
-/** Runs tool `name` with the model's `args`; edits record `context.actor` as who made them. */
-export async function callUserMemoryTool(
-  name: UserMemoryToolName,
-  args: unknown,
-  context: UserMemoryToolContext,
-): Promise<{ text: string; isError: boolean }> {
-  const text = await answerOf(name, args, context);
-  return { text, isError: hasFailedLine(text) };
-}
-
-async function answerOf(name: UserMemoryToolName, args: unknown, context: UserMemoryToolContext): Promise<string> {
+/**
+ * Runs tool `name` with the model's `args`; edits record `context.actor` as who made them.
+ * A bad call, an unknown topic, a conflict or a busy memory is an answer with `isError`; a corrupt memory rejects.
+ */
+export async function callUserMemoryTool(name: UserMemoryToolName, args: unknown, context: UserMemoryToolContext): Promise<ToolAnswer> {
   const tool = USER_MEMORY_TOOLS.find((definition) => definition.name === name);
   if (!tool) {
     const toolNames = USER_MEMORY_TOOLS.map((definition) => definition.name).join(", ");
-    return failedLine(String(name), "invalid", `unknown tool; use one of ${toolNames}`);
+    return failedAnswer(String(name), new UserMemoryError("invalid", `unknown tool; use one of ${toolNames}`));
   }
   const violation = validate(args, tool.inputSchema, "arguments");
-  if (violation) return failedLine(name, "invalid", `${violation}; call it again with arguments its schema allows`);
+  if (violation) return failedAnswer(name, new UserMemoryError("invalid", `${violation}; call it again with arguments its schema allows`));
   try {
     return await HANDLERS[name](args as never, context);
   } catch (error) {
-    if (isAnswerableError(error)) return failedLine(name, error.code, error.message);
+    if (isAnswerableError(error)) return failedAnswer(name, error);
     throw error;
   }
 }
 
-/** Every `UserMemoryError` but `corrupt` is answered as a failed line; the rest rejects the call. */
+function failedAnswer(subject: string, error: UserMemoryError): ToolAnswer {
+  return { text: failedLine(subject, error.code, error.message), isError: true };
+}
+
 function isAnswerableError(error: unknown): error is UserMemoryError {
   return error instanceof UserMemoryError && error.code !== "corrupt";
 }
@@ -173,25 +162,22 @@ function validateObject(object: Record<string, unknown>, schema: JsonSchema, whe
   return undefined;
 }
 
-async function treeAnswer({ path }: { path?: string }, context: UserMemoryToolContext): Promise<string> {
+async function treeAnswer({ path }: { path?: string }, context: UserMemoryToolContext): Promise<ToolAnswer> {
   const topics = await topicTree(undefined, context);
-  const isKnownPath = path === undefined || flattenTopics(topics).some((node) => node.path === path);
-  // topicTree of the path rejects an unknown or bad path with the plugin's own cause.
-  if (!isKnownPath) await topicTree(path, context);
-  return treeText(topics, path);
+  if (path !== undefined) await checkTopicExists(path, context);
+  return { text: treeText(topics, path), isError: false };
 }
 
-async function readAnswer({ topics }: { topics: string[] }, context: UserMemoryToolContext): Promise<string> {
-  const texts = await Promise.all(topics.map((path) => topicAnswer(path, context)));
-  return texts.join("\n");
+async function readAnswer({ topics }: { topics: string[] }, context: UserMemoryToolContext): Promise<ToolAnswer> {
+  const answers = await Promise.all(topics.map((path) => topicAnswer(path, context)));
+  return { text: answers.map((answer) => answer.text).join("\n"), isError: answers.some((answer) => answer.isError) };
 }
 
-/** The topic in full, or its failed line. */
-async function topicAnswer(path: string, context: UserMemoryToolContext): Promise<string> {
+async function topicAnswer(path: string, context: UserMemoryToolContext): Promise<ToolAnswer> {
   try {
-    return topicText(await readTopic(path, context));
+    return { text: topicText(await readTopic(path, context)), isError: false };
   } catch (error) {
-    if (isAnswerableError(error)) return failedLine(`memory_read ${path}`, error.code, error.message);
+    if (isAnswerableError(error)) return failedAnswer(`memory_read ${path}`, error);
     throw error;
   }
 }
@@ -199,18 +185,18 @@ async function topicAnswer(path: string, context: UserMemoryToolContext): Promis
 async function rememberAnswer(
   { fact, why, topic }: { fact: string; why: string; topic?: string },
   context: UserMemoryToolContext,
-): Promise<string> {
+): Promise<ToolAnswer> {
   const target = topic ?? INBOX;
   const [result] = await editTopics([{ op: "add", topic: target, text: fact, why }], context);
   const resultLine = writeResultLine({ op: "add", topic: target, result: result! });
   const isTopicShown = result!.ok && topic !== undefined;
-  if (!isTopicShown) return resultLine;
-  return `${resultLine}\n${topicText(await readTopic(target, context))}`;
+  if (!isTopicShown) return { text: resultLine, isError: !result!.ok };
+  return { text: `${resultLine}\n${topicText(await readTopic(target, context))}`, isError: false };
 }
 
-async function editAnswer({ ops }: { ops: ToolOp[] }, context: UserMemoryToolContext): Promise<string> {
+async function editAnswer({ ops }: { ops: ToolOp[] }, context: UserMemoryToolContext): Promise<ToolAnswer> {
   const edits = ops.map(({ op, ...fields }) => ({ ...fields, op: op === "create_topic" ? "create" : op }) as TopicEdit);
   const results = await editTopics(edits, context);
   const lines = ops.map(({ op, topic, id, to }, index) => writeResultLine({ op, topic, id, to, result: results[index]! }));
-  return lines.join("\n");
+  return { text: lines.join("\n"), isError: results.some((result) => !result.ok) };
 }

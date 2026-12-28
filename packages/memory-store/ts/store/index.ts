@@ -1,4 +1,4 @@
-/** Store surface: wave ts/store exports the memory store API here. */
+/** The memory store: creates stores, lists and reads their memories and documents, and applies edits to them. */
 export { defaultRoot, type StoreOptions } from "./paths.ts";
 export type { MemoryFact } from "./memory.ts";
 export {

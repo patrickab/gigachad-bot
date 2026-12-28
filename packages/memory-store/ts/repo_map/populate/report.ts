@@ -1,21 +1,4 @@
-/**
- * Formats what `repo-map populate` prints on stdout: the dry-run listing and the report of a run (pure).
- *
- * - Consumes the shapes of ./types.ts (outcomes from fan-out) and ../scouting/types.ts (notes groups, scout runs), the
- *   overviews pass's groups and outcomes (./overview-pass.ts), the check's plan and outcome (../checks/types.ts), the
- *   lines all scouting passes share (../scouting/report-lines.ts) and repo-map's FileState and RenderResult
- * - An exploring pass words its own plan and outcome (../explore/types.ts); here they only get their place
- * - Provides `dryRunListing` and `runReport`, used by ./populate.ts
- * - A pass that did not run (`--only`) is null, or not in the list of exploring passes, and has no section; each section that ran shows its groups, scouts
- *   started, written and missed per group (each missed path named), scout failures, its wall time and its cost
- * - A check's section names every page checked, skipped, unchecked and uncheckable, every correction and every wrong
- *   documentation; texts written by scouts are put on one line each, so that they cannot break the layout
- * - An exploring run ends with the exploration's rendered report, unchanged; without an exploration no line about findings
- *   appears, except in a check that collected an earlier run's scout and stored its findings
- * - An overviews pass that asked for directories and wrote none gets one line naming the likely cause: the
- *   factory on PATH takes no structured overview; never in any other case
- * - The before and after lines count the files per state and those with and without a note
- */
+/** Formats what `repo-map populate` prints: the listing of a dry run and the report of a run. */
 import {
   ERROR_KINDS,
   type CheckGroupOutcome,
@@ -51,31 +34,28 @@ export interface FileCounts {
   withoutNote: number;
 }
 
-/** What one pass of a run did; outcomes in run order. */
+/** Outcomes in run order. */
 export interface PassSummary<Outcome> {
   outcomes: readonly Outcome[];
   wallTimeSeconds: number;
 }
 
-/** What one check of a run did. */
 export interface CheckSummary extends CheckOutcome {
   wallTimeSeconds: number;
 }
 
-/** What one exploring pass of a run did; outcome: what `pass` returned. */
 export interface ExploringSummary {
   pass: ExploringPass;
   outcome: unknown;
   wallTimeSeconds: number;
 }
 
-/** What one exploring pass would do; plan: what `pass` returned. */
 export interface ExploringPlan {
   pass: ExploringPass;
   plan: unknown;
 }
 
-/** Everything a run's report shows; a pass that did not run is null. */
+/** A pass that did not run is null. */
 export interface RunSummary {
   notes: PassSummary<GroupOutcome> | null;
   noteCheck: CheckSummary | null;
@@ -95,7 +75,7 @@ export interface RunSummary {
   explorationReport: string | null;
 }
 
-/** The groups a dry run would start per pass; a pass that would not run is null. */
+/** A pass that would not run is null. */
 export interface DryRunSummary {
   notesGroups: readonly Group[] | null;
   noteCheck: CheckPlan | null;
@@ -107,7 +87,6 @@ export interface DryRunSummary {
   tooLarge: readonly SizedFile[];
 }
 
-/** What every outcome of a pass carries, whatever its group. */
 interface PassOutcome {
   group: { index: number };
   written: readonly string[];
@@ -116,11 +95,7 @@ interface PassOutcome {
 }
 
 const FILE_STATES: readonly FileState[] = ["unexplored", "stale", "check", "current"];
-const NO_STRUCTURED_OVERVIEW_CAUSE =
-  "Likely cause: the scouts' map_write of the factory on PATH takes no structured overview " +
-  "(an installed release older than the one with structured overview writes)";
 
-/** Per pass that would run its groups and what no scout gets; all but the notes pass are planned from what is stored now. */
 export function dryRunListing(summary: DryRunSummary): string {
   const lines = [`Dry run: nothing started, nothing written.`];
   if (summary.notesGroups !== null) {
@@ -145,7 +120,7 @@ export function runReport(summary: RunSummary): string {
   if (summary.noteCheck !== null) lines.push(...checkLines("notes", summary.noteCheck, isExploring));
   if (summary.overviews !== null) {
     lines.push("Overviews pass:", ...overviewGroupLines(summary.overviews.outcomes.map((outcome) => outcome.group)));
-    lines.push(...passLines("overviews", summary.overviews), ...overviewCauseLines(summary.overviews.outcomes));
+    lines.push(...passLines("overviews", summary.overviews));
   }
   if (summary.overviewCheck !== null) lines.push(...checkLines("overviews", summary.overviewCheck, isExploring));
   lines.push(
@@ -160,7 +135,6 @@ export function runReport(summary: RunSummary): string {
   return summary.explorationReport === null ? report : `${report}\n${summary.explorationReport}`;
 }
 
-/** Per group its written and missed items, then the pass's scouts started, wall time and cost. */
 function passLines(passName: PassName, pass: PassSummary<PassOutcome>): string[] {
   const scoutRuns = pass.outcomes.flatMap((outcome) => outcome.scoutRuns);
   return [
@@ -180,7 +154,6 @@ function checkPlanLines(checkedPages: PassName, plan: CheckPlan): string[] {
   ];
 }
 
-/** The pages by what became of them, what the scouts found, then scouts, wall time and cost. */
 function checkLines(checkedPages: PassName, check: CheckSummary, isExploring: boolean): string[] {
   const { groups } = check;
   const scoutRuns = groups.flatMap((group) => group.scoutRuns);
@@ -249,14 +222,6 @@ function findingLines(place: string, finding: Omit<WrongDocumentation, "place">)
 
 function sourceLineText({ path, line }: SourceLine): string {
   return `${path}:${line}`;
-}
-
-/** The likely-cause line when the pass asked for at least one directory and wrote none. */
-function overviewCauseLines(outcomes: readonly OverviewGroupOutcome[]): string[] {
-  const askedCount = outcomes.reduce((sum, outcome) => sum + outcome.written.length + outcome.missed.length, 0);
-  const writtenCount = outcomes.reduce((sum, outcome) => sum + outcome.written.length, 0);
-  const isNoneWrittenOfAsked = askedCount > 0 && writtenCount === 0;
-  return isNoneWrittenOfAsked ? [NO_STRUCTURED_OVERVIEW_CAUSE] : [];
 }
 
 /** The render's output directory, then each file it wrote and each it removed, relative to that directory. */

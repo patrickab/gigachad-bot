@@ -1,4 +1,3 @@
-/** Tests of ./verdicts.ts: which reports are read into verdicts, and which are refused with what reason. */
 import { describe, expect, test } from "bun:test";
 import type { Verdicts } from "./types.ts";
 import { parseVerdicts } from "./verdicts.ts";

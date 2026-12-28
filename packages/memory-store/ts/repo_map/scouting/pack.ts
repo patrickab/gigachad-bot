@@ -1,21 +1,13 @@
 /**
- * Packs a group's files for a scout: a header of each file's repo-map content hash, then Repomix's xml pack,
- * delivered as part files that each fit one agent Read call (at most 2,000 lines or 50 KB).
- * Also answers the pack's entry-point candidates: its files that no file of the map imports.
- *
- * - Consumes `readNotes` of ../notes/read.ts (content hashes, importedBy: one read serves the whole group) and the `repomix` command (child process, cwd = the repository)
- * - Provides the part limits, the pure `splitIntoParts`, `writeParts` for any text a scout reads, and `writeGroupPack`;
- *   used by the notes, overviews and check passes and, for `writeParts`, by the decoupling pass
- * - Invariants:
- *   - Repomix always gets `--output` inside the pack directory: without it, it writes into the repository
- *   - Never `--compress`: the scout must see whole source
- *   - Parts are cut at line ends only; joined, they are the delivered text
+ * Writes what a scout reads as part files that each fit one agent Read call: any text, or a group's content hashes
+ * followed by Repomix's pack of its files.
  */
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { readNotes } from "../notes/read.ts";
 import type { GroupPack } from "./types.ts";
 
+// An agent's Read call holds at most 2,000 lines or 50 KB
 export const PART_MAX_BYTES = 48_000;
 export const PART_MAX_LINES = 1_900;
 
@@ -23,7 +15,7 @@ const PACK_FILE_NAME = "pack.xml";
 const HEADER_FIRST_LINE = "Files of this pack with their repo-map content hashes (<path>\\t<contentHash>):";
 const HEADER_CLOSING_LINE = "End of the file list. Repomix's pack of these files follows.";
 
-/** Pure: consecutive parts of `text`, cut at line ends; each within both limits. A single line above PART_MAX_BYTES is a part of its own, uncut. Joined, the parts are `text`. */
+/** Cuts `text` at line ends into parts within both limits; a longer line stays whole, as a part of its own. */
 export function splitIntoParts(text: string): string[] {
   const lines = text.match(/[^\n]*\n|[^\n]+$/g) ?? [];
   const parts: string[] = [];
@@ -44,7 +36,7 @@ export function splitIntoParts(text: string): string[] {
   return parts;
 }
 
-/** Writes `text` as part files `<name>-001.txt`, ... into the existing `directory`; their paths in reading order. */
+/** Writes `text` as `<name>-001.txt`, ... into the existing `directory` and returns the paths in reading order. */
 export async function writeParts(directory: string, name: string, text: string): Promise<string[]> {
   const parts = splitIntoParts(text);
   const partPaths = parts.map((_, partIndex) => join(directory, `${name}-${String(partIndex + 1).padStart(3, "0")}.txt`));
@@ -52,7 +44,6 @@ export async function writeParts(directory: string, name: string, text: string):
   return partPaths;
 }
 
-/** Packs exactly `paths` into `packDirectory` (created). */
 export async function writeGroupPack(repositoryDir: string, paths: readonly string[], packDirectory: string): Promise<GroupPack> {
   const directory = resolve(packDirectory);
   await mkdir(directory, { recursive: true });
@@ -65,14 +56,13 @@ export async function writeGroupPack(repositoryDir: string, paths: readonly stri
   return { directory, partPaths, entryCandidates };
 }
 
-/** What the pack needs of one file from repo-map. */
 interface PackedFileRead {
   path: string;
   contentHash: string;
   hasNoImporters: boolean;
 }
 
-/** The reads of `paths`, in their order; throws for a path that is no file of the map or has no content. */
+/** Throws for a path that is no file of the map or has no content. */
 async function readPackedFiles(repositoryDir: string, paths: readonly string[]): Promise<PackedFileRead[]> {
   const noteReads = await readNotes(repositoryDir, paths);
   return paths.map((path) => {
@@ -89,8 +79,8 @@ function contentHashHeader(fileReads: readonly PackedFileRead[]): string {
   return [HEADER_FIRST_LINE, ...fileLines, HEADER_CLOSING_LINE, ""].join("\n");
 }
 
-/** Repomix's xml pack of exactly `paths`, written to `outputPath` and returned as text. */
 async function runRepomixPack(repositoryDir: string, paths: readonly string[], outputPath: string): Promise<string> {
+  // --output keeps Repomix from writing into the repository; no --compress, the scout must see whole source
   const repomix = Bun.spawn(
     ["repomix", "--stdin", "--style", "xml", "--no-file-summary", "--no-directory-structure", "--output", outputPath],
     // env: the current process.env, so a PATH changed at run time is the one that finds `repomix`

@@ -1,15 +1,6 @@
 /**
- * The wiki panel's pure logic: the HTML of a node's page (contract explorer-api `NodePage`) and of the stand-in the
- * panel shows from the graph node (kind, place, state, summary) while that page loads or after its load failed.
- *
- * - Text reaches the HTML by two paths only: a note's description and an overview's text through the
- *   `MarkdownRenderer` the caller passes (marked followed by DOMPurify in the page), every other string through
- *   `escapeHtml`; a one-line string may carry `code` spans, which become `<code>` only after escaping
- * - A path becomes a `[data-id]` link exactly when `nodeById` knows its graph node id (a directory's id ends with "/",
- *   the root is "/"); inline code naming a node, in rendered markdown too, becomes such a link; wiki.ts turns a click
- *   on it into a selection
- * - Both the page and the stand-in are built from the same section functions, so the content has one implementation
- * - No DOM access; imports only types and client-lib.ts, so tests run without a browser
+ * Builds the HTML of a node's page and of its stand-in while the page loads or after its load failed. Every string is
+ * escaped, except markdown, which the caller's renderer must make safe.
  */
 import type { DirectoryFull, FileInterface, FileState, FileStatus, FileView, NoteRead, Overview, StaleReason } from "../../index.ts";
 import { ROOT_ID, STATE_LABELS, escapeHtml, parentId } from "../client-lib.ts";
@@ -18,28 +9,25 @@ import type { MapNode, NodePage } from "../types.ts";
 /** Markdown to HTML that is safe to insert: the page passes marked followed by DOMPurify.sanitize. */
 export type MarkdownRenderer = (markdown: string) => string;
 
-/** What the page HTML needs besides the page: the markdown renderer and the graph's nodes, which decide the links. */
+/** Exactly the paths `nodeById` knows become links. */
 export interface PageContext {
   renderMarkdown: MarkdownRenderer;
   nodeById(id: string): MapNode | undefined;
 }
 
-/** Why the stand-in shows instead of the page: its load still runs, or it failed with this message. */
 export type PagePending = { kind: "loading" } | { kind: "failed"; message: string };
 
 export const EMPTY_PAGE_HTML = `<div class="empty">Select a file or directory in the tree, on the canvas or with Ctrl+K to read its page.</div>`;
 
-/** The graph node id of a directory path; "" is the root "/". */
 function directoryId(path: string): string {
   return path === "" ? ROOT_ID : `${path}/`;
 }
 
-/** The page HTML of a node as the store answered it at detail full. */
 export function pageHtml(page: NodePage, context: PageContext): string {
   return page.kind === "file" ? filePageHtml(page.path, page.full, page.interfaces, context) : directoryPageHtml(page, context);
 }
 
-/** The stand-in for a node's page from what its graph node holds, with a line saying the page loads or why it failed. */
+/** The stand-in: what the graph node tells, and that the page loads or why it failed. */
 export function pendingPageHtml(node: MapNode, pending: PagePending, context: PageContext): string {
   const pendingLine =
     pending.kind === "loading"
@@ -78,8 +66,6 @@ function directoryPageHtml(page: Extract<NodePage, { kind: "directory" }>, conte
   );
 }
 
-// ---- Heads: kind, path, place and state
-
 const FILE_STATE_REASONS: Readonly<Record<FileState, string>> = {
   stale: "The file's content changed since the note was written or confirmed.",
   check: "Imported files changed since the note was confirmed:",
@@ -109,7 +95,6 @@ function directoryHeadHtml(path: string, state: FileState, overview: Overview | 
   return titleHtml("Directory", directoryId(path)) + placeHtml(path, context) + stateLineHtml(state, DIRECTORY_STATE_REASONS[state]) + staleReasons;
 }
 
-/** The link to the directory holding `path`; nothing for the root. */
 function placeHtml(path: string, context: PageContext): string {
   return path === "" ? "" : `<div class="page-place">In ${pathLinkHtml(directoryId(parentDirectory(path)), context)}</div>`;
 }
@@ -134,9 +119,6 @@ function staleReasonsHtml(reasons: readonly StaleReason[], directory: string, co
   return `<ul class="stale-reasons">${rows.join("")}</ul>`;
 }
 
-// ---- Note and overview
-
-/** The note's lists in the order the page shows them, with their headings. */
 const NOTE_LISTS: ReadonlyArray<[heading: string, key: "consumes" | "provides" | "invariants" | "state" | "facts"]> = [
   ["Consumes", "consumes"],
   ["Provides", "provides"],
@@ -145,7 +127,6 @@ const NOTE_LISTS: ReadonlyArray<[heading: string, key: "consumes" | "provides" |
   ["Facts", "facts"],
 ];
 
-/** The note, else the header comment's line, else that the file is unexplored. */
 function fileNoteHtml(file: FileView, context: PageContext): string {
   const base = parentDirectory(file.path);
   const { note } = file;
@@ -171,8 +152,6 @@ function authorHtml(author: { role: string; id: string }, time: string): string 
   return `<div class="page-author">By ${escapeHtml(author.role)} ${escapeHtml(author.id)} · ${escapeHtml(time)}</div>`;
 }
 
-// ---- A directory's children and neighbours
-
 function childrenHtml(directory: string, full: DirectoryFull, context: PageContext): string {
   const subdirectoryRows = full.subdirectories.map((child) =>
     entryRowHtml(directoryId(child.path), child.state, child.summary, directory, context),
@@ -194,7 +173,6 @@ function directoryLinksSection(heading: string, directories: readonly string[], 
   return pathSection(heading, directories.map(directoryId), null, context);
 }
 
-/** A list of graph ids, each with the state and summary its graph node holds. */
 function pathSection(heading: string, ids: readonly string[], base: string | null, context: PageContext): string {
   return listSection(heading, ids.map((id) => pathRowHtml(id, base, context)));
 }
@@ -204,24 +182,19 @@ function pathRowHtml(id: string, base: string | null, context: PageContext): str
   return entryRowHtml(id, node?.state ?? null, node?.summary ?? null, base, context);
 }
 
-/** One entry: state marker, path link (relative to `base` when inside it) and its one line. */
+/** `id` is shown relative to `base` when it lies inside it. */
 function entryRowHtml(id: string, state: FileState | null, line: string | null, base: string | null, context: PageContext): string {
   const label = base === null ? id : relativeLabel(id, base);
   const lineHtml = line === null ? "" : `<span class="entry-line">${inlineHtml(line, base ?? "", context)}</span>`;
   return `<li class="entry">${stateMarkerHtml(state, id.endsWith("/"))}${pathLinkHtml(id, context, label)}${lineHtml}</li>`;
 }
 
-/**
- * A dot in the state's colour for entries needing attention; current and unknown entries keep an empty slot.
- * A directory's dot is square, as in the tree and the palette.
- */
+/** Only entries needing attention get a dot; the others keep an empty slot. */
 function stateMarkerHtml(state: FileState | null, isDirectory: boolean): string {
   if (state === null || state === "current") return `<span class="state-dot"></span>`;
   const kindClass = isDirectory ? " directory" : "";
   return `<span class="state-dot state-${state}${kindClass}" title="${STATE_LABELS[state]}"></span>`;
 }
-
-// ---- Interfaces
 
 function interfacesHtml(rows: readonly FileInterface[], isDirectoryPage: boolean, base: string, context: PageContext): string {
   if (rows.length === 0) return "";
@@ -229,7 +202,6 @@ function interfacesHtml(rows: readonly FileInterface[], isDirectoryPage: boolean
   return sectionHtml(`Interfaces <span class="section-count">${rows.length}</span>`, `<div class="interfaces">${items}</div>`);
 }
 
-/** One row, folded to name, kind, description and counts; open it for signature, location and importers. */
 function interfaceHtml(row: FileInterface, isDirectoryPage: boolean, base: string, context: PageContext): string {
   const importerCount = row.importedBy.length;
   const counts = importerCount === 0 ? "not imported" : `${importerCount} ${importerCount === 1 ? "importer" : "importers"} · ${row.useCount} ${row.useCount === 1 ? "use" : "uses"}`;
@@ -260,16 +232,14 @@ function importersHtml(row: FileInterface, base: string, context: PageContext): 
   return `<ul class="importers">${items.join("")}</ul>`;
 }
 
-// ---- Links, inline code and markdown
-
-/** A link that selects the node `id`, or its plain text when the graph holds no such node. */
+/** Plain text when the graph holds no such node. */
 function pathLinkHtml(id: string, context: PageContext, label: string = id): string {
   const text = escapeHtml(label);
   if (context.nodeById(id) === undefined) return `<span class="path-text">${text}</span>`;
   return `<button type="button" class="path-link" data-id="${escapeHtml(id)}" title="${escapeHtml(id)}">${text}</button>`;
 }
 
-/** A one-line string escaped, its `code` spans as `<code>` and those naming a node as links. */
+/** `code` spans become `<code>`, and those naming a node links; escaping comes first, so a line adds no other markup. */
 function inlineHtml(line: string, base: string, context: PageContext): string {
   const withCode = escapeHtml(line).replace(/`([^`]+)`/g, "<code>$1</code>");
   return linkInlineCode(withCode, base, context);
@@ -281,7 +251,7 @@ function markdownHtml(markdown: string, base: string, context: PageContext): str
 
 const HTML_ENTITIES: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" };
 
-/** Wraps every inline `<code>` (not a code block's, nor one inside a link) naming a graph node into a link to it. */
+/** Links every inline `<code>` naming a graph node, but none of a code block or inside a link. */
 function linkInlineCode(html: string, base: string, context: PageContext): string {
   const codeOrLink = /(<a\b[^>]*>[\s\S]*?<\/a>)|(<pre[^>]*>\s*)?<code>([^<]*)<\/code>/g;
   return html.replace(codeOrLink, (match, link: string | undefined, blockStart: string | undefined, escapedText: string) => {
@@ -302,8 +272,6 @@ function resolveCodePath(text: string, base: string, context: PageContext): stri
   return candidates.find((candidate) => context.nodeById(candidate) !== undefined) ?? null;
 }
 
-// ---- Small shapes
-
 function sectionHtml(headingHtml: string, bodyHtml: string): string {
   return `<section class="page-section"><h2 class="section-head">${headingHtml}</h2>${bodyHtml}</section>`;
 }
@@ -313,13 +281,12 @@ function listSection(heading: string, rowsHtml: readonly string[]): string {
   return sectionHtml(`${heading} <span class="section-count">${rowsHtml.length}</span>`, `<ul class="path-list">${rowsHtml.join("")}</ul>`);
 }
 
-/** The directory holding `path` ("" for the root's own entries). */
+/** "" for the root's own entries. */
 function parentDirectory(path: string): string {
   const id = parentId(path);
   return id === null || id === ROOT_ID ? "" : id.slice(0, -1);
 }
 
-/** A node id shown relative to the directory `base` when it lies inside it, else whole. */
 function relativeLabel(id: string, base: string): string {
   if (base === "" || !id.startsWith(`${base}/`) || id === `${base}/`) return id;
   return id.slice(base.length + 1);
