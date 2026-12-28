@@ -97,21 +97,30 @@ describe("who may start", () => {
     },
     {
       name: "no younger probe past a probe past the limit",
-      held: [held("probe", 12)],
+      held: [held("probe", 4), held("probe", 4), held("probe", 4)],
       waiting: [claim("old", "probe", "agent", 8, LONG), claim("young", "probe", "agent", 2)],
       starting: [],
     },
     {
       name: "no younger check past a check past the limit",
-      held: [held("probe", 12)],
+      held: [held("probe", 4), held("probe", 4), held("probe", 4)],
       waiting: [claim("old", "check", "agent", 8, LONG), claim("young", "check", "agent", 2)],
       starting: [],
     },
     {
       name: "no younger check while a suite past the limit waits for cores",
-      held: [held("probe", 10)],
+      held: [held("probe", 5), held("probe", 5)],
       waiting: [claim("suite", "suite", "agent", 8, LONG), claim("check", "check", "agent", 2)],
       starting: [],
+    },
+    {
+      name: "younger checks on the cores a suite past the limit cannot use once a suite it does not fit beside ends",
+      held: [held("suite", 8)],
+      waiting: [
+        claim("suite", "suite", "agent", 12, LONG),
+        ...[claim("check", "check", "agent", 2), claim("next check", "check", "agent", 2), claim("third check", "check", "agent", 2)],
+      ],
+      starting: ["check 2", "next check 2"],
     },
     {
       name: "a suite past the limit before the checks that keep arriving",

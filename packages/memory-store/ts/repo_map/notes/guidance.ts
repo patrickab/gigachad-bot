@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ifMissing } from "../../plugin-kit.ts";
 import { MAX_LINE_CHARS } from "../module-map/module-lines.ts";
+import { MAX_TEXT_CHARACTERS } from "../pages/page.ts";
 import { resolveStore } from "../store.ts";
 import { RepoMapError, type StoreOptions } from "../types.ts";
 
@@ -47,6 +48,7 @@ ${TRUTH_LINES}
 
 export const OVERVIEW_WRITER_GUIDANCE = `Writing a directory overview:
 ${plainSummaryLines("directory", "the map computes the directory's contents, and precise detail belongs in the notes of its files")}
+- The description holds at most ${MAX_TEXT_CHARACTERS} characters; a longer one is refused
 - When the directory's parts work together, end the description with two to five sentences on how: what starts the work, what each step hands to the next, where state is kept, what happens on failure where that matters. Name a file or subdirectory there only as a step of that flow
 - Optional parts:
   - boundaries: what the directory must not depend on and who may depend on it, one line each

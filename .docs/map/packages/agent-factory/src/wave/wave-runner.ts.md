@@ -18,6 +18,7 @@ Provides:
 - The upstreams are read once per look and handed to the step; a cancelled or deleted one is noted to the supervisor once and never ends the wave
 - A final review's rejection that was recorded without a stage change gets the orchestrator's ruling on its disputed findings, and the look after it moves the stage by what is left, also in a new runner
 - Limits its steps ran into are recorded as timeout events in the wave's log
+- Keys of `factory.yaml` the process ignores, because its release is not the current one, are noted to the supervisor
 - A report of its repository target as moved when that target or, while the wave takes merges, its own branch has another tip than at this runner's last report
 - One `plan_failed` note to the supervisor when the plan stage of a final wave misses a record, such as the plan's in the brainstorm
 - One note to the supervisor per stage event when a ruling on the wave waits only for the unreachable message pools; the runner looks again until it can rule
@@ -58,6 +59,7 @@ Facts:
 - [`packages/agent-factory/src/agents/message-client.ts`](../agents/message-client.ts.md)
 - [`packages/agent-factory/src/agents/messages.ts`](../agents/messages.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
+- [`packages/agent-factory/src/base/config.ts`](../base/config.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
@@ -83,6 +85,7 @@ Facts:
 - [`packages/agent-factory/src/wave/wave-store.ts`](wave-store.ts.md)
 - [`packages/agent-factory/src/wave/wave-sync.ts`](wave-sync.ts.md)
 - [`packages/agent-factory/src/wave/wave-task-steps.ts`](wave-task-steps.ts.md)
+- [`packages/agent-factory/src/wave/wave-update.ts`](wave-update.ts.md)
 
 ## Imported by
 
@@ -92,11 +95,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runWave`](#interface-runWave) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-runner.ts:321-356` |
+| [`runWave`](#interface-runWave) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-runner.ts:323-360` |
 
 <a id="interface-runWave"></a>
 
-**`runWave`** · `packages/agent-factory/src/wave/wave-runner.ts:321-356` · function · ×0 files · ×0 uses
+**`runWave`** · `packages/agent-factory/src/wave/wave-runner.ts:323-360` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runWave(id: string): Promise<number>

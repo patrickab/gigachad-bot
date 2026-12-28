@@ -155,9 +155,9 @@ export function branchFolder(record: TaskRecord): string {
 }
 
 /** A wave whose tasks `keys` each rest in `state` on a task branch off the wave's central branch with `<key>.txt` committed, as commit-on-rest leaves it. */
-export async function eachWave(keys: string[], state = "reviewing", plan: string | null = null): Promise<string> {
+export async function eachWave(keys: string[], state = "reviewing", plan: string | null = null, goal?: string): Promise<string> {
   const tasks = Object.fromEntries(keys.map((key): [string, BranchCommits] => [key, [[`${key}.txt`, `${key} one\n`, "chore: the task's work at rest"]]]));
-  const repo = await declareWave('gates:\n  - ["true"]\n', keys.map((key) => ({ key, after: [] })), {}, { wave: [], tasks }, plan);
+  const repo = await declareWave('gates:\n  - ["true"]\n', keys.map((key) => ({ key, after: [] })), {}, { wave: [], tasks }, plan, goal);
   for (const [index, key] of keys.entries()) await addTask(taskRecord(repo, key, index + 1), key, state);
   return repo;
 }

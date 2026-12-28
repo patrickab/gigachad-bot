@@ -9,6 +9,7 @@ import type { WorkspaceView } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
 import { modelsPath } from "../base/models.ts";
 import { failingLogPath } from "../central-worktree/central.ts";
+import { recordProof } from "../central-worktree/central-test-kit.ts";
 import { git, until } from "../base/base-test-kit.ts";
 import { caseDir, useCoreFixture } from "../task/core-test-kit.ts";
 import { registeredRepo } from "../actions/actions-test-kit.ts";
@@ -34,12 +35,16 @@ async function repoWith(factoryYaml: string): Promise<string> {
   return repo;
 }
 
-/** The view of a new workspace once the full run of its landing ended; the landing is a stand-in: an empty commit on main, recorded as landed. */
-async function followLanded(repo: string): Promise<WorkspaceView> {
+/**
+ * The view of a new workspace once the full run of its landing ended; the landing is a stand-in: an empty commit on main,
+ * recorded as landed. `beforeRun` gets that commit before its full run starts.
+ */
+async function followLanded(repo: string, beforeRun: (commit: string) => Promise<unknown> = async () => {}): Promise<WorkspaceView> {
   const { id } = await callAction("workspaces.open", { repo, title: "add b" });
   const commit = git(repo, "commit-tree", "main^{tree}", "-p", "main", "-m", "Add b");
   const land = async () => {
     git(repo, "update-ref", "refs/heads/main", commit);
+    await beforeRun(commit);
     await updateWorkspace(id, (record) => ({ ...record, state: "landed", lastLand: { ok: true, commit } }));
   };
   await landWithFullRun(id, land, process.env);
@@ -135,6 +140,18 @@ test(
 
     expect(view.state).toBe("landed");
     expect(view.fullRun).toMatchObject({ state: "failed", fixTask: null });
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test(
+  "a landed commit recorded red gets a run of its own, whose result counts",
+  async () => {
+    const repo = await repoWith(`merge_gates: [${shell("exit 0")}]`);
+
+    const { fullRun } = await followLanded(repo, (commit) => recordProof(repo, commit, "gate"));
+
+    expect(fullRun).toMatchObject({ state: "passed", fixTask: null });
   },
   TEST_TIMEOUT_MS,
 );
