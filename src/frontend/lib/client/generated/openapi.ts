@@ -3081,13 +3081,13 @@ export interface paths {
          * Get Threads
          * @description The user's threads but side questions, newest registered first; *thread_id* asks for these alone.
          *
-         *     Mounts the repositories of the threads as file roots with a project, also of those *archived* and *cwd* filter out.
+         *     Mounts the repositories of the threads as file roots with a project.
          */
         get: operations["get_threads_api_threads_get"];
         put?: never;
         /**
          * Post Thread
-         * @description Start a thread in *cwd*, or in a workspace of its own where the settings of *cwd* ask for a worktree.
+         * @description Start a coding thread in *cwd*, or in a workspace of its own where the settings of *cwd* ask for a worktree.
          */
         post: operations["post_thread_api_threads_post"];
         delete?: never;
@@ -3105,7 +3105,7 @@ export interface paths {
         };
         /**
          * Get Defaults
-         * @description What a new thread of *role* and *agent* in *cwd* starts on, and which layer of settings chose the model.
+         * @description What a new coding thread with *agent* in *cwd* starts on, and which layer of settings chose the model.
          */
         get: operations["get_defaults_api_threads_defaults_get"];
         put?: never;
@@ -4228,7 +4228,7 @@ export interface paths {
         put?: never;
         /**
          * Post Ui Part
-         * @description Show the user a tool call's output in the thread.
+         * @description Show the user a tool call's output in the thread: harness-bridge's `UiOnlyPart`, its `session` and `role` ignored.
          */
         post: operations["post_ui_part_api_internal_tools_threads__thread_id__ui_parts_post"];
         delete?: never;
@@ -6051,16 +6051,11 @@ export interface components {
         };
         /**
          * FileMatch
-         * @description A file, `path` relative to the folder; `score` is always 0.
+         * @description A file, `path` relative to the folder.
          */
         FileMatch: {
             /** Path */
             path: string;
-            /**
-             * Score
-             * @default 0
-             */
-            score: number;
         };
         /**
          * FileMeta
@@ -6986,7 +6981,7 @@ export interface components {
         };
         /**
          * NewThreadBody
-         * @description `role` None is the coding role, `model` None its configured default. `agent` is an `AgentChoice`'s id.
+         * @description `model` None is the coding role's configured default. `agent` is an `AgentChoice`'s id.
          *
          *     `branch`: where a workspace of the thread's own starts and merges into, None for the repository's default branch.
          */
@@ -6996,8 +6991,6 @@ export interface components {
             /** Branch */
             branch?: string | null;
             model?: components["schemas"]["ModelRef-Input"] | null;
-            /** Role */
-            role?: string | null;
             /** Agent */
             agent?: string | null;
             /** Title */
@@ -8028,6 +8021,23 @@ export interface components {
             /** Names */
             names: string[];
         };
+        /**
+         * SecretRequest
+         * @description An open request as the browser gets it: never give it the reference or the value.
+         */
+        SecretRequest: {
+            /** Requestid */
+            requestId: string;
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+        };
         /** SecretRequestAnswer */
         SecretRequestAnswer: {
             /**
@@ -8050,24 +8060,10 @@ export interface components {
              */
             timeoutSeconds: number;
         };
-        /** SecretRequestView */
-        SecretRequestView: {
-            /** Requestid */
-            requestId: string;
-            /** Name */
-            name: string;
-            /** Purpose */
-            purpose: string;
-            /**
-             * Createdat
-             * Format: date-time
-             */
-            createdAt: string;
-        };
         /** SecretRequestsAnswer */
         SecretRequestsAnswer: {
             /** Requests */
-            requests: components["schemas"]["SecretRequestView"][];
+            requests: components["schemas"]["SecretRequest"][];
         };
         /** SelectQuestion */
         SelectQuestion: {
@@ -8293,8 +8289,8 @@ export interface components {
             /** Text */
             text: string | null;
         };
-        /** StatusLineView */
-        StatusLineView: {
+        /** StatusLine */
+        StatusLine: {
             /** Server */
             server: string;
             /** Key */
@@ -8946,7 +8942,7 @@ export interface components {
         /** ToolStatusAnswer */
         ToolStatusAnswer: {
             /** Lines */
-            lines: components["schemas"]["StatusLineView"][];
+            lines: components["schemas"]["StatusLine"][];
         };
         /** Topic */
         Topic: {
@@ -8999,24 +8995,8 @@ export interface components {
             /** Placeholder */
             placeholder?: string | null;
         };
-        /**
-         * UiOnlyPartBody
-         * @description harness-bridge's `UiOnlyPart`, of which `session` and `role` are ignored.
-         */
-        UiOnlyPartBody: {
-            /** Callid */
-            callId: string;
-            /** Tool */
-            tool: string;
-            /**
-             * At
-             * Format: date-time
-             */
-            at: string;
-            content: components["schemas"]["JsonValue"];
-        };
-        /** UiPartView */
-        UiPartView: {
+        /** UiPart */
+        UiPart: {
             /** Callid */
             callId: string;
             /** Tool */
@@ -9031,7 +9011,7 @@ export interface components {
         /** UiPartsAnswer */
         UiPartsAnswer: {
             /** Parts */
-            parts: components["schemas"]["UiPartView"][];
+            parts: components["schemas"]["UiPart"][];
         };
         /** UnappliedField */
         UnappliedField: {
@@ -15205,7 +15185,7 @@ export interface operations {
             query?: {
                 repo?: string | null;
                 cwd?: string | null;
-                limit?: number | null;
+                limit?: number;
             };
             header?: {
                 "Tailscale-User-Login"?: string | null;
@@ -16038,8 +16018,6 @@ export interface operations {
     get_threads_api_threads_get: {
         parameters: {
             query?: {
-                archived?: boolean | null;
-                cwd?: string | null;
                 threadId?: string[] | null;
             };
             header?: {
@@ -16113,7 +16091,6 @@ export interface operations {
         parameters: {
             query: {
                 cwd: string;
-                role?: string;
                 agent?: string | null;
             };
             header?: {
@@ -18353,7 +18330,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UiOnlyPartBody"];
+                "application/json": components["schemas"]["UiPart"];
             };
         };
         responses: {

@@ -484,15 +484,6 @@ def test_an_agent_genai_host_refuses_leaves_no_thread(fake, pool, alice, failure
     assert ThreadOwners(pool, alice).owned() == ["mine"]
 
 
-def test_an_agent_beside_another_role_than_coding_answers_400(fake, alice):
-    client = _client(alice)
-    choice = {"cwd": "/home/me/git/app", "role": "review", "agent": REVIEWER.id}
-
-    assert client.post("/api/threads", json=choice).status_code == 400
-    assert client.get("/api/threads/defaults", params=choice).status_code == 400
-    assert fake.calls == []
-
-
 def test_the_defaults_with_an_agent_name_it_as_the_models_place(fake, alice):
     defaults = _client(alice).get("/api/threads/defaults", params={"cwd": "/home/me/git/app", "agent": REVIEWER.id})
 

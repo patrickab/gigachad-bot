@@ -6,7 +6,7 @@ A page holds `WS .../live` open: it keeps the plugin's server running and report
 
 import asyncio
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, WebSocket
 from pydantic import BaseModel, JsonValue
@@ -22,7 +22,7 @@ from lib.foundation.upstream import UpstreamUnavailable
 from lib.host_files.file_roots import FileRoots
 from lib.host_files.project_folder import project_folder
 from lib.host_programs import plugin_service, plugins
-from lib.host_programs.plugins import PluginNotFound
+from lib.host_programs.plugins import PluginNotFound, PluginPage
 
 router = APIRouter(prefix="/api/plugins", tags=["plugins"])
 _HOST_ONLY = [host_access_only("Plugins"), Depends(require_trusted_request)]
@@ -39,11 +39,6 @@ class PluginEntry(BaseModel):
 class PluginList(BaseModel):
     # By project slug
     projects: dict[str, list[PluginEntry]]
-
-
-class PluginPage(BaseModel):
-    kind: Literal["tsx", "html"]
-    source: str
 
 
 class ActionCall(BaseModel):
@@ -79,8 +74,7 @@ def list_plugins() -> PluginList:
 @router.get("/{slug}/{name}/page", response_model=PluginPage, dependencies=_HOST_ONLY)
 def get_page(slug: str, name: str) -> PluginPage:
     with http_errors(*PLUGIN_ERRORS):
-        page = plugins.read_page(plugins.get_plugin(slug, name))
-    return PluginPage(kind=page.kind, source=page.source)
+        return plugins.read_page(plugins.get_plugin(slug, name))
 
 
 @router.post("/{slug}/{name}/actions/{action}", response_model=ActionResult, dependencies=_HOST_ONLY)

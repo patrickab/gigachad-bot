@@ -12,20 +12,8 @@ import { getApiBase } from "../setup"
 import { toQuery } from "../urls"
 import { apiClient, dataOf } from "../http/request"
 
-export interface ThreadListFilter {
-  cwd?: string
-  archived?: boolean
-  /** Only these threads; one the list does not show is left out of the answer. */
-  threadIds?: readonly ThreadId[]
-}
-
-/** A new thread; `role` names a role file, absent for a plain coding thread. */
+/** A new coding thread. */
 export type NewThread = components["schemas"]["NewThreadBody"]
-
-/** `archived: false` filters nothing, like an absent one. */
-function listQuery(filter: ThreadListFilter): { archived?: boolean; cwd?: string; threadId?: string[] } {
-  return { archived: filter.archived || undefined, cwd: filter.cwd, threadId: filter.threadIds && [...filter.threadIds] }
-}
 
 function threadPath(threadId: ThreadId, rest = ""): string {
   return `/threads/${encodeURIComponent(threadId)}${rest}`
@@ -62,8 +50,9 @@ export function fetchThreadBranches(cwd: string, signal?: AbortSignal): Promise<
   return dataOf(apiClient.GET("/api/threads/branches", { params: { query: { cwd } }, signal }))
 }
 
-export function fetchThreads(filter: ThreadListFilter = {}, signal?: AbortSignal): Promise<ThreadSummary[]> {
-  return dataOf(apiClient.GET("/api/threads", { params: { query: listQuery(filter) }, signal }))
+/** Every listed thread, or only `threadIds`; one the list does not show is left out of the answer. */
+export function fetchThreads(threadIds?: ThreadId[], signal?: AbortSignal): Promise<ThreadSummary[]> {
+  return dataOf(apiClient.GET("/api/threads", { params: { query: { threadId: threadIds } }, signal }))
 }
 
 export function postThread(thread: NewThread): Promise<ThreadSummary> {
