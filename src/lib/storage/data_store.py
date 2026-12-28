@@ -131,11 +131,11 @@ def create_text(store: DataStore, key: str, content: str) -> Revision:
     return store.create_bytes(key, content.encode("utf-8"))
 
 
-def read_text_or(store: DataStore, key: str, default: str | None = None) -> str | None:
+def read_text_or_none(store: DataStore, key: str) -> str | None:
     try:
         return read_text(store, key)[0]
     except StorageNotFoundError:
-        return default
+        return None
 
 
 def overwrite_bytes(store: DataStore, key: str, content: bytes) -> Revision:

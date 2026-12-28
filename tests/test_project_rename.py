@@ -1,3 +1,5 @@
+"""Tests that renaming a project moves everything stored under it and every reference to it."""
+
 import json
 from types import SimpleNamespace
 from urllib.parse import quote, unquote
@@ -177,8 +179,8 @@ def test_rename_cascades_consumers_and_preserves_identity(stores, postgres_pool,
     assert docs.read_bytes("graph/new-name/system.c4")[0] == b"model {}"
     assert isinstance(ArchitectureStore.for_project(docs, "new-name", [str(mount)])._files, DirectoryFiles)
     assert source.read_text() == "model { system = system 'Original' }"
-    moved = assets.read_by_id(asset.id)
-    assert moved.logical_path == "attachment/project/new-name/chat/parent/image.png"
+    moved = assets.read("attachment/project/new-name/chat/parent/image.png")
+    assert moved.id == asset.id
     assert moved.content == asset.content and moved.sha256 == asset.sha256
     with pytest.raises(StorageNotFoundError):
         assets.read(asset.logical_path)
