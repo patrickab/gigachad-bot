@@ -25,7 +25,7 @@ import { cancelTask, findTask } from "./wave-task-steps.ts";
 import { checkedOutBranch, git } from "../base/git.ts";
 import { deleteTask, localBranchExists, type RunnerEnv, requireTarget } from "../task/launch.ts";
 import { runCommand } from "../base/run.ts";
-import { recordRunFact, storeText } from "../base/run-facts.ts";
+import { recordRunFact } from "../base/run-facts.ts";
 import { requireModels } from "../base/models.ts";
 import type { PlanState, StoredSettings, ThinkingLevel, WaveDeclaration, WaveDependency, WaveOverrides, WaveStage } from "../answers.ts";
 import { loadSettings } from "../base/config.ts";
@@ -290,13 +290,9 @@ export async function addWaveTasks(waveId: string, tasks: unknown[], env: Runner
   return { wave: (await lookWave(id)).view };
 }
 
-const FACTORY_YAML_MAX_CHARS = 1_000_000;
-
-/** Records the declared wave's `wave` fact: its settings are the factory.yaml text at its base, stored once by hash. */
+/** Records the declared wave's `wave` run fact. */
 async function recordWaveFact({ id, plan, repo, base, createdAt }: WaveDeclaration): Promise<void> {
-  const factoryYaml = await runCommand(["git", "show", `${base}:factory.yaml`], { cwd: repo, maxStdoutChars: FACTORY_YAML_MAX_CHARS });
-  const factoryYamlHash = factoryYaml.exitCode === 0 ? await storeText(factoryYaml.stdout) : null;
-  await recordRunFact({ fact: "wave", at: createdAt, wave: id, plan, repo, base, factoryYaml: factoryYamlHash });
+  await recordRunFact({ fact: "wave", at: createdAt, wave: id, plan, repo, base });
 }
 
 /** Undoes a `waves.start` that failed midway (its runner, tasks, home and record); resolves with what it left over. */

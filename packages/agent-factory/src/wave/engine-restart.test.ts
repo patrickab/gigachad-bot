@@ -229,13 +229,13 @@ test(
       const repo = await makeThreadRepo(pi);
       writeStore(join(caseDir, "stores"), "engine", { memories: {}, docs: {}, dirs: ["run"] });
       const closingReleased = join(caseDir, "closing-released");
-      // Away from the start, so the script is there before the first turn that reaches the engine.
+      // Away from the start, so that no turn reaches the engine before the script is there.
       let restoreService = keepServiceAway(pi);
       const wave = await startWave(repo, undefined, { goal: "GOAL", plan: "engine" });
       await blocked(wave.id);
-      // Through the log: the tool server that holds the message pools does not start without the service.
-      await appendWaveEvent(wave.id, { kind: "message", text: orchestratorScript(wave.id, closingReleased) });
+      // The tool server that holds the message pools does not start without the service.
       restoreService();
+      await callAction("waves.message", { id: wave.id, text: orchestratorScript(wave.id, closingReleased) });
       await callAction("waves.retry", { id: wave.id });
       // Both writes are done; the turn is held before its closing.
       await until(() => existsSync(`${closingReleased}.asked`), STATE_WAIT_MS);

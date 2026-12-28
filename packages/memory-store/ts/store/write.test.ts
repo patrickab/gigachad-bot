@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { chmod, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { MemoryStoreError } from "../util.ts";
 import { listMemories, readMemory } from "./read.ts";
 import { applyMemoryOps, createMemoryStore, type MemoryOpResult } from "./write.ts";
 
@@ -15,12 +14,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await rm(directory, { recursive: true, force: true });
 });
-
-async function errorCode(promise: Promise<unknown>): Promise<string> {
-  const error = await promise.then(() => null, (caught: unknown) => caught);
-  expect(error).toBeInstanceOf(MemoryStoreError);
-  return (error as MemoryStoreError).code;
-}
 
 function errors(results: MemoryOpResult[]): (string | null)[] {
   return results.map((result) => (result.ok ? null : result.error));
@@ -84,7 +77,7 @@ describe("createMemoryStore", () => {
   test("rejects bad paths", async () => {
     const rows: [string, string[]][] = [["../x", []], ["/abs", []], ["ok", ["a/b"]], ["ok", [".locks"]]];
     for (const [store, directories] of rows) {
-      expect(await errorCode(createMemoryStore(store, directories, { root }))).toBe("invalid_path");
+      await expect(createMemoryStore(store, directories, { root })).rejects.toMatchObject({ code: "invalid_path" });
     }
     expect(await exists(root)).toBe(false);
     await createMemoryStore("p", [], { root });
@@ -92,8 +85,8 @@ describe("createMemoryStore", () => {
       { op: "write_doc", path: "notes.md", text: "x" },
       { op: "add", path: "m", text: "f", description: "d" },
     ], { root });
-    expect(await errorCode(createMemoryStore("p", ["notes.md"], { root }))).toBe("invalid_path");
-    expect(await errorCode(createMemoryStore("p/m.json/sub", [], { root }))).toBe("invalid_path");
+    await expect(createMemoryStore("p", ["notes.md"], { root })).rejects.toMatchObject({ code: "invalid_path" });
+    await expect(createMemoryStore("p/m.json/sub", [], { root })).rejects.toMatchObject({ code: "invalid_path" });
   });
 
   test("root and folders are 0700, files 0600", async () => {
@@ -126,15 +119,15 @@ describe("createMemoryStore", () => {
 describe("applyMemoryOps", () => {
   test("a missing memory_store fails before creating anything; a symlinked store fails", async () => {
     await mkdir(root);
-    expect(await errorCode(applyMemoryOps("nope", [{ op: "add", path: "m", text: "t", description: "d" }], { root })))
-      .toBe("memory_store_missing");
+    await expect(applyMemoryOps("nope", [{ op: "add", path: "m", text: "t", description: "d" }], { root }))
+      .rejects.toMatchObject({ code: "memory_store_missing" });
     expect(await exists(join(root, "nope"))).toBe(false);
     expect(await exists(join(root, ".locks"))).toBe(false);
     const outside = join(directory, "outside");
     await createMemoryStore("q", [], { root: outside });
     await symlink(join(outside, "q"), join(root, "q"));
-    expect(await errorCode(applyMemoryOps("q", [{ op: "add", path: "m", text: "t", description: "d" }], { root })))
-      .toBe("invalid_path");
+    await expect(applyMemoryOps("q", [{ op: "add", path: "m", text: "t", description: "d" }], { root }))
+      .rejects.toMatchObject({ code: "invalid_path" });
   });
 
   test("undeclared directory or nested store fails", async () => {
@@ -210,17 +203,6 @@ describe("applyMemoryOps", () => {
     const listed = await listMemories("p", "", { root });
     expect(listed.memories).toEqual(expect.arrayContaining([expect.objectContaining({ path: "m", description: "M", facts: 0 })]));
     expect(errors(await applyMemoryOps("p", [{ op: "add", path: "m", text: "again" }], { root }))).toEqual([null]);
-  });
-
-  test("retired facts of an old file are ignored and dropped on the next write", async () => {
-    await createMemoryStore("p", [], { root });
-    const file = join(root, "p/m.json");
-    const legacy = { created: null, updated: null, superseded_by: null };
-    const facts = [{ id: "old", text: "old", retired: "2024-01-01T00:00:00Z", ...legacy }, { id: "cur", text: "cur", retired: null, ...legacy }];
-    await writeFile(file, JSON.stringify({ description: "M", facts }));
-    expect(errors(await applyMemoryOps("p", [{ op: "update", path: "m", id: "old", text: "x" }], { root }))).toEqual(["not_found"]);
-    await applyMemoryOps("p", [{ op: "describe", path: "m", description: "N" }], { root });
-    expect((await readJson(file)).facts).toEqual([{ id: "cur", text: "cur", created: null, updated: null }]);
   });
 
   test("write_doc creates and replaces", async () => {
@@ -313,7 +295,7 @@ describe("applyMemoryOps", () => {
     await addId("p", "good", "fact", "G");
     const dup = join(root, "p/dup.json");
     const bad = join(root, "p/bad.json");
-    const fact = { id: "abc", text: "t", created: null, updated: null, retired: null, superseded_by: null };
+    const fact = { id: "abc", text: "t", created: null, updated: null };
     const dupText = JSON.stringify({ description: "", facts: [fact, fact] }, null, 2) + "\n";
     await writeFile(dup, dupText);
     await writeFile(bad, "{not json");

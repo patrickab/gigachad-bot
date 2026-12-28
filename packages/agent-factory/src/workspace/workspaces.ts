@@ -7,7 +7,8 @@
  *   A released one stays on disk, so a second release answers the same
  * - Every release first commits the worktree's open work onto the branch (a snapshot commit: also mid rebase nothing is
  *   lost), after a landing what was edited meanwhile, then unpins the slot; the branch goes only when the target holds it
- *   all. A landed one's `lastLand.detail` names a branch that stays, written with `landed` (`releaseLanded`)
+ *   all. A landed one's `lastLand.detail` names a branch that stays and what failed after the landing, written with
+ *   `landed` (`releaseLanded`)
  * - A slot no longer pinned to the workspace is another's: a release cut short after the unpin commits nothing from it
  * - No release while an agent's turn runs in the worktree (`requireNoTurn`): it fails as `busy`. The turn locks are read
  *   here and written by `workspace-turns.ts`
@@ -98,7 +99,7 @@ export const turnLockPath = (id: string, session: string): string => join(turnsD
 const isEnded = (record: WorkspaceRecord): boolean => ENDED_STATES.includes(record.state);
 
 /** The workspace's central branch as the shared code of `central-worktree/` takes it. */
-export const workspaceCentral = ({ id, repo, branch, target, path }: WorkspaceRecord): CentralBranch => ({ kind: "chat", id, repo, branch, target, worktree: path, rules: RULES.chat, sources: [], startedOn: null });
+export const workspaceCentral = ({ id, repo, branch, target, path }: WorkspaceRecord): CentralBranch => ({ kind: "chat", id, repo, branch, target, worktree: path, rules: RULES.chat, sources: [] });
 
 /** The record `id` (exact) as it is now. */
 export async function readRecord(id: string): Promise<WorkspaceRecord> {
@@ -366,9 +367,10 @@ export async function releaseWorkspace(id: string): Promise<WorkspaceRecord> {
 }
 
 /** Records the landing of `commit` and releases the workspace in one write: whoever reads `landed` also reads what its branch still holds. */
-export async function releaseLanded(id: string, commit: string): Promise<WorkspaceRecord> {
+export async function releaseLanded(id: string, commit: string, followUpFailure: string | null = null): Promise<WorkspaceRecord> {
   return withWorkspace(id, async (record, save) => {
-    const landed: WorkspaceRecord = { ...record, state: "landed", conflict: null, lastLand: { ok: true, commit } };
+    const lastLand = { ok: true as const, commit, ...(followUpFailure === null ? {} : { detail: followUpFailure }) };
+    const landed: WorkspaceRecord = { ...record, state: "landed", conflict: null, lastLand };
     try {
       return await freeFolder(landed, save);
     } catch (error) {
@@ -388,11 +390,12 @@ async function freeFolder(record: WorkspaceRecord, save: (changed: WorkspaceReco
   return save(isLanded && isBranchKept ? withKeptBranch(freed) : freed);
 }
 
-/** The landed record with `lastLand.detail` naming its branch, which holds commits the target lacks. */
+/** The landed record with `lastLand.detail` also naming its branch, which holds commits the target lacks. */
 function withKeptBranch(record: WorkspaceRecord): WorkspaceRecord {
   const { branch, target, lastLand } = record;
   if (!lastLand?.ok) return record;
-  const detail = `the branch ${branch} stays: it holds work that did not land on ${target}, such as edits made during the landing`;
+  const kept = `the branch ${branch} stays: it holds work that did not land on ${target}, such as edits made during the landing`;
+  const detail = lastLand.detail === undefined ? kept : `${lastLand.detail}; ${kept}`;
   return { ...record, lastLand: { ...lastLand, detail } };
 }
 

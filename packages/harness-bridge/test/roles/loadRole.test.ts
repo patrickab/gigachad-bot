@@ -5,6 +5,7 @@ import { join } from "node:path";
 
 import { loadRole } from "../../src/roles/loadRole";
 import { RoleError, type Role } from "../../src/roles/role";
+import { rejectionAs } from "../support/gitRepository";
 
 const FIXTURES = join(import.meta.dir, "fixtures");
 const FACTORY_ROLE = join(FIXTURES, "factory", "coder.role.md");
@@ -27,24 +28,16 @@ async function writeRole(fileName: string, content: string): Promise<string> {
   return path;
 }
 
-async function loadError(path: string): Promise<RoleError> {
-  const error = await loadRole(path).then(
-    () => null,
-    (rejection: unknown) => rejection,
-  );
-  if (!(error instanceof RoleError)) throw new Error(`expected a RoleError, got ${String(error)}`);
-  return error;
-}
+const loadError = (path: string) => rejectionAs(loadRole(path), RoleError);
 
 describe("fixture role files", () => {
-  test("a factory-style role loads with resolved paths and the handoff schema from its file", async () => {
+  test("a factory-style role loads with resolved paths", async () => {
     const role = await loadRole(FACTORY_ROLE);
     const factoryDirectory = join(FIXTURES, "factory");
     const expected: Role = {
       name: "coder",
       path: FACTORY_ROLE,
       defaults: { harness: "pi", model: "claude-opus", thinking: "high" } as Role["defaults"],
-      hasHandoff: true,
       systemPrompt:
         "You are a coder of the agent factory: you build one task in your own worktree.\n\n" +
         "Report what you changed and how you checked it.",
@@ -55,7 +48,6 @@ describe("fixture role files", () => {
         { root: "role", path: join(factoryDirectory, "context", "coding-guidelines.md") },
         { root: "workspace", path: "AGENTS.md" },
       ],
-      handoffSchema: await Bun.file(join(factoryDirectory, "coder.handoff.json")).json(),
       harnessExtras: {},
       harnessContextFiles: {},
       serverTools: { factory: ["await_review", "report_progress"], memory: ["recall"] },
@@ -64,13 +56,12 @@ describe("fixture role files", () => {
     expect(Object.keys(role.serverTools)).toEqual(["factory", "memory"]);
   });
 
-  test("a gigachad-style role loads with an MCP server, harness extras and no handoff", async () => {
+  test("a gigachad-style role loads with an MCP server and harness extras", async () => {
     const role = await loadRole(GIGACHAD_ROLE);
     const expected: Role = {
       name: "workbench",
       path: GIGACHAD_ROLE,
       defaults: { harness: "pi", model: "claude-sonnet" } as Role["defaults"],
-      hasHandoff: false,
       systemPrompt: "You are the workbench assistant of gigachad: answer the user's questions about their documents.",
       tools: ["read", "web_fetch", "web_search"],
       mcpServers: [
@@ -78,8 +69,7 @@ describe("fixture role files", () => {
       ],
       skills: [],
       contextFiles: [],
-      handoffSchema: null,
-      harnessExtras: { pi: { extensions: ["workbench-tools"], idleCommand: "/compact" } },
+      harnessExtras: { pi: { extensions: ["workbench-tools"], slice: "workbench.slice" } },
       harnessContextFiles: {},
       serverTools: {},
     };
@@ -152,9 +142,8 @@ describe("a role with include loads as its merged chain", () => {
     "serverTools: { factory: [await_review] }",
     "skills: [./skills/base]",
     'contextFiles: ["role:base.md", "workspace:AGENTS.md"]',
-    "handoff: { type: object, required: [summary] }",
     "harness:",
-    '  pi: { contextFiles: ["role:base-pi.md"], extensions: [./base.ts], idleCommand: base }',
+    '  pi: { contextFiles: ["role:base-pi.md"], extensions: [./base.ts], slice: base.slice }',
     '  claude: { contextFiles: ["role:base-claude.md"] }',
     "---",
     "Base prompt",
@@ -171,7 +160,7 @@ describe("a role with include loads as its merged chain", () => {
       "skills: [./skills/own]",
       'contextFiles: ["role:own.md"]',
       "harness:",
-      '  pi: { contextFiles: ["role:own-pi.md"], extensions: [./own.ts], idleCommand: own }',
+      '  pi: { contextFiles: ["role:own-pi.md"], extensions: [./own.ts], slice: own.slice }',
       "---",
       body,
     ].join("\n");
@@ -181,13 +170,12 @@ describe("a role with include loads as its merged chain", () => {
     await writeRole("base-template.role.md", baseRole);
   });
 
-  test("base items come first, own defaults and body win, a hidden base item is gone, the base's handoff is inherited", async () => {
+  test("base items come first, own defaults and body win, a hidden base item is gone", async () => {
     const path = await writeRole("templated.role.md", includingRole("templated", "Own prompt"));
     const expected: Role = {
       name: "templated",
       path,
       defaults: { harness: "pi", model: "own-model", thinking: "high" } as Role["defaults"],
-      hasHandoff: true,
       systemPrompt: "Own prompt",
       tools: ["read", "edit"],
       mcpServers: [{ name: "docs", url: "http://localhost:1/mcp" }],
@@ -196,8 +184,7 @@ describe("a role with include loads as its merged chain", () => {
         { name: "own", path: join(directory, "skills", "own") },
       ],
       contextFiles: [roleContext("base.md"), { root: "workspace", path: "AGENTS.md" }, roleContext("own.md")],
-      handoffSchema: { type: "object", required: ["summary"] },
-      harnessExtras: { pi: { extensions: ["./base.ts", "./own.ts"], idleCommand: "own" } },
+      harnessExtras: { pi: { extensions: ["./base.ts", "./own.ts"], slice: "own.slice" } },
       harnessContextFiles: {
         pi: [roleContext("base-pi.md"), roleContext("own-pi.md")],
         claude: [roleContext("base-claude.md")],
@@ -212,21 +199,6 @@ describe("a role with include loads as its merged chain", () => {
     const path = await writeRole("silent.role.md", includingRole("silent", ""));
     const role = await loadRole(path);
     expect(role.systemPrompt).toBe("Base prompt");
-  });
-
-  test("a three-file chain applies base first", async () => {
-    const middle = "---\nname: middle\ninclude: base-template.role.md\ndefaults: { model: middle-model }\ntools: [grep]\n---\n";
-    await writeRole("middle.role.md", middle);
-    const top = '---\nname: top\ninclude: middle.role.md\ntools: [ls, read]\ncontextFiles: ["role:own.md"]\n---\n';
-    const path = await writeRole("top.role.md", top);
-    const role = await loadRole(path);
-    expect(role.tools).toEqual(["read", "bash", "grep", "ls"]);
-    expect(role.defaults.model).toBe("middle-model" as Role["defaults"]["model"]);
-    expect(role.contextFiles).toEqual([
-      roleContext("base.md"),
-      { root: "workspace", path: "AGENTS.md" },
-      roleContext("own.md"),
-    ]);
   });
 
   test("a hide naming something no base has stays in the role's hide", async () => {
@@ -336,16 +308,6 @@ describe("broken role files reject RoleError", () => {
       fileName: "context.role.md",
       content: frontmatter("context", `contextFiles: ["role:missing.md"]\n${VALID_DEFAULTS}`),
     },
-    {
-      case: "an unreadable handoff schema",
-      fileName: "handoff.role.md",
-      content: frontmatter("handoff", `handoff: missing.json\n${VALID_DEFAULTS}`),
-    },
-    {
-      case: "a non-object handoff schema",
-      fileName: "array.role.md",
-      content: frontmatter("array", `handoff: array.json\n${VALID_DEFAULTS}`),
-    },
   ];
 
   const invalidServerTools: { case: string; value: string }[] = [
@@ -356,12 +318,15 @@ describe("broken role files reject RoleError", () => {
     { case: "an empty tool name", value: '{ factory: [""] }' },
   ];
 
-  beforeAll(async () => {
-    await writeFile(join(directory, "array.json"), "[1, 2]");
-  });
-
   test("a missing file is not_found", async () => {
     const path = join(directory, "absent.role.md");
+    const error = await loadError(path);
+    expect([error.code, error.path]).toEqual(["not_found", path]);
+  });
+
+  test("a path that runs through a file is not_found", async () => {
+    const file = await writeRole("no-folder.role.md", "");
+    const path = join(file, "coder.role.md");
     const error = await loadError(path);
     expect([error.code, error.path]).toEqual(["not_found", path]);
   });

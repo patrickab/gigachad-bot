@@ -18,16 +18,16 @@
  */
 import { PLANNER_DONE, type PlannerDone } from "agent-definitions/contracts";
 import { randomUUID } from "node:crypto";
-import { mkdir, readdir, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { EngineError, type Engine, type SessionId } from "harness-bridge";
 import type { MessageId } from "harness-bridge/message-pools";
-import { Log, record } from "memory-store";
+import { record } from "memory-store";
 import { sessionThread } from "../agents/agent-runs.ts";
 import { checkOf } from "../agents/hand-over.ts";
 import { compose } from "../agents/context-launcher.ts";
 import { goalMap } from "../agents/context-map.ts";
-import { composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt, type RoleRun } from "../agents/role-child.ts";
+import { composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt } from "../agents/role-child.ts";
 import { endLeftRun } from "../agents/thread-launch.ts";
 import { revokeThread } from "../agents/tool-server.ts";
 import type { AgentLaunch, PlanSpecification } from "../answers.ts";
@@ -35,12 +35,12 @@ import { AGENT_VALUE } from "../base/agent-values.ts";
 import { loadSettings } from "../base/config.ts";
 import { agentEngine } from "../base/engine.ts";
 import { checkedOutBranch, git } from "../base/git.ts";
-import { factoryHome } from "../base/home.ts";
 import { readJob, startJob, type Job, type JobKind } from "../base/job.ts";
 import { runCommand } from "../base/run.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
-import { FactoryError, ifMissing, isBusy } from "../base/util.ts";
+import { FactoryError, isBusy } from "../base/util.ts";
+import { handedOver, planJobRecords } from "./architect.ts";
 import { requireBrainstorm, type Brainstorm } from "./brainstorm.ts";
 import { readGraph } from "./graph.ts";
 import { specificationMarkdown } from "./plan-store.ts";
@@ -75,22 +75,9 @@ type StoredPlannerEvent = PlannerEvent & { at: string };
 type RunEvent = Extract<StoredPlannerEvent, { kind: "run" }>;
 type EndEvent = Extract<StoredPlannerEvent, { kind: "end" }>;
 
-export const plannersDir = (): string => join(factoryHome(), "planner");
-const plannerDir = (repo: string): string => join(plannersDir(), encodeURIComponent(repo));
-
-const plannerEvent = record("planner_run", { describe: "a planner run's start and end", fields: {} });
-const plannerLog = (repo: string) => new Log(plannerEvent, join(plannerDir(repo), "log.jsonl"), {});
-
-export async function appendPlannerEvent(repo: string, event: PlannerEvent): Promise<void> {
-  await plannerLog(repo).event(event, "factory");
-  // The event is recorded: a marker that cannot be written only delays its notice to the notifier's slow look.
-  await writeFile(`${plannerDir(repo)}.changed`, "").catch(() => undefined);
-}
-
-async function readPlannerEvents(repo: string): Promise<StoredPlannerEvent[]> {
-  const actions = await plannerLog(repo).since(0);
-  return actions.map(({ at, data }) => ({ at, ...data }) as StoredPlannerEvent);
-}
+const plannerRecords = planJobRecords<PlannerEvent>("planner", record("planner_run", { describe: "a planner run's start and end", fields: {} }));
+export const { root: plannersDir, append: appendPlannerEvent } = plannerRecords;
+const { dir: plannerDir, read: readPlannerEvents } = plannerRecords;
 
 /** The latest run and its end; undefined where there is none. */
 function latestRun(events: readonly StoredPlannerEvent[]): { run: RunEvent | undefined; end: EndEvent | undefined } {
@@ -103,11 +90,8 @@ function latestRun(events: readonly StoredPlannerEvent[]): { run: RunEvent | und
 export const plannerJob: JobKind<StoredPlannerEvent[]> = {
   name: "planner",
   runner: join(import.meta.dirname, "planner-runner.ts"),
-  files: (repo) => ({ lock: join(plannerDir(repo), "lock"), log: join(plannerDir(repo), "runner.log") }),
-  ids: async () => {
-    const entries = await ifMissing(readdir(plannersDir(), { withFileTypes: true }), []);
-    return entries.filter((entry) => entry.isDirectory()).map((entry) => decodeURIComponent(entry.name));
-  },
+  files: plannerRecords.files,
+  ids: plannerRecords.ids,
   read: readPlannerEvents,
   ended: (events) => latestRun(events).end !== undefined,
   origin: (events) => latestRun(events).run?.origin ?? null,
@@ -253,17 +237,6 @@ async function plannerBrief(run: PlannerRun, { openGraph, messages }: PlannerBri
   return composedPrompt(context);
 }
 
-/** What the agent handed over; throws why there is nothing. */
-function plannerResult(childRun: RoleRun | null): PlannerDone {
-  if (childRun === null) throw new FactoryError("failed", "the planner got no reading folder");
-  const { end, edited, handOver } = childRun;
-  if (end.kind !== "settled") throw new FactoryError("failed", `the planner's run ended ${end.kind}: ${end.error}`);
-  if (edited.length > 0) throw new FactoryError("failed", `the planner changed its worktree (${edited.join(", ")})`);
-  if (handOver.kind === "missing") throw new FactoryError("failed", `the planner ended without ${PLANNER_DONE.name}`);
-  if (handOver.kind === "refused") throw new FactoryError("failed", `the planner's ${PLANNER_DONE.name} was refused: ${handOver.reason}`);
-  return handOver.value as PlannerDone;
-}
-
 /** Each id in `goals` is a specification of the repository's brainstorm. */
 export const checkPlannerDone = checkOf(PLANNER_DONE, async ({ goal_conflicts }, { values }) => {
   if (goal_conflicts.length === 0) return;
@@ -308,8 +281,8 @@ export async function runPlannerAgent(run: PlannerRun, briefing: PlannerBriefing
       values,
       log,
       cancelled: isCancelled,
-      handOver: { contract: PLANNER_DONE, expect: "required", check: checkPlannerDone },
+      handOver: { contract: PLANNER_DONE, expect: "required" },
     });
   });
-  return plannerResult(childRun);
+  return handedOver("planner", childRun, PLANNER_DONE);
 }

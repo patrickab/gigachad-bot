@@ -2,8 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { MemoryStoreError } from "../util.ts";
-import { activeFacts, dumpJson, dumpMemory, loadMemory, type MemoryFile, newId, readStrictUtf8, timestamp } from "./memory.ts";
+import { dumpJson, dumpMemory, factsNewestFirst, loadMemory, type MemoryFile, newId, readStrictUtf8, timestamp } from "./memory.ts";
 
 let directory: string;
 beforeEach(async () => {
@@ -35,12 +34,6 @@ function unorderedMemory(): MemoryFile {
     facts: [{ text: 'Ä — 😀 "q"', id: "abc", note: "n", updated: "2026-01-02T03:04:05Z", alpha: null }],
     description: "Auth",
   };
-}
-
-async function expectCorrupt(promise: Promise<unknown>): Promise<void> {
-  const error = await promise.then(() => null, (caught: unknown) => caught);
-  expect(error).toBeInstanceOf(MemoryStoreError);
-  expect((error as MemoryStoreError).code).toBe("corrupt");
 }
 
 test("dumpMemory writes the stored key order and text without mutating", () => {
@@ -81,13 +74,12 @@ describe("loadMemory refuses corrupt files", () => {
     ["fact without id", '{"facts":[{"text":"t"}]}'],
     ["numeric text", '{"facts":[{"id":"a","text":5}]}'],
     ["updated number", fact({ updated: 5 })],
-    ["retired number", fact({ retired: 5 })],
     ["duplicate id", '{"facts":[{"id":"a","text":"t"},{"id":"a","text":"u"}]}'],
   ];
   test.each(cases)("%s", async (_name, content) => {
     const file = join(directory, "m.json");
     await writeFile(file, content);
-    await expectCorrupt(loadMemory(file));
+    await expect(loadMemory(file)).rejects.toMatchObject({ code: "corrupt" });
   });
 });
 
@@ -97,23 +89,22 @@ test("readStrictUtf8 keeps BOM and CRLF, refuses invalid bytes, rethrows ENOENT"
   await writeFile(valid, "\uFEFFa\r\nb");
   await writeFile(invalid, new Uint8Array([0x61, 0xff]));
   expect(await readStrictUtf8(valid)).toBe("\uFEFFa\r\nb");
-  await expectCorrupt(readStrictUtf8(invalid));
+  await expect(readStrictUtf8(invalid)).rejects.toMatchObject({ code: "corrupt" });
   const missing = await readStrictUtf8(join(directory, "absent")).catch((error: NodeJS.ErrnoException) => error);
   expect((missing as NodeJS.ErrnoException).code).toBe("ENOENT");
 });
 
-test("activeFacts drops retired, newest first, ties later first, missing updated last", () => {
+test("factsNewestFirst: ties later first, missing updated last", () => {
   const [t1, t2] = ["2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z"];
   const memory: MemoryFile = {
     facts: [
       { id: "a", text: "", updated: t1 },
-      { id: "b", text: "", updated: t2, retired: t2 },
       { id: "c", text: "", updated: t2 },
       { id: "d", text: "", updated: t2 },
       { id: "e", text: "" },
     ],
   };
-  expect(activeFacts(memory).map((fact) => fact.id)).toEqual(["d", "c", "a", "e"]);
+  expect(factsNewestFirst(memory).map((fact) => fact.id)).toEqual(["d", "c", "a", "e"]);
 });
 
 describe("newId", () => {

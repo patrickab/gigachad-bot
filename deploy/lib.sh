@@ -252,14 +252,10 @@ postgres_profile() {
 }
 
 # Reads changed repository paths on stdin, prints each deploy area they need once, in the order
-# backend, genai-host, factory, frontend, heavy-jobs: deploy_areas gigachad
+# backend, genai-host, factory, frontend, heavy-jobs: deploy_areas
 # A path no rule names needs the backend (fail safe); docs and tests need nothing.
 deploy_areas() {
-    local kind=$1 path backend=false genai_host=false factory=false frontend=false heavy_jobs=false
-    if [[ $kind != gigachad ]]; then
-        printf "deploy_areas: unknown kind %s, expected gigachad\n" "$kind" >&2
-        return 2
-    fi
+    local path backend=false genai_host=false factory=false frontend=false heavy_jobs=false
     while IFS= read -r path; do
         [[ -z $path ]] && continue
         # agents/ is part of the factory's release; genai-host loads its contracts too.

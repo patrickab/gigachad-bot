@@ -1,6 +1,6 @@
 # repo-map
 
-The module map of a repository (every file with its summary and state), file notes with versions and a state by content and imports, and directory overviews (structured, with versions and staleness), views of the map by list and detail level, and the map rendered as linked markdown files, on the memory-store library.
+The module map of a repository (every file with its summary and state), file notes with versions and a state by content and imports, and directory overviews (with versions and staleness), views of the map by list and detail level, and the map rendered as linked markdown files, on the memory-store library.
 
 ## Install
 
@@ -28,19 +28,15 @@ A repository's store lives under the memory-store root and nowhere else: `<MEMOR
   - A write creates the memory-store store when it is missing; a read creates nothing but the checkout record, the store directory holding it and the parse cache (see Source analysis)
   - Moving the files byte for byte keeps every version with its author and time
 - `INSTRUCTIONS.md`: the owner's writer instructions (see File notes, Writer instructions); repo-map only reads it
-- Legacy `overviews.jsonl` (one log of every directory's overview, written by the pinned factory): read-only history
-  - A directory's history is its versions in `overviews.jsonl`, then those of its own log
-  - Never appended to, rewritten or converted; a `base` naming a legacy version is valid while it is the one the writer's tree shows, and the new version goes to the directory's own log
-  - Legacy ids (`overview-<n>`) never equal new ones (`directory-overview-<n>`)
 - memory-store keeps a lock file `<log without .jsonl>.lock` (and short-lived temporary files) beside a log while it appends; they are no part of the store's content
-- Under the store's directory repo-map owns exactly `.repo-map-checkout.json`, `.repo-map-cache/`, `overviews.jsonl`, `overviews/`, `notes/`, `checks.jsonl` and `exploration-scouts.jsonl` and reads `INSTRUCTIONS.md`; other entries (the factory's plan stores, the explorations under `explorations/`, which the exploration plugin owns, memory-store's `.memory_store` marker) are not repo-map's
+- Under the store's directory repo-map owns exactly `.repo-map-checkout.json`, `.repo-map-cache/`, `overviews/`, `notes/`, `checks.jsonl` and `exploration-scouts.jsonl` and reads `INSTRUCTIONS.md`; other entries (the factory's plan stores, the explorations under `explorations/`, which the exploration plugin owns, memory-store's `.memory_store` marker) are not repo-map's
 - Every read of a store log is checked; the file is never reset, truncated or rewritten:
   - A terminated line that is no JSON object (git conflict markers included): the read fails with `store_malformed`, naming the file and line
   - An unterminated last line that does not parse is an append in flight or torn by a crash and is skipped; memory-store repairs it on its next append
 - Only a read that opens the damaged log fails; which read opens what is the table under Reading the whole map:
   - A damaged note log fails every read of the whole map and a read of some files that asks for its file; a read of the directories alone never fails for one
   - A damaged note log stored under a path outside the read's tree fails a read only when a file it asks for has no note of its own (it may carry a moved file's note, see Moved files)
-  - A damaged overview log of any directory of the tree fails the reads of the whole map and of the directories alone, and the pages of its directory and of every directory above it; a damaged legacy `overviews.jsonl` fails every read of overviews
+  - A damaged overview log of any directory of the tree fails the reads of the whole map and of the directories alone, and the pages of its directory and of every directory above it
 - A write to a subject reads its log first and fails the same way, writing nothing to it; in a batch (`writeNotes`) only that note is refused
 
 ### Checkout record
@@ -179,7 +175,7 @@ A note follows a file that was moved (or copied) with byte-identical content.
   - Two or more notes under earlier paths match its content
 - By content only: no similarity, no git rename detection, no model call; files with identical content each carry the same note
 - The first `confirmNotes` (it stores the carried text) or `writeNote` for the new path stores the note in the new path's own log; from then on it is the file's own note
-- The log under the earlier path is never written, moved or removed: `readNoteVersions(<earlier path>)` keeps answering its history
+- The log under the earlier path is never written, moved or removed: it keeps the note's history
 - A file with a note of its own is never carried, whatever its state
 
 ### Source analysis
@@ -205,7 +201,7 @@ Imports, exported definitions, re-exports and uses are read from tree-sitter syn
 - Parse cache: `<store directory>/.repo-map-cache/extractions-2/<first two hex digits of the key>/<key>.json`, one file per parsed file
   - Key: sha256 over the file's content, the language unit's id and grammar, the source files of `ts/analysis/` (tests and fixtures aside) and the installed versions of the runtime and grammar packages; code that decides what is extracted therefore lives in that folder
   - Written as each file's result is back: a read killed part-way keeps all it parsed but the files in progress (one on the calling thread, else at most 4 per worker), and the next read parses only the rest
-  - Bound: 64 entries per shard directory, 16,384 in all (`MAX_CACHE_ENTRIES`); a write that takes its shard above the bound trims it, the least recently used entries (read or written) first, never one the running read used
+  - Bound: 64 entries per shard directory, 16,384 in all; a write that takes its shard above the bound trims it, the least recently used entries (read or written) first, never one the running read used
   - No source of truth: delete it at any time, no result changes; a damaged entry is a miss and a failing read or write is ignored
 - Adding a language: one unit file under `ts/analysis/languages/` (its shape and rules in the docstrings of `LanguageUnit` and `UnitQueries` in `unit.ts`), its line in the registry `ts/analysis/languages/index.ts`, its test and fixtures under `fixtures/<unit file>/`
 - Runtime dependencies: `web-tree-sitter` (MIT) and `@vscode/tree-sitter-wasm` (MIT); grammars are loaded from the installed packages, never downloaded
@@ -300,17 +296,15 @@ An interface row is a name a file offers, with the files importing it. The same 
 ### API
 
 ```ts
-import { readNote, writeNote, writeNotes, confirmNotes, noteStates, readNoteVersions, renderNote } from "memory-store/repo-map";
+import { readNote, writeNote, writeNotes, confirmNotes, noteStates } from "memory-store/repo-map";
 
 const read = await readNote(dir, "ts/git.ts");                  // { commit } reads another tree
-console.log(renderNote(read));                                  // markdown: state, hash, note, imports, importers
 await writeNote({ repositoryDir: dir, path: "ts/git.ts", contentHash: read.contentHash!, author: { role: "coder", id: "c-1" },
   summary: "The git helpers: the only place that starts a git process.", description: "", consumes: [], provides: [] });
 const results = await writeNotes({ repositoryDir: dir, author: { role: "coder", id: "c-1" }, notes });  // each: path, contentHash and the text parts
 const refused = results.filter((result) => "error" in result);
 await confirmNotes({ repositoryDir: dir, paths: ["ts/git.ts"], author: { role: "reviewer", id: "r-1" } });
 const stale = (await noteStates(dir, changedPaths, { commit })).filter((entry) => entry.status.state === "stale");
-const history = await readNoteVersions(dir, "ts/git.ts");     // every version, oldest first
 ```
 
 - `readNote`: one file whole (with `importedBy`, so it analyses every source file)
@@ -318,7 +312,6 @@ const history = await readNoteVersions(dir, "ts/git.ts");     // every version, 
 - `noteStates`: the entries of the given paths that are files of the read's tree, sorted, each once; other paths are left out without error
   - Answers "which changed files have a stale note": pass the changed paths and the newer commit
   - An entry with `carriedFrom` names a note a confirm would store under its new path
-- `readNoteVersions`: reads the store only, so it also answers for a file that is gone (the history under a moved file's earlier path); each version with its own id, author and time and the text in force at it; never a carried note
 - Every function takes the store options `store` and `root`
 
 ### Errors
@@ -327,7 +320,7 @@ const history = await readNoteVersions(dir, "ts/git.ts");     // every version, 
 
 - `invalid_author`: as for overviews
 - `invalid_note`: summary or entry empty, several lines or over 120 characters; a list line empty or several lines; the message names the part
-- `no_such_file`: the path is no file of the read's tree (`readNote`, `writeNote`, `writeNotes`, `confirmNotes`), or not a normalised repository-relative path (`readNoteVersions`)
+- `no_such_file`: the path is no file of the read's tree (`readNote`, `writeNote`, `writeNotes`, `confirmNotes`)
 - `content_changed`: the file's content is not that of `contentHash`, also when the file has no content
 - `no_note`: `confirmNotes` names a path with neither a note of its own nor a carried one
 - `invalid_instructions`: the repository's writer instructions are over their limit (see Writer instructions)
@@ -354,19 +347,17 @@ A repository's owner can give every note writer of that repository a short text:
 - File: `INSTRUCTIONS.md` in the repository's store directory (`resolveStore(dir).directory`), by default `~/.pi/memory_store/<repository>/INSTRUCTIONS.md`; never in the checkout
 - The owner's file: no function of the API and no command writes, moves or deletes it
 - No file (or no store directory), or a file empty after trimming: no instructions
-- Limit: 2,000 characters after trimming; a longer text is refused, never cut: both functions reject with `invalid_instructions` naming the file, its length and the limit, and `repo-map guidance` exits 1
+- Limit: 2,000 characters after trimming; a longer text is refused, never cut: reading the instructions rejects with `invalid_instructions` naming the file, its length and the limit, and `repo-map guidance` exits 1
 - Any other failure to read the file (a directory, no permission) propagates
 
 ```ts
-import { readWriterInstructions, readWriterGuidance } from "memory-store/repo-map";
+import { readWriterInstructions } from "memory-store/repo-map";
 
 const instructions = await readWriterInstructions(dir);  // the trimmed text, or null without one
-const guidance = await readWriterGuidance(dir);          // NOTE_WRITER_GUIDANCE, then the owner's instructions when present
 ```
 
-- `readWriterGuidance` answers exactly `NOTE_WRITER_GUIDANCE` without instructions; with them, `NOTE_WRITER_GUIDANCE` unchanged, then a line naming the owner's instructions for notes in this repository, then the trimmed text
-- Both take the store options `store` and `root` and only read; they create nothing but the checkout record
-- `repo-map guidance [<repo-path>]` prints the same (see Command line)
+- It takes the store options `store` and `root` and only reads; it creates nothing but the checkout record
+- `repo-map guidance [<repo-path>]` prints `NOTE_WRITER_GUIDANCE`; with instructions, a line naming the owner's instructions for notes in this repository and the trimmed text follow (see Command line)
 
 An example `INSTRUCTIONS.md`:
 
@@ -420,12 +411,10 @@ const header = read.headers.get("ts/git.ts");                        // null wit
 | `readDirectories`, `readRepositoryIndex` without files, `readMapViews` of directories at `summary` and `description` | none | every directory's | none |
 | `readNote`, `readMapViews` of files at `full` | the asked files' | none | every file (for `importedBy`) |
 | `noteStates`, `readMapViews` of files at `summary` and `description` | the asked files' | none | the asked files |
-| `readNoteVersions` | the one path's | none | none |
 | `affectedTests` | none | none | every file, tests included |
 
 - Every file, every directory: of the read's tree; the overview log of a directory outside it is never opened
-- A read that opens note logs, except `readNoteVersions`, also opens every note log stored under a path outside the tree when one of its files has no note of its own
-- A read that opens overview logs also opens a legacy `overviews.jsonl`
+- A read that opens note logs also opens every note log stored under a path outside the tree when one of its files has no note of its own
 - A full view of a small directory therefore costs a read of the whole map: its importers can be anywhere
 
 ## Views of the map
@@ -437,7 +426,7 @@ The contract `repo-map-map-views` (memory-store `run/contract/repo-map-map-views
 - Directory view and file view (`readMapViews`): one entry per requested path, in request order, duplicates answered each time
   - Request: `{ directories: [...], detail }` (`""` is the root) or `{ files: [...], detail }`
 - Directory state: `unexplored` without overview, `stale` with stale reasons, else `current`
-- A directory's `summary` (its one line, in the index and the views): its overview's `parts.summary`; for a free-prose overview the first paragraph of its text as one line (the rule of a header comment's line, see Module map); `null` only without overview
+- A directory's `summary` (its one line, in the index and the views): its overview's `parts.summary`; `null` only without overview
 
 | Detail | A file view holds | A directory view holds |
 | --- | --- | --- |
@@ -523,8 +512,8 @@ isRenderedPath(".docs/map/ts.md");                                  // true
         └── util.ts     Shared helper.
     ```
   - First line `.`
-- `module-map.md`: title `Module map`, the root's one line, its description where it adds (a free-prose overview: its whole text once, no separate one line), its boundaries, `## Tree` (the whole repository), `## Entry points` (every file with an entry line, linked), `## Pages` (links to the top-level directories' and the root files' pages)
-- `map/<d>.md`: the path as title, the one line (`?` without overview), the description where it adds (a free-prose overview: its whole text once, no separate one line), the boundaries, then:
+- `module-map.md`: title `Module map`, the root's one line, its description where it adds, its boundaries, `## Tree` (the whole repository), `## Entry points` (every file with an entry line, linked), `## Pages` (links to the top-level directories' and the root files' pages)
+- `map/<d>.md`: the path as title, the one line (`?` without overview), the description where it adds, the boundaries, then:
   - `## Parent`: the link to the parent's page
   - `## Contents`: the direct children as one markdown table outside any code block, columns `Name` and `Description`
     - Directories first (name with trailing `/`), then files, each group sorted by name in code units
@@ -827,10 +816,9 @@ This section owns the current rules for directory overviews, among them versions
   - `boundaries`: one line each, `[]` when none
   - `whereToChange`: rows `{ change, paths }`, each a kind of change and the files or directories inside the directory that own it, `[]` when none; accepted, validated, stored and read back as stored, and shown in `Overview.text`, full views and the rendered pages
   - An overview never lists the directory's files or subdirectories: they are computed beside it
-- Free-prose overview (written with `text`, or stored before structured overviews): `parts.summary` is `null`, the whole text is `parts.description`, no boundaries, no rows
-- `Overview.text`: the free prose as stored, or for a structured overview the markdown of its parts rendered at the read (summary, the description when not empty, boundaries, where-to-change rows), also for a version stored earlier; first line the summary
-  - The store keeps, for a structured version, the rendering made at the write with the rows; staleness compares that stored text (see Staleness)
-- Overview versions: items of the directory's own add-only memory-store log, `overviews/<directory path>.jsonl` in the repository's store, after its versions in a legacy `overviews.jsonl` (see Where things are stored); a write adds one item, nothing is edited or removed, older versions keep their author and time
+- `Overview.text`: the markdown of its parts rendered at the read (summary, the description when not empty, boundaries, where-to-change rows), also for a version stored earlier; first line the summary
+  - The store keeps the rendering made at the write with the rows; staleness compares that stored text (see Staleness)
+- Overview versions: items of the directory's own add-only memory-store log, `overviews/<directory path>.jsonl` in the repository's store; a write adds one item, nothing is edited or removed, older versions keep their author and time
   - The version a reader gets: the newest one that is current for the read's tree (no stale reason, see Staleness), else the newest of all; the same rule for the reads of the map and the child overviews a parent's baseline digests
   - Reason: all worktrees share one store, so the newest version may describe a directory that has not landed; it leaves the overview in every other checkout as it is
   - A directory's choice depends on the texts chosen for its children, so a write also reads the header comments and overview logs of everything below it
@@ -846,7 +834,7 @@ const { directories } = await readDirectories(dir, { store, commit: await headCo
 const overview = directories.find((directory) => directory.path === "ts")?.overview;
 if (overview) console.log(renderOverview("ts", overview));  // markdown, shows the version
 const result = await writeOverview({ repositoryDir: dir, store, directory: "ts", base: overview?.version ?? null,
-  author: { role: "coder", id: "c-1" }, text: "The sources." });
+  author: { role: "coder", id: "c-1" }, parts: { summary: "The sources." } });
 if (!result.ok) console.log(renderOverview("ts", result.current));    // stale_base: someone wrote a newer version first
 else await confirmOverview({ repositoryDir: dir, store, directory: "ts", base: result.overview.version,
   author: { role: "reviewer", id: "r-1" } });  // it still holds: a new version with the same content
@@ -863,17 +851,15 @@ else await confirmOverview({ repositoryDir: dir, store, directory: "ts", base: r
   - `header_changed`: an own file whose header comment differs (the whole comment, not only its one line)
   - `child_added`: a child directory that the baseline lacks
   - `child_removed`: a child directory of the baseline that is gone
-  - `child_overview_replaced`: a child's overview text differs, also when the child got its first overview; the stored text is compared, for a structured overview the rendering stored at its write (rows included), so a later change of the rendering marks no parent
+  - `child_overview_replaced`: a child's overview text differs, also when the child got its first overview; the stored text is compared, the rendering made at its write (rows included), so a later change of the rendering marks no parent
 - Every successful write resets the baseline of its own directory; the parent is never written, its mark follows from the digests:
-  - A new or changed text marks the parent with `child_overview_replaced`
-  - A confirm, or a write of the unchanged text (resp. unchanged parts), does not mark the parent
+  - A first overview or changed parts mark the parent with `child_overview_replaced`
+  - A confirm, or a write of the unchanged parts, does not mark the parent
 
 ### Writing an overview
 
 - `base`: the version the writer read (`overview.version`, shown by full views and `renderOverview`); `null` when no overview existed
-- `writeOverview` takes exactly one of `parts` and `text`:
-  - `parts` (`summary`, optional `description`, `boundaries` and `whereToChange`): a structured overview; validated before anything is written; stored trimmed, a row's paths sorted and each once
-  - `text`: free prose, trimmed
+- `writeOverview` takes `parts` (`summary`, optional `description`, `boundaries` and `whereToChange`): validated before anything is written; stored trimmed, a row's paths sorted and each once
 - `confirmOverview` stores the text and parts of `base` as a new version with the new author and time
 - A where-to-change path has the map's form: a file path, or a directory without `./` or trailing `/`, strictly below `directory` (for the root any file or non-root directory); checked against the tree at `commit`
 - `commit`: the tree the write is checked against, default HEAD
@@ -881,15 +867,14 @@ else await confirmOverview({ repositoryDir: dir, store, directory: "ts", base: r
   - A newer version written for another tree refuses no write while the writer's tree still shows `base`
   - Of two first writes (`base: null`) of one directory, one is stored and the other gets `stale_base`
 - Success answers `{ ok: true, overview }`: the new version with no stale reason
-- Text and description limit: 4,000 characters after trimming
+- Description limit: 4,000 characters after trimming
 
 ### Errors
 
-`RepoMapError` with `code`. `writeOverview` checks author, `text`/`parts` (each field needing no tree), directory, then the rows' paths, in this order, before anything is written; `confirmOverview` author, then directory:
+`RepoMapError` with `code`. `writeOverview` checks author, `parts` (each field needing no tree), directory, then the rows' paths, in this order, before anything is written; `confirmOverview` author, then directory:
 
 - `invalid_author`: role or id empty after trimming, or more than one line
-- `invalid_text`: text empty after trimming or over 4,000 characters; the message names the limit
-- `invalid_overview`: both or neither of `text` and `parts`; a summary empty, multi-line or over 120; a description over 4,000; a boundary empty or multi-line; a row with empty or multi-line change, no paths, or a path that is no file or directory of the map inside `directory` at `commit`; the message names the field and the reason
+- `invalid_overview`: a summary empty, multi-line or over 120; a description over 4,000; a boundary empty or multi-line; a row with empty or multi-line change, no paths, or a path that is no file or directory of the map inside `directory` at `commit`; the message names the field and the reason
 - `no_such_directory`: the path is no directory of the map at the commit (writeOverview, confirmOverview)
 - `no_overview`: a confirm or a `base` naming a version while the directory has no overview
 - `store_malformed`: a store log that does not read (see Where things are stored)
@@ -898,7 +883,7 @@ Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Er
 
 ## Affected tests
 
-`affectedTests(repositoryDir, { changedPaths?, base? }, options?)` and `repo-map affected-tests` answer which test files a set of changed paths can affect, or `all` with one reason. Selection only: repo-map runs no test.
+`affectedTests(repositoryDir, { changedPaths?, base? }, options?)` of `ts/affected-tests.ts` and `repo-map affected-tests` answer which test files a set of changed paths can affect, or `all` with one reason. Selection only: repo-map runs no test.
 
 - The changed set: `changedPaths` plus, with `base`, every path that differs between that commit and the working tree (added, changed, deleted, both paths of a rename) and the untracked files git does not ignore
 - The import graph: every tracked file minus submodules, rendered paths and the repository's own `.repomapignore` (the defaults do not apply: a test may reach code through a fixture or generated file), test files included (a test file is any file the module tree leaves out as one, helpers and data in a test folder too); its edges are the resolved imports of Source analysis, so a test may reach code through a test helper. Built for this answer only: test files stay out of the map

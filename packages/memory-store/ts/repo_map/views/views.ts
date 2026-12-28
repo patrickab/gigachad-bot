@@ -2,10 +2,10 @@
  * Computes the repository index and the views of directories and files by detail level. A path the map does not know is
  * answered as unknown.
  */
-import { paragraphLine } from "../module-map/module-lines.ts";
-import { readEntries, readNotesWithInterfaces } from "../notes/read.ts";
+import { noteStates, readNotesWithInterfaces } from "../notes/read.ts";
 import { readDirectories, readRepository } from "../notes/snapshot.ts";
 import type { FileEntry, FileInterface, FileView, NoteRead, NotesReadOptions, RepositorySnapshot } from "../notes/types.ts";
+import { compareCodeUnits, isBelow, parentDirectoryOf, ROOT_DIRECTORY } from "../paths.ts";
 import type { DirectoryPath, Overview } from "../types.ts";
 import type {
   DirectoryFull,
@@ -20,8 +20,6 @@ import type {
   RepositoryIndex,
   UnknownMapPath,
 } from "./types.ts";
-
-const ROOT_DIRECTORY = "";
 
 type DirectoriesOnly = Pick<RepositorySnapshot, "directories">;
 
@@ -72,7 +70,7 @@ async function readFileViews(
   paths: string[],
   detail: Exclude<MapDetail, "full">,
   options: NotesReadOptions): Promise<MapViewEntry[]> {
-  const entries = await readEntries(repositoryDir, paths, options);
+  const entries = await noteStates(repositoryDir, paths, options);
   const entriesByPath = new Map(entries.map((entry) => [entry.path, entry] as const));
   return paths.map((path) => {
     const entry = entriesByPath.get(path);
@@ -103,7 +101,7 @@ export function repositoryIndexOf(read: DirectoriesOnly, options: { files: boole
 }
 
 export function subtreeIndexOf(index: RepositoryIndex, directory: DirectoryPath): RepositoryIndex | UnknownMapPath {
-  const directories = index.directories.filter((entry) => entry.path === directory || isInSubtree(entry.path, directory));
+  const directories = index.directories.filter((entry) => entry.path === directory || isBelow(directory, entry.path));
   return directories.length === 0 ? unknownPath(directory) : { directories };
 }
 
@@ -137,9 +135,9 @@ export function interfacesOfFile(interfaces: readonly FileInterface[], path: str
  * first, then by name, then by path.
  */
 export function interfacesOfDirectory(interfaces: readonly FileInterface[], directory: DirectoryPath): FileInterface[] {
-  const subtreeRows = interfaces.filter((row) => isInSubtree(row.path, directory));
+  const subtreeRows = interfaces.filter((row) => isBelow(directory, row.path));
   const rowsImportedFromOutside = subtreeRows
-    .map((row) => rowCutToImporters(row, (importer) => !isInSubtree(importer, directory)))
+    .map((row) => rowCutToImporters(row, (importer) => !isBelow(directory, importer)))
     .filter((row) => row.importedBy.length > 0);
   return rowsImportedFromOutside.sort(compareInterfaces);
 }
@@ -157,18 +155,13 @@ function compareInterfaces(left: FileInterface, right: FileInterface): number {
   return compareCodeUnits(left.name, right.name) || compareCodeUnits(left.path, right.path);
 }
 
-function compareCodeUnits(left: string, right: string): number {
-  if (left === right) return 0;
-  return left < right ? -1 : 1;
-}
-
 function directoryFullOf(snapshot: RepositorySnapshot, directory: DirectoryPath, overview: Overview | null): DirectoryFull {
   const subdirectories = snapshot.directories
     .filter((candidate) => candidate.path !== ROOT_DIRECTORY && parentDirectoryOf(candidate.path) === directory)
     .map((child) => indexDirectoryOf(child.path, child.overview));
   const ownFiles = ownFilesOf(snapshot, directory);
   const entryPoints = ownFiles.filter((file) => file.note?.entry !== undefined).map((file) => file.path);
-  const subtreeFiles = snapshot.files.filter((file) => isInSubtree(file.path, directory));
+  const subtreeFiles = snapshot.files.filter((file) => isBelow(directory, file.path));
   return {
     overview,
     subdirectories,
@@ -180,18 +173,12 @@ function directoryFullOf(snapshot: RepositorySnapshot, directory: DirectoryPath,
 }
 
 function outsideDirectoriesOf(paths: readonly string[], directory: DirectoryPath): DirectoryPath[] {
-  const outsidePaths = paths.filter((path) => !isInSubtree(path, directory));
+  const outsidePaths = paths.filter((path) => !isBelow(directory, path));
   return [...new Set(outsidePaths.map(parentDirectoryOf))].sort();
 }
 
-/** For an overview of free prose: its first paragraph as one line, cut when long. */
-export function directorySummaryOf(overview: Overview | null): string | null {
-  if (overview === null) return null;
-  return overview.parts.summary ?? paragraphLine(overview.text);
-}
-
 function indexDirectoryOf(path: DirectoryPath, overview: Overview | null): IndexDirectory {
-  return { path, state: directoryStateOf(overview), summary: directorySummaryOf(overview) };
+  return { path, state: directoryStateOf(overview), summary: overview?.parts.summary ?? null };
 }
 
 function indexFileOf(entry: FileEntry): IndexFile {
@@ -202,15 +189,6 @@ function indexFileOf(entry: FileEntry): IndexFile {
 
 function ownFilesOf(snapshot: RepositorySnapshot, directory: DirectoryPath): FileView[] {
   return snapshot.files.filter((file) => parentDirectoryOf(file.path) === directory);
-}
-
-function parentDirectoryOf(path: string): DirectoryPath {
-  const lastSlash = path.lastIndexOf("/");
-  return lastSlash === -1 ? ROOT_DIRECTORY : path.slice(0, lastSlash);
-}
-
-function isInSubtree(path: string, directory: DirectoryPath): boolean {
-  return directory === ROOT_DIRECTORY || path.startsWith(`${directory}/`);
 }
 
 function unknownPath(path: string): UnknownMapPath {

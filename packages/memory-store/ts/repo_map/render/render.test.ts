@@ -1,12 +1,20 @@
+/** Tests of the rendered markdown pages of a map and of how a render updates its folder. */
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
-import { cleanUpTestWorld, commitAll, createCommittedRepository, createRepository, createTemporaryDirectory, git, writeRepositoryFile } from "../module-map/test-support.ts";
-import { readCurrentBaselines, readNotes } from "../notes/read.ts";
+import {
+  cleanUpTestWorld,
+  commitAll,
+  createCommittedRepository,
+  createRepository,
+  createTemporaryDirectory,
+  git,
+  writeRepositoryFile,
+  writeTestNote,
+  writeTestOverview,
+} from "../module-map/test-support.ts";
+import { readNotes } from "../notes/read.ts";
 import { readRepository } from "../notes/snapshot.ts";
-import { appendNote } from "../notes/versions.ts";
-import { writeOverview } from "../pages/page.ts";
-import { resolveStore } from "../store.ts";
 import type { Author, OverviewPartsWrite, StoreOptions } from "../types.ts";
 import { interfaceLocation } from "../views/render.ts";
 import { renderMap } from "./render.ts";
@@ -23,8 +31,8 @@ interface World {
 
 /**
  * A committed repository with notes and overviews:
- * - root structured with a where-to-change row naming app/main.ts and the removed app/gone.ts
- * - "app" structured and stale (a file added after its overview); "lib" and "lib/my dir" unexplored
+ * - root with an overview that has a where-to-change row naming app/main.ts and the removed app/gone.ts
+ * - "app" stale (a file added after its overview); "lib" and "lib/my dir" unexplored
  * - app/main.ts noted with an entry line; lib/util.ts noted, then changed (stale); "lib/my dir/x y.ts" unexplored
  */
 async function createWorld(): Promise<World> {
@@ -54,14 +62,11 @@ async function createWorld(): Promise<World> {
 }
 
 async function noteFile(world: World, path: string, summary: string, entry?: string, description = `About ${path}.`): Promise<void> {
-  const store = await resolveStore(world.repositoryDir, world.options);
-  const baselines = await readCurrentBaselines(world.repositoryDir, [path]);
-  const content = { summary, description, consumes: [], provides: [], invariants: [], state: [], facts: [], entry };
-  await appendNote(store, { path, content, author: coder, baseline: baselines.get(path)! });
+  await writeTestNote(world.repositoryDir, path, { summary, description, entry }, { ...world.options, author: coder });
 }
 
 async function writeStructuredOverview(world: World, directory: string, parts: OverviewPartsWrite): Promise<void> {
-  await writeOverview({ repositoryDir: world.repositoryDir, ...world.options, author: coder, directory, base: null, parts });
+  await writeTestOverview(world.repositoryDir, directory, parts, { ...world.options, author: coder });
 }
 
 function readOutDir(outDir: string): Map<string, string> {
@@ -245,23 +250,6 @@ describe("renderMap", () => {
     expect(secondColumnStarts.size).toBe(1);
     expect(pages.get("module-map.md")).toContain("        └── deep/");
     expectEveryLinkResolves(outDir, pages);
-  });
-
-  test("a free-prose overview shows its whole text once on the page, its first paragraph as the one line elsewhere", async () => {
-    const repositoryDir = createRepository();
-    writeRepositoryFile(repositoryDir, "prose/a.ts", "export const a = 1;\n");
-    commitAll(repositoryDir, "first");
-    const options = { store: "repo" as const, root: createTemporaryDirectory() };
-    const firstParagraph = "Prose directory for tests.";
-    const text = `${firstParagraph}\n\nIt has a second paragraph.`;
-    await writeOverview({ repositoryDir, ...options, author: coder, directory: "prose", base: null, text });
-    const { outDir } = await renderMap(repositoryDir, options);
-    const pages = readOutDir(outDir);
-    const occurrencesIn = (page: string): number => page.split(firstParagraph).length - 1;
-
-    expect(occurrencesIn(pages.get("map/prose.md")!)).toBe(1);
-    expect(pages.get("map/prose.md")).toContain(text);
-    expect(pages.get("module-map.md")).toMatch(/prose\/ +Prose directory for tests\.\n/);
   });
 
   test("the summary column stops at 50: a longer name part keeps two spaces to its summary", async () => {

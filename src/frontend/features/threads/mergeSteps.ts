@@ -72,7 +72,7 @@ function roundSteps(round: ReviewRound, isFollowedByNextStep: boolean, isAgentWo
 function mergeState(workspace: ThreadWorkspace): Pick<OtherStep, "state" | "note"> {
   const { state, last_land: landing, follow_up: followUp, gate_progress: progress } = workspace
   if (state === "landing") return { state: "merging", note: progress ? progressLabel(progress) : "Starting" }
-  if (landing?.ok) return { state: "done", note: landing.detail ? "Some work was left" : landing.commit?.slice(0, SHORT_COMMIT_LENGTH) ?? "" }
+  if (landing?.ok) return { state: "done", note: landing.detail ? "See details" : landing.commit?.slice(0, SHORT_COMMIT_LENGTH) ?? "" }
   if (followUp?.kind === "fix") {
     // A server older than this app sends no `max_attempts`
     const limit = followUp.max_attempts ? ` of ${followUp.max_attempts}` : ""

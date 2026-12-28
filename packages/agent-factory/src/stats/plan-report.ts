@@ -22,7 +22,7 @@ import { isWavesAddCall } from "../wave/orchestrator-session.ts";
 import { planView } from "../plan/plan-views.ts";
 import { readColdResumes, recordColdResumes, type ColdResumeItem } from "./cold-resumes.ts";
 import { insightsOf, insightWaveOf } from "./insights.ts";
-import { BYTES_PER_GIB, orUnknown, UNKNOWN, unmeasuredText } from "./insights-machine.ts";
+import { BYTES_PER_GIB, lowestKnown, orUnknown, UNKNOWN, unmeasuredText } from "./insights-machine.ts";
 import { planSpecifications } from "../plan/plan-store.ts";
 import { planStageText } from "../detail-text.ts";
 import { planStageFields, planWaves, servedSpecifications, specificationState } from "../views/plan-answer.ts";
@@ -472,7 +472,7 @@ function machineMarkdown(machine: PlanMachine | null, waves: readonly WaveReport
 
 function oneMachineMarkdown({ machine, commands, roles, tasks, waves, stalled, pressure, samples, recorderCpuMs }: MachineInsight, tagOf: (wave: string | null) => string): string[] {
   const shares = { cpuStalledShare: stalled.cpu, heavyCpuStalledShare: stalled.heavyCpu, agentsCpuStalledShare: stalled.agentsCpu, memoryStalledShare: stalled.memory };
-  const lowestMemory = known(pressure.map((point) => point.memoryAvailableBytes)).sort((first, second) => first - second)[0] ?? null;
+  const lowestMemory = lowestKnown(pressure.map((point) => point.memoryAvailableBytes));
   return [
     `### ${machine ?? "Machine not recorded"}`,
     "",

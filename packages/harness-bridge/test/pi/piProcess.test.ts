@@ -1,15 +1,13 @@
+// Which Pi processes end with the systemd unit of the program that started them. Skipped without a user service manager.
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const PI_PROCESS_MODULE = join(import.meta.dir, "../../src/pi/piProcess.ts");
-const USER_MANAGER_ENV = { ...process.env, XDG_RUNTIME_DIR: `/run/user/${process.getuid?.()}` };
-const WAIT_LIMIT_MS = 10_000;
-const POLL_MS = 20;
+import { waitFor } from "../support/piSessions";
+import { hasUserManager, isAlive, run, skipReason } from "../support/userManager";
 
-const hasUserManager =
-  Bun.which("systemctl") !== null && systemctl("show-environment", { allowFailure: true }).success;
+const PI_PROCESS_MODULE = join(import.meta.dir, "../../src/pi/piProcess.ts");
 
 type StartedUnit = { unit: string; group: string; directory: string; piPid: number; detachedPid: number };
 
@@ -23,17 +21,15 @@ afterEach(async () => {
   killControlGroup(group);
   systemctl("stop", { unit, allowFailure: true });
   for (const pid of [piPid, detachedPid]) if (isAlive(pid)) process.kill(pid, "SIGKILL");
-  await until(() => !isAlive(piPid) && !isAlive(detachedPid) && processCount(group) === 0);
+  await waitFor(async () => !isAlive(piPid) && !isAlive(detachedPid) && processCount(group) === 0);
   rmSync(directory, { recursive: true, force: true });
 });
-
-const skipReason = hasUserManager ? "" : " (skipped: no systemd user service manager runs)";
 
 describe.skipIf(!hasUserManager)(`Pi processes and the unit of their starter${skipReason}`, () => {
   test.each(["restart", "stop"])("a unit with KillMode=process ends none of them by %s", async (verb) => {
     const { unit, piPid, detachedPid } = await startFromUnit("process");
     systemctl(verb, { unit });
-    await until(() => !systemctl("list-jobs", {}).output.includes(".scope"));
+    await waitFor(async () => !systemctl("list-jobs", {}).output.includes(".scope"));
     expect([isAlive(piPid), isAlive(detachedPid)]).toEqual([true, true]);
   });
 
@@ -41,7 +37,7 @@ describe.skipIf(!hasUserManager)(`Pi processes and the unit of their starter${sk
     const { unit, group, piPid, detachedPid } = await startFromUnit("control-group");
     if (way === "cgroup.kill") killControlGroup(group);
     else systemctl(way, { unit });
-    await until(() => !isAlive(piPid) && !isAlive(detachedPid));
+    await waitFor(async () => !isAlive(piPid) && !isAlive(detachedPid));
   });
 });
 
@@ -61,8 +57,8 @@ setInterval(() => {}, 1000);
   const unit = `harness-bridge-test-${crypto.randomUUID()}.service`;
   // A restarted unit starts no second starter: the engine's keeper connects to the running service.
   const main = `[ -e ${pidFile} ] || setsid ${process.execPath} ${starter} & exec sleep 60`;
-  run(["systemd-run", "--user", "--quiet", "--collect", `--unit=${unit}`, `--property=KillMode=${killMode}`, "sh", "-c", main]);
-  await until(() => existsSync(pidFile));
+  runOrThrow(["systemd-run", "--user", "--quiet", "--collect", `--unit=${unit}`, `--property=KillMode=${killMode}`, "sh", "-c", main]);
+  await waitFor(async () => existsSync(pidFile));
   const [piPid, detachedPid] = readFileSync(pidFile, "utf8").trim().split(" ").map(Number);
   const controlGroup = systemctl("show", { unit, args: ["--property=ControlGroup", "--value"] }).output.trim();
   const group = join("/sys/fs/cgroup", controlGroup);
@@ -82,27 +78,11 @@ function processCount(group: string): number {
 
 function systemctl(verb: string, options: { unit?: string; args?: string[]; allowFailure?: boolean }) {
   const unit = options.unit === undefined ? [] : [options.unit];
-  return run(["systemctl", "--user", verb, ...(options.args ?? []), ...unit], options.allowFailure);
+  return runOrThrow(["systemctl", "--user", verb, ...(options.args ?? []), ...unit], options.allowFailure);
 }
 
-function run(command: string[], allowFailure = false): { success: boolean; output: string } {
-  const { success, stdout, stderr } = Bun.spawnSync(command, { env: USER_MANAGER_ENV });
-  if (!success && !allowFailure) throw new Error(`${command.join(" ")} failed: ${stderr.toString()}`);
-  return { success, output: stdout.toString() };
-}
-
-function isAlive(pid: number): boolean {
-  try {
-    return !/\) Z /.test(readFileSync(`/proc/${pid}/stat`, "utf8"));
-  } catch {
-    return false;
-  }
-}
-
-async function until(isReached: () => boolean): Promise<void> {
-  const deadline = Date.now() + WAIT_LIMIT_MS;
-  while (!isReached()) {
-    if (Date.now() > deadline) throw new Error(`Not reached within ${WAIT_LIMIT_MS} ms: ${isReached}`);
-    await Bun.sleep(POLL_MS);
-  }
+function runOrThrow(command: string[], allowFailure = false): { success: boolean; output: string } {
+  const result = run(command);
+  if (!result.success && !allowFailure) throw new Error(`${command.join(" ")} failed: ${result.error}`);
+  return result;
 }

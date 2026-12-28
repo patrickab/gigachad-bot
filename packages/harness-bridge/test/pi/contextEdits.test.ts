@@ -1,16 +1,14 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
-import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { promisify } from "node:util";
+// Tests how context folds and prunes show as transcript items, live and read from the session file.
+import { expect, test } from "bun:test";
+import { readFile } from "node:fs/promises";
 
-import type { AgentDefinition, Engine, EngineEvent, HarnessId, ModelId, SessionId, TranscriptItem, TurnId } from "harness-bridge";
+import type { EngineEvent, SessionId, TranscriptItem, TurnId } from "harness-bridge";
 
+import { EMPTY_AGENT, eventsUntil, isEndOf } from "../../src/conformance/subject";
 import { stopService } from "../../src/pi/client";
 import { contextEditItems } from "../../src/pi/contextEdits";
+import { parseSessionFile } from "../../src/pi/sessionFile";
 import {
-  FAKE_PI_MODEL,
   fakePiPrompt,
   foldContext,
   pruneToolCalls,
@@ -18,13 +16,9 @@ import {
   sendCustomMessage,
   toolCall,
 } from "../support/fakePi";
-import { connectQuietPi } from "../support/quietService";
-import { findSessionFile } from "../support/piSessions";
+import { connectQuietPi, usePi } from "../support/quietService";
+import { createFakeSession, findSessionFile, pidsMatching, sendText } from "../support/piSessions";
 
-const execFileAsync = promisify(execFile);
-const PI_BARE = "pi-bare" as HarnessId;
-const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
-const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const LOOKUP_OUTPUT = `found:\n${"a line the lookup matched\n".repeat(20)}`;
 const PRUNE_SUMMARY = "two lookups pruned";
 const FOLD = { summary: "the first turn", fromTurn: 1, toTurn: 1, title: "Setup", ledger: ["keep the API"], freedTokens: 5 };
@@ -33,28 +27,9 @@ const UNRESOLVED_FOLD_DETAILS = { folds: [{ summary: "no such turn", fromTurn: 7
 type FoldedItem = Extract<TranscriptItem, { type: "context_folded" }>;
 type PrunedItem = Extract<TranscriptItem, { type: "context_pruned" }>;
 
-let root: string;
-let agentDir: string;
-let stateDir: string;
-let workspace: string;
-let engine: Engine;
+const home = usePi();
 let session: SessionId;
 let storedWhileRunning: TranscriptItem[];
-
-beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "pi-context-edits-"));
-  agentDir = join(root, "agent");
-  stateDir = join(root, "state");
-  workspace = join(root, "workspace");
-  await Promise.all([mkdir(agentDir), mkdir(workspace)]);
-  engine = await connectQuietPi({ agentDir, stateDir });
-});
-
-afterAll(async () => {
-  await engine.close();
-  await stopService(stateDir);
-  await rm(root, { recursive: true, force: true });
-});
 
 test("each of several prune records counts the outputs of its own pruned calls", () => {
   const header = { turn: "turn" as TurnId, at: new Date(0).toISOString() };
@@ -110,15 +85,9 @@ test("a prune record's tag, range header and refs footer stay out of its summary
   ]);
 });
 
-test("pi-bare declares contextFold and contextPrune", async () => {
-  const [piBare] = await engine.harnesses();
-  expect(piBare!.capabilities.has("contextFold")).toBe(true);
-  expect(piBare!.capabilities.has("contextPrune")).toBe(true);
-});
-
 test("a fold and a prune written during a turn arrive live as the stored items, an unresolved fold as none", async () => {
-  session = (await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace })).id;
-  const events = engine.events({ session })[Symbol.asyncIterator]();
+  session = await createFakeSession(home.engine, { agent: EMPTY_AGENT, workspace: home.workspace });
+  const events = home.engine.events({ session })[Symbol.asyncIterator]();
   const firstTurn = await playTurn(events, fakePiPrompt("first turn", reply("a first answer")));
   const editingTurn = await playTurn(
     events,
@@ -133,7 +102,7 @@ test("a fold and a prune written during a turn arrive live as the stored items, 
   );
   await events.return?.();
 
-  storedWhileRunning = (await engine.transcript(session)).items;
+  storedWhileRunning = (await home.engine.transcript(session)).items;
   const contextEditItems = storedWhileRunning.filter(isContextEditItem);
   expect(editingTurn.liveItems.filter(isContextEditItem)).toEqual(contextEditItems);
   expect(contextEditItems.map((item) => item.type)).toEqual(["context_pruned", "context_folded"]);
@@ -161,24 +130,19 @@ test("a fold and a prune written during a turn arrive live as the stored items, 
 });
 
 test("the stored items read the same from a new service that runs no Pi process", async () => {
-  await engine.close();
-  await stopService(stateDir);
-  engine = await connectQuietPi({ agentDir, stateDir });
+  await home.engine.close();
+  await stopService(home.stateDir);
+  home.engine = await connectQuietPi(home);
 
-  expect((await engine.transcript(session)).items).toEqual(storedWhileRunning);
-  expect(await piProcessesUnder(root)).toEqual([]);
+  expect((await home.engine.transcript(session)).items).toEqual(storedWhileRunning);
+  expect(await pidsMatching(`fake-pi-native --mode.*${home.root}`)).toEqual([]);
 });
 
 async function playTurn(events: AsyncIterator<EngineEvent>, prompt: string): Promise<{ turn: TurnId; liveItems: TranscriptItem[] }> {
-  const turn = await engine.send(session, { message: [{ type: "text", text: prompt }] });
-  const liveItems: TranscriptItem[] = [];
-  while (true) {
-    const { done, value: event } = await events.next();
-    if (done) throw new Error("The events ended before the turn ended");
-    if (event.type === "item.added") liveItems.push(event.item);
-    if (event.type === "turn.ended" && event.turn === turn) break;
-  }
-  expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
+  const turn = await sendText(home.engine, session, prompt);
+  const seen = await eventsUntil(events, isEndOf(turn));
+  const liveItems = seen.flatMap((event) => (event.type === "item.added" ? [event.item] : []));
+  expect(await home.engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
   return { turn, liveItems };
 }
 
@@ -187,21 +151,12 @@ function isContextEditItem(item: TranscriptItem): item is FoldedItem | PrunedIte
 }
 
 async function contextEditEntryTimes(): Promise<string[]> {
-  const entries = (await readFile(await findSessionFile(agentDir, session), "utf8"))
-    .split("\n")
-    .filter((line) => line !== "")
-    .map((line) => JSON.parse(line) as { type: string; customType?: string; content?: unknown; timestamp: string });
-  const isResolvableRecord = (entry: (typeof entries)[number]) =>
-    entry.type === "custom_message" &&
-    (entry.customType === "context-prune-summary" || entry.customType === "context-fold") &&
-    entry.content !== "[folded nothing]";
-  return entries.filter(isResolvableRecord).map((entry) => new Date(entry.timestamp).toISOString());
-}
-
-async function piProcessesUnder(directory: string): Promise<string[]> {
-  const { stdout } = await execFileAsync("pgrep", ["-f", `fake-pi-native --mode.*${directory}`]).catch((error: { code?: number }) => {
-    if (error.code === 1) return { stdout: "" };
-    throw error;
-  });
-  return stdout.split("\n").filter((line) => line !== "");
+  const { entries } = parseSessionFile(await readFile(await findSessionFile(home.agentDir, session)));
+  const resolvableRecords = entries.filter(
+    (entry) =>
+      entry.type === "custom_message" &&
+      (entry.customType === "context-prune-summary" || entry.customType === "context-fold") &&
+      entry.content !== "[folded nothing]",
+  );
+  return resolvableRecords.map((entry) => new Date(entry.timestamp).toISOString());
 }

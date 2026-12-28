@@ -1,4 +1,5 @@
 /** The four memory tools of an agent: their definitions for an MCP server and the function that runs a call. */
+import { isRecord } from "../plugin-kit.ts";
 import { editTopics } from "./edit.ts";
 import { failedLine, topicText, treeText, writeResultLine } from "./lines.ts";
 import { INBOX, UserMemoryError, checkTopicExists, readTopic, topicTree, type TopicEdit, type UserMemoryOptions } from "./topics.ts";
@@ -133,7 +134,7 @@ function validate(value: unknown, schema: JsonSchema, where: string): string | u
 
 function hasType(value: unknown, type: JsonSchema["type"]): boolean {
   if (type === "array") return Array.isArray(value);
-  if (type === "object") return typeof value === "object" && value !== null && !Array.isArray(value);
+  if (type === "object") return isRecord(value);
   return typeof value === type;
 }
 

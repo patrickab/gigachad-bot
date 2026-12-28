@@ -24,7 +24,7 @@ import type { WaveFile } from "../wave/wave-record.ts";
 import { listWaves, findWave } from "../wave/wave-store.ts";
 import { startsTasks } from "../wave/wave-tasks.ts";
 import { shownStandstill } from "../views/cards.ts";
-import { FactoryError } from "../base/util.ts";
+import { FactoryError, unlessRemoved } from "../base/util.ts";
 
 /** What a decision answers: the notice key it settles, absent when it settles nothing open. */
 export type Cause = { answers?: string };
@@ -55,11 +55,11 @@ async function isHeldByStandstill(waveId: string, taskId: string): Promise<boole
 /** The open notice that speaks for the task: its own, the orchestrator's note that passed its question on, or its wave's (see the header). */
 async function taskKey(view: TaskView): Promise<string | undefined> {
   if (view.wave !== null) {
-    const file = await findWave(view.wave).catch(() => undefined);
-    if (file !== undefined && startsTasks(file.fold.stage) && asksOrchestrator(view, file.fold.goal !== undefined)) {
+    const file = await unlessRemoved(findWave(view.wave));
+    if (file !== null && startsTasks(file.fold.stage) && asksOrchestrator(view, file.fold.goal !== undefined)) {
       return passedOnQuestionKey(file.declaration.id, view, file.events);
     }
-    if (file !== undefined && (file.fold.stage !== "building" || (await isHeldByStandstill(view.wave, view.id)))) return waveKey(file);
+    if (file !== null && (file.fold.stage !== "building" || (await isHeldByStandstill(view.wave, view.id)))) return waveKey(file);
   }
   const notice = taskNotice(view, "");
   return notice !== null && notice.card.tone === "attention" ? notice.key : undefined;

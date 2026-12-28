@@ -8,6 +8,8 @@ export type ToolServerOptions = {
   name: string;
   /** Wakes the sessions this server holds bound tokens for. */
   engine: Pick<Engine, "getSession" | "harnesses" | "injectContext" | "send">;
+  /** The engine's id of a bound session, for a consumer whose tokens are bound to ids of its own; left out: the same id. */
+  engineSessionOf?(session: SessionId): Promise<SessionId>;
   /** Every tool the server can serve; a token sees only the ones it names. */
   tools: readonly Tool[];
   /** Loopback port to listen on; left out: a free one. */
@@ -18,7 +20,7 @@ export type ToolServerOptions = {
   statePath?: string;
   /** How often a running call reports progress to its client, which else gives up on it; default 15 s. */
   progressIntervalMs?: number;
-  /** Gets every status line and notice a tool sets or raises, of every session; no transcript holds them. */
+  /** Gets every status line and notice set or raised on this server, of every session; no transcript holds them. */
   onThreadItem?(part: ThreadItemPart): void;
   /** Pools whose messages this server delivers to sessions; they belong to this server alone. */
   messagePools?: MessagePools;
@@ -51,11 +53,6 @@ export type ToolContext = {
   role: string;
   /** Aborts when the caller cancels the call, its HTTP request ends before the result, or the server closes. */
   signal: AbortSignal;
-  /** Wakes the session with a line of 1 to 500 characters. As `status` and `notice`, usable after `call` returned. */
-  wake(line: string): Promise<void>;
-  /** `text: null` clears the line. */
-  status(key: string, text: string | null): void;
-  notice(notice: Omit<Notice, "origin">): void;
 };
 
 export type ToolResult = {
@@ -76,16 +73,17 @@ export type ToolImage = {
 
 export type ThreadItemPart = {
   session: SessionId;
-  /** When the tool set or raised it, ISO 8601. */
+  /** When it was set or raised, ISO 8601. */
   at: string;
   item: ({ type: "status" } & StatusLine) | ({ type: "notice" } & Notice);
 };
 
 /**
  * A wake whose agent gets more than the line its user sees: `text` whole, `summary` a wake line. `react: false` starts
- * no turn on an idle session, unless its harness cannot take context while idle.
+ * no turn on an idle session, unless its harness cannot take context while idle. A wake with a `key` always goes to the
+ * engine as an injection, which adds it once however often it is repeated, and rejects where that is not possible.
  */
-export type WakeContext = Pick<InjectedContext, "text" | "summary" | "react">;
+export type WakeContext = Pick<InjectedContext, "text" | "summary" | "react" | "key">;
 
 export interface ToolServer {
   readonly name: string;
@@ -97,7 +95,7 @@ export interface ToolServer {
   revoke(session: SessionId): Promise<void>;
   /** `wake`: a line of 1 to 500 characters is text and summary at once and asks for a reaction. */
   wake(session: SessionId, wake: string | WakeContext): Promise<void>;
-  /** Sets (`text` a string) or clears (`null`) a status line of `session`, e.g. for background work after a call. */
+  /** Sets (`text` a string) or clears (`null`) a status line of `session`, e.g. for work a tool call started. */
   status(session: SessionId, key: string, text: string | null): void;
   notice(session: SessionId, notice: Omit<Notice, "origin">): void;
   /** Stops listening, ends open event streams and running calls (their `signal` aborts); idempotent. Bound tokens stay in `statePath`. */

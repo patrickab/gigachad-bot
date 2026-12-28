@@ -5,53 +5,35 @@
 import { createHash, randomUUID } from "node:crypto";
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
-import { listRepositories, readMapViews, readRepository, repoStoreName } from "../index.ts";
+import { listRepositories, readRepository } from "../index.ts";
 import type { DirectoryView, FileView, KnownRepository, MapViewEntry, MapViewRequest, Overview, RepositorySnapshot, StoreOptions } from "../index.ts";
 import { createSnapshotKeeper } from "../notes/kept-snapshot.ts";
 import { contentHashOnDisk } from "../notes/read.ts";
-import { directoryMapViewOf, directoryStateOf, directorySummaryOf, fullFileMapViewOf, interfacesOfFile } from "../views/views.ts";
-import { type RepositorySummary, summarizeGraph } from "./client-lib.ts";
+import { directoryMapViewOf, directoryStateOf, fullFileMapViewOf, interfacesOfFile } from "../views/views.ts";
+import { compareCodeUnits, parentDirectoryOf, ROOT_DIRECTORY } from "../paths.ts";
+import { directoryId, ROOT_ID, type RepositorySummary, summarizeGraph } from "./client-lib.ts";
 import type { DirectoryNode, FileNode, MapEdge, MapGraph, MapNode, NodePage, SearchIndex } from "./types.ts";
-
-const ROOT_DIRECTORY_ID = "/";
-
-// Never by locale: the order must be the same on every machine
-function compareByCodeUnit(left: string, right: string): number {
-  if (left < right) return -1;
-  if (left > right) return 1;
-  return 0;
-}
-
-function directoryId(directoryPath: string): string {
-  return directoryPath === "" ? ROOT_DIRECTORY_ID : `${directoryPath}/`;
-}
 
 /** The full view of what a node id names: an id ending with "/" is a directory, any other a file. */
 export function viewRequestOf(nodeId: string): MapViewRequest {
-  if (nodeId === ROOT_DIRECTORY_ID) return { directories: [""], detail: "full" };
+  if (nodeId === ROOT_ID) return { directories: [ROOT_DIRECTORY], detail: "full" };
   if (nodeId.endsWith("/")) return { directories: [nodeId.slice(0, -1)], detail: "full" };
   return { files: [nodeId], detail: "full" };
 }
 
-function parentDirectoryId(path: string): string {
-  const lastSlash = path.lastIndexOf("/");
-  return lastSlash === -1 ? ROOT_DIRECTORY_ID : directoryId(path.slice(0, lastSlash));
-}
-
-/** An overview's text after its summary; the whole text when the summary joins or cuts its lines. */
+/** An overview's text after its summary. */
 function overviewTextBeyondSummary(overview: Overview | null): string {
-  const text = overview?.text ?? "";
-  const summary = directorySummaryOf(overview) ?? "";
-  return text.startsWith(summary) ? text.slice(summary.length).trim() : text;
+  if (overview === null) return "";
+  return overview.text.slice(overview.parts.summary.length).trim();
 }
 
 function directoryNode(directory: DirectoryView): DirectoryNode {
   const { path, overview } = directory;
-  return { id: directoryId(path), path, state: directoryStateOf(overview), summary: directorySummaryOf(overview), kind: "directory" };
+  return { id: directoryId(path), path, state: directoryStateOf(overview), summary: overview?.parts.summary ?? null, kind: "directory" };
 }
 
 function compareEdges(left: MapEdge, right: MapEdge): number {
-  return compareByCodeUnit(left.kind, right.kind) || compareByCodeUnit(left.source, right.source) || compareByCodeUnit(left.target, right.target);
+  return compareCodeUnits(left.kind, right.kind) || compareCodeUnits(left.source, right.source) || compareCodeUnits(left.target, right.target);
 }
 
 /** Equal snapshots and sizes give equal JSON text, which the page compares to notice a change. */
@@ -63,10 +45,10 @@ export function graphOf(snapshot: RepositorySnapshot, repository: string, bytesB
     return node;
   });
   const directoryNodes = snapshot.directories.map(directoryNode);
-  const nodes: MapNode[] = [...fileNodes, ...directoryNodes].sort((left, right) => compareByCodeUnit(left.id, right.id));
+  const nodes: MapNode[] = [...fileNodes, ...directoryNodes].sort((left, right) => compareCodeUnits(left.id, right.id));
 
-  const nonRootNodes = nodes.filter((node) => node.id !== ROOT_DIRECTORY_ID);
-  const containsEdges = nonRootNodes.map((node): MapEdge => ({ kind: "contains", source: parentDirectoryId(node.path), target: node.id }));
+  const nonRootNodes = nodes.filter((node) => node.id !== ROOT_ID);
+  const containsEdges = nonRootNodes.map((node): MapEdge => ({ kind: "contains", source: directoryId(parentDirectoryOf(node.path)), target: node.id }));
   const importsEdges = snapshot.files.flatMap((file) =>
     file.imports.map((importedPath): MapEdge => ({ kind: "imports", source: file.path, target: importedPath })),
   );
@@ -76,7 +58,7 @@ export function graphOf(snapshot: RepositorySnapshot, repository: string, bytesB
 }
 
 function viewsHashOf(snapshot: RepositorySnapshot): string {
-  const views = [snapshot.files, snapshot.directories].map((kind) => [...kind].sort((left, right) => compareByCodeUnit(left.path, right.path)));
+  const views = [snapshot.files, snapshot.directories].map((kind) => [...kind].sort((left, right) => compareCodeUnits(left.path, right.path)));
   return createHash("sha256").update(JSON.stringify(views)).digest("hex");
 }
 
@@ -124,17 +106,6 @@ function pageOf(entry: MapViewEntry, nodeId: string): NodePage {
   return entry;
 }
 
-/** The graph of the repository holding `repositoryDir`, named by its store. */
-export async function readMapGraph(repositoryDir: string, options: Partial<StoreOptions> = {}): Promise<MapGraph> {
-  const [snapshot, repository] = await Promise.all([readRepository(repositoryDir, options), options.store ?? repoStoreName(repositoryDir)]);
-  return graphOf(snapshot, repository, await fileSizesOf(repositoryDir, snapshot));
-}
-
-export async function readNodePage(repositoryDir: string, nodeId: string, options: Partial<StoreOptions> = {}): Promise<NodePage> {
-  const [entry] = await readMapViews(repositoryDir, viewRequestOf(nodeId), options);
-  return pageOf(entry!, nodeId);
-}
-
 /** Everything a static copy holds of one repository, from one read of its map. */
 export interface RepositoryDocuments {
   graph: MapGraph;
@@ -179,22 +150,8 @@ export function findAvailableRepository(repositories: readonly KnownRepository[]
   return repository;
 }
 
-export function readKnownRepositoryGraph(repository: KnownRepository, root?: string): Promise<MapGraph> {
-  return readMapGraph(repository.checkoutDir, { store: repository.name, root });
-}
-
 async function findListedRepository(name: string, root: string | undefined): Promise<KnownRepository> {
   return findAvailableRepository(await listRepositories({ root }), name);
-}
-
-export async function readRepositoryGraph(name: string, root?: string): Promise<MapGraph> {
-  return readKnownRepositoryGraph(await findListedRepository(name, root), root);
-}
-
-export async function readRepositorySearchIndex(name: string, root?: string): Promise<SearchIndex> {
-  const repository = await findListedRepository(name, root);
-  const snapshot = await readRepository(repository.checkoutDir, { store: repository.name, root });
-  return searchIndexOf(snapshot, repository.name);
 }
 
 /** `graph` is null when the asker already holds `revision`. An unchanged map may still get a new revision. */

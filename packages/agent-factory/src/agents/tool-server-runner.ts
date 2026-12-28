@@ -28,8 +28,7 @@
  * - Serves the control protocol of `tool-server.ts` on `server.sock`: issue (the server picked by the grant's role),
  *   bind (a supervisor grant also writes the session's supervisor binding), revoke a grant, bound or not (the binding goes
  *   with the session's last supervisor token), revoke a session (on both servers, dropping its grants and binding; a
- *   bind of it still under way is refused), wake (the
- *   agents' server's threads), messages (the message host). Which token a grant id names is known to the process that
+ *   bind of it still under way is refused), messages (the message host). Which token a grant id names is known to the process that
  *   issued it only
  * - A supervisor is known by gigachad's id of its thread (`session`: tokens, binding file, agent calls); every engine
  *   call the supervisor's server makes for it (workspace at bind, wake's session lookup, context injection, steer)
@@ -45,16 +44,15 @@ import { readFile, rm } from "node:fs/promises";
 import { createServer, type Socket } from "node:net";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import { EngineError, type Engine, type McpServer, type SessionId } from "harness-bridge";
-import type { MessagePools } from "harness-bridge/message-pools";
-import { createToolServer, type Tool, type ToolContext, type ToolGrant, type ToolResult } from "harness-bridge/tools";
+import { EngineError, type McpServer, type SessionId } from "harness-bridge";
+import { createToolServer, type Tool, type ToolContext, type ToolGrant, type ToolResult, type ToolServerOptions } from "harness-bridge/tools";
 import { connectEngine } from "../base/engine.ts";
 import { unlockFile } from "../base/lock.ts";
 import { onPath } from "../base/spawn.ts";
 import { currentFactoryRoot, ownFactoryRoot } from "../base/release-roots.ts";
 import { errorText, FactoryError, writeAtomic } from "../base/util.ts";
 import { AGENT_TOOLS, SUPERVISOR_AGENT_TOOLS, type AgentTool } from "../actions/agent-tools.ts";
-import { startEngineSessionDelivery, startMessageReactions, startThreadSupervisors, wakeOrigin, type KeyedWake, type MessageReactions } from "../actions/thread-supervisors.ts";
+import { startEngineSessionDelivery, startMessageReactions, startThreadSupervisors, type MessageReactions } from "../actions/thread-supervisors.ts";
 import { announceFactoryCallEnd } from "../actions/factory-call.ts";
 import { MESSAGE_KINDS } from "../plan/message-kinds.ts";
 import { callPoolTool } from "./message-client.ts";
@@ -68,8 +66,6 @@ const LOOPBACK_HOST = "127.0.0.1";
 const RETIRE_POLL_MS = 50;
 const STDERR_TAIL_CHARS = 500;
 const SUPERVISOR_ROLE = "supervisor";
-/** The engine methods the tool server kit calls with a session id as their first argument. */
-const SESSION_METHODS: ReadonlySet<PropertyKey> = new Set(["getSession", "injectContext", "send"]);
 
 const paths = toolServerPaths();
 const log = (line: string) => process.stderr.write(`${new Date().toISOString()} ${line}\n`);
@@ -171,18 +167,6 @@ async function engineSessionOf(session: SessionId): Promise<SessionId> {
   return (binding?.engineSession ?? session) as SessionId;
 }
 
-/** `engine` as the supervisor's server calls it: the session of each kit call addresses its engine session. */
-function supervisorEngine(engine: Engine): Engine {
-  return new Proxy(engine, {
-    get(target, property) {
-      const value: unknown = Reflect.get(target, property, target);
-      if (typeof value !== "function") return value;
-      if (!SESSION_METHODS.has(property)) return value.bind(target);
-      return async (session: SessionId, ...rest: unknown[]) => value.call(target, await engineSessionOf(session), ...rest);
-    },
-  });
-}
-
 /** Forwards the requests on `port` (0: a free one) to the kit server at `kitUrl`. */
 function forwardPort(port: number, kitUrl: string) {
   return Bun.serve({
@@ -200,16 +184,16 @@ function forwardPort(port: number, kitUrl: string) {
 }
 
 /** A kit server of `tools` and the message tool behind the port kept in `portPath`, its bound tokens in `statePath`. */
-const startKitServer = async (tools: readonly AgentTool[], statePath: string, portPath: string, serverEngine: Engine, messagePools?: MessagePools) => {
-  const kit = await createToolServer({ name: TOOL_SERVER_NAME, engine: serverEngine, tools: [...tools.map(kitTool), messageTool, olderMessageTool], statePath, messagePools });
+const startKitServer = async (tools: readonly AgentTool[], statePath: string, portPath: string, sessions: Pick<ToolServerOptions, "engineSessionOf" | "messagePools">) => {
+  const kit = await createToolServer({ name: TOOL_SERVER_NAME, engine, tools: [...tools.map(kitTool), messageTool, olderMessageTool], statePath, ...sessions });
   const keptPort = await readFile(portPath, "utf8").catch(() => null);
   const listener = forwardPort(Number(keptPort ?? 0), kit.url);
   if (keptPort === null) await writeAtomic(portPath, String(listener.port));
   return { kit, listener, url: `http://${LOOPBACK_HOST}:${listener.port}` };
 };
 
-const agentsServer = await startKitServer(AGENT_TOOLS, paths.state, paths.port, engine, messageHost.pools);
-const supervisorServer = await startKitServer(SUPERVISOR_AGENT_TOOLS, paths.supervisorState, paths.supervisorPort, supervisorEngine(engine));
+const agentsServer = await startKitServer(AGENT_TOOLS, paths.state, paths.port, { messagePools: messageHost.pools });
+const supervisorServer = await startKitServer(SUPERVISOR_AGENT_TOOLS, paths.supervisorState, paths.supervisorPort, { engineSessionOf });
 const servers = [agentsServer, supervisorServer];
 const serverOf = (role: string) => (role === SUPERVISOR_ROLE ? supervisorServer : agentsServer);
 
@@ -276,8 +260,7 @@ async function answer(request: ControlRequest): Promise<ControlAnswer> {
     void retire();
     return done;
   }
-  await agentsServer.kit.wake(request.session as SessionId, request.line);
-  return done;
+  return { ok: false, error: `unknown request ${(request as { op: unknown }).op}` };
 }
 
 function refusal(error: unknown): ControlAnswer {
@@ -311,14 +294,8 @@ await rm(paths.socket, { force: true });
 const controlServer = createServer(serveControl).listen(paths.socket);
 log(`tool server ${TOOL_SERVER_NAME} at ${agentsServer.url}, the supervisor's at ${supervisorServer.url}`);
 
-/** Wakes a bound supervisor. The kit's wake knows no `key`, so a keyed one goes to the engine itself. */
-async function wakeSupervisor(session: SessionId, context: KeyedWake): Promise<void> {
-  if (context.key === undefined) return supervisorServer.kit.wake(session, context);
-  await engine!.injectContext(await engineSessionOf(session), { ...context, ...wakeOrigin });
-}
-
 const threadSupervisors = startThreadSupervisors({
-  wake: (session, context) => wakeSupervisor(session as SessionId, context),
+  wake: (session, context) => supervisorServer.kit.wake(session as SessionId, context),
   onError: (error) => log(`thread supervisor delivery: ${errorText(error)}`),
 });
 const engineSessionDelivery = startEngineSessionDelivery({

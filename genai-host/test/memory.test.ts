@@ -1,35 +1,28 @@
 /** The `/memory` routes of the Memory window on a temp memory-store root. */
-import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Server } from "bun";
 import { EngineError } from "harness-bridge";
 import { readTopic, topicTree } from "memory-store/user-memory";
 import { createEngineBridge } from "../src/engine/index.ts";
 import { startServer } from "../src/server.ts";
+import { setEnvironment, temporaryFolder } from "./support/fixtures.ts";
 
 const TOKENS = { full: "full-token", gateway: "gateway-token" };
 
 let root: string;
 let server: Server<unknown>;
-let previousRoot: string | undefined;
 
-beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "genai-host-memory-"));
+beforeEach(() => {
+  root = temporaryFolder();
   // The routes pass no root: the library's default follows MEMORY_STORE_ROOT
-  previousRoot = process.env.MEMORY_STORE_ROOT;
-  process.env.MEMORY_STORE_ROOT = root;
+  setEnvironment("MEMORY_STORE_ROOT", root);
   const engine = createEngineBridge({ connect: async () => Promise.reject(new EngineError("unavailable", "no engine")) });
   server = startServer({ hostname: "127.0.0.1", port: 0, tokens: TOKENS, health: { ok: true, piVersion: "0" }, engine }) as Server<unknown>;
 });
 
-afterAll(async () => {
-  server.stop(true);
-  if (previousRoot === undefined) delete process.env.MEMORY_STORE_ROOT;
-  else process.env.MEMORY_STORE_ROOT = previousRoot;
-  await rm(root, { recursive: true, force: true });
-});
+afterEach(() => void server.stop(true));
 
 async function call(path: string, body?: unknown, token = TOKENS.full): Promise<{ status: number; body: unknown }> {
   const response = await fetch(`http://127.0.0.1:${server.port}${path}`, {

@@ -2,7 +2,7 @@
  * The one gate runner (contract gate-runner): `runGates` runs a list of gate commands on a tree, in order, up to the
  * first failing one. Round gates, merge gates, a wave's suite and the gate proof all call it.
  * - A failed step runs once more; failing, then passing, it counts as passed and `flaky`. No rerun after exit
- *   `INFRA_EXIT`, a kill or a timeout, nor for a step whose trailer (`rerunsTrailer`, last output line) says it reran itself
+ *   `INFRA_EXIT`, a kill or a timeout, nor for a step whose `gate-reruns:` trailer (last output line, printed by `factory/gates.sh`) says it reran itself
  * - Each run books its cores (`coreRequest`) and is measured for `recordAs` through `runBooked` of `pool/core-budget.ts`,
  *   which alone decides that a run inside a booked command does neither. A run on the change's own tests is recorded
  *   under a name of its own (`recordedName`), as its size says nothing about the same step's full run
@@ -10,7 +10,8 @@
  *   so a lockfile changed since the folder was prepared never runs the gates on old `node_modules`
  * - Throws only for an empty root, its own git failure or a failed package refresh; a failing command is a verdict
  * - A task gate run (`base` set) gives each step `FACTORY_BASE` and `FACTORY_CHANGED` (contract task-gate-env), computed
- *   before the step from the worktree as it is then; a git failure computing them leaves both unset and the step runs
+ *   before the step from the worktree as it is then; a failure computing them leaves both unset, is logged and the step
+ *   runs
  * - A task gate step's whole output may hold the selection line (`factory-tests: …`, contract task-gate-env): its step
  *   keeps the last valid one as `selection`; it never changes the verdict, which stays the exit code's
  * - With `onProgress` each step can report its tests while it runs (contract gate-progress, `gate-progress.ts`)
@@ -28,6 +29,7 @@ import type { CoreBooking, GateStep, TestSelection } from "../answers.ts";
 import { INFRA_EXIT, KILLED_EXIT, OUTPUT_TAIL_CHARS, passed } from "./state.ts";
 import { refreshSlotPackages } from "../pool/pi-slots-folder.ts";
 import { runBooked, type CoreRequest } from "../pool/core-budget.ts";
+import { errorText } from "../base/util.ts";
 import { withTestProgress, type StepProgress, type TestProgress } from "./gate-progress.ts";
 
 export type GateVerdict = "passed" | "flaky" | "failed" | "infra";
@@ -92,15 +94,10 @@ export interface GateTree {
 }
 
 /** The trailer `gate-reruns: {"flaky": [...], "reran": [...]}`: names the step reran itself, passing then (`flaky`) or failing again (`reran`). */
-export const RERUNS_MARK = "gate-reruns: ";
-
-/** The trailer line of a step that reran `flaky` (passed then) and `reran` (failed again) itself; null when it reran nothing. */
-export function rerunsTrailer(flaky: readonly string[], reran: readonly string[]): string | null {
-  return flaky.length === 0 && reran.length === 0 ? null : `${RERUNS_MARK}${JSON.stringify({ flaky, reran })}`;
-}
+const RERUNS_MARK = "gate-reruns: ";
 
 /**
- * What the output's last line, its trailer (`rerunsTrailer`), says the step reran: `flaky` (passed then), `failing`
+ * What the output's last line, its `gate-reruns:` trailer, says the step reran: `flaky` (passed then), `failing`
  * (failed again), `reran` whether it reran anything.
  */
 export function innerReruns(output: string): { flaky: string[]; failing: string[]; reran: boolean } {
@@ -315,7 +312,10 @@ async function withChangeEnv<T>(tree: GateTree, run: (changeEnv: Record<string, 
   const dir = await mkdtemp(join(tmpdir(), "factory-changed-"));
   try {
     // The contract's fallback: a gate run never fails for these variables, the step runs without them.
-    const changeEnv = await taskGateEnv(tree, tree.base, join(dir, "changed")).catch(() => ({}));
+    const changeEnv = await taskGateEnv(tree, tree.base, join(dir, "changed")).catch((error: unknown) => {
+      console.error(`factory: the gate step runs without its change variables: ${errorText(error)}`);
+      return {};
+    });
     return await run(changeEnv);
   } finally {
     await rm(dir, { recursive: true, force: true });

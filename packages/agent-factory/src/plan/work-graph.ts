@@ -24,8 +24,10 @@ import { linksBeyondGoals } from "../wave-graph/goal-links.ts";
 import { currentWave, servesGoals, upstreamsHolding, type Upstream } from "../wave-graph/upstreams.ts";
 import { awaitedUpstream, judgeDependents, stuckBy, unheld, type AwaitedNode, type Judgement, type Obstacle } from "../wave-graph/waiting.ts";
 import { waveFinal } from "../wave/wave-record.ts";
+import { storesOfPlan } from "./brainstorm.ts";
 import { waveTitle } from "./brainstorm-graph.ts";
 import type { PlanStanding } from "./plan-standing.ts";
+import { mergedGoals } from "./plan-store.ts";
 
 /** `reason`, `failure`: why the task is blocked (`TaskView`), null when unknown. */
 export type WorkTaskInput = Pick<WaveView["tasks"][number], "key" | "id" | "title" | "after" | "state" | "interrupted"> & { reason: string | null; failure: string | null; waitingForSlot?: SlotWait };
@@ -44,7 +46,6 @@ export type WorkGraphInput = { logs: Pick<BrainstormLook["logs"], "plan" | "spec
 /** The waves under a plan, in declared order. */
 type WavesOf = (plan: BrainstormItem) => readonly WorkWaveInput[];
 
-const claimedStores = (plan: BrainstormItem) => plan.factory_plans as string[];
 const isTaskOver = (state: State | "pending"): boolean => state !== "pending" && isFinal(state);
 
 const WAITING_WHY: Record<NonNullable<WorkNode["waitingFor"]>, string> = {
@@ -88,9 +89,8 @@ function planNode(plan: BrainstormItem, input: WorkGraphInput, waveIds: Readonly
   const standing = input.standings.get(plan.id)!;
   const { state, why, cause, after } = standing;
   const waitsFor = standing.waitsFor.filter((id) => waveIds.has(id));
-  const stores = claimedStores(plan);
-  const mergedWaves = input.waves.filter((wave) => wave.stage === "merged" && wave.plan !== null && stores.includes(wave.plan));
-  const mergedIds = new Set(mergedWaves.flatMap((wave) => wave.specifications ?? []));
+  const stores = storesOfPlan(plan);
+  const mergedIds = mergedGoals(input.waves.filter((wave) => wave.plan !== null && stores.includes(wave.plan)));
   const specifications = input.logs.specification.items.filter((item) => item.plan_name === plan.plan_name);
   const mergedSpecifications = specifications.filter(({ id }) => mergedIds.has(id));
   const progress = progressOf(mergedSpecifications.length, specifications.length, state);
@@ -201,7 +201,7 @@ function taskNodes({ id: waveId, stage, tasks }: WorkWaveInput): WorkNode[] {
 /** Every plan, then every wave by plan, then every task by wave. */
 export function workGraph(input: WorkGraphInput): WorkGraph {
   const plans = input.logs.plan.items;
-  const claimingPlanId = (wave: WorkWaveInput) => plans.find((plan) => wave.plan !== null && claimedStores(plan).includes(wave.plan))?.id;
+  const claimingPlanId = (wave: WorkWaveInput) => plans.find((plan) => wave.plan !== null && storesOfPlan(plan).includes(wave.plan))?.id;
   const wavesByPlan = Map.groupBy(input.waves, claimingPlanId);
   const wavesOf: WavesOf = (plan) => wavesByPlan.get(plan.id) ?? [];
   const waveIds = new Set(plans.flatMap(wavesOf).map(({ id }) => id));

@@ -1,15 +1,13 @@
 /**
- * Structured asks (contract decision-ask): what a coder or an orchestrator puts into `data.ask` of `intercom`,
- * the same fields as params of the retired ask tools (`factory_ask_supervisor`, `ask_supervisor`), their one validator
- * and their plain-text rendering.
+ * Structured asks (contract decision-ask): the fields a coder or an orchestrator puts into `data.ask` of `intercom`,
+ * and their one validator.
  * - Any of `problem`, `implications`, `options`, `default` makes an ask structured; then every rule holds or the
  *   validator throws an error naming the broken rule. Without them the ask is free text (`question` may span lines)
- * - The rendering is what every text reader shows (notices, the orchestrator's answer turn, task detail)
  */
 import { arr, bool, obj, opt, str } from "harness-bridge/schema";
 import type { DecisionAsk, DecisionOption } from "../answers.ts";
 
-/** The structured fields an ask tool's params spread beside its own `question`. */
+/** The fields that make an ask structured, beside its `question`. */
 export const DECISION_ASK_PARAMS = {
   problem: opt(str({ description: "Structured ask: the problem that needs the decision" })),
   implications: opt(str({ description: "Structured ask: what the decision affects" })),
@@ -26,7 +24,7 @@ export const DECISION_ASK_PARAMS = {
   default: opt(str({ description: "Structured ask: the label of the option taken when nobody answers" })),
 };
 
-/** What an ask tool receives: `question` and, for a structured ask, the fields of `DECISION_ASK_PARAMS`. */
+/** What an agent asks: `question` and, for a structured ask, the fields of `DECISION_ASK_PARAMS`. */
 export type AskParams = { question: string; problem?: string; implications?: string; options?: DecisionOption[]; default?: string };
 
 /** The structured ask in `params`, or null for a free-text ask; throws naming the first broken rule. */
@@ -47,14 +45,4 @@ export function decisionAsk(params: AskParams): DecisionAsk | null {
   if (recommendedCount !== 1) throw new Error(`exactly one option must be recommended, got ${recommendedCount}`);
   if (defaultLabel !== undefined && !labels.includes(defaultLabel)) throw new Error(`default "${defaultLabel}" names no option's label`);
   return { question, problem, implications, options, ...(defaultLabel === undefined ? {} : { default: defaultLabel }) };
-}
-
-/** The ask as plain text: question, problem, implications, then each option with the recommended and default marked. */
-export function renderDecisionAsk(ask: DecisionAsk): string {
-  const optionLines = ask.options.map((option) => {
-    const marks = [option.recommended ? "recommended" : "", option.label === ask.default ? "default" : ""].filter(Boolean);
-    const markText = marks.length ? ` (${marks.join(", ")})` : "";
-    return `- ${option.label}${markText}: ${option.implications}`;
-  });
-  return [ask.question, `Problem: ${ask.problem}`, `Implications: ${ask.implications}`, "Options:", ...optionLines].join("\n");
 }

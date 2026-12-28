@@ -25,14 +25,14 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { noteStates } from "memory-store/repo-map";
 import { MERGE_ATTEMPTS, moveBranch } from "merge-queue";
-import { assertCheckoutReady, commitSubjects, conflictMarkerFiles, git, isAncestor, mergeCommit, mergeTrees, nulList, primaryCheckout, snapshotCommit, snapshotTree, stackBase, taskBase, treeWithPathsOf, worktreeChangedPaths } from "../base/git.ts";
+import { assertCheckoutReady, commitSubjects, conflictMarkerFiles, git, heldTargetCommit, isAncestor, mergeCommit, mergePreferringOurs, mergeTrees, nulList, primaryCheckout, snapshotCommit, snapshotTree, worktreeChangedPaths } from "../base/git.ts";
 import { lockFile, unlockFile, withLock } from "../base/lock.ts";
 import { isSandboxCall, runCommand, runnerEnv, timedOut, type Exec } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
 import { onPath, spawnDetached, type RunnerEnv } from "../base/spawn.ts";
 import { errorText, FactoryError, isBusy, outputTail, shellWord } from "../base/util.ts";
 import { localBranchExists } from "../task/launch.ts";
-import { type Task } from "../task/state.ts";
+import { bulletList, type Task } from "../task/state.ts";
 import type { CentralBranch, CentralSync, SyncConflict } from "./central.ts";
 import { recordedTargetGate, targetGate, type LandedCommits } from "./proof.ts";
 
@@ -221,17 +221,16 @@ async function commitCount(cwd: string, from: string, tips: readonly string[]): 
 // ---- a branch's own change ----
 
 /**
- * A commit whose diff to the branch's tip is only what the branch itself changed: `taskBase`, with the commits of the
- * target and the sources the branch holds merged in. With sources it starts on the target's own line
+ * A commit whose diff to the branch's tip is only what the branch itself changed: the latest commit of the target it holds,
+ * with those of its sources merged in. With sources it starts on the target's own line
  * (`heldFirstParentCommit`): a source that also landed there is a second merge base, whose lines must not win.
  * - The target's lines where those conflict, so what the branch resolved between them counts as its own change
  * - Creates commits without a ref, moves nothing
  */
-export async function ownChangeBase({ repo, branch, target, sources, startedOn }: CentralBranch): Promise<string> {
+export async function ownChangeBase({ repo, branch, target, sources }: CentralBranch): Promise<string> {
   const tip = `refs/heads/${branch}`;
-  const started = { mainBranch: target, baseSha: startedOn ?? "" };
-  if (sources.length === 0) return taskBase(runCommand, repo, started, tip);
-  let base = (await stackBase(runCommand, repo, started, tip)) ?? (await heldFirstParentCommit(repo, target, tip));
+  if (sources.length === 0) return heldTargetCommit(runCommand, repo, { mainBranch: target }, tip);
+  let base = await heldFirstParentCommit(repo, target, tip);
   for (const commit of await heldCommits({ repo, branch, target, sources })) base = await withCommit(repo, base, commit);
   return base;
 }
@@ -276,10 +275,7 @@ async function heldFirstParentCommit(repo: string, target: string, tip: string):
 async function withCommit(repo: string, base: string, commit: string): Promise<string> {
   if (await isAncestor(runCommand, repo, commit, base)) return base;
   const mergeBase = await git(runCommand, repo, ["merge-base", base, commit]);
-  const merged = await mergeTrees(runCommand, repo, mergeBase, base, commit, { prefersOurs: true });
-  // Preferring lines settles no file that one side deleted: those are taken from `base` whole.
-  const tree = merged.conflicts.length === 0 ? merged.tree : await treeWithPathsOf(runCommand, repo, merged.tree, base, merged.conflicts);
-  return commitMerged(repo, tree, base, commit);
+  return commitMerged(repo, await mergePreferringOurs(runCommand, repo, mergeBase, base, commit), base, commit);
 }
 
 /** `base` with `commit` merged in, conflict markers left; `base` itself when it holds `commit`, null when a conflict leaves no markers. */
@@ -584,10 +580,6 @@ export async function syncMessage({ cwd, from, to, files, conflicts, isDiffInclu
   sections.push(`Commits on them:\n${await commitSubjects(runCommand, cwd, from, to, files)}`);
   sections.push(isDiffIncluded ? await cappedDiffs(cwd, from, to, files) : `Their diff:\ngit diff ${from} ${to} -- ${files.map(shellWord).join(" ")}`);
   return sections.join("\n\n");
-}
-
-function bulletList(lines: readonly string[]): string {
-  return lines.map((line) => `- ${line}`).join("\n");
 }
 
 /** Each file's `from..to` diff until `SYNC_DIFF_LINES` are shown; the rest named with its command. */

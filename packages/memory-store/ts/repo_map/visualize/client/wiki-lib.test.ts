@@ -159,12 +159,13 @@ const DIRECTORY_MARKUP = {
 };
 
 test("pageHtml of a directory shows every section, escapes every single-line string and renders the overview only through the renderer", () => {
-  const text = "<script>overview</script>\n\n- point";
+  const summary = "<script>overview</script>";
+  const text = `${summary}\n\n- point`;
   const directory = DIRECTORY_MARKUP.path;
   const filePath = `${directory}/${DIRECTORY_MARKUP.file}`;
   const overview: Overview = {
     text,
-    parts: { summary: null, description: text, boundaries: [], whereToChange: [] },
+    parts: { summary, description: "- point", boundaries: [], whereToChange: [] },
     version: "v1",
     author: { role: DIRECTORY_MARKUP.role, id: DIRECTORY_MARKUP.authorId },
     time: DIRECTORY_MARKUP.time,
@@ -211,7 +212,7 @@ test("a path becomes a link exactly when the graph holds its node, directory ids
   const context = contextOf(graphNodes, () => markdown);
   const overview: Overview = {
     text: "markdown",
-    parts: { summary: null, description: "markdown", boundaries: [], whereToChange: [] },
+    parts: { summary: "markdown", description: "", boundaries: [], whereToChange: [] },
     version: "v1",
     author: { role: "coder", id: "c" },
     time: "t",

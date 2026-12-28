@@ -26,16 +26,16 @@ export interface ChangeRow {
 }
 
 export interface OverviewParts {
-  /** One line, at most MAX_LINE_CHARS; null exactly for a free-prose overview. */
-  summary: string | null;
-  /** Structured: the description, "" when written without one; free prose: the whole stored text. */
+  /** One line, at most MAX_LINE_CHARS. */
+  summary: string;
+  /** "" when written without one. */
   description: string;
   /** One line each. */
   boundaries: string[];
   whereToChange: ChangeRow[];
 }
 
-/** The parts of a structured overview to write; stored trimmed, a row's paths sorted and each once. */
+/** The parts of an overview to write; stored trimmed, a row's paths sorted and each once. */
 export interface OverviewPartsWrite {
   /** One line, non-empty, at most MAX_LINE_CHARS. */
   summary: string;
@@ -47,7 +47,7 @@ export interface OverviewPartsWrite {
 }
 
 export interface Overview {
-  /** Free prose as written, trimmed; for a structured overview the markdown rendering of its parts. */
+  /** The markdown rendering of `parts`. */
   text: string;
   parts: OverviewParts;
   version: OverviewVersion;
@@ -81,10 +81,9 @@ export interface OverviewConfirm extends StoreOptions {
   commit?: string;
 }
 
-/** What a new version says: free prose or a structured overview. */
-export type OverviewContent = { text: string; parts?: never } | { parts: OverviewPartsWrite; text?: never };
-
-export type OverviewWrite = OverviewConfirm & OverviewContent;
+export interface OverviewWrite extends OverviewConfirm {
+  parts: OverviewPartsWrite;
+}
 
 export type WriteResult =
   /** The new version, stale: []. */
@@ -97,7 +96,6 @@ export class RepoMapError extends Error {
     public code:
       | "no_such_directory"
       | "no_overview"
-      | "invalid_text"
       | "invalid_overview"
       | "invalid_author"
       | "invalid_note"

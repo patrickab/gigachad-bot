@@ -13,14 +13,14 @@
 import type { Address, PoolMember, Seat, Standing } from "harness-bridge/message-pools";
 import { parsePool, parsePost, type PoolKind, type PoolRef } from "../agents/messages.ts";
 import type { State, TaskRole } from "../answers.ts";
-import { short } from "../base/util.ts";
+import { short, unlessRemoved } from "../base/util.ts";
 import { lastFactoryState } from "../task/session-inbox.ts";
 import { isFinal } from "../task/state.ts";
 import { indexedTasks, readStoredTask, type TaskRecord } from "../task/tasks.ts";
 import { coderSeat, loneCoderSeat, waveCoderSeat, type CoderSeat } from "../wave/coder-seat.ts";
 import { waveFinal, type FoldedTask, type WaveFold } from "../wave/wave-record.ts";
 import { listWaves, readWave } from "../wave/wave-store.ts";
-import { seatHolder, supervisorIn, unlessRemoved, waveSupervisorLookup } from "./plan-supervisors.ts";
+import { seatHolder, supervisorIn, waveSupervisorLookup } from "./plan-supervisors.ts";
 
 type CoderRef = Extract<PoolRef, { kind: "coder" }>;
 type PartnerRole = "orchestrator" | "supervisor";

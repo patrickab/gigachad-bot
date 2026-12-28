@@ -244,12 +244,12 @@ Every coder, documenter, reviewer, orchestrator, architect, planner, scout, expl
 - as a reviewer, a fresh thread for every review, with earlier verdicts as text
 - in every role but the committer and the explainer the tool `report_finding`: what the agent noticed goes, with its task, wave, plan and commit, to the repository's exploration `<repository>/explorations/reported`. Its categories are those of the launch (`categories_findings`)
 
-A task or wave that ran on a Pi process goes on in a new thread, whose first message holds its request or brief and then the message at hand.
+A task whose thread is gone, or that ran before threads existed, goes on in a new thread, whose first message holds its request and then the message at hand.
 
-**Back to a release with Pi processes** (`cd packages/agent-factory`):
+**Back to an earlier release** (`cd packages/agent-factory`):
 
 - `bun src/release.ts rollback <repo>` while that release is still `previous`, i.e. one promotion lies between
-- `rollback` is a stopgap: the next factory landing on master that changes this package, or a catch-up with another host's, promotes master's thread release again, and any second promotion replaces `previous`
+- `rollback` is a stopgap: the next factory landing on master that changes this package, or a catch-up with another host's, promotes master's release again, and any second promotion replaces `previous`
 - Lasting, and the only way once `previous` is another release: land a revert on master (it may conflict with later work); that landing promotes it, with no promote by hand
 - No command goes further back than `previous`: `promote` only moves forward. An older release's 30 days installed (`RELEASE_KEPT_MS`, longer while in use) only keep its processes and waves running
 
@@ -259,7 +259,7 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 
 | Where | What |
 |---|---|
-| `<home>/tasks/` | per task record, log, lock, inbox (the factory's own words to a runner, never pool messages); `<id>.start`: its start command, written before the record (older records hold it inline as `start`, still read); `<id>.changed`: empty marker, rewritten after each new state, question, block, note, result, timeout or handoff in the task's log, never for transcript content; `<id>.cancel`: a cancel asked for and not yet recorded, removed by whoever completes it or by `tasks.retry`; `<id>.pi`: the process of a user's Pi that works the task itself, written before it takes the lock, counting only while that process holds it; `<id>.launch`: the process that launches the task, whose record exists before its runner, counting the same way |
+| `<home>/tasks/` | per task record, log, lock, inbox (the factory's own words to a runner, never pool messages); `<id>.start`: its start command, written before the record; `<id>.changed`: empty marker, rewritten after each new state, question, block, note, result, timeout or handoff in the task's log, never for transcript content; `<id>.cancel`: a cancel asked for and not yet recorded, removed by whoever completes it or by `tasks.retry`; `<id>.pi`: the process of a user's Pi that works the task itself, written before it takes the lock, counting only while that process holds it; `<id>.launch`: the process that launches the task, whose record exists before its runner, counting the same way |
 | `<home>/tasks/index/records.jsonl` | cache of the origin, wave, repository and tag of each task record; a supervisor's look, `waves.list {origin}` and `tasks.list` and `tasks.wait` with a tag or repo choose the records they read by it and add the missing ones. Lines of removed tasks stay and are ignored |
 | `<home>/waves/` | per wave a link to its home, lock, log; `<id>.changed`: empty marker, rewritten after each event of its log |
 | `<home>/waves/index/origins.jsonl` | cache of the session that declared each wave; a session's lookup of its waves adds the missing ones by itself. Lines of removed waves stay and are ignored |
@@ -272,7 +272,6 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 | `<home>/planner/` | per primary checkout (URI-encoded) a folder with the log of its planner's runs, each run's brief and session, and the lock |
 | `<home>/workspaces/` | per workspace its record |
 | `<home>/workspace-reviews/<workspace id>/` | the review job's lock and log; `reviews.jsonl`, one line per finished review; `session/`, the reviewer sessions and the diff each was given |
-| `<home>/messages/<url-encoded primary checkout>.jsonl` | messages an older release stored by plan name. Only read: each undelivered one is posted into its repository's pool once (`src/notify/older-plan-messages.ts`) |
 | `<home>/brainstorms/<URI-encoded primary checkout>` | empty file per opened brainstorm, written by `openBrainstorm`: the seats of the repository pools are found through it, so a supervisor whose session mark moved to another repository keeps its seat |
 | `<home>/message-claims.jsonl` | which session is given which pool message: ids and state, never the text (`src/notify/supervisor-inbox.ts`) |
 | `<home>/message-marks/` | one marker file per session, rewritten when a message arrives for it, so that its open notifiers look at once |
@@ -299,7 +298,7 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 - `machine`, per machine in the window `from`/`to` (default: the wave's time, else the last 7 days): usage per command, role, task and wave, stalled shares, pressure over time, the sampler's own CPU
   - A gate step that ran only a change's own tests is a command of its own, `FACTORY_OWN_TESTS=1 <command>`, here and in the plan report
 - `summary`, over all waves only: what stands out in the last 7 days against the 28 before, in words, by the fixed rules of `src/stats/insights-summary.ts`; it states comparisons, never causes
-- `handOvers`, per role and path (a JSON text or a tool call): the turns that expected or allowed a hand-over and what went wrong with them; null when unknown, agents of no wave count over all waves only
+- `handOvers`, per role and path (a tool call; a JSON text for a coder's commit message and in older facts): the turns that expected or allowed a hand-over and what went wrong with them; null when unknown, agents of no wave count over all waves only
 - `taskTimes`, per task of the scope: time queued, in the model, tools, tests and review, its rounds, CPU time and cost of the discarded ones
 - `measures`, per wave of the scope: time from its orchestrator's start to its merge, with and without waiting for earlier waves, its releases and coder models, cost, wake-ups by reason and reviews by scope
 - `comparison`, only with `split` (a time or a factory release) and over all waves: these figures of the merged waves before and after it, per set of coder models; waves on both sides are left out
@@ -317,14 +316,13 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 - `protocol/<concern>.md`: a rule several roles are given, in one file
 - Its row of `ROLES` (`src/agents/agent-roles.ts`): which of these files it gets, in which order, and the factory tools it sees
 - `src/agents/prompts.ts`: reads each file as one constant and holds text itself only where code needs the value
-- `agents/contracts/` at the repository's root: what a role hands over with, one contract per file. Each is a tool of the tool server; what only the receiver can check is a check in the receiver's module, mapped by contract name in `src/actions/hand-over-tool.ts` and passed by the launch as `handOver.check` (else a text answer goes unchecked), the stored hand-over in `src/agents/hand-over.ts`
+- `agents/contracts/` at the repository's root: what a role hands over with, one contract per file. Each is a tool of the tool server; what only the receiver can check is a check in the receiver's module, mapped by contract name in `src/actions/hand-over-tool.ts`, the stored hand-over in `src/agents/hand-over.ts`
 - What a thread starts with: `src/agents/thread-agent.ts`
 
 The **tool server** (one per machine, on demand) serves a run's token only its granted tools, each call in a child `src/agent-call.ts`. Only `intercom` runs in the server itself, the one holder of the message pools (`src/agents/message-host.ts`); every other process uses `src/agents/message-client.ts`. Orchestrator and coder threads resume across turns; others end revoked.
 
 **Coder threads**:
 - `agents/coder.md` and `agents/documenter.md` at the repository's root hold what is special to each and their built-in tools; what both are told stands in `protocol/task-agent.md`, what the fast lane is told too in `protocol/every-task.md`
-- `harnesses` in `agents.yaml` (tier → harness; the Pi engine serves `pi-bare` only)
 - The task runner steers the thread through harness-bridge run hooks: a write outside the worktree is denied, between steps it syncs the target and tells the output limits' report or stop, at a run end it runs the round's pipeline
 - The coder asks and tells its partner with `intercom`; the runner fetches the coder's messages itself and pauses the task on a question without a `default` ([A coder's messages](.docs/planning.md#a-coders-messages))
 - `<dir>/thread.json` maps a task's session to its engine threads; views and cost read them through harness-bridge (`src/agents/thread-transcript.ts`)

@@ -161,7 +161,7 @@ test("a violation names the importing file and the imported path", () => {
     [{ importer: "wave-graph/goal-links.ts", imported: "wave/wave-record.ts" }, "wave-graph/goal-links.ts imports wave/wave-record.ts: wave-graph is pure and imports only its own directory, base/util.ts and answers.ts"],
     [{ importer: "wave/wave-links.ts", imported: "plan/brainstorm.ts" }, null],
     [{ importer: "wave/wave-links.ts", imported: "plan/plan-state.ts" }, null],
-    [{ importer: "wave/wave-links.ts", imported: "plan/plan-links.ts" }, "wave/wave-links.ts (tier 4) imports plan/plan-links.ts (tier 5)"],
+    [{ importer: "wave/wave-links.ts", imported: "plan/plan-due.ts" }, "wave/wave-links.ts (tier 4) imports plan/plan-due.ts (tier 5)"],
   ];
   for (const [found, expected] of cases) expect(violation(found)).toBe(expected);
 });

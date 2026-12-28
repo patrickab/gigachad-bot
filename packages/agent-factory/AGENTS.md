@@ -31,20 +31,15 @@ What they are for: `.docs/planning.md`, "Messages". What a pool guarantees: [`me
 - One holder: the tool server's process (`src/agents/message-host.ts`). Every other process uses the one client, `src/agents/message-client.ts`; a kind of pool's own functions call neither the client nor the pool tool, they would wait for themselves
 - One home of pool names and post addresses: `src/agents/messages.ts`. Nothing else assembles these strings
 - Messages are kept in the pools only: no second copy and no second inbox. A task runner's inbox file carries the factory's own words (`/factory` commands, contract notes, review commands), never an agent's, supervisor's or owner's message
-- A coder's messages: the task's host alone fetches and confirms them (`src/task/coder-inbox.ts`; the exception is `src/wave/older-coders.ts`) and alone writes the task log. The host is its runner or the user's Pi that holds the task's lock (`src/pi/task-session.ts`), never both. Others say something with `src/wave/coder-delivery.ts`. Whether a question pauses is asked of the pools, never derived from the tool call
+- A coder's messages: the task's host alone fetches and confirms them (`src/task/coder-inbox.ts`) and alone writes the task log. The host is its runner or the user's Pi that holds the task's lock (`src/pi/task-session.ts`), never both. Others say something with `src/wave/coder-delivery.ts`. Whether a question pauses is asked of the pools, never derived from the tool call
 - A new kind of pool: its name and address forms in `src/agents/messages.ts`, a `PoolKind` added to `MESSAGE_KINDS` (`src/plan/message-kinds.ts`); the host stays as it is. Its members are computed at each call, never stored
 
 #### Takeover code of the switch from the old coder tools
-Each may be deleted once its condition holds on every machine. An "older release" is one without `src/task/coder-messages.ts`.
+May be deleted once its condition holds on every machine:
 
 | Code | Delete once |
 |---|---|
-| `src/wave/older-coders.ts`, `isOlderTaskRunner` (`src/base/release-roots.ts`), the take-over of queued messages in `src/wave/wave-task-start.ts` | no task or wave runner of an older release lives, and no wave has a pending task with queued messages |
-| `takeOverMessage` and `olderMessage` (`src/task/tool-outbox.ts`) | no process of an older release lives |
-| the outbox with `takeOverOutbox`, the tools `factory_ask_supervisor` and `factory_note` (`src/task/coder-tools.ts`, `src/actions/agent-tools.ts`) | no unfinished task has a thread granted `factory_ask_supervisor` |
-| `postOlderQuestions` (`src/wave/wave-questions.ts`) | no task waits on a question without `questionMessage` |
 | `olderMessageTool` (`src/agents/tool-server-runner.ts`) | no unfinished wave or task has a thread granted `factory_message`. The name itself stays: a user's own Pi has the tool under it (`src/pi/pool-tool.ts`) |
-| `AGENT_VALUE.orchestratorQuestionTask` (no launch sets it) and its read in `src/actions/agent-tools.ts` | no thread of an older runner is left |
 
 ### Calls from a sandbox
 - An app's preview runs with scratch state yet calls the real factory. It sets `FACTORY_SANDBOX_ENV` to the
@@ -102,7 +97,8 @@ Each may be deleted once its condition holds on every machine. An "older release
 - No knob, parameter, interface or export without a caller that sets it, and a test is not that caller: each is a path every reader follows and nobody runs
 - Throw the error the caller needs where the fact is known: a wrapper that only re-codes an error is one more hop to read
 - A function with one caller is inlined unless it names a real concept: a layer of one call only hides the code
-- A comment says what the code cannot (a reason, an invariant, a trap): a header of at most about 8 lines, no doc that repeats the name or signature, no history, since a comment that retells the code goes stale with it
+- A comment says what the code cannot: no doc that repeats the name or signature, no history, since a comment that retells the code goes stale with it
+- A header informs: what the file is for, the reasons behind it, its invariants and traps, as long as that takes. It is true, also after your change: read the header of every file you change and correct what no longer holds
 
 ## Decision gates
 
@@ -158,8 +154,8 @@ a model or the network.
   `ROLES` (`src/agents/agent-roles.ts`) with its factory tools, and its tools module. Every role list derives from
   that table, a thread's tool grant and limit too. A role hands over by calling the tool of its contract, one file in
   `agents/contracts/` that its factory tools name; neither the definition nor the protocol text holds the format. The
-  receiver's check, made with `checkOf` (`src/agents/hand-over.ts`), is named both in `HAND_OVER_CHECKS`
-  (`src/actions/hand-over-tool.ts`) and as `handOver.check` of the launch: else a text answer goes unchecked. Every
+  receiver's check, made with `checkOf` (`src/agents/hand-over.ts`), is named in `HAND_OVER_CHECKS`
+  (`src/actions/hand-over-tool.ts`). Every
   launch of an agent goes through `runTaskCommand` or `runRoleChildOnce`, which append its agent record; a reader finds
   an agent's sessions from its records, never from a role's own paths
 - No module under `src/pi/` runs an action in process: it calls the core through `factoryCall` or the `factory`
@@ -176,13 +172,13 @@ a model or the network.
   | `src/agents/` | What an agent starts with and what it costs: the role table, agent records, launch contexts (composing, records, map parts), prompts, the run of every read-only role child (`role-child.ts`), scouts, metrics, map use |
   | `src/task/` | One task: its state, record, round pipeline, gates, steps that need no wave, runner. The landing: preparing the branch (`prepare-branch.ts`), the landing commit (`landing-commit.ts`), handing it to the package `merge-queue` (`merge.ts`), the `after_merge` hooks (`after-merge.ts`), push and `after_land` job (`land-hook.ts`) |
   | `src/central-worktree/` | What the central branches of plans, waves and workspaces share: fork and clean-up, sync with the target, gate proof, landing. Terms and the rules the kinds differ in: header and `RULES` of `central.ts` |
-  | `src/wave-graph/` | Every rule of links between goals and their waves that works on values alone. Stored lines, faults, loops and order (`goal-links.ts`), a batch of changes (`goal-batch.ts`), old links between plans (`links-of-plans.ts`), a goal's current wave, what an upstream holds back and its name (`upstreams.ts`), who waits or is stuck behind what, and why (`waiting.ts`). No git, no store |
+  | `src/wave-graph/` | Every rule of links between goals and their waves that works on values alone. Stored lines, faults, loops and order (`goal-links.ts`), a batch of changes (`goal-batch.ts`), a goal's current wave, what an upstream holds back and its name (`upstreams.ts`), who waits or is stuck behind what, and why (`waiting.ts`). No git, no store |
   | `src/wave/` | One wave: its record, store and fold, declaration, queue, the lookup of its upstreams (`wave-links.ts`), task start rules and task steps, what it hands to the shared sync, the runner and its build and review stages, orchestrator, contracts, the wave's own fix tasks, the wave's look |
-  | `src/plan/` | One plan: its store and state, approval, what refuses a start, its standing, the writes of links and what follows them, the work graph's nodes, landing and its fix waves, what it hands to the shared sync, the wave runner's plan stage, architect, planner, brainstorm, points, feedback, where an agent's findings come from (`report-finding.ts`) |
+  | `src/plan/` | One plan: its store and state, approval, what refuses a start, its standing, the writes of links and what follows them, the work graph's nodes, landing and its fix waves, what it hands to the shared sync, the wave runner's plan stage, architect, planner, brainstorm, points, once-only notes, where an agent's findings come from (`report-finding.ts`) |
   | `src/workspace/` | The workspaces of outside agents: their records, when they sync and what their agents are told, land and review steps, the full run after a landing and its fix task, and the runners of the land, review and sync jobs |
   | `src/stats/` | What a run records for the retro: the plan report, cold resumes, tool failures |
   | `src/views/` | The view models every surface renders: cards, tree rows, widget, details, the agent's text, the answers built from waves and plans, the plan card |
-  | `src/notify/` | Notices, their exactly-once delivery record, decisions, the supervisors' waiting pool messages, the takeover of an older release's messages |
+  | `src/notify/` | Notices, their exactly-once delivery record, decisions, the supervisors' waiting pool messages |
   | `src/actions/` | The action registry (`ACTIONS`, `callAction`), one module per namespace, the `factory` tool, the threads' tool table, the notifier |
   | `src/pi/` | The Pi extension a user's own Pi loads: task pipeline hooks, tools, TUI. And the shell extension of reading threads |
   | `src/` | The outside contract and entry points only: `core.ts`, `cli.ts`, `answers.ts`, `answer-schemas.ts`, `generated-answers.ts`, `answer-samples.ts`, `detail-text.ts`, `release.ts` |

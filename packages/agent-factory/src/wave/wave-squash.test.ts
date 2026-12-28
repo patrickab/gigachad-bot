@@ -6,7 +6,7 @@
 import { describe, expect } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { wavePath, appendWaveEvent, readWave, rebuildWaveState } from "./wave-store.ts";
+import { wavePath, appendWaveEvent, readWave } from "./wave-store.ts";
 import { git } from "../base/base-test-kit.ts";
 import { runWave } from "./wave-runner.ts";
 import { waveCommitsRef } from "./wave-review.ts";
@@ -28,13 +28,12 @@ const REF = () => waveCommitsRef({ id: WAVE(), tag: TAG });
 const kinds = async () => (await readWave(WAVE())).events.map((event) => ("stage" in event ? event.stage : event.kind));
 const branchExists = (repo: string) => gitOk(repo, "rev-parse", "--verify", "--quiet", `refs/heads/${BRANCH}`);
 
-/** Cuts the wave's log and kept state back to before its `merge` event: as if its runner died after the target moved. */
-async function forgetLanding(): Promise<void> {
+/** Cuts the wave's log back to before its `merge` event: as if its runner died after the target moved. */
+function forgetLanding(): void {
   const lines = readFileSync(wavePath(WAVE()), "utf8").split("\n").filter(Boolean);
   const at = lines.findIndex((line) => (JSON.parse(line) as { data?: { kind?: string } }).data?.kind === "merge");
   expect(at).toBeGreaterThan(0);
   writeFileSync(wavePath(WAVE()), `${lines.slice(0, at).join("\n")}\n`);
-  await rebuildWaveState(WAVE());
 }
 
 /** What a landed wave of `subjects` on `from` must look like: a merge commit of `from` and the ref, no branch, one merge event. */
@@ -69,7 +68,7 @@ describe("a wave lands as one merge commit", () => {
       await approveBranch(repo);
       expect(await runWave(WAVE())).toBe(0);
       const landed = git(repo, "rev-parse", "main");
-      await forgetLanding();
+      forgetLanding();
       if (isBranchLeft) git(repo, "branch", BRANCH, REF());
       expect(await runWave(WAVE())).toBe(0);
       expect(git(repo, "rev-parse", "main")).toBe(landed);
@@ -97,14 +96,14 @@ describe("a wave lands as one merge commit", () => {
     const repo = await waveRepo();
     const head = git(repo, "rev-parse", BRANCH);
     const onto = commit(repo, "b.txt", "main's b\n", "main: add b");
-    // What the conflict task leaves: the branch on the target's tip with one commit of the whole resolved change.
+    // What the conflict task leaves: one commit on the branch that names the target's as merged.
     const work = join(caseDir, "resolve");
-    git(repo, "worktree", "add", "--quiet", "--detach", work, onto);
-    writeFileSync(join(work, "c.txt"), "c\n");
+    git(repo, "worktree", "add", "--quiet", "--detach", work, head);
+    expect(gitOk(work, "merge", "--quiet", onto)).toBe(false);
     const resolved = commit(work, "b.txt", "b\n", "fix: resolve the conflict");
     git(repo, "worktree", "remove", work);
     git(repo, "update-ref", `refs/heads/${BRANCH}`, resolved);
-    await appendWaveEvent(WAVE(), { kind: "conflict", phase: "merge", key: "conflict-1", head, onto, files: ["b.txt"] });
+    await appendWaveEvent(WAVE(), { kind: "conflict", phase: "merge", key: "conflict-1", head, onto, files: ["b.txt"], from: { kind: "target" } });
     await appendWaveEvent(WAVE(), { kind: "tasks", tasks: [{ key: "conflict-1", title: "fix: resolve", request: "resolve", after: [], id: crypto.randomUUID() }] });
     const record = taskRecord(repo, "conflict-1", 3);
     await writeTask(record);
@@ -116,9 +115,8 @@ describe("a wave lands as one merge commit", () => {
 
     expect(git(repo, "log", "-1", "--format=%s", "main")).toBe("feat: Wave one");
     expect(git(repo, "show", "-s", "--format=%P", "main")).toBe(`${onto} ${git(repo, "rev-parse", REF())}`);
-    expect(git(repo, "show", "-s", "--format=%P", REF())).toBe(`${resolved} ${head}`);
-    expect(git(repo, "log", "--no-merges", "--format=%s", `${onto}..${REF()}`).split("\n").sort()).toEqual(["feat: add b", "feat: add c", "fix: resolve the conflict"]);
-    expect((await getWave()).merge?.subjects).toHaveLength(3);
+    expect(git(repo, "rev-parse", REF())).toBe(resolved);
+    expect((await getWave()).merge?.subjects).toEqual(["feat: add b", "feat: add c"]);
   });
 
   test("a branch that holds the wave's commits and changed their files merges the target afterwards without a conflict", async () => {
@@ -135,28 +133,6 @@ describe("a wave lands as one merge commit", () => {
     expect(git(downstream, "show", "HEAD:b.txt")).toBe("downstream's b");
     expect(git(downstream, "diff", "--name-only", "main", "HEAD")).toBe("b.txt");
     expect(git(downstream, "merge-base", "--is-ancestor", REF(), "HEAD")).toBe("");
-  });
-
-  test("a wave on a stack commit of an earlier release lands with its own change only", async () => {
-    const repo = await waveRepo();
-    const work = join(caseDir, "stack");
-    git(repo, "worktree", "add", "--quiet", "--detach", work, "main");
-    const stack = commit(work, "pred.txt", "one\n", "factory: stack of 1 passed changes");
-    git(repo, "worktree", "remove", work);
-    git(repo, "rebase", "--quiet", "--onto", stack, "main", BRANCH);
-    git(repo, "checkout", "--quiet", "main");
-    await appendWaveEvent(WAVE(), { kind: "start", base: stack });
-    // The upstream landed in another form than the stack commit holds.
-    const upstream = commit(repo, "pred.txt", "one\ntwo\n", "feat: Predecessor");
-    await startMerging(repo);
-
-    expect(await runWave(WAVE())).toBe(0);
-
-    const { stage, merge } = await getWave();
-    expect([stage, merge?.from, merge?.subjects]).toEqual(["merged", upstream, ["feat: add b", "feat: add c"]]);
-    expect((await kinds()).includes("conflict")).toBe(false);
-    expect(git(repo, "diff", "--name-only", "main^", "main")).toBe("b.txt\nc.txt");
-    expect(git(repo, "show", "main:pred.txt")).toBe("one\ntwo");
   });
 
   test("a wave whose tree the target holds already, as after the squash of an earlier release, still lands as a merge commit", async () => {
@@ -177,7 +153,7 @@ describe("a wave lands as one merge commit", () => {
     expect(await runWave(WAVE())).toBe(0);
     const landed = git(repo, "rev-parse", "main");
     expect(git(repo, "show", "-s", "--format=%P", landed)).toBe(target);
-    await forgetLanding();
+    forgetLanding();
 
     expect(await runWave(WAVE())).toBe(0);
 

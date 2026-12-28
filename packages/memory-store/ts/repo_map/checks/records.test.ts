@@ -1,12 +1,21 @@
+/** Tests of the check log: when a stored page counts as checked, and what the log keeps of started and settled checks. */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
+import {
+  cleanUpTestWorld,
+  commitAll,
+  createRepository,
+  createTemporaryDirectory,
+  setTestEnvironment,
+  writeRepositoryFile,
+  writeTestNote,
+  writeTestOverview,
+} from "../module-map/test-support.ts";
 import { headCommit } from "../git.ts";
-import { readNote } from "../notes/read.ts";
 import { readDirectories } from "../notes/snapshot.ts";
-import { confirmNotes, writeNote } from "../notes/write.ts";
-import { confirmOverview, writeOverview } from "../pages/page.ts";
+import { confirmNotes } from "../notes/write.ts";
+import { confirmOverview } from "../pages/page.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import type { OverviewPartsWrite } from "../types.ts";
 import { isChecked, readCheckLog, readPageStates, recordStartedCheck, settleCheck } from "./records.ts";
@@ -19,41 +28,31 @@ const FILE_DEEP_BELOW = "src/deep/er/b.ts";
 const SCOUT = "scout-1";
 const OVERVIEW: OverviewPartsWrite = { summary: "The source.", whereToChange: [{ change: "Change a", paths: [NOTED_FILE] }] };
 
-const savedStoreRoot = process.env.MEMORY_STORE_ROOT;
 let repositoryDir: string;
 let store: ResolvedStore;
 
 beforeEach(async () => {
   // readPageStates takes no store of its own
-  process.env.MEMORY_STORE_ROOT = createTemporaryDirectory();
+  setTestEnvironment("MEMORY_STORE_ROOT", createTemporaryDirectory());
   repositoryDir = createRepository();
   writeRepositoryFile(repositoryDir, NOTED_FILE, "export const a = 1;\n");
   writeRepositoryFile(repositoryDir, FILE_DEEP_BELOW, "export const b = 1;\n");
   writeRepositoryFile(repositoryDir, "other/c.ts", "export const c = 1;\n");
   commitAll(repositoryDir, "first");
   store = await resolveStore(repositoryDir);
-  await writeTestNote("The first text.");
-  await writeTestOverview("src", OVERVIEW);
-  await writeTestOverview("", { summary: "The repository." });
+  await writeNotedFile("The first text.");
+  await writeTestOverview(repositoryDir, "src", OVERVIEW, { author: WRITER });
+  await writeTestOverview(repositoryDir, "", { summary: "The repository." }, { author: WRITER });
 });
 
-afterEach(() => {
-  if (savedStoreRoot === undefined) delete process.env.MEMORY_STORE_ROOT;
-  else process.env.MEMORY_STORE_ROOT = savedStoreRoot;
-  cleanUpTestWorld();
-});
+afterEach(cleanUpTestWorld);
 
-async function writeTestNote(summary: string): Promise<void> {
-  const { contentHash } = await readNote(repositoryDir, NOTED_FILE);
-  await writeNote({ repositoryDir, path: NOTED_FILE, contentHash: contentHash!, author: WRITER, summary, description: "", consumes: [], provides: [] });
-}
+const writeNotedFile = (summary: string) => writeTestNote(repositoryDir, NOTED_FILE, { summary }, { author: WRITER });
 
-/** Without `parts`, confirms the overview. */
-async function writeTestOverview(directory: string, parts?: OverviewPartsWrite): Promise<void> {
+async function confirmTestOverview(directory: string): Promise<void> {
   const { directories } = await readDirectories(repositoryDir, { store: store.store, commit: await headCommit(repositoryDir) });
-  const overview = directories.find((candidate) => candidate.path === directory)?.overview;
-  const version = { repositoryDir, store: store.store, directory, base: overview?.version ?? null };
-  const result = parts ? await writeOverview({ ...version, author: WRITER, parts }) : await confirmOverview({ ...version, author: CONFIRMER });
+  const base = directories.find((candidate) => candidate.path === directory)?.overview?.version ?? null;
+  const result = await confirmOverview({ repositoryDir, store: store.store, directory, base, author: CONFIRMER });
   expect(result.ok).toBe(true);
 }
 
@@ -80,12 +79,12 @@ describe("isChecked", () => {
   const cases: [string, PageKind, string, () => unknown, boolean][] = [
     ["a settled note", "note", NOTED_FILE, () => {}, true],
     ["a note confirmed unchanged", "note", NOTED_FILE, () => confirmNotes({ repositoryDir, paths: [NOTED_FILE], author: CONFIRMER }), true],
-    ["a note with another text", "note", NOTED_FILE, () => writeTestNote("Another text."), false],
+    ["a note with another text", "note", NOTED_FILE, () => writeNotedFile("Another text."), false],
     ["a note whose file changed", "note", NOTED_FILE, () => changeFile(NOTED_FILE), false],
     ["a settled overview", "overview", "src", () => {}, true],
-    ["an overview confirmed unchanged", "overview", "src", () => writeTestOverview("src"), true],
-    ["an overview with another text", "overview", "src", () => writeTestOverview("src", { ...OVERVIEW, summary: "Another text." }), false],
-    ["an overview with another where-to-change row", "overview", "src", () => writeTestOverview("src", { summary: OVERVIEW.summary }), false],
+    ["an overview confirmed unchanged", "overview", "src", () => confirmTestOverview("src"), true],
+    ["an overview with another text", "overview", "src", () => writeTestOverview(repositoryDir, "src", { ...OVERVIEW, summary: "Another text." }), false],
+    ["an overview with another where-to-change row", "overview", "src", () => writeTestOverview(repositoryDir, "src", { summary: OVERVIEW.summary }), false],
     ["an overview with a changed file deep below", "overview", "src", () => changeFile(FILE_DEEP_BELOW), false],
     ["an overview with a changed file elsewhere", "overview", "src", () => changeFile("other/c.ts"), true],
     ["the root overview with a changed file deep below", "overview", "", () => changeFile(FILE_DEEP_BELOW), false],

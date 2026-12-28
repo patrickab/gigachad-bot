@@ -1,7 +1,7 @@
 // The pure link rules: reading stored lines, the faults of changed goals and what holds back a step.
 import { expect, test } from "bun:test";
 import type { Item } from "memory-store";
-import { goalLinkLines, goalLinksOf, linkFaults, linkOf, linksHolding, type LinkStep, type UpstreamState } from "./goal-links.ts";
+import { firstLoop, goalLinkLines, goalLinksOf, linkFaults, linkOf, linksHolding, pathBetween, type LinkStep, type UpstreamState } from "./goal-links.ts";
 
 /** A specification record; without `after` it is one written before the field existed. */
 const goal = (id: string, plan_name: string, fields: { after?: string[]; from?: string[] } = {}): Item =>
@@ -27,6 +27,26 @@ test("written lines read back as the same links", () => {
 
 test("a malformed line is invalid", () => {
   for (const line of ["", "two words", ": no id"]) expect(() => linkOf(line)).toThrow(expect.objectContaining({ code: "invalid" }));
+});
+
+test("the path from one goal to another", () => {
+  const links = new Map([["a", ["b", "c"]], ["b", ["a"]], ["c", ["d"]]]);
+  const cases: [string, string, string[] | null][] = [
+    ["a", "d", ["a", "c", "d"]],
+    ["b", "d", ["b", "a", "c", "d"]],
+    ["d", "a", null],
+    ["a", "a", ["a"]],
+  ];
+  for (const [start, end, path] of cases) expect({ start, end, path: pathBetween(start, end, links) }).toEqual({ start, end, path });
+});
+
+test("the first loop of goals", () => {
+  const cases: [string, [string, string[]][], string[] | null][] = [
+    ["two ways to one goal are none", [["a", ["b", "c"]], ["b", ["d"]], ["c", ["d"]], ["d", []]], null],
+    ["a goal that only leads into a loop is not named", [["a", ["b"]], ["b", ["c"]], ["c", ["b"]]], ["b", "c", "b"]],
+    ["a goal linked to itself", [["a", ["a"]]], ["a", "a"]],
+  ];
+  for (const [name, links, loop] of cases) expect({ name, loop: firstLoop(new Map(links)) }).toEqual({ name, loop });
 });
 
 test("the faults of the links of changed goals", () => {

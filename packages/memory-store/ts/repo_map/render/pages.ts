@@ -8,13 +8,13 @@ import { noteLines } from "../notes/render.ts";
 import type { FileInterface, FileView, RepositorySnapshot } from "../notes/types.ts";
 import type { DirectoryPath } from "../types.ts";
 import { changeRowLine } from "../pages/page.ts";
+import { compareCodeUnits, parentDirectoryOf, ROOT_DIRECTORY } from "../paths.ts";
 import { interfaceLocation } from "../views/render.ts";
 import type { DirectoryFull, DirectoryMapView, IndexDirectory, IndexFile } from "../views/types.ts";
 import { directoryMapViewOf, interfacesOfFile, repositoryIndexOf } from "../views/views.ts";
 
 const MODULE_MAP_PAGE = "module-map.md";
 const PAGES_DIRECTORY = "map";
-const ROOT_DIRECTORY = "";
 const UNEXPLORED_MARKER = "?";
 /** Stands for the root in the tree and in links. */
 const ROOT_DISPLAY_PATH = ".";
@@ -140,14 +140,10 @@ function overviewBlocks(view: FullDirectoryView): string[][] {
   const { overview } = view.full;
   if (overview === null) return [[UNEXPLORED_MARKER]];
   const { summary, description, boundaries, whereToChange } = overview.parts;
-  // The view's one line of free prose is its first paragraph, which the whole text already holds
-  const isFreeProse = summary === null;
-  const oneLineBlock = isFreeProse || view.summary === null ? [] : [[view.summary]];
-  const isDescriptionShown = isFreeProse ? description.trim() !== "" : descriptionAdds(description, view.summary);
-  const descriptionBlock = isDescriptionShown ? [[description]] : [];
+  const descriptionBlock = descriptionAdds(description, summary) ? [[description]] : [];
   const boundariesBlock = boundaries.length === 0 ? [] : [["## Boundaries", "", ...boundaries.map((line) => `- ${line}`)]];
   const whereToChangeBlock = whereToChange.length === 0 ? [] : [["## Where to change", "", ...whereToChange.map((row) => `- ${changeRowLine(row)}`)]];
-  return [...oneLineBlock, ...descriptionBlock, ...boundariesBlock, ...whereToChangeBlock];
+  return [[summary], ...descriptionBlock, ...boundariesBlock, ...whereToChangeBlock];
 }
 
 /** Differences in case, whitespace and trailing punctuation add nothing. */
@@ -334,11 +330,6 @@ function byPath(left: { path: string }, right: { path: string }): number {
   return compareCodeUnits(left.path, right.path);
 }
 
-function compareCodeUnits(left: string, right: string): number {
-  if (left === right) return 0;
-  return left < right ? -1 : 1;
-}
-
 function pathLink(context: MapContext, fromPage: string, path: string): string {
   const text = codeSpan(displayPath(context, path));
   const targetPage = pagePathOf(context, path);
@@ -384,9 +375,4 @@ function codeSpan(text: string): string {
 
 function nameOf(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1);
-}
-
-function parentDirectoryOf(path: string): DirectoryPath {
-  const lastSlash = path.lastIndexOf("/");
-  return lastSlash === -1 ? ROOT_DIRECTORY : path.slice(0, lastSlash);
 }

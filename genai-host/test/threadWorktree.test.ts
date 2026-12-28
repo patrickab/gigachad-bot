@@ -1,10 +1,10 @@
 /** Which role threads ask the engine bridge for a worktree of their own. */
-import { afterEach, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { expect, test } from "bun:test";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AgentDefinition, Engine, HarnessId, SessionSummary } from "harness-bridge";
 import { createEngineBridge } from "../src/engine/index.ts";
+import { requestRoute, temporaryFolder } from "./support/fixtures.ts";
 
 const HARNESS = "pi-bare" as HarnessId;
 
@@ -12,15 +12,8 @@ function roleFile(name: string, frontmatter = ""): string {
   return `---\nname: ${name}\n${frontmatter}defaults:\n  harness: ${HARNESS}\n  model: anthropic/role-model\ntools: [read]\n---\nYou work.`;
 }
 
-const folders: string[] = [];
-
-afterEach(() => {
-  for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true });
-});
-
 function world() {
-  const folder = mkdtempSync(join(tmpdir(), "thread-worktree-"));
-  folders.push(folder);
+  const folder = temporaryFolder();
   const rolesDirectory = join(folder, "roles");
   const workspace = join(folder, "workspace");
   mkdirSync(rolesDirectory);
@@ -37,10 +30,7 @@ function world() {
   } as unknown as Engine;
   const bridge = createEngineBridge({ connect: async () => engine, rolesDirectory, globalPlaceFile: null, previewPin: null });
 
-  async function post(path: string, body: unknown): Promise<Response> {
-    const url = new URL(`http://genai-host${path}`);
-    return (await bridge.handle(new Request(url, { method: "POST", body: JSON.stringify(body) }), url))!;
-  }
+  const post = (path: string, body: unknown) => requestRoute(bridge.handle, path, body);
   return { folder, workspace, createdAgents, post };
 }
 

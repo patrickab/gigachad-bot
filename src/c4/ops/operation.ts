@@ -1,27 +1,7 @@
-// The edits the diagram editor can request, and what applying them produces.
-import type { NodePin, Pins, Snapshots } from '../layout.ts'
-import type { ModelPayload } from '../payload.ts'
-import type { Sources } from '../workspace.ts'
+// What applying the diagram editor's edits takes and produces.
+import type { Pins, Snapshots } from '../layout.ts'
+import type { ModelPayload, Operation, Sources } from '../wire.ts'
 import type { TextEdit } from './text.ts'
-
-export type Operation =
-  | { op: 'createSystem', title: string }
-  | { op: 'createModule', system: string, title: string }
-  | { op: 'createView', title: string }
-  | { op: 'addFileView' }
-  | { op: 'addElement', parent: string | null, kind: string, title: string, description?: string, layout?: { view: string } & NodePin }
-  | { op: 'addRelation', source: string, target: string, label?: string }
-  | { op: 'delete', elements: string[], relations: string[] }
-  /** `before`: the sources as they were before the hand edit. */
-  | { op: 'pruneDangling', before: Sources }
-  | { op: 'setTitle', element: string, title: string }
-  | { op: 'setDescription', element: string, description: string }
-  | { op: 'setKind', element: string, kind: string }
-  | { op: 'setLabel', relation: string, label: string }
-  | { op: 'reparent', element: string, parent: string | null }
-  | { op: 'includeInView', view: string, elements: string[], descendants?: boolean }
-  | { op: 'removeFromView', view: string, elements: string[] }
-  | { op: 'layout', view: string, nodes: Record<string, NodePin | null>, edges: Record<string, { bend: number } | null> }
 
 export type OperationName = Operation['op']
 

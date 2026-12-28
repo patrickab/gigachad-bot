@@ -11,7 +11,8 @@ const STATE_MARKERS: Record<FileStatus["state"], string> = {
   current: "",
 };
 
-const NOTE_LISTS: ReadonlyArray<[heading: string, key: "consumes" | "provides" | "invariants" | "state" | "facts"]> = [
+/** The list parts of a note with their headings, in the order they are shown. */
+export const NOTE_LISTS: ReadonlyArray<[heading: string, key: "consumes" | "provides" | "invariants" | "state" | "facts"]> = [
   ["Consumes", "consumes"],
   ["Provides", "provides"],
   ["Invariants", "invariants"],

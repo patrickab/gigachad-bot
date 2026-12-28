@@ -1,15 +1,16 @@
 /**
  * The body of a wave's task: one text, or the fields `change`, `contracts`, `tests`. No I/O.
  *
- * - Provides the types, `TEST_KINDS` (the one home of the test kinds) and `checkTaskBody`, the one validator of a body
+ * - Provides the types, `TEST_KINDS` (the one home of the test kinds) and `checkTaskBody`, which makes a stored body of
+ *   a task's fields
  * - Provides `testFiles`, the one reader of the test files a task names; it never returns a `ui` test's file (a check
  *   the reviewer runs in the preview, `file` = the view's source file)
  * - Provides `taskMarkdown`, the only code that turns a stored body into text
- * - Provides `TASK_BODY_PROPERTIES`, the pi-schema properties every writer of a task shares; `checkTaskBody` adds the
- *   rules across fields a schema does not hold (request or change, tests with change)
+ * - Provides `TASK_BODY_PROPERTIES`, the pi-schema properties every writer of a task shares and the one check of each
+ *   field's shape; `checkTaskBody` adds what a schema does not hold (request or change, neither empty, tests with change)
  */
 import { arr, obj, oneOf, opt, str } from "harness-bridge/schema";
-import { FactoryError, isRecord } from "../base/util.ts";
+import { FactoryError } from "../base/util.ts";
 
 export const TEST_KINDS = ["acceptance", "lasting", "ui"] as const;
 export type TestKind = (typeof TEST_KINDS)[number];
@@ -44,52 +45,23 @@ function invalid(message: string): FactoryError {
   return new FactoryError("invalid", message);
 }
 
-function nonEmptyString(value: unknown, where: string): string {
-  if (typeof value !== "string" || value === "") throw invalid(`${where} must be a non-empty string`);
-  return value;
-}
-
-function optionalList(value: unknown, where: string): unknown[] {
-  if (value === undefined) return [];
-  if (!Array.isArray(value)) throw invalid(`${where} must be an array`);
-  return value;
-}
-
-function checkContractRef(value: unknown, where: string): ContractRef {
-  if (!isRecord(value)) throw invalid(`${where} must be an object {name, fact?}`);
-  const name = nonEmptyString(value.name, `${where}.name`);
-  if (value.fact === undefined) return { name };
-  return { name, fact: nonEmptyString(value.fact, `${where}.fact`) };
-}
-
-function checkTests(value: unknown, where: string): TaskTest[] {
-  if (!Array.isArray(value)) throw invalid(`${where} must be an array of {file, kind, proves}`);
-  return value.map((test, index) => {
-    const at = `${where}[${index}]`;
-    if (!isRecord(test)) throw invalid(`${at} must be an object {file, kind, proves}`);
-    const kind = test.kind as TestKind;
-    if (!TEST_KINDS.includes(kind)) throw invalid(`${at}.kind must be one of ${TEST_KINDS.join(", ")}`);
-    return { file: nonEmptyString(test.file, `${at}.file`), kind, proves: nonEmptyString(test.proves, `${at}.proves`) };
-  });
-}
-
-/** The body of `raw` checked and normalised; `where` starts every error (e.g. "tasks[0]"). */
+/**
+ * The body in `raw`, whose fields have the shapes of `TASK_BODY_PROPERTIES` (an action's schema checked them, or the
+ * factory built them); `where` starts every error (e.g. "tasks[0]").
+ */
 export function checkTaskBody(raw: Record<string, unknown>, where: string): TaskBody {
-  if (raw.change === undefined) {
-    const request = nonEmptyString(raw.request, `${where}.request`);
+  const { request, change, contracts = [], tests } = raw as Partial<TextBody & StructuredBody>;
+  if (change === undefined) {
+    if (!request) throw invalid(`${where}.request must be a non-empty string`);
     const structuredField = STRUCTURED_ONLY_FIELDS.find((field) => raw[field] !== undefined);
     if (structuredField) {
       throw invalid(`${where}.${structuredField} must be absent in a task with request: a task with tests is written with change and tests`);
     }
     return { request };
   }
-  if (raw.request !== undefined) throw invalid(`${where} must have either request or change, not both`);
-  const change = nonEmptyString(raw.change, `${where}.change`);
-  if (raw.tests === undefined) throw invalid(`${where}.tests is required with change ([]: no test)`);
-  const contracts = optionalList(raw.contracts, `${where}.contracts`).map((ref, index) =>
-    checkContractRef(ref, `${where}.contracts[${index}]`),
-  );
-  const tests = checkTests(raw.tests, `${where}.tests`);
+  if (request !== undefined) throw invalid(`${where} must have either request or change, not both`);
+  if (change === "") throw invalid(`${where}.change must be a non-empty string`);
+  if (tests === undefined) throw invalid(`${where}.tests is required with change ([]: no test)`);
   return { change, contracts, tests };
 }
 

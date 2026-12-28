@@ -6,6 +6,7 @@ import { appendArchitectEvent, architectDir } from "./architect.ts";
 import { callAction } from "../core.ts";
 import { caseSerial, caseTests } from "../base/base-test-kit.ts";
 import { makeRepo, useCoreFixture, type Listing } from "../task/core-test-kit.ts";
+import { sessionTree } from "../views/view-fixtures.ts";
 import { seedAgentRecord } from "../wave/wave-test-kit.ts";
 
 useCoreFixture();
@@ -27,7 +28,7 @@ describe("waves", () => {
 
     const listing = (await callAction("waves.list", { origin: "session-p" }, { cwd: repo })) as Listing;
     expect(listing.plans.map((plan) => plan.plan)).toEqual([store]);
-    expect(listing.tree.plans.map((row) => [row.kind, row.rows.map((child) => child.kind)])).toEqual([["plan", ["architect"]]]);
+    expect((await sessionTree("session-p")).plans.map((row) => [row.kind, row.rows.map((child) => child.kind)])).toEqual([["plan", ["architect"]]]);
     expect(listing.agents.rows.map((agent) => [agent.id, agent.usage?.cost, agent.sessionIds])).toEqual([[`architect:${store}`, 0.75, [session.id]]]);
   });
 

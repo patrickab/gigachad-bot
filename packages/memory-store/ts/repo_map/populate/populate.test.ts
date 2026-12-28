@@ -6,7 +6,13 @@ import { addFindings, readFindings, renderReport } from "memory-store/exploratio
 import { runCommandInProcess, runCommandProcess, type CommandRun } from "../cli/test-support.ts";
 import { explorationPath, openRunExploration } from "../explore/findings.ts";
 import { noteStates, readRepository, resolveStore } from "../index.ts";
-import { cleanUpTestWorld, createCommittedRepository, createTemporaryDirectory, git } from "../module-map/test-support.ts";
+import {
+  cleanUpTestWorld,
+  createCommittedRepository,
+  createTemporaryDirectory,
+  git,
+  setTestEnvironment,
+} from "../module-map/test-support.ts";
 import {
   blockReport,
   finishedScoutReply,
@@ -65,7 +71,6 @@ let stillRunningKind: "notes" | "overviews" | null;
 let factoryCalls: string[];
 /** Kind of scout -> the list of known findings its request named, null when it named none. */
 let knownFindingsByKind: Map<string, string | null>;
-const savedStoreRoot = process.env.MEMORY_STORE_ROOT;
 
 beforeEach(() => {
   world = createTemporaryDirectory();
@@ -80,14 +85,10 @@ beforeEach(() => {
   knownFindingsByKind = new Map();
   playRepomix(join(binDirectory, "repomix"));
   playFactory(join(binDirectory, "factory"), playScout);
-  process.env.MEMORY_STORE_ROOT = join(world, "store");
+  setTestEnvironment("MEMORY_STORE_ROOT", join(world, "store"));
 });
 
-afterEach(() => {
-  if (savedStoreRoot === undefined) delete process.env.MEMORY_STORE_ROOT;
-  else process.env.MEMORY_STORE_ROOT = savedStoreRoot;
-  cleanUpTestWorld();
-});
+afterEach(cleanUpTestWorld);
 
 describe("repo-map populate", () => {
   test("a full run writes every note, every overview and the module map, removes its work directory and exits 0", async () => {
@@ -98,7 +99,7 @@ describe("repo-map populate", () => {
 
     expect(result.exitCode).toBe(0);
     expect(await unwrittenPaths()).toEqual([]);
-    expect(await directoriesWithoutCurrentStructuredOverview()).toEqual([]);
+    expect(await directoriesWithoutCurrentOverview()).toEqual([]);
     expect(readFileSync(join(repositoryDir, MODULE_MAP_RELATIVE_PATH), "utf8")).toContain("src/");
     expect(readdirSync(systemTempDirectory)).toEqual([]);
     expect(untrackedOrChangedPaths()).toEqual([".docs/"]);
@@ -199,7 +200,7 @@ describe("repo-map populate", () => {
       "check-notes src/a.ts",
     ]);
     expect(await unwrittenPaths()).toEqual(["lib/c.ts"]);
-    expect(await directoriesWithoutCurrentStructuredOverview()).toEqual(["", "lib"]);
+    expect(await directoriesWithoutCurrentOverview()).toEqual(["", "lib"]);
   }, TEST_TIMEOUT_MS);
 
   test("--page checks exactly the named pages", async () => {
@@ -253,7 +254,7 @@ describe("repo-map populate", () => {
     const result = await runCli([repositoryDir, "--only", "overviews"]);
 
     expect(result.exitCode).toBe(0);
-    expect(await directoriesWithoutCurrentStructuredOverview()).toEqual([]);
+    expect(await directoriesWithoutCurrentOverview()).toEqual([]);
     expect(factoryCallKinds()).not.toContain("notes");
     expect(factoryCallKinds()).toContain("overviews");
   }, TEST_TIMEOUT_MS);
@@ -265,7 +266,7 @@ describe("repo-map populate", () => {
 
     expect(result.exitCode).toBe(EXIT_FAILED);
     expect(result.stdout).toContain("lib");
-    const missing = await directoriesWithoutCurrentStructuredOverview();
+    const missing = await directoriesWithoutCurrentOverview();
     expect(missing).toContain("lib");
     expect(missing).not.toContain("src");
     expect(existsSync(join(repositoryDir, MODULE_MAP_RELATIVE_PATH))).toBe(true);
@@ -417,7 +418,7 @@ describe("repo-map populate", () => {
 
     expect(result.exitCode).toBe(0);
     expect(await unwrittenPaths()).toEqual([]);
-    expect(await directoriesWithoutCurrentStructuredOverview()).toEqual([]);
+    expect(await directoriesWithoutCurrentOverview()).toEqual([]);
     expect(untrackedOrChangedPaths()).toEqual([".docs/"]);
   }, TEST_TIMEOUT_MS);
 
@@ -433,26 +434,6 @@ describe("repo-map populate", () => {
     expect(await unwrittenPaths()).toEqual([]);
     expect(existsSync(join(repositoryDir, MODULE_MAP_RELATIVE_PATH))).toBe(true);
     expect(readdirSync(folderOfThatName)).toEqual([".git"]);
-  }, TEST_TIMEOUT_MS);
-
-  test("an argument that names nothing is a usage error and starts no scout", async () => {
-    const result = await runCli(["unknown"]);
-
-    expect(result.exitCode).toBe(EXIT_USAGE);
-    expect(factoryCalls).toEqual([]);
-    expect(readdirSync(systemTempDirectory)).toEqual([]);
-  }, TEST_TIMEOUT_MS);
-
-  test("a known repository whose folder is gone is refused before any scout starts", async () => {
-    const { store: name } = await resolveStore(repositoryDir);
-    rmSync(repositoryDir, { recursive: true, force: true });
-
-    const result = await runCli([name]);
-
-    expect(result.exitCode).toBe(EXIT_USAGE);
-    for (const part of [name, "is not available", repositoryDir]) expect(result.stderr).toContain(part);
-    expect(factoryCalls).toEqual([]);
-    expect(readdirSync(systemTempDirectory)).toEqual([]);
   }, TEST_TIMEOUT_MS);
 
   test("--path limits both passes to the given directory", async () => {
@@ -548,12 +529,11 @@ async function overviewVersions(): Promise<Map<string, string | undefined>> {
   return new Map(directories.map((directory) => [directory.path, directory.overview?.version]));
 }
 
-async function directoriesWithoutCurrentStructuredOverview(): Promise<string[]> {
+async function directoriesWithoutCurrentOverview(): Promise<string[]> {
   const { directories } = await readRepository(repositoryDir);
   expect(directories.map((directory) => directory.path)).toEqual(REPOSITORY_DIRECTORIES);
-  const isCurrentStructured = (overview: (typeof directories)[number]["overview"]) =>
-    overview !== null && overview.parts.summary !== null && overview.stale.length === 0;
-  return directories.filter((directory) => !isCurrentStructured(directory.overview)).map((directory) => directory.path);
+  const isCurrent = (overview: (typeof directories)[number]["overview"]) => overview !== null && overview.stale.length === 0;
+  return directories.filter((directory) => !isCurrent(directory.overview)).map((directory) => directory.path);
 }
 
 function renderedPagePaths(): string[] {
@@ -579,35 +559,10 @@ function writeRepomixProcess(): void {
   writeExecutable(
     join(binDirectory, "repomix"),
     `#!${process.execPath}
-import { writeFileSync } from "node:fs";
+import { answerRepomix } from ${JSON.stringify(join(import.meta.dir, "test-support.ts"))};
 
-const args = process.argv.slice(2);
-const outputPath = args[args.indexOf("--output") + 1];
-const paths = (await Bun.stdin.text()).split("\\n").filter(Boolean);
-
-if (!args.includes("--token-count-tree")) {
-  const packed = paths.map((path) => '<file path="' + path + '">\\n' + Bun.file(path).size + "\\n</file>");
-  writeFileSync(outputPath, packed.join("\\n") + "\\n");
-  process.exit(0);
-}
-
-writeFileSync(outputPath, "");
-const root = {};
-for (const path of paths) {
-  const segments = path.split("/");
-  let node = root;
-  for (const directory of segments.slice(0, -1)) node = node[directory + "/"] ??= {};
-  node[segments.at(-1)] = null;
-}
-const lines = ["🔢 Token Count Tree:", "────────────────────"];
-function addLines(node, depth) {
-  for (const name of Object.keys(node).sort()) {
-    lines.push("    ".repeat(depth) + "├── " + name + " (100 tokens)");
-    if (node[name] !== null) addLines(node[name], depth + 1);
-  }
-}
-addLines(root, 0);
-console.log(lines.join("\\n") + "\\n");
+const call = { args: process.argv.slice(2), stdin: await Bun.stdin.text(), directory: process.cwd() };
+process.stdout.write(answerRepomix(call).stdout);
 `,
   );
 }
@@ -685,14 +640,10 @@ function writeFactoryOfSeparateProcesses(): void {
     join(binDirectory, "factory"),
     `#!${process.execPath}
 import {
-  finishedScoutReply, holdingVerdict, isCheckScout, listedItemsOf, START_LISTING, typedAnswer, writeScoutNotes, writeScoutOverviews,
+  finishedScoutReply, holdingVerdict, isCheckScout, listedItemsOf, typedAnswer, writeScoutNotes, writeScoutOverviews,
 } from ${JSON.stringify(testSupportPath)};
 
 if (process.argv[2] === "scouts.get") process.exit(1);
-if (process.argv[2] === "actions") {
-  console.log(JSON.stringify(START_LISTING));
-  process.exit(0);
-}
 const params = JSON.parse(await Bun.stdin.text());
 let left = {};
 if (isCheckScout(params)) left = typedAnswer({ pages: listedItemsOf(params).map(holdingVerdict), documentation: [] });

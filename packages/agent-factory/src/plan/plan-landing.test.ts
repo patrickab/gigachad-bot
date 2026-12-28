@@ -129,7 +129,7 @@ describe("plans.finish on a landing stop", () => {
     git(plan.repo, "worktree", "add", "--quiet", "-b", "resolving", folder, start);
     writeFileSync(join(folder, "a.txt"), text);
     const { result } = await mergeTask({
-      recordAs: { kind: "merge", wave: fold.id, plan: plan.plan, task: "fix", taskId: task.id },
+      recordAs: { kind: "merge", wave: fold.id, plan: plan.plan, task: "fix" },
       exec: runCommand,
       cleanup: runCommand,
       root: folder,

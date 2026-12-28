@@ -26,7 +26,7 @@ import {
   type StalledTime,
 } from "./control-group.ts";
 import { lockFile, lockHeld, procStart, startRunner } from "./lock.ts";
-import { factoryHome } from "./home.ts";
+import { machineFactsDir } from "./run-facts.ts";
 import { errorText, isBusy } from "./util.ts";
 
 const SAMPLE_INTERVAL_MS = 10_000;
@@ -57,10 +57,9 @@ export type MachineReading = {
   isFactoryWorking: boolean;
 };
 
-const machineDir = () => join(factoryHome(), "run-facts", "machine");
-export const samplerLock = () => join(machineDir(), "sampler.lock");
+export const samplerLock = () => join(machineFactsDir(), "sampler.lock");
 /** One file per measured agent launch, named after its session, holding the pid of the process that measures it. */
-const runningDir = () => join(machineDir(), "running");
+const runningDir = () => join(machineFactsDir(), "running");
 
 /** The markers of running agents whose measuring process lives; a crashed one leaves its marker behind. */
 async function countRunningAgents(): Promise<number> {
@@ -123,11 +122,11 @@ function factoryWatch(): SamplerWatch {
 export async function startMachineSampler(watch: SamplerWatch = factoryWatch()): Promise<void> {
   if (process.env[SAMPLER_ENV] === "off") return;
   const lock = samplerLock();
-  const log = join(machineDir(), "sampler.log");
+  const log = join(machineFactsDir(), "sampler.log");
   try {
     if (await lockHeld(lock)) return;
     await lockFile(lock, "a machine sampler runs");
-    await startRunner({ lock, argv: [RUNNER_PATH, JSON.stringify(watch)], env: process.env, log, cwd: machineDir(), isStanding: true });
+    await startRunner({ lock, argv: [RUNNER_PATH, JSON.stringify(watch)], env: process.env, log, cwd: machineFactsDir(), isStanding: true });
   } catch (error) {
     if (isBusy(error)) return;
     await appendFile(log, `${new Date().toISOString()} start: ${errorText(error)}\n`).catch(() => {});

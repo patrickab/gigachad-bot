@@ -6,9 +6,6 @@
 import argparse
 from collections.abc import Callable, Sequence
 from datetime import UTC, date, datetime, timedelta
-import os
-from pathlib import Path
-import socket
 
 import polars as pl
 
@@ -21,7 +18,6 @@ from perf.report_parts import (
     MIN_EVENTS_FOR_PERCENTILES,
     READER_ZONE,
     SAMPLE_REACH,
-    SAMPLE_SCHEMA,
     Baseline,
     Selection,
     add_range_arguments,
@@ -137,32 +133,12 @@ def read_machine_samples(start: date, end: date) -> pl.DataFrame:
     day_after = end + timedelta(days=1)
     # The sample of the last events lies in the day after `end`.
     range_start, range_end = start_of_day(start), start_of_day(day_after) + SAMPLE_REACH
-    stalled_shares = pl.concat([_recorded_stalled_shares(start, day_after), _factory_stalled_shares(start, day_after)])
-    is_loaded = (pl.col("cpu_stalled_share") >= LOADED_STALLED_SHARE).alias("is_loaded")
-    samples = stalled_shares.drop_nulls().filter(pl.col("at").is_between(range_start, range_end))
-    return samples.select("at", is_loaded).sort("at")
-
-
-def _recorded_stalled_shares(start: date, end: date) -> pl.DataFrame:
-    samples = store.scan_records(start, end).filter(pl.col("area") == MACHINE_SAMPLE_AREA)
+    is_machine_sample = pl.col("area") == MACHINE_SAMPLE_AREA
+    is_in_range = pl.col("at").is_between(range_start, range_end)
+    machine_samples = store.scan_records(start, day_after).filter(is_machine_sample & is_in_range)
     stalled_share = pl.col("detail").str.json_path_match("$.cpu_stalled_share").cast(pl.Float64, strict=False)
-    return samples.select("at", stalled_share.alias("cpu_stalled_share")).collect()
-
-
-def _factory_stalled_shares(start: date, end: date) -> pl.DataFrame:
-    # The only samples of days without `sample.machine` records, written by
-    # `packages/agent-factory/src/base/machine-sampler.ts`.
-    agent_dir = Path(os.environ.get("PI_CODING_AGENT_DIR") or Path.home() / ".pi" / "agent")
-    samples_dir = agent_dir / "factory" / "run-facts" / "machine" / "samples"
-    paths = [path for path in samples_dir.glob("*.jsonl") if start.isoformat() <= path.stem <= end.isoformat()]
-    if not paths:
-        return pl.DataFrame(schema={"at": SAMPLE_SCHEMA["at"], "cpu_stalled_share": pl.Float64})
-
-    fields = pl.Schema({"at": pl.String, "machine": pl.String, "cpuStalledShare": pl.Float64})
-    samples = pl.concat(pl.read_ndjson(path, schema=fields, ignore_errors=True) for path in paths)
-    own_samples = samples.filter(pl.col("machine") == socket.gethostname())
-    sampled_at = pl.col("at").str.to_datetime(time_unit="ms", time_zone="UTC", strict=False)
-    return own_samples.select(sampled_at, pl.col("cpuStalledShare").alias("cpu_stalled_share"))
+    is_loaded = (stalled_share >= LOADED_STALLED_SHARE).alias("is_loaded")
+    return machine_samples.select("at", is_loaded).drop_nulls().sort("at").collect()
 
 
 def _machine_lines(samples: pl.DataFrame) -> list[str]:

@@ -12,7 +12,7 @@ export type StoreSeed = { memories: Record<string, string[]>; docs: Record<strin
 const MARKER = ".memory_store";
 const SEEDED_TIME = "2000-01-01T00:00:00Z";
 
-type StoredFact = { id: string; text: string; created: string | null; updated: string | null; retired: string | null; superseded_by: string | null };
+type StoredFact = { id: string; text: string; created: string | null; updated: string | null };
 
 function declaredDirs(folder: string): string[] {
   const marker = join(folder, MARKER);
@@ -32,7 +32,7 @@ export function writeStore(root: string, store: string, data: StoreSeed): void {
   writeFile(join(folder, MARKER), JSON.stringify({ directories: dirs }) + "\n");
   for (const [path, texts] of Object.entries(data.memories)) {
     const time = data.updated?.[path] ?? SEEDED_TIME;
-    const facts: StoredFact[] = texts.map((text, index) => ({ id: `f${texts.length - 1 - index}`, text, created: time, updated: time, retired: null, superseded_by: null }));
+    const facts: StoredFact[] = texts.map((text, index) => ({ id: `f${texts.length - 1 - index}`, text, created: time, updated: time }));
     writeFile(join(folder, `${path}.json`), JSON.stringify({ description: "", facts }, null, 2) + "\n");
   }
   for (const [path, text] of Object.entries(data.docs)) writeFile(join(folder, path), text);
@@ -59,10 +59,9 @@ export function readStore(root: string, store: string): StoreSeed {
     const memory = JSON.parse(readFileSync(file, "utf8")) as { facts?: StoredFact[] };
     // A run/ file of the factory may be JSON too; only a memory has facts.
     if (!Array.isArray(memory.facts)) continue;
-    const active = memory.facts.filter((fact) => !fact.retired);
-    if (active.length === 0) continue;
-    seed.memories[memoryPath] = active.map((fact) => fact.text);
-    seed.updated[memoryPath] = active.map((fact) => fact.updated ?? "").sort().at(-1) as string;
+    if (memory.facts.length === 0) continue;
+    seed.memories[memoryPath] = memory.facts.map((fact) => fact.text);
+    seed.updated[memoryPath] = memory.facts.map((fact) => fact.updated ?? "").sort().at(-1) as string;
   }
   return seed;
 }

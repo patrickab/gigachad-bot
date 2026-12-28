@@ -66,7 +66,7 @@ export type AgentSource = {
   /** null: unknown. A fixed version stays readable after an update or a removal. */
   readAgent(ref: AgentRef): Promise<{ agent: GeneralAgent; issues: AgentIssue[] } | null>;
   /** `path`: absolute folder holding SKILL.md, not changed while the version exists. */
-  findSkill(ref: LayerRef): Promise<{ name: string; path: string } | null>;
+  findSkill(ref: LayerRef): Promise<{ path: string } | null>;
 };
 
 /** One kind of layer: how its value is checked and what it adds to a thread. */

@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { MemoryStoreError } from "../util.ts";
 import {
   applyMemoryOps,
   createMemoryStore,
@@ -25,12 +24,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await rm(directory, { recursive: true, force: true });
 });
-
-async function errorCode(promise: Promise<unknown>): Promise<string> {
-  const error = await promise.then(() => null, (caught: unknown) => caught);
-  expect(error).toBeInstanceOf(MemoryStoreError);
-  return (error as MemoryStoreError).code;
-}
 
 async function add(memoryStore: string, path: string, text: string, description = "d"): Promise<string> {
   const [result] = await applyMemoryOps(memoryStore, [{ op: "add", path, text, description }], options);
@@ -60,14 +53,13 @@ test("readMemories renders ids, no ids and failures; readMemory throws", async (
   const [nope, outside] = failures.split("\n\n");
   expect(nope!.startsWith("## map/nope — not_found")).toBe(true);
   expect(outside!.startsWith("## ../x — invalid_path")).toBe(true);
-  expect(await errorCode(readMemory("p", "map/nope", options))).toBe("not_found");
-  expect(await errorCode(readMemory("p", "a.md", options))).toBe("invalid_path");
+  await expect(readMemory("p", "map/nope", options)).rejects.toMatchObject({ code: "not_found" });
+  await expect(readMemory("p", "a.md", options)).rejects.toMatchObject({ code: "invalid_path" });
 });
 
 test("readMemories of foreign memories, documents and missing paths", async () => {
   await createMemoryStore("p", ["run"], options);
-  const retiredFact = { id: "abc", text: "t", retired: "2026-01-01T00:00:00Z" };
-  await writeFile(join(root, "p/run/old.json"), JSON.stringify({ facts: [retiredFact] }));
+  await writeFile(join(root, "p/run/old.json"), JSON.stringify({ facts: [] }));
   await applyMemoryOps("p", [{ op: "write_doc", path: "run/c.md", text: "# v1\n\n\n" }], options);
   await writeFile(join(root, "p/run/bad.md"), new Uint8Array([0x61, 0xff]));
   await mkdir(join(root, "p/run/dir.md"));
@@ -78,7 +70,7 @@ test("readMemories of foreign memories, documents and missing paths", async () =
   expect((await read("run/dir.md")).startsWith("## run/dir.md — not_found")).toBe(true);
   expect((await read("run/missing.md")).startsWith("## run/missing.md — not_found")).toBe(true);
   expect(await readMemories("p", [], options)).toBe("");
-  expect(await errorCode(readMemories("missing", [], options))).toBe("memory_store_missing");
+  await expect(readMemories("missing", [], options)).rejects.toMatchObject({ code: "memory_store_missing" });
 });
 
 test("reads after update, retire, describe and a multi-fact add", async () => {
@@ -134,9 +126,9 @@ test("listMemories of root, store and directories", async () => {
   expect(run.documents).toHaveLength(1);
   expect([run.documents[0]!.path, run.documents[0]!.bytes]).toEqual(["run/c.md", 3]);
   expect(run.documents[0]!.modified).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
-  expect(await errorCode(listMemories("proj", "nope", options))).toBe("undeclared_directory");
-  expect(await errorCode(listMemories("missing", "", options))).toBe("memory_store_missing");
-  expect(await errorCode(listMemories("", "map", options))).toBe("invalid_path");
+  await expect(listMemories("proj", "nope", options)).rejects.toMatchObject({ code: "undeclared_directory" });
+  await expect(listMemories("missing", "", options)).rejects.toMatchObject({ code: "memory_store_missing" });
+  await expect(listMemories("", "map", options)).rejects.toMatchObject({ code: "invalid_path" });
   const rendered = renderList(proj);
   expect(rendered).toContain("memory_stores: proj/run1");
   expect(rendered).toContain("- decisions — Decisions · 1 facts");
@@ -243,19 +235,19 @@ test("listMemories order and kinds", async () => {
   expect(await listMemories("B", "gone", options)).toEqual({
     memoryStores: [], directories: [], memories: [], documents: [], brainstorms: [], logs: [],
   });
-  expect(await errorCode(listMemories("B", "map/none", options))).toBe("not_found");
+  await expect(listMemories("B", "map/none", options)).rejects.toMatchObject({ code: "not_found" });
 });
 
 test("corrupt memories in readMemory, readMemories and listMemories", async () => {
   await createMemoryStore("p", [], options);
   await add("p", "good", "fact");
-  const fact = { id: "abc", text: "t", created: null, updated: null, retired: null, superseded_by: null };
+  const fact = { id: "abc", text: "t", created: null, updated: null };
   await writeFile(join(root, "p/dup.json"), JSON.stringify({ description: "d", facts: [fact, fact] }));
   await writeFile(join(root, "p/bad.json"), "{not json");
   await writeFile(join(root, "p/bytes.json"), new Uint8Array([0xff]));
   await writeFile(join(root, "p/stamp.json"), JSON.stringify({ description: "d", facts: [{ ...fact, updated: 5 }] }));
   for (const path of ["dup", "bad", "bytes", "stamp"]) {
-    expect(await errorCode(readMemory("p", path, options))).toBe("corrupt");
+    await expect(readMemory("p", path, options)).rejects.toMatchObject({ code: "corrupt" });
     expect((await readMemories("p", [path], options)).startsWith(`## ${path} — corrupt`)).toBe(true);
   }
   const memories = (await listMemories("p", "", options)).memories;
@@ -286,8 +278,8 @@ test("symlinks out of the root are invalid_path", async () => {
   const [doc, memory] = (await readMemories("p", ["map/a.md", "map/x"], options)).split("\n\n");
   expect(doc).toContain("## map/a.md — invalid_path");
   expect(memory).toContain("## map/x — invalid_path");
-  expect(await errorCode(readMemory("q", "m", options))).toBe("invalid_path");
-  expect(await errorCode(listMemories("p", "map", options))).toBe("invalid_path");
+  await expect(readMemory("q", "m", options)).rejects.toMatchObject({ code: "invalid_path" });
+  await expect(listMemories("p", "map", options)).rejects.toMatchObject({ code: "invalid_path" });
 });
 
 test("readMemory refuses undeclared directories; readMemories renders them as before", async () => {
@@ -301,7 +293,7 @@ test("readMemory refuses undeclared directories; readMemories renders them as be
     [() => readMemory("p", "other/missing", options), "undeclared_directory"],
     [() => readMemory("p", "map/nested/x", options), "undeclared_directory"],
   ];
-  for (const [call, code] of cases) expect(await errorCode(call())).toBe(code);
+  for (const [call, code] of cases) await expect(call()).rejects.toMatchObject({ code });
   expect((await readMemory("p", "top", options)).facts.map((fact) => fact.text)).toEqual(["fact"]);
   expect(await readMemories("p", ["other/auth"], options)).toBe("## other/auth — Auth\n(no facts)\n");
   expect(await readMemories("p", ["other/missing"], options)).toStartWith("## other/missing — not_found:");

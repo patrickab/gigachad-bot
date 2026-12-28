@@ -202,6 +202,15 @@ export async function treeWithPathsOf(exec: Exec, repo: string, tree: string, co
   return changedTree(exec, repo, tree, (env) => git(exec, repo, ["--literal-pathspecs", "reset", "--quiet", commit, "--", ...paths], env));
 }
 
+/**
+ * The tree of `theirs` merged into the commit `ours` from `mergeBase`, without a conflict: `ours`' lines where both
+ * conflict, and `ours`' whole file where one side deleted it, which preferring lines does not settle.
+ */
+export async function mergePreferringOurs(exec: Exec, repo: string, mergeBase: string, ours: string, theirs: string): Promise<string> {
+  const { tree, conflicts } = await mergeTrees(exec, repo, mergeBase, ours, theirs, { prefersOurs: true });
+  return conflicts.length === 0 ? tree : treeWithPathsOf(exec, repo, tree, ours, conflicts);
+}
+
 /** Whether `source` (a commit or tree) holds the file `path`. */
 export async function holdsFile(exec: Exec, repo: string, source: string, path: string): Promise<boolean> {
   return (await exec(["git", "cat-file", "-e", `${source}:${path}`], { cwd: repo })).exitCode === 0;
@@ -335,7 +344,7 @@ export async function stackInHistory(exec: Exec, root: string, task: TaskBaseInp
 export async function stackBase(exec: Exec, root: string, task: TaskBaseInput, head = "HEAD"): Promise<string | null> {
   const stack = await stackInHistory(exec, root, task, head);
   if (stack === null) return null;
-  const targetInHead = await git(exec, root, ["merge-base", head, `refs/heads/${task.mainBranch}`]);
+  const targetInHead = await heldTargetCommit(exec, root, task, head);
   return (await isAncestor(exec, root, targetInHead, stack)) ? stack : null;
 }
 
@@ -345,7 +354,7 @@ export async function stackBase(exec: Exec, root: string, task: TaskBaseInput, h
  * the branch, so only what the target itself holds of them stays.
  */
 export async function targetMergeBase(exec: Exec, root: string, task: TaskBaseInput, head = "HEAD"): Promise<string> {
-  const targetInHead = await git(exec, root, ["merge-base", head, `refs/heads/${task.mainBranch}`]);
+  const targetInHead = await heldTargetCommit(exec, root, task, head);
   const stack = await stackInHistory(exec, root, task, head);
   if (stack === null) return targetInHead;
   const targetInStack = await git(exec, root, ["merge-base", stack, targetInHead]);

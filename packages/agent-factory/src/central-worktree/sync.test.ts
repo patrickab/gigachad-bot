@@ -179,7 +179,7 @@ describe("workspaces, sources and what a sync tells", () => {
     function branchOn(repo: string, branch: string, upstreams: readonly CentralBranch[] = []): CentralBranch {
       git(repo, "branch", branch, "main");
       const sources = upstreams.map((upstream) => ({ id: upstream.branch, label: `wave ${upstream.branch}`, ref: `refs/heads/${upstream.branch}` }));
-      return { kind: "wave", id: branch, repo, branch, target: "main", worktree: null, rules: RULES.wave, sources, startedOn: null };
+      return { kind: "wave", id: branch, repo, branch, target: "main", worktree: null, rules: RULES.wave, sources };
     }
 
     const tipOf = (repo: string, ref: string): string => git(repo, "rev-parse", ref);

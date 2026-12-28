@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { WORKFLOW_LIST } from "agent-definitions/contracts";
 import { MemoryStoreError, readAnswer } from "../../plugin-kit.ts";
 import { cleanUpTestWorld, createTemporaryDirectory } from "../module-map/test-support.ts";
-import { blockReport, finishedScoutReply, playFactory, typedAnswer, type FactoryCall, type FactoryReply } from "../populate/test-support.ts";
+import { blockReport, finishedScoutReply, openScoutReply, playFactory, typedAnswer, type FactoryCall, type FactoryReply } from "../populate/test-support.ts";
 import type { ScoutJob } from "../scouting/scout-rounds.ts";
 import type { ResolvedStore } from "../store.ts";
 import { collectOpenJobs, runRecordedJobs } from "./recorded-jobs.ts";
@@ -47,7 +47,7 @@ beforeEach(() => {
   storageFault = null;
   scoutPlan = {};
   startedTasks = [];
-  playFactory(join(world, "factory"), startNextPlanned, answerOpenScout);
+  playFactory(join(world, "factory"), startNextPlanned, (scoutId) => openScoutReply(scoutPlan.openReports, scoutId));
 });
 
 afterEach(cleanUpTestWorld);
@@ -215,10 +215,4 @@ async function startNextPlanned({ params }: FactoryCall): Promise<FactoryReply> 
   startedTasks.push(params.task);
   if (scout === undefined) throw new Error("the plan has no further scout");
   return finishedScoutReply(scout);
-}
-
-async function answerOpenScout(scoutId: string): Promise<FactoryReply> {
-  const report = scoutPlan.openReports?.[scoutId];
-  if (report === undefined) throw new Error(`scout ${scoutId} is not known`);
-  return finishedScoutReply({ id: scoutId, report });
 }

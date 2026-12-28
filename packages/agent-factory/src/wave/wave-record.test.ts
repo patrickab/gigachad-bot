@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { awaitsStandstillTurn, awaitsWaveRuling, givenTaskCount, hasClosingMinorsTask, activeStages, orchestratedGoal, untoldContractChanges, untoldMessages, waveLanding, type WaveEvent } from "./wave-record.ts";
+import { awaitsStandstillTurn, awaitsWaveRuling, givenTaskCount, hasClosingMinorsTask, activeStages, orchestratedGoal, untoldContractChanges, waveLanding, type WaveEvent } from "./wave-record.ts";
 import type { WaveStage } from "../answers.ts";
 import { appendWaveEvents, createWave, readWave } from "./wave-store.ts";
 import { declaration, read, spec } from "./wave-test-kit.ts";
@@ -239,19 +239,22 @@ describe("messages and a changed order", () => {
     expect([changed.conflicts, changed.tasks.map((task) => [task.key, task.after])]).toEqual([[], [["a", []], ["b", ["a"]]]]);
   });
 
-  test("untoldMessages: the messages after those told, each with the question it answers", () => {
-    const question = (text: string, taskId: string | null = null): WaveEvent => ({ at: "t", kind: "note", by: "orchestrator", taskId, text });
-    const message = (text: string): WaveEvent => ({ at: "t", kind: "message", text });
-    const told = (count: number): WaveEvent => ({ at: "t", kind: "told", count });
-    const cases: [WaveEvent[], { text: string; question: string | null }[]][] = [
-      [[], []],
-      [[question("Q1"), message("M1")], [{ text: "M1", question: "Q1" }]],
-      [[question("Q1"), message("M1"), told(1)], []],
-      [[question("Q1"), message("M1"), told(1), message("M2")], [{ text: "M2", question: null }]],
-      [[message("M1"), message("M2"), told(1)], [{ text: "M2", question: null }]],
-      [[question("coder's", "task-1"), message("M1")], [{ text: "M1", question: null }]],
-    ];
-    for (const [events, untold] of cases) expect(untoldMessages(events)).toEqual(untold.map((message) => ({ at: "t", ...message })));
+  test("a log from before the message pools still folds: its messages to the orchestrator and those queued for a pending task", async () => {
+    const wave = await read(
+      [
+        { at: "t1", kind: "tasks", tasks: [spec("a")] },
+        { at: "t2", kind: "note", by: "orchestrator", taskId: null, text: "Which branch?" },
+        { at: "t3", kind: "message", text: "main" },
+        { at: "t4", kind: "told", count: 1 },
+        { at: "t5", kind: "update", key: "a", message: "From the supervisor:\nmind the cache" },
+        { at: "t6", kind: "update", key: "a", delivered: 1 },
+        { at: "t7", kind: "message", text: "never told" },
+        { at: "t8", kind: "stage", stage: "merged", reason: null },
+      ],
+      { goal: "g" },
+    );
+    expect([wave.stage, wave.tasks.map((task) => task.key)]).toEqual(["merged", ["a"]]);
+    expect(wave.updates).toEqual([{ at: "t5", key: "a", fields: ["message"] }]);
   });
 
   test("untoldContractChanges: the changes after those told, never the wave's own writes", () => {

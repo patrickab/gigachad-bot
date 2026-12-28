@@ -52,7 +52,7 @@ export function registerToolServerSuite(subject: ConformanceSubject): void {
       server = await createToolServer({
         name: SERVER_NAME,
         engine: engine(),
-        tools: [grantedTool(receivedCalls), withheldTool(receivedCalls)],
+        tools: [grantedTool(receivedCalls, (session, line) => server!.wake(session, line)), withheldTool(receivedCalls)],
       });
     });
     afterAll(async () => {
@@ -65,8 +65,10 @@ export function registerToolServerSuite(subject: ConformanceSubject): void {
         task: scenarios.listServerTools(SERVER_NAME),
         toolServers: [server!],
       });
-      const listedTools = JSON.parse(await run.handoff) as Json;
-      return { session: run.session.id, listedTools };
+      expect(await run.handoff).toMatchObject({ status: "completed" });
+      const items = await transcriptOf(engine(), run.session.id);
+      const answer = items.findLast((item) => item.type === "assistant");
+      return { session: run.session.id, listedTools: JSON.parse(answer!.text) as Json };
     };
 
     const callTool = async (session: SessionId, tool: string, input: { [key: string]: Json }): Promise<TurnId> => {
@@ -113,12 +115,12 @@ export function registerToolServerSuite(subject: ConformanceSubject): void {
       expect(results.map((result) => result.isError)).toEqual([true]);
     }, TURN_TIMEOUT_MS);
 
-    const wakeFromTool = async (session: SessionId, isWakeItem: (item: TranscriptItem, line: string) => boolean) => {
+    const wakeFromTool = async (session: SessionId) => {
       const line = uniqueMarker("wake-line");
       const events = engine().events({ session })[Symbol.asyncIterator]();
       try {
         await callTool(session, GRANTED_TOOL, { marker: uniqueMarker("wake"), wake: line });
-        await untilItemAndTurnsEnded(events, (item) => isWakeItem(item, line), line);
+        await untilItemAndTurnsEnded(events, (item) => isInjectionOf(item, line), line);
       } finally {
         await events.return?.();
       }
@@ -129,24 +131,13 @@ export function registerToolServerSuite(subject: ConformanceSubject): void {
       if (!harnessCapabilities().has("injectContext")) return;
       const { session } = await startSession();
 
-      const line = await wakeFromTool(session, isInjectionOf);
+      const line = await wakeFromTool(session);
 
       const items = await transcriptOf(engine(), session);
       expect(items.filter((item) => isInjectionOf(item, line))).toMatchObject([
         { summary: line, outcome: "info", source: { kind: "toolServer", server: SERVER_NAME }, react: true },
       ]);
       expect(items.filter((item) => isUserItemOf(item, line))).toEqual([]);
-    }, TURN_TIMEOUT_MS);
-
-    test("a wake from the tool becomes a user item with the line where the harness cannot inject context", async () => {
-      const capabilities = harnessCapabilities();
-      if (!capabilities.has("steer") || capabilities.has("injectContext")) return;
-      const { session } = await startSession();
-
-      const line = await wakeFromTool(session, isUserItemOf);
-
-      const items = await transcriptOf(engine(), session);
-      expect(items.filter((item) => isUserItemOf(item, line))).not.toEqual([]);
     }, TURN_TIMEOUT_MS);
   });
 }
@@ -158,31 +149,29 @@ function hasToolScenarios(scenarios: ConformanceScenarios): scenarios is Conform
 type ToolResultItem = Extract<TranscriptItem, { type: "tool_result" }>;
 type UserItem = Extract<TranscriptItem, { type: "user" }>;
 
-function toolUserRole(subject: ConformanceSubject): Role<string> {
+function toolUserRole(subject: ConformanceSubject): Role {
   return {
     name: ROLE_NAME,
     path: join(tmpdir(), `${ROLE_NAME}.md`),
     defaults: { harness: subject.harness, model: subject.model },
-    hasHandoff: false,
     systemPrompt: "",
     tools: [],
     mcpServers: [],
     skills: [],
     contextFiles: [],
-    handoffSchema: null,
     harnessExtras: {},
     serverTools: { [SERVER_NAME]: [GRANTED_TOOL] },
   };
 }
 
-function grantedTool(receivedCalls: ReceivedCall[]): Tool {
+function grantedTool(receivedCalls: ReceivedCall[], wake: ToolServer["wake"]): Tool {
   return {
     name: GRANTED_TOOL,
     description: "The tool the conformance role may call.",
     inputSchema: { type: "object", properties: { marker: { type: "string" }, wake: { type: "string" } } },
     async call(input, context) {
       receivedCalls.push(receivedCall(GRANTED_TOOL, input, context));
-      if (typeof input.wake === "string") await context.wake(input.wake);
+      if (typeof input.wake === "string") await wake(context.session, input.wake);
       return { text: grantedOutput(String(input.marker)) };
     },
   };

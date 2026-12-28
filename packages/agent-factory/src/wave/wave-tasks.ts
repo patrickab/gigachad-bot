@@ -3,12 +3,11 @@
  * (`standstillOf`, the one place that decides it), the order left when one is cancelled, and the checks of the task specs
  * and of the order a wave declares, adds or changes. Pure: reads nothing from disk.
  */
-import { type Standstill, STANDSTILL_CAUSES, type StandstillCause, type State, TASK_ROLES, type TaskRole, type TaskView, type Tier, type WaveStage } from "../answers.ts";
-import { WAVE_TIERS } from "../base/settings.ts";
+import { type Standstill, STANDSTILL_CAUSES, type StandstillCause, type State, type TaskRole, type TaskView, type Tier, type WaveStage } from "../answers.ts";
 import { isEngineBlock, isFinal } from "../task/state.ts";
 import { requireConventionalTitle } from "../task/commitmsg.ts";
 import { checkTaskBody } from "../task/task-shape.ts";
-import { FactoryError, isRecord, oneLine } from "../base/util.ts";
+import { FactoryError, oneLine } from "../base/util.ts";
 import { isApproved } from "./finding-rulings.ts";
 import type { FoldedTask, WaveConflict, WaveFold, WaveTaskEntry, WaveTaskPass, WaveTaskReview } from "./wave-record.ts";
 
@@ -226,41 +225,36 @@ export function allCancelled(fold: WaveFold, states: TaskStates): boolean {
 
 // ---- validation ----
 
-/** A task's `files` value, named `where`: an array of non-empty paths, else `invalid`. */
-export function requireFileList(files: unknown, where: string): void {
-  const isPathList = Array.isArray(files) && files.every((path) => typeof path === "string" && path.trim() !== "");
-  if (!isPathList) throw new FactoryError("invalid", `${where} must be an array of repository paths (a directory ends in /)`);
+/** Refuses a blank path in a task's `files`, named `where`, as `invalid`. */
+export function requireFileList(files: readonly string[], where: string): void {
+  const hasBlankPath = files.some((path) => path.trim() === "");
+  if (hasBlankPath) throw new FactoryError("invalid", `${where} must be an array of repository paths (a directory ends in /)`);
 }
 
+/** A task spec in the shape of the actions' `WAVE_TASK_ITEM`. */
+type TaskSpec = Record<string, unknown> & { key: string; title: string; after?: string[]; model?: Tier; role?: TaskRole; files?: string[]; review?: boolean };
+
 /**
- * Checks task specs a wave adds against the keys it has: an object each, unique key of `[A-Za-z0-9._-]+`, non-empty
- * title, a body (`checkTaskBody`), `after` naming keys of the wave (existing or added), no cycle, `model` one of `WAVE_TIERS` when
- * given (never a concrete model: the wave's settings name those). Gives each a new task id. Throws a `FactoryError` `invalid`.
+ * Checks the task specs a wave adds against the keys it has, for what `WAVE_TASK_ITEM` cannot say (an action's schema
+ * checked their shape, or the factory built them): at least one, unique key of `[A-Za-z0-9._-]+`, conventional title, a
+ * body (`checkTaskBody`), no blank path, `after` naming keys of the wave (existing or added), no cycle. Gives each a new
+ * task id. Throws a `FactoryError` `invalid`.
  */
 export function validateTaskSpecs(raw: unknown, existing: readonly { key: string; after?: readonly string[] }[] = []): WaveTaskEntry[] {
   const invalid = (message: string) => new FactoryError("invalid", message);
-  if (!Array.isArray(raw) || raw.length === 0) throw invalid("tasks must be a non-empty array of {key, title, request, after?, model?}");
+  const given = raw as TaskSpec[];
+  if (given.length === 0) throw invalid("tasks must be a non-empty array of {key, title, request, after?, model?}");
   const keys = new Set(existing.map((task) => task.key));
   const specs: WaveTaskEntry[] = [];
-  for (const [index, item] of raw.entries()) {
-    if (!isRecord(item)) throw invalid(`tasks[${index}] must be an object`);
-    const { key, title, after = [], model = null, role, files, review } = item;
-    if (typeof key !== "string" || !TASK_KEY.test(key)) throw invalid(`tasks[${index}].key must be a string of A-Z a-z 0-9 . _ -`);
+  for (const [index, item] of given.entries()) {
+    const { key, title, after = [], model, role, files, review } = item;
+    if (!TASK_KEY.test(key)) throw invalid(`tasks[${index}].key must be a string of A-Z a-z 0-9 . _ -`);
     if (keys.has(key)) throw invalid(`task key ${key} is not unique in the wave`);
-    if (typeof title !== "string" || title.trim() === "") throw invalid(`tasks[${index}].title must be a non-empty string`);
     requireConventionalTitle(`tasks[${index}].title`, title);
     const body = checkTaskBody(item, `tasks[${index}]`);
-    if (!Array.isArray(after) || !after.every((name) => typeof name === "string")) throw invalid(`tasks[${index}].after must be an array of keys`);
-    if (model !== null && !WAVE_TIERS.includes(model as Tier)) {
-      throw invalid(`tasks[${index}].model must be a tier (${WAVE_TIERS.join(", ")}), not ${JSON.stringify(model)}`);
-    }
     if (files !== undefined) requireFileList(files, `tasks[${index}].files`);
-    if (review !== undefined && typeof review !== "boolean") throw invalid(`tasks[${index}].review must be true or false`);
     keys.add(key);
-    if (role !== undefined && !TASK_ROLES.includes(role as TaskRole)) {
-      throw invalid(`tasks[${index}].role must be one of ${TASK_ROLES.join(", ")}`);
-    }
-    specs.push({ key, title, ...body, after: [...new Set(after as string[])], ...(model === null ? {} : { model: model as Tier }), ...(role === undefined ? {} : { role: role as TaskRole }), ...(files === undefined ? {} : { files: files as string[] }), ...(review === undefined ? {} : { review }), id: crypto.randomUUID() });
+    specs.push({ key, title, ...body, after: [...new Set(after)], ...(model === undefined ? {} : { model }), ...(role === undefined ? {} : { role }), ...(files === undefined ? {} : { files }), ...(review === undefined ? {} : { review }), id: crypto.randomUUID() });
   }
   checkTaskGraph([...specs, ...existing]);
   return specs;

@@ -1,5 +1,5 @@
-// The tool server: one loopback HTTP server that is the MCP server of every thread and streams wakes, status lines,
-// notices and pool messages to clients the engine does not run. A request without a valid bearer token answers 401.
+// The tool server: one loopback HTTP server that is the MCP server of every thread and streams wakes and pool messages
+// to clients the engine does not run. A request without a valid bearer token answers 401.
 import { EngineError, type Capability, type Engine, type McpServer, type Notice, type SessionId } from "../contract";
 import { sessionDeliveryOf } from "../messagePools/sessionDelivery";
 import { CallOrders } from "./callOrder";
@@ -25,26 +25,27 @@ export async function createToolServer(options: ToolServerOptions): Promise<Runn
   const origin = { kind: "toolServer", server: options.name } as const;
 
   async function wake(session: SessionId, wake: string | WakeContext): Promise<void> {
-    const { text, summary, react } = typeof wake === "string" ? { text: wake, summary: wake, react: true } : wake;
+    const { text, summary, react, key }: WakeContext = typeof wake === "string" ? { text: wake, summary: wake, react: true } : wake;
     assertValidWakeLine(summary);
-    if (!tokens.hasBoundToken(session)) {
+    // Only an injection honours the key: an event line or a steer would tell a repeat twice, or lose the text.
+    const mustInject = key !== undefined;
+    if (!mustInject && !tokens.hasBoundToken(session)) {
       sessionEvents.append(session, { event: "wake", data: { line: summary } });
       return;
     }
-    const capabilities = await capabilitiesOf(options.engine, session);
-    if (capabilities.has("injectContext")) {
+    const engineSession = (await options.engineSessionOf?.(session)) ?? session;
+    const capabilities = await capabilitiesOf(options.engine, engineSession);
+    if (mustInject || capabilities.has("injectContext")) {
       // Without `idleContext` an idle session refuses context that asks for no reaction.
       const mustReact = react || !capabilities.has("idleContext");
-      await options.engine.injectContext(session, { text, summary, outcome: "info", source: origin, react: mustReact });
+      await options.engine.injectContext(engineSession, { text, summary, outcome: "info", source: origin, react: mustReact, key });
       return;
     }
-    await options.engine.send(session, { message: [{ type: "text", text }], delivery: "steer" });
+    await options.engine.send(engineSession, { message: [{ type: "text", text }], delivery: "steer" });
   }
 
   function handOverThreadItem(session: SessionId, item: ThreadItemPart["item"]): void {
-    const part: ThreadItemPart = { session, at: new Date().toISOString(), item };
-    options.onThreadItem?.(part);
-    if (!tokens.hasBoundToken(session)) sessionEvents.append(session, { event: "thread-item", data: part });
+    options.onThreadItem?.({ session, at: new Date().toISOString(), item });
   }
 
   function status(session: SessionId, key: string, text: string | null): void {
@@ -61,9 +62,6 @@ export async function createToolServer(options: ToolServerOptions): Promise<Runn
   const mcpServerSide: McpServerSide = {
     name: options.name,
     tools: options.tools,
-    wake,
-    status,
-    notice,
     progressIntervalMs: options.progressIntervalMs ?? DEFAULT_PROGRESS_INTERVAL_MS,
     runningCalls: new RunningCalls(),
     callOrders,

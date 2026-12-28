@@ -1,21 +1,23 @@
 /**
  * The per-role sections of the `insights` answer (contract insights-sections): context cost, tool input share,
- * orchestration overhead, effective parallelism, waiting share and folder waits, each a pure function over the scope's waves.
+ * orchestration overhead, effective parallelism, waiting share and folder waits, each a pure function over the scope's waves;
+ * also the rules over table rows the answer's per-role figures share (grouping by role, cache share, outlier limit).
  * - Read the waves' tables (`InsightWave` of `insights.ts`), for launch composition the run facts' launches and for
  *   folder waits their `slot_wait` spans
  * - Launch facts count only when their wave is a scope wave that the run facts cover (`coveredWaves`)
  * - Null means unknown, never 0; a role without a row that carries the figure a section needs is left out of it
  */
-import { CONTEXT_PART_KINDS, type AgentType, type ContextPartKind, type FolderWaits, type LaunchComposition, type OrchestrationOverhead, type ParallelismInsight, type RoleContext, type RoleWaiting, type ToolInputShare, type WaveParallelism, type WaveTableRow } from "../answers.ts";
+import { CONTEXT_PART_KINDS, type AgentType, type ContextPartKind, type FiveNumbers, type FolderWaits, type LaunchComposition, type OrchestrationOverhead, type ParallelismInsight, type RoleContext, type RoleWaiting, type ToolInputShare, type WaveParallelism, type WaveTableRow } from "../answers.ts";
 import type { LaunchFact, RunFacts, RuntimeSpan } from "../base/run-facts.ts";
 import { fiveNumbers, known, sumKnown } from "../agents/metrics.ts";
 import type { InsightWave } from "./insights.ts";
 
 const OVERHEAD_ROLES: readonly AgentType[] = ["orchestrator", "architect", "scout"];
 const TOP_WAITING_AGENTS = 3;
+const OUTLIER_IQR_FACTOR = 1.5;
 
 /** A table row with the wave it belongs to. */
-type ScopedRow = { row: WaveTableRow; wave: string; tag: string };
+export type ScopedRow = { row: WaveTableRow; wave: string; tag: string };
 
 /** Context cost per role: tokens of its rows with figures, launch composition of its launches in covered scope waves. */
 export function contextOf(waves: readonly InsightWave[], facts: RunFacts): Partial<Record<AgentType, RoleContext>> {
@@ -99,12 +101,12 @@ function roleFolderWaits(spans: readonly RuntimeSpan[]): NonNullable<FolderWaits
   };
 }
 
-function scopedRows(waves: readonly InsightWave[]): ScopedRow[] {
+export function scopedRows(waves: readonly InsightWave[]): ScopedRow[] {
   return waves.flatMap((wave) => wave.table.rows.map((row) => ({ row, wave: wave.id, tag: wave.tag })));
 }
 
 /** `section` of each role's rows, in the order of its first row; a role whose section is null is left out. */
-function perRole<Section>(rows: readonly ScopedRow[], section: (role: AgentType, rows: readonly ScopedRow[]) => Section | null): Partial<Record<AgentType, Section>> {
+export function perRole<Section>(rows: readonly ScopedRow[], section: (role: AgentType, rows: readonly ScopedRow[]) => Section | null): Partial<Record<AgentType, Section>> {
   const roles = [...new Set(rows.map(({ row }) => row.role))];
   return Object.fromEntries(
     roles.flatMap((role) => {
@@ -119,13 +121,25 @@ function roleContext(rows: readonly ScopedRow[], launches: readonly LaunchFact[]
   const perAgent = figures.map((figure) => ({ uncached: figure.input.uncached, cacheRead: figure.input.cacheRead, output: figure.output.total }));
   const sumOf = (key: keyof (typeof perAgent)[number]) => perAgent.reduce((sum, agent) => sum + agent[key], 0);
   const medianOf = (key: keyof (typeof perAgent)[number]) => fiveNumbers(perAgent.map((agent) => agent[key]))!.median;
-  const allInput = figures.reduce((sum, figure) => sum + figure.input.uncached + figure.input.cacheRead + figure.input.cacheWrite, 0);
   return {
     tokens: { uncached: sumOf("uncached"), cacheRead: sumOf("cacheRead"), output: sumOf("output") },
     medianPerAgent: perAgent.length === 0 ? null : { uncached: medianOf("uncached"), cacheRead: medianOf("cacheRead"), output: medianOf("output") },
-    cacheShare: allInput === 0 ? null : sumOf("cacheRead") / allInput,
+    cacheShare: cacheShare(rows),
     launch: launches.length === 0 ? null : launchComposition(launches),
   };
+}
+
+/** Cache reads over every input token of the rows; null without input tokens. */
+export function cacheShare(rows: readonly ScopedRow[]): number | null {
+  const inputs = rows.flatMap(({ row }) => (row.figures === null ? [] : [row.figures.input]));
+  const cacheRead = inputs.reduce((sum, input) => sum + input.cacheRead, 0);
+  const allInput = inputs.reduce((sum, input) => sum + input.uncached + input.cacheRead + input.cacheWrite, 0);
+  return allInput === 0 ? null : cacheRead / allInput;
+}
+
+/** A value strictly above this is an outlier of the box: Q3 + 1.5 × IQR. */
+export function outlierThreshold({ q1, q3 }: FiveNumbers): number {
+  return q3 + OUTLIER_IQR_FACTOR * (q3 - q1);
 }
 
 /** What the first contexts of `launches` were made of, summed. */

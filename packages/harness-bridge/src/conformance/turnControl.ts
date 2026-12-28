@@ -3,8 +3,8 @@ import { describe, expect, test } from "bun:test";
 import type { Capability, Engine, SessionId, TurnId, UserContent } from "harness-bridge";
 
 import {
-  createSubjectSession,
   expectAllNotFound,
+  newSubjectSession,
   rejectionOf,
   textMessage,
   transcriptOf,
@@ -22,9 +22,7 @@ export function registerTurnControlSuite(subject: ConformanceSubject): void {
     const engine = useEngine(subject);
     const harnessCapabilities = useHarnessCapabilities(subject, engine);
 
-    async function newSession(): Promise<SessionId> {
-      return (await createSubjectSession(engine(), subject)).id;
-    }
+    const newSession = () => newSubjectSession(engine(), subject);
 
     async function startBusyTurn(session: SessionId): Promise<TurnId> {
       return engine().send(session, { message: textMessage(subject.scenarios.busy()) });
@@ -63,7 +61,7 @@ export function registerTurnControlSuite(subject: ConformanceSubject): void {
         const busyTurn = await startBusyTurn(session);
         try {
           const error = await rejectionOf(engine().send(session, { message: textMessage("hello") }));
-          expect(error).toMatchObject({ code: "conflict" });
+          expect(error).toMatchObject({ code: "conflict", conflict: "running" });
         } finally {
           await engine().interrupt(session);
         }
@@ -90,21 +88,6 @@ export function registerTurnControlSuite(subject: ConformanceSubject): void {
             item.content.some((part) => part.type === "text" && part.text.includes(steerText)),
         );
         expect(steerItems.map((item) => item.turn)).toEqual([runningTurn]);
-      },
-      TURN_TIMEOUT_MS,
-    );
-
-    test(
-      "a queued message runs after the running turn as a turn of its own",
-      async () => {
-        if (!isDeclared("queue")) return;
-        const session = await newSession();
-        const runningTurn = await startSlowTurn(session);
-        const queuedTurn = await engine().send(session, { message: textMessage("hello"), delivery: "queue" });
-        expect(queuedTurn).not.toBe(runningTurn);
-        expect((await engine().awaitTurn(runningTurn)).status).toBe("completed");
-        expect((await engine().awaitTurn(queuedTurn)).status).toBe("completed");
-        expect((await engine().getSession(session)).status).toBe("idle");
       },
       TURN_TIMEOUT_MS,
     );

@@ -1,8 +1,8 @@
 /** Lists and reads memory stores; takes no lock and writes nothing. */
 import { readdir, stat } from "node:fs/promises";
 import { join, relative } from "node:path";
-import { MemoryStoreError } from "../util.ts";
-import { activeFacts, loadMemory, readStrictUtf8, timestamp, type MemoryFact, type MemoryFile } from "./memory.ts";
+import { MemoryStoreError, isMissingFileError } from "../util.ts";
+import { factsNewestFirst, loadMemory, readStrictUtf8, timestamp, type MemoryFact, type MemoryFile } from "./memory.ts";
 import {
   checkDeclared,
   insideRoot,
@@ -30,12 +30,6 @@ export interface MemoryListing {
   documents: DocumentEntry[];
   brainstorms: string[];
   logs: LogEntry[];
-}
-
-const MISSING_FILE_CODES = new Set(["ENOENT", "EISDIR", "ENOTDIR"]);
-
-function isMissingFileError(error: unknown): boolean {
-  return MISSING_FILE_CODES.has((error as NodeJS.ErrnoException)?.code ?? "");
 }
 
 function posixRelative(base: string, path: string): string {
@@ -71,13 +65,12 @@ async function memoryEntry(store: string, file: string): Promise<MemoryEntry> {
     if (!(error instanceof MemoryStoreError)) throw error;
     return { path, description: "", facts: 0, updated: null, error: "corrupt" };
   }
-  const active = activeFacts(memory);
   let latest = "";
-  for (const fact of active) {
+  for (const fact of memory.facts) {
     const updated = fact.updated || "";
     if (updated > latest) latest = updated;
   }
-  return { path, description: memory.description ?? "", facts: active.length, updated: latest || null };
+  return { path, description: memory.description ?? "", facts: memory.facts.length, updated: latest || null };
 }
 
 async function fileEntry(store: string, file: string): Promise<DocumentEntry | LogEntry> {
@@ -182,7 +175,7 @@ export async function readMemory(memoryStore: string, path: string, options: Sto
   const store = await storeDir(root, memoryStore);
   await checkDeclared(store, splitPath(path));
   const memory = await readExistingMemory(root, store, path);
-  return { description: memory.description ?? "", facts: activeFacts(memory) };
+  return { description: memory.description ?? "", facts: factsNewestFirst(memory) };
 }
 
 async function readExistingDocument(root: string, store: string, path: string): Promise<string> {
@@ -197,7 +190,7 @@ async function readExistingDocument(root: string, store: string, path: string): 
 
 function renderMemory(path: string, memory: MemoryFile, withIds: boolean): string {
   const heading = memory.description ? `## ${path} — ${memory.description}` : `## ${path}`;
-  const facts = activeFacts(memory);
+  const facts = factsNewestFirst(memory);
   const lines = facts.map((fact) => (withIds ? `- [${fact.id}] ${fact.text}` : `- ${fact.text}`));
   return [heading, ...(lines.length ? lines : ["(no facts)"])].join("\n");
 }

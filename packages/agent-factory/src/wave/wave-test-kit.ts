@@ -18,7 +18,7 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realp
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { callAction } from "../core.ts";
-import { STACK_SUBJECT, stopRunners } from "../task/launch.ts";
+import { stopRunners } from "../task/launch.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { caseDigits, caseSerial, caseTests, copyRepoTemplate, git, GIT_ENV, removeHome, restoreEnv } from "../base/base-test-kit.ts";
 import { runnerHolding, TASK_ENTRY } from "../task/core-test-kit.ts";
@@ -74,7 +74,7 @@ export const taskId = (n: number): string => `40000000-${RUN}-4000-8000-${caseDi
 /** The record of the wave's task `key`, the `n`th: its branch `task-<key>` (not made). */
 export function taskRecord(repo: string, key: string, n: number): TaskRecord {
   const branch = `task-${key}`;
-  return { id: taskId(n), repo, branch, title: `feat: Task ${key}`, sessionId: `session-${RUN}-${caseSerial()}-${key}`, sessionDir: join(caseDir, "sessions"), createdAt: `2026-01-01T00:00:0${n}.000Z`, tag: TAG, plan: null, wave: WAVE(), origin: null, start: "" };
+  return { id: taskId(n), repo, branch, title: `feat: Task ${key}`, sessionId: `session-${RUN}-${caseSerial()}-${key}`, sessionDir: join(caseDir, "sessions"), createdAt: `2026-01-01T00:00:0${n}.000Z`, tag: TAG, plan: null, wave: WAVE(), origin: null };
 }
 
 /** The commits of a branch: `[file, text, message]` each. */
@@ -136,15 +136,14 @@ export async function waveRepo(config = 'gates:\n  - ["true"]\n', state = "done"
 
 /**
  * Asserts the wave `WAVE()` landed on `main` as one first-parent entry on `below` (main's first-parent log under it,
- * newest first): the wave's title, the tree and commit of its ref, `subjects` (oldest first) its task commits under the ref, a stack
- * commit of an earlier release aside.
+ * newest first): the wave's title, the tree and commit of its ref, `subjects` (oldest first) its task commits under the ref.
  */
 export function expectLandedAsOne(repo: string, below: string, subjects = ["feat: add b", "feat: add c"]): void {
   const ref = waveCommitsRef({ id: WAVE(), tag: TAG });
   expect(git(repo, "log", "--first-parent", "--format=%s", "main")).toBe(`feat: Wave one\n${below}`);
   expect(git(repo, "rev-parse", "main^2")).toBe(git(repo, "rev-parse", ref));
   expect(git(repo, "rev-parse", "main^{tree}")).toBe(git(repo, "rev-parse", `${ref}^{tree}`));
-  expect(git(repo, "log", "--reverse", "--no-merges", "--invert-grep", `--grep=^${STACK_SUBJECT}`, "--format=%s", `main^..${ref}`)).toBe(subjects.join("\n"));
+  expect(git(repo, "log", "--reverse", "--no-merges", "--format=%s", `main^..${ref}`)).toBe(subjects.join("\n"));
 }
 
 /** A folder with the task's branch checked out, for a test that works on the branch by hand; remove it after. */
@@ -353,7 +352,7 @@ export async function endedScout(caller: AgentCaller, repo: string, plan: string
   const id = crypto.randomUUID();
   const dir = scoutDir(caller, id);
   const agent = { tier: "small" as const, model: "test/scout", thinking: null };
-  await writeScoutDeclaration(dir, { id, caller, repo, cwd: repo, concern: "c", params: { writes: ["map/a/b"] }, mapStore: "map", plan, commit: "c", agent, createdAt });
+  await writeScoutDeclaration(dir, { id, role: "scout", answerContract: null, caller, repo, cwd: repo, concern: "c", params: { writes: ["map/a/b"] }, mapStore: "map", plan, commit: "c", agent, createdAt });
   const path = writeJsonl(join(dir, "session", "0_scout.jsonl"), entries);
   await seedAgentRecord(`scout:${id}`, "scout", caller, { dir: join(dir, "session"), id: "scout" });
   await recordScoutState(dir, "running");

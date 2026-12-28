@@ -9,7 +9,8 @@
  *   it settles is recorded under the wave's declaring session, as if that session took it; a message it sends a task
  *   is from the orchestrator, every other caller's from the supervisor
  * - `actionView` never throws: the agent must not retry what already happened
- * - A decision's cause is read before the action runs; a log that fails never fails the answer
+ * - A decision's cause is read before the action runs. A cause that cannot be read or a decision that cannot be stored
+ *   leaves the call without a logged decision and is recorded as a tool failure of the factory; the answer never fails
  */
 import { PARAM_DESCRIPTIONS, type AnyAction, type JsonSchema } from "./action.ts";
 import { present, type Keeps } from "../views/cards.ts";
@@ -18,7 +19,8 @@ import { ROLES, roleTools, SUPERVISOR_TOOLS, SUPERVISOR_UNLISTED, type AgentRole
 import { appendDecision, type Cause } from "../notify/decisions.ts";
 import { ACTIONS, callAction, NAMESPACES, type ActionName, type CallOptions } from "./namespaces.ts";
 import { findWave } from "../wave/wave-store.ts";
-import { FactoryError, isRecord, short } from "../base/util.ts";
+import { appendToolFailure } from "../base/run-facts.ts";
+import { errorText, FactoryError, isRecord, short } from "../base/util.ts";
 
 /** The opening sentence, the blurb of each namespace offering an action (namespaces' order), how answers work. */
 export function factoryToolDescription(actions: readonly ActionName[]): string {
@@ -93,13 +95,23 @@ export async function callFactoryTool(params: unknown, role: ToolRole, options: 
   const name = String(action);
   if (!(agentActions(role) as string[]).includes(name)) throw new FactoryError("invalid", `unknown action "${name}"`);
   const { rest, callOptions } = role === "orchestrator" ? await onOwnWave(name, passed, options) : { rest: passed, callOptions: options };
-  const cause = await causeOf(name, rest, callOptions);
+  // Read before the action changes what it settles; a failed read matters only once the action succeeded.
+  const [causeRead] = await Promise.allSettled([causeOf(name, rest, callOptions)]);
   const result = await callAction(name, rest, callOptions);
+  const cause = causeRead.status === "fulfilled" ? causeRead.value : null;
   const { card, text } = actionView(name, rest, result, cause);
-  if (cause !== null && callOptions.origin !== undefined) {
-    await appendDecision(callOptions.origin, card).catch(() => undefined);
+  if (callOptions.origin !== undefined) {
+    if (causeRead.status === "rejected") await recordLostDecision(name, causeRead.reason);
+    else if (cause !== null) await appendDecision(callOptions.origin, card).catch((error: unknown) => recordLostDecision(name, error));
   }
   return { text, result, card };
+}
+
+/** Records why the call of `action` logged no decision, where people look: the caller drops this process's stderr. */
+async function recordLostDecision(action: string, error: unknown): Promise<void> {
+  await appendToolFailure(null, { tool: "decisions", action, error: errorText(error), agent: "" }, "factory").catch((logError: unknown) => {
+    console.error(`factory: recording a lost decision of ${action} failed`, error, logError);
+  });
 }
 
 /**
@@ -128,11 +140,7 @@ async function onOwnWave(name: string, params: Record<string, unknown>, options:
 async function causeOf(name: string, params: Record<string, unknown>, options: CallOptions): Promise<Cause | null> {
   const decides = actionOf(name)?.decides;
   if (decides === undefined) return null;
-  try {
-    return await decides(params, { cwd: options.cwd, signal: options.signal, env: options.env, origin: options.origin, sender: options.sender ?? "supervisor" });
-  } catch {
-    return {};
-  }
+  return decides(params, { cwd: options.cwd, signal: options.signal, env: options.env, origin: options.origin, sender: options.sender ?? "supervisor" });
 }
 
 /** `repos.*` answers paths the agent passes back; `graph.goal` specification and contract; a task's code, brief and messages are read as written. */

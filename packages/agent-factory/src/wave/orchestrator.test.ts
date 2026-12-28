@@ -12,9 +12,11 @@ import { writeTask } from "../task/tasks.ts";
 import { lookReadingFolders } from "../pool/reading-folders.ts";
 import { writeStore } from "../base/store-test-kit.ts";
 import { sessionThreads } from "../agents/agent-runs.ts";
+import { postMessage } from "../agents/message-client.ts";
+import { poolName, postAddress } from "../agents/messages.ts";
 import { RULE_ON_FINDINGS, type Finding, type WaveChangelog } from "agent-definitions/contracts";
 import { openHandOver, takeHandOver } from "../agents/hand-over.ts";
-import { readThreadRecord, threadRecordPath } from "../agents/tool-server.ts";
+import { readThreadRecord } from "../agents/tool-server.ts";
 import * as threadTranscript from "../agents/thread-transcript.ts";
 import { agentSessionEntries } from "../agents/thread-transcript.ts";
 import { messageText, reviewFeedback, type RecordedReview } from "../task/state.ts";
@@ -88,22 +90,25 @@ async function relay(id: string, because = "REASON") {
   return relayChanges({ ...fold, plan: fold.plan as string }, [], { reason: "pool_message", because }, deps);
 }
 
+/** The supervisor's message `text` to the orchestrator of the wave `id`. */
+function tell(id: string, text: string) {
+  const pool = poolName({ kind: "orchestrator", wave: id });
+  return postMessage({ kind: "message", pool, from: postAddress({ role: "supervisor", pool }), to: postAddress({ role: "orchestrator", wave: id }), text });
+}
+
 const briefOf = (id: string) => readFileSync(join(orchestratorHome(id).dir, "brief.md"), "utf8");
 
 const lastPrompt = () => noted<{ prompt: string }>("reviewed").at(-1)?.prompt as string;
 const toldEvents = async (id: string) => (await readWave(id)).events.filter((event): event is Extract<WaveEvent, { kind: "told" }> => event.kind === "told");
 const lastLaunchedTurn = async (id: string) => (await readWave(id)).events.findLast((event): event is Extract<WaveEvent, { kind: "orchestrator_launch" }> => event.kind === "orchestrator_launch")?.turn;
 
-test("messages reach the next turn once, with the question they answer", async () => {
-  const { id, repo } = await orchestrateableWave("GOAL", [
-    { kind: "note", text: "QUESTION-1", taskId: null, by: "orchestrator" },
-    { kind: "message", text: "ANSWER-1" },
-  ]);
+test("messages reach the next turn once", async () => {
+  const { id, repo } = await orchestrateableWave("GOAL", []);
+  const message = await tell(id, "ANSWER-1");
   await orchestrate(id, repo);
-  const prompt = lastPrompt();
-  for (const text of ["ANSWER-1", "QUESTION-1"]) expect(prompt).toContain(text);
+  expect(lastPrompt()).toContain("ANSWER-1");
   expect(await lastLaunchedTurn(id)).toBe("orchestrating");
-  expect((await readWave(id)).events.at(-1)).toMatchObject({ kind: "told", count: 1 });
+  expect((await readWave(id)).events.at(-1)).toMatchObject({ kind: "told", messages: [message.id] });
   await orchestrate(id, repo);
   expect(lastPrompt()).not.toContain("ANSWER-1");
   expect(await toldEvents(id)).toHaveLength(1);
@@ -124,7 +129,7 @@ const prose = (text: string, timestamp = "2026-01-01T00:00:30.000Z") => ({ type:
 /** Adds to the wave `waveId` the started task `key`, resting `state`, its coder's report the entry `reported`; `later` entries follow in its session. */
 async function reportedTask(waveId: string, repo: string, key: string, reported: object, state: State, later: object[] = []): Promise<void> {
   const id = crypto.randomUUID();
-  const record = { id, repo, branch: `task-${key}`, title: `feat: ${key}`, sessionId: `session-${id}`, sessionDir: join(caseDir, "sessions"), createdAt: new Date().toISOString(), tag: "plan/w1", plan: null, wave: waveId, origin: null, start: "" };
+  const record = { id, repo, branch: `task-${key}`, title: `feat: ${key}`, sessionId: `session-${id}`, sessionDir: join(caseDir, "sessions"), createdAt: new Date().toISOString(), tag: "plan/w1", plan: null, wave: waveId, origin: null };
   await writeTask(record);
   const rested = { type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:01:00.000Z", data: { state, round: 1, reason: null } };
   writeSession(record, [TASK_ENTRY, reported, rested, ...later]);
@@ -141,10 +146,10 @@ const UNTOLD_TEXTS = ["RELAY-MESSAGE", "FACT-OTHER", "HANDOFF-TEXT"];
 const relayUntold = async () => {
   const { id, repo } = await waveWithContractChanges();
   await appendWaveEvent(id, { kind: "stage", stage: "building", reason: null });
-  await appendWaveEvent(id, { kind: "message", text: "RELAY-MESSAGE" });
+  await tell(id, "RELAY-MESSAGE");
   await reportedTask(id, repo, "api-task", handOverEntry({ done: "HANDOFF-TEXT" }), "reviewing");
   const { fold } = await readWave(id);
-  const relayed = await relayChanges({ ...fold, plan: fold.plan as string }, [{ key: "api-task", title: "t", state: "reviewing" }], { reason: "supervisor_message", because: "REASON" }, deps);
+  const relayed = await relayChanges({ ...fold, plan: fold.plan as string }, [{ key: "api-task", title: "t", state: "reviewing" }], { reason: "pool_message", because: "REASON" }, deps);
   return { id, relayed };
 };
 
@@ -158,7 +163,7 @@ test("relayChanges: a message, another wave's contract change and a reviewing ta
   expect(prompt).not.toContain("FACT-OWN");
   expect(prompt.slice(prompt.indexOf("## This turn"))).toContain("api-task");
   expect(await lastLaunchedTurn(id)).toBe("relaying");
-  expect((await toldEvents(id)).at(-1)).toMatchObject({ count: 1, contracts: 1, handoffs: ["api-task"] });
+  expect((await toldEvents(id)).at(-1)).toMatchObject({ messages: [expect.any(String)], contracts: 1, handoffs: ["api-task"] });
   expect((await readWave(id)).events.findLast((event) => event.kind === "orchestrated")).toMatchObject({ summary: "orchestrated", goal: "GOAL" });
   await relay(id);
   for (const text of [...UNTOLD_TEXTS, "FACT-OWN"]) expect(lastPrompt()).not.toContain(text);
@@ -168,7 +173,7 @@ test("a turn opens with everything untold, oldest first, before its own text", a
   const { id, repo } = await orchestrateableWave("GOAL", []);
   await reportedTask(id, repo, "api-task", handOverEntry({ done: "HANDOFF-TEXT" }), "reviewing");
   await appendWaveSync(id, { at: "2026-01-01T00:00:10.000Z", commit: "c", message: "SYNC-TEXT" });
-  await appendWaveEvent(id, { kind: "message", text: "MESSAGE-TEXT" });
+  await tell(id, "MESSAGE-TEXT");
   await relay(id, "WHY-WOKEN");
   const prompt = lastPrompt();
   const positions = [SINCE_HEADING, "SYNC-TEXT", "HANDOFF-TEXT", "MESSAGE-TEXT", "WHY-WOKEN"].map((text) => prompt.indexOf(text));
@@ -577,20 +582,6 @@ test("a wave declared with an own orchestrator tier and model launches its orche
   await orchestrate(id, repo);
   expect((await launchesOf(id)).map(({ agent }) => [agent?.tier, agent?.model])).toEqual([["small", "test/wave-orchestrator"]]);
 }, 30_000);
-test("a wave declared with way pi whose orchestrator ran on Pi continues in a thread that got the brief", async () => {
-  // As an earlier release left it: the declared way, a Pi session file and the last orchestrating turn's brief.
-  const { id } = await orchestrateableWave("GOAL", [], undefined, undefined, undefined, undefined, [], {}, { way: "pi" });
-  const { dir, sessionId } = orchestratorHome(id);
-  mkdirSync(dir, { recursive: true });
-  const entries = [{ type: "session", version: 3, id: sessionId, cwd: caseDir }, { type: "message", message: { role: "assistant", content: [] } }];
-  writeFileSync(join(dir, `2026-01-01T00-00-00-000Z_${sessionId}.jsonl`), entries.map((entry) => `${JSON.stringify(entry)}\n`).join(""));
-  writeFileSync(join(dir, "brief.md"), "EARLIER-BRIEF");
-
-  await relay(id, "WHY-WOKEN");
-
-  expect(lastPrompt()).toContain("EARLIER-BRIEF");
-  expect(lastPrompt()).toContain("WHY-WOKEN");
-});
 
 /** A model the fake Pi harness offers. */
 const FAKE_PI_MODEL_ID = "fake/echo";
@@ -619,45 +610,6 @@ test("a relay without a closing settles and leaves the earlier closing standing"
 }, 30_000);
 
 const closingsOf = async (id: string) => (await readWave(id)).events.filter((event): event is Extract<WaveEvent, { kind: "orchestrated" }> => event.kind === "orchestrated");
-
-/** A building wave whose orchestrator thread had its first turn and was started by a release without the hand-over tools; its later turns play `closings`. */
-async function waveOfOlderRelease(...closings: (object | null)[]) {
-  const wave = await orchestrateableWave("GOAL", []);
-  process.env.FAKE_ORCHESTRATION = JSON.stringify([{ summary: "started" }, ...closings]);
-  await orchestrate(wave.id, wave.repo);
-  const [thread] = await orchestratorThreads(wave.id);
-  const { contracts, ...olderRecord } = (await readThreadRecord(thread!))!;
-  expect(contracts?.map(({ name }) => name).sort()).toEqual(["orchestration_done", "rule_on_findings", "wave_changelog"]);
-  writeFileSync(threadRecordPath(thread!), JSON.stringify(olderRecord));
-  await appendWaveEvent(wave.id, { kind: "stage", stage: "building", reason: null });
-  return { ...wave, thread };
-}
-
-test("an orchestrator thread started without the tools closes a relay, closes nothing and gives the changelog entry by text", async () => {
-  const { id, thread } = await waveOfOlderRelease({ summary: "BY-TEXT", plan_complete: true }, null, { entry: "- ENTRY" });
-
-  expect(await relay(id)).toBe(true);
-  expect(lastPrompt()).toContain("orchestration_done is no tool");
-  expect(await closingsOf(id)).toMatchObject([{ summary: "BY-TEXT", plan_complete: true }]);
-
-  expect(await relay(id)).toBe(true);
-  expect(await closingsOf(id)).toHaveLength(1);
-
-  const { fold } = await readWave(id);
-  expect(await writeChangelog({ ...fold, plan: fold.plan as string }, deps)).toEqual({ entry: "- ENTRY" });
-  expect(await orchestratorThreads(id)).toEqual([thread!]);
-}, 30_000);
-
-test("a closing given as text that only the check can refuse is corrected in the same session and recorded once", async () => {
-  const { id, thread } = await waveOfOlderRelease({ summary: "FAULTY", withdrawn: ["not-in-force"] }, { summary: "CORRECTED" });
-
-  expect(await relay(id)).toBe(true);
-
-  expect(lastPrompt()).toContain("not-in-force");
-  expect((await closingsOf(id)).map(({ summary }) => summary)).toEqual(["CORRECTED"]);
-  expect(await launchesOf(id)).toHaveLength(2);
-  expect(await orchestratorThreads(id)).toEqual([thread!]);
-}, 30_000);
 
 test("a later closing adds, changes and withdraws decisions by key and keeps every one it does not mention", async () => {
   const { id } = await orchestrateableWave("GOAL", []);
@@ -741,7 +693,7 @@ test("a report too long for a turn is cut in its middle, and the orchestrator re
   const { id, repo } = await orchestrateableWave("GOAL", [], undefined, undefined, undefined, undefined, undefined, { models: { huge: FAKE_PI_MODEL_ID } });
   const reportFile = join(orchestratorHome(id).dir, "report-long-task.md");
   const closing = { summary: "READ", plan_complete: false, decisions: [{ key: "d", decision: "d", reason: "r" }] };
-  await appendWaveEvent(id, { kind: "message", text: fakePiPrompt(readFileToolCall(reportFile), callServerTool("factory", "orchestration_done", closing)) });
+  await tell(id, fakePiPrompt(readFileToolCall(reportFile), callServerTool("factory", "orchestration_done", closing)));
   const report = `BEGINNING ${"x".repeat(8_000)} MIDDLE ${"x".repeat(8_000)} END`;
   await reportedTask(id, repo, "long-task", prose(report), "done");
 
@@ -767,9 +719,10 @@ test("an orchestrating turn as a thread closes by orchestration_done, its decisi
     };
     const heldBy = join(caseDir, "answer-released");
     // A supervisor's message reaches the turn's prompt, so it carries the fake harness's script.
-    const script = { kind: "message" as const, text: fakePiPrompt(callServerTool("factory", "orchestration_done", closing), outsideReply(JSON.stringify({ entry: "- ASIDE-ENTRY" }), { heldBy })) };
+    const script = fakePiPrompt(callServerTool("factory", "orchestration_done", closing), outsideReply(JSON.stringify({ entry: "- ASIDE-ENTRY" }), { heldBy }));
     // "GOAL" names no path of the map, so the turn runs on huge.
-    const { id, repo } = await orchestrateableWave("GOAL", [script], undefined, undefined, undefined, undefined, undefined, { models: { huge: FAKE_PI_MODEL_ID } });
+    const { id, repo } = await orchestrateableWave("GOAL", [], undefined, undefined, undefined, undefined, undefined, { models: { huge: FAKE_PI_MODEL_ID } });
+    await tell(id, script);
     const { fold } = await readWave(id);
     const run = await orchestrate(id, repo);
 
@@ -850,7 +803,7 @@ describe("a finding of a task's review its coder rejected and its reviewer keeps
     git(repo, "commit", "--quiet", "-m", "a");
     git(repo, "checkout", "--quiet", "main");
     const taskId = crypto.randomUUID();
-    const record = { id: taskId, repo, branch: "task-a", title: "feat: a", sessionId: `session-${taskId}`, sessionDir: join(caseDir, "sessions"), createdAt: new Date().toISOString(), tag: "plan/w1", plan: null, wave: id, origin: null, start: "" };
+    const record = { id: taskId, repo, branch: "task-a", title: "feat: a", sessionId: `session-${taskId}`, sessionDir: join(caseDir, "sessions"), createdAt: new Date().toISOString(), tag: "plan/w1", plan: null, wave: id, origin: null };
     await writeTask(record);
     const resting = (round: number) => ({ type: "custom", customType: "factory-state", timestamp: new Date().toISOString(), data: { state: "reviewing", round, reason: null } });
     const session = writeSession(record, [TASK_ENTRY, handOverEntry({ findings: [ANSWER] }), resting(2)]);

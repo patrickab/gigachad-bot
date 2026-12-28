@@ -159,8 +159,6 @@ const INDEX_LOCK_WAIT_MS = 10_000;
 export const RECENT_WAVES_MS = 24 * 60 * 60 * 1000;
 
 const LOG_FILE = "wave.jsonl";
-/** Where memory-store keeps the log's fold: `<base>.fold` beside `wave.jsonl`. */
-const KEPT_FOLD_FILE = "wave.fold";
 
 const WAVE_RECORD = record("wave", { describe: "A wave's declaration and the events its state folds from", fields: {} });
 
@@ -587,18 +585,6 @@ export async function removeWave(id: string): Promise<void> {
     });
   }
   for (const path of [waveDir(id), waveLogPath(id), waveLockPath(id), waveChangedPath(id), wavePokePath(id)]) await rm(path, { recursive: true, force: true });
-}
-
-/**
- * Replays the wave's whole log into its kept fold and index entry, for a script that rewrote the log underneath while
- * nothing appends to it (`scripts/migrate-wave-specifications.ts`). Returns the fold.
- */
-export async function rebuildWaveState(id: string): Promise<WaveFold> {
-  await rm(join(waveDir(id), KEPT_FOLD_FILE), { force: true });
-  const log = waveLog(id);
-  const { fold } = await keptState(log, id);
-  await syncIndex(id, log);
-  return fold;
 }
 
 /**

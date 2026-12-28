@@ -8,7 +8,7 @@
  */
 import { lockFile, lockHeld, lockRunner, startRunner, unlockFile } from "./lock.ts";
 import { stopProcesses, type RunnerEnv } from "./spawn.ts";
-import { errorText } from "./util.ts";
+import { errorText, unlessRemoved } from "./util.ts";
 
 export type JobState = "running" | "ended" | "interrupted";
 
@@ -72,10 +72,15 @@ export async function readJob<R>(kind: JobKind<R>, id: string): Promise<Job<R>> 
   return { id, record, state };
 }
 
-/** The jobs Pi session `origin` started; a job whose record does not read is skipped. */
+/** The jobs Pi session `origin` started; a job whose record is gone or cannot be read is skipped, the latter logged. */
 export async function jobsOf<R>(kind: JobKind<R>, origin: string): Promise<Job<R>[]> {
-  const jobs = await Promise.all((await kind.ids(origin)).map((id) => readJob(kind, id).catch(() => undefined)));
-  return jobs.filter((job): job is Job<R> => job !== undefined && kind.origin(job.record) === origin);
+  const readOrSkip = (id: string) =>
+    unlessRemoved(readJob(kind, id)).catch((error: unknown) => {
+      console.error(`${kind.name} ${id}: its record cannot be read: ${errorText(error)}`);
+      return null;
+    });
+  const jobs = await Promise.all((await kind.ids(origin)).map(readOrSkip));
+  return jobs.filter((job): job is Job<R> => job !== null && kind.origin(job.record) === origin);
 }
 
 export async function stopJob<R>(kind: JobKind<R>, id: string): Promise<void> {

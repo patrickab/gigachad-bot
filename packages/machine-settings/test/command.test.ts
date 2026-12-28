@@ -3,24 +3,10 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { ENTRY_NAMES } from "../src/entries";
 import { machineSettings, machineSettingSources } from "../src/index";
 
 const SCRIPT = resolve(import.meta.dir, "../../../scripts/machine-settings.sh");
-const ENTRIES_IN_ORDER = [
-  "name",
-  "tailnet",
-  "cores",
-  "reserved",
-  "suiteCores",
-  "suites",
-  "agentSlots",
-  "appStartMb",
-  "appReserveMb",
-  "appCompressBelowMb",
-  "appStopBelowMb",
-  "warmPreviews",
-  "perfDetailDays",
-] as const;
 const originalMachineFile = process.env.GIGACHAD_MACHINE_FILE;
 
 type ScriptRun = { exitCode: number | null; stdout: string; stderr: string };
@@ -56,7 +42,7 @@ test("without arguments it lists every entry, value and source in order", () => 
   writeFileSync(machineFile, "name: workstation\nreserved: 0\n");
   const settings = machineSettings();
   const sources = machineSettingSources();
-  const lines = ENTRIES_IN_ORDER.map((entry) => `${entry}\t${settings[entry] ?? ""}\t${sources[entry]}\n`);
+  const lines = ENTRY_NAMES.map((entry) => `${entry}\t${settings[entry] ?? ""}\t${sources[entry]}\n`);
   expect(runScript()).toEqual({ exitCode: 0, stdout: lines.join(""), stderr: "" });
   expect(lines.slice(0, 2)).toEqual(["name\tworkstation\tfile\n", "tailnet\t\tunset\n"]);
 });
@@ -65,7 +51,7 @@ test("--json answers the same with typed values", () => {
   writeFileSync(machineFile, "name: workstation\nreserved: 0\n");
   const settings = machineSettings();
   const sources = machineSettingSources();
-  const lines = ENTRIES_IN_ORDER.map((entry) => ({ entry, value: settings[entry], source: sources[entry] }));
+  const lines = ENTRY_NAMES.map((entry) => ({ entry, value: settings[entry], source: sources[entry] }));
   const { exitCode, stdout } = runScript("--json");
   expect(exitCode).toBe(0);
   const answer: Record<string, object> = JSON.parse(stdout);

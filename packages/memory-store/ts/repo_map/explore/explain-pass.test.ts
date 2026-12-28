@@ -16,8 +16,8 @@ import { join } from "node:path";
 import {
   addFindings, applyExplainerReport, readFindings, type Finding, type FindingOutcome, type FindingProposal,
 } from "memory-store/exploration";
-import { cleanUpTestWorld, createCommittedRepository, createTemporaryDirectory, git } from "../module-map/test-support.ts";
-import { blockReport, finishedScoutReply, playFactory, typedAnswer, type FactoryCall, type FactoryReply } from "../populate/test-support.ts";
+import { cleanUpTestWorld, createCommittedRepository, createTemporaryDirectory, git, setTestEnvironment } from "../module-map/test-support.ts";
+import { blockReport, finishedScoutReply, openScoutReply, playFactory, typedAnswer, type FactoryCall, type FactoryReply } from "../populate/test-support.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { explainPass } from "./explain-pass.ts";
 import { explorationPath, openRunExploration } from "./findings.ts";
@@ -61,7 +61,6 @@ interface StartedExplainer {
   answer?: string;
 }
 
-const savedStoreRoot = process.env.MEMORY_STORE_ROOT;
 let world: string;
 let repositoryDir: string;
 let store: ResolvedStore;
@@ -72,20 +71,16 @@ let startedExplainers: StartedExplainer[];
 
 beforeEach(async () => {
   world = createTemporaryDirectory();
-  process.env.MEMORY_STORE_ROOT = createTemporaryDirectory();
+  setTestEnvironment("MEMORY_STORE_ROOT", createTemporaryDirectory());
   scoutPlan = {};
   startedExplainers = [];
   repositoryDir = createCommittedRepository({ "src/store/lock.ts": "export const lock = 1;\n" }).repositoryDir;
   store = await resolveStore(repositoryDir);
   exploration = await openRunExploration(store, "first");
-  playFactory(join(world, "factory"), explainByPlan, answerOpenScout);
+  playFactory(join(world, "factory"), explainByPlan, (scoutId) => openScoutReply(scoutPlan.openReports, scoutId));
 });
 
-afterEach(() => {
-  if (savedStoreRoot === undefined) delete process.env.MEMORY_STORE_ROOT;
-  else process.env.MEMORY_STORE_ROOT = savedStoreRoot;
-  cleanUpTestWorld();
-});
+afterEach(cleanUpTestWorld);
 
 describe("explainFindings", () => {
   test("outcomes set status, impact, resolution and the link of a duplicate", async () => {
@@ -335,10 +330,4 @@ async function storedDuplicate(): Promise<void> {
     if (Date.now() > deadlineMs) throw new Error("no duplicate was stored");
     await Bun.sleep(10);
   }
-}
-
-async function answerOpenScout(scoutId: string): Promise<FactoryReply> {
-  const report = scoutPlan.openReports?.[scoutId];
-  if (report === undefined) throw new Error(`scout ${scoutId} is not known`);
-  return finishedScoutReply({ id: scoutId, report });
 }

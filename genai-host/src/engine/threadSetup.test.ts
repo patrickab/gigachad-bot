@@ -1,10 +1,10 @@
 /** The refresh of a thread's setup before a turn, through the engine bridge's `send`. */
-import { afterEach, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { expect, test } from "bun:test";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { EngineError, type AgentDefinition, type Engine, type HarnessId, type McpServer, type SessionId } from "harness-bridge";
 import type { RunningToolServer, ToolGrant } from "harness-bridge/tools";
+import { callBridge, setEnvironment, temporaryFolder } from "../../test/support/fixtures.ts";
 import { createPreviewPin } from "../gateway/previewModel.ts";
 import { createFactoryGrants, type FactoryCli } from "./factoryGrants.ts";
 import { createEngineBridge } from "./index.ts";
@@ -15,15 +15,6 @@ const THREAD = "thread-1" as SessionId;
 const HARNESS = "pi-bare" as HarnessId;
 const OLD_TOKEN = "old-token";
 const TOOL_SERVER_URL = "http://127.0.0.1:9";
-
-const folders: string[] = [];
-const savedAgentDir = process.env.PI_CODING_AGENT_DIR;
-
-afterEach(() => {
-  if (savedAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
-  else process.env.PI_CODING_AGENT_DIR = savedAgentDir;
-  for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true });
-});
 
 type RoleOptions = { extensions?: string[]; gigachadTools?: string[]; factoryTools?: string[]; thinking?: string; skills?: string[]; agentDirCopies?: string[] };
 
@@ -70,8 +61,7 @@ type WorldOptions = {
 };
 
 function world(options: WorldOptions = {}) {
-  const folder = mkdtempSync(join(tmpdir(), "thread-setup-"));
-  folders.push(folder);
+  const folder = temporaryFolder();
   const [rolesDirectory, workspace] = ["roles", "workspace"].map((name) => join(folder, name)) as [string, string];
   for (const directory of [rolesDirectory, workspace]) mkdirSync(directory);
   writeFileSync(join(rolesDirectory, "guide.md"), "guide");
@@ -170,10 +160,7 @@ function world(options: WorldOptions = {}) {
     return grant.mcpServer;
   }
   async function send(): Promise<number> {
-    const body = JSON.stringify({ method: "send", args: [THREAD, { message: [{ type: "text", text: "hi" }] }] });
-    const url = new URL("http://genai-host/engine/call");
-    const response = await bridge.handle(new Request(url, { method: "POST", body }), url);
-    return response!.status;
+    return (await callBridge(bridge, "send", [THREAD, { message: [{ type: "text", text: "hi" }] }])).status;
   }
   const failSetAgent = (error: EngineError | undefined) => void (setAgentFailure = error);
   const answerPluginLookup = (lookup: () => Promise<boolean>) => void (pluginLookup = lookup);
@@ -224,9 +211,8 @@ test("an unchanged config version calls nothing but the send", async () => {
 });
 
 async function threadWithAgentDir() {
-  const agentDir = mkdtempSync(join(tmpdir(), "thread-setup-agent-"));
-  folders.push(agentDir);
-  process.env.PI_CODING_AGENT_DIR = agentDir;
+  const agentDir = temporaryFolder();
+  setEnvironment("PI_CODING_AGENT_DIR", agentDir);
   const copiedDirectory = join(agentDir, "prune");
   const writeCopies = (names: string[], content: string) => {
     rmSync(copiedDirectory, { recursive: true, force: true });

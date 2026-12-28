@@ -4,8 +4,8 @@ import { describe, it } from 'node:test'
 import { readLayouts, snapshotPath, type Pins, type Snapshots } from './layout.ts'
 import { applyOperations as applyToLayouts } from './ops/apply.ts'
 import { idFromTitle, titleFromName } from './ops/ids.ts'
-import { OperationError, type ApplyResult, type Operation } from './ops/operation.ts'
-import type { Sources } from './workspace.ts'
+import { OperationError, type ApplyResult } from './ops/operation.ts'
+import type { Operation, Sources } from './wire.ts'
 
 const SOURCE = `specification {
   element system

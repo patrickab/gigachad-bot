@@ -3,7 +3,7 @@
 import { join } from "node:path";
 
 import type { SessionId, SessionVisibility } from "../contract";
-import { readFileUnlessMissing, writeFileByRename } from "./files";
+import { readFileUnlessMissing, writeFileByRename } from "../files";
 
 export type SessionMarks = { archived: boolean; pinned: boolean; visibility: SessionVisibility };
 

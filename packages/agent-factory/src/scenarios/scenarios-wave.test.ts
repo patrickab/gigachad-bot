@@ -41,7 +41,7 @@ scenario(
 );
 
 scenario(
-  "S20 a landed wave's run facts: its declaration, its agents' launches with the release, gates, merge, review wait and landing",
+  "S20 a landed wave's run facts: its declaration, its agents' launches with the release, gates, review wait and landing",
   writesNamed,
   async (c) => {
     await c.act("repos.add");
@@ -53,7 +53,6 @@ scenario(
     expect(new Set(facts.launches.map((launch) => launch.role))).toEqual(new Set(["coder", "reviewer"]));
     expect(facts.launches.filter((launch) => launch.release === null)).toEqual([]);
     expect(new Set(facts.gates.map((gate) => gate.kind))).toEqual(new Set(["task", "landing"]));
-    expect(facts.merges.map((merge) => merge.task)).toEqual(["x"]);
     const spanKinds = new Set(facts.spans.map((span) => span.kind));
     for (const kind of ["agent", "review_wait", "landing"] as const) expect(spanKinds).toContain(kind);
   },

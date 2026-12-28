@@ -14,8 +14,8 @@
  *   `architect_refused`. Without `done` it calls nothing, also when it is asked for it
  * - Plays a planner, noting `planning`: it applies the `changes` of `$FAKE_PLANNER` as the architect does and hands over
  *   `done` through the real `planner_done` tool; without `done` it calls nothing, also when it is asked for it
- * - An orchestrator hands over `$FAKE_ORCHESTRATION`, a summary or JSON, through the real tools; on a thread without them it
- *   answers by text. Its closing holds one decision and an incomplete plan unless the knob names its own; a JSON list gives
+ * - An orchestrator hands over `$FAKE_ORCHESTRATION`, a summary or JSON, through the real tools.
+ *   Its closing holds one decision and an incomplete plan unless the knob names its own; a JSON list gives
  *   one per turn (the last repeats), null for none. A changelog turn hands over the knob's `entry`, nothing without one
  * - A turn on disputed findings rules on each as `$FAKE_RULING` says, `waive` or `uphold`, and hands over nothing without it
  * - Trap: reaches only the test process. A detached runner has no stand-in: without `isolated` it fails to start its agent
@@ -184,7 +184,7 @@ function standInEngine(testEnd: () => AbortSignal): Engine {
       if (thinking !== undefined) note("rpc", { type: "set_thinking_level", level: thinking });
       return { id } as Awaited<ReturnType<Engine["createSession"]>>;
     },
-    send: async (id, { message, outputSchema }) => {
+    send: async (id, { message }) => {
       const thread = threadOf(id);
       const prompt = message.map((part) => (part.type === "text" ? part.text : "")).join("");
       const record = await toolServer.readThreadRecord(id);
@@ -198,7 +198,7 @@ function standInEngine(testEnd: () => AbortSignal): Engine {
       thread.stop = new AbortController();
       thread.isRunning = true;
       const stop = AbortSignal.any([thread.stop.signal, testEnd()]);
-      const answered = play(id, record, prompt, values, outputSchema, stop).then((answer) => {
+      const answered = play(id, record, prompt, values, stop).then((answer) => {
         addAnswer(thread, turn, startedAt, answer);
         return answer.result;
       });
@@ -247,7 +247,7 @@ function addAnswer(thread: Thread, turn: TurnId, startedAt: string, { result, te
   thread.requests.push({ turn, model: thread.model, startedAt, endedAt, usage: USAGE, costsUsd: null, callIds: [], ...failure });
 }
 
-async function play(thread: SessionId, record: toolServer.ThreadRecord, prompt: string, values: Values, outputSchema: object | undefined, stop: AbortSignal): Promise<Answer> {
+async function play(thread: SessionId, record: toolServer.ThreadRecord, prompt: string, values: Values, stop: AbortSignal): Promise<Answer> {
   const { role, workspace } = record;
   const limitedCalls = noted<{ role: string }>("rate_limited").filter((call) => call.role === role).length;
   if (limitedCalls < Number(values.FAKE_RATE_LIMIT ?? 0)) {
@@ -268,7 +268,7 @@ async function play(thread: SessionId, record: toolServer.ThreadRecord, prompt: 
   const diff = values.FACTORY_REVIEW_DIFF === undefined ? null : readFileSync(values.FACTORY_REVIEW_DIFF, "utf8");
   note("reviewed", { key, prompt, role, diff, base: values[AGENT_VALUE.base] });
   if (role === "orchestrator" && prompt.includes(RULE_ON_FINDINGS.name)) return playRuling(thread, workspace, prompt, values);
-  if (role === "orchestrator") return handOverAsOrchestrator(thread, workspace, prompt, values, outputSchema);
+  if (role === "orchestrator") return handOverAsOrchestrator(thread, workspace, prompt, values);
   const report = values[`FAKE_REPORT_${key}`];
   const earlier = playedSettlements(prompt, verdict !== "keep");
   await callHandOverTool("submit_verdict", thread, workspace, { findings: VERDICT_FINDINGS[verdict]!, earlier, ...(report === undefined ? {} : { report }) });
@@ -343,20 +343,13 @@ export function useFakePiModels(repo: string): void {
   commitSettings(repo, { models: Object.fromEntries(TIERS.map((tier) => [tier, FAKE_PI_MODEL_ID])) });
 }
 
-/** How the orchestrator ends its turn: by its tool, or by text in the format `outputSchema` asks a thread without it for. */
-async function handOverAsOrchestrator(thread: SessionId, workspace: string, prompt: string, values: Values, outputSchema: object | undefined): Promise<Answer> {
+/** How the orchestrator ends its turn: by its tool. */
+async function handOverAsOrchestrator(thread: SessionId, workspace: string, prompt: string, values: Values): Promise<Answer> {
   const text = values.FAKE_ORCHESTRATOR_REPLY;
   const contract = prompt.includes("Write its changelog entry") ? WAVE_CHANGELOG : ORCHESTRATION_DONE;
   const params = orchestratorParams(contract.name, values.FAKE_ORCHESTRATION);
-  if (outputSchema === undefined) {
-    if (params !== undefined) await callHandOverTool(contract.name, thread, workspace, params);
-    return { result: { status: "completed", usage: USAGE }, text };
-  }
-  const isOptional = contract.name in (outputSchema as { properties: object }).properties;
-  const optionalOutput = params === undefined ? {} : { [contract.name]: params };
-  const output = isOptional ? optionalOutput : params;
-  if (output === undefined) return { result: { status: "failed", reason: "output_missing", message: NO_OUTPUT }, text };
-  return { result: { status: "completed", output, usage: USAGE }, text };
+  if (params !== undefined) await callHandOverTool(contract.name, thread, workspace, params);
+  return { result: { status: "completed", usage: USAGE }, text };
 }
 
 /** What the knob `orchestration` has this turn hand over by the contract `name`; undefined for nothing. */

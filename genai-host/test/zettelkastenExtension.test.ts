@@ -1,30 +1,23 @@
 /** The zettelkasten Pi extension in a stubbed Pi, on a temp zettelkasten. */
-import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { beforeEach, expect, test } from "bun:test";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import zettelkasten from "../extensions/zettelkasten.ts";
 import { markRead, readNote } from "../src/zettelkasten/store.ts";
+import { setEnvironment, temporaryFolder } from "./support/fixtures.ts";
 
 type Handler = (event: Record<string, unknown>, ctx: { cwd: string }) => unknown;
 
-const previousRoot = process.env.ZK_ROOT;
 let root: string;
 let handlers: Map<string, Handler>;
 
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "zettelkasten-extension-"));
+  root = temporaryFolder();
   await mkdir(join(root, "Databases"));
-  process.env.ZK_ROOT = root;
+  setEnvironment("ZK_ROOT", root);
   handlers = new Map();
   zettelkasten({ on: (name: string, handler: Handler) => handlers.set(name, handler) } as unknown as ExtensionAPI);
-});
-
-afterEach(async () => {
-  if (previousRoot === undefined) delete process.env.ZK_ROOT;
-  else process.env.ZK_ROOT = previousRoot;
-  await rm(root, { recursive: true, force: true });
 });
 
 async function pathGivenTo(toolName: string, path: string): Promise<unknown> {
@@ -74,9 +67,8 @@ test("a failed edit, a read and a file that is no note leave the file alone", as
 });
 
 test("a file outside the zettelkasten is never marked", async () => {
-  const outside = await mkdtemp(join(tmpdir(), "outside-"));
+  const outside = temporaryFolder();
   await writeFile(join(outside, "README.md"), "Text");
   await handlers.get("tool_result")!({ toolName: "edit", isError: false, input: { path: "README.md" } }, { cwd: outside });
   expect(await readFile(join(outside, "README.md"), "utf8")).toBe("Text");
-  await rm(outside, { recursive: true });
 });

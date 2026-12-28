@@ -105,6 +105,7 @@ import { recordTimeoutsIn } from "../base/run.ts";
 import { applyEntry, isResting, messageText, rebuild, stateDraft, type EntryData, type EntryType, type Snapshot } from "../task/state.ts";
 import { lockTaskInPi, readTask, sessionTask, signalTaskChanged, taskChangedPath, taskLockPath, type TaskRecord } from "../task/tasks.ts";
 import { engineReason, FETCH_INTERVAL_MS, NEWS_POLL_MS } from "../task/thread-task.ts";
+import { splitModelId } from "../base/models.ts";
 import { errorText, fileStamp, isBusy, isRecord } from "../base/util.ts";
 import { sayToStartedCoder } from "../wave/coder-delivery.ts";
 import { coderSeat } from "../wave/coder-seat.ts";
@@ -115,6 +116,7 @@ import { launchFindingCategories } from "../agents/thread-launch.ts";
 import { taskMapContext } from "../actions/map-tools.ts";
 import { registerMapTools } from "./map-tools.ts";
 import { type PoolToolAnswer, registerPoolTool } from "./pool-tool.ts";
+import { tellUser } from "./session-messages.ts";
 import { createScoutTracker, type ScoutTracker } from "../actions/spawn-subagent-tool.ts";
 import { toolError, toolText } from "../actions/factory-call.ts";
 import { AGENT_VALUE, agentValue } from "../base/agent-values.ts";
@@ -257,8 +259,8 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     isIdle: () => ctx.isIdle(),
     abort: () => ctx.abort(),
     setModel: async (name) => {
-      const slash = name.indexOf("/");
-      const model = ctx.modelRegistry.find(name.slice(0, slash), name.slice(slash + 1));
+      const { provider, model: modelName } = splitModelId(name);
+      const model = provider === null ? undefined : ctx.modelRegistry.find(provider, modelName);
       if (model === undefined) return false;
       // Already on it (the runner starts Pi with `--model`): no switch, so no `model_select` that an extension could
       // persist into the worktree's `.pi/settings.json`.
@@ -670,9 +672,13 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       if (route?.kind === "answer") await resumeOnAnswer(ctx, atRest);
       if (opening !== undefined) startRun(ops, atRest, "message", opening);
       if (session.snapshot?.state === "running") await openTurn(ctx, isOutputStopped(ctx.sessionManager.getBranch()));
-      // A `factory.yaml` that does not parse is reported by the round, not here.
-      const taskFilesNow = await taskFiles(ops, atRest.task).catch(() => undefined);
-      if (taskFilesNow?.prompts.coder) event.systemPromptOptions.sections[ROLE_SECTION] = taskFilesNow.prompts.coder;
+      const rolePrompt = await taskFiles(ops, atRest.task).then(
+        ({ prompts }) => prompts.coder,
+        (error: unknown) => {
+          tellUser(ctx, `factory: the coder runs without its repository's role prompt: ${errorText(error)}`, "warning");
+        },
+      );
+      if (rolePrompt) event.systemPromptOptions.sections[ROLE_SECTION] = rolePrompt;
       event.systemPromptOptions.sections[WORKTREE_SECTION] = await worktreeSection(ctx.cwd);
       // The user's message and the conflict both reach the coder in this run.
       const told = opening?.conflict === undefined ? await syncedMessage(ctx) : conflictMessage(atRest.round, opening.conflict);

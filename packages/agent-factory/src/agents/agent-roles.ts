@@ -384,7 +384,7 @@ export function roleTools(role: ToolRole): RoleTools {
   return ROLES[role].tools;
 }
 
-/** The one cache retention of every agent's pi. */
+/** The prompt cache retention that `stats/cold-resumes.ts` assumes for every agent; it sets none. */
 export const CACHE_RETENTION: "short" | "long" = "short";
 
 /** Every factory tool. */

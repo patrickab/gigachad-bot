@@ -7,7 +7,9 @@
  * - `cancelTask` stores its request (`requestCancel`), stops a live runner and records the state itself, without a pi-slot or
  *   the engine. A request whose caller died or was refused as `busy` is completed by the task's runner as it ends and by
  *   each look of the wave's runner (`completeRequestedCancels`); a retry of the task ends it
- * - The task's scouts are cancelled by whoever records the cancel, under the task lock and before the request ends
+ * - The task's scouts are cancelled by whoever records the cancel, under the task lock and before the request ends; one
+ *   that could not be is named to `cancelTask`'s caller, the task stays cancelled
+ * - A wave is woken after an action by the one rule of `wakeWave`: the action happened, so a failed wake is only logged
  * - A wave's pending task is dropped in its wave's log instead, and what waited for it waits for what it waited for (`cancelPendingWaveTask`)
  * - A done task of a merged wave has landed whatever its branch holds (`hasLandedWithWave`): removing it drops no work
  * - A task outside a wave never targets an open wave's central branch (invariant 13, `startLoneTask`)
@@ -30,7 +32,7 @@ import { droppedWork, sendToRestingTask } from "../task/task-steps.ts";
 import { refusal } from "../task/task-views.ts";
 import type { TaskActionName, TaskView } from "../answers.ts";
 import { endCancelRequest, isCancelRequested, isHeldByPi, lockTask, readTask, requestCancel, taskByIdOrPrefix, taskLockPath, taskStart, tasksWithIds, type TaskRecord } from "../task/tasks.ts";
-import { byId, errorText, FactoryError, isBusy, nonEmpty, short } from "../base/util.ts";
+import { byId, errorText, FactoryError, isBusy, nonEmpty, oneLine, short } from "../base/util.ts";
 import { returnMessagesOfEnded, sayToCoder, sayToTask, type Speaker } from "./coder-delivery.ts";
 import { coderSeat, waveCoderSeat } from "./coder-seat.ts";
 import { waveFinal, type FoldedTask, type NewWaveEvent } from "./wave-record.ts";
@@ -98,8 +100,7 @@ export async function cancelPendingWaveTask({ key, wave }: PendingWaveTask, env:
     const reordered: NewWaveEvent[] = waiting.map((other) => ({ kind: "update", key: other.key, after: afterWithout(fold, other, key, states) }));
     return [{ kind: "tasks", tasks: [], dropped: [key] }, ...reordered];
   });
-  // Best effort, as `pokeWaveOf`: the drop is written already.
-  await pokeWave(wave, env).catch(() => undefined);
+  await wakeWave(wave, env);
   await returnMessagesOfEnded(postAddress({ role: "coder", wave, key }));
   return { wave: (await lookWave(wave)).view, key, waited };
 }
@@ -154,14 +155,16 @@ export async function withTaskLock<T>(record: TaskRecord, check: (view: TaskView
 
 /**
  * Cancels a task (`tasks.cancel` after its state check) and pokes its wave; resolves once the final state is recorded:
- * `cancelled`, or `done` for a task that got there first. After a throw the request stands and is completed later.
+ * `cancelled`, or `done` for a task that got there first; answers the task's scouts it could not cancel, each with its
+ * error. After a throw the request stands and is completed later.
  */
-export async function cancelTask(record: TaskRecord, env: RunnerEnv | undefined): Promise<void> {
+export async function cancelTask(record: TaskRecord, env: RunnerEnv | undefined): Promise<string[]> {
   await requestCancel(record.id);
   const deadline = Date.now() + CANCEL_LOCK_WAIT_MS;
+  let scoutsLeft: string[];
   for (;;) {
     try {
-      await withoutRunner(record, () => recordCancel(record));
+      scoutsLeft = await withoutRunner(record, () => recordCancel(record));
       break;
     } catch (error) {
       const isWorthWaiting = isBusy(error) && Date.now() < deadline && !(await isHeldByPi(record.id));
@@ -173,8 +176,8 @@ export async function cancelTask(record: TaskRecord, env: RunnerEnv | undefined)
       throw new FactoryError("busy", `${errorText(error)}. The cancel is remembered: ${await whoCompletesCancel(record)}`);
     }
   }
-  // A runner started for a merged or cancelled wave would do nothing.
-  if (await isInOpenWave(record)) await pokeWaveOf(record, env);
+  await wakeOpenWaveOf(record, env);
+  return scoutsLeft;
 }
 
 /** Who completes the cancel of a task another process still holds. */
@@ -184,23 +187,27 @@ async function whoCompletesCancel(record: TaskRecord): Promise<string> {
 }
 
 /** Runs `act` holding the task lock once the task's runner, which holds it until it exits, is stopped. */
-async function withoutRunner(record: TaskRecord, act: () => Promise<void>): Promise<void> {
+async function withoutRunner<T>(record: TaskRecord, act: () => Promise<T>): Promise<T> {
   await stopRunners(record);
   await lockTask(record.id);
   try {
-    await act();
+    return await act();
   } finally {
     await unlockFile(taskLockPath(record.id));
   }
 }
 
-/** Records the cancel, ends the task's scouts and only then its request; the caller holds the task lock and no runner lives. */
-async function recordCancel(record: TaskRecord): Promise<void> {
+/**
+ * Records the cancel, ends the task's scouts and only then its request; the caller holds the task lock and no runner lives.
+ * Answers the scouts it could not cancel (`cancelScouts`).
+ */
+async function recordCancel(record: TaskRecord): Promise<string[]> {
   // Loaded here: the module that runs a coder's thread is large, and every read of the tasks reaches this file.
   const { cancelWithoutRunner } = await import("../task/thread-task.ts");
   await cancelWithoutRunner(record);
-  await cancelScouts({ kind: "task", id: record.id });
+  const scoutsLeft = await cancelScouts({ kind: "task", id: record.id });
   await endCancelRequest(record.id);
+  return scoutsLeft;
 }
 
 /** Completes the cancel asked for the task `id`, if one is; the caller holds the task lock and no other runner lives. */
@@ -240,17 +247,36 @@ export async function requireNoOpenWaveCentral(repo: string, target: string): Pr
 }
 
 /**
- * After a task of a wave runs again (`tasks.retry`, `tasks.message`): a runner that rested sees it run,
- * so a stuck wave is not taken for interrupted meanwhile. Best effort: the task's action has happened already, and a
- * failed poke leaves only what `waves.retry` sets right.
+ * Has the wave `id` looked at after an action on it, by default through a poke of its runner (`wake`). The action has
+ * happened already, so a failure is logged and never thrown; it leaves only what the next poke or `waves.retry` sets right.
  */
-export async function pokeWaveOf(record: TaskRecord, env?: RunnerEnv): Promise<void> {
-  if (record.wave) await pokeWave(record.wave, env).catch(() => undefined);
+export async function wakeWave(id: string, env: RunnerEnv | undefined, wake: (id: string, env: RunnerEnv | undefined) => Promise<unknown> = pokeWave): Promise<void> {
+  try {
+    await wake(id, env);
+  } catch (error) {
+    console.error(`${new Date().toISOString()} waking wave ${short(id)} failed: ${oneLine(errorText(error))}`);
+  }
 }
 
-/** Whether the task belongs to a wave neither merged nor cancelled; false when its wave cannot be read. */
+/**
+ * After a task of a wave runs again (`tasks.retry`, `tasks.message`): a runner that rested sees it run,
+ * so a stuck wave is not taken for interrupted meanwhile.
+ */
+async function wakeWaveOf(record: TaskRecord, env: RunnerEnv | undefined): Promise<void> {
+  if (record.wave !== null) await wakeWave(record.wave, env);
+}
+
+/** Wakes the task's wave unless it is merged, cancelled or removed, whose runner would do nothing. */
+async function wakeOpenWaveOf(record: TaskRecord, env?: RunnerEnv): Promise<void> {
+  if (record.wave === null) return;
+  await wakeWave(record.wave, env, async (id) => {
+    if (await isInOpenWave(record)) await pokeWave(id, env);
+  });
+}
+
+/** Whether the task belongs to a wave neither merged, cancelled nor removed; throws when its wave cannot be read. */
 async function isInOpenWave(record: TaskRecord): Promise<boolean> {
-  const wave = await taskWave(record).catch(() => null);
+  const wave = await taskWave(record);
   return wave !== null && wave !== "removed" && !wave.isFinal;
 }
 
@@ -285,7 +311,7 @@ export async function messageTask(record: TaskRecord, text: string, env: RunnerE
   await requireAction(record, await taskView(record), "tasks.message");
   if (speaker === undefined) await deliverMessage(record, text, env);
   else await sayToTask(record, text, speaker, env);
-  await pokeWaveOf(record, env);
+  await wakeWaveOf(record, env);
 }
 
 /** What `tasks.message` answers for a wave's pending task: its message waits until the task starts. */
@@ -306,14 +332,14 @@ export async function queueMessage({ key, wave }: PendingWaveTask, text: string,
   if (task.started) throw new FactoryError("refused", `task ${key} of wave ${shown} has started meanwhile: send the message again`);
   // A task that starts from here on fetches the message itself.
   await sayToCoder(waveCoderSeat(fold, key), text, speaker);
-  await pokeWave(wave, env).catch(() => undefined);
+  await wakeWave(wave, env);
   return { wave: (await lookWave(wave)).view, key, queued: true };
 }
 
 /** `tasks.retry` but its message: the checked retry, then its wave poked. */
 export async function retryTask(record: TaskRecord, env: RunnerEnv | undefined): Promise<void> {
   await retryRestingTask(record, env);
-  await pokeWaveOf(record, env);
+  await wakeWaveOf(record, env);
 }
 
 /** `tasks.cancel` of a started task: its refusal, else cancelled. */
@@ -346,7 +372,7 @@ export async function removeTask(record: TaskRecord, force: boolean): Promise<{ 
       return { removed: record.id, dropped };
     },
   );
-  if (await isInOpenWave(record)) await pokeWaveOf(record);
+  await wakeOpenWaveOf(record);
   return removed;
 }
 

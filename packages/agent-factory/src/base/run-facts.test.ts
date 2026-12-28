@@ -1,11 +1,11 @@
 /** The run-facts store (`run-facts.ts`): what is written comes back by wave and over all waves; each test has its own factory home. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readToolFailures } from "../agents/tool-failures.ts";
 import type { MachineUsage } from "../answers.ts";
-import { machineName, readPromptText, readRunFacts, recordRunFact, storeText, type RunFactInput } from "./run-facts.ts";
+import { machineName, readRunFacts, recordRunFact, type PromptPart, type RunFactInput } from "./run-facts.ts";
 
 let agentDir: string;
 let savedAgentDir: string | undefined;
@@ -26,16 +26,15 @@ const OTHER_WAVE = "wave-b";
 const PLAN = "plan-a";
 const SESSION = "session-1";
 
-const launch = (at: string, wave: string, session: string, parts: { name: string; kind: "systemPrompt" | "brief" | "map"; text: string }[]): RunFactInput => ({
+const launch = (at: string, wave: string, session: string, parts: PromptPart[]): RunFactInput => ({
   fact: "launch", at, agent: `coder:${session}`, role: "coder", wave, plan: PLAN, model: "m", provider: "p", session, tier: "big", thinking: "high", release: "abc", parts,
 });
 
 const waveFacts = (wave: string): RunFactInput[] => [
-  { fact: "wave", at: "2026-01-01T00:00:00Z", wave, plan: PLAN, repo: "/repo", base: "main", factoryYaml: null },
+  { fact: "wave", at: "2026-01-01T00:00:00Z", wave, plan: PLAN, repo: "/repo", base: "main" },
   { fact: "span", wave, kind: "agent", agent: "coder:x", startedAt: "2026-01-01T00:01:00Z", endedAt: "2026-01-01T00:02:00Z" },
   { fact: "gate", kind: "task", wave, plan: PLAN, task: "t", queuedAt: "2026-01-01T00:01:00Z", startedAt: "2026-01-01T00:01:01Z", endedAt: "2026-01-01T00:01:09Z", steps: [{ name: "types", durationMs: 8000, exit: 0 }], passed: true, tests: { run: 3, failed: 0 }, flaky: [] },
   { fact: "provider_event", at: "2026-01-01T00:01:30Z", agent: "coder:x", role: "coder", wave, plan: PLAN, model: "m", provider: "p", kind: "rate_limit", message: "429", latencyMs: null },
-  { fact: "merge", at: "2026-01-01T00:03:00Z", wave, plan: PLAN, task: "t", taskId: "id", commit: "c0ffee", files: [{ path: "a.ts", added: 1, removed: null }] },
 ];
 
 test("each fact comes back by its wave and with all, the plan's spec inputs with its wave", async () => {
@@ -46,7 +45,7 @@ test("each fact comes back by its wave and with all, the plan's spec inputs with
 
   const byWave = await readRunFacts({ wave: WAVE });
   expect(byWave.coveredWaves).toEqual([WAVE]);
-  for (const list of [byWave.spans, byWave.gates, byWave.providerEvents, byWave.merges, byWave.waves, byWave.launches]) {
+  for (const list of [byWave.spans, byWave.gates, byWave.providerEvents, byWave.waves, byWave.launches]) {
     expect(list.map((fact) => fact.wave)).toEqual([WAVE]);
   }
   expect(byWave.specInputs.map((inputs) => inputs.plan)).toEqual([PLAN]);
@@ -54,13 +53,13 @@ test("each fact comes back by its wave and with all, the plan's spec inputs with
 
   const all = await readRunFacts("all");
   expect(all.coveredWaves.sort()).toEqual([WAVE, OTHER_WAVE]);
-  expect([all.spans, all.gates, all.providerEvents, all.merges, all.waves].map((list) => list.length)).toEqual([2, 2, 2, 2, 2]);
+  expect([all.spans, all.gates, all.providerEvents, all.waves].map((list) => list.length)).toEqual([2, 2, 2, 2]);
   expect([all.launches, all.specInputs, all.contextChanges].map((list) => list.length)).toEqual([1, 1, 1]);
 });
 
 test("spec inputs of a plan id with a slash come back with all and with its wave", async () => {
   const slashPlan = "repo/plan-a";
-  await recordRunFact({ fact: "wave", at: "2026-01-01T00:00:00Z", wave: WAVE, plan: slashPlan, repo: "/repo", base: "main", factoryYaml: null });
+  await recordRunFact({ fact: "wave", at: "2026-01-01T00:00:00Z", wave: WAVE, plan: slashPlan, repo: "/repo", base: "main" });
   await recordRunFact({ fact: "spec_inputs", plan: slashPlan, at: "2026-01-01T00:00:00Z", repo: { sourceFiles: 1, sourceChars: 1, map: { unexplored: 0, stale: 0, check: 0, current: 1 } }, specifications: [] });
 
   expect((await readRunFacts("all")).specInputs.map((inputs) => inputs.plan)).toEqual([slashPlan]);
@@ -90,15 +89,15 @@ test("a recorded orchestrator turn is read back for its wave and over all waves"
 });
 
 test("an empty store answers empty lists", async () => {
-  const empty = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], orchestratorTurns: [], handOvers: [], commands: [], agentReadings: [], machineSamples: [] };
+  const empty = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], waves: [], contextChanges: [], orchestratorTurns: [], handOvers: [], commands: [], agentReadings: [], machineSamples: [] };
   expect(await readRunFacts("all")).toEqual(empty);
   expect(await readRunFacts({ wave: WAVE })).toEqual(empty);
 });
 
 test("launch parts and prices join the latest launch of their session, chars summed per kind", async () => {
-  await recordRunFact(launch("2026-01-01T00:00:00Z", WAVE, SESSION, [{ name: "role", kind: "systemPrompt", text: "aaaa" }]));
-  await recordRunFact(launch("2026-01-01T01:00:00Z", WAVE, SESSION, [{ name: "role", kind: "systemPrompt", text: "bb" }, { name: "brief", kind: "brief", text: "ccc" }]));
-  await recordRunFact({ fact: "launch_parts", session: SESSION, at: "2026-01-01T01:00:05Z", parts: [{ name: "first", kind: "brief", text: "ddddd" }, { name: "map", kind: "map", text: "e" }] });
+  await recordRunFact(launch("2026-01-01T00:00:00Z", WAVE, SESSION, [{ name: "role", kind: "systemPrompt", chars: 4 }]));
+  await recordRunFact(launch("2026-01-01T01:00:00Z", WAVE, SESSION, [{ name: "role", kind: "systemPrompt", chars: 2 }, { name: "brief", kind: "brief", chars: 3 }]));
+  await recordRunFact({ fact: "launch_parts", session: SESSION, at: "2026-01-01T01:00:05Z", parts: [{ name: "first", kind: "brief", chars: 5 }, { name: "map", kind: "map", chars: 1 }] });
   const prices = { input: 3, output: 15, cacheRead: 0.3, cacheWrite: 3.75 };
   await recordRunFact({ fact: "prices", session: SESSION, at: "2026-01-01T01:00:06Z", prices });
 
@@ -108,7 +107,6 @@ test("launch parts and prices join the latest launch of their session, chars sum
   expect(latest.prices).toEqual(prices);
   expect(latest.parts.map((part) => part.name)).toEqual(["role", "brief", "first", "map"]);
   expect(latest.chars).toEqual({ systemPrompt: 2, brief: 8, map: 1, contracts: 0, other: 0 });
-  expect(await readPromptText(latest.parts[2].hash)).toBe("ddddd");
 });
 
 const usage = (cpuUserMs: number): MachineUsage => ({ cpuUserMs, cpuSystemMs: 1, cpuStalledMs: null, memoryPeakBytes: 1024, pidsPeak: 2 });
@@ -180,12 +178,23 @@ test("samples are answered inside the asked window only, and none without one", 
   expect((await readRunFacts("all")).machineSamples).toEqual([]);
 });
 
-test("a text stored twice is stored once and readable by its hash", async () => {
-  const hash = await storeText("factory: yaml");
-  expect(await storeText("factory: yaml")).toBe(hash);
-  expect(readdirSync(join(agentDir, "factory", "run-facts", "texts"))).toEqual([hash]);
-  expect(await readPromptText(hash)).toBe("factory: yaml");
-  expect(await readPromptText("0".repeat(64))).toBeNull();
+test("facts written before, with text hashes and merge lines, are still read", async () => {
+  const hash = "0".repeat(64);
+  const at = "2026-01-01T00:00:00Z";
+  const stored = [
+    { fact: "wave", at, wave: WAVE, plan: PLAN, repo: "/repo", base: "main", factoryYaml: hash },
+    { fact: "launch", at, agent: "coder:x", role: "coder", wave: WAVE, plan: PLAN, session: SESSION, parts: [{ name: "role", kind: "systemPrompt", hash, chars: 4 }] },
+    { fact: "launch_parts", at, session: SESSION, parts: [{ name: "first", kind: "brief", hash, chars: 5 }] },
+    { fact: "merge", at, wave: WAVE, plan: PLAN, task: "t", taskId: "id", commit: "c0ffee", files: [{ path: "a.ts", added: 1, removed: null }] },
+  ];
+  mkdirSync(factFile("waves"), { recursive: true });
+  mkdirSync(factFile("sessions"));
+  writeFileSync(factFile("sessions", SESSION), WAVE);
+  writeFileSync(factFile("waves", `${WAVE}.jsonl`), stored.map((line) => `${JSON.stringify(line)}\n`).join(""));
+
+  const facts = await readRunFacts({ wave: WAVE });
+  expect(facts.coveredWaves).toEqual([WAVE]);
+  expect(facts.launches.map((read) => read.chars)).toEqual([{ systemPrompt: 4, brief: 5, map: 0, contracts: 0, other: 0 }]);
 });
 
 test("a write that cannot be stored does not throw and is a tool failure of the factory", async () => {

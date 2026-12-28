@@ -3,17 +3,18 @@
  * its tool result answers that notice's key, and the session's log lists them in order, also after a restart.
  */
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, symlinkSync } from "node:fs";
+import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { WaveStage } from "../answers.ts";
+import { wavePath } from "../base/home.ts";
 import { callAction, type TaskView } from "../core.ts";
 import { expectError, RUN } from "../base/base-test-kit.ts";
 import { caseDir, fakeRecord, ID_1, makeRepo, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
-import { appendDecision, readDecisions } from "./decisions.ts";
+import { appendDecision, readDecisions, taskCause } from "./decisions.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
 import { lookWave } from "../wave/wave-views.ts";
 import { writeTask } from "../task/tasks.ts";
-import { pendingNotices, taskNotice } from "./notify.ts";
+import { pendingNotices, taskNotice, type NoticeWave } from "./notify.ts";
 import { appendWaveEvent, createWave, readWave } from "../wave/wave-store.ts";
 import { useInProcessPools } from "../wave/in-process-agents-test-kit.ts";
 
@@ -31,6 +32,8 @@ async function writeWave(origin: string | null, goal?: string): Promise<string> 
   await createWave({ id, repo, tag: `orchestrate/w${waveCount}`, plan: null, title: "feat: Wave", request: "review it", branch: `main-orchestrate-${waveCount}`, target: "main", base: "abc", origin, createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, goal });
   return id;
 }
+
+const noticesOf = (tasks: TaskView[], wave: NoticeWave) => pendingNotices(tasks, [wave], {}, null, () => []);
 
 const taskLogEntry = (customType: string, data: object, timestamp = "2026-01-01T00:00:01.000Z") => ({ type: "custom", customType, timestamp, data });
 
@@ -75,7 +78,7 @@ describe("decisions", () => {
     const passOn = (minute: number) => appendWaveEvent(wave, { at: `2026-01-01T00:0${minute}:30.000Z`, kind: "note", by: "orchestrator", taskId: record.id, text: `QUESTION-${minute}` });
     const sentNoteKeys = async () => {
       const task = (await callAction("tasks.get", { id: record.id })) as TaskView;
-      return pendingNotices([task], [await lookWave(wave)]).map((notice) => notice.key).filter((key) => key.startsWith(`wave:${wave}:note:`));
+      return noticesOf([task], await lookWave(wave)).map((notice) => notice.key).filter((key) => key.startsWith(`wave:${wave}:note:`));
     };
     const answer = async () => (await tool({ action: "tasks.message", id: record.id, text: "ANSWER" }, origin)).card;
 
@@ -104,17 +107,28 @@ describe("decisions", () => {
     await appendWaveEvent(wave, { kind: "task", key: "a", taskId: record.id, sessionId: record.sessionId });
     await appendWaveEvent(wave, { kind: "stage", stage: "building", reason: null });
     const task = (await callAction("tasks.get", { id: record.id })) as TaskView;
-    const [notice] = pendingNotices([task], [await lookWave(wave)]);
+    const [notice] = noticesOf([task], await lookWave(wave));
     expect(notice?.key).toStartWith(`wave:${wave}:standstill:`);
     const answer = await tool({ action: "tasks.cancel", id: record.id }, origin);
     expect(answer.card).toMatchObject({ kind: "decision", answers: notice?.key });
+  });
+
+  test("only a removed wave leaves a task without one: an unreadable wave is no cause of the task's own", async () => {
+    const wave = await writeWave(null);
+    const record = { ...fakeRecord(ID_1, (await readWave(wave)).fold.repo), wave };
+    await writeTask(record);
+    writeSession(record, [TASK_ENTRY, taskLogEntry("factory-state", { state: "blocked", round: 1, reason: "stopped" })]);
+    writeFileSync(wavePath(wave), "no log\n");
+    await expect(taskCause(record.id)).rejects.toThrow();
+    rmSync(wavePath(wave));
+    expect((await taskCause(record.id))?.answers).toStartWith(`task:${record.id}:blocked:`);
   });
 
   test("waves.message answers the orchestrator's open question and settles its notice", async () => {
     const origin = `decide-orchestrator-${RUN}`;
     const id = await writeWave(origin, "build it");
     await appendWaveEvent(id, { kind: "note", by: "orchestrator", taskId: null, text: "QUESTION-1" });
-    const questionNotice = async () => pendingNotices([], [await lookWave(id)]).find((notice) => notice.key.startsWith(`wave:${id}:note:`));
+    const questionNotice = async () => noticesOf([], await lookWave(id)).find((notice) => notice.key.startsWith(`wave:${id}:note:`));
     const asked = await questionNotice();
     expect(asked?.needsAnswer).toBe(true);
     const answer = await tool({ action: "waves.message", id, text: "ANSWER-1" }, origin);

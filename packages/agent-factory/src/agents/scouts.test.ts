@@ -461,6 +461,16 @@ describe("scout records", () => {
     expect(read).toEqual(written);
     expect(fold.state).toBe("queued");
   });
+  test("a done scout whose report cannot be read says so and names the file", async () => {
+    const written = declaration({});
+    const dir = scoutDir(written.caller, written.id);
+    await writeScoutDeclaration(dir, written);
+    mkdirSync(join(dir, "report.md"));
+    await recordScoutState(dir, "done");
+
+    expect(await scoutView(dir)).toMatchObject({ state: "done", report: null, reportPath: join(dir, "report.md"), error: expect.stringContaining("report cannot be read") });
+  });
+
   test("a declaration stored without a role reads as scout", async () => {
     const written = declaration({});
     const dir = scoutDir(written.caller, written.id);

@@ -1,10 +1,16 @@
+/** Tests of the map's views: what the repository index, directory views and file views answer at each detail level. */
 import { afterEach, describe, expect, test } from "bun:test";
-import { cleanUpTestWorld, commitAll, createCommittedRepository, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
-import { readCurrentBaselines } from "../notes/read.ts";
-import { appendNote } from "../notes/versions.ts";
-import { writeOverview } from "../pages/page.ts";
-import { resolveStore } from "../store.ts";
-import type { Author, OverviewPartsWrite, StoreOptions } from "../types.ts";
+import {
+  cleanUpTestWorld,
+  commitAll,
+  createCommittedRepository,
+  createRepository,
+  createTemporaryDirectory,
+  writeRepositoryFile,
+  writeTestNote,
+  writeTestOverview,
+} from "../module-map/test-support.ts";
+import type { Author, StoreOptions } from "../types.ts";
 import type { FileInterface } from "../notes/types.ts";
 import type { DirectoryMapView, FileMapView, MapViewEntry } from "./types.ts";
 import { readMapViews, readRepositoryIndex } from "./views.ts";
@@ -21,7 +27,7 @@ interface World {
 
 /**
  * A committed repository with notes and overviews:
- * - "" free prose and "app" structured, both stale by a new file in app, "lib" structured and current, "lib/deep" and "shared" unexplored
+ * - "" and "app" with a stale overview, "lib" with a current one, "lib/deep" and "shared" unexplored
  * - app/main.ts imports lib/util.ts; lib/util.ts imports lib/deep/x.ts (inside lib) and shared/s.ts
  */
 async function createWorld(): Promise<World> {
@@ -38,23 +44,17 @@ async function createWorld(): Promise<World> {
 
   await noteFile(world, "lib/util.ts", "Joins x and s.", "Start of the lib.");
   await noteFile(world, "app/main.ts", "The app.");
-  await writeOverview({ repositoryDir, ...world.options, author: coder, directory: "", base: null, text: "Free prose\nroot.\n\nSecond paragraph." });
-  await writeStructuredOverview(world, "app", { summary: "The app.", description: "Runs the app." });
-  await writeStructuredOverview(world, "lib", { summary: "The library.", description: "Shared helpers." });
+  const writeOptions = { ...world.options, author: coder };
+  await writeTestOverview(repositoryDir, "", { summary: "The root." }, writeOptions);
+  await writeTestOverview(repositoryDir, "app", { summary: "The app.", description: "Runs the app." }, writeOptions);
+  await writeTestOverview(repositoryDir, "lib", { summary: "The library.", description: "Shared helpers." }, writeOptions);
   writeRepositoryFile(repositoryDir, "app/extra.ts", "export const extra = 1;\n");
   commitAll(repositoryDir, "second");
   return world;
 }
 
 async function noteFile(world: World, path: string, summary: string, entry?: string): Promise<void> {
-  const store = await resolveStore(world.repositoryDir, world.options);
-  const baselines = await readCurrentBaselines(world.repositoryDir, [path]);
-  const content = { summary, description: `About ${path}.`, consumes: [], provides: [], invariants: [], state: [], facts: [], entry };
-  await appendNote(store, { path, content, author: coder, baseline: baselines.get(path)! });
-}
-
-async function writeStructuredOverview(world: World, directory: string, parts: OverviewPartsWrite): Promise<void> {
-  await writeOverview({ repositoryDir: world.repositoryDir, ...world.options, author: coder, directory, base: null, parts });
+  await writeTestNote(world.repositoryDir, path, { summary, description: `About ${path}.`, entry }, { ...world.options, author: coder });
 }
 
 function asDirectory(entry: MapViewEntry | undefined): DirectoryMapView {
@@ -68,12 +68,12 @@ function asFile(entry: MapViewEntry | undefined): FileMapView {
 }
 
 describe("the repository index", () => {
-  test("every directory, sorted, with state and summary; free prose gives its first paragraph", async () => {
+  test("every directory, sorted, with state and summary", async () => {
     const world = await createWorld();
     const index = await readRepositoryIndex(world.repositoryDir, world.options);
 
     expect(index.directories).toEqual([
-      { path: "", state: "stale", summary: "Free prose root." },
+      { path: "", state: "stale", summary: "The root." },
       { path: "app", state: "stale", summary: "The app." },
       { path: "lib", state: "current", summary: "The library." },
       { path: "lib/deep", state: "unexplored", summary: null },
@@ -96,7 +96,7 @@ describe("the repository index", () => {
 });
 
 describe("the views", () => {
-  test("a directory's summary is the structured summary, the first paragraph of free prose, or null without overview", async () => {
+  test("a directory's summary is its overview's at every detail level, null without overview", async () => {
     const world = await createWorld();
     const summaryAt = async (directory: string, detail: "summary" | "description" | "full") => {
       const [view] = await readMapViews(world.repositoryDir, { directories: [directory], detail }, world.options);
@@ -104,12 +104,12 @@ describe("the views", () => {
     };
 
     for (const detail of ["summary", "description", "full"] as const) {
-      expect(await summaryAt("", detail)).toBe("Free prose root.");
+      expect(await summaryAt("", detail)).toBe("The root.");
       expect(await summaryAt("lib", detail)).toBe("The library.");
       expect(await summaryAt("shared", detail)).toBeNull();
     }
     const index = await readRepositoryIndex(world.repositoryDir, world.options);
-    expect(index.directories.find((directory) => directory.path === "")?.summary).toBe("Free prose root.");
+    expect(index.directories.find((directory) => directory.path === "")?.summary).toBe("The root.");
   });
 
   test("each detail level holds its fields for files and directories", async () => {

@@ -1,5 +1,7 @@
+/** Tests of a task's body: the rules across fields, the shapes the actions' schema refuses, its markdown and test files. */
 import { describe, expect, test } from "bun:test";
 import { checkTaskBody, TEST_KINDS, type StructuredBody, type TaskTest, type TestKind, taskMarkdown, testFiles } from "./task-shape.ts";
+import { callAction } from "../actions/action-loading.ts";
 import { FactoryError } from "../base/util.ts";
 
 const aTest = (name: string, kind: TestKind): TaskTest => ({ file: `src/${name}.test.ts`, kind, proves: `${name} proves` });
@@ -21,17 +23,12 @@ describe("checkTaskBody", () => {
     expect(checkTaskBody(raw, "tasks[0]")).toEqual(expected);
   });
 
-  const { proves: _proves, ...testWithoutProves } = aTest("x", "lasting");
   test.each([
     ["request and change", { request: "r", change: "c", tests: [] }],
     ["neither", {}],
+    ["empty request", { request: "" }],
     ["empty change", { change: "", tests: [] }],
     ["change without tests", { change: "c" }],
-    ["old-shape tests by kind", { change: "c", tests: { unit: [aTest("x", "lasting")] } }],
-    ["test without proves", { change: "c", tests: [testWithoutProves] }],
-    ["unknown kind", { change: "c", tests: [{ ...aTest("x", "lasting"), kind: "unit" }] }],
-    ["test with empty file", { change: "c", tests: [{ ...aTest("x", "lasting"), file: "" }] }],
-    ["contract without name", { change: "c", tests: [], contracts: [{ fact: "f" }] }],
     ["text with tests", { request: "r", tests: [] }],
   ])("refuses %s", (_name, raw) => {
     let thrown: unknown;
@@ -43,6 +40,18 @@ describe("checkTaskBody", () => {
     expect(thrown).toBeInstanceOf(FactoryError);
     expect((thrown as FactoryError).code).toBe("invalid");
   });
+});
+
+const { proves: _proves, ...testWithoutProves } = aTest("x", "lasting");
+test.each([
+  ["old-shape tests by kind", { change: "c", tests: { unit: [aTest("x", "lasting")] } }],
+  ["test without proves", { change: "c", tests: [testWithoutProves] }],
+  ["unknown kind", { change: "c", tests: [{ ...aTest("x", "lasting"), kind: "unit" }] }],
+  ["test with empty file", { change: "c", tests: [{ ...aTest("x", "lasting"), file: "" }] }],
+  ["contract without name", { change: "c", tests: [], contracts: [{ fact: "f" }] }],
+])("the schema of an action that writes a task refuses %s", async (_name, body) => {
+  const call = callAction("waves.add", { id: "any", tasks: [{ key: "k", title: "feat: t", ...body }] });
+  await expect(call).rejects.toMatchObject({ code: "invalid" });
 });
 
 describe("taskMarkdown", () => {

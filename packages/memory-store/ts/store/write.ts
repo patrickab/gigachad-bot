@@ -2,8 +2,8 @@
 import { chmod, mkdir, stat } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { withLock } from "../lock.ts";
-import { type ErrorCode, MemoryStoreError, writeAtomic } from "../util.ts";
-import { dumpJson, dumpMemory, loadMemory, type MemoryFact, type MemoryFile, newId, timestamp, withoutRetired } from "./memory.ts";
+import { type ErrorCode, MemoryStoreError, isRecord, writeAtomic } from "../util.ts";
+import { dumpJson, dumpMemory, loadMemory, type MemoryFact, type MemoryFile, newId, timestamp } from "./memory.ts";
 import {
   checkDeclared,
   insideRoot,
@@ -147,17 +147,13 @@ function optionalString(op: Record<string, unknown>, key: string): string | unde
   return value ?? undefined;
 }
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function isOpName(name: unknown): name is ValidOp["op"] {
   return typeof name === "string" && (OPS as readonly string[]).includes(name);
 }
 
 /** Validates one op and returns the file it writes. */
 async function opTarget(root: string, store: string, op: unknown): Promise<string> {
-  if (!isPlainObject(op)) throw new MemoryStoreError("invalid_op", "an op must be an object");
+  if (!isRecord(op)) throw new MemoryStoreError("invalid_op", "an op must be an object");
   const name = op.op;
   if (!isOpName(name)) {
     throw new MemoryStoreError("invalid_op", `unknown op ${shown(name)}; expected one of ${OPS.join(", ")}`);
@@ -215,7 +211,7 @@ function applyFactOp(memory: MemoryFile | null, op: ValidOp, now: string): { mem
 
 /** Reports the raw `op` and `path`, null when absent. */
 function failure(op: unknown, error: MemoryStoreError): MemoryOpResult {
-  const fields = isPlainObject(op) ? op : {};
+  const fields = isRecord(op) ? op : {};
   return { ok: false, op: fields.op ?? null, path: fields.path ?? null, error: error.code, message: error.message };
 }
 
@@ -232,8 +228,7 @@ async function applyToFile(file: string, fileOps: ValidOp[], results: MemoryOpRe
   }
   let memory: MemoryFile | null;
   try {
-    const loaded = await loadMemory(file);
-    memory = loaded && withoutRetired(loaded);
+    memory = await loadMemory(file);
   } catch (error) {
     if (!(error instanceof MemoryStoreError)) throw error;
     fileOps.forEach((op, position) => {

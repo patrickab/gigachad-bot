@@ -2,22 +2,17 @@
 import { randomInt } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
-import { MemoryStoreError } from "../util.ts";
+import { MemoryStoreError, isMissingFileError, isRecord } from "../util.ts";
 
 const ID_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz";
 const SHORT_ID_MAX_FACTS = 2000;
 export const FACT_KEYS = ["id", "text", "created", "updated"] as const;
-/** Keys of files written before retire deleted facts; dropped on the next write. */
-const LEGACY_FACT_KEYS: readonly string[] = ["retired", "superseded_by"];
-const MISSING_FILE_CODES = new Set(["ENOENT", "EISDIR", "ENOTDIR"]);
 
 export interface MemoryFact {
   id: string;
   text: string;
   created?: string | null;
   updated?: string | null;
-  /** Set only in files written before retire deleted facts: such a fact is ignored. */
-  retired?: string | null;
   [extra: string]: unknown;
 }
 
@@ -43,16 +38,8 @@ export async function readStrictUtf8(file: string): Promise<string> {
   }
 }
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function isStringOrNull(value: unknown): boolean {
   return value === undefined || value === null || typeof value === "string";
-}
-
-function isMissingFileError(error: unknown): boolean {
-  return MISSING_FILE_CODES.has((error as NodeJS.ErrnoException)?.code ?? "");
 }
 
 async function readMemoryText(file: string): Promise<string | null> {
@@ -75,18 +62,18 @@ export async function loadMemory(file: string): Promise<MemoryFile | null> {
   } catch (error) {
     throw new MemoryStoreError("corrupt", `${name}: invalid JSON: ${(error as Error).message}`);
   }
-  const facts = isPlainObject(data) ? data.facts : undefined;
-  const description = isPlainObject(data) ? ("description" in data ? data.description : "") : undefined;
+  const facts = isRecord(data) ? data.facts : undefined;
+  const description = isRecord(data) ? ("description" in data ? data.description : "") : undefined;
   if (!Array.isArray(facts) || typeof description !== "string") {
     throw new MemoryStoreError("corrupt", `${name}: expected an object with a string description and a facts list`);
   }
   const seen = new Set<string>();
   for (const fact of facts) {
-    if (!isPlainObject(fact) || typeof fact.id !== "string" || typeof fact.text !== "string") {
+    if (!isRecord(fact) || typeof fact.id !== "string" || typeof fact.text !== "string") {
       throw new MemoryStoreError("corrupt", `${name}: every fact needs a string id and text`);
     }
-    if (!isStringOrNull(fact.updated) || !isStringOrNull(fact.retired)) {
-      throw new MemoryStoreError("corrupt", `${name}: updated and retired must be strings or null`);
+    if (!isStringOrNull(fact.updated)) {
+      throw new MemoryStoreError("corrupt", `${name}: updated must be a string or null`);
     }
     if (seen.has(fact.id)) throw new MemoryStoreError("corrupt", `${name}: duplicate id ${fact.id}`);
     seen.add(fact.id);
@@ -114,22 +101,14 @@ export function dumpMemory(memory: MemoryFile): string {
   return dumpJson(ordered(withDefaults, ["description", "facts"]));
 }
 
-/** The facts that are not retired, newest `updated` first; ties put the later fact first. */
-export function activeFacts(memory: MemoryFile): MemoryFact[] {
-  const active = [...memory.facts].reverse().filter((fact) => !fact.retired);
+/** The facts, newest `updated` first; ties put the later fact first. */
+export function factsNewestFirst(memory: MemoryFile): MemoryFact[] {
+  const laterFirst = [...memory.facts].reverse();
   const updatedOf = (fact: MemoryFact): string => fact.updated || "";
-  return active.sort((left, right) => {
+  return laterFirst.sort((left, right) => {
     const [a, b] = [updatedOf(left), updatedOf(right)];
     return a === b ? 0 : a < b ? 1 : -1;
   });
-}
-
-/** `memory` as a write leaves it: without retired facts and legacy keys. */
-export function withoutRetired(memory: MemoryFile): MemoryFile {
-  const liveFacts = memory.facts.filter((fact) => !fact.retired);
-  const isCurrentKey = ([key]: [string, unknown]): boolean => !LEGACY_FACT_KEYS.includes(key);
-  const facts = liveFacts.map((fact) => Object.fromEntries(Object.entries(fact).filter(isCurrentKey)) as MemoryFact);
-  return { ...memory, facts };
 }
 
 function randomAlphabetId(length: number): string {

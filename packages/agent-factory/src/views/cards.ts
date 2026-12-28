@@ -1,8 +1,8 @@
 /**
  * Cards: the card of each factory event, built on the model of `base/card.ts`. A surface (Pi's TUI, gigachad-bot) renders a card as it is and
  * never computes one; the agent reads the same card as text (`cardText`). Pure: no I/O, no Pi import.
- * - `present`: a card that cannot be built is a quiet one titled `fallback`, never a failure: an action that happened
- *   must not be reported as failed
+ * - `present`: a card that cannot be built is a quiet one titled `fallback` that names the error and its subject, never
+ *   a failure: an action that happened must not be reported as failed
  * - Tone `attention` only for what needs a ruling; everything else is `quiet`
  * - `lineNotice`: a notice that only informs reaches the agent as one line; it reads details through actions
  * - `summaryNotice`: a merged wave's, whose summary for the user reaches the agent whole and unscrubbed
@@ -38,7 +38,7 @@ import { isRejecting, SEVERITIES } from "agent-definitions/contracts";
 import { KEPT_SEVERITY } from "../task/findings.ts";
 import { isFinal } from "../task/state.ts";
 import { failingTests, selectionText } from "../task/gates.ts";
-import { dollars, duration, kiloTokens, oneLine, plural, short, toCents } from "../base/util.ts";
+import { dollars, duration, errorText, oneLine, plural, short, toCents } from "../base/util.ts";
 import { card, type CardFinding, type CardKind, type CardRow, type CardSpecification, type CardTask, type CardTone, type FactoryCard } from "../base/card.ts";
 
 /** `text` as a fenced block (output, logs): code, never markdown. */
@@ -78,16 +78,16 @@ export function taskState(task: Pick<TaskView, "interrupted" | "state">): string
   return task.interrupted ? "interrupted" : (task.state ?? "starting");
 }
 
-/** A task: its id, tag, state, cost and every fact of its state; the question, the failure or the coder's last message as text. */
 /** The limits a task's or wave's steps ran into, for the retrospective. */
 function timeoutsRow(timeouts: Timeout[] = []): CardRow[] {
   return row("timeouts", timeouts.map(timeoutText).join(" · "));
 }
 
-export function taskCard(task: TaskView, title: string, tone: CardTone = "quiet", kind: CardKind = "task"): FactoryCard {
+/** A task: its id, tag, state, cost and every fact of its state; the question, the failure or the coder's last message as text. */
+export function taskCard(task: TaskView, title: string, tone: CardTone = "quiet"): FactoryCard {
   const asked = task.state === "waiting_answer" && !task.interrupted;
   const review = task.review !== null && !task.review.approved ? task.review : null;
-  return card(kind, tone, title, {
+  return card("task", tone, title, {
     tag: task.tag,
     id: short(task.id),
     state: taskState(task),
@@ -225,6 +225,42 @@ function taskCounts(tasks: WaveView["tasks"]): string {
   return [...byState].map(([state, members]) => `${state} ${members.length}`).join(" · ");
 }
 
+/** What every card of a wave says of it besides its tasks and rows. */
+function waveFields(view: WaveView): Pick<FactoryCard, "tag" | "id" | "state" | "cost" | "progress" | "findings" | "text"> {
+  return {
+    tag: view.tag,
+    id: short(view.id),
+    state: waveState(view),
+    cost: toCents(view.usage?.cost),
+    progress: { done: view.counts.done, total: view.counts.total },
+    findings: waveFindings(view),
+    text: waveText(view),
+  };
+}
+
+/** Why the wave does not go on: no runner, its reason or standstill, the waves a queued one waits for. */
+function holdRows(view: WaveView): CardRow[] {
+  return [
+    ...row("interrupted", view.interrupted && `${view.stage}, no runner lives`),
+    ...whyRows(view),
+    ...row("waits for", view.stage === "queued" && view.after.map(short).join(", ")),
+  ];
+}
+
+/** The wave's way to its target: its review, its failed gates, its merge. */
+function landingRows(view: WaveView): CardRow[] {
+  return [
+    ...row("review", reviewText(view)),
+    ...row("gates failed", failedGateOf(view)?.phase),
+    ...row("merged", view.merge !== null && `${short(view.merge.from)}..${short(view.merge.to)} into ${view.target}`),
+  ];
+}
+
+/** The last rows of a wave's card: what it left open and what to do next. */
+function closingRows(view: WaveView): CardRow[] {
+  return [...row("open points", view.points !== null && `${view.points.open} of this wave, ${view.points.planOpen} in the plan: plans.report lists them`), waveNext(view)];
+}
+
 /**
  * A wave as a notice shows it: one status row (its tasks by state), only the tasks named by `changed` (their keys;
  * undefined: every started task), its scouts by id and state, and the facts of its stage. The whole view stays with
@@ -233,58 +269,38 @@ function taskCounts(tasks: WaveView["tasks"]): string {
 export function waveNoticeCard(view: WaveView, title: string, tone: CardTone, changed?: ReadonlySet<string>): FactoryCard {
   const isShown = (task: WaveView["tasks"][number]) => (changed === undefined ? task.state !== "pending" : changed.has(task.key));
   return card("wave", tone, title, {
-    tag: view.tag,
-    id: short(view.id),
-    state: waveState(view),
-    cost: toCents(view.usage?.cost),
-    progress: { done: view.counts.done, total: view.counts.total },
+    ...waveFields(view),
     tasks: view.tasks.filter(isShown).map(cardTask),
     rows: [
       ...row("wave", view.title),
       ...row("status", taskCounts(view.tasks)),
-      ...row("interrupted", view.interrupted && `${view.stage}, no runner lives`),
-      ...whyRows(view),
-      ...row("waits for", view.stage === "queued" && view.after.map(short).join(", ")),
+      ...holdRows(view),
       ...row("can never start", neverStarting(view)),
       ...row("scouts", view.scouts.map((scout) => `${short(scout.id)} ${scout.state}`).join(", ")),
-      ...row("review", reviewText(view)),
-      ...row("gates failed", failedGateOf(view)?.phase),
-      ...row("merged", view.merge !== null && `${short(view.merge.from)}..${short(view.merge.to)} into ${view.target}`),
-      ...row("open points", view.points !== null && `${view.points.open} of this wave, ${view.points.planOpen} in the plan: plans.report lists them`),
-      waveNext(view),
+      ...landingRows(view),
+      ...closingRows(view),
     ],
-    findings: waveFindings(view),
-    text: waveText(view),
   });
 }
 
 /** A wave: tag, id, stage, cost, progress, its tasks, every fact of its stage; the open findings. */
-export function waveCard(view: WaveView, title: string, tone: CardTone = "quiet", kind: CardKind = "wave"): FactoryCard {
-  const failedGate = failedGateOf(view);
-  return card(kind, tone, title, {
-    tag: view.tag,
-    id: short(view.id),
-    state: waveState(view),
-    cost: toCents(view.usage?.cost),
-    progress: { done: view.counts.done, total: view.counts.total },
+export function waveCard(view: WaveView, title: string, tone: CardTone = "quiet"): FactoryCard {
+  return card("wave", tone, title, {
+    ...waveFields(view),
     tasks: view.tasks.map(cardTask),
     rows: [
       ...row("wave", view.title),
       ...row("specifications", (view.specifications ?? []).join(", ")),
       ...row("origin", view.origin === null && (view.plan === null ? "none: this wave reports to nobody" : `none: the plan's wave reports to the supervisor sessions of ${view.repo}`)),
       ...row("active", view.stages.join(", ")),
-      ...row("interrupted", view.interrupted && `${view.stage}, no runner lives`),
-      ...whyRows(view),
-      ...row("waits for", view.stage === "queued" && view.after.map(short).join(", ")),
+      ...holdRows(view),
       ...row("stacked on", view.stackedOn.map(short).join(", ")),
       ...row("can never start", neverStarting(view)),
       ...row("scouts", view.scouts.map((scout) => `${scout.concern} ${scout.state}${scout.usage === null ? "" : ` ${dollars(scout.usage.cost)}`}`).join(", ")),
       // Parts under half a minute left out; no row before the wave built for one.
       ...row("time", view.time.total >= 30_000 && Object.entries(view.time).filter(([key, ms]) => key === "total" || ms >= 30_000).map(([key, ms]) => `${key} ${duration(ms)}`).join(" · ")),
       ...timeoutsRow(view.timeouts),
-      ...row("review", reviewText(view)),
-      ...row("gates failed", failedGate?.phase),
-      ...row("merged", view.merge !== null && `${short(view.merge.from)}..${short(view.merge.to)} into ${view.target}`),
+      ...landingRows(view),
       ...row("history", view.merge?.ref !== undefined && `${view.merge.ref} (${plural(view.merge.commits ?? 0, "commit")})`),
       ...row("now", slotWait(view.waitingForSlot)),
       ...row("flaky", [...new Set(view.gates.flatMap((gate) => gate.flaky ?? []))].join(", ")),
@@ -294,22 +310,19 @@ export function waveCard(view: WaveView, title: string, tone: CardTone = "quiet"
         text: `${finding.impact}, ${finding.task === null ? "the wave" : `task ${short(finding.task)}`}: ${finding.title} (${finding.id})`,
       })),
       ...row("minors", view.points !== null && view.points.fixed + view.points.left > 0 && `fixed ${view.points.fixed}, left ${view.points.left}`),
-      ...row("open points", view.points !== null && `${view.points.open} of this wave, ${view.points.planOpen} in the plan: plans.report lists them`),
-      waveNext(view),
+      ...closingRows(view),
     ],
-    findings: waveFindings(view),
-    text: waveText(view),
   });
 }
 
-/** A scout: id, state, cost, concern; the report as text, else what it wrote so far. */
 /** `scout <id> reported`, or how it ended. */
 export function scoutEndTitle(scout: ScoutView): string {
   return `scout ${short(scout.id)} ${scout.interrupted ? "was interrupted" : scout.state === "done" ? "reported" : scout.state}`;
 }
 
-export function scoutCard(scout: ScoutView, title: string, tone: CardTone = "quiet"): FactoryCard {
-  return card("scout", tone, title, {
+/** A scout: id, state, cost, concern; the report as text, else what it wrote so far. */
+export function scoutCard(scout: ScoutView, title: string): FactoryCard {
+  return card("scout", "quiet", title, {
     id: short(scout.id),
     state: scout.interrupted ? "interrupted" : scout.state,
     cost: toCents(scout.usage?.cost),
@@ -618,10 +631,7 @@ function labelled(label: string, text: string): string[] {
   return [`  ${label}: ${first}`, ...rest.map((line) => `    ${line}`)];
 }
 
-/**
- * A card as the agent reads it: one header line (title, the id when the title lacks it, state, progress, tag, cost),
- * `label: text` per row, one line per finding, the text as it is (a report is read whole), then `next:`.
- */
+/** A card's header line: title, the id when the title lacks it, state, progress, tag, cost. */
 function cardHead({ title, id, state, progress, tag, cost }: FactoryCard): string {
   const head = [title, id !== undefined && !title.includes(id) && `id ${id}`, state, progress && `${progress.done}/${progress.total} done`, tag !== undefined && !title.includes(tag) && tag, cost !== undefined && dollars(cost / 100)];
   return head.filter((part) => typeof part === "string" && part !== "").join("  ");
@@ -653,6 +663,10 @@ function planLines({ specifications = [], minors, summary = [] }: FactoryCard): 
   ];
 }
 
+/**
+ * A card as the agent reads it: one header line (`cardHead`), `label: text` per row, one line per finding, the text as
+ * it is (a report is read whole), then `next:`.
+ */
 export function cardText(built: FactoryCard): string {
   const { rows = [], findings = [], tasks = [], landing, time, text } = built;
   const lines = [cardHead(built)];
@@ -661,7 +675,7 @@ export function cardText(built: FactoryCard): string {
   for (const { label, text: value } of rows) if (label !== "next") lines.push(...labelled(label, value));
   for (const finding of findings) {
     const where = finding.file === undefined ? "" : finding.line === undefined ? `${finding.file}  ` : `${finding.file}:${finding.line}  `;
-    lines.push(`  ${finding.severity}  ${where}${finding.text.replace(/\s*\n\s*/g, " ")}`);
+    lines.push(`  ${finding.severity}  ${where}${oneLine(finding.text)}`);
   }
   for (const task of tasks) lines.push(`  ${taskLine(task)}`);
   lines.push(...planLines(built));
@@ -671,7 +685,7 @@ export function cardText(built: FactoryCard): string {
 }
 
 /** The row labels a line notice keeps beside its head. */
-const LINE_ROW_LABELS = ["open points", "plan"];
+const LINE_ROW_LABELS = ["open points", "plan", "error"];
 
 /** A card's head and the rows labelled `LINE_ROW_LABELS` as one line. */
 function headLine(built: FactoryCard): string {
@@ -691,13 +705,32 @@ export function cardLine(built: FactoryCard): string {
  */
 export type Keeps = "files" | "paths" | "everything";
 
+/** What a card is about, enough to look it up: its kind and short id. */
+type CardSubject = { kind: CardKind; id: string };
+
+const NOTICED_KINDS: readonly CardKind[] = ["task", "wave", "scout", "proof"];
+
+/** The subject a notice key starts with (`task:<id>:…`); undefined for a key that names none. */
+function noticeSubject(key: string): CardSubject | undefined {
+  const [prefix, id] = key.split(":");
+  const kind = NOTICED_KINDS.find((each) => each === prefix);
+  return kind === undefined ? undefined : { kind, id: short(id) };
+}
+
+/** The quiet card in place of one that could not be built: its error as a row, `subject` when known. */
+function failedCard(title: string, error: unknown, subject?: CardSubject): FactoryCard {
+  const name = subject === undefined ? "the card" : `the card of ${subject.kind} ${subject.id}`;
+  return card(subject?.kind ?? "action", "quiet", title, { id: subject?.id, rows: [{ label: "error", text: `${name} could not be built: ${oneLine(errorText(error))}` }] });
+}
+
 /**
  * The card `build` makes (the first of several: the others are its subjects, `tasks.wait`'s) and the agent's text of
- * them, scrubbed but for what `keeps` names. A build that throws is a quiet card titled `fallback`, and that its text.
+ * them, scrubbed but for what `keeps` names. A build that throws is a quiet card titled `fallback` that names the error
+ * and `subject`, and its text.
  * The text leaves out the card's text and rows that are one of `sent` (the request or message the agent sent): the card
  * shows it to people, the agent holds it already.
  */
-export function present(build: () => FactoryCard | FactoryCard[], fallback: string, keeps: Keeps = "files", sent: unknown[] = []): { card: FactoryCard; text: string } {
+export function present(build: () => FactoryCard | FactoryCard[], fallback: string, keeps: Keeps = "files", sent: unknown[] = [], subject?: CardSubject): { card: FactoryCard; text: string } {
   try {
     const [first, ...more] = [build()].flat();
     const receipt = { ...first, text: sent.includes(first.text) ? undefined : first.text, rows: first.rows?.filter((row) => !sent.includes(row.text)) };
@@ -705,8 +738,9 @@ export function present(build: () => FactoryCard | FactoryCard[], fallback: stri
     const text = [cardText(receipt), ...nested].join("\n");
     if (keeps === "everything") return { card: first, text };
     return { card: first, text: keeps === "paths" ? scrub(text, true) : scrubAround(text, [first, ...more].flatMap(filesOf)) };
-  } catch {
-    return { card: card("action", "quiet", fallback), text: fallback };
+  } catch (error) {
+    const failed = failedCard(fallback, error, subject);
+    return { card: failed, text: scrub(cardText(failed)) };
   }
 }
 
@@ -778,9 +812,9 @@ function brief(built: FactoryCard, { withText = false, details = detailsOf(built
   return `factory: ${scrub(lines.join("\n"))}${summaryLines}${endingLine}`;
 }
 
-/** The notice `key` to `origin` of the card `build` makes; a card that cannot be built is a quiet one titled `title`. */
+/** The notice `key` to `origin` of the card `build` makes; one that cannot be built names the error and the subject of `key`. */
 export function notice(key: string, origin: string, title: string, build: () => FactoryCard, options: BriefOptions = {}): Notice {
-  const { card, text } = present(build, title);
+  const { card, text } = present(build, title, "files", [], noticeSubject(key));
   return { key, origin, text: `factory: ${text}`, brief: brief(card, options), card, needsAnswer: false };
 }
 
@@ -792,7 +826,7 @@ export function summaryNotice(key: string, origin: string, title: string, build:
 
 /** `notice`, its text one line (`cardLine`): for a notice that only informs, details stay with `waves.get`. */
 export function lineNotice(key: string, origin: string, title: string, build: () => FactoryCard): Notice {
-  const { card } = present(build, title);
+  const { card } = present(build, title, "files", [], noticeSubject(key));
   const text = `factory: ${scrub(cardLine(card))}`;
   return { key, origin, text, brief: text, card, needsAnswer: false };
 }

@@ -10,8 +10,9 @@
 import type { AgentType, InsightDay, InsightFinding, InsightSummary, InsightTask, RoundTrigger, SummaryWave, TaskTime } from "../answers.ts";
 import { fiveNumbers, known, sumKnown } from "../agents/metrics.ts";
 import { isProbe } from "../agents/session-figures.ts";
-import { plural } from "../base/util.ts";
+import { dollars, plural } from "../base/util.ts";
 import type { InsightWave } from "./insights.ts";
+import { outlierThreshold } from "./insights-roles.ts";
 import type { ToolFailure } from "../agents/tool-failures.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -33,7 +34,6 @@ const MIN_FAILED_PER_AGENT = 1;
 const MIN_FAILED_FACTOR = 2;
 /** A smaller wave's cost per task says little: its orchestration is spread over too few tasks. */
 const MIN_OUTLIER_TASKS = 3;
-const OUTLIER_IQR_FACTOR = 1.5;
 const SHOWN_WAVES = 3;
 const SHOWN_COSTLIEST = 5;
 
@@ -289,7 +289,7 @@ function costliestOf(recent: Span): SummaryWave[] {
   });
   const box = fiveNumbers(compared.map(({ perTask }) => perTask));
   if (box === null || compared.length < MIN_WAVES) return [];
-  const threshold = box.q3 + OUTLIER_IQR_FACTOR * (box.q3 - box.q1);
+  const threshold = outlierThreshold(box);
   const rolePerTask = (facts: SummaryWaveFacts, role: AgentType): number | null => {
     const cost = waveCost(facts, role);
     return cost === null ? null : cost / facts.merged;
@@ -313,7 +313,6 @@ function costliestOf(recent: Span): SummaryWave[] {
 // Words
 
 const isNotable = (now: number, before: number): boolean => Math.abs(now - before) >= MIN_CHANGE * before && now !== before;
-const dollars = (value: number): string => `$${value.toFixed(2)}`;
 const percent = (fraction: number): string => `${Math.round(fraction * 100)}%`;
 
 function minutes(ms: number): string {

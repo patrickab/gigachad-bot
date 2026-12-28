@@ -134,7 +134,7 @@ describe("notices.claim", () => {
     const dir = scoutDir(caller, SCOUT_ID);
     // Held by this process, as by a live runner: the scout is not interrupted.
     await lockFile(scoutLockPath(dir), "held by the test");
-    await writeScoutDeclaration(dir, { id: SCOUT_ID, caller, repo: join(caseDir, "repo"), cwd: caseDir, concern: "how a works", params: {}, mapStore: "app", plan: null, commit: "abc", agent: { tier: "small", model: "test/scout", thinking: null }, createdAt: "2026-01-01T00:00:00.000Z" });
+    await writeScoutDeclaration(dir, { id: SCOUT_ID, role: "scout", answerContract: null, caller, repo: join(caseDir, "repo"), cwd: caseDir, concern: "how a works", params: {}, mapStore: "app", plan: null, commit: "abc", agent: { tier: "small", model: "test/scout", thinking: null }, createdAt: "2026-01-01T00:00:00.000Z" });
     await recordScoutState(dir, "done");
     const claims = [await callAction("notices.claim", { origin: "sess-A", scout: SCOUT_ID }), await callAction("notices.claim", { origin: "sess-A", scout: SCOUT_ID })];
     expect([claims.map((claim) => claim.claimed), await pendingKeys("sess-A")]).toEqual([[true, false], []]);

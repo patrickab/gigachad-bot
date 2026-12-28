@@ -1,64 +1,43 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+// Tests the archive, pin and visibility marks of sessions.
+import { expect, test } from "bun:test";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import type { AgentDefinition, Engine, HarnessId, ModelId, SessionId } from "harness-bridge";
+import type { HarnessId, ModelId, SessionId } from "harness-bridge";
 
+import { EMPTY_AGENT } from "../../src/conformance/subject";
 import { stopService } from "../../src/pi/client";
 import { forgetMarks, readMarks } from "../../src/pi/marks";
 import { FAKE_PI_MODEL } from "../support/fakePi";
-import { connectQuietPi } from "../support/quietService";
-import { findSessionFile } from "../support/piSessions";
+import { connectQuietPi, usePi } from "../support/quietService";
+import { createFakeSession, findSessionFile } from "../support/piSessions";
 
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
-const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TEST_TIMEOUT_MS = 30_000;
 
-let root: string;
-let agentDir: string;
-let stateDir: string;
-let engine: Engine;
-
-beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "pi-marks-"));
-  agentDir = join(root, "agent");
-  stateDir = join(root, "state");
-  await mkdir(agentDir);
-  engine = await connectQuietEngine();
-});
-
-afterAll(async () => {
-  await engine.close();
-  await stopService(stateDir);
-  await rm(root, { recursive: true, force: true });
-});
-
-function connectQuietEngine(): Promise<Engine> {
-  return connectQuietPi({ agentDir, stateDir });
-}
+const home = usePi();
 
 async function newWorkspace(): Promise<string> {
-  const workspace = join(root, `workspace-${crypto.randomUUID().slice(0, 8)}`);
+  const workspace = join(home.root, `workspace-${crypto.randomUUID().slice(0, 8)}`);
   await mkdir(workspace);
   return workspace;
 }
 
 async function createSession(workspace: string): Promise<SessionId> {
-  return (await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace })).id;
+  return createFakeSession(home.engine, { agent: EMPTY_AGENT, workspace });
 }
 
 async function sessionFileBytes(session: SessionId): Promise<Buffer> {
-  return readFile(await findSessionFile(agentDir, session));
+  return readFile(await findSessionFile(home.agentDir, session));
 }
 
 async function listedIds(workspace: string, filter: { archived?: boolean; pinned?: boolean }): Promise<SessionId[]> {
-  return (await engine.list({ workspace, ...filter })).items.map((session) => session.id);
+  return (await home.engine.list({ workspace, ...filter })).items.map((session) => session.id);
 }
 
 async function marksOf(session: SessionId): Promise<{ archived: boolean; pinned: boolean }> {
-  const { archived, pinned } = await engine.getSession(session);
+  const { archived, pinned } = await home.engine.getSession(session);
   return { archived, pinned };
 }
 
@@ -67,8 +46,8 @@ test("archive and pin show in getSession and list with its filters, without touc
   const [archived, pinned, unmarked] = [await createSession(workspace), await createSession(workspace), await createSession(workspace)];
   const bytesBefore = await sessionFileBytes(archived);
 
-  await engine.archive(archived, true);
-  await engine.pin(pinned, true);
+  await home.engine.archive(archived, true);
+  await home.engine.pin(pinned, true);
 
   expect(await marksOf(archived)).toEqual({ archived: true, pinned: false });
   expect(await marksOf(pinned)).toEqual({ archived: false, pinned: true });
@@ -78,19 +57,19 @@ test("archive and pin show in getSession and list with its filters, without touc
   expect(await listedIds(workspace, { archived: false, pinned: false })).toEqual([unmarked]);
   expect(await sessionFileBytes(archived)).toEqual(bytesBefore);
 
-  await engine.archive(archived, false);
+  await home.engine.archive(archived, false);
   expect(await marksOf(archived)).toEqual({ archived: false, pinned: false });
 }, TEST_TIMEOUT_MS);
 
 test("marks hold after the service was stopped and started again", async () => {
   const workspace = await newWorkspace();
   const session = await createSession(workspace);
-  await engine.archive(session, true);
-  await engine.pin(session, true);
+  await home.engine.archive(session, true);
+  await home.engine.pin(session, true);
 
-  await engine.close();
-  await stopService(stateDir);
-  engine = await connectQuietEngine();
+  await home.engine.close();
+  await stopService(home.stateDir);
+  home.engine = await connectQuietPi(home);
 
   expect(await marksOf(session)).toEqual({ archived: true, pinned: true });
   expect(await listedIds(workspace, { archived: true, pinned: true })).toEqual([session]);
@@ -100,11 +79,11 @@ test("a session's marks are gone once forgotten, other sessions' marks stay", as
   const workspace = await newWorkspace();
   const [forgotten, kept] = [await createSession(workspace), await createSession(workspace)];
   for (const session of [forgotten, kept]) {
-    await engine.archive(session, true);
-    await engine.pin(session, true);
+    await home.engine.archive(session, true);
+    await home.engine.pin(session, true);
   }
 
-  await forgetMarks(stateDir, forgotten);
+  await forgetMarks(home.stateDir, forgotten);
 
   expect(await marksOf(forgotten)).toEqual({ archived: false, pinned: false });
   expect(await marksOf(kept)).toEqual({ archived: true, pinned: true });
@@ -114,26 +93,26 @@ test(
   "a hidden session never shows as listed in the events, holds across a restart and is gone with its marks",
   async () => {
     const workspace = await newWorkspace();
-    const events = engine.events({ all: true })[Symbol.asyncIterator]();
-    const { id } = await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace, visibility: "hidden" });
+    const events = home.engine.events({ all: true })[Symbol.asyncIterator]();
+    const { id } = await home.engine.createSession({ agent: EMPTY_AGENT, harness: PI_BARE, model: MODEL, workspace, visibility: "hidden" });
     expect((await events.next()).value).toMatchObject({ type: "session.updated", session: id, summary: { visibility: "hidden" } });
     await events.return?.();
 
-    await engine.archive(id, true);
-    await engine.archive(id, false);
-    await engine.close();
-    await stopService(stateDir);
-    engine = await connectQuietEngine();
-    expect(await engine.getSession(id)).toMatchObject({ visibility: "hidden", archived: false });
+    await home.engine.archive(id, true);
+    await home.engine.archive(id, false);
+    await home.engine.close();
+    await stopService(home.stateDir);
+    home.engine = await connectQuietPi(home);
+    expect(await home.engine.getSession(id)).toMatchObject({ visibility: "hidden", archived: false });
 
-    await engine.setVisibility(id, "listed");
-    expect(await readFile(join(stateDir, "marks.json"), "utf8")).not.toContain(id);
+    await home.engine.setVisibility(id, "listed");
+    expect(await readFile(join(home.stateDir, "marks.json"), "utf8")).not.toContain(id);
   },
   TEST_TIMEOUT_MS,
 );
 
 test("an entry written before visibility existed reads as listed", async () => {
-  const oldStateDir = await mkdtemp(join(root, "old-state-"));
+  const oldStateDir = await mkdtemp(join(home.root, "old-state-"));
   const session = "old-session" as SessionId;
   await writeFile(join(oldStateDir, "marks.json"), JSON.stringify({ [session]: { archived: true, pinned: false } }));
   expect((await readMarks(oldStateDir))(session)).toEqual({ archived: true, pinned: false, visibility: "listed" });
@@ -148,12 +127,12 @@ test(
     let isCreating = true;
     const seenListed = new Set<SessionId>();
     const lister = async () => {
-      while (isCreating) for (const { id } of (await engine.list({ workspace, visibility: "listed" })).items) seenListed.add(id);
+      while (isCreating) for (const { id } of (await home.engine.list({ workspace, visibility: "listed" })).items) seenListed.add(id);
     };
     const listers = Array.from({ length: 4 }, lister);
     const hidden: SessionId[] = [];
     for (let index = 0; index < 20; index++) {
-      const session = await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace, visibility: "hidden" });
+      const session = await home.engine.createSession({ agent: EMPTY_AGENT, harness: PI_BARE, model: MODEL, workspace, visibility: "hidden" });
       hidden.push(session.id);
     }
     isCreating = false;

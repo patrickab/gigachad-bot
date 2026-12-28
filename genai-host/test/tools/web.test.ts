@@ -1,27 +1,26 @@
 // web_search and web_fetch through the MCP endpoint, with every request off loopback answered by a stub (no network)
 // and the configuration in a temporary PI_CODING_AGENT_DIR.
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ToolContext } from "harness-bridge/tools";
 import { webTools } from "../../src/tools/web";
+import { setEnvironment, temporaryFolder } from "../support/fixtures";
 import { fakeToolDeps, startToolServer, type TestToolServer } from "../support/toolServer";
 
 type Stub = (request: Request) => Response | Promise<Response>;
 
 const KEY_VARIABLES = ["OPENAI_API_KEY", "EXA_API_KEY", "BRAVE_API_KEY", "PI_CODING_AGENT_DIR"] as const;
 const realFetch = globalThis.fetch;
-const savedEnvironment = Object.fromEntries(KEY_VARIABLES.map((name) => [name, process.env[name]]));
 
 let configDir: string;
 let toolServer: TestToolServer | undefined;
 let externalRequests: Request[];
 
 beforeEach(async () => {
-  configDir = await mkdtemp(join(tmpdir(), "web-tools-"));
-  for (const name of KEY_VARIABLES) delete process.env[name];
-  process.env.PI_CODING_AGENT_DIR = configDir;
+  configDir = temporaryFolder();
+  for (const name of KEY_VARIABLES) setEnvironment(name, undefined);
+  setEnvironment("PI_CODING_AGENT_DIR", configDir);
   externalRequests = [];
 });
 
@@ -29,11 +28,6 @@ afterEach(async () => {
   await toolServer?.close();
   toolServer = undefined;
   globalThis.fetch = realFetch;
-  for (const name of KEY_VARIABLES) {
-    if (savedEnvironment[name] === undefined) delete process.env[name];
-    else process.env[name] = savedEnvironment[name];
-  }
-  await rm(configDir, { recursive: true, force: true });
 });
 
 async function writeConfig(config: object): Promise<void> {
@@ -101,10 +95,14 @@ test("a provider error is a tool error that never shows the key", async () => {
 
 type Reply = () => Response;
 
+/** An OpenAI answer in the streamed form the search asks for. */
+const streamed = (...events: object[]) =>
+  new Response(events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(""));
+const completed = (...output: object[]) => streamed({ type: "response.completed", response: { output } });
+
 const failureKinds = ["auth", "invalid-request", "quota", "transient", "network", "invalid-response", "unknown"];
 const httpError = (status: number, body = ""): Reply => () => new Response(body, { status });
-const streamError = (code: string, message: string): Reply => () =>
-  new Response(`data: ${JSON.stringify({ type: "error", error: { code, message } })}\n\n`);
+const streamError = (code: string, message: string): Reply => () => streamed({ type: "error", error: { code, message } });
 const throwing = (error: Error): Reply => () => {
   throw error;
 };
@@ -132,7 +130,7 @@ test.each<[string, Reply, string, string?]>([
   ["a lost connection", throwing(new TypeError("Unable to connect")), "network"],
   ["an answer that is not JSON", () => new Response("{oops"), "invalid-response"],
   ["an answer without output", () => new Response("data: [DONE]\n"), "invalid-response"],
-  ["an answer without a search", () => Response.json({ output: [] }), "invalid-response"],
+  ["an answer without a search", () => completed({ type: "message", content: [{ text: "Bun" }] }), "invalid-response"],
   ["a failed stream that says nothing", () => new Response('data: {"type":"response.failed"}\n'), "invalid-response"],
   ["an Exa answer that is not JSON", () => new Response("<html>"), "unknown", "exa"],
 ])("%s decides whether the next provider is asked", async (_name, reply, kind, first = "openai") => {
@@ -150,6 +148,23 @@ test.each<[string, Reply, string, string?]>([
   expect(listed.text).toContain("**Provider:** brave");
   expect(unlisted.text).toContain(`${first} search failed (${kind})`);
   expect(externalRequests).toHaveLength(3);
+});
+
+test("a streamed search answer is read with its cited sources", async () => {
+  process.env.OPENAI_API_KEY = "openai-secret-key";
+  await writeConfig({ searchRouting: { providers: ["openai"], fallbackOn: [] } });
+  const citation = { type: "url_citation", url: "https://bun.sh?utm_source=openai", title: "Bun" };
+  stubNetwork(() => completed(
+    { type: "web_search_call" },
+    { type: "message", content: [{ text: "Bun is a runtime.", annotations: [citation] }] },
+  ));
+  const server = await startWebTools();
+
+  const result = await server.callTool("web_search", { query: "bun" });
+
+  expect(result.isError).toBe(false);
+  expect(result.text).toContain("Bun is a runtime.");
+  expect(result.text).toContain("1. Bun\n   https://bun.sh");
 });
 
 test("a fetch returns the page as readable text", async () => {
@@ -227,6 +242,18 @@ test("a failed page fetch is a tool error", async () => {
   const result = await server.callTool("web_fetch", { url: "https://example.com/missing" });
 
   expect(result).toEqual({ text: "Error: HTTP 404: Not Found", isError: true });
+});
+
+test("a cancelled page fetch throws", async () => {
+  const call = new AbortController();
+  stubNetwork((request) => {
+    call.abort();
+    throw request.signal.reason;
+  });
+  const fetchPage = webTools(fakeToolDeps()).find((tool) => tool.name === "web_fetch")!;
+  const context = { role: "coding", signal: call.signal } as unknown as ToolContext;
+
+  await expect(fetchPage.call({ url: "https://example.com/slow" }, context)).rejects.toThrow("aborted");
 });
 
 test("only a chat gets the sources as structured content, each address once", async () => {

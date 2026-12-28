@@ -1,9 +1,10 @@
 /**
  * Fixture views for the tests of the agent view and the cards: one full view per action, as `callAction` answers it.
- * - `answerSamples` builds the published samples of `answers.ts` through the factory's own pure functions;
- *   `scripts/answer-samples.ts` writes them to `answer-samples.ts`, so a change here needs that script run again
+ * - `answerSamples` builds the published samples of `answers.ts`, most through the factory's own pure functions; the
+ *   samples of workspaces, `figures.export` and `reviews.*` are typed by hand. `scripts/answer-samples.ts` writes them to `answer-samples.ts`, so a change here needs that script run again
  * - `regeneratedShapes` keeps `answer-shapes.json`, the samples' key paths, from losing a break unless its version was raised
  * - Every sample is deterministic (fixed ids and clock) and JSON-safe
+ * - `sessionTree` alone reads the state files of the test that calls it
  */
 import type { Finding } from "agent-definitions/contracts";
 import type { Item } from "memory-store";
@@ -17,13 +18,15 @@ import type { PlanStanding } from "../plan/plan-standing.ts";
 import { brainstormGraph, type GraphAgentInput, type GraphTaskInput } from "../plan/brainstorm-graph.ts";
 import { workGraph } from "../plan/work-graph.ts";
 import { unheld } from "../wave-graph/waiting.ts";
-import { planNameOf } from "../wave/wave-store.ts";
+import { listReadableWaves, planNameOf } from "../wave/wave-store.ts";
+import { lookWave } from "../wave/wave-views.ts";
 import { planDetails, slimAnswer } from "./brainstorm-settled.ts";
 import { planStageFields, specificationState } from "./plan-answer.ts";
 import { insightsOf, type InsightWave } from "../stats/insights.ts";
 import type { ToolFailure } from "../agents/tool-failures.ts";
 import type { AgentReading, LaunchFact, RunFacts } from "../base/run-facts.ts";
-import { agentTable, factoryTree, LISTED_WINDOW, type TreeInput, type TreeWave } from "./view-rows.ts";
+import { noticeInputs, treeInput } from "./tree-input.ts";
+import { agentTable, factoryTree, LISTED_WINDOW, sessionUnknown, type FactoryTree, type TreeInput, type TreeWave } from "./view-rows.ts";
 
 export const TASK_ID = "4ae7325b-1111-4222-8333-944445555666";
 export const WAVE_ID = "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd";
@@ -393,9 +396,7 @@ function detailsSample(answer: BrainstormAnswer): BrainstormDetails {
 const REJECTED_WAVE: WaveView = { ...STANDING_WAVE, reviews: [review("rejected", FINDINGS)], minors: minorFindings(2, REVIEW_FINDINGS) };
 
 function wavesListSample(look: BrainstormLook): WavesListAnswer {
-  // The tree holds no workspace row: the committed shapes of `tree.now[]` come from wave rows.
-  const input: TreeInput = { ...LISTED_INPUT, brainstorm: look };
-  return { version: ANSWER_VERSIONS["waves.list"], waves: [...LISTED.map((listed) => listed.view), REJECTED_WAVE], orchestrators: [], plans: [...input.plans], tree: factoryTree(input, NOW), agents: agentTable(input, NOW), brainstormRef: { repo: look.repo, store: look.store }, brainstorm: brainstormSample(look), workspaces: workspacesListSample().workspaces };
+  return { version: ANSWER_VERSIONS["waves.list"], waves: [...LISTED.map((listed) => listed.view), REJECTED_WAVE], orchestrators: [], plans: [...LISTED_INPUT.plans], agents: agentTable(LISTED_INPUT, NOW), brainstormRef: { repo: look.repo, store: look.store }, brainstorm: brainstormSample(look), workspaces: workspacesListSample().workspaces, unknown: sessionUnknown(LISTED_INPUT) };
 }
 
 function planSample(): PlanAnswer {
@@ -551,8 +552,7 @@ function insightRunFacts(): RunFacts {
     ],
     providerEvents: [{ ...rateLimit, kind: "stop_reason" }, { ...rateLimit, kind: "rate_limit" }],
     specInputs: [{ plan: PLAN, at: "2025-01-02T09:55:00.000Z", repo: { sourceFiles: 120, sourceChars: 480_000, map: { unexplored: 10, stale: 5, check: 3, current: 102 } }, specifications: [{ id: SPECIFICATION.id, requirements: 1, textChars: 900, estimate: "one wave" }] }],
-    merges: [],
-    waves: [{ at: "2025-01-02T10:00:00.000Z", wave: WAVE_ID, plan: PLAN, repo: "/home/me/git/app", base: "master", factoryYaml: null }],
+    waves: [{ at: "2025-01-02T10:00:00.000Z", wave: WAVE_ID, plan: PLAN, repo: "/home/me/git/app", base: "master" }],
     contextChanges: [],
     orchestratorTurns: [
       { at: "2025-01-02T10:00:00.000Z", endedAt: "2025-01-02T10:04:00.000Z", wave: WAVE_ID, plan: PLAN, session: SESSION, reason: "started", outcome: "settled", usage: { input: 100, output: 6000, cacheRead: 40_000, cacheWrite: 9000, cost: 0.9 }, acted: true },
@@ -965,6 +965,19 @@ function reviewTextsSample(): ReviewTextsExport {
       { id: "review-2", launchRelease: null, tree: null, base: null, parts: null, paths: null, patch: null, report: null },
     ],
   };
+}
+
+/** The factory tree of the session `origin` as the widget of its Pi draws it; `isWholeHistory`: over all its waves as looks, none as a kept fold. */
+export async function sessionTree(origin: string, { isWholeHistory = false } = {}): Promise<FactoryTree> {
+  const input = isWholeHistory ? await wholeHistoryInput(origin) : (await noticeInputs(origin, {}, null, true)).tree!;
+  return factoryTree(input, new Date().toISOString());
+}
+
+async function wholeHistoryInput(origin: string): Promise<TreeInput> {
+  const { waves } = await listReadableWaves({ scope: "all" });
+  const own = waves.filter((file) => file.declaration.origin === origin);
+  const looks = await Promise.all(own.map((file) => lookWave(file.declaration.id, waves)));
+  return treeInput(looks, { origin, window: { kind: "all" } });
 }
 
 type AnswerSamples = {

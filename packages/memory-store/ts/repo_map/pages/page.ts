@@ -5,6 +5,7 @@
 import { headCommit } from "../git.ts";
 import { MAX_LINE_CHARS, readHeadersAt } from "../module-map/module-lines.ts";
 import { readTreeAt, type ModuleTree } from "../module-map/tree.ts";
+import { isBelow, parentDirectoryOf, ROOT_DIRECTORY } from "../paths.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import {
   RepoMapError,
@@ -13,7 +14,6 @@ import {
   type DirectoryPath,
   type Overview,
   type OverviewConfirm,
-  type OverviewContent,
   type OverviewParts,
   type OverviewPartsWrite,
   type OverviewWrite,
@@ -33,7 +33,6 @@ import {
 import { pageBaseline, staleReasons } from "./staleness.ts";
 
 export const MAX_TEXT_CHARACTERS = 4_000;
-const ROOT_DIRECTORY = "";
 
 /** The own files of a directory with their headers, and its child directories. */
 export interface DirectoryContents {
@@ -49,12 +48,6 @@ interface DirectoryAt extends DirectoryContents {
   headers: ReadonlyMap<string, string>;
 }
 
-/** The directory a tree path sits in; a folder path ends in '/'. */
-function parentOf(path: string): DirectoryPath {
-  const segments = path.replace(/\/$/, "").split("/");
-  return segments.slice(0, -1).join("/");
-}
-
 /** The own files and child directories of a directory, each in tree order. */
 interface OwnPaths {
   readonly filePaths: readonly string[];
@@ -68,14 +61,17 @@ const ownPathsByTree = new WeakMap<ModuleTree, ReadonlyMap<DirectoryPath, OwnPat
 
 function groupByParent(tree: ModuleTree): ReadonlyMap<DirectoryPath, OwnPaths> {
   const groups = new Map<DirectoryPath, { filePaths: string[]; childPaths: DirectoryPath[] }>();
-  for (const path of tree.paths) {
-    const parent = parentOf(path);
+  for (const treePath of tree.paths) {
+    // A folder path ends in '/'
+    const isFolder = treePath.endsWith("/");
+    const path = isFolder ? treePath.slice(0, -1) : treePath;
+    const parent = parentDirectoryOf(path);
     let group = groups.get(parent);
     if (group === undefined) {
       group = { filePaths: [], childPaths: [] };
       groups.set(parent, group);
     }
-    if (path.endsWith("/")) group.childPaths.push(path.slice(0, -1));
+    if (isFolder) group.childPaths.push(path);
     else group.filePaths.push(path);
   }
   return groups;
@@ -89,9 +85,6 @@ function ownPathsOf(tree: ModuleTree, directory: DirectoryPath): OwnPaths {
   }
   return groups.get(directory) ?? NO_OWN_PATHS;
 }
-
-const isBelow = (directory: DirectoryPath, path: string): boolean =>
-  directory === ROOT_DIRECTORY || path.startsWith(`${directory}/`);
 
 /** `directory` and every directory of `tree` below it, sorted. */
 export function directoriesFrom(tree: ModuleTree, directory: DirectoryPath): DirectoryPath[] {
@@ -155,14 +148,10 @@ async function overviewsAt({ directory, tree, headers }: DirectoryAt, store: Res
   return overviewsForTree(tree, headers, versionsByDirectory);
 }
 
-function partsOf(stored: StoredOverview): OverviewParts {
-  return stored.parts ?? { summary: null, description: stored.text, boundaries: [], whereToChange: [] };
-}
-
 function overviewOf(stored: StoredOverview, pageBaselineNow: Baseline): Overview {
   return {
-    text: stored.parts == null ? stored.text : renderPartsText(stored.parts),
-    parts: partsOf(stored),
+    text: renderPartsText(stored.parts),
+    parts: stored.parts,
     version: stored.version,
     author: stored.author,
     time: stored.time,
@@ -180,7 +169,8 @@ export function overviewWithReasons(
   return stored === undefined ? null : overviewOf(stored, baselineOf(contents, overviews));
 }
 
-function isOneLine(value: string): boolean {
+/** Whether `value` holds text and, once trimmed, no line break. */
+export function isOneLine(value: string): boolean {
   const trimmed = value.trim();
   return trimmed !== "" && !/[\r\n]/.test(trimmed);
 }
@@ -189,15 +179,6 @@ function isOneLine(value: string): boolean {
 export function checkAuthor(author: Author): void {
   if (isOneLine(author.role) && isOneLine(author.id)) return;
   throw new RepoMapError("invalid_author", `author role and id must each be one non-empty line, got ${JSON.stringify(author)}`);
-}
-
-function checkedText(text: string): string {
-  const trimmed = text.trim();
-  if (trimmed === "") throw new RepoMapError("invalid_text", "overview text is empty");
-  if (trimmed.length > MAX_TEXT_CHARACTERS) {
-    throw new RepoMapError("invalid_text", `overview text has ${trimmed.length} characters, the limit is ${MAX_TEXT_CHARACTERS}`);
-  }
-  return trimmed;
 }
 
 function invalidOverview(field: string, reason: string): RepoMapError {
@@ -256,7 +237,7 @@ function checkRowPaths(parts: OverviewParts, directoryAt: DirectoryAt): void {
 }
 
 function shownSections(parts: OverviewParts): string[] {
-  const sections = [parts.summary ?? ""];
+  const sections = [parts.summary];
   if (parts.description !== "") sections.push(parts.description);
   if (parts.boundaries.length > 0) {
     sections.push(["Boundaries:", ...parts.boundaries.map((boundary) => `- ${boundary}`)].join("\n"));
@@ -270,30 +251,19 @@ export function changeRowLine({ change, paths }: ChangeRow): string {
   return `${change}: ${paths.map((path) => `\`${path}\``).join(", ")}`;
 }
 
-/** The text of a structured overview; its first line is the summary. */
+/** The text of an overview; its first line is the summary. */
 function renderPartsText(parts: OverviewParts): string {
   return shownSections(parts).join("\n\n");
-}
-
-/** The text of a new version with the parts it renders, none for free prose. */
-function checkedContent({ text, parts }: OverviewContent): { text: string; parts?: OverviewParts } {
-  // Input from outside the type system can hold both or neither
-  if (text !== undefined && parts !== undefined) throw invalidOverview("write", "gives both text and parts");
-  if (parts !== undefined) {
-    const storedParts = checkedParts(parts);
-    return { text: renderPartsText(storedParts), parts: storedParts };
-  }
-  if (text === undefined) throw invalidOverview("write", "gives neither text nor parts");
-  return { text: checkedText(text) };
 }
 
 /** Store a new overview of a directory in place of the version `base`; a refusal stores nothing. */
 export async function writeOverview(write: OverviewWrite): Promise<WriteResult> {
   checkAuthor(write.author);
-  const content = checkedContent(write);
+  const parts = checkedParts(write.parts);
   const directoryAt = await readDirectoryAt(write);
-  if (content.parts !== undefined) checkRowPaths(content.parts, directoryAt);
-  return storeVersion(write, directoryAt, (store, version) => appendOverview(store, { ...version, ...content }));
+  checkRowPaths(parts, directoryAt);
+  const text = renderPartsText(parts);
+  return storeVersion(write, directoryAt, (store, version) => appendOverview(store, { ...version, text, parts }));
 }
 
 /** Store that the version `base` still holds: a new version with its text and parts, no longer stale. */

@@ -297,7 +297,7 @@ export function scenario(name: string, script: Script, body: (c: Case) => Promis
       const repo = await addRepo("repo");
       const origin = crypto.randomUUID();
       const onError = (error: unknown) => console.error("scenario notifier:", error);
-      const notifier = startNotifier({ origin, send: (_text, notice) => void notices.push(notice), isTaskSession: () => false, onError, lastTurnAt: null });
+      const notifier = startNotifier({ origin, send: (_text, notice) => void notices.push(notice), onError, lastTurnAt: null });
       let lastLookAt = 0;
       /** A look is a process of its own, and the notifier looks by itself once a file it watches changes. */
       const lookNowAndThen = async (): Promise<void> => {

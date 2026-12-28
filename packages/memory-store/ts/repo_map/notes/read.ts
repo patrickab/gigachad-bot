@@ -2,12 +2,13 @@
 import { createHash } from "node:crypto";
 import { lstat, open, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { isMissingFileError } from "../../plugin-kit.ts";
 import { recordFileRead } from "../file-reads.ts";
 import { fileBytesAt, repositoryRoot } from "../git.ts";
-import { fileHead, HEADER_READ_BYTES, headerComment, headerLine, isMissingFileError } from "../module-map/module-lines.ts";
+import { fileHead, HEADER_READ_BYTES, headerComment, headerLine } from "../module-map/module-lines.ts";
 import { readTree, readTreeAt, type ModuleTree } from "../module-map/tree.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
-import { RepoMapError, type StoreOptions } from "../types.ts";
+import { RepoMapError } from "../types.ts";
 import { analyseFiles, configPathsFor, languageOf, type FileAnalysis } from "../analysis/index.ts";
 import { interfaceRows } from "./interfaces.ts";
 import { fileStatus } from "./status.ts";
@@ -15,13 +16,12 @@ import type {
   ContentHash,
   FileEntry,
   FileInterface,
-  FileNote,
   FileView,
   NoteRead,
   NotesReadOptions,
   SnapshotDiagnostics,
 } from "./types.ts";
-import { noteVersions, notesForContents, orphanNotes, versionsOfNotes, type NoteBaseline, type StoredNote } from "./versions.ts";
+import { notesForContents, orphanNotes, versionsOfNotes, type NoteBaseline, type StoredNote } from "./versions.ts";
 
 /** `tree`: the module tree of the read's tree, when the caller already holds it. */
 export type TreeReadOptions = NotesReadOptions & { tree?: ModuleTree };
@@ -84,34 +84,13 @@ async function notesRead(
 
 /** The entries of those `paths` that are files of the read's tree, sorted by path, each once. */
 export async function noteStates(repositoryDir: string, paths: readonly string[], options: NotesReadOptions = {}): Promise<FileEntry[]> {
-  return readEntries(repositoryDir, paths, options);
-}
-
-/** Every stored version of the note of `path`, oldest first, also when the file is gone. */
-export async function readNoteVersions(repositoryDir: string, path: string, options: Partial<StoreOptions> = {}): Promise<FileNote[]> {
-  if (!isNormalisedPath(path)) throw noSuchFile(path);
-  const store = await resolveStore(repositoryDir, options);
-  const versions = await noteVersions(store, path);
-  return versions.map((stored) => stored.note);
-}
-
-/** `noteStates` on a tree the caller may already hold. */
-export async function readEntries(repositoryDir: string, paths: readonly string[], options: TreeReadOptions = {}): Promise<FileEntry[]> {
   const read = await openTreeRead(repositoryDir, options);
   const store = await resolveStore(repositoryDir, options);
   const treePaths = [...new Set(paths)].filter((path) => read.files.has(path)).sort();
   return entriesOf(read, store, treePaths);
 }
 
-/** Every file of the tree with its entry and importers, sorted by path. */
-export async function readFileViews(repositoryDir: string, options: TreeReadOptions = {}): Promise<FileView[]> {
-  const read = await openTreeRead(repositoryDir, options);
-  const store = await resolveStore(repositoryDir, options);
-  const { views } = await fileViewsOf(read, store, [...read.files].sort());
-  return views;
-}
-
-/** `readFileViews` with each file's whole header comment (null without one), every interface row and what did not parse. */
+/** Every file of the tree with its entry and importers, sorted by path, its whole header comment (null without one), every interface row and what did not parse. */
 export async function readFileViewsWithHeaders(
   repositoryDir: string,
   options: TreeReadOptions = {},
@@ -421,12 +400,6 @@ async function fileViewsOf(
   return { views, analyses };
 }
 
-/** Whether `path` is repository-relative POSIX without empty, `.` or `..` segments. */
-function isNormalisedPath(path: string): boolean {
-  const segments = path.split("/");
-  return segments.every((segment) => segment !== "" && segment !== "." && segment !== "..");
-}
-
-function noSuchFile(path: string): RepoMapError {
+export function noSuchFile(path: string): RepoMapError {
   return new RepoMapError("no_such_file", `"${path}" is no file of the module map; expected a repository-relative path of a tracked file that is no test file and is not excluded`);
 }

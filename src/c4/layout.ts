@@ -2,20 +2,13 @@
 // merged over LikeC4's auto-layout, so saved nodes stay put and nodes added since go beside them.
 import type { DiagramEdge, DiagramNode, LayoutedElementView } from '@likec4/core/types'
 import JSON5 from 'json5'
+import type { NodePin, UnreadableLayout } from './wire.ts'
 
 export interface NodeRect {
   x: number
   y: number
   width: number
   height: number
-}
-
-/** A saved node position; a size left out keeps LikeC4's. */
-export interface NodePin {
-  x: number
-  y: number
-  width?: number
-  height?: number
 }
 
 export interface ViewPins {
@@ -29,13 +22,6 @@ export type Pins = Record<string, ViewPins>
 
 /** Snapshot files by workspace-relative path, e.g. `.likec4/index.likec4.snap`. */
 export type Snapshots = Record<string, string>
-
-/** A layout file whose positions cannot be used; `reason` is shown to the user. */
-export interface UnreadableLayout {
-  view: string
-  file: string
-  reason: string
-}
 
 export interface SavedLayouts {
   /** Every layout file as stored, the unreadable ones included. */

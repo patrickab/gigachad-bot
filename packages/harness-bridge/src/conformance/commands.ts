@@ -1,8 +1,7 @@
 // Conformance suite: listing and running a session's harness commands.
 import { describe, expect, test } from "bun:test";
-import type { SessionId } from "harness-bridge";
 
-import { createSubjectSession, rejectionOf, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import { newSubjectSession, rejectionOf, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const COMMAND_SOURCES = ["builtin", "extension", "skill", "prompt"];
@@ -14,7 +13,7 @@ export function registerCommandSuite(subject: ConformanceSubject): void {
     const harnessCapabilities = useHarnessCapabilities(subject, engine);
     const isCommandsDeclared = () => harnessCapabilities().has("commands");
 
-    const createSession = async (): Promise<SessionId> => (await createSubjectSession(engine(), subject)).id;
+    const createSession = () => newSubjectSession(engine(), subject);
 
     test(
       "commands lists the subject's commands, each with a known source",

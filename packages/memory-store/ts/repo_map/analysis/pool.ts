@@ -180,7 +180,6 @@ function extractOnWorkers(jobs: readonly Job[], workerCount: number, workerEntry
     };
 
     const startWorker = (): void => {
-      if (typeof globalThis.Worker !== "function") return reportStartFailureAndFinish("this host has no Worker");
       let worker: Worker;
       try {
         worker = new Worker(workerEntry);

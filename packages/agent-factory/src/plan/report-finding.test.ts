@@ -56,7 +56,7 @@ async function scoutValues(caller: ScoutDeclaration["caller"]): Promise<Record<s
   const id = crypto.randomUUID();
   const dir = scoutDir(caller, id);
   const agent = { tier: "mini", model: "a/b", thinking: null } as const;
-  await writeScoutDeclaration(dir, { id, caller, repo, cwd: repo, concern: "c", params: { length: "brief" }, mapStore: basename(repo), plan, commit: "abc", agent, createdAt: new Date().toISOString() });
+  await writeScoutDeclaration(dir, { id, role: "scout", answerContract: null, caller, repo, cwd: repo, concern: "c", params: { length: "brief" }, mapStore: basename(repo), plan, commit: "abc", agent, createdAt: new Date().toISOString() });
   return { [AGENT_VALUE.scoutId]: id, [AGENT_VALUE.scoutDir]: dir };
 }
 

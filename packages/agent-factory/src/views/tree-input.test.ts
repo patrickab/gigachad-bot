@@ -44,7 +44,7 @@ describe("waves", () => {
     const scout = async (caller: AgentCaller, createdAt: string) => {
       const scoutId = crypto.randomUUID();
       const dir = scoutDir(caller, scoutId);
-      await writeScoutDeclaration(dir, { id: scoutId, caller, repo, cwd: repo, concern: "c", params: { writes: ["map/a/b"] }, mapStore: "map", plan: null, commit: "c", agent: { tier: "small", model: "test/scout", thinking: null }, createdAt });
+      await writeScoutDeclaration(dir, { id: scoutId, role: "scout", answerContract: null, caller, repo, cwd: repo, concern: "c", params: { writes: ["map/a/b"] }, mapStore: "map", plan: null, commit: "c", agent: { tier: "small", model: "test/scout", thinking: null }, createdAt });
       await writeScoutSession(dir, caller, scoutUsage);
     };
     await scout({ kind: "task", id: own.id }, at(4));
@@ -120,7 +120,7 @@ describe("waves", () => {
     expect([look.tree?.ended.map((fold) => fold.id), look.tree?.unknown]).toEqual([[ended], [named]]);
 
     const listed = await listWaveAnswer({ origin: ORIGIN });
-    expect([listed.waves.map((wave) => wave.id), listed.tree.unknown.filter((item) => item.kind === "wave")]).toEqual([[after], [named]]);
+    expect([listed.waves.map((wave) => wave.id), listed.unknown.filter((item) => item.kind === "wave")]).toEqual([[after], [named]]);
     // The fixture's cleanup lists every wave.
     await removeWave(unreadable);
   });
@@ -137,7 +137,7 @@ describe("waves", () => {
     const named = makeUnreadable(unreadable);
 
     const listed = await listWaveAnswer({ origin: ORIGIN });
-    expect([listed.brainstorm, listed.brainstormRef, listed.tree.unknown]).toEqual([null, { repo, store: brainstorm.store }, [named]]);
+    expect([listed.brainstorm, listed.brainstormRef, listed.unknown]).toEqual([null, { repo, store: brainstorm.store }, [named]]);
     await removeWave(unreadable);
   });
 });

@@ -1,4 +1,4 @@
-// Small helpers for untrusted values and paging, shared inside the package and exported by none of its entries.
+// Small helpers for untrusted values, caught errors and paging, shared inside the package and exported by none of its entries.
 import { EngineError, type Cursor, type InjectionSource, type Json, type Page } from "./contract";
 
 /** Whether `value` is an object that is neither `null` nor an array. */
@@ -11,6 +11,21 @@ export function isPlainObject(value: unknown): boolean {
 /** Whether `value` is a string with more than whitespace. */
 export function isFilledString(value: unknown): value is string {
   return typeof value === "string" && value.trim() !== "";
+}
+
+export function isStringList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
+/** Whether `value` names something, optionally in one version. */
+export function isNamedReference(value: unknown): value is { name: string; version?: string } {
+  if (!isPlainObject(value)) return false;
+  return isFilledString(value.name) && (value.version === undefined || isFilledString(value.version));
+}
+
+/** The message of a caught `error`; its string form when it is no `Error`. */
+export function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 /** The JSON value of `text`; `undefined` when it is no JSON. */

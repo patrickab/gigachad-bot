@@ -1,9 +1,10 @@
+// How a repository's committed settings, the shipped defaults and the machine's agents.yaml resolve, and which values are refused.
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { ModelRole, StoredSettings, TaskRole, Tier } from "../answers.ts";
-import { agentConfig, checkSettings, factoryExtensions, loadDefaults, resolveSettings, roleModel, taskCoderTier, threadHarness } from "./settings.ts";
+import { agentConfig, checkSettings, factoryExtensions, loadDefaults, resolveSettings, roleModel, taskCoderTier } from "./settings.ts";
 import { committedSettings } from "./config.ts";
 import { factoryHome, registeredRepos, registerRepo } from "./home.ts";
 import { FactoryError } from "./util.ts";
@@ -75,7 +76,6 @@ test("a committed settings section with an unknown key or a value outside its sc
     ["maxRounds: 21", "maxRounds"],
     ["maxRounds: 1.5", "maxRounds"],
     ["models:\n    big: sonnet", "models.big"],
-    ["preview: 1", "preview"],
     ["fixMinors: yes", "fixMinors"],
   ];
   for (const [section, key] of invalid) {
@@ -174,16 +174,6 @@ test("engine takes the optional Pi engine dirs and command, a ~/ path expanded",
   expect(agentConfig().engine).toEqual({ agentDir: join(homedir(), "pi"), stateDir: "/state", piCommand: ["bun", "fake-pi.ts"] });
 });
 
-test("threadHarness: the harness agents.yaml names for a role's tier; pi-bare for a tier it leaves out and without the key or the file", async () => {
-  const { roles } = loadDefaults();
-  expect(threadHarness(roles.scout)).toBe("pi-bare");
-  await writeAgentsFile("readingTools: []\n");
-  expect(threadHarness(roles.scout)).toBe("pi-bare");
-  await writeAgentsFile(`harnesses:\n  ${roles.scout}: other-harness\n`);
-  expect(threadHarness(roles.scout)).toBe("other-harness");
-  expect(threadHarness(roles.reviewer)).toBe("pi-bare");
-});
-
 test("an unknown key or a relative path in the machine file fails naming the file and the key", async () => {
   const invalid: [string, string][] = [
     ["readTools: [read]\n", "readTools"],
@@ -194,10 +184,6 @@ test("an unknown key or a relative path in the machine file fails naming the fil
     ["engine:\n  url: http://127.0.0.1:8310\n", "engine: url"],
     ["engine:\n  piCommand: []\n", "engine.piCommand"],
     ["engine:\n  agentDir: pi\n", "engine.agentDir"],
-    ["harnesses: pi-bare\n", "harnesses must be a map of tier"],
-    ["harnesses:\n  scout: pi-bare\n", "harnesses must be a map of tier"],
-    ["harnesses:\n  small: 1\n", "harnesses must be a map of tier"],
-    ["harnesses:\n  small: ''\n", "harnesses must be a map of tier"],
   ];
   for (const [text, key] of invalid) {
     await writeAgentsFile(text);

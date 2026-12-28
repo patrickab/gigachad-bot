@@ -53,7 +53,6 @@ memory-store -h | --help
 | `write_doc` | `path` (ends `.md`), `text` |
 
 - No dead data is kept: `update` replaces the text in place, `retire` removes the fact; a memory whose last fact is retired stays as an empty memory with its description, no op deletes a memory file
-- Older files with retired facts still read: retired entries are ignored and dropped on the next write to the file
 
 ```bash
 memory-store create my-project map handoffs
@@ -102,8 +101,8 @@ Then `import { ... } from "memory-store"`.
 - Types: `Field`, `Item`, `RecordType`, `RecordWrite`, `Op`, `Action`, `Fold`, `Change`, `LogView`, `SchemaOp`, `Schema`, `RecordTool`
 
 **Rendering and syncing**
-- `renderTree`, `TreeNode` (`path`, `label?`, `descriptor?`), `TreeRenderOptions` (`under?`, `depth?`): nested-bullet tree, one line per node in the given order (`- label — descriptor`, two spaces of indent per path level); a node with path `""` and a label is the root, the others are indented below it; `under` and `depth` only hide lines; pure; `invalid` for a bad node or `depth`, `not_found` for an unknown `under`
-- `syncPages`, `SyncOptions` (`owned?`), `SyncResult` (`files`, `written`, `removed`): make a folder hold exactly a map of relative path -> text; writes only pages whose bytes differ, removes owned files that are no page and then the owned folders left empty, never `dir` itself; `owned` (entries ending in `/` are folders) limits what it may touch, default all of `dir`; `invalid` before any write for a page path that is empty, absolute, holds `..` or an empty segment, or lies outside `owned`
+- `renderTree`, `TreeNode` (`path`, `label?`, `descriptor?`), `TreeRenderOptions` (`under?`): nested-bullet tree, one line per node in the given order (`- label — descriptor`, two spaces of indent per path level); a node with path `""` and a label is the root, the others are indented below it; `under` only hides lines; pure; `invalid` for a bad node, `not_found` for an unknown `under`
+- `syncPages`, `SyncOptions` (`owned`), `SyncResult` (`files`, `written`, `removed`): make a folder hold exactly a map of relative path -> text; writes only pages whose bytes differ, removes owned files that are no page and then the owned folders left empty, never `dir` itself; `owned` (entries ending in `/` are folders) limits what it may touch; `invalid` before any write for a page path that is empty, absolute, holds `..` or an empty segment, or lies outside `owned`
 
 **Locks and files**
 - `withLock`, `lockFile`, `unlockFile`, `lockHeld`, `lockHolderPid`, `handLockFile`, `procStart`, `procAlive`: pid lock files (`<pid> <start time>`, Linux `/proc`); a stale lock is taken over, a live one is `busy`
@@ -122,13 +121,13 @@ console.log(await readMemories("my-project", ["map/auth"], { ...options, ids: fa
 
 A queue for a limited number of slots, shared by processes through files and pid locks: `import { ... } from "memory-store/slot-pool"` (`ts/slot-pool.ts`), nothing of it is exported from `memory-store`. The agent factory's work folders and the merge queues are built on it.
 
-- `pool` (`Pool`, `Waiter`, `TakeOptions`): first in first out, `priority` takers first; a slot or queue place of a dead process is freed
+- `pool` (`Pool`, `Waiter`, `TakeOptions`): first in first out; a slot or queue place of a dead process is freed
 - `tryHold`: take a pid lock only if no live process holds it
 - Its folder layout is shared by releases running at the same time: change it compatibly
 
 ## Repo map
 
-A repository's map (notes per file, overviews per directory, the import graph from tree-sitter), its CLI `repo-map`, the explorer server and the explorer desktop app. It has its own entry beside the library's: `import { ... } from "memory-store/repo-map"` (`ts/repo_map/index.ts`); nothing of it is exported from `memory-store`. The plugins (repo-map, user memory, changelog, exploration) import the library only through `ts/plugin-kit.ts`: the root entry plus a few internal path helpers, not part of the package's API. `ts/plugin-kit.test.ts` fails on any plugin import that goes around it.
+A repository's map (notes per file, overviews per directory, the import graph from tree-sitter), its CLI `repo-map`, the explorer server and the explorer desktop app. It has its own entry beside the library's: `import { ... } from "memory-store/repo-map"` (`ts/repo_map/index.ts`); nothing of it is exported from `memory-store`. The plugins (repo-map, user memory, changelog, exploration) import the library only through `ts/plugin-kit.ts`: the root entry plus a few internal helpers, not part of the package's API. `ts/plugin-kit.test.ts` fails on any plugin import that goes around it.
 
 | Path | What |
 |---|---|
@@ -151,7 +150,7 @@ What agents find when they search a repository for problems, each finding checke
 
 - **exploration**: one run with a goal and a yardstick; **finding**: one entry in it; **report**: the Markdown rendered from it
 - An exploration is a memory_store, by convention `<repository>/explorations/<name>`: `exploration.jsonl` holds the goal and yardstick, `findings.jsonl` the findings
-- `startExploration` creates it and refuses one that exists; `explorationTool` gives an agent the tool of its role; `renderReport` answers the report
+- `startExploration` creates it and refuses one that exists; `renderReport` answers the report
 - For a caller that loads findings and an explainer's reports itself:
   - `findingProposal` checks one proposed finding from unknown data
   - `addFindings` adds proposals in one write, all or none, and skips those the exploration already holds (same title, category and places of evidence)
@@ -161,12 +160,11 @@ What agents find when they search a repository for problems, each finding checke
   - Findings stored in an older format (`kind`, `rank`, `file`, `line`, a text as `evidence`) read in the present shape and can still be checked, closed and reopened; their lines are never rewritten. The change they proposed stays in the report
   - The log takes any category; which ones are allowed is checked by who reports. An exploration's are in `EXPLORATION_CATEGORIES`
 - Every added finding records the agent session it was found for (`session`, from `MEMORY_STORE_SESSION`, else `PI_SESSION_ID`); `listExplorations` and `renderOverview` take `sessions`, agent sessions or chats, to show only what these recorded or saw again. Older findings have none
-- The tool of the only role, `finder`, adds and lists findings
 - A verdict that confirms a finding gives its `gain` and `complexity` (high, medium or small); a small gain at high complexity is refused
 - A finding is **open** once confirmed, until it has a **resolution**, which stands beside its verdict: `resolveFindings` marks many at once, all or none, as settled (`fixed`, `obsolete`) or closed (`dropped`: not wanted), with a reason, the date and, unless dropped, the commit it was checked at; `reopenFindings` takes it away and makes a rejected finding proposed again
   - A duplicate of a resolved finding, also through a chain, is resolved with it (`isResolved`)
   - A resolved finding is not due for a check
-  - The report, `list` and the `list` op of the tools show unresolved findings, whatever their verdict, and resolved ones too on request (`--all`, in a tool `data: {"all": true}`); they count unresolved and resolved per category
+  - The report and `list` show unresolved findings, whatever their verdict, and resolved ones too on request (`--all`); they count unresolved and resolved per category
 - One log for scouts, explainers and what follows: every line stays, so the state of each phase can be read from it. `renderOverview` answers it by phase, the open findings by priority; the app's Findings panel shows it
 - Report and overview show an explanation where there is one, who closed a finding and why, and that a finding could not be explained
 - The report shows confirmed findings in full, by impact and area, and rejected ones in one line each; proposed and duplicate ones only count
@@ -195,7 +193,7 @@ What agents find when they search a repository for problems, each finding checke
   - `outdatedFindings` names those whose evidence files have other contents at HEAD than at the finding's commit, or whose commit git no longer has. It is computed on reading and needs git 2.42 or newer
 - **Findings panel** (`ts/exploration/panel.ts`): it alone decides the panel's sections, order and scope; readers draw what they get
   - `readFindingsPanel` answers the open reported findings (critical and high, medium apart), those of one exploration, and the numbers per category. With `sessions` it holds what these saw, else, or when they saw nothing, all of the repository
-  - `readFindingDetails` answers findings in full, in the order asked
+  - `readFindingDetails` answers what the pages of the given findings show, in the order asked
   - `dismissFindings` closes the open ones as dropped and leaves closed ones alone
   - It tells of each finding whether it is explained, waits or could not be explained, gives the explanations of the critical and high ones, lists what the explainer closed with its reasons, and whether a clean-up is running
 
@@ -218,7 +216,7 @@ memory-store [--root <dir>] exploration report <exploration> [--all]
   - `--commit` is HEAD of the repository's checkout when the agent started; `--clean-up` only checks whether findings still hold
   - Without ids `brief` takes the findings not checked yet, with `--clean-up` all open ones the user has not reopened
   - `explain` exits 1 when a finding named got no usable outcome; the other outcomes are stored
-- The factory's explainers (its queue and `repo-map populate`) hand their outcomes over as a typed value of the contract `finding_outcomes`; `populate` asks an older factory for the JSON block instead
+- The factory's explainers (its queue and `repo-map populate`) hand their outcomes over as a typed value of the contract `finding_outcomes`
 - Exit codes as in [CLI](#cli)
 
 ```bash

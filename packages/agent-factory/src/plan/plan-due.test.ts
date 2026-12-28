@@ -21,8 +21,9 @@ import * as architect from "./architect.ts";
 import { appendArchitectEvent, architectJob, MAX_CUT_OFF_TURNS } from "./architect.ts";
 import { lookBrainstorm, openBrainstorm } from "./brainstorm.ts";
 import { startDuePlans } from "./plan-due.ts";
+import { landFinishedPlan } from "./plan-stage.ts";
 import { planStandings, planStoreWaves } from "./plan-standing.ts";
-import { appendPlanEvent, writeLandingIntent } from "./plan-state.ts";
+import { appendPlanEvent, readPlanState, writeLandingIntent } from "./plan-state.ts";
 import { createPlanStore, landingLockPath } from "./plan-store.ts";
 
 const test = useWaveFixture();
@@ -42,7 +43,7 @@ async function plannedRepo() {
   const { logs } = await openBrainstorm(repo, OWN_SESSION);
 
   /** An approved plan with one specification in `specificationRepo` ("": this repository); answers its record id. */
-  const plan = async (planName: string, record: { after?: string[]; approved?: "yes" | "no" } = {}, specification: { repo?: string; title?: string; after?: string[] } = {}): Promise<string> => {
+  const plan = async (planName: string, record: { approved?: "yes" | "no" } = {}, specification: { repo?: string; title?: string; after?: string[] } = {}): Promise<string> => {
     await logs.specification.add({ plan_name: planName, title: `feat: ${planName}`, requirements: ["REQ"], ...specification }, "user");
     return (await logs.plan.add({ plan_name: planName, approved: "yes", ...record }, "user")).id;
   };
@@ -95,15 +96,15 @@ test("only the due plans start, as their own session, and one failing start leav
   expect(await ownerNotes(landed.waveId)).toEqual([expect.stringContaining("(failing)")]);
 }, 30_000);
 
-test("two plans queued behind a third by plan links both start, their first waves queued behind its last ones", async () => {
+test("plans whose goals link across unstarted plans all start in one sweep, their waves queued behind the linked goals", async () => {
   const { repo, plan } = await plannedRepo();
   const { logs } = await openBrainstorm(repo);
   const goal = async (planName: string, after: string[]) => (await logs.specification.add({ plan_name: planName, title: "feat: last", requirements: ["REQ"], after }, "user")).id;
-  const third = await plan("third");
+  await plan("third");
   const lastOfThird = await goal("third", ["specification-1"]);
-  await plan("one", { after: [`${third}: its API`] });
+  await plan("one", {}, { after: [`${lastOfThird}: its API`] });
   const secondOfOne = await goal("one", ["specification-3"]);
-  await plan("two", { after: [third] });
+  await plan("two", {}, { after: [lastOfThird] });
 
   const { due } = await startDuePlans(repo, {});
 
@@ -396,7 +397,6 @@ test("a finished plan whose landing died is woken, one that is worked on, failed
   const failed = await finishedPlan("failed");
   await appendPlanEvent(failed.store, { kind: "landing_failed", reason: "the gate is red" });
   const noted = await finishedPlan("noted");
-  await waveStore.noteToSupervisor(noted.waveId, `plan noted: plans.finish of ${noted.store} (repository ${repo}) did not land`, null, "plan_failed");
   const building = await finishedPlan("building");
   const openWave = crypto.randomUUID();
   await createWave(declaration(openWave, { repo, plan: building.store, tag: "building/open", specifications: [] }));
@@ -404,6 +404,11 @@ test("a finished plan whose landing died is woken, one that is worked on, failed
 
   const pokeWave = spyOn(waveStore, "pokeWave").mockResolvedValue(true);
   try {
+    // A failure the plan's log does not hold: the note alone tells of it.
+    await landFinishedPlan((await readWave(noted.waveId)).fold, () => Promise.reject(new Error("git failed")));
+    expect((await readPlanState(noted.store))!.landingFailure).toBeNull();
+    expect(await ownerNotes(noted.waveId)).toEqual([expect.stringContaining("git failed")]);
+    pokeWave.mockClear();
     await startDuePlans(repo, {});
     expect(pokeWave.mock.calls.map(([waveId]) => waveId)).toEqual([leftUnlanded.waveId]);
 

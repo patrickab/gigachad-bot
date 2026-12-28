@@ -72,7 +72,7 @@ function FindingText({ repo, finding, closedReason }: { repo: string; finding: F
   const source = sourceOf(finding)
   const level = levelOf(source, finding)
   const facts = [
-    source === "reported" && gain !== null && `${gain} gain`, complexity !== null && `${complexity} complexity`, sightings.length > 1 && `seen ${sightings.length} times`, isOutdated && "may be outdated",
+    source === "reported" && gain !== null && `${gain} gain`, complexity !== null && `${complexity} complexity`, sightings > 1 && `seen ${sightings} times`, isOutdated && "may be outdated",
     explanationState === "waiting" && "being explained", explanationState === "failed" && "could not be explained",
   ].filter(Boolean)
   const report = (

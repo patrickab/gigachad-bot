@@ -8,6 +8,8 @@ import { STEER_OPENING_TITLE, STEP_STOP_ANSWER } from "../piExtension";
 import type { PiRecord } from "../piProcess";
 import { outputRequestPrompt, splitOutputRequest } from "../structuredOutput";
 import type { PiImageBlock } from "../sessionFile";
+import { addTurnUsage, noUsage } from "../transcriptItems";
+import { errorText } from "../../values";
 import { OPERATIONS, TURN_CONTROL_METHODS, type Delivery, type SendInput, type WireImage } from "../wire/operations";
 import { piPromptCommand, type LiveSession, type PromptDisposition, type TurnPrompt } from "./liveSession";
 import type { ServiceApi } from "./server";
@@ -254,7 +256,7 @@ export class TurnControl {
       if (running.isInterruptRequested) await this.stopLateSteers(live, running, steers, disposition);
     } catch (error) {
       forget();
-      this.noticeNotReceived(live.id, running.id, steers, reasonOf(error));
+      this.noticeNotReceived(live.id, running.id, steers, errorText(error));
     }
   }
 
@@ -323,7 +325,7 @@ export class TurnControl {
     const running = this.sessions.runningTurnOf(id);
     if (running?.key === first.key) void running.result.then(first.result.resolve);
     started.catch((error: unknown) => {
-      const reason = reasonOf(error);
+      const reason = errorText(error);
       for (const message of starting) this.noticeNotReceived(id, turn, [message], reason);
       first.result.resolve({ status: "failed", reason: "error", message: reason });
     });
@@ -416,24 +418,15 @@ function mergedPrompt(messages: readonly HeldMessage[]): TurnPrompt {
   return { text: texts.join("\n\n"), images: messages.flatMap(({ prompt }) => prompt.images) };
 }
 
-function reasonOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 function alreadyTaken(messageId: string): EngineError {
   return new EngineError("conflict", `The agent is already taking message ${messageId}`);
 }
 
 function summedUsage(results: readonly (TurnResult | undefined)[]): TurnUsage {
-  const sum: TurnUsage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: null };
+  const sum = noUsage();
   for (const result of results) {
     if (result?.status !== "completed" || result.usage === null) continue;
-    const { inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, costUsd } = result.usage;
-    sum.inputTokens += inputTokens;
-    sum.outputTokens += outputTokens;
-    sum.cacheReadTokens += cacheReadTokens;
-    sum.cacheWriteTokens += cacheWriteTokens;
-    if (costUsd !== null) sum.costUsd = (sum.costUsd ?? 0) + costUsd;
+    addTurnUsage(sum, result.usage);
   }
   return sum;
 }
