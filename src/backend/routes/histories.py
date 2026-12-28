@@ -1,9 +1,4 @@
-"""Chat history routes: list, search, load, save, move, branch, merge and delete chats of the login.
-
-- Every JSON route declares a response model mirroring `lib/domain/histories.ts`, so the OpenAPI schema types it
-- The models never change the answer: stored dicts keep unknown keys (`extra="allow"`), and nothing is added
-- Works with `lib.content.chat_store.ChatStore` (the shapes) and `lib.assistant.chat_cleanup.ChatCleanup` (deletions)
-"""
+"""Chat history routes: list, search, load, save, move, branch, merge and delete chats of the login."""
 
 from typing import Any, Literal
 
@@ -51,7 +46,7 @@ class BranchMeta(BaseModel):
     parent_id: str | None
     branch_message_idx: int | None
     children: list[BranchChild]
-    # None when the chat's messages are malformed.
+    # Number of questions, None when the chat's messages are malformed.
     qa_count: int | None
 
 
@@ -119,32 +114,28 @@ class CreatedBranch(StatusResponse):
     chat_id: str
 
 
-# Sync handlers: FastAPI runs them in its threadpool, so blocking store I/O for one request
-# (e.g. the branch-meta scan) cannot stall a concurrent chat load on the event loop.
+# Routes with a fixed path stand before `/{filename:path}`, which would take them for a file name.
 @router.get("", response_model=ChatHistoriesResponse)
 def list_chat_histories(store: ChatStore = Depends(get_chat_store)) -> dict[str, list[str]]:
     return store.list_histories()
 
 
 @router.get("/branch-meta", response_model=dict[str, BranchMeta | UnreadableChatMeta])
-# Registered before `/{filename:path}` so the literal path is not captured as a filename
 def get_branch_meta(store: ChatStore = Depends(get_chat_store)) -> dict[str, dict[str, Any]]:
     return store.get_branch_meta()
 
 
 @router.get("/all", response_model=ChatListingsResponse)
-# Registered before `/{filename:path}`, like `/branch-meta`
 def list_all_chats(store: ChatStore = Depends(get_chat_store)) -> dict[str, list[dict[str, Any]]]:
     """Every chat of the login, project chats included, newest first."""
     return {"chats": store.list_all()}
 
 
 @router.get("/search", response_model=ChatSearchResponse)
-# Registered before `/{filename:path}`, like `/branch-meta`
 def search_chats(
     q: str = Query("", max_length=200), limit: int = Query(20, ge=1, le=100), store: ChatStore = Depends(get_chat_store)
 ) -> dict[str, list[dict[str, Any]]]:
-    """Chats whose question or answer text holds *q*, case-insensitive, at most *limit* of them, newest first."""
+    """The chats whose question or answer text holds *q*, case-insensitive, newest first."""
     if not q.strip():
         raise HTTPException(status_code=400, detail="Empty search query")
     return {"hits": store.search(q, limit)}
@@ -175,7 +166,7 @@ async def cascade_delete(
     store: ChatStore = Depends(get_chat_store),
     cleanup: ChatCleanup = Depends(get_chat_cleanup),
 ) -> dict[str, Any]:
-    """Delete a chat and all its descendant branches, purging uploads and sandbox state."""
+    """Delete a chat and all its descendant branches, with the uploads and files only they use."""
     with http_errors((FileNotFoundError, 404, "Chat history not found")):
         return await cleanup.after(lambda released: store.cascade_delete(filename, released=released))
 
@@ -208,6 +199,6 @@ async def merge_branch(
     store: ChatStore = Depends(get_chat_store),
     cleanup: ChatCleanup = Depends(get_chat_cleanup),
 ) -> dict[str, Any]:
-    """Merge a branch back into its parent and delete the child, 409 when the parent diverged."""
+    """Merge a branch back into its parent and delete it, 409 when the parent went on after the branch point."""
     with http_errors((FileNotFoundError, 404, "Child chat history not found"), (ParentDiverged, 409, None), (ValueError, 400, None)):
         return await cleanup.after(lambda released: store.merge(req.child_file, released=released))

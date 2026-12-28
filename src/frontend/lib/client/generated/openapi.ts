@@ -50,7 +50,7 @@ export interface paths {
         };
         /**
          * Get Chat Tools
-         * @description The names of the tools this login's chats may enable: genai-host's list (`chatTools.ts`).
+         * @description The names of the tools this login's chats may enable.
          */
         get: operations["get_chat_tools_api_chat_tools_get"];
         put?: never;
@@ -72,7 +72,7 @@ export interface paths {
         put?: never;
         /**
          * Chat
-         * @description Stream a completion as SSE, running the tool loop when `req.tools` is non-empty.
+         * @description Stream the model's answer as SSE, with the calls it makes when `tools` names any.
          */
         post: operations["chat_api_chat_post"];
         delete?: never;
@@ -621,7 +621,7 @@ export interface paths {
         };
         /**
          * Search Chats
-         * @description Chats whose question or answer text holds *q*, case-insensitive, at most *limit* of them, newest first.
+         * @description The chats whose question or answer text holds *q*, case-insensitive, newest first.
          */
         get: operations["search_chats_api_chat_histories_search_get"];
         put?: never;
@@ -666,7 +666,7 @@ export interface paths {
         post?: never;
         /**
          * Cascade Delete
-         * @description Delete a chat and all its descendant branches, purging uploads and sandbox state.
+         * @description Delete a chat and all its descendant branches, with the uploads and files only they use.
          */
         delete: operations["cascade_delete_api_chat_histories_cascade__filename__delete"];
         options?: never;
@@ -719,7 +719,7 @@ export interface paths {
         put?: never;
         /**
          * Merge Branch
-         * @description Merge a branch back into its parent and delete the child, 409 when the parent diverged.
+         * @description Merge a branch back into its parent and delete it, 409 when the parent went on after the branch point.
          */
         post: operations["merge_branch_api_chat_histories_merge_post"];
         delete?: never;
@@ -2246,7 +2246,7 @@ export interface paths {
         put?: never;
         /**
          * Dictation
-         * @description Transcribe a WAV recording with the host's voxtype, which runs on its GPU transcription setup.
+         * @description Transcribe a WAV recording.
          */
         post: operations["dictation_api_dictation_post"];
         delete?: never;
@@ -8981,10 +8981,7 @@ export interface components {
             /** Costusd */
             costUsd?: number | null;
         };
-        /**
-         * ToolOptions
-         * @description The per-request settings the browser owns.
-         */
+        /** ToolOptions */
         ToolOptions: {
             /**
              * Search System Instructions

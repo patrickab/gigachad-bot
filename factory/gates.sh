@@ -441,6 +441,8 @@ set_reached_steps() {
             reached_steps="lint types frontend openapi" ;;
         # tests/test_threads_routes.py compares its content policy with the widget page's.
         src/frontend/components/content/HtmlFrame.tsx) reached_steps="lint types frontend python" ;;
+        # src/lib/assistant/tests/test_chat_tools.py reads these cases too.
+        src/frontend/features/chat/__tests__/attachedFilesCases.json) reached_steps="lint types frontend python" ;;
         src/frontend/*) reached_steps="lint types frontend" ;;
         # tests/test_prompt_store.py reads the tools a chat offers.
         genai-host/src/tools/chatTools.ts) reached_steps="types genai-host python" ;;

@@ -1,14 +1,4 @@
-"""The plain chat's tools: gigachad's MCP tools, listed and called over genai-host's chat route, bound to one turn.
-
-- Consumes genai-host's `POST /tools/chat` (`genai-host/src/tools/chatTools.ts`): what a chat may call at all is decided there,
-  by whether its login has host access: every message says so, and one that does not gets no tool that needs it.
-  Descriptions and schemas are the tools' own, nothing of them is repeated here
-- Provides `offered_tools` for the composer's menu and `stream_chat_with_tools`: the turn's enabled tools, run by the loop of
-  `lib.assistant.toolcalling`
-- Any tool the route offers runs: its texts and images reach the model as they are. Only web evidence and plots are handled apart
-- Adds what only a chat has: the user's search settings, source labels for citations, the stored image of a plot's draft and
-  figure of a shown plot
-"""
+"""The plain chat's tools: lists the tools genai-host offers a chat and streams a turn that may call them."""
 
 from __future__ import annotations
 
@@ -18,13 +8,12 @@ from dataclasses import asdict, dataclass, field
 import json
 import logging
 import re
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol
 from urllib.parse import quote, urlparse
 import uuid
 
 from pydantic import BaseModel
 
-from lib.assistant.sandbox_files import SandboxFiles
 from lib.assistant.toolcalling import Source, Stage, Tool, ToolCall, ToolOutcome, stream_tool_turn
 from lib.model_access import genai_host
 
@@ -63,7 +52,7 @@ _STAGES = {"web_search": "Searching the web", "web_fetch": "Reading the page", "
 
 
 def _source_label(url: str, used: set[str]) -> str:
-    """A slug of the hostname, suffixed `-2`, `-3` on collisions with *used*."""
+    """A slug of the hostname that is not in *used*, such as `arxiv` or `arxiv-2`."""
     hostname = urlparse(url).hostname or "source"
     parts = [part for part in hostname.lower().split(".") if part not in {"www", "com", "org", "net", "io", "co", "uk", "de"}]
     base = re.sub(r"[^a-z0-9]+", "-", parts[0] if parts else "source").strip("-") or "source"
@@ -76,8 +65,6 @@ def _source_label(url: str, used: set[str]) -> str:
 
 
 class ToolOptions(BaseModel):
-    """The per-request settings the browser owns."""
-
     search_system_instructions: str = ""
     search_domain: str = ""
 
@@ -87,13 +74,14 @@ class ChatToolError(RuntimeError):
 
 
 async def _rpc(chat_id: str, method: str, params: dict[str, Any], timeout: float, *, has_host_access: bool) -> dict[str, Any]:
-    """One MCP message as the chat *chat_id*. The server answers JSON or, for the same content, one event of a stream."""
+    """The result of one MCP request sent as the chat *chat_id*."""
     message = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
     headers = {_SESSION_HEADER: quote(chat_id, safe="") or "chat"}
     if has_host_access:
         headers[_HOST_ACCESS_HEADER] = "1"
     response = await genai_host.send_request("POST", _CHAT_TOOLS_PATH, json=message, headers=headers, timeout=timeout)
     body = response.text
+    # The server answers with JSON or with a stream of one event that holds it.
     if response.headers.get("content-type", "").startswith("text/event-stream"):
         # Not `splitlines`: it also cuts at characters like U+2028, which JavaScript leaves as they are inside its JSON.
         data = [line.removeprefix("data:").strip() for line in body.split("\n") if line.startswith("data:")]
@@ -105,25 +93,33 @@ async def _rpc(chat_id: str, method: str, params: dict[str, Any], timeout: float
 
 
 async def offered_tools(chat_id: str = "", *, has_host_access: bool) -> list[Tool]:
-    """Every tool of the chat route for such a login."""
+    """Every tool a chat may call, fewer without host access."""
     listed = await _rpc(chat_id, "tools/list", {}, _LIST_TIMEOUT_SECONDS, has_host_access=has_host_access)
     return [Tool(tool["name"], tool.get("description", ""), tool["inputSchema"]) for tool in listed["tools"]]
 
 
 async def list_tools(chat_id: str, enabled: list[str], *, has_host_access: bool) -> list[Tool]:
-    """The tools of the chat route among *enabled*; a name it does not offer is no error."""
+    """The offered tools among *enabled*, whose unknown names are ignored."""
     if not enabled:
         return []
     return [tool for tool in await offered_tools(chat_id, has_host_access=has_host_access) if tool.name in enabled]
 
 
+class PlotFiles(Protocol):
+    """Stores what a chat shows of a plot and returns the stored file's key."""
+
+    async def store_figure(self, figure: dict[str, Any]) -> str: ...
+
+    async def store_image(self, png: bytes) -> str: ...
+
+
 @dataclass
 class ChatTools:
-    """Runs the calls of one turn. Its labels stay unique across all of the turn's calls."""
+    """Runs the tool calls of one turn."""
 
     chat_id: str
     options: ToolOptions
-    files: SandboxFiles
+    files: PlotFiles
     sees_images: bool
     has_host_access: bool
     _labels: dict[str, str] = field(default_factory=dict)
@@ -154,13 +150,11 @@ class ChatTools:
         return ToolOutcome(content=answer, summary="Done", detail={"text": text[:_SHOWN_TEXT_CHARS]}, images=seen)
 
     async def show_forgotten_plot(self) -> tuple[ToolCall, ToolOutcome] | None:
-        """Show the latest draft of a turn that showed none: its model has answered as if the user saw it.
-
-        The answer is complete by then, so a plot that fails here is logged and left out instead of failing the turn.
-        """
+        """Show the latest draft of a turn that ended without showing any. None when there is none or it cannot be shown."""
         if self._latest_draft is None or self._shown_drafts:
             return None
         call = ToolCall(f"{uuid.uuid4().hex}-shown", "show_plot", {"draft": self._latest_draft})
+        # The answer is complete by now: a plot that fails here must not fail the turn.
         try:
             outcome = await self.run(call, lambda _label: None)
         except Exception:
@@ -172,7 +166,7 @@ class ChatTools:
         return call, outcome
 
     def _with_search_domains(self, arguments: dict[str, Any]) -> dict[str, Any]:
-        """The user's domain setting applied: `site:a.org -b.com` filters, any other word goes before each query as before."""
+        """*arguments* narrowed by the user's setting: its domains (`site:a.org -b.com`) filter, other words go before each query."""
         words = self.options.search_domain.split()
         domains = [word.replace("site:", "", 1) for word in words if "." in word]
         keywords = " ".join(word for word in words if "." not in word)
@@ -203,10 +197,7 @@ class ChatTools:
         )
 
     async def _drafted_plot(self, text: str, drafted: dict[str, Any], images: list[str]) -> ToolOutcome:
-        """A draft: its model gets the image, if it sees any, and the user the same one in the call.
-
-        Drafts do not count, so a plot may be improved as often as it takes. Failed scripts do: they end a model that gets nowhere.
-        """
+        # Drafts do not count, so a plot may be improved as often as it takes. Failed scripts do: they end a model that gets nowhere.
         number = drafted["draft"]
         note = drafted.pop("note", "")
         self._latest_draft = number
@@ -219,13 +210,13 @@ class ChatTools:
         return ToolOutcome(content=f"{text}\n{note}".strip(), summary=summary, detail=detail, images=seen, is_counted=False)
 
     async def _shown_plot(self, draft: str, text: str, shown: dict[str, Any]) -> ToolOutcome:
-        """A shown plot. Showing the same draft again counts: it ends a model that only repeats itself."""
         detail = {
             "title": shown["title"],
             "script": shown["script"],
             "figureAsset": await self.files.store_figure(shown["figure"]),
             "isUnseen": not self.sees_images,
         }
+        # Showing a draft again counts: it ends a model that only repeats itself.
         is_repeated = draft in self._shown_drafts
         self._shown_drafts.add(draft)
         return ToolOutcome(content=text, summary=shown["title"], detail=detail, is_counted=is_repeated)
@@ -237,7 +228,7 @@ async def stream_chat_with_tools(
     enabled: list[str],
     **turn: Any,  # noqa: ANN401 - the turn's fields pass through to the loop
 ) -> AsyncGenerator[tuple[str, Any], None]:
-    """Stream a turn that may call the *enabled* tools."""
+    """Stream the events of a turn that may call the *enabled* tools."""
     offered = await list_tools(tools.chat_id, enabled, has_host_access=tools.has_host_access)
     async with aclosing(stream_tool_turn(tools=offered, run=tools.run, guidance=TOOL_GUIDANCE, **turn)) as events:
         async for event in events:

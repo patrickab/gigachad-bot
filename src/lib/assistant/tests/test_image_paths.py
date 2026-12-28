@@ -1,5 +1,3 @@
-"""Which stored images a chat request's `img_paths` reach, for the model."""
-
 from lib.assistant.image_paths import resolve_chat_image_paths
 from tests.support.database import clean_database_fixture, database_url_fixture, make_asset_store, postgres_pool_fixture  # noqa: F401
 from tests.support.stores import MemoryAssetStore

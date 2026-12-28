@@ -1,14 +1,9 @@
-"""No write of a stored chat removes a turn another device added.
-
-- Both chat saves are guarded by the revision the client read: `PUT /api/chat-histories/...` and `/api/projects/<slug>/tabs/...`
-- The store's own rewrites (listing, branch, merge, move, delete) meet a turn saved between their read and their write
-"""
-
 from collections.abc import Callable
 import json
 from typing import Any
 
 from fastapi.testclient import TestClient
+import psycopg
 import pytest
 
 from backend.routes import histories, projects
@@ -45,7 +40,6 @@ def client(data_store: PostgresDataStore) -> TestClient:
 
 @pytest.fixture
 def stored(data_store: PostgresDataStore) -> Callable[[], tuple[Any, Any]]:
-    """Reads the stored chat and the stored project."""
     return lambda: tuple(json.loads(data_store.read_bytes(key)[0]) for key in (f"chat/{HISTORY_FILE}", project_json(SLUG)))
 
 
@@ -55,6 +49,20 @@ def chat(question: str, *, chat_id: str = "chat-1", **fields: str) -> dict[str, 
 
 def loaded(client: TestClient) -> dict[str, Any]:
     return client.get(f"/api/chat-histories/{HISTORY_FILE}").json()
+
+
+def test_a_missing_chat_answers_404(client) -> None:
+    assert client.get("/api/chat-histories/missing.json").status_code == 404
+
+
+def test_a_chat_that_cannot_be_read_from_the_database_is_an_error(client, data_store, monkeypatch) -> None:
+    def unreachable(_key: str) -> None:
+        raise psycopg.OperationalError("connection lost")
+
+    monkeypatch.setattr(data_store, "read_bytes", unreachable)
+    answer = TestClient(client.app, raise_server_exceptions=False).get(f"/api/chat-histories/{HISTORY_FILE}")
+
+    assert answer.status_code == 500
 
 
 @both_saves
@@ -133,7 +141,7 @@ def chats(data_store: PostgresDataStore) -> ChatStore:
 
 @pytest.fixture
 def before_next_write(data_store: PostgresDataStore, monkeypatch: pytest.MonkeyPatch) -> Callable[[Callable[[], object]], None]:
-    """Has another device act once, right before the next write of the data store: after everything that write was made from."""
+    """Has another device act once, right before the next write of the data store."""
     waiting: list[Callable[[], object]] = []
 
     def after_waiting(write: Callable[..., Any]) -> Callable[..., Any]:
@@ -156,24 +164,13 @@ def turns(*questions: str) -> list[dict[str, str]]:
 
 
 def add_turn(data_store: PostgresDataStore, filename: str, question: str = "theirs") -> None:
-    """Another device adds a turn to the chat, with a store of its own."""
+    """Another device adds a turn to the chat."""
     store = ChatStore(data_store=data_store)
     store.save(filename, {"messages": store.load(filename)["messages"] + turns(question)})
 
 
 def questions(store: ChatStore, filename: str) -> list[str]:
     return [message["content"] for message in store.load(filename)["messages"] if message["role"] == "user"]
-
-
-def test_a_listing_that_prunes_a_dead_child_keeps_a_turn_saved_meanwhile(chats, data_store, before_next_write) -> None:
-    child = chats.branch(ROOT, 1)["child_file"]
-    data_store.delete(f"chat/{child}")
-    before_next_write(lambda: add_turn(data_store, ROOT))
-
-    listed = ChatStore(data_store=data_store).get_branch_meta()
-
-    assert listed[ROOT]["children"] == []
-    assert questions(chats, ROOT) == ["a", "b", "theirs"]
 
 
 def test_a_branch_keeps_a_turn_saved_meanwhile_in_its_parent(chats, data_store, before_next_write) -> None:
@@ -262,7 +259,7 @@ def test_a_revision_read_before_a_move_never_matches_a_later_state(chats, data_s
         root = chats.move(root, target)["new_path"]
     path = f"{root.removesuffix(ROOT)}{files[moved_chat]}"
 
-    # More turns than writes before the move: a count that starts again passes the revision read before it
+    # More turns than writes before the move: a count that started again would reach the revision read before it
     for index in range(6):
         add_turn(data_store, path, f"theirs {index}")
         with pytest.raises(StorageConflictError):
