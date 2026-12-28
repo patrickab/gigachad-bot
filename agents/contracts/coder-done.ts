@@ -33,7 +33,7 @@ const CODER_DONE_SCHEMA = obj({
   findings: opt(
     arr(findingAnswer, {
       description:
-        "What became of the findings or points your request lists, read by code and the next reviewer. " +
+        "What became of the points your request lists and of the review findings you were sent, read by code and the next reviewer. " +
         "Name only ids you were given, each once; one you leave out counts as open. An answer holds until a later call answers that id again",
     }),
   ),

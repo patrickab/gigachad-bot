@@ -14,12 +14,13 @@ import { afterAll, afterEach, describe, expect, spyOn } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
+import type { Finding } from "agent-definitions/contracts";
 import { callAction } from "../core.ts";
 import { commitSettings, git, noted, prompts, until } from "../base/base-test-kit.ts";
 import { contractsSection, dueReviews, handOverVerdicts, reviewFit, type ReviewEachDeps } from "./review-each.ts";
 import { treeDiff } from "../base/git.ts";
 import { findingText } from "../task/findings.ts";
-import type { RecordedReview } from "../task/state.ts";
+import { reviewFeedback, type RecordedReview } from "../task/state.ts";
 import { taskMarkdown } from "../task/task-shape.ts";
 import * as launches from "../task/launch.ts";
 import * as reviewers from "../task/reviewer.ts";
@@ -73,7 +74,7 @@ function standInReviewer(rejected: string[] = [], finding = "x is wrong"): void 
       { id: "rejecting", file: "x.txt", line: 1, severity: "high" as const, claim: finding, failing_scenario: "an empty x", fix: "fill x\nthen stop" },
       { id: "kept", file: "x.txt", line: null, severity: "medium" as const, claim: "style", failing_scenario: null, fix: null },
     ] : [];
-    return { status: "ok", findings, uiChecks: [], sessionId, agent, usage: NO_USAGE, wallMs: 0, edited: [] };
+    return { status: "ok", findings, earlier: [], uiChecks: [], sessionId, agent, usage: NO_USAGE, wallMs: 0, edited: [] };
   };
   standIns.push(spyOn(reviewers, "runReviewer").mockImplementation(review));
 }
@@ -242,6 +243,31 @@ describe("review per task", () => {
       [2, "approved", id],
     ]);
   }, 120_000);
+
+  test("a task's next review settles the rejecting finding by its id: left open it rejects again and the coder reads why, settled it approves", async () => {
+    await eachWave(["a"]);
+    process.env.FAKE_VERDICT_a = "reject keep approve";
+    const lastReview = async () => (await taskReviews()).at(-1)!;
+    expect(await reviewTaskA()).toBe(true);
+    const [rejecting] = (await lastReview()).findings;
+    const answer = { finding: rejecting!.id, answer: "fixed" as const, reason: "x is read again" };
+    appendFileSync(sessionPath("a"), `${JSON.stringify(handOverEntry({ findings: [answer] }, new Date().toISOString()))}\n`);
+
+    setState("a", "reviewing", 2);
+    expect(await reviewTaskA()).toBe(true);
+    const { prompt } = taskCalls().at(-1)!;
+    expect(prompt).toContain("fixed: x is read again");
+    expect(prompt.split(rejecting!.claim)).toHaveLength(2);
+    const keptOpen = await lastReview();
+    expect(keptOpen).toMatchObject({ verdict: "rejected", findings: [rejecting], answers: [answer], earlier: [{ finding: rejecting!.id, is_settled: false }] });
+    await handOverVerdicts((await readWave(WAVE())).fold, new Map([["a", "reviewing"]]), { ...reviewEachDeps, env: process.env, log: () => {} });
+    const { round, findings, earlier } = handed().at(-1)!.review;
+    expect(reviewFeedback(round, findings as Finding[], earlier)).toContain(`Still open: ${keptOpen.earlier![0]!.reason}`);
+
+    setState("a", "reviewing", 3);
+    expect(await reviewTaskA()).toBe(true);
+    expect(await lastReview()).toMatchObject({ verdict: "approved", findings: [], earlier: [{ finding: rejecting!.id, is_settled: true }] });
+  });
 
   test("every review is a fresh thread and gets the contracts in full, a task's second one too", async () => {
     // Rejected: a's second round is reviewed again, not approved over unreviewed.

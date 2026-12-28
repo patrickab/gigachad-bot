@@ -20,7 +20,7 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { HarnessId, ModelId } from "harness-bridge";
-import type { CoderDone } from "agent-definitions/contracts";
+import type { CoderDone, EarlierFinding } from "agent-definitions/contracts";
 import type { MachineSettings } from "machine-settings";
 import type { TaskView } from "../answers.ts";
 import { liveRunners, stopRunners } from "./launch.ts";
@@ -189,6 +189,13 @@ export const handOverEntry = (value: Partial<CoderDone>, timestamp = "2026-01-01
   timestamp,
   data: { id: crypto.randomUUID(), round: 1, value: { done: "", open_points: [], ...value } },
 });
+
+/** What a played reviewer says of the earlier findings its `prompt` lists for settling: each is settled, or none (`isSettled` false). */
+export function playedSettlements(prompt: string, isSettled = true): EarlierFinding[] {
+  const section = prompt.split("## Earlier findings to settle")[1]?.split("\n## ")[0] ?? "";
+  const ids = [...section.matchAll(/^- \[.*?\(finding (\S+)\): /gm)].map((match) => match[1]!);
+  return ids.map((finding) => ({ finding, is_settled: isSettled, reason: isSettled ? "it is fixed" : "x is still wrong" }));
+}
 
 /**
  * Writes a task as an ended runner left it, no process started: its branch at `main`, its session in `state`

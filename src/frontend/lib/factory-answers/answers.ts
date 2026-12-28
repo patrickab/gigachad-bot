@@ -10,7 +10,7 @@
  * - Versions (contract `answer-version`): each answer carries `version` from `ANSWER_VERSIONS`; one without it counts as 1,
  *   and a removed or retyped key path raises it (`answer-shapes.json` holds the committed shapes)
  */
-import type { Finding, Severity, WorkGraph, WorkNode, WorkspaceView } from "./generated-answers.ts";
+import type { EarlierFinding, Finding, FindingRuling, Severity, WorkGraph, WorkNode, WorkspaceView } from "./generated-answers.ts";
 
 export type * from "./generated-answers.ts";
 
@@ -147,6 +147,10 @@ export interface ReviewData {
   error?: string;
   approved: boolean;
   findings: AnsweredFinding[];
+  /** What the reviewer said of the earlier findings; absent when it was asked for none. */
+  earlier?: EarlierFinding[];
+  /** What the wave's orchestrator ruled on `findings`; absent without a ruling. */
+  rulings?: FindingRuling[];
   /** The review's UI checks; absent when it ran no UI review. */
   uiChecks?: UiCheck[];
   model: string | null;
@@ -224,6 +228,7 @@ export const WAKE_REASONS = [
   "task_blocked",
   "wave_rejected",
   "suites_failed",
+  "finding_disputed", // a reviewer did not accept that a finding was rejected
   // relay turn
   "pool_message", // a message came for it
   "coder_message", // a coder's message waits and no coder is at work

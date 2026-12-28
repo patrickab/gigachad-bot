@@ -15,7 +15,7 @@ import type { OpsDeps } from "./ops.ts";
 /** The type of the message that asks a coder for the hand-over its round ended without. */
 export const HAND_OVER_ASK_TYPE = "factory-hand-over-ask";
 
-/** What a turn that expects `coder_done` gives its check: the ids of the points the task was given, and whether its round was stopped at the output limit. */
+/** What a turn that expects `coder_done` gives its check: the ids of the points and review findings the coder may answer, and whether its round was stopped at the output limit. */
 export type CoderDoneGiven = { findings: string[]; isStopped: boolean };
 
 /** Each answered finding is one the task was given, answered once; a stopped round says what is unfinished. */
@@ -142,7 +142,10 @@ export function createCoderHandOver(host: CoderHandOverHost): CoderHandOver {
       }
       if (!(await host.hasTool(CODER_DONE.name))) return openHandOver(host.contextSession(), null);
       turn.contract = CODER_DONE;
-      const given: CoderDoneGiven = { findings: (await host.wave())?.pointIds ?? [], isStopped };
+      const wave = await host.wave();
+      const reviewed = host.session.snapshot!.rejectedFindingIds ?? [];
+      const findings = [...(wave?.pointIds ?? []), ...reviewed, ...(wave?.rejectedFindingIds ?? [])];
+      const given: CoderDoneGiven = { findings, isStopped };
       await openHandOver(host.contextSession(), { contract: CODER_DONE, expect: "required", given });
     },
     closeTurn() {

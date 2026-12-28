@@ -9,7 +9,7 @@
  * - Feedback texts are as short as what the coder must act on (thread coders pay per token): the recorded entries
  *   keep the full detail, and a shortened text names where to find it
  */
-import { isRejecting, type CoderDone, type Finding } from "agent-definitions/contracts";
+import { isRejecting, type CoderDone, type EarlierFinding, type Finding, type FindingRuling } from "agent-definitions/contracts";
 import type { CommitMessage } from "./commitmsg.ts";
 import type { HandOverId } from "../agents/hand-over.ts";
 import type { DecisionAsk, GateData, MergeData, MinorFinding, NoteData, QuestionData, ReviewData, ReviewStatus, RoundData, RoundTrigger, State, StateData, TaskData, TestSelection, Timeout, WorkCause } from "../answers.ts";
@@ -143,6 +143,8 @@ export interface Snapshot {
   failure: string | null;
   /** The last review, null before one. */
   review: (Pick<ReviewData, "round" | "status" | "approved"> & { findings: Finding[] }) | null;
+  /** The ids of the rejecting findings of the last review that gave a verdict, absent before one. */
+  rejectedFindingIds?: string[];
   /** The medium findings of every review, oldest first. */
   minors: MinorFinding[];
   /** The `flaky` names of the gate records, in order, each once. */
@@ -263,8 +265,14 @@ const REDUCERS: { [K in EntryType]: Reducer<K> } = {
     const testSelection = gate.selection ?? snapshot.testSelection;
     return { ...snapshot, failure: failedGateText(gate) ?? snapshot.failure, flaky: [...new Set([...snapshot.flaky, ...(gate.flaky ?? [])])], spent, ...(testSelection ? { testSelection } : {}) };
   },
-  "factory-review": (snapshot, { round, status, approved, findings }) =>
-    snapshot && { ...snapshot, review: { round, status, approved, findings: readFindings(round, findings) }, minors: [...snapshot.minors, ...minorFindings(round, findings)] },
+  "factory-review": (snapshot, { round, status, approved, findings }) => {
+    if (!snapshot) return undefined;
+    const read = readFindings(round, findings);
+    const rejected = read.filter(({ severity }) => isRejecting(severity)).map(({ id }) => id);
+    // A failed review judged nothing: the coder can still answer what the one before it found.
+    const judged = status === "ok" ? { rejectedFindingIds: rejected } : {};
+    return { ...snapshot, ...judged, review: { round, status, approved, findings: read }, minors: [...snapshot.minors, ...minorFindings(round, findings)] };
+  },
   "factory-merge-intent": (snapshot, mergeIntent) => snapshot && { ...snapshot, mergeIntent },
   "factory-merge": (snapshot, { ok, error, commit, files, config }) =>
     snapshot && {
@@ -431,9 +439,15 @@ export function conflictMarkersFeedback(round: number, files: string[]): string 
   return `Round ${round}: merge conflict markers left; resolve each keeping both sides' intent, remove the markers, then stop:\n${pathList(files)}`;
 }
 
-/** The next round's feedback: the rejecting findings, each whole; the others never reach the coder as a round. */
-export function reviewFeedback(round: number, findings: readonly Finding[]): string {
-  return `Round ${round}: fix every finding, then stop.\n${rejectingText(findings)}`;
+/** What a coder is to do with the review findings it is given. */
+export const ANSWER_FINDINGS_ORDER = "check each finding, then answer it in the findings of your hand-over as fixed, rejected or left_open, with a reason";
+
+/**
+ * The next round's feedback: the rejecting findings, each whole; the others never reach the coder as a round. A finding
+ * the reviewer kept open (`earlier`) or its wave's orchestrator upheld (`rulings`) says why.
+ */
+export function reviewFeedback(round: number, findings: readonly Finding[], earlier: readonly EarlierFinding[] = [], rulings: readonly FindingRuling[] = []): string {
+  return `Round ${round}: ${ANSWER_FINDINGS_ORDER}; then stop.\n${rejectingText(findings, earlier, rulings)}`;
 }
 
 /** The payload of `/factory start <json>`, which `launchTask` wrote from resolved settings. Throws on a wrong one. */

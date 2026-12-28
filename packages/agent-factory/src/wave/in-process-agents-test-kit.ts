@@ -4,8 +4,9 @@
  * - Stood in: the engine (`connectPi`) and the tool server's grants; the reading folder, prompts, launch and thread
  *   records and the handoff stay the factory's own
  * - Plays a reviewer (it approves unless a verdict knob says otherwise, through the real `submit_verdict` tool) and an orchestrator (below), and notes for `noted` (of `rpc`: `set_model` and `set_thinking_level`, once per thread), and these of its knobs: `FAKE_REVIEW_GATE`,
- *   `FAKE_ORCHESTRATION`, `FAKE_ORCHESTRATOR_REPLY`, `FAKE_PI_EXIT`, `FAKE_RATE_LIMIT`, `FAKE_VERDICT_<key>`, `FAKE_REPORT_<key>`,
- *   `FAKE_REVIEW_WRITE` (its `reviewed` note holds the `diff` and `base` too). It refuses every other role but the
+ *   `FAKE_ORCHESTRATION`, `FAKE_RULING`, `FAKE_ORCHESTRATOR_REPLY`, `FAKE_PI_EXIT`, `FAKE_RATE_LIMIT`, `FAKE_VERDICT_<key>`, `FAKE_REPORT_<key>`,
+ *   `FAKE_REVIEW_WRITE` (its `reviewed` note holds the `diff` and `base` too). Its verdicts settle every earlier finding
+ *   but `keep`, which finds nothing new and leaves them open. It refuses every other role but the
  *   architect and the planner
  * - Plays its architect too, noting `architecting`: with `$FAKE_ARCHITECT` it writes the contracts through the real
  *   effect of `contract_write`, applies its `changes` with `graph.apply` as its thread's record names it, and hands over
@@ -16,6 +17,7 @@
  * - An orchestrator hands over `$FAKE_ORCHESTRATION`, a summary or JSON, through the real tools; on a thread without them it
  *   answers by text. Its closing holds one decision and an incomplete plan unless the knob names its own; a JSON list gives
  *   one per turn (the last repeats), null for none. A changelog turn hands over the knob's `entry`, nothing without one
+ * - A turn on disputed findings rules on each as `$FAKE_RULING` says, `waive` or `uphold`, and hands over nothing without it
  * - Trap: reaches only the test process. A detached runner has no stand-in: without `isolated` it fails to start its agent
  * - The message pools are held in the test process, with the factory's real kinds over a store per test (`useInProcessPools`);
  *   nobody pokes a wave for a message there, as the tool server does
@@ -30,7 +32,7 @@ import { randomUUID } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { ORCHESTRATION_DONE, WAVE_CHANGELOG } from "agent-definitions/contracts";
+import { ORCHESTRATION_DONE, RULE_ON_FINDINGS, WAVE_CHANGELOG } from "agent-definitions/contracts";
 import { EngineError, type Engine, type HarnessId, type Json, type McpServer, type ModelId, type ModelRequest, type SessionId, type TranscriptItem, type TurnId, type TurnResult } from "harness-bridge";
 import * as harnessPi from "harness-bridge/pi";
 import type { ToolServer } from "harness-bridge/tools";
@@ -46,13 +48,14 @@ import { writePlanContract } from "./contracts.ts";
 import { closeEngine } from "../base/engine.ts";
 import * as settings from "../base/settings.ts";
 import { commitSettings, fakePiEngine, noted, type FakePiEngine } from "../base/base-test-kit.ts";
-import { stopAllRunners, stopToolServer } from "../task/core-test-kit.ts";
+import { playedSettlements, stopAllRunners, stopToolServer } from "../task/core-test-kit.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 
 const GATE_POLL_MS = 10;
 const USAGE = { inputTokens: 100, outputTokens: 10, cacheReadTokens: 5, cacheWriteTokens: 1, costUsd: 0.5 };
 const VERDICT_FINDINGS: Record<string, Json[]> = {
   approve: [],
+  keep: [],
   reject: [
     { file: "x.txt", line: 1, severity: "high", claim: "x is wrong", failing_scenario: "reading x fails", fix: "correct x" },
     { file: "x.txt", line: null, severity: "medium", claim: "style", fix: "restyle x" },
@@ -261,12 +264,22 @@ async function play(thread: SessionId, record: toolServer.ThreadRecord, prompt: 
 
   if (values.FAKE_REVIEW_WRITE !== undefined) writeFileSync(resolve(workspace, values.FAKE_REVIEW_WRITE), "edited by the reviewer\n");
   // Read before this review is noted: the note counts it.
-  const findings = role === "reviewer" ? playedFindings(key, values) : [];
+  const verdict = role === "reviewer" ? playedVerdict(key, values) : "approve";
   const diff = values.FACTORY_REVIEW_DIFF === undefined ? null : readFileSync(values.FACTORY_REVIEW_DIFF, "utf8");
   note("reviewed", { key, prompt, role, diff, base: values[AGENT_VALUE.base] });
+  if (role === "orchestrator" && prompt.includes(RULE_ON_FINDINGS.name)) return playRuling(thread, workspace, prompt, values);
   if (role === "orchestrator") return handOverAsOrchestrator(thread, workspace, prompt, values, outputSchema);
   const report = values[`FAKE_REPORT_${key}`];
-  await callHandOverTool("submit_verdict", thread, workspace, { findings, ...(report === undefined ? {} : { report }) });
+  const earlier = playedSettlements(prompt, verdict !== "keep");
+  await callHandOverTool("submit_verdict", thread, workspace, { findings: VERDICT_FINDINGS[verdict]!, earlier, ...(report === undefined ? {} : { report }) });
+  return { result: { status: "completed", usage: USAGE }, text: "done" };
+}
+
+/** The orchestrator's turn on disputed findings; see the header. */
+async function playRuling(thread: SessionId, workspace: string, prompt: string, values: Values): Promise<Answer> {
+  const ids = [...prompt.matchAll(/\(finding (\S+)\): /g)].map((match) => match[1]!);
+  const rulings = ids.map((finding) => ({ finding, must_fix: values.FAKE_RULING === "uphold", reason: `${values.FAKE_RULING}: RULING-REASON` }));
+  if (values.FAKE_RULING !== undefined) await callHandOverTool(RULE_ON_FINDINGS.name, thread, workspace, { rulings });
   return { result: { status: "completed", usage: USAGE }, text: "done" };
 }
 
@@ -312,14 +325,13 @@ export async function callHandOverTool(name: string, thread: SessionId, workspac
   return await tool.execute(params as Record<string, unknown>, { cwd: workspace, sessionId: thread, signal: new AbortController().signal });
 }
 
-/** The findings of the next verdict in `$FAKE_VERDICT_<key>`, the last one repeating. */
-function playedFindings(key: string, values: Values): Json[] {
+/** The next verdict in `$FAKE_VERDICT_<key>`, the last one repeating. */
+function playedVerdict(key: string, values: Values): string {
   const verdicts = (values[`FAKE_VERDICT_${key}`] ?? "approve").split(" ");
   const reviewedCount = noted<{ key: string }>("reviewed").filter((call) => call.key === key).length;
   const verdict = verdicts[Math.min(reviewedCount, verdicts.length - 1)]!;
-  const findings = VERDICT_FINDINGS[verdict];
-  if (findings === undefined) throw new Error(`an agent in the test process does not play the verdict ${verdict}`);
-  return findings;
+  if (!(verdict in VERDICT_FINDINGS)) throw new Error(`an agent in the test process does not play the verdict ${verdict}`);
+  return verdict;
 }
 
 /** Commits to `repo` that every tier is the model of the engine `isolated` gives. */

@@ -464,6 +464,9 @@ What a task's merge does with the queue:
   on): it runs in a reviewer run of its own (own reading folder, own session), at the same time as the other ones; only the cap on reading folders queues them. Every
   review is a fresh thread, a later round's too: it gets the earlier verdicts as text. It also gets the coder's handoff,
   as claims to check against the diff.
+- **Earlier findings**: a review is given the rejecting findings its last verdict left open, with the coder's answers (a final
+  review: those of all done tasks), and says of each by its id whether it is settled. One that is not keeps its id, rejects
+  again, and whoever fixes it reads why. The wave's log holds the answers and the settlements with the review.
 - **Per wave (final review)**: on the wave's own change (not what the target and upstream waves brought in, but how it
   resolved them), in a reading folder of its own at the commit with the target merged in; the
   wave holds no pi-slot meanwhile and takes one again for the `merge_gates` after the approval, which run only while its
@@ -722,7 +725,10 @@ thread-workspaces).
     - The review itself failed: nothing was judged, so no fix, report or merge follows. The agent is told why and asks again with
       the same brief. It counts as one of the three reviews, and after the third, or with the merge on hold, the user decides
     - Approved: it fixes what is left, then the merge follows by itself, with the gates
-    - Before it goes on it reports each finding as fixed or rejected (`report_fixes`), which the popover links to the finding
+    - Before it goes on it reports each finding as fixed, rejected or left open (`report_fixes`), which the popover links to the finding
+    - A finding the next review does not settle stays open under its id, and the popover shows the reviewer's reason. One the agent
+      had rejected and whose severity rejects needs the user's decision: the popover asks for it, the user answers the agent in the
+      chat, and the popover then shows the decision
     - An approval holds until the worktree or the target changes: asked for again after a called-off merge, the merge follows
       without a new review
   - **Going on by itself**: a task the user wants merged in several steps runs through without them. With each review the agent
@@ -832,6 +838,7 @@ thread-workspaces).
 - **Needs a factory release with the `workspaces.*` actions**; an older one fails every affected thread start
   - The brief and the agreed commit message need one whose `workspaces.review` takes `brief` and that has
     `workspaces.commitMessage`: before it, a review with a brief does not start and a message cannot be stored
+  - A review given earlier findings needs one whose `workspaces.review` takes `earlier`: an older one refuses the call
 - **Switch: on for coding threads**: `roles/coding.role.md` sets `worktree: true`, the base role `thread`
   `worktree: false` for the supervisor and every workbench role
   - Not in the project's `.agents/place.md`: a project place file beats a role and would move supervisor threads out of

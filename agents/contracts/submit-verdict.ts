@@ -1,7 +1,7 @@
-/** What a reviewer ends its review with: the findings that decide over the change, its checks of the UI and a report for the user. */
+/** What a reviewer ends its review with: the findings that decide over the change, what became of earlier ones, its checks of the UI and a report for the user. */
 import { arr, bool, int, nullable, obj, oneOf, opt, str, type Static } from "harness-bridge/schema";
 import type { AgentContract } from "./contract.ts";
-import { readSeverity, severity } from "./shapes.ts";
+import { earlierFinding, readSeverity, severity } from "./shapes.ts";
 
 const SUBMIT_VERDICT_SCHEMA = obj({
   findings: arr(
@@ -17,6 +17,13 @@ const SUBMIT_VERDICT_SCHEMA = obj({
       unchanged: opt(bool({ description: "true when this finding is that the file is missing from the change or unchanged: the factory checks it against the change's paths" })),
     }),
     { description: "Every problem found, an empty list when the change is fine" },
+  ),
+  earlier: opt(
+    arr(earlierFinding, {
+      description:
+        "Whether each earlier finding your brief lists for settling is settled: every one of them exactly once, by its id; leave it out when your brief lists none. " +
+        "One that is not settled stays open as it is and counts for the verdict: name it here alone, never again in findings",
+    }),
   ),
   report: opt(str({ description: "A report for the user in Markdown: only when the review asks for one" })),
   ui_checks: opt(

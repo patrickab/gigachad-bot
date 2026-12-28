@@ -1,7 +1,7 @@
 /** The home of review findings: their ids, reading recorded ones of any form, and their texts. */
 import { expect, test } from "bun:test";
-import type { Finding } from "agent-definitions/contracts";
-import { acceptedFindingId, answeredFinding, findingText, readFindings, rejectingText } from "./findings.ts";
+import type { Finding, FindingToSettle } from "agent-definitions/contracts";
+import { acceptedFindingId, answeredFinding, earlierFindingsSection, findingsToSettle, findingText, readFindings, rejectingText } from "./findings.ts";
 
 const older = { file: "src/a.ts", line: 3, severity: "major", text: "it fails\nwhen empty" };
 const whole: Finding = {
@@ -53,6 +53,19 @@ test("the text of a finding holds its id, severity, place, claim, scenario and f
 test("the rejecting text leaves out what does not reject", () => {
   const text = rejectingText([whole, { ...whole, severity: "medium", claim: "a matter of style" }]);
   expect([text.includes("the claim"), text.includes("a matter of style")]).toEqual([true, false]);
+});
+
+test("a finding a ruling closed is told with its reason but is none to settle, every other one is told whole with its answer", () => {
+  const upheld: FindingToSettle = { finding: whole, answer: "rejected", reason: "never empty", ruling: { must_fix: true, reason: "it can be empty" } };
+  const waived: FindingToSettle = { finding: { ...whole, id: "5e6f7a8b" }, answer: "rejected", reason: "wanted so", ruling: { must_fix: false, reason: "the user wants it" } };
+  const unanswered: FindingToSettle = { finding: { ...whole, id: "9c0d1e2f" }, answer: null, reason: null, ruling: null };
+
+  expect(findingsToSettle([upheld, waived, unanswered]).map(({ id }) => id)).toEqual([whole.id, "9c0d1e2f"]);
+  const toSettleText = earlierFindingsSection([upheld, unanswered]).join("\n");
+  expect([findingText(whole), "never empty", "it can be empty", "9c0d1e2f"].filter((part) => !toSettleText.includes(part))).toEqual([]);
+  const waivedText = earlierFindingsSection([waived]).join("\n");
+  expect(["5e6f7a8b", "the user wants it"].filter((part) => !waivedText.includes(part))).toEqual([]);
+  expect(earlierFindingsSection([])).toEqual([]);
 });
 
 test("the published text holds claim, scenario and fix; of an old record it is unchanged", () => {

@@ -15,6 +15,7 @@
  *   `contract_write` is, else `coder`), the text of the last message and the request. A script that returns nothing ends the turn
  * - A coder whose script handed over nothing is asked for it: the kit answers that ask with a `coder_done` that leaves a point
  *   open and keeps both requests from the script and from `calls`
+ * - A scripted verdict settles every earlier finding its review was given
  * - A script names tools as Pi does. A thread is offered the factory's tools as `mcp__factory__<name>`
  * - An orchestrator closes by the call `CLOSING`. The answer to that call reaches `afterTool` too: it must end the turn
  *   then (`isClosingAnswer`), or the orchestrator closes again and again
@@ -28,7 +29,7 @@ import { basename, dirname, join } from "node:path";
 import { test } from "bun:test";
 import { callAction } from "../core.ts";
 import { git, GIT_ENV, removeHome, restoreEnv, until } from "../base/base-test-kit.ts";
-import { setMachine, stopAllRunners, stopToolServer } from "../task/core-test-kit.ts";
+import { playedSettlements, setMachine, stopAllRunners, stopToolServer } from "../task/core-test-kit.ts";
 import { stopService } from "../../../harness-bridge/src/pi/client.ts";
 import { MESSAGE_TOOL_NAME } from "../agents/message-host.ts";
 import { SERVER_TOOL_PREFIX } from "../agents/thread-transcript.ts";
@@ -149,6 +150,13 @@ function roleOffered(offered: Set<string>): Role {
   return offered.has(`${SERVER_TOOL_PREFIX}contract_write`) ? "orchestrator" : "coder";
 }
 
+/** `reply`, its verdict settling every earlier finding that `brief` lists. */
+function settlingEarlier(reply: Reply, brief: string): Reply {
+  if (typeof reply === "string") return reply;
+  const earlier = playedSettlements(brief);
+  return reply.map((tool) => (tool.name === SUBMIT_VERDICT.name ? { ...tool, args: { ...tool.args, earlier } } : tool));
+}
+
 /** `reply` in the terms of the request: tools under the names it offers. */
 function asOffered(reply: Reply, offered: Set<string>): Reply {
   if (typeof reply === "string") return reply;
@@ -181,7 +189,8 @@ function serveModel(script: Script, calls: ModelCall[], afterTool?: Script) {
         calls.push(call);
         reply = await script(call);
       }
-      reply = asOffered(reply ?? "done", offered);
+      const brief = body.messages.filter(({ role }) => role === "user").map((message) => lastText([message])).join("\n");
+      reply = asOffered(settlingEarlier(reply ?? "done", brief), offered);
       const events =
         typeof reply === "string"
           ? [chunk({ role: "assistant", content: reply }, null), chunk({}, "stop")]

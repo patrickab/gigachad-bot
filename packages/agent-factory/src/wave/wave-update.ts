@@ -12,6 +12,7 @@
  * - A wave's new specifications are checked against its plan and appended under the plan-records lock, by the caller's plan
  *   step (`withGoalsKept`): plan/ lies above wave
  */
+import { isRejecting } from "agent-definitions/contracts";
 import { findTask, findTaskOrPending, findWaveTask, isPending, type TaskName } from "./wave-task-steps.ts";
 import { resolveAfter } from "./wave-queue.ts";
 import { refuseNamedUpstreams, specificationIds, type WavePlanSteps } from "./wave-declare.ts";
@@ -38,23 +39,27 @@ import { checkFileOverlaps, checkTaskGraph, isOpenTask, requireFileList, startsT
  * merges as before. `testFiles`: the test files the wave's task names now, read at every call so a `tasks.update`
  * holds for the next round. `key` (null when the wave lists no such task) and `plan` name the task's gate runs and merge
  * in the run facts. `pointIds`: the ids of the points a minors task was given, empty for any other task.
+ * `rejectedFindingIds`: the ids of the rejecting findings of the wave's last judged final review, empty unless it rejected.
  */
-export async function taskRunWave(record: TaskRecord): Promise<{ id: string; mergeRefusal: string | null; testFiles: string[]; key: string | null; plan: string | null; pointIds: string[] } | null> {
+export async function taskRunWave(record: TaskRecord): Promise<{ id: string; mergeRefusal: string | null; testFiles: string[]; key: string | null; plan: string | null; pointIds: string[]; rejectedFindingIds: string[] } | null> {
   if (record.wave === null) return null;
   const id = record.wave;
   let file: WaveFile;
   try {
     file = await readWave(id);
   } catch (error) {
-    if (error instanceof FactoryError && error.code === "not_found") return { id, mergeRefusal: `its wave ${short(id)} is removed: nothing more reaches its branch`, testFiles: [], key: null, plan: null, pointIds: [] };
+    if (error instanceof FactoryError && error.code === "not_found") return { id, mergeRefusal: `its wave ${short(id)} is removed: nothing more reaches its branch`, testFiles: [], key: null, plan: null, pointIds: [], rejectedFindingIds: [] };
     throw error;
   }
-  const { stage, branch, reviewBegan, tasks, plan, minorsTasks } = file.fold;
+  const { stage, branch, reviewBegan, tasks, plan, minorsTasks, reviews } = file.fold;
   const waveTask = tasks.find((task) => task.id === record.id);
   const files = waveTask === undefined ? [] : testFiles(waveTask);
   const key = waveTask?.key ?? null;
   const pointIds = minorsTasks.find((task) => task.key === key)?.points ?? [];
-  const work = { testFiles: files, key, plan, pointIds };
+  const lastJudged = reviews.findLast((review) => review.verdict !== "failed");
+  const findings = lastJudged?.verdict === "rejected" ? lastJudged.findings : [];
+  const rejectedFindingIds = findings.filter(({ severity }) => isRejecting(severity)).map((finding) => finding.id);
+  const work = { testFiles: files, key, plan, pointIds, rejectedFindingIds };
   if (!reviewBegan) return { id, mergeRefusal: null, ...work };
   return { id, mergeRefusal: `its wave ${short(id)} is ${stage}, its review began: nothing more reaches its branch ${branch} (the reviewed tree is what merges); give the work to the wave with waves.add`, ...work };
 }

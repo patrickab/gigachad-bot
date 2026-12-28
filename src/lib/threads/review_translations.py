@@ -2,7 +2,7 @@
 
 - `translate` asks for them; the request holds every finding whole with its id and the code around its place
 - The code is read with git from the tree the review judged. Without that tree, the file or the line, a finding is
-  translated from its text alone
+  translated from its text alone. So is one carried over from an earlier review, whose line was named in an earlier tree
 - `read_translation` is the one reader of an answer, for a new one as for a stored one
 - Knows no database: `lib.threads.workspace_reviews` stores and shows the translations
 """
@@ -65,9 +65,14 @@ class StoredTranslation(BaseModel):
     at: str
 
 
-async def translate(findings: list[WorkspaceFinding], repository: Path, reviewed_tree: str | None) -> StoredTranslation:
+async def translate(
+    findings: list[WorkspaceFinding],
+    repository: Path,
+    reviewed_tree: str | None,
+    carried_over_ids: frozenset[str] = frozenset(),
+) -> StoredTranslation:
     """Have the cheap model translate *findings*; `UpstreamContractError` for an answer that does not fit."""
-    request = await asyncio.to_thread(translation_request, findings, repository, reviewed_tree)
+    request = await asyncio.to_thread(translation_request, findings, repository, reviewed_tree, carried_over_ids)
     asked_at = time.monotonic()
     answer = await genai_host.ask_cheap_model(request, CONTRACT)
     seconds = round(time.monotonic() - asked_at, 3)
@@ -97,12 +102,20 @@ def read_translation(answer: str, findings: list[WorkspaceFinding]) -> FindingTr
     return translation.model_copy(update={"translations": translations})
 
 
-def translation_request(findings: list[WorkspaceFinding], repository: Path, reviewed_tree: str | None) -> str:
-    """The request for *findings*, with the code around their places as far as it is found and fits; blocks on git."""
+def translation_request(
+    findings: list[WorkspaceFinding],
+    repository: Path,
+    reviewed_tree: str | None,
+    carried_over_ids: frozenset[str] = frozenset(),
+) -> str:
+    """The request for *findings*, with the code around their places as far as it is found and fits; blocks on git.
+
+    Those of *carried_over_ids* stand without code.
+    """
     remaining_characters = MAX_CODE_CHARACTERS
     blocks = []
     for finding in findings:
-        code = _code_around(finding, repository, reviewed_tree)
+        code = "" if finding.id in carried_over_ids else _code_around(finding, repository, reviewed_tree)
         if len(code) > remaining_characters:
             code = ""
         remaining_characters -= len(code)

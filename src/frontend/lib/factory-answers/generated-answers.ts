@@ -23,6 +23,24 @@ export type Finding = {
   unchanged?: true;
 };
 
+export type EarlierFinding = {
+  /** The id of the earlier finding, exactly as your brief lists it */
+  finding: string;
+  /** true: it is closed, whatever its answer was. false: it stays open, do not report it again as a new finding */
+  is_settled: boolean;
+  /** Why it is settled or still open; whoever fixes and the next reviewer read it */
+  reason: string;
+};
+
+export type FindingRuling = {
+  /** The id of the disputed finding, exactly as you were given it */
+  finding: string;
+  /** true: the finding stays open and has to be fixed. false: it is closed, do not report it anew */
+  must_fix: boolean;
+  /** Why you decide so; whoever fixes and the next reviewer read it */
+  reason: string;
+};
+
 export type WorkspaceState = "open" | "conflict" | "landing" | "reviewing" | "landed" | "released";
 
 export type WorkspaceActionName = "workspaces.sync" | "workspaces.land" | "workspaces.review" | "workspaces.commitMessage" | "workspaces.changelog" | "workspaces.rename" | "workspaces.release";
@@ -62,6 +80,8 @@ export type WorkspaceReviewDone = {
   findings: string[];
   /** The findings in full; absent for a review an older release recorded. */
   typedFindings?: Finding[];
+  /** What the reviewer said of the earlier findings; empty when it was asked for none, absent in an answer of an older release. */
+  earlier?: EarlierFinding[];
   /** Why the review failed, so that nothing was judged; null when it did not, absent in an answer of an older release. */
   failure?: string | null;
   /** The user's intent as the outside agent wrote it for this review; absent when it gave none. */

@@ -5,10 +5,12 @@
  *   against the workspace's base; the workspace's own worktree is never touched
  * - Its instruction carries the outside agent's brief (`briefInstruction`), asks for robustness and leaves the UI to the
  *   user: no preview runs here
- * - Its outcome goes to the record: `review` done with the findings, typed and as one line each
- *   (`<file>:<line> <severity>: <text>`), and the verdict by `approvedFrom`. A failed or malformed run, or a thrown
- *   error, records its reason as `failure` and no typed finding; its verdict `changes` and one line saying so are for
- *   older readers. Its cost goes to `costs`, the state back to `open` (`conflict` when markers remain)
+ * - It is told of the earlier findings the review was asked with and says which are settled
+ * - Its outcome goes to the record: `review` done with what is open after it, carried-over findings included, typed and as
+ *   one line each (`<file>:<line> <severity>: <text>`), what it said of the earlier ones, and the verdict by `approvedFrom`.
+ *   A failed or malformed run, or a thrown error, records its reason as `failure` and no typed finding;
+ *   its verdict `changes` and one line saying so are for older readers. Its cost goes to `costs`, the state back to
+ *   `open` (`conflict` when markers remain)
  * - A stop (SIGTERM) records only its cost, a cancel while queued nothing, and both keep the snapshot ref: the job reads
  *   interrupted and the next reader resumes it on the same snapshot; the ref goes once the outcome is recorded, or when
  *   the workspace no longer reviews
@@ -26,7 +28,7 @@ import { runJob } from "../base/job.ts";
 import { runCommand } from "../base/run.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
 import { errorText, oneLine } from "../base/util.ts";
-import { answeredFinding } from "../task/findings.ts";
+import { answeredFinding, earlierFindingsSection } from "../task/findings.ts";
 import { runReviewer, VERDICT_ENDING, type ReviewerRun } from "../task/reviewer.ts";
 import { approvedFrom } from "../task/state.ts";
 import { dropReviewSnapshot, reviewDir, reviewJob, reviewSnapshotRef } from "./workspace-review.ts";
@@ -44,6 +46,7 @@ const failedOutcome = (reason: string, usd = 0): ReviewOutcome => ({
   verdict: "changes",
   findings: [`the review failed: ${reason}; review again`],
   typedFindings: [],
+  earlier: [],
   failure: reason,
   usd,
 });
@@ -55,7 +58,7 @@ function outcomeOf(run: ReviewerRun): ReviewOutcome {
   const why = run.error === undefined ? "" : ` (${oneLine(run.error)})`;
   if (run.status !== "ok") return failedOutcome(`the reviewer's run did not end cleanly${why}`, usd);
   const verdict = approvedFrom(run.status, run.findings) ? "approve" : "changes";
-  return { verdict, findings: run.findings.map(findingLine), typedFindings: run.findings, failure: null, usd };
+  return { verdict, findings: run.findings.map(findingLine), typedFindings: run.findings, earlier: run.earlier, failure: null, usd };
 }
 
 const reviewerCost = (usd: number): WorkspaceRecord["costs"][number] => ({ role: "reviewer", usd, at: new Date().toISOString() });
@@ -66,6 +69,7 @@ async function endReview({ id, repo }: WorkspaceRecord, { usd, ...outcome }: Rev
     ...current,
     state: current.state === "reviewing" ? restingState(current.conflict) : current.state,
     review: { ...current.review, state: "done", ...outcome, reviewedTree: current.reviewed?.tree },
+    earlierFindings: undefined,
     costs: [...current.costs, reviewerCost(usd)],
   }));
   await dropReviewSnapshot(repo, id);
@@ -84,7 +88,7 @@ function briefInstruction(brief: string | undefined): string {
 
 /** The reviewer's run on the snapshot; null when stopped. */
 async function review(record: WorkspaceRecord, isStopping: () => boolean): Promise<ReviewerRun | null> {
-  const { repo } = record;
+  const { repo, earlierFindings = [] } = record;
   const snapshot = await git(runCommand, repo, ["rev-parse", reviewSnapshotRef(record.id)]);
   const base = await git(runCommand, repo, ["merge-base", snapshot, `refs/heads/${record.target}`]);
   const diff = await treeDiff(runCommand, repo, base, snapshot);
@@ -105,6 +109,7 @@ async function review(record: WorkspaceRecord, isStopping: () => boolean): Promi
       "Judge its robustness too: failure paths, races and edge cases.",
       "This review opens no preview and judges no UI: the user checks that. List no `ui_checks`.",
       `Only critical and high findings ask for changes; medium ones are kept. Finish with ${VERDICT_ENDING}.`,
+      ...earlierFindingsSection(earlierFindings),
     ].join("\n");
     const prompt = composedPrompt(await compose("reviewer", { root: folder, ...map.inputs, request: record.title, instruction }));
     return runReviewer({
@@ -120,6 +125,7 @@ async function review(record: WorkspaceRecord, isStopping: () => boolean): Promi
       promptParts: prompt.parts,
       diff,
       changed: diff.paths,
+      earlier: earlierFindings,
       diffName: "workspace",
       base,
       log,

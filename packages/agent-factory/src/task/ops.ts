@@ -111,8 +111,9 @@ export interface OpsDeps {
    * began: invariant 2), null when it may. A wave's task merges into the wave's central branch with `gates` and `task_gates`
    * (`task_gates` only when `gates_at_task_merge` is false; env `FACTORY_BASE` and `FACTORY_CHANGED`, contract
    * task-gate-env), not `merge_gates`: the wave runs those. `pointIds`: the ids of the points the task was given to fix.
+   * `rejectedFindingIds`: the ids of the rejecting findings of the wave's last final review, while it stands rejected.
    */
-  wave(): Promise<{ id: string; mergeRefusal: string | null; testFiles: string[]; key: string | null; plan: string | null; pointIds: string[] } | null>;
+  wave(): Promise<{ id: string; mergeRefusal: string | null; testFiles: string[]; key: string | null; plan: string | null; pointIds: string[]; rejectedFindingIds: string[] } | null>;
   /** Sets the task's title: its record and, for a wave's task, the wave's. */
   retitle(title: string): Promise<void>;
 }

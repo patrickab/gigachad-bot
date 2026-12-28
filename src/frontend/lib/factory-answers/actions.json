@@ -2527,7 +2527,7 @@
   },
   "workspaces.review": {
     "summary": "Have the factory reviewer judge the workspace's diff against its base",
-    "help": "- Answers the WorkspaceView with review.state running at once; the verdict and findings appear in `review` (tasks.wait {workspaces})\n- `brief`: what the user wanted and which choices were deliberate; the reviewer reads it as intent, never as proof that the code is right, and `review.brief` keeps it. Absent or blank: the reviewer is told there is none\n- While the worktree and the target are as the last review approved them, no new one runs: the answer is the open workspace with that approval\n- Judges correctness and robustness, no UI: it opens no preview, the user checks that\n- Read-only: the reviewer never edits the worktree",
+    "help": "- Answers the WorkspaceView with review.state running at once; the verdict and findings appear in `review` (tasks.wait {workspaces})\n- `brief`: what the user wanted and which choices were deliberate; the reviewer reads it as intent, never as proof that the code is right, and `review.brief` keeps it. Absent or blank: the reviewer is told there is none\n- `earlier`: the reviewer says of each one without a ruling that closed it whether it is settled (`review.earlier`); one that is not stays among the review's findings under its id and counts for the verdict. The factory keeps no findings of earlier reviews: pass them each time\n- While the worktree and the target are as the last review approved them, no new one runs: the answer is the open workspace with that approval\n- Judges correctness and robustness, no UI: it opens no preview, the user checks that\n- Read-only: the reviewer never edits the worktree",
     "params": {
       "type": "object",
       "properties": {
@@ -2538,6 +2538,150 @@
         "brief": {
           "type": "string",
           "description": "What the user wanted and which choices were deliberate, for the reviewer"
+        },
+        "earlier": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "finding": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Given by the factory: short, opaque, unique among the findings of one task, wave or workspace"
+                  },
+                  "file": {
+                    "type": "string",
+                    "description": "Path relative to the repository root"
+                  },
+                  "line": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Line in the new version of the file, null when no single line applies"
+                  },
+                  "severity": {
+                    "enum": [
+                      "critical",
+                      "high",
+                      "medium"
+                    ],
+                    "description": "critical: breaks the task or the build. high: a real bug or a missed requirement. Only these reject. medium: everything else; stored, it never rejects"
+                  },
+                  "claim": {
+                    "type": "string",
+                    "description": "What is wrong, precise and technical"
+                  },
+                  "failing_scenario": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "How it fails; null when none is due, or in an older record"
+                  },
+                  "fix": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The smallest fix; null in an older record"
+                  },
+                  "unchanged": {
+                    "const": true,
+                    "description": "The finding is that the file is missing from the change or unchanged"
+                  }
+                },
+                "required": [
+                  "id",
+                  "file",
+                  "line",
+                  "severity",
+                  "claim",
+                  "failing_scenario",
+                  "fix"
+                ],
+                "additionalProperties": false,
+                "description": "A review finding as the factory holds it."
+              },
+              "answer": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "fixed",
+                      "rejected",
+                      "left_open"
+                    ],
+                    "description": "fixed: done, the next review checks it. rejected: you hold that it is wrong or needs no change. left_open: valid but not done, it stays shown as open"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "What whoever fixes answered, for you to check; null: it was not answered"
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The reason of that answer, for you to weigh; null without one"
+              },
+              "ruling": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "must_fix": {
+                        "type": "boolean",
+                        "description": "true: the finding stays open and has to be fixed. false: it is closed, do not report it anew"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "Why you decide so; whoever fixes and the next reviewer read it"
+                      }
+                    },
+                    "required": [
+                      "must_fix",
+                      "reason"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The decision on the dispute, which you follow; null when there is none"
+              }
+            },
+            "required": [
+              "finding",
+              "answer",
+              "reason",
+              "ruling"
+            ],
+            "additionalProperties": false,
+            "description": "One earlier finding as a review is given it."
+          },
+          "description": "The findings of the latest judged review with their answers, and every finding a ruling ever closed, each once"
         }
       },
       "required": [

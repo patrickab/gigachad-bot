@@ -5,7 +5,7 @@
  * - A test of what the wave does before or after its landing lands nothing (`standInLanding`)
  */
 import { afterEach, describe, expect, spyOn } from "bun:test";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
 import * as messageClient from "../agents/message-client.ts";
@@ -14,7 +14,8 @@ import { lookPiSlots } from "../pool/pi-slots.ts";
 import { appendWaveEvent, createWave, listWaves, pokeWave, readWave } from "./wave-store.ts";
 import { REVIEWER_FIX_CAP } from "./wave-fixes.ts";
 import { runWave } from "./wave-runner.ts";
-import { addGoal, approveBranch, BRANCH, TAG, caseDir, commit, eachWave, expectLandedAsOne, getWave, goalWave, REVIEWER, setBuilt, setState, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveHeldSlots, waveRepo } from "./wave-test-kit.ts";
+import { addGoal, approveBranch, BRANCH, TAG, caseDir, commit, eachWave, expectLandedAsOne, getWave, goalWave, REVIEWER, sessionPath, setBuilt, setState, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveHeldSlots, waveRepo } from "./wave-test-kit.ts";
+import { handOverEntry } from "../task/core-test-kit.ts";
 import { listTasks, writeTask } from "../task/tasks.ts";
 import { sessionThreads } from "../agents/agent-runs.ts";
 import { announceSession } from "../workspace/workspace-turns.ts";
@@ -50,7 +51,7 @@ afterEach(() => {
 
 /** Each final review of the test runs `act` and ends with `outcome`, by default an approval, without a reviewer process. */
 function standInFinalReview(outcome: Partial<reviews.FinalReviewRun> = {}, act: () => void = () => {}): void {
-  const approval: reviews.FinalReviewRun = { status: "ok", verdict: "approved", findings: [], uiChecks: undefined, sessionId: null, agent: REVIEWER, usage: NO_USAGE, wallMs: 0, edited: [] };
+  const approval: reviews.FinalReviewRun = { status: "ok", verdict: "approved", findings: [], earlier: [], uiChecks: undefined, sessionId: null, agent: REVIEWER, usage: NO_USAGE, wallMs: 0, edited: [] };
   const standIn = async () => {
     act();
     return { ...approval, ...outcome };
@@ -308,6 +309,107 @@ describe("the wave runner", () => {
     const recorded = events.flatMap((event) => (event.kind === "review" ? [event.scope] : []));
     expect([recorded, fold.reviews.map((review) => review.scope)]).toEqual([["whole"], ["whole"]]);
   }, 30_000);
+
+  test("the final review after a rejected one gets the answers of every task to its finding and records them with its settlement", async () => {
+    standInLanding();
+    const repo = await waveRepo();
+    const [open] = REJECTED.findings!;
+    await appendWaveEvent(WAVE(), { kind: "review", round: 1, commit: git(repo, "rev-parse", BRANCH), sessionId: null, agent: REVIEWER, verdict: "rejected", status: "ok", findings: [open!], usage: NO_USAGE, wallMs: 0 });
+    const answers = { a: { answer: "fixed", reason: "x is right" }, b: { answer: "left_open", reason: "not mine" } } as const;
+    for (const key of ["a", "b"] as const) {
+      const handOver = handOverEntry({ findings: [{ finding: open!.id, ...answers[key] }] });
+      appendFileSync(sessionPath(key), `${JSON.stringify(handOver)}\n`);
+    }
+    waveCommit(repo, "x.txt", "right\n", "fix: x");
+
+    await runWave(WAVE());
+
+    const { events } = await readWave(WAVE());
+    const last = events.findLast((event) => event.kind === "review");
+    expect(last).toMatchObject({
+      verdict: "approved",
+      answers: [{ finding: open!.id, answer: "fixed", reason: "task a: fixed: x is right\ntask b: left_open: not mine" }],
+      earlier: [{ finding: open!.id, is_settled: true }],
+    });
+  }, 30_000);
+
+  describe("a final review whose only rejecting finding was rejected by whoever fixes", () => {
+    const [OPEN] = REJECTED.findings!;
+    const ANSWER = { finding: OPEN!.id, answer: "rejected" as const, reason: "x is meant so" };
+    const review = (repo: string, round: number, settled: Partial<WaveFinalReview> = {}) =>
+      appendWaveEvent(WAVE(), { kind: "review", round, commit: git(repo, "rev-parse", BRANCH), sessionId: null, agent: REVIEWER, verdict: "rejected", status: "ok", findings: [OPEN!], usage: NO_USAGE, wallMs: 0, ...settled });
+    const stage = (name: WaveStage) => appendWaveEvent(WAVE(), { kind: "stage", stage: name, reason: null });
+
+    /** An orchestrated wave rejected for `OPEN` in review round 1, whose task `b` rejected that finding; its reviewer settles nothing. */
+    async function disputedWave(): Promise<string> {
+      standInLanding();
+      const plan = `plan-${crypto.randomUUID()}`;
+      await create(plan, ["run"]);
+      const repo = await waveRepo(undefined, "done", {}, plan, "deliver b and c");
+      await review(repo, 1);
+      appendFileSync(sessionPath("b"), `${JSON.stringify(handOverEntry({ findings: [ANSWER] }))}\n`);
+      process.env.FAKE_VERDICT_wave = "keep";
+      return repo;
+    }
+    const reviewerRuns = () => noted<{ role: string }>("reviewed").filter(({ role }) => role === "reviewer").length;
+    const disputeTurns = () => noted<{ prompt: string }>("reviewed").filter(({ prompt }) => prompt.includes("is in dispute")).length;
+
+    /** Records the dispute as a runner that died after it left it. */
+    async function recordDispute(repo: string): Promise<void> {
+      await stage("reviewing");
+      await Bun.sleep(1);
+      await review(repo, 2, { answers: [ANSWER], earlier: [{ finding: OPEN!.id, is_settled: false, reason: "x is still wrong" }] });
+    }
+    const starts: [string, (repo: string) => Promise<unknown>, { reviewerRuns: number; disputeTurns: number }][] = [
+      ["from the review on", async () => {}, { reviewerRuns: 1, disputeTurns: 1 }],
+      ["by a runner that starts after the review", recordDispute, { reviewerRuns: 0, disputeTurns: 1 }],
+      ["by a runner that starts after the ruling", async (repo) => {
+        await recordDispute(repo);
+        await appendWaveEvent(WAVE(), { kind: "finding_ruling", key: null, round: 2, rulings: [{ finding: OPEN!.id, must_fix: false, reason: "it is meant so" }] });
+      }, { reviewerRuns: 0, disputeTurns: 0 }],
+    ];
+    for (const [name, prepare, expected] of starts) {
+      test(`waived ${name}: no fix task, the wave goes on to its suite and merges`, async () => {
+        await prepare(await disputedWave());
+        process.env.FAKE_RULING = "waive";
+
+        await runWave(WAVE());
+
+        const { stage: reached, tasks, reviews: recorded, gates } = await getWave();
+        expect([reached, tasks.map(({ key }) => key), gates.map(({ phase, passed }) => [phase, passed])]).toEqual(["merged", ["a", "b"], [["review", true]]]);
+        expect(recorded.map(({ verdict }) => verdict)).toEqual(["rejected", "rejected"]);
+        expect({ reviewerRuns: reviewerRuns(), disputeTurns: disputeTurns() }).toEqual(expected);
+      }, 30_000);
+    }
+
+    test("upheld: the fix task holds the ruling's reason, and the next review is told it", async () => {
+      await recordDispute(await disputedWave());
+      Object.assign(process.env, { FAKE_RULING: "uphold", FAKE_VERDICT_wave: "approve", FAKE_PI_START_END: "done" });
+
+      await runWave(WAVE());
+
+      const { fold } = await readWave(WAVE());
+      expect([fold.stage, disputeTurns(), fold.tasks.map(({ key }) => key)]).toEqual(["merged", 1, ["a", "b", "fix-1"]]);
+      expect(fold.tasks.at(-1)).toMatchObject({ request: expect.stringContaining("RULING-REASON") });
+      const lastPrompt = noted<{ prompt: string; role: string }>("reviewed").findLast(({ role }) => role === "reviewer")!.prompt;
+      expect(lastPrompt).toContain("RULING-REASON");
+    }, 30_000);
+
+    test("a waived finding is told to every later review as closed, and no longer to settle", async () => {
+      const repo = await disputedWave();
+      await recordDispute(repo);
+      await appendWaveEvent(WAVE(), { kind: "finding_ruling", key: null, round: 2, rulings: [{ finding: OPEN!.id, must_fix: false, reason: "WAIVED-BECAUSE" }] });
+      waveCommit(repo, "later.txt", "later\n", "feat: later");
+
+      await runWave(WAVE());
+
+      const reviewed = noted<{ prompt: string; role: string }>("reviewed").filter(({ role }) => role === "reviewer");
+      expect(reviewed).toHaveLength(1);
+      expect(reviewed[0]!.prompt.split("## Earlier findings closed by a decision")[1]).toContain("WAIVED-BECAUSE");
+      expect(reviewed[0]!.prompt).not.toContain("## Earlier findings to settle");
+      expect((await getWave()).stage).toBe("merged");
+    }, 30_000);
+  });
 
   describe("the scope of a second final review", () => {
     type SecondReview = { scope: ReviewScope; reviewedPaths: string[] | null };
