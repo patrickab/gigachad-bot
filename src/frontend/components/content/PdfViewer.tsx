@@ -1,6 +1,5 @@
-// The scrolling PDF viewer: loads byte ranges, draws only pages near the viewport, swaps in a rebuilt document without a flash.
-// - Works with the `pdf/` modules (layout, page window, zoom, text) and is only imported through `LazyPdfViewer`
-// - A document that does not load shows `PdfLoadFailure`
+// The scrolling PDF viewer: stays quick on long documents and swaps in a rebuilt one without a flash.
+// A document that does not load shows its error in place of the pages.
 "use client"
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
@@ -13,66 +12,34 @@ import { PdfLoadFailure } from "./pdf/PdfLoadFailure"
 import { PdfPageSlot } from "./pdf/PdfPageSlot"
 import { PdfZoomControls } from "./pdf/PdfZoomControls"
 import { useDevicePixelRatio } from "./pdf/pdfCanvas"
-import { PAGE_GAP, PAGE_SIDE_GAP, pageTop, readPageAspects, RENDER_WIDTH, scrollTopAfterWidthChange, type PdfDocument } from "./pdf/pdfLayout"
+import { openPage, PAGE_GAP, PAGE_SIDE_GAP, pageTop, readPageAspect, readPageAspects, RENDER_WIDTH, scrollTopAfterWidthChange, type PdfDocument } from "./pdf/pdfLayout"
 import { clickedWord, doubleClickedWord, revealedY, type PdfWord } from "./pdf/pdfText"
 import { PDF_OPTIONS } from "./pdf/pdfjsWorker"
 import { usePdfPageWindow } from "./pdf/usePdfPageWindow"
 import { usePdfZoom } from "./pdf/usePdfZoom"
 
-// React-PDF logs expected text-layer cancellations as errors. Suppress only that message.
-if (typeof window !== "undefined") {
-  const patchFlag = console.error as typeof console.error & { __pdfTextLayerPatched?: boolean }
-  if (!patchFlag.__pdfTextLayerPatched) {
-    const originalError = console.error.bind(console)
-    const patched = (...args: unknown[]) => {
-      if (typeof args[0] === "string" && args[0].includes("TextLayer task cancelled")) return
-      originalError(...args)
-    }
-    ;(patched as typeof console.error & { __pdfTextLayerPatched?: boolean }).__pdfTextLayerPatched = true
-    console.error = patched
-  }
-}
-
-/** Page layout set by the parent: page `width`, and the scroller's px above the first page and below the last. */
+/** Page `width`, and the space above the first page and below the last, in px. */
 export type PdfPageBox = { width: number; top: number; bottom: number }
 
-/** A spot to bring into view: `y` PDF points down from the top of 1-based `page`, or the middle of the first text line of the page holding one of `words`. A new `key` reveals it again. */
+/** A spot to bring into view: the page's first text line that holds one of `words`, else `y` PDF points down from its top. A new `key` reveals it again. */
 export type PdfReveal = { page: number; y: number; words?: readonly string[]; key: number }
 
+/** Shape of a page until its size is known. */
+const A4_ASPECT = Math.SQRT2
 /** Share of the scroller's height above a revealed spot. */
 const REVEAL_SHARE_ABOVE = 1 / 3
-/** How long a revealed spot stays marked, its mark fades out over that time. */
+/** How long the mark on a revealed spot takes to fade out. */
 const REVEAL_MARK_MS = 1500
 
-/** A loaded document, its url and its pages' height / width ratios. */
+/** `aspects`: height / width per page. */
 type PdfLayout = { url: string; pdf: PdfDocument; aspects: number[] }
 
-/** Callback for the incoming layer, whose pages stay out of the page window until they swap in. */
 function ignore() {}
 
-/**
- * Loads only the byte ranges the pages near the viewport need, instead of streaming the whole file.
- *
- * - A build's PDF shows after a few range requests, on a slow link the full download of a deck with images takes tens of seconds
- *   and a background download of the rest competes with those ranges
- * - A `url` must name bytes that never change: ranges of a file replaced between requests mix two builds into an invalid PDF
- * - One object for all viewers: react-pdf reloads the document when `options` changes identity
- */
+/** Loads only the byte ranges the shown pages need: on a slow link the rest of the file would compete with them. */
 const RANGE_LOADING = { ...PDF_OPTIONS, disableStream: true, disableAutoFetch: true }
 
-/** PDF viewer with zoom and page tracking.
- *
- * - `topInset` px of the viewer sit under a floating bar: pages start below it and scroll on underneath
- * - `renderPageOverlay` draws over each page, unclipped, given the page's rendered width in px and the document's page count
- * - `onScrollerChange` hands out the scrolling element, e.g. for pointer input over the pages
- * - Controls show only while the pointer is near them
- * - `documentKey` names the document apart from its `url`: a new `url` under the same key loads behind the shown pages and swaps in once its pages near the viewport have drawn, keeping zoom and scroll position, while a new key starts over
- * - `onPageRendered` gets the shown url each time one of its pages finished drawing, or failed to, and when a new url swaps in
- * - `pageBox` sets the page width and the space around the pages, e.g. to line them up with a neighboring pane
- * - `onPageDoubleClick` gets the double-clicked page, the spot on it in PDF points from its top-left corner at any zoom, and the word the double-click selected there, else the page's word nearest the spot (empty when none is near), with the clicked character's offset in it and its occurrence on its rendered line
- * - `reveal` scrolls its spot to a third of the scroller's height once the document has laid out and marks it briefly, a new `key` repeats it
- * - Only pages near the viewport hold a canvas, the rest are sized placeholders
- */
+/** Shows a PDF's pages in a scroller with zoom controls. A new `url` starts over, unless `documentKey` stays the same. */
 export function PdfViewer({
   url,
   onPageAspect,
@@ -87,30 +54,34 @@ export function PdfViewer({
   onPageDoubleClick,
   reveal,
 }: {
+  /** Must name bytes that never change: the file loads in ranges, and those of two builds mix into an invalid PDF. */
   url: string
+  /** Gets the first page's height / width. */
   onPageAspect?: (ratio: number) => void
   initialPage?: number
   onPageChange?: (page: number) => void
+  /** Px of the viewer under a floating bar: pages start below it and scroll on underneath. */
   topInset?: number
+  /** Draws over each page, unclipped. `pageWidth` is the rendered width in px. */
   renderPageOverlay?: (page: number, pageWidth: number, pageCount: number) => ReactNode
   onScrollerChange?: (scroller: HTMLDivElement | null) => void
+  /** A new `url` under the same key replaces the shown pages once its own have drawn, and keeps zoom and scroll position. */
   documentKey?: string
+  /** Gets the shown url each time one of its pages finished drawing, or failed to, and when a new url swaps in. */
   onPageRendered?: (url: string) => void
   pageBox?: PdfPageBox
+  /** Gets the spot in PDF points from the page's top-left corner, and the word selected there or else nearest to it. */
   onPageDoubleClick?: (page: number, x: number, y: number, word: PdfWord) => void
+  /** Scrolls to its spot once the document has laid out, and marks it briefly. */
   reveal?: PdfReveal
 }) {
   const identity = documentKey ?? url
-  // The url on screen. Under the same `documentKey` a new url is the incoming one, loading hidden until it swaps in
   const [shownUrl, setShownUrl] = useState(url)
   const [shownIdentity, setShownIdentity] = useState(identity)
   const [layout, setLayout] = useState<PdfLayout | null>(null)
   const [incoming, setIncoming] = useState<PdfLayout | null>(null)
-  // Incoming pages that finished drawing
   const [incomingDrawn, setIncomingDrawn] = useState<ReadonlySet<number>>(() => new Set())
-  // The last failed load's error, only a document that failed shows it
   const [loadError, setLoadError] = useState<Error | null>(null)
-  // The last layout that swapped in, its callbacks fire after the commit
   const [swapped, setSwapped] = useState<PdfLayout | null>(null)
   // The document each layer loaded last, so a superseded load never lays out
   const shownLoadRef = useRef<PdfDocument | null>(null)
@@ -118,7 +89,6 @@ export function PdfViewer({
   if (url !== shownUrl && !(documentKey !== undefined && identity === shownIdentity && layout?.url === shownUrl)) setShownUrl(url)
   if (identity !== shownIdentity) setShownIdentity(identity)
   const incomingUrl = url === shownUrl ? null : url
-  // A url change while a swap is pending replaces the pending one
   const [incomingFor, setIncomingFor] = useState<string | null>(null)
   if (incomingFor !== incomingUrl) {
     setIncomingFor(incomingUrl)
@@ -129,7 +99,7 @@ export function PdfViewer({
     incomingLoadRef.current = null
   }, [incomingUrl])
   const numPages = layout?.aspects.length ?? null
-  const pageAspects = layout?.aspects ?? null // height / width per page
+  const pageAspects = layout?.aspects ?? null
   const rootRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const [availWidth, setAvailWidth] = useState<number | null>(null)
@@ -162,7 +132,6 @@ export function PdfViewer({
   const ready = numPages != null && availWidth != null && pageAspects != null
   const { nearPages, keepPages, slotsRef, registerSlot, onPlaceholderChange, activePlaceholderTarget, markScrolled } = usePdfPageWindow(scrollRef, ready, pageRef)
 
-  // Swap once every incoming page near the viewport has drawn: the incoming layer becomes the shown one in this render
   if (incoming !== null && incoming.url === incomingUrl && [...nearPages].every((page) => page > incoming.aspects.length || incomingDrawn.has(page))) {
     setShownUrl(incoming.url)
     setLayout(incoming)
@@ -175,7 +144,6 @@ export function PdfViewer({
     onPageRenderedRef.current?.(swapped.url)
   }, [swapped])
 
-  // measure the parent-controlled dimension — debounced so resizing doesn't re-render every frame
   useEffect(() => {
     const el = rootRef.current
     if (!el) return
@@ -200,7 +168,6 @@ export function PdfViewer({
   const zoomState = usePdfZoom(scrollRef)
   const { zoom, rasterZoom } = zoomState
 
-  // arrow keys step one page from whichever page is currently nearest the top
   useEventListener(scrollRef, "keydown", (e) => {
     if (!numPages) return
     const el = e.currentTarget as HTMLElement
@@ -219,27 +186,21 @@ export function PdfViewer({
   const loadDocument = useCallback(async (layerUrl: string, incomingLayer: boolean, pdf: PdfDocument) => {
     const loadRef = incomingLayer ? incomingLoadRef : shownLoadRef
     loadRef.current = pdf
-    // first page's real dimensions (any page size, not just A4) lay out every page until all are read
-    let firstAspect = Math.SQRT2
-    try {
-      const viewport = (await pdf.getPage(1)).getViewport({ scale: 1 })
-      firstAspect = viewport.height / viewport.width
-      if (!incomingLayer && loadRef.current === pdf) onPageAspectRef.current?.(firstAspect)
-    } catch {
-      /* lay out at A4 */
-    }
+    const firstAspect = await readPageAspect(pdf, 1)
     if (loadRef.current !== pdf) return
-    const loaded = { url: layerUrl, pdf, aspects: Array.from({ length: pdf.numPages }, () => firstAspect) }
+    // The first page's shape stands in for all pages until every page is read
+    const assumedAspect = firstAspect ?? A4_ASPECT
+    const loaded = { url: layerUrl, pdf, aspects: Array.from({ length: pdf.numPages }, () => assumedAspect) }
     if (incomingLayer) setIncoming(loaded)
     else setLayout(loaded)
-    const aspects = await readPageAspects(pdf, firstAspect)
-    // the layer may have swapped in meanwhile
+    if (!incomingLayer && firstAspect !== null) onPageAspectRef.current?.(firstAspect)
+    const aspects = await readPageAspects(pdf, assumedAspect)
+    // The layer may have swapped in meanwhile
     const withAspects = (current: PdfLayout | null) => (current?.pdf === pdf ? { ...current, aspects } : current)
     setLayout(withAspects)
     setIncoming(withAspects)
   }, [])
 
-  // An incoming url that failed to load swaps in right away, showing its error
   const showFailedLoad = useCallback((failedUrl: string) => {
     setShownUrl(failedUrl)
     setLayout(null)
@@ -251,18 +212,12 @@ export function PdfViewer({
     pageRef.current = 1
   }, [identity])
 
-  // Page is rendered at the available width (minus scrollbar gutter), capped at
-  // RENDER_WIDTH.
   const renderWidth = availWidth == null ? RENDER_WIDTH : Math.round(Math.min(pageBox?.width ?? RENDER_WIDTH, availWidth - scrollbarGutters - 2 * PAGE_SIDE_GAP))
 
   const pageWidth = Math.round(renderWidth * zoom)
   const rasterPageWidth = Math.round(renderWidth * rasterZoom)
 
-  // Keep the document spot at the viewport's top edge fixed across width
-  // changes (container resize). Runs before paint, page slots have their final
-  // heights, so the assignment can't be clamped away. Requires
-  // overflow-anchor: none on the scroller, otherwise native scroll anchoring
-  // makes its own correction and this one lands past the right spot.
+  // Keep the spot at the viewport's top edge in place when the width changes. A zoom positions itself (usePdfZoom)
   const prevRenderWidthRef = useRef(renderWidth)
   useLayoutEffect(() => {
     const prev = prevRenderWidthRef.current
@@ -272,24 +227,20 @@ export function PdfViewer({
     if (pageAspects?.length) el.scrollTop = scrollTopAfterWidthChange(el.scrollTop, pageAspects, Math.round(prev * zoom), pageWidth)
     else el.scrollTop *= renderWidth / prev
     el.scrollLeft *= renderWidth / prev
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reposition only when the width actually changes
-  }, [renderWidth])
+  }, [renderWidth, pageWidth, zoom, pageAspects])
 
-  // Scroll to `initialPage` once per url, after layout is ready.
   useLayoutEffect(() => {
     const el = scrollRef.current
     const page = Math.min(numPages ?? 1, Math.max(1, initialPage))
     const firstPageEl = slotsRef.current.get(1)
     const pageEl = slotsRef.current.get(page)
     if (!el || !ready || !firstPageEl || !pageEl || restoredPageUrlRef.current === identity) return
-    // offsetTop is in the scroller's layout coordinate system, unlike client rects
-    // after the canvas scales this attachment with CSS.
+    // offsetTop, as client rects carry the CSS scale of a drawing canvas around the viewer
     el.scrollTop = pageEl.offsetTop - firstPageEl.offsetTop
     pageRef.current = page
     restoredPageUrlRef.current = identity
   }, [ready, identity, initialPage, numPages, renderWidth, zoom, pageAspects, slotsRef])
 
-  // Internal links (references within this PDF) jump to their page, which lands just below the floating bar.
   const goToPage = useCallback(({ pageNumber }: { pageNumber: number }) => {
     const el = scrollRef.current
     const firstPageEl = slotsRef.current.get(1)
@@ -312,7 +263,6 @@ export function PdfViewer({
     onPageChangeRef.current?.(page)
   }, [numPages, topInset, slotsRef])
 
-  // The spot's share of the page box in CSS px, which a pinch transform or the canvas' device pixels do not change, scaled to the page's size in points
   const shownPdf = layout?.pdf
   const reportPageDoubleClick = useCallback(async (event: React.MouseEvent) => {
     const slot = (event.target as Element).closest<HTMLElement>(".pdf-page[data-page-number]")
@@ -322,28 +272,26 @@ export function PdfViewer({
     if (box.width <= 0 || box.height <= 0) return
     const across = (event.clientX - box.left) / box.width
     const down = (event.clientY - box.top) / box.height
-    // The browser selects the word on the second press, before the dblclick event. A press between lines or words selects only a blank
+    // The browser has selected the word before it sends the dblclick event
     const selected = doubleClickedWord(slot, event.clientX)
-    try {
-      const pdfPage = await shownPdf.getPage(page)
-      const { width, height } = pdfPage.getViewport({ scale: 1 })
-      const [x, y] = [across * width, down * height]
-      onPageDoubleClickRef.current?.(page, x, y, await clickedWord(pdfPage, x, y, selected))
-    } catch {
-      /* the document went away meanwhile */
-    }
+    const pdfPage = await openPage(shownPdf, page)
+    if (pdfPage === null) return
+    const { width, height } = pdfPage.getViewport({ scale: 1 })
+    const [x, y] = [across * width, down * height]
+    onPageDoubleClickRef.current?.(page, x, y, await clickedWord(pdfPage, x, y, selected))
   }, [shownPdf])
 
-  // The revealed spot's mark: its page and its share of the page's height
+  // `down` is the mark's share of the page's height
   const [revealMark, setRevealMark] = useState<{ key: number; page: number; down: number } | null>(null)
   const revealedKeyRef = useRef<number | null>(null)
-  // Placeholders have their final heights, so the spot's offset follows from the page sizes whether its page drew yet or not
   useEffect(() => {
     const el = scrollRef.current
     if (!reveal || !ready || !shownPdf || !pageAspects || !el || revealedKeyRef.current === reveal.key) return
     const page = Math.min(pageAspects.length, Math.max(1, Math.round(reveal.page)))
     let cancelled = false
-    shownPdf.getPage(page).then(async (pdfPage) => {
+    const revealSpot = async () => {
+      const pdfPage = await openPage(shownPdf, page)
+      if (pdfPage === null) return
       const y = await revealedY(pdfPage, reveal.y, reveal.words)
       if (cancelled) return
       const { height } = pdfPage.getViewport({ scale: 1 })
@@ -352,9 +300,8 @@ export function PdfViewer({
       el.scrollTop = Math.max(0, spot - el.clientHeight * REVEAL_SHARE_ABOVE)
       revealedKeyRef.current = reveal.key
       setRevealMark({ key: reveal.key, page, down })
-    }, () => {
-      /* the document went away meanwhile */
-    })
+    }
+    void revealSpot()
     return () => { cancelled = true }
   }, [reveal, ready, shownPdf, pageAspects, pageWidth, pageBox?.top, topInset])
   useEffect(() => {
@@ -386,7 +333,6 @@ export function PdfViewer({
         hostRef={rootRef}
         zoom={zoomState}
         topInset={topInset}
-        // pages are centered in the scroller
         pageRightGap={availWidth == null ? 0 : (availWidth - pageWidth) / 2}
         lightPaper={lightPaper}
         setLightPaper={setLightPaper}
@@ -401,8 +347,7 @@ export function PdfViewer({
           trackVisiblePage()
         }}
         onDoubleClick={(event) => void reportPageDoubleClick(event)}
-        // overflow-anchor off: the width-change effect above owns the scroll
-        // position; native scroll anchoring would apply a second correction
+        // Native scroll anchoring would correct the position a second time after a width change
         style={{
           overflowAnchor: "none",
           paddingTop: pageBox?.top ?? topInset,
@@ -415,7 +360,6 @@ export function PdfViewer({
           const loaded = incomingLayer ? incoming : ready ? layout : null
           const aspects = availWidth != null && loaded?.url === layerUrl ? loaded.aspects : null
           return (
-            // The incoming layer draws its pages out of sight, swapping in only flips this wrapper and drops the shown one
             <div key={layerUrl} inert={incomingLayer} className={incomingLayer ? "invisible h-0 overflow-hidden" : undefined}>
               <Document
                 file={layerUrl}

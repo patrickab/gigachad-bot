@@ -1,12 +1,9 @@
+// The PDF viewer and the small PDF preview, loaded in the browser on first use.
 "use client"
 
 import dynamic from "next/dynamic"
 
-// The single lazy entry point into PdfViewer and PdfPages. It lives in its own
-// module on purpose: a dynamic import is only code-split and client-only while
-// nothing static pulls the target module in, so re-exporting this from
-// PdfViewer.tsx itself would drag react-pdf and pdf.js into every importer's
-// server bundle.
+// Import both only from here: one static import puts react-pdf and pdf.js back into the importer's bundle
 export const LazyPdfViewer = dynamic(
   () => import("./PdfViewer").then((m) => ({ default: m.PdfViewer })),
   { ssr: false },
