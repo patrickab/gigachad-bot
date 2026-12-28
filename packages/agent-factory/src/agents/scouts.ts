@@ -20,6 +20,8 @@
  *   and prompts, its own tier, and joins explainers only. The type's entry says which parameters it takes (`subagentParams`)
  * - Its parameters are stored whole in the column `params`. Records of older releases hold them in `questions`, `writes` and
  *   `length` instead: `storedParams` alone reads both forms, nothing else touches those columns
+ * - A request may name a contract (`answer`): the scout then hands over a value of its schema beside the report,
+ *   through its own version of `submit_report` (`reportContract`), and is done only with both
  * - A scout explores its caller's folder as it is, or a commit the request names, whatever that folder holds
  * - Imports only Bun, `node:` and plain plugin modules
  */
@@ -31,13 +33,14 @@ import { git, snapshotCommit } from "../base/git.ts";
 import { readJob, startJob, stopJob, type JobKind } from "../base/job.ts";
 import { lockHeld } from "../base/lock.ts";
 import { choice, json, line, lines, Log, record, StaleEdit, text, type Item } from "memory-store";
-import { compile, obj, type Properties } from "harness-bridge/schema";
+import type { Json } from "harness-bridge";
+import { compile, obj, str, type Properties } from "harness-bridge/schema";
 import { type AgentLaunch, FINAL_SCOUT_STATES, type ScoutState, THINKING_LEVELS, type Tier, TIERS, type Usage, type WaveOverrides } from "../answers.ts";
 import { agentSessions, callerKey, readAgentRecords, type AgentCaller } from "./agent-runs.ts";
 import { agentSessionEntries } from "./thread-transcript.ts";
 import { runCommand } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
-import { SUBMIT_REPORT } from "agent-definitions/contracts";
+import { AGENT_CONTRACTS, SUBMIT_REPORT, type AgentContract, type SubmitReport } from "agent-definitions/contracts";
 import { checkOf } from "./hand-over.ts";
 import { loadSettings } from "../base/config.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
@@ -52,6 +55,17 @@ export const SCOUT_LIMIT = 4;
 export const checkSubmitReport = checkOf(SUBMIT_REPORT, ({ report }) => {
   if (report.trim() === "") throw new FactoryError("invalid", "report: a blank report says nothing, hand over what you found");
 });
+
+/** A scout's report, with the value of its named contract where its starter asked for one. */
+export type ScoutReport = SubmitReport & { answer?: Json };
+
+/** The `submit_report` a scout hands over with: the general one, or one that also takes an `answer` of the contract `answerContract`. */
+export function reportContract(answerContract: string | null): AgentContract<ScoutReport> {
+  if (answerContract === null) return SUBMIT_REPORT;
+  const report = str({ description: "A short report beside `answer`, in the form your instructions and brief ask for; not blank. A program reads `answer` by itself: do not repeat it here" });
+  const answer = { ...AGENT_CONTRACTS[answerContract]!.schema, description: "Your result, which a program reads by itself: put all of it here and do not repeat it in the report" };
+  return { ...SUBMIT_REPORT, schema: obj({ report, answer }) as AgentContract<ScoutReport>["schema"] };
+}
 
 /** `path` as repo-map's DirectoryPath: no leading `./`, no trailing `/`; `.` is the root (""). */
 export function directoryPath(path: string): string {
@@ -92,6 +106,8 @@ export interface ScoutDeclaration {
   cwd: string;
   concern: string;
   params: ScoutParams;
+  /** The name of the contract its `answer` has, null when none was asked for. */
+  answerContract: string | null;
   /** The map's store of `repo` (`repoStoreName`): the scout reads and writes it. */
   mapStore: string;
   /** The caller's plan store, null for a caller without a plan. */
@@ -106,10 +122,10 @@ export interface ScoutDeclaration {
 }
 
 /** A scout to be stored: a parameter not given is left out. */
-export type NewScout = Omit<ScoutDeclaration, "params"> & { params: SubagentTaskParams };
+export type NewScout = Omit<ScoutDeclaration, "params" | "answerContract"> & { params: SubagentTaskParams; answerContract?: string | null };
 
 /** A scout as clients see it, its parameters beside its other fields. `running`: its runner lives. `interrupted`: not final, its runner gone. */
-export interface ScoutView extends Omit<ScoutDeclaration, "cwd" | "params">, ScoutParams {
+export interface ScoutView extends Omit<ScoutDeclaration, "cwd" | "params" | "answerContract">, ScoutParams {
   state: ScoutState;
   error: string | null;
   running: boolean;
@@ -120,6 +136,8 @@ export interface ScoutView extends Omit<ScoutDeclaration, "cwd" | "params">, Sco
   /** The report, null before the scout is done. */
   report: string | null;
   reportPath: string | null;
+  /** The value of the contract its starter named, as the scout gave it; null before it is done and when none was asked for. */
+  answer: Json | null;
   /** The directories whose overview it wrote so far, in order, each once. */
   written: string[];
   /** Its `contexts.get` handle. */
@@ -137,6 +155,11 @@ export function scoutDir(caller: AgentCaller, id: string): string {
 /** The scout runner's pid lock. */
 export function scoutLockPath(dir: string): string {
   return join(dir, "lock");
+}
+
+/** Where a done scout's runner leaves the `answer` it handed over. */
+export function scoutAnswerPath(dir: string): string {
+  return join(dir, "answer.json");
 }
 
 async function listNames(dir: string): Promise<string[]> {
@@ -171,6 +194,7 @@ const scout = record("scout", {
     model: line(fixed),
     thinking: choice(THINKING_LEVELS, nullableLine),
     concern: text(fixed),
+    answer_contract: line(nullableLine),
     params: json<SubagentTaskParams>({ editable: false, nullable: true }),
     // The next three: read only where `params` is null (`storedParams`)
     questions: lines(fixed),
@@ -203,10 +227,10 @@ export async function writeScoutDeclaration(dir: string, declaration: Omit<NewSc
   await mkdir(dir, { recursive: true });
   const log = scoutLog(dir);
   if ((await log.state()).length > 0) throw new FactoryError("invalid", `scout ${declaration.id} exists in ${dir}`);
-  const { caller, createdAt, params, agent, mapStore, id: _id, ...rest } = declaration;
+  const { caller, createdAt, params, agent, mapStore, answerContract = null, id: _id, ...rest } = declaration;
   const oneLineQuestions = params.questions?.map((question) => question.replace(/\s*\n\s*/g, " "));
   const written = oneLineQuestions === undefined ? params : { ...params, questions: oneLineQuestions };
-  await log.add({ ...rest, map_store: mapStore, caller_kind: caller.kind, caller_id: caller.id, tier: agent.tier, model: agent.model, thinking: agent.thinking, created_at: createdAt, params: written, state: "queued" }, writer());
+  await log.add({ ...rest, map_store: mapStore, caller_kind: caller.kind, caller_id: caller.id, tier: agent.tier, model: agent.model, thinking: agent.thinking, created_at: createdAt, answer_contract: answerContract, params: written, state: "queued" }, writer());
 }
 
 /** The parameters of a stored scout, of either form of record. */
@@ -224,6 +248,8 @@ function scoutDeclaration(dir: string, item: Item<typeof scout.fields>): ScoutDe
     cwd: item.cwd,
     concern: item.concern,
     params: storedParams(item),
+    // A scout stored before has no such field
+    answerContract: item.answer_contract ?? null,
     mapStore: item.map_store,
     plan: item.plan,
     commit: item.commit,
@@ -310,9 +336,11 @@ async function readScoutUsage(declaration: Pick<ScoutDeclaration, "id" | "caller
 export async function scoutFacts(dir: string): Promise<Omit<ScoutView, "usage">> {
   const { record, state } = await readJob(scoutJob, dir);
   const { declaration, fold } = record;
-  const { cwd: _cwd, params, ...rest } = declaration;
+  const { cwd: _cwd, params, answerContract, ...rest } = declaration;
   const reportPath = join(dir, "report.md");
   const report = fold.state === "done" ? await readFile(reportPath, "utf8").catch(() => null) : null;
+  const hasAnswer = fold.state === "done" && answerContract !== null;
+  const answer = hasAnswer ? (JSON.parse(await readFile(scoutAnswerPath(dir), "utf8")) as Json) : null;
   return {
     ...rest,
     ...params,
@@ -324,6 +352,7 @@ export async function scoutFacts(dir: string): Promise<Omit<ScoutView, "usage">>
     endedAt: fold.endedAt,
     report,
     reportPath: report === null ? null : reportPath,
+    answer,
     written: await writtenPaths(dir),
     contextHandle: `scout:${declaration.id}`,
   };
@@ -459,11 +488,11 @@ export async function waitForScout(dir: string, signal?: AbortSignal): Promise<{
 /** A concern compared as scouts are joined: trimmed, whitespace runs as one space, case ignored. */
 const concernKey = (concern: string) => concern.trim().replace(/\s+/g, " ").toLowerCase();
 
-/** The dir of a queued or running scout of `role` and the map `mapStore` on the same concern, null without one. */
-async function runningScoutOn(mapStore: string, role: SubagentType, concern: string): Promise<string | null> {
+/** The dir of a queued or running scout of `role` and the map `mapStore` on the same concern with the same answer, null without one. */
+async function runningScoutOn(mapStore: string, role: SubagentType, concern: string, answerContract: string | null): Promise<string | null> {
   const key = concernKey(concern);
   const joinable = (await liveScouts()).find(
-    ({ scout: { declaration } }) => declaration.mapStore === mapStore && declaration.role === role && concernKey(declaration.concern) === key,
+    ({ scout: { declaration } }) => declaration.mapStore === mapStore && declaration.role === role && declaration.answerContract === answerContract && concernKey(declaration.concern) === key,
   );
   return joinable?.dir ?? null;
 }
@@ -471,7 +500,8 @@ async function runningScoutOn(mapStore: string, role: SubagentType, concern: str
 /**
  * `repo`: the primary checkout of `dir`. `waveOverrides`: the settings of the wave whose models it runs on, null: the repository's.
  * `params`: those the agent and its record are given; `writes` as given. `tier`: the supervisor's pick (`scoutTier`); absent: the role's.
- * `commit`: a commit of `repo` the scout explores instead of the state of `dir`.
+ * `commit`: a commit of `repo` the scout explores instead of the state of `dir`. `answer`: the name of a contract in
+ * `AGENT_CONTRACTS` whose value the scout hands over beside its report.
  */
 export type ScoutRequest = {
   type: SubagentType;
@@ -484,6 +514,7 @@ export type ScoutRequest = {
   dir: string;
   commit?: string;
   tier?: Tier;
+  answer?: string;
 };
 
 /** The commit a scout's folder is made of and the one its map tools work at. */
@@ -517,15 +548,19 @@ async function mapSnapshot(caller: AgentCaller, toplevel: string, folderSnapshot
 /** The scout for `request`: the one of its type and its repository's map working on the task (joined), else a new one. `dir`: the scout's directory. */
 export async function sendScout(request: ScoutRequest, env?: RunnerEnv): Promise<{ dir: string; joined: boolean }> {
   const { repo, type, task, caller, plan, dir } = request;
+  const answerContract = request.answer ?? null;
+  if (answerContract !== null && !Object.hasOwn(AGENT_CONTRACTS, answerContract)) {
+    throw new FactoryError("invalid", `scouts.start: unknown answer ${answerContract}; the contracts are ${Object.keys(AGENT_CONTRACTS).join(", ")}`);
+  }
   const mapStore = await repoStoreName(repo);
-  const joinedDir = await runningScoutOn(mapStore, type, task);
+  const joinedDir = await runningScoutOn(mapStore, type, task, answerContract);
   if (joinedDir !== null) return { dir: joinedDir, joined: true };
   const writes = request.params.writes?.map(directoryPath);
   const params = writes === undefined ? request.params : { ...request.params, writes };
   const agent = await scoutAgent(repo, request.waveOverrides, type, request.tier);
   const id = crypto.randomUUID();
   const commits = await scoutCommits(request, id);
-  const declaration = { id, role: type, caller, repo, cwd: dir, concern: task, params, mapStore, plan, commit: commits.map, agent, createdAt: new Date().toISOString() };
+  const declaration = { id, role: type, caller, repo, cwd: dir, concern: task, params, answerContract, mapStore, plan, commit: commits.map, agent, createdAt: new Date().toISOString() };
   const ref = scoutSnapshotRef(id);
   await git(runCommand, repo, ["update-ref", ref, commits.folder]);
   try {

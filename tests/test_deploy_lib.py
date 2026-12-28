@@ -76,6 +76,8 @@ AREA_CASES = [
     ("gigachad", ["packages/agent-factory/src/cli.ts"], ["factory"]),
     ("gigachad", ["packages/merge-queue/src/queue.ts"], ["factory"]),
     ("gigachad", ["agents/scout.md"], ["factory"]),
+    ("gigachad", ["agents/contracts/shapes.ts"], ["genai-host", "factory"]),
+    ("gigachad", ["agents/package.json"], ["genai-host", "factory"]),
     ("gigachad", ["perf/recorder.ts"], ["backend", "genai-host"]),
     ("gigachad", ["src/backend/server.py"], ["backend"]),
     ("gigachad", ["uv.lock"], ["backend"]),

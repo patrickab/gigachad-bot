@@ -5,8 +5,8 @@
  * - The scout log is the pass's only memory: the last usable list of the same scope is the kept list, and a workflow is
  *   explored once a scout of it was settled without a failure, whatever scope that scout was started for
  * - A workflow's name is its identity in an exploration: it keys the scout jobs, the log and the outcome
- * - Consumes ./recorded-jobs.ts (recording, collection, retry), ./records.ts, ./findings.ts (rules, form and reader of
- *   findings) and `memory-store/exploration`; the caller has started the exploration
+ * - Consumes ./recorded-jobs.ts (recording, collection, retry), ./records.ts, ./findings.ts (rules, examples and
+ *   check of findings) and `memory-store/exploration`; the caller has started the exploration
  * - Provides `workflowPass` to ./index.ts; its texts for the dry run and the report use ../scouting/report-lines.ts
  * - Invariants:
  *   - Scouts an aborted run left open are collected first; a workflow or a list whose scout may still run gets no other one
@@ -14,15 +14,16 @@
  *     whose log would then keep the result
  */
 import { join } from "node:path";
+import { CODE_FINDINGS, MAX_WORKFLOWS, WORKFLOW_LIST } from "agent-definitions/contracts";
 import { addFindings } from "memory-store/exploration";
+import { readAnswer, type AgentAnswer } from "../../plugin-kit.ts";
 import { trackedFiles } from "../git.ts";
 import { isInScope } from "../scouting/measure.ts";
-import { lastJsonBlock, listAt, objectAt, REPORT_SHAPE_RULES, textAt } from "../scouting/report-block.ts";
 import { effortLines, findingCountLine, leftOverText, onOneLine, pathListLines, scoutFailureLines } from "../scouting/report-lines.ts";
 import type { ScoutJob } from "../scouting/scout-rounds.ts";
 import type { ScoutRun } from "../scouting/types.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
-import { FINDING_RULES, FINDINGS_FORM, findingsAt, knownFindingsRules, MAP_RULES } from "./findings.ts";
+import { FINDING_EXAMPLES, FINDING_RULES, findingProposals, knownFindingsRules, MAP_RULES } from "./findings.ts";
 import { collectOpenJobs, pathsOfJob, runRecordedJobs, WORKFLOW_LIST_LABEL } from "./recorded-jobs.ts";
 import { readScoutLog } from "./records.ts";
 import type {
@@ -38,7 +39,6 @@ import type {
   WorkflowPlan,
 } from "./types.ts";
 
-const MAX_WORKFLOWS = 20;
 const NO_REASONS: ReadonlyMap<string, string> = new Map();
 
 type WorkflowListJob = Extract<ExplorationJob, { kind: "workflow-list" }>;
@@ -196,46 +196,39 @@ function recordedPass(run: WorkflowRun, jobs: readonly ExplorationJob[], refused
     prepare: async (paths, _deliveryDirectory, refusedBefore) => {
       const [path] = paths;
       const refusal = refusedBefore.get(path) ?? refusedEarlier.get(path) ?? null;
-      const concern = await concernOf(run, jobOf(paths), refusal);
-      return { concern: concern.join("\n"), length: "full" };
+      const job = jobOf(paths);
+      const concern = await concernOf(run, job, refusal);
+      return { concern: concern.join("\n"), answer: job.kind === "workflow-list" ? WORKFLOW_LIST : CODE_FINDINGS, length: "full" };
     },
-    accept: (job, report, scoutId) => acceptReport(run, job, report, scoutId),
+    accept: (job, given, scoutId) => acceptAnswer(run, job, given, scoutId),
   };
 }
 
-// Reading a report
+// Reading an answer
 
-async function acceptReport(run: WorkflowRun, job: ExplorationJob, report: string, scoutId: string): Promise<AcceptedReport> {
-  const block = objectAt(lastJsonBlock(report), "the block");
+async function acceptAnswer(run: WorkflowRun, job: ExplorationJob, given: AgentAnswer, scoutId: string): Promise<AcceptedReport> {
   if (job.kind === "workflow-list") {
-    const files = new Set(await trackedFiles(run.options.repositoryDir));
-    return { missed: new Map(), workflows: workflowsAt(block.workflows, "workflows", job.scope, files) };
+    const { workflows } = readAnswer(WORKFLOW_LIST, given);
+    checkWorkflows(workflows, job.scope, new Set(await trackedFiles(run.options.repositoryDir)));
+    return { missed: new Map(), workflows };
   }
-  const findings = findingsAt(block.findings, "findings");
+  const findings = findingProposals(readAnswer(CODE_FINDINGS, given).findings);
   const added = await addFindings(run.options.exploration, findings, `scout:${scoutId}`, { root: run.store.root });
   run.findingCount += added.length;
   return { missed: new Map(), workflows: [] };
 }
 
-/** Throws an Error naming the first entry that breaks a rule of WORKFLOWS_FORM. */
-function workflowsAt(value: unknown, place: string, scope: readonly string[], files: ReadonlySet<string>): Workflow[] {
-  const workflows = listAt(value, place, (entry, entryPlace) => workflowAt(entry, entryPlace, scope, files));
-  if (workflows.length > MAX_WORKFLOWS) throw new Error(`${place} has ${workflows.length} entries, expected at most ${MAX_WORKFLOWS}`);
+/** Throws an Error naming the first workflow that breaks a rule beyond the contract. */
+function checkWorkflows(workflows: readonly Workflow[], scope: readonly string[], files: ReadonlySet<string>): void {
+  for (const [index, { paths }] of workflows.entries()) {
+    const unknownPath = paths.find((path) => !files.has(path));
+    if (unknownPath !== undefined) throw new Error(`workflows[${index}].paths: ${unknownPath} is no tracked file of the repository`);
+    const isThroughScope = paths.some((path) => isInScope(path, scope));
+    if (!isThroughScope) throw new Error(`workflows[${index}].paths names no file in ${scope.join(", ")}`);
+  }
   const names = namesOf(workflows);
   const repeatedName = names.find((name, index) => names.indexOf(name) !== index);
-  if (repeatedName !== undefined) throw new Error(`${place} names ${JSON.stringify(repeatedName)} more than once`);
-  return workflows;
-}
-
-function workflowAt(value: unknown, place: string, scope: readonly string[], files: ReadonlySet<string>): Workflow {
-  const entry = objectAt(value, place);
-  const paths = listAt(entry.paths, `${place}.paths`, textAt);
-  const unknownPath = paths.find((path) => !files.has(path));
-  if (unknownPath !== undefined) throw new Error(`${place}.paths: ${unknownPath} is no tracked file of the repository`);
-  if (paths.length === 0) throw new Error(`${place}.paths is empty, expected at least the file it starts in`);
-  const isThroughScope = paths.some((path) => isInScope(path, scope));
-  if (!isThroughScope) throw new Error(`${place}.paths names no file in ${scope.join(", ")}`);
-  return { name: textAt(entry.name, `${place}.name`), description: textAt(entry.description, `${place}.description`), paths };
+  if (repeatedName !== undefined) throw new Error(`workflows names ${JSON.stringify(repeatedName)} more than once`);
 }
 
 // What a scout is told
@@ -262,8 +255,7 @@ function listingConcern(scope: readonly string[], explored: readonly Workflow[],
     ...exploredLines(explored),
     ...MAP_RULES,
     ...LISTING_RULES,
-    ...REPORT_SHAPE_RULES,
-    ...WORKFLOWS_FORM,
+    ...WORKFLOW_EXAMPLE,
   ];
 }
 
@@ -286,8 +278,7 @@ function exploringConcern(
     ...TRACING_RULES,
     ...FINDING_RULES,
     ...knownRules,
-    ...REPORT_SHAPE_RULES,
-    ...FINDINGS_FORM,
+    ...FINDING_EXAMPLES,
   ];
 }
 
@@ -354,14 +345,11 @@ const EXAMPLE_WORKFLOW: Workflow = {
   paths: ["src/web/composer.ts", "src/routes/messages.ts", "src/chats/store.ts"],
 };
 
-const WORKFLOWS_FORM = [
-  "```json",
-  ...JSON.stringify({ workflows: [EXAMPLE_WORKFLOW] }, null, 2).split("\n"),
-  "```",
+const WORKFLOW_EXAMPLE = [
+  "One workflow of a list, as an example:",
   "",
-  `- \`workflows\`: at most ${MAX_WORKFLOWS}, the weightiest first; \`[]\` when there is none`,
-  "- `name`: short, in the words of who triggers it, and used once",
-  "- `description`: one or two sentences, from the trigger to the result",
-  "- `paths`: the file it starts in, then the main files it runs through; tracked files relative to the repository's root, no directories",
+  "```json",
+  ...JSON.stringify(EXAMPLE_WORKFLOW, null, 2).split("\n"),
+  "```",
   "",
 ];

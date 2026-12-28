@@ -3,9 +3,11 @@
  *
  * - A page is one stored file note or one stored directory overview; its path is repository-relative, "" the root overview
  * - The record shapes are stored as JSON in the map's store, so changing one changes what earlier records mean
- * - Consumes the scout run of ts/scouting/types.ts and the finding of the exploration plugin (types only)
+ * - Consumes the kinds of errors of the checking scouts' contract, the scout run of ts/scouting/types.ts and the finding of
+ *   the exploration plugin (types only)
  * - Provides the shapes to the other modules of ts/checks and to the report of `repo-map populate`
  */
+import { ERROR_KINDS } from "agent-definitions/contracts";
 import type { FindingProposal } from "memory-store/exploration";
 import type { ScoutRun } from "../scouting/types.ts";
 
@@ -27,7 +29,7 @@ export interface SourceLine {
   line: number;
 }
 
-export const ERROR_KINDS = ["absolute", "missing-condition", "wrong-actor", "outdated", "repeats-documentation", "other"] as const;
+export { ERROR_KINDS };
 export type ErrorKind = (typeof ERROR_KINDS)[number];
 
 /** One wrong claim of a page and what replaced it. */
@@ -76,7 +78,7 @@ export interface PageVerdict {
 export interface Verdicts {
   pages: PageVerdict[];
   wrongDocumentation: WrongDocumentation[];
-  /** What an exploring scout found about the code; null when the block has no such list. */
+  /** What an exploring scout found about the code; null when the answer has no such list. */
   findings: FindingProposal[] | null;
 }
 

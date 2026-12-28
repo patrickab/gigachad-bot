@@ -244,12 +244,14 @@ def test_a_changed_agent_definition_runs_the_tests_of_the_factory_package(select
     assert "bun test" in steps["packages"]
 
 
-def test_a_changed_contract_of_the_agents_runs_the_type_check_of_the_factory_package(selected_steps) -> None:
+def test_a_changed_contract_of_the_agents_checks_everything_that_compiles_or_loads_it(selected_steps) -> None:
     steps = selected_steps("agents/contracts/index.ts", "--changed")
 
-    assert set(steps) == {"types", "packages", "openapi"}
-    assert type_checked_packages(steps["types"]) == ["packages/agent-factory"]
-    assert "bun test" in steps["packages"]
+    assert set(steps) == {"types", "genai-host", "packages", "openapi"}
+    importers = ["packages/agent-factory", "packages/memory-store"]
+    assert set(re.findall(r"^-- (packages/\S+)$", steps["packages"], re.M)) == set(importers)
+    assert type_checked_packages(steps["types"]) == [*importers, "packages/merge-queue"]
+    assert "checked: genai-host pi-extensions" in steps["types"]
 
 
 def test_a_change_of_harness_bridge_checks_the_frontend_that_compiles_against_it(selected_steps) -> None:
