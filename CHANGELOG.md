@@ -2,6 +2,12 @@
 
 # 2026-12-28
 
+## fix: repair the full gates after 53058bf5
+
+*Factory task*
+
+- When a plan's last wave finishes but the plan has no record, for example after it was deleted, you are told once that it cannot land.
+
 ## feat(factory): stop plans being built and delete plans of any session
 
 *Interactive session*

@@ -64,8 +64,9 @@ async function landPlanStores(plan: PlanState, fold: WaveFold, landPlanStore: La
   } catch (error) {
     await noteToSupervisor(fold.id, `the approval of plan ${planNameOf(plan.plan)} failed: ${errorText(error)}`, null, "plan_failed");
   }
-  if (await isPlanSetAside(plan)) return false;
+  // Throws for a plan without a record, which the wave runner notes: only a stopped plan is set aside silently.
   const shares = await planStoresInLandingOrder(plan);
+  if (await isPlanSetAside(plan)) return false;
   for (const { store } of shares) {
     const isFinished = await finishInterruptedLanding(store, fold, landPlanStore);
     if (!isFinished) return false;
