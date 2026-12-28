@@ -12,6 +12,7 @@ import {
   type UserMemoryOptions,
 } from "memory-store/user-memory";
 import type { Answer } from "../answer-schemas.ts";
+import { methodNotAllowed } from "../auth.ts";
 import { asRecord } from "../json.ts";
 
 const WINDOW_ACTOR = "user";
@@ -55,7 +56,7 @@ async function editFromBody(request: Request, _url: URL, options: UserMemoryOpti
 export async function handleMemory(request: Request, url: URL, options: UserMemoryOptions = {}): Promise<Response | undefined> {
   const route = ROUTES[url.pathname];
   if (!route) return undefined;
-  if (request.method !== route.method) return Response.json({ error: "method_not_allowed" }, { status: 405 });
+  if (request.method !== route.method) return methodNotAllowed();
   try {
     return Response.json(await route.answer(request, url, options));
   } catch (error) {

@@ -11,7 +11,7 @@ import {
   type CallToolResult,
   type RequestId,
 } from "@modelcontextprotocol/sdk/types.js";
-import type { Json, Notice, SessionId } from "../contract";
+import type { Json, SessionId } from "../contract";
 import type { CallOrders, ClientMessage, Turn } from "./callOrder";
 import type { ResolvedToken } from "./tokenStore";
 import type { Tool, ToolContext, ToolResult } from "./types";
@@ -29,9 +29,6 @@ export type McpCaller = {
 export type McpServerSide = {
   name: string;
   tools: readonly Tool[];
-  wake(session: SessionId, line: string): Promise<void>;
-  status(session: SessionId, key: string, text: string | null): void;
-  notice(session: SessionId, notice: Omit<Notice, "origin">): void;
   progressIntervalMs: number;
   runningCalls: RunningCalls;
   /** Set on a server with a tool marked `inOrder`. */
@@ -130,13 +127,7 @@ function createMcpServer(caller: McpCaller, side: McpServerSide, turn: Turn | un
     const tool = granted.find((candidate) => candidate.name === name);
     if (tool === undefined) throw new McpError(ErrorCode.InvalidParams, `Tool ${name} is not available to this caller`);
     const session = callerSession(meta, caller);
-    const context: Omit<ToolContext, "signal"> = {
-      session,
-      role: caller.token.role,
-      wake: (line) => side.wake(session, line),
-      status: (key, text) => side.status(session, key, text),
-      notice: (notice) => side.notice(session, notice),
-    };
+    const context: Omit<ToolContext, "signal"> = { session, role: caller.token.role };
     const progressToken = meta?.progressToken;
     let progress = 0;
     const reportProgress = () => {

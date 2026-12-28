@@ -29,7 +29,6 @@ import setAgent from "./setAgent";
 import stepHooks from "./stepHooks";
 import { Sessions } from "./sessions";
 import toolHooks from "./toolHooks";
-import toolLimit from "./toolLimit";
 import visibility from "./visibility";
 import turnControl, { TurnControl } from "./turnControl";
 
@@ -76,7 +75,6 @@ const OPERATION_GROUPS: Readonly<
   sessionDeletion,
   btw,
   toolHooks,
-  toolLimit,
   visibility,
   modelRequests,
   resourceUsage,

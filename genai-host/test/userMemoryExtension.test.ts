@@ -1,11 +1,11 @@
 /** The user memory Pi extension (`extensions/user-memory.ts`) in a stubbed Pi, on a temp memory-store root. */
-import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { beforeEach, expect, test } from "bun:test";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { editTopics, userMemoryPromptBlock } from "memory-store/user-memory";
 import userMemory from "../extensions/user-memory.ts";
+import { setEnvironment, temporaryFolder } from "./support/fixtures.ts";
 
 const BASE_PROMPT = "You are Pi.";
 
@@ -13,18 +13,10 @@ type Handler = (event: unknown, ctx: ExtensionContext) => unknown;
 type Notice = { message: string; type: string | undefined };
 
 let root: string;
-let savedRoot: string | undefined;
 
-beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "user-memory-extension-"));
-  savedRoot = process.env.MEMORY_STORE_ROOT;
-  process.env.MEMORY_STORE_ROOT = root;
-});
-
-afterEach(async () => {
-  if (savedRoot === undefined) delete process.env.MEMORY_STORE_ROOT;
-  else process.env.MEMORY_STORE_ROOT = savedRoot;
-  await rm(root, { recursive: true, force: true });
+beforeEach(() => {
+  root = temporaryFolder();
+  setEnvironment("MEMORY_STORE_ROOT", root);
 });
 
 function loadExtension() {
@@ -68,7 +60,7 @@ test("the plugin's block, with the root's topic, follows the system prompt and s
 test("a failed read leaves the system prompt as it is and says so once", async () => {
   const unreadableRoot = join(root, "not-a-directory");
   await writeFile(unreadableRoot, "");
-  process.env.MEMORY_STORE_ROOT = unreadableRoot;
+  setEnvironment("MEMORY_STORE_ROOT", unreadableRoot);
   const extension = loadExtension();
 
   await extension.startSession();

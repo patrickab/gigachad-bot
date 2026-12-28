@@ -1,6 +1,7 @@
+// What the Pi adapter reads out of a session file: the active branch, its items and turns, stored and fed live.
 import { crc32, deflateSync } from "node:zlib";
 import { afterAll, expect, test } from "bun:test";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { HarnessId, Json, SessionId, TranscriptItem } from "harness-bridge";
@@ -18,57 +19,21 @@ import {
   TURN_HANDLED_WITHOUT_RUN,
   readConversation,
 } from "../../src/pi/transcriptItems";
+import { PiSessionWriter, textPart, usageOf, type Fields } from "../support/piSessionWriter";
 
-const SESSION_START_MS = Date.parse("2026-01-01T00:00:00.000Z");
-const ENTRY_SPACING_MS = 1_000;
 const PNG_BYTES = new Uint8Array([137, 80, 78, 71, 1, 2, 3]);
 
 const temporaryDirectory = await mkdtemp(join(tmpdir(), "pi-session-reader-"));
 afterAll(() => rm(temporaryDirectory, { recursive: true, force: true }));
 
-type Fields = { [key: string]: Json };
-
-class PiSessionWriter {
-  readonly sessionId = crypto.randomUUID() as SessionId;
-  readonly lines: Fields[] = [
-    { type: "session", version: 3, id: this.sessionId, timestamp: new Date(SESSION_START_MS).toISOString(), cwd: "/work" },
-  ];
-  #leafId: string | null = null;
-  #entryCount = 0;
-  #clockMs = SESSION_START_MS;
-
-  append(type: string, fields: Fields, timestampMs = this.tick()): string {
-    const id = (++this.#entryCount).toString(16).padStart(8, "0");
-    this.lines.push({ type, id, parentId: this.#leafId, timestamp: new Date(timestampMs).toISOString(), ...fields });
-    this.#leafId = id;
-    return id;
-  }
-
-  tick(): number {
-    this.#clockMs += ENTRY_SPACING_MS;
-    return this.#clockMs;
-  }
-
-  message(message: Fields): string {
-    const timestamp = this.tick();
-    return this.append("message", { message: { ...message, timestamp } }, timestamp);
-  }
-
-  user(content: Json): string {
-    return this.message({ role: "user", content });
-  }
-
-  assistant(content: Json, stopReason = "stop", usage: Fields = usageOf(10, 5, 0.01), errorMessage?: string): string {
-    const fields: Fields = { role: "assistant", content, stopReason, usage, provider: "fake", model: "fake-model" };
-    return this.message(errorMessage === undefined ? fields : { ...fields, errorMessage });
-  }
-
+/** A session that also holds tool results and the entries harness-bridge's extension writes. */
+class HarnessSessionWriter extends PiSessionWriter {
   toolResult(toolCallId: string, content: Json, isError = false): string {
     return this.message({ role: "toolResult", toolCallId, toolName: "bash", content, isError });
   }
 
   codemodeResult(toolCallId: string, nestedCalls: Fields[], usage: Fields): string {
-    const content = [text("Script completed")];
+    const content = [textPart("Script completed")];
     const record = { calls: nestedCalls, complete: true };
     return this.message({ role: "toolResult", toolCallId, toolName: "codemode", content, isError: false, nestedCalls: record, usage });
   }
@@ -89,35 +54,14 @@ class PiSessionWriter {
     const details = { turn: turnKey, text, summary: `${text} done`, outcome: "success", source: { kind: "process", name: "build" }, react: true };
     return this.customMessage(INJECTED_CONTEXT_TYPE, `<injected>${text}</injected>`, details);
   }
-
-  branchFrom(entryId: string): void {
-    this.#leafId = entryId;
-  }
-
-  messageTimestampOf(entryId: string): number {
-    const entry = this.lines.find((line) => line.id === entryId) as { message: { timestamp: number } };
-    return entry.message.timestamp;
-  }
-
-  async write(): Promise<string> {
-    const path = join(temporaryDirectory, `${this.sessionId}.jsonl`);
-    await writeFile(path, this.lines.map((line) => `${JSON.stringify(line)}\n`).join(""));
-    return path;
-  }
 }
 
-function usageOf(input: number, output: number, cost: number): Fields {
-  return { input, output, cacheRead: 0, cacheWrite: 0, totalTokens: input + output, cost: { total: cost } };
-}
-
-const text = (value: string) => ({ type: "text", text: value });
-
-async function branchOf(writer: PiSessionWriter): Promise<PiEntry[]> {
-  const file = parseSessionFile(await Bun.file(await writer.write()).bytes());
+async function branchOf(writer: HarnessSessionWriter): Promise<PiEntry[]> {
+  const file = parseSessionFile(await Bun.file(await writer.write(temporaryDirectory)).bytes());
   return activeBranch(file.entries);
 }
 
-async function read(writer: PiSessionWriter): Promise<Conversation> {
+async function read(writer: HarnessSessionWriter): Promise<Conversation> {
   return readConversation(writer.sessionId, await branchOf(writer));
 }
 
@@ -128,15 +72,15 @@ function userTexts(items: readonly TranscriptItem[]): string[] {
 }
 
 test("only the active branch gives items, Pi's system message none", async () => {
-  const writer = new PiSessionWriter();
+  const writer = new HarnessSessionWriter();
   writer.message({ role: "system", content: "You are Pi." });
   writer.user("one");
-  const firstReply = writer.assistant([text("1")]);
+  const firstReply = writer.assistant([textPart("1")]);
   writer.user("abandoned");
-  writer.assistant([text("left behind")]);
+  writer.assistant([textPart("left behind")]);
   writer.branchFrom(firstReply);
   writer.user("kept");
-  writer.assistant([text("2")]);
+  writer.assistant([textPart("2")]);
 
   const { items } = await read(writer);
 
@@ -145,21 +89,21 @@ test("only the active branch gives items, Pi's system message none", async () =>
 });
 
 function turnsSession() {
-  const writer = new PiSessionWriter();
+  const writer = new HarnessSessionWriter();
   writer.marker("engine-turn");
   writer.user("start");
   writer.assistant([{ type: "toolCall", id: "call-1", name: "bash", arguments: { command: "ls" } }], "toolUse");
   writer.injection("engine-turn", "tests passed");
-  writer.toolResult("call-1", [text("a.txt")]);
+  writer.toolResult("call-1", [textPart("a.txt")]);
   const steer = writer.user("also this");
   // Pi runs the extension's message handler before it appends the user entry, so a mark may lie on either side.
   writer.steerMark(writer.messageTimestampOf(steer));
-  writer.assistant([text("done")]);
+  writer.assistant([textPart("done")]);
   const terminalUser = writer.user("from the terminal");
-  writer.assistant([text("terminal reply")]);
+  writer.assistant([textPart("terminal reply")]);
   writer.marker("injected-turn");
   writer.injection("injected-turn", "build failed");
-  writer.assistant([text("fixing")]);
+  writer.assistant([textPart("fixing")]);
   writer.injection("idle-key", "later");
   return { writer, terminalUser };
 }
@@ -196,18 +140,18 @@ test("turns: a marker's, a steer in its turn, a terminal one by its user entry, 
 });
 
 test("user text and images, assistant text, reasoning, tool call and its result by callId", async () => {
-  const writer = new PiSessionWriter();
+  const writer = new HarnessSessionWriter();
   const image = { type: "image", data: Buffer.from(PNG_BYTES).toString("base64"), mimeType: "image/png" };
-  writer.user([text("look"), image]);
+  writer.user([textPart("look"), image]);
   writer.assistant(
     [
       { type: "thinking", thinking: "hmm" },
-      text("I see"),
+      textPart("I see"),
       { type: "toolCall", id: "call-9", name: "read", arguments: { path: "x" } },
     ],
     "toolUse",
   );
-  writer.toolResult("call-9", [text("no such file")], true);
+  writer.toolResult("call-9", [textPart("no such file")], true);
 
   const { items } = await read(writer);
   const shapes = items.map(({ id: _id, turn: _turn, at: _at, ...shape }) => shape);
@@ -263,17 +207,17 @@ function feedLive(session: SessionId, branch: readonly PiEntry[]) {
 }
 
 test("messages fed live as growing stream messages give the stored items", async () => {
-  const writer = new PiSessionWriter();
+  const writer = new HarnessSessionWriter();
   writer.marker("first");
   writer.user("go");
-  writer.assistant([{ type: "thinking", thinking: "plan" }, text("calling"), { type: "toolCall", id: "c1", name: "ls", arguments: {} }], "toolUse");
-  writer.toolResult("c1", [text("listing")]);
+  writer.assistant([{ type: "thinking", thinking: "plan" }, textPart("calling"), { type: "toolCall", id: "c1", name: "ls", arguments: {} }], "toolUse");
+  writer.toolResult("c1", [textPart("listing")]);
   const steer = writer.user("steered");
   writer.steerMark(writer.messageTimestampOf(steer));
-  writer.assistant([text("finished")]);
+  writer.assistant([textPart("finished")]);
   writer.marker("second");
   writer.injection("second", "background result");
-  writer.assistant([text("noted")]);
+  writer.assistant([textPart("noted")]);
   const branch = await branchOf(writer);
   const storedItems = readConversation(writer.sessionId, branch).items;
 
@@ -284,10 +228,10 @@ test("messages fed live as growing stream messages give the stored items", async
 });
 
 test("a displayed custom message gives the same native item live and stored; hidden and unresolved ones give none", async () => {
-  const writer = new PiSessionWriter();
+  const writer = new HarnessSessionWriter();
   writer.marker("first");
   writer.user("go");
-  writer.assistant([text("done")]);
+  writer.assistant([textPart("done")]);
   writer.customMessage("open-file", "The user opened /work/a.txt", { path: "/work/a.txt" });
   writer.customMessage("hidden-note", "not shown", {}, false);
   writer.customMessage("context-fold", "[folded nothing]", { folds: [] });
@@ -312,34 +256,34 @@ test("a displayed custom message gives the same native item live and stored; hid
 });
 
 test("a conversation a skill opened starts its turn with the skill's message; one before a user message still gives none", async () => {
-  const opened = new PiSessionWriter();
+  const opened = new HarnessSessionWriter();
   const skill = opened.customMessage("skill-prompt", "Review the code", {});
-  opened.assistant([text("reviewed")]);
+  opened.assistant([textPart("reviewed")]);
   opened.user("thanks");
   const conversation = readConversation(opened.sessionId, await branchOf(opened));
   expect(conversation.items.map((item) => item.type)).toEqual(["native", "assistant", "user"]);
   expect(conversation.items.slice(0, 2).map((item) => item.turn)).toEqual(Array(2).fill(encodeTurnId(opened.sessionId, skill)));
 
-  const usual = new PiSessionWriter();
+  const usual = new HarnessSessionWriter();
   usual.customMessage("open-file", "The user opened /work/a.txt", {});
   usual.user("go");
-  usual.assistant([text("done")]);
+  usual.assistant([textPart("done")]);
   expect(readConversation(usual.sessionId, await branchOf(usual)).items.map((item) => item.type)).toEqual(["user", "assistant"]);
 });
 
 test("turn results for stop, aborted, error and a turn without an end; context usage from the last counted usage", async () => {
-  const writer = new PiSessionWriter();
+  const writer = new HarnessSessionWriter();
   writer.user("one");
   writer.assistant([{ type: "toolCall", id: "c1", name: "ls", arguments: {} }], "toolUse", usageOf(100, 10, 0.5));
-  writer.toolResult("c1", [text("ok")]);
-  writer.assistant([text("done")], "stop", usageOf(120, 20, 0.25));
+  writer.toolResult("c1", [textPart("ok")]);
+  writer.assistant([textPart("done")], "stop", usageOf(120, 20, 0.25));
   writer.user("two");
-  writer.assistant([text("cut")], "aborted", usageOf(900, 1, 0));
+  writer.assistant([textPart("cut")], "aborted", usageOf(900, 1, 0));
   writer.user("three");
   writer.assistant([], "error", usageOf(0, 0, 0), "rate limited");
   writer.user("four");
   writer.assistant([{ type: "toolCall", id: "c2", name: "ls", arguments: {} }], "toolUse", usageOf(300, 30, 0));
-  writer.toolResult("c2", [text("ok")]);
+  writer.toolResult("c2", [textPart("ok")]);
 
   const conversation = await read(writer);
 
@@ -353,7 +297,7 @@ test("turn results for stop, aborted, error and a turn without an end; context u
 });
 
 test("a turn whose message Pi handled without a run ends by its record; a marker alone leaves it without an end", async () => {
-  const writer = new PiSessionWriter();
+  const writer = new HarnessSessionWriter();
   writer.marker("handled");
   writer.append("custom", { customType: TURN_HANDLED_TYPE, data: { turn: "handled" } });
   writer.marker("cut-short");
@@ -364,13 +308,13 @@ test("a turn whose message Pi handled without a run ends by its record; a marker
 });
 
 test("a fold with children and ledger and a prune give context_folded and context_pruned items", async () => {
-  const writer = new PiSessionWriter();
+  const writer = new HarnessSessionWriter();
   const firstUser = writer.user("one");
-  writer.assistant([text("1")]);
+  writer.assistant([textPart("1")]);
   const secondUser = writer.user("two");
   writer.assistant([{ type: "toolCall", id: "c1", name: "bash", arguments: {} }], "toolUse");
-  writer.toolResult("c1", [text("x".repeat(400))]);
-  writer.assistant([text("2")]);
+  writer.toolResult("c1", [textPart("x".repeat(400))]);
+  writer.assistant([textPart("2")]);
   const firstFold = {
     id: "f1", summary: "turn one", title: "First", fromTurn: 1, toTurn: 1,
     fromTs: writer.messageTimestampOf(firstUser), toTs: writer.messageTimestampOf(firstUser),
@@ -379,12 +323,12 @@ test("a fold with children and ledger and a prune give context_folded and contex
   writer.customMessage("context-fold", "[folded]", { folds: [firstFold] });
   writer.customMessage("context-prune-summary", "pruned c1", { toolCallRefs: [{ shortId: "a", toolCallId: "c1" }] });
   writer.user("three");
-  writer.assistant([text("3")]);
+  writer.assistant([textPart("3")]);
   const epoch = {
     id: "f2", summary: "epoch", fromTurn: 1, toTurn: 2, fromTs: writer.messageTimestampOf(firstUser),
     toTs: writer.messageTimestampOf(secondUser), children: ["f1"], supersedes: ["l2"], ledger: [{ id: "l3", text: "keep C" }],
   };
-  writer.customMessage("context-fold", [text("[epoch]")], { folds: [epoch] });
+  writer.customMessage("context-fold", [textPart("[epoch]")], { folds: [epoch] });
 
   const { items } = await read(writer);
   const editItems: TranscriptItem[] = items.filter((item) => item.type === "context_folded" || item.type === "context_pruned");
@@ -424,13 +368,13 @@ test("a fold with children and ledger and a prune give context_folded and contex
 });
 
 test("a tool result carries the run time Pi kept for it, and none when Pi kept none", async () => {
-  const writer = new PiSessionWriter();
+  const writer = new HarnessSessionWriter();
   writer.marker("timed-turn");
   writer.user("run both");
   const callIds = ["timed", "blocked"];
   writer.assistant(callIds.map((id) => ({ type: "toolCall", id, name: "bash", arguments: {} })), "toolUse", usageOf(1, 1, 0));
-  writer.message({ role: "toolResult", toolCallId: "timed", toolName: "bash", content: [text("ok")], isError: false, durationMs: 8400 });
-  writer.toolResult("blocked", [text("not allowed")], true);
+  writer.message({ role: "toolResult", toolCallId: "timed", toolName: "bash", content: [textPart("ok")], isError: false, durationMs: 8400 });
+  writer.toolResult("blocked", [textPart("not allowed")], true);
 
   const results = (await read(writer)).items.filter((item) => item.type === "tool_result");
   expect(results.map((item) => ("durationMs" in item ? item.durationMs : "absent"))).toEqual([8400, "absent"]);
@@ -439,13 +383,13 @@ test("a tool result carries the run time Pi kept for it, and none when Pi kept n
 test("a tool result carries the card in its tool's details, and none when the tool gave none", async () => {
   const card = { title: "wave merged", rows: [{ label: "tasks", text: "2" }] };
   const fieldsByCall: Record<string, Fields> = { shown: { details: { result: {}, card } }, empty: { details: { card: null } }, other: { details: { result: {} } }, bare: {} };
-  const writer = new PiSessionWriter();
+  const writer = new HarnessSessionWriter();
   writer.marker("card-turn");
   writer.user("run all");
   const calls = Object.keys(fieldsByCall).map((id) => ({ type: "toolCall", id, name: "report", arguments: {} }));
   writer.assistant(calls, "toolUse", usageOf(1, 1, 0));
   for (const [toolCallId, fields] of Object.entries(fieldsByCall)) {
-    writer.message({ role: "toolResult", toolCallId, toolName: "report", content: [text("ok")], isError: false, ...fields });
+    writer.message({ role: "toolResult", toolCallId, toolName: "report", content: [textPart("ok")], isError: false, ...fields });
   }
 
   const results = (await read(writer)).items.filter((item) => item.type === "tool_result");
@@ -453,15 +397,15 @@ test("a tool result carries the card in its tool's details, and none when the to
 });
 
 function codemodeSession(nestedCalls: Fields[] | undefined) {
-  const writer = new PiSessionWriter();
+  const writer = new HarnessSessionWriter();
   writer.marker("script-turn");
   writer.user("run it");
   writer.assistant([{ type: "toolCall", id: "script", name: "codemode", arguments: { code: "await tools.write()" } }], "toolUse", usageOf(100, 10, 0.5));
-  if (nestedCalls === undefined) writer.toolResult("script", [text("Script completed")]);
+  if (nestedCalls === undefined) writer.toolResult("script", [textPart("Script completed")]);
   else writer.codemodeResult("script", nestedCalls, usageOf(7, 3, 0.125));
   writer.assistant([{ type: "toolCall", id: "after", name: "bash", arguments: {} }], "toolUse", usageOf(120, 20, 0.25));
-  writer.toolResult("after", [text("ok")]);
-  writer.assistant([text("done")], "stop", usageOf(1, 1, 0));
+  writer.toolResult("after", [textPart("ok")]);
+  writer.assistant([textPart("done")], "stop", usageOf(1, 1, 0));
   return writer;
 }
 
@@ -578,13 +522,13 @@ test("images of a script's calls reach its result's item once, the model only wh
 
   expect(await finish("script/1", [imageOf("returned")], "script")).toBeUndefined();
   await finish("script/2/1", [imageOf("deep")], "script/2");
-  await finish("script/2", [text("no image")], "script");
+  await finish("script/2", [textPart("no image")], "script");
   await finish("script/3", [imageOf("deep")], "script");
-  const content = [text("Script completed"), imageOf("returned")];
+  const content = [textPart("Script completed"), imageOf("returned")];
   const { details } = (await finish("script", content))!;
   expect(await finish("later", content)).toBeUndefined();
 
-  const writer = new PiSessionWriter();
+  const writer = new HarnessSessionWriter();
   writer.marker("script-turn");
   writer.user("look");
   writer.assistant([{ type: "toolCall", id: "script", name: "codemode", arguments: {} }], "toolUse");
@@ -604,11 +548,11 @@ test("a script with more images than are kept says how many are missing", async 
   const { details } = (await finishCall({ toolCallId: "s", content: [] }))!;
   expect(details.nestedImages).toHaveLength(20);
 
-  const writer = new PiSessionWriter();
+  const writer = new HarnessSessionWriter();
   writer.marker("script-turn");
   writer.user("look");
   writer.assistant([{ type: "toolCall", id: "s", name: "codemode", arguments: {} }], "toolUse");
-  writer.message({ role: "toolResult", toolCallId: "s", toolName: "codemode", content: [text("done")], isError: false, details });
+  writer.message({ role: "toolResult", toolCallId: "s", toolName: "codemode", content: [textPart("done")], isError: false, details });
   const result = (await read(writer)).items.find((item) => item.type === "tool_result")!;
   expect("output" in result && result.output).toBe("done\n[3 earlier images of this script not kept, only the latest are shown]");
 });

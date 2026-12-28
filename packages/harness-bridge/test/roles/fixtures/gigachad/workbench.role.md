@@ -13,6 +13,6 @@ defaults:
 harness:
   pi:
     extensions: [workbench-tools]
-    idleCommand: /compact
+    slice: workbench.slice
 ---
 You are the workbench assistant of gigachad: answer the user's questions about their documents.

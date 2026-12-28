@@ -1,88 +1,46 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+// A compaction during a running turn, on the fake Pi: the announced and stored context usage and the transcript.
+import { expect, test } from "bun:test";
 
-import type { ContextUsage, Engine, EngineEvent, HarnessId, ModelId, SessionId } from "harness-bridge";
+import type { ModelId } from "harness-bridge";
 
-import { connectService, stopService } from "../../src/pi/client";
-import { LIFECYCLE_METHODS } from "../../src/pi/wire/operations";
+import { EMPTY_AGENT, readEvents, textMessage, transcriptOf } from "../../src/conformance/subject";
 import {
   busyUntilAborted,
   compactContext,
   FAKE_PI_MESSAGE_USAGE,
   FAKE_PI_MODEL,
-  fakePiNativeCommand,
   fakePiPrompt,
   reply,
 } from "../support/fakePi";
-import { connectQuietPi } from "../support/quietService";
+import { createFakeSession } from "../support/piSessions";
+import { closeIdleProcess, usePi } from "../support/quietService";
 
-const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const COMPACTED_TOKENS = 0;
 
-let root: string;
-let agentDir: string;
-let stateDir: string;
-let engine: Engine;
-
-beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "pi-live-compaction-"));
-  agentDir = join(root, "agent");
-  stateDir = join(root, "state");
-  await mkdir(agentDir);
-  engine = await connectQuietPi({ agentDir, stateDir });
-});
-
-afterAll(async () => {
-  await engine.close();
-  await stopService(stateDir);
-  await rm(root, { recursive: true, force: true });
-});
+const home = usePi();
 
 test("a live compaction drops contextUsage with its event, and the live transcript equals the stored one", async () => {
-  const agent = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
-  const workspace = join(root, "workspace");
-  await mkdir(workspace);
-  const session = (await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace })).id;
-  const [harness] = await engine.harnesses();
+  const session = await createFakeSession(home.engine, { agent: EMPTY_AGENT, workspace: home.workspace });
+  const [harness] = await home.engine.harnesses();
   const windowTokens = harness!.models.find((model) => model.id === MODEL)!.contextWindow;
-  const events = engine.events({ session })[Symbol.asyncIterator]();
+  const events = readEvents(home.engine.events({ session }));
 
   const prompt = fakePiPrompt(reply("before the compaction"), compactContext("what came before"), busyUntilAborted());
-  const turn = await engine.send(session, { message: [{ type: "text", text: prompt }] });
-  const announcedUsages = await usagesUntilCompacted(events);
-  await events.return?.();
+  const turn = await home.engine.send(session, { message: textMessage(prompt) });
+  await events.until((event) => event.type === "context.usage" && event.usage.usedTokens === COMPACTED_TOKENS);
+  await events.close();
+  const announcedUsages = events.seen.flatMap((event) => (event.type === "context.usage" ? [event.usage] : []));
 
   const compactedUsage = { usedTokens: COMPACTED_TOKENS, windowTokens };
   expect(announcedUsages).toEqual([{ usedTokens: FAKE_PI_MESSAGE_USAGE.totalTokens, windowTokens }, compactedUsage]);
-  expect(await engine.contextUsage(session)).toEqual(compactedUsage);
-  const liveItems = (await engine.transcript(session)).items;
+  expect(await home.engine.contextUsage(session)).toEqual(compactedUsage);
+  const liveItems = await transcriptOf(home.engine, session);
 
-  await engine.interrupt(session);
-  expect(await engine.awaitTurn(turn)).toMatchObject({ status: "interrupted" });
-  await closeIdleProcess(session);
+  await home.engine.interrupt(session);
+  expect(await home.engine.awaitTurn(turn)).toMatchObject({ status: "interrupted" });
+  await closeIdleProcess(home, session);
 
-  expect((await engine.transcript(session)).items).toEqual(liveItems);
-  expect(await engine.contextUsage(session)).toEqual(compactedUsage);
+  expect(await transcriptOf(home.engine, session)).toEqual(liveItems);
+  expect(await home.engine.contextUsage(session)).toEqual(compactedUsage);
 });
-
-async function usagesUntilCompacted(events: AsyncIterator<EngineEvent>): Promise<ContextUsage[]> {
-  const usages: ContextUsage[] = [];
-  for (let event = await events.next(); !event.done; event = await events.next()) {
-    if (event.value.type !== "context.usage") continue;
-    usages.push(event.value.usage);
-    if (event.value.usage.usedTokens === COMPACTED_TOKENS) break;
-  }
-  return usages;
-}
-
-async function closeIdleProcess(session: SessionId): Promise<void> {
-  const service = await connectService({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
-  try {
-    await service.call(LIFECYCLE_METHODS.closeIdleProcess, { id: session });
-  } finally {
-    await service.close();
-  }
-}

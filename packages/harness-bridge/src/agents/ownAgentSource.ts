@@ -1,9 +1,9 @@
 // Reads agents in the owner's format: one Markdown file `<name>.md` per agent, its prompt below frontmatter that holds
 // name, description and layers.
-import { readFileSync } from "node:fs";
-import { readdir, readFile } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { EngineError, type Json, type ModelId } from "../contract";
+import { readFileUnlessMissing, readFileUnlessMissingSync, unlessMissing } from "../files";
 import { readFrontmatter } from "../places/frontmatter";
 import { OWNER_AGENTS_FOLDER } from "../places/ownerFolders";
 import { PlaceError } from "../places/types";
@@ -22,15 +22,13 @@ export type OwnAgentSourceOptions = { directory?: string; skillLibrary?: string 
 /** Throws `PlaceError` naming every problem of the file. */
 export function loadAgentFile(path: string): GeneralAgent {
   const absolutePath = resolve(path);
-  let text: string;
+  let text: string | undefined;
   try {
-    text = readFileSync(absolutePath, "utf8");
+    text = readFileUnlessMissingSync(absolutePath);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      throw new PlaceError("not_found", absolutePath, [`${absolutePath} does not exist`]);
-    }
     throw unreadableFile(absolutePath, absolutePath, error);
   }
+  if (text === undefined) throw new PlaceError("not_found", absolutePath, [`${absolutePath} does not exist`]);
   return checkedAgent(text, absolutePath);
 }
 
@@ -57,7 +55,7 @@ export function ownAgentSource(options: OwnAgentSourceOptions = {}): AgentSource
       if (ref.version !== undefined) return null;
       try {
         const skill = await readSkill(ref.name, options.skillLibrary);
-        return { name: skill.name, path: skill.directory };
+        return { path: skill.directory };
       } catch (error) {
         if (error instanceof EngineError && error.code === "not_found") return null;
         throw error;
@@ -88,13 +86,13 @@ async function readListedAgent(file: AgentFile): Promise<{ ref: AgentRef; agent:
 
 /** null when the file is gone. */
 async function readAgentFile({ ref, path }: AgentFile): Promise<GeneralAgent | null> {
-  let text: string | null;
+  let text: string | undefined;
   try {
-    text = await unlessMissing(readFile(path, "utf8"));
+    text = await readFileUnlessMissing(path);
   } catch (error) {
     throw unreadableFile(ref.id, path, error);
   }
-  return text === null ? null : checkedAgent(text, ref.id);
+  return text === undefined ? null : checkedAgent(text, ref.id);
 }
 
 function unreadableFile(errorSubject: string, path: string, error: unknown): PlaceError {
@@ -129,14 +127,4 @@ function layerValue(kind: string, value: Json): Json {
   const isNameList = (kind === "skills" || kind === "connectors") && Array.isArray(value);
   if (isNameList) return value.map((item) => (typeof item === "string" ? { name: item } : item));
   return value;
-}
-
-/** null when the path does not exist. */
-async function unlessMissing<Result>(read: Promise<Result>): Promise<Result | null> {
-  try {
-    return await read;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
-    throw error;
-  }
 }

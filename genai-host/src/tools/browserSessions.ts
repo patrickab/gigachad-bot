@@ -6,6 +6,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
 import { isMachineScarce } from "machine-settings";
+import { errorMessage } from "../json";
 import { childEnv, inBrowserScope } from "./childEnv";
 import { toolsStateDir } from "./process";
 
@@ -406,7 +407,7 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
 async function allFinished(actions: Promise<void>[]): Promise<void> {
   const results = await Promise.allSettled(actions);
   const failures = results.filter((result) => result.status === "rejected");
-  if (failures.length > 0) throw new Error(failures.map(({ reason }) => (reason instanceof Error ? reason.message : String(reason))).join("; "));
+  if (failures.length > 0) throw new Error(failures.map(({ reason }) => errorMessage(reason)).join("; "));
 }
 
 /** The process of the Chrome that runs on `profile`, undefined when none does. */
@@ -440,7 +441,7 @@ export function parseJsonResponse(output: BrowserCommandOutput, args: string[]):
 
 async function checkVersion(runner: BrowserCommandRunner): Promise<void> {
   const output = await runner(["--version"]).catch((error: unknown) => {
-    throw new Error(`agent-browser could not be run: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(`agent-browser could not be run: ${errorMessage(error)}`);
   });
   const found = /(\d+)\.(\d+)\.(\d+)/.exec(output.stdout);
   const minimum = MINIMUM_VERSION.join(".");

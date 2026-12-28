@@ -8,13 +8,12 @@ import { join } from "node:path";
 import {
   EngineError,
   type HarnessId,
-  type ImageId,
   type SessionId,
   type SessionSummary,
   type TranscriptItem,
 } from "harness-bridge";
 import { stateDir } from "../auth.ts";
-import { isRecord, readIfPresent, writeAtomically } from "../json.ts";
+import { errorMessage, isRecord, readIfPresent, writeAtomically } from "../json.ts";
 
 /** Shared by every genai-host of the host. */
 export const THREADS_STORE_DIRECTORY = `${stateDir}/threads`;
@@ -32,7 +31,6 @@ export type ThreadsStore = {
   frozenIndex(): Promise<FrozenIndex>;
   /** Oldest item first. */
   frozenTranscript(threadId: string): Promise<TranscriptItem[]>;
-  frozenImage(image: ImageId): Promise<Uint8Array | undefined>;
 };
 
 const STORE_VERSION = 1;
@@ -46,7 +44,6 @@ export function openThreadsStore(directory: string = THREADS_STORE_DIRECTORY): T
   const frozenDirectory = join(directory, "frozen-threads");
   const frozenIndexPath = join(frozenDirectory, "index.json");
   const transcriptPath = (threadId: string) => join(frozenDirectory, "transcripts", `${fileName(threadId)}.json`);
-  const imagePath = (image: ImageId) => join(frozenDirectory, "images", fileName(image));
 
   let pendingWrite: Promise<void> = Promise.resolve();
 
@@ -91,14 +88,6 @@ export function openThreadsStore(directory: string = THREADS_STORE_DIRECTORY): T
       if (text === undefined) throw unavailable(`${what} is missing (${path})`);
       return parseStoreFile(text, path, isTranscriptFile).transcript;
     },
-
-    async frozenImage(image) {
-      try {
-        return await readIfPresent(imagePath(image), "bytes");
-      } catch (error) {
-        throw unavailable(`the frozen image ${image} cannot be read: ${messageOf(error)}`);
-      }
-    },
   };
 }
 
@@ -111,7 +100,7 @@ async function readText(path: string, what: string): Promise<string | undefined>
   try {
     return await readIfPresent(path);
   } catch (error) {
-    throw unavailable(`${what} cannot be read (${path}): ${messageOf(error)}`);
+    throw unavailable(`${what} cannot be read (${path}): ${errorMessage(error)}`);
   }
 }
 
@@ -121,7 +110,7 @@ async function isMissing(directory: string): Promise<boolean> {
     return false;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return true;
-    throw unavailable(`the frozen threads cannot be read (${directory}): ${messageOf(error)}`);
+    throw unavailable(`the frozen threads cannot be read (${directory}): ${errorMessage(error)}`);
   }
 }
 
@@ -130,7 +119,7 @@ function parseStoreFile<T>(text: string, path: string, isExpectedShape: (value: 
   try {
     parsed = JSON.parse(text);
   } catch (error) {
-    throw unavailable(`${path} is no valid JSON: ${messageOf(error)}`);
+    throw unavailable(`${path} is no valid JSON: ${errorMessage(error)}`);
   }
   if (!isExpectedShape(parsed)) throw unavailable(`${path} is not a version ${STORE_VERSION} file of the threads store`);
   return parsed;
@@ -154,10 +143,6 @@ function isTranscriptFile(value: unknown): value is TranscriptFile {
 
 function isVersioned(value: unknown): value is Record<string, unknown> {
   return isRecord(value) && value.version === STORE_VERSION;
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function unavailable(message: string): EngineError {

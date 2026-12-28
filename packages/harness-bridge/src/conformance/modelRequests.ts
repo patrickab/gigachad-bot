@@ -1,14 +1,16 @@
 // Conformance suite of `modelRequests`: every request of a turn, also of a failed or interrupted one.
 import { describe, expect, test } from "bun:test";
-import type { EngineEvent, ModelRequest, SessionId, TurnResult, TurnUsage } from "harness-bridge";
+import type { EngineEvent, ModelRequest, SessionId, TurnUsage } from "harness-bridge";
 
 import {
-  createSubjectSession,
   isAssistantItemAdded,
+  newSubjectSession,
   readEvents,
   rejectionOf,
+  summedUsage,
   textMessage,
   transcriptOf,
+  turnResultOf,
   useEngine,
   useHarnessCapabilities,
   type ConformanceSubject,
@@ -23,13 +25,7 @@ export function registerModelRequestSuite(subject: ConformanceSubject): void {
     const harnessCapabilities = useHarnessCapabilities(subject, engine);
     const isDeclared = () => harnessCapabilities().has("modelRequests");
 
-    async function newSession(): Promise<SessionId> {
-      return (await createSubjectSession(engine(), subject)).id;
-    }
-
-    async function endedTurn(session: SessionId, text: string): Promise<TurnResult> {
-      return engine().awaitTurn(await engine().send(session, { message: textMessage(text) }));
-    }
+    const newSession = () => newSubjectSession(engine(), subject);
 
     test("an unknown session rejects not_found", async () => {
       if (!isDeclared()) return;
@@ -64,7 +60,7 @@ export function registerModelRequestSuite(subject: ConformanceSubject): void {
 
           if (!subject.reportsTurnUsage) return;
           const turnUsage = (result as { usage: TurnUsage }).usage;
-          const summed = summedUsage(requests);
+          const summed = summedUsage(requests.map((request) => request.usage));
           expect(summed).toEqual({ ...turnUsage, costUsd: summed.costUsd });
           expect(summed.costUsd ?? 0).toBeCloseTo(turnUsage.costUsd ?? 0);
         } finally {
@@ -82,7 +78,7 @@ export function registerModelRequestSuite(subject: ConformanceSubject): void {
         const session = await newSession();
         const events = readEvents(engine().events({ session }));
         try {
-          await endedTurn(session, fail());
+          await turnResultOf(engine(), session, fail());
           const failed = (await engine().modelRequests(session)).items;
           const busyTurn = await engine().send(session, { message: textMessage(reportUsage()) });
           await events.until((event) => isAssistantItemAdded(event));
@@ -118,17 +114,4 @@ export function registerModelRequestSuite(subject: ConformanceSubject): void {
 
 function announcedRequests(events: readonly EngineEvent[]): ModelRequest[] {
   return events.flatMap((event) => (event.type === "model.request" ? [event.request] : []));
-}
-
-function summedUsage(requests: readonly ModelRequest[]): TurnUsage {
-  const sum: TurnUsage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: null };
-  for (const { usage } of requests) {
-    if (usage === null) continue;
-    sum.inputTokens += usage.inputTokens;
-    sum.outputTokens += usage.outputTokens;
-    sum.cacheReadTokens += usage.cacheReadTokens;
-    sum.cacheWriteTokens += usage.cacheWriteTokens;
-    if (usage.costUsd !== null) sum.costUsd = (sum.costUsd ?? 0) + usage.costUsd;
-  }
-  return sum;
 }

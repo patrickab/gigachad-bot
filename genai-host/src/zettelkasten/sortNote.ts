@@ -1,4 +1,5 @@
 // Has a model pick the folder and tags of a new zettelkasten note, after how the user sorts the others.
+import { errorMessage } from "../json.ts";
 import { canBeFolder, listFolders, listNotes, tagsIn, type NoteEntry, type NoteText } from "./store.ts";
 
 const MAX_TITLES = 12;
@@ -16,7 +17,7 @@ export async function sortNote(note: NoteText, named: string, ask: (request: str
     if (folder === undefined) console.error("a zettelkasten note stays unsorted, the answer names no usable folder:", answer.slice(0, 100));
     return { folder: folder ?? "", tags: tagsIn(labelled(answer, "tags")).slice(0, MAX_TAGS) };
   } catch (error) {
-    console.error("a zettelkasten note was not sorted:", error instanceof Error ? error.message : String(error));
+    console.error("a zettelkasten note was not sorted:", errorMessage(error));
     return { folder: named, tags: [] };
   }
 }

@@ -1,14 +1,12 @@
-// Server-sent events for sessions the engine does not wake: wake lines, status lines and notices, which a client can
-// resume from a cursor while they are kept, and offered pool messages, which are not kept.
+// Server-sent events for sessions the engine does not wake: wake lines, which a client can resume from a cursor while
+// they are kept, and offered pool messages, which are not kept.
 import { randomBytes } from "node:crypto";
 import type { Json } from "../contract";
 import type { OfferedMessage } from "../messagePools/sessionDelivery";
 
 const KEPT_ENTRIES_PER_SESSION = 1000;
 
-export type SessionEvent =
-  | { event: "wake"; data: { line: string } }
-  | { event: "thread-item"; data: Json };
+export type SessionEvent = { event: "wake"; data: { line: string } };
 
 type Entry = SessionEvent & { cursor: string };
 type SessionStream = { entries: Entry[]; readers: Set<ReadableStreamDefaultController<Uint8Array>> };

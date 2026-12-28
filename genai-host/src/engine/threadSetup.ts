@@ -5,7 +5,7 @@
 import type { AgentRegistry, Engine, McpServer, ModelId, ResolvedPlace, SessionId, SessionSummary, ThinkingLevel } from "harness-bridge";
 import type { BoundGrant, RunningToolServer } from "harness-bridge/tools";
 import type { PreviewPin } from "../gateway/previewModel.ts";
-import { isRecord, jsonFileRecord } from "../json.ts";
+import { errorMessage, isRecord, jsonFileRecord } from "../json.ts";
 import { BackendError, threadPath, type BackendRequest } from "../tools/backend.ts";
 import { recordedAgent } from "./agents.ts";
 import type { FactoryGrants, ThreadGrant } from "./factoryGrants.ts";
@@ -89,7 +89,7 @@ export function createThreadSetup(options: ThreadSetupOptions): ThreadSetup {
       await refreshThread(engine, session, options);
       noticedSessions.delete(session);
     } catch (error) {
-      console.error(`genai-host: refreshing the setup of thread ${session} failed: ${error instanceof Error ? error.message : String(error)}`);
+      console.error(`genai-host: refreshing the setup of thread ${session} failed: ${errorMessage(error)}`);
       if (noticedSessions.has(session)) return;
       noticedSessions.add(session);
       options.toolServer.notice(session, { level: "warning", text: SETUP_NOTICE });

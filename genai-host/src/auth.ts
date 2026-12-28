@@ -1,6 +1,7 @@
 /**
  * Access check of genai-host's HTTP routes, as loopback is no boundary: browser requests are refused, the full token
- * opens every route and the gateway token, the only one for sandboxed processes, just `/v1/*`.
+ * opens every route and the gateway token, the only one for sandboxed processes, just `/v1/*`. The routes answer a
+ * wrong method with `methodNotAllowed`.
  */
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { link, mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -47,6 +48,10 @@ function digest(value: string): Buffer {
 
 function bearerMatches(headerDigest: Buffer, token: string): boolean {
   return timingSafeEqual(headerDigest, digest(`Bearer ${token}`));
+}
+
+export function methodNotAllowed(): Response {
+  return Response.json({ error: "method_not_allowed" }, { status: 405 });
 }
 
 /** The refusal to answer `request` with, or undefined when it may pass. */

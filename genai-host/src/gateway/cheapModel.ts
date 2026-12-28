@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { type AgentContract, FINDING_TRANSLATION } from "agent-definitions/contracts";
 import type { Completer, Completion, CompletionTool } from "completion-bridge";
 import type { Answer } from "../answer-schemas.ts";
+import { methodNotAllowed } from "../auth.ts";
 import { asRecord, readIfPresent } from "../json.ts";
 import { completionBridge } from "./completionBridge.ts";
 import { PREVIEW_MODEL } from "./previewModel.ts";
@@ -34,7 +35,7 @@ export async function handleCheapAnswer(
   bridge: Pick<Completer, "complete"> = completionBridge,
 ): Promise<Response | undefined> {
   if (url.pathname !== "/cheap/answers") return undefined;
-  if (request.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+  if (request.method !== "POST") return methodNotAllowed();
   const body = asRecord(await request.json().catch(() => undefined));
   const question = body.request;
   if (typeof question !== "string" || question.trim() === "") return Response.json({ error: "request is missing" }, { status: 400 });

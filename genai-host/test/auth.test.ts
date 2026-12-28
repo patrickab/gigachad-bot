@@ -1,18 +1,17 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+// genai-host's token file: created once, private and never accepted empty.
+import { beforeEach, expect, test } from "bun:test";
+import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { loadToken } from "../src/auth.ts";
+import { temporaryFolder } from "./support/fixtures.ts";
 
 let folder: string;
 let tokenFile: string;
 
-beforeEach(async () => {
-  folder = await mkdtemp(join(tmpdir(), "auth-"));
+beforeEach(() => {
+  folder = temporaryFolder();
   tokenFile = join(folder, "genai-host.token");
 });
-
-afterEach(() => rm(folder, { recursive: true, force: true }));
 
 test("simultaneous first calls agree on one private token and leave nothing beside it", async () => {
   const tokens = await Promise.all(Array.from({ length: 50 }, () => loadToken(tokenFile)));
