@@ -134,8 +134,10 @@ vi.mock("@/hooks/useResource", async (importOriginal) => {
   return {
     useResourceOnMount,
     useResource: () => undefined,
-    useResourceState: (label: string | null, resource: Resource<unknown>) => useResourceState(label, resource, resource === historiesResource),
+    useResourceState: (label: string, resource: Resource<unknown>) => useResourceState(label, resource, resource === historiesResource),
     useResourceFamily: () => ({}),
+    useQuietResource: () => undefined,
+    useQuietResourceFamily: () => ({}),
   }
 })
 const settings = { tabDefaults: DEFAULT_TAB_CONFIG, ocrModel: "" }

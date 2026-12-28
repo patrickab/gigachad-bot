@@ -14,7 +14,7 @@ import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 import { FilePanel, useOpenFile } from "@/features/editor/FilePanel"
 import { usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { useLoaded } from "@/hooks/useLoaded"
-import { useResource, useResourceOnMount } from "@/hooks/useResource"
+import { useQuietResource, useResourceOnMount } from "@/hooks/useResource"
 import { loadFileViewerText, rootTreeKey, rootTreeResource } from "@/lib/client"
 import type { FileTreeNode } from "@/lib/domain/files"
 import { baseName, dirName, isInside } from "@/lib/paths"
@@ -24,7 +24,7 @@ import { docsFolderOf, repositoryFolder, wikiPages, wikiTree, type WikiNode } fr
 /** The `.docs` folder of `repo` (a path or a repository name) without its entries, null while unknown or when it has none. */
 export function useRepoDocsFolder(repo: string): FileTreeNode | null {
   const repositories = usePiRepositories()
-  const tree = useResource(null, rootTreeResource(rootTreeKey()))
+  const tree = useQuietResource(rootTreeResource(rootTreeKey()))
   const folder = repositoryFolder(repo, repositories)
   return tree === undefined || folder === null ? null : docsFolderOf(tree, folder)
 }

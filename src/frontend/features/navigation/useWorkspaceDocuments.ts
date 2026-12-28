@@ -8,7 +8,7 @@ import { useMemo, useState } from "react"
 import { fileItem, type WorkspaceItem } from "@/contexts/TabContext"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import type { FileTreeCreateChoice } from "@/components/ui/file-tree/FileTree"
-import { useResource, useResourceFamily } from "@/hooks/useResource"
+import { useQuietResource, useResource, useResourceFamily } from "@/hooks/useResource"
 import {
   addRootFilesToProject, createArchitectureSource, createDocument, createWorkbenchDocument, deleteDocument, moveDocument,
   moveDocumentToFolder, promoteToTexProject, writeBinaryDocument, notesResource, projectDocumentsResource,
@@ -55,7 +55,7 @@ export function useWorkspaceDocuments({
   const [fileError, setFileError] = useState("")
 
   // The LaTeX templates come from the template sets on the server, none when they fail to load. The next tab switch tries again.
-  const templateSets = useResource(null, templateSetsResource, workbench)
+  const templateSets = useQuietResource(templateSetsResource, workbench)
   const templateNames = useMemo(() => new Map((templateSets ?? []).map((set) => [set.label, set.name])), [templateSets])
   /** The `+` choice of the files folder: the file type, then the template for LaTeX. Absent without the workbench, files are Markdown then. */
   const newFileChoice = useMemo((): FileTreeCreateChoice | undefined => {

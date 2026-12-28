@@ -1,10 +1,8 @@
-// The models of a preview (contract preview-model-pin): its calls run on one cheap model until somebody picks another in a model menu.
-// - A preview holds a copy of the user's data, so its chats and threads name models nobody picked there: menus show what
-//   runs instead of what is stored
-// - Consumes `previewModelsResource`; a page of a preview is marked by `NEXT_PUBLIC_BASE_PATH`. Provides `usePreviewModels`
+// The models of a preview, whose calls run on one cheap model until somebody picks another: its menus show what runs
+// instead of what is stored.
 "use client"
 
-import { useResource } from "@/hooks/useResource"
+import { useQuietResource } from "@/hooks/useResource"
 import { pickPreviewModel, previewModelsResource } from "@/lib/client"
 import { gatewayModelId } from "@/lib/models"
 
@@ -21,7 +19,7 @@ export interface PreviewModelMenu {
 /** How a model menu shows and picks models; outside a preview both are the plain selection. */
 export function usePreviewModels(): PreviewModelMenu {
   const isPreview = Boolean(process.env.NEXT_PUBLIC_BASE_PATH)
-  const models = useResource(null, previewModelsResource, isPreview)
+  const models = useQuietResource(previewModelsResource, isPreview)
   return {
     runs: (requested) => (models && !models.picked.includes(gatewayModelId(requested)) ? models.model : requested),
     pick: (model, select) => {

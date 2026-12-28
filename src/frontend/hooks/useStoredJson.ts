@@ -1,10 +1,11 @@
+// A JSON value kept in `localStorage`.
 "use client"
 
 import { useCallback, useMemo } from "react"
 import { useStoredString } from "@/hooks/useStoredString"
 import { readStorage } from "@/lib/storage"
 
-/** `stored` decoded as JSON, undefined when missing or malformed. */
+/** Undefined when `stored` is missing or malformed. */
 function decode(stored: string | null): unknown {
   if (stored === null) return undefined
   try {
@@ -17,9 +18,8 @@ function decode(stored: string | null): unknown {
 /**
  * JSON value under `key` in `localStorage`, kept in sync across components and tabs.
  *
- * - `parse` validates the decoded JSON (undefined when missing or malformed) into a `T`; pass a stable function
- * - `update` re-reads storage first, so a write from another tab since the last render is not lost
- * - `T` must survive `JSON.stringify`
+ * - `parse` turns the decoded JSON (undefined when missing or malformed) into a `T`, which must survive `JSON.stringify`; it must be stable
+ * - `update` applies to the stored value, so a write from another tab is not lost
  */
 export function useStoredJson<T>(key: string, parse: (raw: unknown) => T): [T, (update: (latest: T) => T) => void] {
   const [stored, store] = useStoredString(key)

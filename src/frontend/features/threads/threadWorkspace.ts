@@ -8,7 +8,7 @@ import { useEffect, useMemo } from "react"
 import type { StatusTone } from "@/components/ui/StatusDot"
 import { useTabActive } from "@/contexts/TabContext"
 import { usePageVisible, usePolling } from "@/hooks/usePolling"
-import { useResource, useResourceFamily, useResourceOnMount } from "@/hooks/useResource"
+import { useQuietResource, useQuietResourceFamily, useResourceOnMount } from "@/hooks/useResource"
 import { holdsUnmergedWork, landThreadWorkspace, reviewThreadWorkspace, threadWorkspaceResource, unmergedThreadsResource, watchThreadWorkspace, type WorkspaceJob } from "@/lib/client"
 import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 
@@ -37,7 +37,7 @@ const NO_THREADS: string[] = []
 /** The threads whose workspace holds work not merged yet, read again while the page is visible; a failed read keeps the last answer. */
 export function useUnmergedThreads(): ReadonlySet<string> {
   usePolling((signal) => unmergedThreadsResource.load(signal).catch(() => {}), { intervalMs: UNMERGED_POLL_MS })
-  const threadIds = useResource(null, unmergedThreadsResource, false) ?? NO_THREADS
+  const threadIds = useQuietResource(unmergedThreadsResource, false) ?? NO_THREADS
   return useMemo(() => new Set(threadIds), [threadIds])
 }
 
@@ -57,7 +57,7 @@ export function workspaceJob({ state, follow_up: followUp }: ThreadWorkspace): W
 
 /** The workspace of each of `threadIds` that has one, from what `useWatchedThreadWorkspace` read; reads nothing itself. */
 export function useHeldWorkspaces(threadIds: readonly string[]): ReadonlyMap<string, ThreadWorkspace> {
-  const states = useResourceFamily(null, threadWorkspaceResource, threadIds, false)
+  const states = useQuietResourceFamily(threadWorkspaceResource, threadIds, false)
   return new Map(Object.entries(states).flatMap(([threadId, { workspace }]) => workspace ? [[threadId, workspace] as const] : []))
 }
 

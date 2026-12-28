@@ -9,7 +9,7 @@ import {
   type SessionRow, type SessionStatus, type ThreadListFilter,
 } from "@/lib/client"
 import { usePolling } from "@/hooks/usePolling"
-import { useResource, useResourceOnMount } from "@/hooks/useResource"
+import { useQuietResource, useResourceOnMount } from "@/hooks/useResource"
 
 const NO_ROWS: SessionRow[] = []
 
@@ -103,6 +103,6 @@ const SUBAGENTS_POLL_MS = 10_000
 export function useSessionStatuses(rows: readonly SessionRow[]): ReadonlyMap<string, SessionStatus> {
   const marks = useReadMarks()
   usePolling((signal) => subagentThreadsResource.load(signal).catch(() => {}), { intervalMs: SUBAGENTS_POLL_MS })
-  const withSubagents = useResource(null, subagentThreadsResource, false)
+  const withSubagents = useQuietResource(subagentThreadsResource, false)
   return new Map(rows.map((row) => [row.key, { ...sessionStatus(row, marks[row.key]), hasSubagents: withSubagents?.includes(row.key) ?? false }]))
 }

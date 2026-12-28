@@ -7,7 +7,7 @@ import { isDiagramPath, isPlotPath, visualTitle } from "@/components/content/vis
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import type { useMenuPopover } from "@/components/ui/MenuPopover"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
-import { useResource } from "@/hooks/useResource"
+import { useQuietResource } from "@/hooks/useResource"
 import { deleteDocument, notesResource, projectDocumentsResource } from "@/lib/client"
 import type { ProjectDocument } from "@/lib/domain/projects"
 import { isDiskPath } from "@/lib/paths"
@@ -67,8 +67,8 @@ function FileButton({ icon, name, onClick }: { icon: ReactNode; name: string; on
  */
 export function CanvasAddMenu({ popover, slug, depth, docPath, onAddPage, onAddImage, onAddPdf, onAddDocument, onAddArchitecture, onAddNewCanvas, onAddCanvasFile, onRenameDocument, failure, onDismissFailure, onDocumentDeleted }: CanvasAddMenuProps) {
   const { ref: menuRef, open, toggle, close } = popover
-  const docs = useResource(null, slug ? projectDocumentsResource(slug) : notesResource, open) ?? NO_DOCUMENTS
-  const globalDocs = useResource(null, notesResource, open && slug !== undefined) ?? NO_DOCUMENTS
+  const docs = useQuietResource(slug ? projectDocumentsResource(slug) : notesResource, open) ?? NO_DOCUMENTS
+  const globalDocs = useQuietResource(notesResource, open && slug !== undefined) ?? NO_DOCUMENTS
   const [renamingPath, setRenamingPath] = useState<string | null>(null)
   const cancelRename = useRef(false)
   const renameInputRef = useRef<HTMLInputElement>(null)

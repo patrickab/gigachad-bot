@@ -7,7 +7,7 @@ import { useState } from "react"
 import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import { InlineConfirm } from "@/components/ui/InlineConfirm"
 import { WorktreesIcon } from "@/components/ui/WorktreesIcon"
-import { useResourceFamily } from "@/hooks/useResource"
+import { useQuietResourceFamily } from "@/hooks/useResource"
 import { useStoredJson } from "@/hooks/useStoredJson"
 import {
   ApiError, createWorktree, deleteWorktreeBranch, openDefaultWorktree, removeWorktree, revalidateMounts,
@@ -68,7 +68,7 @@ export function useWorktrees(mounts: string[]) {
   const [active, updateActive] = useStoredJson(ACTIVE_STORAGE_KEY, parseActive)
   const keyOf = (mount: string) => worktreesKey(mount, active[mount])
   // A mount whose worktrees fail to load shows no "Worktrees" folder, the next tab switch tries again.
-  const loaded = useResourceFamily(null, worktreesResource, mounts.map(keyOf))
+  const loaded = useQuietResourceFamily(worktreesResource, mounts.map(keyOf))
   // The list read for another checkout replaces the shown one once it arrives, so picking a worktree never empties the folder.
   const [shownLists, setShownLists] = useState<Record<string, WorktreeList | undefined>>({})
   const lists = Object.fromEntries(mounts.map((mount) => [mount, loaded[keyOf(mount)] ?? shownLists[mount]]))

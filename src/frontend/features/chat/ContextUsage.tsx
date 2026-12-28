@@ -3,7 +3,7 @@
 
 import { TopBarExtra, useTopBarFit } from "@/components/ui/top-bar/TopBarFit"
 import type { ChatStore } from "@/features/chat/chatStore"
-import { useResource } from "@/hooks/useResource"
+import { useQuietResource } from "@/hooks/useResource"
 import { useStore } from "@/hooks/useStore"
 import { piCatalogResource } from "@/lib/client"
 import { gatewayModelId } from "@/lib/models"
@@ -13,7 +13,7 @@ import { cn, compactTokens, contextTone } from "@/lib/utils"
 export function ChatContextUsage({ chat, model }: { chat: ChatStore; model: string }) {
   const usage = useStore(chat, (state) => state.usage)
   const compact = useTopBarFit()?.right ?? false
-  const catalog = useResource(null, piCatalogResource)
+  const catalog = useQuietResource(piCatalogResource)
   if (!usage.total_tokens) return null
   const gatewayId = gatewayModelId(model)
   const contextWindow = catalog?.providers.flatMap((provider) => provider.models).find((entry) => entry.id === gatewayId)?.context_window

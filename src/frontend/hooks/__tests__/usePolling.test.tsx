@@ -1,5 +1,3 @@
-// Tests of `hooks/usePolling`: one load at a time, and the abort on unmount.
-// The pause while the page is hidden is covered by `features/factory/__tests__/useTaskTimeline.test.ts`.
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { usePolling } from "@/hooks/usePolling"

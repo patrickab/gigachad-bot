@@ -323,7 +323,7 @@ describe("A chat that began elsewhere", () => {
     api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "t9", cwd: "/repo" }))
     act(() => { void result.current.submit("shorten it") })
     await waitFor(() => expect(result.current.chat.opened?.thread.threadId).toBe("t9"))
-    expect(result.current.outgoing?.text).toBe("shorten it")
+    expect(result.current.outgoing?.take()?.text).toBe("shorten it")
   })
 
   it("answers a question about a passage while its drawer is closed", async () => {

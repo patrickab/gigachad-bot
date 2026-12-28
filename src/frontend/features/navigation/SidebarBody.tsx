@@ -20,7 +20,7 @@ import {
   createTexProjectFile, pluginsResource, refreshDocumentLists, refreshRootTree,
 } from "@/lib/client"
 import { usePolling } from "@/hooks/usePolling"
-import { useResource } from "@/hooks/useResource"
+import { useQuietResource } from "@/hooks/useResource"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
 import { ArchiveSelector } from "./ArchiveSelector"
 import { useBranches } from "./BranchContext"
@@ -85,7 +85,7 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
   const { renameOf } = useInlineRename()
   const documents = useWorkspaceDocuments({ ...props, projects, moveHistory: branches.moveHistory })
   const code = useCodeMounts({ ...props, expandedFolders: paths.expanded })
-  const plugins = useResource(null, pluginsResource, code.hostAccess) ?? NO_PLUGINS
+  const plugins = useQuietResource(pluginsResource, code.hostAccess) ?? NO_PLUGINS
   // Agents write plugins as folders on disk, which no change event reports
   usePolling(() => pluginsResource.invalidate(), { intervalMs: PLUGIN_POLL_MS, active: code.hostAccess })
   // Opening a stored file in the workbench moves it to disk, so the row may hold the key it had before

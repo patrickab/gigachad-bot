@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { announceFileChange, applyArchitectureOperations, subscribeToChanges, architectureResource } from "@/lib/client"
 import type { ArchitectureOperation, ArchitectureWorkspace } from "@/lib/domain/architecture"
-import { useResource } from "@/hooks/useResource"
+import { useQuietResource } from "@/hooks/useResource"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { useFollowFiles } from "@/hooks/useFollowFiles"
 import { errorMessage } from "@/lib/utils"
@@ -20,7 +20,7 @@ const queues = new Map<string, Promise<unknown>>()
  * stale edit is refused with a reason instead of overwriting newer work.
  */
 export function useArchitectureView(slug: string, file: string) {
-  const workspace = useResource(null, architectureResource(slug), false) ?? null
+  const workspace = useQuietResource(architectureResource(slug), false) ?? null
   // A refused edit, cleared by the next one; and a failed read, cleared by the next successful read.
   const [error, setError] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)

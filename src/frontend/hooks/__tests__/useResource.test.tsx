@@ -1,8 +1,6 @@
-// Tests of `hooks/useResource` against a resource whose loads each test settles itself, and of the shared architecture's
-// re-read when a tab comes to the front, against a stubbed backend.
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { useResource, useResourceOnMount } from "@/hooks/useResource"
+import { useQuietResource, useResourceOnMount } from "@/hooks/useResource"
 import { architectureResource, revalidateOnActivation, type Resource } from "@/lib/client"
 
 afterEach(() => {
@@ -76,17 +74,17 @@ describe("useResourceOnMount", () => {
   })
 })
 
-describe("useResource", () => {
+describe("useQuietResource", () => {
   it("does not load a resource that already holds a value", () => {
     const { resource, loads } = deferredResource("held")
-    const { result } = renderHook(() => useResource(null, resource))
+    const { result } = renderHook(() => useQuietResource(resource))
     expect(result.current).toBe("held")
     expect(loads).toHaveLength(0)
   })
 
-  it("repeats a failed unlabelled first read when a tab comes to the front, until one succeeds", async () => {
+  it("repeats a failed quiet read when a tab comes to the front, until one succeeds", async () => {
     const { resource, loads } = deferredResource<string>(undefined)
-    const { result } = renderHook(() => useResource(null, resource))
+    const { result } = renderHook(() => useQuietResource(resource))
     await act(async () => {})
     await act(async () => { loads[0].reject(new Error("offline")) })
     expect(loads).toHaveLength(1)
@@ -100,9 +98,9 @@ describe("useResource", () => {
     expect(loads).toHaveLength(2)
   })
 
-  it("does not repeat a failed unlabelled first read after unmount", async () => {
+  it("does not repeat a failed quiet read after unmount", async () => {
     const { resource, loads } = deferredResource<string>(undefined)
-    const { unmount } = renderHook(() => useResource(null, resource))
+    const { unmount } = renderHook(() => useQuietResource(resource))
     await act(async () => {})
     await act(async () => { loads[0].reject(new Error("offline")) })
     unmount()
@@ -120,7 +118,7 @@ describe("the architecture when a tab comes to the front", () => {
     return { fetchArchitecture, changeOnDisk: (next: string) => { title = next } }
   }
 
-  const showArchitecture = () => renderHook(() => useResource(null, architectureResource("proj")))
+  const showArchitecture = () => renderHook(() => useQuietResource(architectureResource("proj")))
 
   it("shows the answer changed on disk", async () => {
     const { changeOnDisk } = stubArchitectureOnDisk("old")

@@ -1,7 +1,4 @@
-// Binds a view's own read to the factory change notices of its topics (contract change-topics), for reads no other view shares.
-// - A read several views share goes through `useFactoryRead` instead
-// - Consumes `observeFactoryChanges`, whose reopened connection counts as a notice, and `pacedRuns` for the rest between runs
-// - `read` handles its own failure: a rejection stays unhandled here, and the next run comes all the same
+// Runs a view's own read on the factory change notices of its topics, for reads no other view shares.
 "use client"
 
 import { useEffect, useEffectEvent, useRef } from "react"
@@ -22,11 +19,11 @@ interface FactoryNoticesOptions {
 
 /**
  * Run `read` once when the reader becomes visible (page visible, app tab or view in front, `isShown`), then after each notice of
- * its topics, never twice at the same time.
+ * its topics or reopened connection, never twice at the same time.
  *
- * - `read` must return its promise: the next run waits for it
- * - Other topics cause one run, an equal list in a new array or another `fallbackMs` none
- * - The latest `read` is always called, so it may be an inline closure
+ * - `read` must return its promise, which the next run waits for, and handle its own failure
+ * - Changed topics cause one run
+ * - `read` may be an inline closure: the latest one is called
  */
 export function useFactoryNotices(
   read: () => Promise<unknown> | void,

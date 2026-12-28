@@ -527,10 +527,11 @@ export function ThreadView({
     void submitFirst(firstSubmit)
   }, [firstSubmit, isLoaded])
 
-  const submitOutgoing = useEffectEvent(async ({ text, claim, onSettled }: OutgoingText) => {
-    if (!claim()) return
+  const submitOutgoing = useEffectEvent(async ({ take }: OutgoingText) => {
+    const message = take()
+    if (!message) return
     if (!isRunning) startInteraction("send")
-    onSettled(await submit({ action: { kind: "prompt", text }, images: [], mode: "steer" }) !== false)
+    message.settle(await submit({ action: { kind: "prompt", text: message.text }, images: [], mode: "steer" }) !== false)
   })
   useEffect(() => {
     if (!outgoing || !isLoaded) return

@@ -13,7 +13,7 @@ import type { ProjectDocument } from "@/lib/domain/projects"
 import { baseName } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"
 import { useEventListener } from "@/hooks/useEventListener"
-import { useResource, useResourceFamily } from "@/hooks/useResource"
+import { useQuietResource, useQuietResourceFamily } from "@/hooks/useResource"
 
 /** A list while it loads. */
 const NO_DOCUMENTS: ProjectDocument[] = []
@@ -36,8 +36,8 @@ export function useProjectDocuments({
 }) {
   const [documentOpen, setDocumentOpen] = useState(false)
   // The sidebar's shared lists, which change events keep current. A failed read leaves the picker empty without the startup banner.
-  const projectDocuments = useResourceFamily(null, projectDocumentsResource, projectSlug ? [projectSlug] : [])[projectSlug ?? ""] ?? NO_DOCUMENTS
-  const allDocuments = useResource(null, allDocumentsResource, documentOpen) ?? NO_DOCUMENTS
+  const projectDocuments = useQuietResourceFamily(projectDocumentsResource, projectSlug ? [projectSlug] : [])[projectSlug ?? ""] ?? NO_DOCUMENTS
+  const allDocuments = useQuietResource(allDocumentsResource, documentOpen) ?? NO_DOCUMENTS
   const [attachError, setAttachError] = useState("")
 
   const architectureSources = useMemo(() => projectDocuments.filter((document) => isArchitecturePath(document.path)), [projectDocuments])

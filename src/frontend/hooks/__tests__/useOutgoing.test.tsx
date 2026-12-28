@@ -27,14 +27,16 @@ it("gives an unsent message back with the reason when the chat fails to open", a
   await expect(sent).rejects.toThrow("The engine is down")
 })
 
-it("leaves a message to the view that already sends it", async () => {
+it.each([true, false])("leaves a message to the view that already sends it, settled with %s", async (isSent) => {
   const view = setup()
   const sent = submit(view)
-  const { claim, onSettled } = view.result.current.outgoing!
-  expect(claim()).toBe(true)
+  const { take } = view.result.current.outgoing!
+  const message = take()!
+  expect(message.text).toBe("text")
+  expect(take()).toBeNull()
   view.unmount()
-  act(() => onSettled(true))
-  await expect(sent).resolves.toBe(true)
+  act(() => message.settle(isSent))
+  await expect(sent).resolves.toBe(isSent)
 })
 
 it("a chat that failed refuses the message waiting for it", async () => {
