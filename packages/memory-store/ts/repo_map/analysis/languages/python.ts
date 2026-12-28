@@ -5,8 +5,9 @@
  * - Absolute imports resolve from the repository root, each directory above the file and their `src` directories
  */
 import { posix } from "node:path";
-import { directoriesAbove, type ImportResolution, type LanguageUnit } from "./unit.ts";
+import type { ImportResolution, LanguageUnit } from "./unit.ts";
 import type { InterfaceKind } from "../../notes/types.ts";
+import { directoriesAbove } from "../../paths.ts";
 
 const MODULE_FILE_EXTENSION = ".py";
 const PACKAGE_FILE_NAME = "__init__.py";

@@ -2,12 +2,6 @@
 import type { LanguageId } from "../types.ts";
 import type { InterfaceKind } from "../../notes/types.ts";
 
-/** `a/b/c.py` -> `.`, `a`, `a/b`. */
-export function directoriesAbove(path: string): string[] {
-  const directorySegments = path.split("/").slice(0, -1);
-  return [".", ...directorySegments.map((_segment, depth) => directorySegments.slice(0, depth + 1).join("/"))];
-}
-
 export interface LanguageUnit {
   id: LanguageId;
   /** With the dot. */

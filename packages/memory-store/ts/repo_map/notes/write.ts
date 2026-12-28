@@ -1,17 +1,16 @@
 /** Writes and confirms file notes, each checked against the working tree as it is now. */
 import { MAX_LINE_CHARS } from "../module-map/module-lines.ts";
-import { checkAuthor } from "../pages/page.ts";
+import { checkAuthor, isOneLine } from "../pages/page.ts";
 import { resolveStore } from "../store.ts";
 import { RepoMapError } from "../types.ts";
 import { carriedNotes, readCurrentFiles, type CurrentFile } from "./read.ts";
+import { NOTE_LISTS } from "./render.ts";
 import { fileStatus } from "./status.ts";
 import type { ContentHash, FileEntry, NoteText, NoteWrite, NoteWriteResult, NotesConfirm, NotesWrite } from "./types.ts";
 import { appendNote, noteContentOf, notesForContents, versionsOfNotes, type NoteBaseline, type NoteContent, type StoredNote } from "./versions.ts";
 
 /** A file with content. */
 type NotableFile = CurrentFile & { baseline: NoteBaseline };
-
-const NOTE_LISTS = ["consumes", "provides", "invariants", "state", "facts"] as const;
 
 /** Store one new version of the note of `write.path` and answer its entry; throws when the note is refused. */
 export async function writeNote(write: NoteWrite): Promise<FileEntry> {
@@ -93,7 +92,7 @@ function notableFile(currentFiles: ReadonlyMap<string, CurrentFile>, path: strin
 /** The trimmed text of a note; `invalid_note` naming the first part that breaks its rule. */
 function checkedNoteContent(text: NoteText): NoteContent {
   const summary = checkedLine("summary", text.summary);
-  const lists = Object.fromEntries(NOTE_LISTS.map((list) => [list, checkedLines(list, text[list] ?? [])]));
+  const lists = Object.fromEntries(NOTE_LISTS.map(([, list]) => [list, checkedLines(list, text[list] ?? [])]));
   const entry = text.entry === undefined ? {} : { entry: checkedLine("entry", text.entry) };
   return { summary, description: text.description.trim(), ...lists, ...entry } as NoteContent;
 }
@@ -105,16 +104,12 @@ function checkedLine(part: "summary" | "entry", value: string): string {
   return trimmed;
 }
 
-function checkedLines(list: (typeof NOTE_LISTS)[number], lines: readonly string[]): string[] {
+function checkedLines(list: (typeof NOTE_LISTS)[number][1], lines: readonly string[]): string[] {
   return lines.map((line, index) => {
     const trimmed = line.trim();
     if (!isOneLine(trimmed)) throw invalidNote(`${list}[${index}]`, "one non-empty line");
     return trimmed;
   });
-}
-
-function isOneLine(trimmed: string): boolean {
-  return trimmed !== "" && !/[\r\n]/.test(trimmed);
 }
 
 /** The entry a read answers after `stored` was written against `file`. */

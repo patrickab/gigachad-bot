@@ -3,7 +3,7 @@
  * answered as unknown.
  */
 import { paragraphLine } from "../module-map/module-lines.ts";
-import { readEntries, readNotesWithInterfaces } from "../notes/read.ts";
+import { noteStates, readNotesWithInterfaces } from "../notes/read.ts";
 import { readDirectories, readRepository } from "../notes/snapshot.ts";
 import type { FileEntry, FileInterface, FileView, NoteRead, NotesReadOptions, RepositorySnapshot } from "../notes/types.ts";
 import type { DirectoryPath, Overview } from "../types.ts";
@@ -72,7 +72,7 @@ async function readFileViews(
   paths: string[],
   detail: Exclude<MapDetail, "full">,
   options: NotesReadOptions): Promise<MapViewEntry[]> {
-  const entries = await readEntries(repositoryDir, paths, options);
+  const entries = await noteStates(repositoryDir, paths, options);
   const entriesByPath = new Map(entries.map((entry) => [entry.path, entry] as const));
   return paths.map((path) => {
     const entry = entriesByPath.get(path);

@@ -2,9 +2,10 @@
 import { createHash } from "node:crypto";
 import { lstat, open, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { isMissingFileError } from "../../plugin-kit.ts";
 import { recordFileRead } from "../file-reads.ts";
 import { fileBytesAt, repositoryRoot } from "../git.ts";
-import { fileHead, HEADER_READ_BYTES, headerComment, headerLine, isMissingFileError } from "../module-map/module-lines.ts";
+import { fileHead, HEADER_READ_BYTES, headerComment, headerLine } from "../module-map/module-lines.ts";
 import { readTree, readTreeAt, type ModuleTree } from "../module-map/tree.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { RepoMapError, type StoreOptions } from "../types.ts";

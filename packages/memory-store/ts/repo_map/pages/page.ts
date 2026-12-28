@@ -180,7 +180,8 @@ export function overviewWithReasons(
   return stored === undefined ? null : overviewOf(stored, baselineOf(contents, overviews));
 }
 
-function isOneLine(value: string): boolean {
+/** Whether `value` holds text and, once trimmed, no line break. */
+export function isOneLine(value: string): boolean {
   const trimmed = value.trim();
   return trimmed !== "" && !/[\r\n]/.test(trimmed);
 }

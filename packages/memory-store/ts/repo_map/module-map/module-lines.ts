@@ -9,7 +9,6 @@ export const HEADER_READ_BYTES = 16_384;
 /** The longest line the map shows, also the limit of a summary. */
 export const MAX_LINE_CHARS = 120;
 const ELLIPSIS = "…";
-const MISSING_FILE_CODES = new Set(["ENOENT", "EISDIR", "ENOTDIR"]);
 // A `/* */` block line's leading star; the whitespace after it is indentation and stays.
 const LEADING_STAR = /^\s*\*(?!\/)/;
 const LEADING_WHITESPACE = /^\s*/;
@@ -139,11 +138,6 @@ export function headerLine(filePath: string, content: string): string | undefine
 /** The text a header is taken from. */
 export function fileHead(bytes: Uint8Array): string {
   return new TextDecoder().decode(bytes.subarray(0, HEADER_READ_BYTES));
-}
-
-/** Whether `error` says a file is missing on disk or is no regular file (a directory, a submodule). */
-export function isMissingFileError(error: unknown): boolean {
-  return MISSING_FILE_CODES.has((error as NodeJS.ErrnoException).code ?? "");
 }
 
 function canHaveHeader(path: string): boolean {
