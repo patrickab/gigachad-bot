@@ -163,6 +163,7 @@ def start_background_jobs() -> BackgroundJobs:
         jobs.start("mounted-repositories", _register_mounts(pool))
         jobs.start("usage-refresh", usage_report.refresh_forever(pool))
         jobs.start("perf-compaction", request_records.compact_forever())
+        jobs.start("factory-figures-export", request_records.export_factory_figures_forever())
         jobs.start("machine-samples", machine_samples.sample_forever())
         if is_production() or is_development():  # only reads from the other hosts
             jobs.start("usage-sync", usage_sync.pull_forever(pool))

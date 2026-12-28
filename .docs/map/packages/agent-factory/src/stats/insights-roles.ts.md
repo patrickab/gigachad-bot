@@ -39,18 +39,30 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/stats/figures-export.ts`](figures-export.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](insights.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`parallelismOf`](#interface-parallelismOf) | function | ×2 | ×2 | Per wave, its rows' known agent time over its wall time (a live wave's runs to `at`), with the box over the known… | `packages/agent-factory/src/stats/insights-roles.ts:58-61` |
 | [`contextOf`](#interface-contextOf) | function | ×1 | ×1 | Context cost per role: tokens of its rows with figures, launch composition of its launches in covered scope waves. | `packages/agent-factory/src/stats/insights-roles.ts:21-25` |
 | [`folderWaitsOf`](#interface-folderWaitsOf) | function | ×1 | ×1 | Per role, how long its launches waited for their folder and, for a reading role, how full the reading folders were. | `packages/agent-factory/src/stats/insights-roles.ts:80-85` |
+| [`launchComposition`](#interface-launchComposition) | function | ×1 | ×1 | What the first contexts of `launches` were made of, summed. | `packages/agent-factory/src/stats/insights-roles.ts:132-138` |
 | [`overheadOf`](#interface-overheadOf) | function | ×1 | ×1 | Cost and output of the orchestrating roles against every row, and each wave's time to its first task. | `packages/agent-factory/src/stats/insights-roles.ts:42-55` |
-| [`parallelismOf`](#interface-parallelismOf) | function | ×1 | ×1 | Per wave, its rows' known agent time over its wall time (a live wave's runs to `at`), with the box over the known… | `packages/agent-factory/src/stats/insights-roles.ts:58-61` |
 | [`toolInputOf`](#interface-toolInputOf) | function | ×1 | ×1 | Per role, its tools' summed result tokens and their share of the role's, most first; a role that read no tool result is… | `packages/agent-factory/src/stats/insights-roles.ts:28-39` |
 | [`waitingOf`](#interface-waitingOf) | function | ×1 | ×1 | Per role, waiting time over wall time of its rows with both known, and its 3 rows of highest share; a role without such… | `packages/agent-factory/src/stats/insights-roles.ts:64-77` |
+
+<a id="interface-parallelismOf"></a>
+
+**`parallelismOf`** · `packages/agent-factory/src/stats/insights-roles.ts:58-61` · function · ×2 files · ×2 uses
+
+```ts
+export function parallelismOf(waves: readonly InsightWave[], at: string): ParallelismInsight
+```
+
+Per wave, its rows' known agent time over its wall time (a live wave's runs to `at`), with the box over the known ratios.
 
 <a id="interface-contextOf"></a>
 
@@ -72,6 +84,16 @@ export function folderWaitsOf(waves: readonly InsightWave[], facts: RunFacts): F
 
 Per role, how long its launches waited for their folder and, for a reading role, how full the reading folders were.
 
+<a id="interface-launchComposition"></a>
+
+**`launchComposition`** · `packages/agent-factory/src/stats/insights-roles.ts:132-138` · function · ×1 files · ×1 uses
+
+```ts
+export function launchComposition(launches: readonly LaunchFact[]): LaunchComposition
+```
+
+What the first contexts of `launches` were made of, summed.
+
 <a id="interface-overheadOf"></a>
 
 **`overheadOf`** · `packages/agent-factory/src/stats/insights-roles.ts:42-55` · function · ×1 files · ×1 uses
@@ -81,16 +103,6 @@ export function overheadOf(waves: readonly InsightWave[]): OrchestrationOverhead
 ```
 
 Cost and output of the orchestrating roles against every row, and each wave's time to its first task.
-
-<a id="interface-parallelismOf"></a>
-
-**`parallelismOf`** · `packages/agent-factory/src/stats/insights-roles.ts:58-61` · function · ×1 files · ×1 uses
-
-```ts
-export function parallelismOf(waves: readonly InsightWave[], at: string): ParallelismInsight
-```
-
-Per wave, its rows' known agent time over its wall time (a live wave's runs to `at`), with the box over the known ratios.
 
 <a id="interface-toolInputOf"></a>
 

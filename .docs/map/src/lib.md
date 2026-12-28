@@ -111,6 +111,8 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`DiffStart`](lib/factory_client/factory_task_code.py.md#interface-DiffStart) | unknown | ×2 | ×3 |  | `src/lib/factory_client/factory_task_code.py` |
 | [`DocumentNameConflict`](lib/content/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/content/document_service.py:57-58` |
 | [`DocumentNotFound`](lib/content/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/content/document_service.py:53-54` |
+| [`FactoryCallError`](lib/factory_client/factory_cli.py.md#interface-FactoryCallError) | class | ×2 | ×2 | The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence, `detail`… | `src/lib/factory_client/factory_cli.py:53-61` |
+| [`FactoryPluginMissing`](lib/factory_client/factory_cli.py.md#interface-FactoryPluginMissing) | class | ×2 | ×2 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_client/factory_cli.py:49-50` |
 | [`FactoryTaskRef`](lib/factory_client/factory_task_code.py.md#interface-FactoryTaskRef) | class | ×2 | ×4 | What locates a task's code. `target` is the branch it merges into, None until the task started. | `src/lib/factory_client/factory_task_code.py:35-42` |
 | [`FollowUpPending`](lib/threads/workspace_follow_up_store.py.md#interface-FollowUpPending) | class | ×2 | ×4 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/threads/workspace_follow_up_store.py:63-67` |
 | [`InvalidCanvasSnapshot`](lib/content/canvas_store.py.md#interface-InvalidCanvasSnapshot) | class | ×2 | ×2 | A stored canvas cannot be safely materialized as a mutation target. | `src/lib/content/canvas_store.py:57-58` |
@@ -155,7 +157,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`kind_of`](lib/content/attachments.py.md#interface-kind_of) | function | ×2 | ×5 | What an attachment is, by *mime* when given, else by the suffix of *name* alone. | `src/lib/content/attachments.py:67-76` |
 | [`machine_settings`](lib/foundation/machine_settings.py.md#interface-machine_settings) | function | ×2 | ×2 | Read the settings; `MachineFileError` for a refused file, `MachineSettingsUnavailable` when the reader fails. | `src/lib/foundation/machine_settings.py:46-55` |
 | [`reap_orphans`](lib/foundation/process_owner.py.md#interface-reap_orphans) | function | ×2 | ×2 | SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids. | `src/lib/foundation/process_owner.py:148-150` |
-| [`repeat`](lib/foundation/background.py.md#interface-repeat) | function | ×2 | ×2 | Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed. | `src/lib/foundation/background.py:22-34` |
+| [`repeat`](lib/foundation/background.py.md#interface-repeat) | function | ×2 | ×3 | Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed. | `src/lib/foundation/background.py:22-34` |
 | [`resolve_user`](lib/storage/identity_store.py.md#interface-resolve_user) | function | ×2 | ×2 | Return the user owning *login*, registering the user and *device_id* when new, reassigned or not seen recently. | `src/lib/storage/identity_store.py:17-49` |
 | [`sync_pdf`](lib/content/attachments.py.md#interface-sync_pdf) | function | ×2 | ×3 | Sync a PDF into the shared library and queue its extraction, returning the parsed markdown when already cached. | `src/lib/content/attachments.py:79-85` |
 | [`task_diff`](lib/factory_client/factory_task_code.py.md#interface-task_diff) | function | ×2 | ×2 | The task's code against its base, lockfiles last. A diff over the limit leaves out whole files. | `src/lib/factory_client/factory_task_code.py:196-212` |
@@ -195,9 +197,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`Entity`](lib/content/canvas_store.py.md#interface-Entity) | constant | ×1 | ×1 |  | `src/lib/content/canvas_store.py:37` |
 | [`Entry`](lib/storage/data_store.py.md#interface-Entry) | class | ×1 | ×2 | Listing item. `size` and `revision` are None for directories, `modified` (last write) is set for files where it is… | `src/lib/storage/data_store.py:49-55` |
 | [`FACTORY_CLI`](lib/previews/preview_plans.py.md#interface-FACTORY_CLI) | constant | ×1 | ×1 |  | `src/lib/previews/preview_plans.py:55` |
-| [`FactoryCallError`](lib/factory_client/factory_cli.py.md#interface-FactoryCallError) | class | ×1 | ×1 | The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence, `detail`… | `src/lib/factory_client/factory_cli.py:53-61` |
 | [`FactoryChanges`](lib/factory_client/factory_changes.py.md#interface-FactoryChanges) | class | ×1 | ×3 | The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop. | `src/lib/factory_client/factory_changes.py:308-429` |
-| [`FactoryPluginMissing`](lib/factory_client/factory_cli.py.md#interface-FactoryPluginMissing) | class | ×1 | ×1 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_client/factory_cli.py:49-50` |
 | [`FedFolders`](lib/previews/preview_plans.py.md#interface-FedFolders) | class | ×1 | ×2 | Where a preview with the data folder *data_dir* and the memory stores *stores* keeps what it is fed. | `src/lib/previews/preview_plans.py:78-108` |
 | [`FigureNotDrawable`](lib/assistant/plot_image.py.md#interface-FigureNotDrawable) | class | ×1 | ×1 | Plotly itself fails on the figure, so the user would see no plot either; the message is for the script's author. | `src/lib/assistant/plot_image.py:88-89` |
 | [`FileWatcher`](lib/host_files/file_watch.py.md#interface-FileWatcher) | class | ×1 | ×2 | Reports changed paths to *on_change* for one watch set that `replace` swaps as a whole. | `src/lib/host_files/file_watch.py:131-213` |
@@ -310,6 +310,8 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`decision_changes`](lib/threads/decision_asks.py.md#interface-decision_changes) | function | ×1 | ×1 | Listen on one dedicated connection; yields the `DecisionList` of each announced change, on any worker. | `src/lib/threads/decision_asks.py:295-298` |
 | [`document_meta`](lib/content/document_library.py.md#interface-document_meta) | function | ×1 | ×2 | Describe a document for the API: path (logical key, or absolute for a FileRoots reference), name, MIME. | `src/lib/content/document_library.py:19-22` |
 | [`dump_json`](lib/foundation/json_io.py.md#interface-dump_json) | function | ×1 | ×1 | Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueError when a text cannot be encoded. | `src/lib/foundation/json_io.py:21-27` |
+| [`factory_actions`](lib/factory_client/factory_cli.py.md#interface-factory_actions) | function | ×1 | ×1 | The factory core's `ACTIONS`: each action's summary, JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:113-118` |
+| [`factory_call`](lib/factory_client/factory_cli.py.md#interface-factory_call) | function | ×1 | ×1 | Run the factory core's *action* with *params*, as the Pi session *origin* when given; its result, None without one. | `src/lib/factory_client/factory_cli.py:64-72` |
 | [`factory_home`](lib/factory_client/factory_changes.py.md#interface-factory_home) | function | ×1 | ×2 | The factory's state folder in Pi's agent folder, resolved on every call. | `src/lib/factory_client/factory_changes.py:151-153` |
 | [`find_grant`](lib/content/share_links.py.md#interface-find_grant) | function | ×1 | ×2 | What a live secret grants, None for an unknown, rotated or revoked one. | `src/lib/content/share_links.py:134-147` |
 | [`folders_shown`](lib/host_files/file_roots.py.md#interface-folders_shown) | function | ×1 | ×1 | Which folders `FileRoots.tree` lists: the *expanded* ones, everything in the *whole* ones, and the way to both. | `src/lib/host_files/file_roots.py:67-82` |
@@ -370,6 +372,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`thread_changes`](lib/threads/thread_owners.py.md#interface-thread_changes) | function | ×1 | ×1 | Listen on one dedicated connection; yields the ids `announce_change` was given, of every user, on any worker. | `src/lib/threads/thread_owners.py:93-96` |
 | [`walk_files`](lib/host_files/file_walk.py.md#interface-walk_files) | function | ×1 | ×1 | Yield listed files below *base*, skipping ignored entries and not following directory symlinks. | `src/lib/host_files/file_walk.py:168-175` |
 | [`with_packed_points`](lib/content/canvas_store.py.md#interface-with_packed_points) | function | ×1 | ×1 | A copy of the canonical *document* for the wire whose strokes hold `packedPoints` in place of `points`. | `src/lib/content/canvas_store.py:382-393` |
+| [`write_atomically`](lib/foundation/atomic_write.py.md#interface-write_atomically) | function | ×1 | ×1 | Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename. | `src/lib/foundation/atomic_write.py:22-44` |
 
 **`FileRoots`** · `src/lib/host_files/file_roots.py:85-327` · class · ×16 files · ×75 uses
 
@@ -696,6 +699,23 @@ class DocumentNotFound(Exception)
 ```
 
 The document is unknown, outside the scope it was named in, or not stored.
+
+**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:53-61` · class · ×2 files · ×2 uses
+
+```python
+class FactoryCallError(RuntimeError)
+```
+
+The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence,
+`detail` the core's structured hint when it gives one (`{"force": true}`: `force` would allow the refused removal).
+
+**`FactoryPluginMissing`** · `src/lib/factory_client/factory_cli.py:49-50` · class · ×2 files · ×2 uses
+
+```python
+class FactoryPluginMissing(RuntimeError)
+```
+
+No factory CLI could be started: the message names the command and where the factory comes from.
 
 **`FactoryTaskRef`** · `src/lib/factory_client/factory_task_code.py:35-42` · class · ×2 files · ×4 uses
 
@@ -1033,7 +1053,7 @@ def reap_orphans() -> list[int]
 
 SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids.
 
-**`repeat`** · `src/lib/foundation/background.py:22-34` · function · ×2 files · ×2 uses
+**`repeat`** · `src/lib/foundation/background.py:22-34` · function · ×2 files · ×3 uses
 
 ```python
 async def repeat(
@@ -1338,15 +1358,6 @@ Listing item. `size` and `revision` are None for directories, `modified` (last w
 FACTORY_CLI
 ```
 
-**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:53-61` · class · ×1 files · ×1 uses
-
-```python
-class FactoryCallError(RuntimeError)
-```
-
-The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence,
-`detail` the core's structured hint when it gives one (`{"force": true}`: `force` would allow the refused removal).
-
 **`FactoryChanges`** · `src/lib/factory_client/factory_changes.py:308-429` · class · ×1 files · ×3 uses
 
 ```python
@@ -1354,14 +1365,6 @@ class FactoryChanges
 ```
 
 The shared watch of the factory's state: `listen` registers a callback run once per notice on the event loop.
-
-**`FactoryPluginMissing`** · `src/lib/factory_client/factory_cli.py:49-50` · class · ×1 files · ×1 uses
-
-```python
-class FactoryPluginMissing(RuntimeError)
-```
-
-No factory CLI could be started: the message names the command and where the factory comes from.
 
 **`FedFolders`** · `src/lib/previews/preview_plans.py:78-108` · class · ×1 files · ×2 uses
 
@@ -2235,6 +2238,22 @@ def dump_json(data: dict[str, Any] | list[Any]) -> bytes
 
 Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueError when a text cannot be encoded.
 
+**`factory_actions`** · `src/lib/factory_client/factory_cli.py:113-118` · function · ×1 files · ×1 uses
+
+```python
+async def factory_actions() -> dict[str, Any]
+```
+
+The factory core's `ACTIONS`: each action's summary, JSON schema of its params and whether it changes anything.
+
+**`factory_call`** · `src/lib/factory_client/factory_cli.py:64-72` · function · ×1 files · ×1 uses
+
+```python
+async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> Any
+```
+
+Run the factory core's *action* with *params*, as the Pi session *origin* when given; its result, None without one.
+
 **`factory_home`** · `src/lib/factory_client/factory_changes.py:151-153` · function · ×1 files · ×2 uses
 
 ```python
@@ -2756,3 +2775,15 @@ A copy of the canonical *document* for the wire whose strokes hold `packedPoints
 
 - x and y count in hundredths and pressure in thousandths, the precision ink is stored in, as steps from the point before
 - A stroke with finer points, drawn before ink was rounded, keeps `points`: nothing is lost on the way
+
+**`write_atomically`** · `src/lib/foundation/atomic_write.py:22-44` · function · ×1 files · ×1 uses
+
+```python
+def write_atomically(
+    path: Path, content: bytes, *, mode: int | None = None, unless: Callable[[], bool] | None = None
+) -> bool
+```
+
+Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename.
+
+*path*'s directory must exist. *mode* sets the file's permission bits exactly, regardless of the umask.

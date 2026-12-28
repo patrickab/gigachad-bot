@@ -7,6 +7,14 @@ description: How to measure gigachad's performance and find what makes it slow, 
 
 `perf/README.md` (from the repository root) is the reference: what is recorded, every command, how to read a figure. Read its "Find a bottleneck" and "How to read the figures" first. This skill adds where to look per part of the app, what is known, and what misleads.
 
+## A round
+
+These steps hold for a round, an evaluation of the area as a whole such as a weekly one, not for every small question this skill is read for. Terms, verdicts and the form of an entry: [.docs/evaluation.md](../../.docs/evaluation.md).
+
+1. At the start: read [open-measurements.md](open-measurements.md)
+2. Answer each entry that is answerable by now, and close it with its result and verdict
+3. At the end: add there what a later round has to measure. The report holds no list of its own for the next round, it links there
+
 ## Pick the section
 
 Read only the one that fits:

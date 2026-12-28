@@ -287,6 +287,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── actions-contracts.ts          Action that changes one part of a plan's contract and tells the waves that work by it
 │   │   │   │   ├── actions-decisions.ts          Actions to list a session's decisions and to record one the supervisor took on the owner's behalf
 │   │   │   │   ├── actions-explainers.ts         The explainers namespace: `explainers.wake`, `explainers.cleanUp` and `explainers.get` over the explainer of a…
+│   │   │   │   ├── actions-figures.ts            The figures namespace: `figures.export`, the factory's figures as rows for programs (`stats/figures-export.ts`,…
 │   │   │   │   ├── actions-gates.ts              Action that runs a branch's merge checks in the background, and the notice of how that run ended
 │   │   │   │   ├── actions-grants.ts             Command-line actions that let a chat thread outside the factory act as its supervisor, by issuing access grants
 │   │   │   │   ├── actions-graph.ts              The graph namespace (contracts graph-action and graph-agents), the graph of waves of a repository's open plans:…
@@ -392,6 +393,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── cli.ts                            The `factory` command: runs any factory action from the shell and answers as text or JSON.
 │   │   │   ├── core.ts                           The factory's public programming interface: the package's main export, for running factory actions from code.
 │   │   │   ├── detail-text.ts                    `agent-factory/detail-text`: the markdown a person reads about a task's messages, a wave's orchestrator and its…
+│   │   │   ├── figures-export-sample.json        ?
 │   │   │   ├── notify/                           Decides what news of background factory work each supervising session is told, and claims the pool messages sent to it.
 │   │   │   │   ├── decisions.ts                  Logs the decisions of a supervisor and its waves' orchestrators and finds the open notice each one answers.
 │   │   │   │   ├── notice-look.ts                Answers a Pi session's regular check for news: what to tell it, retry, draw and watch.
@@ -465,6 +467,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── scenario-kit.ts               Test kit that runs the whole factory end to end in a temporary folder, with the language model faked.
 │   │   │   ├── stats/                            Measures the factory's work: cost, time, machine use and failures per role, task and plan, as statistics and reports.
 │   │   │   │   ├── cold-resumes.ts               Finds and logs agent requests sent after the model's prompt cache expired, with what the lost cache cost.
+│   │   │   │   ├── figures-export.ts             The `figures.export` answer (contract factory-figures-answer): one row per finished wave, its tasks, agents and…
 │   │   │   │   ├── insights-card.ts              The card of the `insights` answer (`insights.ts`, action `actions/actions-insights.ts`): totals and roles, then a block…
 │   │   │   │   ├── insights-comparison.ts        The `measures` and `comparison` sections of the `insights` answer (contract insights-comparison): per wave its time…
 │   │   │   │   ├── insights-errors.ts            Computes the failure part of the factory's statistics: failed tool calls, probes and model provider incidents.
@@ -649,7 +652,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── resourceUsage.ts              Conformance suite: resource usage (`resourceUsage`) on a harness with the capability; `capabilities.ts` checks the…
 │   │   │   │   ├── runHooks.ts                   Conformance tests for callbacks on a run: at its end, on token usage and before tool calls that can write.
 │   │   │   │   ├── sessionDeletion.ts            Conformance tests for deleting a session while a turn runs, and what must survive the deletion.
-│   │   │   │   ├── sessionListing.ts             Conformance tests for finding sessions: listing, paging, filtering, archiving, pinning and searching.
+│   │   │   │   ├── sessionListing.ts             Conformance tests for finding sessions: listing, paging, filtering, searching, renaming and their flags.
 │   │   │   │   ├── setAgent.ts                   Conformance tests for replacing the agent definition of an existing session.
 │   │   │   │   ├── statusItems.ts                Conformance tests for the status lines a harness sets, changes and clears in a session.
 │   │   │   │   ├── stepHooks.ts                  Conformance tests for the hook that lets a consumer continue or stop an agent after each tool step.
@@ -996,7 +999,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   ├── move.ts                           Moves a branch or a checkout's HEAD commit under the repository's merge lock, without a turn in any queue.
 │       │   └── queue.ts                          Merges a branch into its target: waits for its turn in the target's queue, then prepares, checks, seals and lands it.…
 │       └── tsconfig.json                         ?
-├── perf/                                         Records the app's timings and the machine's state, keeps them by day, and reports and benchmarks where time goes.
+├── perf/                                         Records the app's timings, machine state and factory figures, and reports and benchmarks where time goes.
 │   ├── README.md                                 Explains the performance records and factory records: what is kept, where it lies, how to read, report and measure.
 │   ├── bench/                                    Commands that measure one user-visible wait or size each on demand, to compare commits and instances.
 │   │   ├── bundle_size.py                        Measures the script bytes each page of an existing static build of the web frontend loads at first.
@@ -1008,6 +1011,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   └── session_start.py                      Benchmarks how long a new agent session takes until it is ready, with and without a spare thread to take over.
 │   ├── browser_report.py                         Answer what the user felt: `uv run python -m perf.report --browser`, in about 60 lines.
 │   ├── compact.py                                Turn every finished day of raw performance records into Parquet and limit how much detail is kept.
+│   ├── factory_export.py                         `python -m perf.factory_export [--all]` brings the figure tables of `perf.factory_records` up to date.
+│   ├── factory_records.py                        Keeps records of the agent factory for good, one table per kind of record, and reads them as polars frames.
 │   ├── follow.py                                 Follow one figure over time and name the commits where it jumped: `uv run python -m perf.follow --area A --name N`.
 │   ├── moment_report.py                          Answer what the machine was doing at a time: `--at`, `--slowest` and the machine's line of `--trace` of `perf.report`.
 │   ├── package.json                              ?
@@ -1015,7 +1020,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   ├── recorder.ts                               Records what the app's TypeScript processes spend their time on, as JSON lines the perf reports read.
 │   ├── report.py                                 Answer where the app's time goes: `uv run python -m perf.report`, the worst bottlenecks in about 40 lines.
 │   ├── reports/                                  ?
-│   │   ├── 2026-12-27-1332-analysis.md           First performance report: baseline figures of the app's key waits on dev and a comparison left for the next round.
+│   │   ├── 2026-12-27-1332-analysis.md           First performance report: the baseline figures of the app's key waits on dev that later rounds compare with.
 │   │   ├── 2026-12-27-1523-analysis.md           ?
 │   │   └── 2026-12-27-1523-optimization.md       ?
 │   ├── store.py                                  Read performance records: the one way reports, compaction, benchmarks and own analyses get at them.
@@ -1053,6 +1058,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── skills/                                       Skills shipped in this repository: instructions agents load when a task calls for them.
 │   ├── analyze-factory/                          ?
 │   │   ├── SKILL.md                              ?
+│   │   ├── frames.py                             The stored factory records as polars frames for the commands of the skill analyze-factory.
+│   │   ├── open-measurements.md                  ?
 │   │   └── sections/                             ?
 │   │       ├── context.md                        ?
 │   │       ├── cost.md                           ?
@@ -1063,6 +1070,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │       └── waiting.md                        ?
 │   ├── analyze-performance/                      ?
 │   │   ├── SKILL.md                              ?
+│   │   ├── open-measurements.md                  ?
 │   │   └── sections/                             ?
 │   │       ├── backend.md                        ?
 │   │       ├── bundle.md                         ?
@@ -1085,7 +1093,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── machine_samples.py                    Records about every 10 s what the whole machine was doing, so that a slow record can be explained by its moment.
 │   │   ├── plugin_service.py                     Separate process that runs the servers of project plugins for all backend workers.
 │   │   ├── preview_gate.py                       Access gate in front of factory previews: lets only logins with host access reach a preview's running app.
-│   │   ├── request_records.py                    Records how the backend performs (requests, socket messages, event loop lag) and starts the records' compaction.
+│   │   ├── request_records.py                    Records how the backend performs (requests, socket messages, event loop lag) and starts the jobs on stored records.
 │   │   ├── reverse_proxy.py                      Shared helpers for passing HTTP answers and WebSockets from another local server on to the browser.
 │   │   ├── routes/                               The backend's web API: HTTP, live-stream and WebSocket addresses the app calls, one file per topic.
 │   │   │   ├── __init__.py                       Empty package marker that makes the route modules importable as backend.routes.
@@ -1907,7 +1915,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   └── snapFactoryView.tsx       The factory of the front thread's repository as an overview in the left sidebar, and its plans, ideas, waves, analytics…
 │   │   │   │   ├── factoryCard.ts                Reads and checks the event cards the agent factory attaches to its notices, and derives what their view needs
 │   │   │   │   ├── factoryView.tsx               Shows factory events in a chat transcript as cards or as the agent's raw text, with a switch per tab and per card
-│   │   │   │   ├── findings/                     Draws the findings of an agent session's Findings tab and what a user does with them: fix, dismiss, reopen, clean up.
+│   │   │   │   ├── findings/                     The overview and pages of a repository's findings, and what a user does with them: fix, dismiss, reopen, clean up.
 │   │   │   │   │   ├── FindingActions.tsx        What a user does with findings, in the overview and on a finding's page: select, fix, dismiss and reopen them, and…
 │   │   │   │   │   ├── FindingPage.tsx           One finding to read and act on, the content beside the findings overview: what is wrong, what to do about it, and the…
 │   │   │   │   │   ├── FindingsOverview.tsx      The findings of the front thread's repository at a glance: how many of which weight, where they lie, and a card for…
