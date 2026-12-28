@@ -4,11 +4,14 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
 import { expect, it, vi } from "vitest"
+import { stubFakeSocket } from "@/__tests__/fakeSocket"
 import { fakeTabContext } from "@/__tests__/tabFixtures"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
 import { showingItem, TabContext, type WorkspaceItem } from "@/contexts/TabContext"
 import { closeView, floatOwnView, openViews } from "@/components/ui/snap-view/openViews"
 import { SidebarProvider } from "@/features/navigation/SidebarContext"
+
+const { branchContext, resourceHooks, settingsContext, undoDeleteContext } = await vi.hoisted(() => import("./tabChatStubs"))
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
@@ -19,26 +22,19 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   fetchHarnesses: async () => [],
   fetchSkills: async () => [],
 }))
-vi.mock("@/hooks/useResource", async (importOriginal) => {
-  const { unreadResources } = await import("@/__tests__/unreadResources")
-  return {
-    ...unreadResources(await importOriginal<typeof import("@/hooks/useResource")>()),
-    useResource: (label: string | null) => label === "Root files" ? true : undefined,
-  }
-})
-vi.mock("@/features/navigation/BranchContext", () => ({ useBranchActions: () => ({ refreshAll: async () => {} }) }))
-vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => ({ schedule: () => {}, pending: () => false }) }))
-vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
-  useSettings: () => ({ ocrModel: "" }),
-  useHostAccess: () => true,
-  useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }),
+vi.mock("@/hooks/useResource", async (importOriginal) => ({
+  ...await resourceHooks(importOriginal),
+  useResource: (label: string | null) => label === "Root files" ? true : undefined,
 }))
+vi.mock("@/features/navigation/BranchContext", branchContext)
+vi.mock("@/contexts/UndoDeleteContext", undoDeleteContext)
+vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({ ...await settingsContext(importOriginal), useHostAccess: () => true }))
 vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: () => null }))
 vi.mock("@/features/workbench/LazyWorkbench", () => ({ LazyMarkdownWorkbench: () => null, LazyFileChat: () => null, LazyNotebookWorkbench: () => null }))
 vi.mock("@/features/editor/ShellTerminal", () => ({ openAgentTerminal: () => {} }))
 
-vi.stubGlobal("WebSocket", class { static OPEN = 1; readyState = 0; send() {} close() {} })
+// No socket ever opens
+stubFakeSocket()
 
 const { TabContent } = await import("../TabContent")
 
