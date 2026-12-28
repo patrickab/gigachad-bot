@@ -2,7 +2,6 @@
 // tap. Images a tool call returned always show.
 "use client"
 
-import Link from "next/link"
 import { createContext, memo, use, useState, type ReactNode } from "react"
 import { ArrowDownToLine, ChevronRight, Factory, Loader2, TerminalSquare } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
@@ -16,7 +15,6 @@ import {
   codemodeScriptOf, injectedContextLabel, poolMessageOf, nestedCallDepths, nestedCallState, SHELL_UI_PART_TOOL, shellRunOf, WIDGET_ERROR_UI_PART_TOOL, WIDGET_UI_PART_TOOL, filePreviewOf, PLOT_UI_PART_TOOL, plotTitleOf, PREVIEW_UI_PART_TOOL, widgetErrorOf, widgetOf, type NestedCallState, type ShortenedOutput,
 } from "@/lib/domain/threads"
 import { cn, isRecord } from "@/lib/utils"
-import { threadHref } from "../routes"
 import { ShownCard } from "./shown"
 import { harnessText, type StepItem } from "./transcriptRows"
 
@@ -273,16 +271,6 @@ export const TranscriptItemView = memo(function TranscriptItemView({ item, isStr
           images={hidesImages ? [] : item.result?.images}
           nestedCalls={item.nestedCalls}
         />
-      )
-    case "subagent":
-      return (
-        <div className="flex min-h-11 items-center gap-2 text-xs text-ink-muted">
-          <span className="font-medium">Subagent</span>
-          {item.childThreadId
-            ? <Link href={threadHref(item.childThreadId)} className="min-w-0 flex-1 truncate underline">{item.label}</Link>
-            : <span className="min-w-0 flex-1 truncate">{item.label}</span>}
-          {item.status && <span className="shrink-0 text-ink-faint">{item.status}</span>}
-        </div>
       )
     case "notice":
       return <p className={cn("text-xs", NOTICE_TONE[item.level])}>{item.text}</p>

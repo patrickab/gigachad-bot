@@ -61,28 +61,23 @@ function writeJson(path: string, content: object): Promise<void> {
   return writeAtomically(path, JSON.stringify({ version: 1, ...content }));
 }
 
-test("frozen threads read back with their transcripts and images", async () => {
+test("frozen threads read back with their transcripts", async () => {
   const directory = temporaryDirectory();
   const frozen = join(directory, "frozen-threads");
-  const bytes = new Uint8Array([1, 2, 3]);
   const index = { harnesses: [{ id: harness, label: "Claude" }], threads: [summary] };
   await writeJson(join(frozen, "index.json"), index);
   await writeJson(join(frozen, "transcripts", `${hashed(summary.id)}.json`), { transcript });
-  await writeAtomically(join(frozen, "images", hashed(image)), bytes);
 
   const store = openThreadsStore(directory);
 
   expect(await store.frozenIndex()).toEqual(index);
   expect(await store.frozenTranscript(summary.id)).toEqual(transcript);
-  expect(await store.frozenImage(image)).toEqual(bytes);
-  expect(await store.frozenImage("unknown" as ImageId)).toBeUndefined();
 });
 
-test("without the frozen folder there are no frozen threads and no image", async () => {
+test("without the frozen folder there are no frozen threads", async () => {
   const store = openThreadsStore(temporaryDirectory());
 
   expect(await store.frozenIndex()).toEqual({ harnesses: [], threads: [] });
-  expect(await store.frozenImage(image)).toBeUndefined();
 });
 
 test("a frozen folder without index, a broken index and a missing transcript reject unavailable", async () => {

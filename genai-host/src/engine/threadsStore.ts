@@ -8,7 +8,6 @@ import { join } from "node:path";
 import {
   EngineError,
   type HarnessId,
-  type ImageId,
   type SessionId,
   type SessionSummary,
   type TranscriptItem,
@@ -32,7 +31,6 @@ export type ThreadsStore = {
   frozenIndex(): Promise<FrozenIndex>;
   /** Oldest item first. */
   frozenTranscript(threadId: string): Promise<TranscriptItem[]>;
-  frozenImage(image: ImageId): Promise<Uint8Array | undefined>;
 };
 
 const STORE_VERSION = 1;
@@ -46,7 +44,6 @@ export function openThreadsStore(directory: string = THREADS_STORE_DIRECTORY): T
   const frozenDirectory = join(directory, "frozen-threads");
   const frozenIndexPath = join(frozenDirectory, "index.json");
   const transcriptPath = (threadId: string) => join(frozenDirectory, "transcripts", `${fileName(threadId)}.json`);
-  const imagePath = (image: ImageId) => join(frozenDirectory, "images", fileName(image));
 
   let pendingWrite: Promise<void> = Promise.resolve();
 
@@ -90,14 +87,6 @@ export function openThreadsStore(directory: string = THREADS_STORE_DIRECTORY): T
       const text = await readText(path, what);
       if (text === undefined) throw unavailable(`${what} is missing (${path})`);
       return parseStoreFile(text, path, isTranscriptFile).transcript;
-    },
-
-    async frozenImage(image) {
-      try {
-        return await readIfPresent(imagePath(image), "bytes");
-      } catch (error) {
-        throw unavailable(`the frozen image ${image} cannot be read: ${messageOf(error)}`);
-      }
     },
   };
 }

@@ -16,18 +16,16 @@ export function asRecord(value: unknown): Record<string, unknown> {
   return isRecord(value) ? value : {};
 }
 
-export async function readIfPresent(path: string): Promise<string | undefined>;
-export async function readIfPresent(path: string, as: "bytes"): Promise<Uint8Array | undefined>;
-export async function readIfPresent(path: string, as?: "bytes"): Promise<string | Uint8Array | undefined> {
+export async function readIfPresent(path: string): Promise<string | undefined> {
   try {
-    return as === "bytes" ? new Uint8Array(await readFile(path)) : await readFile(path, "utf8");
+    return await readFile(path, "utf8");
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
     throw error;
   }
 }
 
-export async function writeAtomically(path: string, content: string | Uint8Array, mode?: number): Promise<void> {
+export async function writeAtomically(path: string, content: string, mode?: number): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
   // Without the target's name, which may already be as long as a file name can be.
   const temporaryPath = join(dirname(path), `.${process.pid}.${randomUUID()}.tmp`);

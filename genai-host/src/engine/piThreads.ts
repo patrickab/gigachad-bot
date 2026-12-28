@@ -47,6 +47,7 @@ export type PiThreadsOptions = { pi: Engine; store: ThreadsStore };
 type ListOptions = NonNullable<Parameters<Engine["list"]>[0]>;
 type SearchOptions = Parameters<Engine["search"]>[1];
 type EventScope = Parameters<Engine["events"]>[0];
+type PageOptions = NonNullable<Parameters<Engine["transcript"]>[1]>;
 
 type ThreadDirectory = {
   piSessionOfThread: ReadonlyMap<string, SessionId>;
@@ -101,20 +102,13 @@ export class PiThreadsEngine implements Engine {
   }
 
   async list(opts: ListOptions = {}): Promise<Page<SessionSummary>> {
-    const pageSize = pageSizeOf(opts.limit);
-    const after = opts.cursor === undefined ? undefined : decodeListCursor(opts.cursor);
+    refusePaging("list", opts);
     const directory = await this.directory();
-    const { workspace, archived, pinned, visibility } = opts;
-    const piSessions = await allSessions((cursor) => this.pi.list({ workspace, archived, pinned, visibility, cursor }));
+    const { items: piSessions } = await this.pi.list(opts);
     const frozenThreads = [...directory.frozenThreads.values()].filter((thread) => isListed(thread, opts));
     const threadsById = new Map(piSessions.map((session) => threadSummary(directory, session)).map((thread) => [thread.id, thread]));
     for (const thread of frozenThreads) threadsById.set(thread.id, thread);
-    const ordered = [...threadsById.values()].sort(newestFirst);
-    const remaining = after === undefined ? ordered : ordered.filter((thread) => newestFirst(thread, after) > 0);
-    const items = remaining.slice(0, pageSize);
-    const lastItem = items.at(-1);
-    const nextCursor = remaining.length > pageSize && lastItem !== undefined ? encodeListCursor(lastItem) : null;
-    return { items, nextCursor };
+    return { items: [...threadsById.values()].sort(newestFirst), nextCursor: null };
   }
 
   async search(query: string, opts?: SearchOptions): Promise<SearchMatch[]> {
@@ -201,27 +195,20 @@ export class PiThreadsEngine implements Engine {
     });
   }
 
-  transcript(id: SessionId, opts?: { cursor?: Cursor; limit?: number }): Promise<Page<TranscriptItem>> {
+  transcript(id: SessionId, opts?: PageOptions): Promise<Page<TranscriptItem>> {
     return this.onPiOrFrozen(
       id,
-      async (session, directory) => {
-        const page = await this.pi.transcript(session, opts);
-        return { ...page, items: page.items.map((item) => threadItem(directory, item)) };
+      (session) => this.pi.transcript(session, opts),
+      async (thread) => {
+        refusePaging("the transcript of a frozen thread", opts);
+        return { items: await this.store.frozenTranscript(thread.id), nextCursor: null };
       },
-      async (thread) => storedTranscriptPage(await this.store.frozenTranscript(thread.id), opts),
     );
   }
 
   async image(id: ImageId): Promise<Uint8Array> {
     await this.directory();
-    try {
-      return await this.pi.image(id);
-    } catch (error) {
-      if (!hasCode(error, "not_found")) throw error;
-      const frozenImage = await this.store.frozenImage(id);
-      if (frozenImage === undefined) throw error;
-      return frozenImage;
-    }
+    return this.pi.image(id);
   }
 
   contextUsage(id: SessionId): Promise<ContextUsage> {
@@ -406,17 +393,6 @@ function frozenSummary(thread: SessionSummary): SessionSummary {
   return { ...thread, status: thread.status === "running" ? "idle" : thread.status, isReadOnly: false, visibility: "listed" };
 }
 
-async function allSessions(listPage: (cursor?: Cursor) => Promise<Page<SessionSummary>>): Promise<SessionSummary[]> {
-  const sessions: SessionSummary[] = [];
-  let cursor: Cursor | undefined;
-  do {
-    const page = await listPage(cursor);
-    sessions.push(...page.items);
-    cursor = page.nextCursor ?? undefined;
-  } while (cursor !== undefined);
-  return sessions;
-}
-
 function frozenTitleMatches(directory: ThreadDirectory, query: string, opts: SearchOptions): SearchMatch[] {
   const needle = query.trim().toLowerCase();
   if (needle === "") return [];
@@ -429,16 +405,9 @@ function frozenTitleMatches(directory: ThreadDirectory, query: string, opts: Sea
   return matching.map((thread) => ({ session: thread.id, snippet: thread.title }));
 }
 
-function storedTranscriptPage(items: TranscriptItem[], opts: { cursor?: Cursor; limit?: number } = {}): Page<TranscriptItem> {
-  const start = opts.cursor === undefined ? 0 : decodeOffsetCursor(opts.cursor);
-  const end = start + pageSizeOf(opts.limit);
-  const nextCursor = end < items.length ? (String(end) as Cursor) : null;
-  return { items: items.slice(start, end), nextCursor };
-}
-
-function decodeOffsetCursor(cursor: Cursor): number {
-  if (!/^\d+$/.test(cursor)) throw new EngineError("invalid_input", `Not a cursor of transcript: ${cursor}`);
-  return Number(cursor);
+function refusePaging(listing: string, { cursor, skip, limit }: PageOptions = {}): void {
+  const isPageAsked = cursor !== undefined || skip !== undefined || limit !== undefined;
+  if (isPageAsked) throw new EngineError("invalid_input", `${listing} comes whole: it takes no cursor, skip or limit`);
 }
 
 function piSessionOf(directory: ThreadDirectory, thread: SessionId): SessionId {
@@ -455,18 +424,11 @@ function threadSummary(directory: ThreadDirectory, summary: SessionSummary): Ses
   return { ...summary, ...parent, id, title: directory.movedTitles.get(id) || summary.title };
 }
 
-function threadItem(directory: ThreadDirectory, item: TranscriptItem): TranscriptItem {
-  return item.type === "subagent" ? { ...item, session: threadOf(directory, item.session) } : item;
-}
-
 function threadEvent(directory: ThreadDirectory, event: EngineEvent): EngineEvent {
   const session = threadOf(directory, event.session);
   switch (event.type) {
     case "session.updated":
       return { ...event, session, summary: threadSummary(directory, event.summary) };
-    case "item.added":
-    case "item.updated":
-      return { ...event, session, item: threadItem(directory, event.item) };
     case "dialog.requested":
       return { ...event, session, request: { ...event.request, session } };
     default:
@@ -534,34 +496,9 @@ function isListed(thread: SessionSummary, opts: ListOptions): boolean {
   return isInWorkspace && isArchiveMatch && isPinMatch && isVisibilityMatch;
 }
 
-type SortKey = { updatedAt: string; id: string };
-
-// Ties by id, so a cursor names one position in the order
-function newestFirst(first: SortKey, second: SortKey): number {
+// Ties by id, so threads of the same time always come in the same order
+function newestFirst(first: SessionSummary, second: SessionSummary): number {
   const byUpdatedAt = Date.parse(second.updatedAt) - Date.parse(first.updatedAt);
   if (byUpdatedAt !== 0) return byUpdatedAt;
   return second.id < first.id ? -1 : second.id > first.id ? 1 : 0;
-}
-
-function pageSizeOf(limit: number | undefined): number {
-  if (limit === undefined) return Infinity;
-  if (!Number.isInteger(limit) || limit < 1) throw new EngineError("invalid_input", `A limit must be a positive integer, got ${limit}`);
-  return limit;
-}
-
-function encodeListCursor(thread: SortKey): Cursor {
-  return JSON.stringify([thread.updatedAt, thread.id]) as Cursor;
-}
-
-function decodeListCursor(cursor: Cursor): SortKey {
-  let parts: unknown;
-  try {
-    parts = JSON.parse(cursor);
-  } catch {
-    parts = undefined;
-  }
-  const isSortKey = Array.isArray(parts) && parts.length === 2 && parts.every((part) => typeof part === "string");
-  if (!isSortKey) throw new EngineError("invalid_input", `Not a cursor of list: ${cursor}`);
-  const [updatedAt, id] = parts as [string, string];
-  return { updatedAt, id };
 }

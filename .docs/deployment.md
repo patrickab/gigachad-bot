@@ -362,7 +362,7 @@ Threads store (old threads the Pi engine serves under their old ids; contract an
 
 - One store for every genai-host of the host: `~/.local/state/gigachad-bot/threads` (`moved-threads.json`, `frozen-threads/`). genai-host only reads it, except that renaming a moved thread blanks its stored title.
 - Moved thread: an old thread a Pi session continues. It keeps its old id as an alias of the Pi session id and is served by Pi like a native Pi thread (history, title, marks, sending, steering, models).
-- Frozen thread: an old thread of a harness Pi does not serve (e.g. `claude-bare`) or without a Pi session. Listed, searchable by title, transcript and images readable; every change is refused as read-only.
+- Frozen thread: an old thread of a harness Pi does not serve (e.g. `claude-bare`) or without a Pi session. Listed, searchable by title, transcript readable without its images; every change is refused as read-only.
 - Thread ids stay: links, owners, thread settings and tool grants keep working.
 - genai-host reads the store at start and after its engine bridge reconnects.
 - No `frozen-threads/` folder: the machine has no frozen threads.
