@@ -6,6 +6,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn } from "bun:test";
 import { appendFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import type { WaveChangelog } from "agent-definitions/contracts";
 import { NO_USAGE } from "../base/util.ts";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
@@ -1079,7 +1080,7 @@ describe("the texts of a reviewed wave", () => {
 
   test("are its summary alone where factory.yaml keeps no changelog", async () => {
     await mergingWave();
-    const asked = spyOn(threadTranscript, "askThread").mockResolvedValue("# Story");
+    const asked = spyOn(threadTranscript, "askThreadFor").mockResolvedValue({ entry: "", summary: "# Story" });
     await runWave(WAVE());
     expect((await getWave()).stage).toBe("merged");
     expect(await changelogs()).toMatchObject([{ text: "", summary: "# Story" }]);
@@ -1088,17 +1089,17 @@ describe("the texts of a reviewed wave", () => {
 
   test("do not hold back the merge when the question fails", async () => {
     await mergingWave(KEEPS_CHANGELOG);
-    spyOn(threadTranscript, "askThread").mockRejectedValue(new Error("engine lost"));
+    spyOn(threadTranscript, "askThreadFor").mockRejectedValue(new Error("engine lost"));
     await runWave(WAVE());
     expect((await getWave()).stage).toBe("merged");
     const [written, ...others] = await changelogs();
     expect([written?.text, written?.summary, others]).toEqual(["", undefined, []]);
   }, 30_000);
 
-  const mergedAfter: [name: string, isLater: boolean, answers: string | Error, last: { text: string; summary?: string }][] = [
-    ["are asked for again once a task merged after them", true, "- NEW\n=== SUMMARY ===\nNEW-SUMMARY", { text: "- NEW", summary: "NEW-SUMMARY" }],
+  const mergedAfter: [name: string, isLater: boolean, answer: WaveChangelog | Error, last: { text: string; summary?: string }][] = [
+    ["are asked for again once a task merged after them", true, { entry: "- NEW", summary: "NEW-SUMMARY" }, { text: "- NEW", summary: "NEW-SUMMARY" }],
     ["keep the entry written before, not the summary, when asking again fails", true, new Error("engine lost"), { text: "- OLD" }],
-    ["stay when every task merged before them", false, "- NEW", { text: "- OLD", summary: "OLD-SUMMARY" }],
+    ["stay when every task merged before them", false, { entry: "- NEW" }, { text: "- OLD", summary: "OLD-SUMMARY" }],
   ];
   for (const [name, isLater, answer, last] of mergedAfter) {
     test(name, async () => {
@@ -1108,9 +1109,9 @@ describe("the texts of a reviewed wave", () => {
         const merged = { type: "custom", customType: "factory-state", timestamp: new Date(Date.now() + 1000).toISOString(), data: { state: "done", round: 2, reason: "r" } };
         appendFileSync(sessionPath("b"), `${JSON.stringify(merged)}\n`);
       }
-      const asked = spyOn(threadTranscript, "askThread");
-      if (typeof answer === "string") asked.mockResolvedValue(answer);
-      else asked.mockRejectedValue(answer);
+      const asked = spyOn(threadTranscript, "askThreadFor");
+      if (answer instanceof Error) asked.mockRejectedValue(answer);
+      else asked.mockResolvedValue(answer);
       await runWave(WAVE());
       expect([(await getWave()).stage, asked.mock.calls.length]).toEqual(["merged", isLater ? 1 : 0]);
       const { text, summary } = (await changelogs()).at(-1)!;

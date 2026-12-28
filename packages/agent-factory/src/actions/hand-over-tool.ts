@@ -3,12 +3,13 @@
  * the receiver of a contract can check. A thread is listed and checked with the contract version it was started with;
  * an accepted call is stored with its session (`agents/hand-over.ts`) and does nothing else.
  */
-import { AGENT_CONTRACTS, CODER_DONE, COMMIT_MESSAGE, PLANNER_DONE, type AgentContract, type CoderDone } from "agent-definitions/contracts";
+import { AGENT_CONTRACTS, CODER_DONE, COMMIT_MESSAGE, ORCHESTRATION_DONE, PLANNER_DONE, type AgentContract, type CoderDone } from "agent-definitions/contracts";
 import { checkOf, takeHandOver, type HandOverCheck } from "../agents/hand-over.ts";
 import { readThreadRecord, threadContract } from "../agents/tool-server.ts";
 import { FactoryError } from "../base/util.ts";
 import { checkPlannerDone } from "../plan/planner.ts";
 import { requireCommitMessage } from "../task/commitmsg.ts";
+import { checkOrchestrationDone } from "../wave/orchestration-closing.ts";
 import type { AgentTool } from "./agent-tools.ts";
 
 /** What a turn that expects `coder_done` gives its check: the ids of the points the task was given, and whether its round was stopped at the output limit. */
@@ -33,6 +34,7 @@ export const HAND_OVER_CHECKS: ReadonlyMap<string, HandOverCheck<unknown>> = new
   [PLANNER_DONE.name, checkPlannerDone],
   [CODER_DONE.name, checkOf(CODER_DONE, checkCoderDone)],
   [COMMIT_MESSAGE.name, checkOf(COMMIT_MESSAGE, requireCommitMessage)],
+  [ORCHESTRATION_DONE.name, checkOrchestrationDone],
 ]);
 
 function handOverTool(contract: AgentContract<unknown>): AgentTool {

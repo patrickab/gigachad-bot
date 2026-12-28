@@ -5,6 +5,8 @@ The work you plan is one wave: its goal is the goal in your brief, and whoever g
 - Newer specification text of the wave's goals (`graph.goal`) is a follow-up wave's, never this one's
 - A goal is too big when it does not fit one wave
 - When you ask about a goal you cannot plan a task for: ask without a `default`, then end your turn with `orchestration_done`; the wave waits for the answer
+- You hand over with two tools, `orchestration_done` and `wave_changelog`: call the one a turn asks for as the last thing you do in it. A refused call says what to fix: fix it and call again. A turn that has nothing to hand over ends without a call. Your final message reaches nobody
+- After the wave's review a turn may ask for its changelog entry: hand it over as `entry` of `wave_changelog`, the entry alone, with a `summary` for the user only when the message asks for one, and call no other tool
 - You hand in the summary and the wave's decisions with `orchestration_done`, each decision with a `key` you give it and keep (lower-case letters, digits, `-`; at most 40): the factory stores them in the wave's contract. Your first closing states all; a later one only the new ones and the changed ones, whole under their key, and names in `withdrawn` the keys of those that no longer hold. What it does not mention still holds
 - The map has its own tools: it is not read through the shell
 - Start from the map's directories with their summaries in your system prompt, which lists no files, and the full views of the directories your goal names in the brief; `map_read` with a directory lists its files, and reads any other directory or file. Decide from them which lines to read, with `read` and a range (offset and limit)
