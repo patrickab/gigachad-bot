@@ -1,8 +1,3 @@
-"""The Claude accounts over the real routes: switching swaps the logins, a failed switch changes nothing, the hosts agree.
-
-API keys pay only when no account has room, and are never shown.
-"""
-
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
@@ -99,7 +94,6 @@ def setup(postgres_pool: ConnectionPool, tmp_path: Path, monkeypatch: pytest.Mon
     monkeypatch.setattr(login_sync, "_account_names", {})
     monkeypatch.setattr(login_sync, "_claude_waits_until", -math.inf)
     monkeypatch.setattr(login_sync, "_naming_waits_until", -math.inf)
-    monkeypatch.setattr(claude_accounts, "_NAME_PAUSE_SECONDS", 0)
     monkeypatch.setattr(genai_host, "renew_login", made.renew)
     monkeypatch.setattr("backend.identity.get_postgres_pool", lambda: postgres_pool)
     monkeypatch.setattr("backend.routes.models.get_postgres_pool", lambda: postgres_pool)
@@ -239,15 +233,53 @@ def test_a_login_outlasts_a_failing_profile_and_parks_neither_over_a_switch_mean
         return genai_host_setup.profile(url, **options)
 
     monkeypatch.setattr(login_sync.httpx, "get", flaky)
-    assert _post_login(genai_host_setup, {"login": _login("a++")}).status_code == 204
+    assert _post_login(genai_host_setup, {"login": _login("a++", timedelta(hours=9))}).status_code == 204
+    assert genai_host_setup.get() == {"active": "b", "others": ["a"]}
     assert genai_host_setup.read() == {"anthropic": "access-b", "anthropic@a": "access-a++"}
 
 
-def test_a_login_that_cannot_be_named_is_refused(genai_host_setup: Setup) -> None:
-    genai_host_setup.write(anthropic=_login("a"))
+@pytest.mark.parametrize(
+    ("held", "posted", "expected"),
+    [
+        pytest.param({"anthropic": "a"}, "b", {"anthropic": "access-a", "anthropic@b": "access-b"}, id="new account"),
+        pytest.param({}, "b", {"anthropic": "access-b"}, id="only account"),
+        pytest.param({"anthropic": "a"}, "a+", {"anthropic": "access-a+"}, id="account in use"),
+        pytest.param(
+            {"anthropic": "a", "anthropic@b": "b"}, "b+", {"anthropic": "access-a", "anthropic@b": "access-b+"}, id="parked account"
+        ),
+    ],
+)
+def test_a_login_that_cannot_be_named_now_is_kept_and_gets_its_name_later(
+    genai_host_setup: Setup, held: dict, posted: str, expected: dict
+) -> None:
+    genai_host_setup.write(**{place: _login(name) for place, name in held.items()})
     genai_host_setup.is_online = False
-    assert _post_login(genai_host_setup, {"login": _login("b")}).status_code == 502
-    assert genai_host_setup.read() == {"anthropic": "access-a"}
+    assert _post_login(genai_host_setup, {"login": _login(posted, timedelta(hours=9))}).status_code == 204
+    kept = genai_host_setup.read()
+    assert sorted(kept.values()) == sorted([*(f"access-{name}" for name in held.values()), f"access-{posted}"])
+
+    genai_host_setup.is_online = True
+    accounts = genai_host_setup.get()
+    assert genai_host_setup.read() == expected
+    active = expected["anthropic"].removeprefix("access-").removesuffix("+")
+    parked = [place.removeprefix("anthropic@") for place in expected if place != "anthropic"]
+    assert accounts == {"active": active, "others": parked}
+
+
+def test_a_login_chosen_before_it_has_a_name_gets_one_later(
+    genai_host_setup: Setup, postgres_pool: ConnectionPool
+) -> None:
+    genai_host_setup.write(anthropic=_login("a"))
+    assert genai_host_setup.get()["active"] == "a"
+    holdings(postgres_pool)
+    genai_host_setup.is_online = False
+    assert _post_login(genai_host_setup, {"login": _login("b")}).status_code == 204
+    [unnamed] = genai_host_setup.get()["others"]
+    assert genai_host_setup.post("switch", account=unnamed) == 204
+    assert genai_host_setup.read() == {"anthropic": "access-b", "anthropic@a": "access-a"}
+
+    genai_host_setup.is_online = True
+    assert genai_host_setup.get() == {"active": "b", "others": ["a"]}
 
 
 @pytest.mark.parametrize(
@@ -320,6 +352,18 @@ def hosts(setup: Setup, postgres_pool: ConnectionPool, tmp_path: Path, monkeypat
     setup.write(**{"anthropic": _login("a"), "anthropic@b": _login("b"), "anthropic@c": _login("c")})
     made.meet()
     return made
+
+
+@pytest.mark.parametrize("first", ["here", "there"])
+def test_a_login_named_on_both_hosts_is_kept_once(hosts: Hosts, first: str) -> None:
+    hosts.setup.is_online = False
+    hosts.on("here", anyio.run, anyio.to_thread.run_sync, claude_accounts.add_login, hosts.pool, _login("d"))
+    assert "access-d" in hosts.meet().values()
+    hosts.setup.is_online = True
+    for host in ("here", "there"):
+        assert hosts.on(host, hosts.setup.get)["others"] == ["b", "c", "d"]
+    parked = {f"anthropic@{name}": f"access-{name}" for name in "bcd"}
+    assert hosts.meet(first) == {"anthropic": "access-a", **parked}
 
 
 def test_a_switch_and_a_removal_reach_another_host(hosts: Hosts) -> None:
@@ -690,7 +734,7 @@ def _internal(setup: Setup, path: str, body: object = None):
 
 
 def _relief(setup: Setup, pool: ConnectionPool, watch: claude_accounts.LimitWatch, is_first: bool = True) -> dict:
-    """What a refused call is told, while *watch* looks the way the job does. *is_first*: no look came before."""
+    """What a refused call is told, while *watch* looks whenever a look is due. *is_first*: no look came before."""
     if is_first:
         with pool.connection() as connection:
             connection.execute(
@@ -703,7 +747,7 @@ def _relief(setup: Setup, pool: ConnectionPool, watch: claude_accounts.LimitWatc
 
 
 def _while_looking(pool: ConnectionPool, watch: claude_accounts.LimitWatch, ask: Callable[[], httpx.Response]) -> httpx.Response:
-    """The answer to *ask* while *watch* looks the way the job does."""
+    """The answer to *ask*, while *watch* looks whenever a look is due."""
     done = threading.Event()
 
     def look_once() -> None:

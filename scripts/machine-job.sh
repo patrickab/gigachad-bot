@@ -26,12 +26,7 @@ fail() {
     exit 1
 }
 
-# Finds the sessions as `_SESSIONS` in `src/lib/machine_sync/machines.py` does, which reserves them.
-read -r -d '' session_functions <<'SCRIPT' || true
-own_tmux() { env -u TMUX_TMPDIR tmux -L gigachad -f /dev/null "$@"; }
-in_tmux() { command -v tmux >/dev/null && own_tmux has-session -t "=$1" 2>/dev/null; }
-is_reserved() { in_tmux "$1" || { command -v screen >/dev/null && screen -ls | grep -qF ".$1"; }; }
-SCRIPT
+session_functions="$(<"$(dirname -- "${BASH_SOURCE[0]}")/machine-sessions.sh")"
 
 # Runs the script on stdin in bash on the machine, with the given words as its arguments.
 on_machine() {

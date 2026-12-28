@@ -1,6 +1,3 @@
-"""scripts/machine-job.sh and the reservation of `lib.machine_sync.machines` on this machine: in the real `tmux`, and in a stand-in for
-`screen` as on a machine without `tmux`."""
-
 import asyncio
 from collections.abc import Iterator
 import os
@@ -40,7 +37,7 @@ TMUX = shutil.which("tmux")
 
 
 def path_without_tmux(folder: Path) -> str:
-    """One folder with a link to every command on PATH but the session tools."""
+    """A PATH with every command of this one but the session tools."""
     folder.mkdir()
     for source in os.environ["PATH"].split(":"):
         for command in Path(source).glob("*"):
@@ -180,6 +177,34 @@ def test_the_probe_reads_this_machine_and_its_sessions(project):
     assert status.cores > 0 and status.memory_total_mb > 0
 
 
+def test_the_script_and_the_probe_find_the_same_sessions(project):
+    def reservations() -> int:
+        return asyncio.run(machines._status(Machine(name="here", role="host", tasks=["cpu"]))).reservations
+
+    first, second = reserve(), reserve()
+    assert reservations() == 2
+    assert job(project, "stop", "local", first).returncode == 0
+    assert reservations() == 1
+
+    refused = job(project, "run", "local", first, "--", "true")
+    assert "ended, request a new one" in refused.stderr
+    assert job(project, "run", "local", second, "--", "true").returncode == 0
+
+
+def test_the_script_and_the_probe_read_the_one_shell_file(project, tmp_path):
+    release = tmp_path / "release"
+    release.mkdir()
+    functions = (REPOSITORY / "scripts/machine-sessions.sh").read_text()
+    assert functions in machines._PROBE and functions in machines._RESERVE
+    shutil.copy(REPOSITORY / "scripts/machine-job.sh", release)
+    (release / "machine-sessions.sh").write_text(functions + "is_reserved() { false; }\n")
+
+    run = ["bash", str(release / "machine-job.sh"), "run", "local", reserve(), "--", "true"]
+    refused = subprocess.run(run, cwd=project, text=True, capture_output=True, timeout=30, check=False)
+
+    assert "ended, request a new one" in refused.stderr
+
+
 pytestmark = pytest.mark.skipif(shutil.which("rsync") is None or shutil.which("flock") is None, reason="needs rsync and flock")
 
 
@@ -190,8 +215,9 @@ pytestmark = pytest.mark.skipif(shutil.which("rsync") is None or shutil.which("f
 def test_only_a_tmux_that_sets_variables_per_session_is_used(tmp_path, version, is_enough):
     fake_command(tmp_path, "tmux", f"echo '{version}'\n")
 
+    source_and_check = f'source "{REPOSITORY}/scripts/machine-sessions.sh"; has_tmux'
     checked = subprocess.run(
-        ["bash", "-c", machines._SESSIONS + "has_tmux"], env=environment_with(tmp_path), capture_output=True, text=True, check=False
+        ["bash", "-c", source_and_check], env=environment_with(tmp_path), capture_output=True, text=True, check=False
     )
 
     assert (checked.returncode == 0, checked.stderr) == (is_enough, "")

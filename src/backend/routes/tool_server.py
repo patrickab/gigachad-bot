@@ -50,7 +50,7 @@ from lib.foundation.git import main_checkout, repository_top
 from lib.host_programs import plugin_service, plugins
 from lib.host_programs.plugins import Plugin, PluginFailed, PluginNotFound
 from lib.machine_sync import claude_accounts, claude_api_keys
-from lib.machine_sync.claude_accounts import AccountRefused, ProfileUnavailable
+from lib.machine_sync.claude_accounts import AccountRefused
 from lib.machine_sync.login_sync import LoginsUnreadable
 from lib.machine_sync.machines import MachinesFileInvalid, NoRunner, Runner, RunnerRequest, request_runner
 from lib.model_access import genai_host
@@ -607,8 +607,7 @@ async def post_task_deletion(thread_id: str, task_id: uuid.UUID) -> None:
 def post_claude_account(body: Annotated[object, Body()] = None) -> None:
     """Add the subscription of `{login}`, a credential as in `auth.json`; Pi keeps the one it uses."""
     login = body.get("login") if isinstance(body, dict) else None
-    refusals = ((AccountRefused, 409, None), (LoginsUnreadable, 503, None), (ProfileUnavailable, 502, None))
-    with http_errors(*refusals):
+    with http_errors((AccountRefused, 409, None), (LoginsUnreadable, 503, None)):
         claude_accounts.add_login(get_postgres_pool(), login)
 
 

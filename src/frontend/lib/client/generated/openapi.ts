@@ -1543,7 +1543,7 @@ export interface paths {
         put?: never;
         /**
          * Post Redeploy
-         * @description Deploy everything on this host; its other hosts are told by the run.
+         * @description Deploy everything on this host; the run tells the other hosts of the network.
          */
         post: operations["post_redeploy_api_deploy_redeploy_post"];
         delete?: never;
@@ -1563,7 +1563,7 @@ export interface paths {
         put?: never;
         /**
          * Post Catch Up
-         * @description Take in what another host of the network landed; that host's `redeploy.sh` calls this.
+         * @description Take in what another host of the network landed.
          */
         post: operations["post_catch_up_api_deploy_catch_up_post"];
         delete?: never;
@@ -1602,7 +1602,7 @@ export interface paths {
         };
         /**
          * Get Machine Statuses
-         * @description Ask every machine now, which takes seconds when one does not answer.
+         * @description Ask every machine that has a task now, which takes seconds when one does not answer.
          */
         get: operations["get_machine_statuses_api_machines_status_get"];
         put?: never;
@@ -1622,7 +1622,7 @@ export interface paths {
         };
         /**
          * Get Hosts
-         * @description The hosts the composer offers, each asked now whether gigachad answers there.
+         * @description The hosts of the network, each asked now whether gigachad answers there.
          */
         get: operations["get_hosts_api_machines_hosts_get"];
         put?: never;
@@ -1644,7 +1644,7 @@ export interface paths {
         put?: never;
         /**
          * Post Logins
-         * @description Answer another host of the owner with the logins this one has newer (`lib.machine_sync.login_sync`). Holds secrets.
+         * @description The logins this host has newer than the asking one. Holds secrets.
          */
         post: operations["post_logins_api_machines_logins_post"];
         delete?: never;
@@ -1664,7 +1664,7 @@ export interface paths {
         put?: never;
         /**
          * Post Claude Api Keys
-         * @description Answer another host of the owner with the Claude API keys this one has newer, and their spending. Holds secrets.
+         * @description The Claude API keys this host has newer than the asking one, and their spending. Holds secrets.
          */
         post: operations["post_claude_api_keys_api_machines_claude_api_keys_post"];
         delete?: never;
@@ -1684,7 +1684,7 @@ export interface paths {
         put?: never;
         /**
          * Post Claude Limit
-         * @description Look at the Claude accounts now, since a call was refused on the asking host; null unless this one may switch them.
+         * @description Until when all Claude accounts are used up, checked now; null unless this host may switch them.
          */
         post: operations["post_claude_limit_api_machines_claude_limit_post"];
         delete?: never;
@@ -6819,7 +6819,7 @@ export interface components {
         };
         /**
          * Machine
-         * @description One machine; `ssh` is what follows `ssh` on the command line, None for the machine gigachad runs on.
+         * @description A machine of the user. A `host` runs gigachad itself, a `workhorse` only takes jobs.
          */
         Machine: {
             /** Name */
@@ -6844,7 +6844,7 @@ export interface components {
         };
         /**
          * MachineStatus
-         * @description What a machine reported just now; `problem` says why it cannot take work, the rest is then unknown or partial.
+         * @description What a machine reported just now; with a `problem` it takes no work and the rest is unknown or partial.
          */
         MachineStatus: {
             /** Id */
@@ -8020,9 +8020,7 @@ export interface components {
         };
         /**
          * RunnerRequest
-         * @description What a task needs.
-         *
-         *     `machine` names one by its id, or by its name where only one has it. It is the only way to one with preference `manual`.
+         * @description What a job needs. `machine` is an id or an unambiguous name, and the only way to one with preference `manual`.
          */
         RunnerRequest: {
             /**
@@ -9219,8 +9217,9 @@ export interface components {
         };
         /**
          * UsageChanges
-         * @description The files changed after change `after` up to `change`. `after` is 0 instead of the one asked for when the asking
-         *     host's copy does not continue this feed: it then drops the copy and starts over.
+         * @description The files changed after `after` up to `change`.
+         *
+         *     `after` is 0 instead of the one asked for when the asking host has to drop its copy and start over.
          */
         UsageChanges: {
             /**
