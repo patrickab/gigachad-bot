@@ -123,6 +123,7 @@ Launching creates the branch, stores the task's record and starts `runner.ts` as
 | [`saveDeadTaskWork`](task/prepare-branch.ts.md#interface-saveDeadTaskWork) | function | ×4 | ×4 | Saves a dead task holder's work before the pool resets or removes its folder: committed on its branch (contract… | `packages/agent-factory/src/task/prepare-branch.ts:115-128` |
 | [`taskMarkdown`](task/task-shape.ts.md#interface-taskMarkdown) | function | ×4 | ×7 | The task's text as markdown: what its coder, its reviewer and every view read. | `packages/agent-factory/src/task/task-shape.ts:106-116` |
 | [`tasksDir`](task/tasks.ts.md#interface-tasksDir) | function | ×4 | ×5 |  | `packages/agent-factory/src/task/tasks.ts:93-95` |
+| [`INFRA_EXIT`](task/state.ts.md#interface-INFRA_EXIT) | constant | ×3 | ×3 | Exit code of a hook or gate whose environment is broken (missing packages, tools, services): not the coder's to fix. | `packages/agent-factory/src/task/state.ts:389` |
 | [`LaunchInput`](task/launch.ts.md#interface-LaunchInput) | interface | ×3 | ×3 |  | `packages/agent-factory/src/task/launch.ts:146-191` |
 | [`MergeResult`](task/merge.ts.md#interface-MergeResult) | type | ×3 | ×3 | How a merge ended. `merged`: the main branch is at the task's commit (`merge.ok`). `failed`: nothing was merged, the… | `packages/agent-factory/src/task/merge.ts:129-135` |
 | [`OUTPUT_LIMIT_REASON`](task/output-limits.ts.md#interface-OUTPUT_LIMIT_REASON) | constant | ×3 | ×3 | The reason a task rests `blocked` with after its stop. | `packages/agent-factory/src/task/output-limits.ts:22` |
@@ -149,7 +150,6 @@ Launching creates the branch, stores the task's record and starts `runner.ts` as
 | [`FailedGateRun`](task/merge.ts.md#interface-FailedGateRun) | type | ×2 | ×2 | The gate run of a failed merge gate: its `failing` step is set. | `packages/agent-factory/src/task/merge.ts:117` |
 | [`GateTracker`](task/gate-progress.ts.md#interface-GateTracker) | interface | ×2 | ×3 |  | `packages/agent-factory/src/task/gate-progress.ts:115-122` |
 | [`GateTree`](task/gates.ts.md#interface-GateTree) | interface | ×2 | ×2 |  | `packages/agent-factory/src/task/gates.ts:74-92` |
-| [`INFRA_EXIT`](task/state.ts.md#interface-INFRA_EXIT) | constant | ×2 | ×2 | Exit code of a hook or gate whose environment is broken (missing packages, tools, services): not the coder's to fix. | `packages/agent-factory/src/task/state.ts:389` |
 | [`MergeIntentData`](task/state.ts.md#interface-MergeIntentData) | interface | ×2 | ×4 | Written right before the step of a merge that cannot be undone, so a session that dies during it can tell on resume… | `packages/agent-factory/src/task/state.ts:99-102` |
 | [`MergeLanding`](task/landing-commit.ts.md#interface-MergeLanding) | interface | ×2 | ×2 | How a branch lands as a merge commit. | `packages/agent-factory/src/task/landing-commit.ts:25-32` |
 | [`RUNNER_START_WAIT_MS`](task/launch.ts.md#interface-RUNNER_START_WAIT_MS) | constant | ×2 | ×2 | How long a start, or a retry of an interrupted task, waits for its runner to write a state or end; a wave's start for… | `packages/agent-factory/src/task/launch.ts:43` |
@@ -191,7 +191,7 @@ Launching creates the branch, stores the task's record and starts `runner.ts` as
 | [`taskTimeline`](task/task-views.ts.md#interface-taskTimeline) | function | ×2 | ×3 | The task's entries after the cursor `since` (0: from the start), oldest first; `next` is the cursor behind them. | `packages/agent-factory/src/task/task-views.ts:513-520` |
 | [`tasksIn`](task/task-views.ts.md#interface-tasksIn) | function | ×2 | ×2 | The tasks of `repo` (every repository's without), only those in the tag group `tag` when given. | `packages/agent-factory/src/task/task-views.ts:543-548` |
 | [`testFiles`](task/task-shape.ts.md#interface-testFiles) | function | ×2 | ×2 | The repository paths of the test files `task` names under `kinds`, each once; none for a text task or a `ui` test. | `packages/agent-factory/src/task/task-shape.ts:34-39` |
-| [`textPage`](task/diff-pages.ts.md#interface-textPage) | function | ×2 | ×3 | Part `part` (default 1) of `text`, cut at its lines; a text that fits is answered as it is. `invalid` for a part it… | `packages/agent-factory/src/task/diff-pages.ts:165-171` |
+| [`textPage`](task/diff-pages.ts.md#interface-textPage) | function | ×2 | ×3 | Part `part` (default 1) of `text`, cut at its lines; a text that fits is answered as it is. `invalid` for a part it… | `packages/agent-factory/src/task/diff-pages.ts:168-174` |
 | [`trackGates`](task/gate-progress.ts.md#interface-trackGates) | function | ×2 | ×2 | Publishes the progress of `gates`, all the gates the landing or proof `id` runs. | `packages/agent-factory/src/task/gate-progress.ts:125-154` |
 | [`workspaceLandingGates`](task/gates.ts.md#interface-workspaceLandingGates) | function | ×2 | ×2 | The gates of a workspace's landing: `task_gates` alone with `gates_at_task_merge: false` where the repository has any,… | `packages/agent-factory/src/task/gates.ts:213-216` |
 | [`ANSWER_FINDINGS_ORDER`](task/state.ts.md#interface-ANSWER_FINDINGS_ORDER) | constant | ×1 | ×1 | What a coder is to do with the review findings it is given. | `packages/agent-factory/src/task/state.ts:449` |
@@ -267,7 +267,7 @@ Launching creates the branch, stores the task's record and starts `runner.ts` as
 | [`currentTasks`](task/task-views.ts.md#interface-currentTasks) | function | ×1 | ×1 | Those of `records` in the default listing: unfinished, of a wave in `listedWaveIds`, or outside waves and ended within… | `packages/agent-factory/src/task/task-views.ts:526-530` |
 | [`decideAsk`](task/tool-outbox.ts.md#interface-decideAsk) | function | ×1 | ×1 | Checks a coder's ask against its task's state: only a running task's coder asks, a structured ask must be valid. | `packages/agent-factory/src/task/tool-outbox.ts:60-69` |
 | [`decideNote`](task/tool-outbox.ts.md#interface-decideNote) | function | ×1 | ×1 | Checks a coder's note against its task's state (`snapshot`) and record (`task`, used by a handover only). | `packages/agent-factory/src/task/tool-outbox.ts:43-57` |
-| [`diffPage`](task/diff-pages.ts.md#interface-diffPage) | function | ×1 | ×1 | Part `part` (default 1) of the diff, or of its `paths`. Part 1 starts with the changed files; every part but the last… | `packages/agent-factory/src/task/diff-pages.ts:146-162` |
+| [`diffPage`](task/diff-pages.ts.md#interface-diffPage) | function | ×1 | ×1 | Part `part` (default 1) of the diff, or of its `paths`. Part 1 starts with the changed files; every part but the last… | `packages/agent-factory/src/task/diff-pages.ts:149-165` |
 | [`disputedText`](task/findings.ts.md#interface-disputedText) | function | ×1 | ×1 | The disputed findings whole, each with both sides' reasons, for who rules on them. | `packages/agent-factory/src/task/findings.ts:136-139` |
 | [`dueOrchestratorNotice`](task/output-limits.ts.md#interface-dueOrchestratorNotice) | function | ×1 | ×1 | The notice an orchestrator is told before its next model request, null when none is due. | `packages/agent-factory/src/task/output-limits.ts:87-91` |
 | [`endCancelRequest`](task/tasks.ts.md#interface-endCancelRequest) | function | ×1 | ×2 |  | `packages/agent-factory/src/task/tasks.ts:158-160` |
@@ -507,6 +507,14 @@ The task's text as markdown: what its coder, its reviewer and every view read.
 export function tasksDir(): string
 ```
 
+**`INFRA_EXIT`** · `packages/agent-factory/src/task/state.ts:389` · constant · ×3 files · ×3 uses
+
+```ts
+export const INFRA_EXIT
+```
+
+Exit code of a hook or gate whose environment is broken (missing packages, tools, services): not the coder's to fix.
+
 **`LaunchInput`** · `packages/agent-factory/src/task/launch.ts:146-191` · interface · ×3 files · ×3 uses
 
 ```ts
@@ -708,14 +716,6 @@ export interface GateTracker
 ```ts
 export interface GateTree
 ```
-
-**`INFRA_EXIT`** · `packages/agent-factory/src/task/state.ts:389` · constant · ×2 files · ×2 uses
-
-```ts
-export const INFRA_EXIT
-```
-
-Exit code of a hook or gate whose environment is broken (missing packages, tools, services): not the coder's to fix.
 
 **`MergeIntentData`** · `packages/agent-factory/src/task/state.ts:99-102` · interface · ×2 files · ×4 uses
 
@@ -1046,7 +1046,7 @@ export function testFiles(task: TaskBody, kinds: readonly TestKind[] = FILE_TEST
 
 The repository paths of the test files `task` names under `kinds`, each once; none for a text task or a `ui` test.
 
-**`textPage`** · `packages/agent-factory/src/task/diff-pages.ts:165-171` · function · ×2 files · ×3 uses
+**`textPage`** · `packages/agent-factory/src/task/diff-pages.ts:168-174` · function · ×2 files · ×3 uses
 
 ```ts
 export function textPage(text: string, part = 1, param = "part"): string
@@ -1616,7 +1616,7 @@ export function decideNote({ kind, text, task: receiver, point }: NoteData, snap
 
 Checks a coder's note against its task's state (`snapshot`) and record (`task`, used by a handover only).
 
-**`diffPage`** · `packages/agent-factory/src/task/diff-pages.ts:146-162` · function · ×1 files · ×1 uses
+**`diffPage`** · `packages/agent-factory/src/task/diff-pages.ts:149-165` · function · ×1 files · ×1 uses
 
 ```ts
 export function diffPage(diff: { paths: readonly string[]; patch: string }, { paths, part = 1 }: { paths?: readonly string[]; part?: number }): string

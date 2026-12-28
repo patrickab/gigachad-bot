@@ -122,7 +122,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Brainstorm`](#interface-Brainstorm) | type | ×20 | ×68 |  | `packages/agent-factory/src/plan/brainstorm.ts:378-393` |
+| [`Brainstorm`](#interface-Brainstorm) | type | ×20 | ×71 |  | `packages/agent-factory/src/plan/brainstorm.ts:378-393` |
 | [`requireBrainstorm`](#interface-requireBrainstorm) | function | ×15 | ×19 | The brainstorm of `repo`; `not_found` when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:494-497` |
 | [`findBrainstorm`](#interface-findBrainstorm) | function | ×13 | ×16 | The brainstorm of `repo`, or null when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:489-491` |
 | [`brainstormSession`](#interface-brainstormSession) | function | ×6 | ×8 | The brainstorm `origin` opened, null for an ordinary session. | `packages/agent-factory/src/plan/brainstorm.ts:520-528` |
@@ -150,7 +150,7 @@ Facts:
 
 <a id="interface-Brainstorm"></a>
 
-**`Brainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:378-393` · type · ×20 files · ×68 uses
+**`Brainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:378-393` · type · ×20 files · ×71 uses
 
 ```ts
 export type Brainstorm

@@ -49,6 +49,7 @@ Facts:
 ## Imported by
 
 - [`packages/memory-store/ts/repo_map/index.ts`](../index.ts.md)
+- [`packages/memory-store/ts/repo_map/notes/guidance.ts`](../notes/guidance.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/snapshot.ts`](../notes/snapshot.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/write.ts`](../notes/write.ts.md)
 - [`packages/memory-store/ts/repo_map/render/pages.ts`](../render/pages.ts.md)
@@ -60,6 +61,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`changeRowLine`](#interface-changeRowLine) | function | ×2 | ×2 | One where-to-change row as readers see it: the change, then its paths. | `packages/memory-store/ts/repo_map/pages/page.ts:269-271` |
 | [`writeOverview`](#interface-writeOverview) | function | ×2 | ×1 | Store a new overview of a directory in place of the version `base`; a refusal stores nothing. | `packages/memory-store/ts/repo_map/pages/page.ts:291-297` |
+| [`MAX_TEXT_CHARACTERS`](#interface-MAX_TEXT_CHARACTERS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/pages/page.ts:35` |
 | [`checkAuthor`](#interface-checkAuthor) | function | ×1 | ×2 | Throws `invalid_author` unless role and id are each one non-empty line. | `packages/memory-store/ts/repo_map/pages/page.ts:189-192` |
 | [`confirmOverview`](#interface-confirmOverview) | function | ×1 | ×0 | Store that the version `base` still holds: a new version with its text and parts, no longer stale. | `packages/memory-store/ts/repo_map/pages/page.ts:300-303` |
 | [`directoriesFrom`](#interface-directoriesFrom) | function | ×1 | ×2 | `directory` and every directory of `tree` below it, sorted. | `packages/memory-store/ts/repo_map/pages/page.ts:97-100` |
@@ -87,6 +89,14 @@ export async function writeOverview(write: OverviewWrite): Promise<WriteResult>
 ```
 
 Store a new overview of a directory in place of the version `base`; a refusal stores nothing.
+
+<a id="interface-MAX_TEXT_CHARACTERS"></a>
+
+**`MAX_TEXT_CHARACTERS`** · `packages/memory-store/ts/repo_map/pages/page.ts:35` · constant · ×1 files · ×1 uses
+
+```ts
+export const MAX_TEXT_CHARACTERS
+```
 
 <a id="interface-checkAuthor"></a>
 

@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { git, noted, until } from "../base/base-test-kit.ts";
 import { pokeWave, wavePokePath, appendWaveEvent, appendWaveEvents, createWave, noteToSupervisor, readWave } from "./wave-store.ts";
+import * as waveStore from "./wave-store.ts";
 import { readRunFacts, recordRunFact } from "../base/run-facts.ts";
 import { runWave } from "./wave-runner.ts";
 import { choice } from "./wave-process.ts";
@@ -935,6 +936,20 @@ describe("a wave that stands still", () => {
     }
   }
 
+  test("with the wave's kept fold missing as it is recorded: the runner ends, the standstill recorded once", async () => {
+    await builtWave(true);
+    block("b", "gates");
+    const append = waveStore.appendWaveEvents;
+    spyOn(waveStore, "appendWaveEvents").mockImplementation((id, events) => {
+      rmSync(join(waveStore.waveDir(id), "wave.fold"), { force: true });
+      return append(id, events);
+    });
+    // Bounded: a runner that waits for its own lock never ends.
+    const exitCode = await Promise.race([runWave(WAVE()), Bun.sleep(20_000)]);
+    expect(exitCode).toBe(0);
+    expect(await recordedCauses()).toEqual(["task_blocked"]);
+  }, 30_000);
+
   test("again after its task ran once more: another turn, another record", async () => {
     await builtWave(true);
     block("b", "gates");
@@ -1106,24 +1121,30 @@ describe("the texts of a reviewed wave", () => {
     expect([written?.text, written?.summary, others]).toEqual(["", undefined, []]);
   }, 30_000);
 
-  const mergedAfter: [name: string, isLater: boolean, answer: WaveChangelog | Error, last: { text: string; summary?: string }][] = [
-    ["are asked for again once a task merged after them", true, { entry: "- NEW", summary: "NEW-SUMMARY" }, { text: "- NEW", summary: "NEW-SUMMARY" }],
-    ["keep the entry written before, not the summary, when asking again fails", true, new Error("engine lost"), { text: "- OLD" }],
-    ["stay when every task merged before them", false, { entry: "- NEW" }, { text: "- OLD", summary: "OLD-SUMMARY" }],
+  // Task a resolved a conflict, task b did the wave's own work.
+  const mergedAfter: [name: string, mergedLater: ("a" | "b")[], answer: WaveChangelog | Error, last: { text: string; summary?: string }][] = [
+    ["are asked for again once a task merged after them", ["b"], { entry: "- NEW", summary: "NEW-SUMMARY" }, { text: "- NEW", summary: "NEW-SUMMARY" }],
+    ["keep the entry written before, not the summary, when asking again fails", ["b"], new Error("engine lost"), { text: "- OLD" }],
+    ["stay when every task merged before them", [], { entry: "- NEW" }, { text: "- OLD", summary: "OLD-SUMMARY" }],
+    ["stay when only a conflict's task merged after them", ["a"], { entry: "- NEW" }, { text: "- OLD", summary: "OLD-SUMMARY" }],
   ];
-  for (const [name, isLater, answer, last] of mergedAfter) {
+  for (const [name, mergedLater, answer, last] of mergedAfter) {
     test(name, async () => {
       await mergingWave(KEEPS_CHANGELOG);
-      await appendWaveEvent(WAVE(), { kind: "changelog", text: "- OLD", summary: "OLD-SUMMARY" });
-      if (isLater) {
+      const onto = git(join(caseDir, "repo"), "rev-parse", "main");
+      await appendWaveEvents(WAVE(), [
+        { kind: "conflict", phase: "sync", key: "a", head: onto, onto, files: ["a.txt"], from: { kind: "source", id: "upstream" } },
+        { kind: "changelog", text: "- OLD", summary: "OLD-SUMMARY" },
+      ]);
+      for (const key of mergedLater) {
         const merged = { type: "custom", customType: "factory-state", timestamp: new Date(Date.now() + 1000).toISOString(), data: { state: "done", round: 2, reason: "r" } };
-        appendFileSync(sessionPath("b"), `${JSON.stringify(merged)}\n`);
+        appendFileSync(sessionPath(key), `${JSON.stringify(merged)}\n`);
       }
       const asked = spyOn(threadTranscript, "askThreadFor");
       if (answer instanceof Error) asked.mockRejectedValue(answer);
       else asked.mockResolvedValue(answer);
       await runWave(WAVE());
-      expect([(await getWave()).stage, asked.mock.calls.length]).toEqual(["merged", isLater ? 1 : 0]);
+      expect([(await getWave()).stage, asked.mock.calls.length]).toEqual(["merged", mergedLater.includes("b") ? 1 : 0]);
       const { text, summary } = (await changelogs()).at(-1)!;
       expect({ text, ...(summary === undefined ? {} : { summary }) }).toEqual(last);
     }, 30_000);

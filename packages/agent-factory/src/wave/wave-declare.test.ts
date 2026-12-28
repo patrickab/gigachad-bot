@@ -14,6 +14,8 @@ import { approvedPlanStore, startPlanStore, caseDir, makeRepo, recordById, revie
 import { getWave, registeredRepo, startWave } from "../actions/actions-test-kit.ts";
 import { listTasks, taskStart } from "../task/tasks.ts";
 import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
+import { proofsOfCommit } from "../central-worktree/central.ts";
+import { recordProof } from "../central-worktree/central-test-kit.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { createPlanStore, WAVE_PLAN_STEPS } from "../plan/plan-store.ts";
 import { addGoal, beforePlanRecordsLock, editGoal } from "./wave-test-kit.ts";
@@ -301,6 +303,19 @@ describe("waves", () => {
     expect([fold.stage, fold.started, fold.after]).toEqual(["queued", false, []]);
     expect(declaration.after).toBeUndefined();
     expect(declaration.proof).toBeUndefined();
+  });
+
+  test("waves.start with a goal on a tip recorded red is blocked at once naming that failure, before its orchestrator plans, without a second proof", async () => {
+    const repo = await standInRepo();
+    writeFileSync(join(repo, "factory.yaml"), 'merge_gates:\n  - ["true"]\n');
+    git(repo, "commit", "--quiet", "-am", "chore: gates");
+    const { plan } = await approvedPlanStore(repo);
+    const tip = git(repo, "rev-parse", plan.branch);
+    await recordProof(repo, tip, "gate");
+    const wave = await startWave(repo, undefined, { plan: plan.plan, goal: "g" });
+    expect([wave.stage, wave.reason]).toEqual(["blocked", "gates"]);
+    expect(wave.detail).toContain("recorded failure");
+    expect(await proofsOfCommit(repo, tip)).toHaveLength(1);
   });
 
   test("waves.start that fails midway (its runner does not start) leaves no branch and no record behind", async () => {

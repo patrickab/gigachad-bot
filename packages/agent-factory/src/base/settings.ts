@@ -17,7 +17,7 @@ import { dirname, isAbsolute, join } from "node:path";
 import { arr, bool, compile, int, obj, oneOf, opt, type Schema, str, type Validator } from "harness-bridge/schema";
 import { type FormField, type FormFields, MODEL_ROLES, type ModelRole, type ModelSettings, type ResolvedSettings, type StoredSettings, type TaskRole, type Tier, TIERS } from "../answers.ts";
 import { factoryHome } from "./home.ts";
-import { checked, errorText, FactoryError, isRecord } from "./util.ts";
+import { checked, errorText, FactoryError, isRecord, unknownKeyPaths } from "./util.ts";
 
 // DECISION GATE: Rounds limit: user settings `maxRounds` (default 2, at most MAX_ROUNDS_LIMIT)
 export const MAX_ROUNDS_LIMIT = 20;
@@ -84,14 +84,17 @@ export function settingsSchema(scope: Scope): Schema<StoredSettings> {
   return obj(Object.fromEntries(scopeKeys(scope).map((key) => [key, opt(SETTINGS[key].schema)]))) as Schema<StoredSettings>;
 }
 
-let repoValidator: Validator<StoredSettings> | undefined;
+let compiledRepoValidator: Validator<StoredSettings> | undefined;
+const repoValidator = (): Validator<StoredSettings> => (compiledRepoValidator ??= compile(settingsSchema("repo")));
 
 /** `raw` as repo settings, nothing being `{}`; an unknown key or a value outside its schema is `invalid`, named after `name`. */
 export function checkSettings(raw: unknown, name = "settings"): StoredSettings {
   if (raw === null || raw === undefined) return {};
-  repoValidator ??= compile(settingsSchema("repo"));
-  return checked(repoValidator, raw, name);
+  return checked(repoValidator(), raw, name);
 }
+
+/** The paths of the keys of `raw` that are no repo settings. */
+export const unknownSettingPaths = (raw: unknown): string[][] => unknownKeyPaths(repoValidator(), raw);
 
 export const DEFAULTS_PATH = join(import.meta.dirname, "..", "..", "defaults.yaml");
 

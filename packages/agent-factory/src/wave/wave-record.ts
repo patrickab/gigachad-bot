@@ -210,10 +210,11 @@ export type WaveEvent =
    * orchestrator: its own question, or the question of `taskId`'s coder it left open when not null (`questionsLeftOpen`); `ask` its structured
    * fields (`text` then holds them rendered), set only by the orchestrator; `by` retry: the factory retried the wave
    * blocked by gates on a green target tip; `by` stranded: the factory cancelled the task `taskId`, stacked on a cancelled one;
+   * `by` release: keys of `factory.yaml` that a process of an older release ignores (`noteIgnoredKeys`).
    * `by` upstream: an upstream of the wave was cancelled or deleted, the wave waits (`noteLostUpstreams`).
    * `message` and `default`: the pool message and the default of the orchestrator's own question (`wave-questions.ts`).
    */
-  | { at: string; kind: "note"; text: string; taskId: string | null; to?: string; by?: "orchestrator" | "plan" | "plan_failed" | "retry" | "stranded" | "upstream"; card?: FactoryCard; ask?: DecisionAsk; message?: string; default?: string | null }
+  | { at: string; kind: "note"; text: string; taskId: string | null; to?: string; by?: "orchestrator" | "plan" | "plan_failed" | "release" | "retry" | "stranded" | "upstream"; card?: FactoryCard; ask?: DecisionAsk; message?: string; default?: string | null }
   /** The orchestrator's ruling turn on the block of task `key` (null: on the wave's rejection) ended. */
   | { at: string; kind: "ruling"; key: string | null }
   /** A step of its runner ran into a limit (`timedOut`). */

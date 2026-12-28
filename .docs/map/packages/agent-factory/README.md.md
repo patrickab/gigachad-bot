@@ -13,7 +13,7 @@ Consumes:
 Provides:
 - Where goals, contracts, task requests and handoff notes lie, through which the factory's agents hand work over
 - The table of the factory's large features with the document of each
-- The key reference of `factory.yaml`, a repository's contract with the factory
+- The key reference of `factory.yaml`, a repository's contract with the factory, and which processes tolerate keys they do not know
 - Which entries of the machine file size the core budget and the pi-slots, when a change of it acts, the order in which commands wait, who grants them cores and how browsers count
 - Which release (the factory's code as one landed commit) a chat, a wave, a task and a new start run on, and when a release is deleted
 - Which agents work in a prepared folder and which in a bare one, what sets the cap of each kind, and how a reading agent runs a test
@@ -34,7 +34,7 @@ Facts:
 - A waiting command of an older release takes no grants from others and starts itself by its own rule, so newer waiters may pass it, also past the overtaking limit
 - A gate exit code of 75 means a broken environment; any other non-zero code is a failure, and a failed step is rerun once, unless it was killed, timed out or reports that it reran its tests itself
 - `factory.yaml` is read from a commit of the target branch for a task's, a workspace's and a wave's gates, but from its own branch's tip for a plan's landing and a wave's review preview; its `settings` and `categories_findings` from the tip of the default branch
-- Unknown keys in `factory.yaml` are refused by name
+- Unknown keys in `factory.yaml` are refused by name, except by the runners of a wave and of its tasks while their release is not `current`: they set them aside, run nothing those keys ask for and tell the supervisor
 - A chat keeps the release it loaded until `/reload`, while the waves and tasks it starts are prepared in the release their runner runs on
 - A start whose release cannot run it fails and names that release; there is no fallback to another one
 - A task outside a wave merges without a review, once its agent ended and its gates passed

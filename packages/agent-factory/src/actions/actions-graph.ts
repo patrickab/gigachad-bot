@@ -163,7 +163,8 @@ export const GRAPH = namespace({
       help: [
         "- Judged on the state the batch ends in: it may turn a link around or move two linked goals",
         "- A move takes a goal that has not started, between two plans that are both approved or both not. Its links stay; its queued wave goes without a notice and the other plan declares a new one",
-        "- Answers `{revision, goals, plans, notes}`: the revision for the next batch, the changed goals as `graph.get` shows them, the ids of their plans, and what a change does not do or others changed meanwhile",
+        "- Answers `{revision, goals, plans, notes}`: the revision for the next batch, the changed goals as `graph.get` shows them, the ids of their plans, and notes",
+        "  - `notes`: what a change does not do, the contracts a moved goal no longer has, a plan that now waits as a whole for another one, and what others changed meanwhile",
         "- Refused, with every fault named and nothing written:",
         "  - refused, the text starting with `stale:`: a goal or plan the batch touches changed after `revision`; read `graph.get` again and rebuild the batch",
         "  - refused: goals or plans that would wait for each other, an unknown goal, a move of a started goal or one whose wave holds tasks, a plan that is not open, an approved plan left without a goal, a change outside the caller's rights, another repository than an agent's own",

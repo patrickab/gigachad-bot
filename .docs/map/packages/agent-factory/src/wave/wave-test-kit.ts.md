@@ -239,7 +239,7 @@ Counts the reads of a wave's log from now on, until `restore`.
 **`eachWave`** · `packages/agent-factory/src/wave/wave-test-kit.ts:158-163` · function · ×0 files · ×0 uses
 
 ```ts
-export async function eachWave(keys: string[], state = "reviewing", plan: string | null = null): Promise<string>
+export async function eachWave(keys: string[], state = "reviewing", plan: string | null = null, goal?: string): Promise<string>
 ```
 
 A wave whose tasks `keys` each rest in `state` on a task branch off the wave's central branch with `<key>.txt` committed, as commit-on-rest leaves it.
