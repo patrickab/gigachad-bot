@@ -1,4 +1,4 @@
-// The composer's "+" menu for attaching, and the panel look its action menus share.
+// The composer's "+" menu, and the panel look its action menus share.
 "use client"
 
 import { Plus } from "lucide-react"
@@ -8,10 +8,8 @@ import { MenuPopover } from "@/components/ui/MenuPopover"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import type { AttachMenuItem } from "./ChatInput"
 
-/** The panel of a menu in the composer's action row. */
 export const COMPOSER_MENU_CLASS = "rounded-xl border border-divider bg-surface-elevated p-1 shadow-[var(--shadow-lg)]"
 
-/** The composer's "+" menu; picking an entry closes it first. */
 export function AttachMenu({ items, disabled }: { items: (AttachMenuItem & { iconClassName?: string })[]; disabled?: boolean }) {
   return (
     <MenuPopover

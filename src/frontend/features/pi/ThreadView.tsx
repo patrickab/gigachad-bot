@@ -11,6 +11,7 @@ import type { StatusTone } from "@/components/ui/StatusDot"
 import { useMarkTabActivity, useTabActive, useTabShown } from "@/contexts/TabContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { ComposerDock, useComposerDock } from "@/features/conversation/ComposerDock"
+import type { SendOutcome } from "@/features/conversation/composer/ChatInput"
 import { useComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { useConversationRecording, useSendWatch, type SendWatch } from "@/features/conversation/useConversationRecording"
 import { piDraftKey } from "./composerInput"
@@ -37,7 +38,7 @@ import { useThreadSecrets } from "@/features/threads/useThreadSecrets"
 import { isBtwCommand, parseSideQuestion } from "./btw"
 import type { ContextBreakdown } from "./contextUsage"
 import { useLiveOpenFileRequests } from "./openFile"
-import { imageRefusal, PiComposer, returnedMessage, takenBackMessage, type Notice, type PiInsertion, type PiSubmit, type PiSubmitResult } from "./PiComposer"
+import { imageRefusal, PiComposer, returnedMessage, takenBackMessage, type Notice, type PiInsertion, type PiSubmit } from "./PiComposer"
 import { piModelOf } from "./piModels"
 import type { HarnessChoice, PiModelControls, PiPanelHeader, PiUsageStats } from "./PiTopBar"
 import { ThreadTranscript, type ThreadTranscriptSearch, type ThreadTurnActions } from "./ThreadTranscript"
@@ -349,23 +350,23 @@ export function ThreadView({
     }
   }, [turnActions, showError, setDraft])
 
-  const runShell = async (command: string, context: boolean): Promise<boolean> => {
+  const runShell = async (command: string, context: boolean): Promise<SendOutcome> => {
     if (!onShell) {
       setNotice({ id: "shell", text: SHELL_REFUSAL, tone: "warning" })
-      return false
+      return "refused"
     }
     await onShell(command, context)
-    return true
+    return "sent"
   }
 
-  const refuseImages = (what: string): false => {
+  const refuseImages = (what: string): SendOutcome => {
     sendWatch.end()
     setNotice({ id: "images", text: imageRefusal(what), tone: "warning" })
-    return false
+    return "refused"
   }
 
   /** Sends `fullText` as a message, or without the waiting comments as the command it calls. */
-  const sendPrompt = async (fullText: string, images: OutgoingImage[], mode: PiSubmit["mode"], textWithoutComments = fullText): Promise<PiSubmitResult> => {
+  const sendPrompt = async (fullText: string, images: OutgoingImage[], mode: PiSubmit["mode"], textWithoutComments = fullText): Promise<SendOutcome> => {
     const hasImages = images.length > 0
     const isCall = fullText.trim().startsWith("/") || SKILL_CALL.test(fullText)
     // Without images an unreadable list leaves the text a message; with them it could name an extension command, which takes none
@@ -378,7 +379,7 @@ export function ThreadView({
     const isCommand = called !== null && called.source !== "skill"
     const text = isCommand ? textWithoutComments : fullText
     const commandCall = isCommand ? commandCallOf(text, listed) : called
-    const sent: PiSubmitResult = text === fullText ? true : "withoutComments"
+    const sent = text === fullText ? "sent" : "sentWithoutComments"
     if (commandCall && !hasImages) {
       if (commandCall.source === "extension") sendWatch.end()
       await actions.command(commandCall.name, commandCall.args)
@@ -398,7 +399,7 @@ export function ThreadView({
     return sent
   }
 
-  const submit = async ({ action, images, mode, textWithoutComments }: PiSubmit): Promise<PiSubmitResult> => {
+  const submit = async ({ action, images, mode, textWithoutComments }: PiSubmit): Promise<SendOutcome> => {
     setNotice(null)
     forgetCompactionFailure()
     markActivity()
@@ -410,7 +411,7 @@ export function ThreadView({
       if (action.kind === "compact") {
         if (mode === "followUp" && isRunning) compactAfterTurn(threadId, action.instructions ?? "")
         else await actions.command("compact", action.instructions ?? "")
-        return true
+        return "sent"
       }
       const outgoing = images.map(({ mimeType, data }) => ({ mimeType, data }))
       if (onSideQuestion && isBtwCommand(action.text)) {
@@ -418,13 +419,13 @@ export function ThreadView({
         if (outgoing.length > 0 && parseSideQuestion(question) === null) return refuseImages("/btw without a question")
         sendWatch.end()
         await onSideQuestion(question, outgoing)
-        return question === action.text ? true : "withoutComments"
+        return question === action.text ? "sent" : "sentWithoutComments"
       }
       return await sendPrompt(action.text, outgoing, mode, textWithoutComments)
     } catch (reason) {
       if (isSend) sendWatch.end()
       showError(reason)
-      return false
+      return "refused"
     }
   }
 
@@ -437,7 +438,7 @@ export function ThreadView({
     const submission = submit(first)
     // Before the submission settles: a view mounted again meanwhile must not send it twice
     onFirstSubmitted?.()
-    if (await submission) return
+    if (await submission !== "refused") return
     setReturned(returnedMessage(first.action, first.images.map(({ attachment }) => attachment)))
   })
   const isFirstSent = useRef(false)
@@ -450,7 +451,7 @@ export function ThreadView({
   const submitOutgoing = useEffectEvent(async ({ text, claim, onSettled }: OutgoingText) => {
     if (!claim()) return
     if (!isRunning) startInteraction("send")
-    onSettled(await submit({ action: { kind: "prompt", text }, images: [], mode: "steer" }) !== false)
+    onSettled(await submit({ action: { kind: "prompt", text }, images: [], mode: "steer" }) !== "refused")
   })
   useEffect(() => {
     if (!outgoing || !isLoaded) return
@@ -533,7 +534,6 @@ export function ThreadView({
             pending={<PendingMessages threadId={threadId} held={followUps.texts} onEdit={(message) => editTakenBack([message])} />}
             notices={notices}
             statusLines={statusLines}
-            editorText={null}
             secretRequests={secretRequests}
             insertion={returned ?? insertion}
             onInserted={returned ? () => setReturned(null) : onInserted}

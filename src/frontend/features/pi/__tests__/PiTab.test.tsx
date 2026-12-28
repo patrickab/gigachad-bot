@@ -211,7 +211,9 @@ describe("PiTab", () => {
       const first = render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} {...TAB_PROPS} slots={topBarSlots()} />)
       await screen.findByRole("button", { name: "Reasoning: low" })
       sendText("hello")
-      fireEvent.click(await screen.findByRole("button", { name: "Not now" }))
+      // The loading form has a button of the same name, which the loaded one replaces
+      await screen.findByText(/62 local commits were never pushed/)
+      fireEvent.click(screen.getByRole("button", { name: "Not now" }))
       await waitFor(() => expect(bodiesOf("POST", "/threads")).toHaveLength(1))
       expect(saved).not.toHaveBeenCalled()
 

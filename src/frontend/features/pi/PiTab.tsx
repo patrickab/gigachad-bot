@@ -22,7 +22,7 @@ import { useThreadSelector } from "@/features/threads/useThread"
 import { useThreadShell } from "@/features/threads/useThreadShell"
 import type { Attachment, PiView } from "@/lib/domain/types"
 import { ComposerDock, useComposerDock } from "@/features/conversation/ComposerDock"
-import type { ChatInputHandle } from "@/features/conversation/composer/ChatInput"
+import type { ChatInputHandle, SendOutcome } from "@/features/conversation/composer/ChatInput"
 import { piDraftKey } from "./composerInput"
 import { AgentPicker, ThreadAgentLabel } from "./AgentPicker"
 import { COMPOSER_PICKER_PANEL_CLASS, COMPOSER_PICKER_TRIGGER_CLASS, HostPicker } from "./HostPicker"
@@ -296,7 +296,7 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
   }
 
   const setup = useSetupQuestion(repo)
-  const start = async (submit: PiSubmit): Promise<boolean> => {
+  const start = async (submit: PiSubmit): Promise<SendOutcome> => {
     // Before the first wait: a second message sent meanwhile would start a second thread
     setStarting(true)
     // Asked before anything is timed or marked: the answer may take the user minutes
@@ -306,7 +306,7 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
     if (answer === "cancelled") {
       setStarting(false)
       cancelInteraction("send")
-      return false
+      return "refused"
     }
     startInteraction("new_session")
     // Only the last used model depends on what the defaults set
@@ -323,13 +323,13 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
       const branch = startBranchOf(offered, pickedBranch)
       const thread = await createThread({ cwd: repo, ...(agent && { agent: agent.id }), ...(model && { model }), ...(branch && { branch }) })
       onStarted(thread.threadId, submit)
-      return true
+      return "sent"
     } catch (reason) {
       cancelInteraction("new_session")
       cancelInteraction("send")
       setError(describeError(reason))
       readBranchesAgain()
-      return false
+      return "refused"
     } finally {
       setStarting(false)
     }
@@ -351,7 +351,6 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
           dialog={undefined}
           notices={error ? [{ id: "start", text: error, tone: "error" }] : NO_NOTICES}
           statusLines={NO_STATUS_LINES}
-          editorText={null}
           insertion={insertion}
           onInserted={() => setInsertion(null)}
           leading={<span className="flex min-w-0 items-center">

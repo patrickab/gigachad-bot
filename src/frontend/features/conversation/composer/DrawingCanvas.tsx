@@ -1,5 +1,4 @@
-// Full-screen drawing pad of the composer: pen and eraser strokes, confirmed as an uploaded image attachment.
-// - A failed confirm says why in the dialog and keeps the strokes, so it can be repeated
+// The composer's drawing pad: pen and eraser strokes, confirmed as an uploaded image. A failed confirm says why and keeps the strokes.
 "use client"
 
 import { useCallback, useRef, useState } from "react"
@@ -20,14 +19,12 @@ import type { Attachment } from "@/lib/domain/types"
 
 const THIN_WIDTH = 3
 const THICK_WIDTH = 8
-/** Erase radius in px around the pointer. */
-const ERASE_RADIUS = 15
+const ERASE_RADIUS_PX = 15
+const PEN_ERASER_BUTTON = 5
 
-// Live pen input carries no real pressure, so simulate it here. The shared base
-// in lib/drawing renders already-captured strokes and leaves it off.
+// Live pen input carries no real pressure
 const STROKE_OPTIONS = { ...BASE_STROKE_OPTIONS, simulatePressure: true } as const
 
-/** What the pointer is doing on the canvas: drawing a stroke with its points so far, or erasing (pen eraser tip). */
 type PointerState = { kind: "draw"; points: number[][] } | { kind: "erase" }
 
 /** `strokes` without those that pass within `radius` of (`x`, `y`). */
@@ -91,10 +88,9 @@ export function DrawingCanvas({ chatId, onConfirm, onClose, slug = null }: Drawi
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<SVGSVGElement>) => {
-      // Ignore touch (palm/hand), only pen and mouse draw
+      // The hand resting on the screen while the pen draws
       if (e.pointerType === "touch") return
-      // Button 5 is the pen eraser tip
-      if (e.button === 5) {
+      if (e.button === PEN_ERASER_BUTTON) {
         setPointer({ kind: "erase" })
         return
       }
@@ -109,7 +105,7 @@ export function DrawingCanvas({ chatId, onConfirm, onClose, slug = null }: Drawi
     (e: React.PointerEvent<SVGSVGElement>) => {
       if (e.pointerType === "touch" || !pointer || !svgRef.current) return
       const pos = getPointerPos(e)
-      if (pointer.kind === "erase") setStrokes((prev) => eraseNear(prev, pos[0]!, pos[1]!, ERASE_RADIUS))
+      if (pointer.kind === "erase") setStrokes((prev) => eraseNear(prev, pos[0]!, pos[1]!, ERASE_RADIUS_PX))
       else setPointer((current) => current?.kind === "draw" ? { kind: "draw", points: [...current.points, pos] } : current)
     },
     [pointer, getPointerPos],

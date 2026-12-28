@@ -6,7 +6,7 @@ import { loadMarkdownRenderer } from "@/components/content/markdown/loadRenderer
 import { Passages } from "@/components/content/passages/Passages"
 import type { Message, Attachment } from "@/lib/domain/types"
 import { LoadFailure } from "@/components/ui/DocumentLoadState"
-import { ChatInput, type AttachMenuItem, type ChatContext, type ChatInputHandle } from "@/features/conversation/composer/ChatInput"
+import { ChatInput, type AttachMenuItem, type ChatContext, type ChatInputHandle, type ComposerMessage, type SendAnswer } from "@/features/conversation/composer/ChatInput"
 import { AttachmentPreview } from "@/features/conversation/preview/AttachmentPreview"
 import { GitFork } from "lucide-react"
 import { REPLY, readAnswerPassage } from "@/features/conversation/answerPassage"
@@ -237,18 +237,18 @@ export function ChatContainer({
   }, [onPreviewOpen])
 
   // Sending re-pins to bottom so the new answer streams into view
-  const handleSend = useCallback((text: string, attachments: Attachment[]) => {
-    if (historyLoading) return false
+  const handleSend = useCallback(({ text, attachments }: ComposerMessage): SendAnswer => {
+    if (historyLoading) return { outcome: "refused" }
     startInteraction("send")
     sendWatch.start()
     const sending = onSend(text, attachments)
     if (sending === false) {
       sendWatch.end()
-      return false
+      return { outcome: "refused" }
     }
     setFollowSeq((seq) => seq + 1)
     if (messages.length === 0) setLaunchedChatId(chatId)
-    return sending
+    return { outcome: Promise.resolve(sending).then(() => "sent") }
   }, [historyLoading, onSend, messages.length, chatId, sendWatch])
 
   // Not while `extracting`, which blocks the send by itself: a disabled editor would lose the focus on every send
