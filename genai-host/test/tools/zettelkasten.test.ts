@@ -2,10 +2,11 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { EngineError } from "harness-bridge";
 import { cheapModel } from "../../src/gateway/cheapModel.ts";
 import { createZettelkastenTools } from "../../src/tools/zettelkasten.ts";
 import { handleZettelkasten } from "../../src/zettelkasten/routes.ts";
-import { fakeToolDeps, startToolServer, TEST_SESSION, type FakeToolDeps, type TestToolServer } from "../support/toolServer.ts";
+import { fakeToolDeps, startToolServer, TEST_ROLE, TEST_SESSION, type FakeToolDeps, type TestToolServer } from "../support/toolServer.ts";
 
 const ANSWER = "# CRDTs: merging without a server\n\nReplicas converge without coordination.\n\n## Core idea\n\n- $a \\sqcup b$ is commutative";
 
@@ -167,21 +168,114 @@ test("a stored note whose link cannot be shown is reported as written", async ()
   expect(deps.errorNotices[0]!.text).toContain("was written as crdts-merging-without-a-server, but its link could not be shown");
 });
 
-test("the next start clears the status line of a note a restart lost, and reports it once", async () => {
-  answer = () => new Promise(() => undefined);
-  await server.callTool("zettelkasten_write", { topic: "CRDTs" });
-  while (deps.statuses.length === 0) await Bun.sleep(1);
-  const runStartedHook = () => deps.startedHooks.pop()!();
-  await runStartedHook();
-  expect(deps.errorNotices).toEqual([]);
+/** A genai-host started on the state file the earlier one left, once it resumed the notes under way. */
+async function restart(): Promise<void> {
+  createZettelkastenTools(deps, join(stateFolder, "writes.json"));
+  await deps.startedHooks.at(-1)!();
+}
+const shutDown = () => deps.closeHooks[0]!();
+const recordedWrites = async () => JSON.parse(await readFile(join(stateFolder, "writes.json"), "utf8")) as [string, object][];
+const recordWrite = (entry: object) => writeFile(join(stateFolder, "writes.json"), JSON.stringify([["zettelkasten-1", entry]]));
+const UNAVAILABLE = new EngineError("unavailable", "The connection to the Pi service is closed");
 
-  const restart = async () => {
-    createZettelkastenTools(deps, join(stateFolder, "writes.json"));
-    await runStartedHook();
+test("a note under way at a restart is written by the next start with its focus, folder and role", async () => {
+  answer = () => new Promise(() => undefined);
+  await server.callTool("zettelkasten_write", { topic: "CRDTs", focus: "why merging commutes", folder: "sync" });
+  while (requests.length === 0) await Bun.sleep(1);
+  await deps.startedHooks[0]!();
+  expect(requests).toHaveLength(1);
+
+  answer = async () => ANSWER;
+  await restart();
+  await restart();
+  expect(requests).toHaveLength(2);
+  expect(requests[1]).toBe(requests[0]!);
+  expect(await readdir(join(folder, "sync"))).toEqual(["crdts-merging-without-a-server.md"]);
+  expect(deps.publishedUiParts).toMatchObject([{ session: TEST_SESSION, role: TEST_ROLE, content: { name: "crdts-merging-without-a-server" } }]);
+  expect(deps.statuses.at(-1)).toEqual({ ...deps.statuses[0]!, text: null });
+  expect(deps.errorNotices).toEqual([]);
+});
+
+test("a note interrupted by a shutdown is neither reported nor dropped", async () => {
+  const { promise, reject } = Promise.withResolvers<string>();
+  answer = () => promise;
+  await server.callTool("zettelkasten_write", { topic: "CRDTs" });
+  while (requests.length === 0) await Bun.sleep(1);
+  await shutDown();
+  reject(UNAVAILABLE);
+  await Bun.sleep(20);
+  expect(deps.errorNotices).toEqual([]);
+  expect(deps.wakes).toEqual([]);
+  expect(await recordedWrites()).toMatchObject([[deps.statuses[0]!.key, { session: TEST_SESSION, topic: "CRDTs" }]]);
+});
+
+test("a note answered during a shutdown waits for the next start instead of staying unsorted", async () => {
+  sorted = async () => {
+    await shutDown();
+    throw new Error("the completion bridge is closed");
+  };
+  await server.callTool("zettelkasten_write", { topic: "CRDTs" });
+  while (sortRequests.length === 0) await Bun.sleep(1);
+  await Bun.sleep(20);
+  expect(await readdir(folder)).toEqual([]);
+  expect(await recordedWrites()).toHaveLength(1);
+});
+
+test("a note already stored at a restart only gets its link", async () => {
+  deps.publishUiPart = () => new Promise(() => undefined);
+  await server.callTool("zettelkasten_write", { topic: "CRDTs", folder: "sync" });
+  while (!JSON.stringify(await recordedWrites().catch(() => [])).includes("stored")) await Bun.sleep(1);
+
+  deps.publishUiPart = async (part) => void deps.publishedUiParts.push(part);
+  await restart();
+  expect(requests).toHaveLength(1);
+  expect(await readdir(join(folder, "sync"))).toHaveLength(1);
+  expect(deps.publishedUiParts).toMatchObject([{ role: TEST_ROLE, content: { name: "crdts-merging-without-a-server" } }]);
+  expect(await recordedWrites()).toEqual([]);
+});
+
+test("a note resumed before engine and backend answer is written once they do", async () => {
+  await recordWrite({ session: TEST_SESSION, role: TEST_ROLE, topic: "CRDTs", focus: "", folder: "sync" });
+  const refused = Object.assign(new Error("Unable to connect"), { code: "ECONNREFUSED" });
+  const failures: Error[] = [UNAVAILABLE, refused];
+  deps.sessionWorkspace = async () => {
+    if (failures[0] === UNAVAILABLE) throw failures.shift();
+    return "/work";
+  };
+  deps.requestBackend = async () => {
+    const failure = failures.shift();
+    if (failure) throw failure;
+    return undefined as never;
   };
   await restart();
+  expect(failures).toEqual([]);
+  expect(requests).toHaveLength(1);
+  expect(await readdir(join(folder, "sync"))).toHaveLength(1);
+  expect(deps.errorNotices).toEqual([]);
+});
+
+test("a resumed note that fails is told once, also when the first notice does not get out", async () => {
+  await recordWrite({ session: TEST_SESSION, role: TEST_ROLE, topic: "CRDTs", focus: "", folder: "" });
+  answer = () => Promise.reject(UNAVAILABLE);
+  const { notifyError } = deps;
+  deps.notifyError = () => Promise.reject(new Error("HTTP 500"));
   await restart();
-  expect(deps.statuses.at(-1)).toEqual({ ...deps.statuses[0]!, text: null });
+  const askedBefore = requests.length;
+
+  deps.notifyError = notifyError;
+  await restart();
+  await restart();
+  expect(requests).toHaveLength(askedBefore);
+  expect(deps.errorNotices).toHaveLength(1);
+  expect(await recordedWrites()).toEqual([]);
+});
+
+test("an entry without role, as an older genai-host wrote it, is reported once", async () => {
+  await recordWrite({ session: TEST_SESSION, topic: "CRDTs" });
+  await restart();
+  await restart();
+  expect(requests).toEqual([]);
+  expect(deps.statuses).toEqual([{ session: TEST_SESSION, key: "zettelkasten-1", text: null }]);
   expect(deps.errorNotices).toHaveLength(1);
   expect(deps.wakes).toHaveLength(1);
 });

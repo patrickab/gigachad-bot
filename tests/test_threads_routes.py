@@ -148,6 +148,9 @@ class FakeEngine:
     async def set_archived(self, thread_id: str, archived: bool) -> None:
         self.calls.append(("set_archived", (thread_id, archived)))
 
+    async def require_deletable(self, thread_id: str) -> None:
+        self.calls.append(("require_deletable", (thread_id,)))
+
     async def delete_thread(self, thread_id: str) -> None:
         self.calls.append(("delete_thread", (thread_id,)))
 
@@ -228,6 +231,7 @@ def fake(monkeypatch) -> FakeEngine:
         "list_sessions",
         "interrupt",
         "set_archived",
+        "require_deletable",
         "delete_thread",
         "checkpoints",
         "fork",
@@ -520,7 +524,9 @@ def test_archiving_and_deleting_reach_the_engine_and_announce_the_thread(fake, p
         assert client.delete("/api/threads/mine").status_code == 204
         assert socket.receive_json() == {"type": "threads_changed", "threadIds": ["mine"]}
 
-    assert fake.calls == [("set_archived", ("mine", True)), ("delete_thread", ("mine",))]
+    assert fake.calls == [
+        ("set_archived", ("mine", True)), ("require_deletable", ("mine",)), ("delete_thread", ("mine",))
+    ]
     assert ThreadOwners(pool, alice).owned() == []
     assert client.get("/api/threads").json() == []
 

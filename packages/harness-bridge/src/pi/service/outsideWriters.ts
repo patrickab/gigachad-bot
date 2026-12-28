@@ -14,7 +14,7 @@
 // - Cost: the check runs before every session write, so of most processes only `cmdline` is read; `stat` and `cwd`
 //   only of Pi processes, `stat` also of their ancestors. The reads are synchronous, which costs less CPU than
 //   asynchronous ones on `/proc`, and yield to the event loop between batches, as every session's events stream on it
-// Used by `writerLock.ts` at the start of every `withWriter` that names a session on disk.
+// Used by `writerLock.ts`: at the start of every `withWriter` that names a session on disk, and without the lock.
 import { closeSync, openSync, readlinkSync, readSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";

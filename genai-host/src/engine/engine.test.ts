@@ -436,7 +436,7 @@ const THREAD_READS = [
 const THREADLESS_READS = ["harnesses", "list", "search", "awaitTurn"];
 const THREAD_CHANGES = [
   "send", "sendOnce", "interrupt", "archive", "pin", "setVisibility", "rename", "rewind", "setModel", "runCommand", "removeTurn", "fork", "deleteSession",
-  "injectContext", "btw", "handoff", "takeBackPending", "steerPending",
+  "requireDeletable", "injectContext", "btw", "handoff", "takeBackPending", "steerPending",
 ];
 const CONNECTION_ONLY_CHANGES = ["setAgent"];
 
@@ -530,6 +530,8 @@ test("own threads: created and forked threads accept changes, also on a new brid
     "refresh created", "send created", "setAgent created", "refresh forked", "send forked", "setAgent forked",
   ]);
   expect(await (await second.call("commands", "created")).json()).toEqual({ result: [{ name: "compact" }] });
+  expect((await second.call("requireDeletable", "created")).status).toBe(200);
+  expect(second.reached.at(-1)).toBe("requireDeletable created");
 
   expect((await second.call("deleteSession", "created")).status).toBe(200);
   await second.connection.deleteSession!("forked");

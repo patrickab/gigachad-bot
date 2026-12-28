@@ -414,7 +414,7 @@ async def post_chat(body: ChatTarget, chats: Chats) -> OpenedChat:
       a named one answers 404 instead
     - Engine down answers 503 before any link changes
     - A PDF answers where its extracted text is, or that the extraction is pending (G3)
-    - Two tabs opening a file at once share one new thread
+    - Two tabs opening a file at once share one new thread, also when different workers serve them
     """
     with http_errors(*_CHAT_REFUSALS):
         return await chats.open(body.path, thread_id=body.thread_id, new=body.new, model=body.model)

@@ -152,10 +152,8 @@ def take_stock(pool: ConnectionPool, user_id: UUID) -> dict[str, _Held]:
         def hold(name: str, value: object, first_seen: datetime, changed: datetime, revision: Revision = ABSENT) -> None:
             digest, date = seen.get(name, (None, first_seen))
             if name in seen and digest != _digest(value):
-                # The store resets defaults that do not fit this version by itself: no choice of the user
-                is_reset = name == _DEFAULTS and value == shipped[_DEFAULTS]
                 # Above the replaced value's date, which another host's clock may have set ahead of this one's
-                date = _SHIPPED if is_reset else max(changed, date + timedelta(microseconds=1))
+                date = max(changed, date + timedelta(microseconds=1))
             stock[name] = _Held(SettingChange(value=value, changed_at=date), revision)
 
         for name, value in settings.items():

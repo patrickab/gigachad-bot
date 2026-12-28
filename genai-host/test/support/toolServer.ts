@@ -139,6 +139,8 @@ export type FakeToolDeps = ToolDeps & {
   statuses: { session: SessionId; key: string; text: string | null }[];
   /** What tools registered with `lifecycle.onStarted`; nothing runs them but the test. */
   startedHooks: (() => Promise<void>)[];
+  /** What tools registered with `lifecycle.onClose`; nothing runs them but the test. */
+  closeHooks: (() => Promise<void>)[];
 };
 
 export type ToolDepsOverrides = Partial<Omit<ToolDeps, "secrets">> & { secrets?: Partial<SecretStore> };
@@ -157,7 +159,7 @@ export function fakeBackendRequest(routes: BackendRoutes): BackendRequest {
 
 /**
  * A `ToolDeps` that records what tools hand it and knows no session. `overrides` replace its parts; secrets and models
- * reject as not faked, hooks for a deleted session and for closing are dropped.
+ * reject as not faked, hooks for a deleted session are dropped.
  */
 export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
   const wakes: FakeToolDeps["wakes"] = [];
@@ -166,6 +168,7 @@ export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
   const errorNotices: FakeToolDeps["errorNotices"] = [];
   const statuses: FakeToolDeps["statuses"] = [];
   const startedHooks: FakeToolDeps["startedHooks"] = [];
+  const closeHooks: FakeToolDeps["closeHooks"] = [];
   const { secrets: secretOverrides, ...depsOverrides } = overrides;
   return {
     wakes,
@@ -174,6 +177,7 @@ export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
     errorNotices,
     statuses,
     startedHooks,
+    closeHooks,
     sessionWorkspace: async () => undefined,
     isReadOnlySession: async () => false,
     wake: async (session, line) => {
@@ -197,7 +201,7 @@ export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
     lifecycle: {
       onStarted: (hook) => void startedHooks.push(hook),
       onSessionDeleted: () => undefined,
-      onClose: () => undefined,
+      onClose: (hook) => void closeHooks.push(hook),
     },
     ...depsOverrides,
     secrets: {

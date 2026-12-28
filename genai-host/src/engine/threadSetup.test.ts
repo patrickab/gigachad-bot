@@ -103,8 +103,14 @@ function world(options: WorldOptions = {}) {
 
   const factoryCalls: string[] = [];
   const factoryBinds: Record<string, unknown>[] = [];
+  const factoryRevokes: Record<string, unknown>[] = [];
+  let revocationFailure: EngineError | undefined;
   const factoryCli: FactoryCli = async (action, params) => {
     factoryCalls.push(action);
+    if (action === "grants.revoke") {
+      factoryRevokes.push(params);
+      if (revocationFailure) throw revocationFailure;
+    }
     if (action === "grants.bind") factoryBinds.push(params);
     if (action !== "grants.issue") return null;
     return { grant: `grant-${factoryCalls.length}`, mcpServer: factoryEntry(`factory-${factoryCalls.length}`) };
@@ -172,10 +178,13 @@ function world(options: WorldOptions = {}) {
   const failSetAgent = (error: EngineError | undefined) => void (setAgentFailure = error);
   const answerPluginLookup = (lookup: () => Promise<boolean>) => void (pluginLookup = lookup);
   const appliedVersion = () => configVersions.get(THREAD);
+  const failRevocation = (error: EngineError) => void (revocationFailure = error);
+  const latestFactoryEntry = async () => (await factoryGrants.latestBound(THREAD))?.mcpServer;
 
   return {
     writeRole, resolvedAgent, markApplied, bindFactoryGrant, send, failSetAgent, answerPluginLookup, appliedVersion,
-    agents, modelChanges, issues, binds, revokes, notices, factoryCalls, factoryBinds, engineCalls,
+    failRevocation, latestFactoryEntry,
+    agents, modelChanges, issues, binds, revokes, notices, factoryCalls, factoryBinds, factoryRevokes, engineCalls,
   };
 }
 
@@ -361,6 +370,20 @@ test("a setAgent rejection notices once, revokes the fresh grant, stores no vers
   expect(thread.revokes).toEqual(["gigachad", "gigachad"]);
   expect(thread.notices.map((notice) => notice.session)).toEqual([THREAD]);
   expect(thread.agents).toEqual([await thread.resolvedAgent([gigachadEntry("fresh-3")])]);
+});
+
+test.each([
+  { revocation: "succeeds", isRevocationFailing: false, latestEntry: undefined },
+  { revocation: "fails", isRevocationFailing: true, latestEntry: factoryEntry("factory-1") },
+])("a fresh factory grant of a failed setAgent is revoked by id, and when that $revocation it is recorded accordingly", async ({ isRevocationFailing, latestEntry }) => {
+  const thread = world({ role: roleFile({ factoryTools: ["tasks.list"] }) });
+  thread.failSetAgent(new EngineError("invalid_input", "the harness cannot load the definition"));
+  if (isRevocationFailing) thread.failRevocation(new EngineError("unavailable", "the factory CLI timed out"));
+
+  await thread.send();
+
+  expect(thread.factoryRevokes).toEqual([{ grant: "grant-1" }]);
+  expect(await thread.latestFactoryEntry()).toEqual(latestEntry);
 });
 
 test("a role that cannot be built calls no setAgent, notices once and lets each send through", async () => {

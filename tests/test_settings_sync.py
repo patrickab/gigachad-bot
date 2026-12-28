@@ -8,7 +8,7 @@ import pytest
 import yaml
 
 from lib.machine_sync.settings_sync import SettingChange, _apply, receive, take_stock
-from lib.model_access.model_provider_store import ModelProviderStore
+from lib.model_access.model_provider_store import DEFAULT_MODEL_DEFAULTS, ModelProviderStore
 from lib.model_access.prompt_store import PromptStore, seed_prompts
 from lib.storage.changes import UserScope
 from lib.storage.postgres_data_store import PostgresDataStore
@@ -84,7 +84,7 @@ def test_the_defaults_of_a_new_host_never_replace_a_choice(hosts):
     chosen.prompts.create("own", "my own")
     seed_prompts(new.documents)
     new.models.load()
-    # Written twice by the store itself, like on a host whose defaults were reset
+    # Written a second time with the same values, which is no change
     new.models.save_defaults(new.models.load_defaults())
 
     new.sync_with(chosen)
@@ -164,7 +164,7 @@ def test_a_catalog_that_arrives_while_the_defaults_are_seeded_stays(hosts, monke
     assert one.models.load() == mine
 
 
-def test_model_defaults_of_another_version_are_left_alone_and_a_reset_is_no_choice(hosts):
+def test_model_defaults_of_another_version_are_left_alone_and_shipped_values_are_a_choice(hosts):
     one, two = hosts
     for host in hosts:
         host.models.save_defaults({"small_model": "mine/a", "vision_model": "mine/a"})
@@ -174,11 +174,10 @@ def test_model_defaults_of_another_version_are_left_alone_and_a_reset_is_no_choi
     receive(one.pool, one.user_id, {"model/model-defaults.yaml": SettingChange(value=foreign, changed_at=later)})
     assert one.models.load_defaults()["small_model"] == "mine/a"
 
-    one.documents.write_bytes("model/model-defaults.yaml", foreign.encode())
-    one.models.load_defaults()
+    one.models.save_defaults(DEFAULT_MODEL_DEFAULTS)
     one.sync_with(two)
 
-    assert one.models.load_defaults()["small_model"] == two.models.load_defaults()["small_model"] == "mine/a"
+    assert two.models.load_defaults() == DEFAULT_MODEL_DEFAULTS
 
 
 def test_a_change_wins_over_a_value_dated_ahead_of_this_clock(hosts):
