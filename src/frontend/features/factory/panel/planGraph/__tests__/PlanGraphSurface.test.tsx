@@ -1,3 +1,4 @@
+// Tests of the plan graph surface: which cards are open or hidden, where the camera goes and what renders again.
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import type { DiagramDetail } from "@/components/diagram/useDiagramDetail"
@@ -49,9 +50,8 @@ const surface = (work: WorkGraph, selectedId: string | null = null) =>
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }))
 const hasCard = (id: string) => screen.queryByText(`Title of ${id}`) !== null
 
-// jsdom lays nothing out and observes no sizes, and the surface waits for a box with a size
+// jsdom lays nothing out, and the surface waits for a box with a size
 beforeEach(() => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} })
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(800)
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(600)
 })
