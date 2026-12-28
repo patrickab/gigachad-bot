@@ -1,6 +1,6 @@
 /**
  * The standing of a brainstorm's plans: whether each is a draft, is parked, waits, may start, runs, landed, was cancelled
- * or is stuck, and why (contract work-graph, the states of a plan). The one place that decides it: the start, the notes and
+ * or is stuck, and why, as a sentence and as a cause (contracts work-graph, work-graph-answer). The one place that decides it: the start, the notes and
  * every answer read it here.
  * - A plan has started once its record names a store. No other plan holds its start back: an approved one is `ready` or
  *   its start refused
@@ -27,12 +27,12 @@
  */
 import { existsSync } from "node:fs";
 import type { Item } from "memory-store";
-import type { BrainstormLook, PlanState, WorkLink, WorkState } from "../answers.ts";
+import type { BrainstormLook, PlanState, WorkLink } from "../answers.ts";
 import { readJob } from "../base/job.ts";
 import { FactoryError } from "../base/util.ts";
 import { goalLinksOf, linksByGoal } from "../wave-graph/goal-links.ts";
-import { distinctUpstreams, upstreamsHolding } from "../wave-graph/upstreams.ts";
-import { judgeHeldPlan, rootUpstreams } from "../wave-graph/waiting.ts";
+import { currentWave, distinctUpstreams, upstreamsHolding } from "../wave-graph/upstreams.ts";
+import { judgeHeldPlan, rootUpstreams, stuckBy, unheld, type PlanJudgement } from "../wave-graph/waiting.ts";
 import { waveUpstreams, type WaveUpstream } from "../wave/wave-links.ts";
 import { openOrchestratorQuestion } from "../wave/wave-questions.ts";
 import { awaitsWaveRuling, waveFinal, type FoldedWave } from "../wave/wave-record.ts";
@@ -46,9 +46,11 @@ import { approvedSpecifications, goalUpstreams, holdingDeclaration, requireStart
 import { readPlanState } from "./plan-state.ts";
 import { isConflictWaveOpen, isLandedWith, isPlanWorkCancelled, lastEndedWave, specificationRepo } from "./plan-store.ts";
 
-/** `why`: what a `stuck` plan needs or a `waiting` one waits for, else null. `after`: the live plans its goals link to. */
-export type PlanStanding = { state: WorkState; why: string | null; after: WorkLink[]; isStarted: boolean };
-type Judgement = Pick<PlanStanding, "state" | "why">;
+/**
+ * `why`: what a `stuck` plan needs or a `waiting` one waits for, else null. `after`: the live plans its goals link to.
+ * `waitsFor`: the waves it waits for, also those of stores no plan record of the brainstorm names.
+ */
+export type PlanStanding = PlanJudgement & { after: WorkLink[]; isStarted: boolean };
 type WavesOfStore = ReadonlyMap<string, FoldedWave[]>;
 /** A plan with the stores its record names and its specifications in every repository. */
 type PlanParts = { planName: string; stores: readonly string[]; specifications: readonly Item[] };
@@ -163,15 +165,15 @@ async function isArchitectAtWork(store: string, isAskedFor: boolean): Promise<bo
   return state === "running" || (isAskedFor && isBeforeFirstTurn);
 }
 
-/** Why a started plan that is neither landed nor cancelled cannot land by itself; null while it can. */
-async function landingObstacle(brainstorm: Brainstorm, plan: PlanParts, isArchitectAskedFor: boolean, wavesOfStore: WavesOfStore): Promise<string | null> {
+/** The judgement of a started plan, neither landed nor cancelled, that cannot land by itself; null while it can. */
+async function landingObstacle(brainstorm: Brainstorm, plan: PlanParts, isArchitectAskedFor: boolean, wavesOfStore: WavesOfStore): Promise<PlanJudgement | null> {
   const { stores } = plan;
   const leftovers = await leftoverStores(brainstorm, plan, wavesOfStore);
   const landed = await landedStores(stores, wavesOfStore);
   const storesToLand = stores.filter((store) => !landed.has(store) && !leftovers.has(store));
   const statesToLand = await Promise.all(storesToLand.map(readPlanState));
   const unreachable = statesToLand.find((state) => state !== null && !existsSync(state.repo));
-  if (unreachable) return `${unreachable.plan} cannot land: its repository ${unreachable.repo} no longer exists`;
+  if (unreachable) return stuckBy("repository_missing", `${unreachable.plan} cannot land: its repository ${unreachable.repo} no longer exists`);
 
   const waves = stores.flatMap((store) => wavesOfStore.get(store)!);
   const isWaveOpen = waves.some((wave) => !waveFinal(wave.fold.stage));
@@ -181,12 +183,17 @@ async function landingObstacle(brainstorm: Brainstorm, plan: PlanParts, isArchit
   if (architectsAtWork.some(Boolean)) return null;
 
   const failure = standingLandingFailure(statesToLand, waves);
-  if (failure) return `its landing failed: ${failure.reason}`;
+  if (failure) return stuckBy("landing_failed", `its landing failed: ${failure.reason}`);
   const unmergedIds = unmergedSpecifications(waves, plan.specifications.map((item) => item.id));
-  if (unmergedIds.length > 0) return `no wave of it is open, but ${unmergedIds.join(", ")} has no merged wave`;
+  if (unmergedIds.length > 0) {
+    const folds = waves.map((wave) => wave.fold);
+    const cancelledIds = new Set(unmergedIds.map((id) => currentWave(id, folds)!.id));
+    return stuckBy("child_cancelled", `no wave of it is open, but ${unmergedIds.join(", ")} has no merged wave`, [...cancelledIds]);
+  }
   const storesWithoutWaves = storesToLand.filter((store) => wavesOfStore.get(store)!.length === 0);
   const architectObstacles = await Promise.all(storesWithoutWaves.map(architectObstacle));
-  return architectObstacles.find((obstacle) => obstacle !== null) ?? null;
+  const architectFailure = architectObstacles.find((obstacle) => obstacle !== null);
+  return architectFailure === undefined ? null : stuckBy("architect_failed", architectFailure);
 }
 
 /** The plan's store in `repo` as the plan's start will declare it, for what its goals wait for before that. */
@@ -215,17 +222,18 @@ async function planGoals(brainstorm: Brainstorm, record: Item, { planName, speci
 }
 
 /** What keeps an open wave: `holding`, the upstreams of its next step, or `standstill`, why it stands still until somebody acts. Neither: it is at work or may go on. */
-type WaveHold = { holding: WaveUpstream[]; standstill: string | null };
+type WaveHold = { holding: WaveUpstream[]; standstill: { waveId: string; text: string } | null };
 const AT_WORK: WaveHold = { holding: [], standstill: null };
 const isAtWork = ({ holding, standstill }: WaveHold): boolean => holding.length === 0 && standstill === null;
 
 async function waveHold({ fold }: FoldedWave, waves: readonly FoldedWave[]): Promise<WaveHold> {
   const { stage, tag } = fold;
+  const standingStill = (text: string): WaveHold => ({ ...AT_WORK, standstill: { waveId: fold.id, text } });
   if (stage === "queued") return { ...AT_WORK, holding: upstreamsHolding("start", await waveUpstreams(fold, waves)) };
   if (stage === "blocked") {
     const { events } = await readWave(fold.id);
     if (awaitsWaveRuling(stage, fold.goal !== undefined, events)) return AT_WORK;
-    return { ...AT_WORK, standstill: `wave ${tag} is blocked: ${fold.detail ?? fold.reason ?? "no reason is recorded"}` };
+    return standingStill(`wave ${tag} is blocked: ${fold.detail ?? fold.reason ?? "no reason is recorded"}`);
   }
   if (stage !== "building" && stage !== "orchestrating") return AT_WORK;
 
@@ -234,7 +242,7 @@ async function waveHold({ fold }: FoldedWave, waves: readonly FoldedWave[]): Pro
   if (standstillOf(fold, states, views, openOrchestratorQuestion(events) !== null) !== null) {
     // Only the wave's look, too dear for every wave at work, knows whether its orchestrator is at a turn or still to be told.
     const { view } = await lookWave(fold.id);
-    return view.stuck && view.standstill ? { ...AT_WORK, standstill: `wave ${tag} stands still: ${view.standstill.reason}` } : AT_WORK;
+    return view.stuck && view.standstill ? standingStill(`wave ${tag} stands still: ${view.standstill.reason}`) : AT_WORK;
   }
   // A built wave stays at the stage of its work until its upstreams merged; only then is it reviewed.
   const isAwaitingReview = fold.isBuilt && !fold.tasks.some((task) => isOpenTask(task, states));
@@ -246,8 +254,8 @@ async function waveHold({ fold }: FoldedWave, waves: readonly FoldedWave[]): Pro
  * Else its waves that stand still make it `stuck`; without one, links alone hold it back: the start or merge of its
  * waves, the declaration of the others, or its landing.
  */
-async function judgeOpenPlan({ planName, stores }: PlanParts, goals: readonly PlanGoal[], isArchitectAskedFor: boolean, wavesOfStore: WavesOfStore): Promise<Judgement> {
-  const running: Judgement = { state: "running", why: null };
+async function judgeOpenPlan({ planName, stores }: PlanParts, goals: readonly PlanGoal[], isArchitectAskedFor: boolean, wavesOfStore: WavesOfStore): Promise<PlanJudgement> {
+  const running = unheld("running");
   const openWaves = stores.flatMap((store) => wavesOfStore.get(store)!).filter((wave) => !waveFinal(wave.fold.stage));
   const goalsWithoutWave = goals.filter((goal) => !goal.hasWave);
   const isLandingNext = openWaves.length === 0 && goalsWithoutWave.length === 0;
@@ -265,7 +273,7 @@ async function judgeOpenPlan({ planName, stores }: PlanParts, goals: readonly Pl
   if (architectsAtWork.includes(true)) return running;
 
   const standstills = waveHolds.flatMap(({ standstill }) => standstill ?? []);
-  if (standstills.length > 0) return { state: "stuck", why: standstills.join("; ") };
+  if (standstills.length > 0) return stuckBy("child_stuck", standstills.map(({ text }) => text).join("; "), standstills.map(({ waveId }) => waveId));
   return judgeHeldPlan(rootUpstreams(planName, [...waveHolds.flatMap(({ holding }) => holding), ...declarationHolds.flat()]));
 }
 
@@ -304,7 +312,7 @@ export async function planStandings(brainstorm: Brainstorm, look: BrainstormLook
     const parts = partsOf(plan);
     const isStarted = parts.stores.length > 0;
     const status = await planStatusOf(brainstorm, parts, wavesOfStore);
-    if (status === "landed") return { state: "done", why: null, after: landedLinks(parts), isStarted };
+    if (status === "landed") return { ...unheld("done"), after: landedLinks(parts), isStarted };
     const goals = await planGoals(brainstorm, plan, parts, specifications, wavesOfStore, repoOf);
     const judgement = isStarted ? await judgeStarted(plan, parts, status, goals) : await judgeUnstarted(plan);
     return { ...judgement, after: planLinks(parts.planName, goals), isStarted };
@@ -334,17 +342,16 @@ export async function planStandings(brainstorm: Brainstorm, look: BrainstormLook
     });
   };
 
-  const judgeStarted = async (plan: Item, parts: PlanParts, status: PlanStatus, goals: readonly PlanGoal[]): Promise<Judgement> => {
-    if (status === "cancelled") return { state: "cancelled", why: null };
+  const judgeStarted = async (plan: Item, parts: PlanParts, status: PlanStatus, goals: readonly PlanGoal[]): Promise<PlanJudgement> => {
+    if (status === "cancelled") return unheld("cancelled");
     const obstacle = await landingObstacle(brainstorm, parts, plan.architect === "yes", wavesOfStore);
-    if (obstacle !== null) return { state: "stuck", why: obstacle };
-    return judgeOpenPlan(parts, goals, plan.architect === "yes", wavesOfStore);
+    return obstacle ?? judgeOpenPlan(parts, goals, plan.architect === "yes", wavesOfStore);
   };
 
-  const judgeUnstarted = async (plan: Item): Promise<Judgement> => {
-    if (plan.approved !== "yes") return { state: plan.parked === "yes" ? "parked" : "draft", why: null };
+  const judgeUnstarted = async (plan: Item): Promise<PlanJudgement> => {
+    if (plan.approved !== "yes") return unheld(plan.parked === "yes" ? "parked" : "draft");
     const refusal = await startRefusal(brainstorm, String(plan.plan_name));
-    return { state: refusal === null ? "ready" : "stuck", why: refusal };
+    return refusal === null ? unheld("ready") : stuckBy("start_refused", refusal);
   };
 
   const entries = look.logs.plan.items.map(async (plan) => [plan.id, await judgePlan(plan)] as const);

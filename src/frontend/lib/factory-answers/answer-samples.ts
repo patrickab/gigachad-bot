@@ -2134,6 +2134,8 @@ export const ANSWER_SAMPLES: {
             "title": "waves",
             "state": "running",
             "why": null,
+            "cause": null,
+            "waitsFor": [],
             "progress": {
               "done": 0,
               "total": 1
@@ -2148,6 +2150,10 @@ export const ANSWER_SAMPLES: {
             "title": "wave-graph",
             "state": "waiting",
             "why": "it waits for wave factory/w1 of plan waves",
+            "cause": "dependency",
+            "waitsFor": [
+              "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd"
+            ],
             "progress": {
               "done": 0,
               "total": 1
@@ -2170,6 +2176,8 @@ export const ANSWER_SAMPLES: {
             "title": "factory/w1: the wave mechanism",
             "state": "running",
             "why": null,
+            "cause": null,
+            "waitsFor": [],
             "progress": {
               "done": 1,
               "total": 3
@@ -2184,6 +2192,8 @@ export const ANSWER_SAMPLES: {
             "title": "the record",
             "state": "done",
             "why": null,
+            "cause": null,
+            "waitsFor": [],
             "progress": null,
             "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
             "after": [],
@@ -2195,6 +2205,8 @@ export const ANSWER_SAMPLES: {
             "title": "the actions",
             "state": "running",
             "why": null,
+            "cause": null,
+            "waitsFor": [],
             "progress": null,
             "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
             "after": [
@@ -2212,6 +2224,10 @@ export const ANSWER_SAMPLES: {
             "title": "the docs",
             "state": "waiting",
             "why": "it waits for the task \"the actions\"",
+            "cause": "dependency",
+            "waitsFor": [
+              "actions0-1111-4222-8333-944445555666"
+            ],
             "progress": null,
             "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
             "after": [
@@ -2892,6 +2908,8 @@ export const ANSWER_SAMPLES: {
           "title": "waves",
           "state": "running",
           "why": null,
+          "cause": null,
+          "waitsFor": [],
           "progress": {
             "done": 0,
             "total": 1
@@ -2906,6 +2924,10 @@ export const ANSWER_SAMPLES: {
           "title": "wave-graph",
           "state": "waiting",
           "why": "it waits for wave factory/w1 of plan waves",
+          "cause": "dependency",
+          "waitsFor": [
+            "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd"
+          ],
           "progress": {
             "done": 0,
             "total": 1
@@ -2928,6 +2950,8 @@ export const ANSWER_SAMPLES: {
           "title": "factory/w1: the wave mechanism",
           "state": "running",
           "why": null,
+          "cause": null,
+          "waitsFor": [],
           "progress": {
             "done": 1,
             "total": 3
@@ -2942,6 +2966,8 @@ export const ANSWER_SAMPLES: {
           "title": "the record",
           "state": "done",
           "why": null,
+          "cause": null,
+          "waitsFor": [],
           "progress": null,
           "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
           "after": [],
@@ -2953,6 +2979,8 @@ export const ANSWER_SAMPLES: {
           "title": "the actions",
           "state": "running",
           "why": null,
+          "cause": null,
+          "waitsFor": [],
           "progress": null,
           "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
           "after": [
@@ -2970,6 +2998,10 @@ export const ANSWER_SAMPLES: {
           "title": "the docs",
           "state": "waiting",
           "why": "it waits for the task \"the actions\"",
+          "cause": "dependency",
+          "waitsFor": [
+            "actions0-1111-4222-8333-944445555666"
+          ],
           "progress": null,
           "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
           "after": [
@@ -3277,6 +3309,8 @@ export const ANSWER_SAMPLES: {
           "title": "waves",
           "state": "done",
           "why": null,
+          "cause": null,
+          "waitsFor": [],
           "progress": {
             "done": 0,
             "total": 1
@@ -3291,6 +3325,8 @@ export const ANSWER_SAMPLES: {
           "title": "wave-graph",
           "state": "waiting",
           "why": "it waits for wave factory/w1 of plan waves",
+          "cause": "dependency",
+          "waitsFor": [],
           "progress": {
             "done": 0,
             "total": 1
@@ -3311,7 +3347,7 @@ export const ANSWER_SAMPLES: {
     },
     "settledPlans": {
       "plan-1": {
-        "key": "6zZhNL_Mkw7R1AmyKaMypnLqGh1dDlCGfPPsLgs6LzM",
+        "key": "jTdfU46GHOdYUcQ3GeUcUyOQsPk3tpbVkbJ-y7Auibs",
         "span": {
           "start": "2025-01-02T09:50:00.000Z",
           "end": "2025-01-02T10:40:00.000Z"
@@ -3333,7 +3369,7 @@ export const ANSWER_SAMPLES: {
     "version": 2,
     "plans": {
       "plan-1": {
-        "key": "6zZhNL_Mkw7R1AmyKaMypnLqGh1dDlCGfPPsLgs6LzM",
+        "key": "jTdfU46GHOdYUcQ3GeUcUyOQsPk3tpbVkbJ-y7Auibs",
         "part": {
           "graphNodes": [
             {
@@ -3665,6 +3701,8 @@ export const ANSWER_SAMPLES: {
               "title": "factory/w1: the wave mechanism",
               "state": "running",
               "why": null,
+              "cause": null,
+              "waitsFor": [],
               "progress": {
                 "done": 1,
                 "total": 3
@@ -3679,6 +3717,8 @@ export const ANSWER_SAMPLES: {
               "title": "the record",
               "state": "done",
               "why": null,
+              "cause": null,
+              "waitsFor": [],
               "progress": null,
               "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
               "after": [],
@@ -3690,6 +3730,8 @@ export const ANSWER_SAMPLES: {
               "title": "the actions",
               "state": "running",
               "why": null,
+              "cause": null,
+              "waitsFor": [],
               "progress": null,
               "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
               "after": [
@@ -3707,6 +3749,10 @@ export const ANSWER_SAMPLES: {
               "title": "the docs",
               "state": "waiting",
               "why": "it waits for the task \"the actions\"",
+              "cause": "dependency",
+              "waitsFor": [
+                "actions0-1111-4222-8333-944445555666"
+              ],
               "progress": null,
               "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
               "after": [

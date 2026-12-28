@@ -80,6 +80,7 @@
       "plans.plan-1.part.workNodes[].after[].fulfilled": "boolean",
       "plans.plan-1.part.workNodes[].after[].id": "string",
       "plans.plan-1.part.workNodes[].after[].reason": "null",
+      "plans.plan-1.part.workNodes[].cause": "null|string",
       "plans.plan-1.part.workNodes[].id": "string",
       "plans.plan-1.part.workNodes[].kind": "string",
       "plans.plan-1.part.workNodes[].parent": "string",
@@ -88,6 +89,8 @@
       "plans.plan-1.part.workNodes[].progress.total": "number",
       "plans.plan-1.part.workNodes[].state": "string",
       "plans.plan-1.part.workNodes[].title": "string",
+      "plans.plan-1.part.workNodes[].waitsFor": "array",
+      "plans.plan-1.part.workNodes[].waitsFor[]": "string",
       "plans.plan-1.part.workNodes[].why": "null|string",
       "version": "number"
     }
@@ -232,6 +235,7 @@
       "work.nodes[].after[].fulfilled": "boolean",
       "work.nodes[].after[].id": "string",
       "work.nodes[].after[].reason": "null|string",
+      "work.nodes[].cause": "null|string",
       "work.nodes[].id": "string",
       "work.nodes[].kind": "string",
       "work.nodes[].parent": "null|string",
@@ -240,6 +244,8 @@
       "work.nodes[].progress.total": "number",
       "work.nodes[].state": "string",
       "work.nodes[].title": "string",
+      "work.nodes[].waitsFor": "array",
+      "work.nodes[].waitsFor[]": "string",
       "work.nodes[].why": "null|string"
     }
   },
@@ -383,6 +389,7 @@
       "work.nodes[].after[].fulfilled": "boolean",
       "work.nodes[].after[].id": "string",
       "work.nodes[].after[].reason": "string",
+      "work.nodes[].cause": "null|string",
       "work.nodes[].id": "string",
       "work.nodes[].kind": "string",
       "work.nodes[].parent": "null",
@@ -391,6 +398,7 @@
       "work.nodes[].progress.total": "number",
       "work.nodes[].state": "string",
       "work.nodes[].title": "string",
+      "work.nodes[].waitsFor": "array",
       "work.nodes[].why": "null|string"
     }
   },
@@ -1543,6 +1551,7 @@
       "brainstorm.work.nodes[].after[].fulfilled": "boolean",
       "brainstorm.work.nodes[].after[].id": "string",
       "brainstorm.work.nodes[].after[].reason": "null|string",
+      "brainstorm.work.nodes[].cause": "null|string",
       "brainstorm.work.nodes[].id": "string",
       "brainstorm.work.nodes[].kind": "string",
       "brainstorm.work.nodes[].parent": "null|string",
@@ -1551,6 +1560,8 @@
       "brainstorm.work.nodes[].progress.total": "number",
       "brainstorm.work.nodes[].state": "string",
       "brainstorm.work.nodes[].title": "string",
+      "brainstorm.work.nodes[].waitsFor": "array",
+      "brainstorm.work.nodes[].waitsFor[]": "string",
       "brainstorm.work.nodes[].why": "null|string",
       "brainstormRef": "object",
       "brainstormRef.repo": "string",

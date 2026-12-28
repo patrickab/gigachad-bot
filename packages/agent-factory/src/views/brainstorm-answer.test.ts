@@ -347,14 +347,14 @@ describe("waves", () => {
 
     const read = async () => (await callAction("brainstorm.get", { repo })) as BrainstormAnswer;
     const { version, work } = await read();
-    const node = { why: null, progress: null, parent: null, after: [], actions: [] };
+    const node = { why: null, cause: null, waitsFor: [], progress: null, parent: null, after: [], actions: [] };
     // What a plan waits for is its standing's (`plan-standing.test.ts`).
     expect(work.nodes.filter(({ kind }) => kind === "plan").map(({ id, actions }) => [id, actions])).toEqual([[first.id, []], [second.id, []]]);
     expect(work.nodes.filter(({ kind }) => kind !== "plan")).toEqual([
-      { ...node, kind: "wave", id: firstWave, title: "first/w1: feat: work", state: "stuck", why: expect.stringContaining("the disk is full"), progress: { done: 1, total: 2 }, parent: first.id },
-      { ...node, kind: "wave", id: secondWave, title: "second/w1: feat: work", state: "stuck", why: expect.stringMatching(new RegExp(`first/w1 of plan first.*${goalWithoutWave} of plan first`)), parent: second.id, after: [{ id: firstWave, reason: "it draws the first", fulfilled: false }] },
+      { ...node, kind: "wave", id: firstWave, title: "first/w1: feat: work", state: "stuck", why: expect.stringContaining("the disk is full"), cause: "infrastructure", progress: { done: 1, total: 2 }, parent: first.id },
+      { ...node, kind: "wave", id: secondWave, title: "second/w1: feat: work", state: "stuck", why: expect.stringMatching(new RegExp(`first/w1 of plan first.*${goalWithoutWave} of plan first`)), cause: "dependency_stuck", waitsFor: [firstWave], parent: second.id, after: [{ id: firstWave, reason: "it draws the first", fulfilled: false }] },
       { ...node, kind: "task", id: done.id, title: "feat: Task a", state: "done", parent: firstWave },
-      { ...node, kind: "task", id: pendingId, title: "feat: Task b", state: "waiting", parent: firstWave, after: [{ id: done.id, reason: null, fulfilled: true }] },
+      { ...node, kind: "task", id: pendingId, title: "feat: Task b", state: "waiting", cause: "start_pending", parent: firstWave, after: [{ id: done.id, reason: null, fulfilled: true }] },
     ]);
     expect(version).toBe(ANSWER_VERSIONS["brainstorm.get"]);
     expect((await read()).work).toEqual(work);
