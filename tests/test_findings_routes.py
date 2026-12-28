@@ -43,7 +43,7 @@ PANEL = {
     "explorations": ["shop/explorations/locking"],
     "exploration": "shop/explorations/locking",
     "explored": {"refs": [], "findings": []},
-    "categories": [{"category": "bug", "reported": 2, "fixed": 0, "dismissed": 1, "notReal": 0, "open": 1}],
+    "categories": [{"category": "bug", "reported": 2, "fixed": 0, "dismissed": 1, "notReal": 0}],
     "isCleanUpRunning": False,
 }
 DETAILS = {
@@ -58,18 +58,14 @@ DETAILS = {
             "evidence": [{"file": "cart.py", "line": 4}, {"command": "pytest", "input": None, "output": "1 failed"}],
             "gain": None,
             "complexity": None,
-            "statusReason": "",
             "explanationState": "none",
             "explanation": None,
             "proposedChange": "",
             "expectedGain": "",
             "addedComplexity": "",
-            "session": "thread-1",
-            "chat": "",
             "task": "",
-            "wave": "",
             "plan": "",
-            "sightings": [{"session": "thread-1", "chat": "", "task": "", "date": "2026-01-01T00:00:00.000Z"}],
+            "sightings": 1,
             "isOutdated": True,
         }
     ]
