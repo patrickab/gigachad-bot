@@ -63,13 +63,17 @@ function FollowUpInput({ onSend, onClose, disabled }: { onSend: (question: strin
   )
 }
 
-/** The panel as a tab, there while it has something to show. Closing the tab dismisses the newest side question. */
+/** The panel as a tab, there while it has something to show. Closing it dismisses the read error and the newest side question. */
 export function BtwTab(props: BtwProps) {
   const { threads, readError, actions } = props
   const current = threads.at(-1)
   if (!current && readError === null) return null
+  const close = () => {
+    actions.dismissReadError()
+    if (current) actions.dismiss(current.id)
+  }
   return (
-    <PinnedPanel id={BTW_TAB_ID} label="btw" icon={MessageCircleQuestion} place="sideQuestion" onClose={current ? () => actions.dismiss(current.id) : actions.dismissReadError} revealKey={current?.id ?? null}>
+    <PinnedPanel id={BTW_TAB_ID} label="btw" icon={MessageCircleQuestion} place="sideQuestion" onClose={close} revealKey={current?.id ?? null}>
       <SidePanelScroll className="px-4 pb-3">
         <BtwPanel {...props} />
       </SidePanelScroll>
