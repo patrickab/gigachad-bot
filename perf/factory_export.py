@@ -269,6 +269,7 @@ def _translation_row(stored_round: DictRow, commit: str | None) -> Row:
     place = {
         "workspace": stored_round["workspace_id"],
         "number": stored_round["number"],
+        "startedAt": stored_round["started_at"],
         "tree": stored_round["reviewed_tree"],
     }
     return stored_round["translation"] | place | {"commit": commit}

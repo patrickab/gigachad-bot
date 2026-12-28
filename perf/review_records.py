@@ -62,6 +62,8 @@ REVIEW_TEXTS = Table(
     holds_text=True,
     is_split_by_day=True,  # Hourly exports would otherwise rewrite every prompt and patch ever stored.
 )
+# A round deleted from the database frees its number for the next one: only with its start does the number name one round.
+ROUND_KEY = ("workspace", "number", "startedAt")
 # What became of a workspace's findings: the app's database knows it, the factory does not.
 WORKSPACE_ROUNDS = Table(
     name="workspace_rounds",
@@ -79,7 +81,7 @@ WORKSPACE_ROUNDS = Table(
             "rulings": pl.List(pl.Struct({"finding": pl.String, "mustFix": pl.Boolean, "reason": pl.String})),
         }
     ),
-    key=("workspace", "number"),
+    key=ROUND_KEY,
     holds_text=True,
 )
 TRANSLATIONS = Table(
@@ -88,6 +90,7 @@ TRANSLATIONS = Table(
         {
             "workspace": pl.String,
             "number": pl.Int64,
+            "startedAt": TIME,
             "tree": pl.String,
             "request": pl.String,
             "contract": pl.String,
@@ -98,7 +101,7 @@ TRANSLATIONS = Table(
             "commit": pl.String,
         }
     ),
-    key=("workspace", "number"),
+    key=ROUND_KEY,
     holds_text=True,
 )
 
@@ -145,7 +148,7 @@ def finding_outcomes() -> pl.LazyFrame:
 
 def _last_said_in_rounds(column: str) -> pl.LazyFrame:
     """Return the newest entry of the list `column` of `WORKSPACE_ROUNDS` per workspace and finding."""
-    entries = scan(WORKSPACE_ROUNDS).sort("number").select("workspace", column).explode(column)
+    entries = scan(WORKSPACE_ROUNDS).sort("startedAt").select("workspace", column).explode(column)
     entry_fields = pl.col(column).struct.unnest()
     said = entries.filter(pl.col(column).is_not_null()).select("workspace", entry_fields)
     return said.group_by("workspace", "finding", maintain_order=True).last()

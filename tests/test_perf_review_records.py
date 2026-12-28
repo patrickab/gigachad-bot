@@ -1,6 +1,6 @@
 """The columns of the review tables and what `finding_outcomes` tells of a finding (`perf/review_records.py`)."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 import json
 from pathlib import Path
 import subprocess
@@ -99,7 +99,8 @@ def test_a_workspaces_finding_has_the_last_said_of_it_in_any_round_of_its_worksp
     }
     unended_answer = {"workspace": "w", "number": 3, "settlements": []}
     other_workspace = {"workspace": "x", "number": 4, "rulings": [{"finding": "silent", "mustFix": True, "reason": "No"}]}
-    store(WORKSPACE_ROUNDS, [second_round, first_round, unended_answer, other_workspace])
+    rounds = [second_round, first_round, unended_answer, other_workspace]
+    store(WORKSPACE_ROUNDS, [each | {"startedAt": AT + timedelta(hours=each["number"])} for each in rounds])
 
     assert outcomes_by_finding() == {
         "said": {

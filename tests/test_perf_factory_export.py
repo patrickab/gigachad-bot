@@ -374,6 +374,22 @@ def test_a_round_deleted_from_the_database_keeps_its_stored_rows(factory: Factor
     assert translation["commit"] is not None
 
 
+def test_a_round_that_gets_a_deleted_rounds_number_does_not_replace_its_rows(factory: Factory, pool: ConnectionPool) -> None:
+    export_successfully()
+    with pool.connection() as connection:
+        connection.execute("DELETE FROM agent_threads")
+        connection.execute("INSERT INTO agent_threads (thread_id, user_id) VALUES (%s, %s)", (THREAD, create_user(pool, "next")))
+    workspace_reviews.record_start(pool, WORKSPACE, THREAD)
+    workspace_reviews.record_end(pool, WORKSPACE, None)
+    with pool.connection() as connection:
+        connection.execute("UPDATE workspace_reviews SET translation = %s", (Jsonb(TRANSLATION),))
+
+    export_successfully()
+
+    for table in (WORKSPACE_ROUNDS, TRANSLATIONS):
+        assert scan(table).select("workspace", "number").collect().rows() == [(WORKSPACE, 1)] * 2
+
+
 def test_a_users_later_answer_to_a_stored_round_replaces_it(factory: Factory, pool: ConnectionPool) -> None:
     answer = {"finding": "f1", "answer": "rejected", "reason": "Meant so"}
     workspace_reviews.record_fix(pool, WORKSPACE, FixReport.model_validate({"summary": "Done", "findings": [answer]}))

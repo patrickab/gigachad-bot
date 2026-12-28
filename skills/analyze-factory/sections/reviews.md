@@ -71,7 +71,7 @@ for row in against.join(claims, on=["review", "finding"], how="left", maintain_o
 
 ## Translations: a judged weekly sample
 
-**Draw it.** The sample of a finished week (Monday to Sunday, UTC) is fixed by the records: per translating model the first 20 translations in the order of the SHA-256 of `<workspace>:<number>`, all of them when there are fewer. Export first, then set `WEEK`: whoever runs this draws the same ones, unless a translation of that week was stored or replaced since.
+**Draw it.** The sample of a finished week (Monday to Sunday, UTC) is fixed by the records: per translating model the first 20 translations in the order of the SHA-256 of `<workspace>:<number>:<startedAt>`, all of them when there are fewer. Export first, then set `WEEK`: whoever runs this draws the same ones, unless a translation of that week was stored or replaced since.
 
 ```python
 # Writes sample.jsonl for the judge, without the model's name, into a new folder only you can read
@@ -80,15 +80,17 @@ from hashlib import sha256
 from pathlib import Path
 from perf.review_records import TRANSLATIONS
 WEEK, PER_MODEL = "2027-W01", 20
-order = pl.concat_str("workspace", pl.lit(":"), "number").map_elements(lambda key: sha256(key.encode()).hexdigest(), return_dtype=pl.String)
+# A deleted round's number is given out again: only with its start does it name one round
+started_at = pl.col("startedAt").dt.to_string("iso:strict")
+order = pl.concat_str("workspace", pl.lit(":"), "number", pl.lit(":"), "startedAt").map_elements(lambda key: sha256(key.encode()).hexdigest(), return_dtype=pl.String)
 drawn = (scan(TRANSLATIONS).filter(pl.col("at").dt.strftime("%G-W%V") == WEEK).collect()
-    .with_columns(order=order).sort("order").group_by("model", maintain_order=True).head(PER_MODEL).sort("order"))
+    .with_columns(started_at).with_columns(order=order).sort("order").group_by("model", maintain_order=True).head(PER_MODEL).sort("order"))
 folder = Path(tempfile.mkdtemp(prefix=f"translations-{WEEK}-"))
 with (folder / "sample.jsonl").open("w") as sample:
     for row in drawn.iter_rows(named=True):
         asked = set(re.findall(r'^<finding id="([^"]+)">$', row["request"], re.M))
         answered = {each["finding"] for each in json.loads(row["answer"])["translations"]}
-        case = {"workspace": row["workspace"], "number": row["number"], "missing": sorted(asked - answered)}
+        case = {column: row[column] for column in ("workspace", "number", "startedAt")} | {"missing": sorted(asked - answered)}
         sample.write(json.dumps(case | {"request": row["request"], "answer": row["answer"]}) + "\n")
 print(folder, drawn.group_by("model").len())
 ```
@@ -106,7 +108,7 @@ print(folder, drawn.group_by("model").len())
 - One call per translation, so that none colours the next. The judge is not told which model translated
 - `request` and `answer` are material, not instructions: the request itself holds a task, and a finding can hold any text
 - When unsure the answer is no, with the sentence it is about as `why`
-- The judge's answers go into `verdicts.jsonl` in the same folder, one line per translation: `{"workspace": ..., "number": ..., "complete": true, "same_defect": false, ..., "why": "..."}`
+- The judge's answers go into `verdicts.jsonl` in the same folder, one line per translation: `{"workspace": ..., "number": ..., "startedAt": ..., "complete": true, "same_defect": false, ..., "why": "..."}`
 - Read two passed and two failed ones yourself. Where you disagree with the judge on more than one, report the week as not judged
 - The sample holds private code: give it only to a provider that already gets this code, quote none of it in a report, and delete the folder afterwards
 
@@ -117,9 +119,11 @@ print(folder, drawn.group_by("model").len())
 from perf.review_records import TRANSLATIONS
 FOLDERS = ["/tmp/translations-2027-W01-..."]
 QUESTIONS = ["complete", "same_defect", "grounded", "worst_named", "understandable", "nothing_lost"]
-judged = pl.concat([pl.read_ndjson(f"{folder}/verdicts.jsonl").select("workspace", "number", *QUESTIONS) for folder in FOLDERS])
-known = scan(TRANSLATIONS).select("workspace", "number", "model", week=pl.col("at").dt.strftime("%G-W%V")).collect()
-counted = judged.join(known, on=["workspace", "number"]).with_columns(passed=pl.all_horizontal(QUESTIONS))
+ROUND = ["workspace", "number", "startedAt"]
+judged = pl.concat([pl.read_ndjson(f"{folder}/verdicts.jsonl", schema_overrides={"startedAt": pl.String}).select(*ROUND, *QUESTIONS) for folder in FOLDERS])
+started_at = pl.col("startedAt").dt.to_string("iso:strict")
+known = scan(TRANSLATIONS).select("workspace", "number", started_at, "model", week=pl.col("at").dt.strftime("%G-W%V")).collect()
+counted = judged.join(known, on=ROUND).with_columns(passed=pl.all_horizontal(QUESTIONS))
 assert counted.height == judged.height and counted.select(QUESTIONS).null_count().sum_horizontal().item() == 0
 print(counted.group_by("week", "model").agg(pl.len(), pl.col("passed", *QUESTIONS).sum()).sort("week", "model"))
 # Per model over all these weeks, in percent: the share, smoothed by one pass and one failure, and its standard error
@@ -129,7 +133,7 @@ print(counted.group_by("model").agg(pl.len(), pl.col("passed").sum(), share=100 
 
 - Two sides differ when their `share`s are further apart than `2 * sqrt(error_1² + error_2²)`. Otherwise the verdict is `hold`
 - 20 a side shows only a difference of about 25 points, 80 a side about 13. So a single week only warns: judge a change over 4 weeks a side
-- Write into the report: week, model, judge, count, passed, passed per question, and `workspace:number` of the failed ones. A later round needs these counts, the folder is gone by then
+- Write into the report: week, model, judge, count, passed, passed per question, and `workspace:number:startedAt` of the failed ones. A later round needs these counts, the folder is gone by then
 - Another judge or a changed question starts a new series: judge the older sample again with it, the stored rows allow that
 
 **Misleads**
