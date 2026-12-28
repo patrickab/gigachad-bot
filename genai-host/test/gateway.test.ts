@@ -1,3 +1,4 @@
+// The completion gateway's and the cheap answers' HTTP routes, over a faux provider or a faked bridge.
 import { beforeEach, describe, expect, test } from "bun:test";
 import { createModels, type FauxProviderHandle, fauxAssistantMessage, fauxProvider, fauxToolCall } from "@earendil-works/pi-ai";
 import { type Completer, type CompletionBridge, type CompletionChunk, CompletionError, type UsageBody } from "completion-bridge";
@@ -98,7 +99,6 @@ function fakeBridge(operations: Partial<CompletionBridge>): CompletionBridge {
     relieve: notFaked,
     hasCredit: notFaked,
     spent: notFaked,
-    close() {},
     ...operations,
   };
 }
@@ -146,26 +146,14 @@ describe("chat completions over HTTP", () => {
     answer(bridge, "/v1/chat/completions", { method: "POST", body: JSON.stringify(body), signal });
   const failing = (error: Error) => fakeBridge({ complete: () => Promise.reject(error) });
 
-  const upstreamBody = { type: "error", error: { type: "rate_limit_error", message: "slow down" }, request_id: "req-1" };
   test.each([
-    { label: "a CompletionError with a body", error: new CompletionError(429, "slow down", upstreamBody), status: 429, expected: upstreamBody },
-    {
-      label: "a CompletionError without a body",
-      error: new CompletionError(404, "unknown model"),
-      status: 404,
-      expected: { error: { message: "unknown model", type: "gateway_error", code: 404 } },
-    },
-    {
-      label: "any other error",
-      error: new Error("broken"),
-      status: 500,
-      expected: { error: { message: "broken", type: "gateway_error", code: 500 } },
-    },
-  ])("$label answers $status, stream and non-stream", async ({ error, status, expected }) => {
+    { label: "an upstream error", error: new CompletionError(429, "slow down"), status: 429 },
+    { label: "any other error", error: new Error("broken"), status: 500 },
+  ])("$label answers $status with its message, stream and non-stream", async ({ error, status }) => {
     for (const stream of [false, true]) {
       const response = await post(failing(error), { ...request, stream });
       expect(response.status).toBe(status);
-      expect(await response.json()).toEqual(expected);
+      expect(await response.json()).toEqual({ error: { message: error.message, type: "gateway_error", code: status } });
     }
   });
 

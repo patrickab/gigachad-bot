@@ -9,7 +9,7 @@ import { EngineError, type SearchMatch, type TranscriptItem } from "harness-brid
 import { record, type Outcome } from "perf";
 
 import type { CatalogueEntry } from "../catalogue";
-import { readFileUnlessMissing } from "../files";
+import { readFileUnlessMissing, unlessMissing } from "../../files";
 import { activeBranch, parseEntries, parseSessionFile, type PiEntry } from "../sessionFile";
 import { readConversation } from "../transcriptItems";
 import { OPERATIONS, SEARCH_METHODS, type SearchInput } from "../wire/operations";
@@ -232,7 +232,7 @@ async function firstMatchIn(
 }
 
 async function storedTexts(session: CatalogueEntry): Promise<readonly SearchableText[]> {
-  const stats = await stat(session.file).catch(unlessMissing);
+  const stats = await unlessMissing(stat(session.file));
   if (stats === undefined) return [];
   const version = `${stats.ino}:${stats.size}:${stats.mtimeMs}`;
   const kept = recentTextsByFile.get(session.file);
@@ -267,10 +267,6 @@ function forgetTexts(file: string): void {
 
 function lengthOf(texts: readonly SearchableText[]): number {
   return texts.reduce((length, { text }) => length + text.length, 0);
-}
-
-function unlessMissing(error: NodeJS.ErrnoException): undefined {
-  if (error.code !== "ENOENT") throw error;
 }
 
 // Bun would let parsed files pile up to over 1 GB before collecting them

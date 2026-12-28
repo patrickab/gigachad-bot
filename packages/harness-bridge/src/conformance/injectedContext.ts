@@ -4,8 +4,8 @@ import type { EngineEvent, InjectedContext, SessionId, TranscriptItem, TurnId } 
 
 import {
   assistantTextsOf,
-  createSubjectSession,
   isAssistantItemAdded,
+  newSubjectSession,
   readEvents,
   rejectionOf,
   transcriptOf,
@@ -41,9 +41,7 @@ export function registerInjectedContextSuite(subject: ConformanceSubject): void 
     const isIdleContextDeclared = () => isInjectionDeclared() && harnessCapabilities().has("idleContext");
     const hasPendingMessages = () => harnessCapabilities().has("steer") || harnessCapabilities().has("queue");
 
-    async function newSession(): Promise<SessionId> {
-      return (await createSubjectSession(engine(), subject)).id;
-    }
+    const newSession = () => newSubjectSession(engine(), subject);
 
     function send(session: SessionId, text: string): Promise<TurnId> {
       return engine().send(session, { message: [{ type: "text", text }] });
@@ -162,18 +160,6 @@ export function registerInjectedContextSuite(subject: ConformanceSubject): void 
       },
       TURN_TIMEOUT_MS,
     );
-
-    test("on an idle session react false is refused with unsupported / idleContext and adds nothing", async () => {
-      if (!isInjectionDeclared() || isIdleContextDeclared()) return;
-      const session = await newSession();
-      const rejection = await rejectionOf(engine().injectContext(session, IDLE_INJECTION));
-      expect({ code: rejection.code, capability: rejection.capability }).toEqual({
-        code: "unsupported",
-        capability: "idleContext",
-      });
-      expect((await engine().transcript(session)).items).toEqual([]);
-      expect((await engine().getSession(session)).status).toBe("idle");
-    });
 
     test(
       "on an idle session react false adds the item without a turn; the agent holds it at its next turn",

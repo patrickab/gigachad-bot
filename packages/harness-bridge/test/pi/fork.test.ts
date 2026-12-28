@@ -1,7 +1,7 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+// Forking a session on the Pi engine, with the fake Pi: what the fork holds, what stays of its source and when a fork
+// is refused.
+import { beforeAll, expect, test } from "bun:test";
+import { readFile } from "node:fs/promises";
 
 import type {
   AgentDefinition,
@@ -14,7 +14,7 @@ import type {
   TurnId,
 } from "harness-bridge";
 
-import { stopService } from "../../src/pi/client";
+import { assistantTextsOf } from "../../src/conformance/subject";
 import { decodeTurnId, encodeCheckpointId } from "../../src/pi/ids";
 import { activeBranch, parseSessionFile } from "../../src/pi/sessionFile";
 import {
@@ -25,8 +25,8 @@ import {
   reply,
   revealConversation,
 } from "../support/fakePi";
-import { connectQuietPi, showProcess } from "../support/quietService";
-import { findSessionFile, waitFor } from "../support/piSessions";
+import { findSessionFile } from "../support/piSessions";
+import { usePi, whileTerminalPiRuns } from "../support/quietService";
 
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
@@ -34,11 +34,8 @@ const SYSTEM_PROMPT_MARKER = `fork-test-system-prompt-${crypto.randomUUID().slic
 const AGENT: AgentDefinition = { systemPrompt: SYSTEM_PROMPT_MARKER, tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const ANSWERS = ["answer one", "answer two"];
 const TEST_TIMEOUT_MS = 30_000;
-// The service takes a program named `pi` for a terminal Pi.
-const OUTSIDE_PI_PROGRAM = "pi";
-const STAND_IN_CODE = "setInterval(() => {}, 1000)";
 
-let root: string;
+const home = usePi();
 let agentDir: string;
 let stateDir: string;
 let workspace: string;
@@ -47,21 +44,10 @@ let source: SessionId;
 let sourceTurns: TurnId[];
 
 beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "pi-fork-"));
-  agentDir = join(root, "agent");
-  stateDir = join(root, "state");
-  workspace = join(root, "workspace");
-  await Promise.all([mkdir(agentDir), mkdir(workspace)]);
-  engine = await connectQuietPi({ agentDir, stateDir });
+  ({ agentDir, stateDir, workspace, engine } = home);
   source = (await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace })).id;
   sourceTurns = [];
   for (const answer of ANSWERS) sourceTurns.push(await runTurn(source, reply(answer)));
-});
-
-afterAll(async () => {
-  await engine.close();
-  await stopService(stateDir);
-  await rm(root, { recursive: true, force: true });
 });
 
 test("a fork holds the source's ended turns up to its cut, as a session of its own", async () => {
@@ -82,12 +68,12 @@ test("a turn on the fork sees the forked conversation, runs with the source's se
   const sourceBefore = await readFile(sourceFile);
   const forked = await engine.fork(source, checkpointAfter(sourceTurns[0]!));
 
-  const conversation = await assistantTextOf(forked.id, await runTurn(forked.id, revealConversation()));
-  const instructions = await assistantTextOf(forked.id, await runTurn(forked.id, loadedDefinition()));
+  const [conversation] = await assistantTextsOf(engine, forked.id, await runTurn(forked.id, revealConversation()));
+  const [instructions] = await assistantTextsOf(engine, forked.id, await runTurn(forked.id, loadedDefinition()));
 
-  expect(JSON.parse(conversation)).toContain(ANSWERS[0]);
-  expect(JSON.parse(conversation)).not.toContain(ANSWERS[1]);
-  expect((JSON.parse(instructions) as { instructions: string }).instructions).toContain(SYSTEM_PROMPT_MARKER);
+  expect(JSON.parse(conversation!)).toContain(ANSWERS[0]);
+  expect(JSON.parse(conversation!)).not.toContain(ANSWERS[1]);
+  expect((JSON.parse(instructions!) as { instructions: string }).instructions).toContain(SYSTEM_PROMPT_MARKER);
   expect(Buffer.compare(await readFile(sourceFile), sourceBefore)).toBe(0);
 }, TEST_TIMEOUT_MS);
 
@@ -117,18 +103,9 @@ test("a fork while the source runs a turn holds no part of that turn", async () 
 }, TEST_TIMEOUT_MS);
 
 test("a source held by a Pi outside the service rejects conflict open_elsewhere", async () => {
-  const outsidePi = Bun.spawn([process.execPath, "-e", STAND_IN_CODE, "--session-id", source], {
-    argv0: OUTSIDE_PI_PROGRAM,
-    stdio: ["ignore", "ignore", "ignore"],
-  });
-  try {
-    await waitFor(async () => (await commandLineOf(outsidePi.pid)).includes(source), "the outside Pi runs");
-    await showProcess(stateDir, outsidePi.pid);
+  await whileTerminalPiRuns({ piArguments: ["--session-id", source], workspace, stateDir }, async () => {
     await expect(engine.fork(source)).rejects.toMatchObject({ code: "conflict", conflict: "open_elsewhere" });
-  } finally {
-    outsidePi.kill();
-    await outsidePi.exited;
-  }
+  });
   expect((await engine.fork(source)).parent).toBe(source);
 }, TEST_TIMEOUT_MS);
 
@@ -156,15 +133,5 @@ async function turnKeysOf(session: SessionId): Promise<string[]> {
   return [...new Set(items.map((item) => turnKeyOf(item.turn)))];
 }
 
-async function assistantTextOf(session: SessionId, turn: TurnId): Promise<string> {
-  const { items } = await engine.transcript(session);
-  const [text] = items.flatMap((item) => (item.turn === turn && item.type === "assistant" ? [item.text] : []));
-  return text!;
-}
-
 const sessionFileOf = (session: SessionId) => findSessionFile(agentDir, session);
-
-async function commandLineOf(pid: number): Promise<string> {
-  return readFile(`/proc/${pid}/cmdline`, "utf8").catch(() => "");
-}
 

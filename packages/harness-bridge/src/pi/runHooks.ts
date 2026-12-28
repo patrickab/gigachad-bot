@@ -111,20 +111,10 @@ export class ConnectionRunHooks {
     isHookedMethod: AskMethods<Ask, unknown>["isHooked"],
     isGiven: boolean,
   ): Promise<void> {
-    const isHooked = await this.isHookedSession(id, isHookedMethod);
+    const isHooked = await this.connection.call(isHookedMethod, { id });
     if (isGiven === isHooked) return;
     const creation = isHooked ? "with" : "without";
     throw new EngineError("invalid_input", `Session ${id} was created ${creation} ${hook}; attach it ${creation} one`);
-  }
-
-  private async isHookedSession(id: SessionId, isHookedMethod: AskMethods<Ask, unknown>["isHooked"]): Promise<boolean> {
-    try {
-      return await this.connection.call(isHookedMethod, { id });
-    } catch (error) {
-      // An older, still busy service without the hook's methods has no session hooked with it
-      if (error instanceof EngineError && error.code === "outdated") return false;
-      throw error;
-    }
   }
 
   close(): void {
@@ -328,19 +318,9 @@ class SessionFollower {
   }
 
   private async openEvents(): Promise<void> {
-    this.cursor ??= await this.currentCursor();
+    this.cursor ??= await this.connection.call(SESSION_METHODS.currentCursor, { id: this.session });
     if (this.isStopped) return;
     this.events = this.engine.events({ session: this.session }, this.cursor)[Symbol.asyncIterator]();
-  }
-
-  /** `undefined` when an older service cannot tell it: the session is then followed from now. */
-  private async currentCursor(): Promise<Cursor | undefined> {
-    try {
-      return await this.connection.call(SESSION_METHODS.currentCursor, { id: this.session });
-    } catch (error) {
-      if (error instanceof EngineError && error.code === "outdated") return undefined;
-      throw error;
-    }
   }
 
   private async follow(): Promise<void> {

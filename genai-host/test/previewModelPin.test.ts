@@ -1,6 +1,5 @@
+// The model pin of a preview: which model completions and threads run on, and how a picked model lifts it.
 import { beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createModels, fauxAssistantMessage, fauxProvider, type FauxProviderHandle } from "@earendil-works/pi-ai";
 import type { CompletionBridge } from "completion-bridge";
@@ -8,7 +7,8 @@ import { createPiBridge } from "completion-bridge/pi";
 import { EngineError, type Engine } from "harness-bridge";
 import { createEngineBridge } from "../src/engine/index.ts";
 import { createGateway } from "../src/gateway/index.ts";
-import { createPreviewPin, readPreviewModel, type PreviewPin } from "../src/gateway/previewModel.ts";
+import { createPreviewPin, readPreviewModel } from "../src/gateway/previewModel.ts";
+import { callBridge, requestRoute, temporaryFolder } from "./support/fixtures.ts";
 
 const PINNED = "anthropic/cheap";
 const REQUESTED = "anthropic/expensive";
@@ -32,10 +32,8 @@ beforeEach(() => {
 
 async function complete(pinnedModel: string | undefined, isStream: boolean): Promise<Response> {
   const gateway = createGateway(completions, pinnedModel === undefined ? undefined : createPreviewPin(pinnedModel));
-  const url = new URL("http://genai-host/v1/chat/completions");
-  const body = JSON.stringify({ model: REQUESTED, stream: isStream, messages: [{ role: "user", content: "hi" }] });
-  const response = await gateway(new Request(url, { method: "POST", body }), url);
-  if (!response) throw new Error("no route for POST /v1/chat/completions");
+  const body = { model: REQUESTED, stream: isStream, messages: [{ role: "user", content: "hi" }] };
+  const response = await requestRoute(gateway, "/v1/chat/completions", body);
   await response.text();
   return response;
 }
@@ -55,41 +53,6 @@ describe("gateway completions", () => {
 
 type Call = { method: string; args: unknown[] };
 
-function bridgeRecording(calls: Call[], previewPin: PreviewPin | null) {
-  const record = (method: string) => async (...args: unknown[]) => {
-    calls.push({ method, args });
-    return { id: "session-1", model: "whatever" };
-  };
-  const harnesses = async () => [{ id: "pi-bare", models: [{ id: PINNED, thinkingLevels: ["low", "high"] }] }];
-  const getSession = async () => ({ id: "session-1", model: REQUESTED, status: "idle", thinking: "high" });
-  const engine = { harnesses, getSession, createSession: record("createSession"), setModel: record("setModel"), close: async () => undefined };
-  return createEngineBridge({ connect: async () => engine as unknown as Engine, previewPin, globalPlaceFile: null });
-}
-
-async function engineCall(bridge: ReturnType<typeof createEngineBridge>, method: string, args: unknown[]): Promise<void> {
-  const url = new URL("http://genai-host/engine/call");
-  const response = await bridge.handle(new Request(url, { method: "POST", body: JSON.stringify({ method, args }) }), url);
-  expect(response?.status).toBe(200);
-}
-
-describe("engine bridge", () => {
-  test.each([
-    { label: "pinned", pinnedModel: PINNED, expected: PINNED },
-    { label: "unpinned", pinnedModel: undefined, expected: REQUESTED },
-  ])("$label: thread start and model change reach the engine on $expected", async ({ pinnedModel, expected }) => {
-    const calls: Call[] = [];
-    const bridge = bridgeRecording(calls, pinnedModel ? createPreviewPin(pinnedModel) : null);
-    const start = { role: null, harness: "pi-bare", model: REQUESTED, thinking: "high", workspace: "/workspace" };
-    await engineCall(bridge, "createSession", [start]);
-    await engineCall(bridge, "setModel", ["session-1", { model: REQUESTED, thinking: "low" }]);
-
-    expect(calls).toEqual([
-      { method: "createSession", args: [{ harness: "pi-bare", model: expected, thinking: "high", workspace: "/workspace", agent: expect.anything() }] },
-      { method: "setModel", args: ["session-1", { model: expected, thinking: "low" }] },
-    ]);
-  });
-});
-
 describe("a thread made before the pin", () => {
   async function callThread(method: string, { model = REQUESTED, status = "idle", isPinned = true, isPicked = false, setModel = async () => {} } = {}) {
     const calls: Call[] = [];
@@ -105,9 +68,8 @@ describe("a thread made before the pin", () => {
       close: async () => undefined,
     };
     const bridge = createEngineBridge({ connect: async () => engine as unknown as Engine, previewPin: isPinned ? pin : null, globalPlaceFile: null, ownThreadsFile: "" });
-    const url = new URL("http://genai-host/engine/call");
-    const response = await bridge.handle(new Request(url, { method: "POST", body: JSON.stringify({ method, args: ["session-1", { text: "hi" }] }) }), url);
-    return { calls, isRefused: response?.status !== 200 };
+    const response = await callBridge(bridge, method, ["session-1", { text: "hi" }]);
+    return { calls, isRefused: response.status !== 200 };
   }
 
   test("moves to the pinned model, with a level it has, before its next message", async () => {
@@ -141,10 +103,9 @@ describe("a model picked in the preview", () => {
 
   test("runs from then on, every other model stays on the pinned one", async () => {
     const gateway = createGateway(completions, createPreviewPin(PINNED));
-    const url = new URL("http://genai-host/v1/chat/completions");
     const ask = async (model: string) => {
-      const body = JSON.stringify({ model, messages: [{ role: "user", content: "hi" }] });
-      await (await gateway(new Request(url, { method: "POST", body }), url))?.text();
+      const body = { model, messages: [{ role: "user", content: "hi" }] };
+      await (await requestRoute(gateway, "/v1/chat/completions", body)).text();
     };
     await ask(REQUESTED);
     expect(await (await previewModels(gateway))?.json()).toEqual({ model: PINNED, picked: [] });
@@ -165,7 +126,7 @@ describe("a model picked in the preview", () => {
   });
 
   test("survives a restart of genai-host", async () => {
-    const path = join(mkdtempSync(join(tmpdir(), "preview-pin-")), "picked-models.json");
+    const path = join(temporaryFolder(), "picked-models.json");
     await createPreviewPin(PINNED, path).pick(REQUESTED);
     expect(await createPreviewPin(PINNED, path).runs(REQUESTED)).toBe(REQUESTED);
   });
@@ -174,10 +135,22 @@ describe("a model picked in the preview", () => {
     const calls: Call[] = [];
     const pin = createPreviewPin(PINNED);
     await pin.pick(REQUESTED);
-    const bridge = bridgeRecording(calls, pin);
-    await engineCall(bridge, "createSession", [{ role: null, harness: "pi-bare", model: REQUESTED, thinking: "high", workspace: "/workspace" }]);
-    await engineCall(bridge, "setModel", ["session-1", { model: REQUESTED }]);
-    await engineCall(bridge, "setModel", ["session-1", { thinking: "low" }]);
+    const record = (method: string) => async (...args: unknown[]) => {
+      calls.push({ method, args });
+      return { id: "session-1" };
+    };
+    const engine = {
+      harnesses: async () => [{ id: "pi-bare", models: [] }],
+      getSession: async () => ({ id: "session-1", model: REQUESTED, status: "idle", thinking: "high" }),
+      createSession: record("createSession"),
+      setModel: record("setModel"),
+    };
+    const bridge = createEngineBridge({ connect: async () => engine as unknown as Engine, previewPin: pin, globalPlaceFile: null });
+    const engineCall = async (method: string, args: unknown[]) => expect((await callBridge(bridge, method, args)).status).toBe(200);
+
+    await engineCall("createSession", [{ role: null, harness: "pi-bare", model: REQUESTED, thinking: "high", workspace: "/workspace" }]);
+    await engineCall("setModel", ["session-1", { model: REQUESTED }]);
+    await engineCall("setModel", ["session-1", { thinking: "low" }]);
     expect(calls.map(({ method, args }) => (args[method === "setModel" ? 1 : 0] as { model: string }).model)).toEqual([REQUESTED, REQUESTED, REQUESTED]);
   });
 });

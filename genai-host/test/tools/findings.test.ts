@@ -1,11 +1,12 @@
+// The `report_finding` tool through the MCP endpoint, on a temp memory-store root and repository.
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { dismissFindings, readReportedFindings } from "memory-store/exploration";
 import { wakeExplainer } from "../../src/explainers.ts";
 import { createFindingTools, type FindingToolsOptions } from "../../src/tools/findings.ts";
+import { missingFactoryCommand, setEnvironment, temporaryFolder } from "../support/fixtures.ts";
 import { fakeToolDeps, startToolServer, TEST_SESSION, type TestToolServer } from "../support/toolServer.ts";
 
 const DEFAULT_NAMES = ["security", "data-loss", "performance"];
@@ -18,14 +19,12 @@ const REPORT = {
 };
 
 let base: string;
-let savedRoot: string | undefined;
 let wokenFolders: string[];
 const servers: TestToolServer[] = [];
 
 beforeEach(() => {
-  base = realpathSync(mkdtempSync(join(tmpdir(), "finding-tools-")));
-  savedRoot = process.env.MEMORY_STORE_ROOT;
-  process.env.MEMORY_STORE_ROOT = join(base, "stores");
+  base = realpathSync(temporaryFolder());
+  setEnvironment("MEMORY_STORE_ROOT", join(base, "stores"));
   wokenFolders = [];
   mkdirSync(join(base, "roles"));
   writeRole("plain", "");
@@ -33,9 +32,6 @@ beforeEach(() => {
 
 afterEach(async () => {
   await Promise.all(servers.splice(0).map((server) => server.close()));
-  if (savedRoot === undefined) delete process.env.MEMORY_STORE_ROOT;
-  else process.env.MEMORY_STORE_ROOT = savedRoot;
-  rmSync(base, { recursive: true, force: true });
 });
 
 function writeRole(name: string, additionalKeys: string): void {
@@ -129,16 +125,13 @@ test("a wake that fails or never ends leaves the answer unchanged", async () => 
     (await serve(directory, "plain", wake)).callTool("report_finding", { ...REPORT, title, evidence: [{ file: `${title}.ts`, line: 1 }] });
   const answer = await report(recordWake, "one");
 
-  const savedCli = process.env.AGENT_FACTORY_CLI;
-  process.env.AGENT_FACTORY_CLI = join(base, "missing");
+  missingFactoryCommand();
   const warn = spyOn(console, "warn").mockImplementation(() => {});
   try {
     expect(await report(wakeExplainer, "two")).toEqual({ ...answer, text: answer.text.replace("finding-1", "finding-2") });
     expect(warn).toHaveBeenCalledTimes(1);
   } finally {
     warn.mockRestore();
-    if (savedCli === undefined) delete process.env.AGENT_FACTORY_CLI;
-    else process.env.AGENT_FACTORY_CLI = savedCli;
   }
   const neverEnds = () => new Promise<void>(() => {});
   expect(await report(neverEnds, "three")).toEqual({ ...answer, text: answer.text.replace("finding-1", "finding-3") });

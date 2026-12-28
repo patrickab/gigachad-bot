@@ -24,6 +24,5 @@ export function createPiBridge(
     relieve: relief.relieve,
     hasCredit: relief.hasCredit,
     spent: relief.spent,
-    close() {},
   };
 }

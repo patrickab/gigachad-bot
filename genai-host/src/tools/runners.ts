@@ -4,8 +4,7 @@ import { resolve } from "node:path";
 import type { Json } from "harness-bridge";
 import type { Tool } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
-import { BackendError } from "./backend.ts";
-import type { ToolDeps, ToolFactory } from "./deps.ts";
+import { answerUnlessRefused, type ToolDeps, type ToolFactory } from "./deps.ts";
 
 export type RunnerRequest = { task: "ci" | "cpu" | "gpu"; cores?: number; memory_gb?: number; vram_gb?: number; machine?: string };
 
@@ -45,13 +44,8 @@ function runnerTool(deps: ToolDeps, task: RunnerRequest["task"], job: string, pr
     inputSchema: { type: "object", properties, additionalProperties: false },
     async call(input, { signal }) {
       const needs = (isRecord(input) ? input : {}) as Omit<RunnerRequest, "task">;
-      try {
-        const request: RunnerRequest = { ...needs, task };
-        return { text: instructions(await deps.requestBackend<Runner>("POST", "/runners", { body: request, signal })) };
-      } catch (error) {
-        if (error instanceof BackendError) return { text: error.message, isError: true };
-        throw error;
-      }
+      const request: RunnerRequest = { ...needs, task };
+      return answerUnlessRefused(async () => instructions(await deps.requestBackend<Runner>("POST", "/runners", { body: request, signal })));
     },
   };
 }

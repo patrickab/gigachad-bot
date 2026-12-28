@@ -60,10 +60,15 @@ export async function appendToSessionFile(
   await appendFile(file, lineBreak + lines.join(""));
 }
 
+/** An id for a session file's entry, of the length Pi's own ids have. */
+export function newEntryId(): string {
+  return crypto.randomUUID().replaceAll("-", "").slice(0, ENTRY_ID_LENGTH);
+}
+
 /** Answers a new entry id and adds it to `usedEntryIds`. */
 function unusedEntryId(usedEntryIds: Set<string>): string {
   let id: string;
-  do id = crypto.randomUUID().replaceAll("-", "").slice(0, ENTRY_ID_LENGTH);
+  do id = newEntryId();
   while (usedEntryIds.has(id));
   usedEntryIds.add(id);
   return id;

@@ -4,7 +4,7 @@
  */
 import type { Server, ServerWebSocket } from "bun";
 import type { SessionId } from "harness-bridge";
-import { isRecord } from "../json.ts";
+import { errorMessage, isRecord } from "../json.ts";
 import type { AgentBrowser } from "./browserSessions.ts";
 
 export const BROWSER_STREAM_PATH = "/browser/stream";
@@ -111,7 +111,7 @@ export function createBrowserStream(sessions: BrowserStreamSessions, { quietMs =
     try {
       port = await (attempt === "start" ? sessions.streamPort(stream.session) : sessions.runningStreamPort(stream.session));
     } catch (error) {
-      closeClient(ws, CLOSE_START_FAILED, `browser did not start: ${error instanceof Error ? error.message : String(error)}`);
+      closeClient(ws, CLOSE_START_FAILED, `browser did not start: ${errorMessage(error)}`);
       return;
     }
     stream.isConnecting = false;
@@ -152,14 +152,14 @@ export function createBrowserStream(sessions: BrowserStreamSessions, { quietMs =
     const { minWidth, maxWidth, minHeight, maxHeight } = VIEWPORT_LIMITS;
     if (!isWithin(width, minWidth, maxWidth) || !isWithin(height, minHeight, maxHeight)) return;
     sessions.setViewport(session, Math.round(width), Math.round(height)).catch((error: unknown) => {
-      console.error(`genai-host: browser viewport of session ${session} not set: ${error instanceof Error ? error.message : String(error)}`);
+      console.error(`genai-host: browser viewport of session ${session} not set: ${errorMessage(error)}`);
     });
   }
 
   async function sendPage(ws: BrowserSocket): Promise<void> {
     const { session } = ws.data.browserStream;
     const page = await sessions.readPage(session).catch((error: unknown) => {
-      console.error(`genai-host: page of session ${session} not read: ${error instanceof Error ? error.message : String(error)}`);
+      console.error(`genai-host: page of session ${session} not read: ${errorMessage(error)}`);
       return null;
     });
     if (!ws.data.browserStream.isClosed) ws.send(JSON.stringify({ type: "gigachad.page", page }));

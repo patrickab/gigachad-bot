@@ -5,12 +5,12 @@ import { flattenLayers } from "../places/merge";
 import { RoleError, type Role } from "./role";
 
 /** Rejects `RoleError` naming every problem of the first file that is missing or invalid. */
-export async function loadRole<H = unknown>(path: string): Promise<Role<H>> {
+export async function loadRole(path: string): Promise<Role> {
   const chain = await readRoleChain(path);
-  return roleFromLayer<H>(chain, flattenLayers(chain.layers));
+  return roleFromLayer(chain, flattenLayers(chain.layers));
 }
 
-function roleFromLayer<H>(chain: RoleChain, layer: PlaceLayer): Role<H> {
+function roleFromLayer(chain: RoleChain, layer: PlaceLayer): Role {
   const { harness, model, thinking, worktree, hide } = layer;
   if (harness === undefined || model === undefined) {
     throw new RoleError("invalid", chain.path, ["defaults: no file of the chain sets `harness` and `model`"]);
@@ -21,13 +21,11 @@ function roleFromLayer<H>(chain: RoleChain, layer: PlaceLayer): Role<H> {
     name: chain.name,
     path: chain.path,
     defaults: { harness, model, ...(thinking === undefined ? {} : { thinking }) },
-    hasHandoff: chain.handoffSchema !== null,
     systemPrompt: layer.systemPrompt ?? "",
     tools: layer.tools,
     mcpServers: layer.mcpServers,
     skills: layer.skills,
     contextFiles: layer.contextFiles,
-    handoffSchema: chain.handoffSchema,
     harnessExtras: layer.harnessExtras,
     harnessContextFiles: layer.harnessContextFiles,
     serverTools: layer.serverTools,

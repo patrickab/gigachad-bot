@@ -463,8 +463,6 @@ class ThreadDraft {
       case "assistant":
       case "reasoning":
         return { kind: item.type, itemId: item.id, text: item.text }
-      case "subagent":
-        return { kind: "subagent", itemId: item.id, childThreadId: item.session, label: item.title, status: null }
       case "native": {
         const message = nativeErrorMessage(item)
         if (message !== undefined) return { kind: "notice", itemId: item.id, level: "error", text: message }

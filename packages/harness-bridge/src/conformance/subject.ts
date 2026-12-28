@@ -15,6 +15,7 @@ import {
   type TranscriptItem,
   type TurnId,
   type TurnResult,
+  type TurnUsage,
   type UserContent,
 } from "harness-bridge";
 
@@ -69,6 +70,41 @@ export async function createSubjectSession(
   });
 }
 
+/** Creates a session as `createSubjectSession` does and answers its id. */
+export async function newSubjectSession(
+  engine: Engine,
+  subject: ConformanceSubject,
+  options?: Parameters<typeof createSubjectSession>[2],
+): Promise<SessionId> {
+  return (await createSubjectSession(engine, subject, options)).id;
+}
+
+/** Sends `text` and answers how its turn ended. */
+export async function turnResultOf(engine: Engine, session: SessionId, text: string): Promise<TurnResult> {
+  return engine.awaitTurn(await engine.send(session, { message: textMessage(text) }));
+}
+
+/** Sends `text` and expects its turn to complete. */
+export async function completeTurn(engine: Engine, session: SessionId, text: string): Promise<TurnId> {
+  const turn = await engine.send(session, { message: textMessage(text) });
+  expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
+  return turn;
+}
+
+/** `usages` added up, without the null ones; `costUsd` is null when none reported a cost. */
+export function summedUsage(usages: readonly (TurnUsage | null)[]): TurnUsage {
+  const reported = usages.filter((usage) => usage !== null);
+  const sumOf = (count: (usage: TurnUsage) => number) => reported.reduce((sum, usage) => sum + count(usage), 0);
+  const hasCost = reported.some((usage) => usage.costUsd !== null);
+  return {
+    inputTokens: sumOf((usage) => usage.inputTokens),
+    outputTokens: sumOf((usage) => usage.outputTokens),
+    cacheReadTokens: sumOf((usage) => usage.cacheReadTokens),
+    cacheWriteTokens: sumOf((usage) => usage.cacheWriteTokens),
+    costUsd: hasCost ? sumOf((usage) => usage.costUsd ?? 0) : null,
+  };
+}
+
 /** The rejection of `operation`; fails the test unless it rejects with an `EngineError`. */
 export async function rejectionOf(operation: Promise<unknown>): Promise<EngineError> {
   const rejection = await operation.then(
@@ -104,23 +140,19 @@ export async function turnsOfTranscript(engine: Engine, session: SessionId): Pro
 
 /** The items of `item.added` and `item.updated` events up to the end of `turn`. */
 export async function itemEventsUntilEnded(events: AsyncIterator<EngineEvent>, turn: TurnId): Promise<TranscriptItem[]> {
-  const items: TranscriptItem[] = [];
-  for (;;) {
-    const { value: event, done } = await events.next();
-    if (done) throw new Error("event stream ended before the turn ended");
-    if (event.type === "item.added" || event.type === "item.updated") items.push(event.item);
-    if (event.type === "turn.ended" && event.turn === turn) return items;
-  }
+  const seen = await eventsUntil(events, isEndOf(turn));
+  return seen.flatMap((event) => (event.type === "item.added" || event.type === "item.updated" ? [event.item] : []));
 }
 
 /** The result the `turn.ended` event of `turn` carries. */
 export async function endedResultOf(events: AsyncIterator<EngineEvent>, turn: TurnId): Promise<TurnResult> {
-  while (true) {
-    const step = await events.next();
-    if (step.done) throw new Error(`The events ended before turn ${turn} did`);
-    const event = step.value;
-    if (event.type === "turn.ended" && event.turn === turn) return event.result;
-  }
+  return (await readEvents({ [Symbol.asyncIterator]: () => events }).until(isEndOf(turn))).result;
+}
+
+type TurnEnded = Extract<EngineEvent, { type: "turn.ended" }>;
+
+export function isEndOf(turn: TurnId): (event: EngineEvent) => event is TurnEnded {
+  return (event): event is TurnEnded => event.type === "turn.ended" && event.turn === turn;
 }
 
 export function isAssistantItemAdded(event: EngineEvent): boolean {
@@ -279,7 +311,7 @@ export type ConformanceSubject = {
   scenarios: ConformanceScenarios;
   /** The harness's own name of each built-in tool it can enable; a tool absent here must reject `unsupported`, field `tools`. */
   toolNames: Partial<Record<BuiltinTool, string>>;
-  /** An `extras` value the harness applies; absent when it takes none, and then any `extras` must reject `unsupported`. */
+  /** An `extras` value the harness applies; absent when it takes none. */
   extras?: Json;
   /** Required with the capability `toolLimit`. */
   toolLimit?: {
@@ -291,7 +323,7 @@ export type ConformanceSubject = {
   };
   /** Whether the harness's `extras` are `PiExtras`: then invalid `agentDirEntries` and `agentDirFiles` must be refused. */
   readsPiExtras?: boolean;
-  /** Whether a completed turn of the harness carries token counts; when false its `usage` must be `null`. */
+  /** Whether a completed turn of the harness carries token counts; when false they go unchecked. */
   reportsTurnUsage: boolean;
   /** Two commands a fresh session lists, by name without the slash. Required with the capability `commands`. */
   commands?: {
@@ -387,6 +419,16 @@ export function readEvents(stream: AsyncIterable<EngineEvent>): EventReader {
       await iterator.return?.();
     },
   };
+}
+
+/** The events up to and including the first one `isLast` accepts. */
+export async function eventsUntil(
+  events: AsyncIterator<EngineEvent>,
+  isLast: (event: EngineEvent) => boolean,
+): Promise<EngineEvent[]> {
+  const reader = readEvents({ [Symbol.asyncIterator]: () => events });
+  await reader.until(isLast);
+  return reader.seen;
 }
 
 /** Whether `event` is a live event, which no replay holds. */

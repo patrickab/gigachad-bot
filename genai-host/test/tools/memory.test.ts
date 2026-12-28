@@ -1,30 +1,23 @@
 /** The user memory tools through the MCP endpoint, on a temp memory-store root (`MEMORY_STORE_ROOT`). */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { callUserMemoryTool, readTopic, USER_MEMORY_TOOLS } from "memory-store/user-memory";
 import { memoryTools } from "../../src/tools/memory.ts";
+import { setEnvironment, temporaryFolder } from "../support/fixtures.ts";
 import { fakeToolDeps, startToolServer, TEST_SESSION, type TestToolServer } from "../support/toolServer.ts";
 
 const TOOL_DEFINITIONS_BUDGET_CHARACTERS = 2000;
 
 let running: TestToolServer | undefined;
 let root: string;
-let savedRoot: string | undefined;
 
-beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "user-memory-tools-"));
-  savedRoot = process.env.MEMORY_STORE_ROOT;
-  process.env.MEMORY_STORE_ROOT = root;
+beforeEach(() => {
+  root = temporaryFolder();
+  setEnvironment("MEMORY_STORE_ROOT", root);
 });
 
 afterEach(async () => {
   await running?.close();
   running = undefined;
-  if (savedRoot === undefined) delete process.env.MEMORY_STORE_ROOT;
-  else process.env.MEMORY_STORE_ROOT = savedRoot;
-  await rm(root, { recursive: true, force: true });
 });
 
 async function serve(): Promise<TestToolServer> {

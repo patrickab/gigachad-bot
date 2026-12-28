@@ -1,13 +1,15 @@
+// Sessions open in a Pi outside the service: which processes count as one, when a write is refused and which of the
+// service's own writes a terminal Pi in the same folder does not block.
 import { afterAll, describe, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { appendFile, mkdir, mkdtemp, readFile, rm, symlink, utimes, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, mkdtemp, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-import { EngineError, type EngineEvent, type HarnessId, type ModelId, type SessionId, type TurnResult } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
+import { type SessionId, type TurnResult } from "harness-bridge";
 
+import { EMPTY_AGENT, readEvents, rejectionOf } from "../../src/conformance/subject";
 import { stopService } from "../../src/pi/client";
 import { buildPiLaunch } from "../../src/pi/launch";
 import { PiProcess } from "../../src/pi/piProcess";
@@ -19,8 +21,16 @@ import {
   type SessionFacts,
 } from "../../src/pi/service/outsideWriters";
 import { SessionWriterLocks, type SessionOnDisk } from "../../src/pi/service/writerLock";
-import { askDialog, FAKE_PI_COMMANDS, FAKE_PI_MODEL, fakePiNativeCommand, reply, streamedText } from "../support/fakePi";
-import { findSessionFile, sendText, waitFor } from "../support/piSessions";
+import { askDialog, FAKE_PI_COMMANDS, reply, streamedText } from "../support/fakePi";
+import {
+  commandLineOf,
+  connectFakePi,
+  createFakeSession,
+  findSessionFile,
+  sendText,
+  startStandInPi,
+  waitFor,
+} from "../support/piSessions";
 
 const execFileAsync = promisify(execFile);
 
@@ -203,16 +213,11 @@ async function startOrphan(argv: string[], cwd: string): Promise<number> {
   return pid;
 }
 
-async function commandLineOf(pid: number): Promise<string> {
-  return readFile(`/proc/${pid}/cmdline`, "utf8").catch(() => "");
-}
-
 afterAll(async () => {
   for (const pid of standInPids) {
     if ((await commandLineOf(pid)) !== "") process.kill(pid, "SIGKILL");
   }
   for (const pid of standInPids) await waitFor(async () => (await commandLineOf(pid)) === "", `pid ${pid} ended`);
-  await rm(root, { recursive: true, force: true });
 });
 
 async function sessionOnDiskInNewWorkspace(): Promise<SessionOnDisk> {
@@ -225,10 +230,6 @@ async function sessionOnDiskInNewWorkspace(): Promise<SessionOnDisk> {
   return { id, file, workspace, createdAt };
 }
 
-async function refusalOf(write: Promise<unknown>): Promise<unknown> {
-  return write.then(() => null).catch((error: unknown) => error);
-}
-
 describe("withWriter with a session on disk", () => {
   test("refuses naming the outside Pi's pid and cwd, and runs once that Pi has ended", async () => {
     const sessionOnDisk = await sessionOnDiskInNewWorkspace();
@@ -238,11 +239,10 @@ describe("withWriter with a session on disk", () => {
 
     const locks = new SessionWriterLocks(STAND_IN_PI_COMMAND, join(workspace, "own-writes.json"));
     let writeCount = 0;
-    const refusal = await locks.withWriter(sessionOnDisk, () => writeCount++).catch((error: unknown) => error);
-    expect(refusal).toBeInstanceOf(EngineError);
+    const refusal = await rejectionOf(locks.withWriter(sessionOnDisk, () => writeCount++));
     expect(refusal).toMatchObject({ code: "conflict", conflict: "open_elsewhere" });
-    expect((refusal as EngineError).message).toContain(String(standInPid));
-    expect((refusal as EngineError).message).toContain(workspace);
+    expect(refusal.message).toContain(String(standInPid));
+    expect(refusal.message).toContain(workspace);
     expect(writeCount).toBe(0);
 
     process.kill(standInPid, "SIGTERM");
@@ -259,7 +259,7 @@ describe("withWriter with a session on disk", () => {
     await waitFor(async () => (await commandLineOf(standInPid)).includes("--session"), "the stand-in runs");
 
     const locks = new SessionWriterLocks(STAND_IN_PI_COMMAND, join(sessionOnDisk.workspace, "own-writes.json"));
-    const refusal = await refusalOf(locks.withWriter(sessionOnDisk, () => {}));
+    const refusal = await rejectionOf(locks.withWriter(sessionOnDisk, () => {}));
     expect(refusal).toMatchObject({ code: "conflict", conflict: "open_elsewhere" });
   });
 
@@ -278,9 +278,9 @@ describe("withWriter with a session on disk", () => {
     standInPids.push(piPid!);
 
     const locks = new SessionWriterLocks(STAND_IN_PI_COMMAND, join(workspace, "own-writes.json"));
-    const refusal = await refusalOf(locks.withWriter(sessionOnDisk, () => {}));
+    const refusal = await rejectionOf(locks.withWriter(sessionOnDisk, () => {}));
     expect(refusal).toMatchObject({ code: "conflict", conflict: "open_elsewhere" });
-    expect((refusal as EngineError).message).toContain(`pid ${piPid},`);
+    expect(refusal.message).toContain(`pid ${piPid},`);
   });
 
   test("the service's own Pi under bwrap does not count as one open elsewhere", async () => {
@@ -295,13 +295,14 @@ describe("withWriter with a session on disk", () => {
       stateDir: root,
       piCommand: STAND_IN_PI_COMMAND,
       extensions: [],
+      connectSignedInServer: async (server) => server,
     });
     const ownPi = PiProcess.start(launch);
     try {
       const isPiOfSession = ({ argv }: ProcessEntry) => piArgumentsOf(argv, STAND_IN_PI_COMMAND)?.includes(file) === true;
       await waitFor(async () => (await listProcesses(STAND_IN_PI_COMMAND)).some(isPiOfSession), "the Pi under bwrap runs");
       const locks = new SessionWriterLocks(STAND_IN_PI_COMMAND, join(root, "own-writes.json"));
-      expect(await refusalOf(locks.withWriter(sessionOnDisk, () => {}))).toBeNull();
+      await locks.withWriter(sessionOnDisk, () => {});
     } finally {
       await ownPi.close();
     }
@@ -317,11 +318,11 @@ describe("withWriter with a session on disk", () => {
 
     await new SessionWriterLocks(STAND_IN_PI_COMMAND, ownWritesFile).withWriter(sessionOnDisk, appendLine);
     const restartedLocks = new SessionWriterLocks(STAND_IN_PI_COMMAND, ownWritesFile);
-    expect(await refusalOf(restartedLocks.withWriter(sessionOnDisk, appendLine))).toBeNull();
+    await restartedLocks.withWriter(sessionOnDisk, appendLine);
 
     await appendLine();
     const locksAfterOutsideWrite = new SessionWriterLocks(STAND_IN_PI_COMMAND, ownWritesFile);
-    const refusal = await refusalOf(locksAfterOutsideWrite.withWriter(sessionOnDisk, appendLine));
+    const refusal = await rejectionOf(locksAfterOutsideWrite.withWriter(sessionOnDisk, appendLine));
     expect(refusal).toMatchObject({ code: "conflict", conflict: "open_elsewhere" });
   });
 });
@@ -354,14 +355,6 @@ export default function (pi) {
 }
 `;
 
-async function nextTurnEnd(events: AsyncIterator<EngineEvent>): Promise<EngineEvent> {
-  while (true) {
-    const { value, done } = await events.next();
-    if (done) throw new Error("The events ended before the turn did");
-    if (value.type === "turn.ended") return value;
-  }
-}
-
 async function startServiceWithSession(extensionCode?: string) {
   const testDirectory = await mkdtemp(join(root, "service-"));
   const agentDir = join(testDirectory, "agent");
@@ -371,32 +364,23 @@ async function startServiceWithSession(extensionCode?: string) {
   const extension = join(testDirectory, "extension.ts");
   if (extensionCode !== undefined) await writeFile(extension, extensionCode);
   const extensions = extensionCode === undefined ? [] : [extension];
-  const terminalPi = join(testDirectory, "pi");
-  await symlink(process.execPath, terminalPi);
 
-  const engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  const engine = await connectFakePi({ agentDir, stateDir });
   const stop = async () => {
     await engine.close();
     await stopService(stateDir);
   };
   try {
-    const { id } = await engine.createSession({
-      agent: { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [], extras: { extensions } },
-      harness: "pi-bare" as HarnessId,
-      model: `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId,
-      workspace,
-    });
+    const id = await createFakeSession(engine, { agent: { ...EMPTY_AGENT, extras: { extensions } }, workspace });
     const runUserTurn = async (text: string) => {
       const turn = await engine.send(id, { message: [{ type: "text", text: reply(text) }] });
       expect((await engine.awaitTurn(turn)).status).toBe("completed");
     };
     const startTerminalPi = async () => {
-      const terminalPid = await startOrphan([terminalPi, "-e", STAND_IN_CODE], workspace);
-      await waitFor(async () => (await commandLineOf(terminalPid)) !== "", "the terminal stand-in runs");
+      standInPids.push(await startStandInPi({ workspace }));
     };
     const openInTerminalPi = async () => {
-      const terminalPid = await startOrphan([terminalPi, "-e", STAND_IN_CODE, "--session", id], workspace);
-      await waitFor(async () => (await commandLineOf(terminalPid)).includes(id), "the session is open in the stand-in");
+      standInPids.push(await startStandInPi({ piArguments: ["--session", id], workspace }));
     };
     const sessionFile = () => findSessionFile(agentDir, id);
     return { engine, id, testDirectory, runUserTurn, startTerminalPi, openInTerminalPi, sessionFile, stop };
@@ -415,12 +399,13 @@ test(
       await runUserTurn("before the run");
       await startTerminalPi();
 
-      const events = engine.events({ session: id })[Symbol.asyncIterator]();
+      const events = readEvents(engine.events({ session: id }));
       try {
         await engine.runCommand(id, { name: SELF_START_COMMAND, args: SLOW_REPLY });
-        expect(await nextTurnEnd(events)).toMatchObject({ result: { status: "completed" } });
+        const ended = await events.until((event) => event.type === "turn.ended");
+        expect(ended).toMatchObject({ result: { status: "completed" } });
       } finally {
-        await events.return?.();
+        await events.close();
       }
 
       await runUserTurn("after the run");
@@ -458,9 +443,12 @@ test.each([
         await events.return?.();
       }
 
-      const refusal = await refusalOf(runUserTurn("after the append"));
-      if (isWrittenOutside) expect(refusal).toMatchObject({ code: "conflict", conflict: "open_elsewhere" });
-      else expect(refusal).toBeNull();
+      if (isWrittenOutside) {
+        const refusal = await rejectionOf(runUserTurn("after the append"));
+        expect(refusal).toMatchObject({ code: "conflict", conflict: "open_elsewhere" });
+      } else {
+        await runUserTurn("after the append");
+      }
     } finally {
       await stop();
     }

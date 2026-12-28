@@ -4,9 +4,9 @@
 import { findingAnswer, findingRuling } from "agent-definitions/contracts";
 import type { SessionId } from "harness-bridge";
 import { arr, obj, opt, str, type Static } from "harness-bridge/schema";
-import type { Tool, ToolResult } from "harness-bridge/tools";
-import { BackendError, threadPath } from "./backend.ts";
-import type { ToolFactory } from "./deps.ts";
+import type { Tool } from "harness-bridge/tools";
+import { threadPath } from "./backend.ts";
+import { answerUnlessRefused, type ToolFactory } from "./deps.ts";
 
 // A merge the user did not ask for may deploy unwanted work
 const ONLY_WHEN_ASKED =
@@ -41,15 +41,6 @@ type ReviewRequest = { brief: string; afterMerge: string; newWorktree: boolean; 
 
 /** `number` counts the reviews since the user last had a say. */
 type StartedReview = { number: number; limit: number };
-
-async function answerUnlessRefused(ask: () => Promise<string>): Promise<ToolResult> {
-  try {
-    return { text: await ask() };
-  } catch (error) {
-    if (error instanceof BackendError) return { text: error.message, isError: true };
-    throw error;
-  }
-}
 
 export const workspaceTools: ToolFactory = ({ requestBackend }) => {
   const reviewFixMerge: Tool = {
