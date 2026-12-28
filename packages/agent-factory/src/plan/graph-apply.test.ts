@@ -158,6 +158,19 @@ test("the first link from a plan to another plan answers a note naming both, a l
   for (const name of ["waiting", "awaited", upstream]) expect(notes[0]).toContain(name);
 }, TEST_TIMEOUT_MS);
 
+test("moving a goal away from a goal it links to answers a note naming both plans and the linked goal", async () => {
+  const { goal, draft, apply } = await world();
+  await draft("moved-from");
+  const target = await draft("moved-to");
+  const [dependent, needed] = [await goal("moved-from"), await goal("moved-from")];
+  await apply([link(dependent, needed)]);
+
+  const { notes } = await apply([move(dependent, target)]);
+
+  expect(notes).toHaveLength(1);
+  for (const name of ["moved-to", "moved-from", needed]) expect(notes[0]).toContain(name);
+}, TEST_TIMEOUT_MS);
+
 test("one faulty change refuses the batch whole, every fault named, also that of a wave with tasks", async () => {
   const { goal, started, refusal, wavesOf } = await world();
   const root = await goal("faults-from");

@@ -4,7 +4,7 @@
  *   exception per tool: an answer stays below `ANSWER_MAX_BYTES` and its last line names the call for the rest
  * - The parts together hold the whole patch: a file stays whole when it fits a part, else it is split at its hunks, a
  *   hunk at its lines, a line only when it alone is too long
- * - Read by `read_diff` (`reviewer.ts`), `tasks.diff` and `map_read` (`textPage`)
+ * - Read by `read_diff` (`reviewer.ts`), `tasks.diff`, and `tasks.get` and `map_read` (`textPage`)
  */
 import { FactoryError, plural } from "../base/util.ts";
 
@@ -130,13 +130,16 @@ function lineCounts(patch: string): Map<string, string> {
   }));
 }
 
+/** Holds for every caller: only some calls take a list of paths. */
+const PART_NUMBERS_HOLD = "part numbers hold only while the call's other parameters stay the same";
+
 const noSuchPart = (part: number, what: string, count: number): FactoryError =>
-  new FactoryError("invalid", `part ${part} does not exist, this ${what} has ${plural(count, "part")}; part numbers hold only for the same list of paths`);
+  new FactoryError("invalid", `part ${part} does not exist, this ${what} has ${plural(count, "part")}; ${PART_NUMBERS_HOLD}`);
 
 /** A part's last line: which parts are still to be read and how. */
 function nextCall(part: number, count: number, param = "part"): string {
   const rest = count === part + 1 ? `part ${count}` : `parts ${part + 1} to ${count}`;
-  return `[Part ${part} of ${count}. Not shown yet: ${rest}. Read them with the same call and \`${param}\`, several at once if you like: part numbers hold only for the same list of paths]`;
+  return `[Part ${part} of ${count}. Not shown yet: ${rest}. Read them with the same call and \`${param}\`, several at once if you like: ${PART_NUMBERS_HOLD}]`;
 }
 
 /**
