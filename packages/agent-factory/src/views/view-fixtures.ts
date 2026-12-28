@@ -7,7 +7,7 @@
  */
 import type { Item } from "memory-store";
 import type { TaskView } from "../answers.ts";
-import { ANSWER_VERSIONS, WORKSPACE_ACTIONS, type CoderTime, type CommandFact, type MachineSample, type WaveTable, type WaveTableRow, type AgentType, type Insights, type SessionFigures, type StandstillFigure, type AgentRow, type ArchitectView, type BrainstormAnswer, type BrainstormDetails, type BrainstormLook, type BrainstormSlimAnswer, type PlanAnswer, type PlanSpecification, type PlanState, type PlanView, type WavesListAnswer, type WaveView, type WorkspacesListAnswer, type WorkspaceView } from "../answers.ts";
+import { ANSWER_VERSIONS, WORKSPACE_ACTIONS, type CoderTime, type CommandFact, type MachineSample, type WaveTable, type WaveTableRow, type AgentType, type Insights, type SessionFigures, type StandstillFigure, type AgentRow, type ArchitectView, type BrainstormAnswer, type BrainstormDetails, type BrainstormLook, type BrainstormSlimAnswer, type PlanAnswer, type PlanSpecification, type PlanState, type PlanView, type WavesListAnswer, type WaveView, type WorkspacesListAnswer, type WorkspaceView, type FiguresExport } from "../answers.ts";
 import type { EndedFold } from "../wave/wave-record.ts";
 import type { ProofView } from "../central-worktree/central.ts";
 import type { PlanStanding } from "../plan/plan-standing.ts";
@@ -647,6 +647,200 @@ const workspacesListSample = (): WorkspacesListAnswer => ({
   ],
 });
 
+/**
+ * `figures.export` of a merged, covered wave, where every figure is known, and a cancelled, uncovered one, where
+ * every figure that may be unknown is null.
+ */
+function figuresExportSample(): FiguresExport {
+  const documentTaskId = FOLD_TASK_ID;
+  const openTaskId = "0be11a5e-1111-4222-8333-944445555666";
+  const usage = { input: 100, output: 1500, cacheRead: 20_000, cacheWrite: 4000, cost: 0.4 };
+  return {
+    version: ANSWER_VERSIONS["figures.export"],
+    release: null,
+    at: NOW,
+    waves: [
+      {
+        wave: WAVE_ID, tag: "factory/w1", plan: PLAN, launchRelease: RELEASE, releases: [RELEASE], coderModels: ["openai/gpt"],
+        stage: "merged", isCovered: true,
+        beganAt: "2025-01-02T10:00:00.000Z", startedAt: "2025-01-02T10:05:00.000Z", mergedAt: "2025-01-02T10:30:00.000Z", endedAt: "2025-01-02T10:30:00.000Z",
+        startToMergeMs: 1_500_000, queuedMs: 300_000, mergeHoldMs: 120_000, workMs: 1_380_000, wallMs: 1_800_000,
+        cost: 3.9, orchestratorCost: 0.5, reviewCost: 0.8,
+        wakeUps: [{ reason: "started", count: 1, acted: 1, cost: 0.3 }, { reason: "wave_rejected", count: 1, acted: 0, cost: null }],
+        runtimeParts: [{ part: "agents", ms: 1_320_000 }, { part: "landing", ms: 480_000 }],
+        agentMs: 1_500_000,
+        flow: {
+          coders: { averageRunning: 0.8, peakRunning: 1, averageFree: 0.1, peakFree: 1 },
+          longestChain: { keys: ["record"], ms: 900_000, codingMs: 600_000, notCodingMs: [{ state: "reviewing", ms: 240_000 }, { state: "gates", ms: 60_000 }] },
+          idleMs: 60_000,
+        },
+      },
+      {
+        wave: EARLIER_WAVE_ID, tag: "factory/w0", plan: PLAN, launchRelease: null, releases: [], coderModels: [],
+        stage: "cancelled", isCovered: false,
+        beganAt: "2025-01-02T09:00:00.000Z", startedAt: null, mergedAt: null, endedAt: "2025-01-02T09:40:00.000Z",
+        startToMergeMs: null, queuedMs: 0, mergeHoldMs: 0, workMs: null, wallMs: null,
+        cost: null, orchestratorCost: null, reviewCost: null,
+        wakeUps: null,
+        runtimeParts: null,
+        agentMs: null,
+        flow: { coders: null, longestChain: null, idleMs: 0 },
+      },
+    ],
+    tasks: [
+      {
+        wave: WAVE_ID, task: TASK_ID, key: "record", role: "coder", state: "done",
+        durationMs: 900_000, cost: 2.5, roundCount: 2,
+        queuedMs: 30_000, modelMs: 400_000, toolsMs: 100_000, testsMs: 90_000, reviewMs: 240_000,
+        rounds: [
+          { round: 1, cause: "start", startedAt: "2025-01-02T10:05:00.000Z", endedAt: "2025-01-02T10:15:00.000Z", agentCpuMs: 20_000, commandCpuMs: 45_000, cost: 2, discarded: true },
+          { round: 2, cause: "review", startedAt: "2025-01-02T10:15:00.000Z", endedAt: "2025-01-02T10:20:00.000Z", agentCpuMs: 5000, commandCpuMs: 0, cost: 0.5, discarded: false },
+        ],
+        discarded: { rounds: 1, agentCpuMs: 20_000, commandCpuMs: 45_000, cost: 2 },
+      },
+      {
+        wave: EARLIER_WAVE_ID, task: documentTaskId, key: "fold", role: "documenter", state: "cancelled",
+        durationMs: null, cost: null, roundCount: 1,
+        queuedMs: null, modelMs: null, toolsMs: null, testsMs: null, reviewMs: null,
+        rounds: [{ round: 1, cause: "start", startedAt: null, endedAt: null, agentCpuMs: null, commandCpuMs: null, cost: null, discarded: true }],
+        discarded: { rounds: 1, agentCpuMs: null, commandCpuMs: null, cost: null },
+      },
+      {
+        wave: EARLIER_WAVE_ID, task: openTaskId, key: "store", role: "coder", state: "blocked",
+        durationMs: null, cost: null, roundCount: 0,
+        queuedMs: null, modelMs: null, toolsMs: null, testsMs: null, reviewMs: null,
+        rounds: [],
+        discarded: { rounds: 0, agentCpuMs: null, commandCpuMs: null, cost: null },
+      },
+    ],
+    agents: [
+      {
+        wave: WAVE_ID, agent: "orchestrator:3f2a91c0", task: null, role: "orchestrator", tier: "big", model: "openai/gpt",
+        startedAt: "2025-01-02T10:05:00.000Z", wallMs: 300_000, cost: 0.5,
+        figures: {
+          output: { total: 8000, reasoning: 2000, toolArguments: 2000, text: 4000 },
+          input: { total: 80_000, cacheRead: 64_000, cacheWrite: 8000, uncached: 8000 },
+          tools: [{ tool: "factory", calls: 3, outTokens: 600, inTokens: 1800 }],
+          failedCalls: 1, probes: 2, turns: 4, peakContext: 30_000, waitingMs: 60_000,
+        },
+        orchestrator: { beforeFirstTask: { output: 3000, input: 30_000, ms: 90_000 }, tasksCut: 1, longestChain: 1, relays: { changed: 1, acknowledged: 0 } },
+        launches: 1,
+        launchChars: [{ part: "systemPrompt", chars: 12_000 }, { part: "brief", chars: 4000 }],
+      },
+      {
+        wave: WAVE_ID, agent: "coder:4ae7325b", task: TASK_ID, role: "coder", tier: "small", model: "openai/gpt",
+        startedAt: "2025-01-02T10:06:00.000Z", wallMs: 600_000, cost: 2.5,
+        figures: {
+          output: { total: 20_000, reasoning: 5000, toolArguments: 5000, text: 10_000 },
+          input: { total: 200_000, cacheRead: 160_000, cacheWrite: 20_000, uncached: 20_000 },
+          tools: [{ tool: "read", calls: 8, outTokens: 300, inTokens: 2700 }, { tool: "edit", calls: 2, outTokens: 900, inTokens: 100 }],
+          failedCalls: 0, turns: 12, peakContext: 60_000, waitingMs: 0,
+        },
+        coder: {
+          outputBeforeFirstChange: 4000,
+          linesChanged: 120,
+          linesPerThousandOutput: 6,
+          rounds: [{ round: 2, trigger: "review" }],
+          time: {
+            modelMs: 400_000,
+            toolsMs: 100_000,
+            reviewMs: 240_000,
+            rounds: [{ round: 1, trigger: "start", startedAt: "2025-01-02T10:05:00.000Z", endedAt: "2025-01-02T10:15:00.000Z", cost: 2 }],
+          },
+        },
+        launches: 1,
+        launchChars: [{ part: "map", chars: 6000 }, { part: "contracts", chars: 3000 }],
+      },
+      {
+        wave: WAVE_ID, agent: "reviewer:3f2a91c0", task: TASK_ID, role: "reviewer", tier: "big", model: "openai/gpt",
+        startedAt: "2025-01-02T10:15:00.000Z", wallMs: 120_000, cost: 0.4, figures: null,
+        reviewer: {
+          findings: [{ severity: "major", count: 1 }, { severity: "minor", count: 2 }],
+          reviews: { approved: 1, rejected: 1, failed: 0 },
+          tokensPerReview: 25_600,
+          changeFindings: { total: 1, ledToChange: 1 },
+        },
+        launches: 2,
+        launchChars: [{ part: "other", chars: 1000 }],
+      },
+      {
+        wave: WAVE_ID, agent: "scout:4ae7325b", task: TASK_ID, role: "scout", tier: "mini", model: "openai/gpt",
+        startedAt: "2025-01-02T10:07:00.000Z", wallMs: 60_000, cost: 0.1, figures: null,
+        scout: { tokensPerReport: 11_000 },
+        launches: 1,
+        launchChars: [],
+      },
+      {
+        wave: EARLIER_WAVE_ID, agent: "orchestrator:77b0c2e1", task: null, role: "orchestrator", tier: null, model: null,
+        startedAt: "2025-01-02T09:00:00.000Z", wallMs: null, cost: null, figures: null,
+        orchestrator: { beforeFirstTask: null, tasksCut: 2, longestChain: 2, relays: { changed: 0, acknowledged: 0 } },
+        launches: null,
+        launchChars: null,
+      },
+      {
+        wave: EARLIER_WAVE_ID, agent: "documenter:record00", task: documentTaskId, role: "documenter", tier: null, model: null,
+        startedAt: "2025-01-02T09:05:00.000Z", wallMs: null, cost: null, figures: null,
+        coder: {
+          outputBeforeFirstChange: null,
+          linesChanged: null,
+          linesPerThousandOutput: null,
+          rounds: [],
+          time: { modelMs: null, toolsMs: null, reviewMs: 0, rounds: [{ round: 1, trigger: "start", startedAt: "2025-01-02T09:05:00.000Z", endedAt: null, cost: null }] },
+        },
+        launches: null,
+        launchChars: null,
+      },
+      {
+        wave: EARLIER_WAVE_ID, agent: "coder:0be11a5e", task: openTaskId, role: "coder", tier: null, model: null,
+        startedAt: "2025-01-02T09:06:00.000Z", wallMs: null, cost: null, figures: null,
+        coder: { outputBeforeFirstChange: null, linesChanged: null, linesPerThousandOutput: null, rounds: [], time: null },
+        launches: null,
+        launchChars: null,
+      },
+      {
+        wave: EARLIER_WAVE_ID, agent: "reviewer:77b0c2e1", task: null, role: "reviewer", tier: null, model: null,
+        startedAt: "2025-01-02T09:30:00.000Z", wallMs: null, cost: null, figures: null,
+        reviewer: { findings: [], reviews: { approved: 0, rejected: 0, failed: 1 }, tokensPerReview: null, changeFindings: { total: 1, ledToChange: null } },
+        launches: null,
+        launchChars: null,
+      },
+      {
+        wave: EARLIER_WAVE_ID, agent: "scout:77b0c2e1", task: null, role: "scout", tier: null, model: null,
+        startedAt: "2025-01-02T09:10:00.000Z", wallMs: null, cost: null, figures: null,
+        scout: { tokensPerReport: null },
+        launches: null,
+        launchChars: null,
+      },
+    ],
+    reviews: [
+      {
+        id: "review-1", wave: WAVE_ID, task: TASK_ID, at: "2025-01-02T10:15:00.000Z", round: 1, scope: "whole", verdict: "rejected", status: "ok",
+        session: SESSION, tier: "big", model: "openai/gpt", thinking: "high",
+        findings: [{ severity: "major", count: 1 }], usage, wallMs: 120_000,
+      },
+      {
+        id: "review-2", wave: EARLIER_WAVE_ID, task: null, at: "2025-01-02T09:30:00.000Z", round: 1, scope: null, verdict: "failed", status: "malformed",
+        session: null, tier: "big", model: "openai/gpt", thinking: null,
+        findings: [], usage, wallMs: 180_000,
+      },
+    ],
+    gates: [
+      {
+        id: "gate-1", kind: "task", machine: "workstation", wave: WAVE_ID, plan: PLAN, task: TASK_ID,
+        queuedAt: "2025-01-02T10:13:00.000Z", startedAt: "2025-01-02T10:14:00.000Z", endedAt: "2025-01-02T10:15:00.000Z",
+        queueMs: 60_000, runMs: 60_000, outcome: "passed",
+        steps: [{ name: "bun run types", durationMs: 40_000, exit: 0 }], tests: { run: 12, failed: 0 }, merges: null,
+      },
+      {
+        id: "gate-2", kind: "merge_batch", machine: null, wave: null, plan: null, task: null,
+        queuedAt: "2025-01-02T10:40:00.000Z", startedAt: "2025-01-02T10:40:00.000Z", endedAt: "2025-01-02T10:45:00.000Z",
+        queueMs: 0, runMs: 300_000, outcome: "aborted",
+        steps: [], tests: null, merges: 2,
+      },
+    ],
+  };
+}
+
 type AnswerSamples = {
   "waves.list": WavesListAnswer;
   "brainstorm.get": BrainstormAnswer;
@@ -656,6 +850,7 @@ type AnswerSamples = {
   insights: Insights;
   "workspaces.get": WorkspaceView;
   "workspaces.list": WorkspacesListAnswer;
+  "figures.export": FiguresExport;
 };
 
 /** One full answer of each published action, and a slim `brainstorm.get`, over one fixture brainstorm, plan, waves and workspaces. */
@@ -671,6 +866,7 @@ export function answerSamples(): AnswerSamples {
     insights: insightsSample(),
     "workspaces.get": workspaceSample(),
     "workspaces.list": workspacesListSample(),
+    "figures.export": figuresExportSample(),
   };
 }
 

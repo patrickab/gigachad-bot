@@ -3,21 +3,25 @@
 What a wave costs beside writing and reviewing code. An orchestrator is resumed for every event with its whole context, so it pays for each wake-up with its context, and for everything new it is told or reads with cache writes.
 
 **Look at**
-```bash
+```python
 # Per period: orchestrators, dollars, turns, cache writes per turn, relay turns that changed something and that did not
-jq -c 'map(select(.orchestrator)) | group_by(.period)[] | {period: .[0].period, orchestrators: length, cost: map(.cost // 0) | add | round, turns: map(.figures.turns // 0) | add,
-  writesPerTurn: ((map(.figures.input.cacheWrite // 0) | add) / (map(.figures.turns // 0) | add) | round),
-  changed: map(.orchestrator.relays.changed) | add, acknowledged: map(.orchestrator.relays.acknowledged) | add}' agents.json
-# Share of all cost per period, orchestrators alone
-jq -c 'group_by(.period)[] | {period: .[0].period, share: ((map(select(.role == "orchestrator") | .cost // 0) | add) / (map(.cost // 0) | add) * 100 | round)}' agents.json
-# Wake-ups by reason with their cost, and how many waves recorded them
-jq -c '[.measures[] | select(.wakeUps)] | {waves: length, byReason: ([.[].wakeUps[]] | group_by(.reason)
-  | map({reason: .[0].reason, count: map(.count) | add, acted: map(.acted) | add, cost: map(.cost // 0) | add}))}' insights.json
+print(agents.drop_nulls(["period", "orchestrator"]).group_by("period").agg(
+    pl.len(), pl.col("cost").sum(), turns=field("figures.turns").sum(),
+    writes_per_turn=field("figures.input.cacheWrite").sum() / field("figures.turns").sum(),
+    changed=field("orchestrator.relays.changed").sum(), acknowledged=field("orchestrator.relays.acknowledged").sum(),
+).sort("period"))
+# Share of all cost per period in percent, orchestrators alone
+share = pl.col("cost").filter(pl.col("role") == "orchestrator").sum() / pl.col("cost").sum() * 100
+print(agents.drop_nulls("period").group_by("period").agg(orchestrator_share=share).sort("period"))
+# Wake-ups by reason with their cost, all time, and how many waves recorded them
+print(waves["wakeUps"].count(), "waves recorded wake-ups")
+print(waves.select("wakeUps").explode("wakeUps").drop_nulls().unnest("wakeUps").group_by("reason").agg(pl.col("count", "acted", "cost").sum()).sort("reason"))
 # Orchestrator and whole cost per started task by wave size, recent waves
-jq -r '(.tasks | group_by(.wave) | map({key: .[0].wave, value: length}) | from_entries) as $n | .summary.from as $f
-  | [.measures[] | select(.startedAt != null and .startedAt >= $f and $n[.wave]) | . + {n: $n[.wave]}]
-  | group_by(if .n == 1 then 1 elif .n < 6 then 2 elif .n < 13 then 3 else 4 end)[]
-  | (map(.n) | add) as $t | [(map(.n) | "\(min)-\(max) tasks"), "\(length) waves"] + ([(map(.orchestratorCost // 0) | add) / $t, (map(.cost // 0) | add) / $t] | map(. * 100 | round / 100)) | @tsv' insights.json
+started = pl.col("startedTasks")
+size = pl.when(started < 2).then(1).when(started < 6).then(2).when(started < 13).then(6).otherwise(13)
+print(waves.filter(pl.col("period") == "recent", started > 0).group_by(size_from=size).agg(
+    size_to=started.max(), waves=pl.len(), orchestrator=pl.col("orchestratorCost").sum() / started.sum(), whole=pl.col("cost").sum() / started.sum(),
+).sort("size_from"))
 ```
 
 **Read it**
