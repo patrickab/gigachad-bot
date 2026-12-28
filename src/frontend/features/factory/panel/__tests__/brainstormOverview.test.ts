@@ -1,55 +1,13 @@
 // @vitest-environment node
-import type { BrainstormRecordName, GraphNodeKind, GraphStatus, WorkAction } from "agent-factory/answers"
+// Tests of how a brainstorm's records and graph become the overview's sections and cards.
+import type { WorkAction } from "agent-factory/answers"
 import { SAMPLE_BRAINSTORM as SAMPLE } from "@/lib/domain/__tests__/brainstormSample"
 import { describe, expect, it } from "vitest"
-import {
-  type Brainstorm, type BrainstormFields, type BrainstormGraphNode, type BrainstormItem, type EditableRecordKind,
-} from "@/lib/domain/brainstorm"
+import type { Brainstorm, BrainstormFields, BrainstormGraphNode, EditableRecordKind } from "@/lib/domain/brainstorm"
 import { brainstormOverview, type IdeaCard, type OverviewCard, type PlanCard } from "../brainstormOverview"
-
-const sampleItem = <R extends BrainstormRecordName>(record: R): BrainstormItem<R> => {
-  const [item] = SAMPLE.logs[record].items
-  if (item === undefined) throw new Error(`the sample has no ${record} item`)
-  return item
-}
-const SAMPLE_NODE = SAMPLE.graph.nodes[0]
-// The sample has no points and feedback to start from
-const { seq, at, by } = sampleItem("idea")
-const META = { seq, at, by }
-
-const idea = (id: string, fields: Partial<BrainstormItem<"idea">> = {}): BrainstormItem<"idea"> =>
-  ({ ...sampleItem("idea"), id, title: id, priority: 0, parked: "no", from: [], ...fields })
-const question = (id: string, from: string[]): BrainstormItem<"question"> => ({ ...sampleItem("question"), id, title: id, from })
-const decision = (id: string, from: string[], by = "user"): BrainstormItem<"decision"> =>
-  ({ ...sampleItem("decision"), id, by, title: id, priority: 0, from })
-const plan = (id: string, fields: Partial<BrainstormItem<"plan">> = {}): BrainstormItem<"plan"> =>
-  ({ ...sampleItem("plan"), id, plan_name: id, approved: "yes", factory_plans: [], priority: 0, from: [], ...fields })
-const specification = (id: string, planName: string, repo: string, from: string[] = []): BrainstormItem<"specification"> =>
-  ({ ...sampleItem("specification"), id, plan_name: planName, title: id, repo, priority: 0, from })
-const point = (id: string, state: BrainstormItem<"point">["state"], from: string[]): BrainstormItem<"point"> =>
-  ({ ...META, id, key: id, kind: "minor", state, text: "", file: "", line: 0, waveId: "", wave: "", task: "", why: "", from })
-const feedback = (id: string, from: string[]): BrainstormItem<"feedback"> =>
-  ({ ...META, id, kind: "", what: "", cost: "", suggestion: "", task: "", wave: "", from })
-
-const graphNode = (kind: string, id: string, from: string[], fields: Partial<BrainstormGraphNode> = {}): BrainstormGraphNode => ({
-  ...SAMPLE_NODE, kind: kind as GraphNodeKind, id, title: id, state: null, cost: 0, from, status: "open", needsOwner: false, ...fields,
-})
-
-type AnyItem = BrainstormItem<BrainstormRecordName>
-const RECORDS = Object.keys(SAMPLE.logs) as BrainstormRecordName[]
-
-/** The sample with these logs and one record node per item but those of `idsWithoutNode`. */
-function brainstormOf(
-  items: Partial<Record<BrainstormRecordName, AnyItem[]>>, extraNodes: BrainstormGraphNode[] = [], statuses: Record<string, GraphStatus> = {},
-  idsWithoutNode: string[] = [],
-): Brainstorm {
-  const logs = Object.fromEntries(RECORDS.map((record) => [record, { seq: 1, items: items[record] ?? [] }])) as Brainstorm["logs"]
-  const recordNodes = RECORDS.flatMap((record) =>
-    (items[record] ?? [])
-      .filter((item) => !idsWithoutNode.includes(item.id))
-      .map((item) => graphNode(record, item.id, item.from ?? [], { status: statuses[item.id] ?? "open" })))
-  return { ...SAMPLE, repo: "/home/me/git/gigachad-bot", logs, graph: { nodes: [...recordNodes, ...extraNodes], roots: [] } }
-}
+import {
+  brainstormOf, decision, feedback, graphNode, idea, plan, point, question, sampleItem, specification,
+} from "./brainstormBuilders"
 
 /** Every field the frontend reads per editable record. */
 const READ_FIELDS: { [R in EditableRecordKind]: Record<keyof BrainstormFields[R], true> } = {
@@ -84,7 +42,7 @@ describe("the published brainstorm.get sample", () => {
   })
 })
 
-const FIXTURE = brainstormOf(
+const EVERY_NODE = brainstormOf(
   {
     idea: [
       idea("parkedWithQuestion", { parked: "yes", priority: 9 }),
@@ -103,9 +61,9 @@ const FIXTURE = brainstormOf(
     ],
     decision: [
       decision("answer", ["answeredQuestion"]),
-      decision("ownerDecision", ["highIdea"], "supervisor"),
-      decision("architectDecision", ["highIdea"], "architect"),
-      decision("orchestratorDecision", ["building"], "orchestrator"),
+      decision("ownerDecision", ["highIdea"], { by: "supervisor" }),
+      decision("architectDecision", ["highIdea"], { by: "architect" }),
+      decision("orchestratorDecision", ["building"], { by: "orchestrator" }),
     ],
     plan: [
       plan("notStarted", { at: "2026-01-05" }),
@@ -115,10 +73,10 @@ const FIXTURE = brainstormOf(
       plan("landedPlan", { factory_plans: ["gigachad-bot/landedPlan"], at: "2026-01-01" }),
     ],
     specification: [
-      specification("viaSpec", "notStarted", "", ["highIdea"]),
-      specification("repoASpec", "building", "/srv/repoA/", ["lowIdea"]),
-      specification("ownRepoSpec", "building", ""),
-      specification("landedSpec", "landedPlan", ""),
+      specification("viaSpec", "notStarted", { from: ["highIdea"] }),
+      specification("repoASpec", "building", { repo: "/srv/repoA/", from: ["lowIdea"] }),
+      specification("ownRepoSpec", "building"),
+      specification("landedSpec", "landedPlan"),
     ],
     point: [point("closedPoint", "closed", ["building"]), point("openPoint", "open", ["building"])],
     feedback: [feedback("note", ["building"])],
@@ -136,8 +94,11 @@ const FIXTURE = brainstormOf(
     landedIdeaOld: "landed", landedIdeaNew: "landed", landedPlan: "landed", landedSpec: "landed",
     answeredQuestion: "answered", building: "building",
   },
-  ["withoutNode"],
 )
+const FIXTURE: Brainstorm = {
+  ...EVERY_NODE, repo: "/home/me/git/gigachad-bot",
+  graph: { ...EVERY_NODE.graph, nodes: EVERY_NODE.graph.nodes.filter((node) => node.id !== "withoutNode") },
+}
 
 const sections = brainstormOverview(FIXTURE)
 const cards = sections.flatMap((section) => section.cards)
@@ -237,7 +198,7 @@ describe("agent rows", () => {
     {
       idea: [idea("i")],
       plan: [plan("p", { factory_plans: ["repo/p"] })],
-      specification: [specification("s", "p", "")],
+      specification: [specification("s", "p")],
     },
     [
       graphNode("task", "fast", ["i"], { state: "done" }),
@@ -276,7 +237,7 @@ describe("specification lines", () => {
   it("counts landed specifications and marks a plan blocked by a blocked wave", () => {
     expect(planCard("landedPlan").landedCount).toBe(1)
     const blocked = brainstormOf(
-      { plan: [plan("p", { factory_plans: ["x/p"] })], specification: [specification("s", "p", "")] },
+      { plan: [plan("p", { factory_plans: ["x/p"] })], specification: [specification("s", "p")] },
       [graphNode("wave", "w", ["s"], { state: "blocked" }), graphNode("wave", "m", ["s"], { state: "merged" })],
     )
     const [line] = (brainstormOverview(blocked)[0].cards[0] as PlanCard).specifications
@@ -288,7 +249,7 @@ describe("specification lines", () => {
 describe("work in review or merging", () => {
   const planOf = (...states: string[]) => {
     const brainstorm = brainstormOf(
-      { plan: [plan("p", { factory_plans: ["x/p"] })], specification: states.map((_, index) => specification(`s${index}`, "p", "")) },
+      { plan: [plan("p", { factory_plans: ["x/p"] })], specification: states.map((_, index) => specification(`s${index}`, "p")) },
       states.map((state, index) => graphNode("wave", `w${index}`, [`s${index}`], { state })),
     )
     const card = brainstormOverview(brainstorm).flatMap((section) => section.cards).find((candidate) => candidate.id === "p") as PlanCard
@@ -306,7 +267,7 @@ describe("work in review or merging", () => {
 
   it("takes the more severe of two waves of one specification", () => {
     const brainstorm = brainstormOf(
-      { plan: [plan("p", { factory_plans: ["x/p"] })], specification: [specification("s", "p", "")] },
+      { plan: [plan("p", { factory_plans: ["x/p"] })], specification: [specification("s", "p")] },
       [graphNode("wave", "a", ["s"], { state: "building" }), graphNode("wave", "b", ["s"], { state: "reviewing" })],
     )
     const card = brainstormOverview(brainstorm).flatMap((section) => section.cards).find((candidate) => candidate.id === "p") as PlanCard
@@ -323,7 +284,7 @@ describe("a cancelled plan", () => {
         plan("cancelledPlan", { from: ["doneIdea"], factory_plans: ["x/cancelledPlan"] }),
       ],
       question: [question("openOnCancelled", ["cancelledPlan"])],
-      specification: [specification("cancelledSpec", "cancelledPlan", "")],
+      specification: [specification("cancelledSpec", "cancelledPlan")],
     },
     [graphNode("wave", "cancelledWave", ["cancelledSpec"], { state: "cancelled" })],
     { doneIdea: "landed", landedPlan: "landed", cancelledPlan: "cancelled", cancelledSpec: "cancelled" },
@@ -362,7 +323,7 @@ describe("question ideaIds", () => {
       ],
       decision: [decision("decision", ["decidedIdea"])],
       plan: [plan("planBeyond", { from: ["farIdea"] }), plan("chainPlan", { from: ["chainQuestion"], factory_plans: ["x/chainPlan"] })],
-      specification: [specification("spec", "other", "", ["specIdea"])],
+      specification: [specification("spec", "other", { from: ["specIdea"] })],
     },
   )
   const reachingCards = brainstormOverview(reaching).flatMap((section) => section.cards)
@@ -390,10 +351,10 @@ describe("chain", () => {
         decision("laterAnswer", ["childQuestion"]),
         decision("specDecision", ["otherSpec"]),
         decision("orphanDecision", ["ghost"]),
-        decision("factoryDecision", ["chainedPlan"], "orchestrator"),
+        decision("factoryDecision", ["chainedPlan"], { by: "orchestrator" }),
       ],
       plan: [plan("chainedPlan", { from: ["childAnswer", "orphanDecision"], factory_plans: ["x/chainedPlan"] }), plan("otherPlan")],
-      specification: [specification("otherSpec", "otherPlan", "", ["childIdea"]), specification("ownSpec", "chainedPlan", "", ["specDecision"])],
+      specification: [specification("otherSpec", "otherPlan", { from: ["childIdea"] }), specification("ownSpec", "chainedPlan", { from: ["specDecision"] })],
     },
     [graphNode("mystery", "unknownKind", ["childIdea"])],
   )
@@ -423,7 +384,7 @@ describe("an ended plan that is not loaded", () => {
   ]
   /** A plan `p` with one specification, whole and with what hangs under the plan left out. */
   const wholeAndSlim = (status: "landed" | "cancelled") => {
-    const records = { idea: [idea("i")], plan: [plan("p", { from: ["i"], factory_plans: ["x/p"] })], specification: [specification("s", "p", "")] }
+    const records = { idea: [idea("i")], plan: [plan("p", { from: ["i"], factory_plans: ["x/p"] })], specification: [specification("s", "p")] }
     const points = { point: [point("open1", "open", ["p"]), point("closed1", "closed", ["p"])], feedback: [feedback("f", ["p"])] }
     const statuses = { p: status, s: status }
     const slim = brainstormOf(records, [], statuses)

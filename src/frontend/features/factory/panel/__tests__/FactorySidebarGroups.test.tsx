@@ -1,19 +1,16 @@
+// Tests of the overview's groups Planning, Building and Landed: their cards, counts, scope, and what they offer for a plan.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import type { BrainstormRecordName, GraphNode, GraphStatus } from "agent-factory/answers"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
-import { SAMPLE_BRAINSTORM as SAMPLE } from "@/lib/domain/__tests__/brainstormSample"
+import { ApiError } from "@/lib/client"
 import { planTree } from "../planTree"
-import { type Brainstorm, type BrainstormItem, type BrainstormRef } from "@/lib/domain/brainstorm"
 
-const api = vi.hoisted(() => {
-  class ApiError extends Error {
-    constructor(message: string, readonly status: number, readonly code?: string) { super(message) }
-  }
-  return { callFactory: vi.fn(), listDecided: vi.fn(async () => []), loadFileViewerText: vi.fn(), writeRootFile: vi.fn(), ApiError }
-})
+const api = vi.hoisted(() => ({ callFactory: vi.fn(), listDecided: vi.fn(async () => []), loadFileViewerText: vi.fn(), writeRootFile: vi.fn() }))
 
-vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/api", async () => ({
+  ...api,
+  ApiError: (await vi.importActual<typeof import("@/lib/client/http/request")>("@/lib/client/http/request")).ApiError,
+}))
 vi.mock("../planTree", async (importActual) => {
   const actual = await importActual<typeof import("../planTree")>()
   return { ...actual, planTree: vi.fn(actual.planTree) }
@@ -24,64 +21,31 @@ vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ availa
 import { taskRow } from "@/lib/domain/__tests__/taskRowSample"
 import { AgentWindowContext } from "../agentWindow"
 import { FactorySidebar } from "../FactorySidebar"
+import { brainstormOf, idea, plan, question, REF } from "./brainstormBuilders"
 import { BrainstormWithPage } from "./brainstormWithPage"
 
-const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
-
-const sampleItem = <R extends BrainstormRecordName>(record: R): BrainstormItem<R> => SAMPLE.logs[record].items[0]
-const idea = (id: string, title: string, parked: "yes" | "no" = "no") =>
-  ({ ...sampleItem("idea"), id, title, text: title, priority: 0, parked, from: [] })
-const startedPlan = (id: string, name: string) =>
-  ({ ...sampleItem("plan"), id, plan_name: name, approved: "yes" as const, architect: "no" as const, factory_plans: [`repo/${name}`], priority: 0, from: [] })
-const graphNode = (kind: GraphNode["kind"], id: string, title: string, status: GraphStatus, from: string[] = []): GraphNode =>
-  ({ ...SAMPLE.graph.nodes[0], kind, id, title, state: null, cost: 0, tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, status, needsOwner: false, from })
-
 /** One card per section but Landed, which has two: planning 3 (Needs you, Ideas, Parked), building 1, landed 2. */
-const BRAINSTORM: Brainstorm = {
-  ...SAMPLE, ...REF,
-  work: { nodes: [] },
-  logs: {
-    idea: { seq: 1, items: [idea("iN", "Asking idea"), idea("iI", "Open idea"), idea("iL", "Landed idea"), idea("iP", "Parked idea", "yes")] },
-    question: { seq: 1, items: [{ ...sampleItem("question"), id: "qN", title: "Which way?", text: "", from: ["iN"] }] },
-    decision: { seq: 0, items: [] },
-    plan: { seq: 1, items: [startedPlan("pB", "building-plan"), startedPlan("pL", "landed-plan")] },
-    specification: { seq: 0, items: [] },
-    point: { seq: 0, items: [] }, feedback: { seq: 0, items: [] },
-  },
-  graph: {
-    nodes: [
-      graphNode("idea", "iN", "Asking idea", "open"),
-      graphNode("idea", "iI", "Open idea", "open"),
-      graphNode("idea", "iL", "Landed idea", "landed"),
-      graphNode("idea", "iP", "Parked idea", "parked"),
-      graphNode("question", "qN", "Which way?", "open", ["iN"]),
-      graphNode("plan", "pB", "building-plan", "building"),
-      graphNode("plan", "pL", "landed-plan", "landed"),
+const BRAINSTORM = brainstormOf(
+  {
+    idea: [
+      idea("iN", { title: "Asking idea" }), idea("iI", { title: "Open idea" }), idea("iL", { title: "Landed idea" }),
+      idea("iP", { title: "Parked idea", parked: "yes" }),
     ],
-    roots: ["iN", "iI", "iL", "iP", "pB", "pL"],
+    question: [question("qN", ["iN"], { title: "Which way?", text: "" })],
+    plan: [
+      plan("pB", { plan_name: "building-plan", factory_plans: ["repo/building-plan"] }),
+      plan("pL", { plan_name: "landed-plan", factory_plans: ["repo/landed-plan"] }),
+    ],
   },
-}
-
-const storedEntries = new Map<string, string>()
-const storage = {
-  getItem: (key: string) => storedEntries.get(key) ?? null,
-  setItem: (key: string, value: string) => { storedEntries.set(key, value) },
-  removeItem: (key: string) => { storedEntries.delete(key) },
-}
+  [],
+  { iL: "landed", iP: "parked", pB: "building", pL: "landed" },
+)
 
 beforeEach(() => {
-  storedEntries.clear()
-  vi.stubGlobal("localStorage", storage)
-  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
   api.callFactory.mockImplementation(async (action: string) => {
     if (action === "brainstorm.get") return BRAINSTORM
-    throw new api.ApiError("unknown", 404, "not_found")
+    throw new ApiError("unknown", 404, "not_found")
   })
-})
-
-afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
 })
 
 /** No page is open and no decision is to be revealed. */
@@ -104,7 +68,7 @@ describe("Plans groups", () => {
   it("starts Planning closed when it has no cards", async () => {
     api.callFactory.mockImplementation(async (action: string) => {
       if (action === "brainstorm.get") return answerWithout(["iN", "iI", "iP"])
-      throw new api.ApiError("unknown", 404, "not_found")
+      throw new ApiError("unknown", 404, "not_found")
     })
     await renderPanel()
 
@@ -142,7 +106,7 @@ describe("Plans groups", () => {
     api.callFactory.mockImplementation(async (action: string) => {
       if (action === "brainstorm.get") return { ...BRAINSTORM, logs: { ...BRAINSTORM.logs, idea: owned(ideas), plan: owned(plans) } }
       if (action === "tasks.list") return { tasks: [fastLaneTask("my-task", "mine"), fastLaneTask("other-task", "other")] }
-      throw new api.ApiError("unknown", 404, "not_found")
+      throw new ApiError("unknown", 404, "not_found")
     })
     const counts = () => ["Planning", "Building", "Landed"].map((title) => groupToggle(title).textContent)
     const scope = (name: string) => screen.getByRole("button", { name })
