@@ -1,9 +1,4 @@
-/**
- * Colors and fonts of the app's xterm terminals (`NeovimEditor.tsx`, `ShellTerminal.tsx`), from the theme of the page around them.
- *
- * - xterm takes opaque colors only, so a translucent one loses its alpha here
- * - `toRgba` of `@gigachad/chat-ui/themeColors` reads any CSS color
- */
+// Colors and fonts of the app's terminals, from the theme of the page around them.
 import { toRgba } from "@gigachad/chat-ui/themeColors"
 import { activeThemeName, readToken } from "@/lib/palette"
 
@@ -13,7 +8,7 @@ export const NERD_FONTS = "'JetBrainsMono Nerd Font Mono', 'Symbols Nerd Font Mo
 
 type Rgb = [red: number, green: number, blue: number]
 
-/** `color` as opaque RGB, null when it is invisible. */
+/** `color` as opaque RGB, which is all xterm takes. Null when it is invisible. */
 function toRgb(color: string): Rgb | null {
   const rgba = toRgba(color)
   if (!rgba) return null
@@ -28,12 +23,12 @@ const CURSOR_INK_SHARE = 0.3
 
 const mix = (base: Rgb, over: Rgb, share: number): Rgb => base.map((channel, index) => Math.round(channel + (over[index] - channel) * share)) as Rgb
 
-/** Contrast that programs' own colors keep on a custom theme's middle surfaces: they are chosen for a nearly black or white background. */
+/** Contrast of programs' own colors on a middle surface: they are chosen for a nearly black or white background. */
 const MIDDLE_SURFACE_CONTRAST = 3
-/** Brightness (0-255) between which a background counts as such; the app's own surfaces lie outside. */
+/** Brightness (0-255) of a middle surface, as custom themes have; the app's own lie outside. */
 const MIDDLE_SURFACE = { from: 40, to: 235 }
 
-/** Terminal colors of the app theme: the background `element` sits on, and the ink on it (`inkOverride` if given). `isLight` is what Neovim gets as 'background'. */
+/** Terminal colors for the background `element` sits on, with the app's ink unless `inkOverride` is given. */
 export function terminalTheme(element: HTMLElement, inkOverride?: Rgb) {
   let background: Rgb | null = null
   for (let node: HTMLElement | null = element; node && !background; node = node.parentElement) background = toRgb(getComputedStyle(node).backgroundColor)
@@ -53,7 +48,7 @@ export function terminalTheme(element: HTMLElement, inkOverride?: Rgb) {
 /** xterm's default foreground, the shell's ink on its black background in light mode, where the app ink is dark. */
 const SHELL_LIGHT_MODE_INK: Rgb = [229, 229, 229]
 
-/** Shell colors on the black panel background (`ShellTerminal`), with light ink in light mode too. */
+/** Colors for a shell, whose panel is black in light mode too. */
 export function shellTheme(element: HTMLElement) {
   return terminalTheme(element, activeThemeName() === "light" ? SHELL_LIGHT_MODE_INK : undefined).theme
 }

@@ -1,7 +1,4 @@
-// Edits made in a rendered Markdown preview, written straight to the file: for the workbench and for the document editor beside Neovim.
-// - Each edit names the text it was made from, so the backend merges it with changes made elsewhere meanwhile or refuses it
-// - While Neovim has unsaved edits the preview shows them. An edit then stores only itself and also goes to Neovim: the file refuses one made in unsaved lines, and takes one that removes them as no change
-// - The preview shows its own latest edit until every write is answered: an echo of an earlier write would take it away again
+// Edits made in a rendered Markdown preview beside Neovim, written straight to the file.
 "use client"
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react"
@@ -9,15 +6,15 @@ import { ApiError } from "@/lib/client"
 import { errorMessage } from "@/lib/utils"
 
 interface PreviewEditsOptions {
-  /** The file's text as last read, null while unknown. */
+  /** The file's text as last read. */
   text: string | null
-  /** Neovim's text while it has unsaved edits, null otherwise. */
+  /** Neovim's text while it has unsaved edits. */
   unsaved: string | null
   /** Hand the edit from `base` to `next` to Neovim, false when it takes none. */
   editUnsaved: (next: string, base: string) => boolean
   /** Store `next`, made from `base`, answering the stored text when it was merged. Rejects with an `ApiError` of status 409 when the file changed in the same lines. */
   write: (next: string, base: string) => Promise<string | void>
-  /** Bring `text` to what the file holds now, which can fail while Neovim's session is not open. Never rejects. */
+  /** Bring `text` to what the file holds now, where possible. Never rejects. */
   refresh: () => Promise<void>
   /** Why the latest edit was not saved, null once one was. */
   report: (notice: string | null) => void
@@ -35,12 +32,10 @@ function failureNotice(cause: unknown): string {
 interface OwnText { text: string; over: string; isStored: boolean }
 
 /**
- * The text a preview shows and its `edit` handler. Pass stable callbacks: `edit` changes with them, and the preview renders again.
+ * The text a preview shows and its `edit` handler, which changes with the callbacks passed in.
  *
- * - Writes run one at a time, overlapping ones could leave the older text on disk
- * - An edit made on top of one that failed carries both, so it is written over the text the failed one was made from
- * - After the last write the preview shows the file's text again. While `text` did not follow, it keeps showing what was stored
- * - When the last write failed, the preview goes back to the file's text at once
+ * - An edit is stored at once, merged with changes made elsewhere meanwhile. Made in or beside Neovim's unsaved edits it goes to Neovim too, and those stay unsaved
+ * - The preview shows the latest edit until the file has it. An edit that could not be saved is reported and disappears
  * - `settled` waits for the edits made so far, false when the last one was not saved
  */
 export function usePreviewEdits({ text: storedText, unsaved, editUnsaved, write, refresh, report }: PreviewEditsOptions) {
@@ -68,7 +63,9 @@ export function usePreviewEdits({ text: storedText, unsaved, editUnsaved, write,
     setOwn({ text: next, over, isStored: false })
     const isMadeFromUnsaved = hasUnsaved.current
     const isLatest = () => lastWrite.current === run
+    // One write at a time: overlapping ones could leave the older text on disk
     const run: Promise<boolean> = lastWrite.current.then(async () => {
+      // An edit on top of a failed one carries both
       const base = failed.current?.text === madeFrom ? failed.current.base : madeFrom
       let settled: OwnText | null = null
       try {
@@ -77,6 +74,7 @@ export function usePreviewEdits({ text: storedText, unsaved, editUnsaved, write,
           if (!isRefused(cause)) throw cause
           refusal = cause
         })
+        // The file refuses an edit of unsaved lines and sees one that removes them as no change, so Neovim gets it as well
         const concernsNeovim = isMadeFromUnsaved || hasUnsaved.current
         const isInNeovim = concernsNeovim && editUnsaved(next, base)
         if (refusal !== null && !isInNeovim) throw refusal
