@@ -367,6 +367,16 @@ def test_sessions_of_a_moved_file_name_it_again_until_each_was_told(docs):
     assert stored_links(docs) == {"/b.md": {"active": "s1", "sessions": ["s1", "s2"]}}
 
 
+@pytest.mark.parametrize("stored", [b'{"/a.md": ', b'["/a.md"]'], ids=["malformed", "no-mapping"])
+def test_a_links_file_that_cannot_be_read_is_not_overwritten(docs, stored):
+    docs.write_bytes(WORKBENCH_CHATS, stored)
+
+    with pytest.raises(ValueError):
+        SessionLinks(docs).activate("/b.md", "new")
+
+    assert docs.read_bytes(WORKBENCH_CHATS)[0] == stored
+
+
 def test_a_stored_canvas_prepares_in_place(client, docs):
     key = "project/thesis/document/board.canvas"
     docs.write_bytes(key, b"{}")

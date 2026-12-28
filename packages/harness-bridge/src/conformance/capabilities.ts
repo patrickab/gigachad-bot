@@ -88,7 +88,10 @@ const CALLS_GATED_BY: Record<Capability, GatedCall[]> = {
   ],
   // `answerDialog` names no session, so an unknown request may answer `not_found` instead.
   dialogs: [({ engine, session }) => engine.pendingDialogs(session)],
-  delete: [({ engine, session }) => engine.deleteSession(session)],
+  delete: [
+    ({ engine, session }) => engine.deleteSession(session),
+    ({ engine, session }) => engine.requireDeletable(session),
+  ],
   statusItems: [],
   contextFold: [],
   contextPrune: [],

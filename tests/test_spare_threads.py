@@ -68,6 +68,9 @@ class FakeEngine:
     async def set_model(self, thread_id: str, model: engine.ModelRef) -> None:
         self.models[thread_id] = model
 
+    async def require_deletable(self, thread_id: str) -> None:
+        await self.get_thread(thread_id)
+
     async def delete_thread(self, thread_id: str) -> None:
         if self.cwds.pop(thread_id, None) is None:
             raise engine.ThreadNotFound(thread_id)
@@ -77,7 +80,7 @@ class FakeEngine:
 def fake(monkeypatch, tmp_path) -> FakeEngine:
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     fake = FakeEngine()
-    for name in ("resolve", "create_thread", "get_thread", "commands", "set_model", "delete_thread"):
+    for name in ("resolve", "create_thread", "get_thread", "commands", "set_model", "require_deletable", "delete_thread"):
         monkeypatch.setattr(engine, name, getattr(fake, name))
     return fake
 

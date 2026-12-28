@@ -1,3 +1,5 @@
+"""`ModelProviderStore`: the stored catalog, model defaults and tab order, legacy files included."""
+
 import pytest
 import yaml
 
@@ -55,17 +57,27 @@ def test_openai_provider_is_visible_only_with_an_api_key(monkeypatch):
     assert providers_for_ui({})["OpenAI"] == OPENAI_PROVIDER
 
 
-def test_model_defaults_file_with_unknown_keys_is_reset(data_store):
-    """Dev setting: a mismatched file is replaced, never migrated."""
-    data_store.write_bytes(f"{MODEL}/{MODEL_DEFAULTS_FILE}", b"small_model: provider/only-key\n")
+@pytest.mark.parametrize(
+    "stored",
+    [
+        b"small_model: mine/small\n",
+        b"small_model: mine/small\nvision_model: ' '\n",
+        b"small_model: mine/small\nlater_model: mine/later\n",
+    ],
+    ids=["missing", "unusable", "unknown"],
+)
+def test_a_defaults_file_of_another_shape_keeps_the_other_choices_and_is_not_rewritten(data_store, stored):
+    data_store.write_bytes(f"{MODEL}/{MODEL_DEFAULTS_FILE}", stored)
 
     defaults = ModelProviderStore(data_store).load_defaults()
 
-    assert defaults == DEFAULT_MODEL_DEFAULTS
+    assert defaults == {**DEFAULT_MODEL_DEFAULTS, "small_model": "mine/small"}
+    content, _ = data_store.read_bytes(f"{MODEL}/{MODEL_DEFAULTS_FILE}")
+    assert content == stored
 
 
 def test_legacy_default_keys_are_dropped_once_and_the_other_defaults_survive(data_store):
-    """The chat, sandbox (also as pre-Pi `omp_model`) and memory defaults go; the helper defaults are kept, not reset."""
+    """The chat, sandbox (also as pre-Pi `omp_model`) and memory defaults go; every other key stays in the file."""
     stored = {
         "default_model": "a/chat",
         "small_model": "a/small",
@@ -73,6 +85,7 @@ def test_legacy_default_keys_are_dropped_once_and_the_other_defaults_survive(dat
         "vision_model": "a/vision",
         "sandbox_model": "a/sandbox",
         "omp_model": "a/omp",
+        "later_model": "a/later",
     }
     data_store.write_bytes(f"{MODEL}/{MODEL_DEFAULTS_FILE}", yaml.safe_dump(stored, sort_keys=False).encode())
     catalog = ModelProviderStore(data_store)
@@ -82,7 +95,7 @@ def test_legacy_default_keys_are_dropped_once_and_the_other_defaults_survive(dat
     assert defaults == {"small_model": "a/small", "vision_model": "a/vision"}
     assert list(defaults) == ["small_model", "vision_model"]
     content, _ = data_store.read_bytes(f"{MODEL}/{MODEL_DEFAULTS_FILE}")
-    assert yaml.safe_load(content) == defaults
+    assert yaml.safe_load(content) == {**defaults, "later_model": "a/later"}
     assert catalog.load_defaults() == defaults
 
 

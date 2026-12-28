@@ -227,6 +227,7 @@ export const FORK_METHODS = {
 
 export const SESSION_DELETION_METHODS = {
   deleteSession: serviceMethod<SessionInput, void>("sessions.delete"),
+  requireDeletable: serviceMethod<SessionInput, void>("sessions.requireDeletable"),
 };
 
 export type BtwInput = WireMessage & { id: SessionId; outputSchema?: JsonSchema };

@@ -8,7 +8,13 @@ import type { CatalogueEntry } from "../catalogue";
 import { readFileUnlessMissingSync, writeFileByRename } from "../files";
 import { listProcesses, outsideWriterOf, PROCESS_DIRECTORY, type SessionFacts } from "./outsideWriters";
 
-export type SessionOnDisk = Pick<CatalogueEntry, "id" | "file" | "workspace" | "createdAt">;
+export type SessionOnDisk = Pick<CatalogueEntry, "id" | "file" | "workspace" | "createdAt"> & {
+  /**
+   * Decides whether another writer wrote the file, for a check during a turn, whose own writes are not recorded yet;
+   * `undefined` or left out: the record of own writes decides.
+   */
+  hasOutsideWrite?(): Promise<boolean | undefined>;
+};
 
 /** A session whose Pi is writing its file by itself: too late to refuse, so no check runs. */
 export type RunUnderWay = Pick<SessionOnDisk, "id" | "file"> & {
@@ -60,7 +66,8 @@ export class SessionWriterLocks {
     }
   }
 
-  private async refuseWhenHeldOutside(session: SessionOnDisk): Promise<void> {
+  /** Rejects `conflict` / `open_elsewhere` while an outside Pi holds the session; takes no lock. */
+  async refuseWhenHeldOutside(session: SessionOnDisk): Promise<void> {
     const [facts, processes] = await Promise.all([this.factsOf(session), listProcesses(this.piCommand, this.processDirectory)]);
     const holder = outsideWriterOf(facts, processes, { pid: process.pid, piCommand: this.piCommand });
     if (holder === null) return;
@@ -76,14 +83,15 @@ export class SessionWriterLocks {
 
   private async factsOf(session: SessionOnDisk): Promise<SessionFacts> {
     const mtimeMs = await mtimeMsOf(session.file);
-    const isLastWriteOwn = mtimeMs === this.ownWriteMtimeMs.get(session.file);
+    const isRecordedAsOwn = mtimeMs === this.ownWriteMtimeMs.get(session.file);
+    const hasOutsideWrite = (await session.hasOutsideWrite?.()) ?? !isRecordedAsOwn;
     return {
       id: session.id,
       file: session.file,
       workspace: session.workspace,
       createdAtMs: Date.parse(session.createdAt),
       fileExists: mtimeMs !== null,
-      lastOutsideWriteMs: mtimeMs === null || isLastWriteOwn ? null : mtimeMs,
+      lastOutsideWriteMs: hasOutsideWrite ? mtimeMs : null,
     };
   }
 

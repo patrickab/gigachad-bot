@@ -879,6 +879,11 @@ export interface Engine {
   answerDialog(requestId: string, answer: DialogAnswer): Promise<void>;
   /** Interrupts a running turn, then removes the session; the workspace is left as it is. */
   deleteSession(id: SessionId): Promise<void>;
+  /**
+   * Rejects as `deleteSession` would refuse the session now, and changes nothing; no reservation, so `deleteSession`
+   * may still refuse. Capability `delete`.
+   */
+  requireDeletable(id: SessionId): Promise<void>;
   /** Unread steer and follow-up messages, oldest first. Capability `steer` or `queue`. */
   pendingMessages(id: SessionId): Promise<PendingMessage[]>;
   /**

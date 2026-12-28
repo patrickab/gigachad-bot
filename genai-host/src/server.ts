@@ -70,7 +70,7 @@ import { browserSessions } from "./tools/browserSessions.ts";
 import { BackendError, createBackendRequest, type BackendRequest } from "./tools/backend.ts";
 import { endSessionTerminals, endTerminals, runningTerminal } from "./tools/process.ts";
 import { startToolHost, TOOL_SERVER_STATE_PATH, type ToolHost } from "./tools/host.ts";
-import { reportLostNotes } from "./tools/zettelkasten.ts";
+import { interruptNotes, resumeNotes } from "./tools/zettelkasten.ts";
 
 /** What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. */
 export type Health = { ok: true; piVersion: string };
@@ -246,9 +246,10 @@ if (import.meta.main) {
   const requestBackend = createBackendRequest(tokens.full);
   engine.serveTools(tools.server, { records: backendThreadRecords(requestBackend) });
   engine.onSessionDeleted(tools.sessionDeleted);
-  reportLostNotes().catch((error) => console.error("genai-host: reporting lost zettelkasten notes failed:", error));
+  resumeNotes().catch((error) => console.error("genai-host: resuming interrupted zettelkasten notes failed:", error));
   /** Stop the tool server, the engine connection and what the completion bridge started, then exit. */
   async function shutdown(): Promise<never> {
+    interruptNotes();
     await tools.close();
     await engine.close();
     completionBridge.close();

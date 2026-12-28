@@ -471,6 +471,7 @@ export async function useEveryMethod(engine: Engine, workspace: string): Promise
     react: !harness.capabilities.has("idleContext"),
   };
   if (harness.capabilities.has("injectContext")) describeInjectResult(await engine.injectContext(session.id, injection));
+  await engine.requireDeletable(session.id);
   await engine.deleteSession(session.id);
   await engine.close();
 
