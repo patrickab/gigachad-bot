@@ -12,10 +12,10 @@ import { createServer, type Server } from "node:net";
 import { join } from "node:path";
 import { connectPi } from "harness-bridge/pi";
 import type { HarnessId, ModelId } from "harness-bridge";
-import { fakePiPrompt, outsideReply, reply } from "../../../harness-bridge/test/support/fakePi.ts";
+import { callServerTool, fakePiPrompt, outsideReply, reply } from "../../../harness-bridge/test/support/fakePi.ts";
 import type { WorkspaceView } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
-import { deliveryRecordsDir, readDeliveryRecord, toolServerPaths } from "../agents/tool-server.ts";
+import { deliveryRecordsDir, readDeliveryRecord, TOOL_SERVER_NAME, toolServerPaths } from "../agents/tool-server.ts";
 import { lockHeld } from "../base/lock.ts";
 import { factoryHome } from "../base/home.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
@@ -57,8 +57,10 @@ function runRealAgents(repo: string): void {
   useFakePiModels(repo);
 }
 
-/** A file content whose diff makes the thread committer of `agents.isolated()` answer `message`. */
-const scriptsCommitMessage = (message: string): string => `${fakePiPrompt(reply(JSON.stringify({ message })))}\n`;
+type HandedMessage = { title: string; body: string; changelog?: string };
+
+/** A file content whose diff makes the thread committer of `agents.isolated()` hand over `messages` in turn. */
+const scriptsCommitMessage = (...messages: HandedMessage[]): string => `${fakePiPrompt(...messages.map((message) => callServerTool(TOOL_SERVER_NAME, "commit_message", message)))}\n`;
 
 const open = (repo: string): Promise<WorkspaceView> => callAction("workspaces.open", { repo, title: "add b" });
 
@@ -100,7 +102,7 @@ test(
     writeFileSync(join(path, "c.txt"), "c\n");
     git(path, "add", "c.txt");
     git(path, "commit", "-qm", "wip");
-    const fileB = scriptsCommitMessage("feat(b): add b and c\n\n- b and c are new");
+    const fileB = scriptsCommitMessage({ title: "feat(b): add b and c", body: "- b and c are new" });
     writeFileSync(join(path, "b.txt"), fileB);
 
     const landed = await land(workspace);
@@ -224,18 +226,19 @@ test(
 );
 
 test.each([
-  { agreed: undefined, title: "add b" },
+  { agreed: undefined, title: "feat(b): add b" },
   { agreed: "Add b, as agreed", title: "Add b, as agreed" },
 ])(
-  "the committer's changelog entry lands under $title although the committer's title is too long",
+  "the committer's changelog entry lands under $title, its first title too long and corrected",
   async ({ agreed, title }) => {
-    const answer = `feat(b): ${"x".repeat(80)}\n\n- b is new\n\n## Changelog\n- You can now read b`;
+    const message = { title: "feat(b): add b", body: "- b is new", changelog: "- You can now read b" };
+    const tooLong = { ...message, title: `feat(b): ${"x".repeat(80)}` };
     const repo = await registeredRepo();
     commitOnMain(repo, "factory.yaml", "changelog: true\n");
     runRealAgents(repo);
     const workspace = await open(repo);
     if (agreed !== undefined) await callAction("workspaces.commitMessage", { id: workspace.id, message: agreed });
-    writeFileSync(join(workspace.path!, "b.txt"), scriptsCommitMessage(answer));
+    writeFileSync(join(workspace.path!, "b.txt"), scriptsCommitMessage(tooLong, message));
 
     expect(await land(workspace)).toMatchObject({ state: "landed", lastLand: { ok: true } });
 
@@ -246,7 +249,7 @@ test.each([
 );
 
 test(
-  "the thread that did the work words the commit, the committer when its answer is no commit message",
+  "the thread that did the work words the commit, the committer when its answer breaks a rule",
   async () => {
     const repo = await registeredRepo();
     runRealAgents(repo);
@@ -259,13 +262,13 @@ test(
       const { id: thread } = await engine.createSession({ agent, harness: "pi-bare" as HarnessId, model: "fake/echo" as ModelId, workspace: caseDir });
       const turnCount = async () => (await engine.transcript(thread)).items.filter((item) => item.type === "user").length;
       for (const { file, answer, title } of [
-        { file: "b.txt", answer: "feat: b from the thread\n\n- b is new\n\n## Changelog\n- You can read b", title: "feat: b from the thread" },
-        { file: "c.txt", answer: "no commit message", title: "feat(b): from the committer" },
+        { file: "b.txt", answer: { title: "feat: b from the thread", body: "- b is new", changelog: "- You can read b" }, title: "feat: b from the thread" },
+        { file: "c.txt", answer: { title: "no conventional title", body: "" }, title: "feat(b): from the committer" },
       ]) {
         const workspace = await open(repo);
-        await engine.awaitTurn(await engine.send(thread, { message: [{ type: "text", text: fakePiPrompt(reply("done"), outsideReply(answer)) }] }));
+        await engine.awaitTurn(await engine.send(thread, { message: [{ type: "text", text: fakePiPrompt(reply("done"), outsideReply(JSON.stringify(answer))) }] }));
         const turnsBefore = await turnCount();
-        writeFileSync(join(workspace.path!, file), scriptsCommitMessage("feat(b): from the committer\n\n- b is new"));
+        writeFileSync(join(workspace.path!, file), scriptsCommitMessage({ title: "feat(b): from the committer", body: "- b is new" }));
         await callAction("workspaces.changelog", { id: workspace.id, thread });
 
         expect(await land(workspace)).toMatchObject({ state: "landed", costs: expect.arrayContaining([expect.objectContaining({ role: "committer" })]) });

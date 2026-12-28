@@ -5,9 +5,9 @@
  *   round passed (`COMMIT_MESSAGE_PROMPT`); its answer is checked by `parseCommitMessage`, an invalid one falls back to
  *   the task title (`commitMessageFallback`)
  * - A message handed over as `commit_message` is held to the same rules by `requireCommitMessage`; its body may be empty
- * - The committer role (`commit-writer.ts`) is asked for the same format (`COMMIT_MESSAGE_FORMAT`) for a change no
- *   coder made; an invalid answer of it falls back to the title its caller gives
- * - Both also write the change's changelog entry below the message (`CHANGELOG_HEADING`): it goes to the changelog, never
+ * - The committer role (`commit-writer.ts`) writes the message of a change no coder made and hands it over as
+ *   `commit_message`; without a valid one the title its caller gives is used
+ * - Coder and committer also write the change's changelog entry below the message (`CHANGELOG_HEADING`): it goes to the changelog, never
  *   into the commit. A missing entry falls back to the body's bullets (`changelogText`)
  * - A message the user agreed to (`workspaces.commitMessage`) is only checked for what a commit takes
  *   (`agreedCommitMessage`): the format rules above are for messages a model writes unasked
@@ -40,7 +40,7 @@ export function commitMessageFallback(taskTitle: string): CommitMessage {
 /** The line that parts a model's commit message from its changelog entry. */
 const CHANGELOG_HEADING = "## Changelog";
 
-/** The message format `parseCommitMessage` reads, as a model is asked for it: the coder and the committer role. */
+/** The message format `parseCommitMessage` reads, as the coder is asked for it. */
 export const COMMIT_MESSAGE_FORMAT =
   `- first line: a conventional commit title (\`type(scope): summary\`, type one of feat, fix, refactor, perf, docs, test, chore, build, ci, style, revert), at most ${COMMIT_TITLE_MAX_CHARS} characters\n` +
   "- then one blank line\n" +
@@ -67,6 +67,12 @@ function answerParts(answer: string): { message: string; changelog?: string } {
 export function commitAnswerMessage(answer: string, fallbackTitle: string): CommitMessage {
   const { changelog } = answerParts(answer);
   return parseCommitMessage(answer) ?? { ...commitMessageFallback(fallbackTitle), ...(changelog === undefined ? {} : { changelog }) };
+}
+
+/** A handed-over message as it is passed on: its changelog entry normalised like every entry, an empty one dropped. */
+export function handedOverMessage({ changelog, ...message }: CommitMessage): CommitMessage {
+  const entry = entryText(changelog ?? "");
+  return entry === "" ? message : { ...message, changelog: entry };
 }
 
 /** The changelog entry of a change committed with `message`: the one written for it, else its body. */
