@@ -8,7 +8,9 @@
 import { expect, test } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { AgentContract } from "agent-definitions/contracts";
 import type { Engine, HarnessId, ModelId, TurnId, TurnUsage } from "harness-bridge";
+import { obj, str } from "harness-bridge/schema";
 import { askDialog, busyUntilAborted, codemodeToolCall, compactContext, failingTurn, fakePiPrompt, pruneToolCalls, reply, revealSteer, streamedText, toolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import { connectEngine } from "../base/engine.ts";
 import { factoryHome } from "../base/home.ts";
@@ -21,7 +23,7 @@ import { recordSessionThread } from "./agent-runs.ts";
 import { sessionUsage } from "./metrics.ts";
 import type { PiEvent } from "../base/pi-events.ts";
 import { readToolFailures } from "./tool-failures.ts";
-import { agentSessionEntries, askThread, threadActivityPath, ThreadFollower, threadNewsPath } from "./thread-transcript.ts";
+import { agentSessionEntries, askThread, askThreadFor, threadActivityPath, ThreadFollower, threadNewsPath } from "./thread-transcript.ts";
 
 useCoreFixture();
 
@@ -78,6 +80,45 @@ test(
       const logged: string[] = [];
       expect(await askThread(engine, session, fakePiPrompt(failingTurn("provider down")), (line) => logged.push(line))).toBeNull();
       expect(logged.join()).toContain("provider down");
+    } finally {
+      await pi.stop();
+    }
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
+
+const TITLE: AgentContract<{ title: string }> = {
+  name: "title",
+  description: "The title of the work.",
+  schema: obj({ title: str() }),
+};
+
+test(
+  "a thread asked for a contract's value: typed, nothing added to its conversation, its usage counted; null, logged, for an answer that does not fit",
+  async () => {
+    const pi = fakePiEngine(caseDir);
+    try {
+      writeFileSync(agentConfigPath(), pi.agentsYaml());
+      const engine = (await connectEngine(() => {}))!;
+      const workspace = join(caseDir, "workspace");
+      const session = { dir: join(caseDir, "asked-session"), id: "asked-session-id" };
+      mkdirSync(workspace, { recursive: true });
+      mkdirSync(session.dir, { recursive: true });
+      const thread = (await engine.createSession({ agent: NO_AGENT, harness: "pi-bare" as HarnessId, model: "fake/echo" as ModelId, workspace })).id;
+      await recordSessionThread(session, thread);
+      await engine.awaitTurn(await engine.send(thread, { message: [{ type: "text", text: fakePiPrompt(reply("DONE")) }] }));
+      const entries = await agentSessionEntries(session);
+      const logged: string[] = [];
+      const ask = (answer: string) => askThreadFor(engine, session, TITLE, fakePiPrompt(reply(answer)), (line) => logged.push(line));
+
+      expect(await ask('{"title":"Changelog"}')).toEqual({ title: "Changelog" });
+      const afterAsking = await agentSessionEntries(session);
+      expect(afterAsking.filter((entry) => entry.type === "message")).toEqual(entries.filter((entry) => entry.type === "message"));
+      expect(sessionUsage(afterAsking).output).toBeGreaterThan(sessionUsage(entries).output);
+      expect(logged).toEqual([]);
+
+      expect(await ask('{"title":1}')).toBeNull();
+      expect(logged).toHaveLength(1);
     } finally {
       await pi.stop();
     }

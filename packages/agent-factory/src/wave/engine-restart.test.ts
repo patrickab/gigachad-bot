@@ -198,14 +198,15 @@ async function orchestrated(waveId: string): Promise<void> {
   expect({ stage, detail, isOrchestrated: await isOrchestrated() }).toMatchObject({ isOrchestrated: true });
 }
 
-/** A turn that adds task `a` and writes the contract `seam`, then stays open in its closing until the file `heldBy` exists. */
+/** A turn that adds task `a` and writes the contract `seam`, stays open until the file `heldBy` exists, then closes. */
 function orchestratorScript(waveId: string, heldBy: string): string {
   const tasks = [{ key: "a", title: "feat: add a", request: "add a", review: false }];
-  const closing = JSON.stringify({ summary: "orchestrated", plan_complete: false, decisions: [{ key: "one-task", decision: "one task", reason: "it is small" }] });
+  const closing = { summary: "orchestrated", plan_complete: false, decisions: [{ key: "one-task", decision: "one task", reason: "it is small" }] };
   return fakePiPrompt(
     callServerTool("factory", "contract_write", { name: "seam", op: { op: "write_doc", text: "SEAM" } }),
     callServerTool("factory", "factory", { action: "waves.add", id: waveId, tasks }),
-    streamedText([closing, "\n"], { pauseMs: 0, heldBy }),
+    streamedText(["Both are written.", "\n"], { pauseMs: 0, heldBy }),
+    callServerTool("factory", "orchestration_done", closing),
   );
 }
 
@@ -235,7 +236,7 @@ test(
       await appendWaveEvent(wave.id, { kind: "message", text: orchestratorScript(wave.id, closingReleased) });
       restoreService();
       await callAction("waves.retry", { id: wave.id });
-      // Both writes are done; the turn is held in its closing.
+      // Both writes are done; the turn is held before its closing.
       await until(() => existsSync(`${closingReleased}.asked`), STATE_WAIT_MS);
       await until(async () => (await getWave(wave.id)).tasks.length === 1, STATE_WAIT_MS);
       await until(async () => (await tasksOf(wave.id)).length === 1 && (await runnerEnded((await tasksOf(wave.id))[0])), STATE_WAIT_MS);

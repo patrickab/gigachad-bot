@@ -104,7 +104,7 @@ const EXPLAINER_TOOLS = {
 // It reads every wave; its other task and wave actions act on its own wave only (`factory-tool.ts`)
 const ORCHESTRATOR_TOOLS = {
   actions: ["waves.add", "tasks.update", "tasks.retry", "tasks.cancel", "tasks.message", ...TASK_READS, "graph.get", "graph.goal", "graph.apply"] as const,
-  factoryTools: ["factory", "spawn_subagent", "report_finding", "contract_write", "map_read", "factory_message", "app", "browser", "orchestration_done"],
+  factoryTools: ["factory", "spawn_subagent", "report_finding", "contract_write", "map_read", "factory_message", "app", "browser", "orchestration_done", "wave_changelog"],
   get otherTools(): string[] {
     return [...agentDefinition("orchestrator").layers.tools, ...PRUNING_TOOLS];
   },
@@ -351,7 +351,7 @@ export const SUPERVISOR_UNLISTED: ReadonlySet<string> = new Set([
 ]);
 
 /** The names under which a role answers its turn by its output schema: no contract of `agent-definitions/contracts` defines them, so no tool serves them. */
-const ANSWER_TOOLS: readonly string[] = ["submit_verdict", "orchestration_done", "architect_done"];
+const ANSWER_TOOLS: readonly string[] = ["submit_verdict", "architect_done"];
 
 /** The factory tools a thread of `role` is granted from the tool server. */
 export function threadServerTools(role: AgentRole): string[] {
