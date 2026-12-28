@@ -62,6 +62,7 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/actions/actions-insights.ts`](../actions/actions-insights.ts.md)
+- [`packages/agent-factory/src/stats/figures-export.ts`](figures-export.ts.md)
 - [`packages/agent-factory/src/stats/insights-comparison.ts`](insights-comparison.ts.md)
 - [`packages/agent-factory/src/stats/insights-errors.ts`](insights-errors.ts.md)
 - [`packages/agent-factory/src/stats/insights-machine.ts`](insights-machine.ts.md)
@@ -78,22 +79,35 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InsightWave`](#interface-InsightWave) | type | ×10 | ×37 | One wave as the core reads it. `began`/`ended` ISO, `ended` null while it runs; `titles`: its tasks' titles by key. | `packages/agent-factory/src/stats/insights.ts:43-63` |
+| [`InsightWave`](#interface-InsightWave) | type | ×11 | ×38 | One wave as the core reads it. `began`/`ended` ISO, `ended` null while it runs; `titles`: its tasks' titles by key. | `packages/agent-factory/src/stats/insights.ts:43-63` |
+| [`insightWaveOf`](#interface-insightWaveOf) | function | ×2 | ×2 | The wave from its kept record, else computed now from `look` (read here when the caller has none). | `packages/agent-factory/src/stats/insights.ts:182-203` |
 | [`insightsOf`](#interface-insightsOf) | function | ×2 | ×2 | The `Insights` of `input`'s waves. | `packages/agent-factory/src/stats/insights.ts:79-120` |
-| [`insightWaveOf`](#interface-insightWaveOf) | function | ×1 | ×1 | The wave from its kept record, else computed now from `look` (read here when the caller has none). | `packages/agent-factory/src/stats/insights.ts:177-198` |
 | [`insights`](#interface-insights) | function | ×1 | ×1 | The `insights` answer: every final wave with a kept record, or the wave `wave` (an id or its prefix; `not_found` when… | `packages/agent-factory/src/stats/insights.ts:126-142` |
+| [`isKeptWave`](#interface-isKeptWave) | function | ×1 | ×1 | Whether the wave counts over all waves: it ended and its record was kept. | `packages/agent-factory/src/stats/insights.ts:145-147` |
+| [`isoTime`](#interface-isoTime) | function | ×1 | ×1 | `value` in the one format the facts' times have, so both compare as text. | `packages/agent-factory/src/stats/insights.ts:159-163` |
+| [`tasksOf`](#interface-tasksOf) | function | ×1 | ×1 | The wave's tasks that left `pending`. | `packages/agent-factory/src/stats/insights.ts:229-234` |
 | [`InsightsInput`](#interface-InsightsInput) | type | ×0 | ×0 | `at`: ISO, now; a live wave's wall time runs to it. `facts`: the scope's run facts; `failures`: the scope's… | `packages/agent-factory/src/stats/insights.ts:71` |
 | [`PlanLanding`](#interface-PlanLanding) | type | ×0 | ×0 | A landed plan store and when it landed (ISO). | `packages/agent-factory/src/stats/insights.ts:65` |
 
 <a id="interface-InsightWave"></a>
 
-**`InsightWave`** · `packages/agent-factory/src/stats/insights.ts:43-63` · type · ×10 files · ×37 uses
+**`InsightWave`** · `packages/agent-factory/src/stats/insights.ts:43-63` · type · ×11 files · ×38 uses
 
 ```ts
 export type InsightWave
 ```
 
 One wave as the core reads it. `began`/`ended` ISO, `ended` null while it runs; `titles`: its tasks' titles by key.
+
+<a id="interface-insightWaveOf"></a>
+
+**`insightWaveOf`** · `packages/agent-factory/src/stats/insights.ts:182-203` · function · ×2 files · ×2 uses
+
+```ts
+export async function insightWaveOf(file: WaveFile, look?: WaveLook): Promise<InsightWave>
+```
+
+The wave from its kept record, else computed now from `look` (read here when the caller has none).
 
 <a id="interface-insightsOf"></a>
 
@@ -105,16 +119,6 @@ export function insightsOf(input: InsightsInput): Insights
 
 The `Insights` of `input`'s waves.
 
-<a id="interface-insightWaveOf"></a>
-
-**`insightWaveOf`** · `packages/agent-factory/src/stats/insights.ts:177-198` · function · ×1 files · ×1 uses
-
-```ts
-export async function insightWaveOf(file: WaveFile, look?: WaveLook): Promise<InsightWave>
-```
-
-The wave from its kept record, else computed now from `look` (read here when the caller has none).
-
 <a id="interface-insights"></a>
 
 **`insights`** · `packages/agent-factory/src/stats/insights.ts:126-142` · function · ×1 files · ×1 uses
@@ -125,6 +129,36 @@ export async function insights({ wave, split, ...asked }: { wave?: string; split
 
 The `insights` answer: every final wave with a kept record, or the wave `wave` (an id or its prefix; `not_found` when
 none). `from` and `to` as `machineWindow` takes them, `split` as `comparisonOf` does, never with `wave`.
+
+<a id="interface-isKeptWave"></a>
+
+**`isKeptWave`** · `packages/agent-factory/src/stats/insights.ts:145-147` · function · ×1 files · ×1 uses
+
+```ts
+export function isKeptWave(file: WaveFile): file is WaveFile & { fold: EndedFold }
+```
+
+Whether the wave counts over all waves: it ended and its record was kept.
+
+<a id="interface-isoTime"></a>
+
+**`isoTime`** · `packages/agent-factory/src/stats/insights.ts:159-163` · function · ×1 files · ×1 uses
+
+```ts
+export function isoTime(name: string, value: string): string
+```
+
+`value` in the one format the facts' times have, so both compare as text.
+
+<a id="interface-tasksOf"></a>
+
+**`tasksOf`** · `packages/agent-factory/src/stats/insights.ts:229-234` · function · ×1 files · ×1 uses
+
+```ts
+export function tasksOf(wave: InsightWave): WaveTasks
+```
+
+The wave's tasks that left `pending`.
 
 <a id="interface-InsightsInput"></a>
 

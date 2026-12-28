@@ -43,6 +43,7 @@ Actions run through its command line tool (`factory_cli.py`), and answers the ba
 
 ## Imported by
 
+- [`perf/`](../../perf.md)
 - [`src/backend/`](../backend.md)
 - [`src/backend/routes/`](../backend/routes.md)
 - [`src/lib/previews/`](previews.md)
@@ -52,8 +53,8 @@ Actions run through its command line tool (`factory_cli.py`), and answers the ba
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryCallError`](factory_client/factory_cli.py.md#interface-FactoryCallError) | class | ×4 | ×4 | The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence, `detail`… | `src/lib/factory_client/factory_cli.py:53-61` |
-| [`FactoryPluginMissing`](factory_client/factory_cli.py.md#interface-FactoryPluginMissing) | class | ×4 | ×4 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_client/factory_cli.py:49-50` |
+| [`FactoryCallError`](factory_client/factory_cli.py.md#interface-FactoryCallError) | class | ×5 | ×5 | The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence, `detail`… | `src/lib/factory_client/factory_cli.py:53-61` |
+| [`FactoryPluginMissing`](factory_client/factory_cli.py.md#interface-FactoryPluginMissing) | class | ×5 | ×5 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_client/factory_cli.py:49-50` |
 | [`FactoryTaskRef`](factory_client/factory_task_code.py.md#interface-FactoryTaskRef) | class | ×3 | ×9 | What locates a task's code. `target` is the branch it merges into, None until the task started. | `src/lib/factory_client/factory_task_code.py:35-42` |
 | [`TaskCodeUnavailable`](factory_client/factory_task_code.py.md#interface-TaskCodeUnavailable) | class | ×3 | ×4 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_client/factory_task_code.py:45-46` |
 | [`WorkspaceConflict`](factory_client/factory_workspaces.py.md#interface-WorkspaceConflict) | class | ×3 | ×7 | The files that conflict with the workspace's target branch. | `src/lib/factory_client/factory_workspaces.py:69-73` |
@@ -78,12 +79,14 @@ Actions run through its command line tool (`factory_cli.py`), and answers the ba
 | [`WorkspaceBase`](factory_client/factory_workspaces.py.md#interface-WorkspaceBase) | class | ×1 | ×1 | A workspace's branch, folder (None once released) and state; its conflict is left to the models built on it. | `src/lib/factory_client/factory_workspaces.py:161-176` |
 | [`WorkspaceLanding`](factory_client/factory_workspaces.py.md#interface-WorkspaceLanding) | class | ×1 | ×1 | The outcome of the workspace's last landing: `reason` and `detail` say why one failed, `detail` of a successful one… | `src/lib/factory_client/factory_workspaces.py:85-97` |
 | [`export_task_code`](factory_client/factory_task_code.py.md#interface-export_task_code) | function | ×1 | ×1 | Write the files of the task's head into *destination*, which must not exist yet. | `src/lib/factory_client/factory_task_code.py:215-225` |
+| [`factory_actions`](factory_client/factory_cli.py.md#interface-factory_actions) | function | ×1 | ×1 | The factory core's `ACTIONS`: each action's summary, JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:113-118` |
+| [`factory_call`](factory_client/factory_cli.py.md#interface-factory_call) | function | ×1 | ×1 | Run the factory core's *action* with *params*, as the Pi session *origin* when given; its result, None without one. | `src/lib/factory_client/factory_cli.py:64-72` |
 | [`require_diffable`](factory_client/factory_task_code.py.md#interface-require_diffable) | function | ×1 | ×1 | Raise `TaskCodeUnavailable` unless the task is merged, or has a target and a branch with a commit. | `src/lib/factory_client/factory_task_code.py:122-131` |
 | [`sessions_with_subagents`](factory_client/factory_supervisors.py.md#interface-sessions_with_subagents) | function | ×1 | ×1 | The harness session ids a scout or explainer works for now; those of waves, tasks and plans are not theirs. | `src/lib/factory_client/factory_supervisors.py:31-34` |
 | [`supervisor_session_ids`](factory_client/factory_supervisors.py.md#interface-supervisor_session_ids) | function | ×1 | ×1 | The harness session ids that started a wave; empty without a factory. | `src/lib/factory_client/factory_supervisors.py:24-28` |
 | [`task_folder`](factory_client/factory_task_code.py.md#interface-task_folder) | function | ×1 | ×1 | The folder that holds the task's code now; `TaskCodeUnavailable` when an unmerged task has none. | `src/lib/factory_client/factory_task_code.py:90-97` |
 
-**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:53-61` · class · ×4 files · ×4 uses
+**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:53-61` · class · ×5 files · ×5 uses
 
 ```python
 class FactoryCallError(RuntimeError)
@@ -92,7 +95,7 @@ class FactoryCallError(RuntimeError)
 The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence,
 `detail` the core's structured hint when it gives one (`{"force": true}`: `force` would allow the refused removal).
 
-**`FactoryPluginMissing`** · `src/lib/factory_client/factory_cli.py:49-50` · class · ×4 files · ×4 uses
+**`FactoryPluginMissing`** · `src/lib/factory_client/factory_cli.py:49-50` · class · ×5 files · ×5 uses
 
 ```python
 class FactoryPluginMissing(RuntimeError)
@@ -284,6 +287,22 @@ def export_task_code(task: FactoryTaskRef, destination: Path) -> None
 ```
 
 Write the files of the task's head into *destination*, which must not exist yet.
+
+**`factory_actions`** · `src/lib/factory_client/factory_cli.py:113-118` · function · ×1 files · ×1 uses
+
+```python
+async def factory_actions() -> dict[str, Any]
+```
+
+The factory core's `ACTIONS`: each action's summary, JSON schema of its params and whether it changes anything.
+
+**`factory_call`** · `src/lib/factory_client/factory_cli.py:64-72` · function · ×1 files · ×1 uses
+
+```python
+async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> Any
+```
+
+Run the factory core's *action* with *params*, as the Pi session *origin* when given; its result, None without one.
 
 **`require_diffable`** · `src/lib/factory_client/factory_task_code.py:122-131` · function · ×1 files · ×1 uses
 

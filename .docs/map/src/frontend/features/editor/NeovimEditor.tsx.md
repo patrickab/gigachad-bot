@@ -2,16 +2,17 @@
 
 Runs Neovim in the browser: a terminal connected to a Neovim process on the backend, plus its view.
 
-The hook owns one backend Neovim session and the terminal that shows it; the component displays that terminal, or the stopped page over it. Text document editors and workbenches use it to edit files, handing over text, saves and commands. The socket is opened directly, outside the app's data layer, because it is an interactive terminal.
+The hook owns one backend Neovim session and the terminal that shows it; the component displays that terminal, or the stopped page over it. Text document editors and workbenches use it to edit files, handing over text, saves and commands. The socket protocol lives in `neovimSession.ts` and the xterm terminal in `neovimDisplay.ts`; this file joins the two to the caller.
 
 Consumes:
-- The backend's Neovim session socket: binary frames are terminal output and keys, text frames are JSON messages
+- The backend Neovim session, which takes commands, reports events and asks for saves and clipboard text
+- The terminal display that draws the session's output and passes keys and sizes back
 - The clipboard helpers, which store a pasted screenshot in the image folder of the shown document: its LaTeX project's folder, or beside a Markdown file
 
 Provides:
 - Saving any buffer calls the caller's save with text, path and the stored text it was made from; the text it resolves to replaces the buffer if it differs
 - A command reports whether the session took it, so callers can retry or show a refusal
-- Text handed over while the session opens is kept per path, the latest wins, and sent after the open frame
+- Opening, renaming and new text handed over while the session opens are sent after the open frame
 - Changed text is merged by the session into a buffer's unsaved edits; where both changed the same lines the changed text replaces the edit
 - Quitting with exit code 0 calls the caller's quit; any other end shows a stopped page with a restart
 - A yank in Neovim lands in the browser's clipboard, also on a page without https
@@ -19,19 +20,15 @@ Provides:
 Invariants:
 - The session is bound to the document key: a new key or an unmount discards unsaved edits
 - A new path under the same key renames the buffer and keeps the session
-- The open frame must be the first one sent; queued commands follow it
 
 State:
-- The terminal, its socket and pending resize live in the hook's effect, one per document key and restart
+- The session and the terminal display are created by the hook's effect, one per document key and restart
 - The terminal's host element is kept outside React, so it can be detached and attached without ending the session
 
 Facts:
-- A resize swaps in one frame: Neovim redraws for the new size first, its output is held until the end of its synchronized redraw or a timeout, and only then the terminal resizes
 - Refits are delayed until the size is quiet, since each resize redraws all of Neovim
-- Shift+Enter and Ctrl+Enter are sent as kitty keyboard sequences for notebooks, because xterm sends a plain Enter for both
+- Shift+Enter and Ctrl+Enter are sent as keys of their own only for notebooks
 - A clipboard with both plain text and a picture pastes as text: copied spreadsheet cells carry both
-- Light or dark background is sent by the app, since Neovim's own startup query races the slot's styling
-- Image pastes are captured on the host element, before xterm's own paste handler
 
 ## Directory
 

@@ -2,7 +2,7 @@
 
 Ready-made example data for the factory's tests, and the sample answers that guard its published answer format.
 
-Tests take tasks, waves, plans, agents, proofs and workspaces from here. The same fixtures make one full sample answer for each of seven published actions, and a second one of the slim brainstorm. From these a shape file is derived that catches a breaking change of an answer whose version was not raised.
+Tests take tasks, waves, plans, agents, proofs and workspaces from here. The same fixtures make one full sample answer for each of eight published actions, and a second one of the slim brainstorm. From these a shape file is derived that catches a breaking change of an answer whose version was not raised.
 
 Consumes:
 - The factory's own pure builders (tree, agents table, brainstorm and work graphs, insights), so samples match real answers
@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - Default views with overridable fields for tests
-- One sample each of the wave list, brainstorm (whole and slim), brainstorm details, plan, insights, one workspace and the workspace list; `map.agentView`, whose answer types are published too, has none
+- One sample each of the wave list, brainstorm (whole and slim), brainstorm details, plan, insights, one workspace, the workspace list and the figures export; `map.agentView`, whose answer types are published too, has none
 - The rule that regenerates the shape file
 
 Invariants:
@@ -18,9 +18,10 @@ Invariants:
 - With an unchanged version the committed key paths and types stay and new ones are added, so a removed or retyped path keeps failing; only a raised version replaces them, a lowered one is refused
 
 Facts:
-- After a change here run `scripts/answer-samples.ts`: it writes the samples to `answer-samples.ts`
+- After a change here run `scripts/answer-samples.ts`: it writes the samples to `answer-samples.ts` and the figures export one also to `figures-export-sample.json`
 - Sample values fix the committed types: a workspace's `releasesAt` is a string here although the factory answers null
 - Agents, commands and optional objects in the samples carry known figures on purpose: a path sampled only as null is committed as null, and a value there later counts as retyped
+- The figures export sample pairs a merged, covered wave, every figure known, with a cancelled, uncovered one, every figure that may be unknown null
 - Only the first wave of the insights sample has wake-ups, machine facts and kept task times; the second shows how a wave kept before them reads, with one launch by an earlier release so that the sample's comparison has a wave on both sides
 - The tree sample leaves workspace rows out on purpose, since the shape of the `now` rows is taken from wave rows
 - A wave that stands still is in the wave list's `waves` alone, not in its tree or plan
@@ -57,11 +58,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AnswerShapes`](#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:680` |
-| [`answerSamples`](#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, and a slim `brainstorm.get`, over one fixture brainstorm, plan, waves and… | `packages/agent-factory/src/views/view-fixtures.ts:662-675` |
-| [`regeneratedShapes`](#interface-regeneratedShapes) | function | ×1 | ×1 | The shape file after regenerating it from the samples' shapes (contract `answer-version`): | `packages/agent-factory/src/views/view-fixtures.ts:711-719` |
-| [`sampleShapes`](#interface-sampleShapes) | function | ×1 | ×1 | The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own. | `packages/agent-factory/src/views/view-fixtures.ts:699-703` |
-| [`AnswerShape`](#interface-AnswerShape) | type | ×0 | ×0 | An answer's shape: its version and each key path (`waves[].tasks[].key`) to the JSON types seen there, sorted and… | `packages/agent-factory/src/views/view-fixtures.ts:678` |
+| [`AnswerShapes`](#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:876` |
+| [`answerSamples`](#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, and a slim `brainstorm.get`, over one fixture brainstorm, plan, waves and… | `packages/agent-factory/src/views/view-fixtures.ts:857-871` |
+| [`regeneratedShapes`](#interface-regeneratedShapes) | function | ×1 | ×1 | The shape file after regenerating it from the samples' shapes (contract `answer-version`): | `packages/agent-factory/src/views/view-fixtures.ts:907-915` |
+| [`sampleShapes`](#interface-sampleShapes) | function | ×1 | ×1 | The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own. | `packages/agent-factory/src/views/view-fixtures.ts:895-899` |
+| [`AnswerShape`](#interface-AnswerShape) | type | ×0 | ×0 | An answer's shape: its version and each key path (`waves[].tasks[].key`) to the JSON types seen there, sorted and… | `packages/agent-factory/src/views/view-fixtures.ts:874` |
 | [`EMPTY_TABLE`](#interface-EMPTY_TABLE) | constant | ×0 | ×0 | A kept wave's table without agents, for fixtures whose readers ignore it. | `packages/agent-factory/src/views/view-fixtures.ts:28` |
 | [`FINDINGS`](#interface-FINDINGS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:194-197` |
 | [`NOW`](#interface-NOW) | constant | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:224` |
@@ -70,7 +71,7 @@ Facts:
 | [`TASK_ID`](#interface-TASK_ID) | constant | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:24` |
 | [`WAVE_ID`](#interface-WAVE_ID) | constant | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:25` |
 | [`agent`](#interface-agent) | function | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:226-247` |
-| [`answerPaths`](#interface-answerPaths) | function | ×0 | ×0 | Every key path of a JSON answer to its types; the elements of an array merge into one shape under `[]`. | `packages/agent-factory/src/views/view-fixtures.ts:687-696` |
+| [`answerPaths`](#interface-answerPaths) | function | ×0 | ×0 | Every key path of a JSON answer to its types; the elements of an array merge into one shape under `[]`. | `packages/agent-factory/src/views/view-fixtures.ts:883-892` |
 | [`planView`](#interface-planView) | function | ×0 | ×0 | A plan whose architect's one turn ended done; `usage` holds the architect's cost. | `packages/agent-factory/src/views/view-fixtures.ts:272-283` |
 | [`proof`](#interface-proof) | function | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:201-221` |
 | [`review`](#interface-review) | constant | ×0 | ×0 |  | `packages/agent-factory/src/views/view-fixtures.ts:182-192` |
@@ -83,7 +84,7 @@ Facts:
 
 <a id="interface-AnswerShapes"></a>
 
-**`AnswerShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:680` · type · ×1 files · ×1 uses
+**`AnswerShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:876` · type · ×1 files · ×1 uses
 
 ```ts
 export type AnswerShapes
@@ -93,7 +94,7 @@ The shape file `answer-shapes.json`: one shape per action.
 
 <a id="interface-answerSamples"></a>
 
-**`answerSamples`** · `packages/agent-factory/src/views/view-fixtures.ts:662-675` · function · ×1 files · ×1 uses
+**`answerSamples`** · `packages/agent-factory/src/views/view-fixtures.ts:857-871` · function · ×1 files · ×1 uses
 
 ```ts
 export function answerSamples(): AnswerSamples
@@ -103,7 +104,7 @@ One full answer of each published action, and a slim `brainstorm.get`, over one 
 
 <a id="interface-regeneratedShapes"></a>
 
-**`regeneratedShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:711-719` · function · ×1 files · ×1 uses
+**`regeneratedShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:907-915` · function · ×1 files · ×1 uses
 
 ```ts
 export function regeneratedShapes(committed: AnswerShapes, fresh: AnswerShapes): AnswerShapes
@@ -116,7 +117,7 @@ The shape file after regenerating it from the samples' shapes (contract `answer-
 
 <a id="interface-sampleShapes"></a>
 
-**`sampleShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:699-703` · function · ×1 files · ×1 uses
+**`sampleShapes`** · `packages/agent-factory/src/views/view-fixtures.ts:895-899` · function · ×1 files · ×1 uses
 
 ```ts
 export function sampleShapes(samples: AnswerSamples): AnswerShapes
@@ -126,7 +127,7 @@ The shape of each published sample, as JSON carries it; a `workspaces.get` view 
 
 <a id="interface-AnswerShape"></a>
 
-**`AnswerShape`** · `packages/agent-factory/src/views/view-fixtures.ts:678` · type · ×0 files · ×0 uses
+**`AnswerShape`** · `packages/agent-factory/src/views/view-fixtures.ts:874` · type · ×0 files · ×0 uses
 
 ```ts
 export type AnswerShape
@@ -202,7 +203,7 @@ export function agent(over: Partial<AgentRow> & Pick<AgentRow, "id" | "type">): 
 
 <a id="interface-answerPaths"></a>
 
-**`answerPaths`** · `packages/agent-factory/src/views/view-fixtures.ts:687-696` · function · ×0 files · ×0 uses
+**`answerPaths`** · `packages/agent-factory/src/views/view-fixtures.ts:883-892` · function · ×0 files · ×0 uses
 
 ```ts
 export function answerPaths(answer: unknown): Record<string, string>

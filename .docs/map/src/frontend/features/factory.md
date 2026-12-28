@@ -2,15 +2,15 @@
 
 Desktop screens of the agent factory: follow, review and steer a repository's background coding tasks and plans.
 
-The agent factory runs coding agents in the background, checks their work and merges it. Here the user sees which work waits on them, reads what an agent did, comments on its changes, tries a preview of the result and chooses which models the factory may use and the big model of a new task; a repository's own settings come from its committed `factory.yaml`, and the factory refuses to save them from here. A task is one piece of coding work; a wave is a group of tasks reviewed and merged together.
+The agent factory runs coding agents in the background, checks their work and merges it. Here the user sees which work waits on them, reads what an agent did, comments on its changes, tries a preview of the result, chooses which models the factory may use and the big model of a new task, and sets up a repository's `factory.yaml`, the file that declares its checks and settings, through a form that saves and commits it. A task is one piece of coding work; a wave is a group of tasks reviewed and merged together.
 
 A factory tab names a repository and optionally a task, and `FactorySurface.tsx` shows the board or that task's screen accordingly. Both take their data from `useFactoryTasks.ts`, which reads the task and wave lists through the frontend's shared factory reads: one read for all views asking the same, repeated when the backend reports a change, as soon as a view is visible, and after the user's own starts and commands. The task list holds the unfinished and recently finished tasks; the board reads the whole history once the user asks for all, and a task no list holds is asked by its id. Both lists hold rows, only what the board shows of a task or wave; the rest, such as a task's branch and last message or a wave's reviews and merge, is read when that task or wave is opened, again each time its row changed, and again after a delay while a view stays open on a failed read. The task screen adds the task's history and, while the session pane is shown, its agent session. Both are read again when the backend reports news of that session, and on a slow repeat while the agent works, because a killed one reports nothing. The screen reads the diff only while a pane showing its files is open or review comments are pending, again when the history has grown. Messages and review comments go back to the factory as text for the coder. After a failed read the last known data stays on screen beside the error, and a refused start stays on the board as a card until it is retried or dismissed, or the page is reloaded.
 
-`panel/` is a separate part: the panel beside an agent session that shows and steers the factory work of that session, with its plan graph.
+Any single agent (coder, orchestrator, reviewer, architect, scout) opens as a page beside the tab in front (`AgentPage.tsx`): its overview and, on request, one of its sessions. `panel/` is a separate part: the panel beside an agent session that shows and steers the factory work of that session, with its plan graph.
 
 ## Boundaries
 
-- The app shell loads the board, changelog and agent window through `LazyFactory.ts`: a static import puts them in the start page's bundle
+- The board, changelog and agent page are loaded through `LazyFactory.ts`: a static import puts them in the start page's bundle
 - `features/pi` may import `panel/` and nothing else of this directory, because the board and task screen import `features/pi`
 - `panel/` imports neither `features/pi` nor the rest of this directory; of other features only `features/editor`
 - Whether a task can be messaged, retried, cancelled or deleted comes from the factory with the task, never derived here from its state
@@ -22,7 +22,7 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 - Add a pane or an action to a task's screen: `src/frontend/features/factory/TaskView.tsx`
 - Show a new kind of check, round trigger or event in a task's history: `src/frontend/features/factory/TaskTimeline.tsx`, `src/frontend/features/factory/useTaskTimeline.ts`
 - Offer another choice when a task is started: `src/frontend/features/factory/NewTaskDialog.tsx`, `src/frontend/features/factory/useFactoryTasks.ts`
-- Support another agent role in the floating agent window, or change its report texts: `src/frontend/features/factory/AgentWindow.tsx`, `src/frontend/features/factory/factoryDetail.ts`
+- Support another agent role on the agent page, or change its report texts: `src/frontend/features/factory/AgentPage.tsx`, `src/frontend/features/factory/factoryDetail.ts`
 
 ## Parent
 
