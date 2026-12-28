@@ -11,11 +11,13 @@ import { callAction } from "../core.ts";
 import { lookNotices } from "../notify/notice-look.ts";
 import * as waveStore from "../wave/wave-store.ts";
 import { appendWaveEvent, listWaves, wavePath } from "../wave/wave-store.ts";
+import { waveContractName, writeWaveContract } from "../wave/contracts.ts";
 import { addGoal, beforePlanRecordsLock, caseDir, commit, editGoal, spec, useWaveFixture } from "../wave/wave-test-kit.ts";
 import { openBrainstorm } from "./brainstorm.ts";
 import { applyGraph, type GraphAuthor, type GraphChange } from "./graph-apply.ts";
 import { readGraph } from "./graph.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
+import { storeOf } from "./plan-startable.ts";
 
 const test = useWaveFixture();
 
@@ -95,7 +97,7 @@ test("links and a move land in one append, and the queued goal ends with one wav
   const waves = await wavesOf(queued);
   expect(waves.map(({ tag, stage }) => [tag, stage])).toEqual([[`batch-to/${queued}`, "queued"]]);
   expect(applied).toMatchObject({ plans: [from, to], notes: [], goals: [{ id: queued, wave: { id: waves[0]!.id }, links: [{ to: other, reason: "uses its API" }] }] });
-  expect([linked.plans.toSorted(), linked.notes]).toEqual([[from, to].toSorted(), []]);
+  expect([linked.plans.toSorted(), linked.notes]).toEqual([[from, to].toSorted(), [expect.stringMatching(/batch-from .*batch-to/)]]);
   expect((await listWaves({ scope: "all" })).filter(({ fold }) => fold.stage === "cancelled")).toEqual([]);
   const skip = { tasks: new Set<string>(), waves: new Set<string>(), peers: new Set<string>(), scouts: new Set<string>() };
   const { notices } = await lookNotices({ origin: SESSION, repo, lastTurnAt: null, hasTree: false, skip }, () => []);
@@ -118,6 +120,42 @@ test("the action takes each op's own field and a calling session, which the log 
   await call({ op: "link", to: upstream }, SESSION);
   expect(await linesOf(dependent)).toEqual([`${upstream}: needs it`]);
   expect((await specification.since(0)).at(-1)!.reason).toBe(`needs it (session ${SESSION})`);
+}, TEST_TIMEOUT_MS);
+
+test("moving a goal with contracts answers a note naming them, moving one without answers none", async () => {
+  const { repo, goal, started, apply, wavesOf } = await world();
+  const upstream = await goal("contracts-to");
+  const to = await started("contracts-to");
+  // Linked into the plan they move to, the goals are queued and their move makes no plan wait.
+  await goal("contracts-from");
+  const [withContracts, bare] = [await goal("contracts-from", [upstream]), await goal("contracts-from", [upstream])];
+  await started("contracts-from");
+  const [wave] = await wavesOf(withContracts);
+  const names = ["api", waveContractName(wave!.tag)];
+  for (const name of names) {
+    await writeWaveContract(wave!.id, storeOf(repo, "contracts-from"), name, { op: "add", path: "fact", text: "agreed", reason: "agreed" });
+  }
+
+  expect((await apply([move(bare, to)])).notes).toEqual([]);
+  const { notes } = await apply([move(withContracts, to)]);
+
+  expect(notes).toHaveLength(1);
+  for (const name of [withContracts, "contracts-from", ...names]) expect(notes[0]).toContain(name);
+}, TEST_TIMEOUT_MS);
+
+test("the first link from a plan to another plan answers a note naming both, a link inside a plan and a further one none", async () => {
+  const { goal, draft, apply } = await world();
+  await draft("waiting");
+  await draft("awaited");
+  const [first, second] = [await goal("waiting"), await goal("waiting")];
+  const [upstream, further] = [await goal("awaited"), await goal("awaited")];
+
+  expect((await apply([link(first, second)])).notes).toEqual([]);
+  const { notes } = await apply([link(first, upstream)]);
+  expect((await apply([link(second, further)])).notes).toEqual([]);
+
+  expect(notes).toHaveLength(1);
+  for (const name of ["waiting", "awaited", upstream]) expect(notes[0]).toContain(name);
 }, TEST_TIMEOUT_MS);
 
 test("one faulty change refuses the batch whole, every fault named, also that of a wave with tasks", async () => {
@@ -155,8 +193,8 @@ test("a touched record written after the revision is stale; another one is not, 
   expect((await refusal([move(changed, target)], SUPERVISOR, beforePlan)).message).toMatch(new RegExp(`^stale: .*${source}`));
 
   const { notes } = await apply([link(changed, untouched)], SUPERVISOR, beforePlan);
-  expect(notes).toEqual([expect.stringContaining(source)]);
-  expect(notes[0]).not.toContain(changed);
+  expect(notes).toEqual([expect.stringMatching(/plan one .*plan two/), expect.stringContaining(source)]);
+  expect(notes[1]).not.toContain(changed);
 }, TEST_TIMEOUT_MS);
 
 test("goals or plans that would wait for each other are refused, a link turned around in one batch is not", async () => {

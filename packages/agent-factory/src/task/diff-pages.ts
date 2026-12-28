@@ -131,12 +131,12 @@ function lineCounts(patch: string): Map<string, string> {
 }
 
 const noSuchPart = (part: number, what: string, count: number): FactoryError =>
-  new FactoryError("invalid", `part ${part} does not exist, this ${what} has ${plural(count, "part")}`);
+  new FactoryError("invalid", `part ${part} does not exist, this ${what} has ${plural(count, "part")}; part numbers hold only for the same list of paths`);
 
 /** A part's last line: which parts are still to be read and how. */
 function nextCall(part: number, count: number, param = "part"): string {
   const rest = count === part + 1 ? `part ${count}` : `parts ${part + 1} to ${count}`;
-  return `[Part ${part} of ${count}. Not shown yet: ${rest}. Read them with the same call and \`${param}\`, several at once if you like]`;
+  return `[Part ${part} of ${count}. Not shown yet: ${rest}. Read them with the same call and \`${param}\`, several at once if you like: part numbers hold only for the same list of paths]`;
 }
 
 /**

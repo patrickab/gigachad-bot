@@ -260,6 +260,7 @@ Code: `src/plan/link-changes.ts`.
   - All or nothing, judged on the state the batch ends in. So one batch can turn a link around
   - A refusal that starts with `stale:` means that something the batch touches changed since the revision: read again, rebuild the batch. Changes elsewhere do not matter
   - A goal moves only before it has started, and between two plans that are both approved or both not
+  - The answer names the contracts a moved goal no longer has (they stay in the old plan's store), and each plan that now waits as a whole for another one: a plan lands only once its target holds everything its goals link to
 
 Who may change what. The factory knows the caller's role from its session, not from a parameter:
 
