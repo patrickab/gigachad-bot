@@ -5,8 +5,9 @@
  *   table (`AGENT_TOOLS`), the supervisor's one its own table (`SUPERVISOR_AGENT_TOOLS`); a kit server lists one schema
  *   per name and role, and the supervisor's table differs beyond that. A token sees only its grant's tools
  * - It is the one holder of the machine's pool messages (`message-host.ts`), opened with the kinds of pools and the
- *   reactions to arrived messages that `openMessageHost` is given here. Both kit servers serve `factory_message`, which
- *   runs in this process and seats a session by the id its grant is bound to
+ *   reactions to arrived messages that `openMessageHost` is given here. Both kit servers serve `intercom`, which
+ *   runs in this process and seats a session by the id its grant is bound to. The agents' server also pushes the
+ *   messages of reviewers and architects, whose address is their thread, into their running turn
  * - Each other tool call is one child (`agent-call.ts <tool> --session <session>`, the input as JSON on stdin,
  *   `{text, isError, images?}` on stdout), killed when the call's signal aborts. It runs from the factory root of the session's
  *   thread record, this process's own without one that is on disk; a bound supervisor's runs from the current release.
@@ -18,7 +19,7 @@
  * - Retiring, for a successor of another release: waits for the issued grants to be bound or revoked (they live in
  *   this process only), stops the delivery, closes the message store, gives up the lock and the control socket, starts
  *   the successor, stops listening once that one listens, and exits when the running calls ended. An `issue` asked
- *   meanwhile is answered by the successor, as is every message request and `factory_message` call from the moment
+ *   meanwhile is answered by the successor, as is every message request and `intercom` call from the moment
  *   the store is to close
  * - Stopping answers the message requests under way before the store closes and leaves later ones without an answer, so
  *   that their client repeats them at the next server
@@ -45,6 +46,7 @@ import { createServer, type Socket } from "node:net";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { EngineError, type Engine, type McpServer, type SessionId } from "harness-bridge";
+import type { MessagePools } from "harness-bridge/message-pools";
 import { createToolServer, type Tool, type ToolContext, type ToolGrant, type ToolResult } from "harness-bridge/tools";
 import { connectEngine } from "../base/engine.ts";
 import { unlockFile } from "../base/lock.ts";
@@ -57,6 +59,7 @@ import { announceFactoryCallEnd } from "../actions/factory-call.ts";
 import { MESSAGE_KINDS } from "../plan/message-kinds.ts";
 import { callPoolTool } from "./message-client.ts";
 import { openMessageHost } from "./message-host.ts";
+import { PI_MESSAGE_TOOL_NAME, PI_MESSAGE_TOOL_NOTE } from "./session-figures.ts";
 import { control as askSuccessor, controlLine, ensureToolServer, GRANT_BIND_TIMEOUT_MS, readSupervisorBinding, readThreadRecord, supervisorBindingPath, TOOL_SERVER_NAME, toolServerPaths, type ControlAnswer, type ControlRequest, type SupervisorBinding } from "./tool-server.ts";
 
 /** The child's entry below its factory root. */
@@ -160,6 +163,8 @@ const messageTool: Tool = {
     ),
 };
 
+const olderMessageTool: Tool = { ...messageTool, name: PI_MESSAGE_TOOL_NAME, description: `${PI_MESSAGE_TOOL_NOTE} ${messageTool.description}` };
+
 /** The engine's id of a session: a bound supervisor's `engineSession`, else the session itself. */
 async function engineSessionOf(session: SessionId): Promise<SessionId> {
   const binding = await readSupervisorBinding(session);
@@ -195,15 +200,15 @@ function forwardPort(port: number, kitUrl: string) {
 }
 
 /** A kit server of `tools` and the message tool behind the port kept in `portPath`, its bound tokens in `statePath`. */
-const startKitServer = async (tools: readonly AgentTool[], statePath: string, portPath: string, serverEngine: Engine) => {
-  const kit = await createToolServer({ name: TOOL_SERVER_NAME, engine: serverEngine, tools: [...tools.map(kitTool), messageTool], statePath });
+const startKitServer = async (tools: readonly AgentTool[], statePath: string, portPath: string, serverEngine: Engine, messagePools?: MessagePools) => {
+  const kit = await createToolServer({ name: TOOL_SERVER_NAME, engine: serverEngine, tools: [...tools.map(kitTool), messageTool, olderMessageTool], statePath, messagePools });
   const keptPort = await readFile(portPath, "utf8").catch(() => null);
   const listener = forwardPort(Number(keptPort ?? 0), kit.url);
   if (keptPort === null) await writeAtomic(portPath, String(listener.port));
   return { kit, listener, url: `http://${LOOPBACK_HOST}:${listener.port}` };
 };
 
-const agentsServer = await startKitServer(AGENT_TOOLS, paths.state, paths.port, engine);
+const agentsServer = await startKitServer(AGENT_TOOLS, paths.state, paths.port, engine, messageHost.pools);
 const supervisorServer = await startKitServer(SUPERVISOR_AGENT_TOOLS, paths.supervisorState, paths.supervisorPort, supervisorEngine(engine));
 const servers = [agentsServer, supervisorServer];
 const serverOf = (role: string) => (role === SUPERVISOR_ROLE ? supervisorServer : agentsServer);

@@ -24,7 +24,7 @@ from polars.datatypes import DataTypeClass
 import psycopg
 from psycopg.rows import DictRow, dict_row
 
-from perf.factory_records import AGENTS, GATES, REVIEWS, TASKS, WAVES, Table, root_dir, scan, upsert
+from perf.factory_records import AGENTS, GATES, MESSAGES, REVIEWS, TASKS, WAVES, Table, root_dir, scan, upsert
 from perf.review_records import REVIEW_FINDINGS, REVIEW_TEXTS, TRANSLATIONS, WORKSPACE_REVIEWS, WORKSPACE_ROUNDS
 
 # The app's packages lie in `src/`, which `python -m` from the root does not search.
@@ -51,8 +51,10 @@ MAX_TEXTS_PER_CALL = 50
 LATE_RECORD_MARGIN = timedelta(days=7)
 LAST_EXPORT_FILE = "last-export.json"
 # Waves last: the next export starts from the newest stored wave, so it repeats a run that broke off before them.
-WRITE_ORDER = (TASKS, AGENTS, REVIEWS, WORKSPACE_REVIEWS, GATES, WAVES)
+WRITE_ORDER = (TASKS, AGENTS, REVIEWS, WORKSPACE_REVIEWS, GATES, MESSAGES, WAVES)
 WORKSPACE_REVIEWS_LIST = "workspaceReviews"
+# Tables an older release of the factory does not answer, by the name of their list.
+LATER_LISTS = {WORKSPACE_REVIEWS_LIST: WORKSPACE_REVIEWS, "messages": MESSAGES}
 UNCHANGED_SCOPE = "unchanged"  # of a review nobody ran
 # Who stored a row and when: no reason to store an otherwise equal row again.
 STORING_COLUMNS = ("release", "exportedAt", "commit")
@@ -170,9 +172,8 @@ async def _ask_figures(since: datetime | None) -> FiguresAnswer | None:
     answer = await _ask(FIGURES_ACTION, _period(since))
     if answer is None:
         return None
-    rows = {table.name: answer.lists[table.name] for table in WRITE_ORDER if table is not WORKSPACE_REVIEWS}
-    if WORKSPACE_REVIEWS_LIST in answer.lists:
-        rows[WORKSPACE_REVIEWS.name] = answer.lists[WORKSPACE_REVIEWS_LIST]
+    rows = {table.name: answer.lists[table.name] for table in WRITE_ORDER if table not in LATER_LISTS.values()}
+    rows |= {table.name: answer.lists[name] for name, table in LATER_LISTS.items() if name in answer.lists}
     return FiguresAnswer(answer.release, rows)
 
 
@@ -185,6 +186,7 @@ def _store_figures(answer: FiguresAnswer) -> None:
         REVIEWS.name: lambda row: row["at"],
         WORKSPACE_REVIEWS.name: lambda row: row["at"],
         GATES.name: lambda row: row["endedAt"],
+        MESSAGES.name: lambda row: row["sentAt"],
     }
     # All frames are built before the first write, so a row that does not fit stores nothing.
     frames = []

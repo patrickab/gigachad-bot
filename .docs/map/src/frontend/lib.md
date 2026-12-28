@@ -473,7 +473,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`ChatBase`](lib/chatTurn.ts.md#interface-ChatBase) | interface | ×2 | ×6 | The chat as this client last read or saved it. | `src/frontend/lib/chatTurn.ts:182` |
 | [`ChatContinuedElsewhere`](lib/chatTurn.ts.md#interface-ChatContinuedElsewhere) | class | ×2 | ×2 | The stored chat was continued elsewhere and `messages` changes what was there: nothing was written. | `src/frontend/lib/chatTurn.ts:187-192` |
 | [`ConfigForm`](lib/factory-answers/answers.ts.md#interface-ConfigForm) | re-export | ×2 | ×5 | from src/frontend/lib/factory-answers/answers.ts | `src/frontend/lib/domain/factory.ts:63` |
-| [`ConfigForm`](lib/factory-answers/answers.ts.md#interface-ConfigForm) | interface | ×2 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:1703-1721` |
+| [`ConfigForm`](lib/factory-answers/answers.ts.md#interface-ConfigForm) | interface | ×2 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:1727-1745` |
 | [`DEFAULT_PEN_COLOR`](lib/drawing.ts.md#interface-DEFAULT_PEN_COLOR) | constant | ×2 | ×2 |  | `src/frontend/lib/drawing.ts:26` |
 | [`EdgeAttachment`](lib/domain/edgeRouting.ts.md#interface-EdgeAttachment) | interface | ×2 | ×4 |  | `src/frontend/lib/domain/edgeRouting.ts:213-216` |
 | [`EditResult`](lib/domain/memory.ts.md#interface-EditResult) | type | ×2 | ×2 | Outcome of one edit, in batch order; `id` is the new fact's id of an add. | `src/frontend/lib/domain/memory.ts:24` |
@@ -491,7 +491,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`FindingHead`](lib/client/api/findings.ts.md#interface-FindingHead) | type | ×2 | ×17 |  | `src/frontend/lib/client/api/findings.ts:9` |
 | [`FindingHead`](lib/client/api/findings.ts.md#interface-FindingHead) | re-export | ×2 | ×17 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:9` |
 | [`FormChange`](lib/factory-answers/answers.ts.md#interface-FormChange) | re-export | ×2 | ×2 | from src/frontend/lib/factory-answers/answers.ts | `src/frontend/lib/domain/factory.ts:63` |
-| [`FormChange`](lib/factory-answers/answers.ts.md#interface-FormChange) | interface | ×2 | ×2 | One changed value: `yaml` is a section's text, `value` any other; neither or null takes the key out of the file. | `src/frontend/lib/factory-answers/answers.ts:1697-1701` |
+| [`FormChange`](lib/factory-answers/answers.ts.md#interface-FormChange) | interface | ×2 | ×2 | One changed value: `yaml` is a section's text, `value` any other; neither or null takes the key out of the file. | `src/frontend/lib/factory-answers/answers.ts:1721-1725` |
 | [`GraphCommit`](lib/factory-answers/answers.ts.md#interface-GraphCommit) | type | ×2 | ×3 | A merged task's commit: git's short hash and its subject line. | `src/frontend/lib/factory-answers/answers.ts:709` |
 | [`HIGHLIGHT_OPACITY`](lib/drawing.ts.md#interface-HIGHLIGHT_OPACITY) | constant | ×2 | ×2 |  | `src/frontend/lib/drawing.ts:33` |
 | [`HostChoice`](lib/client/api/system.ts.md#interface-HostChoice) | type | ×2 | ×3 |  | `src/frontend/lib/client/api/system.ts:119` |
@@ -508,9 +508,9 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`MEMORY_TOOL_NAMES`](lib/domain/memoryTool.ts.md#interface-MEMORY_TOOL_NAMES) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/memoryTool.ts:5` |
 | [`MachineStatus`](lib/client/api/system.ts.md#interface-MachineStatus) | type | ×2 | ×4 |  | `src/frontend/lib/client/api/system.ts:118` |
 | [`MachineStatus`](lib/client/api/system.ts.md#interface-MachineStatus) | re-export | ×2 | ×4 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:9` |
-| [`MapAgentView`](lib/factory-answers/answers.ts.md#interface-MapAgentView) | interface | ×2 | ×3 | `note` only when the map cannot be read: then `parts` is empty. | `src/frontend/lib/factory-answers/answers.ts:1664-1672` |
-| [`MapViewPart`](lib/factory-answers/answers.ts.md#interface-MapViewPart) | type | ×2 | ×5 | One part as the launch context renders it; `path` the directory of an on-demand part, `""` the root and every always… | `src/frontend/lib/factory-answers/answers.ts:1662` |
-| [`MapViewRole`](lib/factory-answers/answers.ts.md#interface-MapViewRole) | type | ×2 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:1658` |
+| [`MapAgentView`](lib/factory-answers/answers.ts.md#interface-MapAgentView) | interface | ×2 | ×3 | `note` only when the map cannot be read: then `parts` is empty. | `src/frontend/lib/factory-answers/answers.ts:1688-1696` |
+| [`MapViewPart`](lib/factory-answers/answers.ts.md#interface-MapViewPart) | type | ×2 | ×5 | One part as the launch context renders it; `path` the directory of an on-demand part, `""` the root and every always… | `src/frontend/lib/factory-answers/answers.ts:1686` |
+| [`MapViewRole`](lib/factory-answers/answers.ts.md#interface-MapViewRole) | type | ×2 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:1682` |
 | [`NOTICE_REST_MS`](lib/client/streams/pacedRuns.ts.md#interface-NOTICE_REST_MS) | re-export | ×2 | ×2 | from src/frontend/lib/client/streams/pacedRuns.ts | `src/frontend/lib/client/index.ts:16` |
 | [`NOTICE_REST_MS`](lib/client/streams/pacedRuns.ts.md#interface-NOTICE_REST_MS) | constant | ×2 | ×2 | The rest between two reads of factory state: each takes seconds and starts a process on the host. | `src/frontend/lib/client/streams/pacedRuns.ts:4` |
 | [`NestedCallState`](lib/domain/threads.ts.md#interface-NestedCallState) | type | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:512` |
@@ -532,7 +532,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`SendMode`](lib/domain/threads.ts.md#interface-SendMode) | re-export | ×2 | ×2 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
 | [`SendMode`](lib/domain/threads.ts.md#interface-SendMode) | type | ×2 | ×2 | `prompt` starts a turn, `steer` goes into the running one, `followUp` waits for it to end. | `src/frontend/lib/domain/threads.ts:255` |
 | [`ShownField`](lib/factory-answers/answers.ts.md#interface-ShownField) | re-export | ×2 | ×7 | from src/frontend/lib/factory-answers/answers.ts | `src/frontend/lib/domain/factory.ts:63` |
-| [`ShownField`](lib/factory-answers/answers.ts.md#interface-ShownField) | type | ×2 | ×7 | One field: where it stands in the file, how it is shown and what holds while it is not set (null: nothing). | `src/frontend/lib/factory-answers/answers.ts:1694` |
+| [`ShownField`](lib/factory-answers/answers.ts.md#interface-ShownField) | type | ×2 | ×7 | One field: where it stands in the file, how it is shown and what holds while it is not set (null: nothing). | `src/frontend/lib/factory-answers/answers.ts:1718` |
 | [`SignInFlow`](lib/client/api/logins.ts.md#interface-SignInFlow) | type | ×2 | ×6 |  | `src/frontend/lib/client/api/logins.ts:8` |
 | [`SignInFlow`](lib/client/api/logins.ts.md#interface-SignInFlow) | re-export | ×2 | ×6 | from src/frontend/lib/client/api/logins.ts | `src/frontend/lib/client/index.ts:9` |
 | [`StoreItem`](lib/client/api/library.ts.md#interface-StoreItem) | type | ×2 | ×7 |  | `src/frontend/lib/client/api/library.ts:6` |
@@ -3667,7 +3667,7 @@ The stored chat was continued elsewhere and `messages` changes what was there: n
 
 Defined in [`src/frontend/lib/factory-answers/answers.ts`](lib/factory-answers/answers.ts.md#interface-ConfigForm)
 
-**`ConfigForm`** · `src/frontend/lib/factory-answers/answers.ts:1703-1721` · interface · ×2 files · ×5 uses
+**`ConfigForm`** · `src/frontend/lib/factory-answers/answers.ts:1727-1745` · interface · ×2 files · ×5 uses
 
 ```ts
 export interface ConfigForm
@@ -3783,7 +3783,7 @@ Defined in [`src/frontend/lib/client/api/findings.ts`](lib/client/api/findings.t
 
 Defined in [`src/frontend/lib/factory-answers/answers.ts`](lib/factory-answers/answers.ts.md#interface-FormChange)
 
-**`FormChange`** · `src/frontend/lib/factory-answers/answers.ts:1697-1701` · interface · ×2 files · ×2 uses
+**`FormChange`** · `src/frontend/lib/factory-answers/answers.ts:1721-1725` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface FormChange
@@ -3891,7 +3891,7 @@ export type MachineStatus
 
 Defined in [`src/frontend/lib/client/api/system.ts`](lib/client/api/system.ts.md#interface-MachineStatus)
 
-**`MapAgentView`** · `src/frontend/lib/factory-answers/answers.ts:1664-1672` · interface · ×2 files · ×3 uses
+**`MapAgentView`** · `src/frontend/lib/factory-answers/answers.ts:1688-1696` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface MapAgentView
@@ -3899,7 +3899,7 @@ export interface MapAgentView
 
 `note` only when the map cannot be read: then `parts` is empty.
 
-**`MapViewPart`** · `src/frontend/lib/factory-answers/answers.ts:1662` · type · ×2 files · ×5 uses
+**`MapViewPart`** · `src/frontend/lib/factory-answers/answers.ts:1686` · type · ×2 files · ×5 uses
 
 ```ts
 export type MapViewPart
@@ -3907,7 +3907,7 @@ export type MapViewPart
 
 One part as the launch context renders it; `path` the directory of an on-demand part, `""` the root and every always part.
 
-**`MapViewRole`** · `src/frontend/lib/factory-answers/answers.ts:1658` · type · ×2 files · ×4 uses
+**`MapViewRole`** · `src/frontend/lib/factory-answers/answers.ts:1682` · type · ×2 files · ×4 uses
 
 ```ts
 export type MapViewRole
@@ -4049,7 +4049,7 @@ export type SendMode
 
 Defined in [`src/frontend/lib/factory-answers/answers.ts`](lib/factory-answers/answers.ts.md#interface-ShownField)
 
-**`ShownField`** · `src/frontend/lib/factory-answers/answers.ts:1694` · type · ×2 files · ×7 uses
+**`ShownField`** · `src/frontend/lib/factory-answers/answers.ts:1718` · type · ×2 files · ×7 uses
 
 ```ts
 export type ShownField

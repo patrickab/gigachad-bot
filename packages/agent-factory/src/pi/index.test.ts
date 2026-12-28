@@ -3,6 +3,7 @@
  * is the test: it edits files between the events Pi would send. No model and no reviewer child runs, and a supervisor
  * session's look for notices fails at once: `notifier.test.ts` has them.
  */
+import { PI_MESSAGE_TOOL_NOTE } from "../agents/session-figures.ts";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test, type Mock } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -367,7 +368,7 @@ describe("the factory tool's visibility", () => {
       const pools = poolToolListing("factory_message");
       const asRead = (description: string, parameters: unknown) => ({ description, parameters: JSON.parse(JSON.stringify(parameters)) as unknown });
       expect(pi.offeredTool("factory")).toEqual(asRead(factoryToolDescription(actions), factoryToolParameters(actions)));
-      expect(pi.offeredTool("factory_message")).toEqual(asRead(pools.description, pools.inputSchema));
+      expect(pi.offeredTool("factory_message")).toEqual(asRead(`${PI_MESSAGE_TOOL_NOTE} ${pools.description}`, pools.inputSchema));
       expect(pi.offeredTool("map_read")).toEqual(asRead(SUPERVISOR_MAP_READ.description, SUPERVISOR_MAP_READ.parameters));
       expect(["factory", "factory_message", "map_read"].map(pi.toolExposure)).toEqual(["direct", "direct", "direct"]);
     } finally {

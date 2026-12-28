@@ -35,7 +35,7 @@ Pi enters through `index.ts`, which decides at every session start whether the s
 | [`defaults-command.ts`](pi/defaults-command.ts.md)           | The /factory-defaults command: shows a repository's model tiers and roles and where each setting comes from |
 | [`index.ts`](pi/index.ts.md)                                 | The agent factory's Pi extension: decides if a session works a task or supervises, and runs that kind's hooks |
 | [`map-tools.ts`](pi/map-tools.ts.md)                         | Offers a Pi session the tools that read and write the repository's map. |
-| [`pool-tool.ts`](pi/pool-tool.ts.md)                         | Registers `factory_message` in a user's Pi session, a supervisor's or a coder's: the pool tool the factory's tool… |
+| [`pool-tool.ts`](pi/pool-tool.ts.md)                         | Registers the factory's `intercom` in a user's Pi session, a supervisor's or a coder's: the pool tool the factory's… |
 | [`register-factory-tool.ts`](pi/register-factory-tool.ts.md) | Registers the `factory` tool in a Pi session, with the schema of the caller's role and cards for its results. |
 | [`session-messages.ts`](pi/session-messages.ts.md)           | Adds pool messages to the user's Pi session and tells when each one is safe there: once the stored session holds it. |
 | [`spawn-subagent-tool.ts`](pi/spawn-subagent-tool.ts.md)     | Registers the `spawn_subagent` tool (`actions/spawn-subagent-tool.ts`) in a supervisor's Pi session. |

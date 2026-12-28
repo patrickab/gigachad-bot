@@ -40,12 +40,12 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`MessageDraft`](#interface-MessageDraft) | type | ×2 | ×2 | Without an `id` the store gives one. | `packages/harness-bridge/src/messagePools/store.ts:29` |
-| [`MessageStore`](#interface-MessageStore) | interface | ×2 | ×3 |  | `packages/harness-bridge/src/messagePools/store.ts:51-77` |
+| [`MessageStore`](#interface-MessageStore) | interface | ×2 | ×3 |  | `packages/harness-bridge/src/messagePools/store.ts:51-79` |
 | [`Question`](#interface-Question) | type | ×2 | ×2 |  | `packages/harness-bridge/src/messagePools/store.ts:30` |
 | [`StoredMessageError`](#interface-StoredMessageError) | class | ×2 | ×2 | The message is in the store, so sending it again would give it twice. | `packages/harness-bridge/src/messagePools/store.ts:45-49` |
 | [`QuestionClosedError`](#interface-QuestionClosedError) | class | ×1 | ×1 |  | `packages/harness-bridge/src/messagePools/store.ts:32-36` |
 | [`UnknownMessageError`](#interface-UnknownMessageError) | class | ×1 | ×2 |  | `packages/harness-bridge/src/messagePools/store.ts:38-42` |
-| [`openMessageStore`](#interface-openMessageStore) | function | ×1 | ×1 | Creates the file and its directory when missing. Rejects when another open store holds the file or it is no intact… | `packages/harness-bridge/src/messagePools/store.ts:83-86` |
+| [`openMessageStore`](#interface-openMessageStore) | function | ×1 | ×1 | Creates the file and its directory when missing. Rejects when another open store holds the file or it is no intact… | `packages/harness-bridge/src/messagePools/store.ts:85-88` |
 
 <a id="interface-MessageDraft"></a>
 
@@ -59,7 +59,7 @@ Without an `id` the store gives one.
 
 <a id="interface-MessageStore"></a>
 
-**`MessageStore`** · `packages/harness-bridge/src/messagePools/store.ts:51-77` · interface · ×2 files · ×3 uses
+**`MessageStore`** · `packages/harness-bridge/src/messagePools/store.ts:51-79` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface MessageStore
@@ -101,7 +101,7 @@ export class UnknownMessageError extends Error
 
 <a id="interface-openMessageStore"></a>
 
-**`openMessageStore`** · `packages/harness-bridge/src/messagePools/store.ts:83-86` · function · ×1 files · ×1 uses
+**`openMessageStore`** · `packages/harness-bridge/src/messagePools/store.ts:85-88` · function · ×1 files · ×1 uses
 
 ```ts
 export async function openMessageStore(statePath: string): Promise<MessageStore>

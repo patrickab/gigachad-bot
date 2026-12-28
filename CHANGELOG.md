@@ -2,6 +2,25 @@
 
 # 2026-12-28
 
+## feat(factory): intercom for every agent and weekly database backups
+
+*Interactive session*
+
+- Every factory agent can now send and receive messages with the intercom, reviewers and architects included. A wave's coders and reviewers can write to each other directly
+- Messages reach an agent while it is working. If it has already finished, they go back to the sender instead of getting lost
+- The factory data now shows whether messages arrived and questions were answered, and how long both took
+- Your gigachad database is backed up every week. The newest three backups are kept
+
+<details><summary>What changed</summary>
+
+- New message pools per wave and per architect. Orchestrators get messages between the steps of a turn
+- The chats' intercom no longer lists factory agents, and returns that come more than a day late start no turn
+- In your own Pi terminal the factory's tool keeps the name `factory_message`, because `pi-intercom` already uses `intercom` there
+- `figures.export` has a list `messages` without message texts, stored as a Parquet table, with a new section in the analyze-factory skill
+- `scripts/backup-production-database.sh` with a systemd timer: a backup is read back before an old one is deleted, and a failed run is repeated
+
+</details>
+
 ## docs: keep informative file headers in the saved factory clean-up plan
 
 *Interactive session*

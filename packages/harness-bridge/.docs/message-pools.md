@@ -47,8 +47,10 @@ One tool with five actions. None of them waits: an answer arrives later as a mes
 - **To a session it is pushed**: an idle one starts a turn with it, a running one gets it between its steps, which can take as long as a tool call
   - A session with a bound grant is reached through `engine.injectContext` with a `key`. A failed attempt (engine down, session open in a terminal Pi) is repeated every 30 s
   - Any other session, e.g. a terminal Pi, reads its event stream and confirms: [README, "Terminal client"](../README.md#terminal-client-a-pi-not-started-by-harness-bridge)
+  - A member whose standing says `isReachedInTurnOnly` gets no turn started: what its running turn did not read goes back to the sender. It then also stands in that session's conversation, for a turn somebody else starts
 - **To a post it is never pushed**: the owner [fetches it](#serving-a-post) for whoever holds the post
 - Before each attempt the owner is asked whether the recipient is still a member. What an ended or unknown address did not receive goes back to its sender as `returned`, once. A `returned` message whose own recipient is gone too is dropped and logged
+- A message that goes back more than a day after it was stored starts no turn in its sender: it reads it with its next one
 
 ## Guarantees
 
@@ -128,10 +130,10 @@ genai-host's tool `intercom` lets every agent session message every other one. I
 
 | Question to the owner | Its answer |
 |---|---|
-| Who is a member? | every session of the engine that is not archived, and terminal sessions the engine does not know that called the tool within the last 30 days |
+| Who is a member? | every session of the engine that is neither archived nor hidden, and terminal sessions the engine does not know that called the tool within the last 30 days |
 | Who is listed without a query? | the caller, and who runs or was active within the last 24 hours: the engine knows thousands of sessions |
 | Who is above whom? | nobody, so every question needs a default |
-| Who still gets messages? | also an archived session. Only one the engine does not find, and that did not call lately, counts as gone; an engine that fails to answer never does |
+| Who still gets messages? | also an archived session. A hidden one, e.g. a factory agent, does not: it has no tool of this pool, and its own program's pools reach it. Otherwise only one the engine does not find, and that did not call lately, counts as gone; an engine that fails to answer never does |
 
 - It has no posts and does not react to messages (`onStored`)
 - When a session is deleted, genai-host calls `standingChanged`, so what it never received goes back at once

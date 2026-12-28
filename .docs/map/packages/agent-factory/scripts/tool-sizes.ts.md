@@ -34,5 +34,5 @@ Facts:
 - [`packages/agent-factory/src/actions/agent-tools.ts`](../src/actions/agent-tools.ts.md)
 - [`packages/agent-factory/src/actions/factory-tool.ts`](../src/actions/factory-tool.ts.md)
 - [`packages/agent-factory/src/agents/agent-roles.ts`](../src/agents/agent-roles.ts.md)
-- [`packages/agent-factory/src/agents/message-host.ts`](../src/agents/message-host.ts.md)
+- [`packages/agent-factory/src/agents/session-figures.ts`](../src/agents/session-figures.ts.md)
 - [`packages/agent-factory/src/pi/index.ts`](../src/pi/index.ts.md)

@@ -1,6 +1,6 @@
 """Keeps records of the agent factory for good, one table per kind of record, and reads them as polars frames.
 
-- Declares the tables of the factory's figures: `WAVES`, `TASKS`, `AGENTS`, `REVIEWS` and `GATES`
+- Declares the tables of the factory's figures: `WAVES`, `TASKS`, `AGENTS`, `REVIEWS`, `GATES` and `MESSAGES`
 - Consumes frames that hold a `Table`'s columns plus `COMMON_COLUMNS`, and `GIGACHAD_FACTORY_RECORDS_DIR`, which moves the root
 - Provides `upsert` to store rows, `scan` to read a table, `sizes` to see what the tables take on disk and
   `root_dir`, the folder they lie in
@@ -302,6 +302,29 @@ GATES = Table(
             "steps": pl.List(pl.Struct({"name": pl.String, "durationMs": pl.Float64, "exit": pl.Int64})),
             "tests": pl.Struct({"run": pl.Int64, "failed": pl.Int64}),
             "merges": pl.Int64,
+        }
+    ),
+    key=("id",),
+    holds_text=False,
+)
+MESSAGES = Table(
+    name="messages",
+    schema=pl.Schema(
+        {
+            "id": pl.String,
+            "kind": pl.String,
+            "pool": pl.String,
+            "wave": pl.String,
+            "fromRole": pl.String,
+            "toRole": pl.String,
+            "fromTask": pl.String,
+            "toTask": pl.String,
+            "sentAt": TIME,
+            "settledAt": TIME,
+            "outcome": pl.String,
+            "settleMs": pl.Float64,
+            "answeredAt": TIME,
+            "answerMs": pl.Float64,
         }
     ),
     key=("id",),

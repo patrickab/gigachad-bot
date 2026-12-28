@@ -97,8 +97,8 @@ Long work runs in a runner, a background process that outlives its caller: the s
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×115 | ×401 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:41-50` |
-| [`errorText`](base/util.ts.md#interface-errorText) | function | ×87 | ×210 |  | `packages/agent-factory/src/base/util.ts:62-64` |
+| [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×116 | ×402 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:41-50` |
+| [`errorText`](base/util.ts.md#interface-errorText) | function | ×87 | ×211 |  | `packages/agent-factory/src/base/util.ts:62-64` |
 | [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×58 | ×312 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:202` |
 | [`git`](base/git.ts.md#interface-git) | function | ×48 | ×207 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:34-41` |
 | [`short`](base/util.ts.md#interface-short) | function | ×47 | ×206 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:149-151` |
@@ -106,7 +106,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | type | ×38 | ×107 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:23` |
 | [`ifMissing`](base/util.ts.md#interface-ifMissing) | re-export | ×36 | ×67 |  | `packages/agent-factory/src/base/util.ts:16` |
 | [`writeAtomic`](base/util.ts.md#interface-writeAtomic) | re-export | ×31 | ×42 |  | `packages/agent-factory/src/base/util.ts:16` |
-| [`AGENT_VALUE`](base/agent-values.ts.md#interface-AGENT_VALUE) | constant | ×29 | ×116 |  | `packages/agent-factory/src/base/agent-values.ts:13-56` |
+| [`AGENT_VALUE`](base/agent-values.ts.md#interface-AGENT_VALUE) | constant | ×30 | ×121 |  | `packages/agent-factory/src/base/agent-values.ts:13-56` |
 | [`card`](base/card.ts.md#interface-card) | function | ×23 | ×80 | The card with no undefined field, no empty list and no empty text, inside its specifications too. | `packages/agent-factory/src/base/card.ts:82-87` |
 | [`oneLine`](base/util.ts.md#interface-oneLine) | function | ×21 | ×39 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:131-133` |
 | [`Exec`](base/run.ts.md#interface-Exec) | type | ×19 | ×57 |  | `packages/agent-factory/src/base/run.ts:93` |
@@ -165,6 +165,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`RuntimeSpan`](base/run-facts.ts.md#interface-RuntimeSpan) | type | ×5 | ×9 |  | `packages/agent-factory/src/base/run-facts.ts:54-58` |
 | [`TaskDiff`](base/git.ts.md#interface-TaskDiff) | interface | ×5 | ×11 |  | `packages/agent-factory/src/base/git.ts:418-425` |
 | [`agentEngine`](base/engine.ts.md#interface-agentEngine) | function | ×5 | ×7 | The engine an agent runs on. | `packages/agent-factory/src/base/engine.ts:38-48` |
+| [`connectEngine`](base/engine.ts.md#interface-connectEngine) | function | ×5 | ×5 | The engine of this process; null when it cannot be reached. | `packages/agent-factory/src/base/engine.ts:51-64` |
 | [`isAssistantEnd`](base/pi-events.ts.md#interface-isAssistantEnd) | constant | ×5 | ×5 |  | `packages/agent-factory/src/base/pi-events.ts:13` |
 | [`onPath`](base/spawn.ts.md#interface-onPath) | function | ×5 | ×6 | `Bun.which` reads the PATH the process started with unless it is given the current one. | `packages/agent-factory/src/base/spawn.ts:26-28` |
 | [`readRunFacts`](base/run-facts.ts.md#interface-readRunFacts) | function | ×5 | ×6 | The recorded facts of one wave (plus the spec inputs of the plan its `wave` fact names, and its sessions' context… | `packages/agent-factory/src/base/run-facts.ts:404-420` |
@@ -182,7 +183,6 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`agentValue`](base/agent-values.ts.md#interface-agentValue) | function | ×4 | ×26 |  | `packages/agent-factory/src/base/agent-values.ts:85-89` |
 | [`appendToolFailure`](base/run-facts.ts.md#interface-appendToolFailure) | function | ×4 | ×4 |  | `packages/agent-factory/src/base/run-facts.ts:200-204` |
 | [`cacheHitRate`](base/util.ts.md#interface-cacheHitRate) | function | ×4 | ×4 | Cache reads over all input tokens (input + cacheRead + cacheWrite), 0..1; null without input tokens. | `packages/agent-factory/src/base/util.ts:180-184` |
-| [`connectEngine`](base/engine.ts.md#interface-connectEngine) | function | ×4 | ×4 | The engine of this process; null when it cannot be reached. | `packages/agent-factory/src/base/engine.ts:51-64` |
 | [`git`](base/base-test-kit.ts.md#interface-git) | function | ×4 | ×33 |  | `packages/agent-factory/src/base/base-test-kit.ts:93-95` |
 | [`isCommitPresent`](base/git.ts.md#interface-isCommitPresent) | function | ×4 | ×6 | Whether the repository still has `commit`, a hash or a ref. | `packages/agent-factory/src/base/git.ts:303-305` |
 | [`jsonLines`](base/util.ts.md#interface-jsonLines) | re-export | ×4 | ×6 |  | `packages/agent-factory/src/base/util.ts:16` |
@@ -368,7 +368,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`usageBetween`](base/control-group.ts.md#interface-usageBetween) | function | ×1 | ×1 | What one group used between two readings of it. | `packages/agent-factory/src/base/control-group.ts:104-112` |
 | [`writeStore`](base/store-test-kit.ts.md#interface-writeStore) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/store-test-kit.ts:27-39` |
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:41-50` · class · ×115 files · ×401 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:41-50` · class · ×116 files · ×402 uses
 
 ```ts
 export class FactoryError extends Error
@@ -376,7 +376,7 @@ export class FactoryError extends Error
 
 One sentence with a code (`core.ts` names them).
 
-**`errorText`** · `packages/agent-factory/src/base/util.ts:62-64` · function · ×87 files · ×210 uses
+**`errorText`** · `packages/agent-factory/src/base/util.ts:62-64` · function · ×87 files · ×211 uses
 
 ```ts
 export function errorText(error: unknown): string
@@ -427,7 +427,7 @@ The environment of the runners a caller starts (`process.env` when it gives none
 
 **`writeAtomic`** · `packages/agent-factory/src/base/util.ts:16` · re-export · ×31 files · ×42 uses
 
-**`AGENT_VALUE`** · `packages/agent-factory/src/base/agent-values.ts:13-56` · constant · ×29 files · ×116 uses
+**`AGENT_VALUE`** · `packages/agent-factory/src/base/agent-values.ts:13-56` · constant · ×30 files · ×121 uses
 
 ```ts
 export const AGENT_VALUE
@@ -856,6 +856,14 @@ export async function agentEngine(log: (line: string) => void): Promise<Engine>
 
 The engine an agent runs on.
 
+**`connectEngine`** · `packages/agent-factory/src/base/engine.ts:51-64` · function · ×5 files · ×5 uses
+
+```ts
+export function connectEngine(log: (line: string) => void): Promise<Engine | null>
+```
+
+The engine of this process; null when it cannot be reached.
+
 **`isAssistantEnd`** · `packages/agent-factory/src/base/pi-events.ts:13` · constant · ×5 files · ×5 uses
 
 ```ts
@@ -981,14 +989,6 @@ export function cacheHitRate(usage: Usage | null): number | null
 ```
 
 Cache reads over all input tokens (input + cacheRead + cacheWrite), 0..1; null without input tokens.
-
-**`connectEngine`** · `packages/agent-factory/src/base/engine.ts:51-64` · function · ×4 files · ×4 uses
-
-```ts
-export function connectEngine(log: (line: string) => void): Promise<Engine | null>
-```
-
-The engine of this process; null when it cannot be reached.
 
 **`git`** · `packages/agent-factory/src/base/base-test-kit.ts:93-95` · function · ×4 files · ×33 uses
 

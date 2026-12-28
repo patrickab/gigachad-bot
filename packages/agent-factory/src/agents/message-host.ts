@@ -11,14 +11,12 @@
  */
 import { join } from "node:path";
 import { EngineError, type Engine, type SessionId } from "harness-bridge";
-import { openMessagePools, type Address, type MessageId, type NewPoolMessage, type PoolMessage, type PoolOwner, type PostAddress } from "harness-bridge/message-pools";
+import { openMessagePools, type Address, type MessagePools, type MessageId, type MessageRecord, type NewPoolMessage, type PoolMessage, type PoolOwner, type PostAddress } from "harness-bridge/message-pools";
 import type { Tool, ToolContext } from "harness-bridge/tools";
 import { errorText, FactoryError, isRecord, type FactoryErrorCode } from "../base/util.ts";
 import type { PoolKind } from "./messages.ts";
+import { MESSAGE_TOOL_NAME } from "./session-figures.ts";
 import { MESSAGE_STORE_FILE } from "./tool-server.ts";
-
-/** The pool tool's name, for every role. */
-export const MESSAGE_TOOL_NAME = "factory_message";
 
 /** What `message-client.ts` asks of the host. `callPoolTool` is the only one whose repetition could store twice. */
 export type MessageRequest =
@@ -27,14 +25,20 @@ export type MessageRequest =
   | { op: "postMessage"; message: NewPoolMessage & { id: MessageId } }
   | { op: "openQuestions"; to: Address }
   | { op: "pendingPosts" }
+  | { op: "messageHistory" }
   | { op: "standingChanged"; address: Address }
   | { op: "callPoolTool"; session: string; input: unknown };
 
 /** An undelivered message with what its agent reads. */
 export type PendingMessage = { message: PoolMessage; text: string; summary: string };
 
+/** A stored message without what it says. */
+export type MessageTrace = Omit<MessageRecord, "message"> & { id: MessageId; kind: PoolMessage["kind"]; pool: string; from: Address; to: Address; at: string; question: MessageId | null };
+
 export type MessageHost = {
-  /** `factory_message`, for both tool servers. */
+  /** For the one tool server that pushes messages into the threads addressed by their id. */
+  pools: MessagePools;
+  /** `intercom`, for both tool servers. */
   tool: Tool;
   /** Answers one request of the client. */
   answer(request: MessageRequest): Promise<unknown>;
@@ -57,6 +61,8 @@ export async function openMessageHost(options: {
     engine,
     statePath: join(stateDir, MESSAGE_STORE_FILE),
     toolName: MESSAGE_TOOL_NAME,
+    // A supervisor thread also holds gigachad's `intercom`.
+    nameInTexts: `the factory's ${MESSAGE_TOOL_NAME}`,
   });
   const tool: Tool = { ...pools.tool, call: (input, context) => pools.tool.call(withoutAuthor(input), context) };
 
@@ -85,6 +91,8 @@ export async function openMessageHost(options: {
         return pools.openQuestions(request.to);
       case "pendingPosts":
         return pools.pendingPosts();
+      case "messageHistory":
+        return (await pools.history()).map(traceOf);
       case "standingChanged":
         return pools.standingChanged(request.address);
       case "callPoolTool":
@@ -95,6 +103,7 @@ export async function openMessageHost(options: {
   }
 
   return {
+    pools,
     tool,
     answer: (request) =>
       run(request).catch((error: unknown) => {
@@ -102,6 +111,11 @@ export async function openMessageHost(options: {
       }),
     close: () => pools.close(),
   };
+}
+
+function traceOf({ message, outcome, settledAt }: MessageRecord): MessageTrace {
+  const { id, kind, pool, from, to, at } = message;
+  return { id, kind, pool, from, to, at, question: message.kind === "answer" ? message.question : null, outcome, settledAt };
 }
 
 function joinedOwner(kinds: readonly PoolKind[], arrived?: (message: PoolMessage) => void): PoolOwner {

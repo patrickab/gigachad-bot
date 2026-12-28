@@ -26,7 +26,7 @@ export const AGENT_VALUE = {
   orchestratorWave: "FACTORY_ORCHESTRATOR_WAVE",
   /**
    * The task whose coder's question the orchestrator's turn answers. Read only by the `ask_supervisor` of a thread granted
-   * it before `factory_message`, to pass that question on.
+   * it before `intercom`, to pass that question on.
    */
   orchestratorQuestionTask: "FACTORY_ORCHESTRATOR_QUESTION_TASK",
   orchestratorWorktree: "FACTORY_ORCHESTRATOR_WORKTREE",

@@ -8,10 +8,11 @@ import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import type { Engine } from "harness-bridge";
-import type { MessageId, PoolMember, PoolMessage, PostAddress } from "harness-bridge/message-pools";
+import type { Engine, SessionId } from "harness-bridge";
+import type { MessageId, PoolMember, PoolMessage, PostAddress, Standing } from "harness-bridge/message-pools";
+import { createToolServer } from "harness-bridge/tools";
 import { expectError, restoreEnv } from "../base/base-test-kit.ts";
-import { callPoolTool, confirmMessages, openQuestions, pendingMessages, pendingPosts, pointClientAt, postMessage, say } from "./message-client.ts";
+import { messageHistory, callPoolTool, confirmMessages, openQuestions, pendingMessages, pendingPosts, pointClientAt, postMessage, say } from "./message-client.ts";
 import { openMessageHost, type MessageHost } from "./message-host.ts";
 import type { PoolKind, PoolKindName } from "./messages.ts";
 import { toolServerPaths, type ControlRequest } from "./tool-server.ts";
@@ -93,6 +94,12 @@ afterEach(async () => {
   await host.close();
   restoreEnv(environment);
   await rm(root, { recursive: true, force: true });
+});
+
+test("a question names the factory's own tool, as a supervisor also holds gigachad's intercom", async () => {
+  await ask("which?");
+  const [{ text }] = await pendingMessages(BOSS);
+  expect(text).toContain("the factory's intercom({action: \"reply\"");
 });
 
 test("say answers the named open question, else the newest one, else stores a plain message", async () => {
@@ -218,4 +225,50 @@ test("an unreachable host fails with failed and never reads as an empty inbox", 
   await expectError(pendingMessages(WORKER), "failed");
   await serveControl(async () => null);
   await expectError(pendingMessages(WORKER), "failed");
+});
+
+test("a message reaches a thread of the tool server in its turn, and comes back once that has ended", async () => {
+  const THREAD = "thread-reviewer" as SessionId;
+  const pool = "wave/w1";
+  let standing: Standing = { state: "member" };
+  const pushed: { session: string; text: string }[] = [];
+  const isPushed = Promise.withResolvers<void>();
+  const engine = {
+    capabilities: new Set(),
+    injectContext: async (session: string, { text }: { text: string }) => {
+      pushed.push({ session, text });
+      isPushed.resolve();
+      return { into: "held" };
+    },
+  } as unknown as Engine;
+  await host.close();
+  host = await openMessageHost({
+    kinds: [{ name: "wave", seatsOf: async () => [], members: async () => [], standing: async (_pool, address) => (address === THREAD ? standing : { state: "member" }) }],
+    engine,
+    stateDir: toolServerPaths().dir,
+  });
+  pointClientAt(host);
+  const server = await createToolServer({ name: "factory", engine, tools: [host.tool], messagePools: host.pools });
+  try {
+    await server.issue({ role: "reviewer", tools: [host.tool.name] }).bind(THREAD);
+    const send = (text: string) => postMessage({ kind: "message", pool, from: WORKER, to: THREAD, text });
+    await send("the name changed");
+    await isPushed.promise;
+    expect(pushed).toMatchObject([{ session: THREAD, text: expect.stringContaining("the name changed") }]);
+
+    standing = { state: "ended", inCharge: null };
+    const late = await send("too late");
+    while ((await pendingMessages(WORKER)).length === 0) await Bun.sleep(5);
+    expect((await pendingMessages(WORKER)).map(({ message }) => message)).toMatchObject([{ kind: "returned", original: late.id }]);
+    expect(pushed).toHaveLength(1);
+    const history = await messageHistory();
+    expect(history).toMatchObject([
+      { kind: "message", outcome: "delivered", settledAt: expect.any(String) },
+      { id: late.id, outcome: "returned" },
+      { kind: "returned", to: WORKER, outcome: null, settledAt: null },
+    ]);
+    expect(JSON.stringify(history)).not.toContain("too late");
+  } finally {
+    await server.close();
+  }
 });

@@ -42,6 +42,7 @@ Facts:
 
 - [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/plan/coder-kind.ts`](../plan/coder-kind.ts.md)
+- [`packages/agent-factory/src/plan/run-kinds.ts`](../plan/run-kinds.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](core-test-kit.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](launch.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](runner.ts.md)
@@ -57,7 +58,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`lastFactoryState`](#interface-lastFactoryState) | function | ×7 | ×9 | The data of the last `factory-state` entry of the session file, `undefined` before the first. | `packages/agent-factory/src/task/session-inbox.ts:26-29` |
+| [`lastFactoryState`](#interface-lastFactoryState) | function | ×8 | ×10 | The data of the last `factory-state` entry of the session file, `undefined` before the first. | `packages/agent-factory/src/task/session-inbox.ts:26-29` |
 | [`readFactoryStates`](#interface-readFactoryStates) | function | ×5 | ×6 | The `factory-state` entries of the session file so far: how many, and the data of the last one. | `packages/agent-factory/src/task/session-inbox.ts:15-18` |
 | [`readInboxOffset`](#interface-readInboxOffset) | function | ×3 | ×4 |  | `packages/agent-factory/src/task/session-inbox.ts:36-40` |
 | [`completeLines`](#interface-completeLines) | function | ×2 | ×3 | The complete lines of the file at `path` after `offset`; a line still being written stays. | `packages/agent-factory/src/task/session-inbox.ts:55-65` |
@@ -71,7 +72,7 @@ Facts:
 
 <a id="interface-lastFactoryState"></a>
 
-**`lastFactoryState`** · `packages/agent-factory/src/task/session-inbox.ts:26-29` · function · ×7 files · ×9 uses
+**`lastFactoryState`** · `packages/agent-factory/src/task/session-inbox.ts:26-29` · function · ×8 files · ×10 uses
 
 ```ts
 export async function lastFactoryState(sessionDir: string, sessionId: string): Promise<StateData | undefined>

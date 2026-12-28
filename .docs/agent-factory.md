@@ -244,6 +244,10 @@ Deeper behavior from here on.
   - **Deploy order**: a landing gets it right by itself (`redeploy.sh landed` deploys gigachad before it promotes); only for
     a promotion by hand (`bun run promote`, `release.promote`) of the release in which every agent is a thread, or of the
     one that creates them hidden, deploy the backend first, else it adopts the agents' sessions
+  - **A role that names a new tool of the factory** (`roles/supervisor.role.md`, e.g. `intercom`) needs a release that serves
+    it: an older one refuses the whole grant, so a new supervisor chat has no factory tools. Until the promotion after a
+    deploy that is short with `redeploy.sh landed`, but lasts to the next catch-up with a full deploy. A rollback of the
+    factory past that release needs the role file reverted too
   - Threads run on `pi-bare`, the only harness the Pi engine serves. Another harness in the factory's tier harnesses
     (`harnesses`) fails the thread start with Pi's text "The Pi engine has no harness X; it offers pi-bare"
   - A supervisor thread is known by gigachad's id (binding file, token, `grants.revoke`); `grants.bind`'s
@@ -403,7 +407,7 @@ stateDiagram-v2
 3. **Pass**: the task merges by itself, a wave's task into the wave's central branch.
 4. **End**: `done` (merged, or `no_changes` when the diff is empty), else `blocked` with a reason.
 
-- **Questions**: the coder may ask its partner, the wave's orchestrator or else the supervisor (`factory_message`).
+- **Questions**: the coder may ask its partner, the wave's orchestrator or else the supervisor (`intercom`).
   Without a `default` the task waits in `waiting_answer` with its `question`; the answer, or the next `tasks.message`,
   continues the same round. What a message does in each state:
   [A coder's messages](../packages/agent-factory/.docs/planning.md#a-coders-messages).

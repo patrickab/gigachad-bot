@@ -36,9 +36,12 @@ case "$*" in
             gigachad-bot-pi-engine.service
             gigachad-bot-preview-gate.service
             gigachad-bot-catch-up.timer
+            gigachad-bot-backup.timer
         )
-        # Its timer starts it, so it is installed but not enabled.
-        install -D --mode=0644 "${script_dir}/gigachad-bot-catch-up.service" "${unit_dir}/gigachad-bot-catch-up.service"
+        # Their timers start them, so they are installed but not enabled.
+        for unit in gigachad-bot-catch-up.service gigachad-bot-backup.service; do
+            install -D --mode=0644 "${script_dir}/${unit}" "${unit_dir}/${unit}"
+        done
         ;;
     --development)
         require_runner Development "${worktree}/run.sh"

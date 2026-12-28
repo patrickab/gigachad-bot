@@ -1,6 +1,6 @@
 # `packages/agent-factory/src/pi/pool-tool.ts`
 
-Registers `factory_message` in a user's Pi session, a supervisor's or a coder's: the pool tool the factory's tool…
+Registers the factory's `intercom` in a user's Pi session, a supervisor's or a coder's: the pool tool the factory's…
 
 ## Directory
 
@@ -10,7 +10,7 @@ Registers `factory_message` in a user's Pi session, a supervisor's or a coder's:
 
 - [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
 - [`packages/agent-factory/src/agents/message-client.ts`](../agents/message-client.ts.md)
-- [`packages/agent-factory/src/agents/message-host.ts`](../agents/message-host.ts.md)
+- [`packages/agent-factory/src/agents/session-figures.ts`](../agents/session-figures.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 
 ## Imported by

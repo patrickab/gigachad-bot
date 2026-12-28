@@ -87,7 +87,7 @@ import { sessionEntries, sessionFile, sessionThread } from "../agents/agent-runs
 import { rateLimitWait, waitForQuota, timeText } from "../agents/rate-limit-wait.ts";
 import { attachAsCreated, endLeftRun, startThread, takeBackPending, writeThreadRecord } from "../agents/thread-launch.ts";
 import { agentSessionEntries, askThreadFor, bareToolName, modelRequests, SERVER_TOOL_PREFIX, ThreadFollower, transcriptItems } from "../agents/thread-transcript.ts";
-import { MESSAGE_TOOL_NAME } from "../agents/message-host.ts";
+import { isMessageTool, MESSAGE_TOOL_NAME } from "../agents/session-figures.ts";
 import { messageData } from "../agents/messages.ts";
 import { loadThreadRole, rangedReadDecision } from "../agents/thread-agent.ts";
 import { readThreadRecord, threadContract, type ThreadRecord } from "../agents/tool-server.ts";
@@ -485,7 +485,7 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     if (current?.state === "running" && stoppedRound === current.round) {
       return bareToolName(call.name) === CODER_DONE.name ? { allow: true } : { allow: false, reason: outputStopRefusal(hasCoderDone()) };
     }
-    if (call.name === MESSAGE_TOOL) messageCalls.set(call.callId, call.input);
+    if (isMessageTool(bareToolName(call.name))) messageCalls.set(call.callId, call.input);
     // A write by bash passes, as on Pi: the round's check of the main checkout catches it.
     const writeRefusal = worktreeRefusal(call.name, call.input, workspace);
     if (writeRefusal !== null) return { allow: false, reason: writeRefusal };
@@ -560,7 +560,7 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
       const isCorrecting = calledTools.includes(CODER_DONE.name) && (await handOver.mayCorrect());
       return isCorrecting ? { action: "continue" } : stopTurn(step.session);
     }
-    const hasMessaged = calledTools.includes(MESSAGE_TOOL_NAME);
+    const hasMessaged = calledTools.some(isMessageTool);
     if ((hasMessaged || isPauseDue) && (await hasPausingQuestion())) return stopOnQuestion(step.session);
     const notice = await boundaryNotice(current, await runEntries(step.turn, step.run.outputTokens, step.calls), true);
     if (notice === null) return { action: "continue" };

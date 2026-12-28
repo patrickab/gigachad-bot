@@ -35,6 +35,7 @@ The names of the values the factory hands to an agent's tools, hooks and shell, 
 - [`packages/agent-factory/src/plan/plan-supervisors.ts`](../plan/plan-supervisors.ts.md)
 - [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
 - [`packages/agent-factory/src/plan/report-finding.ts`](../plan/report-finding.ts.md)
+- [`packages/agent-factory/src/plan/run-kinds.ts`](../plan/run-kinds.ts.md)
 - [`packages/agent-factory/src/pool/borrowed-folder.ts`](../pool/borrowed-folder.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
 - [`packages/agent-factory/src/task/review-browser.ts`](../task/review-browser.ts.md)
@@ -52,7 +53,7 @@ The names of the values the factory hands to an agent's tools, hooks and shell, 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AGENT_VALUE`](#interface-AGENT_VALUE) | constant | ×32 | ×121 |  | `packages/agent-factory/src/base/agent-values.ts:13-56` |
+| [`AGENT_VALUE`](#interface-AGENT_VALUE) | constant | ×33 | ×126 |  | `packages/agent-factory/src/base/agent-values.ts:13-56` |
 | [`AgentValueName`](#interface-AgentValueName) | type | ×4 | ×6 |  | `packages/agent-factory/src/base/agent-values.ts:58` |
 | [`agentChildEnv`](#interface-agentChildEnv) | function | ×4 | ×6 | The environment of a child process an extension starts: the pi's own, its agent values from the assignment. | `packages/agent-factory/src/base/agent-values.ts:104-108` |
 | [`agentValue`](#interface-agentValue) | function | ×4 | ×26 |  | `packages/agent-factory/src/base/agent-values.ts:85-89` |
@@ -62,7 +63,7 @@ The names of the values the factory hands to an agent's tools, hooks and shell, 
 
 <a id="interface-AGENT_VALUE"></a>
 
-**`AGENT_VALUE`** · `packages/agent-factory/src/base/agent-values.ts:13-56` · constant · ×32 files · ×121 uses
+**`AGENT_VALUE`** · `packages/agent-factory/src/base/agent-values.ts:13-56` · constant · ×33 files · ×126 uses
 
 ```ts
 export const AGENT_VALUE

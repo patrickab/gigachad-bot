@@ -48,32 +48,54 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/scripts/compare-ways.ts`](../../scripts/compare-ways.ts.md)
+- [`packages/agent-factory/scripts/tool-sizes.ts`](../../scripts/tool-sizes.ts.md)
+- [`packages/agent-factory/src/agents/message-host.ts`](message-host.ts.md)
 - [`packages/agent-factory/src/agents/tool-failures.ts`](tool-failures.ts.md)
+- [`packages/agent-factory/src/agents/tool-server-runner.ts`](tool-server-runner.ts.md)
+- [`packages/agent-factory/src/pi/pool-tool.ts`](../pi/pool-tool.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
+- [`packages/agent-factory/src/scenarios/scenario-kit.ts`](../scenarios/scenario-kit.ts.md)
 - [`packages/agent-factory/src/stats/insights-errors.ts`](../stats/insights-errors.ts.md)
 - [`packages/agent-factory/src/stats/insights-summary.ts`](../stats/insights-summary.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](../stats/insights.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/task/output-limits.ts`](../task/output-limits.ts.md)
+- [`packages/agent-factory/src/task/thread-task.ts`](../task/thread-task.ts.md)
+- [`packages/agent-factory/src/wave/orchestrator-session.ts`](../wave/orchestrator-session.ts.md)
+- [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/wave-table.ts`](../wave/wave-table.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isProbe`](#interface-isProbe) | function | ×4 | ×4 | Whether a failed result only probed: a bash command that exited 1 printing nothing (a grep without a match, `test`), an… | `packages/agent-factory/src/agents/session-figures.ts:45-52` |
-| [`isMessageAsk`](#interface-isMessageAsk) | function | ×2 | ×2 | Whether a call is an `ask` of the message tool; false when its arguments are not known. | `packages/agent-factory/src/agents/session-figures.ts:96-98` |
-| [`sumFigures`](#interface-sumFigures) | function | ×2 | ×2 | Several agents' figures as one, `peakContext` the largest; null for none. | `packages/agent-factory/src/agents/session-figures.ts:255-274` |
+| [`MESSAGE_TOOL_NAME`](#interface-MESSAGE_TOOL_NAME) | constant | ×6 | ×9 | The message pools' tool in the threads of every role. | `packages/agent-factory/src/agents/session-figures.ts:25` |
+| [`isProbe`](#interface-isProbe) | function | ×4 | ×4 | Whether a failed result only probed: a bash command that exited 1 printing nothing (a grep without a match, `test`), an… | `packages/agent-factory/src/agents/session-figures.ts:55-62` |
+| [`PI_MESSAGE_TOOL_NAME`](#interface-PI_MESSAGE_TOOL_NAME) | constant | ×3 | ×3 | Its name in a user's own Pi, where another extension may hold `intercom` (`pi-intercom`), and in threads that an older… | `packages/agent-factory/src/agents/session-figures.ts:27` |
+| [`PI_MESSAGE_TOOL_NOTE`](#interface-PI_MESSAGE_TOOL_NOTE) | constant | ×2 | ×2 | Begins the description of the tool under `PI_MESSAGE_TOOL_NAME`. | `packages/agent-factory/src/agents/session-figures.ts:29` |
+| [`isMessageAsk`](#interface-isMessageAsk) | function | ×2 | ×2 | Whether a call is an `ask` of the message tool; false when its arguments are not known. | `packages/agent-factory/src/agents/session-figures.ts:106-108` |
+| [`isMessageTool`](#interface-isMessageTool) | constant | ×2 | ×4 | Whether `name`, without a server's prefix, is the message tool under either name. | `packages/agent-factory/src/agents/session-figures.ts:32` |
+| [`sumFigures`](#interface-sumFigures) | function | ×2 | ×2 | Several agents' figures as one, `peakContext` the largest; null for none. | `packages/agent-factory/src/agents/session-figures.ts:265-284` |
 | [`FILE_CHANGE_TOOLS`](#interface-FILE_CHANGE_TOOLS) | constant | ×1 | ×1 | The tools whose call changes a file. | `packages/agent-factory/src/agents/session-figures.ts:22` |
-| [`isCommandExitResult`](#interface-isCommandExitResult) | function | ×1 | ×1 | Whether a failed result is a bash command that ran and exited non-zero: its result, not a failure; 126/127 (not run)… | `packages/agent-factory/src/agents/session-figures.ts:30-34` |
-| [`outputBeforeFirstFileChange`](#interface-outputBeforeFirstFileChange) | function | ×1 | ×1 | The output tokens of the model calls before the first call that changes a file (its own excluded); all of them without… | `packages/agent-factory/src/agents/session-figures.ts:242-252` |
-| [`sessionFigures`](#interface-sessionFigures) | function | ×1 | ×1 | The figures of one or several sessions' entries, concatenated. | `packages/agent-factory/src/agents/session-figures.ts:79-93` |
-| [`sessionRounds`](#interface-sessionRounds) | function | ×1 | ×1 | The rounds of a task's session with their times and the cost of their model calls. | `packages/agent-factory/src/agents/session-figures.ts:173-194` |
-| [`sessionTime`](#interface-sessionTime) | function | ×1 | ×1 | The ms the session's agent spent in model calls and in tool calls, parallel calls counted once; both null without a… | `packages/agent-factory/src/agents/session-figures.ts:140-164` |
+| [`isCommandExitResult`](#interface-isCommandExitResult) | function | ×1 | ×1 | Whether a failed result is a bash command that ran and exited non-zero: its result, not a failure; 126/127 (not run)… | `packages/agent-factory/src/agents/session-figures.ts:40-44` |
+| [`outputBeforeFirstFileChange`](#interface-outputBeforeFirstFileChange) | function | ×1 | ×1 | The output tokens of the model calls before the first call that changes a file (its own excluded); all of them without… | `packages/agent-factory/src/agents/session-figures.ts:252-262` |
+| [`sessionFigures`](#interface-sessionFigures) | function | ×1 | ×1 | The figures of one or several sessions' entries, concatenated. | `packages/agent-factory/src/agents/session-figures.ts:89-103` |
+| [`sessionRounds`](#interface-sessionRounds) | function | ×1 | ×1 | The rounds of a task's session with their times and the cost of their model calls. | `packages/agent-factory/src/agents/session-figures.ts:183-204` |
+| [`sessionTime`](#interface-sessionTime) | function | ×1 | ×1 | The ms the session's agent spent in model calls and in tool calls, parallel calls counted once; both null without a… | `packages/agent-factory/src/agents/session-figures.ts:150-174` |
+
+<a id="interface-MESSAGE_TOOL_NAME"></a>
+
+**`MESSAGE_TOOL_NAME`** · `packages/agent-factory/src/agents/session-figures.ts:25` · constant · ×6 files · ×9 uses
+
+```ts
+export const MESSAGE_TOOL_NAME
+```
+
+The message pools' tool in the threads of every role.
 
 <a id="interface-isProbe"></a>
 
-**`isProbe`** · `packages/agent-factory/src/agents/session-figures.ts:45-52` · function · ×4 files · ×4 uses
+**`isProbe`** · `packages/agent-factory/src/agents/session-figures.ts:55-62` · function · ×4 files · ×4 uses
 
 ```ts
 export function isProbe(toolName: string, text: string): boolean
@@ -82,9 +104,29 @@ export function isProbe(toolName: string, text: string): boolean
 Whether a failed result only probed: a bash command that exited 1 printing nothing (a grep without a match, `test`),
 an `ls`/`cat` of a missing path, or a read of a missing file. Its error text must hold the bash exit status line.
 
+<a id="interface-PI_MESSAGE_TOOL_NAME"></a>
+
+**`PI_MESSAGE_TOOL_NAME`** · `packages/agent-factory/src/agents/session-figures.ts:27` · constant · ×3 files · ×3 uses
+
+```ts
+export const PI_MESSAGE_TOOL_NAME
+```
+
+Its name in a user's own Pi, where another extension may hold `intercom` (`pi-intercom`), and in threads that an older release started.
+
+<a id="interface-PI_MESSAGE_TOOL_NOTE"></a>
+
+**`PI_MESSAGE_TOOL_NOTE`** · `packages/agent-factory/src/agents/session-figures.ts:29` · constant · ×2 files · ×2 uses
+
+```ts
+export const PI_MESSAGE_TOOL_NOTE
+```
+
+Begins the description of the tool under `PI_MESSAGE_TOOL_NAME`.
+
 <a id="interface-isMessageAsk"></a>
 
-**`isMessageAsk`** · `packages/agent-factory/src/agents/session-figures.ts:96-98` · function · ×2 files · ×2 uses
+**`isMessageAsk`** · `packages/agent-factory/src/agents/session-figures.ts:106-108` · function · ×2 files · ×2 uses
 
 ```ts
 export function isMessageAsk(call: Entry): boolean
@@ -92,9 +134,19 @@ export function isMessageAsk(call: Entry): boolean
 
 Whether a call is an `ask` of the message tool; false when its arguments are not known.
 
+<a id="interface-isMessageTool"></a>
+
+**`isMessageTool`** · `packages/agent-factory/src/agents/session-figures.ts:32` · constant · ×2 files · ×4 uses
+
+```ts
+export const isMessageTool
+```
+
+Whether `name`, without a server's prefix, is the message tool under either name.
+
 <a id="interface-sumFigures"></a>
 
-**`sumFigures`** · `packages/agent-factory/src/agents/session-figures.ts:255-274` · function · ×2 files · ×2 uses
+**`sumFigures`** · `packages/agent-factory/src/agents/session-figures.ts:265-284` · function · ×2 files · ×2 uses
 
 ```ts
 export function sumFigures(figures: readonly SessionFigures[]): SessionFigures | null
@@ -114,7 +166,7 @@ The tools whose call changes a file.
 
 <a id="interface-isCommandExitResult"></a>
 
-**`isCommandExitResult`** · `packages/agent-factory/src/agents/session-figures.ts:30-34` · function · ×1 files · ×1 uses
+**`isCommandExitResult`** · `packages/agent-factory/src/agents/session-figures.ts:40-44` · function · ×1 files · ×1 uses
 
 ```ts
 export function isCommandExitResult(toolName: string, text: string): boolean
@@ -124,7 +176,7 @@ Whether a failed result is a bash command that ran and exited non-zero: its resu
 
 <a id="interface-outputBeforeFirstFileChange"></a>
 
-**`outputBeforeFirstFileChange`** · `packages/agent-factory/src/agents/session-figures.ts:242-252` · function · ×1 files · ×1 uses
+**`outputBeforeFirstFileChange`** · `packages/agent-factory/src/agents/session-figures.ts:252-262` · function · ×1 files · ×1 uses
 
 ```ts
 export function outputBeforeFirstFileChange(entries: readonly Entry[]): number
@@ -134,7 +186,7 @@ The output tokens of the model calls before the first call that changes a file (
 
 <a id="interface-sessionFigures"></a>
 
-**`sessionFigures`** · `packages/agent-factory/src/agents/session-figures.ts:79-93` · function · ×1 files · ×1 uses
+**`sessionFigures`** · `packages/agent-factory/src/agents/session-figures.ts:89-103` · function · ×1 files · ×1 uses
 
 ```ts
 export function sessionFigures(entries: readonly Entry[]): SessionFigures
@@ -144,7 +196,7 @@ The figures of one or several sessions' entries, concatenated.
 
 <a id="interface-sessionRounds"></a>
 
-**`sessionRounds`** · `packages/agent-factory/src/agents/session-figures.ts:173-194` · function · ×1 files · ×1 uses
+**`sessionRounds`** · `packages/agent-factory/src/agents/session-figures.ts:183-204` · function · ×1 files · ×1 uses
 
 ```ts
 export function sessionRounds(entries: readonly Entry[]): CoderTime["rounds"]
@@ -154,7 +206,7 @@ The rounds of a task's session with their times and the cost of their model call
 
 <a id="interface-sessionTime"></a>
 
-**`sessionTime`** · `packages/agent-factory/src/agents/session-figures.ts:140-164` · function · ×1 files · ×1 uses
+**`sessionTime`** · `packages/agent-factory/src/agents/session-figures.ts:150-174` · function · ×1 files · ×1 uses
 
 ```ts
 export function sessionTime(entries: readonly Entry[]): Pick<CoderTime, "modelMs" | "toolsMs">

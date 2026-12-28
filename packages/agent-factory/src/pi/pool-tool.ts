@@ -1,7 +1,7 @@
 /**
- * Registers `factory_message` in a user's Pi session, a supervisor's or a coder's: the pool tool the factory's tool
- * servers serve to threads (`agents/message-host.ts`), with the same name, description and schema, for a Pi that holds
- * no grant of them.
+ * Registers the factory's `intercom` in a user's Pi session, a supervisor's or a coder's: the pool tool the factory's
+ * tool servers serve to threads (`agents/message-host.ts`), for a Pi that holds no grant of them.
+ * - Its name is `PI_MESSAGE_TOOL_NAME`: Pi keeps one tool per name, the one of the extension loaded first
  * - A call goes through `callPoolTool` as the Pi session's id, which seats it in its pools; a coder's session puts its
  *   own call before that (`task-session.ts`), which may end the run
  * - A failed call is never repeated here: when it ended after it was sent, the message may be stored. The error's text
@@ -12,7 +12,7 @@ import type { ExtensionAPI, ExtensionContext, ToolExposure } from "@earendil-wor
 import { poolToolListing } from "harness-bridge/message-pools";
 import { toolError, toolText } from "../actions/factory-call.ts";
 import { callPoolTool } from "../agents/message-client.ts";
-import { MESSAGE_TOOL_NAME } from "../agents/message-host.ts";
+import { PI_MESSAGE_TOOL_NAME, PI_MESSAGE_TOOL_NOTE } from "../agents/session-figures.ts";
 import { errorText } from "../base/util.ts";
 
 /** `endsRun`: Pi asks the model for nothing more, unless another call of the same answer goes on. */
@@ -29,11 +29,11 @@ const callAsSession: NonNullable<PoolToolOptions["call"]> = (ctx, params, signal
 
 export function registerPoolTool(pi: ExtensionAPI, options: PoolToolOptions = {}): void {
   const { exposure = "direct", promptSnippet = "Message the orchestrators, supervisors and the planner of the factory's work", call = callAsSession } = options;
-  const { name, description, inputSchema } = poolToolListing(MESSAGE_TOOL_NAME);
+  const { name, description, inputSchema } = poolToolListing(PI_MESSAGE_TOOL_NAME);
   pi.registerTool({
     name,
     label: "Factory message",
-    description,
+    description: `${PI_MESSAGE_TOOL_NOTE} ${description}`,
     promptSnippet,
     parameters: inputSchema,
     exposure,

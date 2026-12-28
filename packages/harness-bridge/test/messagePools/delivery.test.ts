@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, expect, setSystemTime, spyOn, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -21,15 +21,20 @@ const NO_RETRY_MS = 3_600_000;
 /** Holds each injected key once per session, as the real one. */
 class InjectingEngine extends FakeEngine {
   readonly calls: { session: SessionId; key: string }[] = [];
+  /** Whether each call, in order, may start a turn. */
+  readonly reacts: boolean[] = [];
   readonly conversations = new Map<SessionId, string[]>();
   failuresLeft = 0;
   /** Sessions that take the injection while its caller never hears of it. */
   readonly silentSessions = new Set<SessionId>();
+  /** Sessions whose turn has ended: only an injection that may react starts one. */
+  readonly idleSessions = new Set<SessionId>();
   callsUnderWay = 0;
   mostCallsUnderWay = 0;
 
   override injectContext = async (session: SessionId, input: InjectedContext): Promise<InjectResult> => {
     this.calls.push({ session, key: input.key! });
+    this.reacts.push(input.react);
     if (this.failuresLeft > 0) {
       this.failuresLeft -= 1;
       throw new Error("engine down");
@@ -42,7 +47,9 @@ class InjectingEngine extends FakeEngine {
     if (!isHeld) this.conversations.set(session, [...held, input.key!]);
     if (this.silentSessions.has(session)) await new Promise(() => {});
     this.callsUnderWay -= 1;
-    return isHeld ? { into: "held" } : { into: "started", turn: "turn" as TurnId };
+    if (isHeld) return { into: "held" };
+    if (this.idleSessions.has(session) && !input.react) return { into: "idle" };
+    return { into: "started", turn: "turn" as TurnId };
   };
 }
 
@@ -104,6 +111,7 @@ afterEach(async () => {
   store.close();
   errorLog.mockRestore();
   await rm(directory, { recursive: true, force: true });
+  setSystemTime();
 });
 
 function open(retryIntervalMs = NO_RETRY_MS): Delivery {
@@ -228,6 +236,33 @@ test.each<[string, Standing, Address | null]>([
     original: original.id,
     inCharge,
   });
+});
+
+test.each([
+  { daysWaited: 0, startsTurn: true },
+  { daysWaited: 2, startsTurn: false },
+])("a message returned after $daysWaited days starts a turn in its sender: $startsTurn", async ({ daysWaited, startsTurn }) => {
+  const stored = store.append(message("one")).message;
+  setSystemTime(Date.parse(stored.at) + daysWaited * 24 * 60 * 60 * 1000);
+  owner.standings.set(WORKER, ENDED);
+  openStarted();
+  await until(() => heldBy(ASKER).length === 1);
+
+  expect(engine.reacts).toEqual([startsTurn]);
+});
+
+test("a session reached in its turn only starts none: what its ended turn did not read goes back", async () => {
+  owner.standing = async (_pool, address) => (address === WORKER ? { state: "member", isReachedInTurnOnly: true } : { state: "member" });
+  const delivery = openStarted();
+  const read = await delivery.post(message("read"));
+  await until(() => store.undelivered(WORKER).length === 0);
+  engine.idleSessions.add(WORKER);
+  const missed = await delivery.post(message("missed"));
+  await until(() => heldBy(ASKER).length === 1);
+
+  expect(engine.reacts.slice(0, 2)).toEqual([false, false]);
+  const outcomes = new Map(store.history().map((record) => [record.message.id, record.outcome]));
+  expect([outcomes.get(read.id), outcomes.get(missed.id)]).toEqual(["delivered", "returned"]);
 });
 
 test("only the messages of the pool in which the address ended go back", async () => {

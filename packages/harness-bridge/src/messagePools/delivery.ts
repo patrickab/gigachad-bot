@@ -3,9 +3,11 @@
 import { type Engine, EngineError, type SessionId } from "../contract";
 import type { SessionDelivery, SessionTransport } from "./sessionDelivery";
 import { type MessageDraft, type MessageStore, type Question, StoredMessageError, UnknownMessageError } from "./store";
-import type { Address, MessageId, PoolMessage, PoolOwner, PostAddress } from "./types";
+import type { Address, MessageId, MessageRecord, PoolMessage, PoolOwner, PostAddress } from "./types";
 
 const DEFAULT_RETRY_INTERVAL_MS = 30_000;
+/** A message that comes back later than this tells its sender nothing it still waits for. */
+const LATE_RETURN_MS = 24 * 60 * 60 * 1000;
 
 export interface Delivery extends SessionDelivery {
   /**
@@ -15,6 +17,7 @@ export interface Delivery extends SessionDelivery {
   post(draft: MessageDraft): Promise<PoolMessage>;
   openQuestions(address: Address): Promise<Question[]>;
   pendingPosts(): Promise<PostAddress[]>;
+  history(): Promise<MessageRecord[]>;
   pending(post: PostAddress): Promise<PoolMessage[]>;
   confirmPost(post: PostAddress, ids: readonly MessageId[]): Promise<void>;
   standingChanged(address: Address): void;
@@ -115,28 +118,41 @@ export function createDelivery(options: {
   }
 
   /** Sends back what `address` can no longer receive and answers the rest, oldest first, without messages stored meanwhile. */
-  async function deliverableMessages(address: Address): Promise<PoolMessage[]> {
+  async function deliverableMessages(address: Address): Promise<{ messages: PoolMessage[]; inTurnOnlyPools: Set<string> }> {
     const inbox = onOpenStore(() => store.undelivered(address));
     const pools = new Set(inbox.map((message) => message.pool));
+    const inTurnOnlyPools = new Set<string>();
     for (const pool of pools) {
       const standing = await owner.standing(pool, address);
       ensureOpen();
-      if (standing.state === "member") continue;
+      if (standing.state === "member") {
+        if (standing.isReachedInTurnOnly === true) inTurnOnlyPools.add(pool);
+        continue;
+      }
       const inCharge = standing.state === "ended" ? standing.inCharge : null;
       for (const message of inbox) {
         if (message.pool === pool) onOpenStore(() => sendBack(message, inCharge));
       }
     }
     const inboxIds = new Set(inbox.map((message) => message.id));
-    return onOpenStore(() => store.undelivered(address)).filter((message) => inboxIds.has(message.id));
+    const messages = onOpenStore(() => store.undelivered(address)).filter((message) => inboxIds.has(message.id));
+    return { messages, inTurnOnlyPools };
   }
 
   // Delivery
 
+  /** A late return starts no turn: the work its sender wrote about is over, and many can come back at once. */
+  function isLateReturn(message: PoolMessage): boolean {
+    if (message.kind !== "returned") return false;
+    const original = store.find(message.original);
+    return original !== undefined && Date.parse(message.at) - Date.parse(original.at) > LATE_RETURN_MS;
+  }
+
   /** Delivers to an engine session until its inbox is empty; offers any other session its oldest message. */
   async function deliverTo(address: Address): Promise<void> {
     while (true) {
-      const [message] = await deliverableMessages(address);
+      const { messages, inTurnOnlyPools } = await deliverableMessages(address);
+      const [message] = messages;
       if (message === undefined || isPost(address) || transport === undefined) return;
 
       const content = await agentText(message);
@@ -149,14 +165,20 @@ export function createDelivery(options: {
         transport.offer(address, { id: message.id, ...content });
         return;
       }
-      await engine.injectContext(address, {
+      const isInTurnOnly = inTurnOnlyPools.has(message.pool);
+      const { into } = await engine.injectContext(address, {
         ...content,
         outcome: "info",
         source: { kind: "toolServer", server: transport.serverName },
-        react: true,
+        react: !isInTurnOnly && !isLateReturn(message),
         key: message.id,
       });
       ensureOpen();
+      if (isInTurnOnly && into === "idle") {
+        const standing = await owner.standing(message.pool, address);
+        onOpenStore(() => sendBack(message, standing.state === "ended" ? standing.inCharge : null));
+        continue;
+      }
       store.markDelivered(address, [message.id]);
     }
   }
@@ -212,9 +234,13 @@ export function createDelivery(options: {
       return onOpenStore(() => store.addressesWithUndelivered()).filter(isPost);
     },
 
+    async history() {
+      return onOpenStore(() => store.history());
+    },
+
     async pending(post) {
       ensureOpen();
-      return deliverableMessages(post);
+      return (await deliverableMessages(post)).messages;
     },
 
     async confirmPost(post, ids) {

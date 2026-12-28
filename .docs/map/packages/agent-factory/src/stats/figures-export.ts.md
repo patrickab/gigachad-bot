@@ -8,6 +8,7 @@ The `figures.export` answer (contracts factory-figures-answer and review-records
 
 ## Imports
 
+- [`packages/agent-factory/src/agents/message-client.ts`](../agents/message-client.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/release-roots.ts`](../base/release-roots.ts.md)
 - [`packages/agent-factory/src/base/run-facts.ts`](../base/run-facts.ts.md)
@@ -16,6 +17,7 @@ The `figures.export` answer (contracts factory-figures-answer and review-records
 - [`packages/agent-factory/src/stats/insights-runtime.ts`](insights-runtime.ts.md)
 - [`packages/agent-factory/src/stats/insights-task-times.ts`](insights-task-times.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](insights.ts.md)
+- [`packages/agent-factory/src/stats/message-rows.ts`](message-rows.ts.md)
 - [`packages/agent-factory/src/task/findings.ts`](../task/findings.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](../wave/wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
@@ -30,16 +32,16 @@ The `figures.export` answer (contracts factory-figures-answer and review-records
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WorkspaceReview`](#interface-WorkspaceReview) | type | ×1 | ×2 | A review of the workspace `workspace`. | `packages/agent-factory/src/stats/figures-export.ts:25` |
-| [`figuresExport`](#interface-figuresExport) | function | ×1 | ×1 | `from`: ISO; only the waves, workspace reviews and gate runs that ended at or after it, by default all. | `packages/agent-factory/src/stats/figures-export.ts:50-68` |
-| [`periodStartMs`](#interface-periodStartMs) | function | ×1 | ×1 | The start of the period the `action` is asked for, in ms; without `from` it holds everything. | `packages/agent-factory/src/stats/figures-export.ts:28-30` |
-| [`waveReviewId`](#interface-waveReviewId) | function | ×1 | ×3 | The lasting id of a wave's review: of one of its tasks or, without a task, of the wave itself. | `packages/agent-factory/src/stats/figures-export.ts:43-45` |
-| [`wavesEndedSince`](#interface-wavesEndedSince) | function | ×1 | ×2 | The finished waves with a kept record that ended at or after `fromMs`. | `packages/agent-factory/src/stats/figures-export.ts:33-35` |
-| [`workspaceReviewsSince`](#interface-workspaceReviewsSince) | function | ×1 | ×2 | The workspace reviews that ended at or after `fromMs`. | `packages/agent-factory/src/stats/figures-export.ts:38-40` |
+| [`WorkspaceReview`](#interface-WorkspaceReview) | type | ×1 | ×2 | A review of the workspace `workspace`. | `packages/agent-factory/src/stats/figures-export.ts:28` |
+| [`figuresExport`](#interface-figuresExport) | function | ×1 | ×1 | `from`: ISO; only the waves, workspace reviews and gate runs that ended at or after it and `messageRows` since it, by… | `packages/agent-factory/src/stats/figures-export.ts:53-72` |
+| [`periodStartMs`](#interface-periodStartMs) | function | ×1 | ×1 | The start of the period the `action` is asked for, in ms; without `from` it holds everything. | `packages/agent-factory/src/stats/figures-export.ts:31-33` |
+| [`waveReviewId`](#interface-waveReviewId) | function | ×1 | ×3 | The lasting id of a wave's review: of one of its tasks or, without a task, of the wave itself. | `packages/agent-factory/src/stats/figures-export.ts:46-48` |
+| [`wavesEndedSince`](#interface-wavesEndedSince) | function | ×1 | ×2 | The finished waves with a kept record that ended at or after `fromMs`. | `packages/agent-factory/src/stats/figures-export.ts:36-38` |
+| [`workspaceReviewsSince`](#interface-workspaceReviewsSince) | function | ×1 | ×2 | The workspace reviews that ended at or after `fromMs`. | `packages/agent-factory/src/stats/figures-export.ts:41-43` |
 
 <a id="interface-WorkspaceReview"></a>
 
-**`WorkspaceReview`** · `packages/agent-factory/src/stats/figures-export.ts:25` · type · ×1 files · ×2 uses
+**`WorkspaceReview`** · `packages/agent-factory/src/stats/figures-export.ts:28` · type · ×1 files · ×2 uses
 
 ```ts
 export type WorkspaceReview
@@ -49,17 +51,17 @@ A review of the workspace `workspace`.
 
 <a id="interface-figuresExport"></a>
 
-**`figuresExport`** · `packages/agent-factory/src/stats/figures-export.ts:50-68` · function · ×1 files · ×1 uses
+**`figuresExport`** · `packages/agent-factory/src/stats/figures-export.ts:53-72` · function · ×1 files · ×1 uses
 
 ```ts
 export async function figuresExport({ from }: { from?: string } = {}): Promise<FiguresExport>
 ```
 
-`from`: ISO; only the waves, workspace reviews and gate runs that ended at or after it, by default all.
+`from`: ISO; only the waves, workspace reviews and gate runs that ended at or after it and `messageRows` since it, by default all.
 
 <a id="interface-periodStartMs"></a>
 
-**`periodStartMs`** · `packages/agent-factory/src/stats/figures-export.ts:28-30` · function · ×1 files · ×1 uses
+**`periodStartMs`** · `packages/agent-factory/src/stats/figures-export.ts:31-33` · function · ×1 files · ×1 uses
 
 ```ts
 export function periodStartMs(action: string, from: string | undefined): number
@@ -69,7 +71,7 @@ The start of the period the `action` is asked for, in ms; without `from` it hold
 
 <a id="interface-waveReviewId"></a>
 
-**`waveReviewId`** · `packages/agent-factory/src/stats/figures-export.ts:43-45` · function · ×1 files · ×3 uses
+**`waveReviewId`** · `packages/agent-factory/src/stats/figures-export.ts:46-48` · function · ×1 files · ×3 uses
 
 ```ts
 export function waveReviewId(wave: string, review: WaveTaskReview | WaveFinalReview): string
@@ -79,7 +81,7 @@ The lasting id of a wave's review: of one of its tasks or, without a task, of th
 
 <a id="interface-wavesEndedSince"></a>
 
-**`wavesEndedSince`** · `packages/agent-factory/src/stats/figures-export.ts:33-35` · function · ×1 files · ×2 uses
+**`wavesEndedSince`** · `packages/agent-factory/src/stats/figures-export.ts:36-38` · function · ×1 files · ×2 uses
 
 ```ts
 export function wavesEndedSince(files: readonly WaveFile[], fromMs: number): (WaveFile & { fold: EndedFold })[]
@@ -89,7 +91,7 @@ The finished waves with a kept record that ended at or after `fromMs`.
 
 <a id="interface-workspaceReviewsSince"></a>
 
-**`workspaceReviewsSince`** · `packages/agent-factory/src/stats/figures-export.ts:38-40` · function · ×1 files · ×2 uses
+**`workspaceReviewsSince`** · `packages/agent-factory/src/stats/figures-export.ts:41-43` · function · ×1 files · ×2 uses
 
 ```ts
 export async function workspaceReviewsSince(fromMs: number): Promise<WorkspaceReview[]>

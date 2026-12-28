@@ -69,6 +69,7 @@ Facts:
 - [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/plan/coder-kind.ts`](../plan/coder-kind.ts.md)
 - [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
+- [`packages/agent-factory/src/plan/run-kinds.ts`](../plan/run-kinds.ts.md)
 - [`packages/agent-factory/src/plan/work-graph.ts`](../plan/work-graph.ts.md)
 - [`packages/agent-factory/src/stats/insights-runtime.ts`](../stats/insights-runtime.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
@@ -113,7 +114,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isFinal`](#interface-isFinal) | constant | ×17 | ×22 |  | `packages/agent-factory/src/task/state.ts:32` |
+| [`isFinal`](#interface-isFinal) | constant | ×18 | ×23 |  | `packages/agent-factory/src/task/state.ts:32` |
 | [`Snapshot`](#interface-Snapshot) | interface | ×9 | ×33 | What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes. | `packages/agent-factory/src/task/state.ts:124-179` |
 | [`rebuild`](#interface-rebuild) | function | ×9 | ×12 | The task of a session branch, or undefined when the branch holds no `factory-task` entry. Unknown `factory-*` entries… | `packages/agent-factory/src/task/state.ts:314-322` |
 | [`isResting`](#interface-isResting) | constant | ×6 | ×13 |  | `packages/agent-factory/src/task/state.ts:30` |
@@ -170,7 +171,7 @@ Facts:
 
 <a id="interface-isFinal"></a>
 
-**`isFinal`** · `packages/agent-factory/src/task/state.ts:32` · constant · ×17 files · ×22 uses
+**`isFinal`** · `packages/agent-factory/src/task/state.ts:32` · constant · ×18 files · ×23 uses
 
 ```ts
 export const isFinal

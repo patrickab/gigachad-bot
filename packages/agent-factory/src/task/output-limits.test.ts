@@ -8,7 +8,7 @@ const output = (tokens: number, ...tools: string[]): SessionEntry => ({
   type: "message",
   message: { role: "assistant", usage: { output: tokens }, content: [{ type: "text", text: "…" }, ...tools.map((name) => ({ type: "toolCall", id: name, name, arguments: {} }))] },
 });
-const messageCall = (action: "ask" | "send") => ({ name: "factory_message", arguments: { action, to: "partner", message: "m" } });
+const messageCall = (action: "ask" | "send") => ({ name: "intercom", arguments: { action, to: "partner", message: "m" } });
 const told = (customType: string): SessionEntry => ({ type: "custom_message", customType });
 const limits = (outputReportTokens: number, outputStopTokens: number): Settings => ({ branch: "main", maxRounds: 2, outputReportTokens, outputStopTokens });
 
@@ -21,8 +21,9 @@ describe("dueTelling", () => {
     ["an edit resets the report count", [round(1), output(90, "edit"), output(60)], null],
     ["a hashline_edit resets the report count", [round(1), output(90, "hashline_edit"), output(60)], null],
     ["a report resets the report count", [round(1), output(90, "factory_ask_supervisor"), output(60)], null],
-    ["an ask through factory_message resets the report count", [round(1), stepEntry([messageCall("ask")], 90), output(60)], null],
-    ["a plain send through factory_message resets nothing", [round(1), stepEntry([messageCall("send")], 90), output(60)], "report"],
+    ["an ask through intercom resets the report count", [round(1), stepEntry([messageCall("ask")], 90), output(60)], null],
+    ["so does an ask by the tool's older name", [round(1), stepEntry([{ ...messageCall("ask"), name: "factory_message" }], 90), output(60)], null],
+    ["a plain send through intercom resets nothing", [round(1), stepEntry([messageCall("send")], 90), output(60)], "report"],
     ["after a reset a new crossing is told again", [round(1), output(100), told(OUTPUT_REPORT_TYPE), output(1, "write"), output(100)], "report"],
     ["file changes do not reset the round count", [round(1), output(400, "write"), output(400, "write"), output(200, "edit")], "stop"],
     ["stop wins over report", [round(1), output(1000)], "stop"],
@@ -49,6 +50,10 @@ test("the orchestrator is told once past its limit; a factory call resets the co
   expect(dueOrchestratorNotice([past, told(ORCHESTRATOR_NOTICE_TYPE), past])).toBeNull();
   expect(dueOrchestratorNotice([past, told(ORCHESTRATOR_NOTICE_TYPE), output(10, "factory"), below])).toBeNull();
   expect(dueOrchestratorNotice([past, told(ORCHESTRATOR_NOTICE_TYPE), output(10, "factory"), below, output(1)])).not.toBeNull();
+});
+
+test("a message is a result that resets the orchestrator's count, by either name of the tool", () => {
+  for (const name of ["intercom", "factory_message"]) expect(dueOrchestratorNotice([output(ORCHESTRATOR_NOTICE_TOKENS), output(10, name)])).toBeNull();
 });
 
 test("a ruling on disputed findings is a result that resets the orchestrator's count", () => {

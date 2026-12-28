@@ -5,7 +5,7 @@
 name: supervisor
 include: thread.role.md
 serverTools:
-  factory: [factory, brainstorm, factory_message]
+  factory: [factory, brainstorm, intercom]
 hide:
   harness:
     pi-bare:

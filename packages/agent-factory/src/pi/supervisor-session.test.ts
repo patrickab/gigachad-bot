@@ -64,7 +64,7 @@ async function hostWithSupervisor(session: string, supervisor: PostAddress, orch
   undos.push(() => pointClientAt(null), () => host.close());
 }
 
-test("a supervisor's Pi offers factory_message, whose call reaches the pools as that session", async () => {
+test("a supervisor's Pi offers the pool tool under a name of its own, whose call reaches the pools as that session", async () => {
   const orchestrator: PostAddress = "post:orchestrator/w1";
   const supervisor: PostAddress = "post:supervisor/orchestrator/w1";
   await hostWithSupervisor("sess-A", supervisor, orchestrator);
@@ -72,9 +72,11 @@ test("a supervisor's Pi offers factory_message, whose call reaches the pools as 
   const pi = { registerTool: (tool: ToolDefinition) => tools.set(tool.name, tool), registerCommand: () => undefined, on: () => undefined } as unknown as ExtensionAPI;
   createSupervisorSession(pi, createScoutTracker({ isCoder: () => false }));
 
+  // pi-intercom, loaded earlier, would hide a tool of its name.
+  expect(tools.has("intercom")).toBe(false);
   const tool = tools.get("factory_message")!;
-  const { inputSchema, ...listing } = poolToolListing("factory_message");
-  expect(tool).toMatchObject({ ...listing, parameters: inputSchema });
+  const { inputSchema, description } = poolToolListing("factory_message");
+  expect(tool).toMatchObject({ description: expect.stringContaining(description), parameters: inputSchema });
 
   const callAs = (session: string) => {
     const ctx = { sessionManager: { getSessionId: () => session } } as unknown as Parameters<ToolDefinition["execute"]>[4];

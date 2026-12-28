@@ -2,7 +2,7 @@
 // sender, and no action waits for an answer.
 import type { Json, SessionId } from "../contract";
 import type { Tool, ToolResult } from "../tools/types";
-import { agentText } from "./agentText";
+import type { AgentText } from "./agentText";
 import { type MessageDraft, type MessageStore, type Question, QuestionClosedError, StoredMessageError } from "./store";
 import type { Address, PoolMember, PoolMessage, PoolOwner, Seat } from "./types";
 
@@ -12,6 +12,7 @@ type Input = { [key: string]: Json };
 type Candidate = { seat: Seat; member: PoolMember };
 type PoolToolOptions = {
   name: string;
+  textOf(message: PoolMessage): Promise<AgentText>;
   owner: PoolOwner;
   store: MessageStore;
   post(draft: MessageDraft): Promise<PoolMessage>;
@@ -290,7 +291,7 @@ async function read(options: PoolToolOptions, seats: Seat[], input: Input): Prom
   if (message === undefined || !isToCaller) {
     throw new Refusal(`No message ${messageId} to you is held; check the id, read only shows messages addressed to you`);
   }
-  const { text } = await agentText(message, { toolName: options.name, owner: options.owner });
+  const { text } = await options.textOf(message);
   return text;
 }
 

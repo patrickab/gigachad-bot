@@ -1,7 +1,7 @@
 /**
  * Who is in the factory's message pools `repository`, `plan` and `orchestrator` (contracts factory-pools, pool-inboxes
  * and pools-build), computed at each call from the plans, the links between goals and the waves: nothing is stored. The
- * pools of the coders have a module of their own, `coder-kind.ts`.
+ * pools of the coders have a module of their own, `coder-kind.ts`, those of a wave's agents and of architects `run-kinds.ts`.
  * - Whatever cannot be read rejects; only what was removed counts as gone
  * - Wave ids are unique on the machine, ids of plans and goals in one brainstorm only. So the brainstorm of a `plan` pool
  *   is that of the wave asking or asked about, never found from the pool's name
@@ -22,6 +22,7 @@ import { listWaves, readWave } from "../wave/wave-store.ts";
 import { findBrainstorm, openedBrainstorms, requireBrainstorm, sessionsOf, type Brainstorm } from "./brainstorm.ts";
 import { coderKind } from "./coder-kind.ts";
 import { readPlanState } from "./plan-state.ts";
+import { architectKind, waveKind } from "./run-kinds.ts";
 import { livePlans, planOfStore, seatHolder, supervisedPlans, supervisorIn, supervisorOf, unlessRemoved, waveSupervisorLookup } from "./plan-supervisors.ts";
 
 export { supervisorIn };
@@ -260,7 +261,7 @@ const orchestratorKind: PoolKind = {
       {
         address: orchestratorAddress(wave.id),
         name: wave.tag,
-        role: "Plans the wave's tasks and steers its coders. Tell it what changed for the wave and answer its questions; a question wakes it, a plain message waits for its next turn",
+        role: "Plans the wave's tasks and steers its coders. Tell it what changed for the wave and answer its questions; a question wakes it, a plain message is read in its running turn or with the next one",
         detail: `${wave.title} (${wave.stage})`,
         isAboveViewer: false,
       },
@@ -300,4 +301,4 @@ async function recordInWave(wave: string, message: PoolMessage): Promise<void> {
 }
 
 /** Every kind of pool of the factory, in the order an agent's pools are listed. */
-export const MESSAGE_KINDS: readonly PoolKind[] = [orchestratorKind, coderKind, planKind, repositoryKind];
+export const MESSAGE_KINDS: readonly PoolKind[] = [orchestratorKind, coderKind, planKind, repositoryKind, waveKind, architectKind];

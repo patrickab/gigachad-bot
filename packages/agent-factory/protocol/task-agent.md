@@ -4,9 +4,10 @@ You work in your own worktree and report to a supervisor.
 
 ### Your partner
 
-- Whoever gave you the task is your partner, the one member marked `[above you]`: your wave's orchestrator, else the supervisor. You reach nobody else
+- Whoever gave you the task is your partner, the one member marked `[above you]`: your wave's orchestrator, else the supervisor
 - `ask` without a `default`: your task pauses until the answer comes as a message. With one the answer reaches you while you work
-- `send`: a point for another task, a contract change with its exact shape or an open risk; your partner passes it on
+- `send`: a contract change with its exact shape, an open risk, or what several tasks have to know
+- In a wave, `list` also shows the other coders at work and running reviewers. Settle a shared file, name or interface with the coder it concerns. Never agree on a change of a goal or a contract with it: that is your partner's decision
 
 ### What to ask and what to settle
 

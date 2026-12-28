@@ -93,7 +93,7 @@ Facts:
 | [`SERVER_TOOL_PREFIX`](#interface-SERVER_TOOL_PREFIX) | constant | ×2 | ×5 | How a thread's harness names a tool of the factory's tool server; events carry the bare name, as on Pi. | `packages/agent-factory/src/agents/thread-transcript.ts:46` |
 | [`ThreadFollower`](#interface-ThreadFollower) | class | ×2 | ×5 | Follows a thread's runs, delivering their Pi events while they go on. | `packages/agent-factory/src/agents/thread-transcript.ts:538-698` |
 | [`askThreadFor`](#interface-askThreadFor) | function | ×2 | ×2 | What the session's last thread answers `question` with outside its conversation, as a value of `contract`; null,… | `packages/agent-factory/src/agents/thread-transcript.ts:378-391` |
-| [`bareToolName`](#interface-bareToolName) | constant | ×2 | ×4 |  | `packages/agent-factory/src/agents/thread-transcript.ts:106` |
+| [`bareToolName`](#interface-bareToolName) | constant | ×2 | ×6 |  | `packages/agent-factory/src/agents/thread-transcript.ts:106` |
 | [`modelRequests`](#interface-modelRequests) | function | ×1 | ×1 | The model requests of the thread's conversation after the first `skip`, oldest first, over all their pages. | `packages/agent-factory/src/agents/thread-transcript.ts:185-193` |
 | [`readSessionEntries`](#interface-readSessionEntries) | function | ×1 | ×1 | The session's entries in Pi's shapes: its file's entries merged in time order with its threads' transcripts as message… | `packages/agent-factory/src/agents/thread-transcript.ts:302-322` |
 | [`recordAskedUsage`](#interface-recordAskedUsage) | function | ×1 | ×1 | Counts what asking the session's thread outside its turns cost. | `packages/agent-factory/src/agents/thread-transcript.ts:394-400` |
@@ -157,7 +157,7 @@ What the session's last thread answers `question` with outside its conversation,
 
 <a id="interface-bareToolName"></a>
 
-**`bareToolName`** · `packages/agent-factory/src/agents/thread-transcript.ts:106` · constant · ×2 files · ×4 uses
+**`bareToolName`** · `packages/agent-factory/src/agents/thread-transcript.ts:106` · constant · ×2 files · ×6 uses
 
 ```ts
 export const bareToolName

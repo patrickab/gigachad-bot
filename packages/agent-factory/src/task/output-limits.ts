@@ -4,8 +4,8 @@
  * - Tokens are the `usage.output` of assistant messages (thinking included); a span counts those after the last entry
  *   that opens it, so a runner restart inside a round loses nothing
  * - Round span: opened by a `factory-round` entry. Report span: also by a file change or a report, which is an `ask` of
- *   `factory_message` or the retired `factory_ask_supervisor`; the call's own message is not counted
- * - Trap: a `factory_message` call without its arguments counts as no report, so `stepEntry` needs them of it
+ *   `intercom` or the retired `factory_ask_supervisor`; the call's own message is not counted
+ * - Trap: a `intercom` call without its arguments counts as no report, so `stepEntry` needs them of it
  * - Each telling is a `custom_message` entry of its own type: told once per span, a new span may be told again
  * - The stop told in the current round means: no more tool calls but `coder_done`, the round ends blocked with
  *   `OUTPUT_LIMIT_REASON` (the host acts on it). An agent without that tool (a thread of an older release) is asked for text
@@ -16,7 +16,7 @@
 import { CODER_DONE } from "agent-definitions/contracts";
 import type { Settings } from "../answers.ts";
 import { isRecord } from "../base/util.ts";
-import { FILE_CHANGE_TOOLS, isMessageAsk } from "../agents/session-figures.ts";
+import { FILE_CHANGE_TOOLS, isMessageAsk, MESSAGE_TOOL_NAME, PI_MESSAGE_TOOL_NAME } from "../agents/session-figures.ts";
 
 /** The reason a task rests `blocked` with after its stop. */
 export const OUTPUT_LIMIT_REASON = "output limit";
@@ -32,8 +32,8 @@ const RETIRED_REPORT_TOOL = "factory_ask_supervisor";
 
 export const ORCHESTRATOR_NOTICE_TOKENS = 40_000;
 export const ORCHESTRATOR_NOTICE_TYPE = "factory-orchestrator-notice";
-// By name alone: a thread's step tells no arguments, so any `factory_message` counts, not only its `ask`.
-const ORCHESTRATOR_RESULT_TOOLS = ["factory", "contract_write", "factory_message", "ask_supervisor", "orchestration_done", "rule_on_findings"];
+// By name alone: a thread's step tells no arguments, so any message call counts, not only its `ask`.
+const ORCHESTRATOR_RESULT_TOOLS = ["factory", "contract_write", MESSAGE_TOOL_NAME, PI_MESSAGE_TOOL_NAME, "ask_supervisor", "orchestration_done", "rule_on_findings"];
 
 export type SessionEntry = { type: string; customType?: unknown; message?: unknown };
 export type OutputSpan = { tokens: number; isTold: boolean };
@@ -117,7 +117,7 @@ export function tellingDraft(telling: OutputTelling, settings: Settings, hasHand
     : "Write your report now as text, with the handoff your instructions describe, the state of each file and the next steps. Do no further work: every tool call is refused.";
   const text =
     telling === "report"
-      ? `You have written ${settings.outputReportTokens} output tokens since your last file change or report. Report now: ask your partner through factory_message, without a default: where you are, what is unclear, what you would do next.`
+      ? `You have written ${settings.outputReportTokens} output tokens since your last file change or report. Report now: ask your partner through intercom, without a default: where you are, what is unclear, what you would do next.`
       : `This round reached its output limit of ${settings.outputStopTokens} tokens. ${stopRequest}`;
   return { type: "custom_message" as const, customType: telling === "report" ? OUTPUT_REPORT_TYPE : OUTPUT_STOP_TYPE, content: text, display: true };
 }

@@ -39,15 +39,16 @@ State:
 | [`Address`](types.ts.md#interface-Address) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/types.ts | `packages/harness-bridge/src/messagePools/index.ts:14` |
 | [`MessageId`](types.ts.md#interface-MessageId) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/types.ts | `packages/harness-bridge/src/messagePools/index.ts:15` |
 | [`MessagePools`](types.ts.md#interface-MessagePools) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/types.ts | `packages/harness-bridge/src/messagePools/index.ts:16` |
-| [`NewPoolMessage`](types.ts.md#interface-NewPoolMessage) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/types.ts | `packages/harness-bridge/src/messagePools/index.ts:17` |
-| [`Pool`](types.ts.md#interface-Pool) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/types.ts | `packages/harness-bridge/src/messagePools/index.ts:18` |
-| [`PoolMember`](types.ts.md#interface-PoolMember) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/types.ts | `packages/harness-bridge/src/messagePools/index.ts:19` |
-| [`PoolMessage`](types.ts.md#interface-PoolMessage) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/types.ts | `packages/harness-bridge/src/messagePools/index.ts:20` |
-| [`PoolOwner`](types.ts.md#interface-PoolOwner) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/types.ts | `packages/harness-bridge/src/messagePools/index.ts:21` |
-| [`PostAddress`](types.ts.md#interface-PostAddress) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/types.ts | `packages/harness-bridge/src/messagePools/index.ts:22` |
-| [`Seat`](types.ts.md#interface-Seat) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/types.ts | `packages/harness-bridge/src/messagePools/index.ts:23` |
-| [`Standing`](types.ts.md#interface-Standing) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/types.ts | `packages/harness-bridge/src/messagePools/index.ts:24` |
-| [`openMessagePools`](#interface-openMessagePools) | function | ×0 | ×0 | Opens the pools of one message store. To reach sessions by their own id, hand them to `createToolServer` as… | `packages/harness-bridge/src/messagePools/index.ts:37-77` |
+| [`MessageRecord`](types.ts.md#interface-MessageRecord) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/types.ts | `packages/harness-bridge/src/messagePools/index.ts:17` |
+| [`NewPoolMessage`](types.ts.md#interface-NewPoolMessage) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/types.ts | `packages/harness-bridge/src/messagePools/index.ts:18` |
+| [`Pool`](types.ts.md#interface-Pool) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/types.ts | `packages/harness-bridge/src/messagePools/index.ts:19` |
+| [`PoolMember`](types.ts.md#interface-PoolMember) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/types.ts | `packages/harness-bridge/src/messagePools/index.ts:20` |
+| [`PoolMessage`](types.ts.md#interface-PoolMessage) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/types.ts | `packages/harness-bridge/src/messagePools/index.ts:21` |
+| [`PoolOwner`](types.ts.md#interface-PoolOwner) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/types.ts | `packages/harness-bridge/src/messagePools/index.ts:22` |
+| [`PostAddress`](types.ts.md#interface-PostAddress) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/types.ts | `packages/harness-bridge/src/messagePools/index.ts:23` |
+| [`Seat`](types.ts.md#interface-Seat) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/types.ts | `packages/harness-bridge/src/messagePools/index.ts:24` |
+| [`Standing`](types.ts.md#interface-Standing) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/types.ts | `packages/harness-bridge/src/messagePools/index.ts:25` |
+| [`openMessagePools`](#interface-openMessagePools) | function | ×0 | ×0 | Opens the pools of one message store. To reach sessions by their own id, hand them to `createToolServer` as… | `packages/harness-bridge/src/messagePools/index.ts:39-81` |
 | [`poolToolListing`](tool.ts.md#interface-poolToolListing) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/tool.ts | `packages/harness-bridge/src/messagePools/index.ts:11` |
 
 <a id="interface-Address"></a>
@@ -68,57 +69,63 @@ Defined in [`packages/harness-bridge/src/messagePools/types.ts`](types.ts.md#int
 
 Defined in [`packages/harness-bridge/src/messagePools/types.ts`](types.ts.md#interface-MessagePools)
 
+<a id="interface-MessageRecord"></a>
+
+**`MessageRecord`** · `packages/harness-bridge/src/messagePools/index.ts:17` · re-export · ×0 files · ×0 uses
+
+Defined in [`packages/harness-bridge/src/messagePools/types.ts`](types.ts.md#interface-MessageRecord)
+
 <a id="interface-NewPoolMessage"></a>
 
-**`NewPoolMessage`** · `packages/harness-bridge/src/messagePools/index.ts:17` · re-export · ×0 files · ×0 uses
+**`NewPoolMessage`** · `packages/harness-bridge/src/messagePools/index.ts:18` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/messagePools/types.ts`](types.ts.md#interface-NewPoolMessage)
 
 <a id="interface-Pool"></a>
 
-**`Pool`** · `packages/harness-bridge/src/messagePools/index.ts:18` · re-export · ×0 files · ×0 uses
+**`Pool`** · `packages/harness-bridge/src/messagePools/index.ts:19` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/messagePools/types.ts`](types.ts.md#interface-Pool)
 
 <a id="interface-PoolMember"></a>
 
-**`PoolMember`** · `packages/harness-bridge/src/messagePools/index.ts:19` · re-export · ×0 files · ×0 uses
+**`PoolMember`** · `packages/harness-bridge/src/messagePools/index.ts:20` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/messagePools/types.ts`](types.ts.md#interface-PoolMember)
 
 <a id="interface-PoolMessage"></a>
 
-**`PoolMessage`** · `packages/harness-bridge/src/messagePools/index.ts:20` · re-export · ×0 files · ×0 uses
+**`PoolMessage`** · `packages/harness-bridge/src/messagePools/index.ts:21` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/messagePools/types.ts`](types.ts.md#interface-PoolMessage)
 
 <a id="interface-PoolOwner"></a>
 
-**`PoolOwner`** · `packages/harness-bridge/src/messagePools/index.ts:21` · re-export · ×0 files · ×0 uses
+**`PoolOwner`** · `packages/harness-bridge/src/messagePools/index.ts:22` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/messagePools/types.ts`](types.ts.md#interface-PoolOwner)
 
 <a id="interface-PostAddress"></a>
 
-**`PostAddress`** · `packages/harness-bridge/src/messagePools/index.ts:22` · re-export · ×0 files · ×0 uses
+**`PostAddress`** · `packages/harness-bridge/src/messagePools/index.ts:23` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/messagePools/types.ts`](types.ts.md#interface-PostAddress)
 
 <a id="interface-Seat"></a>
 
-**`Seat`** · `packages/harness-bridge/src/messagePools/index.ts:23` · re-export · ×0 files · ×0 uses
+**`Seat`** · `packages/harness-bridge/src/messagePools/index.ts:24` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/messagePools/types.ts`](types.ts.md#interface-Seat)
 
 <a id="interface-Standing"></a>
 
-**`Standing`** · `packages/harness-bridge/src/messagePools/index.ts:24` · re-export · ×0 files · ×0 uses
+**`Standing`** · `packages/harness-bridge/src/messagePools/index.ts:25` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/messagePools/types.ts`](types.ts.md#interface-Standing)
 
 <a id="interface-openMessagePools"></a>
 
-**`openMessagePools`** · `packages/harness-bridge/src/messagePools/index.ts:37-77` · function · ×0 files · ×0 uses
+**`openMessagePools`** · `packages/harness-bridge/src/messagePools/index.ts:39-81` · function · ×0 files · ×0 uses
 
 ```ts
 export async function openMessagePools(options: {
@@ -126,13 +133,15 @@ export async function openMessagePools(options: {
   engine: Pick<Engine, "injectContext">;
   statePath: string;
   toolName: string;
+  nameInTexts?: string;
 }): Promise<MessagePools>
 ```
 
 Opens the pools of one message store. To reach sessions by their own id, hand them to `createToolServer` as
 `messagePools`, with the same `engine`; posts need no tool server.
 - `statePath`: file of the message store; its directory is created
-- `toolName`: the name of the agents' tool, which the texts agents read mention
+- `toolName`: the name of the agents' tool
+- `nameInTexts`: what the texts agents read call it, for agents that hold tools of several pools; default `toolName`
 - Rejects when the store cannot be read, or while other pools hold it open, also those of another process
 
 <a id="interface-poolToolListing"></a>

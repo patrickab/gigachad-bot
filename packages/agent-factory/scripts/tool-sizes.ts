@@ -85,7 +85,7 @@ function measure(names: readonly string[], tools: Map<string, RegisteredTool>): 
 async function measureRoles(): Promise<RoleReport[]> {
   const { AGENT_ROLES, threadServerTools } = await import("../src/agents/agent-roles.ts");
   const { AGENT_TOOLS } = await import("../src/actions/agent-tools.ts");
-  const { MESSAGE_TOOL_NAME } = await import("../src/agents/message-host.ts");
+  const { MESSAGE_TOOL_NAME } = await import("../src/agents/session-figures.ts");
   const { poolToolListing } = await import("harness-bridge/message-pools");
   // Served beside the table, by the message host.
   const { name, description, inputSchema } = poolToolListing(MESSAGE_TOOL_NAME);

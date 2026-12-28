@@ -12,6 +12,7 @@
 | -------------------------------------------------- | --- |
 | [`context.md`](sections/context.md.md)             | ? |
 | [`cost.md`](sections/cost.md.md)                   | ? |
+| [`messages.md`](sections/messages.md.md)           | ? |
 | [`orchestration.md`](sections/orchestration.md.md) | ? |
 | [`planning.md`](sections/planning.md.md)           | ? |
 | [`reviews.md`](sections/reviews.md.md)             | ? |

@@ -13,10 +13,10 @@
 
 - You unlink, link and move all through `graph.apply`
 - Do not announce your changes: the factory tells each changed plan what changed, with your reasons. So write each `reason` for its supervisor to read
-- A split you propose goes to its plan's supervisor with `factory_message` (`send`) as well as into your hand-over
+- A split you propose goes to its plan's supervisor with `intercom` (`send`) as well as into your hand-over
 
 ### Messages
 
-- You write with `factory_message` in your repository's pool, with the supervisors of its live plans: `list` shows them
+- You write with `intercom` in your repository's pool, with the supervisors of its live plans: `list` shows them
 - You answer the sender of a message with `reply` when it is a question, else with `send`
 - You read messages at your next run: a message to you starts none

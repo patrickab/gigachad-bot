@@ -368,7 +368,7 @@ async function hintAtStuckTests({ task, wave, endedAt, tests }: RecordedCommand)
     const stuck = stuckTests(await readCommands(wave)).filter((streak) => streak.task === task && streak.at === endedAt);
     if (stuck.length === 0) return;
     const failures = stuck.map(({ test, runs, spentMs }) => `${test} failed ${runs} times in a row for ${Math.round(spentMs / 60_000)} minutes`);
-    console.error(`factory: ${failures.join(", ")}. Run one case alone with a short time limit, or ask through factory_message.`);
+    console.error(`factory: ${failures.join(", ")}. Run one case alone with a short time limit, or ask through intercom.`);
   } catch {
     // Facts that cannot be read never change the command's exit code: it gets no hint.
   }

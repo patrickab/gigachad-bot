@@ -101,7 +101,7 @@ describe("waves", () => {
     const id = waveId(7, 8);
     const minute = (n: number) => `2026-01-01T00:0${n}:00.000Z`;
     await createWave({ id, repo, tag: "plan/w8", plan: "plan-store", goal: "GOAL", title: "feat: w", request: "r", branch: "main-plan-w8", target: "main", base: "abc", origin: null, createdAt: minute(0), overrides: {} });
-    const keys = ["replied", "messaged", "open", "defaulted", "not-given"];
+    const keys = ["replied", "older-tool", "messaged", "open", "defaulted", "not-given"];
     const tasks = keys.map((key) => taskEntry(key));
     await appendWaveEvent(id, { kind: "tasks", tasks });
     // The coder of `not-given` rests on a question asked while the turn ran.
@@ -117,16 +117,20 @@ describe("waves", () => {
     const ask = (key: string, text: string, rest: { default: string | null; data?: { ask: { question: string } } }) =>
       postMessage({ kind: "question", pool: poolName({ kind: "coder", wave: id, key }), from: postAddress({ role: "coder", wave: id, key }), to: orchestrator, text, ...rest });
     const reply = { action: "reply", to: postAddress({ role: "coder", wave: id, key: "replied" }), message: "USE-X" };
+    const olderReply = { ...reply, to: postAddress({ role: "coder", wave: id, key: "older-tool" }), message: "USE-W" };
     const closePools = await openTestPools();
     let given: string;
     let replied: { text: string; isError: boolean };
+    let olderReplied: { text: string; isError: boolean };
     try {
       await ask("replied", "Q-replied\n\nwith a second paragraph", { default: null, data: { ask: { question: "Q" } } });
+      await ask("older-tool", "Q-older", { default: null });
       await ask("messaged", "Q-messaged", { default: null });
       await ask("open", "Q-open", { default: null });
       await ask("defaulted", "Q-defaulted", { default: "I take Z" });
       given = (await pendingMessages(orchestrator)).map(({ text }) => `### 00:01 UTC, Message\n\n${text}\n`).join("\n");
       replied = await callPoolTool(thread, reply);
+      olderReplied = await callPoolTool(thread, olderReply);
     } finally {
       await closePools();
     }
@@ -139,9 +143,10 @@ describe("waves", () => {
     const { dir, sessionId } = orchestratorHome(id);
     const session = [
       message(minute(1), "user", [text(given)]),
-      message(minute(1), "assistant", [toolCall("c1", "factory_message", refusedReply), toolCall("c2", "factory_message", reply)]),
+      message(minute(1), "assistant", [toolCall("c1", "intercom", refusedReply), toolCall("c2", "intercom", reply), toolCall("c5", "factory_message", olderReply)]),
       message(minute(1), "toolResult", [text("Several questions are open")], { toolCallId: "c1", isError: true }),
       message(minute(1), "toolResult", [text(replied.text)], { toolCallId: "c2", isError: false }),
+      message(minute(1), "toolResult", [text(olderReplied.text)], { toolCallId: "c5", isError: false }),
       // The turn was cut short: the next one is given the same messages.
       message(minute(2), "user", [text(given)]),
       message(minute(2), "assistant", [toolCall("c3", "factory", { action: "tasks.message", wave: id, key: "messaged", text: "USE-Y" })]),
@@ -154,6 +159,7 @@ describe("waves", () => {
     const { orchestrators } = (await callAction("waves.list", {}, { cwd: repo })) as { orchestrators: OrchestratorView[] };
     expect(orchestrators[0]?.questions).toEqual([
       { task: "replied", question: "Q-replied\n\nwith a second paragraph", answer: "USE-X" },
+      { task: "older-tool", question: "Q-older", answer: "USE-W" },
       { task: "messaged", question: "Q-messaged", answer: "USE-Y" },
       { task: "open", question: "Q-open", answer: "" },
       { task: "defaulted", question: "Q-defaulted", answer: "" },

@@ -43,6 +43,7 @@ Each may be deleted once its condition holds on every machine. An "older release
 | `takeOverMessage` and `olderMessage` (`src/task/tool-outbox.ts`) | no process of an older release lives |
 | the outbox with `takeOverOutbox`, the tools `factory_ask_supervisor` and `factory_note` (`src/task/coder-tools.ts`, `src/actions/agent-tools.ts`) | no unfinished task has a thread granted `factory_ask_supervisor` |
 | `postOlderQuestions` (`src/wave/wave-questions.ts`) | no task waits on a question without `questionMessage` |
+| `olderMessageTool` (`src/agents/tool-server-runner.ts`) | no unfinished wave or task has a thread granted `factory_message`. The name itself stays: a user's own Pi has the tool under it (`src/pi/pool-tool.ts`) |
 | `AGENT_VALUE.orchestratorQuestionTask` (no launch sets it) and its read in `src/actions/agent-tools.ts` | no thread of an older runner is left |
 
 ### Calls from a sandbox
@@ -57,7 +58,7 @@ Each may be deleted once its condition holds on every machine. An "older release
 ### Determinism over memory
 - What can be known from state is done by the factory, not asked of an agent: which waves list a contract,
   which files a task has read, when a wave may start, which decisions were taken
-- Findings (`report_finding`) and messages to a partner (`factory_message`) are tools. No agent needs a shell command or a rule it must
+- Findings (`report_finding`) and messages to a partner (`intercom`) are tools. No agent needs a shell command or a rule it must
   remember to take part
 
 ### Parallel work

@@ -62,7 +62,7 @@ const FAKE_PI_MODEL_ID = "fake/echo";
 const COMMIT_MESSAGE_ASK = "Write its commit message";
 
 /** The coder's question to its supervisor, which pauses its task. */
-const askSupervisor = callServerTool("factory", "factory_message", { action: "ask", to: "supervisor", message: "QUESTION?" });
+const askSupervisor = callServerTool("factory", "intercom", { action: "ask", to: "supervisor", message: "QUESTION?" });
 
 /** The coder's call of `coder_done`. */
 const coderDone = (report: { [key: string]: Json }) => callServerTool("factory", CODER_DONE.name, report);
@@ -749,7 +749,8 @@ describe("the messages of the coder's pool", () => {
   }
 
   /** A step that called the pool tool, as the runner sees it; the question itself is the test's. */
-  const askStep = toolCall({ name: "mcp__factory__factory_message", input: { action: "ask", to: "supervisor", message: "WHICH-WAY" }, output: "stored" });
+  const askStepWith = (tool: string) => toolCall({ name: `mcp__factory__${tool}`, input: { action: "ask", to: "supervisor", message: "WHICH-WAY" }, output: "stored" });
+  const askStep = askStepWith("intercom");
 
   /** Starts a coder that holds between two steps until `meanwhile` has run, then plays `rest`; ends with its runner. */
   async function runWithPause(rest: string[], meanwhile: (task: { record: TaskRecord; seat: CoderSeat }) => Promise<void>) {
@@ -764,9 +765,9 @@ describe("the messages of the coder's pool", () => {
   }
 
   /** A task that waits for the answer to `question`. */
-  async function pausedTask() {
+  async function pausedTask(step = askStep) {
     let question: PoolMessage | undefined;
-    const task = await runWithPause([askStep, writeFileToolCall("after-ask.txt", "a\n"), reply("asked")], async ({ seat }) => {
+    const task = await runWithPause([step, writeFileToolCall("after-ask.txt", "a\n"), reply("asked")], async ({ seat }) => {
       question = await ask(seat, null);
     });
     expect(await stateOf(task.record)).toBe("waiting_answer");
@@ -809,6 +810,15 @@ describe("the messages of the coder's pool", () => {
       const { handoff, lastMessage } = await sessionSummary(sessionOf(record));
       expect(handoff).toContain(REPORT.done);
       expect(lastMessage).toBe(handoff);
+    },
+    ENGINE_TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "a question asked by the tool's older name pauses the task before the next step too",
+    async () => {
+      const { record } = await pausedTask(askStepWith("factory_message"));
+      expect(existsSync(join(sessionFolder(sessionOf(record)), "after-ask.txt"))).toBe(false);
     },
     ENGINE_TEST_TIMEOUT_MS,
   );

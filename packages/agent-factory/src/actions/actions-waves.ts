@@ -191,7 +191,7 @@ export const WAVES = namespace({
       view: (result, params) => {
         const startsTurn = result.author === "owner" || result.question !== null;
         return decision(waveCard(result.wave, ""), `message to the orchestrator of wave ${result.wave.tag}`, params.text, [
-          { label: "read", text: startsTurn ? "building, orchestrating: a turn at once; else the orchestrator's next turn" : "with the orchestrator's next turn" },
+          { label: "read", text: startsTurn ? "building, orchestrating: a turn at once; else the orchestrator's next turn" : "in the orchestrator's running turn, else with its next one" },
         ]);
       },
       decides: (params) => orchestratorQuestionCause(params.id),

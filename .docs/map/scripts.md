@@ -10,16 +10,17 @@ The database setup starts PostgreSQL in Docker; when no password is stored or se
 
 ## Contents
 
-| Name                                                            | Description |
-| --------------------------------------------------------------- | --- |
-| [`compact_stored_data.py`](scripts/compact_stored_data.py.md)   | Shrinks what older versions stored: `compact_stored_data.py [--apply --backup &lt;fresh dump>]`, once per database. |
-| [`compress_ui.py`](scripts/compress_ui.py.md)                   | Prepares a freshly built web UI for transfer by writing compressed copies of its files before a deploy serves it. |
-| [`dev-db-from-prod.sh`](scripts/dev-db-from-prod.sh.md)         | Replaces the development database with a copy of production's, to try things on real data. |
-| [`machine-job.sh`](scripts/machine-job.sh.md)                   | Runs a project's long job in a reserved terminal session on this or another machine and follows its log. |
-| [`machine-sessions.sh`](scripts/machine-sessions.sh.md)         | shellcheck shell=bash Finds the `tmux` and `screen` sessions gigachad reserves for jobs. `machine-job.sh` and… |
-| [`machine-settings.sh`](scripts/machine-settings.sh.md)         | Shell entry that prints this machine's settings, or whether it is short of CPU or memory, for other programs. |
-| [`setup-postgres.sh`](scripts/setup-postgres.sh.md)             | Sets up the local development database: creates its password if needed and starts PostgreSQL in Docker. |
-| [`sync-factory-answers.sh`](scripts/sync-factory-answers.sh.md) | Writes the files generated from the factory's and genai-host's answer sources, or checks that they are current. |
+| Name                                                                        | Description |
+| --------------------------------------------------------------------------- | --- |
+| [`backup-production-database.sh`](scripts/backup-production-database.sh.md) | Backs production's database up into ~/backups/gigachad and keeps the newest three backups. An older one is deleted only… |
+| [`compact_stored_data.py`](scripts/compact_stored_data.py.md)               | Shrinks what older versions stored: `compact_stored_data.py [--apply --backup &lt;fresh dump>]`, once per database. |
+| [`compress_ui.py`](scripts/compress_ui.py.md)                               | Prepares a freshly built web UI for transfer by writing compressed copies of its files before a deploy serves it. |
+| [`dev-db-from-prod.sh`](scripts/dev-db-from-prod.sh.md)                     | Replaces the development database with a copy of production's, to try things on real data. |
+| [`machine-job.sh`](scripts/machine-job.sh.md)                               | Runs a project's long job in a reserved terminal session on this or another machine and follows its log. |
+| [`machine-sessions.sh`](scripts/machine-sessions.sh.md)                     | shellcheck shell=bash Finds the `tmux` and `screen` sessions gigachad reserves for jobs. `machine-job.sh` and… |
+| [`machine-settings.sh`](scripts/machine-settings.sh.md)                     | Shell entry that prints this machine's settings, or whether it is short of CPU or memory, for other programs. |
+| [`setup-postgres.sh`](scripts/setup-postgres.sh.md)                         | Sets up the local development database: creates its password if needed and starts PostgreSQL in Docker. |
+| [`sync-factory-answers.sh`](scripts/sync-factory-answers.sh.md)             | Writes the files generated from the factory's and genai-host's answer sources, or checks that they are current. |
 
 ## Entry points
 
