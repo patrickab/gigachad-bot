@@ -12,14 +12,13 @@ import logging
 import time
 from typing import TYPE_CHECKING, AsyncIterator
 
+from lib.storage.changes import CHANNEL
 from lib.storage.postgres_pool import listen
 
 if TYPE_CHECKING:
     from uuid import UUID
 
     from psycopg_pool import ConnectionPool
-
-CHANNEL = "gigachad_changes"
 
 # Enough to absorb a bulk import.
 QUEUE_MAXSIZE = 256

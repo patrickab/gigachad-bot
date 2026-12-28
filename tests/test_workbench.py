@@ -193,7 +193,8 @@ def test_prepare_removes_the_folders_it_made_when_the_move_fails(root, vault, do
 
     client = workbench_client(projects, docs, mounted_roots(vault, root), relocate=relocate)
     root.mkdir()
-    assert client.post("/api/workbench/prepare", json={"path": key}).status_code == 409
+    with pytest.raises(StorageConflictError):
+        client.post("/api/workbench/prepare", json={"path": key})
     assert docs.read_bytes(key)[0] == b"stored"
     assert list(root.iterdir()) == []
 

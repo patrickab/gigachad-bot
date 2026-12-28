@@ -163,7 +163,7 @@ Four folders in the home directory hold state, and all but the zettelkasten are 
 - `completion-bridge` imports no harness-bridge and uses `getAgentDir` of the Pi SDK.
 
 - Stores are scoped to the authenticated user at construction. No store operation takes a user id.
-- A write is checked only when it passes the revision it read: `project.json` updates, the project catalog, prompts, model configuration, architecture, and every write and delete of a chat. Listing, branch, merge, move and delete of chats pass the revision they read themselves: after a conflict they run again on the newer chat, at most 10 times, then answer 412. A chat save is refused when its `expected_revision` is stale; without one it replaces the stored messages. Assets are unguarded: the last writer wins. A write to a mounted file replaces it whole (`lib/foundation/atomic_write.py`).
+- A write is checked only when it passes the revision it read: `project.json` updates, the project catalog, prompts, model configuration, architecture, and every write and delete of a chat. Listing, branch, merge, move and delete of chats pass the revision they read themselves: after a conflict they run again on the newer chat, at most 10 times, then answer 412. A chat save is refused when its `expected_revision` is stale; without one it replaces the stored messages. A stale revision answers 412 (`StorageConflictError`), a taken name 409 (`NameTaken`). Assets are unguarded: the last writer wins. A write to a mounted file replaces it whole (`lib/foundation/atomic_write.py`).
 - A write of a mounted file, note, project document or architecture source that names its `base`, the text it was made from, follows `text_over` (`lib/foundation/text_merge.py`): changes made since are merged in; changes to the same lines, and any change of a `.canvas` or `.ipynb` file (JSON a text merge would break), are refused (409). Without `base` it is unguarded.
 - `DataStore.apply(writes, deletes)` is atomic: one stale revision aborts the batch, that of a delete included.
 - A moved chat carries its version on (`continued`). Started again at 1, it would reach the revision an open tab read before the move, and that tab's stale save would pass.
@@ -192,7 +192,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 - `canvas_mutations` is the ordered, idempotent log, `documents` holds the materialized snapshot. Both change in one transaction under the document's row lock (`lib/content/canvas_store.py`).
 - Clients send batches with mutation ids, so a retried batch applies once, as long as its log rows exist.
 - A batch removes its canvas's log rows older than 30 days, never the newest revision's or rows older than the retention itself. A client asking to follow from below a gap gets `resync` and loads the snapshot again.
-- Accepted batches reach a signed-in page over one `WS /api/canvases/ws` for all its canvases, since one SSE connection per canvas used up the browser's six per host. A share link's guest follows its one canvas by SSE, with its secret checked per update.
+- Accepted batches reach a signed-in page over one `WS /api/canvases/ws` for all its canvases, since one SSE connection per canvas used up the browser's six per host. A share link's guest follows its one canvas by SSE, with its secret checked per update and when the link changes.
 - Canvas undo is local editing history and separate from the undo of a resource deletion.
 
 ### Renames and moves
@@ -216,7 +216,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 
 ### Share links
 
-- Only the secret's SHA-256 is stored, one link per resource. Creating again rotates, revoking deletes.
+- Only the secret's SHA-256 is stored, one link per resource. Creating again rotates, revoking deletes. Both are announced on the change channel (`UserScope.announce`), so an open guest stream ends at once on every worker.
 - The row references its resource by foreign key: it follows renames and dies with it.
 - Canvases are edited together with the owner, everything else is view-only. A new kind is an entry in `lib/content/share_links.py` plus its referencing column.
 

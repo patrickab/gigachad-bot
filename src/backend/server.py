@@ -78,7 +78,7 @@ from lib.host_programs import jupyter_service, plugin_service
 from lib.machine_sync import claude_accounts, claude_api_keys, login_sync, settings_sync, usage_sync
 from lib.model_access import ollama_models, usage_report
 from lib.previews import preview_cleanup
-from lib.storage.data_store import StorageConflictError
+from lib.storage.data_store import NameTaken, StorageConflictError
 from lib.storage.db_schema import database_url, upgrade
 from lib.storage.postgres_pool import close_postgres_pool, get_postgres_pool
 from lib.threads import engine, factory_sessions, repository_index, spare_threads, task_scheduler, workspace_follow_ups
@@ -236,8 +236,8 @@ for _exception, _status in (
     (ArchitectureNotFound, 404),
     (ArchitectureError, 400),
     (C4ServiceUnavailable, 503),
-    # A stale revision or taken name. Project rename and document rename map it to 409 themselves.
     (StorageConflictError, 412),
+    (NameTaken, 409),
 ):
     app.add_exception_handler(_exception, _json_error(_status))
 

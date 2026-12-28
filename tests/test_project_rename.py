@@ -1,10 +1,9 @@
-"""Project renames and key relocations (`lib.content.project_rename`) against Postgres and temporary workbench folders."""
-
 import json
 from types import SimpleNamespace
 from urllib.parse import quote, unquote
 from uuid import uuid4
 
+from fastapi.testclient import TestClient
 from psycopg.types.json import Jsonb
 import pytest
 
@@ -26,9 +25,10 @@ from lib.content.project_rename import (
     rewritable,
 )
 from lib.content.project_store import ProjectStore
+from lib.storage import postgres_pool as postgres_pool_module
 from lib.storage.asset_store import AssetStore
 from lib.storage.changes import UserScope, latest_changes
-from lib.storage.data_store import StorageConflictError, StorageNotFoundError
+from lib.storage.data_store import NameTaken, StorageConflictError, StorageNotFoundError
 from lib.storage.postgres_data_store import PostgresDataStore
 from lib.storage.storage_namespace import WORKBENCH_CHATS
 from tests.support.database import CountingScope, clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
@@ -62,7 +62,7 @@ def test_taken_workbench_folder_aborts_before_the_database(workbench_root, postg
         raise AssertionError("the database must stay untouched")
 
     scope = SimpleNamespace(user_id=uuid4(), pool=postgres_pool, connection=connection)
-    with pytest.raises(StorageConflictError):
+    with pytest.raises(NameTaken):
         PostgresProjectRenamer(scope, has_host_access=True).rename("old", "new", "New")
     assert paper.is_file() and plan.is_file() and not (workbench_root / "latex" / "new").exists()
 
@@ -223,7 +223,7 @@ def test_same_slug_renames_in_place_and_taken_slug_conflicts(stores):
     projects.create_project("Old")
     assert projects.update_project("old", "OLD!") == {"name": "OLD!", "slug": "old", "archived": False}
     projects.create_project("New")
-    with pytest.raises(StorageConflictError):
+    with pytest.raises(NameTaken):
         projects.update_project("old", "new")
     with pytest.raises(ValueError):
         projects.update_project("old", " ")
@@ -238,7 +238,7 @@ def test_asset_conflict_rolls_back_every_document_and_change(stores, postgres_po
     assets.write("upload", "attachment/project/new/chat/id/a.txt", b"destination")
     with postgres_pool.connection() as conn:
         count = conn.execute("SELECT count(*) FROM changes WHERE user_id=%s", (user,)).fetchone()[0]
-    with pytest.raises(StorageConflictError):
+    with pytest.raises(NameTaken):
         projects.update_project("old", "New", archived=True)
     assert projects.get_project("old")["name"] == "Old"
     assert docs.read_bytes("project/old/document/a.md")[0] == b"hello"
@@ -248,6 +248,58 @@ def test_asset_conflict_rolls_back_every_document_and_change(stores, postgres_po
     with postgres_pool.connection() as conn:
         assert conn.execute("SELECT count(*) FROM changes WHERE user_id=%s", (user,)).fetchone()[0] == count
     assert projects.list_projects()[0]["archived"] is False
+
+
+@pytest.fixture
+def app_client(monkeypatch, postgres_pool, clean_database) -> TestClient:
+    from backend.server import app
+
+    login = "alice@example.test"
+    monkeypatch.setenv("GIGACHAD_ALLOWED_LOGINS", login)
+    monkeypatch.setattr(postgres_pool_module, "_postgres_pool", postgres_pool)
+    return TestClient(app, base_url="http://localhost", headers={"Tailscale-User-Login": login})
+
+
+def test_renaming_a_project_onto_a_taken_name_answers_409(app_client):
+    for name in ("Old", "New"):
+        created = app_client.post("/api/projects", json={"name": name}).json()
+        assert created == {"name": name, "slug": name.lower(), "kanban": [], "tabs": [], "linked_root": None}
+
+    answer = app_client.patch("/api/projects/old", json={"name": "New"})
+
+    assert (answer.status_code, answer.json()) == (409, {"detail": "Project already exists: new"})
+
+
+def test_renaming_a_document_onto_a_taken_name_answers_409(app_client):
+    for name in ("old.md", "new.md"):
+        app_client.post("/api/documents/write", json={"slug": "", "name": name, "content": "x"})
+
+    answer = app_client.post("/api/documents/rename", json={"slug": "", "path": "note/old.md", "name": "new.md"})
+
+    assert (answer.status_code, answer.json()) == (409, {"detail": "A document with that name already exists there"})
+
+
+@pytest.mark.parametrize(("request_of_other_device", "status", "detail"), [
+    ({"method": "POST", "url": "/api/documents/write", "json": {"slug": "", "name": "new.md", "content": "theirs"}},
+     409, "Destination already exists: note/new.md"),
+    ({"method": "DELETE", "url": "/api/documents", "params": {"slug": "", "path": "note/old.md"}},
+     412, "note/old.md was moved or deleted on another device; reload before moving it"),
+], ids=["name taken", "document gone"])
+def test_a_document_rename_that_another_device_overtakes_is_refused(
+    app_client, monkeypatch, request_of_other_device, status, detail,
+):
+    app_client.post("/api/documents/write", json={"slug": "", "name": "old.md", "content": "mine"})
+    relocate = PostgresKeyRelocator.relocate
+
+    def overtaken(self, old, new):
+        assert app_client.request(**request_of_other_device).status_code == 200
+        relocate(self, old, new)
+
+    monkeypatch.setattr(PostgresKeyRelocator, "relocate", overtaken)
+
+    answer = app_client.post("/api/documents/rename", json={"slug": "", "path": "note/old.md", "name": "new.md"})
+
+    assert (answer.status_code, answer.json()) == (status, {"detail": detail})
 
 
 def test_rename_never_crosses_user_namespace(stores, postgres_pool):
@@ -291,7 +343,7 @@ def test_database_conflict_moves_workbench_folders_back(stores, workbench_root):
     paper, _ = workbench_folders(workbench_root)
     assets.write("upload", "attachment/project/old/chat/id/a.txt", b"source")
     assets.write("upload", "attachment/project/new/chat/id/a.txt", b"destination")
-    with pytest.raises(StorageConflictError):
+    with pytest.raises(NameTaken):
         projects.update_project("old", "New")
     assert paper.is_file() and not (workbench_root / "latex" / "new").exists()
 

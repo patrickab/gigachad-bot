@@ -1,8 +1,4 @@
-"""End-to-end gate for Postgres mode: identity, storage, revisions, and the change log.
-
-Exercises the real ASGI app so route wiring, dependencies, and exception handlers are
-covered together rather than per module.
-"""
+"""Identity, storage, revisions and the change log through the real app: routes, dependencies and exception handlers together."""
 
 from collections.abc import Iterator
 import hashlib
@@ -32,8 +28,7 @@ def client(database_url, clean_database, monkeypatch):
     monkeypatch.setattr(postgres_pool, "_postgres_pool", None)
     from backend.server import app
 
-    # The lifespan is skipped on purpose: it starts the MinerU queue and the LISTEN broker,
-    # neither of which this gate needs.
+    # Not entered, so the lifespan does not start the MinerU queue and the change listener.
     yield TestClient(app, headers={"Host": "localhost"})
     postgres_pool.close_postgres_pool()
 
@@ -359,8 +354,7 @@ def test_document_editors_read_the_stored_copy_not_the_filesystem(client, tmp_pa
     assert written.status_code == 200
     key = written.json()["path"]
 
-    # A stale copy on disk (what the migration left behind) must never be served:
-    # reading it and autosaving it back is exactly how the newer strokes were lost.
+    # Served, a stale copy on disk would be saved back over the newer strokes.
     stale = tmp_path / key
     stale.parent.mkdir(parents=True, exist_ok=True)
     stale.write_text('{"version":1,"strokes":[]}')

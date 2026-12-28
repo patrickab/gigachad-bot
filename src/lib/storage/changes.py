@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -12,6 +13,8 @@ if TYPE_CHECKING:
     from psycopg import Connection
     from psycopg_pool import ConnectionPool
 
+# Every committed change is announced here, by `publish_change` and `UserScope.announce`.
+CHANNEL = "gigachad_changes"
 EVENT_KEYS = ("seq", "resource_kind", "resource_key", "version", "operation", "device_id", "moved_to")
 
 
@@ -57,6 +60,13 @@ class UserScope:
             {"user_id": self.user_id, "kind": kind, "key": key, "version": version, "operation": operation,
              "device_id": self.device_id, "moved_to": moved_to},
         )
+
+
+    def announce(self, connection: Connection, *, kind: str, key: str) -> None:
+        """Tell every backend worker about a change that devices do not sync, once the transaction commits."""
+        # `seq` 0 is below every cursor, so the sync streams pass over it.
+        event = {"user_id": str(self.user_id), "seq": 0, "resource_kind": kind, "resource_key": key}
+        connection.execute("SELECT pg_notify(%s, %s)", (CHANNEL, json.dumps(event)))
 
 
 def latest_changes(pool: ConnectionPool, user_id: UUID, since: int) -> list[dict]:

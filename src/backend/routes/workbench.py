@@ -35,7 +35,7 @@ from lib.host_files import latex, latex_templates
 from lib.host_files.disk_files import DiskFiles
 from lib.host_files.file_roots import FileRoots
 from lib.storage.asset_store import AssetStore
-from lib.storage.data_store import DataStore, InvalidStorageKey, StorageConflictError, StorageNotFoundError, validate_key
+from lib.storage.data_store import DataStore, InvalidStorageKey, StorageNotFoundError, validate_key
 from lib.storage.storage_namespace import NOTE, PDFS, library_pdf
 from lib.threads import engine
 from lib.threads.thread_imports import ThreadImports
@@ -180,7 +180,7 @@ def post_prepare(
     conflict = "A document with that name already exists"
     with (
         new_folder(folder),
-        http_errors((DocumentNotFound, 404, "Document not found"), ((DocumentNameConflict, StorageConflictError), 409, conflict)),
+        http_errors((DocumentNotFound, 404, "Document not found"), (DocumentNameConflict, 409, conflict)),
     ):
         return _prepared(document_service.move_to_folder(store, docs, relocate, key, folder), kind)
 

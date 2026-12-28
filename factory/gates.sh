@@ -118,7 +118,7 @@
 #   So does a worktree whose node_modules lack a package or workspace link of the lockfile (`package_faults`): a copy made
 #   while the main checkout installed. The main checkout only reports such a fault, as 75, with the command that repairs it
 # - c4 runs the diagram service's own tests (src/c4), whose types node strips unchecked: `types` checks them. Its
-#   packages are the root workspace's, for the python step too: tests/test_postgres_mode_end_to_end.py starts the service.
+#   packages are the root workspace's, for the python step too: tests/test_app_end_to_end.py starts the service.
 #   Without them the c4 and types steps are 75, the Python tests skip
 # - Python tests lie in tests/ and in src/lib/NAME/tests/, the tests of a package. All are one suite: the full python step
 #   leaves it to `testpaths` in pyproject.toml, which must name both places, as must every pattern for Python tests here
@@ -454,7 +454,7 @@ set_reached_steps() {
         packages/*) reached_steps="packages types genai-host" ;;
         # The agent definitions, which the factory's package reads and whose descriptions its answers' copies hold.
         agents/*) reached_steps="packages openapi" ;;
-        # tests/test_postgres_mode_end_to_end.py starts the service.
+        # tests/test_app_end_to_end.py starts the service.
         src/c4/*) reached_steps="types c4 python" ;;
         conftest.py|tests/*.py|src/lib/*/tests/*.py) reached_steps="lint python" ;;
         src/*.py|src/lib/*/pyproject.toml) reached_steps="lint types python openapi" ;;

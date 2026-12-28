@@ -246,22 +246,17 @@ export interface paths {
         };
         /**
          * List Documents
-         * @description The project's referenced documents plus every architecture source, found
-         *     from the workspace root downward and named by their path inside it.
-         *
-         *     - A referenced mount file that moved is followed and the project's reference rewritten
+         * @description The project's documents and its architecture sources, these named by their path in the workspace.
          */
         get: operations["list_documents_api_documents_get"];
         put?: never;
         post?: never;
         /**
          * Remove Document
-         * @description Unassign a document from a project, then delete it with what was derived from it (library PDF copy,
-         *     extraction, annotations, a canvas's references) once nothing else references it. Empty slug = non-project
-         *     note, deleted directly since there's no project to unlink from.
+         * @description Remove a document from a project, and delete it with what was derived from it once nothing else references it.
          *
-         *     - `removed` lists the keys and absolute paths that are gone, a mounted file only unlinked stays out of it
-         *     - Each removed absolute path records a `delete` change (stored keys record their own), so other devices close what shows it
+         *     - An empty slug names a note, which is deleted outright
+         *     - `removed` lists what was deleted. A mounted file outside the workbench folders stays on disk and out of the list
          */
         delete: operations["remove_document_api_documents_delete"];
         options?: never;
@@ -298,7 +293,7 @@ export interface paths {
         };
         /**
          * List Notes
-         * @description List non-project canvases/notes.
+         * @description Every note, a document outside of projects.
          */
         get: operations["list_notes_api_documents_notes_get"];
         put?: never;
@@ -320,8 +315,7 @@ export interface paths {
         put?: never;
         /**
          * Write Document
-         * @description Create or overwrite a document. Empty slug = non-project note,
-         *     otherwise the project's documents/ directory.
+         * @description Create or overwrite a document of a project, or a note when the slug is empty.
          *
          *     - With `create` a taken name answers 409 and the existing document stays as it is
          *     - With a `base` the changes the document got since are merged in, 409 and nothing written when they cannot be
@@ -344,11 +338,9 @@ export interface paths {
         put?: never;
         /**
          * Write Binary Document
-         * @description Store a new binary file (e.g. PDF) in the project's documents/ directory.
+         * @description Store a new binary file as a document of the project, 409 when the name is taken.
          *
-         *     - A taken name answers 409 and nothing of the file is stored
-         *     - PDFs are also synced into the shared library and queued for extraction, as on add-to-project,
-         *       and their Markdown joins the project's files once done
+         *     The Markdown extracted from a PDF joins the project's documents once it is done.
          */
         post: operations["write_binary_document_api_documents_write_binary_post"];
         delete?: never;
@@ -368,7 +360,7 @@ export interface paths {
         put?: never;
         /**
          * Add Document
-         * @description Assign an existing document (from the global pool/library) to a project.
+         * @description Add an existing document of the library or of another project to a project.
          */
         post: operations["add_document_api_documents_add_post"];
         delete?: never;
@@ -388,9 +380,7 @@ export interface paths {
         put?: never;
         /**
          * Move Document
-         * @description Move a canvas or file between projects, or to/from the unassigned root notes collection (empty slug = notes).
-         *
-         *     - Chats, canvases and other projects referencing it follow it to its new key
+         * @description Move a document between projects or to and from the notes (empty slug). Whatever references it follows.
          */
         post: operations["move_document_api_documents_move_post"];
         delete?: never;
@@ -410,9 +400,7 @@ export interface paths {
         put?: never;
         /**
          * Move Document To Folder
-         * @description Move a stored project file into a file-root folder, where it then behaves as if it had always been mounted.
-         *
-         *     - PDFs are synced into the shared library and queued for extraction, as on add-to-project
+         * @description Move a stored project document into a mounted folder, where it is a mounted file from then on.
          */
         post: operations["move_document_to_folder_api_documents_move_to_folder_post"];
         delete?: never;
@@ -432,12 +420,9 @@ export interface paths {
         put?: never;
         /**
          * Rename Document
-         * @description Rename a stored document or a file-root file in place, repointing every reference to it.
+         * @description Rename a stored document, or a mounted file on disk. Whatever references it follows.
          *
-         *     - A stored file or note takes the new key, a mounted or workbench file is renamed on disk where saving is allowed
-         *     - Chats, canvases, project file lists, workbench sessions and other projects follow the new key or path
-         *     - An existing file of that name answers 409, a path the roots refuse 403, a PDF's library copy follows its name
-         *     - `changed` lists the project files the rename rewrote on disk (LaTeX references), empty for stored documents
+         *     A taken name answers 409, a mounted file that may not be saved 403.
          */
         post: operations["rename_document_api_documents_rename_post"];
         delete?: never;
@@ -2523,7 +2508,7 @@ export interface paths {
         };
         /**
          * Describe Shared
-         * @description What the link opens and how. The owner's full key stays private, only its name is shown.
+         * @description What the link opens and how.
          */
         get: operations["describe_shared_api_shared__secret__get"];
         put?: never;
@@ -5327,7 +5312,7 @@ export interface components {
         };
         /**
          * CanvasDocument
-         * @description The canonical v1 canvas (`lib.content.canvas_store.canonical_snapshot`); its entities stay as the client stored them.
+         * @description A stored canvas. Its entities are what the clients stored.
          */
         CanvasDocument: {
             /**
@@ -7523,7 +7508,7 @@ export interface components {
             /** Tabs */
             tabs: components["schemas"]["ProjectTab"][];
             /** Linked Root */
-            linked_root?: string | null;
+            linked_root: string | null;
         };
         /** ProjectDocumentList */
         ProjectDocumentList: {

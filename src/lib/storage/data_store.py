@@ -22,6 +22,10 @@ class StorageConflictError(StorageError):
     """A file changed after the caller read the revision it is trying to save."""
 
 
+class NameTaken(StorageError):
+    """Something else already has the name or key an item was to get."""
+
+
 class StorageNotFoundError(StorageError, FileNotFoundError):
     """No file is stored under the key."""
 

@@ -26,6 +26,7 @@ from lib.content.canvas_store import (
     normalize_canvas_key,
     with_packed_points,
 )
+from lib.content.share_links import SHARE_LINK
 from lib.storage.changes import UserScope
 
 if TYPE_CHECKING:
@@ -75,7 +76,8 @@ async def follow_canvas(
 ) -> AsyncGenerator[list[CanvasBatch] | None]:
     """Every batch after *since_revision*, then each new one as it is written; raises at once for a missing canvas.
 
-    A None ends the feed: the log no longer holds every batch the follower is missing, so it must load the canvas again.
+    - A None ends the feed: the log no longer holds every batch the follower is missing, so it must load the canvas again
+    - An empty list comes first, and whenever the canvas's share link changes: a guest's access is to be checked again
     """
     store = CanvasMutationStore(scope)
     first = await _call(store.replay, canvas_key, since_revision)
@@ -83,6 +85,7 @@ async def follow_canvas(
 
     async def updates() -> AsyncGenerator[list[CanvasBatch] | None]:
         async with get_change_broker().subscribe(scope.user_id) as live:
+            yield []
             delivered, batches = since_revision, first
             while batches is not None:
                 if batches:
@@ -93,8 +96,12 @@ async def follow_canvas(
                 if batches != []:
                     continue
                 async for change in live:
-                    if change.get("resource_kind") == "document" and change.get("resource_key") == key:
+                    if change.get("resource_key") != key:
+                        continue
+                    if change.get("resource_kind") == "document":
                         break
+                    if change.get("resource_kind") == SHARE_LINK:
+                        yield []
                 else:
                     return  # the broker closed the subscription
             yield None

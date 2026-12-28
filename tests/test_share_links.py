@@ -1,5 +1,3 @@
-"""Share links: owner management, guest access as the owner, rotation, revocation and lifecycle with the resource."""
-
 import asyncio
 import json
 from uuid import uuid4
@@ -24,8 +22,9 @@ from backend.routes.share_links import (
 from backend.sync import ChangeBroker
 from lib.content.canvas_store import CanvasMutation, CanvasMutationStore
 from lib.content.share_links import ShareLinks
-from lib.storage.changes import UserScope
+from lib.storage.changes import CHANNEL, UserScope
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.listeners import wait_until_listening
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database")
@@ -127,6 +126,37 @@ def test_link_follows_its_resource_and_never_reaches_another_users(pool):
     with pool.connection() as connection:
         connection.execute("DELETE FROM documents WHERE user_id = %s", (alice,))
     assert _gone(secret)
+
+
+@pytest.mark.parametrize("end", [
+    lambda pool, user_id, key: revoke_share("document", key, _links(pool, user_id)),
+    lambda pool, user_id, key: _share(pool, user_id, "document", key),
+], ids=["revoked", "replaced"])
+@pytest.mark.parametrize("is_open", [True, False], ids=["open stream", "stream just opening"])
+async def test_a_guest_stream_ends_with_its_link_while_the_canvas_stays_unchanged(pool, monkeypatch, end, is_open):
+    alice = create_user(pool, "alice@example.test")
+    key = "notes/board.canvas"
+    _document(pool, alice, key, json.dumps(EMPTY).encode())
+    secret = _share(pool, alice, "document", key)["secret"]
+    grant = get_canvas_grant(get_grant(secret))
+    await submit_shared_mutations(_edit("before"), grant)
+
+    broker = ChangeBroker()
+    monkeypatch.setattr("backend.routes.canvases.get_change_broker", lambda: broker)
+    await broker.start(pool)
+    try:
+        events = (await stream_shared_canvas(secret, sinceRevision=0, grant=grant)).body_iterator
+        if is_open:
+            assert json.loads((await asyncio.wait_for(anext(events), timeout=5))["data"])["revision"] == 1
+            next_event = asyncio.create_task(anext(events))
+            await wait_until_listening(pool, CHANNEL)
+        end(pool, alice, key)
+        if not is_open:
+            next_event = asyncio.create_task(anext(events))
+        with pytest.raises(StopAsyncIteration):
+            await asyncio.wait_for(next_event, timeout=5)
+    finally:
+        await broker.stop()
 
 
 async def test_revoking_ends_a_live_canvas_stream(pool, monkeypatch):

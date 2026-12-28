@@ -13,6 +13,7 @@ import pytest
 
 from backend.routes import histories, projects
 from backend.routes.deps import get_chat_store, get_project_store
+from backend.server import app
 from lib.content.chat_store import ChatStore, ParentDiverged
 from lib.content.project_store import ProjectStore
 from lib.storage.data_store import StorageConflictError
@@ -36,7 +37,10 @@ def client(data_store: PostgresDataStore) -> TestClient:
     project_store = ProjectStore(chat_store, rename=lambda *_: None)
     project_store.create_project(SLUG)
     project_store.save_tab(SLUG, "chat.json", chat("first"))
-    return route_client(histories.router, projects.router, overrides={get_chat_store: chat_store, get_project_store: project_store})
+    overrides = {get_chat_store: chat_store, get_project_store: project_store}
+    routes = route_client(histories.router, projects.router, overrides=overrides)
+    routes.app.exception_handlers.update(app.exception_handlers)
+    return routes
 
 
 @pytest.fixture
