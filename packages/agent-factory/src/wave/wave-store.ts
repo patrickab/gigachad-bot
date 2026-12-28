@@ -267,18 +267,21 @@ export async function appendWaveEvent(id: string, event: NewWaveEvent): Promise<
   return written;
 }
 
+type ChooseWaveEvents = (fold: WaveFold, readEvents: () => Promise<WaveEvent[]>) => NewWaveEvent[] | null | Promise<NewWaveEvent[] | null>;
+
 /**
  * Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold
- * read under that lock (a compare-and-append): it returns the events, or null to append nothing; it may throw, and it
- * never appends to the same wave (it would wait on the lock it runs inside). Returns the events as written, null when
- * the function returned null.
+ * read under that lock (a compare-and-append): it returns the events, or null to append nothing; it may throw. It never
+ * appends to the same wave nor reads it with `readWave`, which may take the lock it runs inside and wait for ever:
+ * `readEvents` answers the wave's events under that lock. Returns the events as written, null when the function returned
+ * null.
  */
-export async function appendWaveEvents(id: string, events: NewWaveEvent[] | ((fold: WaveFold) => NewWaveEvent[] | null | Promise<NewWaveEvent[] | null>)): Promise<WaveEvent[] | null> {
+export async function appendWaveEvents(id: string, events: NewWaveEvent[] | ChooseWaveEvents): Promise<WaveEvent[] | null> {
   if (!isWaveId(id)) throw new FactoryError("not_found", `${id} is not a wave id`);
   if ((await ifMissing(stat(wavePath(id)), null)) === null) throw new FactoryError("not_found", `no wave ${id}`);
   const log = waveLog(id);
   const appended = await log.appendWith(async (view) => {
-    const chosen = typeof events === "function" ? await events(declaredState(view.fold, id).fold) : events;
+    const chosen = typeof events === "function" ? await events(declaredState(view.fold, id).fold, () => loggedEvents(log)) : events;
     if (chosen === null) return null;
     const at = new Date().toISOString();
     return chosen.map((event) => ({ op: "event", data: { ...event, at: event.at ?? at } }));
@@ -562,10 +565,14 @@ async function syncIndex(id: string, log: WaveLog): Promise<void> {
 
 /** The wave's file from its kept fold: the log's events up to the fold's seq, the declaration (seq 1) left out. */
 async function waveFileOf(state: NonNullable<WaveState> & { seq: number }, log: WaveLog): Promise<WaveFile> {
+  return { declaration: state.declaration, fold: state.fold, events: await loggedEvents(log, state.seq) };
+}
+
+/** The wave's events up to `lastSeq`, read without the log's lock. */
+async function loggedEvents(log: WaveLog, lastSeq = Infinity): Promise<WaveEvent[]> {
   const actions = await log.since(1);
   // SAFETY: every action after seq 1 is a wave event appendWaveEvents wrote.
-  const events = actions.filter((action) => action.seq <= state.seq).map((action) => action.data as unknown as WaveEvent);
-  return { declaration: state.declaration, fold: state.fold, events };
+  return actions.filter((action) => action.seq <= lastSeq).map((action) => action.data as unknown as WaveEvent);
 }
 
 /** Removes the wave's link, its index entry, its runner log, its lock, its change and poke markers. Its home, tasks and central branch stay. */
