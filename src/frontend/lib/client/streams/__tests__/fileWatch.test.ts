@@ -2,7 +2,8 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { onFileChange } from "../../state/fileEvents"
-import { fileWatchConnection, watchCheckouts, watchFiles, type WatchTargets } from "../fileWatch"
+import { connectionState } from "../connection"
+import { watchCheckouts, watchFiles, type WatchTargets } from "../fileWatch"
 
 vi.mock("../../urls", () => ({ fileWatchUrl: () => "ws://backend/files/watch" }))
 vi.mock("../changes", () => ({ subscribeToChanges: () => () => {} }))
@@ -131,6 +132,7 @@ describe("watchFiles changes", () => {
   })
 
   it("ignores frames that are not a change of a path", () => {
+    const reported = vi.spyOn(console, "error").mockImplementation(() => {})
     const heard = vi.fn()
     listen(() => true, heard)
     follow({ files: ["/a.tex"] })
@@ -143,6 +145,7 @@ describe("watchFiles changes", () => {
     socket.receiveRaw(new ArrayBuffer(4))
 
     expect(heard).not.toHaveBeenCalled()
+    reported.mockRestore()
   })
 })
 
@@ -152,10 +155,10 @@ describe("watchFiles reconnect", () => {
     follow({ files: ["/a.tex", "/b.tex"], folders: ["/proj"] })
     const first = connect()
     expect(timeline).toEqual(["watch frame"])
-    expect(fileWatchConnection.state()).toBe("open")
+    expect(connectionState()).toBe("open")
 
     first.drop()
-    expect(fileWatchConnection.state()).toBe("reconnecting")
+    expect(connectionState()).toBe("reconnecting")
     follow({ files: ["/c.tex"] })
     vi.advanceTimersByTime(499)
     expect(FakeSocket.instances).toHaveLength(1)

@@ -6,8 +6,21 @@ export type ConnectionState = "connecting" | "open" | "reconnecting" | "offline"
 
 /** Consecutive failed attempts after which a stream reads `offline`. */
 export const MAX_FAILED_ATTEMPTS = 3
+
+/** Delay before the first retry, doubled per failed attempt up to `maxMs`. */
+export interface Backoff {
+  initialMs: number
+  maxMs: number
+}
+
 // A backend restart is over within seconds: a longer wait only delays the page's recovery
-const DEFAULT_BACKOFF = { initialMs: 500, maxMs: 3_000 }
+const DEFAULT_BACKOFF: Backoff = { initialMs: 500, maxMs: 3_000 }
+
+/** The wait before the next attempt after `failedAttempts` (from 1) in a row. */
+export function retryDelayMs(failedAttempts: number, { initialMs, maxMs }: Backoff = DEFAULT_BACKOFF): number {
+  return Math.min(initialMs * 2 ** (failedAttempts - 1), maxMs)
+}
+
 const STATE_SEVERITY: Record<ConnectionState, number> = { open: 0, connecting: 1, reconnecting: 2, offline: 3 }
 
 /** How a transport reports on its connection; ignored once that connection is closed. */
@@ -33,8 +46,7 @@ export interface StreamDefinition<Frame, Cursor> {
   connect(cursor: Cursor | null, link: StreamLink<Frame, Cursor>): StreamTransport
   /** Whether `cursor` comes after `previous`; without it cursors are opaque and every frame is delivered. */
   isAfter?(cursor: Cursor, previous: Cursor): boolean
-  /** Delay before the first retry, doubled per failed attempt up to `maxMs`. */
-  backoff?: { initialMs: number; maxMs: number }
+  backoff?: Backoff
   /** Keep the connection this long after the last unsubscribe, so a remount reuses it. */
   idleCloseMs?: number
 }
@@ -91,7 +103,6 @@ function reportStreamState(stream: object, state: ConnectionState | null): void 
 export function createReconnectingStream<Frame, Cursor = never>(
   definition: StreamDefinition<Frame, Cursor>,
 ): ReconnectingStream<Frame, Cursor> {
-  const { initialMs, maxMs } = definition.backoff ?? DEFAULT_BACKOFF
   const idleCloseMs = definition.idleCloseMs ?? 0
   const identity = {}
   const subscribers = new Set<StreamSubscriber<Frame>>()
@@ -141,8 +152,7 @@ export function createReconnectingStream<Frame, Cursor = never>(
 
   function scheduleReconnect(): void {
     if (subscribers.size === 0 || reconnectTimer !== undefined) return
-    const delayMs = Math.min(initialMs * 2 ** (failedAttempts - 1), maxMs)
-    reconnectTimer = setTimeout(connect, delayMs)
+    reconnectTimer = setTimeout(connect, retryDelayMs(failedAttempts, definition.backoff))
   }
 
   function createLink(): StreamLink<Frame, Cursor> {
