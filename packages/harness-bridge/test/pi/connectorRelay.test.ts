@@ -1,5 +1,3 @@
-// The connector relay on loopback, with a fake of the harness's logins and a small server that records what reaches it:
-// who may use a session's token, what passes in both directions, and what the agent reads when a login is refused.
 import { afterEach, beforeEach, expect, test } from "bun:test";
 
 import type { McpServer } from "harness-bridge";
@@ -14,7 +12,6 @@ const CALL = JSON.stringify({ jsonrpc: "2.0", id: 7, method: "tools/call", param
 type HttpServer = Extract<McpServer, { url: string }>;
 
 let relay: ConnectorRelay;
-/** The headers of each request that reached the server. */
 let received: Headers[];
 let answer: (request: Request) => Response;
 let upstream: ReturnType<typeof Bun.serve>;
@@ -51,7 +48,6 @@ function connector(name: string): McpServer {
   return { name, url: `http://127.0.0.1:${upstream.port}/mcp`, isOnDemand: true, signIn: { type: "browser" } };
 }
 
-/** Sends `body` to `server` as Pi does from the session's `mcp.json`. */
 function post(server: McpServer, body = CALL, headers: Record<string, string> = {}): Promise<Response> {
   const { url, headers: ownHeaders } = server as HttpServer;
   return fetch(url, { method: "POST", body, headers: { ...ownHeaders, ...headers } });

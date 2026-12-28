@@ -1,14 +1,5 @@
-// Operation group of the live events (capability `liveProgress`, contract `LiveEvent`): what a running session does right
-// now, and the output so far of the tool calls it runs. Reads Pi's events, stores nothing.
-// - About every 10 s a `sample.agents` record (`perf`) names each session whose Pi process runs, with the kind of its
-//   activity, `idle` without one
-// - Activity: one value per change of kind, so a streamed text gives one event, not one per delta
-// - A compaction of an idle session (`/compact`) is an activity too, which ends with it
-// - Tool output: Pi's `partialResult` replaces the one before (its bash tool sends the output's end). It goes out cut to
-//   `OUTPUT_TAIL_CHARS` and at most every `OUTPUT_INTERVAL_MS` per call, the latest one when the interval is over
-// - A call's output stands until its result message: Pi sends those of parallel calls only once all of them ended. A nested
-//   call (`parentToolCallId`) has no such message, its output goes with its end
-// - A turn's end and the process's exit end every value
+// The live events of a running session: what it does right now, and the output so far of the tool calls it runs. Also
+// samples what every session with a Pi process is doing for the performance records.
 import type { SessionActivity, SessionId } from "harness-bridge";
 import { recordSamples } from "perf";
 
@@ -23,7 +14,7 @@ const OUTPUT_INTERVAL_MS = 250;
 
 type WithoutSince<Activity> = Activity extends unknown ? Omit<Activity, "since"> : never;
 type ActivityKind = WithoutSince<SessionActivity>;
-/** The output of a running call: the timer until the next one may go out, and the latest one held back meanwhile. */
+/** `timer` runs until the call's next output may go out; `heldBack` is the latest one until then. */
 type RunningOutput = { timer: ReturnType<typeof setTimeout> | null; heldBack: string | null };
 
 const liveProgress: OperationGroup = {
@@ -50,7 +41,7 @@ class SessionProgress {
   private activity: ActivityKind | null = null;
   /** When each running call began, by call id, oldest first. */
   private readonly runningCalls = new Map<string, string>();
-  /** The calls whose output may still show: the running ones, and the ended ones without a result message yet. */
+  /** Of the running calls, and of ended ones until their result message. */
   private readonly outputs = new Map<string, RunningOutput>();
 
   constructor(
@@ -74,6 +65,7 @@ class SessionProgress {
         return this.takeOutput(String(event.toolCallId), textOf(event.partialResult));
       case "tool_execution_end":
         this.runningCalls.delete(String(event.toolCallId));
+        // A nested call gets no result message.
         if (event.parentToolCallId !== undefined) this.endOutput(String(event.toolCallId));
         return this.showTools();
       case "message_end": {
@@ -96,7 +88,7 @@ class SessionProgress {
     }
   }
 
-  /** The session's entry in an agents sample; none once its Pi process is gone. */
+  /** Empty once the session's Pi process is gone. */
   agentSample(): { id: SessionId; state: ActivityKind["kind"] | "idle" }[] {
     if (!this.live.isAlive) return [];
     return [{ id: this.live.id, state: this.activity?.kind ?? "idle" }];
@@ -155,7 +147,6 @@ class SessionProgress {
   }
 }
 
-/** The text parts of a tool result Pi reports while the tool runs. */
 function textOf(partialResult: unknown): string {
   const content = (partialResult as { content?: unknown } | undefined)?.content;
   if (!Array.isArray(content)) return "";

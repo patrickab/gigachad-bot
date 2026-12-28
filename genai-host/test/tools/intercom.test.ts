@@ -37,7 +37,7 @@ async function startIntercom(engine: FakeSessionEngine, callers?: { [session: st
   const server = await createToolServer({
     name: "gigachad",
     engine: engine.asEngine(),
-    tools: [pools.tool({ name: INTERCOM_TOOL_NAME })],
+    tools: [pools.tool],
     fixedTokens: [{ token: FIXED_TOKEN, role: "supervisor", tools: [INTERCOM_TOOL_NAME] }],
     messagePools: pools,
   });

@@ -1,12 +1,5 @@
-// A session's marks (archived, pinned, visibility): their storage in `stateDir`, the read side the service lays over the
-// catalogue's listing and the write side of `archive`, `pin` and `setVisibility` (contract `pi-engine-internals`, "Marks").
-// - Stored in `<stateDir>/marks.json`, one entry per session with at least one mark set, written by rename so a
-//   reader sees the old or the new file whole; never in a session file, so a session open in a terminal Pi is marked too
-// - Writes are read-modify-write of the one file: they are serialized per `stateDir` inside this process, which holds
-//   as long as only the service (one per `stateDir`) writes marks
-// - An entry may lack a mark added after it was written: it then reads as unmarked
-// - `forgetMarks` drops every mark of a session; deleting a session calls it
-// Read and written by the service's sessions (`service/sessions.ts`) and its marks group (`service/marks.ts`).
+// The marks a user puts on a session (archived, pinned, visibility), kept in `<stateDir>/marks.json`. A session without
+// a stored mark reads as unmarked.
 import { join } from "node:path";
 
 import type { SessionId, SessionVisibility } from "../contract";
@@ -19,16 +12,14 @@ type StoredMarks = Map<SessionId, SessionMarks>;
 const MARKS_FILE = "marks.json";
 const UNMARKED: SessionMarks = { archived: false, pinned: false, visibility: "listed" };
 
-/** The last write queued per `stateDir`; each write starts after the one before it settled. */
-const queuedWrites = new Map<string, Promise<void>>();
+const lastWriteByStateDir = new Map<string, Promise<void>>();
 
-/** Read the marks stored in `stateDir` once; the answer gives each session's marks, unmarked when none are known. */
+/** Reads the marks once; the returned lookup answers for every session. */
 export async function readMarks(stateDir: string): Promise<(session: SessionId) => SessionMarks> {
   const stored = await readStoredMarks(stateDir);
   return (session) => stored.get(session) ?? UNMARKED;
 }
 
-/** Sets the given marks of `session`, keeping the others. */
 export function markSession(stateDir: string, session: SessionId, marks: Partial<SessionMarks>): Promise<void> {
   return updateStoredMarks(stateDir, (stored) => {
     const updated = { ...(stored.get(session) ?? UNMARKED), ...marks };
@@ -38,7 +29,6 @@ export function markSession(stateDir: string, session: SessionId, marks: Partial
   });
 }
 
-/** Drops every mark of `session`, as if it was never marked. */
 export function forgetMarks(stateDir: string, session: SessionId): Promise<void> {
   return updateStoredMarks(stateDir, (stored) => {
     stored.delete(session);
@@ -46,8 +36,8 @@ export function forgetMarks(stateDir: string, session: SessionId): Promise<void>
 }
 
 /**
- * Stores the `visibility` of a session about to be created; call it before its file is written. When that write fails the
- * mark stays: one without a session is harmless, while a file left half written must not show as listed.
+ * Stores the `visibility` of a session before its file is written. The mark stays if that write fails, so that a file
+ * left half written does not show as listed.
  */
 export async function markNewSession(stateDir: string, session: SessionId, visibility: SessionVisibility | undefined): Promise<void> {
   if (visibility === "hidden") await markSession(stateDir, session, { visibility });
@@ -59,10 +49,10 @@ function updateStoredMarks(stateDir: string, update: (stored: StoredMarks) => vo
     update(stored);
     await writeStoredMarks(stateDir, stored);
   };
-  const previousWrite = queuedWrites.get(stateDir) ?? Promise.resolve();
+  const previousWrite = lastWriteByStateDir.get(stateDir) ?? Promise.resolve();
   const thisWrite = previousWrite.then(write);
   // A failed write rejects to its caller only; the next one still runs.
-  queuedWrites.set(stateDir, thisWrite.catch(() => undefined));
+  lastWriteByStateDir.set(stateDir, thisWrite.catch(() => undefined));
   return thisWrite;
 }
 

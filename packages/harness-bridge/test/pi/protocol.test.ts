@@ -1,4 +1,3 @@
-// The wire format of the Pi service without a socket: how text chunks become lines, and that byte arrays survive a frame.
 import { expect, test } from "bun:test";
 
 import { decodeFrameOrNull, encodeFrame, LineSplitter, type ServiceFrame } from "../../src/pi/wire/protocol";

@@ -49,7 +49,7 @@
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Schema } from "harness-bridge/schema";
-import { awaitHandoff, EngineError, PlaceError, type Engine, type Json, type Awaitable, type JsonSchema, type Role, type RunHooks, type SessionId, type TurnId, type TurnResult, type TurnUsage } from "harness-bridge";
+import { awaitHandoff, EngineError, PlaceError, RoleRunError, type Engine, type Json, type Awaitable, type JsonSchema, type Role, type RunHooks, type SessionId, type TurnId, type TurnResult, type TurnUsage } from "harness-bridge";
 import { agentEngine } from "../base/engine.ts";
 import { revokeThread, type ThreadRecord } from "./tool-server.ts";
 import { git, nulList, snapshotTree } from "../base/git.ts";
@@ -419,7 +419,12 @@ async function startFirstTurn(engine: Engine, roleFile: Role, input: RoleLaunch,
       // Failed, yet with a handoff: the thread gave it when asked after the turn.
       return { turn, result: result.status === "failed" ? { status: "completed" as const, output: handoff as Json, usage: null } : result };
     },
-    () => endedFirstTurn(engine, thread),
+    async (error: unknown) => {
+      const { turn, result } = await endedFirstTurn(engine, thread);
+      // Only the error tells that asking for the handoff failed too.
+      const message = error instanceof RoleRunError ? error.message : undefined;
+      return { turn, result: result.status === "failed" && message !== undefined ? { ...result, message } : result };
+    },
   );
   return { thread, ended };
 }

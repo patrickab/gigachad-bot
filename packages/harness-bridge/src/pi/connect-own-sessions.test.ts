@@ -55,7 +55,7 @@ test("an engine with a sessions dir of its own lists and creates sessions there 
 
 test("a client's own service runs in its process group with the environment it was given", async () => {
   const launch = { agentDir, sessionsDir, stateDir, piCommand: ["true"] };
-  const client = await connectService(launch, undefined, false, { environment: { OWN_SERVICE_PROBE: "given" } });
+  const client = await connectService(launch, { ownService: { environment: { OWN_SERVICE_PROBE: "given" } } });
   await client.close();
   const { pid } = client.service;
 

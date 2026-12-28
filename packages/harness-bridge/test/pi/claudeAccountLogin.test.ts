@@ -1,5 +1,3 @@
-// The login kind `claude`, with Anthropic's token endpoint faked at `fetch`: the login reaches the store and nothing
-// else, and a refusal of the store is the sign-in's.
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -33,7 +31,6 @@ afterEach(async () => {
   await rm(agentDir, { recursive: true, force: true });
 });
 
-/** An owner who pastes a code. */
 const owner: SignInInteraction = {
   signal: new AbortController().signal,
   show: (info) => void shown.push(info),

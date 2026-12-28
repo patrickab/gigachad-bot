@@ -1,12 +1,9 @@
-// Public types of contract `agent-definition`: an agent's data, where agents come from, the kinds of layer an agent may
-// hold, what a harness adapter tells them, and the registry that resolves an agent for a thread.
-// An agent is who a thread is (name, description, prompt, optional layers); how it runs stays in the base role.
-// Holds shapes only; exported whole from the package entry. Nothing here names a harness.
-// Works with `places/types.ts`: a layer kind answers `ThreadDeviations`, and `resolvePlace` takes an `AgentRegistry`.
+// Public types of agents: an agent's data, the sources agents come from, the kinds of layer an agent may hold and the
+// registry that resolves an agent for a thread. An agent is who a thread is; how it runs stays in the role below it.
 import type { BuiltinTool, HarnessId, Json, ModelId, ThinkingLevel } from "../contract";
 import type { ThreadDeviations } from "../places/types";
 
-/** Opaque: `<source id>:<name in that source>`, e.g. `own:reviewer`. Compare with === only; only the registry splits it. */
+/** Opaque: `<source id>:<name in that source>`, e.g. `own:reviewer`. Compare with === only. */
 export type AgentId = string & { readonly __agentId: unique symbol };
 
 /** `version`: null for an agent read live (the owner's files); else fixed, and the same ref always reads the same agent. */
@@ -37,7 +34,7 @@ export type AgentLayers = {
   /** Exactly the skills the agent has. */
   skills?: LayerRef[];
   connectors?: LayerRef[];
-  /** Kinds added later, and kinds nobody here knows: kept as read. */
+  /** Other kinds, also those nobody here knows. */
   [kind: string]: Json | undefined;
 };
 
@@ -55,15 +52,12 @@ export type LayerRef = {
 export type AgentIssue =
   /** A named skill, connector or model alias is not available: the agent runs without it. */
   | { kind: "missing"; layer: string; name: string; text: string }
-  /** `login`: a LoginId of contract `sign-in`. */
+  /** `login`: a `LoginId`. */
   | { kind: "sign_in"; login: string; text: string }
   /** A field that has no effect here; information only. */
   | { kind: "unapplied"; field: string; text: string };
 
-/**
- * Where agents and named skills come from. Called anew for every resolution (it caches for itself if it must) and
- * never sees the base role or another layer's value.
- */
+/** Where agents and named skills come from. Asked anew for every resolution: a source that needs a cache keeps its own. */
 export type AgentSource = {
   /** `[a-z]+`, e.g. `own`, `library`. */
   id: string;
@@ -75,14 +69,11 @@ export type AgentSource = {
   findSkill(ref: LayerRef): Promise<{ name: string; path: string } | null>;
 };
 
-/**
- * One kind of layer: how its value is checked and what it adds to a thread. Called anew for every resolution and
- * never sees the base role or another layer's value.
- */
+/** One kind of layer: how its value is checked and what it adds to a thread. */
 export type LayerKind<Value extends Json = Json> = {
   kind: string;
-  /** Pure. Every problem goes into `problems`, each naming the field; the answer counts only when none was added. */
-  parse(value: Json, problems: string[]): Value;
+  /** Pure. Adds every problem to `problems`, each naming the field; undefined for a value that is none of the kind. */
+  parse(value: Json, problems: string[]): Value | undefined;
   /** Read-only, no network, fast: it also runs to list agents. `layer` is merged above the base like thread deviations. */
   apply(
     value: Value,
@@ -90,7 +81,7 @@ export type LayerKind<Value extends Json = Json> = {
   ): Promise<{ layer: ThreadDeviations; issues: AgentIssue[] }>;
 };
 
-/** What a harness adapter tells the layers about its harness. */
+/** What layers need to know of a harness. */
 export type AgentHarness = {
   id: HarnessId;
   /** The built-in tools the harness really has. */
@@ -112,7 +103,7 @@ export type AgentRegistryOptions = {
   modelOf?: (alias: string) => Promise<ModelId | undefined>;
   /** Every tool of the tool servers a tool list governs, asked anew each time; default none. */
   serverTools?: () => { [server: string]: readonly string[] };
-  /** Default `~/.os/chezmoi/dot_agents/prompts`. */
+  /** By default the owner's prompts. */
   promptsDirectory?: string;
 };
 
@@ -127,9 +118,9 @@ export type AgentRegistry = {
   /** The ref to start `id` with now (an installed agent: its current version); null when unknown. */
   current(id: AgentId): Promise<AgentRef | null>;
   /**
-   * For `resolvePlace` and for naming a thread's agent. `layers`: the agent's prompt as `systemPrompt` and what each of
-   * its kinds adds, all of the one place `agent`. Rejects with `PlaceError`, its `path` the agent's id: `not_found` for
-   * an unknown ref, `invalid` for an invalid agent or a missing prompt. A missing skill, connector or alias is an issue.
+   * `layers`: the agent's prompt as `systemPrompt` and what each of its kinds adds. Rejects with `PlaceError`, its
+   * `path` the agent's id: `not_found` for an unknown ref, `invalid` for an invalid agent or a missing prompt. A missing
+   * skill, connector or alias is an issue.
    */
   resolve(
     ref: AgentRef,

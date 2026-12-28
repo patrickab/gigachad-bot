@@ -1,8 +1,4 @@
-// Consumer type-check fixture, checked by `bun run types` only (never run).
-// Imports from the package names `harness-bridge`, `harness-bridge/pi` and `harness-bridge/tools` alone, the way
-// agent-factory does, and proves that `connectPi` answers an Engine, that every Engine method is callable with the
-// contract's arguments, that the unions narrow exhaustively, that ids are branded, and the shapes of run hooks and tool
-// contexts that genai-host and agent-factory do not use themselves.
+// Type-check fixture, never run: uses the whole engine contract through the package's public names, as a consumer does.
 import {
   EngineError,
   type AgentDefinition,
@@ -326,7 +322,6 @@ function describeDialog(request: DialogRequest): string {
   }
 }
 
-/** The answer a consumer gives a dialog: the first option, a confirmation, the prefill, or a cancellation. */
 function answerFor(request: DialogRequest): DialogAnswer {
   switch (request.kind) {
     case "select":
@@ -494,6 +489,13 @@ export async function connectsToPi(agentDir: string, workspace: string): Promise
   await useEveryMethod(engine, workspace);
 }
 
+export async function refusesToolsOnAttach(engine: Engine, session: SessionId): Promise<void> {
+  const decide = (): ToolDecision => ({ allow: true });
+  await engine.attachHooks(session, { beforeTool: { decide } });
+  // @ts-expect-error which tool calls ask `decide` was fixed when the session was created
+  await engine.attachHooks(session, { beforeTool: { alsoTools: ["read"], decide } });
+}
+
 export async function rejectsPlainStrings(engine: Engine): Promise<void> {
   // @ts-expect-error a plain string is no SessionId
   await engine.getSession("session");
@@ -505,7 +507,6 @@ export async function rejectsPlainStrings(engine: Engine): Promise<void> {
   await engine.rewind("session" as SessionId, "checkpoint");
   // @ts-expect-error one brand is not another
   await engine.getSession("harness" as HarnessId);
-  // A cast is the one way to make an id from a string.
   const ids = ["m" as ModelId, "c" as CheckpointId, "i" as ImageId];
   void ids;
 }

@@ -1,7 +1,3 @@
-// A real Pi session reaching a connector through the service's relay with the login kept in the user's `mcp-auth.json`.
-// - Real: the installed Pi, the Pi service with its relay, and `piConnectorLogins`. Faked: the model, a local
-//   OpenAI-compatible endpoint named in the user's `models.json`, and the connector's server (`oauthMcpServer.ts`)
-// - The fake model plays one script: search the tools, call the one found, answer
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -23,7 +19,7 @@ const MODEL = "fake/scripted" as ModelId;
 const PI_COMMAND = [fileURLToPath(new URL("../../../../node_modules/.bin/pi", import.meta.url)), "--offline"];
 const NOTE = "Water the plants";
 const NOTE_TOOL = "mcp__notes__find_note";
-/** Shorter than the 30 s before its end in which a token is renewed. */
+// Shorter than the 30 s before its end in which a token is renewed.
 const DUE_LIFETIME_SECONDS = 10;
 const LASTING_LIFETIME_SECONDS = 3600;
 const TEST_TIMEOUT_MS = 30_000;
@@ -151,7 +147,6 @@ function enterKey(connector: Connector, key: string): Promise<void> {
   });
 }
 
-/** Signs in as an owner whose browser opens the page on this machine. */
 function signIn(connector: Connector): Promise<void> {
   return piConnectorLogins({ agentDir }).signIn(connector, {
     signal: AbortSignal.timeout(TEST_TIMEOUT_MS),
@@ -162,7 +157,6 @@ function signIn(connector: Connector): Promise<void> {
   });
 }
 
-/** Answers `request` as an MCP server with the one tool `find_note`, which calls `onCall`. */
 async function answerAsNotes(request: Request, onCall: () => void): Promise<Response> {
   const offersNoEventStream = request.method !== "POST";
   if (offersNoEventStream) return new Response(null, { status: 405 });
@@ -176,7 +170,6 @@ async function answerAsNotes(request: Request, onCall: () => void): Promise<Resp
   return transport.handleRequest(request);
 }
 
-/** An OpenAI-compatible model that makes one of `toolCalls` per request, then answers with a text. */
 function startScriptedModel(toolCalls: ToolCall[]) {
   const requests: ModelRequest[] = [];
   const server = Bun.serve({
@@ -198,7 +191,6 @@ function calledFunction({ name, input }: ToolCall) {
   return { name, arguments: JSON.stringify(input) };
 }
 
-/** A streamed chat completion of one `delta`. */
 function completion(delta: object, finishReason: string): Response {
   const chunk = { id: "completion", object: "chat.completion.chunk", created: 0, model: "scripted" };
   const chunks = [
@@ -209,7 +201,6 @@ function completion(delta: object, finishReason: string): Response {
   return new Response(events.join(""), { headers: { "content-type": "text/event-stream" } });
 }
 
-/** The files below `directory`, links followed, by their path in it. */
 async function fileContents(directory: string): Promise<Map<string, string>> {
   const entries = await readdir(directory, { recursive: true, withFileTypes: true });
   const paths = entries.filter((entry) => !entry.isDirectory()).map((entry) => join(entry.parentPath, entry.name));

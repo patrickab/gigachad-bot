@@ -1,8 +1,5 @@
-// harness-bridge: the only seam between gigachad-bot / agent-factory and an agent engine.
-// This entry (`harness-bridge`) provides the engine contract (types, EngineError and the pure agent dir validators `agentDirEntryIssue`, `agentDirFileIssue`,
-// `overlappingAgentDirEntry`) and the role API (role file
-// types and errors, `loadRole`, `runRole`), the user's skill library (`listSkills`, `readSkill`), the place types, `PlaceError`, `resolvePlace`, the completion of a place's Pi extras (`completedDefinition`, `copiedAgentDirFiles`) and `piAgentDir`, the agent types (an agent, its sources, layer kinds and registry), the owner's agents (`ownAgentSource`), one agent file and the role that runs its agent alone (`loadAgentFile`, `agentRole`) and `createAgentRegistry`, the connector definition (`parseConnector`, `sameConnection`, `isSameConnectorName`), a connector from an address (`connectorAt`), the shape of connector logins (`ConnectorLogins`), what connectors add to agents and the sign-in flow (`connectorKinds`), the library of installed items (`openLibrary` and its types), the login kinds (`LoginKind`, `loginId`, `SignInRefused`), and nothing engine-specific; the Pi engine lives behind its own entry
-// (`harness-bridge/pi`).
+// The main entry of harness-bridge: the engine contract, and what a program needs to describe an agent thread and run it
+// on any engine. An engine itself has an entry of its own, e.g. `harness-bridge/pi`.
 export * from "./contract";
 export * from "./agents/types";
 export * from "./agents/ownAgentSource";

@@ -1,5 +1,5 @@
 // The kanban board when the backend refuses a change: a new card's typed text and a moved card.
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { expect, it, vi } from "vitest"
 import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
 import { ProjectDashboard } from "@/features/projects/ProjectDashboard"
@@ -26,6 +26,21 @@ it("puts a refused move back and shows why until a move succeeds", async () => {
   fireEvent.click(screen.getByText("Outline"))
   await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument())
   expect(within(column("Doing")).getByText("Outline")).toBeInTheDocument()
+})
+
+it("keeps the reason of a refused move when a move made before it succeeds", async () => {
+  const cards = ["Outline", "Draft"].map((title) => ({ id: title, title, description: "", state: "backlog" }))
+  api.loadProject.mockResolvedValueOnce({ slug: "proj", name: "Proj", kanban: cards } as never)
+  const earlierMove = Promise.withResolvers<(typeof cards)[number]>()
+  api.moveProjectCard.mockReturnValueOnce(earlierMove.promise).mockRejectedValueOnce(new Error("Storage unavailable"))
+  render(<UndoDeleteProvider><ProjectDashboard slug="proj" onClose={() => {}} /></UndoDeleteProvider>)
+
+  fireEvent.click(await screen.findByText("Outline"))
+  fireEvent.click(screen.getByText("Draft"))
+  expect(await screen.findByRole("alert")).toHaveTextContent("Storage unavailable")
+
+  await act(async () => earlierMove.resolve({ ...cards[0]!, state: "doing" }))
+  expect(screen.getByRole("alert")).toHaveTextContent("Storage unavailable")
 })
 
 it("keeps the typed card when adding it fails and closes once a retry succeeds", async () => {

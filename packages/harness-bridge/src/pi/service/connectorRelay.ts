@@ -1,23 +1,5 @@
-// The connector relay of the Pi service: one loopback HTTP server through which sessions reach every MCP server with a
-// sign-in, so that no session holds or renews a login (contract `wave-agent-library-specification-237`).
-// - `<relay>/<server name>` stands for the server in a session's `mcp.json`; the session's token in `Authorization`
-//   opens that session's servers only, and only until the session's Pi process is gone (`close`, which also ends its
-//   open streams). Anything else is 401 and forwards nothing
-// - The login comes from `ConnectorCredentials.fetch` (`../connectorLogins.ts`), which also adds the server's own
-//   headers. Only MCP's own headers pass in either direction: never the session's token to the server, never the
-//   server's cookies or its sign-in challenge to Pi. Bodies pass as they come, so streams stay streams
-// - Trap: Bun holds an answer's status and headers back until its first body chunk, so an event stream gets an SSE
-//   comment ahead of the server's events: Pi would take a silent stream for one that never opened
-// - Trap: a server's refusal of the login (401 or 403) must not reach Pi as such, or Pi asks for a sign-in of its own.
-//   A JSON-RPC request gets one sentence as its JSON-RPC error, which Pi hands to the agent; anything else (a
-//   notification, an event stream) gets it as a 403 without a challenge. A failed `fetch` (server unreachable, login
-//   file unreadable): likewise, as a 502, after which Pi tries an event stream again
-// - A 401 can also follow a renewal that failed for a passing reason, so the sentence does not say the login is gone
-// - A stdio server needs no relay: its key joins the environment in the session's `mcp.json`. `hasReplacedKeys` says
-//   when that copy is out of date. A login that cannot be read counts as unchanged: the running Pi keeps its key
-// - It listens from the first http server with a sign-in on, so a service without one opens no port
-// Created by `sessions.ts`, which opens one `ConnectorSession` per Pi process; `launch.ts` puts what `connect` answers
-// into the session's `mcp.json`.
+// Loopback HTTP server through which Pi processes reach the MCP servers with a sign-in, so that no session holds or
+// renews a login. Each process gets a token that opens its own servers only.
 import { randomBytes } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 
@@ -30,18 +12,18 @@ const LOOPBACK_HOST = "127.0.0.1";
 const TOKEN_BYTES = 32;
 const RELAYED_METHODS: ReadonlySet<string> = new Set(["POST", "GET", "DELETE"]);
 const LOGIN_REFUSED_STATUSES: ReadonlySet<number> = new Set([401, 403]);
-/** The first code JSON-RPC leaves to servers. */
+// The first code JSON-RPC leaves to servers.
 const JSON_RPC_SERVER_ERROR = -32000;
-/** The headers MCP's HTTP transport uses, besides those starting with `mcp-`. */
+// Only MCP's headers pass, either way: not the session's token, the server's cookies or its sign-in challenge.
 const PASSED_HEADERS: ReadonlySet<string> = new Set(["accept", "content-type", "last-event-id", "retry-after"]);
 const MCP_HEADER_PREFIX = "mcp-";
 const SSE_COMMENT = new TextEncoder().encode(":\n\n");
 
-/** What one Pi process may reach; `close` it once that process is gone. */
+/** What one Pi process may reach; `close` it, which ends its open streams, once that process is gone. */
 export type ConnectorSession = {
-  /** `server`, which has a `signIn`, as the session's `mcp.json` names it. */
+  /** A server with `signIn` as the session's `mcp.json` names it; a stdio server gets its key in `env`. */
   connect(server: McpServer): Promise<McpServer>;
-  /** Whether a stdio server's key is no longer the one `connect` put into its environment; false when unreadable. */
+  /** Whether a stdio server's key changed since `connect`; false when it cannot be read. */
   hasReplacedKeys(): Promise<boolean>;
   close(): void;
 };
@@ -123,8 +105,10 @@ export class ConnectorRelay {
       if (!signal.aborted) console.error(`A request to the connector ${server.name} failed: ${reasonOf(error)}`);
       return failure(body, 502, `The connector "${server.name}" cannot be used right now.`);
     }
+    // Passed on as such, a refusal would make Pi ask for a sign-in of its own.
     if (LOGIN_REFUSED_STATUSES.has(answer.status)) {
       await answer.body?.cancel();
+      // Not "the login is gone": a renewal that failed for a passing reason also ends in a 401.
       const advice = "try again later, and if it still fails, its owner must sign in to it again";
       return failure(body, 403, `The connector "${server.name}" did not accept its login: ${advice}.`);
     }
@@ -134,7 +118,7 @@ export class ConnectorRelay {
   }
 }
 
-/** `events` behind a comment line, which readers of events skip and which sends the answer's headers at once. */
+// Bun holds back status and headers until the first body chunk, and Pi takes a silent stream for one never opened.
 function openedAtOnce(events: ReadableStream<Uint8Array>): ReadableStream<Uint8Array> {
   const commentFirst = new TransformStream<Uint8Array, Uint8Array>({
     start: (controller) => controller.enqueue(SSE_COMMENT),
@@ -147,7 +131,7 @@ function mcpHeaders(headers: Headers): Headers {
   return new Headers(passed);
 }
 
-/** `sentence` as the answer to the message in `body`: the error of a JSON-RPC request, else plain text with `status`. */
+/** The error of a JSON-RPC request, which Pi hands to the agent; any other message gets plain text with `status`. */
 function failure(body: string | undefined, status: number, sentence: string): Response {
   const message = body === undefined ? undefined : parsedJson(body);
   const isRequest = isPlainObject(message) && message.method !== undefined && message.id !== undefined;
@@ -155,7 +139,7 @@ function failure(body: string | undefined, status: number, sentence: string): Re
   return Response.json({ jsonrpc: "2.0", id: message.id, error: { code: JSON_RPC_SERVER_ERROR, message: sentence } });
 }
 
-/** An `EngineError`'s own message, else only the error's kind: a foreign text could quote the request. */
+// Only an `EngineError`'s message is logged: a foreign text could quote the request.
 function reasonOf(error: unknown): string {
   if (error instanceof EngineError) return error.message;
   return error instanceof Error ? error.name : "unknown error";

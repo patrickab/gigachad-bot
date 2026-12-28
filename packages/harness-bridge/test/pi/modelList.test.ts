@@ -1,7 +1,3 @@
-// The Pi service's model list as a process: asked of Pi as the service starts, and ended with the service. The stand-in
-// for Pi writes its pid and never answers nor reads stdin, as a Pi still loading its extensions.
-// Trap: under a systemd unit the service's exit kills the Pi's scope anyway, so a dead process proves no close. Only
-// `PiProcess.close` sends SIGTERM first, which the stand-in records.
 import { afterAll, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
@@ -49,6 +45,7 @@ test(
 
     await stopService(stateDir);
 
+    // Under a systemd unit the scope dies anyway: only the SIGTERM that `PiProcess.close` sends proves the close.
     expect(existsSync(terminatedFile)).toBe(true);
     expect(isRunning(listerPid)).toBe(false);
   },

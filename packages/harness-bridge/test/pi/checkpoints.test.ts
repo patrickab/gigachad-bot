@@ -1,8 +1,5 @@
-// Checkpoints of the Pi service, on the fake Pi's native mode with throwaway agent and state dirs: one per ended turn
-// of the active branch, oldest first, none for the running turn; a checkpoint id resolves to its turn's last entry, and
-// a malformed id, another session's id and a turn off the active branch resolve `not_found`.
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { appendFile, mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { appendFile, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -20,11 +17,12 @@ import type {
 import { connectService, stopService, type ServiceClient } from "../../src/pi/client";
 import { encodeCheckpointId, decodeTurnId } from "../../src/pi/ids";
 import { cutOfCheckpoint } from "../../src/pi/service/checkpoints";
+import { TURN_MARKER_TYPE } from "../../src/pi/piExtension";
 import { CHECKPOINT_METHODS } from "../../src/pi/wire/operations";
 import { activeBranch, parseSessionFile, type PiEntry } from "../../src/pi/sessionFile";
-import { TURN_MARKER_TYPE } from "../../src/pi/transcriptItems";
 import { busyUntilAborted, FAKE_PI_MODEL, fakePiNativeCommand, fakePiPrompt, reply } from "../support/fakePi";
 import { connectQuietPi } from "../support/quietService";
+import { findSessionFile } from "../support/piSessions";
 
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
@@ -136,19 +134,12 @@ function isMarkerOf(entry: PiEntry, turn: TurnId): boolean {
   return isMarker && (entry.data as { turn?: string } | undefined)?.turn === decodeTurnId(turn).key;
 }
 
-async function sessionFile(): Promise<string> {
-  const sessionsDirectory = join(agentDir, "sessions");
-  const files = await readdir(sessionsDirectory, { recursive: true });
-  const file = files.find((name) => name.endsWith(`_${session}.jsonl`));
-  if (file === undefined) throw new Error(`No session file of ${session} below ${sessionsDirectory}`);
-  return join(sessionsDirectory, file);
-}
+const sessionFile = () => findSessionFile(agentDir, session);
 
 async function readActiveBranch(): Promise<PiEntry[]> {
   return activeBranch(parseSessionFile(await readFile(await sessionFile())).entries);
 }
 
-/** Moves the session's leaf to `target` as a rewind records it: one `custom` entry whose parent is `target`. */
 async function moveLeafTo(target: PiEntry): Promise<void> {
   const record = {
     type: "custom",

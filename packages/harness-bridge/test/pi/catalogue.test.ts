@@ -2,12 +2,14 @@
 // looks, what it reads again (by its read counts), its persisted index and its refusals. Never `~/.pi/agent`.
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { appendFile, mkdir, mkdtemp, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import { EngineError, type SessionId } from "../../src/contract";
-import { INDEX_WRITE_INTERVAL_MS, SessionCatalogue, type CatalogueEntry } from "../../src/pi/catalogue";
+import { INDEX_WRITE_INTERVAL_MS, SessionCatalogue, type CatalogueEntry, type LastTurnState } from "../../src/pi/catalogue";
+import { activeBranch, parseSessionFile } from "../../src/pi/sessionFile";
+import { readConversation } from "../../src/pi/transcriptItems";
 
 let root: string;
 let agentDir: string;
@@ -30,7 +32,7 @@ function header(id: string, extra: Line = {}): Line {
   return { type: "session", version: 3, id, timestamp: "2026-01-01T10:00:00.000Z", cwd: `/work/${id}`, ...extra };
 }
 
-/** An entry as Pi writes it: `type`, `id`, `parentId`, `timestamp` first. */
+/** An entry as Pi writes it: `type`, `id`, `parentId`, `timestamp` first; `lines` chains it. */
 function entry(type: string, minute: number, fields: Line): Line {
   entryCount += 1;
   const id = entryCount.toString(16).padStart(8, "0");
@@ -42,8 +44,13 @@ function user(minute: number, text: string): Line {
 }
 
 function assistant(minute: number, stopReason: string): Line {
-  const message = { role: "assistant", content: [{ type: "text", text: "ok" }], provider: "p", model: "m", stopReason };
+  const usage = { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, totalTokens: 2 };
+  const message = { role: "assistant", content: [{ type: "text", text: "ok" }], provider: "p", model: "m", stopReason, usage, timestamp: 0 };
   return entry("message", minute, { message });
+}
+
+function toolResult(minute: number): Line {
+  return entry("message", minute, { message: { role: "toolResult", toolCallId: "t", content: [], timestamp: 0 } });
 }
 
 /** A custom entry as Pi writes it: `customType` and `data` before the entry's own fields. */
@@ -62,8 +69,26 @@ function stepStopRecord(minute: number): Line {
   return { type, customType: "harness-bridge.step-stop", data: {}, ...rest };
 }
 
+/** The records as lines, each entry the child of the one before. */
 function lines(...records: Line[]): string {
-  return records.map((record) => JSON.stringify(record) + "\n").join("");
+  return linesAfter(null, records);
+}
+
+function linesAfter(leafId: unknown, records: Line[]): string {
+  let parentId = leafId;
+  const chained = records.map((record) => {
+    if (record.type === "session") return record;
+    const child = { ...record, parentId };
+    parentId = record.id;
+    return child;
+  });
+  return chained.map((record) => JSON.stringify(record) + "\n").join("");
+}
+
+/** The records as lines that continue the session file at `path`. */
+async function linesContinuing(path: string, ...records: Line[]): Promise<string> {
+  const lastLine = JSON.parse((await readFile(path, "utf8")).trimEnd().split("\n").at(-1)!) as Line;
+  return linesAfter(lastLine.type === "session" ? null : lastLine.id, records);
 }
 
 async function writeSession(relativePath: string, content: string): Promise<string> {
@@ -118,7 +143,7 @@ test("every session file is listed with the facts it alone tells; other files ar
       header("tools", { parentSession: "/elsewhere/unknown.jsonl" }),
       user(2, "x".repeat(300)),
       assistant(3, "toolUse"),
-      entry("message", 4, { message: { role: "toolResult", toolCallId: "t", content: [] } }),
+      toolResult(4),
     ),
   );
   await writeSession("--work-marked--/d.jsonl", lines(header("marked"), user(1, "hi"), assistant(2, "stop"), turnMarker(3)));
@@ -181,6 +206,62 @@ test("a turn stopped after a step reads as ended without the aborted answer", as
   expect(listed.get("stopped")?.lastTurn).toBe("ended");
 });
 
+function customRecord(minute: number, customType: string, data: Line): Line {
+  const { type, ...rest } = entry("custom", minute, {});
+  return { type, customType, data, ...rest };
+}
+
+function injectedContext(minute: number): Line {
+  const context = { text: "done", summary: "done", outcome: "success", source: { kind: "process", name: "build" }, react: true };
+  const details = { turn: "turn-key", ...context };
+  return entry("custom_message", minute, { customType: "harness-bridge.injected-context", content: "done", display: true, details });
+}
+
+function steer(minute: number): Line[] {
+  const message = { role: "user", content: [{ type: "text", text: "also this" }], timestamp: minute };
+  return [customRecord(minute, "harness-bridge.steer", { turn: "turn-key", timestamp: minute }), entry("message", minute, { message })];
+}
+
+const interruptedRecord = (minute: number) => customRecord(minute, "harness-bridge.turn-interrupted", { turn: "turn-key" });
+
+/** The state of the last turn in the transcript of the session file at `path`. */
+async function transcriptTurnState(path: string): Promise<LastTurnState> {
+  const { header, entries } = parseSessionFile(await readFile(path));
+  const result = readConversation(header.id as SessionId, activeBranch(entries)).turns().at(-1)!.result;
+  if (result === undefined) return "unended";
+  return result.status === "failed" ? "failed" : "ended";
+}
+
+const turnEnds: { name: string; state: LastTurnState; records: () => Line[] }[] = [
+  { name: "answered", state: "ended", records: () => [assistant(3, "toolUse"), toolResult(4), assistant(5, "stop")] },
+  { name: "failed", state: "failed", records: () => [assistant(3, "error")] },
+  { name: "interrupted", state: "ended", records: () => [assistant(3, "aborted")] },
+  { name: "interrupted by the service", state: "ended", records: () => [assistant(3, "toolUse"), interruptedRecord(4)] },
+  { name: "handled without a run", state: "ended", records: () => [turnHandledRecord(3)] },
+  { name: "stopped after a step", state: "ended", records: () => [assistant(3, "toolUse"), toolResult(4), stepStopRecord(5), assistant(6, "aborted")] },
+  { name: "pruned after the answer", state: "ended", records: () => [assistant(3, "stop"), pruneNote(4), assistant(5, "toolUse"), toolResult(6)] },
+  { name: "pruned, then failed on injected context", state: "failed", records: () => [assistant(3, "stop"), pruneNote(4), injectedContext(5), assistant(6, "error")] },
+  { name: "pruned, then steered", state: "unended", records: () => [assistant(3, "stop"), pruneNote(4), ...steer(5)] },
+  { name: "left open before an answer", state: "unended", records: () => [] },
+  { name: "left open after a tool call", state: "unended", records: () => [assistant(3, "toolUse"), toolResult(4)] },
+  { name: "left open after a tool call cut off by the token limit", state: "unended", records: () => [assistant(3, "length"), toolResult(4)] },
+];
+
+test.each(turnEnds)("a turn $name is listed as its transcript gives it, read line by line and whole", async ({ state, records }) => {
+  const path = await writeSession("--work--/turn.jsonl", lines(header("turn"), turnMarker(1), user(2, "hi")));
+  const growing = await openCatalogue();
+  const listedState = async (catalogue: SessionCatalogue) => (await catalogue.list())[0]?.lastTurn;
+  await growing.list();
+  for (const record of records()) {
+    await appendFile(path, await linesContinuing(path, record));
+    expect(await listedState(growing)).toBe(await transcriptTurnState(path));
+  }
+
+  expect(await transcriptTurnState(path)).toBe(state);
+  expect(await listedState(growing)).toBe(state);
+  expect(await listedState(await openCatalogue())).toBe(state);
+});
+
 /** The custom message pi-context-prune stores before the step that prunes after an answer. */
 function pruneNote(minute: number): Line {
   return entry("custom_message", minute, { customType: "context-prune-note", content: "prune", display: false, details: { count: 15 } });
@@ -200,10 +281,10 @@ test("a prune after the answer keeps the turn ended, also when read on from ther
   const lastTurn = async () => byId(await catalogue.list()).get("pruned")?.lastTurn;
   expect(await lastTurn()).toBe("ended");
 
-  await appendFile(path, lines(assistant(4, "toolUse")));
+  await appendFile(path, await linesContinuing(path, assistant(4, "toolUse")));
   expect(await lastTurn()).toBe("ended");
 
-  await appendFile(path, lines(user(5, "more"), assistant(6, "toolUse")));
+  await appendFile(path, await linesContinuing(path, user(5, "more"), assistant(6, "toolUse")));
   expect(await lastTurn()).toBe("unended");
 });
 
@@ -235,7 +316,7 @@ test("a file that appears, grows or vanishes is seen; an unchanged file is not r
   expect(catalogue.reads.files).toBe(3);
   expect(unchangedList.map((listed): string => listed.id).sort()).toEqual(["growing", "steady", "vanishing"]);
 
-  const appended = lines(user(7, "again"), entry("session_info", 8, { name: "Renamed" }), assistant(9, "error"));
+  const appended = await linesContinuing(growing, user(7, "again"), entry("session_info", 8, { name: "Renamed" }), assistant(9, "error"));
   const cutAt = appended.length - 10;
   await appendFile(growing, appended.slice(0, cutAt));
   await rm(vanishing);
@@ -266,7 +347,7 @@ test("upkeep usage entries do not move updatedAt, read whole or appended", async
   const catalogue = await openCatalogue();
   expect((await catalogue.list())[0]?.updatedAt).toBe("2026-01-01T10:02:00.000Z");
 
-  const appended = lines(usage(12), usage(17));
+  const appended = await linesContinuing(path, usage(12), usage(17));
   await appendFile(path, appended);
   const bytesBefore = catalogue.reads.bytes;
   const afterAppend = await catalogue.list();
@@ -291,7 +372,7 @@ test("a new catalogue on the same state dir reads only files changed since", asy
   const first = await openCatalogue();
   const firstList = await first.list();
   await first.close();
-  await appendFile(changed, lines(assistant(2, "stop")));
+  await appendFile(changed, await linesContinuing(changed, assistant(2, "stop")));
 
   const second = await openCatalogue();
   const secondList = byId(await second.list());
@@ -308,7 +389,7 @@ test("many changes in a row write the index once, after the write interval and w
     const path = await writeSession("--work--/busy.jsonl", lines(header("busy")));
     const catalogue = await openCatalogue();
     for (let minute = 1; minute <= 20; minute++) {
-      await appendFile(path, lines(user(minute, "again")));
+      await appendFile(path, await linesContinuing(path, user(minute, "again")));
       await catalogue.get("busy" as SessionId);
     }
     expect(catalogue.reads.files).toBe(20);

@@ -1,10 +1,5 @@
-// The library's files on disk: the index of everything ever installed and the copied content. Internal to `library.ts`.
-// - `index.json` is the only truth about what is installed: replaced whole by rename, so a reader needs no lock
-// - `content/<uuid>/` holds what one install copied. Once the index names it, it is never changed, moved or deleted:
-//   threads fixed to a version read it by this path. A change that fails removes the folders it copied
-// - `library.lock` is an SQLite file only for its lock, which the operating system frees when its holder dies
-// - A missing index is an empty library; one that cannot be read or parsed is `unavailable`, never empty
-// Works with `library.ts`, which decides what an install, an update and a removal record here.
+// The library's files on disk: the index of everything ever installed and the copied content. A missing index is an
+// empty library; one that cannot be read or parsed is `unavailable`.
 import { randomUUID } from "node:crypto";
 import { cp, mkdir, open, readFile, rename, rm } from "node:fs/promises";
 import { basename, join } from "node:path";
@@ -21,13 +16,12 @@ const INDEX_FORMAT = 1;
 const LOCK_WAIT_MS = 60_000;
 const LOCK_RETRY_MS = 20;
 
-/** `sourceName`: its name in the installed content, `name` the one it got here. `version`: what a `LayerRef` gives. */
+/** `sourceName`: its name in the installed content; `name`: the one it got here. */
 export type HeldSkill = { sourceName: string; name: string; version: string; path: string };
 
-/** As `HeldSkill`; the name it got here is the connector's. */
 export type HeldConnector = { sourceName: string; version: string; connector: Connector };
 
-/** What one install recorded: a skill or connector item holds exactly itself, an agent what its bundle brought. */
+/** A skill or connector item holds exactly itself, an agent what its bundle brought. */
 export type InstalledVersion = {
   version: string;
   origin: LibraryOrigin;
@@ -53,7 +47,7 @@ export type InstalledItem = {
 /** `items`: in the order of their latest install. */
 export type LibraryIndex = { format: typeof INDEX_FORMAT; items: InstalledItem[] };
 
-/** Copies a file or folder into the library and answers its lasting path. */
+/** Answers the copy's lasting path. */
 export type CopyContent = (path: string) => Promise<string>;
 
 /** Answers the index to record (the given one: nothing changed) and the result of the whole change. */
@@ -70,6 +64,8 @@ export type LibraryStorage = {
 
 export function libraryStorage(directory: string): LibraryStorage {
   const indexFile = join(directory, INDEX_FILE);
+
+  // Content the index names is never changed or deleted: threads fixed to a version read it by its path.
 
   async function changeLocked<Result>(change: IndexChange<Result>): Promise<Result> {
     const copiedFolders: string[] = [];
@@ -125,13 +121,13 @@ async function readUnlessMissing(file: string): Promise<string | null> {
   }
 }
 
-/** Links become what they point to: one written as an absolute path would lead back to the caller's download. */
+// Links are followed: an absolute one would lead back to the caller's download.
 async function copyInto(folder: string, path: string): Promise<void> {
   await mkdir(folder, { recursive: true });
   await cp(path, join(folder, basename(path)), { recursive: true, dereference: true });
 }
 
-/** Synced before the rename, so a power failure leaves the old file or the new one, never an empty one. */
+// Synced before the rename, so a power failure leaves the old file or the new one, never an empty one.
 async function replaceFile(file: string, content: string): Promise<void> {
   const temporaryFile = `${file}.${randomUUID()}.tmp`;
   try {
@@ -149,9 +145,10 @@ async function replaceFile(file: string, content: string): Promise<void> {
   }
 }
 
-/** Waits until no other caller, of this or another process, holds the lock; answers its release. */
+/** Waits for the lock shared by all processes and answers its release. */
 async function takeLock(directory: string): Promise<() => void> {
   await mkdir(directory, { recursive: true });
+  // An SQLite file used only for its lock, which the operating system frees when its holder dies.
   // Loaded here, as the package entry must stay loadable by programs that do not run on Bun.
   const { Database } = await import("bun:sqlite");
   const lock = new Database(join(directory, LOCK_FILE));
@@ -168,7 +165,6 @@ async function takeLock(directory: string): Promise<() => void> {
   }
 }
 
-/** Whether `lock` got the file's one exclusive transaction, which lasts until it is closed. */
 function isTransactionTaken(lock: { run(statement: string): unknown }): boolean {
   try {
     lock.run("BEGIN EXCLUSIVE");

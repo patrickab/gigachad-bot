@@ -1,8 +1,5 @@
-// Fork of the Pi engine, on the fake Pi's native mode with throwaway agent and state dirs: a fork holds the source's
-// active branch up to a turn's end in a file of the shape Pi's own fork writes, runs its own turns with the source's
-// setup, and leaves the source's file untouched; a running turn is never part of a fork.
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -29,6 +26,7 @@ import {
   revealConversation,
 } from "../support/fakePi";
 import { connectQuietPi, showProcess } from "../support/quietService";
+import { findSessionFile, waitFor } from "../support/piSessions";
 
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
@@ -36,11 +34,9 @@ const SYSTEM_PROMPT_MARKER = `fork-test-system-prompt-${crypto.randomUUID().slic
 const AGENT: AgentDefinition = { systemPrompt: SYSTEM_PROMPT_MARKER, tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const ANSWERS = ["answer one", "answer two"];
 const TEST_TIMEOUT_MS = 30_000;
-/** A process the service takes for a terminal Pi: its program is named `pi`. */
+// The service takes a program named `pi` for a terminal Pi.
 const OUTSIDE_PI_PROGRAM = "pi";
 const STAND_IN_CODE = "setInterval(() => {}, 1000)";
-const PROCESS_POLL_INTERVAL_MS = 20;
-const PROCESS_POLL_LIMIT = 250;
 
 let root: string;
 let agentDir: string;
@@ -155,7 +151,6 @@ function checkpointAfter(turn: TurnId): CheckpointId {
   return encodeCheckpointId(source, turnKeyOf(turn));
 }
 
-/** The keys of the session's turns as its transcript shows them, oldest first. */
 async function turnKeysOf(session: SessionId): Promise<string[]> {
   const { items } = await engine.transcript(session);
   return [...new Set(items.map((item) => turnKeyOf(item.turn)))];
@@ -167,22 +162,9 @@ async function assistantTextOf(session: SessionId, turn: TurnId): Promise<string
   return text!;
 }
 
-async function sessionFileOf(session: SessionId): Promise<string> {
-  const sessionsDirectory = join(agentDir, "sessions");
-  const files = await readdir(sessionsDirectory, { recursive: true });
-  const file = files.find((name) => name.endsWith(`_${session}.jsonl`));
-  if (file === undefined) throw new Error(`No session file of ${session} below ${sessionsDirectory}`);
-  return join(sessionsDirectory, file);
-}
+const sessionFileOf = (session: SessionId) => findSessionFile(agentDir, session);
 
 async function commandLineOf(pid: number): Promise<string> {
   return readFile(`/proc/${pid}/cmdline`, "utf8").catch(() => "");
 }
 
-async function waitFor(condition: () => Promise<boolean>, what: string): Promise<void> {
-  for (let attempt = 0; attempt < PROCESS_POLL_LIMIT; attempt++) {
-    if (await condition()) return;
-    await Bun.sleep(PROCESS_POLL_INTERVAL_MS);
-  }
-  throw new Error(`Timed out waiting until ${what}`);
-}

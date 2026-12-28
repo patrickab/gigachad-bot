@@ -1,9 +1,3 @@
-// Live previews of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: an
-// assistant message's first item is announced while the message still streams (so a turn held open by `holdSteer`
-// can be steered after it), and merging `item.added` / `item.updated` by id, live and replayed from a cursor on a
-// second connection, gives exactly the stored transcript; a message rebuilt from Pi's wire deltas (no message on
-// `message_update`) shows its text, reasoning and tool call growing with their final ids and `at`; a message of many
-// deltas gives at most one `item.updated` per preview interval.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -13,8 +7,6 @@ import type {
   AgentDefinition,
   Engine,
   EngineEvent,
-  HarnessId,
-  ModelId,
   SessionId,
   TranscriptItem,
   TurnId,
@@ -24,7 +16,6 @@ import { connectPi } from "harness-bridge/pi";
 import { stopService } from "../../src/pi/client";
 import { PREVIEW_INTERVAL_MS } from "../../src/pi/service/liveSession";
 import {
-  FAKE_PI_MODEL,
   fakePiNativeCommand,
   fakePiPrompt,
   holdSteer,
@@ -33,9 +24,8 @@ import {
   toolCall,
 } from "../support/fakePi";
 import { connectQuietPi } from "../support/quietService";
+import { createFakeSession, sendText } from "../support/piSessions";
 
-const PI_BARE = "pi-bare" as HarnessId;
-const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TURN_TIMEOUT_MS = 30_000;
 const STEER_TEXT = "steered in after the first item showed";
@@ -65,14 +55,13 @@ afterAll(async () => {
 });
 
 async function newSession(): Promise<SessionId> {
-  return (await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace })).id;
+  return createFakeSession(engine, { agent: AGENT, workspace });
 }
 
 function send(session: SessionId, text: string, delivery?: "steer"): Promise<TurnId> {
-  return engine.send(session, { message: [{ type: "text", text }], ...(delivery === undefined ? {} : { delivery }) });
+  return sendText(engine, session, text, delivery);
 }
 
-/** Reads `events` until `isLast` holds for one, which is included. */
 async function collect(events: AsyncIterator<EngineEvent>, isLast: (event: EngineEvent) => boolean): Promise<EngineEvent[]> {
   const collected: EngineEvent[] = [];
   while (true) {
@@ -83,7 +72,6 @@ async function collect(events: AsyncIterator<EngineEvent>, isLast: (event: Engin
   }
 }
 
-/** The items of `events` merged by id as a consumer does: first seen first, each as last announced. */
 function mergedItems(events: readonly EngineEvent[]): TranscriptItem[] {
   const itemsById = new Map<string, TranscriptItem>();
   for (const event of events) {
@@ -259,7 +247,6 @@ test(
   TURN_TIMEOUT_MS,
 );
 
-/** The item of `itemId` as each `item.added` / `item.updated` of `events` announced it, in order. */
 function announcementsOf(events: readonly EngineEvent[], itemId: string): TranscriptItem[] {
   return events.flatMap((event) => {
     const isOfItem = (event.type === "item.added" || event.type === "item.updated") && event.item.id === itemId;
@@ -267,7 +254,6 @@ function announcementsOf(events: readonly EngineEvent[], itemId: string): Transc
   });
 }
 
-/** The longest an item streamed, from its `item.added` to its last `item.updated`, in ms. */
 function streamingSpanMs(events: readonly EngineEvent[], itemId: string): number {
   const times = events.flatMap((event) => {
     const isOfItem = (event.type === "item.added" || event.type === "item.updated") && event.item.id === itemId;

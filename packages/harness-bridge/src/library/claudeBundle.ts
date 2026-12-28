@@ -1,12 +1,6 @@
-// Claude's plugin bundle (a folder with `.claude-plugin/plugin.json`) as one general agent with the skills and connectors
-// it brings (contract `agent-library`).
-// - One agent file: the agent takes its prompt and layers. None or several: the prompt comes from the bundle's description
-// - Several agent files and all commands stay files: the prompt lists their paths, to be read when a task fits
-// - Files are never rewritten; the prompt says which folder `${CLAUDE_PLUGIN_ROOT}` stands for where one read later uses it
-// - Whatever else the bundle holds is an `unapplied` entry, once per kind; facts about the bundle (version, author, …)
-//   are none, since they have no effect in Claude either
-// - A place plugin.json names outside the bundle is not read
-// Works with `claudeAgentFile.ts` (frontmatter, layers) and `claudeMcpServers.ts` (connectors).
+// Reads Claude's plugin bundle (a folder with `.claude-plugin/plugin.json`) as one agent with the skills and connectors
+// it brings. A single agent file gives the agent's prompt and layers; several agent files and all commands are listed in
+// the prompt, to be read when a task fits.
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { isSameConnectorName, sameConnection, type Connector } from "../connectors/connector";
@@ -36,7 +30,7 @@ const DESCRIPTIVE_MANIFEST_FIELDS = [
   "keywords",
 ];
 
-/** Where a bundle keeps kinds that have no effect here, next to the field of plugin.json for the same kind. */
+/** By place in a bundle, the plugin.json field of the same kind. */
 const PLACES_WITHOUT_EFFECT = {
   hooks: "hooks",
   ".lsp.json": "lspServers",
@@ -57,10 +51,7 @@ const KIND_TEXTS = new Map([
 ]);
 
 type Bundle = { folder: string; name: string; description: string | null; manifest: Record<string, unknown> };
-/**
- * An agent or command file, or a skill's SKILL.md; `text` is the whole file. `unreadable`: why its frontmatter cannot be
- * read, `fields` and `body` are empty then.
- */
+/** `text` is the whole file. With `unreadable` set, `fields` and `body` are empty. */
 type InstructionFile = ClaudeFile & { path: string; name: string; text: string; unreadable: EngineError | null };
 type Skill = AgentFormatResult["skills"][number];
 
@@ -126,7 +117,6 @@ async function readAgentFiles(bundle: Bundle, unapplied: UnappliedField[]): Prom
   return agentFiles;
 }
 
-/** A command may do without frontmatter. */
 async function readCommands(bundle: Bundle, unapplied: UnappliedField[]): Promise<InstructionFile[]> {
   const paths = await markdownFiles(await placesOf(bundle, "commands", "commands", bundle.manifest.commands, unapplied));
   return Promise.all(
@@ -198,7 +188,7 @@ function refuseEmptyBundle({ name }: Bundle, contents: unknown[][], unapplied: U
   throw new EngineError("invalid_input", message);
 }
 
-/** One entry per field over all `files`, whose fields have no effect as the prompt only lists them; one per unreadable file. */
+/** For files the prompt only lists: one entry per field over all of them, one per unreadable file. */
 function fieldsOfListedFiles(files: InstructionFile[]): UnappliedField[] {
   const counts = new Map<string, number>();
   for (const { fields } of files) {
@@ -251,7 +241,6 @@ function listing(title: string, meaning: string, files: InstructionFile[]): stri
   return [`## ${title}\n\n${meaning}. When a task fits one, read its file and follow it.\n\n${lines.join("\n")}`];
 }
 
-/** One sentence for a bundle without a description. */
 function contentsOf(contents: {
   agentFiles: InstructionFile[];
   commands: InstructionFile[];
@@ -283,7 +272,7 @@ async function readInstructionFile(path: string): Promise<InstructionFile | null
   }
 }
 
-/** The existing places of one kind: the default one and those plugin.json names; any other is an `unapplied` entry. */
+/** The existing default and named places; a named one that is missing or outside the bundle is `unapplied`. */
 async function placesOf(
   { folder }: Bundle,
   field: string,
@@ -309,7 +298,6 @@ function markdownFiles(places: string[]): Promise<string[]> {
   return filesIn(places, (path) => path.endsWith(".md"));
 }
 
-/** Absolute paths of the files at or below `places` that match, each once. */
 async function filesIn(places: string[], matches: (path: string) => boolean): Promise<string[]> {
   const files = new Set<string>();
   for (const place of places) {

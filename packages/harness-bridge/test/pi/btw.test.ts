@@ -1,22 +1,17 @@
-// `btw` of the Pi engine end to end on the fake Pi: what the question's context holds (the last request as other
-// extensions edited it, what came since, the file's conversation in a new process and after a rewind), a question
-// beside a running turn, and the failures. The prompt cache itself needs a real model and is not covered.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { AgentDefinition, Engine, HarnessId, ModelId, SessionId } from "harness-bridge";
+import type { AgentDefinition, Engine, SessionId } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
-import { busyUntilAborted, toolCall, failingTurn, fakePiNativeCommand, FAKE_PI_MODEL, FAKE_PI_MESSAGE_USAGE, reply, revealConversation } from "../support/fakePi";
+import { busyUntilAborted, toolCall, failingTurn, fakePiNativeCommand, FAKE_PI_MESSAGE_USAGE, reply, revealConversation } from "../support/fakePi";
 import { startQuietService } from "../support/quietService";
+import { createFakeSession } from "../support/piSessions";
 
-const PI_BARE = "pi-bare" as HarnessId;
-const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const TEST_TIMEOUT_MS = 30_000;
-/** Edits every request as a context pruner does: the word SECRET leaves the messages the model gets. */
 const EDITING_EXTENSION = `export default function (pi) {
   pi.on("context", ({ messages }) => ({ messages: JSON.parse(JSON.stringify(messages).replaceAll("SECRET", "[pruned]")) }));
 }
@@ -48,7 +43,7 @@ const message = (text: string) => [{ type: "text" as const, text }];
 
 async function newSession(extensions: string[] = []): Promise<SessionId> {
   const agent: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [], extras: { extensions } };
-  return (await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace })).id;
+  return createFakeSession(engine, { agent, workspace });
 }
 
 async function runTurn(session: SessionId, text: string): Promise<void> {
@@ -56,7 +51,6 @@ async function runTurn(session: SessionId, text: string): Promise<void> {
   expect(result.status).toBe("completed");
 }
 
-/** The texts of the context a question gets. */
 async function contextOf(session: SessionId): Promise<string[]> {
   const result = await engine.btw(session, { message: message(revealConversation()) });
   if (result.status !== "completed") throw new Error(result.message);

@@ -1,23 +1,17 @@
-// Conformance suite: `contextUsage` answers zero tokens before any turn and used tokens after one, the session's
-// event stream announces that value as `context.usage`, a rewind takes the usage back to the checkpoint's turn (read
-// and stream alike: from the rewind on the stream announces only values the rewound session has), and an unknown
-// session rejects `not_found`.
-// Each test returns early when the subject's harness does not declare `contextUsage` (and `checkpoints` for the
-// rewind, which restores files only with `fileRestore`): the capability suite covers that side. Usage may arrive before or after a turn ends, so turns wait for both.
+// Conformance suite of `contextUsage` and its `context.usage` events, also across a rewind.
 import { describe, expect, test } from "bun:test";
-import {
-  EngineError,
-  type AgentDefinition,
-  type ContextUsage,
-  type EngineEvent,
-  type SessionId,
-  type TurnId,
-} from "harness-bridge";
+import type { ContextUsage, EngineEvent, SessionId, TurnId } from "harness-bridge";
 
-import { conversationOnlyUnlessFileRestore, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import {
+  conversationOnlyUnlessFileRestore,
+  createSubjectSession,
+  rejectionOf,
+  useEngine,
+  useHarnessCapabilities,
+  type ConformanceSubject,
+} from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const UNKNOWN_SESSION = "unknown-session" as SessionId;
 const REWOUND_FILE = "rewound.txt";
 
@@ -28,13 +22,7 @@ export function registerContextUsageSuite(subject: ConformanceSubject): void {
     const hasCapability = () => harnessCapabilities().has("contextUsage");
     const rewindOptions = () => conversationOnlyUnlessFileRestore(harnessCapabilities());
 
-    const newSession = async () =>
-      engine().createSession({
-        agent: EMPTY_AGENT,
-        harness: subject.harness,
-        model: subject.model,
-        workspace: await subject.workspace(),
-      });
+    const newSession = () => createSubjectSession(engine(), subject);
 
     test("before any turn a session uses zero tokens", async () => {
       if (!hasCapability()) return;
@@ -113,9 +101,7 @@ export function registerContextUsageSuite(subject: ConformanceSubject): void {
 
     test("an unknown session rejects not_found", async () => {
       if (!hasCapability()) return;
-      const error = await engine().contextUsage(UNKNOWN_SESSION).catch((rejection: unknown) => rejection);
-      expect(error).toBeInstanceOf(EngineError);
-      expect(error).toMatchObject({ code: "not_found" });
+      expect(await rejectionOf(engine().contextUsage(UNKNOWN_SESSION))).toMatchObject({ code: "not_found" });
     });
   });
 }

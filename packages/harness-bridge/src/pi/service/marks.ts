@@ -1,9 +1,4 @@
-// Operation group of `archive` and `pin` (capabilities `archive`, `pin`): setting and clearing a session's marks.
-// - Refuses an unknown session `not_found`; then stores the mark (`../marks.ts`, in `stateDir`) and announces the
-//   session (`session.updated` with its summary as marked)
-// - Takes no writer lock: marks never touch the session file, so a running turn or a terminal Pi holding the session
-//   neither delays nor refuses them
-// Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `MARK_METHODS`.
+// Archives and pins sessions. Marks never touch the session file, so neither a running turn nor another Pi delays them.
 import type { SessionId } from "harness-bridge";
 
 import { markSession, type SessionMarks } from "../marks";
@@ -22,7 +17,6 @@ const marks: OperationGroup = {
 
 export default marks;
 
-/** Sets `change` on the session `id` and announces it as marked; also `setVisibility` of `visibility.ts`. */
 export async function markAndAnnounce(
   service: ServiceApi,
   sessions: Sessions,

@@ -1,5 +1,5 @@
 // A project's kanban board: cards drag between columns, click to advance, right-click to go back.
-// A refused move puts the card back and shows the reason until a move succeeds.
+// A refused move puts the card back and shows the reason until a move started after it succeeds.
 "use client"
 
 import { useCallback, useState, useRef } from "react"
@@ -110,6 +110,7 @@ function AddCardModal({ open, onClose, onAdd, defaultState }: AddCardModalProps)
 function useProjectBoard(slug: string, onLoadFailed: () => void) {
   const [projectData, setProjectData] = useState<ProjectData | null>(null)
   const [moveError, setMoveError] = useState("")
+  const refusedMoveCount = useRef(0)
 
   const load = useCallback(() => loadProject(slug), [slug])
   useLoadWhile(true, load, setProjectData, onLoadFailed)
@@ -121,12 +122,15 @@ function useProjectBoard(slug: string, onLoadFailed: () => void) {
 
   const moveCard = useCallback(async (cardId: string, state: KanbanColumnId) => {
     const original = projectData?.kanban.find((c) => c.id === cardId)
+    const refusedMovesAtStart = refusedMoveCount.current
     setProjectData((prev) => patchCard(prev, cardId, (card) => ({ ...card, state })))
     try {
       const updated = await moveProjectCard(slug, cardId, state)
       setProjectData((prev) => patchCard(prev, cardId, () => updated))
-      setMoveError("")
+      // A move refused while this one ran stays told: the user may not have read it yet
+      if (refusedMoveCount.current === refusedMovesAtStart) setMoveError("")
     } catch (cause) {
+      refusedMoveCount.current += 1
       if (original) setProjectData((prev) => patchCard(prev, cardId, () => original))
       setMoveError(errorMessage(cause, "Could not move the card"))
     }

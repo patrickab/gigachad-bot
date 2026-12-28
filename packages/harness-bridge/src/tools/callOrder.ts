@@ -1,24 +1,16 @@
-// The order of the calls of tools marked `inOrder` (./types.ts), per caller: bearer token and session. A harness sends
-// the calls of one model turn at once, each as its own HTTP request, so they arrive in any order; their JSON-RPC ids
-// keep the order, as Pi's client numbers its requests consecutively in the order it sends them.
-// - Every request with an id counts as arrived, whatever it asks, also one that is refused; so does the id a
-//   `notifications/cancelled` names
-// - A marked call runs once every lower id arrived and the marked calls of lower ids ended. A missing id is given up
-//   after `MISSING_ID_TIMEOUT_MS` and not waited for again; a running call is waited for `EARLIER_CALL_TIMEOUT_MS`
-// - `initialize` starts a caller's count anew: a new client numbers from 1 under the same token
-// - Ids that are no integers keep the order of arrival
+// Gives the calls of tools marked `inOrder` their turn, per bearer token and session: in the order of their JSON-RPC
+// ids, or of arrival for ids that are no integers. This relies on a client numbering its requests consecutively.
 import type { RequestId } from "@modelcontextprotocol/sdk/types.js";
 import type { SessionId } from "../contract";
 
 const MISSING_ID_TIMEOUT_MS = 2_000;
 const EARLIER_CALL_TIMEOUT_MS = 60_000;
 
-/** What the order reads of a message a client posted. */
+/** A JSON-RPC message as a client posted it, unchecked. */
 export type ClientMessage = { id?: unknown; method?: unknown; params?: { requestId?: unknown } };
 
-/** A marked call's place in its caller's order. */
 export type Turn = {
-  /** Resolves when the call may run; false: cancelled or revoked while waiting, so it must not run. */
+  /** Resolves when the call may run; false: cancelled or revoked while waiting. */
   start(signal: AbortSignal): Promise<boolean>;
   /** The call ran or never will. */
   end(): void;
@@ -35,6 +27,7 @@ export class CallOrders {
     this.tokens.set(bearer, token);
     const { id, method } = message;
     if (method === "initialize" && isInteger(id)) {
+      // A new client numbers its requests anew under the same token.
       token.sessions.set(session, new CallerOrder(id));
       return undefined;
     }
@@ -59,7 +52,7 @@ class CallerOrder {
   private readonly gapWaiters = new Set<{ id: number; resolve: () => void }>();
   private readonly markedCalls = new Set<MarkedCall>();
 
-  /** `gaplessUpTo`: every id up to it arrived or is not waited for. */
+  /** `gaplessUpTo`: every id up to it arrived or was given up. */
   constructor(private gaplessUpTo: number) {}
 
   arrive(id: unknown): void {

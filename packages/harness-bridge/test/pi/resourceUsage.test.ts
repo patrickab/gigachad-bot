@@ -1,5 +1,3 @@
-// `resourceUsage` of the Pi engine where no systemd scope can be started (the service finds no user manager): the
-// session runs all the same and its figures are null. The counting itself is the conformance suite's.
 import { afterAll, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";

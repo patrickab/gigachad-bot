@@ -1,4 +1,3 @@
-// The pools' tool and what an agent reads of a message, on the real store; the owner is a table in memory.
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -78,7 +77,7 @@ afterEach(async () => {
 });
 
 async function call(session: string, input: { [key: string]: Json }): Promise<ToolResult> {
-  const tool = createPoolTool({ name: "pool", owner, store, post: async (draft) => store.append(draft) });
+  const tool = createPoolTool({ name: "pool", owner, store, post: async (draft) => store.append(draft).message });
   return tool.call(input, { session: session as SessionId } as ToolContext);
 }
 

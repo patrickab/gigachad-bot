@@ -1,30 +1,18 @@
-// The Pi engine's ids: `TurnId`, `CheckpointId`, transcript item ids and `ImageId`, encoded and decoded only here.
-// - `TurnId` = JSON `[sessionId, turnKey]`. A turn the engine starts has a key from `newTurnKey` (a UUID, so it never
-//   collides with Pi's 8-hex entry ids); a terminal Pi's turn has its user message's entry id as key
-// - `CheckpointId` = JSON `["checkpoint", sessionId, turnKey]`: the checkpoint right after the turn of that key
-// - Item id = `<turnKey>/<position>` for a message, `<turnKey>/<position>/<block>` for a block of an assistant message;
-//   `position` counts the messages of the turn, `block` the message's content blocks. No Pi entry id appears in it
-//   (a streamed message has none), so live and stored items get the same ids. `contextEdits.ts` appends `#fold-<n>`
-// - A call a tool made while it ran (Pi's nested call, id `<callerId>/<n>`) has the item ids `<turnKey>/call:<callId>`
-//   and `<turnKey>/result:<callId>`: no message position, and no clash with a message or block id, whose second
-//   segment is a number
-// - `ImageId` = JSON `[sessionId, itemId, imageIndex]`: names its session, so no index finds its file
-// - Decoding a string these functions did not make rejects `not_found`
-// Works with `transcriptItems.ts` (gives items their ids), `service/checkpoints.ts` and the engine's turn and image
-// operations.
+// Encodes and decodes the Pi engine's turn, checkpoint, transcript item and image ids.
+// Decoding a string these functions did not make rejects `not_found`.
 import { EngineError, type CheckpointId, type ImageId, type SessionId, type TurnId } from "harness-bridge";
 import { parsedJson } from "../values";
 
 export type TurnReference = { session: SessionId; key: string };
-/** `key`: the key of the turn the checkpoint lies after. */
+/** `key` names the turn the checkpoint lies after. */
 export type CheckpointReference = { session: SessionId; key: string };
 
 export type ImageReference = { session: SessionId; itemId: string; imageIndex: number };
 
 const CHECKPOINT_TAG = "checkpoint";
 
-/** A key for a turn the engine starts, chosen before the turn runs. */
 export function newTurnKey(): string {
+  // A UUID never collides with the 8-hex entry ids that key a terminal Pi's turns.
   return crypto.randomUUID();
 }
 
@@ -63,12 +51,11 @@ export function blockItemId(turnKey: string, position: number, block: number): s
   return `${messageItemId(turnKey, position)}/${block}`;
 }
 
-/** The `tool_call` item id of a call a tool made. */
+// Calls a tool made have no message position; the second segment cannot clash with a message's, which is a number.
 export function nestedCallItemId(turnKey: string, callId: string): string {
   return `${turnKey}/call:${callId}`;
 }
 
-/** The `tool_result` item id of a call a tool made. */
 export function nestedResultItemId(turnKey: string, callId: string): string {
   return `${turnKey}/result:${callId}`;
 }

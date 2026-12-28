@@ -1,11 +1,5 @@
 // Types of the tool server kit (`harness-bridge/tools`): one MCP server over HTTP that serves a consumer's tools to
 // every thread of every harness, each thread through its own bearer token.
-// Built on the engine contract (`src/contract.ts`) and, as a type, the message pools (`src/messagePools/types.ts`):
-// nothing of an engine adapter is imported here or by the kit.
-// `createToolServer` (src/tools/toolServer.ts) produces a `RunningToolServer`, a `ToolServer` that also knows its tools and grants; `runRole` (src/roles/runRole.ts) issues and
-// binds its grants for a role's `serverTools`.
-// Status lines and notices of a tool (contract `thread-features`) never reach an engine transcript: the kit hands them
-// to the consumer as the same neutral items, with origin `{ kind: "toolServer", server: <name> }`.
 import type { Engine, InjectedContext, Json, JsonSchema, McpServer, Notice, SessionId, StatusLine } from "../contract";
 import type { MessagePools } from "../messagePools/types";
 
@@ -24,7 +18,7 @@ export type ToolServerOptions = {
   statePath?: string;
   /** How often a running call reports progress to its client, which else gives up on it; default 15 s. */
   progressIntervalMs?: number;
-  /** Gets every status line and notice a tool sets or raises, of every session. */
+  /** Gets every status line and notice a tool sets or raises, of every session; no transcript holds them. */
   onThreadItem?(part: ThreadItemPart): void;
   /** Pools whose messages this server delivers to sessions; they belong to this server alone. */
   messagePools?: MessagePools;
@@ -41,8 +35,9 @@ export type Tool = {
   /** What the thread `session`, of role `role`, is listed instead of `description` and `inputSchema`; `session` undefined for a fixed token. */
   listingFor?(role: string, session: SessionId | undefined): ToolListing | Promise<ToolListing>;
   /**
-   * The calls one thread makes of the tools marked so run one after another, in the order its client numbered them,
-   * although they arrive in any order (./callOrder.ts).
+   * One thread's calls of the tools marked so run one after another, in the order its client numbered them, although
+   * they arrive in any order. The order holds unless an earlier call stays away for 2 s or runs longer than 60 s: later
+   * ones then stop waiting for it.
    */
   inOrder?: boolean;
   call(input: { [key: string]: Json }, context: ToolContext): Promise<ToolResult>;
@@ -56,11 +51,10 @@ export type ToolContext = {
   role: string;
   /** Aborts when the caller cancels the call, its HTTP request ends before the result, or the server closes. */
   signal: AbortSignal;
-  /** `server.wake(session, line)`; stays usable after `call` returned (a tool that waits for something in the background). */
+  /** Wakes the session with a line of 1 to 500 characters. As `status` and `notice`, usable after `call` returned. */
   wake(line: string): Promise<void>;
-  /** `server.status(session, key, text)`; `text: null` clears the line. */
+  /** `text: null` clears the line. */
   status(key: string, text: string | null): void;
-  /** `server.notice(session, notice)`. */
   notice(notice: Omit<Notice, "origin">): void;
 };
 
@@ -110,7 +104,7 @@ export interface ToolServer {
   close(): Promise<void>;
 }
 
-/** Apart from `ToolServer`, which may be a handle on another process: only the process that runs the server can answer for its tools and bound grants. */
+/** What only the process that runs the server can answer; a `ToolServer` may be a handle on another process. */
 export interface RunningToolServer extends ToolServer {
   /** Every tool the server can serve, as a grant may name them. */
   readonly toolNames: readonly string[];
@@ -126,7 +120,7 @@ export type BoundGrant = {
 };
 
 export type ToolGrant = {
-  /** The thread's one MCP entry: `{ name: <server.name>, url: "<server.url>/mcp", headers: { Authorization: "Bearer <token>" } }`. */
+  /** The thread's MCP entry, which holds the token. */
   readonly mcpServer: McpServer;
   /** From now on the token resolves to `session` and the grant's role and tools. */
   bind(session: SessionId): Promise<void>;
