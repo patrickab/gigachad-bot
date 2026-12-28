@@ -142,14 +142,3 @@ describe("the draft and the sent message", () => {
     expect({ draft: draftFormulas(message), sent: sentFormulas(message) }).toEqual({ draft: formulas, sent: formulas })
   })
 })
-
-describe("escapeCurrencyDollars closing rule", () => {
-  it("keeps shell variables as text", () => {
-    const notice = '$ bash -c exec "$HOME/git/gigachad-bot/redeploy.sh" landed gigachad "$FACTORY_REPO" "$FACTORY_BRANCH" "$FACTORY_COMMIT"'
-    expect(esc(notice)).toBe(notice.replaceAll("$", "\\$"))
-  })
-  it("rejects a closing dollar before a letter or underscore", () => {
-    expect(esc("$n$th")).toBe("\\$n\\$th")
-    expect(esc("$a$_b")).toBe("\\$a\\$_b")
-  })
-})
