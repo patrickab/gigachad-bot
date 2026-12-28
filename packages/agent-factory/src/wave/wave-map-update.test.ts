@@ -49,7 +49,7 @@ async function mappedRepo(fileCount: number): Promise<string> {
     const { contentHash } = await readNote(repo, path, { store: STORE });
     await writeNote({ store: STORE, repositoryDir: repo, path, contentHash: contentHash!, author: AUTHOR, summary: `Note of ${path}.`, description: "", consumes: [], provides: [] });
   }
-  await writeOverview({ store: STORE, repositoryDir: repo, directory: "src", base: null, author: AUTHOR, text: "The sources." });
+  await writeOverview({ store: STORE, repositoryDir: repo, directory: "src", base: null, author: AUTHOR, parts: { summary: "The sources." } });
   return repo;
 }
 
@@ -99,7 +99,7 @@ test("the stale pages of a wave's own change belong to exactly one scout each, a
 
 test("all overviews go to one scout, which may also write those above them", async () => {
   const repo = await mappedRepo(30);
-  await writeOverview({ store: STORE, repositoryDir: repo, directory: "", base: null, author: AUTHOR, text: "The repository." });
+  await writeOverview({ store: STORE, repositoryDir: repo, directory: "", base: null, author: AUTHOR, parts: { summary: "The repository." } });
   const id = await reviewingWave(repo, Array.from({ length: 30 }, (_, index) => sourcePath(index)));
   await update(id);
   const writes = (await scouts()).map(({ declaration }) => declaration.params.writes);

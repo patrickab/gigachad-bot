@@ -128,7 +128,7 @@ test("an unknown name and a failing read reject and leave the directory as it wa
   const contentsBefore = directoryContents(outputDir);
   const brokenDir = await createRecordedRepository(root, "broken");
   const { directory } = await resolveStore(brokenDir, { store: "broken", root });
-  writeRepositoryFile(directory, "overviews.jsonl", "not json\n");
+  writeRepositoryFile(directory, "overviews/.root.jsonl", "not json\n");
   const changedAssets: ViewerAssets = { ...ASSETS, staticPage: "<p>changed</p>" };
 
   await expect(exportViewer({ repository: "missing", outputDir, assets: changedAssets, root })).rejects.toThrow();

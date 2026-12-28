@@ -32,7 +32,7 @@ async function repoWithOverview(): Promise<string> {
   writeFiles(repo, { "src/a.ts": "/** A. */\nexport const a = 1;\n", "src/b.ts": "/** B. */\nexport const b = 2;\n", "lib/c.ts": "/** C. */\nexport const c = 3;\n" });
   git(repo, "add", "-A");
   git(repo, "commit", "--quiet", "-m", "sources");
-  await writeOverview({ store: STORE, repositoryDir: repo, directory: "src", base: null, author: CODER, text: "The sources." });
+  await writeOverview({ store: STORE, repositoryDir: repo, directory: "src", base: null, author: CODER, parts: { summary: "The sources." } });
   return repo;
 }
 
@@ -68,7 +68,7 @@ const cases: { name: string; rootOverview?: boolean; committed?: Record<string, 
 
 test.each(cases)("$name", async ({ rootOverview, committed, changed, confirm, expected }) => {
   const repo = await repoWithOverview();
-  if (rootOverview) await writeOverview({ store: STORE, repositoryDir: repo, directory: "", base: null, author: CODER, text: "The repository." });
+  if (rootOverview) await writeOverview({ store: STORE, repositoryDir: repo, directory: "", base: null, author: CODER, parts: { summary: "The repository." } });
   if (committed) {
     writeFiles(repo, committed);
     git(repo, "add", "-A");

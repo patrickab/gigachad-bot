@@ -13,7 +13,6 @@ import {
   setTestEnvironment,
   writeRepositoryFile,
 } from "./module-map/test-support.ts";
-import { overviewVersions } from "./pages/overviews.ts";
 import { appendToStoreLog, listRepositories, prepareStoreForAppend, readStoreLog, resolveStore, type ResolvedStore } from "./store.ts";
 
 afterEach(cleanUpTestWorld);
@@ -253,17 +252,6 @@ describe("readStoreLog", () => {
       writeStoreFile(file, damaged);
 
       await expect(readStoreLog(log)).rejects.toMatchObject(malformedStoreError(file));
-      expect(readFileSync(file, "utf8")).toBe(damaged);
-    });
-
-    test(`overviews.jsonl holding ${name} fails overviewVersions with store_malformed and stays byte for byte`, async () => {
-      const store = outsideStore();
-      const file = join(store.directory, "overviews.jsonl");
-      const wellFormedLine = JSON.stringify({ seq: 1, at: "2025-01-01T00:00:00.000Z", by: "coder:c-1", op: "add", id: "overview-1", data: { directory: "" } });
-      const damaged = `${wellFormedLine}\n${damage}`;
-      writeStoreFile(file, damaged);
-
-      await expect(overviewVersions(store, [""])).rejects.toMatchObject(malformedStoreError(file));
       expect(readFileSync(file, "utf8")).toBe(damaged);
     });
   }
