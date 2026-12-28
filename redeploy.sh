@@ -21,6 +21,7 @@
 #   It restarts gigachad-bot-genai-host.service at once: genai-host holds no agent runs (threads run in the Pi engine's
 #   own unit, factory runners are the backend's). The full deploy also requests it when the installed pi differs from
 #   the served one or genai-host is down. Whatever pi version is installed runs: Pi updates itself (mise).
+#   The contracts of the agents' hand-overs (agents/*.ts, agents/package.json), which it loads, need this area too.
 # - frontend: builds the UI this host serves at its own tailnet address into ui/<time>-<commit> of the state folder, then switches
 #   ui/current to it. A failed build leaves the former UI. The last five builds stay for pages still open on them.
 # - heavy-jobs: installs src/heavy_jobs/.venv, the environment of the PDF parser, in production's

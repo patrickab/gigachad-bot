@@ -455,8 +455,8 @@ set_reached_steps() {
         # The source of the frontend's copies, which openapi compares.
         packages/agent-factory/*) reached_steps="packages types genai-host openapi" ;;
         packages/*) reached_steps="packages types genai-host" ;;
-        # The contracts of the agents' hand-overs: the factory's package compiles them (its tsconfig.json).
-        agents/*.ts|agents/package.json) reached_steps="types packages openapi" ;;
+        # The contracts of the agents' hand-overs: packages that depend on agents/ compile them, genai-host loads them.
+        agents/*.ts|agents/package.json) reached_steps="types genai-host packages openapi" ;;
         # The agent definitions, which the factory's package reads and whose descriptions its answers' copies hold.
         agents/*) reached_steps="packages openapi" ;;
         # tests/test_postgres_mode_end_to_end.py starts the service.
@@ -482,7 +482,7 @@ select_steps() {
 }
 
 # The packages the changed paths on stdin reach, all of them for a path outside the parts `select_steps` knows. perf/'s
-# TypeScript reaches the packages that depend on it, agents/ the factory's package.
+# TypeScript and the agents' contracts reach the packages that depend on them, the rest of agents/ the factory's package.
 reached_package_dirs() {
     local paths dir
     paths="$(cat)"
@@ -496,6 +496,8 @@ reached_package_dirs() {
         grep -oE '^packages/[^/]+' <<<"$paths" || true
         ! grep -q '^agents/' <<<"$paths" || echo packages/agent-factory
         ! grep -qE '^perf/.*\.(ts|json)$' <<<"$paths" || grep -l '"perf": "workspace:' packages/*/package.json | sed 's|/package.json$||'
+        ! grep -qE '^agents/(.*\.ts|package\.json)$' <<<"$paths" ||
+            grep -l '"agent-definitions": "workspace:' packages/*/package.json | sed 's|/package.json$||'
     } | sort -u)
 }
 
@@ -570,9 +572,9 @@ if [[ $changed_mode -eq 1 ]]; then
             type_projects=()
             # The frontend compiles against harness-bridge's contract.
             grep -qE '^(src/frontend|packages/harness-bridge)/' <<<"$paths" && type_projects+=(frontend)
-            grep -qE '^(genai-host|packages)/|^perf/.*\.(ts|json)$' <<<"$paths" && type_projects+=(genai-host)
+            grep -qE '^(genai-host|packages)/|^(perf|agents)/.*\.(ts|json)$' <<<"$paths" && type_projects+=(genai-host)
             # The extensions compile against genai-host's packages and types.
-            grep -qE '^(genai-host|pi-extensions|packages)/|^perf/.*\.(ts|json)$' <<<"$paths" && type_projects+=(pi-extensions)
+            grep -qE '^(genai-host|pi-extensions|packages)/|^(perf|agents)/.*\.(ts|json)$' <<<"$paths" && type_projects+=(pi-extensions)
             grep -q '^src/c4/' <<<"$paths" && type_projects+=(c4)
             if [[ $frontend_all -eq 0 ]]; then
                 eslint_files=()

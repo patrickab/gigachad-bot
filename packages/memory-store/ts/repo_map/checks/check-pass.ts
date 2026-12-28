@@ -3,10 +3,10 @@
  *
  * - A verdict counts only when it fits the stored map (`refusalOf`); a refused page gets the engine's one retry, unless
  *   its source changed, since no retry could be accepted then
- * - With an `exploration` the scouts also report findings about the code; a report without that list is unusable then
+ * - With an `exploration` the scouts also report findings about the code; an answer without that list is unusable then
  * - Consumes the scout engine and the measuring, splitting, packing and grouping of ../scouting,
- *   ./records.ts (what was checked, which scouts are open), ./verdicts.ts (the report's block), and for findings
- *   ../explore/findings.ts (their rules and form) and `memory-store/exploration` (where they are stored)
+ *   ./records.ts (what was checked, which scouts are open), ./verdicts.ts (the scout's answer), and for findings
+ *   ../explore/findings.ts (their rules and examples) and `memory-store/exploration` (where they are stored)
  * - Provides `checkNotes`, `checkOverviews` and `planCheck` to `repo-map populate`
  * - Invariants:
  *   - Every scout is recorded before it is waited for and settled as soon as it ended, so an aborted run loses no result
@@ -22,38 +22,37 @@
  */
 import { mkdir } from "node:fs/promises";
 import { join, resolve, sep } from "node:path";
+import { PAGE_VERDICTS, type PageVerdicts } from "agent-definitions/contracts";
 import { addFindings, type FindingProposal } from "memory-store/exploration";
 import { MemoryStoreError } from "../../plugin-kit.ts";
-import { FINDING_RULES, FINDINGS_FORM, knownFindingsRules } from "../explore/findings.ts";
+import { FINDING_EXAMPLES, FINDING_RULES, knownFindingsRules } from "../explore/findings.ts";
 import { noteStates } from "../notes/read.ts";
 import { noteLines } from "../notes/render.ts";
 import { readDirectories } from "../notes/snapshot.ts";
 import { isInScope, measureTokens } from "../scouting/measure.ts";
 import { depthOf, estimatedTokens, groupDirectories, readDirectoryViewTexts } from "../scouting/directory-views.ts";
 import { writeGroupPack, writeParts } from "../scouting/pack.ts";
-import { REPORT_SHAPE_RULES } from "../scouting/report-block.ts";
 import { awaitScout, mapWithConcurrency, MAX_CONCURRENT_SCOUTS, runScoutJobs, type ScoutPass, type ScoutRequest } from "../scouting/scout-rounds.ts";
 import { splitIntoGroups } from "../scouting/split.ts";
 import type { ScoutRun } from "../scouting/types.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { isChecked, readCheckLog, readPageStates, recordStartedCheck, settleCheck } from "./records.ts";
-import {
-  ERROR_KINDS,
-  type CheckGroupOutcome,
-  type CheckOutcome,
-  type CheckPassOptions,
-  type CheckPlan,
-  type Correction,
-  type PageKind,
-  type PageState,
-  type PageVerdict,
-  type SourceLine,
-  type StartedCheck,
-  type UncheckedPage,
-  type Verdicts,
-  type WrongDocumentation,
+import type {
+  CheckGroupOutcome,
+  CheckOutcome,
+  CheckPassOptions,
+  CheckPlan,
+  Correction,
+  PageKind,
+  PageState,
+  PageVerdict,
+  SourceLine,
+  StartedCheck,
+  UncheckedPage,
+  Verdicts,
+  WrongDocumentation,
 } from "./types.ts";
-import { parseVerdicts } from "./verdicts.ts";
+import { readVerdicts } from "./verdicts.ts";
 
 const ROOT_DIRECTORY = "";
 const ROOT_LABEL = ".";
@@ -367,13 +366,13 @@ async function judgeVerdicts(
 }
 
 /** The report's verdicts, or as text why it has no usable ones; an exploring scout owes the list of findings too. */
-function verdictsOf({ failure, report }: ScoutRun, isExploring: boolean): Verdicts | string {
+function verdictsOf({ failure, report, answer }: ScoutRun, isExploring: boolean): Verdicts | string {
   if (failure !== null) return failure;
   if (report === null) return "its scout gave no report";
   try {
-    const verdicts = parseVerdicts(report);
+    const verdicts = readVerdicts({ report, answer });
     const isFindingsListMissing = isExploring && verdicts.findings === null;
-    return isFindingsListMissing ? "the json block has no list `findings`" : verdicts;
+    return isFindingsListMissing ? "the answer has no list `findings`" : verdicts;
   } catch (error) {
     return (error as Error).message;
   }
@@ -467,17 +466,17 @@ async function prepareRequest(
       ...ERROR_PATTERNS,
       ...correctingRules(kind),
       ...(isExploring ? [...EXPLORING_RULES, ...FINDING_RULES, ...knownRules] : []),
-      ...reportRules(isExploring),
-      ...(isExploring ? FINDINGS_FORM : []),
+      ...VERDICT_RULES,
+      ...(isExploring ? FINDING_EXAMPLES : []),
     ].join("\n");
 
   if (kind === "note") {
     const pack = await writeGroupPack(repositoryDir, paths, deliveryDirectory);
-    return { concern: concernOf(pack.partPaths), length: "full" };
+    return { concern: concernOf(pack.partPaths), answer: PAGE_VERDICTS, length: "full" };
   }
   const viewTexts = await readDirectoryViewTexts(repositoryDir, paths);
   const viewParts = await writeParts(deliveryDirectory, "views", paths.map((path) => entryOf(viewTexts, path)).join("\n"));
-  return { concern: concernOf(viewParts), writes: paths.map(pageLabel), length: "full" };
+  return { concern: concernOf(viewParts), answer: PAGE_VERDICTS, writes: paths.map(pageLabel), length: "full" };
 }
 
 /** A page as a scout names it, in its writes and in its verdicts. */
@@ -603,33 +602,31 @@ const EXPLORING_RULES = [
   "",
 ];
 
-const reportRules = (isExploring: boolean): string[] => [
-  ...REPORT_SHAPE_RULES,
+const EXAMPLE_VERDICT: PageVerdicts["pages"][number] = {
+  path: "src/drafts/store.ts",
+  verdict: "corrected",
+  errors: [
+    {
+      claim: "A draft is saved on every change.",
+      correction: "A draft is saved on every change, except while a save is running.",
+      kind: "missing-condition",
+      evidence: [{ path: "src/drafts/store.ts", line: 121 }],
+    },
+  ],
+  absolutes: [{ claim: "Only the store writes the draft file.", search: "rg -n 'draftPath|writeDraft' src" }],
+};
+
+const VERDICT_RULES = [
+  "## Your verdicts",
+  "",
+  "The verdict on one page, as an example:",
+  "",
   "```json",
-  "{",
-  '  "pages": [',
-  "    {",
-  '      "path": "the page as listed above",',
-  '      "verdict": "corrected",',
-  '      "errors": [',
-  '        { "claim": "text as it stood", "correction": "text as it stands now, empty when deleted", "kind": "missing-condition", "evidence": [{ "path": "src/file.ts", "line": 121 }] }',
-  "      ],",
-  '      "absolutes": [{ "claim": "kept sentence with an absolute", "search": "the command or query that looked for a counterexample" }]',
-  "    }",
-  "  ],",
-  '  "documentation": [',
-  '    { "path": "src/file.ts", "line": 22, "claim": "text as it stands", "correction": "what is true", "kind": "absolute", "evidence": [{ "path": "src/other.ts", "line": 1 }] }',
-  ...(isExploring ? ["  ],", '  "findings": []'] : ["  ]"]),
-  "}",
+  ...JSON.stringify(EXAMPLE_VERDICT, null, 2).split("\n"),
   "```",
   "",
-  isExploring
-    ? "- All five lists are always there, as `[]` when empty: `pages`, `documentation` and `findings` once, `errors` and `absolutes` in every page"
-    : "- All four lists are always there, as `[]` when empty: `pages` and `documentation` once, `errors` and `absolutes` in every page",
-  ...(isExploring ? ["- `findings`: its entries have the form shown at the end; they go into this same block, there is no second one"] : []),
   "- `pages` holds every page listed above exactly once",
   "- `verdict`: `corrected` when the text stored at the end differs from the text in the `pages` files, with one error for each change; `holds`, without errors, when it is the same word for word",
-  `- \`kind\`: one of ${ERROR_KINDS.join(", ")}`,
   "- `evidence`: at least one line of the source that shows the correction, repository-relative path and 1-based line of the file itself (look it up with `grep -n`; the packed files carry no line numbers)",
   `- \`absolutes\`: every sentence kept or written with ${ABSOLUTE_WORDS.join(", ")}, with the search you really ran; a page whose text holds one of these words and that names none is refused`,
   "- Before you report, read the pages you wrote once more with `map_read`: the verdicts are compared with the stored text",
