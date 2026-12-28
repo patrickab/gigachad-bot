@@ -1,28 +1,7 @@
-"""A user's message or harness command to an agent thread with everything gigachad does before its turn.
+"""A user's message or command to an agent thread, with what the agent has to know before it.
 
-- Used by `POST /api/threads/{id}/send` and `/command` (`backend.routes.threads`). What the backend itself has to say to an agent is no
-  user message: `engine.inject`
-- Where the turn of a thread in a factory workspace runs is `thread_workspaces.place_for_turn`'s decision, which holds it there
-  until the turn started; a place that stays in use refuses the send (`WorkspaceEnded`)
-  - Reading the main checkout, while the merge starts or runs and after the landing: the agent is told so once, and
-    the merge goes on as if nothing was sent
-  - In the open worktree: it is synced with its target when the message starts a turn, and a conflict not told yet
-    goes along. No sync while the thread runs: a merge would change the folder under the running turn
-  - A merge that is to follow by itself waits for the message's turn there, and a note of how to hold it ends the text
-  - In a fresh worktree the agent is told of the move
-  - These notes and the agent's own worktree request are context of their own before the message (`engine.add_context`): one thin
-    row for the user, whose message stays as typed
-  - The agent's worktree request goes along with the message that enters the worktree, and is then done
-  - After a landing it takes the place of the turn that would wake the agent for its planned work or report
-- A harness command can start a turn, so it runs in the same place; after a release it is refused
-- The output of every `!` run since the last send (`lib.threads.thread_shell`) goes before the text, once
-- A text opening with `$<name>` (or `/skill:<name>`) of the user's skill library gets the skill itself, before everything else: the
-  transcript folds a skill only at a message's start. A name the library lacks goes out as typed, the harness may know it
-- When the engine refuses the send, `!` output counts as not told and goes with the next one; so does the `!`
-  output of a message taken back before the agent read it
-- Send and take-back hold the thread's continuation lock while they pause a merge, so that a paused merge without the lock
-  is known to have lost its worker (`lib.threads.workspace_follow_ups`)
-- Failures escape as the engine's and the factory's own exceptions
+That is news of its workspace, output of the user's `!` commands and the skill the message names; a message refused by
+the engine leaves the output for the next one.
 """
 
 from __future__ import annotations
@@ -67,27 +46,24 @@ async def send(
     images: Iterable[engine.ImageRef] = (),
     mode: engine.SendMode = "prompt",
 ) -> str:
-    """Send *text* after what the agent was not told yet of its workspace and the pending `!` output; the id of its turn."""
-    # Before anything is changed: a library that cannot be read refuses the send.
+    """Send *text* where the thread's next turn belongs; the id of its turn. `WorkspaceEnded` when that place stays in use."""
+    # First, as it can fail: nothing is changed yet.
     skill_block, text = await _expanded_skill(text)
     async with spare_threads.place_for_turn(pool, thread_id, "message") as place:
         return await _send_from(place, pool, thread_id, text, images, mode, skill_block=skill_block)
 
 
 async def run_command(pool: ConnectionPool, thread_id: str, name: str, args: str) -> None:
-    """Run harness command *name* where the thread's next turn belongs; `WorkspaceEnded` after a release."""
+    """Run a command of the agent program where the thread's next turn belongs; `WorkspaceEnded` when that place is gone."""
     async with spare_threads.place_for_turn(pool, thread_id, "command"):
         await engine.command(thread_id, name, args)
 
 
 async def take_back(pool: ConnectionPool, thread_id: str, message_id: str) -> engine.TakenBackMessage:
-    """A message still waiting, taken off the queue, to be changed and sent again: without what `send` adds anew.
+    """Take a message that still waits off the queue and answer it as typed, to be changed and sent again.
 
-    The `!` output that went with it goes with the next send, also when the message is dropped.
-
-    The engine ends the message's turn as interrupted, so a merge that waited for it waits for the thread's latest turn.
-    A merge never waits for the message of a reading session, and goes on as it was.
-    `SessionBusy`, with the message still waiting, while another send is at work.
+    The `!` output that went with it goes with the next message. `SessionBusy`, with the message still waiting, while
+    another send is at work.
     """
     async with thread_workspaces.kept_in_place(pool, thread_id):
         return await _take_back_in_place(pool, thread_id, message_id)
@@ -102,6 +78,7 @@ async def _take_back_in_place(pool: ConnectionPool, thread_id: str, message_id: 
         is_merge_to_follow = False
     try:
         # Read before too: once the message is off the queue, a failure would lose it.
+        # The message's turn ends as interrupted, so the merge waits for the latest one instead.
         is_merge_waiting_for_message = is_merge_to_follow and not (await engine.get_thread(thread_id)).is_read_only
         latest_turn = await engine.latest_turn(thread_id) if is_merge_waiting_for_message else None
         ui_parts = ThreadUiParts(pool)
@@ -127,17 +104,17 @@ async def _take_back_in_place(pool: ConnectionPool, thread_id: str, message_id: 
 
 
 async def typed_texts(pool: ConnectionPool, thread_id: str, texts: list[str]) -> list[str]:
-    """Messages sent to a running turn as the user knows them, without the notes and the `!` output `send` added."""
-    # Reading every output the thread ever sent is worth it only for a message that may hold one.
+    """Messages sent to a running turn as the user typed them, without what `send` added."""
+    # The told parts are every output the thread ever sent: read only for a message that may hold one.
     is_context_likely = any(thread_shell.may_hold_context(text) for text in texts)
     told_parts = await asyncio.to_thread(ThreadUiParts(pool).told_context, thread_id) if is_context_likely else []
     return [_split_sent(told_parts, text)[1] for text in texts]
 
 
 def _split_sent(told_parts: list[UiPart], message: str) -> tuple[list[UiPart], str]:
-    """The parts that went with a message to a running turn, and its text without the note on the merge."""
+    """The parts that went with a message, and its text without them and the note on the merge."""
     text = message.removesuffix(f"\n\n{MERGE_FOLLOWS}")
-    # `_send_from` puts the parts first, or after the skill block, whose content may hold its own end tag.
+    # The parts stand first or after the skill block, whose content may hold its own end tag.
     ends = [end.end() for end in _SKILL_END.finditer(text)] if text.startswith("<skill ") else []
     for start in [0, *ends]:
         parts, typed = thread_shell.split_context(told_parts, text[start:])
@@ -156,9 +133,9 @@ async def _send_from(
     *,
     skill_block: str | None,
 ) -> str:
-    """Send after the notes of the *place* the turn runs in, None for a thread without a workspace; its worktree is synced first."""
+    """Send with all that belongs before the text; *place* is None for a thread without a workspace."""
     worktree = None if place is None or place.is_reading else place
-    # Under the folder's lock no other sync starts before the turn does.
+    # Not while the thread runs: a sync would change the folder under the running turn.
     is_to_sync = worktree is not None and not worktree.is_running
     conflict = await thread_workspaces.conflict_to_tell(pool, thread_id, worktree.workspace) if is_to_sync else None
     if place is not None:
@@ -167,6 +144,7 @@ async def _send_from(
     shell_context = await asyncio.to_thread(ui_parts.take_pending_context, thread_id)
     message = thread_shell.with_context(shell_context, text)
     if skill_block is not None:
+        # First of all: the transcript folds a skill only at a message's start.
         message = f"{skill_block}\n\n{message}" if message else skill_block
     try:
         if worktree is None:
@@ -181,7 +159,7 @@ async def _send_from(
 
 
 async def _tell_place(pool: ConnectionPool, thread_id: str, place: TurnPlace, conflict: WorkspaceConflict | None) -> None:
-    """Give the agent, before the user's message, what it was not told yet of the *place* its turn runs in, as one context."""
+    """Tell the agent, apart from the user's message, what it does not know yet of the *place* its turn runs in."""
     folder_note = await thread_workspaces.folder_note(pool, thread_id, place)
     texts, summaries = [], []
     if folder_note is not None:
@@ -220,7 +198,7 @@ def _request_message(request: WorktreeRequest) -> str:
 async def _send_before_merge(
     pool: ConnectionPool, thread_id: str, message: str, images: Iterable[engine.ImageRef], mode: engine.SendMode
 ) -> str:
-    """Send *message*; a merge that is to follow by itself waits for its turn, and the agent is told how to hold it."""
+    """Send *message*; a merge that follows by itself waits for its turn, and the agent is told how to hold it."""
     turn = None
     try:
         # Paused only now, right before the send: no merge starts in between.
@@ -233,10 +211,10 @@ async def _send_before_merge(
 
 
 async def _expanded_skill(text: str) -> tuple[str | None, str]:
-    """The skill *text* calls as the block Pi writes for its own skills, and the request after the call; else None and *text*."""
+    """The skill *text* calls, as the block Pi writes for its own skills, and the rest of the text; None and *text* for no skill."""
     call = _SKILL_CALL.fullmatch(text.strip())
     skill = None if call is None else await engine.skill(call[1])
-    if call is None or skill is None:
+    if call is None or skill is None:  # an unknown name goes out as typed: the agent program may know it
         return None, text
     header = f'<skill name="{skill.name}" location="{skill.path}">\nReferences are relative to {skill.directory}.'
     return f"{header}\n\n{skill.content}\n</skill>", call[2]

@@ -4239,7 +4239,7 @@ export interface paths {
         put?: never;
         /**
          * Post Secret Request
-         * @description Open a request in the thread's secrets card and answer once it settles or times out (then declined).
+         * @description Ask the user for a secret and answer once the request is settled or timed out.
          */
         post: operations["post_secret_request_api_internal_tools_threads__thread_id__secret_requests_post"];
         delete?: never;
@@ -4259,7 +4259,7 @@ export interface paths {
         put?: never;
         /**
          * Post Ui Part
-         * @description Store a tool call's output for people in the thread; its subscribed sockets hear `ui_parts_changed`.
+         * @description Show the user a tool call's output in the thread.
          */
         post: operations["post_ui_part_api_internal_tools_threads__thread_id__ui_parts_post"];
         delete?: never;
@@ -4277,7 +4277,7 @@ export interface paths {
         };
         /**
          * Get Widget
-         * @description The widget's newest version, which an edit changes; 404 when the thread has no such widget.
+         * @description The newest version of a page the thread's agent showed.
          */
         get: operations["get_widget_api_internal_tools_threads__thread_id__widgets__widget_id__get"];
         put?: never;
@@ -4299,7 +4299,7 @@ export interface paths {
         put?: never;
         /**
          * Post Thread Item
-         * @description Set or clear a tool server's status line, or relay its notice; subscribed sockets hear of either.
+         * @description Set or clear a tool server's status line, or show its notice once.
          */
         post: operations["post_thread_item_api_internal_tools_threads__thread_id__items_post"];
         delete?: never;
@@ -4319,7 +4319,7 @@ export interface paths {
         put?: never;
         /**
          * Post Workspace Review
-         * @description Start the review; its result reaches the agent and the merge follows by themselves (`lib.threads.workspace_follow_ups`).
+         * @description Start a review of the thread's workspace; the agent gets its result, and the merge follows by itself.
          */
         post: operations["post_workspace_review_api_internal_tools_threads__thread_id__workspace_review_post"];
         delete?: never;
@@ -4339,7 +4339,7 @@ export interface paths {
         put?: never;
         /**
          * Post Workspace Fixes
-         * @description Store which findings the agent fixed or rejected, for the user's view of the review.
+         * @description Store, for the user, which findings of the latest review the agent fixed or rejected.
          */
         post: operations["post_workspace_fixes_api_internal_tools_threads__thread_id__workspace_fixes_post"];
         delete?: never;
@@ -4359,7 +4359,7 @@ export interface paths {
         put?: never;
         /**
          * Post Workspace Merge
-         * @description Merge the workspace without review and gates once the agent's running turn ended and every session bound to it is idle.
+         * @description Merge the workspace without review and gates as soon as every session in it is idle.
          */
         post: operations["post_workspace_merge_api_internal_tools_threads__thread_id__workspace_merge_post"];
         delete?: never;
@@ -4379,7 +4379,7 @@ export interface paths {
         put?: never;
         /**
          * Post Workspace Hold
-         * @description Hold the merge that is to follow by itself, since the user objects to it.
+         * @description Hold the merge that is to follow by itself.
          */
         post: operations["post_workspace_hold_api_internal_tools_threads__thread_id__workspace_hold_post"];
         delete?: never;
@@ -4399,7 +4399,7 @@ export interface paths {
         put?: never;
         /**
          * Post Workspace Resume
-         * @description Let the held merge follow the running review again, since the user wants it after all.
+         * @description Let the held merge follow the running review again.
          */
         post: operations["post_workspace_resume_api_internal_tools_threads__thread_id__workspace_resume_post"];
         delete?: never;
@@ -4439,7 +4439,7 @@ export interface paths {
         put?: never;
         /**
          * Post Worktree Request
-         * @description Have the reading agent woken in a worktree with its task once its turn ended; 409 when it can already change files.
+         * @description Have an agent that may only read go on with `task` in a worktree once its turn ended.
          */
         post: operations["post_worktree_request_api_internal_tools_threads__thread_id__workspace_worktree_post"];
         delete?: never;
@@ -4455,15 +4455,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Thread Config
-         * @description The thread's role, deviations and agent, null without one; 404 when it has no record.
-         */
+        /** Get Thread Config */
         get: operations["get_thread_config_api_internal_tools_threads__thread_id__config_get"];
         put?: never;
         /**
          * Post Thread Config
-         * @description Create the record of a thread that has none (adoption); 409 when it has one, which stays unchanged.
+         * @description Store the configuration of a thread that has none; 409 when it has one, which stays unchanged.
          */
         post: operations["post_thread_config_api_internal_tools_threads__thread_id__config_post"];
         delete?: never;
@@ -4500,7 +4497,7 @@ export interface paths {
         put?: never;
         /**
          * Post Resolve
-         * @description The value of an allow-listed name, or of an answered request's handle of that thread.
+         * @description The value of a secret on the owner's allow list, or of the thread's answered request.
          */
         post: operations["post_resolve_api_internal_tools_secrets_resolve_post"];
         delete?: never;
@@ -4518,7 +4515,7 @@ export interface paths {
         };
         /**
          * Get Plugins
-         * @description The plugins a thread in *workspace* can use; runs none of their code.
+         * @description The plugins a thread in *workspace* can use, without their actions; runs none of their code.
          */
         get: operations["get_plugins_api_internal_tools_plugins_get"];
         put?: never;
@@ -4538,7 +4535,7 @@ export interface paths {
         };
         /**
          * Get Plugin Actions
-         * @description The same with each plugin's actions, which starts their servers.
+         * @description The plugins a thread in *workspace* can use with their actions, for which it starts their servers.
          */
         get: operations["get_plugin_actions_api_internal_tools_plugins_actions_get"];
         put?: never;
@@ -4597,7 +4594,7 @@ export interface paths {
         put?: never;
         /**
          * Post Plot Image
-         * @description The figure as the image its agent checks it by. 422: Plotly fails on it, 503: no image can be drawn here.
+         * @description The figure as an image; 422 when Plotly fails on it, 503 when no image can be drawn here.
          */
         post: operations["post_plot_image_api_internal_tools_plots_image_post"];
         delete?: never;
@@ -4686,7 +4683,7 @@ export interface paths {
         put?: never;
         /**
          * Post Claude Account
-         * @description Add the subscription of `{login}`, a credential as in `auth.json`; Pi keeps the one it uses.
+         * @description Add a further Claude subscription: `{login}`, a credential as in Pi's `auth.json`.
          */
         post: operations["post_claude_account_api_internal_tools_claude_accounts_post"];
         delete?: never;
@@ -4710,7 +4707,7 @@ export interface paths {
         put?: never;
         /**
          * Post Claude Relief
-         * @description How a call goes on that reached the limit of Pi's Claude login. May hold an API key.
+         * @description How a call that reached the limit of Pi's Claude login goes on; may hold an API key.
          */
         post: operations["post_claude_relief_api_internal_tools_claude_relief_post"];
         delete?: never;
@@ -6355,10 +6352,7 @@ export interface components {
             /** Findings */
             findings: components["schemas"]["FindingRef"][];
         };
-        /**
-         * FixReportBody
-         * @description What the agent made of its latest review's findings.
-         */
+        /** FixReportBody */
         FixReportBody: {
             /** Summary */
             summary: string;
@@ -6367,7 +6361,7 @@ export interface components {
         };
         /**
          * FixedFinding
-         * @description The outcome of the finding of this number, and how it was fixed or why it was rejected in a few words.
+         * @description What became of the finding with this number: `note` says how it was fixed or why it was rejected.
          */
         FixedFinding: {
             /** Finding */
@@ -7382,7 +7376,10 @@ export interface components {
             /** Version */
             version?: string | null;
         };
-        /** PlotImage */
+        /**
+         * PlotImage
+         * @description A PNG in base64, and a sentence on each thing a reader could not read in it.
+         */
         PlotImage: {
             /** Data */
             data: string;
@@ -7503,17 +7500,14 @@ export interface components {
             /** Picked */
             picked: string[];
         };
-        /**
-         * PreviewOpenBody
-         * @description The address the agent's browser is about to open.
-         */
+        /** PreviewOpenBody */
         PreviewOpenBody: {
             /** Url */
             url: string;
         };
         /**
          * PreviewOpened
-         * @description Why the preview at the address does not answer; None when it does or the address is none of a preview.
+         * @description Why the preview at the address does not answer; null when it does or no preview has the address.
          */
         PreviewOpened: {
             /** Error */
@@ -7811,7 +7805,7 @@ export interface components {
         };
         /**
          * RequestedSchedule
-         * @description A `Schedule` whose timezone, left out, is the one the task has.
+         * @description A `Schedule` whose timezone may be left out for the one the task has.
          */
         RequestedSchedule: {
             /** Cron */
@@ -8381,7 +8375,7 @@ export interface components {
         };
         /**
          * StartedReview
-         * @description The review's number since the user last had a say, and how many the agent may start.
+         * @description The review's number since the user last had a say, of the `limit` the agent may start until then.
          */
         StartedReview: {
             /** Number */
@@ -8678,10 +8672,10 @@ export interface components {
         };
         /**
          * TaskRequest
-         * @description What an agent wants of a task; a field left out stays as it is, or is the default of a new task.
+         * @description A new task or a change of one, in which a field left out stays as it is.
          *
-         *     `target` is where runs go: the calling session, or new ones in `cwd`, by default the task's folder, for a new task
-         *     the session's repository.
+         *     Runs go to the calling session or to new ones in `cwd`, by default the task's folder, for a new task the session's
+         *     repository.
          */
         TaskRequest: {
             /** Title */
@@ -8835,7 +8829,7 @@ export interface components {
         };
         /**
          * ThreadItemBody
-         * @description harness-bridge's `ThreadItemPart` but its `session` (the path names the thread).
+         * @description harness-bridge's `ThreadItemPart`, of which `session` is ignored.
          */
         ThreadItemBody: {
             /**
@@ -9098,7 +9092,7 @@ export interface components {
         };
         /**
          * UiOnlyPartBody
-         * @description harness-bridge's `UiOnlyPart`; its `session` and `role` are not stored (the path names the thread).
+         * @description harness-bridge's `UiOnlyPart`, of which `session` and `role` are ignored.
          */
         UiOnlyPartBody: {
             /** Callid */
@@ -9290,10 +9284,7 @@ export interface components {
             /** Message */
             message: string;
         };
-        /**
-         * WidgetView
-         * @description One version of a page `show_widget` shows.
-         */
+        /** WidgetView */
         WidgetView: {
             /** Widget */
             widget: string;
@@ -9368,10 +9359,7 @@ export interface components {
             /** Detail */
             detail: string | null;
         };
-        /**
-         * WorkspaceMergeBody
-         * @description The agent's changelog entry of the work, empty when it wrote none.
-         */
+        /** WorkspaceMergeBody */
         WorkspaceMergeBody: {
             /**
              * Changelog
@@ -9512,10 +9500,7 @@ export interface components {
              */
             worktrees: components["schemas"]["WorktreeEntry"][];
         };
-        /**
-         * WorktreeRequestBody
-         * @description What the user wants changed, as the plan the agent goes on with.
-         */
+        /** WorktreeRequestBody */
         WorktreeRequestBody: {
             /** Task */
             task: string;

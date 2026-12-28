@@ -1,5 +1,3 @@
-"""The Pi tab's `!`/`!!` on threads: a run is a UI part; `!` output reaches the next send exactly once, `!!` never."""
-
 import asyncio
 from collections.abc import Callable
 from pathlib import Path
@@ -27,8 +25,6 @@ READ_ONLY = "pi-import:old"
 
 
 class FakeEngine:
-    """`get_thread` answers *cwd*; `send` records each text, or raises `send_failure` once."""
-
     def __init__(self, cwd: Path) -> None:
         self.cwd = cwd
         self.is_read_only = False
@@ -77,7 +73,7 @@ def user(postgres_pool, monkeypatch, tmp_path: Path) -> UUID:
 
 
 def _client(user_id: UUID):
-    """A fresh client per call, as a request may reach any backend worker."""
+    # Fresh for each call, as a request may reach any backend worker.
     identity = RequestIdentity(user_id, "someone@example.test", None, has_host_access=True)
     return route_client(threads.router, overrides={get_request_identity: identity})
 

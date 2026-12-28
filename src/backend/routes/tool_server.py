@@ -1,28 +1,6 @@
-"""`/api/internal/tools`: what genai-host's MCP tool server asks the backend for (contract gigachad-tool-server).
+"""`/api/internal/tools`: what genai-host asks the backend for on behalf of agent threads and their tools.
 
-- Authenticated only by genai-host's full bearer token (`lib.model_access.genai_host.token()`), checked before anything else; never by
-  Tailnet identity, so these routes carry no identity dependency and answer 401 to anything else
-- Secret requests of a thread (`lib.threads.thread_secrets`): open one and wait until it is answered, declined or timed out
-- Secrets by name come from the owner's allow list (`lib.threads.secret_allow_list`), by handle from an answered request
-- UI-only parts of a thread (`lib.threads.thread_ui_parts`): stored as genai-host sends them, already masked
-- Thread items of tool servers (`lib.threads.thread_tool_status`): a `status` item sets or clears its line, a `notice` is
-  relayed live to the thread's sockets under a fresh id and never stored
-- A thread's config record (`lib.threads.thread_configs`, contract thread-config): genai-host reads it before every turn and
-  creates it only to adopt a thread that has none; a create never overwrites (409)
-- The plugins of the project a thread works in (`lib.host_programs.plugins`), found by the thread's workspace: genai-host asks for them
-  before every turn, since only threads of a project with plugins get the plugin tools
-- The review and merge of the workspace a thread works in (`lib.threads.thread_workspaces`), asked for by its agent; every refusal
-  is a text the agent can act on
-- An address of this machine the agent's browser opens: the workspace's preview starts when it is that preview's
-- The worktree a reading session's agent asks for (contract reading-session): stored here, carried out by
-  `lib.threads.workspace_follow_ups` once the turn ended
-- The figure a plot script draws (`lib.assistant.plots`); a script that fails answers 422 with the text to repair it from
-- A reserved place on a machine for a job (`lib.machine_sync.machines`); a refusal says for every machine why it cannot take it
-- The login of a further Claude subscription genai-host signed in to (`lib.machine_sync.claude_accounts`, contract claude-account)
-- The scheduled tasks of the thread's owner (`lib.threads.scheduled_tasks`), all of them, whichever session made them; a thread
-  nobody owns has none (404)
-- `POST /secrets/resolve` is the one answer that carries a value: nothing here logs a body or puts a value into an
-  error message. `POST /claude-accounts` takes its body unchecked, since FastAPI's validation errors quote what they refuse
+Only genai-host's own bearer token opens these routes, no user's identity. Bodies and answers can hold secrets: log none.
 """
 
 import asyncio
@@ -101,7 +79,7 @@ NO_WORKTREE_NEEDED = "This session has no worktree of its own: make the change i
 
 
 def require_genai_host_token(authorization: Annotated[str | None, Header()] = None) -> None:
-    """401 unless the request carries genai-host's full bearer token; without a token file nobody is let in."""
+    """Answer 401 to any other caller, and to everyone while there is no token file."""
     try:
         expected = f"Bearer {genai_host.token()}"
     except genai_host.GenaiHostUnavailable:
@@ -146,7 +124,7 @@ class ResolvedSecret(ContractModel):
 
 
 class UiOnlyPartBody(ContractModel):
-    """harness-bridge's `UiOnlyPart`; its `session` and `role` are not stored (the path names the thread)."""
+    """harness-bridge's `UiOnlyPart`, of which `session` and `role` are ignored."""
 
     call_id: str
     tool: str
@@ -188,7 +166,7 @@ class NoticeItem(ContractModel):
 
 
 class ThreadItemBody(ContractModel):
-    """harness-bridge's `ThreadItemPart` but its `session` (the path names the thread)."""
+    """harness-bridge's `ThreadItemPart`, of which `session` is ignored."""
 
     at: datetime
     item: Annotated[StatusItem | NoticeItem, Field(discriminator="type")]
@@ -196,7 +174,7 @@ class ThreadItemBody(ContractModel):
 
 @router.post("/threads/{thread_id}/secret-requests", response_model_exclude_none=True)
 async def post_secret_request(thread_id: str, body: SecretRequestBody, secrets: Secrets) -> SecretRequestAnswer:
-    """Open a request in the thread's secrets card and answer once it settles or times out (then declined)."""
+    """Ask the user for a secret and answer once the request is settled or timed out."""
     with http_errors((ThreadNotOwned, 404, "Thread not found")):
         outcome = await secrets.request(thread_id, body.name, body.purpose, body.timeout_seconds)
     handle = outcome.request_id if outcome.state == "answered" else None
@@ -205,15 +183,13 @@ async def post_secret_request(thread_id: str, body: SecretRequestBody, secrets: 
 
 @router.post("/threads/{thread_id}/ui-parts", status_code=204)
 async def post_ui_part(thread_id: str, body: UiOnlyPartBody, ui_parts: UiParts) -> None:
-    """Store a tool call's output for people in the thread; its subscribed sockets hear `ui_parts_changed`."""
+    """Show the user a tool call's output in the thread."""
     part = UiPart(call_id=body.call_id, tool=body.tool, at=body.at, content=body.content)
     with http_errors((ThreadNotOwned, 404, "Thread not found")):
         await asyncio.to_thread(ui_parts.add, thread_id, part)
 
 
 class WidgetView(ContractModel):
-    """One version of a page `show_widget` shows."""
-
     widget: str
     title: str
     html: str
@@ -221,7 +197,7 @@ class WidgetView(ContractModel):
 
 @router.get("/threads/{thread_id}/widgets/{widget_id}")
 async def get_widget(thread_id: str, widget_id: str, ui_parts: UiParts) -> WidgetView:
-    """The widget's newest version, which an edit changes; 404 when the thread has no such widget."""
+    """The newest version of a page the thread's agent showed."""
     part = await asyncio.to_thread(ui_parts.widget, thread_id, widget_id)
     if part is None:
         raise HTTPException(status_code=404, detail="The thread has no such widget")
@@ -230,7 +206,7 @@ async def get_widget(thread_id: str, widget_id: str, ui_parts: UiParts) -> Widge
 
 @router.post("/threads/{thread_id}/items", status_code=204)
 async def post_thread_item(thread_id: str, body: ThreadItemBody, tool_status: ToolStatus) -> None:
-    """Set or clear a tool server's status line, or relay its notice; subscribed sockets hear of either."""
+    """Set or clear a tool server's status line, or show its notice once."""
     item = body.item
     with http_errors((ThreadNotOwned, 404, "Thread not found")):
         if isinstance(item, StatusItem):
@@ -242,8 +218,6 @@ async def post_thread_item(thread_id: str, body: ThreadItemBody, tool_status: To
 
 
 class WorkspaceMergeBody(ContractModel):
-    """The agent's changelog entry of the work, empty when it wrote none."""
-
     changelog: str = ""
 
 
@@ -254,7 +228,7 @@ class WorkspaceReviewBody(WorkspaceMergeBody):
 
 
 class FixedFinding(ContractModel):
-    """The outcome of the finding of this number, and how it was fixed or why it was rejected in a few words."""
+    """What became of the finding with this number: `note` says how it was fixed or why it was rejected."""
 
     finding: int
     is_fixed: bool
@@ -262,7 +236,7 @@ class FixedFinding(ContractModel):
 
 
 class StartedReview(ContractModel):
-    """The review's number since the user last had a say, and how many the agent may start."""
+    """The review's number since the user last had a say, of the `limit` the agent may start until then."""
 
     number: int
     limit: int
@@ -270,7 +244,7 @@ class StartedReview(ContractModel):
 
 @router.post("/threads/{thread_id}/workspace/review")
 async def post_workspace_review(thread_id: str, body: WorkspaceReviewBody) -> StartedReview:
-    """Start the review; its result reaches the agent and the merge follows by themselves (`lib.threads.workspace_follow_ups`)."""
+    """Start a review of the thread's workspace; the agent gets its result, and the merge follows by itself."""
     with http_errors(*WORKSPACE_REFUSALS):
         number = await thread_workspaces.start_review(
             get_postgres_pool(), thread_id, body.brief, body.after_merge, new_worktree=body.new_worktree
@@ -280,15 +254,13 @@ async def post_workspace_review(thread_id: str, body: WorkspaceReviewBody) -> St
 
 
 class FixReportBody(ContractModel):
-    """What the agent made of its latest review's findings."""
-
     summary: str = Field(min_length=1)
     fixes: list[FixedFinding] = Field(min_length=1)
 
 
 @router.post("/threads/{thread_id}/workspace/fixes", status_code=204)
 async def post_workspace_fixes(thread_id: str, body: FixReportBody) -> None:
-    """Store which findings the agent fixed or rejected, for the user's view of the review."""
+    """Store, for the user, which findings of the latest review the agent fixed or rejected."""
     outcomes = [FindingOutcome(finding=fix.finding, is_fixed=fix.is_fixed, note=fix.note) for fix in body.fixes]
     with http_errors(*WORKSPACE_REFUSALS, (NoReviewToAnswer, 409, None)):
         await thread_workspaces.report_fixes(get_postgres_pool(), thread_id, ReviewFix(summary=body.summary, outcomes=outcomes))
@@ -296,7 +268,7 @@ async def post_workspace_fixes(thread_id: str, body: FixReportBody) -> None:
 
 @router.post("/threads/{thread_id}/workspace/merge", status_code=204)
 async def post_workspace_merge(thread_id: str, body: WorkspaceMergeBody | None = None) -> None:
-    """Merge the workspace without review and gates once the agent's running turn ended and every session bound to it is idle."""
+    """Merge the workspace without review and gates as soon as every session in it is idle."""
     with http_errors(*WORKSPACE_REFUSALS):
         await thread_workspaces.merge_now(get_postgres_pool(), thread_id)
         await thread_workspaces.store_changelog(get_postgres_pool(), thread_id, body.changelog if body else "")
@@ -304,26 +276,24 @@ async def post_workspace_merge(thread_id: str, body: WorkspaceMergeBody | None =
 
 @router.post("/threads/{thread_id}/workspace/hold", status_code=204)
 async def post_workspace_hold(thread_id: str) -> None:
-    """Hold the merge that is to follow by itself, since the user objects to it."""
+    """Hold the merge that is to follow by itself."""
     with http_errors(*WORKSPACE_REFUSALS):
         await thread_workspaces.hold_merge(get_postgres_pool(), thread_id)
 
 
 @router.post("/threads/{thread_id}/workspace/resume", status_code=204)
 async def post_workspace_resume(thread_id: str) -> None:
-    """Let the held merge follow the running review again, since the user wants it after all."""
+    """Let the held merge follow the running review again."""
     with http_errors(*WORKSPACE_REFUSALS):
         await thread_workspaces.lift_hold(get_postgres_pool(), thread_id)
 
 
 class PreviewOpenBody(ContractModel):
-    """The address the agent's browser is about to open."""
-
     url: str
 
 
 class PreviewOpened(ContractModel):
-    """Why the preview at the address does not answer; None when it does or the address is none of a preview."""
+    """Why the preview at the address does not answer; null when it does or no preview has the address."""
 
     error: str | None
 
@@ -341,21 +311,18 @@ async def post_open_preview(thread_id: str, body: PreviewOpenBody) -> PreviewOpe
 
 
 class WorktreeRequestBody(ContractModel):
-    """What the user wants changed, as the plan the agent goes on with."""
-
     task: str = Field(min_length=1)
 
 
 @router.post("/threads/{thread_id}/workspace/worktree", status_code=204)
 async def post_worktree_request(thread_id: str, body: WorktreeRequestBody) -> None:
-    """Have the reading agent woken in a worktree with its task once its turn ended; 409 when it can already change files."""
+    """Have an agent that may only read go on with `task` in a worktree once its turn ended."""
     with http_errors((NoThreadWorkspace, 409, NO_WORKTREE_NEEDED), (NotReading, 409, None)):
         await thread_workspaces.request_worktree(get_postgres_pool(), thread_id, body.task)
 
 
 @router.get("/threads/{thread_id}/config", response_model_exclude_unset=True)
 async def get_thread_config(thread_id: str, configs: Configs) -> ThreadConfig:
-    """The thread's role, deviations and agent, null without one; 404 when it has no record."""
     config = await asyncio.to_thread(configs.get, thread_id)
     if config is None:
         raise HTTPException(status_code=404, detail="Thread has no configuration record")
@@ -364,7 +331,7 @@ async def get_thread_config(thread_id: str, configs: Configs) -> ThreadConfig:
 
 @router.post("/threads/{thread_id}/config", status_code=201, response_model_exclude_unset=True)
 async def post_thread_config(thread_id: str, body: ThreadConfig, configs: Configs) -> ThreadConfig:
-    """Create the record of a thread that has none (adoption); 409 when it has one, which stays unchanged."""
+    """Store the configuration of a thread that has none; 409 when it has one, which stays unchanged."""
     with http_errors((ThreadNotOwned, 404, "Thread not found")):
         is_created = await asyncio.to_thread(configs.create, thread_id, body)
     if not is_created:
@@ -380,7 +347,7 @@ async def get_secret_names() -> SecretNames:
 
 @router.post("/secrets/resolve")
 async def post_resolve(body: ResolveByName | ResolveByHandle, secrets: Secrets) -> ResolvedSecret:
-    """The value of an allow-listed name, or of an answered request's handle of that thread."""
+    """The value of a secret on the owner's allow list, or of the thread's answered request."""
     with http_errors(
         (SecretNameUnknown, 404, None),
         (SecretHandleUnusable, 409, None),
@@ -406,7 +373,6 @@ class WorkspacePlugin(ContractModel):
     title: str
     description: str
     actions: list[PluginAction] = Field(default_factory=list)
-    # Why its actions cannot be listed.
     error: str | None = None
 
 
@@ -436,7 +402,7 @@ def _workspace_plugins(workspace: str) -> tuple[Path, list[Plugin]]:
 
 @router.get("/plugins")
 def get_plugins(workspace: str) -> WorkspacePlugins:
-    """The plugins a thread in *workspace* can use; runs none of their code."""
+    """The plugins a thread in *workspace* can use, without their actions; runs none of their code."""
     _, found = _workspace_plugins(workspace)
     entries = [WorkspacePlugin(plugin=p.name, title=p.title, description=p.description, error=p.error) for p in found]
     return WorkspacePlugins(plugins=entries)
@@ -444,7 +410,7 @@ def get_plugins(workspace: str) -> WorkspacePlugins:
 
 @router.get("/plugins/actions")
 async def get_plugin_actions(workspace: str) -> WorkspacePlugins:
-    """The same with each plugin's actions, which starts their servers."""
+    """The plugins a thread in *workspace* can use with their actions, for which it starts their servers."""
     folder, found = await asyncio.to_thread(_workspace_plugins, workspace)
 
     async def described(plugin: Plugin) -> WorkspacePlugin:
@@ -485,15 +451,15 @@ class PlotImageRequest(ContractModel):
 
 
 class PlotImage(ContractModel):
-    # Base64 PNG.
+    """A PNG in base64, and a sentence on each thing a reader could not read in it."""
+
     data: str
-    # What a reader could not read in it, a sentence each.
     notes: list[str]
 
 
 @router.post("/plots/image")
 async def post_plot_image(body: PlotImageRequest) -> PlotImage:
-    """The figure as the image its agent checks it by. 422: Plotly fails on it, 503: no image can be drawn here."""
+    """The figure as an image; 422 when Plotly fails on it, 503 when no image can be drawn here."""
     with http_errors((FigureNotDrawable, 422, None), (PlotImageFailed, 503, None)):
         image, notes = await plot_image.draft(body.figure)
     return PlotImage(data=base64.b64encode(image).decode(), notes=notes)
@@ -506,7 +472,7 @@ async def post_runner(body: RunnerRequest) -> Runner:
 
 
 class RequestedSchedule(ContractModel):
-    """A `Schedule` whose timezone, left out, is the one the task has."""
+    """A `Schedule` whose timezone may be left out for the one the task has."""
 
     cron: str | None = None
     biweekly: bool = False
@@ -519,10 +485,10 @@ class RequestedSchedule(ContractModel):
 
 
 class TaskRequest(ContractModel):
-    """What an agent wants of a task; a field left out stays as it is, or is the default of a new task.
+    """A new task or a change of one, in which a field left out stays as it is.
 
-    `target` is where runs go: the calling session, or new ones in `cwd`, by default the task's folder, for a new task
-    the session's repository.
+    Runs go to the calling session or to new ones in `cwd`, by default the task's folder, for a new task the session's
+    repository.
     """
 
     title: str | None = Field(None, max_length=TITLE_MAX_LENGTH)
@@ -534,14 +500,14 @@ class TaskRequest(ContractModel):
 
 
 async def _tasks_of(thread_id: str) -> ScheduledTasks:
-    """The scheduled tasks of the thread's owner."""
+    """All scheduled tasks of the thread's owner, whichever thread made them."""
     with http_errors((ThreadNotOwned, 404, "This session is no gigachad thread: it has no scheduled tasks.")):
         owner = await asyncio.to_thread(thread_owners.owner_of, get_postgres_pool(), thread_id)
     return ScheduledTasks(get_postgres_pool(), owner)
 
 
 def _lasting_folder(cwd: str) -> str:
-    """*cwd*, or for a folder in a linked worktree the same one in the repository's main checkout."""
+    """*cwd*, or for a folder in a linked worktree, which ends with its session, the same one in the main checkout."""
     folder = Path(cwd)
     if not folder.is_absolute() or not folder.is_dir():
         return cwd  # refused with its reason when the task is stored
@@ -550,7 +516,7 @@ def _lasting_folder(cwd: str) -> str:
 
 
 async def _run_place(thread_id: str, body: TaskRequest) -> dict[str, Any]:
-    """The `cwd` and `thread_id` of the task. A worktree ends with its session, so its main checkout takes its place."""
+    """The `cwd` and `thread_id` of the task's definition."""
     if body.target == "this_session":
         return {"cwd": None, "thread_id": thread_id}
     if body.cwd is not None:
@@ -605,7 +571,8 @@ async def post_task_deletion(thread_id: str, task_id: uuid.UUID) -> None:
 
 @router.post("/claude-accounts", status_code=204)
 def post_claude_account(body: Annotated[object, Body()] = None) -> None:
-    """Add the subscription of `{login}`, a credential as in `auth.json`; Pi keeps the one it uses."""
+    """Add a further Claude subscription: `{login}`, a credential as in Pi's `auth.json`."""
+    # The body has no model: FastAPI's validation errors would quote the credential.
     login = body.get("login") if isinstance(body, dict) else None
     with http_errors((AccountRefused, 409, None), (LoginsUnreadable, 503, None)):
         claude_accounts.add_login(get_postgres_pool(), login)
@@ -613,9 +580,9 @@ def post_claude_account(body: Annotated[object, Body()] = None) -> None:
 
 @router.post("/claude-relief")
 async def post_claude_relief(response: Response) -> claude_accounts.Relief:
-    """How a call goes on that reached the limit of Pi's Claude login. May hold an API key."""
+    """How a call that reached the limit of Pi's Claude login goes on; may hold an API key."""
     response.headers["Cache-Control"] = "no-store"
-    if not is_production():  # no limit watch runs here (`start_background_jobs`), so waiting for its answer is in vain
+    if not is_production():  # no job watches the limit here, so waiting for its answer is in vain
         return claude_accounts.Relief()
     return await claude_accounts.relieve(get_postgres_pool())
 
@@ -635,7 +602,7 @@ class ClaudeSpend(BaseModel):
     key_saved_at: AwareDatetime
     usd: float = Field(ge=0)
     is_refused: bool = False
-    """Anthropic refused the key: no credit left, or not a valid key."""
+    """Anthropic refused the key."""
 
 
 @router.post("/claude-spend", status_code=204)
