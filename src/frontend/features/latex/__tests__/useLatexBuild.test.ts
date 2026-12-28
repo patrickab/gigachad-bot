@@ -5,10 +5,12 @@ import { fileViewerRawUrl } from "@/lib/client"
 import type { LatexBuild } from "@/lib/domain/latex"
 
 const api = vi.hoisted(() => ({
-  ApiError: class ApiError extends Error { status = 500 },
   buildLatex: vi.fn<(path: string) => Promise<LatexBuild>>(),
 }))
-vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/api", async () => ({
+  ...api,
+  ApiError: (await vi.importActual<typeof import("@/lib/client/http/request")>("@/lib/client/http/request")).ApiError,
+}))
 vi.mock("@/hooks/useFollowFiles", () => ({ useFollowFiles: () => {} }))
 
 import { useLatexBuild } from "@/hooks/useLatexBuild"
