@@ -1,10 +1,10 @@
 /** The keeper of the Pi engine service: over a fake service, except the replacement of outdated sources. */
 import { afterEach, beforeEach, expect, spyOn, test, type Mock } from "bun:test";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { EngineError } from "harness-bridge";
 import { connectService, stopService } from "../../../packages/harness-bridge/src/pi/client.ts";
+import { temporaryFolder } from "../../test/support/fixtures.ts";
 import { connectToCurrentService, keepServiceUp, type KeeperOptions } from "./piService.ts";
 
 const LAST_ROUND = new Error("the test's last round is over");
@@ -85,7 +85,7 @@ test("the keeper repeats a failed connect and reports ready only once the servic
 });
 
 test("the keeper replaces an idle service that runs outdated sources", async () => {
-  const agentDir = await mkdtemp(join(tmpdir(), "pi-service-keeper-"));
+  const agentDir = temporaryFolder();
   const launch = { agentDir, stateDir: join(agentDir, "harness-bridge"), piCommand: ["true"] };
   const otherSource = join(agentDir, "otherSource.ts");
   const servicePid = async () => {
@@ -106,6 +106,5 @@ test("the keeper replaces an idle service that runs outdated sources", async () 
     expect(await servicePid()).toBe(pidAfterFirstRound);
   } finally {
     await stopService(launch.stateDir);
-    await rm(agentDir, { recursive: true, force: true });
   }
 });

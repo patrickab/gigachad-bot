@@ -6,7 +6,7 @@ import { join } from "node:path";
 import TurndownService from "turndown";
 import { type Json, piAgentDir } from "harness-bridge";
 import type { Tool, ToolResult } from "harness-bridge/tools";
-import { readIfPresent } from "../json.ts";
+import { errorMessage, readIfPresent } from "../json.ts";
 import { CHAT_ROLE } from "./chatTools.ts";
 import type { ToolFactory } from "./deps";
 import { fetchPublic } from "./publicFetch.ts";
@@ -255,17 +255,8 @@ function openAIInstructions(options: SearchOptions, allowed: string[], blocked: 
 
 type OpenAIItem = { type?: string; [key: string]: unknown };
 
-/** Reads a streamed or plain Responses API answer; throws on a stream's error event. */
+/** Reads a streamed Responses API answer; throws on a stream's error event. */
 function parseOpenAIOutput(text: string): OpenAIItem[] {
-  const trimmed = text.trim();
-  if (trimmed.startsWith("{")) {
-    try {
-      const payload = JSON.parse(trimmed) as { output?: OpenAIItem[] };
-      return Array.isArray(payload.output) ? payload.output : [];
-    } catch (error) {
-      throw new SearchFailure(`OpenAI API returned invalid JSON: ${errorMessage(error)}`, "invalid-response");
-    }
-  }
   const streamedItems: OpenAIItem[] = [];
   let completedOutput: OpenAIItem[] | undefined;
   for (const line of text.split("\n")) {
@@ -506,20 +497,13 @@ async function mapWithConcurrency<T, R>(items: T[], limit: number, run: (item: T
   return results;
 }
 
-type Page = { title: string; content: string };
-
 async function webFetch(input: { [key: string]: Json }, signal: AbortSignal, isChat: boolean): Promise<ToolResult> {
   const url = typeof input.url === "string" ? input.url.trim() : "";
   if (!url) return { text: "Error: No URL provided. Use the 'url' parameter.", isError: true };
   const offset = typeof input.offset === "number" && input.offset > 0 ? Math.floor(input.offset) : 0;
   const maxChars = inlineContentLimit(await readConfigFile());
-  let page: Page;
-  try {
-    page = await readPage(url, signal, isChat);
-  } catch (error) {
-    return { text: `Error: ${errorMessage(error)}`, isError: true };
-  }
-  return { text: pageSlice(page.content, offset, maxChars) };
+  const content = await readPage(url, signal, isChat);
+  return { text: pageSlice(content, offset, maxChars) };
 }
 
 function pageSlice(content: string, offset: number, maxChars: number): string {
@@ -534,7 +518,7 @@ function pageSlice(content: string, offset: number, maxChars: number): string {
   return `${slice}\n\n---\nShowing chars ${offset}-${endOffset} of ${content.length}. Call web_fetch with offset: ${endOffset} for the next slice.`;
 }
 
-async function readPage(url: string, signal: AbortSignal, isPublicOnly: boolean): Promise<Page> {
+async function readPage(url: string, signal: AbortSignal, isPublicOnly: boolean): Promise<string> {
   const parsed = URL.parse(url);
   if (parsed === null || !["http:", "https:"].includes(parsed.protocol)) throw new Error(`Not an http(s) URL: ${url}`);
   const headers = { "User-Agent": FETCH_USER_AGENT, Accept: MARKDOWN_FIRST_ACCEPT, "Accept-Language": "en-US,en;q=0.9" };
@@ -547,8 +531,7 @@ async function readPage(url: string, signal: AbortSignal, isPublicOnly: boolean)
   if (binaryType) throw new Error(`Unsupported content type: ${contentType.split(";")[0]}`);
   const text = await readLimitedText(response);
   const isHtml = contentType.includes("text/html") || contentType.includes("application/xhtml+xml");
-  if (!isHtml) return { title: textTitle(text, parsed), content: text };
-  return htmlToMarkdown(text);
+  return isHtml ? htmlToMarkdown(text) : text;
 }
 
 /** Throws for a body over `MAX_RESPONSE_BYTES` without holding more of it. */
@@ -573,18 +556,12 @@ function tooLargeError(bytes: number): Error {
   return new Error(`Response too large (${Math.round(bytes / 1024 / 1024)}MB)`);
 }
 
-function htmlToMarkdown(html: string): Page {
+function htmlToMarkdown(html: string): string {
   const { document } = parseHTML(html);
-  const documentTitle = document.title?.trim() ?? "";
   const article = new Readability(document as unknown as Document).parse();
   if (!article?.content) throw new Error("Could not extract readable content from HTML structure");
   const turndown = new TurndownService({ headingStyle: "atx", codeBlockStyle: "fenced" });
-  return { title: article.title || documentTitle, content: turndown.turndown(article.content) };
-}
-
-function textTitle(text: string, url: URL): string {
-  const heading = /^#{1,2}\s+(.+)/m.exec(text)?.[1]?.replace(/\*+/g, "").trim();
-  return heading || url.pathname.split("/").pop() || url.href;
+  return turndown.turndown(article.content);
 }
 
 function nonEmptyString(value: unknown): string | undefined {
@@ -597,10 +574,6 @@ function hostOf(url: string): string {
 
 function redact(text: string, key: string): string {
   return text.split(key).join("[redacted]");
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 /** Answers a failure as a tool error; only a cancelled call throws. */

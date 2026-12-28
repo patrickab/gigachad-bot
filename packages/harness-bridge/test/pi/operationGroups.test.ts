@@ -1,34 +1,25 @@
+// The capabilities `pi-bare` declares, and operation groups a Pi service gets as extra modules, also when the running
+// service lacks them.
 import { afterAll, afterEach, expect, test } from "bun:test";
-import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { promisify } from "node:util";
 
-import {
-  EngineError,
-  type AgentDefinition,
-  type Capability,
-  type Engine,
-  type HarnessId,
-  type ModelId,
-} from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
+import type { Capability, Engine, HarnessId } from "harness-bridge";
 
+import { EMPTY_AGENT, rejectionOf } from "../../src/conformance/subject";
 import { connectService, stopService, type ServiceClient } from "../../src/pi/client";
 import { PiEngine } from "../../src/pi/engine";
 import { SESSION_METHODS } from "../../src/pi/wire/operations";
 import type { ServiceLaunch } from "../../src/pi/wire/serviceLaunch";
-import { FAKE_PI_MODEL, fakePiNativeCommand } from "../support/fakePi";
+import { fakePiNativeCommand } from "../support/fakePi";
+import { connectFakePi, createFakeSession, pidsMatching } from "../support/piSessions";
 import { TEST_GROUP_CAPABILITY, TEST_GROUP_METHOD } from "./operationGroupModule";
 import { TEST_METHODS } from "./serviceCoreModule";
 
-const execFileAsync = promisify(execFile);
 const GROUP_MODULE = join(import.meta.dir, "operationGroupModule.ts");
 const BUSY_MODULE = join(import.meta.dir, "serviceCoreModule.ts");
 const PI_BARE = "pi-bare" as HarnessId;
-const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
-const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 // Written out, not read from the groups: the conformance suites silently skip a capability lost by accident.
 const PI_BARE_CAPABILITIES: Capability[] = [
   "archive",
@@ -80,7 +71,7 @@ async function newDirectories(): Promise<Directories> {
 }
 
 async function connectFreshEngine(): Promise<Engine> {
-  const engine = await connectPi({ ...(await newDirectories()), piCommand: fakePiNativeCommand() });
+  const engine = await connectFakePi(await newDirectories());
   openEngines.push(engine);
   return engine;
 }
@@ -101,23 +92,6 @@ async function piBareCapabilities(engine: Engine): Promise<Capability[]> {
   return [...piBare.capabilities].sort();
 }
 
-async function rejection(promise: Promise<unknown>): Promise<EngineError> {
-  const error = await promise.then(
-    () => null,
-    (reason: unknown) => reason,
-  );
-  if (!(error instanceof EngineError)) throw new Error(`Expected an EngineError, got ${String(error)}`);
-  return error;
-}
-
-async function processesUnder(directory: string): Promise<string[]> {
-  const { stdout } = await execFileAsync("pgrep", ["-f", directory]).catch((error: { code?: number }) => {
-    if (error.code === 1) return { stdout: "" };
-    throw error;
-  });
-  return stdout.split("\n").filter((line) => line !== "");
-}
-
 function isProcessAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
@@ -134,8 +108,7 @@ afterEach(async () => {
 });
 
 afterAll(async () => {
-  expect(await processesUnder(root)).toEqual([]);
-  await rm(root, { recursive: true, force: true });
+  expect(await pidsMatching(root)).toEqual([]);
 });
 
 test("pi-bare is the only harness and declares exactly the written-out capabilities, on the service and the client", async () => {
@@ -149,7 +122,7 @@ test("pi-bare is the only harness and declares exactly the written-out capabilit
 test("a group added as an extra module answers its method and shows its capability", async () => {
   const connection = await connect(launchWith(await newDirectories(), [GROUP_MODULE]));
   const engine = new PiEngine(connection);
-  await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace });
+  await createFakeSession(engine, { agent: EMPTY_AGENT, workspace });
 
   expect(await connection.call(TEST_GROUP_METHOD, null)).toBe(1);
   expect(await piBareCapabilities(engine)).toContain(TEST_GROUP_CAPABILITY);
@@ -162,7 +135,7 @@ test("a service lacking a group's method is used while busy and replaced once id
   await older.call(TEST_METHODS.setBusy, { busy: true });
   const newer = await connect(launchWith(directories, [BUSY_MODULE, GROUP_MODULE]));
 
-  const whileBusy = await rejection(newer.call(TEST_GROUP_METHOD, null));
+  const whileBusy = await rejectionOf(newer.call(TEST_GROUP_METHOD, null));
   const builtWhileBusy = await newer.call(SESSION_METHODS.list, {});
   const serviceWhileBusy = newer.service.pid;
   await newer.call(TEST_METHODS.setBusy, { busy: false });

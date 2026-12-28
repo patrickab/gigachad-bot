@@ -1,13 +1,13 @@
 // The `show_plot` tool (src/tools/plot.ts) over a real folder and a faked backend.
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, realpath, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Json } from "harness-bridge";
 import type { ToolContext } from "harness-bridge/tools";
 import { BackendError } from "../../src/tools/backend";
 import type { PublishedUiPart, ToolDeps } from "../../src/tools/deps";
 import { plotTools } from "../../src/tools/plot";
+import { temporaryFolder } from "../support/fixtures";
 import { fakeToolDeps, startToolServer, type TestToolServer } from "../support/toolServer";
 
 const FIGURE = { data: [{ y: [1, 2] }], layout: {} };
@@ -19,7 +19,7 @@ let draw: (body: unknown) => unknown;
 let image: () => unknown;
 
 beforeEach(async () => {
-  root = await realpath(await mkdtemp(join(tmpdir(), "show-plot-")));
+  root = await realpath(temporaryFolder());
   await mkdir(join(root, "work"));
   await writeFile(join(root, "work/run.plot.json"), JSON.stringify(FIGURE));
   await writeFile(join(root, "work/notes.json"), "{}");
@@ -34,10 +34,7 @@ beforeEach(async () => {
   });
   server = await startToolServer({ tools: plotTools(deps) });
 });
-afterEach(async () => {
-  await server.close();
-  await rm(root, { recursive: true });
-});
+afterEach(() => server.close());
 
 test("a draft answers its image and number, and is shown by that number alone, with the script", async () => {
   const draft = await server.callTool("show_plot", { title: "Sine", script: "print(1)" });

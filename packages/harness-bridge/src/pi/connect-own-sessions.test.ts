@@ -70,6 +70,11 @@ test("a service serving another sessions dir is refused", async () => {
   await expect(connectPi({ agentDir, stateDir })).rejects.toMatchObject({ code: "invalid_input" });
 });
 
+test("a state dir inside the sessions dir is refused", async () => {
+  const connecting = connectPi({ agentDir, sessionsDir, stateDir: join(sessionsDir, "state") });
+  await expect(connecting).rejects.toMatchObject({ code: "invalid_input" });
+});
+
 async function processGroup(pid: number): Promise<number> {
   const stat = await readFile(`/proc/${pid}/stat`, "utf8");
   const [, , group] = stat.slice(stat.lastIndexOf(")") + 2).split(" ");

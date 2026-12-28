@@ -1,5 +1,5 @@
-// The tool server: one loopback HTTP server that is the MCP server of every thread and streams wakes, status lines,
-// notices and pool messages to clients the engine does not run. A request without a valid bearer token answers 401.
+// The tool server: one loopback HTTP server that is the MCP server of every thread and streams wakes and pool messages
+// to clients the engine does not run. A request without a valid bearer token answers 401.
 import { EngineError, type Capability, type Engine, type McpServer, type Notice, type SessionId } from "../contract";
 import { sessionDeliveryOf } from "../messagePools/sessionDelivery";
 import { CallOrders } from "./callOrder";
@@ -42,9 +42,7 @@ export async function createToolServer(options: ToolServerOptions): Promise<Runn
   }
 
   function handOverThreadItem(session: SessionId, item: ThreadItemPart["item"]): void {
-    const part: ThreadItemPart = { session, at: new Date().toISOString(), item };
-    options.onThreadItem?.(part);
-    if (!tokens.hasBoundToken(session)) sessionEvents.append(session, { event: "thread-item", data: part });
+    options.onThreadItem?.({ session, at: new Date().toISOString(), item });
   }
 
   function status(session: SessionId, key: string, text: string | null): void {
@@ -61,9 +59,6 @@ export async function createToolServer(options: ToolServerOptions): Promise<Runn
   const mcpServerSide: McpServerSide = {
     name: options.name,
     tools: options.tools,
-    wake,
-    status,
-    notice,
     progressIntervalMs: options.progressIntervalMs ?? DEFAULT_PROGRESS_INTERVAL_MS,
     runningCalls: new RunningCalls(),
     callOrders,

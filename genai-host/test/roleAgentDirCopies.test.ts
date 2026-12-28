@@ -1,29 +1,22 @@
 /** A role's `agentDirCopies`, read from the user's Pi agent dir: files, folders recursively, missing paths skipped. */
-import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { beforeEach, expect, test } from "bun:test";
+import { mkdir, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { placeSetup, resolveThreadPlace } from "../src/engine/roleDefinition.ts";
+import { setEnvironment, temporaryFolder } from "./support/fixtures.ts";
 
-const savedAgentDir = process.env.PI_CODING_AGENT_DIR;
 let scratch: string;
 let agentDir: string;
 let rolesDir: string;
 let workspace: string;
 
 beforeEach(async () => {
-  scratch = await mkdtemp(join(tmpdir(), "role-agent-dir-copies-"));
+  scratch = temporaryFolder();
   agentDir = join(scratch, "agent");
   rolesDir = join(scratch, "roles");
   workspace = join(scratch, "workspace");
   await Promise.all([mkdir(agentDir), mkdir(rolesDir), mkdir(workspace)]);
-  process.env.PI_CODING_AGENT_DIR = agentDir;
-});
-
-afterEach(async () => {
-  if (savedAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
-  else process.env.PI_CODING_AGENT_DIR = savedAgentDir;
-  await rm(scratch, { recursive: true, force: true });
+  setEnvironment("PI_CODING_AGENT_DIR", agentDir);
 });
 
 /** `piBlock`: YAML lines indented under the role's pi-bare block. */

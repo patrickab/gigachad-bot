@@ -1,11 +1,8 @@
 /** The threads store over files in a temp directory. */
-import { afterEach, expect, test } from "bun:test";
-import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { expect, test } from "bun:test";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import {
-  EngineError,
   type HarnessId,
   type ImageId,
   type ModelId,
@@ -14,29 +11,9 @@ import {
   type TranscriptItem,
   type TurnId,
 } from "harness-bridge";
+import { hashed, rejectionCode, temporaryFolder as temporaryDirectory, writeJson } from "../../test/support/fixtures.ts";
 import { writeAtomically } from "../json.ts";
 import { openThreadsStore } from "./threadsStore.ts";
-
-const directories: string[] = [];
-
-afterEach(() => {
-  for (const directory of directories.splice(0)) rmSync(directory, { recursive: true, force: true });
-});
-
-function temporaryDirectory(): string {
-  const directory = mkdtempSync(join(tmpdir(), "threads-store-"));
-  directories.push(directory);
-  return directory;
-}
-
-async function rejectionCode(promise: Promise<unknown>): Promise<string> {
-  const error = await promise.then(
-    () => undefined,
-    (reason: unknown) => reason,
-  );
-  if (!(error instanceof EngineError)) throw new Error(`expected an EngineError, got ${String(error)}`);
-  return error.code;
-}
 
 const harness = "claude-bare" as HarnessId;
 const image = "image/with:odd?chars" as ImageId;
@@ -55,34 +32,23 @@ const transcript: TranscriptItem[] = [
   { id: "item-2", turn: "turn-1" as TurnId, at: summary.updatedAt, type: "assistant", text: "Hello" },
 ];
 
-const hashed = (id: string) => createHash("sha256").update(id).digest("hex");
-
-function writeJson(path: string, content: object): Promise<void> {
-  return writeAtomically(path, JSON.stringify({ version: 1, ...content }));
-}
-
-test("frozen threads read back with their transcripts and images", async () => {
+test("frozen threads read back with their transcripts", async () => {
   const directory = temporaryDirectory();
   const frozen = join(directory, "frozen-threads");
-  const bytes = new Uint8Array([1, 2, 3]);
   const index = { harnesses: [{ id: harness, label: "Claude" }], threads: [summary] };
   await writeJson(join(frozen, "index.json"), index);
   await writeJson(join(frozen, "transcripts", `${hashed(summary.id)}.json`), { transcript });
-  await writeAtomically(join(frozen, "images", hashed(image)), bytes);
 
   const store = openThreadsStore(directory);
 
   expect(await store.frozenIndex()).toEqual(index);
   expect(await store.frozenTranscript(summary.id)).toEqual(transcript);
-  expect(await store.frozenImage(image)).toEqual(bytes);
-  expect(await store.frozenImage("unknown" as ImageId)).toBeUndefined();
 });
 
-test("without the frozen folder there are no frozen threads and no image", async () => {
+test("without the frozen folder there are no frozen threads", async () => {
   const store = openThreadsStore(temporaryDirectory());
 
   expect(await store.frozenIndex()).toEqual({ harnesses: [], threads: [] });
-  expect(await store.frozenImage(image)).toBeUndefined();
 });
 
 test("a frozen folder without index, a broken index and a missing transcript reject unavailable", async () => {

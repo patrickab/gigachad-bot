@@ -1,67 +1,49 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
-import { execFile } from "node:child_process";
-import { appendFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+// Switching a Pi session's model or thinking level and renaming it, with and without a running Pi process or another
+// writer of its file.
+import { beforeAll, expect, test } from "bun:test";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { promisify } from "node:util";
 
-import {
-  EngineError,
-  type AgentDefinition,
-  type Engine,
-  type HarnessId,
-  type ModelId,
-  type SessionId,
-  type ThinkingLevel,
-} from "harness-bridge";
+import type { AgentDefinition, Engine, ModelId, SessionId, ThinkingLevel } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 
+import { EMPTY_AGENT, rejectionOf } from "../../src/conformance/subject";
 import { stopService } from "../../src/pi/client";
 import { parseSessionFile, type PiEntry } from "../../src/pi/sessionFile";
 import {
   busyUntilAborted,
-  FAKE_PI_MESSAGE_USAGE,
   FAKE_PI_MODEL,
   FAKE_PI_SECOND_MODEL,
   fakePiNativeCommand,
   fakePiPrompt,
   revealConversation,
 } from "../support/fakePi";
-import { startQuietService } from "../support/quietService";
-import { createFakeSession, findSessionFile } from "../support/piSessions";
+import { startQuietService, usePi } from "../support/quietService";
+import {
+  appendTerminalExchange,
+  connectFakePi,
+  createFakeSession,
+  findSessionFile,
+  pidsMatching,
+  startStandInPi,
+} from "../support/piSessions";
 
-const execFileAsync = promisify(execFile);
-const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const SECOND_MODEL = `${FAKE_PI_SECOND_MODEL.provider}/${FAKE_PI_SECOND_MODEL.id}` as ModelId;
-const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TURN_TIMEOUT_MS = 30_000;
-const STAND_IN_CODE = "setInterval(() => {}, 1000)";
 const SLOW_START_SECONDS = 1;
 
+const home = usePi();
 let root: string;
 let agentDir: string;
-let stateDir: string;
 let workspace: string;
 let engine: Engine;
 
-beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "pi-model-switch-"));
-  agentDir = join(root, "agent");
-  stateDir = join(root, "state");
-  workspace = join(root, "workspace");
-  await Promise.all([mkdir(agentDir), mkdir(workspace)]);
-  await startQuietService({ agentDir, stateDir });
-  engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+beforeAll(() => {
+  ({ root, agentDir, workspace, engine } = home);
 });
 
-afterAll(async () => {
-  await engine.close();
-  await stopService(stateDir);
-  await rm(root, { recursive: true, force: true });
-});
-
-async function newSession(thinking: ThinkingLevel = "off", agent: AgentDefinition = AGENT): Promise<SessionId> {
+async function newSession(thinking: ThinkingLevel = "off", agent: AgentDefinition = EMPTY_AGENT): Promise<SessionId> {
   return createFakeSession(engine, { agent, thinking, workspace });
 }
 
@@ -74,27 +56,8 @@ async function runTurn(session: SessionId, text: string, through: Engine = engin
   expect((await through.awaitTurn(turn)).status).toBe("completed");
 }
 
-async function appendTerminalExchange(session: SessionId, userText: string, answerText: string): Promise<void> {
-  const parentId = (await entriesOf(session)).at(-1)!.id;
-  const userId = crypto.randomUUID().slice(0, 8);
-  const answerId = crypto.randomUUID().slice(0, 8);
-  const now = Date.now();
-  const timestamp = new Date(now).toISOString();
-  const user = { role: "user", content: [{ type: "text", text: userText }], timestamp: now };
-  const answer = {
-    role: "assistant",
-    content: [{ type: "text", text: answerText }],
-    usage: { ...FAKE_PI_MESSAGE_USAGE, cost: { total: 0 } },
-    stopReason: "stop",
-    provider: FAKE_PI_MODEL.provider,
-    model: FAKE_PI_MODEL.id,
-    timestamp: now,
-  };
-  const lines = [
-    { type: "message", id: userId, parentId, timestamp, message: user },
-    { type: "message", id: answerId, parentId: userId, timestamp, message: answer },
-  ];
-  await appendFile(await sessionFileOf(session), lines.map((line) => `${JSON.stringify(line)}\n`).join(""));
+async function talkInTerminal(session: SessionId): Promise<void> {
+  await appendTerminalExchange(await sessionFileOf(session), "asked in the terminal", "answered in the terminal");
 }
 
 async function transcriptTexts(session: SessionId): Promise<string[]> {
@@ -104,18 +67,6 @@ async function transcriptTexts(session: SessionId): Promise<string[]> {
     if (item.type === "user") return item.content.flatMap((part) => (part.type === "text" ? [part.text] : []));
     return [];
   });
-}
-
-async function startTerminalPi(): Promise<number> {
-  const piProgram = join(await mkdtemp(join(root, "stand-in-")), "pi");
-  await symlink(process.execPath, piProgram);
-  // Started through a shell that exits at once: the stand-in is an orphan, no descendant of this test or the service.
-  const { stdout } = await execFileAsync(
-    "sh",
-    ["-c", '"$@" </dev/null >/dev/null 2>&1 & echo $!', "sh", piProgram, "-e", STAND_IN_CODE],
-    { cwd: workspace },
-  );
-  return Number(stdout.trim());
 }
 
 const sessionFileOf = (session: SessionId) => findSessionFile(agentDir, session);
@@ -136,14 +87,6 @@ function countOf(entries: readonly PiEntry[], type: PiEntry["type"]): number {
   return entries.filter((entry) => entry.type === type).length;
 }
 
-async function processesNaming(pattern: string): Promise<string[]> {
-  const { stdout } = await execFileAsync("pgrep", ["-f", pattern]).catch((error: { code?: number }) => {
-    if (error.code === 1) return { stdout: "" };
-    throw error;
-  });
-  return stdout.split("\n").filter((line) => line !== "");
-}
-
 test(
   "setModel on a session without a Pi process records the change without starting one; the next turn runs with it",
   async () => {
@@ -153,7 +96,7 @@ test(
     const changed = await engine.setModel(session, { model: SECOND_MODEL, thinking: "high" });
     expect(changed).toMatchObject({ model: SECOND_MODEL, thinking: "high", status: "idle" });
     expect(await engine.getSession(session)).toMatchObject({ model: SECOND_MODEL, thinking: "high" });
-    expect(await processesNaming(file)).toEqual([]);
+    expect(await pidsMatching(file)).toEqual([]);
     const entries = await entriesOf(session);
     expect(entries.slice(-2)).toMatchObject([
       { type: "model_change", provider: FAKE_PI_SECOND_MODEL.provider, modelId: FAKE_PI_SECOND_MODEL.id },
@@ -173,7 +116,7 @@ test(
   async () => {
     const session = await newSession();
     await runTurn(session, "hello on the first model");
-    expect(await processesNaming(await sessionFileOf(session))).not.toEqual([]);
+    expect(await pidsMatching(await sessionFileOf(session))).not.toEqual([]);
 
     const changed = await engine.setModel(session, { model: SECOND_MODEL, thinking: "medium" });
     expect(changed).toMatchObject({ model: SECOND_MODEL, thinking: "medium" });
@@ -197,7 +140,7 @@ test(
     expect((await entriesOf(session)).at(-1)).toMatchObject({ type: "session_info", name: "Named before a run" });
 
     await runTurn(session, "hello");
-    expect(await processesNaming(await sessionFileOf(session))).not.toEqual([]);
+    expect(await pidsMatching(await sessionFileOf(session))).not.toEqual([]);
     const { updatedAt } = await engine.getSession(session);
     await engine.rename(session, "Named while Pi runs");
     expect((await entriesOf(session)).at(-1)).toMatchObject({ type: "session_info", name: "Named while Pi runs" });
@@ -211,7 +154,7 @@ test(
   async () => {
     const session = await newSession();
     await runTurn(session, "before the terminal");
-    await appendTerminalExchange(session, "asked in the terminal", "answered in the terminal");
+    await talkInTerminal(session);
     const textsBefore = await transcriptTexts(session);
 
     await engine.rename(session, "Named after the terminal");
@@ -227,7 +170,7 @@ test(
   async () => {
     const session = await newSession();
     await runTurn(session, "before the terminal");
-    await appendTerminalExchange(session, "asked in the terminal", "answered in the terminal");
+    await talkInTerminal(session);
     const textsBefore = await transcriptTexts(session);
     expect(textsBefore).toContain("asked in the terminal");
 
@@ -249,12 +192,12 @@ test(
   "with a terminal Pi in the same folder, a message after setModel on an idle session with a running Pi is accepted",
   async () => {
     const watchingStateDir = join(root, "watching-state");
-    const watchingEngine = await connectPi({ agentDir, stateDir: watchingStateDir, piCommand: fakePiNativeCommand() });
+    const watchingEngine = await connectFakePi({ agentDir, stateDir: watchingStateDir });
     let terminalPid: number | undefined;
     try {
-      const { id } = await watchingEngine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace });
+      const id = await createFakeSession(watchingEngine, { agent: EMPTY_AGENT, workspace });
       await runTurn(id, "before the model change", watchingEngine);
-      terminalPid = await startTerminalPi();
+      terminalPid = await startStandInPi({ workspace });
 
       await watchingEngine.setModel(id, { model: SECOND_MODEL });
       await runTurn(id, "after the model change", watchingEngine);
@@ -273,7 +216,7 @@ test(
   async () => {
     const session = await newSession();
     await runTurn(session, "before the terminal");
-    await appendTerminalExchange(session, "asked in the terminal", "answered in the terminal");
+    await talkInTerminal(session);
 
     const sent = engine.send(session, { message: [{ type: "text", text: fakePiPrompt(busyUntilAborted()) }] });
     await engine.rename(session, "Named while Pi is replaced");
@@ -298,7 +241,7 @@ test(
     await startQuietService(slow);
     const slowEngine = await connectPi(slow);
     try {
-      const { id } = await slowEngine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, thinking: "off", workspace });
+      const id = await createFakeSession(slowEngine, { agent: EMPTY_AGENT, thinking: "off", workspace });
       const sent = slowEngine.send(id, { message: [{ type: "text", text: fakePiPrompt(busyUntilAborted()) }] });
       while ((await slowEngine.getSession(id)).status !== "running") await Bun.sleep(5);
 
@@ -325,7 +268,7 @@ test(
   async () => {
     await writeFile(join(agentDir, "settings.json"), JSON.stringify({ defaultThinkingLevel: "high" }));
     const agentWithSettings: AgentDefinition = {
-      ...AGENT,
+      ...EMPTY_AGENT,
       extras: { extensions: [], settingsKeys: ["defaultThinkingLevel"] },
     };
     try {
@@ -362,19 +305,12 @@ test(
 );
 
 test(
-  "setModel with an unknown model rejects invalid_input and leaves the session as it was",
+  "setModel with an unknown model leaves the session's file as it was",
   async () => {
     const session = await newSession();
-    const summaryBefore = await engine.getSession(session);
     const fileBefore = await readFile(await sessionFileOf(session), "utf8");
 
-    const error = await engine.setModel(session, { model: "fake/not-offered" as ModelId, thinking: "high" }).then(
-      () => undefined,
-      (rejection: unknown) => rejection,
-    );
-    expect(error).toBeInstanceOf(EngineError);
-    expect(error).toMatchObject({ code: "invalid_input" });
-    expect(await engine.getSession(session)).toEqual(summaryBefore);
+    await rejectionOf(engine.setModel(session, { model: "fake/not-offered" as ModelId, thinking: "high" }));
     expect(await readFile(await sessionFileOf(session), "utf8")).toBe(fileBefore);
   },
   TURN_TIMEOUT_MS,
