@@ -20,7 +20,9 @@ Two goals, each with the requirements below:
 **What must hold**
 - Shortcuts that comments admit or excuse are fixed at the cause, and the comment is gone
 - Names, types and signatures explain themselves. Where a docstring only made up for an unclear interface, the interface is improved with all its callers and the docstring is gone
-- Remaining docstrings say in 1-3 sentences what the code does and how it behaves for its caller
+- Remaining docstrings of functions and classes say in 1-3 sentences what the code does and how it behaves for its caller
+- File headers stay informative: their length alone is no reason to shorten them, in any folder of `packages/agent-factory`. This is the user's decision and overrules older rules and leads that ask for short headers
+  - Wrong or outdated statements in headers are corrected, and docstrings that stand above the wrong function are moved
 - Rules kept equal in two places by a comment have one home
 - Traps, invariants and relations between modules that a later editor needs go into the repository map
 - Behaviour stays the same apart from the named fixes

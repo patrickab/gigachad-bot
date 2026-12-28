@@ -2,6 +2,12 @@
 
 # 2026-12-28
 
+## docs: keep informative file headers in the saved factory clean-up plan
+
+*Interactive session*
+
+- The saved plan for the agent factory clean-up now says that informative file headers stay, whatever their length
+
 ## fix: repair the full gates after 53058bf5
 
 *Factory task*
