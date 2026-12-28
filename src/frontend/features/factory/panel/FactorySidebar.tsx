@@ -324,7 +324,7 @@ export function FactoryBrainstorm({
   const setIsDecideOpen = useCallback((isOpen: boolean) =>
     setDecideOpenOverrides((overrides) => ({ ...overrides, [shownView]: isOpen })), [shownView])
 
-  useEffect(() => writeStorage(PLAN_GROUPS_STORAGE_KEY, JSON.stringify(groupOpenOverrides)), [groupOpenOverrides])
+  useEffect(() => { writeStorage(PLAN_GROUPS_STORAGE_KEY, JSON.stringify(groupOpenOverrides)) }, [groupOpenOverrides])
   useLayoutEffect(() => {
     const decisionId = pendingRevealDecisionId.current
     if (decisionId === null) return

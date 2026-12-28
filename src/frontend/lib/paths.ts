@@ -1,10 +1,11 @@
-/** Return the last segment of a slash-separated path. */
+// Helpers on slash-separated paths, file kinds, and this app's own URLs and storage keys.
+
 export function baseName(path: string): string {
   const i = path.lastIndexOf("/")
   return i === -1 ? path : path.slice(i + 1)
 }
 
-/** Return everything before the last slash, or "" when there is none. */
+/** Everything before the last slash, "" when there is none. */
 export function dirName(path: string): string {
   const i = path.lastIndexOf("/")
   return i === -1 ? "" : path.slice(0, i)
@@ -22,24 +23,12 @@ export function abbreviatePath(path: string): string {
   return dirs.length < 3 ? path : `${root}${dirs[0]}/.../${dirs[dirs.length - 1]}`
 }
 
-/**
- * `path` (with its leading slash) of this app under the base path it is served at.
- *
- * - A factory preview sits under `NEXT_PUBLIC_BASE_PATH` behind the preview gate, next.config.mjs reads the same variable
- * - Next prefixes its own links and bundles, not `public/` files or URLs opened by hand
- */
+/** `path` under the base path the app is served at, for `public/` files and hand-opened URLs, which Next does not prefix. */
 export function appPath(path: string): string {
   return `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}${path}`
 }
 
-/**
- * The `sessionStorage` key of `name` for this app's data.
- *
- * - All previews share the preview gate's origin and reuse each other's ports, but each has a database of its own: without the
- *   preview's id in the key one would restore the tabs of another, whose chats it does not have
- * - The id stays the same when a preview starts again on a fresh database copy: tabs of chats made in the dropped copy are
- *   still restored then
- */
+/** The `sessionStorage` key of `name`, one per preview: previews share an origin but not their database. */
 export function sessionKey(name: string): string {
   const previewId = process.env.NEXT_PUBLIC_PREVIEW_ID
   return previewId ? `${name}@${previewId}` : name
@@ -49,14 +38,13 @@ const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "s
 
 export type FileKind = "image" | "pdf" | "markdown" | "text"
 
-/** Lowercase extension of the file name without the dot, "" for none (dotfiles like ".env" have none). */
+/** Lowercase extension without the dot, "" for none, also for dotfiles like `.env`. */
 export function extOf(path: string): string {
   const name = baseName(path)
   const i = name.lastIndexOf(".")
   return i <= 0 ? "" : name.slice(i + 1).toLowerCase()
 }
 
-/** How a file is shown: image and PDF from the raw URL, markdown rendered, anything else as text. */
 export function kindOf(path: string): FileKind {
   const ext = extOf(path)
   if (IMAGE_EXTENSIONS.has(ext)) return "image"
@@ -65,7 +53,7 @@ export function kindOf(path: string): FileKind {
   return "text"
 }
 
-/** Whether `path` is a notebook the notebook editor opens: an absolute `.ipynb` (kernels and saves need the host path). */
+/** Whether the notebook editor opens `path`: an absolute `.ipynb`, as kernels and saves need the host path. */
 export function isNotebookPath(path: string): boolean {
   return path.startsWith("/") && path.endsWith(".ipynb")
 }

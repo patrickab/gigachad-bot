@@ -1,4 +1,6 @@
-/** One value with listeners: `set` replaces it and calls every subscriber before it returns. */
+// A single observable value.
+
+/** `set` replaces the value and calls every subscriber before it returns. */
 export interface Store<T> {
   get: () => T
   set: (next: T) => void

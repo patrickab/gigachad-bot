@@ -1,4 +1,3 @@
-// What the picture of a saved canvas is made of: its windows are neither fetched nor drawn.
 import { expect, it, vi } from "vitest"
 import { renderCanvasTextToJpeg } from "@/lib/canvasRender"
 

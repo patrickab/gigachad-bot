@@ -1,17 +1,11 @@
-/**
- * Compressed path-prefix tree over path segments, for browsing flat filepaths as directories.
- * Chains of directories with no files and a single subdirectory collapse, so the tree opens
- * at the common root and branches only where paths diverge.
- */
+// Browses a flat list of file paths as a directory tree; a directory without files and with one subdirectory collapses into it.
 
 import { baseName, dirName } from "@/lib/paths"
 
 export interface PathTreeNode {
-  /** Absolute directory path this node represents. */
   path: string
-  /** Immediate child directories (already chain-collapsed). */
   dirs: PathTreeNode[]
-  /** Absolute filepaths directly contained in this directory. */
+  /** Full paths of the files directly in this directory. */
   files: string[]
 }
 
@@ -21,7 +15,6 @@ interface RawNode {
   files: string[]
 }
 
-// Joins path segments. A leading empty segment (absolute path) yields "/" as the root.
 function joinSeg(base: string, seg: string): string {
   if (base === "") return seg === "" ? "/" : seg
   if (base === "/") return "/" + seg
@@ -30,12 +23,10 @@ function joinSeg(base: string, seg: string): string {
 
 function compress(raw: RawNode): PathTreeNode {
   const dirs = [...raw.children.values()].map(compress)
-  // No files and one subdirectory: no branching information, collapse into the child
   if (raw.files.length === 0 && dirs.length === 1) return dirs[0]
   return { path: raw.path, dirs, files: raw.files }
 }
 
-/** `paths` are file paths split on "/". Each file lands in its parent directory node. Returns the collapsed root. */
 export function buildPathTree(paths: string[]): PathTreeNode {
   const root: RawNode = { path: "", children: new Map(), files: [] }
   for (const p of paths) {
@@ -58,7 +49,7 @@ export function buildPathTree(paths: string[]): PathTreeNode {
   return compress(root)
 }
 
-/** Display label of *childPath* relative to its parent directory *parentPath*. */
+/** Label of `childPath` within `parentPath`, its base name when it does not lie below it. */
 export function relativeName(parentPath: string, childPath: string): string {
   if (parentPath && childPath.startsWith(parentPath === "/" ? "/" : parentPath + "/")) {
     return childPath.slice(parentPath === "/" ? 1 : parentPath.length + 1)
