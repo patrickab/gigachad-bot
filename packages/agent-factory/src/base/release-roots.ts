@@ -63,6 +63,12 @@ export async function currentFactoryRoot(): Promise<string> {
   return ifMissing(realpath(root), root);
 }
 
+/** Whether the `current` link leads to another release than the running code's; false without that link or its folder. */
+export function isOtherReleaseCurrent(): boolean {
+  const current = join(releasesDir(), "current");
+  return existsSync(current) && realpathSync(current) !== ownFactoryRoot;
+}
+
 /** The factory root a runner of a task of `wave` starts from: the live wave runner's, else the current release's. */
 export async function taskFactoryRoot(wave: string | null): Promise<string> {
   const waveRoot = wave === null ? null : await liveWaveRoot(wave);

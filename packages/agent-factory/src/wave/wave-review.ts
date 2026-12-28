@@ -345,13 +345,13 @@ export function rejectedFit(now: WaveFold, review: Omit<WaveFinalReview, "at">, 
 }
 
 /**
- * A conflict: the wave builds again with a conflict task, or (after `CONFLICT_TASKS`, or when a conflicting file is
- * protected) blocks, `conflict`. `events` go before the step's own.
+ * A conflict: the wave builds again with a conflict task, or (after `CONFLICT_TASKS` against the same target commit, or
+ * when a conflicting file is protected) blocks, `conflict`. `events` go before the step's own.
  */
 function conflicted(fold: WaveFold, phase: "review" | "merge", files: readonly string[], events: NewWaveEvent[] = []): Promise<Chooser> {
   const detail = `bringing ${fold.target} in conflicts on ${files.join(", ")}`;
   return conflictTask(fold, phase, files).then(
-    (task) => (task === null ? choice("blocked", "conflict", `${detail}; its ${CONFLICT_TASKS} conflict tasks are used up`, events) : choice("building", null, `${detail}: task ${task.key} resolves it`, [...events, ...task.events])),
+    (task) => (task === null ? choice("blocked", "conflict", `${detail}; its ${CONFLICT_TASKS} conflict tasks against this commit of ${fold.target} are used up`, events) : choice("building", null, `${detail}: task ${task.key} resolves it`, [...events, ...task.events])),
     (error: unknown) => error instanceof ProtectedConflictError ? choice("blocked", "conflict", `${detail}; ${error.message}`, events) : choice("blocked", "infra", `${detail}; adding its conflict task failed: ${oneLine(errorText(error))}`, events),
   );
 }
