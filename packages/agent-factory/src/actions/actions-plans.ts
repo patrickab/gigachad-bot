@@ -6,8 +6,9 @@
  *   release-starts), and without `plan` how every due plan is (`startDuePlans`), also by the
  *   backend's sweep; without a view it is offered to no agent
  */
-import { arr, bool, opt, str } from "harness-bridge/schema";
+import { arr, bool, opt, type Static, str } from "harness-bridge/schema";
 import { action, namespace, primaryOf, REPO } from "./action.ts";
+import type { duePlansSchema } from "../answer-schemas.ts";
 import { MODEL_ROLES, type ModelRole, type SpecificationState, type WaveStage, type WorkLink } from "../answers.ts";
 import { lineNotice, notice } from "../views/cards.ts";
 import { card, type CardRow } from "../base/card.ts";
@@ -88,7 +89,8 @@ export const PLANS = namespace({
       mutates: true,
       run: async (params, { cwd, env, origin }) => {
         const repo = await primaryOf(params.repo, cwd);
-        return params.plan === undefined ? startDuePlans(repo, { env }) : startApprovedPlan(repo, params.plan, { env, origin });
+        if (params.plan !== undefined) return startApprovedPlan(repo, params.plan, { env, origin });
+        return (await startDuePlans(repo, { env })) satisfies Static<typeof duePlansSchema>;
       },
     }),
     "plans.finish": action({

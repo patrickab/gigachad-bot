@@ -4,11 +4,16 @@
  * `workspaces.list`, `map.agentView`, `tasks.list`, `tasks.get`, `tasks.timeline`, `release.status`, `release.promote` and the resolved
  * settings, and every type and enumeration they reach, for clients such as gigachad-bot (contract `factory-answer-types`).
  * Their one home: the factory's modules import them from here.
- * - A closed set: it imports nothing, so a client type-checks it without Bun, node or Pi types (`answers.test.ts`)
+ * - A closed set: it imports only `generated-answers.ts`, the types that have a schema in `answer-schemas.ts`, so a client
+ *   type-checks it without Bun, node or Pi types (`answers.test.ts`)
  * - Sample answers: `agent-factory/answer-samples`
  * - Versions (contract `answer-version`): each answer carries `version` from `ANSWER_VERSIONS`; one without it counts as 1,
  *   and a removed or retyped key path raises it (`answer-shapes.json` holds the committed shapes)
  */
+import type { WorkspaceView } from "./generated-answers.ts";
+
+export type * from "./generated-answers.ts";
+
 /** The current version of each published answer; a break of `brainstorm.get` raises `waves.list` too, which nests it. */
 export const ANSWER_VERSIONS = { "waves.list": 1, "brainstorm.get": 1, "brainstorm.details": 2, "plans.get": 1, insights: 1, "workspaces.get": 1 } as const;
 /** A brainstorm record's item as memory-store stores it: its record's fields beside these. */
@@ -1462,81 +1467,10 @@ export interface PerTask {
   throughput: number | null;
 }
 
-export interface WorkspaceConflict {
-  files: string[];
-  target: string;
-  /** The proven target commit it was found with, the same until it is resolved or grows; absent for markers alone. */
-  since?: string;
-  /** The files the factory told a running agent itself, resolved ones included; absent when none. */
-  toldFiles?: string[];
-}
-
 // Workspaces (contract `workspaces`): a long-lived worktree an outside agent works in, landed through the factory.
 
-export type WorkspaceState = "open" | "conflict" | "landing" | "reviewing" | "landed" | "released";
 /** The actions whose acceptance depends on the workspace's state. */
 export const WORKSPACE_ACTIONS = ["workspaces.sync", "workspaces.land", "workspaces.review", "workspaces.commitMessage", "workspaces.changelog", "workspaces.rename", "workspaces.release"] as const;
-export type WorkspaceActionName = (typeof WORKSPACE_ACTIONS)[number];
-/** The answer of `workspaces.get`, versioned as `workspaces.get` in `ANSWER_VERSIONS` though it carries no `version`. */
-export type WorkspaceView = {
-  /** Opaque, stable, unique per machine. */
-  id: string;
-  /** The repository's name as `repos.list` knows it. */
-  repo: string;
-  title: string;
-  /** The opaque caller handle given at open (e.g. a thread id); the factory never interprets it. */
-  owner: string | null;
-  branch: string;
-  /** The branch it forked from and lands on: the repository's default branch. */
-  target: string;
-  /** The absolute worktree path the outside agent works in; null once released. */
-  path: string | null;
-  state: WorkspaceState;
-  /** The commit of `target` last merged in. */
-  base: string;
-  /** The commit its branch started on, kept when a released workspace is gone on with; absent in one opened by an older release. */
-  startCommit?: string;
-  /** Commits on `target` not yet merged in. */
-  behind: number;
-  /** Set while the worktree holds conflict markers from a sync, or the branch's commits conflict with `target`. */
-  conflict: WorkspaceConflict | null;
-  /**
-   * `failed`: any other refusal (a git operation in progress, uncommitted protected paths, the primary checkout's files
-   * collide); `detail` says what and the way out. After a landing `detail` is set only when `branch` stays with work that did not land.
-   */
-  lastLand: { ok: true; commit: string; detail?: string } | { ok: false; reason: "conflict" | "gates" | "empty" | "moved" | "failed"; detail: string } | null;
-  /** `brief`: the user's intent as the outside agent wrote it for this review; absent when it gave none. */
-  review: { state: "running"; brief?: string } | { state: "done"; verdict: "approve" | "changes"; findings: string[]; brief?: string } | null;
-  /** The message the user agreed to, committed as it is by the landing; absent while none is stored. */
-  commitMessage?: string;
-  /**
-   * The full gates on the landed commit; null before the landing and when the repository has no `merge_gates`, absent
-   * in an answer of an older release. It moves on after `state` is `landed`.
-   */
-  fullRun: {
-    /** The proof's id. */
-    proof: string;
-    /** `failed`: a gate failed. `error`: the run itself broke (environment, worktree, interrupted runner): no fix task. A flaky pass is `passed`. */
-    state: "running" | "passed" | "failed" | "error";
-    /** The command of the failed gate, or what broke; null while running or passed. */
-    failing: string | null;
-    /** The task that repairs the target; null unless `failed`, and when its start failed. */
-    fixTask: { id: string; title: string } | null;
-  } | null;
-  createdAt: string;
-  /** Always `createdAt`; nobody reads it. Kept for the same reason as `releasesAt`: both go with the next break of `waves.list`. */
-  lastActiveAt: string;
-  /** Always null: a workspace never ends by its age. Kept because removing a path raises the answer's version, which an older client refuses. */
-  releasesAt: string | null;
-  /** The actions its state accepts now; `workspaces.land` and `workspaces.release` still answer `busy` while an agent's turn runs. */
-  actions: WorkspaceActionName[];
-  /** Dollars of the agents the workspace caused (commit-message writer, reviewer). */
-  cost: number;
-};
-/** The answer of `workspaces.list`: released workspaces excluded; `version` is `workspaces.get`'s. */
-export type WorkspacesListAnswer = { version: number; workspaces: WorkspaceView[] };
-/** The answer of `workspaces.sync`; `reinstalled`: the package directories reinstalled. */
-export type WorkspaceSync = { merged: number; base: string; conflict: WorkspaceView["conflict"]; reinstalled: string[] };
 
 /** What the explainer of one repository's findings does (`explainers.wake`, `explainers.cleanUp`, `explainers.get`). */
 export interface ExplainerState {

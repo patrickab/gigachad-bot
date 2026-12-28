@@ -140,6 +140,8 @@
 #     A backend change reaches it through the every-step rule
 #   - the copies of the factory's answers (src/frontend/lib/factory-answers/) with packages/agent-factory and the agent
 #     definitions in agents/, whose descriptions the actions' help holds (scripts/sync-factory-answers.sh --check)
+#   - the Python models (src/lib/NAME/generated_models.py) and the factory's published types with the answer schemas of
+#     packages/agent-factory and genai-host/src, by the same command
 #   - Of src/frontend/ only these files and the packages (the generator's version) reach it
 #   - A wave task's merge compares only the one its paths can change: the API types cost seconds, as they load the backend.
 #     Such a pass never counts for the whole step (`step_scope`)
@@ -292,13 +294,16 @@ MANIFESTS_TEST=tests/test_package_manifests.py
 add_checks_of_generated_files_and_manifests() {
     case "$1" in
         src/lib/*/tests/*) ;;
+        src/lib/*/generated_models.py)
+            compares_api_types=1 compares_factory_answers=1
+            own_tests+=("$MANIFESTS_TEST") ;;
         src/config.py|src/backend/*.py|src/lib/*.py)
             compares_api_types=1
             own_tests+=("$MANIFESTS_TEST") ;;
         pyproject.toml|src/lib/*/pyproject.toml) own_tests+=("$MANIFESTS_TEST") ;;
         src/frontend/lib/client/generated/*|src/frontend/package.json|src/frontend/package-lock.json) compares_api_types=1 ;;
-        packages/*.test.ts) ;;
-        agents/*|packages/*.ts|bun.lock|scripts/sync-factory-answers.sh|src/frontend/lib/factory-answers/*)
+        packages/*.test.ts|genai-host/*.test.ts) ;;
+        agents/*|packages/*.ts|genai-host/src/*.ts|bun.lock|scripts/sync-factory-answers.sh|src/frontend/lib/factory-answers/*)
             compares_factory_answers=1 ;;
     esac
 }
@@ -440,6 +445,8 @@ set_reached_steps() {
         src/frontend/lib/client/generated/*|src/frontend/lib/factory-answers/*|src/frontend/package.json|src/frontend/package-lock.json)
             reached_steps="lint types frontend openapi" ;;
         src/frontend/*) reached_steps="lint types frontend" ;;
+        # The source of Python models, which openapi compares: the schemas and the modules whose constants they import.
+        genai-host/src/*.ts) reached_steps="types genai-host openapi" ;;
         genai-host/*|pi-extensions/*) reached_steps="types genai-host" ;;
         # tests/test_gates_selection.py runs the import graph's command, tests/test_deploy_units.py reads the units.
         packages/memory-store/ts/repo_map/*.ts|packages/memory-store/ts/repo_map/deploy/*) reached_steps="packages types genai-host python" ;;

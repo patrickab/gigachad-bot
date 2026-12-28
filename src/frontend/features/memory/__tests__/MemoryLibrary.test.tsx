@@ -7,10 +7,10 @@ import { MemoryLibrary, MemoryTopic } from "../MemoryLibrary"
 
 vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => ({ schedule: vi.fn(), pending: () => false }) }))
 
-const node = (path: string, descriptor: string, factCount: number, children: TopicNode[] = []): TopicNode => ({ path, descriptor, factCount, children })
+const node = (path: string, descriptor: string, factCount: number, children: TopicNode[] = []): TopicNode => ({ path, descriptor, factCount, pinned: false, children })
 const source = {
   tree: async () => [node("coding", "How the user codes", 0, [node("coding/web_ui", "Interfaces", 2)]), node("working_style", "Collaboration", 1)],
-  read: vi.fn(async (path: string) => ({ path, descriptor: "Interfaces", facts: [{ id: "a1", text: "likes cards", at: "2026-01-01T00:00:00Z", by: "user", why: "told" }] })),
+  read: vi.fn(async (path: string) => ({ path, descriptor: "Interfaces", pinned: false, facts: [{ id: "a1", text: "likes cards", at: "2026-01-01T00:00:00Z", by: "user", why: "told" }] })),
 }
 const onOpen = vi.fn()
 beforeEach(() => vi.clearAllMocks())

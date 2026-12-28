@@ -17,12 +17,14 @@ TREE = [
         "path": "coding",
         "descriptor": "How the user codes",
         "factCount": 0,
-        "children": [{"path": "coding/python", "descriptor": "Python habits", "factCount": 1, "children": []}],
+        "pinned": True,
+        "children": [{"path": "coding/python", "descriptor": "Python habits", "factCount": 1, "pinned": False, "children": []}],
     }
 ]
 TOPIC = {
     "path": "coding/python",
     "descriptor": "Python habits",
+    "pinned": True,
     "facts": [{"id": "f1", "text": "Prefers uv", "at": "2025-01-01T00:00:00.000Z", "by": "user", "why": "user said so"}],
 }
 EDIT_RESULTS = {"results": [{"ok": True, "id": "f2"}, {"ok": True}, {"ok": False, "code": "conflict", "message": "changed meanwhile"}]}
