@@ -12,8 +12,8 @@
  * - One reviewer session per task (session id = the task's id, in the wave's reviews dir; the fit pass's id is the
  *   wave's). All of them are the one agent `reviewer:<wave id>`
  * - Each review is a fresh thread (revoked after its run), so no earlier diff stays in its context: the prompt carries
- *   earlier verdicts and findings as text (`earlierVerdictLines`) and the contracts in full, and the thread answers with
- *   its handoff (`VERDICT_ENDING`)
+ *   earlier verdicts and findings as text (`earlierVerdictLines`) and the contracts in full, and the thread hands
+ *   over its verdict with a tool (`VERDICT_ENDING`)
  * - A review the runner's stop cut short records nothing
  * - A review that failed is recorded but judged nothing (`judgedReviews`): the next one reads the change since the last
  *   verdict, the whole change without one, and no later prompt names the failed one

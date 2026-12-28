@@ -351,7 +351,7 @@ export const SUPERVISOR_UNLISTED: ReadonlySet<string> = new Set([
 ]);
 
 /** The names under which a role answers its turn by its output schema: no contract of `agent-definitions/contracts` defines them, so no tool serves them. */
-const ANSWER_TOOLS: readonly string[] = ["submit_verdict", "orchestration_done", "architect_done"];
+const ANSWER_TOOLS: readonly string[] = ["orchestration_done", "architect_done"];
 
 /** The factory tools a thread of `role` is granted from the tool server. */
 export function threadServerTools(role: AgentRole): string[] {

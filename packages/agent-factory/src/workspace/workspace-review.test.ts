@@ -14,7 +14,7 @@ import { registerRepo } from "../base/home.ts";
 import { git, noted, until } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import * as reviewer from "../task/reviewer.ts";
-import { fakePiPrompt, outsideReply, reply } from "../../../harness-bridge/test/support/fakePi.ts";
+import { callServerTool, fakePiPrompt, streamedText } from "../../../harness-bridge/test/support/fakePi.ts";
 import { useInProcessRunners } from "./runner-test-kit.ts";
 import { reviewJob } from "./workspace-review.ts";
 import { announceSession } from "./workspace-turns.ts";
@@ -159,8 +159,8 @@ test(
     runners.isolated();
     agents.isolated();
     const gate = join(caseDir, "review-gate");
-    // The turn gives no verdict, so the thread is asked for it: held until the gate, then the one the brief scripts.
-    const brief = `${BRIEF}\n${fakePiPrompt(outsideReply(JSON.stringify({ findings: [] }), { heldBy: gate }), reply("no verdict"))}`;
+    // The brief scripts the reviewer's turn: held until the gate, then its verdict.
+    const brief = `${BRIEF}\n${fakePiPrompt(streamedText(["judging", "\n"], { pauseMs: 0, heldBy: gate }), callServerTool("factory", "submit_verdict", { findings: [] }))}`;
     const workspace = await workspaceWithOpenWork();
     useFakePiModels(workspace.repo);
     await callAction("workspaces.review", { id: workspace.id, brief });

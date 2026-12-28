@@ -115,7 +115,7 @@ test.each([...AGENT_ROLES])("no context of %s names map_read unless the role is 
 });
 
 test.each([...AGENT_ROLES])("a thread of %s is granted its factory tools but the turn endings without a contract, each one served", (role) => {
-  const endingsWithoutContract = ["submit_verdict", "orchestration_done", "architect_done"];
+  const endingsWithoutContract = ["orchestration_done", "architect_done"];
   const granted = threadServerTools(role);
   expect(granted).toEqual(ROLES[role].tools.factoryTools.filter((name) => !endingsWithoutContract.includes(name)));
   expect([...AGENT_TOOLS.map((tool) => tool.name), MESSAGE_TOOL_NAME]).toEqual(expect.arrayContaining(granted));

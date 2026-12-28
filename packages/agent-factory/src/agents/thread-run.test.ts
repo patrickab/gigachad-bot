@@ -97,8 +97,8 @@ async function stopToolServer(): Promise<void> {
 const EXTENSION_TOOLS = ["hashline_edit", "extension_reader", "extension_hidden", "context_prune"];
 /** Pi's built-in tools a thread has too; `powershell` is none of harness-bridge's. */
 const BUILTIN_TOOLS = ["read", "write", "edit", "bash", "grep", "find", "ls"];
-/** Submit an answer: a thread hands off by its output schema. */
-const SUBMIT_TOOLS = ["submit_verdict", "orchestration_done", "architect_done"];
+/** Submit an answer without a contract: a thread hands off by its output schema. */
+const SUBMIT_TOOLS = ["orchestration_done", "architect_done"];
 const GLOBAL_NOTE = "NOTE OF THE USER'S PLACE";
 const REPOSITORY_NOTE = "NOTE OF THE REPOSITORY'S PLACE";
 const PLACE_ADDING_NOTE = '---\ncontextFiles: ["role:note.md"]\n---\n';

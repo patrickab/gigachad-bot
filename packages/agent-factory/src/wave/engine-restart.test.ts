@@ -6,7 +6,8 @@
  * - The orchestrator's script reaches it as a supervisor's message, which every turn repeats until one settles, so its
  *   retried turn writes the same task and contract again
  * - The reviewer's prompt holds the tasks' requests, and the fake plays what it holds: a coder's script only pauses its
- *   turn and answers (one coder with an approving verdict), which makes the reviewer's turn take as long and approve.
+ *   turn; one also calls the reviewer's `submit_verdict`, which is refused to the coder and makes the reviewer approve
+ *   after pauses as long.
  *   The test writes the coder's work into its worktree during the pause
  * - Once a test has lost the engine for the last time, `endTurnPauses` takes the pauses out of the requests: the
  *   reviewer's last turn approves at once, a retried coder's prompt holds none anyway
@@ -63,10 +64,10 @@ const sessionOf = (record: TaskRecord) => ({ dir: record.sessionDir, id: record.
 
 const tasksOf = async (waveId: string) => (await listTasks()).filter((task) => task.wave === waveId);
 
-/** The script of the coder of `key`: a pause, then its part of the verdict. The reviewer's one answer joins both parts. */
+/** The script of the coder of `key`: a pause, and for the last one the verdict of the reviewer, which plays them all. */
 function coderScript(key: string, pauseMs: number): string {
-  const verdict = key === TASK_KEYS[0] ? JSON.stringify({ findings: [] }) : "";
-  return fakePiPrompt(streamedText([verdict], { pauseMs }));
+  const verdict = key === TASK_KEYS.at(-1) ? [callServerTool("factory", "submit_verdict", { findings: [] })] : [];
+  return fakePiPrompt(streamedText([""], { pauseMs }), ...verdict);
 }
 
 /** Rewrites the requests of the blocked wave: what plays them from now on answers without a pause. */

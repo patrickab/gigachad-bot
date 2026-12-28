@@ -3,7 +3,7 @@
  * per test, for a test that only looks at what an agent is told or what the wave does with its answer.
  * - Stood in: the engine (`connectPi`) and the tool server's grants; the reading folder, prompts, launch and thread
  *   records and the handoff stay the factory's own
- * - Plays a reviewer (it approves unless a verdict knob says otherwise) and an orchestrator, which ends with the
+ * - Plays a reviewer (it approves unless a verdict knob says otherwise, through the real `submit_verdict` tool) and an orchestrator, which ends with the
  *   summary or JSON of `$FAKE_ORCHESTRATION`, and notes for `noted` (of `rpc`: `set_model` and `set_thinking_level`, once per thread), and these of its knobs: `FAKE_REVIEW_GATE`,
  *   `FAKE_ORCHESTRATION`, `FAKE_ORCHESTRATOR_REPLY`, `FAKE_PI_EXIT`, `FAKE_RATE_LIMIT`, `FAKE_VERDICT_<key>`, `FAKE_REPORT_<key>`,
  *   `FAKE_REVIEW_WRITE` (its `reviewed` note holds the `diff` and `base` too). It refuses every other role but the
@@ -255,12 +255,17 @@ async function play(thread: SessionId, record: toolServer.ThreadRecord, prompt: 
   if (stop.aborted) return { result: { status: "interrupted" } };
 
   if (values.FAKE_REVIEW_WRITE !== undefined) writeFileSync(resolve(workspace, values.FAKE_REVIEW_WRITE), "edited by the reviewer\n");
+  // Read before this review is noted: the note counts it.
   const findings = role === "reviewer" ? playedFindings(key, values) : [];
   const diff = values.FACTORY_REVIEW_DIFF === undefined ? null : readFileSync(values.FACTORY_REVIEW_DIFF, "utf8");
   note("reviewed", { key, prompt, role, diff, base: values[AGENT_VALUE.base] });
-  const report = values[`FAKE_REPORT_${key}`];
-  const output = role === "reviewer" ? { findings, ...(report === undefined ? {} : { report }) } : orchestratorOutput(values.FAKE_ORCHESTRATION, outputSchema);
-  const text = role === "orchestrator" ? values.FAKE_ORCHESTRATOR_REPLY : undefined;
+  if (role === "reviewer") {
+    const report = values[`FAKE_REPORT_${key}`];
+    await callHandOverTool("submit_verdict", thread, workspace, { findings, ...(report === undefined ? {} : { report }) });
+    return { result: { status: "completed", usage: USAGE }, text: "done" };
+  }
+  const output = orchestratorOutput(values.FAKE_ORCHESTRATION, outputSchema);
+  const text = values.FAKE_ORCHESTRATOR_REPLY;
   if (output === undefined) return { result: { status: "failed", reason: "output_missing", message: NO_OUTPUT }, text };
   return { result: { status: "completed", output, usage: USAGE }, text };
 }

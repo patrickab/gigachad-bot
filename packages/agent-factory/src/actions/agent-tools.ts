@@ -30,9 +30,9 @@
  *   holds its limits); refused without either. A call takes one command or several and answers screenshots as `images`
  * - `app` and `browser` calls also take turns per folder (`inFolderTurn`), since `inOrder` waits only 60 s for a claim
  * - A contract an agent hands over with is a tool of the table (`hand-over-tool.ts`)
- * - The turn-ending names without a contract (`submit_verdict`, `orchestration_done`, `architect_done`) are never in the
- *   table: on a thread they are the role's typed handoff, whose effects are `wave/orchestration-closing.ts`,
- *   `plan/architecture-result.ts` and `task/reviewer.ts`
+ * - The turn-ending names without a contract (`orchestration_done`, `architect_done`) are never in the table: on a
+ *   thread they are the role's typed handoff, whose effects are `wave/orchestration-closing.ts` and
+ *   `plan/architecture-result.ts`
  * - `SUPERVISOR_AGENT_TOOLS`, the table of a thread bound as supervisor (its supervisor binding): `factory` with the
  *   supervisor's schema, `brainstorm` as Pi's supervisor tool (`brainstorm-session.ts`) with its plan approval; both run
  *   as the session's (`origin`), the brainstorm only once `brainstorm.open` marked it; each answer carries the
