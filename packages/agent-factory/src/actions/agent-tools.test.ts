@@ -11,11 +11,13 @@ import { readScout, scoutDirs } from "../agents/scouts.ts";
 import { approvedPlanStore, caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import type { PlanState } from "../answers.ts";
 import { readStore, writeStore } from "../base/store-test-kit.ts";
-import { decisionsOfFact } from "../wave/contracts.ts";
+import { decisionsOfFact, readContract, stampOf } from "../wave/contracts.ts";
 import { pendingNotices } from "../notify/notify.ts";
 import { lockFile, unlockFile } from "../base/lock.ts";
 import { waveLockPath, createWave, readWave } from "../wave/wave-store.ts";
-import { recordOrchestration, type OrchestrationDoneParams } from "../wave/orchestration-closing.ts";
+import type { OrchestrationDone } from "agent-definitions/contracts";
+import { recordOrchestration } from "../wave/orchestration-closing.ts";
+import { HAND_OVER_CHECKS } from "./hand-over-tool.ts";
 import { callInProcess, runToolCallsInProcess } from "./actions-test-kit.ts";
 import { AGENT_TOOLS, isToolOfRole, type AgentToolResult } from "./agent-tools.ts";
 import * as cliCalls from "./factory-call.ts";
@@ -77,7 +79,11 @@ describe("role tools", () => {
     expect(await (await openBrainstorm(repo)).logs.feedback.state()).toEqual([]);
   });
 
-  type Orchestrator = { run(name: string, params: Record<string, unknown>, cwd?: string): ReturnType<typeof call>; close(params: unknown): ReturnType<typeof recordOrchestration> };
+  type Orchestrator = {
+    run(name: string, params: Record<string, unknown>, cwd?: string): ReturnType<typeof call>;
+    check(params: unknown): Promise<void>;
+    close(params: unknown): ReturnType<typeof recordOrchestration>;
+  };
   /** An orchestrated wave of `plan` (its store under the fixture's root), or of a bare store "plan-adv" without a plan record. */
   async function withOrchestratedWave(body: (orchestrator: Orchestrator, root: string, id: string) => Promise<void>, plan?: PlanState): Promise<void> {
     const root = plan === undefined ? join(caseDir, "adv-stores") : process.env.MEMORY_STORE_ROOT!;
@@ -91,7 +97,8 @@ describe("role tools", () => {
     try {
       const orchestrator: Orchestrator = {
         run: (name, params, cwd) => call(env, name, params, cwd),
-        close: (params) => recordOrchestration(params as OrchestrationDoneParams, { wave: id, plan: store }),
+        check: async (params) => HAND_OVER_CHECKS.get("orchestration_done")!(params, { values: env, given: null }),
+        close: (params) => recordOrchestration(params as OrchestrationDone, { wave: id, plan: store }),
       };
       await body(orchestrator, root, id);
     } finally {
@@ -107,8 +114,16 @@ describe("role tools", () => {
 
   test("orchestration_done stores the decisions with their reasons in the wave's own contract", async () => {
     await withOrchestratedWave(async (orchestrator, root, id) => {
-      const invalid = [{ summary: "s", decisions: [] }, { summary: "s", decisions: [{ key: "d", decision: "d", reason: "" }] }];
-      for (const params of invalid) await expect(orchestrator.close(params)).rejects.toThrow("orchestration_done");
+      const valid = { key: "d", decision: "d", reason: "r" };
+      const invalid = [
+        { summary: "s", decisions: [] },
+        { summary: "s", decisions: [{ ...valid, reason: "" }] },
+        { summary: " ", decisions: [valid] },
+        { summary: "s", decisions: [{ ...valid, key: "No Key" }] },
+        { summary: "s", decisions: [valid, valid] },
+        { summary: "s", decisions: [valid], withdrawn: ["unknown"] },
+      ];
+      for (const params of invalid) await expect(orchestrator.check({ plan_complete: false, ...params })).rejects.toThrow("orchestration_done");
       expect(contractPaths(root, "wave-team-w-1")).toEqual([]);
       const decisions = [
         { key: "parser", decision: "parser owns tokens", reason: "one home per enum" },
@@ -127,7 +142,7 @@ describe("role tools", () => {
       const decisions = [{ key: "d", decision: "d", reason: "r" }];
       const owner = (text: string) => ({ text, audience: "owner" });
       const internal = (text: string) => ({ text, audience: "internal" });
-      await expect(orchestrator.close({ summary: "s", decisions, limits: [{ text: "l", audience: "user" }] })).rejects.toThrow("audience");
+      await expect(orchestrator.check({ summary: "s", plan_complete: false, decisions, limits: [{ text: "l", audience: "user" }] })).rejects.toThrow("audience");
       const params = {
         summary: "s",
         plan_complete: true,
@@ -152,6 +167,27 @@ describe("role tools", () => {
           { section: "limits", text: "limit-owner" },
         ],
       });
+    });
+  });
+
+  test("a closing that states, changes and withdraws decisions changes nothing when recorded again", async () => {
+    await withOrchestratedWave(async (orchestrator, root, id) => {
+      const decision = (key: string, text: string) => ({ key, decision: text, reason: "r" });
+      await orchestrator.close({ summary: "s", plan_complete: false, decisions: [decision("kept", "KEPT"), decision("gone", "GONE")] });
+      const closing = { summary: "s", plan_complete: false, decisions: [decision("kept", "CHANGED"), decision("new", "NEW")], withdrawn: ["gone"] };
+      const stored = async () => ({
+        texts: readStore(root, "plan-adv").memories["run/contract/wave-team-w-1/decisions"],
+        version: stampOf(await readContract("plan-adv", "wave-team-w-1")),
+        events: (await readWave(id)).events,
+      });
+      await orchestrator.check(closing);
+      await orchestrator.close(closing);
+      const first = await stored();
+
+      await orchestrator.close(closing);
+
+      expect(await stored()).toEqual(first);
+      await expect(orchestrator.check(closing)).rejects.toThrow("gone");
     });
   });
 

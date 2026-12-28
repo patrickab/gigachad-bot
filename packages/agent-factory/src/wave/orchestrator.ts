@@ -15,8 +15,8 @@
  *   marked owner also as `owner_notes`; the wave runner (`wave-build.ts`) moves the stage. Its decisions are only the
  *   changes to those in force (contract closing-changes), so a turn that can end with a closing is told their keys
  * - The session is one thread per wave (`runRoleChild`), resumed for every turn: the closing is its
- *   typed handoff (`ORCHESTRATION_DONE_PARAMS`), recorded by `recordOrchestration` (`orchestration_done`'s
- *   effect); a refused one goes back to the thread (`RoleLaunch.takeHandoff`). A relay turn
+ *   typed handoff (the contract `orchestration_done`), checked by `checkOrchestration` and recorded by
+ *   `recordOrchestration`; a refused one goes back to the thread (`RoleLaunch.takeHandoff`). A relay turn
  *   ends with `OPTIONAL_CLOSING_HANDOFF`: a closing only when the plan or its `plan_complete` changed. How a turn
  *   ends is told by the turn's last prompt line (`ThreadHandoff.ending`), never by the role text
  * - A session that ran on a Pi process of its own has no thread: a turn outside orchestrating opens the new one with
@@ -67,7 +67,8 @@ import type { MessageId } from "harness-bridge/message-pools";
 import { confirmMessages, pendingMessages } from "../agents/message-client.ts";
 import { MESSAGE_TOOL_NAME, type PendingMessage } from "../agents/message-host.ts";
 import { messageData, postAddress } from "../agents/messages.ts";
-import { ORCHESTRATION_DONE_PARAMS, ORCHESTRATION_DONE_TOOL, recordOrchestration, type OrchestrationDoneParams } from "./orchestration-closing.ts";
+import { ORCHESTRATION_DONE, type OrchestrationDone } from "agent-definitions/contracts";
+import { checkOrchestration, ORCHESTRATION_DONE_TOOL, recordOrchestration } from "./orchestration-closing.ts";
 import { composedPrompt, runRoleChild, withRoleSlot, type RoleLaunch, type RoleRun, type ComposedPrompt } from "../agents/role-child.ts";
 import { git } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
@@ -426,12 +427,12 @@ export type TurnDeps = { cancelled: () => boolean; signal: AbortSignal; log: (te
  * How a thread's turn ends: its output schema, the prompt's last line that says so and the `orchestration_done`
  * parameters its handoff holds, null for none.
  */
-type ThreadHandoff = { schema: NonNullable<RoleLaunch["outputSchema"]>; ending: string; closingOf: (handoff: Json) => OrchestrationDoneParams | null };
+type ThreadHandoff = { schema: NonNullable<RoleLaunch["outputSchema"]>; ending: string; closingOf: (handoff: Json) => OrchestrationDone | null };
 
 const CLOSING_HANDOFF: ThreadHandoff = {
-  schema: ORCHESTRATION_DONE_PARAMS,
+  schema: ORCHESTRATION_DONE.schema,
   ending: `On this run ${ORCHESTRATION_DONE_TOOL} is no tool: end the turn with its parameters as your final structured answer.`,
-  closingOf: (handoff) => handoff as OrchestrationDoneParams,
+  closingOf: (handoff) => handoff as OrchestrationDone,
 };
 
 /** A thread's ending of a turn that may leave the plan as it is: a relay. */
@@ -440,13 +441,13 @@ const OPTIONAL_CLOSING_HANDOFF: ThreadHandoff = {
     type: "object",
     properties: {
       done: { type: "string", description: "What you did in this turn; it reaches nobody" },
-      closing: ORCHESTRATION_DONE_PARAMS as unknown as JsonSchema,
+      closing: ORCHESTRATION_DONE.schema as unknown as JsonSchema,
     },
     required: ["done"],
     additionalProperties: false,
   },
   ending: `On this run ${ORCHESTRATION_DONE_TOOL} is no tool: end the turn with a final structured answer. done says what you did; closing holds the parameters of ${ORCHESTRATION_DONE_TOOL}, only when the turn changed the plan or whether it is complete: a closing may change plan_complete alone.`,
-  closingOf: (handoff) => (handoff as { closing?: OrchestrationDoneParams }).closing ?? null,
+  closingOf: (handoff) => (handoff as { closing?: OrchestrationDone }).closing ?? null,
 };
 
 /** A thread's ending of the changelog turn: the entry alone. */
@@ -586,7 +587,13 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
     let recorded: OrchestrationClosing | null = null;
     const takeHandoff = async (answer: Json) => {
       const params = handoff.closingOf(answer);
-      recorded = params === null ? null : await recordOrchestration(params, { wave: fold.id, plan: fold.plan });
+      if (params === null) {
+        recorded = null;
+        return;
+      }
+      const ids = { wave: fold.id, plan: fold.plan };
+      await checkOrchestration(params, ids);
+      recorded = await recordOrchestration(params, ids);
     };
     const run = await withRoleSlot(slotRequest, async (slot, folder) => {
       const map = await goalMap(folder, fold.goal ?? "", fold.base);

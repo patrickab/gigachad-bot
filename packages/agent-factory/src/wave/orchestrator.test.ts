@@ -36,7 +36,7 @@ import { addGoal, goalWave, setBuilt } from "./wave-test-kit.ts";
 import { facts } from "../base/store.ts";
 import { CONTRACT_DIR, decisionsFactText, waveContractName, writeWaveContract } from "./contracts.ts";
 import * as orchestrationClosing from "./orchestration-closing.ts";
-import { recordOrchestration } from "./orchestration-closing.ts";
+import { checkOrchestration, recordOrchestration } from "./orchestration-closing.ts";
 import { relayReason } from "./wave-build.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 
@@ -597,7 +597,11 @@ test("a later closing adds, changes and withdraws decisions by key and keeps eve
   const stored = async () => (await facts(ids.plan, `${CONTRACT_DIR}/${name}/decisions`)).map((fact) => fact.text);
   const contractChangeCount = async () => (await readWave(id)).events.filter((event) => event.kind === "contract").length;
   const decision = (key: string, text: string) => ({ key, decision: text, reason: "r" });
-  const close = (decisions: ReturnType<typeof decision>[], withdrawn?: string[]) => recordOrchestration({ summary: "s", plan_complete: false, decisions, withdrawn }, ids);
+  const close = async (decisions: ReturnType<typeof decision>[], withdrawn?: string[]) => {
+    const closing = { summary: "s", plan_complete: false, decisions, withdrawn };
+    await checkOrchestration(closing, ids);
+    await recordOrchestration(closing, ids);
+  };
   // An earlier release added one fact per closing, without keys, each restating the ones before.
   for (const text of ["- OLD-1\n  Why: r", "- OLD-1\n  Why: r\n- OLD-2\n  Why: r"]) await writeWaveContract(id, ids.plan, name, { op: "add", path: "decisions", text });
 

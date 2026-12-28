@@ -3,12 +3,13 @@
  * the receiver of a contract can check. A thread is listed and checked with the contract version it was started with;
  * an accepted call is stored with its session (`agents/hand-over.ts`) and does nothing else.
  */
-import { AGENT_CONTRACTS, PLANNER_DONE, readStored, type AgentContract, type PlannerDone } from "agent-definitions/contracts";
+import { AGENT_CONTRACTS, ORCHESTRATION_DONE, PLANNER_DONE, readStored, type AgentContract, type OrchestrationDone, type PlannerDone } from "agent-definitions/contracts";
 import { takeHandOver, type HandOverCheck } from "../agents/hand-over.ts";
 import { readThreadRecord, threadContract } from "../agents/tool-server.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 import { FactoryError } from "../base/util.ts";
 import { requireBrainstorm } from "../plan/brainstorm.ts";
+import { checkOrchestration } from "../wave/orchestration-closing.ts";
 import type { AgentTool } from "./agent-tools.ts";
 
 /** Each id in `goals` is a specification of the repository's brainstorm. */
@@ -22,13 +23,16 @@ const checkPlannerDone: HandOverCheck<PlannerDone> = async ({ goal_conflicts }, 
   if (unknownGoals.length > 0) throw new FactoryError("invalid", unknownGoals.join("; "));
 };
 
+const checkOrchestrationDone: HandOverCheck<OrchestrationDone> = (closing, { values }) =>
+  checkOrchestration(closing, { wave: values[AGENT_VALUE.orchestratorWave]!, plan: values[AGENT_VALUE.orchestratorPlan]! });
+
 /** `check` under its contract's name; it gets the value of an older thread as the contract reads it now. */
 function checkOf<T>(contract: AgentContract<T>, check: HandOverCheck<T>): [string, HandOverCheck<unknown>] {
   return [contract.name, (value, context) => check(readStored(contract, value), context)];
 }
 
 /** The checks of the receivers no schema can express, by contract name; a contract without one has none. */
-export const HAND_OVER_CHECKS: ReadonlyMap<string, HandOverCheck<unknown>> = new Map([checkOf(PLANNER_DONE, checkPlannerDone)]);
+export const HAND_OVER_CHECKS: ReadonlyMap<string, HandOverCheck<unknown>> = new Map([checkOf(PLANNER_DONE, checkPlannerDone), checkOf(ORCHESTRATION_DONE, checkOrchestrationDone)]);
 
 function handOverTool(contract: AgentContract<unknown>): AgentTool {
   const { name, description, schema } = contract;
