@@ -1,6 +1,16 @@
 # `src/frontend/features/threads/WorkspaceProgress.tsx`
 
-How far the gates of a workspace's merge or full run are, for desktop and phone: the share and time left, and the list…
+Shows how far a workspace's merge or full run is: the share done, the time left and the list of checks.
+
+Consumes:
+- `gate_progress` of the thread's workspace, written by the factory
+
+Provides:
+- The share, time left and labels of a run, and the gate list component
+
+Facts:
+- It reads the factory's and merge queue's status texts for steps between gates, among them `queued for merge, N ahead`: a changed text shows raw and no longer withholds the time left
+- A gate's share comes from its tests, else from its usual time, capped below full until it ends
 
 ## Directory
 

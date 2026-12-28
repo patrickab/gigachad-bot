@@ -40,7 +40,7 @@ Facts:
 - The save before a branch can put another device's turns before the chosen one, so its position is looked up again
 - Branching a chat whose turns are all saved writes nothing first, also when another device continued it
 - A failed load leaves the chat in its loading state, so its empty messages are not taken for an empty chat
-- The shortcuts listen in the capture phase to win over focused editors, but leave keys typed in a terminal alone
+- The shortcuts listen in the capture phase to win over focused editors, but leave alone keys typed into an element that owns every key (`data-owns-keys`)
 - A history that arrives after the tab moved to another chat is dropped
 - The project documents hook must run before the file picker, which reports through its attach error
 

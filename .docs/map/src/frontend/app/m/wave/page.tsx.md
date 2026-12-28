@@ -1,6 +1,15 @@
 # `src/frontend/app/m/wave/page.tsx`
 
-The phone's factory wave `/m/wave?repo=<path>&id=<wave id>` (contract mobile-ui): one wave in `WaveScreen`.
+The phone page that shows one factory wave
+
+Consumes:
+- The `repo` and `id` address parameters
+
+Provides:
+- The wave's screen, or a notice with a way back to the factory page
+
+Facts:
+- Reading the address parameters needs the Suspense boundary, because the page is statically exported
 
 ## Directory
 

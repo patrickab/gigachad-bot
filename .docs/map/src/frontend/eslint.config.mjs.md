@@ -20,10 +20,10 @@ Invariants:
 - The `factory-panel` element is listed before `feature`, so the panel's files are not matched as part of `features/factory`
 
 Facts:
-- A later block that sets the same rule for a file replaces its options instead of adding to them, so blocks repeat the Tauri restriction
+- A later block that sets the same rule for a file replaces its options instead of adding to them: a new block with import restrictions builds them with `restrictImports`, which adds the Tauri ban
 - The Jupyter and Tauri import bans use two different rules (the core one and the TypeScript one) so that neither overrides the other
 - `lib/domain` may import only the generated API schema from the data layer, and only as types
-- The tab contexts may not be read directly outside `contexts/TabContext.tsx`, since a raw read gives null in the app's chrome; `contexts/tabWorkingDirectory.ts` switches the rule off for one read that wants exactly that
+- The tab contexts may not be read directly outside `contexts/TabContext.tsx`, since a raw read gives null in the app's chrome
 - Generated API types and the copied factory answer files are not linted
 - A new on-demand panel is protected only once it is added to `ON_DEMAND_PANELS`; the ban matches the file name alone, so another module of the same name is refused too
 

@@ -1,6 +1,16 @@
 # `src/frontend/features/conversation/composer/ChatInput.tsx`
 
-The message box shared by chats and agent threads (chat tab, Pi tab, workbench chats): draft editor, attachments,…
+The message box shared by chats and agent threads: draft, attachments, chips, comments, completions and pickers.
+
+Consumes:
+- The draft, attachment, chip and comment stores, keyed by the conversation's draft key
+- The owner's `onSend`, which answers which parts it leaves out and the outcome of the send
+
+Provides:
+- A send empties the composer except for the parts left out; a refused send puts the draft back
+
+Facts:
+- File drop is taken in the capture phase, before the editor would read the files into the draft; paste is too, through the editor's `onPaste`
 
 ## Directory
 

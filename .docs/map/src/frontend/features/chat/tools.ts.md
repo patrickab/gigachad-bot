@@ -1,20 +1,21 @@
 # `src/frontend/features/chat/tools.ts`
 
-The table of tools a chat can offer the model, with their labels, icons and which are on by default.
+Defines how chat tools look and start: their labels, icons and whether they are on by default.
 
-The composer's tool menu lists this table in its order; tool calls in the transcript take their label and icon from it.
+The server says which tools exist; this table adds the look of the known ones and their order in the composer's tool menu. Tool calls in the transcript take their label and icon from it, also calls of retired tools in saved chats.
 
 Consumes:
 - The names of the retired memory tools
+- The offered tool names from genai-host: `CHAT_TOOLS`, plus `HOST_CHAT_TOOLS` for a login with host access (`genai-host/src/tools/chatTools.ts`)
 
 Provides:
-- Labels, icons and defaults of every chat tool
+- Labels, icons and defaults of the offered chat tools, known ones first
 - A label and icon for any saved call, also of tools no longer offered
 
 Facts:
-- The workspace agent stays off by default because it executes code and persists state
-- Saved chats still hold calls of the retired memory tools, so their label must stay
-- An unknown tool shows its raw name with a neutral icon
+- An offered tool without an entry gets a label from its name, a neutral icon and starts enabled
+- The memory tools are not listed before the server has answered, because only some logins get them
+- Saved chats still hold calls of retired tools, so their labels must stay
 
 ## Directory
 

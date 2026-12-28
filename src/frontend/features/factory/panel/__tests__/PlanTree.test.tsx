@@ -8,7 +8,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   updateUserSettings: vi.fn(async () => ({})),
 }))
 import { AgentWindowContext } from "../agentWindow"
-import { PlanTree } from "../PlanTree"
+import { PlanTree, SlimTreeContext } from "../PlanTree"
 import type { PlanTree as PlanTreeModel, PlanTreeAgent, PlanTreeBranch, PlanTreeSummary, PlanTreeTask } from "../planTree"
 
 // Every tree is built by hand in the contract's shape (plan-tree-model); the plan's axis runs from START_MS to NOW_MS.
@@ -85,6 +85,25 @@ describe("PlanTree", () => {
     expect(container.querySelectorAll("[data-bar]")).toHaveLength(2)
     expect(container.querySelector("[data-cell='figures']")).toBeNull()
     expect(JSON.parse(localStorage.getItem("user-settings") ?? "{}").plan_tree_view).toBe("timeline")
+  })
+
+  it("shows neither figures nor the timeline switch where it is slim", () => {
+    const tree = plan({ branches: [branch("s1", { tasks: [task("t1", [agent("coder")])] })] })
+    const { container } = render(<SlimTreeContext.Provider value><PlanTree tree={tree} planTitle="one" /></SlimTreeContext.Provider>)
+    expect(agentRow("coder")).toBeTruthy()
+    expect(container.querySelector("[data-cell='figures']")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Show timeline" })).toBeNull()
+  })
+
+  it("brings the focused row into sight once its branch arrives, and not again with later answers", () => {
+    const broughtIntoSight: (string | undefined)[] = []
+    Element.prototype.scrollIntoView = function (this: HTMLElement) { broughtIntoSight.push(this.dataset.part) }
+    const focused = (branches: PlanTreeBranch[]) => <PlanTree tree={plan({ branches })} planTitle="one" focusId="s1" />
+    const { rerender } = render(focused([]))
+    expect(broughtIntoSight).toEqual([])
+    rerender(focused([branch("s1")]))
+    rerender(focused([branch("s1"), branch("s2")]))
+    expect(broughtIntoSight).toEqual(["s1"])
   })
 
   it("places bars by their span on the plan's axis, a running bar reaching now with a live end", () => {
