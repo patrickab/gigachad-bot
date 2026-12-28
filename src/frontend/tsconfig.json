@@ -39,6 +39,9 @@
       "harness-bridge/contract": [
         "../../packages/harness-bridge/src/contract.ts"
       ],
+      "c4/wire": [
+        "../c4/wire.ts"
+      ],
       "deepfocus-ambient": [
         "./packages/deepfocus-ambient/src/index.ts"
       ],

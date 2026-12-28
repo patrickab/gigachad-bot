@@ -1,84 +1,9 @@
 // Turns a parsed workspace into the plain JSON the backend and the diagram editor read.
 import type { LayoutedElementView } from '@likec4/core/types'
 import { parentOf, nameOf, topLevelOf } from './fqn.ts'
-import { edgeKey, pinView, snapshotPath, snapshotText, snapshotView, type SavedLayouts, type Snapshots, type UnreadableLayout, type ViewPins } from './layout.ts'
-import type { Workspace, WorkspaceError } from './workspace.ts'
-
-interface ElementPayload {
-  id: string
-  name: string
-  kind: string
-  title: string
-  description: string
-  parent: string | null
-  /** The source file declaring it (an `extend` elsewhere does not count). */
-  file: string | null
-}
-
-interface NodePayload {
-  id: string
-  title: string
-  kind: string
-  description: string
-  parent: string | null
-  compound: boolean
-  x: number
-  y: number
-  width: number
-  height: number
-}
-
-interface EdgePayload {
-  /** `source->target`: stable across parses, unlike LikeC4's hashed edge ids. */
-  id: string
-  source: string
-  target: string
-  label: string | null
-  relations: string[]
-  /** Saved curve offset, null when the view saves none. */
-  bend: number | null
-}
-
-interface ViewPayload {
-  id: string
-  title: string
-  /** The source file declaring the view; null for views LikeC4 generates, like a default `index`. */
-  file: string | null
-  /** Element of `view x of shop`, null for landscape views. */
-  scope: string | null
-  /** Only views made of element includes and excludes map drawing gestures onto the source unambiguously. */
-  editable: boolean
-  /** Whether readable positions are saved; otherwise LikeC4 lays the view out afresh. */
-  manual: boolean
-  nodes: NodePayload[]
-  edges: EdgePayload[]
-}
-
-/**
- * How the UI lists a source file, by what it declares, never by its name.
- * - system: one top-level element
- * - module: one element nested in another file's
- * - view: only views
- * - file: anything else
- */
-interface TreeEntry {
-  path: string
-  role: 'system' | 'module' | 'view' | 'file'
-  /** The system's or module's element. */
-  element: string | null
-  /** The view a window opens for the file: a module opens its system's. */
-  view: string | null
-}
-
-export interface ModelPayload {
-  errors: WorkspaceError[]
-  /** Kept apart from `errors`, which refuse a hand edit of the sources. */
-  unreadableLayouts: UnreadableLayout[]
-  kinds: string[]
-  elements: ElementPayload[]
-  views: ViewPayload[]
-  tree: TreeEntry[]
-}
+import { edgeKey, pinView, snapshotPath, snapshotText, snapshotView, type SavedLayouts, type Snapshots, type ViewPins } from './layout.ts'
+import type { ElementPayload, ModelPayload, TreeEntry, ViewPayload } from './wire.ts'
+import type { Workspace } from './workspace.ts'
 
 interface Rendered {
   model: ModelPayload
