@@ -32,6 +32,12 @@ interface DiskState {
   normalized: string
 }
 
+interface ModelSave {
+  model: SharedNotebookLike
+  /** What the model last merged of the file, set once the file changed after the model was released. */
+  lastMerged: DiskState | null
+}
+
 function diskStateOf(text: string): DiskState {
   const original = parseNotebook(text)
   return { text, original, base: rejoinNotebook(original), normalized: normalizeNotebook(original, original) }
@@ -62,23 +68,21 @@ function savedModel(model: SharedNotebookLike, saved: DiskState | null): DiskSta
  * - `save`: writes at once, resolves false when that failed
  */
 export function useNotebookFile(path: string) {
-  const write = useCallback((text: string, base?: string) => writeRootFile(path, text, base), [path])
+  const write = useCallback((text: string, base: string) => writeRootFile(path, text, base), [path])
   const modelRef = useRef<SharedNotebookLike | null>(null)
+  const runningSaves = useRef(new Set<ModelSave>())
   const file = useRootFileDocument({
     path,
     codec: NOTEBOOK_CODEC,
     write,
     blankWhenMissing: false,
-    onFollowed: (text, _changed, replaced) => {
+    followsRename: true,
+    onFollowed: (incoming, _path, replaced) => {
       const model = modelRef.current
-      if (!model || model.isDisposed || !replaced) return
-      let incoming: DiskState
-      try {
-        incoming = diskStateOf(text)
-      } catch {
-        // Half written: the write that finishes it reports again
-        return
+      for (const running of runningSaves.current) {
+        if (running.model !== model) running.lastMerged ??= replaced
       }
+      if (!model || model.isDisposed || !replaced) return
       if (incoming.normalized !== replaced.normalized) applyIncomingNotebook(model, replaced.base, incoming.base)
     },
   })
@@ -92,13 +96,22 @@ export function useNotebookFile(path: string) {
   useEffect(() => { initialRef.current = initial })
 
   const persistModel = useCallback(async (model: SharedNotebookLike) => {
-    const persist = () => latest.current.persistFrom((saved) => savedModel(model, saved))
+    const running: ModelSave = { model, lastMerged: null }
+    const persist = () => latest.current.persistFrom((saved) => {
+      const next = savedModel(model, saved)
+      const hasMissedChange = running.lastMerged !== null && running.lastMerged.normalized !== saved?.normalized
+      if (next && hasMissedChange) throw new Error("The notebook changed on disk, so nothing was saved")
+      return next
+    })
+    runningSaves.current.add(running)
     try {
-      await persist()
-    } catch (error) {
-      // The refusing change was merged into the bound model only: saving any other would overwrite it
-      if (!isRefusedOverStored(error) || modelRef.current !== model) throw error
-      await persist()
+      if (latest.current.loadError) await latest.current.reload()
+      await persist().catch((error) => {
+        if (!isRefusedOverStored(error)) throw error
+        return persist()
+      })
+    } finally {
+      runningSaves.current.delete(running)
     }
   }, [])
   const { run: runSave, error: saveFailure } = useAsyncAction(persistModel, "Save failed")
@@ -129,18 +142,16 @@ export function useNotebookFile(path: string) {
     detachRef.current = () => model.ydoc.off("update", onUpdate)
   }, [flush, schedule, runSave])
 
-  const reloadRef = useRef(file.reload)
-  useEffect(() => { reloadRef.current = file.reload })
-  // Once: a rename gives `reload` a new path, which must not read the file again.
-  useEffect(() => { reloadRef.current() }, [])
-
   // The model stays bound: React's development remount keeps it
   useEffect(() => () => flush(), [flush])
 
+  const readFailure = file.loadError && LOAD_FAILURES[file.loadError]
+  // An open notebook stays shown when a later read fails: taking it away would lose its unsaved changes
+  const isOpen = initial !== null
   return {
     initial,
-    error: file.loadError && LOAD_FAILURES[file.loadError],
-    saveError: saveFailure || null,
+    error: isOpen ? null : readFailure,
+    saveError: saveFailure || (isOpen ? readFailure : null),
     bindModel,
     save,
     reload: file.reload,

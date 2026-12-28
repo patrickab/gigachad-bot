@@ -32,15 +32,15 @@ const KIND_ICON: Record<AttachmentKind, LucideIcon> = {
 }
 
 /** Where tapping an attachment tile leads, null for an inline nested canvas, which has no file. */
-function attachmentHref(attachment: CanvasAttachment): string | null {
+function attachmentHref(attachment: CanvasAttachment, canvasKey: string): string | null {
   if (!attachment.path) return null
   const fileKind = FILE_KIND[attachment.kind]
-  return fileKind ? fileHref(fileKind, attachment.path) : canvasHref(attachment.path)
+  return fileKind ? fileHref(fileKind, attachment.path, canvasHref(canvasKey)) : canvasHref(attachment.path)
 }
 
 interface Pan { pointerId: number; startX: number; startY: number; camera: Camera; isMoving: boolean }
 
-export function CanvasViewer({ document }: { document: CanvasDocument }) {
+export function CanvasViewer({ canvasKey, document }: { canvasKey: string; document: CanvasDocument }) {
   const surfaceRef = useRef<HTMLDivElement>(null)
   const [camera, setCamera] = useState<Camera | null>(null)
   const cameraRef = useRef(camera)
@@ -115,19 +115,19 @@ export function CanvasViewer({ document }: { document: CanvasDocument }) {
           className="absolute left-0 top-0 origin-top-left"
           style={{ transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})` }}
         >
-          <CanvasContent document={document} />
+          <CanvasContent canvasKey={canvasKey} document={document} />
         </div>
       )}
     </div>
   )
 }
 
-const CanvasContent = memo(function CanvasContent({ document }: { document: CanvasDocument }) {
+const CanvasContent = memo(function CanvasContent({ canvasKey, document }: { canvasKey: string; document: CanvasDocument }) {
   return (
     <>
       {document.frames.map((frame) => <FrameView key={frame.id} frame={frame} />)}
       <StrokeLayer strokes={document.strokes} />
-      {document.attachments.map((attachment) => <AttachmentTile key={attachment.id} attachment={attachment} />)}
+      {document.attachments.map((attachment) => <AttachmentTile key={attachment.id} canvasKey={canvasKey} attachment={attachment} />)}
       {document.texts.map((note) => <TextNote key={note.id} note={note} />)}
     </>
   )
@@ -165,9 +165,9 @@ function StrokeLayer({ strokes }: { strokes: StrokeData[] }) {
   )
 }
 
-function AttachmentTile({ attachment }: { attachment: CanvasAttachment }) {
+function AttachmentTile({ canvasKey, attachment }: { canvasKey: string; attachment: CanvasAttachment }) {
   const Icon = KIND_ICON[attachment.kind]
-  const href = attachmentHref(attachment)
+  const href = attachmentHref(attachment, canvasKey)
   // Labels scale with the window, so a tile reads the same at any zoom that shows it whole
   const labelSize = Math.max(attachment.width / 16, 12)
   const style = { left: attachment.x, top: attachment.y, width: attachment.width, height: attachmentHeight(attachment), fontSize: labelSize }

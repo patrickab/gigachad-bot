@@ -43,7 +43,6 @@ function WaveContainer({ wave, doneTasks, renderTask, onOpenSession, defaultOpen
       label={wave.title}
       defaultOpen={defaultOpen}
       count={`${wave.counts.done}/${wave.counts.total}`}
-      description={null}
       meta={<ContainerMeta stage={stage} usage={wave.usage} />}
     >
       {done.map((task) => <div key={task.id}>{renderTask(task)}</div>)}
@@ -67,7 +66,6 @@ function GroupContainer({ group, ...props }: ContainerProps & { group: WaveGroup
       label={group.name}
       defaultOpen={props.defaultOpen}
       count={`${group.counts.merged}/${group.counts.total}`}
-      description={null}
       meta={<ContainerMeta usage={group.usage} />}
     >
       <WaveContainers group={group} {...props} />

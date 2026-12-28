@@ -1,16 +1,9 @@
-/* Fenced code and diagrams of @gigachad/chat-ui (`CodeBlock`, `MermaidDiagram`, `MarkmapDiagram`).
-
-   - Highlighted code takes the scheme's syntax roles (`--nb-syn-*`, schemeTheme.ts), the ones Neovim uses. The host
-     redefines them per theme, so one Shiki variable (`--shiki-dark`) serves both and no rule here depends on the theme
-   - Code block: header (language, copy) over the code, lines numbered by a CSS counter on Shiki's `.line` spans, so
-     numbers are never selected or copied. `--gc-code-gutter` (set by `CodeBlock`) fits the widest number
-   - Host contract, the role tokens read here: --ink  --ink-subtle  --surface-elevated  --radius-md
-     --font-mono  --font-symbols, defined in `app/globals.css`
-   - Block margins sit in the `utilities` layer with a single class, where the shell's former `my-3` utilities were,
-     so the renderer's first and last child rules (the app's `markdown.css`) still zero them */
+/* Fenced code and diagrams (`CodeBlock`, `MermaidDiagram`, `MarkmapDiagram`). The host defines the role tokens they take:
+   --ink, --ink-subtle, --surface-elevated, --divider, --danger, --radius-md, --font-mono, --font-sans, --font-symbols. */
 
 @layer theme, base, components, utilities;
 
+/* Layered, so the host's unlayered rules can zero the margins of a text's first and last block */
 @layer utilities {
   .gc-code-plain,
   .gc-diagram,
@@ -40,11 +33,12 @@
   color: var(--ink-subtle);
 }
 
-/* Undoes the host's global `pre` card (radius, shadow): the block is the card */
 .gc-code pre {
   overflow-x: auto;
-  border-radius: 0;
-  box-shadow: none;
+  margin: 0;
+  padding: 0.375rem 1rem 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.6;
   font-family: var(--font-mono), var(--font-symbols), 'JetBrains Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 }
 
@@ -54,6 +48,7 @@
   font-size: 0.875em;
 }
 
+/* Generated numbers are neither selected nor copied */
 .gc-code:not(.gc-code-plain) .line::before {
   counter-increment: gc-code-line;
   content: counter(gc-code-line);
@@ -65,31 +60,14 @@
   opacity: 0.6;
 }
 
-/* `!important` beats the inline styles Shiki puts on its `<pre>` */
-.gc-code-highlighted pre {
-  border-radius: 0 !important;
-  padding: 0.375rem 1rem 0.75rem !important;
-  margin: 0 !important;
-  font-size: 0.75rem !important;
-  line-height: 1.6 !important;
-}
-
+/* The one variable serves both themes: its values are the host's syntax roles */
 .gc-code .shiki,
 .gc-code .shiki span {
   color: var(--shiki-dark);
 }
 
-/* The block paints its background once, the hosts' global `.shiki span` rules would repaint it under every token */
-.gc-code :is(.shiki, .shiki span, .gc-code-fallback) {
-  background-color: transparent !important;
-}
-
 /* Unhighlighted code: while highlighting runs, and text-drawn diagrams (`plain`) */
 .gc-code-fallback {
-  margin: 0;
-  padding: 0.375rem 1rem 0.75rem;
-  font-size: 0.75rem;
-  line-height: 1.6;
   color: var(--ink);
 }
 
@@ -97,7 +75,7 @@
   white-space: pre;
 }
 
-/* Same shape and states as the turn actions (`.gc-turn-action`): shown on hover or focus, always on touch */
+/* Shown on hover or focus, always on touch */
 .gc-code-copy {
   display: inline-flex;
   align-items: center;

@@ -5,7 +5,7 @@ import { useMemo, useState } from "react"
 import { fileItem, type WorkspaceItem } from "@/contexts/TabContext"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import type { FileTreeCreateChoice } from "@/components/ui/file-tree/FileTree"
-import { useResource, useResourceFamily, useResourceState } from "@/hooks/useResource"
+import { useQuietResourceState, useResource, useResourceFamily } from "@/hooks/useResource"
 import {
   addRootFilesToProject, createArchitectureSource, createDocument, createWorkbenchDocument, deleteDocument, moveDocument,
   moveDocumentToFolder, promoteToTexProject, writeBinaryDocument, notesResource, projectDocumentsResource,
@@ -47,7 +47,7 @@ export function useWorkspaceDocuments({
   const notes = useResource("Sidebar notes", notesResource) ?? NO_NOTES
   const [fileError, setFileError] = useState("")
 
-  const { value: templateSets, error: templatesError } = useResourceState(null, templateSetsResource, workbench)
+  const { value: templateSets, error: templatesError } = useQuietResourceState(templateSetsResource, workbench)
   const templateNames = useMemo(() => new Map((templateSets ?? []).map((set) => [set.label, set.name])), [templateSets])
   /** File type and LaTeX template of a new file. Undefined without the workbench, where every new file is Markdown. */
   const newFileChoice = useMemo((): FileTreeCreateChoice | undefined => {

@@ -5598,7 +5598,7 @@ export interface components {
              * @default false
              */
             new: boolean;
-            model?: components["schemas"]["ModelRef"] | null;
+            model?: components["schemas"]["ModelRef-Input"] | null;
         };
         /**
          * Checkpoint
@@ -5903,9 +5903,9 @@ export interface components {
             /** Stamp */
             stamp: string;
             /** Added */
-            added?: number | null;
+            added: number | null;
             /** Removed */
-            removed?: number | null;
+            removed: number | null;
         };
         /** DiffStatusResponse */
         DiffStatusResponse: {
@@ -6621,16 +6621,10 @@ export interface components {
             /** Pdf Path */
             pdf_path: string | null;
             /** Errors */
-            errors?: components["schemas"]["LatexIssue"][];
-            /**
-             * Log Tail
-             * @default
-             */
+            errors: components["schemas"]["LatexIssue"][];
+            /** Log Tail */
             log_tail: string;
-            /**
-             * Duration Ms
-             * @default 0
-             */
+            /** Duration Ms */
             duration_ms: number;
         };
         /**
@@ -6643,7 +6637,7 @@ export interface components {
             /** Message */
             message: string;
             /** File */
-            file?: string | null;
+            file: string | null;
         };
         /**
          * LatexPrimitive
@@ -6665,7 +6659,7 @@ export interface components {
             /** Text */
             text: string;
             /** Preview */
-            preview?: number | null;
+            preview: number | null;
         };
         /**
          * LatexTemplates
@@ -6907,7 +6901,7 @@ export interface components {
         };
         /** ModelBody */
         ModelBody: {
-            model: components["schemas"]["ModelRef"];
+            model: components["schemas"]["ModelRef-Input"];
         };
         /** ModelDefaults */
         ModelDefaults: {
@@ -6931,13 +6925,22 @@ export interface components {
             label: string;
         };
         /** ModelRef */
-        ModelRef: {
+        "ModelRef-Input": {
             /** Harness */
             harness: string;
             /** Model */
             model: string;
             /** Thinking */
             thinking?: string | null;
+        };
+        /** ModelRef */
+        "ModelRef-Output": {
+            /** Harness */
+            harness: string;
+            /** Model */
+            model: string;
+            /** Thinking */
+            thinking: string | null;
         };
         /** ModelsResponse */
         ModelsResponse: {
@@ -7062,7 +7065,7 @@ export interface components {
             cwd: string;
             /** Branch */
             branch?: string | null;
-            model?: components["schemas"]["ModelRef"] | null;
+            model?: components["schemas"]["ModelRef-Input"] | null;
             /** Role */
             role?: string | null;
             /** Agent */
@@ -7781,7 +7784,7 @@ export interface components {
                 [key: string]: unknown;
             }[] | null;
             /** Changed */
-            changed?: string[];
+            changed: string[];
         };
         /**
          * RepositoryOut
@@ -8079,7 +8082,7 @@ export interface components {
             cwd?: string | null;
             /** Threadid */
             threadId?: string | null;
-            model?: components["schemas"]["ModelRef"] | null;
+            model?: components["schemas"]["ModelRef-Output"] | null;
             /**
              * Id
              * Format: uuid
@@ -8646,7 +8649,7 @@ export interface components {
             cwd?: string | null;
             /** Threadid */
             threadId?: string | null;
-            model?: components["schemas"]["ModelRef"] | null;
+            model?: components["schemas"]["ModelRef-Input"] | null;
         };
         /**
          * TaskDiff
@@ -8768,7 +8771,7 @@ export interface components {
          * ThreadAgent
          * @description The agent of a thread; `name` as it was at the thread's start.
          */
-        ThreadAgent: {
+        "ThreadAgent-Input": {
             /** Id */
             id: string;
             /** Version */
@@ -8777,13 +8780,35 @@ export interface components {
             name: string;
         };
         /**
+         * ThreadAgent
+         * @description The agent of a thread; `name` as it was at the thread's start.
+         */
+        "ThreadAgent-Output": {
+            /** Id */
+            id: string;
+            /** Version */
+            version: string | null;
+            /** Name */
+            name: string;
+        };
+        /**
          * ThreadConfig
          * @description A thread's role (file `roles/<role>.role.md`), its agent and its deviations.
          */
-        ThreadConfig: {
+        "ThreadConfig-Input": {
             /** Role */
             role: string;
-            agent?: components["schemas"]["ThreadAgent"] | null;
+            agent?: components["schemas"]["ThreadAgent-Input"] | null;
+            deviations: components["schemas"]["Deviations"];
+        };
+        /**
+         * ThreadConfig
+         * @description A thread's role (file `roles/<role>.role.md`), its agent and its deviations.
+         */
+        "ThreadConfig-Output": {
+            /** Role */
+            role: string;
+            agent?: components["schemas"]["ThreadAgent-Output"] | null;
             deviations: components["schemas"]["Deviations"];
         };
         /**
@@ -8812,9 +8837,9 @@ export interface components {
             layers: components["schemas"]["PlaceSource"][];
             /** Version */
             version: string;
-            agent?: components["schemas"]["ThreadAgent"] | null;
+            agent: components["schemas"]["ThreadAgent-Output"] | null;
             /** Issues */
-            issues?: (components["schemas"]["MissingLayerIssue"] | components["schemas"]["SignInIssue"] | components["schemas"]["UnappliedFieldIssue"])[];
+            issues: (components["schemas"]["MissingLayerIssue"] | components["schemas"]["SignInIssue"] | components["schemas"]["UnappliedFieldIssue"])[];
             /** Role */
             role: string;
             deviations: components["schemas"]["Deviations"];
@@ -8859,10 +8884,10 @@ export interface components {
             cwd: string;
             /** Harness */
             harness: string;
-            model: components["schemas"]["ModelRef"];
+            model: components["schemas"]["ModelRef-Output"];
             /** Role */
-            role?: string | null;
-            agent?: components["schemas"]["ThreadAgent"] | null;
+            role: string | null;
+            agent: components["schemas"]["ThreadAgent-Output"] | null;
             /** Createdat */
             createdAt: string;
             /** Updatedat */
@@ -8882,15 +8907,15 @@ export interface components {
              */
             isReadOnly: boolean;
             /** Parentthreadid */
-            parentThreadId?: string | null;
+            parentThreadId: string | null;
             /** Harnesssessionid */
-            harnessSessionId?: string | null;
+            harnessSessionId: string | null;
             /**
              * Issupervisor
              * @default false
              */
             isSupervisor: boolean;
-            imported?: components["schemas"]["ImportedFrom"] | null;
+            imported: components["schemas"]["ImportedFrom"] | null;
         };
         /**
          * ThreadWorkspace
@@ -8993,7 +9018,7 @@ export interface components {
              */
             cacheWriteTokens: number;
             /** Costusd */
-            costUsd?: number | null;
+            costUsd: number | null;
         };
         /** ToolOptions */
         ToolOptions: {
@@ -18800,7 +18825,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ThreadConfig"];
+                    "application/json": components["schemas"]["ThreadConfig-Output"];
                 };
             };
             /** @description Validation Error */
@@ -18827,7 +18852,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ThreadConfig"];
+                "application/json": components["schemas"]["ThreadConfig-Input"];
             };
         };
         responses: {
@@ -18837,7 +18862,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ThreadConfig"];
+                    "application/json": components["schemas"]["ThreadConfig-Output"];
                 };
             };
             /** @description Validation Error */

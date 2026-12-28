@@ -1,7 +1,4 @@
-// Times interactions from the input event to the paint of each of their steps (contract browser-records).
-// - One interaction per name runs at a time; `running` holds them in the order they started, the newest last
-// - A step counts as painted in the task after the next animation frame
-// - The time limit is checked on access instead of by a timer: every read goes through `runningInteractions`
+// Times interactions from the input event to the paint of each of their steps. One per name runs at a time, for a limited time.
 import { handledPressAt } from "./presses"
 import { isRecording } from "./recording"
 import { bufferRecord } from "./records"
@@ -22,9 +19,13 @@ interface Interaction {
   startedAt: number
   /** Steps marked so far, painted or about to be. */
   steps: Set<Step>
+  /** Marked steps not recorded yet. */
+  pendingSteps: number
+  /** Takes no further step and ends with its pending ones. */
+  isEnding: boolean
   isOwnMessagePainted: boolean
   hasHandedOutTrace: boolean
-  /** Main thread time the helper's own calls took for it. */
+  /** Main thread time the recording itself took for it. */
   recordingMs: number
 }
 
@@ -57,8 +58,10 @@ const LAST_STEPS: Record<InteractionName, Step> = {
   search_documents: "results",
 }
 
+/** In the order they started, the newest last. */
 const running = new Map<InteractionName, Interaction>()
 
+/** Those within their time limit: read `running` through here. */
 function runningInteractions(): Map<InteractionName, Interaction> {
   const now = performance.now()
   for (const { name, startedAt } of running.values()) {
@@ -74,7 +77,8 @@ export function isInteractionRunning(): boolean {
 
 function begin(name: InteractionName, startedAt: number, key?: string): Interaction {
   const interaction = {
-    name, key, startedAt, trace: newTrace(), steps: new Set<Step>(), isOwnMessagePainted: false, hasHandedOutTrace: false, recordingMs: 0,
+    name, key, startedAt, trace: newTrace(), steps: new Set<Step>(), pendingSteps: 0, isEnding: false,
+    isOwnMessagePainted: false, hasHandedOutTrace: false, recordingMs: 0,
   }
   // Deleted first: a name set again would keep its old place in the order
   running.delete(name)
@@ -104,7 +108,7 @@ export function handOutTrace(name: InteractionName): void {
   const calledAt = performance.now()
   const interaction = runningInteractions().get(name)
   if (!interaction) return
-  // Set again, it is the newest in the order
+  // Deleted first, it becomes the newest in the order
   running.delete(name)
   running.set(name, interaction)
   interaction.recordingMs += performance.now() - calledAt
@@ -114,10 +118,11 @@ export function handOutTrace(name: InteractionName): void {
 export function interactionPainted(name: InteractionName, step: Step, { key, count }: { key?: string; count?: number } = {}): void {
   const calledAt = performance.now()
   const interaction = runningInteractions().get(name)
-  if (!interaction || interaction.steps.has(step)) return
+  if (!interaction || interaction.isEnding || interaction.steps.has(step)) return
   const isOtherTarget = key !== undefined && interaction.key !== undefined && key !== interaction.key
   if (isOtherTarget) return
   interaction.steps.add(step)
+  interaction.pendingSteps += 1
   requestAnimationFrame(() => setTimeout(() => recordStep(interaction, step, count)))
   interaction.recordingMs += performance.now() - calledAt
 }
@@ -127,7 +132,9 @@ function recordStep(interaction: Interaction, step: Step, count?: number): void 
   const { name, trace, startedAt, recordingMs } = interaction
   const isDropped = runningInteractions().get(name) !== interaction
   if (isDropped) return
-  if (step === LAST_STEPS[name]) running.delete(name)
+  interaction.pendingSteps -= 1
+  const isOver = interaction.isEnding && interaction.pendingSteps === 0
+  if (step === LAST_STEPS[name] || isOver) running.delete(name)
   if (step === "own_message") interaction.isOwnMessagePainted = true
   const { surface, device } = viewDetail()
   bufferRecord({
@@ -149,7 +156,15 @@ function recordStep(interaction: Interaction, step: Step, count?: number): void 
   interaction.recordingMs += performance.now() - paintedAt
 }
 
-/** Drop a running `name`, e.g. of a picker closed before its preview came. */
+/** End a running `name` that waits for no further step: those marked already are still recorded. */
+export function endInteraction(name: InteractionName): void {
+  const interaction = running.get(name)
+  if (!interaction) return
+  if (interaction.pendingSteps === 0) running.delete(name)
+  else interaction.isEnding = true
+}
+
+/** Drop a running `name` with the steps marked but not painted yet, e.g. of a view closed before its content came. */
 export function cancelInteraction(name: InteractionName): void {
   running.delete(name)
 }
@@ -159,15 +174,11 @@ export function cancelAllInteractions(): void {
   running.clear()
 }
 
-/**
- * The newest running interaction that marks requests with its trace.
- *
- * - `send` only until its message is painted and sent
- * - None whose last step is marked and only waits for its paint: a new session's first message goes out in that moment
- */
+/** The newest running interaction that marks requests with its trace, a `send` only until its message is painted and sent. */
 export function tracingInteraction(): Interaction | undefined {
   return [...runningInteractions().values()].findLast(({ name, steps, isOwnMessagePainted, hasHandedOutTrace }) => {
     const isMessageSent = isOwnMessagePainted && hasHandedOutTrace
+    // A new session's first message goes out while the last step of `new_session` waits for its paint
     return !isMessageSent && !steps.has(LAST_STEPS[name])
   })
 }

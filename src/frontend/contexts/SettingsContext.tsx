@@ -6,7 +6,6 @@ import { backendConfigResource } from "@/lib/client"
 import { loadUserSettings, useUserSetting, useUserSettingsReady } from "@/lib/settings/userSettings"
 import { useRequiredContext } from "@/hooks/useRequiredContext"
 import { useResource } from "@/hooks/useResource"
-import { platform } from "@/lib/platform"
 
 export interface TabConfig {
   selectedModel: string
@@ -75,7 +74,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const defaultModel = lastModel ?? ""
   const tabDefaults = useMemo(() => ({ ...DEFAULT_TAB_CONFIG, selectedModel: defaultModel }), [defaultModel])
   const ocrModel = config?.vision_model ?? ""
-  const neovimAvailable = platform.hasFeature("neovim") && (config?.neovim_available ?? false)
+  const neovimAvailable = config?.neovim_available ?? false
   const hostAccess = config?.host_access ?? false
   const [neovimPreferred, setNeovimPreferred] = useUserSetting("neovim")
   useEffect(() => { void loadUserSettings().catch(() => {}) }, [])

@@ -1,9 +1,7 @@
-// The open decision asks (contract decision-asks-api), one shared read for every view of them: the factory panel's inbox and
-// the phone's list. A view is visible while the page, its app tab and `isShown` are.
-// - Read when a view becomes visible and, while one is, on the thread socket's `asks_changed` and on each open of that socket
-//   (contract decision-push): never on a timer. A hidden view holds no socket and causes no read
+// The open decision asks, one shared read for every view of them. A view is visible while the page, its app tab and
+// `isShown` are.
+// - Read when a view becomes visible and, while one is, on each change of the asks or reopened socket, never on a timer
 // - A failed read keeps the asks shown
-// - An answered ask is filtered from every later answer, so a read begun before the answer cannot bring it back
 "use client"
 
 import { useEffect, useSyncExternalStore } from "react"
@@ -13,6 +11,8 @@ import { createResource, KEEP_EQUAL, listOpenAsks, observeThreadSocket, onResour
 import type { Ask } from "@/lib/domain/decisions"
 
 const NO_ASKS: readonly Ask[] = []
+
+// An answered ask stays gone, even when a read after the answer still lists it.
 const answeredIds = new Set<string>()
 onResourcesReset(() => answeredIds.clear())
 

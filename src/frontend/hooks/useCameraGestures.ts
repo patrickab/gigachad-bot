@@ -1,9 +1,5 @@
-// How a hand moves the camera of a pannable, zoomable surface: the drawing canvas and the diagrams in messages.
-// - Wheel, trackpad and two fingers are handled here; a drag is fed by its host, which knows what may start one
-// - A wheel zoom glides to its target and a flicked drag coasts to a stop, both instant with reduced motion
-// - The find bar's hit outside the view is glided to
-// - Any new gesture takes over from a glide or coast still running
-// - The camera itself stays with the host: `read` it, `move` it. Offsets are screen px of the world origin in the box
+// How a hand moves the camera of a surface that pans and zooms. Wheel, trackpad, two fingers and the find bar's hits are handled
+// here; a drag is fed in by the host, which also keeps the camera.
 "use client"
 
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react"
@@ -24,24 +20,24 @@ const FRAME_MS = 1000 / 60
 export const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
 
 interface CameraGestureOptions {
-  /** The camera as shown now. */
+  /** The camera as shown now; `offset` is the world's origin in the box, in screen px. */
   read: () => { offset: Point; scale: number }
   /** One step of a gesture or glide. */
   move: (offset: Point, scale: number) => void
   clampScale: (scale: number) => number
   zoomAnchor?: ZoomAnchor
-  /** Whether a target belongs to something nested, whose gestures are its own. Must be stable. */
+  /** Whether a target belongs to something nested, whose gestures are its own. */
   ignoreTarget?: (target: Element) => boolean
   /** Leaves a wheel without ctrl to the page around the surface. */
   isWheelZoomOnly?: boolean
 }
 
+/** Zooms glide to their target and a flicked drag coasts to a stop, both at once with reduced motion; a new gesture ends either. */
 export function useCameraGestures(boxRef: RefObject<HTMLElement | null>, options: CameraGestureOptions) {
   const optionsRef = useRef(options)
   useLayoutEffect(() => { optionsRef.current = options })
 
-  // Camera motion that outlives its gesture: a wheel zoom gliding to `zoom.target` around the point `zoom.at`, a released drag coasting at `coast` px per ms,
-  // a reveal with `reveal` px left to go
+  // Motion that outlives its gesture: `coast` is in px per ms, `reveal` the px left to go
   const motion = useRef<{ frame: number; last: number; zoom: { target: number; at: Point } | null; coast: Point | null; reveal: Point | null }>({ frame: 0, last: 0, zoom: null, coast: null, reveal: null })
 
   const stop = useCallback(() => {
@@ -130,7 +126,6 @@ export function useCameraGestures(boxRef: RefObject<HTMLElement | null>, options
     else run()
   })
 
-  // Fingers that land in something nested belong to its pinch, not to this one
   useTwoFingerGesture(boxRef, {
     ignoreTarget: (target) => target instanceof Element && ignoreTarget(target),
     begin: () => {
@@ -149,7 +144,7 @@ export function useCameraGestures(boxRef: RefObject<HTMLElement | null>, options
   })
 
   const dragStart = useRef({ x: 0, y: 0, offset: { x: 0, y: 0 } })
-  // The drag's last pointer sample and its smoothed speed in px per ms, for the coast after release
+  // The last pointer sample, with a smoothed speed in px per ms
   const dragPace = useRef({ x: 0, y: 0, at: 0, speed: { x: 0, y: 0 } })
 
   const startDrag = useCallback(({ clientX: x, clientY: y }: { clientX: number; clientY: number }) => {
@@ -174,7 +169,7 @@ export function useCameraGestures(boxRef: RefObject<HTMLElement | null>, options
     run()
   }, [run])
 
-  /** Lets a glide still running end `factor` further, for a host that rescaled the camera under it. */
+  /** Adapts a running glide to a host that scaled its camera by `factor`. */
   const rescaleGlide = useCallback((factor: number) => {
     if (motion.current.zoom) motion.current.zoom.target *= factor
     const { reveal } = motion.current

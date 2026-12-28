@@ -1,4 +1,4 @@
-// A value a component loads by key while it is mounted, for reads that no other view shares.
+// Loads the value of a changing key.
 "use client"
 
 import { useCallback, useState } from "react"
@@ -21,7 +21,7 @@ interface SettledRead<K, T> {
   error: unknown
 }
 
-/** What `load(key)` resolves to, read again when `key` or `load` changes: pass a stable `load`. */
+/** What `load(key)` resolves to, read again when `key` or `load` changes. `load` must be stable. */
 export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): LoadedValue<T> {
   const [settled, setSettled] = useState<SettledRead<K, T> | null>(null)
   const [readNumber, setReadNumber] = useState(0)

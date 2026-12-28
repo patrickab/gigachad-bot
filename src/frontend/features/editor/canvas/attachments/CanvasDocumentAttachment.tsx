@@ -7,10 +7,10 @@ import { fileContentOf, withoutToolHeading } from "@/lib/domain/fileContent"
 import type { PlotFigure } from "@/lib/domain/types"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { PlotElement } from "@/components/content/PlotElement"
+import { PictureHost } from "@/components/diagram/PictureHost"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { useLoaded } from "@/hooks/useLoaded"
-import { ARTIFACT_FILL, isToolArtifact } from "@/features/editor/useEditorView"
-import { cn } from "@/lib/utils"
+import { isToolArtifact } from "@/features/editor/useEditorView"
 
 type DocumentAttachmentState =
   | { status: "markdown"; content: string }
@@ -58,5 +58,5 @@ export function CanvasDocumentAttachment({ path, hostScale, plotFrame }: {
   }
   // A generated diagram fills the window and magnifies with the canvas, one inside an ordinary note stays in its text
   const isArtifact = isToolArtifact(path, state.content)
-  return <div className={cn("h-full overflow-auto p-3 text-[12px]", isArtifact && ARTIFACT_FILL)}><HostScaleContext.Provider value={isArtifact ? hostScale : 1}><LaTeXMarkdown content={withoutToolHeading(state.content)} /></HostScaleContext.Provider></div>
+  return <PictureHost isFilled={isArtifact} className="h-full overflow-auto p-3 text-[12px]"><HostScaleContext.Provider value={isArtifact ? hostScale : 1}><LaTeXMarkdown content={withoutToolHeading(state.content)} /></HostScaleContext.Provider></PictureHost>
 }

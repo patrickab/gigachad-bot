@@ -1,11 +1,5 @@
-// Run hooks of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: a failed
-// run's end without a final text, onUsage once per turn's usage update, never an empty context once the open message
-// reported usage, attachHooks taking over on a second connection, hooks that throw, and hooks that survive their
-// service being replaced, also many times without an event in between and with a run ending before the hook is back.
-// A step no client holds `afterStep` for interrupts its turn after the grace period, one a client decides never does
-// (the service's clock is advanced, `advancedClockModule.ts`).
-// onRunEnd once per run end with its result, `continue`, and the `stop` of both hooks are the conformance kit's
-// (`src/conformance/runHooks.ts`). No process is left after the services stop.
+// Run hooks of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: what the
+// conformance kit (`src/conformance/runHooks.ts`) does not cover.
 import { afterAll, expect, spyOn, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";

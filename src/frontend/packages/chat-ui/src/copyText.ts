@@ -1,8 +1,8 @@
-// Copies text to the clipboard on any page, the one implementation of the package and the app.
-// - `navigator.clipboard` exists only on https or localhost: over plain http, or when it refuses, a hidden textarea copies
+// Copies text to the clipboard, also on pages served over plain http.
 
-/** Put `text` on the clipboard. Rejects when it could not be copied. */
+/** Rejects when the text could not be copied. */
 export async function copyText(text: string): Promise<void> {
+  // Browsers offer it only on https and localhost
   if (!navigator.clipboard) return copyViaTextarea(text)
   try {
     await navigator.clipboard.writeText(text)

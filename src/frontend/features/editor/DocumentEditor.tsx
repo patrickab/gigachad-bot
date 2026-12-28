@@ -16,7 +16,7 @@ function ImageDocument({ path, onClose }: Pick<DocumentEditorProps, "path" | "on
 /** Show the document at `path` in its viewer or editor. Notebooks have a view of their own, `NotebookWorkbench`. */
 export function DocumentEditor(props: DocumentEditorProps) {
   if (kindOf(props.path) === "image") return <ImageDocument path={props.path} onClose={props.onClose} />
-  // Keyed by path: an editor kept across a path change would save its text or drawing into the other file
+  // Keyed by path: beside the document an editor holds state of its one file, such as a save error or an edit not yet written
   if (isArchitecturePath(props.path)) return <ArchitectureSourceEditor key={props.path} {...props} />
   // A canvas on disk is a file, whoever lists it: the collaborative store only serves stored keys
   if (props.path.endsWith(".canvas")) return props.path.startsWith("/") ? <LazyFileCanvasEditor key={props.path} {...props} /> : <LazyCanvasDocumentEditor {...props} />

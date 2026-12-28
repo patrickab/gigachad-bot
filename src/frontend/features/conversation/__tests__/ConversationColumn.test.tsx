@@ -6,6 +6,7 @@ import { NO_TOP_BAR_FIT, TopBarFitContext } from "@/components/ui/top-bar/TopBar
 import { FindBar } from "@/components/ui/FindBar"
 import { KeyScope } from "@/contexts/KeyScope"
 import { revealHit } from "@/lib/findInPage"
+import { scrollForReader } from "@/lib/readerScroll"
 import { ConversationColumn, TURN_PAGE_SIZE, type ConversationReveal, type ConversationTurn } from "../ConversationColumn"
 
 // The test setup turns motion off; a test that needs it turns it on
@@ -92,6 +93,22 @@ describe("ConversationColumn window", () => {
     hit.getBoundingClientRect = () => new DOMRect(0, -500, 10, 20)
     revealHit(hit)
     resize()
+    expect(scroller.scrollTop).toBe(30)
+  })
+
+  it("stops holding the end once it is scrolled for the reader", () => {
+    const resized: (() => void)[] = []
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(callback: () => void) { resized.push(callback) }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    })
+    const { container } = render(<Column turns={turnsOf(5)} readOnly />)
+    const scroller = container.firstElementChild as HTMLElement
+    scroller.scrollBy = () => { scroller.scrollTop = 30 }
+    scrollForReader(scroller, { top: -100, left: 0 })
+    act(() => resized.forEach((callback) => callback()))
     expect(scroller.scrollTop).toBe(30)
   })
 

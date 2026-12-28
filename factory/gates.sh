@@ -445,6 +445,8 @@ set_reached_steps() {
         src/frontend/next.config.mjs|src/frontend/lib/platform/*) reached_steps="lint types frontend desktop" ;;
         src/frontend/lib/client/generated/*|src/frontend/lib/factory-answers/*|src/frontend/package.json|src/frontend/package-lock.json)
             reached_steps="lint types frontend openapi" ;;
+        # The cases the frontend's and the Python tests share.
+        src/frontend/lib/__tests__/*Cases.json) reached_steps="lint types frontend python" ;;
         # tests/test_threads_routes.py compares its content policy with the widget page's.
         src/frontend/components/content/HtmlFrame.tsx) reached_steps="lint types frontend python" ;;
         # src/lib/assistant/tests/test_chat_tools.py reads these cases too.

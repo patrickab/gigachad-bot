@@ -13,6 +13,8 @@ const CONTEXT_FILE_NAME = "BREAKDOWN.md";
 const MCP_SERVER_NAME = "breakdown-kit";
 const SKILL_NAME = "breakdown-skill";
 const LISTED_TOOL_COUNT = 2;
+const CONTEXT_FILE_CONTENT = "Answer briefly.\n";
+const CHARACTERS_PER_TOKEN = 4;
 
 export function registerContextBreakdownSuite(subject: ConformanceSubject): void {
   describe(`${subject.name}: context breakdown`, () => {
@@ -23,7 +25,7 @@ export function registerContextBreakdownSuite(subject: ConformanceSubject): void
     const newSession = async (): Promise<{ id: SessionId; agent: AgentDefinition }> => {
       const workspace = await subject.workspace();
       const contextFile = join(workspace, CONTEXT_FILE_NAME);
-      await writeFile(contextFile, "Answer briefly.\n");
+      await writeFile(contextFile, CONTEXT_FILE_CONTENT);
       const skillDirectory = join(workspace, SKILL_NAME);
       await mkdir(skillDirectory);
       await writeFile(join(skillDirectory, "SKILL.md"), `---\nname: ${SKILL_NAME}\ndescription: A breakdown skill.\n---\n\nDo nothing.\n`);
@@ -91,7 +93,7 @@ export function registerContextBreakdownSuite(subject: ConformanceSubject): void
         const { id, agent } = await newSession();
         const report: ReportedContextUsage = {
           systemPrompt: 31,
-          contextFiles: agent.contextFiles.map((file) => ({ path: file.path, tokens: 12 })),
+          contextFiles: reportedContextFiles(agent),
           builtinTools: 20,
           builtinToolRows: [
             { name: "reported-small", tokens: 6 },
@@ -147,10 +149,10 @@ export function registerContextBreakdownSuite(subject: ConformanceSubject): void
       async () => {
         const reportContextUsage = subject.scenarios.reportContextUsage;
         if (!hasCapability() || reportContextUsage === undefined) return;
-        const { id } = await newSession();
+        const { id, agent } = await newSession();
         const report: ReportedContextUsage = {
           systemPrompt: 31,
-          contextFiles: [],
+          contextFiles: reportedContextFiles(agent),
           builtinTools: 20,
           builtinToolRows: [{ name: "reported", tokens: 20 }],
           mcpServers: [],
@@ -169,6 +171,14 @@ export function registerContextBreakdownSuite(subject: ConformanceSubject): void
       },
       TURN_TIMEOUT_MS,
     );
+  });
+}
+
+/** Each context file at the size of the labelled block the agent gets it in. */
+function reportedContextFiles({ contextFiles }: AgentDefinition): ReportedContextUsage["contextFiles"] {
+  return contextFiles.map(({ path }) => {
+    const block = `<project_instructions path="${path}">\n${CONTEXT_FILE_CONTENT}\n</project_instructions>`;
+    return { path, tokens: Math.round(block.length / CHARACTERS_PER_TOKEN) };
   });
 }
 

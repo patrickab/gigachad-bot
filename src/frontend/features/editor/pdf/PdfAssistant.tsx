@@ -150,7 +150,7 @@ export function PdfAssistant({ model, path, chatOpen, onChatOpenChange, renderCh
 }
 
 function PdfAsk({ passage, pdfText, model, isHidden, onClose }: AskProps & { pdfText: PdfMarkdown; model: string }) {
-  const { text, isStreaming, error, ask, abort, stop } = useOneShotStream(model, { appendErrors: false })
+  const { text, isStreaming, error, ask, abort, stop } = useOneShotStream(model)
   const [refusal, setRefusal] = useState<string | null>(null)
   return (
     <AskCard

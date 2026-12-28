@@ -99,7 +99,7 @@ class ItemNotFound(LookupError):
     """The transcript holds no such item."""
 
 
-class ModelRef(ContractModel):
+class ModelRef(ContractModel, json_schema_serialization_defaults_required=True):
     harness: HarnessId
     model: str
     thinking: str | None = None
@@ -127,7 +127,7 @@ class ImportedFrom(ContractModel):
     continuable: bool
 
 
-class ThreadSummary(ContractModel):
+class ThreadSummary(ContractModel, json_schema_serialization_defaults_required=True):
     thread_id: ThreadId
     title: str | None
     cwd: str
@@ -266,7 +266,7 @@ class ContextBreakdown(ContractModel):
     compaction_reserve_tokens: int | None = None
 
 
-class TokenUsage(ContractModel):
+class TokenUsage(ContractModel, json_schema_serialization_defaults_required=True):
     """The sums over a thread's turns; without a reported cost `cost_usd` is None."""
 
     input_tokens: int = 0

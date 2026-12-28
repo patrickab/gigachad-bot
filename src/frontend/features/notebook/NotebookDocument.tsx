@@ -6,7 +6,6 @@ import { useEffect, useState } from "react"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import type { NotebookTextStore } from "./notebookTextStore"
 import { onFileMove, type FileMove } from "@/lib/client"
-import { platform } from "@/lib/platform"
 
 // The notebook libraries touch `document` while they load
 const NotebookEditor = dynamic(() => import("./NotebookEditor").then((module) => module.NotebookEditor), { ssr: false, loading: () => <LoadingPlaceholder /> })
@@ -31,6 +30,5 @@ export function useEditorPath(path: string): EditorPath {
 
 /** The editor of the notebook `editor` (from `useEditorPath`), a fresh one for another file. It is bound into `textStore` while loaded. */
 export function NotebookDocument({ editor, tabId, textStore }: { editor: EditorPath; tabId: string; textStore: NotebookTextStore }) {
-  if (!platform.hasFeature("jupyter")) return <p className="p-4 text-sm text-ink-subtle">Notebooks are not available in this app.</p>
   return <NotebookEditor key={`${tabId}:${editor.generation}`} path={editor.path} textStore={textStore} />
 }

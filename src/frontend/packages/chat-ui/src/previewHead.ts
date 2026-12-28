@@ -1,15 +1,14 @@
+// How much of a long answer a collapsed turn renders: its head, until the reader turns to the preview.
 import { useCallback, useState } from "react"
 
-/** Characters of an answer a collapsed turn renders: a few times what its preview shows, so the preview can still scroll. */
+/** A few times what the preview shows, so that it can still scroll. */
 export const PREVIEW_HEAD_CHARS = 1500
 
 const FENCE = /^\s{0,3}(```|~~~)/
 
 /**
- * The head of `markdown` for a collapsed turn's preview: cut at the first blank line past `limit` characters that is
- * outside code fences and `$$` blocks, so the head parses like the start of the whole. Shorter markdown is returned as is.
- *
- * A block still open four limits in is cut at a line end.
+ * The start of `markdown`, a little more than `limit` characters: it ends between two blocks, so it parses like the start of the whole.
+ * A code fence or `$$` block that runs past four times the limit is cut at a line end.
  */
 export function previewHead(markdown: string, limit: number = PREVIEW_HEAD_CHARS): string {
   if (markdown.length <= limit) return markdown
@@ -27,7 +26,7 @@ export function previewHead(markdown: string, limit: number = PREVIEW_HEAD_CHARS
 }
 
 /**
- * Whether a collapsed turn's preview shows the whole answer: from the reader's first scroll or focus in it on.
+ * `full` turns true with the reader's first scroll or focus in a collapsed turn's preview.
  * `attach` is the ref of an element inside `TurnPreview`'s scroll region.
  */
 export function usePreviewInteraction(): { full: boolean; attach: (host: HTMLElement | null) => (() => void) | undefined } {

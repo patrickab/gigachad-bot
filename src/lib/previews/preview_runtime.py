@@ -7,6 +7,7 @@ previews, and they outlive a restart of the backend.
 from contextlib import AbstractContextManager, suppress
 from dataclasses import dataclass
 import http.client
+import json
 import logging
 import os
 from pathlib import Path
@@ -399,7 +400,7 @@ def start_processes(
 def stop_preview(key: str) -> None:
     """End the preview under state key *key* and remove its database and directory. Nothing to stop is fine.
 
-    - One whose state cannot be read is removed too, but its processes are unknown and end only by themselves
+    - One whose state cannot be read is removed too; its processes end only by themselves, the log names their pids
     - `PreviewError` when the database cannot be dropped: the state stays for another try
     """
     with preview_lock(key):
@@ -407,11 +408,22 @@ def stop_preview(key: str) -> None:
         try:
             state = read_state(key)
         except ValueError:  # pydantic's ValidationError and UnicodeDecodeError are ValueErrors
-            log.warning("The state of preview %s cannot be read: removing it without ending its processes", key)
+            log.warning(
+                "The state of preview %s cannot be read: removing it without ending its processes %s", key, _recorded_pids(key)
+            )
             remove_remains(key)
             return
         if state is not None:
             tear_down(state)
+
+
+def _recorded_pids(key: str) -> list[int]:
+    """The process ids an unreadable state still names, empty when it names none."""
+    try:
+        state = json.loads((preview_directory(key) / "state.json").read_text())
+        return [process["pid"] for process in state["processes"]]
+    except (ValueError, KeyError, TypeError):
+        return []
 
 
 def remove_remains(key: str) -> None:

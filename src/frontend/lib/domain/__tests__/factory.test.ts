@@ -1,4 +1,3 @@
-// Tests of the factory figure formats and task state words of lib/domain/factory.ts (contract gigachad-factory-formatters).
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { compactStateLabel, formatCost, formatDuration, formatTokens, TASK_STATE_LABELS, type FactoryShownState } from "@/lib/domain/factory"

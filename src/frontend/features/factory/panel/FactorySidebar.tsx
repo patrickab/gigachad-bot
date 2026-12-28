@@ -261,7 +261,7 @@ export function FactoryBrainstorm({
     entryCount: answer === null ? undefined : cardCountOf(listedSections),
     hasFailed: brainstorm.readError !== null || brainstorm.isMissing,
   })
-  useEffect(() => writeStorage(PLAN_GROUPS_STORAGE_KEY, JSON.stringify(groupOpenOverrides)), [groupOpenOverrides])
+  useEffect(() => { writeStorage(PLAN_GROUPS_STORAGE_KEY, JSON.stringify(groupOpenOverrides)) }, [groupOpenOverrides])
   useLayoutEffect(() => {
     const decisionId = pendingRevealDecisionId.current
     if (decisionId === null) return

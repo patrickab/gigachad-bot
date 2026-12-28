@@ -9,7 +9,6 @@ import { usePlainKeys } from "@/hooks/usePlainKeys"
 import { tabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { terminalSessionUrl } from "@/lib/client"
 import { copyText } from "@/lib/copyText"
-import { platform } from "@/lib/platform"
 import { retryImport } from "@/lib/retryImport"
 import { TERMINAL_FONT_SIZE, shellTheme } from "./terminalTheme"
 import { POLICY_VIOLATION, openWhenVisible, useTerminalSlot, type TerminalHandle } from "./terminalSlot"
@@ -193,7 +192,7 @@ interface TabShellState {
   threadId: string | null
 }
 
-/** The floating login shells of all tabs, for logins with host access on a platform that hosts a terminal.
+/** The floating login shells of all tabs, for logins with host access.
  *
  * - `t` outside a text field opens the active tab's shell. It starts in the folder of the session, task or file the tab shows, else in the home directory
  * - Esc at the prompt or a click beside the window hides it. The shell keeps running and `t` shows it again
@@ -201,7 +200,7 @@ interface TabShellState {
  * - `openAgentTerminal` replaces it with the thread's running processes
  */
 export function ShellTerminals({ activeTabId, tabIds }: { activeTabId: string | null; tabIds: readonly string[] }) {
-  const isTerminalOffered = useHostAccess() && platform.hasFeature("terminal")
+  const isTerminalOffered = useHostAccess()
   const [shells, setShells] = useState<ReadonlyMap<string, TabShellState>>(new Map())
   // Shells of closed tabs leave the state here, their windows already unmounted with the tab
   const update = useCallback((tabId: string, change: (shell: TabShellState | undefined) => TabShellState | undefined) => {

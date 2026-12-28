@@ -1,17 +1,15 @@
+// Where a PDF page shows images and links, and the CSS masks that keep the theme's color layers off them.
 import type { CSSProperties } from "react"
 import { pdfjs } from "react-pdf"
 import type { PdfPage } from "./pdfLayout"
 
-// image bbox as fractions of the page (0..1), so it survives zoom/width changes
-export interface ImageRect { left: number; top: number; width: number; height: number }
+/** A box on a page, in fractions (0 to 1) of the page's width and height. */
+export interface PageRect { left: number; top: number; width: number; height: number }
 
-export interface PageRegions { images: ImageRect[]; links: ImageRect[] }
+export interface PageRegions { images: PageRect[]; links: PageRect[] }
 
-// Walk a page's operator list and return the bounding box of every raster image
-// (XObject / inline image). Used to punch images out of the theme color layers (and
-// the dark-mode invert) so figures keep their true colors. ponytail: skips image *masks* (often 1-bit text
-// stencils); add OPS.paintImageMaskXObject if photos render as masks somewhere.
-export async function collectImageRects(page: PdfPage): Promise<ImageRect[]> {
+/** Bounding box of every raster image on the page. */
+export async function collectImageRects(page: PdfPage): Promise<PageRect[]> {
   const ops = await page.getOperatorList()
   const vp = page.getViewport({ scale: 1 })
   const OPS = pdfjs.OPS
@@ -23,7 +21,7 @@ export async function collectImageRects(page: PdfPage): Promise<ImageRect[]> {
   ]
   const apply = (m: M, x: number, y: number): [number, number] => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]
 
-  const rects: ImageRect[] = []
+  const rects: PageRect[] = []
   let ctm: M = [1, 0, 0, 1, 0, 0]
   const stack: M[] = []
   for (let i = 0; i < ops.fnArray.length; i++) {
@@ -31,6 +29,7 @@ export async function collectImageRects(page: PdfPage): Promise<ImageRect[]> {
     if (fn === OPS.save) stack.push(ctm)
     else if (fn === OPS.restore) ctm = stack.pop() ?? ctm
     else if (fn === OPS.transform) ctm = mul(ctm, ops.argsArray[i] as M)
+    // Image masks are left out: most are 1-bit text stencils
     else if (fn === OPS.paintImageXObject || fn === OPS.paintInlineImageXObject) {
       const dev = mul(vp.transform as M, ctm) // image fills the unit square under ctm
       const pts = [apply(dev, 0, 0), apply(dev, 1, 0), apply(dev, 0, 1), apply(dev, 1, 1)]
@@ -47,8 +46,8 @@ export async function collectImageRects(page: PdfPage): Promise<ImageRect[]> {
   return rects
 }
 
-/** Bounding box of every link annotation, so link text keeps the PDF's own link color. */
-export async function collectLinkRects(page: PdfPage): Promise<ImageRect[]> {
+/** Bounding box of every link annotation on the page. */
+export async function collectLinkRects(page: PdfPage): Promise<PageRect[]> {
   const vp = page.getViewport({ scale: 1 })
   const annotations = await page.getAnnotations()
   return annotations
@@ -66,11 +65,23 @@ export async function collectLinkRects(page: PdfPage): Promise<ImageRect[]> {
     })
 }
 
-/** CSS mask for a page-wide color layer: `holes` -> layer everywhere except `rects`, else -> layer only on `rects`. */
-export function rectMask(rects: ImageRect[], holes: boolean): CSSProperties | undefined {
-  if (!rects.length) return holes ? undefined : { display: "none" }
-  const shapes = rects.map((r) => `M${r.left} ${r.top}h${r.width}v${r.height}h${-r.width}Z`).join("")
-  const path = holes ? `M0 0H1V1H0Z${shapes}` : shapes
+/** Style that shows a page-wide layer everywhere except on `rects`. */
+export function showOutside(rects: PageRect[]): CSSProperties | undefined {
+  if (!rects.length) return undefined
+  return pathMask(`M0 0H1V1H0Z${rectsPath(rects)}`)
+}
+
+/** Style that shows a page-wide layer only on `rects`. */
+export function showInside(rects: PageRect[]): CSSProperties {
+  if (!rects.length) return { display: "none" }
+  return pathMask(rectsPath(rects))
+}
+
+function rectsPath(rects: PageRect[]): string {
+  return rects.map((r) => `M${r.left} ${r.top}h${r.width}v${r.height}h${-r.width}Z`).join("")
+}
+
+function pathMask(path: string): CSSProperties {
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'><path fill-rule='evenodd' d='${path}'/></svg>`
   const image = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
   return { maskImage: image, WebkitMaskImage: image, maskSize: "100% 100%", WebkitMaskSize: "100% 100%" }

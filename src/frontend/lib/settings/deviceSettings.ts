@@ -1,7 +1,4 @@
-// Per-device settings: the one registry of settings that belong to this browser (layout, open folders), kept in `localStorage`.
-// - Provides `DEVICE_SETTINGS` and `useDeviceSetting`; consumes `useStoredString`, so every reader in this tab and other tabs stays in sync
-// - Typed entries are read through `useDeviceSetting`; `ownedBy` entries name the key of a reader that parses it itself
-// - Settings that follow the user to every device live in `userSettings.ts`, not here
+// The registry of the settings that belong to this browser, such as widths and open folders, and the access to them.
 "use client"
 
 import { useCallback } from "react"
@@ -9,16 +6,16 @@ import { useStoredString, writeStoredString } from "@/hooks/useStoredString"
 import { readStorage } from "@/lib/storage"
 import { SERVER_ORIGIN_STORAGE_KEY, ZOOM_STORAGE_KEY } from "@/lib/platform/desktop"
 
-/** A setting read through `useDeviceSetting`: stored as a string under `key`, `fallback` while unset or unreadable. */
+/** A setting stored as a string under `key`; `fallback` applies while it is unset or unreadable. */
 export interface DeviceSetting<T> {
   key: string
   fallback: T
   parse: (raw: string) => T | undefined
-  /** The stored string; null removes the key, so the fallback applies again. */
+  /** The stored string; null unsets the setting. */
   format: (value: T) => string | null
 }
 
-/** A setting whose reader parses the stored value itself; listed here so every device key has one place. */
+/** A setting whose reader parses the stored value itself. */
 interface OwnedDeviceSetting {
   key: string
 }
@@ -65,7 +62,7 @@ export const DEVICE_SETTINGS = {
   // Layout
   sidebarCollapsed: flag("sidebar-collapsed", true),
   sidebarWidth: pixels("sidebar-width", 280),
-  /** The file panel's share of the width it splits with the chat; a share, so it fits any window. */
+  /** The file panel's share of the width it splits with the chat. */
   filePanelShare: share("file-panel-share", 0.5),
   ocrSidebarWidth: pixels("ocr-sidebar-width", 340),
   workbenchView: choice("workbench_view", ["split", "editor", "render"] as const, "split"),
@@ -75,8 +72,8 @@ export const DEVICE_SETTINGS = {
   workbenchPageWidth: optionalPixels("workbench_page_width"),
   chatColumnWidth: ownedBy("chat-column-width"),
   factoryColumnGap: ownedBy("gigachad:factory-column-gap"),
-  /** Desktop app only: the page zoom (the web app leaves zoom to the browser); the server address is a legacy key, read once for migration. */
   desktopZoom: ownedBy(ZOOM_STORAGE_KEY),
+  /** Legacy key of the desktop app, read once for migration. */
   desktopServerOrigin: ownedBy(SERVER_ORIGIN_STORAGE_KEY),
 
   // Open folders and sections
@@ -84,7 +81,6 @@ export const DEVICE_SETTINGS = {
   /** Folders on disk opened in the sidebar's workspace tree, by absolute path. */
   diskFolders: ownedBy("expanded_disk_folders"),
   architectureTree: ownedBy("expanded_architecture_tree"),
-  /** The wiki's open folders, one key per docs folder. */
   wikiTree: (folder: string) => ownedBy(`expanded_wiki:${folder}`),
   factoryPlanGroups: ownedBy("factory-plans-groups"),
   /** Whose work the factory overview lists: this session's or every session's. */
@@ -103,17 +99,16 @@ function parsed<T>(setting: DeviceSetting<T>, raw: string | null): T {
   return value === undefined ? setting.fallback : value
 }
 
-/** One device setting's value now, for event handlers that must not act on a rendered value that went stale. */
+/** The value now, for event handlers whose rendered value may be stale. */
 export function readDeviceSetting<T>(setting: DeviceSetting<T>): T {
   return parsed(setting, readStorage(setting.key))
 }
 
-/** Set one device setting from outside a component. */
 export function writeDeviceSetting<T>(setting: DeviceSetting<T>, value: T) {
   writeStoredString(setting.key, setting.format(value))
 }
 
-/** One device setting's value and its setter, in sync across components and tabs. */
+/** The value and its setter, in sync across components and tabs. */
 export function useDeviceSetting<T>(setting: DeviceSetting<T>): [T, (value: T) => void] {
   const [raw, store] = useStoredString(setting.key)
   const set = useCallback((value: T) => store(setting.format(value)), [store, setting])

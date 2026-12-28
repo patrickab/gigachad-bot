@@ -1,0 +1,12 @@
+{
+  "source": "pi",
+  "gatewayIds": [
+    { "selector": "litellm_proxy/anthropic/claude-opus-5", "gatewayId": "anthropic/claude-opus-5" },
+    { "selector": "litellm_proxy/gemini/gemini-3.5-flash", "gatewayId": "gemini/gemini-3.5-flash" },
+    { "selector": "gemini/gemini-3.5-flash", "gatewayId": "google/gemini-3.5-flash" },
+    { "selector": "ollama/gemma4:31b-cloud", "gatewayId": "ollama/gemma4:31b-cloud" },
+    { "selector": "openrouter/vendor/model", "gatewayId": "openrouter/vendor/model" },
+    { "selector": "constructor/model", "gatewayId": "constructor/model" },
+    { "selector": "claude-opus-5", "gatewayId": "claude-opus-5" }
+  ]
+}

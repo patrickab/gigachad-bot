@@ -9,6 +9,7 @@ export const WORKBENCH_HREF = "/m/workbench"
 export const FILES_HREF = "/m/files"
 export const FACTORY_HREF = "/m/factory"
 export const NEW_HREF = "/m/new"
+const CANVAS_PATH = "/m/canvas"
 
 export type NewSessionKind = "agent" | "chat" | "task"
 
@@ -26,12 +27,20 @@ export function chatHref(historyFile: string): string {
 
 /** `key` is a stored canvas's key or a disk path starting with `/`. */
 export function canvasHref(key: string): string {
-  return withQuery("/m/canvas", { key })
+  return withQuery(CANVAS_PATH, { key })
 }
 
-/** One attachment's file view; the page reads `kind` and `path`. */
-export function fileHref(kind: MobileFileKind, path: string): string {
-  return withQuery("/m/file", { kind, path })
+/** One file's view by its kind; Back leads to `openedFrom`, the href of a canvas or of a screen of the files channel. */
+export function fileHref(kind: MobileFileKind, path: string, openedFrom: string): string {
+  return withQuery("/m/file", { kind, path, from: openedFrom })
+}
+
+/** Where Back leads from a file view whose address carries `openedFrom`: the canvases for none and for any other page. */
+export function fileBackHref(openedFrom: string | null): string {
+  const page = openedFrom?.split("?", 1)[0]
+  // The address may come from outside: only an exact match keeps Back inside the phone UI
+  const isOpenerPage = page === CANVAS_PATH || page === FILES_HREF
+  return openedFrom && isOpenerPage ? openedFrom : CANVASES_HREF
 }
 
 export function diskFileHref(path: string): string {

@@ -1,6 +1,4 @@
-// Text edited in place, for titles and markdown texts anywhere in the app: a click opens the editor, Enter or leaving it saves, Esc cancels.
-// - Leaving saves, so what counts as unchanged is the value the editor was opened with, not the one shown now: `value` can change meanwhile
-// The caller stores the text (`onSave`) and tells by its answer whether the editor closes. Works with @gigachad/chat-ui for list keys.
+// Text edited in place, for titles and markdown texts anywhere in the app.
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react"
 import { handleListKey } from "@gigachad/chat-ui"
 import { cn } from "@/lib/utils"
@@ -9,19 +7,18 @@ interface InlineTextProps {
   value: string
   /** Accessible name of the field and of its editor, e.g. "Title"; shown faint in place of an empty value. */
   label: string
-  /** A textarea: Enter confirms, Shift+Enter inserts a newline. Otherwise a one-line input. */
+  /** Shift+Enter breaks the line. */
   multiline?: boolean
-  /** Draws the value while it is not edited, e.g. as markdown. Links, buttons and toggles in it keep their own click. */
+  /** Draws a non-empty value while it is not edited. Links, buttons and toggles in it keep their own click. */
   renderValue?: (value: string) => ReactNode
-  /** Starts in the editor, focused (a rename, an add row). */
   startEditing?: boolean
-  /** Called when a click or Enter opens the editor, for a caller that keeps what `value` belonged to; not for `startEditing`. */
+  /** Runs when the user opens the editor, not for `startEditing`. */
   onOpen?: () => void
-  /** Shows a one-line "Reason" input under the editor; its text reaches `onSave`. */
+  /** Adds a "Reason" input under the editor. */
   withReason?: boolean
-  /** Saves the confirmed text: true ends editing, false keeps the editor open with the typed text. `reason`: the Reason input's text, "" without `withReason` or when left empty. */
+  /** Runs for a changed text: true ends editing, false keeps the editor open with it. `reason` is "" without one. */
   onSave: (value: string, reason: string) => Promise<boolean>
-  /** Called whenever editing ends: saved, cancelled, or confirmed unchanged. */
+  /** Runs whenever editing ends: saved, cancelled or left unchanged. */
   onDone?: () => void
   className?: string
 }
@@ -33,7 +30,7 @@ const EDITOR_CLASS = "w-full resize-none bg-surface-elevated text-ink outline-no
 export function InlineText({ value, label, multiline, renderValue, startEditing, onOpen, withReason, onSave, onDone, className }: InlineTextProps) {
   const [isEditing, setIsEditing] = useState(Boolean(startEditing))
   const [draft, setDraft] = useState(value)
-  // Not `value`: that can change under an open editor, and leaving it untouched must not save the older text over the newer
+  // `value` can change under an open editor: leaving that untouched must not save the older text over the newer
   const [openedValue, setOpenedValue] = useState(value)
   const [reason, setReason] = useState("")
   const [isSaving, setIsSaving] = useState(false)
@@ -81,7 +78,6 @@ export function InlineText({ value, label, multiline, renderValue, startEditing,
     void confirm()
   }
 
-  /** Confirm only when focus leaves the editor as a whole, not when it moves between its inputs. */
   const handleBlur = (event: FocusEvent) => {
     const focusTarget = event.relatedTarget
     const isFocusInEditor = focusTarget === editor.current || focusTarget === reasonEditor.current

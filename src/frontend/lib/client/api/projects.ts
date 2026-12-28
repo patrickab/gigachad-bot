@@ -1,5 +1,4 @@
-// Project, kanban card and project tab routes under /api/projects, typed by the backend's schema through `apiClient`.
-// - A kanban card's `state` is a plain string on the wire: answers are narrowed to the UI's `KanbanCard` and `ProjectData` by assertion
+// Calls to the project routes: projects, their kanban cards and the chats in their tabs.
 import { saveChatHistory } from "./chat"
 import { apiClient, dataOf } from "../http/request"
 import type { components } from "../generated/openapi"
@@ -7,7 +6,6 @@ import { parseHistoryFile } from "@/lib/domain/historyFile"
 import type { KanbanCard, ProjectData, ProjectListItem } from "@/lib/domain/projects"
 import type { Message, Usage } from "@/lib/domain/types"
 
-type SaveTabRequest = components["schemas"]["SaveTabRequest"]
 type SavedTab = components["schemas"]["SavedTab"]
 
 export async function listProjects(signal?: AbortSignal): Promise<ProjectListItem[]> {
@@ -64,11 +62,8 @@ interface SaveProjectTabOptions {
 }
 
 export async function saveProjectTab(name: string, filename: string, messages: Message[], opts: SaveProjectTabOptions = {}): Promise<SavedTab> {
-  // The schema types messages as open records, which the `Message` interface does not declare itself to be
-  const wireMessages = messages as unknown as SaveTabRequest["messages"]
-  const usage = opts.usage ? { ...opts.usage } : null
-  const body: SaveTabRequest = {
-    messages: wireMessages, chat_id: opts.chatId ?? null, title: opts.title ?? null, usage,
+  const body = {
+    messages, chat_id: opts.chatId ?? null, title: opts.title ?? null, usage: opts.usage ?? null,
     expected_revision: opts.expectedRevision ?? null,
   }
   const params = { path: { slug: name, filename } }
@@ -76,7 +71,7 @@ export async function saveProjectTab(name: string, filename: string, messages: M
 }
 
 /**
- * Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise.
+ * Save a chat to `historyFile`, as a tab of project `projectSlug` when it belongs to that one.
  * Resolves to the chat's new revision. With an `expectedRevision` the file no longer has, rejects with an `ApiError` of status 412.
  */
 export async function saveChat(

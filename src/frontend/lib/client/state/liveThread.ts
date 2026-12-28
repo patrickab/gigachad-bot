@@ -1,5 +1,5 @@
-// One agent thread's live state, shared by every view of it: loaded over HTTP, then kept current by the page's socket.
-// A failed load is tried again until it succeeds, unless the backend refused it. A thread no view holds stays live for a while.
+// One agent thread's live state, shared by every view of it: read when the first view attaches, then kept current by the
+// thread socket. After its last view left it stays live for a while, so going back to it shows it at once.
 import {
   ApiError, fetchThread, fetchThreadCheckpoints, fetchThreadContextUsage, fetchThreadHistory, fetchThreadItems, fetchThreadPending,
   fetchThreadToolStatus, fetchThreadUiParts, type ThreadItemsRange,
@@ -30,11 +30,11 @@ export interface LiveThreadState {
   isLoaded: boolean
   /** `thread.uiParts` were read at least once: what they gain from then on is new. */
   hasLoadedUiParts: boolean
-  /** Counts the loads and ended turns: reads derived from the thread run again when it changes. */
+  /** Counts the loads and applied `turn.ended` events: what is derived from the thread is read again when it changes. */
   revision: number
   connection: ConnectionState
   error: string | null
-  /** Notices that arrived live, oldest first, each for `NOTICE_DURATION_MS`. */
+  /** Notices that arrived live, oldest first, each shown for `NOTICE_DURATION_MS`; never filled from a read. */
   notices: LiveNotice[]
 }
 
@@ -91,7 +91,7 @@ export function liveThread(threadId: string): LiveThread {
   return live
 }
 
-/** Show `summary` for its thread until the first read answers, when none is read yet. */
+/** Show `summary`, e.g. of a thread just created, for its thread until the first read answers. */
 export function seedThreadSummary(summary: ThreadSummary): void {
   const { store } = liveThread(summary.threadId)
   if (store.get().summary === null) store.set({ ...store.get(), summary })
@@ -165,7 +165,7 @@ function createLiveThread(threadId: string): LiveThread {
   let unsubscribe: (() => void) | null = null
   /** Set while no view holds the loaded thread but it stays live. */
   let stopResting: (() => void) | null = null
-  /** Per kind of read a count: the answer of an outdated one is dropped. */
+  /** Each counts the reads of its kind: the answer of an outdated one is dropped. */
   let reloadGeneration = 0
   let summaryGeneration = 0
   let checkpointGeneration = 0
@@ -234,7 +234,7 @@ function createLiveThread(threadId: string): LiveThread {
   }
 
   const readThread = async () => {
-    // A harness without context usage, or a failed read of it, shows none, as before a first turn
+    // Else shown only from the next turn on. A harness without the capability shows none
     const [summary, { items, earlier }, checkpoints, pending, contextUsage] = await Promise.all([
       fetchThread(threadId), fetchThreadItems(threadId, rangeToReload()), readCheckpoints(threadId), readPending(threadId),
       fetchThreadContextUsage(threadId).catch(() => null),
@@ -260,7 +260,7 @@ function createLiveThread(threadId: string): LiveThread {
     return load()
   }
 
-  /** One attempt of a reload; the events held so far are applied once an attempt succeeds. */
+  /** One attempt of a reload. Events that arrive meanwhile are held and applied to its answer, so none is lost or doubled. */
   const load = (): Promise<void> => {
     const generation = ++reloadGeneration
     checkpointGeneration += 1
@@ -282,6 +282,7 @@ function createLiveThread(threadId: string): LiveThread {
         const isFirstLoad = revision === 0
         update({ summary, thread: withLiveProgress(placed, threadId, store.get().thread), isLoaded: true, hasLoadedUiParts: uiParts !== null, revision: revision + 1, error: null })
         flush()
+        // A readout reads the sums itself when it mounts
         if (!isFirstLoad) threadUsageResource(threadId).invalidate()
       },
       (error: unknown) => {
@@ -357,7 +358,7 @@ function createLiveThread(threadId: string): LiveThread {
     fetchThread(threadId).then(
       (summary) => {
         if (generation !== summaryGeneration) return
-        // The socket resubscribes after a stream error and re-reads the summary: an answer means the thread is reachable again
+        // An answer means the thread is reachable again
         const clearedError = hasStreamError ? { error: null } : {}
         hasStreamError = false
         update({ summary, ...clearedError })
@@ -401,7 +402,7 @@ function createLiveThread(threadId: string): LiveThread {
       (parts) => {
         if (generation !== uiPartsGeneration) return
         uiParts = parts
-        // Before the first load the thread has no items: a part shown then would stand alone. The load places `uiParts`
+        // Without items a part would stand alone, the first load places it
         if (store.get().revision === 0) return
         update({ thread: withUiParts(store.get().thread, threadId, parts), hasLoadedUiParts: true })
       },
@@ -425,7 +426,7 @@ function createLiveThread(threadId: string): LiveThread {
     onEvent: (event) => {
       // Shown on arrival, not with its batch, so notices keep the order they arrived in beside `tool_notice` frames
       showNotices(noticesAddedBy(event))
-      // On arrival too: held for its batch it would be added to sums read after it
+      // Not with its batch either: a held event would be added to sums read after it
       if (event.type === "turn.ended") countEndedTurn(threadId, event.result)
       pendingEvents.push(event)
       if (event.type === "item.added" || event.type === "item.updated") restRead?.changedItems.set(event.item.id, event.item)
@@ -505,7 +506,7 @@ function createLiveThread(threadId: string): LiveThread {
   return {
     store,
     attach: () => {
-      // A read failed while the thread rested: it may have missed something
+      // A read failed while the thread rested, so it may have missed something
       if (stopResting && store.get().error !== null) empty()
       holders += 1
       stopResting?.()

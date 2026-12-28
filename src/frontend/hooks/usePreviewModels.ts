@@ -1,8 +1,8 @@
-// The models of a preview: its calls run on one cheap model until somebody picks another in a model menu.
-// Its copy of the user's data names models nobody picked there, so menus show what runs instead of what is stored.
+// The models of a preview, whose calls run on one cheap model until somebody picks another: its menus show what runs
+// instead of what is stored.
 "use client"
 
-import { useResource } from "@/hooks/useResource"
+import { useQuietResource } from "@/hooks/useResource"
 import { pickPreviewModel, previewModelsResource } from "@/lib/client"
 import { gatewayModelId } from "@/lib/models"
 import { isPreview } from "@/lib/paths"
@@ -20,7 +20,7 @@ export interface PreviewModelMenu {
 /** Outside a preview, shows and picks models unchanged. */
 export function usePreviewModels(): PreviewModelMenu {
   const isInPreview = isPreview()
-  const models = useResource(null, previewModelsResource, isInPreview)
+  const models = useQuietResource(previewModelsResource, isInPreview)
   return {
     runs: (requested) => (models && !models.picked.includes(gatewayModelId(requested)) ? models.model : requested),
     pick: (model, select) => {

@@ -1,4 +1,4 @@
-// Renders a canvas (strokes, highlights and embedded images) to a PNG for export.
+// Renders canvas content (ink, highlights, text, images) to PNG or JPEG.
 import { fetchBytes } from "@/lib/client"
 import { HIGHLIGHT_OPACITY, pointsBounds, strokePath, type StrokeData } from "@/lib/drawing"
 
@@ -26,7 +26,6 @@ function handwritingFontFamily(): string {
   return name ? `${name}, cursive` : "cursive"
 }
 
-// word-wrap a single line to fit maxWidth, using the context's currently-set font
 function wrapLine(ctx: CanvasRenderingContext2D, line: string, maxWidth: number): string[] {
   const words = line.split(" ")
   const lines: string[] = []
@@ -44,6 +43,10 @@ function wrapLine(ctx: CanvasRenderingContext2D, line: string, maxWidth: number)
   return lines
 }
 
+// Shares of the font size
+const TEXT_LINE_HEIGHT = 1.2
+const TEXT_BASELINE = 0.85
+
 function drawTexts(ctx: CanvasRenderingContext2D, texts: TextData[], offsetX: number, offsetY: number) {
   if (texts.length === 0) return
   const family = handwritingFontFamily()
@@ -56,19 +59,16 @@ function drawTexts(ctx: CanvasRenderingContext2D, texts: TextData[], offsetX: nu
     ctx.clip()
     ctx.font = `${t.size}px ${family}`
     ctx.fillStyle = t.color
-    // 1.2 line spacing, baseline at 0.85em below the box top
-    const lineHeight = t.size * 1.2
+    const lineHeight = t.size * TEXT_LINE_HEIGHT
     const lines = t.text.split("\n").flatMap((line) => wrapLine(ctx, line, t.width))
     lines.forEach((line, i) => {
-      ctx.fillText(line, bx, by + t.size * 0.85 + i * lineHeight)
+      ctx.fillText(line, bx, by + t.size * TEXT_BASELINE + i * lineHeight)
     })
     ctx.restore()
   }
 }
 
-// ponytail: fetch + ImageBitmap, not `new Image()` with crossOrigin. The live canvas
-// already loaded these URLs without CORS from another origin (API_BASE), so a crossOrigin
-// request reuses that cached entry and errors, silently dropping images from the export.
+// Fetched: a crossOrigin `new Image()` fails on the browser's cached copy of a load without CORS
 async function loadImage(url: string): Promise<ImageBitmap> {
   return createImageBitmap(await fetchBytes(url))
 }
@@ -81,8 +81,7 @@ interface LoadedEmbed {
   image: CanvasImageSource
 }
 
-// A rendered PDF page already lives in a same-origin canvas. Reuse that decoded
-// bitmap for whiteboard screenshots instead of fetching and rendering its source again.
+/** An already decoded image, such as a rendered PDF page, drawn `width` wide and `width * aspect` high. */
 export interface CanvasEmbedRect {
   image: CanvasImageSource
   x: number
@@ -103,7 +102,6 @@ async function loadEmbeds(images: EmbedRect[]): Promise<LoadedEmbed[]> {
   return loaded.filter((embed): embed is LoadedEmbed => embed !== null)
 }
 
-// Render images + strokes onto a 2x canvas, translating by (offsetX, offsetY).
 async function drawCanvas(
   strokes: StrokeData[],
   images: LoadedEmbed[],
@@ -123,14 +121,13 @@ async function drawCanvas(
   ctx.scale(dpr, dpr)
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, w, h)
-  // draw images first (below strokes)
   for (const embed of images) {
     const dx = embed.x - offsetX
     const dy = embed.y - offsetY
     const dh = embed.width * embed.aspect
     ctx.drawImage(embed.image, dx, dy, embed.width, dh)
   }
-  // Highlights share one translucent layer under the pen ink, so overlapping highlights don't stack darker.
+  // One translucent layer, so that overlapping highlights don't stack darker
   const highlights = strokes.filter((stroke) => stroke.highlight)
   if (highlights.length > 0) {
     const layer = document.createElement("canvas")
@@ -154,7 +151,6 @@ async function drawCanvas(
   return canvas
 }
 
-/** Fills the strokes' cached outlines, shifted by the export origin. */
 function fillStrokes(ctx: CanvasRenderingContext2D, strokes: StrokeData[], offsetX: number, offsetY: number) {
   ctx.save()
   ctx.translate(-offsetX, -offsetY)
@@ -173,7 +169,7 @@ function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality?: number)
   )
 }
 
-/** Page region as PNG bytes on white. Embeds are fetched images plus already-decoded canvas images. */
+/** A page region as PNG on white; an image that cannot be fetched is left out. */
 export async function renderPageToPng(
   strokes: StrokeData[],
   pageX: number,
@@ -190,7 +186,6 @@ export async function renderPageToPng(
   return new Uint8Array(await blob.arrayBuffer())
 }
 
-/** Corner and sample points of every drawn element. */
 function* contentPoints(strokes: StrokeData[], images: LoadedEmbed[], texts: TextData[]): Generator<readonly number[]> {
   for (const stroke of strokes) yield* stroke.points
   for (const img of images) {
@@ -203,7 +198,7 @@ function* contentPoints(strokes: StrokeData[], images: LoadedEmbed[], texts: Tex
   }
 }
 
-/** Crops to the bounding box of all content plus `padding`. Rejects when there is nothing to render. */
+/** JPEG on white, cropped to the content plus `padding`; rejects when there is nothing to render. */
 export async function renderCanvasToJpeg(strokes: StrokeData[], padding = 20, images: EmbedRect[] = [], texts: TextData[] = []): Promise<Blob> {
   const loadedImages = await loadEmbeds(images)
   const bounds = pointsBounds(contentPoints(strokes, loadedImages, texts))

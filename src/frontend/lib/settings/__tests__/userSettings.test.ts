@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { fetchUserSettings, updateUserSettings } from "@/lib/client"
+import { startupThemeScript } from "@/lib/theme/startupTheme"
 import { loadUserSettings, setUserSetting, useUserSetting, useUserSettingsReady } from "../userSettings"
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({
@@ -58,6 +59,21 @@ describe("user settings", () => {
     setUserSetting("custom_theme", null)
     expect(root.style.getPropertyValue("--gc-dark-paper")).toBe("")
     expect(localStorage.getItem("custom-theme-variables")).toBeNull()
+  })
+
+  it.each([
+    { case: "a light custom theme with glass", settings: { theme: "light", glass: true, custom_theme: { hue: 45, chroma: 55, tint: 35, dark: { low: 10, high: 23 }, light: { low: 95, high: 99.5 } } } },
+    { case: "the default look", settings: {} },
+  ] as const)("the page's startup script shows what the app showed last: $case", async ({ settings }) => {
+    vi.mocked(fetchUserSettings).mockResolvedValue(settings)
+    await act(() => loadUserSettings())
+    const root = document.documentElement
+    const look = () => ({ classes: [...root.classList].sort(), variables: root.style.cssText, hasAccent: root.hasAttribute("data-accent"), isCustom: root.hasAttribute("data-custom-theme") })
+    const shown = look()
+    root.className = ""
+    for (const name of ["style", "data-accent", "data-custom-theme"]) root.removeAttribute(name)
+    new Function(startupThemeScript())()
+    expect(look()).toEqual(shown)
   })
 
   it("keeps a change made while the load is in flight", async () => {

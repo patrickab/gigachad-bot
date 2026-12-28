@@ -1,4 +1,4 @@
-// An imported thread's old history (`GET /{id}/history`, contract imported-threads) leads its live transcript.
+// An imported thread's old history leads its live transcript.
 // @vitest-environment node
 import { act } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"

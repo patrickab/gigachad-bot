@@ -1,5 +1,4 @@
-// A project's plugins (`/api/plugins`): their list, a plugin's page and its actions.
-// - An action's failure reaches the caller as an `ApiError` with the plugin's own message
+// Calls to the plugins of projects: their list, a plugin's page and its actions.
 import { apiClient, dataOf } from "../http/request"
 import type { components } from "../generated/openapi"
 
@@ -15,7 +14,7 @@ export function loadPluginPage(slug: string, name: string, signal?: AbortSignal)
   return dataOf(apiClient.GET("/api/plugins/{slug}/{name}/page", { params: { path: { slug, name } }, signal }))
 }
 
-/** The JSON result of `action`; starts the plugin's server when it is not running. */
+/** The JSON result of `action`; a failure rejects with an `ApiError` that carries the plugin's message. */
 export async function callPluginAction(slug: string, name: string, action: string, input: Record<string, unknown> = {}): Promise<unknown> {
   const params = { path: { slug, name, action } }
   return (await dataOf(apiClient.POST("/api/plugins/{slug}/{name}/actions/{action}", { params, body: { input: input as never } }))).result

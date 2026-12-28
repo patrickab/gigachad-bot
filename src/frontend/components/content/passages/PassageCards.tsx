@@ -46,7 +46,6 @@ export function NoteCard({ note = "", onSave, onRemove, onClose, ...card }: Card
   )
 }
 
-/** A question's answer, as whoever answers it reports it. */
 export interface PassageAnswer {
   answer: string
   isStreaming: boolean

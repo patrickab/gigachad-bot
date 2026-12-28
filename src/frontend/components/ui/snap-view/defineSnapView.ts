@@ -1,5 +1,5 @@
-// The kinds of views that float and snap: a feature describes its view once with `defineSnapView` and opens it anywhere with `openSnapView`.
-// - The registry finds a kind again after a reload, so the app imports every definition at its start; `render` loads its content on demand
+// The kinds of views that float and snap: a feature describes its view once with `defineSnapView` and opens it with `openSnapView`.
+// The app imports every definition at its start, or a reload cannot restore open views of that kind.
 import type { ReactNode } from "react"
 import type { LucideIcon } from "lucide-react"
 import type { WorkspaceItem } from "@/contexts/TabContext"
@@ -13,20 +13,19 @@ export interface SnapViewKind {
   icon: LucideIcon
   /** A hook naming the view in its bar and tab. */
   useTitle: (params: SnapParams) => string
-  /** Its content, filling the box it lies in. It stays mounted while the view moves between window, side panel and sidebar. Absent for a view its tab renders (`OwnSnapContent`). */
+  /** Its content, filling the box it lies in and mounted while the view moves between window, side panel and sidebar. Absent for a view its tab renders. */
   render?: (view: OpenView) => ReactNode
   /** Its content puts controls into the frame's bar (`InSnapBar`). */
   hasControls?: boolean
-  /** The tab that shows it, for a kind with a surface of its own; every other one fills a `view` tab (`viewTabItem`). */
+  /** The tab that shows it, default a `view` tab. */
   tabItem?: (params: SnapParams) => WorkspaceItem
   /** False when `path` is no file, so moved and deleted files never match it. */
   showsFile?: boolean
-  /** Gives the view a button in the left sidebar's head, where it then opens (`sidebarTools.ts`). */
+  /** Gives the view a button in the left sidebar's head, which opens it there. */
   sidebarTool?: SidebarTool
 }
 
 export interface SidebarTool {
-  /** Its button's place among the others. */
   order: number
   /** Size in px of the window it first gets when it is taken out of the sidebar. */
   windowSize: { width: number; height: number }
@@ -51,7 +50,7 @@ export function snapViewKind(kind: string): SnapViewKind | undefined {
   return kinds.get(kind)
 }
 
-/** The kinds with a button in the sidebar's head, in their order. */
+/** The kinds with a `sidebarTool`, in the order of their buttons. */
 export function sidebarToolKinds(): SnapViewKind[] {
   return [...kinds.values()].filter((kind) => kind.sidebarTool).sort((first, second) => (first.sidebarTool?.order ?? 0) - (second.sidebarTool?.order ?? 0))
 }

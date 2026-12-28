@@ -11,7 +11,7 @@ import { surfaceClass } from "@/components/ui/PillPopover"
 import { ChartGantt, Hash } from "lucide-react"
 import {
   ROOT_PLACEMENT, TREE_LABEL_TEXT, TREE_LINE_HEIGHT_PX as LINE_HEIGHT_PX, TREE_META_TEXT, TREE_ROW, TreeChevron, TreeLead, TreeMark,
-  TreeMeta, childPlacement, textStartPx, type Placement, type TreeMetaColumn,
+  TreeMetaHeaders, TreeMetaValues, childPlacement, textStartPx, type Placement, type TreeMetaColumn,
 } from "@/components/ui/TreeGuides"
 import type { GraphCommit } from "agent-factory/answers"
 import type { BrainstormSpecification } from "@/lib/domain/brainstorm"
@@ -143,7 +143,7 @@ function FigureValues({ tokens, lineHeight = LINE_HEIGHT_PX, gridRow }: { tokens
     uncached: figureText(tokens?.input, formatCount),
     output: figureText(tokens?.output, formatTokens),
   }
-  return <TreeMeta columns={FIGURE_COLUMNS} texts={texts} cell="figures" style={{ height: lineHeight, gridColumn: FIGURES_COLUMN, gridRow }} />
+  return <TreeMetaValues columns={FIGURE_COLUMNS} texts={texts} cell="figures" style={{ height: lineHeight, gridColumn: FIGURES_COLUMN, gridRow }} />
 }
 
 function CardHeader({ title }: { title: ReactNode }) {
@@ -151,7 +151,7 @@ function CardHeader({ title }: { title: ReactNode }) {
   return (
     <div style={{ gridTemplateColumns: gridColumns(view), minHeight: TALL_LINE_PX }} className="grid w-full items-center">
       <div data-cell="title" style={{ gridColumn: TEXT_COLUMNS }} className={cn("pr-3", IN_SIGHT_CLASS)}>{title}</div>
-      {view === "figures" && <TreeMeta columns={FIGURE_COLUMNS} cell="figure-header" style={{ gridColumn: FIGURES_COLUMN }} />}
+      {view === "figures" && <TreeMetaHeaders columns={FIGURE_COLUMNS} cell="figure-header" style={{ gridColumn: FIGURES_COLUMN }} />}
     </div>
   )
 }

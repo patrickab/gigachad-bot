@@ -1,6 +1,5 @@
 // The app's one sidebar, for the tab in front.
 // Memoized here, not on Sidebar: React 19.2 keeps stale `useEffectEvent` closures in a memo component that context re-renders.
-// The workbench flag needs the Neovim setting (it carries the platform's `hasFeature` check) and host access.
 "use client"
 
 import { memo, useCallback } from "react"
@@ -35,8 +34,7 @@ interface AppSidebarProps {
 export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRenamed, onNewChat, onOpenItem, onEditPrompts, onOpenStore, onOpenMachines, reveal }: AppSidebarProps) {
   const { tab, updateConfig } = useTab()
   const { searchEnabled } = useEnabledTools()
-  // The workbench needs Neovim for the source (the setting carries the platform's check) and host access for its Pi chats and the LaTeX build;
-  // the surface opens a LaTeX file in the document editor where the platform hosts no LaTeX workbench
+  // The workbench needs Neovim for the source and host access for its Pi chats and the LaTeX build
   const neovimEnabled = useNeovimSetting().enabled
   const hostAccess = useHostAccess()
   const prompts = useResource("Prompts", promptsResource) ?? NO_PROMPTS

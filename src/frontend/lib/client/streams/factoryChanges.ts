@@ -1,16 +1,4 @@
-/**
- * The page's one WebSocket to the backend's factory change notices (`WS /api/factory/changes`, `backend/routes/factory.py`).
- *
- * - Provides `observeFactoryChanges`: views of factory state re-read on a notice instead of polling, each on the topics it names
- * - Built on the shared stream core (`connection.ts`): backoff, connection state, close 2 s after the last listener leaves,
- *   so a remount (React strict mode, a tab switch) keeps the socket
- * - Cursorless: notices sent while the socket was down are lost, so every reopen after a drop runs each listener once as a
- *   resync; the first open does not (callers read on mount)
- * - Each listener runs one at a time: a read takes seconds and starts a factory process on the host, while a running factory
- *   notices twice a second. Notices during a run, or within `NOTICE_REST_MS` after it, become one more run (`pacedRuns.ts`)
- * - Only `{type: "factory_changed"}` frames notify; any other frame or non-JSON text is ignored
- * - A frame whose `topics` is no list of strings (an older backend sends none) says that everything may have changed
- */
+// The agent factory's change notices: views of factory state read again on a notice instead of polling.
 "use client"
 
 import { apiWsUrl } from "../urls"
@@ -33,7 +21,7 @@ export type FactoryTopic =
   | "other"
 
 interface FactoryNotice {
-  /** Null when everything may have changed. */
+  /** Null when everything may have changed: an older backend names no topics. */
   topics: readonly string[] | null
 }
 
@@ -74,16 +62,14 @@ const factoryNotices = createReconnectingStream<FactoryNotice>({
   idleCloseMs: IDLE_CLOSE_MS,
 })
 
-/** The factory notice socket's connection state. */
 export const factoryChangesConnection: ConnectionStateSource = factoryNotices
 
 /**
- * Run `listener` after factory change notices and after each reopen following a drop, one run at a time. Returns the unobserve.
+ * Run `listener` after each change notice, with `topics` only after those that may concern one of them, and after a
+ * reconnect. Returns the unobserve.
  *
- * With `topics` it runs only after notices that hold one of them or that carry no topics, and after a reopen.
- *
- * A listener that reads must return its promise: the next run waits for it and the rest after it. One that returns
- * undefined read nothing, so the next notice runs it at once.
+ * A listener that reads must return its promise: runs never overlap and rest in between, so notices meanwhile become one
+ * run. One that returns undefined read nothing, and the next notice runs it at once.
  */
 export function observeFactoryChanges(listener: () => unknown, topics?: readonly FactoryTopic[]): () => void {
   const runs = pacedRuns(listener, () => NOTICE_REST_MS)

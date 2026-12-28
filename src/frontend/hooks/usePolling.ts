@@ -4,14 +4,14 @@
 import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react"
 
 interface PollingOptions {
-  /** Milliseconds between runs; null stops polling. */
+  /** Null stops polling. */
   intervalMs: number | null
   active?: boolean
   /** False: polling that becomes active waits `intervalMs` for its first run. A page showing again runs at once all the same. */
   runsOnActivation?: boolean
   /** Also run when the window regains focus. */
   refreshOnFocus?: boolean
-  /** Keep polling while the page is hidden; otherwise polling pauses and resumes with a run once the page shows again. */
+  /** Otherwise polling pauses while the page is hidden. */
   runWhileHidden?: boolean
   /** A change restarts polling with an immediate run. */
   restartKey?: string | number
@@ -30,11 +30,11 @@ export function usePageVisible(): boolean {
 }
 
 /**
- * Run `load` at once and then every `intervalMs` while `active`, never twice at the same time.
+ * Run `load` at once and then every `intervalMs`, never twice at the same time.
  *
- * - A changed `intervalMs` or `restartKey` and the page showing again start anew with a run
- * - `load` gets a signal that aborts when polling stops or starts anew, so a late result can be dropped
- * - `load` may be an inline closure
+ * - Each start (activation, a new `intervalMs` or `restartKey`, the page showing again) begins with a run, even beside an earlier one still under way
+ * - `load` gets a signal that aborts when polling stops, so a late result can be dropped
+ * - `load` may be an inline closure: the latest one is called
  */
 export function usePolling(load: (signal: AbortSignal) => Promise<unknown> | void, { intervalMs, active = true, runsOnActivation = true, refreshOnFocus = false, runWhileHidden = false, restartKey }: PollingOptions): void {
   const visible = usePageVisible()

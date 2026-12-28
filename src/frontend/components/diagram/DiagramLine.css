@@ -1,10 +1,9 @@
-/* Looks of a diagram's connections (DiagramLine.tsx): widths, halo, dashes and travelling dots, in ink that follows the theme. */
+/* Looks of a diagram's connections: widths, halo, dashes and travelling dots. */
 
 .diagram-line {
   --line-ink-soft: var(--ink-subtle);
   --line-ink-strong: var(--ink);
   --line-ink: var(--line-ink-soft);
-  /* Zoomed out, DiagramSurface.css makes every hairline of a diagram thicker */
   --line-width: calc(1.5px * var(--diagram-stroke-scale, 1));
   --line-halo: transparent;
   fill: none;

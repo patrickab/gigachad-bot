@@ -1,4 +1,3 @@
-// Copy and Save of a visual (`VisualActions`): only on outputs, a failed copy, nothing stored before Save, and where a saved one goes.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
 import { VisualActions, visualFileName, VisualOutputs, type Visual } from "@/components/content/VisualActions"

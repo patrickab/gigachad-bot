@@ -1,10 +1,11 @@
+// Event listeners tied to a component's life.
 "use client"
 
 import { useEffect, useEffectEvent, type RefObject } from "react"
 
 type ListenerOptions = { active?: boolean; capture?: boolean; passive?: boolean }
 
-/** Listen to `type` on `window`, `document` or the element in a ref while `active`, always calling the latest `handler`. A ref target subscribes to the element mounted when the effect runs. */
+/** Listen to `type` on the target while `active`, always calling the latest `handler`. A ref target means the element mounted when listening starts. */
 export function useEventListener<K extends keyof WindowEventMap>(target: "window", type: K, handler: (event: WindowEventMap[K]) => void, options?: ListenerOptions): void
 export function useEventListener<K extends keyof DocumentEventMap>(target: "document", type: K, handler: (event: DocumentEventMap[K]) => void, options?: ListenerOptions): void
 export function useEventListener<K extends keyof HTMLElementEventMap>(target: RefObject<HTMLElement | null>, type: K, handler: (event: HTMLElementEventMap[K]) => void, options?: ListenerOptions): void

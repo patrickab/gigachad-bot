@@ -1,7 +1,5 @@
-// Box characters models type for tasks (☐ ☑ ⬜ ✅) shown as the checkboxes `- [ ]` gives.
-// - ☐ ☑ ☒ always mean a box; ⬜ 🔲 only at the start of a list item, ✅ ✔ ✓ only there and beside an open box: alone they mark a pro or a result
-// - These boxes never take input: no `[ ]` in the source stands behind them. `readonly` tells them from task items (the sanitizer drops aria-label)
-// - Code is untouched: only text nodes are read
+// Shows box characters models type for tasks (☐ ☑ ⬜ ✅) as checkboxes, read-only as no `[ ]` in the source stands behind them.
+// ☐ ☑ ☒ always mean a box; ⬜ 🔲 only at the start of a list item, ✅ ✔ ✓ only there and in a list with an open box.
 
 interface MdNode {
   type: string
@@ -14,9 +12,10 @@ const BALLOT = /([☐☑☒])\uFE0F?/u
 const LEADING_BOX = /^\s*([☐☑☒⬜🔲✅✔✓])\uFE0F?\s*/u
 const LEADING_OPEN = /^\s*[☐⬜🔲]/u
 const OPEN = new Set(["☐", "⬜", "🔲"])
+/** Without an open box beside them they mark a pro or a result. */
 const AMBIGUOUS = new Set(["✅", "✔", "✓"])
 
-/** Selects task checkboxes, which have a `[ ]` in the source. */
+/** Selects the checkboxes that have a `[ ]` in the source: `readonly` marks the others, as the sanitizer drops other attributes. */
 export const TASK_CHECKBOX = "input[type=checkbox]:not([readonly])"
 
 function box(glyph: string): MdNode {
@@ -56,7 +55,7 @@ function convert(node: MdNode) {
       convert(child)
       return [child]
     }
-    // The capture group keeps the glyphs: odd parts are boxes.
+    // The capture group keeps the glyphs: odd parts are boxes
     return child.value!.split(BALLOT).flatMap((part, index) => {
       if (index % 2) return [box(part)]
       const value = index ? part.trimStart() : part

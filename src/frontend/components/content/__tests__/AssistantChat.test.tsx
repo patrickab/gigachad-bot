@@ -1,4 +1,3 @@
-// The assistant chat's replies: formatted while they arrive, finished text and actions at the end, a failure named.
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import type { SSEEvent } from "@/lib/client"
@@ -110,17 +109,14 @@ it("shows no error for a reply the user stopped", async () => {
   expect(container.textContent).not.toContain("Error:")
 })
 
-it.each([
-  { appendErrors: true, text: "half\n\n**Error:** model gone", error: null },
-  { appendErrors: false, text: "half", error: "model gone" },
-])("puts a one-shot reply's error into its text only with appendErrors ($appendErrors)", async ({ appendErrors, text, error }) => {
-  const { result } = renderHook(() => useOneShotStream("model", { appendErrors }))
+it("keeps a one-shot reply's error apart from its text", async () => {
+  const { result } = renderHook(() => useOneShotStream("model"))
   const reply = fakeReply()
   act(() => { void result.current.ask("question", "system") })
   await act(async () => reply.token("half"))
   await act(async () => reply.errorEvent("model gone"))
   await waitFor(() => expect(result.current.isStreaming).toBe(false))
-  expect(result.current).toMatchObject({ text, error })
+  expect(result.current).toMatchObject({ text: "half", error: "model gone" })
 })
 
 it("keeps a model's reasoning out of the shown reply, of its actions and of the next request", async () => {
@@ -137,7 +133,7 @@ it("keeps a model's reasoning out of the shown reply, of its actions and of the 
 
   fakeReply()
   ask()
-  // Its replies go into the document as they are, so it never asks for diagrams
+  // Replies go into the document as they are, where a drawn diagram has no place
   expect(createChatStream.mock.lastCall?.[0]).not.toHaveProperty("draws_diagrams")
   expect(createChatStream.mock.lastCall?.[0].messages).toEqual([
     { role: "user", content: "question" }, { role: "assistant", content: "the answer" },

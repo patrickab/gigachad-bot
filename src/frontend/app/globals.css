@@ -541,23 +541,21 @@ body::after {
 
 pre {
   overflow-x: auto;
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md), var(--inner-highlight);
 }
 
-.light pre {
-  box-shadow: var(--shadow-sm), var(--inner-highlight);
+/* A card, except where the block around it is one */
+pre:not(:where(.gc-code *, .pi-tool-call-details *)) {
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md), var(--inner-highlight);
+
+  .light & {
+    box-shadow: var(--shadow-sm), var(--inner-highlight);
+  }
 }
 
 code {
   font-family: var(--font-mono), var(--font-symbols), 'JetBrains Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
   font-size: 0.875em;
-}
-
-.shiki,
-.shiki span {
-  color: var(--shiki-dark);
-  background-color: var(--shiki-dark-bg);
 }
 
 /* ConsoleEditor's Shiki <pre> lies under a transparent <textarea> and must wrap exactly like it, against the
@@ -567,7 +565,7 @@ code {
 .shiki-wrapper .shiki span {
   margin: 0;
   padding: 0;
-  background: transparent !important;
+  color: var(--shiki-dark);
   font: inherit;
   white-space: pre-wrap;
   overflow-wrap: break-word;
@@ -651,11 +649,11 @@ code {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  [data-menu-popover] > :not(:first-child) {
+  [data-menu-popover] > * {
     transform-origin: top;
     animation: motion-popover 160ms ease-out backwards;
   }
-  [data-menu-popover] > .bottom-full:not(:first-child) {
+  [data-menu-popover] > .bottom-full {
     --motion-popover-shift: 4px;
     transform-origin: bottom;
   }

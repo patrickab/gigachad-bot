@@ -1,5 +1,4 @@
-// The draft of a plot as the image its model got (tool `show_plot`), in the call that drew it; the whole image opens in a new tab.
-// - Smaller than a shown plot, so a row of drafts does not bury the answer
+// A plot draft as the image the model saw, kept small; a click opens the full image in a new tab.
 "use client"
 
 import { FileImage } from "./MissingFile"

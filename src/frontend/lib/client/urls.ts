@@ -1,7 +1,5 @@
-// URL builders for the backend: query strings, asset and media URLs, SSE streams and WebSocket endpoints.
-// - Every URL starts from `getApiBase()`, read at call time (the desktop app picks its server late); WebSockets switch its scheme to ws(s)
-// - Asset URLs use database-native namespaces, never the local filesystem layout
-// - `toQuery` omits null, undefined and false: a false flag is never sent
+// Builds the backend's URLs: query strings, assets and media, SSE streams and WebSockets. Build one per use and do not keep
+// it: the desktop app can change its server.
 import type { CanvasEndpoint } from "./api/canvases"
 import { getApiBase } from "./setup"
 
@@ -11,7 +9,7 @@ export function encodePath(filename: string): string {
   return filename.split("/").map(encodeURIComponent).join("/")
 }
 
-/** Omits null, undefined and false. Arrays repeat the key. true becomes "true". */
+/** Omits null, undefined and false. An array repeats its key. */
 export function toQuery(params: Record<string, QueryValue>): string {
   const usp = new URLSearchParams()
   for (const [k, v] of Object.entries(params)) {
@@ -28,8 +26,6 @@ export function apiRoot(): string {
   return getApiBase().replace(/\/api$/, "")
 }
 
-// Asset URLs use database-native namespaces. Local filesystem layout is never
-// part of the persisted attachment identity.
 function uploadsBase(chatId: string, slug: string | null): string {
   const chat = encodeURIComponent(chatId)
   const prefix = slug
@@ -59,7 +55,7 @@ export function threadWidgetPageUrl(threadId: string, widget: string): string {
   return `${getApiBase()}/threads/${encodeURIComponent(threadId)}/widgets/${encodeURIComponent(widget)}/page`
 }
 
-/** URL of the preview image of slide primitive `id` (`<group>/<name>`) of template set `theme`, `version` changes whenever it is re-rendered. */
+/** The preview image of slide primitive `id` (`<group>/<name>`) of template set `theme`; `version` changes whenever it is re-rendered. */
 export function latexPreviewUrl(theme: string, id: string, version: number): string {
   return `${getApiBase()}/latex/templates/${encodeURIComponent(theme)}/previews/${encodePath(id)}.png${toQuery({ v: version })}`
 }
@@ -73,42 +69,36 @@ export function sandboxAssetUrl(assetPath: string): string {
   return `${getApiBase()}/assets/${encodePath(assetPath)}`
 }
 
-/** SSE feed of a share link's canvas, see `backend/routes/share_links.py`. */
+/** SSE feed of a share link's canvas. */
 export function canvasMutationStreamUrl(endpoint: CanvasEndpoint, sinceRevision: number): string {
   return `${getApiBase()}${endpoint}/stream${toQuery({ sinceRevision })}`
 }
 
-/** WebSocket URL of the backend route at `path` (with its leading slash): the backend base URL with its scheme switched to ws(s). */
+/** WebSocket URL of the backend route at `path`, which starts with a slash below `/api`. */
 export function apiWsUrl(path: string): string {
   return `${getApiBase().replace(/^http/, "ws")}${path}`
 }
 
-/** The page's one WebSocket for the canvases it follows, see `backend/routes/canvases.py`. */
 export function canvasSocketUrl(): string {
   return apiWsUrl("/canvases/ws")
 }
 
-/** WebSocket for one Neovim terminal session, see `backend/routes/neovim.py`. */
 export function neovimSessionUrl(): string {
   return apiWsUrl("/neovim/session")
 }
 
-/** WebSocket for one shell terminal session, see `backend/routes/terminal.py`. */
 export function terminalSessionUrl(): string {
   return apiWsUrl("/terminal/session")
 }
 
-/** The page's one WebSocket for agent threads, every watched thread multiplexed by `threadId`, see `backend/thread_feed.py`. */
 export function threadsSocketUrl(): string {
   return apiWsUrl("/threads/ws")
 }
 
-/** WebSocket streaming one thread's browser and taking the owner's input, see `backend/routes/threads.py`. */
 export function threadBrowserUrl(threadId: string): string {
   return apiWsUrl(`/threads/${encodeURIComponent(threadId)}/browser`)
 }
 
-/** WebSocket that pushes the changes of watched disk files, see `backend/routes/file_watch.py`. */
 export function fileWatchUrl(): string {
   return apiWsUrl("/files/watch")
 }

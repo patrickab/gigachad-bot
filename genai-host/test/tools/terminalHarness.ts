@@ -77,7 +77,7 @@ export async function temporaryTerminalOptions(): Promise<{ options: ProcessTool
 export async function startTerminal(
   overrides: ToolDepsOverrides = {},
   recordedRuns: RecordedRun[] = [],
-  processOptions: Pick<ProcessToolsOptions, "hangupGraceMs"> = {},
+  processOptions: Pick<ProcessToolsOptions, "hangupGraceMs" | "minRefusalSpanMs"> = {},
 ): Promise<TerminalHarness> {
   const { options, workspace } = await temporaryTerminalOptions();
   const { stateDirectory, tmuxSocketPath } = options;

@@ -213,6 +213,15 @@ def test_a_changed_agent_definition_runs_the_tests_of_the_factory_package(select
     assert "bun test" in steps["packages"]
 
 
+@pytest.mark.parametrize("mode", ["--changed", "--affected"])
+@pytest.mark.parametrize("cases", ["fuzzyCases.json", "piModelCases.json"])
+def test_a_change_of_cases_the_two_languages_share_runs_the_tests_of_both(selected_steps, cases, mode) -> None:
+    steps = selected_steps(f"src/frontend/lib/__tests__/{cases}", mode)
+
+    assert {"python", "frontend"} <= set(steps)
+    assert pytest_files(steps["python"]) == set()
+
+
 def test_a_change_of_harness_bridge_checks_the_frontend_that_compiles_against_it(selected_steps) -> None:
     steps = selected_steps("packages/harness-bridge/src/contract.ts", "--changed", "types")
 

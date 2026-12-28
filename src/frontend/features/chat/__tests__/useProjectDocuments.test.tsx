@@ -18,8 +18,8 @@ vi.mock("@/lib/client", async (importOriginal) => ({
 // The lists are not under test
 vi.mock("@/hooks/useResource", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/hooks/useResource")>(),
-  useResource: () => undefined,
-  useResourceFamily: () => ({}),
+  useQuietResource: () => undefined,
+  useQuietResourceFamily: () => ({}),
 }))
 // jsdom cannot rasterize
 vi.mock("@/lib/canvasExport", () => ({ renderCanvasToJpeg: async () => new Blob(["jpeg"], { type: "image/jpeg" }) }))

@@ -1,11 +1,9 @@
-// Cards nested in cards, for every diagram drawn with React Flow: a diagram's own
-// graph keeps absolute positions, React Flow wants each child relative to its
-// parent. Converts both ways and merges a rebuilt node list into the live one.
-// The absolute cards feed lib/domain/edgeRouting through useConnectionRoutes.
+// Cards nested in cards: converts between a graph's absolute positions and React Flow's, which are relative to the parent,
+// and merges a rebuilt node list into the live one.
 import type { Node } from "@xyflow/react"
 import type { Point, RouteCard } from "@/lib/domain/edgeRouting"
 
-/** The size of a card React Flow has not measured yet, and of a card's first render. */
+/** The size of a card not measured yet. */
 export const FALLBACK_SIZE = { width: 224, height: 96 }
 
 export interface NestableCard {
@@ -18,7 +16,6 @@ export interface NestableCard {
   height: number
 }
 
-/** The part of a React Flow node that follows from where its card lies. */
 export interface NodePlacement {
   id: string
   position: Point
@@ -26,10 +23,10 @@ export interface NodePlacement {
   style: { width: number, height: number }
 }
 
-/** A React Flow node whose data says whether it frames other cards, which connections may cross. */
+/** `compound`: frames other cards, so connections may cross it. */
 export type RoutableNode = Node<{ compound: boolean }>
 
-/** React Flow nodes for the cards, parents before their children; `contentOf` gives what placement does not decide, such as `type` and `data`. */
+/** React Flow nodes for the cards, parents before their children; `contentOf` gives the rest, such as `type` and `data`. */
 export function nestCards<Card extends NestableCard, Content extends object>(cards: readonly Card[], contentOf: (card: Card) => Content): Array<Content & NodePlacement> {
   const byId = new Map(cards.map((card) => [card.id, card]))
   const parentOf = (card: Card) => card.parent ? byId.get(card.parent) : undefined
@@ -49,8 +46,7 @@ export function nestCards<Card extends NestableCard, Content extends object>(car
   })
 }
 
-// Live flow nodes as cards in absolute coordinates, so routing works across nesting levels mid-drag.
-// A node React Flow has not measured yet counts at FALLBACK_SIZE.
+/** Live flow nodes as cards in absolute coordinates. */
 export function routeCards(nodes: readonly RoutableNode[]): RouteCard[] {
   const byId = new Map(nodes.map((node) => [node.id, node]))
   const absolute = (node: RoutableNode): Point => {
@@ -66,21 +62,17 @@ export function routeCards(nodes: readonly RoutableNode[]): RouteCard[] {
   }))
 }
 
-// Fields React Flow owns on a node/edge; the graph never describes them.
+/** What React Flow keeps on a node or edge and the graph does not describe. */
 const RETAINED_BY_FLOW = ["selected", "measured", "dragging"] as const
 
-// Rebuild flow items from the graph, carrying over only what React Flow owns. A
-// blind replace clears selection and drops measurements on every edit, making
-// edges jump and handles fade mid-interaction. Merging the other way round is
-// just as wrong: it would keep keys the rebuilt item deliberately omits, e.g. a
-// stale `parentId` after a node is dropped out of its frame.
+/** The `next` items with the selection, measurements and drags of the `current` ones; an item being dragged stays as it is. */
 export function reconcile<T extends { id: string }>(current: T[], next: T[]): T[] {
   const previous = new Map(current.map((item) => [item.id, item as Record<string, unknown>]))
   return next.map((item) => {
     const existing = previous.get(item.id)
     if (!existing) return item
-    // An update landing mid-drag must not yank the node back to its stored position.
     if (existing.dragging) return existing as T
+    // Not the other way round: a key the next item omits, such as `parentId`, has to go
     const merged: Record<string, unknown> = { ...item }
     for (const key of RETAINED_BY_FLOW) if (key in existing) merged[key] = existing[key]
     return merged as T

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { announceFileChange, applyArchitectureOperations, subscribeToChanges, architectureResource } from "@/lib/client"
 import type { ArchitectureOperation, ArchitectureWorkspace } from "@/lib/domain/architecture"
-import { useResource } from "@/hooks/useResource"
+import { useQuietResource } from "@/hooks/useResource"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { useFollowFiles } from "@/hooks/useFollowFiles"
 import { errorMessage } from "@/lib/utils"
@@ -16,7 +16,7 @@ const queues = new Map<string, Promise<unknown>>()
  * The project's writes, from all its windows, run one at a time. An edit shows at once, and `error` says why the server refused it.
  */
 export function useArchitectureView(slug: string, file: string) {
-  const workspace = useResource(null, architectureResource(slug), false) ?? null
+  const workspace = useQuietResource(architectureResource(slug), false) ?? null
   const [writeError, setWriteError] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [drafts, setDrafts] = useState<DiagramNode[]>([])

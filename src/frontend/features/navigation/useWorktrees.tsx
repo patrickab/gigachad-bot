@@ -6,7 +6,7 @@ import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import { InlineConfirm } from "@/components/ui/InlineConfirm"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { WorktreesIcon } from "@/components/ui/WorktreesIcon"
-import { useResourceFamilyState } from "@/hooks/useResource"
+import { useQuietResourceFamilyState } from "@/hooks/useResource"
 import { useStoredJson } from "@/hooks/useStoredJson"
 import {
   ApiError, createWorktree, deleteWorktreeBranch, openDefaultWorktree, removeWorktree, revalidateMounts,
@@ -65,7 +65,7 @@ function worktreeStatus(worktree: Worktree): string | undefined {
 export function useWorktrees(mounts: string[]) {
   const [active, updateActive] = useStoredJson(ACTIVE_STORAGE_KEY, parseActive)
   const keyOf = (mount: string) => worktreesKey(mount, active[mount])
-  const { values: loaded, errors } = useResourceFamilyState(null, worktreesResource, mounts.map(keyOf))
+  const { values: loaded, errors } = useQuietResourceFamilyState(worktreesResource, mounts.map(keyOf))
   // The list of another checkout replaces the shown one only once it arrives, so picking a worktree never empties the folder
   const [shownLists, setShownLists] = useState<Record<string, WorktreeList | undefined>>({})
   const lists = Object.fromEntries(mounts.map((mount) => [mount, loaded[keyOf(mount)] ?? shownLists[mount]]))

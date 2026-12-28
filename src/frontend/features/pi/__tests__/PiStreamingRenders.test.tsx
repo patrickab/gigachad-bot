@@ -31,6 +31,8 @@ vi.mock("@/hooks/useResource", async (importOriginal) => ({
   useResource: () => undefined,
   useResourceState: () => ({ value: undefined, error: null }),
   useResourceFamily: () => ({}),
+  useQuietResource: () => undefined,
+  useQuietResourceFamily: () => ({}),
 }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),

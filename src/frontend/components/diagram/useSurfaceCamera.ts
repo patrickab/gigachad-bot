@@ -1,11 +1,5 @@
-// The one camera of every diagram drawn with React Flow. React Flow keeps the viewport and pans by
-// drag; this frames the first view and does every other move: wheel, pinch, keys, buttons, the
-// surface's handle, and the resizes and zooms of a canvas the diagram is embedded in.
-// - Cards are measured by the size their node declares, so a view can be computed before React Flow has rendered
-// - The camera moves only on request once the first view has settled: new nodes alone never move it
-// - A hit of the find bar outside the view is glided to
-// - What takes the focus out of sight is brought into view here: React Flow would misplace a nested card, and the browser's
-//   own scrolling is undone by React Flow
+// The camera of a diagram drawn with React Flow: it frames the first view and makes every move but the drag, which is React Flow's.
+// New nodes alone never move it once the first view has settled.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react"
 import type { Edge, Node, ReactFlowInstance, Viewport } from "@xyflow/react"
 import { FALLBACK_SIZE } from "@/components/diagram/nestedNodes"
@@ -18,16 +12,15 @@ import type { Point, Rect } from "@/lib/domain/edgeRouting"
 import type { ViewportSize } from "@/lib/domain/viewport"
 import { CAMERA_REVEAL_EVENT } from "@/lib/findInPage"
 
-/** The zoom range at a host scale of 1; a surface's limits are these times its `hostScale`. */
+/** The zoom range at a host scale of 1. */
 export const MIN_ZOOM = 0.1
 export const MAX_ZOOM = 2
-/** The `readable-start` view goes no smaller, so its cards can be read; what does not fit is a pan away. */
 const MIN_READABLE_ZOOM = 0.8
 
-/** Screen pixels kept free between the box's edge and what is framed or brought into view. */
+/** Kept free between the box's edge and what is framed or brought into view. */
 const VIEW_MARGIN_PX = 24
 const GLIDE_MS = 180
-/** The first view counts as settled once no card was measured for this long. */
+/** A view counts as settled once no card was measured, or the box not resized, for this long. */
 const SETTLE_MS = 120
 
 const KEY_PAN_PX = 64
@@ -53,7 +46,7 @@ function cardRects(nodes: readonly Node[]): Map<string, Rect> {
   }]))
 }
 
-/** The view of the whole graph that `framing` asks for; without a node, the origin at 100 %. */
+/** The view that `framing` asks for; without a node, the origin at 100 %. */
 function framedViewport(nodes: readonly Node[], box: ViewportSize, framing: DiagramFraming, hostScale: number): Viewport {
   if (nodes.length === 0) return { x: 0, y: 0, zoom: hostScale }
   const rects = [...cardRects(nodes).values()]
@@ -93,9 +86,7 @@ const glideMs = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").ma
  * Frames the graph once its box has a size and there is a card, then moves only as asked.
  *
  * - `firstViewport` is null until React Flow can mount with it: once the box has a size and, unless `showsEmpty`, a card
- * - The first cards on a canvas shown empty are framed too, unless the user moved or pressed it before: a card drawn there stays under the pen
- * - `hostScale` is only given for a diagram embedded in a canvas. That canvas resizes the box as it zooms, so the
- *   view then keeps its centre through a resize; on any other surface a resized box leaves the camera alone
+ * - `hostScale` is only given for a diagram embedded in a canvas, and keeps the view's centre through a resize
  * - `autoFit` shows the whole graph each time it turns true
  */
 export function useSurfaceCamera<FlowNode extends Node, FlowEdge extends Edge>({ boxRef, nodes, showsEmpty, framing, autoFit, hostScale: givenHostScale }: {
@@ -114,10 +105,10 @@ export function useSurfaceCamera<FlowNode extends Node, FlowEdge extends Edge>({
   const canMount = boxSize.width > 0 && boxSize.height > 0 && (hasCards || showsEmpty)
   if (firstViewport === null && canMount) setFirstViewport(framedViewport(nodes, boxSize, framing, hostScale))
 
-  // Read by callbacks that must stay the same across renders
   const latestRef = useRef({ nodes, framing, hostScale })
   useLayoutEffect(() => { latestRef.current = { nodes, framing, hostScale } }, [nodes, framing, hostScale])
 
+  // Ends once the user moves or presses an empty canvas: a card drawn there stays under the pen
   const awaitsFirstCardsRef = useRef(true)
   const isSettlingRef = useRef(framing === "fit")
   const settleTimerRef = useRef<number | undefined>(undefined)
@@ -153,18 +144,28 @@ export function useSurfaceCamera<FlowNode extends Node, FlowEdge extends Edge>({
   }, [flow, hasCards, frame, handleMeasured])
 
   const fitAll = useCallback(() => {
-    // An `autoFit` before the first cards must not keep them from being framed
+    // Without a card, the first ones are still to be framed
     if (latestRef.current.nodes.length === 0) return
     takeCamera()
     frame("fit", glideMs())
   }, [takeCamera, frame])
 
   useEffect(() => {
-    if (!autoFit) return
-    // Two frames: the host's new size has to be laid out, and the resize carried over, before the fit
-    let request = requestAnimationFrame(() => { request = requestAnimationFrame(fitAll) })
-    return () => cancelAnimationFrame(request)
-  }, [autoFit, fitAll])
+    const box = boxRef.current
+    if (!autoFit || !box) return
+    let resizeEndTimer: number | undefined
+    // Reports the present size first, so it fits also when the host does not resize the box
+    const observer = new ResizeObserver(() => {
+      fitAll()
+      window.clearTimeout(resizeEndTimer)
+      resizeEndTimer = window.setTimeout(() => observer.disconnect(), SETTLE_MS)
+    })
+    observer.observe(box)
+    return () => {
+      observer.disconnect()
+      window.clearTimeout(resizeEndTimer)
+    }
+  }, [autoFit, boxRef, fitAll])
 
   /** Brings a stretch of the diagram into view, given in screen pixels from the diagram's origin. */
   const revealStretch = useCallback((stretch: Rect) => {
@@ -211,6 +212,7 @@ export function useSurfaceCamera<FlowNode extends Node, FlowEdge extends Edge>({
     return () => observer.disconnect()
   }, [boxRef])
 
+  // React Flow would misplace a nested card, and undoes the browser's own scrolling
   const handleFocus = (event: FocusEvent<HTMLElement>) => {
     const { target } = event
     const isTextField = target.matches("input, textarea")
@@ -226,7 +228,7 @@ export function useSurfaceCamera<FlowNode extends Node, FlowEdge extends Edge>({
     revealStretch({ x: left - origin.left, y: top - origin.top, width, height })
   }
 
-  /** Set while a change that moves cards is under way: the card to keep at its spot and where it was, null when there is none. */
+  /** Set while a change that moves cards is under way; its `card` is the one to keep at its spot, if any. */
   const pendingHoldRef = useRef<{ card: { id: string, rect: Rect } | null } | null>(null)
   const hold = useCallback((cardId: string | null) => {
     takeCamera()

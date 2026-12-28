@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { DARK_PAPER_HEX } from "@/lib/palette"
 import { BASE, DEFAULT_THEME, LEVEL_RANGE, PRESETS, applyCustomTheme, contrast, themeColors, themeVariables, toCss, type CustomTheme } from "../customTheme"
 
 const palette = readFileSync("packages/chat-ui/src/palette.css", "utf8")
@@ -105,6 +106,12 @@ describe.each(["dark", "light"] as const)("custom theme, %s", (mode) => {
       }
     }
   })
+})
+
+it("gives the phone UI and the installed app the dark palette's paper as theme color", () => {
+  const paper = themeVariables(DEFAULT_THEME)["--gc-dark-notebook-paper"]
+  const manifest = JSON.parse(readFileSync("public/manifest.webmanifest", "utf8"))
+  expect({ page: DARK_PAPER_HEX, manifest: manifest.theme_color, splash: manifest.background_color }).toEqual({ page: paper, manifest: paper, splash: paper })
 })
 
 describe("applyCustomTheme", () => {

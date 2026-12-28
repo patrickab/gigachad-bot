@@ -1,11 +1,5 @@
-// The frame of one card in a diagram drawn with React Flow: border, fill and state, the same for every diagram; what it says is the feature's `children`.
-// - Fills its React Flow node, whose `style` (nestedNodes.ts) decides the size
-// - Clips nothing: connection handles, resize grips and open lists reach past its edge, so content cuts itself
-// - Stands out from the canvas and from the frame it lies in by border, shadow and fill: a card is raised, a frame lightly tinted,
-//   so that frames in frames stay apart
-// - A feature that colours the border sets the CSS variable `--diagram-card-ink` too: the part added around it takes it.
-//   `--diagram-card-weight` is the width of both together (1px), thickened zoomed out
-// - Selection is a solid outline, keyboard focus a dashed one (DiagramCard.css, since React Flow puts the focus on the node around the card)
+// The border, fill and state of one card in a diagram; it fills its React Flow node and does not clip its content.
+// Who colours the border sets `--diagram-card-ink` to the same colour; `--diagram-card-weight` is the border's width.
 "use client"
 
 import type { ComponentPropsWithRef, ReactNode } from "react"
@@ -15,7 +9,7 @@ import "./DiagramCard.css"
 interface DiagramCardProps extends ComponentPropsWithRef<"div"> {
   /** `frame` holds other cards: a header strip above a quiet body they lie on. */
   kind: "card" | "frame"
-  /** The strip at the top of a frame. */
+  /** Shown in a frame only. */
   header?: ReactNode
   selected?: boolean
   /** Whether the card belongs to a highlighted chain (`lit`), or another one is highlighted (`dimmed`). */

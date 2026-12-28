@@ -6,7 +6,7 @@ import { useState } from "react"
 import { ChartLine } from "lucide-react"
 import { CommandPicker, type PickerGroup } from "@/components/ui/CommandPicker"
 import { isDiagramPath, isPlotPath, visualTitle } from "@/components/content/visualFiles"
-import { useResource } from "@/hooks/useResource"
+import { useQuietResource } from "@/hooks/useResource"
 import { allDocumentsResource, loadFileViewerText, notesResource, projectDocumentsResource } from "@/lib/client"
 import type { ProjectDocument } from "@/lib/domain/projects"
 
@@ -31,8 +31,8 @@ export async function loadDiagram(path: string): Promise<string> {
 }
 
 export function InsertVisual({ projectSlug, onPlot, onDiagram, onError }: InsertVisualProps) {
-  const listedInProject = useResource(null, projectSlug ? projectDocumentsResource(projectSlug) : allDocumentsResource)
-  const listedGlobal = useResource(null, notesResource)
+  const listedInProject = useQuietResource(projectSlug ? projectDocumentsResource(projectSlug) : allDocumentsResource)
+  const listedGlobal = useQuietResource(notesResource)
   const inProject = listedInProject ?? NO_DOCUMENTS
   const global = listedGlobal ?? NO_DOCUMENTS
   const [isInserting, setIsInserting] = useState(false)
@@ -63,7 +63,7 @@ export function InsertVisual({ projectSlug, onPlot, onDiagram, onError }: Insert
     disabled={isInserting}
     label="Saved plots and diagrams"
     kind="visuals"
-    isLoading={listedInProject === undefined || listedGlobal === undefined}
+    rowState={listedInProject === undefined || listedGlobal === undefined ? "loading" : "complete"}
     groups={groups}
     itemKey={({ path }) => path}
     searchPlaceholder="Search saved plots…"

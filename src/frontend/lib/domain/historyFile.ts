@@ -1,4 +1,6 @@
-/** Split `slug/filename` (project chat) into parts. A bare filename has no slug. */
+// The name of a saved chat: `slug/filename` for a project chat, else a bare filename.
+
+/** A bare filename has no slug. */
 export function parseHistoryFile(historyFile: string): { slug: string | null; filename: string } {
   const parts = historyFile.split("/")
   if (parts.length > 1) {
@@ -7,7 +9,6 @@ export function parseHistoryFile(historyFile: string): { slug: string | null; fi
   return { slug: null, filename: historyFile }
 }
 
-/** Inverse of `parseHistoryFile`. */
 export function buildHistoryFile(filename: string, slug: string | null): string {
   return slug ? `${slug}/${filename}` : filename
 }

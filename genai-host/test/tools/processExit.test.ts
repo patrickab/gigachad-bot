@@ -94,7 +94,7 @@ describe("a process that ends by itself", () => {
 
 describe("an exit the engine cannot take now", () => {
   /** A terminal with one failed run whose injections are refused as `code` until `engine.isBack`. */
-  async function terminalWithoutEngine(code: "unavailable" | "outdated") {
+  async function terminalWithoutEngine(code: "unavailable" | "outdated", options: { minRefusalSpanMs?: number } = {}) {
     const engine = { isBack: false, refusedCount: 0, injectedKeys: [] as (string | undefined)[] };
     const injectContext = async (_session: SessionId, context: InjectedContext) => {
       if (engine.isBack) {
@@ -104,7 +104,7 @@ describe("an exit the engine cannot take now", () => {
       engine.refusedCount += 1;
       throw new EngineError(code, "the engine is restarting");
     };
-    const harness = await startTerminal({ injectContext }, [{ name: "job", exit: "3" }]);
+    const harness = await startTerminal({ injectContext }, [{ name: "job", exit: "3" }], options);
     return { engine, harness };
   }
 
@@ -144,6 +144,16 @@ describe("an exit the engine cannot take now", () => {
     await harness.processTools.poll();
     expect(engine.refusedCount).toBe(5);
   });
+
+  test("refused often but not yet for long: the report is kept", async () => {
+    const { engine, harness } = await terminalWithoutEngine("unavailable", { minRefusalSpanMs: 60_000 });
+    await waitFor("a sixth try", () => engine.refusedCount >= 6 || undefined);
+    engine.isBack = true;
+    await waitFor("the injection", () => engine.injectedKeys.length > 0 || undefined);
+    await harness.processTools.poll();
+
+    expect(engine.injectedKeys).toEqual([expect.any(String)]);
+  }, 20_000);
 
   test("a refusal that a repeat cannot change ends the report", async () => {
     let refusedCount = 0;

@@ -1,12 +1,14 @@
-// The history a chat sends with its next message, a reply that fails while it streams, and the save that keeps turns another
-// device stored meanwhile.
-// - The backend is a stubbed `fetch`; for saves it is one stored chat, refusing a stale `expected_revision` as the real one does
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { Message, ToolCallRecord } from "@/lib/domain/types"
 import { answerText, splitAnswer } from "../answerSegments"
 import { buildHistory, ChatContinuedElsewhere, saveOverBase, streamChatReply } from "../chatTurn"
 
-afterEach(() => { vi.unstubAllGlobals() })
+const REQUEST_RETRY_WINDOW_MS = 30_000
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
 describe("buildHistory", () => {
   it("sends answers without their reasoning, of every round, and leaves out an answer that is only reasoning", () => {
@@ -49,8 +51,8 @@ describe("buildHistory", () => {
 describe("streamChatReply", () => {
   const openReasoning = "event: token\ndata: <thought>\ndata: weighing it\n\n"
 
-  /** A chat stream that delivers `sent`, then ends or breaks with `failure`. */
-  function stubReply(sent: string, failure?: Error) {
+  /** An answer that delivers `sent`, then ends or breaks with `failure`. */
+  function reply(sent: string, failure?: Error): Response {
     const chunks = [new TextEncoder().encode(sent)]
     const body = new ReadableStream<Uint8Array>({
       pull(controller) {
@@ -60,22 +62,84 @@ describe("streamChatReply", () => {
         else controller.close()
       },
     })
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(body)))
+    return new Response(body)
   }
+
+  function stubFetch(send: () => Promise<Response>) {
+    const fetch = vi.fn((_url: string, _init: RequestInit) => send())
+    vi.stubGlobal("fetch", fetch)
+    return fetch
+  }
+
+  async function ask(): Promise<string> {
+    const answer: Message = { role: "assistant", content: "" }
+    await streamChatReply({ model: "m", chat_id: "c1", user_msg: "why?", img_paths: [] }, answer, {
+      onAnswer: () => {}, onUsage: () => {}, onAbortable: () => {},
+    })
+    return answer.content
+  }
+
+  const unreachable = () => new TypeError("Failed to fetch")
+  const completeReply = "event: token\ndata: Hi\n\nevent: done\ndata: \n\n"
+
+  it("waits for a backend out of reach only as long as one request does", async () => {
+    vi.useFakeTimers()
+    stubFetch(async () => { throw unreachable() })
+    const start = Date.now()
+
+    const asked = ask()
+    await vi.runAllTimersAsync()
+
+    expect(await asked).toContain("Error: Failed to fetch")
+    expect(Date.now() - start).toBeLessThanOrEqual(REQUEST_RETRY_WINDOW_MS)
+  })
+
+  it("sends the request again when a stale connection took longer than the retry window to fail", async () => {
+    vi.useFakeTimers()
+    let isStale = true
+    stubFetch(async () => {
+      if (!isStale) return reply(completeReply)
+      isStale = false
+      await new Promise((resolve) => setTimeout(resolve, 2 * REQUEST_RETRY_WINDOW_MS))
+      throw unreachable()
+    })
+
+    const asked = ask()
+    await vi.runAllTimersAsync()
+
+    expect(await asked).toBe("Hi")
+  })
+
+  it("sends the request again over a fresh connection when the reply dies before its first event", async () => {
+    const replies = [reply("", new TypeError("network error")), reply(completeReply)]
+    const fetch = stubFetch(async () => replies.shift()!)
+
+    expect(await ask()).toBe("Hi")
+
+    const [first, second] = fetch.mock.calls.map(([, init]) => init)
+    expect(second.body).toBe(first.body)
+    // Browsers keep requests with and without credentials on separate connections
+    expect(second.credentials).not.toBe(first.credentials)
+  })
+
+  it("sends the request once when the reply dies after its first event", async () => {
+    const fetch = stubFetch(async () => reply("event: token\ndata: Hi\n\n", new TypeError("network error")))
+
+    expect(await ask()).toContain("Error: network error")
+
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
 
   it.each([
     { name: "an error event", sent: `${openReasoning}event: error\ndata: gone\n\n`, failure: undefined },
     { name: "a transport failure", sent: openReasoning, failure: new TypeError("gone") },
   ])("leaves $name inside open reasoning in the answer text", async ({ sent, failure }) => {
-    stubReply(sent, failure)
-    const answer: Message = { role: "assistant", content: "" }
+    stubFetch(async () => reply(sent, failure))
 
-    await streamChatReply({ model: "m", chat_id: "c1", user_msg: "why?", img_paths: [] }, answer, {
-      onAnswer: () => {}, onUsage: () => {}, onAbortable: () => {},
-    })
+    const content = await ask()
 
-    expect(answerText(answer.content)).toBe("Error: gone")
-    expect(splitAnswer(answer.content)[0]).toEqual({ kind: "reasoning", text: "weighing it", isUnfinished: false })
+    expect(answerText(content)).toBe("Error: gone")
+    expect(splitAnswer(content)[0]).toEqual({ kind: "reasoning", text: "weighing it", isUnfinished: false })
   })
 })
 
@@ -86,7 +150,7 @@ describe("saveOverBase", () => {
 
   type StoredChat = { messages: Message[]; revision: number }
 
-  /** The stored chat (null: deleted). `afterWrite` runs once a save is stored and before it is answered. */
+  /** One stored chat (null: deleted) that refuses a stale revision. `afterWrite` runs between storing a save and answering it. */
   function stubBackend(initial: StoredChat | null, afterWrite: () => void = () => {}) {
     const backend = { chat: initial, writeCount: 0 }
     const answer = (status: number, body: object) =>

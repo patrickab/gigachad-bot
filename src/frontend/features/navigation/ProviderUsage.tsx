@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
 import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { usePolling } from "@/hooks/usePolling"
 import { isUnwatched } from "@/lib/perf/requestHeaders"
-import { useResource } from "@/hooks/useResource"
+import { useQuietResource } from "@/hooks/useResource"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { claudeApiKeysResource, providerUsageResource, refreshProviderUsage, type ApiCredit } from "@/lib/client"
 import type { ProviderUsageReport } from "@/lib/domain/types"
@@ -87,7 +87,7 @@ function ClaudeRow({ report }: { report: ProviderUsageReport }) {
   const [choosing, setChoosing] = useState(false)
   // Held here, as the spent reset and its row may leave the report
   const [outcome, setOutcome] = useState<ResetOutcome>()
-  const credits = useResource(null, claudeApiKeysResource, false) ?? []
+  const credits = useQuietResource(claudeApiKeysResource, false) ?? []
   usePolling(() => claudeApiKeysResource.load(), { intervalMs: REFRESH_INTERVAL_MS })
   return <AccountRow
     report={credits.length ? { ...report, windows: [...report.windows, creditWindow(credits)] } : report}
@@ -126,7 +126,7 @@ export function ProviderUsagePoll() {
 
 /** Shows what `ProviderUsagePoll` loads. */
 export function ProviderUsage() {
-  const usage = useResource(null, providerUsageResource, false)
+  const usage = useQuietResource(providerUsageResource, false)
   const failed = usage?.failed ?? false
   const [loading, setLoading] = useState(false)
   const [open, setOpen] = useDeviceSetting(DEVICE_SETTINGS.providerUsageOpen)

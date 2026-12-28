@@ -1,11 +1,11 @@
-// Pure helpers over slash-separated paths, and the paths of this app under the base path it is served at.
+// Helpers on slash-separated paths, file kinds, and this app's own URLs and storage keys.
 
 export function baseName(path: string): string {
   const i = path.lastIndexOf("/")
   return i === -1 ? path : path.slice(i + 1)
 }
 
-/** "" for a path without a slash. */
+/** Everything before the last slash, "" when there is none. */
 export function dirName(path: string): string {
   const i = path.lastIndexOf("/")
   return i === -1 ? "" : path.slice(0, i)
@@ -25,13 +25,12 @@ export function abbreviatePath(path: string): string {
 /** Only a factory preview is served under a base path. */
 export const isPreview = (): boolean => Boolean(process.env.NEXT_PUBLIC_BASE_PATH)
 
-/** For `public/` files and URLs opened by hand, which Next does not prefix with the base path; `path` starts with `/`. */
+/** `path` under the base path the app is served at, for `public/` files and hand-opened URLs, which Next does not prefix. */
 export function appPath(path: string): string {
   return `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}${path}`
 }
 
-/** The `sessionStorage` key of `name`, per preview. */
-// Previews share one origin and reuse ports but not databases: without the id one would restore another's tabs
+/** The `sessionStorage` key of `name`, one per preview: previews share an origin but not their database. */
 export function sessionKey(name: string): string {
   const previewId = process.env.NEXT_PUBLIC_PREVIEW_ID
   return previewId ? `${name}@${previewId}` : name
@@ -41,7 +40,7 @@ const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "s
 
 export type FileKind = "image" | "pdf" | "markdown" | "text"
 
-/** Lowercase, without the dot; "" for none, also for dotfiles like ".env". */
+/** Lowercase extension without the dot, "" for none, also for dotfiles like `.env`. */
 export function extOf(path: string): string {
   const name = baseName(path)
   const i = name.lastIndexOf(".")
@@ -56,7 +55,7 @@ export function kindOf(path: string): FileKind {
   return "text"
 }
 
-/** The notebook editor opens absolute paths only: kernels and saves need the host path. */
+/** Whether the notebook editor opens `path`: an absolute `.ipynb`, as kernels and saves need the host path. */
 export function isNotebookPath(path: string): boolean {
   return path.startsWith("/") && path.endsWith(".ipynb")
 }

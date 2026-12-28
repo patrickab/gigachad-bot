@@ -75,9 +75,8 @@ const CONVERSATION_CATEGORY_IDS = [
 ] as const;
 const FAKE_BUILTIN_TOOL_ITEM = "read";
 const FAKE_SKILL_ITEM = "fake-skill";
-const FAKE_SYSTEM_ITEM = "(untagged)";
-/** The system item of a definition's context files, which Pi gets inside the system prompt. */
-const PROJECT_INSTRUCTIONS_ITEM = "project_instructions";
+/** The system item Pi holds a custom system prompt in, a definition's context files included. */
+const PREAMBLE_ITEM = "preamble";
 const FAKE_MCP_TOOL = "tool";
 /** pi-context-prune's custom message types. */
 const CONTEXT_FOLD_TYPE = "context-fold";
@@ -453,10 +452,7 @@ function piBreakdownOf(report: ReportedContextUsage): PiRecord {
   );
   const contextFileTokens = report.contextFiles.reduce((sum, file) => sum + file.tokens, 0);
   const itemsByCategory: Record<(typeof PROMPT_CATEGORY_IDS)[number], PiContextItem[]> = {
-    system: itemsOf([
-      { name: FAKE_SYSTEM_ITEM, tokens: report.systemPrompt - skillTokens },
-      { name: PROJECT_INSTRUCTIONS_ITEM, tokens: contextFileTokens },
-    ]),
+    system: itemsOf([{ name: PREAMBLE_ITEM, tokens: report.systemPrompt - skillTokens + contextFileTokens }]),
     skills: itemsOf(skills),
     contextFiles: [],
     tools: [...itemsOf(builtinTools), ...mcpToolItems],
@@ -1881,9 +1877,9 @@ class NativeFakePi {
     if (this.settledEmitted !== null) await this.settledEmitted;
     const text = String(request.message ?? "");
     if (await this.ranExtensionCommand(text)) return reply.answer({ disposition: "handled" });
-    if (isTurnlessCommand(request)) return reply.answer({ disposition: "handled" });
     const heldInputStep = stepsOf(text).find((step) => step.kind === "heldInput");
     if (heldInputStep !== undefined) await untilReleased(heldInputStep.heldBy);
+    if (isTurnlessCommand(request)) return reply.answer({ disposition: "handled" });
     const message = userMessageOf(text, request.images);
     if (this.run === null) {
       reply.answer({ disposition: "started" });

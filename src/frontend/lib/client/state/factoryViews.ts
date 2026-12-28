@@ -1,8 +1,5 @@
-// What each view reads of the factory (contract factory-read-client): per read the action, the params built from the
-// view's scope, the rest and the notice topics. A view that reads something else or something new declares it here.
-// - `factoryRead` (`./factoryReads.ts`) and `hooks/useFactoryRead.ts` take a read of this table only: the type refuses others
-// - Views of equal action and params share one read; its rest is then the least one of the visible views, and they must
-//   declare equal topics: the first declaration's are followed
+// What each view reads of the agent factory: the action, its params, the least rest between reads and the notice topics.
+// A new read is declared here, `factoryRead` takes no other.
 import type { WavesListPart } from "agent-factory/answers"
 import type { FactoryTopic } from "../streams/factoryChanges"
 import type { FactoryReadAction } from "./factoryReads"

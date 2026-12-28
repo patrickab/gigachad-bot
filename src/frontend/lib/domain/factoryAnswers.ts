@@ -1,15 +1,6 @@
-// The one parser of the factory answers `waves.list`, `brainstorm.get` (whole or slim), `brainstorm.details`, `plans.get`, `insights`, `release.status`, `tasks.list`
-// `scouts.get` and `map.agentView` (contract factory-answer-parser):
-// an answer this frontend does not understand becomes one problem line instead of a render crash.
-// - Checks the version first, then the shape: every key the published types (`agent-factory/answers`) reach, by kind only
-//   (a literal union is its primitive kind, never membership); unknown keys are ignored, `unknown` values unchecked
-// - `waves.list` read with `parts` holds only those: the parts asked for must be there, any other may be absent
-// - The check tables are typed `Spec<T>` of the answer types: a key they miss, or one the committed snapshot adds, fails `types`
-// - Brainstorm items are checked against `BrainstormFields` (lib/domain/brainstorm.ts): meta required, record fields optional
-//   (an item written before a field existed lacks it), a present one checked by kind; never throws, whatever the value
-// - For the hooks that read these answers and their stored copies (useSessionWaves, useFactoryTasks, useBrainstorm,
-//   AgentPage), the factory's analytics and agent docs pages and its release indicator (features/factory/panel/FactoryRelease.tsx)
-// - `release.status` and `tasks.list` are typed by ./factory.ts's aliases; `tasks.list` checks only the fields of a listed task's row
+// Parses the factory's answers: one this frontend does not understand becomes a problem line instead of a render crash.
+// It checks the version, then that every known field has the right kind; literal values are not checked, unknown fields
+// are ignored.
 
 import {
   CONTEXT_PART_KINDS, GATE_KINDS, MODEL_ROLES, PROVIDER_EVENT_KINDS, RUNTIME_PARTS, TASK_ROLES, type AgentLaunch, type ScoutAnswer, type AgentRow,
@@ -23,9 +14,8 @@ import type { FactoryPlan, FactoryPromotion, FactoryReleaseStatus, FactoryTaskLi
 
 export type FactoryAnswerAction =
   | "waves.list" | "brainstorm.get" | "brainstorm.details" | "plans.get" | "insights" | "release.status" | "tasks.list" | "scouts.get" | "map.agentView"
-/** The `insights` answer; `standstills` is absent in the answer of a release before it, which the published type does not say. */
+/** The `insights` answer; `standstills` is absent from an older factory, which the published type does not say. */
 export type FactoryInsights = Omit<Insights, "standstills"> & Partial<Pick<Insights, "standstills">>
-/** What each action's parser returns. */
 export interface FactoryAnswers {
   "waves.list": FactoryWaveListParts; "brainstorm.get": Brainstorm; "brainstorm.details": BrainstormDetails
   "plans.get": FactoryPlan; insights: FactoryInsights
@@ -38,24 +28,22 @@ export const KNOWN_ANSWER_VERSIONS: Record<FactoryAnswerAction, number> = {
 }
 export type ParsedAnswer<T> = { ok: true; answer: T } | { ok: false; problem: string }
 
-// The check table's type, derived from the answer type so the type checker ties every table to its type.
-
+// The check tables' types derive from the answer types, so a table that misses a field fails the type check
 type ValueKind = "string" | "number" | "boolean" | "object" | "array" | "null"
 type KindOf<T> = T extends string ? "string" : T extends number ? "number" : T extends boolean ? "boolean"
   : T extends readonly unknown[] ? "array" : "object"
 type KindTypes = { string: string; number: number; boolean: boolean; array: readonly unknown[]; object: object }
 type IsUnion<T, Whole = T> = T extends unknown ? ([Whole] extends [T] ? false : true) : never
-/** The keys a type names, without its index signatures (a brainstorm item's `Record<string, unknown>`). */
+/** The keys a type names, without its index signatures. */
 type NamedKey<K> = string extends K ? never : number extends K ? never : K
 
 /** Whether a type names no key and only has a string index: a record by id. */
 type IsDictionary<T> = string extends keyof T ? ([keyof { [K in keyof T as NamedKey<K>]: true }] extends [never] ? true : false) : false
 
-/** The fields of an object type: an optional key's check wrapped in `optional`. */
 type FieldSpecs<T> = {
   [K in keyof T as NamedKey<K>]-?: Partial<Pick<T, K>> extends Pick<T, K> ? { optional: Spec<Exclude<T[K], undefined>> } : Spec<T[K]>
 }
-/** One kind's check; an object union must be discriminated by `kind`. */
+/** An object union must be discriminated by `kind`. */
 type SingleKindSpec<T> =
   [T] extends [string] ? "string"
   : [T] extends [number] ? "number"
@@ -65,7 +53,6 @@ type SingleKindSpec<T> =
   : IsUnion<T> extends false ? { fields: FieldSpecs<T> }
   : [T] extends [{ kind: string }] ? { byKind: { [V in T["kind"]]: FieldSpecs<Extract<T, { kind: V }>> } }
   : never
-/** How a value of type `T` is checked. */
 type Spec<T> =
   unknown extends T ? "unknown"
   : null extends T ? { nullable: Spec<Exclude<T, null>> }
@@ -82,15 +69,13 @@ type AnySpec =
   | { byKind: Record<string, AnyFields> }
 type AnyFields = Record<string, AnySpec | { optional: AnySpec }>
 
-// The check tables, one per type the answers share, in the order of the types' keys.
-
 const USAGE: Spec<Usage> = {
   fields: { input: "number", output: "number", cacheRead: "number", cacheWrite: "number", cost: "number" },
 }
 const AGENT_LAUNCH: Spec<AgentLaunch> = { fields: { tier: "string", model: "string", thinking: { nullable: "string" } } }
 const UNKNOWN: Spec<Unknown> = { fields: { kind: "string", id: "string", why: "string" } }
 const STRINGS = { array: "string" } as const
-/** An answer's `version`: absent counts as 1 (contract answer-version); `answerVersionProblem` compares it first. */
+// Absent counts as version 1
 const VERSION = { optional: "number" } as const
 const FINDING_FIELDS = { file: "string", line: { nullable: "number" }, text: "string" } as const
 
@@ -227,7 +212,7 @@ const PLAN_AGENTS: Spec<PlanView> = {
   fields: { plan: "string", architect: { nullable: ARCHITECT }, usage: { nullable: USAGE }, agents: { array: AGENT_ROW } },
 }
 
-// A getter, because a tree row holds tree rows: the table refers to itself only when it is read.
+// A getter, because a tree row holds tree rows: the table refers to itself only when it is read
 const TREE_ROW: Spec<TreeRow> = {
   fields: {
     id: "string", kind: "string", mark: { nullable: "string" }, time: { nullable: "number" }, context: { nullable: "number" },
@@ -257,12 +242,12 @@ const TYPE_TOTAL: Spec<TypeTotal> = {
 const ITEM_META: FieldSpecs<FactoryBrainstormItem> = { id: "string", seq: "number", at: "string", by: "string" }
 const FROM = { from: STRINGS } as const
 type OptionalFields<F> = { [K in keyof F]: { optional: F[K] } }
-/** A log's item check: its meta required, every field of its record optional. */
+// Record fields are optional: an item written before a field existed lacks it
 function itemFields<F extends Record<string, AnySpec>>(recordFields: F): typeof ITEM_META & { sessions: { optional: typeof STRINGS } } & OptionalFields<F> {
   const optionalEntries = Object.entries(recordFields).map(([key, spec]) => [key, { optional: spec }])
   return { ...ITEM_META, sessions: { optional: STRINGS }, ...(Object.fromEntries(optionalEntries) as OptionalFields<F>) }
 }
-/** An older factory's node lacks `span` and `commit`, and its tokens the cache kinds (`BrainstormGraphNode`). */
+// An older factory's node lacks `span` and `commit`, and its tokens the cache kinds
 const GRAPH_NODE: Spec<BrainstormGraphNode> = {
   fields: {
     kind: "string", id: "string", title: "string", state: { nullable: "string" }, status: "string",
@@ -315,7 +300,6 @@ const SETTLED_PLAN: Spec<BrainstormSettledPlan> = {
   },
 }
 
-/** A log's check: its items' meta and the fields its record declares (`BrainstormFields`). */
 const BRAINSTORM: Spec<Brainstorm> = {
   fields: {
     version: VERSION, repo: "string", store: "string",
@@ -398,7 +382,6 @@ const WAVE_LIST_ROW: Spec<WaveListRow> = {
     endedAt: { optional: { nullable: "string" } }, tasks: { array: { fields: { id: "string", state: "string" } } },
   },
 }
-/** The parts of `waves.list` as checked: its brainstorm's items narrowed like `brainstorm.get`'s. */
 type CheckedWaveListParts = Required<Omit<FactoryWaveListParts, "version" | "brainstorm">> & { brainstorm: Brainstorm | null }
 const WAVE_LIST_PARTS: FieldSpecs<CheckedWaveListParts> = {
   waves: { array: WAVE },
@@ -428,7 +411,7 @@ const WAVE_LIST_PARTS: FieldSpecs<CheckedWaveListParts> = {
   cost: { nullable: "number" },
 }
 
-/** The check of a `waves.list` answer read with `parts`: those are required, the others only checked when there. */
+/** The parts asked for are required, any other is only checked when there. */
 function waveListSpec(parts: readonly WavesListPart[]): AnySpec {
   const fields = Object.entries(WAVE_LIST_PARTS).map(([part, spec]) => [part, (parts as readonly string[]).includes(part) ? spec : { optional: spec }])
   return { fields: { version: VERSION, ...Object.fromEntries(fields) } }
@@ -471,7 +454,7 @@ const PLAN: Spec<FactoryPlan> = {
   },
 }
 
-/** A field per key of `keys`, each checked by `spec`: the check of a `Record` or `Partial<Record>` over a key list. */
+/** The check of a `Record` over `keys`. */
 function keyedFields<K extends string, S>(keys: readonly K[], spec: S): Record<K, S> {
   return Object.fromEntries(keys.map((key) => [key, spec])) as Record<K, S>
 }
@@ -640,7 +623,6 @@ const WAVE_COMPARISON: Spec<WaveComparison> = {
   },
 }
 
-// `version` is required here: the insights type declares it, unlike the older answers' optional one.
 const INSIGHTS: Spec<FactoryInsights> = {
   fields: {
     version: "number",
@@ -818,7 +800,6 @@ const MAP_AGENT_VIEW: Spec<MapAgentView> = {
   },
 }
 
-/** The parts of the full `waves.list` answer this frontend reads. */
 const READ_FULL_PARTS = WAVES_LIST_FULL_PARTS.filter((part) => part !== "workspaces")
 
 const ANSWER_SPECS: Record<FactoryAnswerAction, AnySpec> = {
@@ -826,8 +807,6 @@ const ANSWER_SPECS: Record<FactoryAnswerAction, AnySpec> = {
   insights: INSIGHTS, "release.status": RELEASE_STATUS, "tasks.list": TASK_LIST,
   "scouts.get": SCOUT_ANSWER, "map.agentView": MAP_AGENT_VIEW,
 }
-
-// The checker: the first problem found, as `<path> is ...`, or null.
 
 type JsonObject = Record<string, unknown>
 
@@ -884,7 +863,7 @@ function valuesProblem(spec: AnySpec, dictionary: JsonObject, path: string): str
   return null
 }
 
-/** Every key's presence and kind first, then each value's inside: a missing key outranks a problem deeper down. */
+// Every key's presence and kind come first: a missing key outranks a problem deeper down
 function fieldsProblem(fields: AnyFields, object: JsonObject, path: string): string | null {
   const entries = Object.entries(fields)
   for (const [key, field] of entries) {
@@ -905,7 +884,7 @@ function fieldsProblem(fields: AnyFields, object: JsonObject, path: string): str
   return null
 }
 
-/** A `kind`-discriminated object: a kind this frontend does not know is only checked to be a string. */
+// A kind this frontend does not know is only checked to be a string
 function variantProblem(variants: Record<string, AnyFields>, object: JsonObject, path: string): string | null {
   const kindField = { kind: "string" } as const
   const problem = fieldsProblem(kindField, object, path)
@@ -914,8 +893,7 @@ function variantProblem(variants: Record<string, AnyFields>, object: JsonObject,
   return hasOwn(variants, kind) ? fieldsProblem(variants[kind], object, path) : null
 }
 
-// The version, read from the raw answer before its shape: a newer one names a frontend older than the factory.
-
+// Read before the shape: a newer version means the frontend is older than the factory
 function versionProblem(answer: unknown, knownVersion: number, label: string): string | null {
   const isObject = typeof answer === "object" && answer !== null && !Array.isArray(answer)
   const version = isObject ? (answer as JsonObject).version : undefined

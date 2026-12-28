@@ -33,6 +33,8 @@ interface TabManagerProps {
   /** Ids of the tabs whose content also shows outside them, joined by spaces: they are mounted and nothing opened replaces what they show. */
   busyTabs?: string
   onActiveTabChange?: (tab: Tab) => void
+  /** Called once at startup, when `ref` holds the tabs of the last page load, also when none were stored. */
+  onTabsRestored?: () => void
   defaultConfig?: TabConfig
   ref?: React.Ref<TabManagerHandle>
 }
@@ -185,7 +187,7 @@ function ActiveTabScope({ tab, updateTab, replaceItem, setMode, children }: {
   return <ChromeTabContext.Provider value={value}>{children}</ChromeTabContext.Provider>
 }
 
-export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCloseTab, onActiveTabChange, defaultConfig = DEFAULT_TAB_CONFIG, ref }: TabManagerProps) {
+export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCloseTab, onActiveTabChange, onTabsRestored, defaultConfig = DEFAULT_TAB_CONFIG, ref }: TabManagerProps) {
   const [openTabs] = useState(() => createStore<OpenTabs>({ tabs: [INITIAL_TAB], activeId: INITIAL_TAB.id }))
   const open = useStore(openTabs)
   const { tabs, activeId } = open
@@ -198,9 +200,11 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
   useEffect(() => { onTabsChangeRef.current = onTabsChange }, [onTabsChange])
   // Restored after hydration, the server renders the initial tab. The ref survives Strict Mode's effect replay, which would restore the initial tab saved meanwhile
   const restored = useRef(false)
+  const [areTabsRestored, setAreTabsRestored] = useState(false)
   useLayoutEffect(() => {
     if (restored.current) return
     restored.current = true
+    setAreTabsRestored(true)
     const saved = parseSavedTabs(window.sessionStorage.getItem(SAVED_TABS_KEY))
     if (saved) openTabs.set(saved)
   }, [openTabs])
@@ -358,6 +362,10 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
   }, [tabs])
 
   useEffect(() => { onActiveTabChange?.(front) }, [front, onActiveTabChange])
+
+  // After the effects above, so the listener finds the restored tabs and the one in front already reported
+  const announceRestoredTabs = useEffectEvent(() => onTabsRestored?.())
+  useEffect(() => { if (areTabsRestored) announceRestoredTabs() }, [areTabsRestored])
 
   const addTab = useCallback(({ activate = true }: { activate?: boolean } = {}) => {
     const current = openTabs.get()

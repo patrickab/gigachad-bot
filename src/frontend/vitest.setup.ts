@@ -1,6 +1,7 @@
 // Setup of every vitest file, also in the node environment: jest-dom matchers, motion settled at once, the data layer on
 // the browser's platform, per-test resets and the jsdom gaps the app needs.
 import { flushCompileCache } from "node:module"
+import { Socket } from "node:net"
 import { afterAll, afterEach, beforeAll, vi } from "vitest"
 // Not `@/lib/client`: loading the barrel here would bind it before a test's `vi.mock`
 import { configureClient } from "@/lib/client/setup"
@@ -22,6 +23,13 @@ if (typeof document !== "undefined") {
 
 // Vitest kills a worker after its last file, before Node would write what it compiled to the cache of vitest.config.ts
 afterAll(() => flushCompileCache())
+
+// No test reaches a backend: every connection of `fetch`, XHR and WebSocket ends in this method, stubs replace those above it
+Socket.prototype.connect = function refuseConnection(this: Socket) {
+  const refusal = Object.assign(new Error("connect ECONNREFUSED: tests open no connections"), { code: "ECONNREFUSED" })
+  process.nextTick(() => this.destroy(refusal))
+  return this
+}
 
 // Set up before the test file loads: some build backend URLs while collecting
 configureClient(browserClientPlatform)

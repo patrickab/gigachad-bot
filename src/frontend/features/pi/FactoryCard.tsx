@@ -4,7 +4,7 @@
 import type { ReactNode } from "react"
 import { Factory } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
-import { Disclosure } from "@/components/ui/Disclosure"
+import { Disclosure, StaticRow } from "@/components/ui/Disclosure"
 import { compactStateLabel, formatCost, formatDuration } from "@/lib/domain/factory"
 import { SEVERITIES, cardBody, splitConventionalTitle, cardPoints, type FactoryCard as Card, type FactoryCardPoints, type FactoryCardChange, type FactoryCardFinding, type FactoryCardRow, type FactoryCardSection, type FactoryCardSpecification, type FactoryCardTask, type FindingSeverity } from "./factoryCard"
 import { WaveSummary } from "./FactoryNoticeRows"
@@ -190,9 +190,11 @@ function SpecificationList({ specifications }: { specifications: FactoryCardSpec
         )
         return (
           <li key={specification.id} className={SPECIFICATION_ROW}>
-            <Disclosure className={SPECIFICATION_ROW} summaryClassName={SPECIFICATION_ROW} contentClassName="col-span-full" summary={summary}>
-              {hasBody ? <SpecificationBody specification={specification} /> : undefined}
-            </Disclosure>
+            {hasBody ? (
+              <Disclosure className={SPECIFICATION_ROW} summaryClassName={SPECIFICATION_ROW} contentClassName="col-span-full" summary={summary}>
+                <SpecificationBody specification={specification} />
+              </Disclosure>
+            ) : <StaticRow className={SPECIFICATION_ROW} summaryClassName={SPECIFICATION_ROW} summary={summary} />}
           </li>
         )
       })}
@@ -244,7 +246,7 @@ export function FactoryCard({ card, onOpenFile, actions, className = "my-1" }: F
     </>
   )
   const ink = card.tone === "attention" ? "text-warning" : undefined
-  if (!hasBody) return <Disclosure className={className} icon={Factory} summary={summary} summaryClassName={ink} actions={actions} between={headLines} />
+  if (!hasBody) return <StaticRow className={className} icon={Factory} summary={summary} summaryClassName={ink} actions={actions} between={headLines} />
   return (
     <Disclosure className={className} icon={Factory} summary={summary} summaryClassName={ink} actions={actions} between={headLines} defaultOpen={card.tone === "attention"}>
       <div className="flex flex-col gap-1 pb-1 pl-5 text-xs">

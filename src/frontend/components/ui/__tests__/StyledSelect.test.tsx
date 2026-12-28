@@ -1,4 +1,3 @@
-// What Escape closes when a StyledSelect is open inside a dialog.
 import { fireEvent, render, screen } from "@testing-library/react"
 import { Package } from "lucide-react"
 import { expect, it, vi } from "vitest"

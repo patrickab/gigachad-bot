@@ -1,4 +1,3 @@
-// When the buffered records leave the page and what a failed sending does, seen in `fetch`.
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import type { PageRecord } from "@/lib/client"
 

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest"
 import { loadThreadState, type OpenedWorkbenchChat } from "@/lib/client"
 import type { ThreadItem, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
-import { fileLead, holdsUserMessage, isLeadOwed, projectLead, withLead, workbenchLead } from "@/lib/workbenchLead"
+import { fileLead, holdsUserMessage, isLeadOwed, projectLead, withLead, withoutFileLead, workbenchLead } from "@/lib/workbenchLead"
 
 const THREAD_ID = "thread-1"
 
@@ -44,6 +44,24 @@ describe("workbench lead text", () => {
 
   it.each([["/compact"], ["  /review now"], ["$review it"]])("skips the lead for the command %j", (command) => {
     expect(withLead(command, "File: plan.md")).toBe(command)
+  })
+})
+
+describe("withoutFileLead", () => {
+  it.each([
+    ["a led message", "File: a.pdf\nText: a.md\nTemplates: /t\n\nSummarize", "Summarize"],
+    ["a title that is the naming line", "Project: talk, root: main.tex", ""],
+    ["a title cut off inside the lead", "File: a.pdf\nText: /docs/atten", ""],
+  ])("takes the lead from %s", (_case, text, request) => {
+    expect(withoutFileLead(text)).toBe(request)
+  })
+
+  it.each([
+    ["a `Text:` line", "Text: make this shorter"],
+    ["a `Templates:` line", "Templates: which ones exist?\n\nList them"],
+    ["a `File:` line that runs on", "File: is broken\nplease fix"],
+  ])("keeps a user's own %s", (_case, text) => {
+    expect(withoutFileLead(text)).toBe(text)
   })
 })
 

@@ -1,5 +1,4 @@
-// The engine-neutral thread model every agent view renders (contract thread-view): features import thread types from here,
-// never harness-bridge's wire types directly. `transcript.ts` builds these from the wire items of `lib/domain/threads.ts`.
+// The engine-neutral thread model that every agent view renders. Views import thread types from here, not the wire types.
 import type {
   Checkpoint, ContextUsage, DialogRequest, Json, PendingMessage, ThreadImage, ThreadActivity, ThreadItem, ThreadStatus, ToolStatusLine,
   TurnId, UiPart,
@@ -72,6 +71,6 @@ export interface ToolCallPair {
   /** When the running call began, from the live `activity`. */
   startedAt?: string
   result?: { output: string; outputChars?: number; isError: boolean; images: ThreadImage[]; diff?: string; card?: Json; durationMs?: number }
-  /** The `callId`s of the calls this call's tool made, in the order their calls arrived (the engine sends them in start order). */
+  /** The `callId`s of the calls this call's tool made, in start order. */
   nestedCallIds?: string[]
 }

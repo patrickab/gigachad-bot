@@ -18,7 +18,7 @@ import {
   createTexProjectFile, pluginsResource, refreshDocumentLists, refreshRootTree, renameDocument,
 } from "@/lib/client"
 import { usePolling } from "@/hooks/usePolling"
-import { useResource } from "@/hooks/useResource"
+import { useQuietResource } from "@/hooks/useResource"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
 import { ArchiveSelector } from "./ArchiveSelector"
 import { useBranches } from "./BranchContext"
@@ -85,7 +85,7 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
   const { renameOf } = useInlineRename()
   const documents = useWorkspaceDocuments({ ...props, projects, moveHistory: branches.moveHistory })
   const code = useCodeMounts({ ...props, expandedFolders: paths.expanded })
-  const plugins = useResource(null, pluginsResource, code.hostAccess) ?? NO_PLUGINS
+  const plugins = useQuietResource(pluginsResource, code.hostAccess) ?? NO_PLUGINS
   // No change event reports the plugin folders that agents write
   usePolling(() => pluginsResource.invalidate(), { intervalMs: PLUGIN_POLL_MS, active: code.hostAccess })
   const selectFile = (path: string) => props.onItemOpen?.(fileItem(path, owningProject(path, documents.documents, projects), Boolean(props.workbench)))

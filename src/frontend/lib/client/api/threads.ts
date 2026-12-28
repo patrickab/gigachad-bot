@@ -1,8 +1,5 @@
-// Agent-thread routes (`backend/routes/threads.py`, contract threads-http-api): the only browser code that knows their paths.
-// - Wire shapes live in `lib/domain/threads.ts`; features reach them through the live thread state and the thread hooks
-// - Typed by the backend's schema through `apiClient`; images are URLs
-// - Engine data (items, history, context usage) is loose JSON in the schema: it is cast to the shapes `lib/domain/threads.ts` derives from harness-bridge's contract
-// - A `lib/domain/threads.ts` type narrower than its schema (each names why) is reached by a cast of the typed answer
+// Calls to the agent-thread routes: start, list and read conversations with coding agents, and send and steer their messages.
+// The schema leaves the engine's data in the answers (items, context usage) untyped, so those are cast unchecked.
 import type { components } from "../generated/openapi"
 import type {
   Checkpoint, CheckpointId, ContextBreakdown, ContextUsage, Harness, ImageRef, Json, ModelRef, OpenSecretRequest,
@@ -25,7 +22,7 @@ export interface ThreadListFilter {
 /** A new thread; `role` names a role file, absent for a plain coding thread. */
 export type NewThread = components["schemas"]["NewThreadBody"]
 
-/** The list routes' query: `archived: false` is left out like an absent filter, so it lists archived and active threads alike. */
+/** `archived: false` filters nothing, like an absent one. */
 function listQuery(filter: ThreadListFilter): { archived?: boolean; cwd?: string; threadId?: string[] } {
   return { archived: filter.archived || undefined, cwd: filter.cwd, threadId: filter.threadIds && [...filter.threadIds] }
 }
@@ -34,7 +31,7 @@ function threadPath(threadId: ThreadId, rest = ""): string {
   return `/threads/${encodeURIComponent(threadId)}${rest}`
 }
 
-/** URL of an image a transcript item refers to, usable as an `<img>` src; the backend serves it as the ref's type. */
+/** URL of an image a transcript item refers to, usable as an `<img>` src. */
 export function threadImageUrl(threadId: ThreadId, image: ImageRef): string {
   const path = threadPath(threadId, `/images/${encodeURIComponent(image.id)}${toQuery({ mime: image.mimeType })}`)
   return `${getApiBase()}${path}`
@@ -54,32 +51,31 @@ export function fetchThreadDefaults(cwd: string, agent?: string | null, signal?:
   return dataOf(apiClient.GET("/api/threads/defaults", { params: { query: { cwd, agent } }, signal }))
 }
 
-/** What the thread runs on now; rejects with 404 or 400 once its agent was deleted or became invalid. */
+/** What the thread runs on now; rejects with ApiError 404 or 400 once its agent was deleted or became invalid. */
 export function fetchThreadConfiguration(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadConfiguration> {
   const path = { thread_id: threadId }
-  return dataOf(apiClient.GET("/api/threads/{thread_id}/configuration", { params: { path }, signal })) as Promise<ThreadConfiguration>
+  return dataOf(apiClient.GET("/api/threads/{thread_id}/configuration", { params: { path }, signal }))
 }
 
 /** The branches a new thread in `cwd` can start from; null when it gets no workspace of its own. */
 export function fetchThreadBranches(cwd: string, signal?: AbortSignal): Promise<ThreadBranches | null> {
-  return dataOf(apiClient.GET("/api/threads/branches", { params: { query: { cwd } }, signal })) as Promise<ThreadBranches | null>
+  return dataOf(apiClient.GET("/api/threads/branches", { params: { query: { cwd } }, signal }))
 }
 
 export function fetchThreads(filter: ThreadListFilter = {}, signal?: AbortSignal): Promise<ThreadSummary[]> {
-  return dataOf(apiClient.GET("/api/threads", { params: { query: listQuery(filter) }, signal })) as Promise<ThreadSummary[]>
+  return dataOf(apiClient.GET("/api/threads", { params: { query: listQuery(filter) }, signal }))
 }
 
-/** Start a thread, registered to the current user. */
 export function postThread(thread: NewThread): Promise<ThreadSummary> {
-  return dataOf(apiClient.POST("/api/threads", { body: thread })) as Promise<ThreadSummary>
+  return dataOf(apiClient.POST("/api/threads", { body: thread }))
 }
 
 export function searchThreads(query: string, signal?: AbortSignal): Promise<ThreadSearchResult[]> {
-  return dataOf(apiClient.GET("/api/threads/search", { params: { query: { q: query } }, signal })) as Promise<ThreadSearchResult[]>
+  return dataOf(apiClient.GET("/api/threads/search", { params: { query: { q: query } }, signal }))
 }
 
 export function fetchThread(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadSummary> {
-  return dataOf(apiClient.GET("/api/threads/{thread_id}", { params: { path: { thread_id: threadId } }, signal })) as Promise<ThreadSummary>
+  return dataOf(apiClient.GET("/api/threads/{thread_id}", { params: { path: { thread_id: threadId } }, signal }))
 }
 
 /** A page of the persisted transcript, oldest first. */
@@ -121,7 +117,7 @@ function onApiBase(image: ThreadImage): ThreadImage {
   return { ...image, url: `${getApiBase()}${image.url.slice(BACKEND_API_PREFIX.length)}` }
 }
 
-/** Items with their image URLs on `getApiBase()`: the backend answers bare `/api/...` paths, the desktop app's origin differs. */
+/** The items with image URLs that load in the desktop app too, whose origin is not the backend's. */
 export function withImagesOnApiBase(items: ThreadItem[]): ThreadItem[] {
   return items.map(item => {
     if (item.kind === "user") return { ...item, images: item.images.map(onApiBase) }
@@ -133,12 +129,11 @@ export function withImagesOnApiBase(items: ThreadItem[]): ThreadItem[] {
 }
 
 /**
- * The active-branch transcript of a Pi or OMP session file that is not a thread (contract legacy-session-transcript).
- *
- * With the items `held` of an earlier read only what follows those that can no longer change is sent: up to the first tool call
- * without a result, which fills in later. The answer is the whole transcript either way.
+ * The whole transcript of a Pi or OMP session file that is not a thread.
+ * `held`, the items of an earlier read, saves sending those that can no longer change.
  */
 export async function fetchLegacySessionItems(sessionId: string, signal?: AbortSignal, held: ThreadItem[] = []): Promise<LegacySessionItems> {
+  // From the first tool call without a result on, items still change
   const openCall = held.findIndex((item) => item.kind === "toolCall" && !item.result)
   const settled = openCall === -1 ? held : held.slice(0, openCall)
   const lastSettled = settled.at(-1)
@@ -148,7 +143,7 @@ export async function fetchLegacySessionItems(sessionId: string, signal?: AbortS
   return { items: after ? [...settled, ...read] : read, complete }
 }
 
-/** An imported thread's history before the import, read from its original file (contract imported-threads). */
+/** An imported thread's history before the import, read from its original file. */
 export async function fetchThreadHistory(threadId: ThreadId, signal?: AbortSignal): Promise<LegacySessionItems> {
   const path = { thread_id: threadId }
   const { items, complete } = await dataOf(apiClient.GET("/api/threads/{thread_id}/history", { params: { path }, signal }))
@@ -164,7 +159,7 @@ export function sendToThread(threadId: ThreadId, text: string, images: OutgoingI
 /** A finished `!`/`!!` command; `exitCode` is null when it was killed for its timeout. */
 export type ThreadShellRun = components["schemas"]["ShellAnswer"]
 
-/** Run a shell command in the thread's folder, recorded as a UI part; with `context` (`!`) its output goes with the next send. */
+/** Run a shell command in the thread's folder; with `context` its output goes to the agent with the next message. */
 export function runThreadShell(threadId: ThreadId, command: string, context: boolean): Promise<ThreadShellRun> {
   const path = { thread_id: threadId }
   return dataOf(apiClient.POST("/api/threads/{thread_id}/shell", { params: { path }, body: { command, context } }))
@@ -227,8 +222,8 @@ export interface RemoveTurnOptions {
 }
 
 /**
- * Remove `turn` and every later turn; answers them, oldest first. The engine emits no item removal, so after a
- * non-dry run the caller re-reads the items. 409 while a turn runs.
+ * Remove `turn` and every later turn; answers them, oldest first. Rejects with ApiError 409 while a turn runs.
+ * No event announces the removed items: read the items again after a real run.
  */
 export async function removeThreadTurn(threadId: ThreadId, turn: TurnId, { dryRun = false, restoreFiles = true }: RemoveTurnOptions = {}): Promise<TurnId[]> {
   const path = { thread_id: threadId }
@@ -237,12 +232,12 @@ export async function removeThreadTurn(threadId: ThreadId, turn: TurnId, { dryRu
   return droppedTurns
 }
 
-/** The messages waiting for delivery, oldest first; 409 when the harness has neither steer nor queue. */
+/** The messages waiting for delivery, oldest first; rejects with ApiError 409 when the harness has neither steer nor queue. */
 export function fetchThreadPending(threadId: ThreadId, signal?: AbortSignal): Promise<PendingMessage[]> {
   return dataOf(apiClient.GET("/api/threads/{thread_id}/pending", { params: { path: { thread_id: threadId } }, signal }))
 }
 
-/** Take a waiting message off the queue and answer its content; 409 once the agent is taking it, 404 once it is gone. */
+/** Take a waiting message off the queue and answer its content; rejects with ApiError 409 once the agent is taking it, 404 once it is gone. */
 export function takeBackThreadMessage(threadId: ThreadId, messageId: string): Promise<TakenBackMessage> {
   const path = { thread_id: threadId, message_id: messageId }
   return dataOf(apiClient.POST("/api/threads/{thread_id}/pending/{message_id}/take-back", { params: { path } }))
@@ -254,7 +249,7 @@ export function steerThreadMessage(threadId: ThreadId, messageId: string): Promi
   return dataOf(apiClient.POST("/api/threads/{thread_id}/pending/{message_id}/steer", { params: { path } }))
 }
 
-/** Where the thread's context tokens go; 409 when the harness cannot tell. */
+/** Where the thread's context tokens go; rejects with ApiError 409 when the harness cannot tell. */
 export function fetchThreadContextBreakdown(threadId: ThreadId, signal?: AbortSignal): Promise<ContextBreakdown> {
   return dataOf(apiClient.GET("/api/threads/{thread_id}/context-breakdown", { params: { path: { thread_id: threadId } }, signal }))
 }
@@ -267,25 +262,25 @@ export async function fetchThreadToolStatus(threadId: ThreadId, signal?: AbortSi
   return lines
 }
 
-/** A new thread holding the transcript up to the checkpoint, registered to the current user. */
+/** A new thread holding the transcript up to the checkpoint. */
 export function forkThread(threadId: ThreadId, checkpointId: CheckpointId): Promise<ThreadSummary> {
   const path = { thread_id: threadId }
-  return dataOf(apiClient.POST("/api/threads/{thread_id}/fork", { params: { path }, body: { checkpointId } })) as Promise<ThreadSummary>
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/fork", { params: { path }, body: { checkpointId } }))
 }
 
 /** A hidden fork of the thread at its latest checkpoint, for a `/btw` side question; thread lists never show it. */
 export function postSideQuestion(threadId: ThreadId): Promise<ThreadSummary> {
   const path = { thread_id: threadId }
-  return dataOf(apiClient.POST("/api/threads/{thread_id}/side-questions", { params: { path } })) as Promise<ThreadSummary>
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/side-questions", { params: { path } }))
 }
 
 /** The thread's side-question forks, oldest first. */
 export function fetchSideQuestions(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadSummary[]> {
   const path = { thread_id: threadId }
-  return dataOf(apiClient.GET("/api/threads/{thread_id}/side-questions", { params: { path }, signal })) as Promise<ThreadSummary[]>
+  return dataOf(apiClient.GET("/api/threads/{thread_id}/side-questions", { params: { path }, signal }))
 }
 
-/** The usage dashboard's report; `refresh` makes the backend read changed session files first instead of serving its last refresh. */
+/** The usage dashboard's report; `refresh` counts sessions that changed since the last refresh too. */
 export async function fetchUsageReport(
   range: UsageTimeRange,
   granularity: UsageGranularity,
@@ -309,7 +304,7 @@ export async function fetchThreadSecrets(threadId: ThreadId, signal?: AbortSigna
 
 const SECRET_REFERENCE_PREFIXES = ["bw://", "op://"]
 
-/** Answer with a `bw://` or `op://` reference (resolved by the backend), else with the literal value; a refused answer throws its 422 message. */
+/** Answer with a `bw://` or `op://` reference, which the backend resolves, or the literal value; rejects with ApiError 422 and the reason when refused. */
 export function answerThreadSecret(threadId: ThreadId, requestId: string, answer: string): Promise<void> {
   const isReference = SECRET_REFERENCE_PREFIXES.some((prefix) => answer.startsWith(prefix))
   const body = isReference ? { reference: answer } : { value: answer }
@@ -332,10 +327,10 @@ export async function fetchThreadUiParts(threadId: ThreadId, signal?: AbortSigna
 
 export function fetchThreadUsage(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadUsage> {
   const path = { thread_id: threadId }
-  return dataOf(apiClient.GET("/api/threads/{thread_id}/usage", { params: { path }, signal })) as Promise<ThreadUsage>
+  return dataOf(apiClient.GET("/api/threads/{thread_id}/usage", { params: { path }, signal }))
 }
 
-/** Hand a script error of a shown widget to the thread's agent, with the next message. */
+/** Hand a script error of a shown widget to the thread's agent with the next message. */
 export async function reportWidgetError(threadId: string, widget: string, message: string): Promise<void> {
   const path = { thread_id: threadId, widget_id: widget }
   await dataOf(apiClient.POST("/api/threads/{thread_id}/widgets/{widget_id}/errors", { params: { path }, body: { message } }))

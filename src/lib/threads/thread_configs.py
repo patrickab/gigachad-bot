@@ -72,7 +72,7 @@ class AgentRef(BaseModel):
         return {"id": self.id, "version": self.version}
 
 
-class ThreadAgent(AgentRef):
+class ThreadAgent(AgentRef, json_schema_serialization_defaults_required=True):
     """The agent of a thread; `name` as it was at the thread's start."""
 
     name: str

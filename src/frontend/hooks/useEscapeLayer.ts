@@ -1,8 +1,5 @@
-// Who gets the Escape key when modals, forms and panels are open inside each other: the most recently activated layer.
-// - Listens in the window's capture phase, so document and React handlers never see a key a layer took
-// - An Escape pressed inside a `KeyScope` goes only to layers of that box, one pressed outside never to them, whichever layer was activated last
-// - Layers of a hidden tab stay in the list and are skipped: registering them anew when the tab returns would put a
-//   component's layer above the ones of the components inside it, whose effects run first
+// Who gets the Escape key when modals, forms and panels are open inside each other: the most recently activated layer of the active tab.
+// An Escape pressed inside a `KeyScope` goes only to layers of that box, one pressed outside never to them.
 "use client"
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react"
@@ -41,6 +38,7 @@ function useLayer(layer: Omit<EscapeLayer, "isTabActive" | "scope">, active: boo
   useLayoutEffect(() => {
     layerRef.current = { ...layer, isTabActive, scope }
   })
+  // Without `isTabActive`: registered anew when the tab returns, a component's layer would land above those of the components inside it
   useEffect(() => {
     if (!active) return
     if (layers.length === 0) window.addEventListener("keydown", handleEscape, true)
@@ -54,21 +52,21 @@ function useLayer(layer: Omit<EscapeLayer, "isTabActive" | "scope">, active: boo
 
 const coversEverything = () => true
 
-/**
- * Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and nothing underneath sees the key.
- *
- * - A modal registers when it opens, an inline form inside it registers when editing starts, so the form closes first
- */
+/** Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and nothing underneath sees the key. */
 export function useEscapeLayer(onEscape: () => void, active = true) {
   useLayer({ covers: coversEverything, onEscape }, active)
 }
 
-/**
- * Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, and leave it to the key handlers in the box.
- *
- * - For a box that closes something on Escape itself, after the menus open in it had their turn
- * - Pressed outside the box, Escape goes to the layers beneath as if this one were not there
- */
+const isInside = (box: RefObject<HTMLElement | null>, target: Node) => box.current?.contains(target) ?? false
+
+/** Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, and leave it to the key handlers in the box. */
 export function useEscapeWithin(boxRef: RefObject<HTMLElement | null>, active: boolean) {
-  useLayer({ covers: (target) => boxRef.current?.contains(target) ?? false, onEscape: null }, active)
+  useLayer({ covers: (target) => isInside(boxRef, target), onEscape: null }, active)
+}
+
+/** `useEscapeLayer` for a menu made of `boxes`: an Escape pressed inside one of them is left to the key handlers there. */
+export function useMenuEscapeLayer(boxes: RefObject<HTMLElement | null>[], onEscape: () => void, active: boolean) {
+  useEscapeLayer(onEscape, active)
+  // Registered second, so it lies on top
+  useLayer({ covers: (target) => boxes.some((box) => isInside(box, target)), onEscape: null }, active)
 }

@@ -1,8 +1,7 @@
 // Editing of the pipe tables a markdown root renders: the clicked cell's source in a textarea laid over it.
-// - The rendered table stays untouched: cells are found from the DOM by position and written to the source (markdownTables.ts)
 // - Enter and blur save, Escape cancels, Shift+Enter breaks the line, Tab and Shift+Tab save and move on
-// - A row that changed underneath is never written: its editor stays open, so no typed text is lost
 // - Backspace in an empty cell removes its row, or else its column, when that is empty
+// - The editor stays open when its row changed underneath, so no typed text is lost
 "use client"
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from "react"
@@ -32,7 +31,7 @@ function matchingTables(root: HTMLElement, source: string) {
   return matches ? tables : null
 }
 
-/** The table `draft` was opened in, or null when its row no longer stands at its position. */
+/** The table `draft` was opened in, null when its row no longer stands at its position. */
 function tableOf(draft: Draft, source: string) {
   const table = sourceTables(source)[draft.position.table]
   const cells = table?.rows[draft.position.row]?.cells
@@ -43,14 +42,14 @@ function tableOf(draft: Draft, source: string) {
 /** Table editing of one markdown root: its event handlers, and the open cell editor as `editor`. */
 export function useTableEditing({ root, readSource, writeSource, onEditingChange }: {
   root: RefObject<HTMLDivElement | null>
-  /** The latest source, an edit written just before included. */
+  /** Must include an edit written just before. */
   readSource: () => string
   /** Unset -> tables are read-only. */
   writeSource?: (next: string) => void
   onEditingChange?: (cancel: (() => void) | null) => void
 }) {
   const [draft, setDraftState] = useState<Draft | null>(null)
-  // Read by the blur that follows a cancel or a move, before React re-renders.
+  // For the blur that follows a cancel or a move before React re-renders
   const open = useRef<Draft | null>(null)
   const setDraft = useCallback((next: Draft | null) => {
     open.current = next
@@ -176,7 +175,6 @@ function CellTextarea({ root, draft, onChange, onBlur, onKeyDown }: {
   const field = useRef<HTMLTextAreaElement>(null)
   const { table, row, column } = draft.position
 
-  // Laid over the cell, as tall as its text needs.
   useLayoutEffect(() => {
     const textarea = field.current
     const cell = root.current && cellElement(root.current, draft.position)

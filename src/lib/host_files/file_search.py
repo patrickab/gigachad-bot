@@ -1,7 +1,6 @@
 """Fuzzy search over the names and paths of every file in the mounted folders. New files can be missing for a few minutes.
 
-The ranking is the one of the file pickers
-(`src/frontend/lib/fuzzy.ts`): change both together.
+The ranking is the one of the file pickers.
 """
 
 from __future__ import annotations

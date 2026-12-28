@@ -1,11 +1,16 @@
 """The Pi model source: catalog from genai-host's gateway and effort ladders."""
 
+import json
+from pathlib import Path
 import ssl
 
 import httpx
 import pytest
 
 from lib.model_access import pi_models
+
+CASES_FILE = Path(__file__).resolve().parents[4] / "src/frontend/lib/__tests__/piModelCases.json"
+CASES = json.loads(CASES_FILE.read_text(encoding="utf-8"))
 
 ENTRIES = [
     {
@@ -47,6 +52,15 @@ def _serve(monkeypatch, handler) -> list[httpx.Request]:
 
     monkeypatch.setattr(pi_models.httpx, "get", get)
     return requests
+
+
+@pytest.mark.parametrize("case", CASES["gatewayIds"], ids=[case["selector"] for case in CASES["gatewayIds"]])
+def test_a_stored_selector_has_the_gateway_id_of_the_shared_case(case):
+    assert pi_models.gateway_model_id(case["selector"]) == case["gatewayId"]
+
+
+def test_pi_picks_are_sourced_as_the_shared_case_says():
+    assert CASES["source"] == pi_models.SOURCE
 
 
 def test_catalog_groups_gateway_models_by_provider(tmp_path, monkeypatch):

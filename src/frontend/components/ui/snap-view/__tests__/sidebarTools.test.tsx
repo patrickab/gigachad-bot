@@ -1,4 +1,3 @@
-/** The sidebar's head opens a tool in the sidebar, shows that it is open, and closes it again; one tool takes another's place. */
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react"
 import { Blocks } from "lucide-react"
 import { beforeEach, expect, it, vi } from "vitest"

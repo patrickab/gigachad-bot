@@ -1,7 +1,5 @@
-// Pipe tables of a markdown source, and edits of one cell, row or column written back into that source.
-// - Positions come from a real GFM parse, so fences, quotes and lists holding tables are read as the renderer reads them
-// - An edit rewrites only the table lines it touches, every other character of the source stays
-// - Trap: remark-math keeps a cell's `\|` inside `$…$` as LaTeX (a norm), text and code unescape it to `|`
+// Finds the pipe tables of a markdown source and writes edits of a cell, row or column back into it.
+// An edit rewrites only the table lines it touches, every other character of the source stays.
 import remarkGfm from "remark-gfm"
 import remarkParse from "remark-parse"
 import { unified } from "unified"
@@ -39,7 +37,7 @@ function spanOf(first: SyntaxNode, last = first): Span {
   return { start: first.position?.start.offset ?? 0, end: last.position?.end.offset ?? 0 }
 }
 
-/** The pipe tables of `source` in document order. Empty when it also holds raw HTML tables: rendered tables could then not be told apart. */
+/** The pipe tables of `source` in document order. None when it also holds raw HTML tables: rendered tables could then not be told apart. */
 export function sourceTables(source: string): SourceTable[] {
   if (!source.includes("|")) return []
   const tables: SourceTable[] = []
@@ -79,6 +77,7 @@ export function textToCell(text: string): string {
     text.trim().replace(/\r\n?/g, "\n"),
     CELL_DISPLAY_MATH,
     (part) => escapePipe("\\|")(part).replace(/\n/g, "<br>"),
+    // Not `\|`: in a formula that is LaTeX for a norm
     (part) => escapePipe("\\vert ")(part).replace(/\n/g, " "),
   )
 }
@@ -93,7 +92,7 @@ function delimiterLine(source: string, table: SourceTable): Span & { prefix: str
   return { start: lineStart + prefix.length, end: lineEnd === -1 ? source.length : lineEnd, prefix }
 }
 
-/** Replace spans of `source`, given in ascending order. */
+/** `changes` must be in ascending order. */
 function splice(source: string, changes: (Span & { text: string })[]): string {
   return changes.reduceRight((result, { start, end, text }) => result.slice(0, start) + text + result.slice(end), source)
 }

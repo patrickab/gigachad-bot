@@ -1,24 +1,18 @@
-// Finds text in what the page shows, for the find bar (components/ui/FindBar).
-// - A hit may span inline markup ("a **bold** word"), never two blocks
-// - Only rendered text counts: hidden tabs, faded-out controls and text an editor has not drawn (far off screen) are no hits
-// - The page is searched by area (`findAreas`): each element with `data-find-area` (sidebars, floating windows), and the rest, the main
-//   area. An open modal is the only area
-// - A conversation's collapsed or unmounted turns are searched in the text their column names (`FoldingColumn`): such a hit has no
-//   range until its turn is unfolded
+// Finds text in what the page shows, area by area, and scrolls to a hit. Hidden text is no hit, except in the collapsed
+// turns of a conversation: such a hit has no range until its turn is unfolded.
 
-/** More hits than anyone steps through; a one-letter query on a long page stays fast. */
 export const MAX_HITS = 1000
 
-/** Sent to a scroll container right before `revealHit` moves it for the reader: one that follows its end stops doing so. */
+/** Sent to a scroll container right before `revealHit` moves it: one that follows its end has to stop doing so. */
 export const REVEAL_EVENT = "gc-reveal"
 
 /**
- * Sent by `revealHit` to whatever clips a hit without scrolling, which may be a surface with a camera of its own.
- * Such a surface calls `preventDefault` and glides by `detail`, in screen px; zero, for a hit in view, ends a glide to a former hit.
+ * Sent by `revealHit` to a box that clips a hit without scrolling. A surface with a camera calls `preventDefault` and
+ * glides by `detail`, in screen px; zero ends a glide to a former hit.
  */
 export const CAMERA_REVEAL_EVENT = "gc-camera-reveal"
 
-/** Sent on the window once the user opened something in a tab: they go on there, wherever they opened it from. Not for a rename or a first save. */
+/** Sent on the window once the user opened something in a tab. */
 export const MAIN_OPENED_EVENT = "gc-main-opened"
 
 declare global {
@@ -26,22 +20,21 @@ declare global {
   interface WindowEventMap { "gc-main-opened": Event }
 }
 
-/** A turn whose text the page does not show, or shows the head of only. */
+/** A turn of which the page shows nothing or only the head. */
 export interface FoldedTurn {
   key: string
   /** What the open turn shows, as markdown. */
   text: string
-  /** Its collapsed card is on the page; the others all come before the first mounted turn. */
+  /** Its collapsed card is on the page. Turns that are not come before the first mounted one. */
   isMounted: boolean
 }
 
 /** A column of turns, each in an element with its key as `data-turn-key`. */
 export interface FoldingColumn {
-  /** In the order of the column. */
   foldedTurns: () => FoldedTurn[]
-  /** Opens the turn, on the page when this returns, and folds back the one opened before; null only folds back. */
+  /** Opens the turn, on the page when this returns, and folds back the one opened before; null opens none. */
   unfold: (key: string | null) => void
-  /** The search ended: folds back the turn opened before without moving the view, so one in view stays open. */
+  /** Ends the search without moving the view: the opened turn folds back only when it is out of view. */
   release: () => void
 }
 
@@ -59,7 +52,6 @@ export type Hit = Range | FoldedHit
 
 export const isFolded = (hit: Hit): hit is FoldedHit => "ordinal" in hit
 
-/** The key of the turn `hit` is in, undefined outside of every column. */
 export function turnKeyOf(hit: Hit): string | undefined {
   return isFolded(hit) ? hit.key : hit.startContainer.parentElement?.closest(`[${TURN_KEY}]`)?.getAttribute(TURN_KEY) ?? undefined
 }
@@ -67,7 +59,7 @@ export function turnKeyOf(hit: Hit): string | undefined {
 const TURN_KEY = "data-turn-key"
 const columns = new Map<Element, FoldingColumn>()
 
-/** Has the folded turns of `element` searched; returns the end of it. */
+/** Has the folded turns of `element` searched until the returned function is called. */
 export function registerFoldingColumn(element: Element, column: FoldingColumn): () => void {
   columns.set(element, column)
   return () => { columns.delete(element) }
@@ -76,19 +68,19 @@ export function registerFoldingColumn(element: Element, column: FoldingColumn): 
 export const MODAL = "[aria-modal='true']"
 const AREA = "[data-find-area]"
 
-/** The areas on the page, each searched on its own: the innermost open modal alone, else the main one, which is the body, and the marked ones. */
+/** The areas searched on their own: the innermost open modal alone, else the body as the main area, then the marked ones. */
 export function findAreas(): Element[] {
   const modal = [...document.querySelectorAll(MODAL)].findLast(isShown)
   if (modal) return [modal]
   return [document.body, ...[...document.querySelectorAll(AREA)].filter((area) => !area.closest("[inert]") && isShown(area))]
 }
 
-/** The area of `areas` a press on `target` or a focus there makes the active one. Undefined for what floats over the page, e.g. a menu. */
+/** The innermost area around `target`, undefined for what floats over the page, e.g. a menu. */
 export function areaAt(target: Element, areas: readonly Element[]): Element | undefined {
   return target.closest(`main, ${AREA}`) ? areas.findLast((area) => area.contains(target)) : undefined
 }
 
-/** Where an area lies: the main one is the shown tab's. */
+/** The box of an area, of the shown tab for the main one. */
 export function areaBox(area: Element): DOMRect {
   const box = area === document.body ? [...document.querySelectorAll("main")].find(isShown) ?? area : area
   return box.getBoundingClientRect()
@@ -96,7 +88,7 @@ export function areaBox(area: Element): DOMRect {
 
 export type Direction = "left" | "right" | "up" | "down"
 
-/** The area nearest to `from` in a direction. Each other area lies in one: that of the longer way between the middles. */
+/** The nearest area in a direction, by the middles. Each area lies in one direction only, that of its longer way. */
 export function neighbourArea(from: Element, direction: Direction, areas: readonly Element[]): Element | undefined {
   const middle = (area: Element) => { const { left, top, width, height } = areaBox(area); return { x: left + width / 2, y: top + height / 2 } }
   const start = middle(from)
@@ -111,14 +103,14 @@ export function neighbourArea(from: Element, direction: Direction, areas: readon
 
 const SKIPPED = "script, style, noscript, textarea, select, .katex-mathml, .sr-only, [inert], [data-find-bar]"
 const BLOCK = ":not(a, abbr, b, bdi, cite, code, del, em, i, ins, kbd, mark, q, s, small, span, strong, sub, sup, u, var)"
-/** Between two blocks in the searched text: no query matches it, not even its spaces. */
+/** Between two blocks in the searched text: no query matches across it. */
 const BLOCK_BREAK = "\uFFFC"
 
 export function isShown(element: Element): boolean {
   return element.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true
 }
 
-/** About the text a markdown is shown as, its blocks apart. Formulas and tables stay as written. */
+/** Roughly the text a markdown is shown as. Formulas and tables stay as written. */
 function shownText(markdown: string): string {
   return markdown
     .replaceAll(BLOCK_BREAK, " ")
@@ -132,7 +124,6 @@ function shownText(markdown: string): string {
 
 const shownTexts = new WeakMap<FoldingColumn, Map<string, { markdown: string; text: string }>>()
 
-/** `shownText` of a turn, kept while its markdown stays the same: a page is searched again on every key and change. */
 function turnText(column: FoldingColumn, { key, text: markdown }: FoldedTurn): string {
   const texts = shownTexts.get(column) ?? new Map<string, { markdown: string; text: string }>()
   shownTexts.set(column, texts)
@@ -143,14 +134,17 @@ function turnText(column: FoldingColumn, { key, text: markdown }: FoldedTurn): s
   return text
 }
 
-/** The query as typed, case-insensitive, any run of whitespace matching any other. Null without anything to find. */
+/** Ignores case and the kind and length of whitespace. Null without anything to find. */
 function queryPattern(query: string): RegExp | null {
   const words = query.trim().split(/\s+/).filter(Boolean)
   if (words.length === 0 || query.includes(BLOCK_BREAK)) return null
   return new RegExp(words.map((word) => word.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&")).join("\\s+"), "giu")
 }
 
-/** The shown places of `query` in `area`, without the areas inside it, in document order: the `MAX_HITS` around the text on screen when there are more. */
+/**
+ * The places of `query` in `area`, without the areas inside it, in document order. A hit may span inline markup, never two
+ * blocks. Of more than `MAX_HITS` those around the text on screen.
+ */
 export function findInPage(query: string, area: Element = findAreas()[0]): Hit[] {
   const pattern = queryPattern(query)
   if (!pattern) return []
@@ -237,8 +231,8 @@ const clips = (overflow: string) => scrolls(overflow) || overflow === "hidden" |
 interface View { left: number; top: number; right: number; bottom: number }
 
 /**
- * The part of the window that shows an element's content: what the boxes around it do not clip, below `clearTop`.
- * The returned function measures each box once, so it serves one look at the page.
+ * The returned function tells which part of the window, below `clearTop`, shows an element's content.
+ * It measures each box once: get a new one after the page moved.
  */
 function viewsBelow(clearTop: number): (element: Element | null) => View {
   const page: View = { left: 0, top: clearTop, right: window.innerWidth, bottom: window.innerHeight }
@@ -251,7 +245,7 @@ function viewsBelow(clearTop: number): (element: Element | null) => View {
     let view = position === "fixed" ? page : viewOf(element.parentElement)
     if (clips(overflowX) || clips(overflowY)) {
       const box = element.getBoundingClientRect()
-      // As in `revealHit`: a scroller's padding is kept clear for what floats over its content
+      // A scroller's padding is kept clear for what floats over its content, as in `revealHit`
       const [above, below] = scrolls(overflowY) ? [parseFloat(paddingTop) || 0, parseFloat(paddingBottom) || 0] : [0, 0]
       view = { ...view }
       if (clips(overflowX)) Object.assign(view, { left: Math.max(view.left, box.left), right: Math.min(view.right, box.right) })
@@ -263,7 +257,6 @@ function viewsBelow(clearTop: number): (element: Element | null) => View {
   return viewOf
 }
 
-/** Whether any part of a node lies in `view`. */
 function isPartlyIn(node: Node, view: View): boolean {
   const range = document.createRange()
   range.selectNodeContents(node)
@@ -271,7 +264,7 @@ function isPartlyIn(node: Node, view: View): boolean {
   return height > 0 && bottom > view.top && top < view.bottom && right > view.left && left < view.right
 }
 
-/** Whether the reader sees `hit`, by its middle: neither clipped by a box around it nor above `clearTop`, where the find bar covers it. */
+/** Whether the reader sees the middle of `hit`. What lies above `clearTop` in the window is covered. */
 export function isInView(hit: Hit, clearTop = 0): boolean {
   if (isFolded(hit)) return false
   const { left, top, right, bottom, height } = hit.getBoundingClientRect()
@@ -280,16 +273,12 @@ export function isInView(hit: Hit, clearTop = 0): boolean {
   return height > 0 && y >= view.top && y <= view.bottom && x >= view.left && x <= view.right
 }
 
-/** Where a new search starts: the first hit in view, else the first in a collapsed card there, else the first. `clearTop` as in `isInView`. */
+/** The first hit in view, else the first in a collapsed card there, else 0. `clearTop` as in `isInView`. */
 export function firstHitInView(hits: readonly Hit[], clearTop = 0): number {
   return firstInView(hits.length, (index) => { const hit = hits[index]; return isFolded(hit) ? hit.element : hit.startContainer }, (index) => hits[index], clearTop)
 }
 
-/**
- * `firstHitInView` for hits whose ranges are made only when measured.
- * Measuring a range in a long text node (a log file) is slow, so its hits, which are in reading order, are bisected.
- * One that only a long line's end hides counts: it is nearer than any other.
- */
+/** `firstHitInView` for hits whose ranges are made only when measured. One hidden only sideways, in a long line, counts. */
 function firstInView(count: number, nodeAt: (index: number) => Node, hitAt: (index: number) => Hit, clearTop = 0): number {
   const viewOf = viewsBelow(clearTop)
   const middleOf = ({ top, bottom }: DOMRect) => (top + bottom) / 2
@@ -304,6 +293,7 @@ function firstInView(count: number, nodeAt: (index: number) => Node, hitAt: (ind
       if (inCard < 0 && first.isMounted) inCard = start
       continue
     }
+    // Bisected: measuring every range of a long text node, e.g. a log file, is slow
     let low = start
     let high = end
     while (low < high) {
@@ -321,25 +311,21 @@ function firstInView(count: number, nodeAt: (index: number) => Node, hitAt: (ind
   return Math.max(0, inCard)
 }
 
-/** How far to move a content for its stretch from `start` to `end` to be centred between `from` and `to`; 0 while it lies between them. */
+/** How far to move `start`-`end` to centre it in `from`-`to`; 0 when it already lies inside. */
 function centringShift(start: number, end: number, from: number, to: number): number {
   return start >= from && end <= to ? 0 : (from + to) / 2 - (start + end) / 2
 }
 
-/**
- * Center `hit` in every scroll container and camera surface around it that does not show it.
- * What lies above `clearTop` in the window is covered, by the find bar, and counts as not shown.
- * Scrolling is instant, so quick steps never race; a camera glides, and a next reveal takes over from where it is.
- */
+/** Centers `hit` in every scroll container and camera surface around it that does not show it. `clearTop` as in `isInView`. */
 export function revealHit(hit: Range, clearTop = 0): void {
-  // Where the glides just started will have moved the hit
+  // The way the hit still has to go in the glides just started
   const glide = { x: 0, y: 0 }
   for (let element = hit.startContainer.parentElement; element; element = element.parentElement) {
     const { overflowX, overflowY, paddingTop, paddingBottom } = getComputedStyle(element)
     const measured = hit.getBoundingClientRect()
     const rect = new DOMRect(measured.x + glide.x, measured.y + glide.y, measured.width, measured.height)
     const box = element.getBoundingClientRect()
-    // Padding is room kept clear for what floats over the content, e.g. a chat's message box
+    // Padding is room kept clear for what floats over the content, e.g. a message box
     const bottom = box.bottom - (parseFloat(paddingBottom) || 0)
     const inner = box.top + (parseFloat(paddingTop) || 0)
     // A box that ends behind the bar has no clear part to show anything in

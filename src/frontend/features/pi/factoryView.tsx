@@ -4,7 +4,7 @@
 
 import { createContext, useContext, useState, useSyncExternalStore } from "react"
 import { CornerUpLeft, Factory, FileText, LayoutList, Reply } from "lucide-react"
-import { Disclosure } from "@/components/ui/Disclosure"
+import { StaticRow } from "@/components/ui/Disclosure"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
 import { callFactory, refreshShownFactoryReads } from "@/lib/client"
@@ -116,7 +116,7 @@ export function FactoryEvent({ card, text, noticeKey }: FactoryEventProps) {
     <div className="my-1" data-factory-notice={noticeKey}>
       {isAgentTextShown ? (
         <>
-          <Disclosure icon={Factory} summary={<span className="min-w-0 flex-1 truncate">{card.title}</span>} actions={actions} />
+          <StaticRow icon={Factory} summary={<span className="min-w-0 flex-1 truncate">{card.title}</span>} actions={actions} />
           <pre data-agent-text className="m-0 whitespace-pre-wrap break-words pl-5 font-sans text-xs text-ink-muted">{text}</pre>
         </>
       ) : (

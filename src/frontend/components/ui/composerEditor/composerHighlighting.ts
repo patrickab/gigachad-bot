@@ -1,21 +1,10 @@
-/**
- * Composer highlighting: colours the markdown draft as typed and marks skill, command and mention tokens.
- *
- * - Requires the markdown language in the editor (`draftMarkdown`); nested fence languages get the code colours
- * - Tokens start at the text start or after whitespace and never sit inside inline code or code fences
- *   - `$<name>` opening the draft, with `skill:<name>` in `composerCommandNames`, and `/skill:<name>`: skill token, lucide lightbulb in the accent colour (`--md-link`)
- *   - `/<name>` with `<name>` in `composerCommandNames`: command token
- *   - `@<path>`: mention token, ends before whitespace or the next `@`
- * - `composerCommandNames` changes at runtime (Pi loads its commands after the editor starts): tokens recompute on reconfiguration
- * - Scans the whole draft on every change: a composer draft stays small
- * - List lines (`- `, `* `, `<n>. ` items and their wrapped lines) sit slightly indented, so a list stands apart from prose
- * - Colours: app tokens (`--ink*`) and scheme colours (`--md-*`, `--nb-syn-*` from chat-ui `scheme.css`), light and dark alike
- */
+// Colours a markdown draft as it is typed, indents its lists and marks skills, commands and mentions outside of code.
 import { HighlightStyle, syntaxHighlighting, syntaxTree } from "@codemirror/language"
 import { type EditorState, type Extension, Facet, type Range } from "@codemirror/state"
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType } from "@codemirror/view"
 import { tags as t } from "@lezer/highlight"
 
+/** The names shown as commands (`/compact`) and, with the prefix `skill:`, as skills (`$review` opening the draft). */
 export const composerCommandNames = Facet.define<readonly string[], readonly string[]>({
   combine: (inputs) => inputs.flat(),
   compare: (previous, next) => previous.length === next.length && previous.every((name, index) => name === next[index]),
@@ -33,7 +22,6 @@ const markdownStyle = HighlightStyle.define([
   { tag: t.labelName, color: "var(--md-link-url, var(--ink-subtle))" },
   { tag: [t.link, t.url], color: ACCENT },
   { tag: t.quote, color: "var(--md-quote, var(--ink-muted))" },
-  // Nested fence languages: the notebook's code roles, same scheme
   { tag: t.keyword, color: "var(--nb-syn-keyword, var(--ink))" },
   { tag: [t.string, t.special(t.string)], color: "var(--nb-syn-string, var(--ink))" },
   { tag: [t.comment, t.lineComment, t.blockComment], color: "var(--nb-syn-comment, var(--ink-subtle))" },
@@ -58,7 +46,6 @@ const tokenTheme = EditorView.baseTheme({
 
 type TokenKind = "skill" | "command" | "mention"
 
-/** A whitespace-delimited word (trailing punctuation is not part of the token) that opens with `/`, `$` or `@`, at the line start or after whitespace. */
 const CANDIDATE = /(?<=^|\s)[/$@]\S+/g
 const SKILL_PREFIX = "/skill:"
 const TRAILING_PUNCTUATION = /[.,;!?)\]]+$/
@@ -86,7 +73,7 @@ function codeRanges(state: EditorState): { from: number; to: number }[] {
   return ranges
 }
 
-/** lucide `lightbulb` (ISC licence), lucide-react exposes only React components and the token renders outside React. */
+/** lucide `lightbulb` (ISC licence): lucide-react exposes only React components and the token renders outside React. */
 const LIGHTBULB_PATHS = [
   "M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5",
   "M9 18h6",
@@ -123,7 +110,6 @@ const tokenMarks: Record<TokenKind, Decoration> = {
   command: Decoration.mark({ class: "cm-composer-command" }),
   mention: Decoration.mark({ class: "cm-composer-mention" }),
 }
-// Sits just before the skill mark, not inside it: colour its own span
 const lightbulb = Decoration.widget({ widget: new LightbulbWidget(), side: 1 })
 
 function buildTokens(state: EditorState): DecorationSet {
@@ -146,7 +132,6 @@ function buildTokens(state: EditorState): DecorationSet {
 
 const listLine = Decoration.line({ class: "cm-composer-list-line" })
 
-/** A line decoration on every line inside a markdown list item. */
 function buildListLines(state: EditorState): DecorationSet {
   const lineStarts = new Set<number>()
   syntaxTree(state).iterate({
@@ -190,7 +175,7 @@ const tokenPlugin = ViewPlugin.fromClass(
   { decorations: (plugin) => plugin.decorations },
 )
 
-/** Markdown syntax colours plus skill, command and mention tokens for the composer. */
+/** Needs a markdown language in the editor. */
 export function composerHighlighting(): Extension {
   return [syntaxHighlighting(markdownStyle), tokenTheme, tokenPlugin, listPlugin]
 }

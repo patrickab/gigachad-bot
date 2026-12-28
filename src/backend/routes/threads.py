@@ -138,7 +138,7 @@ class NewThreadBody(ContractModel):
     title: str | None = None
 
 
-class ThreadConfiguration(engine.Resolution):
+class ThreadConfiguration(engine.Resolution, json_schema_serialization_defaults_required=True):
     """A thread's stored role, agent and deviations, and what they resolve to now."""
 
     role: str

@@ -18,8 +18,8 @@ const CONTEXT_USAGE_EVENT_TYPE = "context_usage";
 const CONTEXT_USAGE_EVENT_VERSION = 1;
 const MCP_TOOL_PREFIX = "mcp__";
 const MCP_TOOL_SEPARATOR = "__";
-/** The one `system` item that counts the context files' blocks, which a session with a definition has in its system prompt. */
-const PROJECT_INSTRUCTIONS_ITEM = "project_instructions";
+/** The `system` item that holds a definition's system prompt, context files' blocks included. */
+const PREAMBLE_ITEM = "preamble";
 const CONVERSATION_PART_NAMES = ["user", "assistant", "thinking", "toolCalls", "toolResults"] as const;
 const OTHER_CONVERSATION_CATEGORIES = ["summaries", "other"];
 
@@ -39,10 +39,10 @@ type ReportedItem = { name: string; tokens: number };
 
 /** The tokens Pi's context-usage extension reports for the contract's parts; `null` where it reports none. */
 export type PiContextReport = {
-  /** Includes the skills' tokens and `projectInstructions`. */
+  /** Includes the skills' and the preamble's tokens. */
   systemPrompt: number | null;
-  /** The context files' blocks in the system prompt; 0 when it has none. */
-  projectInstructions: number;
+  /** `null` when the report has no such item. */
+  preamble: { tokens: number; characters: number } | null;
   /** Files Pi loaded itself, as it does for a session without a definition; named by path. */
   contextFiles: ReportedItem[];
   tools: ReportedItem[] | null;
@@ -90,10 +90,9 @@ export function readPiContextUsage(widgetLines: unknown): PiContextReport | null
     const category = categoryById.get(categoryId);
     return category === undefined ? null : reportedItemsOf(category);
   };
-  const projectInstructionItems = (itemsOf("system") ?? []).filter((item) => item.name === PROJECT_INSTRUCTIONS_ITEM);
   return {
     systemPrompt: systemCategories.length === 0 ? null : sum(systemCategories.map((category) => category.tokens)),
-    projectInstructions: sumOfTokens(projectInstructionItems),
+    preamble: preambleOf(categoryById.get("system")),
     contextFiles: itemsOf("contextFiles") ?? [],
     tools: itemsOf("tools"),
     skills: itemsOf("skills"),
@@ -116,7 +115,7 @@ export function withoutConversation(report: PiContextReport): PiContextReport {
 function partsOf(definition: SizedDefinition | undefined, report: PiContextReport | null): DefinitionParts {
   if (report === null) return estimatedParts(definition ?? NO_DEFINITION);
   if (definition === undefined) return withReportedParts(partsNamedByReport(report), report);
-  return withContextFilesSplitOff(withReportedParts(estimatedParts(definition), report), report.projectInstructions);
+  return withContextFilesSplitOff(withReportedParts(estimatedParts(definition), report), definition, report.preamble);
 }
 
 function estimatedParts(definition: SizedDefinition): DefinitionParts {
@@ -245,14 +244,20 @@ function withReportedParts(estimate: DefinitionParts, report: PiContextReport): 
   };
 }
 
-/** Moves the reported `projectInstructions` tokens from the system prompt to the context files, by their estimates. */
-function withContextFilesSplitOff(parts: DefinitionParts, projectInstructions: number): DefinitionParts {
-  const { systemPrompt, contextFiles } = parts;
-  if (projectInstructions === 0 || contextFiles.length === 0) return parts;
-  const shares = proportionalShares(projectInstructions, contextFiles.map((file) => file.tokens));
+/** Moves the context files' share of the preamble, by characters, from the system prompt to the files. */
+function withContextFilesSplitOff(
+  parts: DefinitionParts,
+  { contextFiles }: SizedDefinition,
+  preamble: PiContextReport["preamble"],
+): DefinitionParts {
+  if (preamble === null || contextFiles.length === 0) return parts;
+  const blockCharacters = contextFiles.map((file) => file.block.length);
+  const filesShare = Math.min(1, sum(blockCharacters) / preamble.characters);
+  const fileTokens = Math.round(preamble.tokens * filesShare);
+  const shares = proportionalShares(fileTokens, blockCharacters);
   return {
     ...parts,
-    systemPrompt: reportedTokens(systemPrompt.tokens - projectInstructions),
+    systemPrompt: reportedTokens(parts.systemPrompt.tokens - fileTokens),
     contextFiles: contextFiles.map((file, index) => ({ path: file.path, ...reportedTokens(shares[index]!) })),
   };
 }
@@ -311,6 +316,13 @@ function serverNameIn(toolName: string): string | null {
 function reportedItemsOf(category: PiCategory): ReportedItem[] {
   const tokensPerCharacter = category.chars > 0 ? category.tokens / category.chars : 0;
   return (category.items ?? []).map((item) => ({ name: item.name, tokens: Math.round(item.chars * tokensPerCharacter) }));
+}
+
+function preambleOf(system: PiCategory | undefined): PiContextReport["preamble"] {
+  if (system === undefined) return null;
+  const index = (system.items ?? []).findIndex((item) => item.name === PREAMBLE_ITEM);
+  if (index === -1) return null;
+  return { tokens: reportedItemsOf(system)[index]!.tokens, characters: system.items![index]!.chars };
 }
 
 function recordedBreakdownOf(widgetLines: unknown): PiBreakdown | null {

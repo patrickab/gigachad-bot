@@ -44,19 +44,18 @@ export function FileCanvasEditor({ path, slug, onClose, onModeLabel }: FileCanva
     storeUnsavedEdit("file-canvas", path, { base, text })
     ownKeptText.current = text
   }, [path])
-  const write = useCallback(async (content: string, base?: string) => {
+  const write = useCallback(async (content: string, base: string) => {
     try {
       return await writeRootFile(path, content, base)
     } catch (error) {
       // Kept here, not in the editor's state: the save may fail after the editor closed
-      keepDrawing(base ?? "", content)
+      keepDrawing(base, content)
       throw error
     }
   }, [path, keepDrawing])
   const { value: canvasDoc, loadError, reload, setValue, restoreEdit, persist, saved } = useRootFileDocument({
     path, codec: CANVAS_CODEC, write, blankWhenMissing: true,
   })
-  useEffect(() => { reload() }, [reload])
   useEffect(() => {
     if (loadError) cancelInteraction("open_file")
   }, [loadError])

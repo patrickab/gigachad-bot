@@ -1,9 +1,8 @@
 // @vitest-environment node
-// Tests of connection routing (../edgeRouting.ts, ../edgeRoutingWorker.ts) with the real libavoid library.
 import { fileURLToPath } from "node:url"
 import { beforeAll, describe, expect, it } from "vitest"
 import { bendPoint, edgeAttachments, type Point, type RouteCard } from "@/lib/domain/edgeRouting"
-import { loadLibrary, routeEdges } from "@/lib/domain/edgeRoutingWorker"
+import { loadRouting, type RouteEdges } from "@/lib/domain/libavoidRouting"
 
 const card = (id: string, x: number, y: number, extra: Partial<RouteCard> = {}): RouteCard =>
   ({ id, x, y, width: 200, height: 100, parent: null, compound: false, ...extra })
@@ -18,15 +17,15 @@ function crosses(route: Point[], rect: RouteCard): boolean {
 }
 
 describe("routeEdges", () => {
+  let routeEdges: RouteEdges
   beforeAll(async () => {
-    await loadLibrary(fileURLToPath(new URL("../../../node_modules/libavoid-js/dist/libavoid.wasm", import.meta.url)))
+    routeEdges = await loadRouting(fileURLToPath(new URL("../../../node_modules/libavoid-js/dist/libavoid.wasm", import.meta.url)))
   })
 
   it("routes around cards a connection does not join, including a card right between its ends", () => {
     const cards = [card("top", 0, 0), card("middle", 0, 200), card("bottom", 0, 400)]
     const route = routeEdges(cards, [{ id: "e", source: "top", target: "bottom", bend: 0 }])!.get("e")!
     expect(crosses(route, cards[1])).toBe(false)
-    // It leaves and arrives on the cards' borders.
     expect(route[0].y === 100 || route[0].x === 0 || route[0].x === 200).toBe(true)
   })
 
@@ -112,14 +111,12 @@ describe("edgeAttachments", () => {
   const edge = (id: string, source: string, target: string) => ({ id, source, target })
 
   it("gives connections sharing a card side their own slot on it", () => {
-    // A lone connection still leaves from the side midpoint.
     const single = edgeAttachments(cards, [edge("a", "left", "right")])
     expect(single.get("a")).toEqual({
       source: { x: 100, y: 30, position: "right" },
       target: { x: 300, y: 30, position: "left" },
     })
 
-    // Two connections between the same pair share a side, so they split it.
     const pair = edgeAttachments(cards, [edge("a", "left", "right"), edge("b", "left", "right")])
     expect(pair.get("a")!.source.y).not.toBe(pair.get("b")!.source.y)
     for (const attachment of pair.values()) {
@@ -128,7 +125,6 @@ describe("edgeAttachments", () => {
       expect(attachment.source.y).toBeLessThan(60)
     }
 
-    // Connections leaving different sides keep the midpoint of their own side.
     const fanned = edgeAttachments(cards, [edge("a", "left", "right"), edge("b", "left", "below")])
     expect(fanned.get("a")!.source).toEqual({ x: 100, y: 30, position: "right" })
     expect(fanned.get("b")!.source).toEqual({ x: 50, y: 60, position: "bottom" })

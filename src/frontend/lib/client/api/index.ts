@@ -1,5 +1,4 @@
-// The HTTP API of the backend, one module per route family: an `export` in a domain file is public, request helpers live in `http/request.ts`.
-// Deleting, renaming and moving a document are public through `state/documentChanges.ts` only, so their bare requests stay out.
+// The calls to the backend's HTTP API, gathered from one module per topic.
 export { ApiError, currentConnectionPool, leaveConnectionPool } from "../http/request"
 export * from "./models"
 export * from "./system"
@@ -10,6 +9,7 @@ export * from "./uploads"
 export * from "./fileroots"
 export * from "./findings"
 export * from "./git"
+// Without rename, move and delete: `state/documentChanges.ts` offers them together with the announcement open views need
 export {
   addDocument, addRootFilesToProject, createDocument, listAllDocuments, listNotes, listProjectDocuments, writeBinaryDocument,
   writeDocument, type RenamedDocument,

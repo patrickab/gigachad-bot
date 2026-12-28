@@ -31,9 +31,10 @@ import {
   fakePiNativeCommand,
   fakePiPrompt,
   foldContext,
+  heldInput,
   reply,
 } from "../support/fakePi";
-import { findSessionFile } from "../support/piSessions";
+import { findSessionFile, waitFor } from "../support/piSessions";
 import { startQuietService } from "../support/quietService";
 
 const EXIT_BEFORE_SETTLE_EXTENSION = `
@@ -266,6 +267,23 @@ test("a message Pi handles without a run ends its turn, and the session takes th
 
   const nextTurn = await engine.send(session.id, { message: [{ type: "text", text: fakePiPrompt("again", reply(FINAL_ANSWER)) }] });
   expect((await engine.awaitTurn(nextTurn)).status).toBe("completed");
+});
+
+test("an interrupt that arrives before Pi takes a message it handles without a run still ends the turn", async () => {
+  const release = join(root, "turnless-release");
+  const command = `/${FAKE_PI_COMMANDS.turnless} ${heldInput(release)}`;
+  const session = await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace });
+  const sending = engine.send(session.id, { message: [{ type: "text", text: command }] });
+  await waitFor(() => Bun.file(`${release}.asked`).exists());
+
+  const interrupted = engine.interrupt(session.id);
+  // Answered only after the interrupt arrived
+  await engine.getSession(session.id);
+  await writeFile(release, "");
+  await interrupted;
+
+  expect((await engine.awaitTurn(await sending)).status).toBe("completed");
+  expect((await engine.getSession(session.id)).status).toBe("idle");
 });
 
 test("the last records of a Pi process that exits at once are taken before its turn ends", async () => {

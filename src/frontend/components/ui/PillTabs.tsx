@@ -1,9 +1,4 @@
-// PillTabs: a row of rounded pill buttons choosing one value; plain buttons, or an ARIA tablist when given `tabs`.
-// - Tablist mode: roving tabindex (only the selected tab is tabbable) and arrow/Home/End keys that focus and select
-//   by clicking the target tab, so selection always goes through `onChange`.
-// - Tabs are found by `role="tab"` inside the tablist; disabled tabs are skipped.
-// - If `value` matches no option, the first tab is tabbable so the tablist stays reachable.
-// - Used by the file panel, the task view and the Brainstorm document tabs; `IconButton` draws the close buttons.
+// A row of rounded pill buttons choosing one value: plain buttons or an accessible tab list.
 
 "use client"
 
@@ -25,7 +20,6 @@ interface TabSemantics {
 
 const TAB_KEYS = ["ArrowRight", "ArrowLeft", "Home", "End"]
 
-/** Focus the enabled tab the key points to. */
 function focusTabForKey(tablist: HTMLElement, key: string) {
   const enabledTabs = [...tablist.querySelectorAll<HTMLElement>('[role="tab"]:not(:disabled)')]
   const current = enabledTabs.indexOf(document.activeElement as HTMLElement)
@@ -38,13 +32,8 @@ function focusTabForKey(tablist: HTMLElement, key: string) {
 }
 
 /**
- * A row of rounded pill buttons choosing one of `options`.
- *
- * - With `tabs` the row is a `tablist` of focus-ringed `tab`s controlling one panel
- *   - Keyboard follows the WAI-ARIA tabs pattern: only the selected tab is in the Tab order (roving tabindex)
- *   - ArrowRight/ArrowLeft focus and select the next/previous enabled tab, wrapping at the ends; Home/End the first/last
- * - Without it the pills are plain buttons
- * - An option with `close` gets a close button right after its pill
+ * A row of rounded pill buttons choosing one of `options`; an option with `close` gets a close button after its pill.
+ * With `tabs` the row is a `tablist` controlling one panel, with the keyboard of the WAI-ARIA tabs pattern: arrows, Home and End select.
  */
 export function PillTabs<T extends string>({ options, value, onChange, tabs, className, pillClassName, disabled, quiet = false }: {
   /** `ariaLabel` names an icon-only option; `onPointerDown` starts a drag of the pill, a plain click still selects it. */
@@ -53,7 +42,6 @@ export function PillTabs<T extends string>({ options, value, onChange, tabs, cla
   onChange: (value: T) => void
   tabs?: TabSemantics
   className?: string
-  /** Overrides the pill padding, e.g. `px-2` for icon pills. */
   pillClassName?: string
   disabled?: boolean
   /** Muted text and a soft fill for the selected pill, for forms where many choices sit side by side. */
@@ -65,7 +53,6 @@ export function PillTabs<T extends string>({ options, value, onChange, tabs, cla
     if (!TAB_KEYS.includes(event.key)) return
     event.preventDefault()
     focusTabForKey(event.currentTarget, event.key)
-    // Automatic activation: the focused tab is selected by clicking it.
     const focused = document.activeElement
     if (focused instanceof HTMLElement && focused.getAttribute("role") === "tab") focused.click()
   }
@@ -79,6 +66,7 @@ export function PillTabs<T extends string>({ options, value, onChange, tabs, cla
     >
       {options.map((option, index) => {
         const selected = option.value === value
+        // Without a selected option the first tab keeps the row reachable by keyboard
         const isTabbable = selected || (!hasSelectedOption && index === 0)
         return (
           <Fragment key={option.value}>

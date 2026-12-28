@@ -1,24 +1,5 @@
-// The page's one WebSocket for agent threads (`WS /api/threads/ws`, contract threads-http-api), shared by every watched thread.
-// - The socket runs on the shared stream core (`connection.ts`): backoff, connection state, idle close after 2 s so a remount
-//   reuses it; every open, the first too, tells the observers (`onOpen`: frames sent before are lost): lists re-read,
-//   threads are not reloaded, they resume from their cursors; only the server's `resync` frame (the engine refused the
-//   thread's cursor: expired or invalid) reloads a thread, so a refused cursor is never retried
-// - Per-thread resume lives here, not in the core (one cursor per stream there): each thread keeps its last event cursor and
-//   every open resubscribes with it, so the engine replays exactly what was missed
-// - Nothing is read on sending `subscribe`, only on the server's `subscribed` answer (contract thread-subscribed-frame): the
-//   backend listens to the engine from then on, so no event falls between the read and the stream
-// - `subscribed` with `resumed: false` (no cursor: the first subscribe, after `resync`, a reopen before any event) asks the
-//   subscriber to `onReload`: it reads `items`. Until then events move no cursor, as a late frame of an earlier
-//   subscription would otherwise let a never-read thread resume
-// - UI parts, status lines and secret requests live outside the engine's events and are not replayed: every `subscribed`
-//   tells the subscriber (by `onReload`, or if `resumed` by its change callbacks) and the observers to read them again
-// - An `error` frame is a drop of that thread: it resubscribes from its cursor with the same backoff, while the thread
-//   reads `reconnecting`
-// - `liveThread.ts` is the one per-thread subscriber (events, summary, `ui_parts_changed`, `tool_status_changed`,
-//   `tool_notice`); lists observe `threads_changed`
-//   and `features/threads/useThreadSecrets.ts` observes `secrets_changed` and subscribes through `observeThreadSocket`
-// - `asks_changed` and `decided_changed` (contract decision-push) name no thread: only observers see them, and the views
-//   that follow them hold the socket (`hooks/useOpenAsks.ts`)
+// The live connection of agent threads, one WebSocket for all: each watched thread gets its events and resumes after a drop
+// where it stopped, and observers hear what changed in any thread.
 import { threadsSocketUrl } from "../urls"
 import type { Cursor, EngineEvent, ThreadClientFrame, ThreadId, ThreadServerFrame, ToolNotice } from "@/lib/domain/threads"
 import { createReconnectingStream, type ConnectionState, type StreamLink, type StreamTransport } from "./connection"
@@ -26,22 +7,21 @@ import { openWebSocket } from "./transports"
 
 export interface ThreadSubscriber {
   onEvent: (event: EngineEvent) => void
-  /** A subscription without a cursor stands: everything before now must be read from `items`. */
+  /** Events arrive from now on: everything before must be read from the thread's items. */
   onReload: () => void
-  /** The thread's summary may have changed (`threads_changed`, or frames lost while the socket was down). */
+  /** The thread's summary may have changed, also while the connection was down. */
   onSummaryChanged: () => void
-  /** The thread's UI-only parts may have changed (`ui_parts_changed`, or a resubscribe from a cursor). */
+  /** The parts only the UI shows may have changed, also while the connection was down. */
   onUiPartsChanged: () => void
-  /** The thread's tool-server status lines may have changed (`tool_status_changed`, or a resubscribe from a cursor). */
+  /** The status lines of the thread's tool servers may have changed, also while the connection was down. */
   onToolStatusChanged?: () => void
-  /** A tool server raised a notice on the thread (`tool_notice`). */
   onToolNotice?: (notice: ToolNotice) => void
-  /** The subscription failed (404 not owned or unknown, 503 engine down); it is retried from the cursor. */
+  /** The subscription failed: 404 (not owned or unknown) is final, any other status, such as 503 (engine down), is retried. */
   onError: (status: number, message: string) => void
   onConnection: (state: ConnectionState) => void
 }
 
-/** Sees the socket's traffic without subscribing a thread. */
+/** Hears what changes in any thread. */
 export interface SocketObserver {
   onThreadsChanged?: (threadIds: ThreadId[]) => void
   /** The thread's open secret requests changed. Only arrives for a subscribed thread. */
@@ -57,7 +37,7 @@ export interface SocketObserver {
 interface WatchedThread {
   subscriber: ThreadSubscriber
   cursor?: Cursor
-  /** `onReload` was called since the watch began or the last `resync`: only then do events move the cursor. */
+  /** Until `onReload` events move no cursor: a late frame of an earlier subscription would let a never-read thread resume. */
   hasReloaded: boolean
   failedAttempts: number
   retryTimer?: ReturnType<typeof setTimeout>
@@ -65,11 +45,10 @@ interface WatchedThread {
 
 const BACKOFF = { initialMs: 500, maxMs: 3_000 }
 const IDLE_CLOSE_MS = 2_000
-const NOT_FOUND_STATUS = 404 // not owned or unknown: retrying cannot help
+const NOT_FOUND_STATUS = 404
 
 const watchedThreads = new Map<ThreadId, WatchedThread>()
 const observers = new Set<SocketObserver>()
-/** The socket once it opened, null while connecting or down. */
 let openSocket: WebSocket | null = null
 let holds = 0
 let releaseStream: (() => void) | null = null
@@ -82,7 +61,7 @@ function retryDelayMs(failedAttempts: number): number {
   return Math.min(BACKOFF.initialMs * 2 ** (failedAttempts - 1), BACKOFF.maxMs)
 }
 
-/** The thread's connection: the socket's, or `reconnecting` while its own resubscribe is pending on an open socket. */
+/** The socket's state, or `reconnecting` while the thread's own subscription is retried on an open socket. */
 function threadConnection(watched: WatchedThread): ConnectionState {
   const socketState = threadStream.state()
   const isThreadRetrying = watched.retryTimer !== undefined
@@ -94,12 +73,12 @@ function cancelRetry(watched: WatchedThread) {
   watched.retryTimer = undefined
 }
 
-/** Subscribe `threadId` from its last cursor, or from now on when it has none. Sends only while open. */
+/** Subscribe `threadId` from its last cursor, or from now on when it has none. Does nothing while the socket is not open. */
 function sendSubscribe(threadId: ThreadId, { cursor }: WatchedThread) {
   send(cursor === undefined ? { type: "subscribe", threadId } : { type: "subscribe", threadId, cursor })
 }
 
-/** Read what the standing subscription of `threadId` does not deliver. */
+/** Have everyone read what the subscription of `threadId` does not replay. */
 function readSubscribedThread(threadId: ThreadId, watched: WatchedThread, isResumed: boolean) {
   const { subscriber } = watched
   if (isResumed) {
@@ -113,7 +92,6 @@ function readSubscribedThread(threadId: ThreadId, watched: WatchedThread, isResu
   for (const observer of observers) observer.onSubscribed?.(threadId)
 }
 
-/** The engine stream of `threadId` broke: resubscribe from its cursor after the backoff. */
 function retryThread(threadId: ThreadId, watched: WatchedThread) {
   cancelRetry(watched)
   watched.failedAttempts += 1
@@ -129,6 +107,7 @@ function receiveThreadFrame(frame: Extract<ThreadServerFrame, { threadId: Thread
   const watched = watchedThreads.get(frame.threadId)
   if (!watched) return
   switch (frame.type) {
+    // Read only now, not on sending `subscribe`: from here on no event falls between the read and the stream
     case "subscribed":
       return readSubscribedThread(frame.threadId, watched, frame.resumed)
     case "event":
@@ -141,6 +120,7 @@ function receiveThreadFrame(frame: Extract<ThreadServerFrame, { threadId: Thread
       return watched.subscriber.onToolStatusChanged?.()
     case "tool_notice":
       return watched.subscriber.onToolNotice?.(frame.notice)
+    // The engine refused the cursor
     case "resync":
       watched.cursor = undefined
       watched.hasReloaded = false
@@ -210,7 +190,7 @@ threadStream.subscribeState(() => {
   for (const watched of watchedThreads.values()) watched.subscriber.onConnection(threadConnection(watched))
 })
 
-/** Keep the socket connected; returns the release. The last release lets the core close it after the idle delay. */
+/** Keep the socket connected; returns the release. */
 function holdSocket(): () => void {
   holds += 1
   releaseStream ??= threadStream.subscribe({ onFrame: receive })
@@ -225,12 +205,12 @@ function holdSocket(): () => void {
   }
 }
 
-/** Whether `threads_changed` frames arrive now: a change made while the socket is not open is announced to nobody here. */
+/** Whether changes are heard now: one made while the socket is not open is announced to nobody here. */
 export function isThreadSocketOpen(): boolean {
   return openSocket !== null
 }
 
-/** Watch one thread: subscribes it now or once connected. Returns the unsubscribe, which also forgets its cursor. */
+/** Watch one thread, in place of its earlier subscriber. Returns the unsubscribe, after which a new watch reloads it. */
 export function subscribeThread(threadId: ThreadId, subscriber: ThreadSubscriber): () => void {
   const previous = watchedThreads.get(threadId)
   if (previous) cancelRetry(previous)
@@ -249,7 +229,7 @@ export function subscribeThread(threadId: ThreadId, subscriber: ThreadSubscriber
   }
 }
 
-/** Watch the socket's traffic. With `hold` the socket also stays connected while no thread is subscribed. Returns the unobserve. */
+/** Hear of changes in any thread while a thread is watched, with `hold` also otherwise. Returns the unobserve. */
 export function observeThreadSocket(observer: SocketObserver, { hold = false }: { hold?: boolean } = {}): () => void {
   observers.add(observer)
   const release = hold ? holdSocket() : null

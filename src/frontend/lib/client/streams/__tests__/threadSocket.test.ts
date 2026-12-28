@@ -1,6 +1,4 @@
-// The thread socket's per-thread resume against a fake socket: cursors survive a drop, the server's `resync` reloads one
-// thread, an `error` frame resubscribes the thread from its cursor after the backoff, except for a 404. A thread is read
-// on the backend's `subscribed` answer, which the fake sends at once unless a test holds it back.
+// The thread socket over a fake one, which answers `subscribed` at once unless a test holds it back.
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { EngineEvent, ThreadId } from "@/lib/domain/threads"

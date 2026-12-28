@@ -8,6 +8,7 @@ import { AssistedConsoleEditor } from "./AssistedConsoleEditor"
 import { NeovimEditor, useNeovimTerminal } from "./NeovimEditor"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { PlotElement } from "@/components/content/PlotElement"
+import { PictureHost } from "@/components/diagram/PictureHost"
 import {
   readFileRootRendered, writeArchitectureSource, writeDocument, writeRootFile, architectureResource,
 } from "@/lib/client"
@@ -18,7 +19,7 @@ import { useDisplayName } from "@/contexts/ProjectContext"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
 import { TEXT_CODEC, isRefusedOverStored, useRootFileDocument } from "@/hooks/useRootFileDocument"
 import { fileContentOf } from "@/lib/domain/fileContent"
-import { ARTIFACT_FILL, followFileLink, useEditorView } from "./useEditorView"
+import { followFileLink, useEditorView } from "./useEditorView"
 import { useSavesOnMove } from "./openDocuments"
 import { usePreviewEdits } from "./usePreviewEdits"
 import { ShowAsToggle, ViewPills } from "./EditorViewSwitch"
@@ -99,17 +100,18 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
   }, [slug, filename, path, persistOverride])
   // A confirmed-missing document legitimately starts blank. The server prunes uses of removed elements
   // from a hand-edited `.c4`, so its saves read back what it stored.
-  const { value: content, loadedPath, loadError, reload: loadFromServer, refresh, setValue: handleTextChange, persist, saveFromNeovim } = useRootFileDocument({
+  const { value: content, loadError, reload: loadFromServer, refresh, setValue: handleTextChange, persist, saveFromNeovim } = useRootFileDocument({
     path, codec: TEXT_CODEC, write: store, blankWhenMissing: true, readBackAfterSave: isArchitecturePath(path), onSaved,
-    onFollowed: (text, changed) => {
+    // While Neovim runs it holds the text, so a change on disk is merged into its buffer
+    onFollowed: (text, changedPath) => {
       setFileVersion((version) => version + 1)
-      neovimSession.send({ type: "set_content", content: text, path: changed })
+      neovimSession.send({ type: "set_content", content: text, path: changedPath })
     },
   })
-  const [view, setView] = useEditorView(path, content, loadedPath)
+  const [view, setView] = useEditorView(path, content)
 
   // Neovim's source view marks itself once it has drawn
-  const isTextShown = content !== null && loadedPath === path && (view === "preview" || !neovim.enabled)
+  const isTextShown = content !== null && (view === "preview" || !neovim.enabled)
   useEffect(() => {
     if (loadError) cancelInteraction("open_file")
     else if (isTextShown) interactionPainted("open_file", "shown", { key: path })
@@ -119,18 +121,14 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
   const fileContent = useMemo(() => fileContentOf(path, content ?? ""), [content, path])
   const isPlot = fileContent.kind === "plot" || fileContent.kind === "brokenPlot"
   const isArtifact = isPlot || fileContent.kind === "diagram"
-  const isLoaded = content !== null && loadedPath === path
+  const isLoaded = content !== null
   const needsRenderedCopy = isLoaded && !isPlot && kindOf(path) === "markdown" && !isShownAsWritten(content)
   const renderedCopy = useRenderedCopy(path, fileVersion, view === "preview" && needsRenderedCopy)
 
   useModeLabel(shownName, true, onModeLabel)
 
-  useEffect(() => {
-    loadFromServer()
-  }, [path, loadFromServer])
-
   const neovimSession = useNeovimTerminal(
-    neovim.enabled && content !== null && loadedPath === path ? { key: path, path, filename, content } : null,
+    neovim.enabled && content !== null ? { key: path, path, filename, content } : null,
     (text, _path, base) => saveFromNeovim(text, base),
     onClose,
   )
@@ -175,7 +173,7 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
       // An edit still on its way to Neovim would miss the save
       if (!await previewEdits.settled()) throw new Error("The last edit was not saved, so the document stays here")
       await saveUnsaved(path)
-    } else if (isLoaded && !loadError) await persist(content, true)
+    } else if (isLoaded) await persist(content, true)
   }, "The text could not be saved, so the document stays here")
   useSavesOnMove(path, saveBeforeMove)
 
@@ -198,14 +196,14 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
 
   if (loadError) return <LoadFailure message="Failed to load this document. Its stored content was left untouched." onRetry={loadFromServer} />
 
-  // After a path change, `content` still belongs to the previous document until the new load lands.
-  if (content === null || loadedPath !== path) return <LoadingPlaceholder />
+  if (content === null) return <LoadingPlaceholder />
 
   const pills = !isArtifact && <ViewPills view={view} onViewChange={setView} />
 
   const preview = (
-    <div
-      className={cn("flex-1 overflow-y-auto min-h-0 p-6", isArtifact && ARTIFACT_FILL)}
+    <PictureHost
+      isFilled={isArtifact}
+      className="flex-1 overflow-y-auto min-h-0 p-6"
       onClick={handlePreviewClick}
     >
       {isPlot
@@ -213,7 +211,7 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
         : language === "markdown" && isShownAsWritten(content)
           ? <LaTeXMarkdown outline content={previewEdits.shownText ?? content} onContentChange={handlePreviewEdit} savesWhileTyping />
           : <LaTeXMarkdown outline content={needsRenderedCopy ? renderedCopy ?? content : content} />}
-    </div>
+    </PictureHost>
   )
 
   // Neovim stays mounted while previewing, so switching views keeps unsaved edits.

@@ -1,5 +1,4 @@
-// The shared tree widget for projects, files and sessions: rows to open, select, drag, rename, create and delete.
-// The caller passes the rows and holds which branches are open; a failed action shows its reason in the tree.
+// A tree of nested rows with selection, drag and drop, menus and inline create and rename forms.
 "use client"
 
 import { useEffect, useId, useRef, useState, type ElementType, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react"
@@ -26,9 +25,9 @@ export interface FileTreeCreateChoice {
   initial: string
   /** Floating only: why options are missing, shown below them. */
   error?: string
-  /** A window opens first instead of an inline select: Tab cycles the options, Enter picks one and moves on to the name. */
+  /** The choice is made in a window before the name is typed, instead of in an inline select. */
   floating?: boolean
-  /** Floating only: picking one of these options opens its own choice next, e.g. the template after "LaTeX". */
+  /** Floating only: the further choice an option opens, e.g. the template after "LaTeX". */
   then?: Record<string, FileTreeCreateChoice>
 }
 
@@ -50,52 +49,49 @@ export interface FileTreeItem<T = unknown> {
   label: string
   /** Faint text before the label, e.g. a tab's project and category. */
   prefix?: string
-  /** Screen-reader description of the row, e.g. a tab's latest activity. */
+  /** For screen readers, e.g. a tab's latest activity. */
   description?: string
   type: "root" | "folder" | "element"
   data?: T
   children?: FileTreeItem<T>[]
-  /**
-   * App-made groups shown above `children` as a strip of their icons (e.g. a project's chats, its sessions): one open at a time, its contents below the strip.
-   * Each is a branch with an `icon`; its `label`, `meta`, `actions` and `create` show in the strip while it is open.
-   */
+  /** Branches with an `icon` shown as a strip above `children`, e.g. a project's chats: one open at a time, its contents below the strip. */
   sections?: FileTreeItem<T>[]
-  /** Children shown before a "Show more" row, a child holding the active item always shows. */
+  /** Children shown before a "Show more" row; one holding the active item always shows. */
   childLimit?: number
   isActive?: boolean
   badge?: ReactNode
-  /** Replaces the chevron of an app-generated branch (worktrees, sessions), marking it apart from the files beside it. */
+  /** Replaces the chevron of a branch. */
   icon?: ElementType
-  /** A folder shown as a chevron and its child count in the disclosure column, `label` only its accessible name, e.g. a row hiding rarely used entries. */
+  /** Shows a folder as a chevron with its child count; `label` is then only its accessible name. */
   chevronOnly?: boolean
-  /** A section's live mark on its strip icon, e.g. the most pressing state of its sessions. */
+  /** A mark on a section's icon, e.g. the most pressing state of its sessions. */
   signal?: ReactNode
-  /** Right-aligned row end, e.g. line change counts. The label truncates first. */
+  /** At the row's end, e.g. line change counts. */
   meta?: ReactNode
-  /** Git state of a file, or "dirty" for a folder holding changes: tints the label and, for a file, adds a letter at the row end (a folder only gets the tint). */
+  /** Git state of a file, "dirty" for a folder holding changes. */
   git?: DiffStatus | "dirty"
   draggable?: boolean
-  /** What dragging this row carries, matched against `accepts` of drop targets. Default "item". */
+  /** Matched against `accepts` of drop targets. Default "item". */
   dragKind?: string
   multiSelect?: boolean
   onSelect?: () => void
-  /** Double-click renames the row in place (`useInlineRename`). */
+  /** Double-click renames the row in place. */
   rename?: InlineRename
   onDelete?: () => void
   /** Shown under the row or, of a section, above its children, e.g. an inline confirmation. */
   detail?: ReactNode
   create?: FileTreeCreateAction
-  /** The first shows inline on hover (beside `create` only when it is the row's sole other action), the rest go into the "…" menu. */
+  /** The first shows on hover (beside `create` only when it is the sole other action), the rest go into the "…" menu. */
   actions?: {
-    /** Accessible name, e.g. "Archive gigachad-bot"; the inline button's only name. */
+    /** Accessible name, e.g. "Archive gigachad-bot". */
     label: string
-    /** Short visible text in the "…" menu, e.g. "Archive". Default `label`. */
+    /** Visible text in the "…" menu, e.g. "Archive". Default `label`. */
     menuLabel?: string
     icon: ElementType
     onClick: () => void
-    /** Destructive: listed last in the menu, with delete. */
+    /** Destructive: only in the menu, last. */
     danger?: boolean
-    /** Always an inline icon on hover, never in the "…" menu. */
+    /** Never in the "…" menu. */
     inline?: boolean
   }[]
   onMoveHere?: (id: string) => Promise<void>
@@ -113,7 +109,7 @@ interface FileTreeProps<T> {
   headerActions?: ReactNode
   renderBeforeItem?: (item: FileTreeItem<T>) => ReactNode
   onMoveToRoot?: (id: string) => Promise<void>
-  /** The label only names the tree for assistive tech, for a tree whose surroundings already show it. */
+  /** `label` only names the tree for screen readers. */
   hidesLabel?: boolean
   /** Makes the section label a button named `label`, e.g. to open the section's settings. */
   labelAction?: { label: string; onClick: () => void }
@@ -124,7 +120,6 @@ const FILE_DRAG_TYPE = "application/x-file-tree-ids"
 const DRAG_KIND_TYPE_PREFIX = "application/x-file-tree-kind-"
 export const DEFAULT_DRAG_KIND = "item"
 
-/** Whether a drag with data `types` carries one of the `accepted` kinds. */
 const carriesKind = (types: readonly string[], accepted: string[] = [DEFAULT_DRAG_KIND]) =>
   accepted.some((kind) => types.includes(DRAG_KIND_TYPE_PREFIX + kind))
 const GIT_TONE: Record<NonNullable<FileTreeItem["git"]>, string> = {
@@ -134,14 +129,13 @@ const GIT_TONE: Record<NonNullable<FileTreeItem["git"]>, string> = {
 const GIT_MARK: Record<Exclude<NonNullable<FileTreeItem["git"]>, "dirty">, string> = { modified: "M", added: "A", untracked: "U", deleted: "D", renamed: "R", conflict: "!" }
 const INDENT_BASE = 8
 const INDENT_STEP = 16
-// An open "…" menu inside keeps the actions shown and lets the menu overflow the row. Touch screens, which cannot hover, always show them.
+// An open menu keeps the actions shown and may overflow the row; touch screens cannot hover and always show them
 const ACTIONS_CLASS = "flex shrink-0 items-center gap-0.5 max-w-0 overflow-hidden opacity-0 transition-opacity group-hover/row:max-w-32 group-hover/row:opacity-100 group-focus-within/row:max-w-32 group-focus-within/row:opacity-100 has-[[aria-expanded=true]]:max-w-32 has-[[aria-expanded=true]]:overflow-visible has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:max-w-32 [@media(hover:none)]:opacity-100"
 const ACTION_CLASS = "shrink-0 rounded p-1 text-ink-faint hover:text-ink"
 
-/** A sidebar row's small icon action: faint ink, brighter on hover, red on hover when `danger`. */
+/** A row's small icon button. */
 export function TreeActionButton({ icon: Icon, label, onClick, disabled, danger }: {
   icon: ElementType
-  /** Accessible name, the button has no visible text. */
   label: string
   onClick: () => void
   disabled?: boolean
@@ -154,20 +148,13 @@ export function TreeActionButton({ icon: Icon, label, onClick, disabled, danger 
 }
 const MENU_ITEM_CLASS = "flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink focus:bg-hover focus:text-ink focus:outline-none"
 
-/** Rows under a nested branch (depth 2+, e.g. a project's files) sit tighter, so a group reads as one. */
 function rowHeight(depth: number): string {
   return depth >= 2 ? "h-6" : "h-7"
 }
 
 type RowAction = NonNullable<FileTreeItem["actions"]>[number]
 
-/**
- * A row's hover actions: its first action inline, the rest in the "…" menu. Delete (`onDelete`) stays its own inline button.
- *
- * - An action flagged `inline` is always an inline icon
- * - Beside `create` the first action stays inline only when the menu would hold nothing else
- * - Destructive actions never show inline
- */
+/** A row's actions by where they show, without `onDelete`. */
 function splitActions<T>(item: FileTreeItem<T>): { inline: RowAction[]; menu: RowAction[] } {
   const actions = item.actions ?? []
   const pinned = actions.filter((action) => action.inline && !action.danger)
@@ -188,7 +175,7 @@ function holdsActive<T>(item: FileTreeItem<T>): boolean {
   return Boolean(item.isActive) || (item.children ?? []).some(holdsActive)
 }
 
-/** List visible multi-select rows in range-selection order. */
+/** Ids of the visible multi-select rows, from top to bottom. */
 function selectableIds<T>(items: FileTreeItem<T>[], controller: FileBranchController, uncappedIds: ReadonlySet<string>): string[] {
   return items.flatMap((item) => [
     ...(item.multiSelect ? [item.id] : []),
@@ -199,7 +186,7 @@ function selectableIds<T>(items: FileTreeItem<T>[], controller: FileBranchContro
   ])
 }
 
-/** Render every hierarchy level with the same indentation, disclosure, selection and action rules. */
+/** Shows `items` as a tree. A failed create, move or rename shows its reason in the tree. */
 export function FileTree<T>({ items, controller, label, loading, create, headerActions, renderBeforeItem, onMoveToRoot, hidesLabel, labelAction }: FileTreeProps<T>) {
   const [creation, setCreation] = useState<{
     parentId: string | null
@@ -284,7 +271,6 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
     }
   }
 
-  /** Drag handlers of a row or section button that takes the drags its `onMoveHere`/`onDropFiles` accept. */
   const dropTarget = (item: FileTreeItem<T>) => ({
     onDragOver: (event: React.DragEvent) => {
       event.stopPropagation()
@@ -298,7 +284,6 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
     onDrop: (event: React.DragEvent) => { void handleDrop(event, item) },
   })
 
-  // A row added or removed after the tree showed eases in or out; rows present at first render, and a folder's rows as it opens, do not (its `Collapse` does that)
   const reduceMotion = useReducedMotion()
   const rowMotion = reduceMotion
     ? { initial: false as const, animate: undefined, exit: undefined, transition: undefined }
@@ -307,10 +292,9 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
   const renderItems = (nodes: FileTreeItem<T>[], depth: number, ancestors: ReadonlySet<string> = new Set()): ReactNode => nodes.filter((item) => !ancestors.has(item.id)).map((item) => {
     const branch = item.type !== "element"
     const expanded = branch && controller.isExpanded(item.id)
-    // A lone selection is just the last click, so only a Ctrl/Shift multi-selection is shown.
+    // A lone selection is just the last click
     const selected = selectedIds.size > 1 && selectedIds.has(item.id)
     const paddingLeft = INDENT_BASE + depth * INDENT_STEP
-    // A row's icon replaces its chevron, brightening while open.
     const disclosure = item.icon
       ? <item.icon className={cn("h-3 w-3 shrink-0 transition-colors", expanded ? "text-ink" : "text-ink-faint")} />
       : <ChevronRight className={cn("h-3 w-3 shrink-0 transition-transform", expanded && "rotate-90")} />
@@ -378,7 +362,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
     </motion.div>
   })
 
-  /** The children of `item` at `depth + 1`, "Empty" when it has none unless `showEmpty` is off, its "Show more" and its create form. */
+  /** What lies under an open branch: its children or "Empty", "Show more" and its create form. */
   const renderContents = (item: FileTreeItem<T>, depth: number, ancestors: ReadonlySet<string>, showEmpty = true): ReactNode => <>
     <AnimatePresence initial={false}>{renderItems(visibleChildren(item, uncappedIds.has(item.id)), depth + 1, new Set(ancestors).add(item.id))}</AnimatePresence>
     {showEmpty && item.children?.length === 0 && creation?.parentId !== item.id && <div
@@ -391,17 +375,15 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
     />}
   </>
 
-  /** The section strip of `parent` at `depth`, then the open section's contents at the same depth. */
   const renderSections = (parent: FileTreeItem<T>, sections: FileTreeItem<T>[], depth: number, ancestors: ReadonlySet<string>): ReactNode => {
     const open = sections.find((section) => controller.isExpanded(section.id))
-    /** Open `section` alone, or close it when it is the open one. */
-    const choose = (section: FileTreeItem<T>) => {
+    const toggleSection = (section: FileTreeItem<T>) => {
       controller.set(Object.fromEntries(sections.map((other) => [other.id, other === section && !controller.isExpanded(section.id)])))
     }
     const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
       if (event.key === "Escape" && open) {
         event.stopPropagation()
-        choose(open)
+        toggleSection(open)
         return
       }
       if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return
@@ -419,7 +401,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
           const isOpen = section === open
           return <button key={section.id} type="button" data-section aria-label={section.label} aria-pressed={isOpen}
             tabIndex={isOpen || (!open && section === sections[0]) ? 0 : -1}
-            onClick={() => choose(section)}
+            onClick={() => toggleSection(section)}
             {...dropTarget(section)}
             className={cn("relative shrink-0 rounded-md p-1 transition-colors motion-reduce:transition-none",
               isOpen ? "text-ink" : section.children?.length === 0 ? "text-ink-faint/50 hover:text-ink" : "text-ink-faint hover:text-ink",
@@ -470,7 +452,6 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
   </div>
 }
 
-/** "Show N more" / "Show less" row under a branch with more children than its `childLimit`. */
 function CapToggle<T>({ item, depth, uncapped, onToggle }: {
   item: FileTreeItem<T>
   depth: number
@@ -487,7 +468,7 @@ function CapToggle<T>({ item, depth, uncapped, onToggle }: {
   </button>
 }
 
-/** The hover actions of a row (in a div) or open section (in a span, without delete), then its create button. */
+/** The hover actions of a row or, without delete, of an open section, then its create button. */
 function RowActions<T>({ item, section, onCreate }: { item: FileTreeItem<T>; section?: boolean; onCreate: () => void }) {
   const { inline, menu } = splitActions(item)
   const onDelete = section ? undefined : item.onDelete
@@ -498,12 +479,10 @@ function RowActions<T>({ item, section, onCreate }: { item: FileTreeItem<T>; sec
       {menu.length > 0 && <RowMenu label={item.label} actions={menu} />}
       {onDelete && <TreeActionButton icon={Trash2} label={`Delete ${item.label}`} onClick={onDelete} danger />}
     </Wrapper>}
-    {/* Creating is the row's main action, so it stays visible at the row end while the rest appears on hover. */}
     {item.create && <TreeActionButton icon={Plus} label={item.create.label} onClick={onCreate} />}
   </>
 }
 
-/** A row's "…" button and its menu of secondary actions, the destructive ones last and set apart. */
 function RowMenu({ label, actions }: { label: string; actions: RowAction[] }) {
   const trigger = useRef<HTMLButtonElement>(null)
   return <MenuPopover className="flex" trigger={(open, toggle) => <button ref={trigger} type="button" aria-label={`More actions for ${label}`}
@@ -523,7 +502,6 @@ function RowMenuList({ label, actions, trigger, close }: {
   const list = useRef<HTMLDivElement>(null)
   useEffect(() => { list.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus() }, [])
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    // The menu closes on Escape by itself, focus goes back to its button.
     if (event.key === "Escape") trigger.current?.focus()
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return
     event.preventDefault()
@@ -558,11 +536,13 @@ function InlineCreateForm({ action, depth, onDone, onCancel }: {
   useEscapeLayer(onCancel)
   const [choice, setChoice] = useState(action.choice?.initial)
   const [subchoice, setSubchoice] = useState<string>()
-  /** Open window: "choice" first when floating, then "then" for the `then` choice of the picked option, null once picked. */
+  /** The choice whose window is open, null once all are made. */
   const [picking, setPicking] = useState<"choice" | "then" | null>(action.choice?.floating ? "choice" : null)
   const thenChoice = choice == null ? undefined : action.choice?.then?.[choice]
   const openChoice = picking === "choice" ? action.choice : picking === "then" ? thenChoice : undefined
   const nameInput = useRef<HTMLInputElement>(null)
+  const isNaming = picking === null
+  useEffect(() => { if (isNaming) nameInput.current?.focus() }, [isNaming])
   const { run, pending: saving, error } = useAsyncAction(async (chosen: string | undefined, subchosen: string | undefined) => {
     await action.onSubmit(name.trim(), chosen, subchosen)
     onDone()
@@ -571,7 +551,6 @@ function InlineCreateForm({ action, depth, onDone, onCancel }: {
     if (!name.trim() || saving) return
     void run(choice, thenChoice ? subchoice : undefined)
   }
-  /** Take the pick of the open window: the first choice opens the `then` choice of its option when there is one. */
   const confirmPick = (chosen: string) => {
     const next = picking === "choice" ? action.choice?.then?.[chosen] : undefined
     if (picking === "choice") {
@@ -581,11 +560,9 @@ function InlineCreateForm({ action, depth, onDone, onCancel }: {
       setSubchoice(chosen)
     }
     setPicking(next ? "then" : null)
-    // The window unmounts after this commit, then focus returns to the name.
-    if (!next) requestAnimationFrame(() => nameInput.current?.focus())
   }
   return <div style={{ marginLeft: INDENT_BASE + depth * INDENT_STEP + 20 }}>
-    <input ref={nameInput} autoFocus aria-label={action.placeholder} placeholder={action.placeholder} value={name} disabled={saving}
+    <input ref={nameInput} aria-label={action.placeholder} placeholder={action.placeholder} value={name} disabled={saving}
       onChange={(event) => setName(event.target.value)}
       onKeyDown={(event) => {
         if (event.key === "Enter") {
@@ -616,7 +593,7 @@ function ChoiceWindow({ choice, initial, onConfirm, onCancel }: {
   onCancel: () => void
 }) {
   const [selected, setSelected] = useState(initial)
-  // Window-level keys: the name field behind the window may hold focus, so the list cannot rely on having it.
+  // On the window: the list never has the focus
   useEventListener("window", "keydown", (event) => {
     const backwards = event.key === "ArrowUp" || (event.key === "Tab" && event.shiftKey)
     const forwards = event.key === "ArrowDown" || (event.key === "Tab" && !event.shiftKey)
@@ -638,11 +615,11 @@ function ChoiceWindow({ choice, initial, onConfirm, onCancel }: {
   </FloatingWindow>
 }
 
-/** A row's label while it is renamed: Enter saves, leaving saves a changed name, Escape keeps the old one. */
+/** Enter or leaving saves the name, Escape keeps the old one. */
 function RenameInput({ label, rename, onError }: { label: string; rename: InlineRename; onError: (message: string) => void }) {
   const [name, setName] = useState(label)
   const [saving, setSaving] = useState(false)
-  // Leaving after a refused name drops it instead of asking again
+  /** Leaving with this name drops it instead of asking again. */
   const refused = useRef<string | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const stop = () => {
@@ -672,7 +649,7 @@ function RenameInput({ label, rename, onError }: { label: string; rename: Inline
     }
   }
 
-  // Read-only rather than disabled while saving, so a refused name keeps the focus for another try
+  // Disabled would lose the focus, which a refused name needs for another try
   return <input ref={input} aria-label={`Rename ${label}`} value={name} readOnly={saving} aria-busy={saving}
     onChange={(event) => setName(event.target.value)}
     onKeyDown={(event) => {

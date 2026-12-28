@@ -8,7 +8,7 @@ import { TabManager, type TabManagerHandle } from "@/features/navigation/TabMana
 import { nextTab } from "@/features/navigation/tabs"
 import { showingItem, type WorkspaceItem } from "@/contexts/TabContext"
 import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
-import { useResource } from "@/hooks/useResource"
+import { useQuietResource } from "@/hooks/useResource"
 import { notesResource, onFileMove, resetResources, watchDocumentLists, type ChangeEvent } from "@/lib/client"
 
 const FOLDER = "/data/workbench/latex/proj/paper"
@@ -241,7 +241,7 @@ describe("a tab switch in the app's one sidebar", () => {
   })
 
   it("tries a failed read of the data layer again with the sidebar collapsed", async () => {
-    const NotesReader = () => { useResource(null, notesResource); return null }
+    const NotesReader = () => { useQuietResource(notesResource); return null }
     resetResources()
     sidebarFrame.collapsed = true
     api.listNotes.mockRejectedValueOnce(new Error("backend restarts"))

@@ -1,12 +1,4 @@
-/**
- * Draws a markmap fence as a mind map whose branches fold, at natural size in the host's `Frame`, which pans and zooms it.
- *
- * - A source that changed is drawn once it rested (`useDrawDelayMs` of `MermaidDiagram.tsx`), the previous map stays meanwhile
- * - The map's own zoom is off. Its svg stays at the map's origin and overflows, so folding a branch moves nothing else
- * - Its colors are the role colors on `<html>` when it draws (`themeColors.ts`): the `theme` prop must be the page's, and
- *   a change of it draws again
- * - `CodeBlock.tsx` shows the source when drawing fails, for as long as the component is mounted
- */
+// Draws a markmap fence as a mind map whose branches fold, in the host's `Frame`.
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
@@ -19,7 +11,6 @@ import { roleColor } from "./themeColors.ts"
 
 /** Room around the nodes for fold points and lines, which markmap does not count. */
 const MAP_MARGIN = 12
-/** markmap's color variables and the role each takes. An unresolved role leaves markmap's default. */
 export const MARKMAP_COLOR_ROLES = {
   "--markmap-text-color": "--ink",
   "--markmap-code-color": "--ink",
@@ -29,13 +20,10 @@ export const MARKMAP_COLOR_ROLES = {
 
 type Bounds = NonNullable<DiagramFrameProps["bounds"]>
 
-/**
- * markmap, loaded on the first map: it and its d3 are large and most messages have none.
- *
- * It takes KaTeX from `window`. Without one it fetches its own from a CDN and shows formulas as their source until then
- */
+/** Loaded on the first map: markmap and its d3 are large. */
 export async function loadMarkmap() {
   const [{ Transformer }, { Markmap }, { default: katex }] = await Promise.all([import("markmap-lib"), import("markmap-view"), import("katex")])
+  // Without KaTeX on `window` markmap fetches its own from a CDN
   Object.assign(window, { katex })
   return { Transformer, Markmap }
 }
@@ -44,8 +32,8 @@ export function mapBounds({ state: { rect } }: Markmap): Bounds {
   return { x: rect.x1 - MAP_MARGIN, y: rect.y1 - MAP_MARGIN, width: rect.x2 - rect.x1 + 2 * MAP_MARGIN, height: rect.y2 - rect.y1 + 2 * MAP_MARGIN }
 }
 
-/** A markmap fence as a mind map in the host's color scheme, the source as a code block when it fails. Styled by `code.css`. */
-export function MarkmapDiagram({ code, theme, paletteKey, Frame }: { code: string; theme: ColorScheme; /** Changes when the role colors did within one theme: redraws. */ paletteKey?: string; Frame: DiagramFrame }) {
+/** A markmap fence as a mind map, its source as a code block when it cannot be drawn. Needs `code.css`. */
+export function MarkmapDiagram({ code, theme, paletteKey, Frame }: { code: string; /** The page's: the colors come from `<html>`. */ theme: ColorScheme; /** Changes when the role colors did within one theme: redraws. */ paletteKey?: string; Frame: DiagramFrame }) {
   const svgRef = useRef<SVGSVGElement>(null)
   const mapRef = useRef<Markmap | null>(null)
   const [failed, setFailed] = useState(false)

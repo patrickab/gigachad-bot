@@ -1,36 +1,34 @@
-// The app's fold-out row: a chevron line that opens and closes the content below it.
-// - Content mounts only while open: what it loads waits until then, and its state is lost on closing
-// - Only omitted (undefined) `children` make the row static, null still gives it a toggle
+// The app's fold-out row, and a static row that lines up with it.
 "use client"
 
 import { useId, useState, type ReactNode } from "react"
 import { ChevronRight, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-interface DisclosureProps {
+interface StaticRowProps {
+  /** The row's text, also the accessible name of a fold-out row. */
   summary: ReactNode
   icon?: LucideIcon
+  /** Classes of the line that holds icon and summary. */
+  summaryClassName?: string
+  /** Controls at the row's right, shown on hover or focus. */
+  actions?: ReactNode
+  /** Always shown below the row, above the content of a fold-out one. */
+  between?: ReactNode
+  className?: string
+}
+
+interface DisclosureProps extends StaticRowProps {
   defaultOpen?: boolean
   /** Given, the owner holds the open state and follows `onOpenChange`. */
   open?: boolean
   onOpenChange?: (open: boolean) => void
-  summaryClassName?: string
-  /** Controls at the row's right, outside its toggle, shown on hover or focus. */
-  actions?: ReactNode
-  /** Shown below the row whether open or not, above the content. */
-  between?: ReactNode
-  /** Rendered below the row while open. Omitted, the row is static: no button, a blank where the chevron sits. */
-  children?: ReactNode
-  /** Without `children`: the row is a button that calls it, e.g. to open a detail elsewhere. */
-  onSelect?: () => void
-  className?: string
+  children: ReactNode
   contentClassName?: string
 }
 
 const ROW = "flex h-7 w-full min-w-0 items-center gap-2 rounded text-left text-xs text-ink-muted"
-const ROW_BUTTON = "hover:text-ink"
 
-// The actions' space is kept while they are hidden, so nothing shifts when they show
 function WithActions({ row, actions }: { row: ReactNode; actions?: ReactNode }) {
   if (actions === undefined || actions === null || actions === false) return row
   return (
@@ -41,26 +39,34 @@ function WithActions({ row, actions }: { row: ReactNode; actions?: ReactNode }) 
   )
 }
 
-export function Disclosure({ summary, icon: Icon, actions, defaultOpen = false, open: openByOwner, onOpenChange, summaryClassName, between, children, onSelect, className, contentClassName }: DisclosureProps) {
+function RowIcon({ icon: Icon }: { icon?: LucideIcon }) {
+  return Icon && <Icon aria-hidden className="h-3 w-3 shrink-0 self-center" />
+}
+
+/** A row with nothing to open: a blank where a fold-out row has its chevron. */
+export function StaticRow({ summary, icon, actions, summaryClassName, between, className }: StaticRowProps) {
+  return (
+    <div className={className}>
+      <WithActions actions={actions} row={
+        <div className={cn(ROW, summaryClassName)}>
+          <span aria-hidden className="w-3 shrink-0" />
+          <RowIcon icon={icon} />
+          {summary}
+        </div>
+      } />
+      {between}
+    </div>
+  )
+}
+
+/** A row that opens and closes the content below it. The content is mounted only while open, so closing loses its state. */
+export function Disclosure({ summary, icon, actions, defaultOpen = false, open: openByOwner, onOpenChange, summaryClassName, between, children, className, contentClassName }: DisclosureProps) {
   const [ownOpen, setOwnOpen] = useState(defaultOpen)
   const open = openByOwner ?? ownOpen
   const contentId = useId()
   const toggle = () => {
     setOwnOpen(!open)
     onOpenChange?.(!open)
-  }
-  const icon = Icon && <Icon aria-hidden className="h-3 w-3 shrink-0 self-center" />
-  if (children === undefined) {
-    const rowContent = <><span aria-hidden className="w-3 shrink-0" />{icon}{summary}</>
-    const row = onSelect
-      ? <button type="button" onClick={onSelect} className={cn(ROW, ROW_BUTTON, summaryClassName)}>{rowContent}</button>
-      : <div className={cn(ROW, summaryClassName)}>{rowContent}</div>
-    return (
-      <div className={className}>
-        <WithActions actions={actions} row={row} />
-        {between}
-      </div>
-    )
   }
   return (
     <div className={className}>
@@ -70,10 +76,10 @@ export function Disclosure({ summary, icon: Icon, actions, defaultOpen = false, 
           aria-expanded={open}
           aria-controls={open ? contentId : undefined}
           onClick={toggle}
-          className={cn(ROW, ROW_BUTTON, summaryClassName)}
+          className={cn(ROW, "hover:text-ink", summaryClassName)}
         >
           <ChevronRight aria-hidden className={cn("h-3 w-3 shrink-0 self-center text-ink-faint transition-transform", open && "rotate-90")} />
-          {icon}
+          <RowIcon icon={icon} />
           {summary}
         </button>
       } />

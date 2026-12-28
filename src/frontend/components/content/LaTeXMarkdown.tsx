@@ -1,7 +1,5 @@
-// The app's markdown component: every surface renders markdown through it.
-// - Draws with `markdown/MarkdownRenderer.tsx`, about a quarter of the desktop's start code, which loads on first use
-// - Until it is there the source shows as plain text
-// - A page whose content is markdown (the phone's) imports the renderer itself and never shows the plain text
+// The app's markdown component. Its renderer loads on first use, until then the source shows as plain text;
+// a page that imports `markdown/MarkdownRenderer` itself never shows the plain text.
 "use client"
 
 import { memo, useEffect, useSyncExternalStore } from "react"

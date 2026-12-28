@@ -181,7 +181,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal, newChatNotice }: TabCont
           onSelect={filePicker.handleFileSelect}
           onClose={() => filePicker.setFilePickerOpen(false)}
           emptyLabel={filePicker.rootFiles.files ? "No files" : "Loading…"}
-          isLoading={filePicker.rootFiles.files === null}
+          rowState={filePicker.rootFiles.files === null ? "loading" : "complete"}
         />
       )}
       {isActive && docs.documentOpen && (
