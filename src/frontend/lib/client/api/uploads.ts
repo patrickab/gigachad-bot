@@ -7,8 +7,6 @@ import type { Attachment } from "@/lib/domain/types"
 
 type Schemas = components["schemas"]
 type AttachResult = Schemas["AttachResult"]
-/** The schema types a multipart file part as a string. */
-type UploadForm = Schemas["Body_upload_file_api_files_upload_post"]
 
 const UPLOAD_BASE_TIMEOUT_MS = 30_000
 const UPLOAD_TIMEOUT_MS_PER_MEGABYTE = 200
@@ -73,9 +71,8 @@ function uploadDeadline(file: File): AbortSignal {
 
 export async function uploadFile(chatId: string, file: File, slug: string | null = null, overwrite = false): Promise<Attachment> {
   const query = { chat_id: chatId, slug, overwrite }
-  const form = fileForm(file) as unknown as UploadForm
   const signal = uploadDeadline(file)
-  const attachment = toChatAttachment(await dataOf(apiClient.POST("/api/files/upload", { params: { query }, body: form, signal })), chatId, slug)
+  const attachment = toChatAttachment(await dataOf(apiClient.POST("/api/files/upload", { params: { query }, body: fileForm(file), signal })), chatId, slug)
   if (/^(image|video)\/|^application\/pdf$/.test(file.type)) keepLocalFile(attachment.url, file)
   return attachment
 }
@@ -94,7 +91,6 @@ export async function parseFiles(chatId: string, filenames: string[], slug: stri
 }
 
 export async function deleteAttachment(chatId: string, filename: string, slug: string | null = null): Promise<void> {
-  // keepalive: a deletion committed while the page unloads still reaches the backend
   const params = { path: { chat_id: chatId, filename }, query: { slug } }
   await dataOf(apiClient.DELETE("/api/files/chat/{chat_id}/att/{filename}", { params, keepalive: true }))
 }

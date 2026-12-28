@@ -1,10 +1,10 @@
 // Calls to the project routes: projects, their kanban cards and the chats in their tabs.
-import { saveChatHistory } from "./chat"
+import { savedChatBody, saveChatHistory, type SaveChatOptions } from "./chat"
 import { apiClient, dataOf } from "../http/request"
 import type { components } from "../generated/openapi"
 import { parseHistoryFile } from "@/lib/domain/historyFile"
 import type { KanbanCard, ProjectData, ProjectListItem } from "@/lib/domain/projects"
-import type { Message, Usage } from "@/lib/domain/types"
+import type { Message } from "@/lib/domain/types"
 
 type SavedTab = components["schemas"]["SavedTab"]
 
@@ -25,7 +25,6 @@ export async function createProject(name: string): Promise<ProjectData> {
 }
 
 export async function deleteProject(name: string): Promise<void> {
-  // keepalive: a deletion committed while the page unloads still reaches the backend
   await dataOf(apiClient.DELETE("/api/projects/{slug}", { params: projectPath(name), keepalive: true }))
 }
 
@@ -52,20 +51,8 @@ export async function deleteProjectCard(name: string, cardId: string): Promise<v
   await dataOf(apiClient.DELETE("/api/projects/{slug}/cards/{card_id}", { params, keepalive: true }))
 }
 
-/** Omitting a field leaves it unchanged server-side. */
-interface SaveProjectTabOptions {
-  chatId?: string
-  title?: string
-  usage?: Usage
-  /** Refuse the save (412) unless the stored chat still has this revision. */
-  expectedRevision?: string
-}
-
-export async function saveProjectTab(name: string, filename: string, messages: Message[], opts: SaveProjectTabOptions = {}): Promise<SavedTab> {
-  const body = {
-    messages, chat_id: opts.chatId ?? null, title: opts.title ?? null, usage: opts.usage ?? null,
-    expected_revision: opts.expectedRevision ?? null,
-  }
+export async function saveProjectTab(name: string, filename: string, messages: Message[], options: SaveChatOptions): Promise<SavedTab> {
+  const body = savedChatBody(messages, options)
   const params = { path: { slug: name, filename } }
   return dataOf(apiClient.PUT("/api/projects/{slug}/tabs/{filename}", { params, body }))
 }
@@ -76,10 +63,10 @@ export async function saveProjectTab(name: string, filename: string, messages: M
  */
 export async function saveChat(
   historyFile: string, projectSlug: string | null, messages: Message[],
-  opts: { chatId: string; title: string; usage?: Usage; expectedRevision?: string },
+  options: SaveChatOptions & { chatId: string; title: string },
 ): Promise<string> {
   const { slug, filename } = parseHistoryFile(historyFile)
   const isOfProject = slug !== null && slug === projectSlug
-  const saved = isOfProject ? await saveProjectTab(slug, filename, messages, opts) : await saveChatHistory(historyFile, messages, opts)
+  const saved = isOfProject ? await saveProjectTab(slug, filename, messages, options) : await saveChatHistory(historyFile, messages, options)
   return saved.revision
 }

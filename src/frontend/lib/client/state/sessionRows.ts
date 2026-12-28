@@ -5,7 +5,7 @@ import {
 import { clientPlatform, onForeground, onStorageChange } from "../setup"
 import { isThreadSocketOpen, observeThreadSocket } from "../streams/threadSocket"
 import { liveThread } from "./liveThread"
-import { backendConfigResource } from "./resources"
+import { backendConfigResource, KEEP_EQUAL } from "./resources"
 import { createResource, onResourcesReset, type Resource } from "./resource"
 import { loadThreadState } from "./transcript"
 import type { ThreadSearchResult, ThreadSummary, Transcript } from "./threadTypes"
@@ -189,8 +189,6 @@ export function subscribeReadMarks(listener: () => void): () => void {
   }
 }
 
-const sameRows = (current: SessionRow[], next: SessionRow[]) => JSON.stringify(current) === JSON.stringify(next)
-
 /** More announced threads than this are read as the whole list: their ids would fill the URL. */
 const MAX_THREADS_READ_BY_ID = 20
 
@@ -244,7 +242,7 @@ export function sessionRowList(filter: ThreadListFilter = {}): Resource<SessionR
   let list = rowListsByKey.get(key)
   if (!list) {
     const created: RowList = {
-      rows: createResource((signal) => readRows(created, JSON.parse(key) as ThreadListFilter, signal), { same: sameRows }),
+      rows: createResource((signal) => readRows(created, JSON.parse(key) as ThreadListFilter, signal), KEEP_EQUAL),
       threads: new Map(),
       changed: new Map(),
       outdated: Symbol("never read"),

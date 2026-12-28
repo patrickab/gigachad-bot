@@ -42,7 +42,7 @@ async function* readLines(res: Response): AsyncGenerator<string> {
   }
 }
 
-/** Streams the events of the response `open` requests at once. Iteration throws on a non-2xx and on a broken connection. */
+/** Streams the events of the response `open` requests at once. Iteration throws when `open` rejects and on a broken connection. */
 export function createSSEStream(open: (signal: AbortSignal) => Promise<Response>): SSEStreamResult {
   const controller = new AbortController()
 
@@ -50,10 +50,6 @@ export function createSSEStream(open: (signal: AbortSignal) => Promise<Response>
 
   async function* iterate(): AsyncGenerator<SSEEvent> {
     const res = await promise
-    if (!res.ok) {
-      const text = await res.text()
-      throw new Error(text || `HTTP ${res.status}`)
-    }
 
     // SSE spec: a blank line dispatches the event, several `data:` lines join with "\n"
     let currentEvent = "message"

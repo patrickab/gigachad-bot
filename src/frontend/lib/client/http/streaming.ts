@@ -1,6 +1,6 @@
 // Decodes the events of a chat stream and keeps a message's tool calls in step with them.
 import type { SSEEvent } from "./sse"
-import type { Message, ToolCallProgress, ToolCallRecord, ToolCallResult, ToolCallStarted, Usage } from "@/lib/domain/types"
+import type { Message, ToolCallProgress, ToolCallResult, ToolCallStarted, Usage } from "@/lib/domain/types"
 
 type ToolCallEvent =
   | { kind: "tool_call"; started: ToolCallStarted }
@@ -36,41 +36,25 @@ export function decodeChatStreamEvent(event: SSEEvent): ChatStreamEvent | null {
   }
 }
 
-function withToolCallStarted(
-  calls: ToolCallRecord[] | undefined,
-  started: ToolCallStarted,
-): ToolCallRecord[] {
-  return [...(calls ?? []), { ...started, status: "running" }]
-}
-
-function withToolCallResult(
-  calls: ToolCallRecord[] | undefined,
-  result: ToolCallResult,
-): ToolCallRecord[] {
-  return (calls ?? []).map((call) =>
-    call.id === result.id ? { ...call, ...result, status: result.error ? "error" : "done" } : call
-  )
-}
-
-function withToolCallProgress(
-  calls: ToolCallRecord[] | undefined,
-  progress: ToolCallProgress,
-): ToolCallRecord[] {
-  return (calls ?? []).map((call) => call.id === progress.id ? { ...call, stages: progress.stages } : call)
-}
-
 /** Changes the tool calls of `msg` in place; progress or a result of a call it does not hold is dropped. */
 export function applyToolCallEvent(msg: Message, event: ToolCallEvent): void {
+  const calls = msg.tool_calls ?? []
   switch (event.kind) {
     case "tool_call":
-      msg.tool_calls = withToolCallStarted(msg.tool_calls, event.started)
+      msg.tool_calls = [...calls, { ...event.started, status: "running" }]
       break
-    case "tool_result":
-      msg.tool_calls = withToolCallResult(msg.tool_calls, event.result)
+    case "tool_result": {
+      const { result } = event
+      msg.tool_calls = calls.map((call) =>
+        call.id === result.id ? { ...call, ...result, status: result.error ? "error" : "done" } : call
+      )
       break
-    case "tool_progress":
-      msg.tool_calls = withToolCallProgress(msg.tool_calls, event.progress)
+    }
+    case "tool_progress": {
+      const { id, stages } = event.progress
+      msg.tool_calls = calls.map((call) => call.id === id ? { ...call, stages } : call)
       break
+    }
   }
 }
 

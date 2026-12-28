@@ -6,9 +6,6 @@ import type { ProjectDocument } from "@/lib/domain/projects"
 type Schemas = components["schemas"]
 type DocumentList = Schemas["FileListResponse"]
 
-/** What the schema says of an upload's form: it types the file part as a string. */
-type FileUpload = { file: string }
-
 /** The schema leaves the file tree in `children` untyped. */
 const asDocument = (document: Schemas["FileMeta"]) => document as ProjectDocument
 const documentsOf = (data: DocumentList) => data.documents.map(asDocument)
@@ -36,7 +33,6 @@ export async function addDocument(slug: string, path: string): Promise<ProjectDo
 
 /** Delete `path` from project `slug`; resolves with the keys and absolute paths that are gone (a mounted file only unlinked stays out). */
 export async function removeDocument(slug: string, path: string): Promise<string[]> {
-  // keepalive: a deletion committed while the page unloads still reaches the backend
   const query = { slug, path }
   return (await dataOf(apiClient.DELETE("/api/documents", { params: { query }, keepalive: true }))).removed
 }
@@ -76,6 +72,6 @@ export async function writeDocument(slug: string, name: string, content: string,
 }
 
 export async function writeBinaryDocument(slug: string, filename: string, blob: Blob): Promise<ProjectDocument> {
-  const body = fileForm(blob, filename) as unknown as FileUpload
+  const body = fileForm(blob, filename)
   return asDocument(await dataOf(apiClient.POST("/api/documents/write-binary", { params: { query: { slug } }, body })))
 }

@@ -31,9 +31,7 @@ export async function fetchPiFiles(scope: PiFileScope): Promise<string[]> {
 
 /** Store `video` in `.pi/pastes/` of `scope`'s folder, resolves to its path relative to that folder (what follows `@`). */
 export async function pastePiVideo(video: File, scope: PiFileScope): Promise<string> {
-  // The schema types the file part as a string: the serializer sends the form in place of the body
-  const bodySerializer = () => fileForm(video)
-  const { mention } = await dataOf(apiClient.POST("/api/pi/pastes", { params: { query: scope }, body: { file: "" }, bodySerializer }))
+  const { mention } = await dataOf(apiClient.POST("/api/pi/pastes", { params: { query: scope }, body: fileForm(video) }))
   return mention
 }
 

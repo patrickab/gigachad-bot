@@ -18,7 +18,6 @@ export async function openDefaultWorktree(root: string): Promise<RootFile> {
   return dataOf(apiClient.POST("/api/fileroots/worktrees/default", { body: { root } }))
 }
 
-// keepalive on the deletions below: a deletion committed while the page unloads still reaches the backend
 
 /** Throws ApiError 409 when the worktree holds uncommitted changes and `force` is off. */
 export async function removeWorktree(root: string, path: string, force = false): Promise<void> {
