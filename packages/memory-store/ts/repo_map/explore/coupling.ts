@@ -7,9 +7,9 @@ import { posix } from "node:path";
 import { changedPathsByCommit } from "../git.ts";
 import { readRepository } from "../notes/snapshot.ts";
 import type { FileInterface, FileView } from "../notes/types.ts";
+import { compareCodeUnits, directoriesAbove } from "../paths.ts";
 import type { StoreOptions } from "../types.ts";
 
-const ROOT_FOLDER = ".";
 const ENTRY_FILE_NAME = /^(index\..+|__init__\.py|mod\.rs)$/;
 
 /** A commit changing more files, those outside the map included, says nothing about pairs. */
@@ -88,7 +88,7 @@ function importCyclesOf(files: readonly FileView[]): string[][] {
   return connectedSets
     .filter(spansSeveralFolders)
     .map((paths) => paths.sort())
-    .sort(([first = ""], [second = ""]) => comparePaths(first, second));
+    .sort(([first = ""], [second = ""]) => compareCodeUnits(first, second));
 }
 
 /** The paths reached depth-first from `start` that `visited` lacks, in the order they are finished; adds them to `visited`. */
@@ -123,7 +123,7 @@ function folderImportsOf(imports: readonly FileImport[]): FolderImports[] {
     importsByFolders.set(key, folderImports);
   }
   return [...importsByFolders.values()].sort(
-    (first, second) => comparePaths(first.from, second.from) || comparePaths(first.to, second.to),
+    (first, second) => compareCodeUnits(first.from, second.from) || compareCodeUnits(first.to, second.to),
   );
 }
 
@@ -139,17 +139,11 @@ function internalImportsOf(imports: readonly FileImport[], interfaces: readonly 
 
 /** The entry file of the outermost folder with one that holds the imported file but not the importer; null when there is none or it is imported itself. */
 function passedEntryOf({ from, to }: FileImport, entriesByFolder: ReadonlyMap<string, string[]>): string | null {
-  const enteredFolders = foldersAround(to).filter((folder) => !from.startsWith(`${folder}/`));
+  const foldersBelowRoot = directoriesAbove(to).slice(1);
+  const enteredFolders = foldersBelowRoot.filter((folder) => !from.startsWith(`${folder}/`));
   const entries = enteredFolders.map((folder) => entriesByFolder.get(folder)).find((found) => found !== undefined);
   if (entries === undefined || entries.includes(to)) return null;
   return entries[0] ?? null;
-}
-
-/** The folders holding `path`, the outermost first, without the root. */
-function foldersAround(path: string): string[] {
-  const folders: string[] = [];
-  for (let folder = folderOf(path); folder !== ROOT_FOLDER; folder = folderOf(folder)) folders.unshift(folder);
-  return folders;
 }
 
 function coChangesOf(changedPathsPerCommit: readonly string[][], mapPaths: ReadonlySet<string>): CoChange[] {
@@ -187,16 +181,10 @@ function compareStrongestFirst(first: CoChange, second: CoChange): number {
   return (
     commonShareOf(second) - commonShareOf(first) ||
     second.together - first.together ||
-    comparePaths(first.files[0], second.files[0]) ||
-    comparePaths(first.files[1], second.files[1])
+    compareCodeUnits(first.files[0], second.files[0]) ||
+    compareCodeUnits(first.files[1], second.files[1])
   );
 }
 
 /** One map key for two paths; no path holds a NUL. */
 const pairKey = (first: string, second: string): string => `${first}\0${second}`;
-
-/** By code unit, the order in which the map sorts its paths. */
-function comparePaths(first: string, second: string): number {
-  if (first === second) return 0;
-  return first < second ? -1 : 1;
-}

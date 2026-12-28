@@ -1,12 +1,12 @@
 /**
- * Tests of ./workflow-pass.ts with a played `factory`: `scouts.start` answers the planned report of the workflow the
+ * Tests of ./workflow-pass.ts with a played `factory`: `scouts.start` answers the planned value of the workflow the
  * task's first line names, else the planned list; `scouts.get` knows only `openReports`, so any other scout may still run.
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { join } from "node:path";
 import { readFindings } from "memory-store/exploration";
-import { cleanUpTestWorld, createCommittedRepository, createTemporaryDirectory } from "../module-map/test-support.ts";
-import { blockReport, finishedScoutReply, playFactory, typedAnswer, type FactoryCall, type FactoryReply } from "../populate/test-support.ts";
+import { cleanUpTestWorld, createCommittedRepository, createTemporaryDirectory, setTestEnvironment } from "../module-map/test-support.ts";
+import { blockReport, finishedScoutReply, openScoutReply, playFactory, typedAnswer, type FactoryCall, type FactoryReply } from "../populate/test-support.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { explorationPath, openRunExploration } from "./findings.ts";
 import { recordStartedScout } from "./records.ts";
@@ -38,7 +38,6 @@ interface StartedScout {
   contract?: string;
 }
 
-const savedStoreRoot = process.env.MEMORY_STORE_ROOT;
 let world: string;
 let repositoryDir: string;
 let store: ResolvedStore;
@@ -48,20 +47,16 @@ let startedScouts: StartedScout[];
 
 beforeEach(async () => {
   world = createTemporaryDirectory();
-  process.env.MEMORY_STORE_ROOT = createTemporaryDirectory();
+  setTestEnvironment("MEMORY_STORE_ROOT", createTemporaryDirectory());
   scoutPlan = { answers: {} };
   startedScouts = [];
-  playFactory(join(world, "factory"), exploreByPlan, answerOpenScout);
+  playFactory(join(world, "factory"), exploreByPlan, (scoutId) => openScoutReply(scoutPlan.openReports, scoutId));
 
   repositoryDir = createCommittedRepository(REPOSITORY_FILES).repositoryDir;
   store = await resolveStore(repositoryDir);
 });
 
-afterEach(() => {
-  if (savedStoreRoot === undefined) delete process.env.MEMORY_STORE_ROOT;
-  else process.env.MEMORY_STORE_ROOT = savedStoreRoot;
-  cleanUpTestWorld();
-});
+afterEach(cleanUpTestWorld);
 
 test("each listed workflow gets one scout, its findings are stored, and a second run starts none", async () => {
   await openRunExploration(store, EXPLORATION_NAME);
@@ -202,10 +197,4 @@ async function exploreByPlan({ params }: FactoryCall): Promise<FactoryReply> {
   startedScouts.push({ job, task, contract: params.answer });
   const answer = scoutPlan.answers[job];
   return finishedScoutReply(answer === undefined ? { report: "Nothing." } : typedAnswer(answer));
-}
-
-async function answerOpenScout(scoutId: string): Promise<FactoryReply> {
-  const report = scoutPlan.openReports?.[scoutId];
-  if (report === undefined) throw new Error(`scout ${scoutId} is not known`);
-  return finishedScoutReply({ id: scoutId, report });
 }
