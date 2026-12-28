@@ -1,6 +1,6 @@
 /**
  * The detached process that drives one wave to rest: `bun wave-runner.ts <wave id>`. No Pi session: the pure steps
- * (`git.ts`, `rebaseWorktree`, `mergeTask`, `review-each.ts`, the merge queue) with the runner's own `Exec`.
+ * (`git.ts`, `mergeSources`, `mergeTask`, `review-each.ts`, the merge queue) with the runner's own `Exec`.
  * - Holds the wave's lock for its life (one runner per wave) and loops: clear the poke marker, read the log, act on the
  *   stage (`step`: `build` for orchestrating and building, `review`, `merge`)
  * - Resumable from the log: a stopping runner records no stage change, the next one runs that step again from its start

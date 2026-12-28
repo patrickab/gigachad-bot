@@ -20,7 +20,7 @@ import type { Item } from "memory-store";
 import type { PlanState, WaveMerge } from "../answers.ts";
 import { isAncestor, isCommitPresent, primaryCheckout } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
-import { FactoryError, short } from "../base/util.ts";
+import { FactoryError, short, unlessRemoved } from "../base/util.ts";
 import { findBrainstorm, requireBrainstorm } from "../plan/brainstorm.ts";
 import { lastLandingCovers, readPlanState } from "../plan/plan-state.ts";
 import { chainsAlong, goalLinksOf, goalsLinkingTo, linksBeyondGoals, linksOfGoals, type GoalLink, type LinkChains, type UpstreamState } from "../wave-graph/goal-links.ts";
@@ -80,10 +80,9 @@ function readsOver(known: readonly WaveFold[] | null): Reads {
       const knownFold = knownFolds.find((fold) => fold.id === id);
       if (knownFold !== undefined) return knownFold;
       try {
-        return (await readWave(id)).fold;
+        return (await unlessRemoved(readWave(id)))?.fold ?? null;
       } catch (error) {
         if (isView && error instanceof UnreadableWave) return "unreadable";
-        if (error instanceof FactoryError && error.code === "not_found") return null;
         throw error;
       }
     }),

@@ -13,7 +13,7 @@
  *   step (`withGoalsKept`): plan/ lies above wave
  */
 import { isRejecting } from "agent-definitions/contracts";
-import { findTask, findTaskOrPending, findWaveTask, isPending, type TaskName } from "./wave-task-steps.ts";
+import { findTaskOrPending, isPending, namedTaskId, type TaskName } from "./wave-task-steps.ts";
 import { resolveAfter } from "./wave-queue.ts";
 import { refuseNamedUpstreams, specificationIds, type WavePlanSteps } from "./wave-declare.ts";
 import { lookWave, taskView, waveTaskViews } from "./wave-views.ts";
@@ -22,7 +22,7 @@ import type { Tier, WaveView } from "../answers.ts";
 import { resolveSettings, roleModel } from "../base/settings.ts";
 import { readTask, writeTask } from "../task/tasks.ts";
 import { requireConventionalTitle } from "../task/commitmsg.ts";
-import { FactoryError, nonEmpty, short } from "../base/util.ts";
+import { FactoryError, nonEmpty, short, unlessRemoved } from "../base/util.ts";
 import { checkTaskBody, taskMarkdown, testFiles, type StructuredBody, type TextBody } from "../task/task-shape.ts";
 import { changesNote, contractChanges, withContractsLock } from "./contracts.ts";
 import { messageTask as deliverMessage, type RunnerEnv } from "../task/launch.ts";
@@ -126,14 +126,6 @@ export interface TaskUpdated {
  * A given text replaces the whole text.
  */
 export async function updateTask(update: TaskUpdate, env?: RunnerEnv): Promise<TaskUpdated> {
-  const wanted = nonEmpty(update.id)?.trim() || undefined;
-  const waveWanted = nonEmpty(update.wave)?.trim() || undefined;
-  const keyWanted = nonEmpty(update.key)?.trim() || undefined;
-  const isNamedById = wanted !== undefined && update.wave === undefined && update.key === undefined;
-  const nameInWave = update.id === undefined ? keyWanted : update.key === undefined ? wanted : undefined;
-  if (!isNamedById && (waveWanted === undefined || nameInWave === undefined)) {
-    throw new FactoryError("invalid", "tasks.update names its task either by id (waves.get shows it), or by wave and its key or id");
-  }
   const title = textParam("tasks.update", "title", update.title);
   const request = textParam("tasks.update", "request", update.request);
   const givenBody: BodyFields = Object.fromEntries(STRUCTURED_FIELDS.filter((field) => update[field] !== undefined).map((field) => [field, update[field]]));
@@ -146,9 +138,8 @@ export async function updateTask(update: TaskUpdate, env?: RunnerEnv): Promise<T
   if (!isSpecGiven && !isBodyGiven) throw new FactoryError("invalid", "tasks.update needs title, after, files, model, review or a body field (request, change, contracts, tests)");
 
   // A pending task lives only in its wave's log; a started one has its record.
-  const named = !isNamedById && waveWanted !== undefined && nameInWave !== undefined ? await findWaveTask(waveWanted, nameInWave) : undefined;
-  const found = named === undefined ? await findTaskOrPending(wanted!) : named.task.started ? await findTask(named.task.id) : undefined;
-  if (found !== undefined && !isPending(found)) {
+  const found = await findTaskOrPending(await namedTaskId(update, "tasks.update"));
+  if (!isPending(found)) {
     const record = found;
     if (record.wave === null) throw new FactoryError("refused", `task ${short(record.id)} belongs to no wave; send it a message with tasks.message`);
     if (isSpecGiven) {
@@ -157,7 +148,7 @@ export async function updateTask(update: TaskUpdate, env?: RunnerEnv): Promise<T
     }
     return changeStartedBody(record, record.wave, givenBody, env);
   }
-  const { wave: waveId, key } = found ?? { wave: named!.waveId, key: named!.task.key };
+  const { wave: waveId, key } = found;
   // DECISION GATE: Task tier change: the supervisor via tasks.update `model`, checked against the wave's overrides
   if (model !== undefined) {
     const { declaration } = await readWave(waveId);
@@ -333,12 +324,8 @@ export async function noteIgnoredKeys(waveId: string, text: string): Promise<voi
  * so it is not lost. A removed wave has nobody left to tell.
  */
 export async function noteUndelivered(waveId: string, taskId: string, message: string): Promise<void> {
-  try {
-    await appendWaveEvents(waveId, (fold) => {
-      const key = fold.tasks.find((task) => task.id === taskId)?.key ?? short(taskId);
-      return [{ kind: "note", text: `Message not delivered, task ${key} is done: ${message}`, taskId, to: key }];
-    });
-  } catch (error) {
-    if (!(error instanceof FactoryError && error.code === "not_found")) throw error;
-  }
+  await unlessRemoved(appendWaveEvents(waveId, (fold) => {
+    const key = fold.tasks.find((task) => task.id === taskId)?.key ?? short(taskId);
+    return [{ kind: "note", text: `Message not delivered, task ${key} is done: ${message}`, taskId, to: key }];
+  }));
 }

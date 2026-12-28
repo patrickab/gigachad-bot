@@ -790,7 +790,7 @@ export interface OrchestratorFigures {
   /** The wave's tasks its `waves.add` calls added, and the most of them on one `after` chain (1: none waits for another; 0: none cut). */
   tasksCut: number;
   longestChain: number;
-  /** Its relay turns (`orchestratorTurnAt` = "relaying"): those that made a `factory` or `contract_write` call, and those that made none. */
+  /** Its relay turns (`orchestratorTurnAt` = "relaying"): those with a call that changed or told something, and the rest. */
   relays: { changed: number; acknowledged: number };
 }
 export interface ReviewerFigures {
