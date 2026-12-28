@@ -12,6 +12,7 @@ from backend.identity import get_request_identity
 from backend.routes import models
 import lib.model_access.provider_usage as usage
 from lib.model_access.provider_usage import UsageBody, UsageUnavailable, provider_reports
+from tests.support.genai_host import TOKEN, genai_host_token_fixture  # noqa: F401
 from tests.support.routes import request_identity, route_client
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
@@ -76,10 +77,8 @@ def test_a_login_whose_quota_endpoint_refused_is_unavailable():
 
 
 @pytest.fixture
-def genai_host_usage(monkeypatch, tmp_path):
+def genai_host_usage(monkeypatch, genai_host_token):
     """The queue of genai-host's answers to `/usage`, and the requests it got. The wall clock stands still."""
-    (tmp_path / "genai-host.token").write_text("host-token\n", encoding="utf-8")
-    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(tmp_path / "genai-host.token"))
     monkeypatch.setenv("GIGACHAD_GENAI_HOST_URL", "http://127.0.0.1:8399")
     monkeypatch.setattr(usage, "_last_good", {})
     monkeypatch.setattr(usage.time, "time", lambda: NOW)
@@ -129,7 +128,7 @@ def test_refresh_bypasses_genai_hosts_cache_with_the_bearer(genai_host_usage):
     usage.provider_usage(refresh=True)
 
     assert str(requests[0].url) == "http://127.0.0.1:8399/usage?refresh=1"
-    assert requests[0].headers["Authorization"] == "Bearer host-token"
+    assert requests[0].headers["Authorization"] == f"Bearer {TOKEN}"
 
 
 def test_a_failed_provider_serves_its_own_last_report_aged_then_becomes_unavailable(genai_host_usage, monkeypatch):

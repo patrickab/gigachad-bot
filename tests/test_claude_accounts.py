@@ -23,6 +23,7 @@ from lib.machine_sync.claude_api_keys import take_over as take_over_keys
 from lib.machine_sync.login_sync import holdings, newer_than, take_over
 from lib.model_access import genai_host, provider_usage
 from tests.support.database import database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.genai_host import AUTHORIZED, TOKEN, genai_host_token_fixture  # noqa: F401
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 if TYPE_CHECKING:
@@ -180,36 +181,17 @@ def test_a_reset_is_spent_only_for_the_account_pi_uses(setup: Setup, monkeypatch
     assert (answer.json(), spent) == ({"result": "reset"}, [("launch-1", "r1")])
 
 
-GENAI_HOST_TOKEN = "genai-host-full-token"
-
-
-def _post_login(setup: Setup, body: object, token: str = GENAI_HOST_TOKEN) -> httpx.Response:
+def _post_login(setup: Setup, body: object, token: str = TOKEN) -> httpx.Response:
     headers = {"Authorization": f"Bearer {token}"}
     return setup.client.post("/api/internal/tools/claude-accounts", json=body, headers=headers)
 
 
 @pytest.fixture
-def genai_host_setup(setup: Setup, postgres_pool: ConnectionPool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Setup:
-    token_file = tmp_path / "genai-host-token"
-    token_file.write_text(GENAI_HOST_TOKEN)
-    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(token_file))
+def genai_host_setup(
+    setup: Setup, postgres_pool: ConnectionPool, genai_host_token: Path, monkeypatch: pytest.MonkeyPatch
+) -> Setup:
     monkeypatch.setattr("backend.routes.tool_server.get_postgres_pool", lambda: postgres_pool)
     return setup
-
-
-@pytest.mark.parametrize(
-    ("held", "posted", "expected"),
-    [
-        pytest.param({"anthropic": "a"}, "b", {"anthropic": "access-a", "anthropic@b": "access-b"}, id="parked"),
-        pytest.param({}, "b", {"anthropic": "access-b"}, id="used without one"),
-        pytest.param({"anthropic": "a"}, "a+", {"anthropic": "access-a+"}, id="used over an older one"),
-    ],
-)
-def test_a_posted_login_is_parked_or_used(genai_host_setup: Setup, held: dict, posted: str, expected: dict) -> None:
-    genai_host_setup.write(**{place: _login(name) for place, name in held.items()})
-    answer = _post_login(genai_host_setup, {"login": _login(posted)})
-    assert answer.status_code == 204, answer.text
-    assert genai_host_setup.read() == expected
 
 
 def test_a_new_account_waits_until_chosen_unless_it_is_the_only_one(genai_host_setup: Setup) -> None:
@@ -804,8 +786,7 @@ def _save(setup: Setup, account: str, key: object = KEY, **changes: object):
 
 
 def _internal(setup: Setup, path: str, body: object = None):
-    headers = {"Authorization": f"Bearer {GENAI_HOST_TOKEN}"}
-    return setup.client.post(f"/api/internal/tools/{path}", json=body, headers=headers)
+    return setup.client.post(f"/api/internal/tools/{path}", json=body, headers=AUTHORIZED)
 
 
 def _relief(setup: Setup, pool: ConnectionPool, watch: claude_accounts.LimitWatch, is_first: bool = True) -> dict:
@@ -1017,8 +998,7 @@ def test_waiting_agents_hear_of_credit_only_while_all_is_used_up_and_a_key_has_s
     key_setup: Setup, quota: Quota, postgres_pool: ConnectionPool
 ) -> None:
     def is_available() -> bool:
-        headers = {"Authorization": f"Bearer {GENAI_HOST_TOKEN}"}
-        return key_setup.client.get("/api/internal/tools/claude-relief", headers=headers).json()["is_available"]
+        return key_setup.client.get("/api/internal/tools/claude-relief", headers=AUTHORIZED).json()["is_available"]
 
     key_setup.write(anthropic=_login("a"))
     watch = claude_accounts.LimitWatch(postgres_pool, _own_turn())

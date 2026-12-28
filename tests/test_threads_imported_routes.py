@@ -7,15 +7,20 @@ from uuid import UUID
 
 import pytest
 
-from backend.identity import RequestIdentity, get_request_identity
+from backend.identity import get_request_identity
 from backend.routes import threads
 from lib.threads import engine
 from lib.threads.thread_imports import ImportedThread, ThreadImports
-from lib.threads.thread_owners import ThreadOwners
-from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
-from tests.support.routes import route_client
+from tests.support.database import clean_database_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.routes import request_identity, route_client, route_pool_fixture  # noqa: F401
 from tests.support.thread_imports import record_import
-from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
+from tests.support.threads import (  # noqa: F401
+    idle_all_threads_events_fixture,
+    install_engine,
+    repository_store_fixture,
+    thread_owner,
+    thread_summary,
+)
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
@@ -33,21 +38,6 @@ def _user_message(entry_id: str, text: str, parent_id: str | None = None) -> dic
     return {"type": "message", "id": entry_id, "parentId": parent_id, "message": {"role": "user", "content": text}}
 
 
-def _summary(thread_id: str) -> engine.ThreadSummary:
-    return engine.ThreadSummary(
-        thread_id=thread_id,
-        title="continued",
-        cwd="/repo",
-        harness="pi",
-        model=engine.ModelRef(harness="pi", model="anthropic/sonnet"),
-        created_at="2026-11-19T10:00:00Z",
-        updated_at="2026-11-19T10:00:00Z",
-        status="idle",
-        archived=False,
-        pinned=False,
-    )
-
-
 class FakeEngine:
     """An engine that holds only `CONTINUED`."""
 
@@ -56,11 +46,11 @@ class FakeEngine:
 
     async def list_threads(self, thread_ids) -> list[engine.ThreadSummary]:
         self.calls.append(("list_threads", (list(thread_ids),)))
-        return [_summary(thread_id) for thread_id in thread_ids if thread_id == CONTINUED]
+        return [thread_summary(thread_id) for thread_id in thread_ids if thread_id == CONTINUED]
 
     async def get_thread(self, thread_id: str) -> engine.ThreadSummary:
         self.calls.append(("get_thread", (thread_id,)))
-        return _summary(thread_id)
+        return thread_summary(thread_id)
 
     async def items(self, thread_id: str) -> list[engine.Item]:
         return [{"id": item_id, "type": "assistant", "text": item_id} for item_id in ("p1", "p2", "own")]
@@ -81,16 +71,13 @@ class FakeEngine:
 @pytest.fixture
 def fake(monkeypatch) -> FakeEngine:
     fake = FakeEngine()
-    for name in ("list_threads", "get_thread", "items", "send", "set_archived", "require_deletable", "delete_thread"):
-        monkeypatch.setattr(engine, name, getattr(fake, name))
+    install_engine(monkeypatch, fake)
     return fake
 
 
 @pytest.fixture
-def user(postgres_pool, monkeypatch, tmp_path: Path) -> UUID:
-    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
-    user_id = create_user(postgres_pool)
-    owners = ThreadOwners(postgres_pool, user_id)
+def user(pool, tmp_path: Path) -> UUID:
+    user_id = thread_owner(pool, CONTINUED, READ_ONLY, READ_ONLY_ARCHIVED)
 
     continued_file = tmp_path / "continued.jsonl"
     continued_file.write_text(_session_lines("continued-session", _user_message("u1", "before the import")))
@@ -112,16 +99,15 @@ def user(postgres_pool, monkeypatch, tmp_path: Path) -> UUID:
         (READ_ONLY, read_only_file, None),
         (READ_ONLY_ARCHIVED, archived_file, None),
     ):
-        owners.register(thread_id)
         continuable = thread_id == CONTINUED
         archived = thread_id == READ_ONLY_ARCHIVED
-        record_import(postgres_pool, ImportedThread(thread_id, "pi", path, continuable, history_end, archived=archived))
+        record_import(pool, ImportedThread(thread_id, "pi", path, continuable, history_end, archived=archived))
     return user_id
 
 
 @pytest.fixture
 def client(user):
-    identity = RequestIdentity(user, "someone@example.test", None, has_host_access=True)
+    identity = request_identity(user_id=user)
     return route_client(threads.router, overrides={get_request_identity: identity})
 
 

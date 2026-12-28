@@ -4,19 +4,23 @@ from uuid import UUID
 
 import pytest
 
-from backend.identity import RequestIdentity, get_request_identity
+from backend.identity import get_request_identity
 from backend.routes import threads, tool_server
 from lib.threads import engine
 from lib.threads.thread_configs import Deviations, ThreadAgent, ThreadConfig, ThreadConfigs
-from lib.threads.thread_owners import ThreadOwners
-from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
-from tests.support.routes import route_client
-from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
+from tests.support.database import clean_database_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.genai_host import AUTHORIZED, genai_host_token_fixture  # noqa: F401
+from tests.support.routes import request_identity, route_client, route_pool_fixture  # noqa: F401
+from tests.support.threads import (  # noqa: F401
+    idle_all_threads_events_fixture,
+    install_engine,
+    repository_store_fixture,
+    thread_owner,
+    thread_summary,
+)
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
-GENAI_HOST_TOKEN = "genai-host-full-token"
-AUTHORIZED = {"Authorization": f"Bearer {GENAI_HOST_TOKEN}"}
 PARENT = "parent"
 CHILD = "child"
 PINNED = {"harness": "pi", "model": "anthropic/sonnet", "thinking": "high"}
@@ -46,18 +50,7 @@ RESOLVED_WITH_DEVIATIONS = RESOLVED | {
 
 
 def _summary(thread_id: str) -> engine.ThreadSummary:
-    return engine.ThreadSummary(
-        thread_id=thread_id,
-        title=None,
-        cwd="/repo",
-        harness="pi",
-        model=engine.ModelRef(harness="pi", model="anthropic/haiku"),
-        created_at="2026-11-19T10:00:00Z",
-        updated_at="2026-11-19T10:00:00Z",
-        status="idle",
-        archived=False,
-        pinned=False,
-    )
+    return thread_summary(thread_id, model=engine.ModelRef(harness="pi", model="anthropic/haiku"))
 
 
 class FakeEngine:
@@ -93,35 +86,28 @@ class FakeEngine:
 @pytest.fixture
 def fake(monkeypatch) -> FakeEngine:
     fake = FakeEngine()
-    for name in ("create_thread", "fork", "checkpoints", "get_thread", "set_model", "resolve"):
-        monkeypatch.setattr(engine, name, getattr(fake, name))
+    install_engine(monkeypatch, fake)
     return fake
 
 
 @pytest.fixture
-def configs(postgres_pool, monkeypatch) -> ThreadConfigs:
-    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
-    return ThreadConfigs(postgres_pool)
+def configs(pool) -> ThreadConfigs:
+    return ThreadConfigs(pool)
 
 
 @pytest.fixture
-def user(postgres_pool, configs) -> UUID:
-    user_id = create_user(postgres_pool)
-    ThreadOwners(postgres_pool, user_id).register(PARENT)
-    return user_id
+def user(pool) -> UUID:
+    return thread_owner(pool, PARENT)
 
 
 @pytest.fixture
 def client(user):
-    identity = RequestIdentity(user, "someone@example.test", None, has_host_access=True)
+    identity = request_identity(user_id=user)
     return route_client(threads.router, overrides={get_request_identity: identity})
 
 
 @pytest.fixture
-def internal(tmp_path, monkeypatch):
-    token_file = tmp_path / "genai-host.token"
-    token_file.write_text(GENAI_HOST_TOKEN)
-    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(token_file))
+def internal(genai_host_token):
     return route_client(tool_server.router)
 
 

@@ -1,3 +1,5 @@
+"""redeploy.sh run against throwaway repositories and fake services: what each landing or deploy switches, restarts and reports."""
+
 from dataclasses import dataclass
 import gzip
 import os
@@ -12,6 +14,7 @@ import time
 import pytest
 
 from tests.shell import REPOSITORY, environment_with, fake_address_reader, fake_command, run_script
+from tests.support.git import git
 
 ACTIVE_UNITS = "gigachad-bot.service gigachad-bot-genai-host.service gigachad-bot-preview-gate.service"
 GIGACHAD_FILES = {
@@ -35,28 +38,24 @@ class Deployment:
     prod: Path
     main: Path
 
-    def run(self, *arguments: str) -> subprocess.CompletedProcess[str]:
+    def run(self, *arguments: str, stderr: int = subprocess.PIPE) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             ["bash", str(REPOSITORY / "redeploy.sh"), *arguments],
             env=self.environment,
             text=True,
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=stderr,
             timeout=60,
             check=False,
         )
 
-    def run_as_hook(self, *arguments: str) -> list[str]:
-        """Lines of the run's merged stdout and stderr, as the after_land hook logs them."""
-        done = subprocess.run(
-            ["bash", str(REPOSITORY / "redeploy.sh"), *arguments],
-            env=self.environment,
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            timeout=60,
-            check=False,
-        )
-        return done.stdout.splitlines()
+    def land(self, landed_commit: str, stderr: int = subprocess.PIPE) -> subprocess.CompletedProcess[str]:
+        """Run the after_land hook's deploy of *landed_commit*, which the landed checkout holds on master."""
+        return self.run("landed", "gigachad", str(self.landed), "master", landed_commit, stderr=stderr)
+
+    def land_change(self, path: str, content: str) -> subprocess.CompletedProcess[str]:
+        """Commit *content* to *path* in the landed checkout and land that commit."""
+        return self.land(commit(self.landed, path, content))
 
     @property
     def state(self) -> Path:
@@ -69,10 +68,6 @@ class Deployment:
     def calls(self, command: str) -> list[str]:
         log = self.root / "log" / command
         return log.read_text().splitlines() if log.exists() else []
-
-
-def git(repository: Path, *arguments: str) -> str:
-    return subprocess.run(["git", "-C", str(repository), *arguments], text=True, capture_output=True, check=True).stdout.strip()
 
 
 def commit(repository: Path, path: str, content: str) -> str:
@@ -184,9 +179,6 @@ def cloned_repositories(tmp_path_factory: pytest.TempPathFactory) -> Path:
     origin = seeded_origin(folder, "gigachad", GIGACHAD_FILES)
     for name in ("landed", "prod", "main"):
         clone_beside(origin, name)
-    for name in ("landed", "main"):
-        git(folder / name, "config", "user.name", "t")
-        git(folder / name, "config", "user.email", "t@t")
     return folder
 
 
@@ -238,7 +230,7 @@ def has_line(lines: list[str], prefix: str) -> bool:
 def test_landed_frontend_change_builds_the_ui_and_restarts_nothing(deployment: Deployment):
     landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "new page\n")
 
-    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    done = deployment.land(landed_commit)
 
     assert done.returncode == 0, done.stderr
     assert git(deployment.gigachad_origin, "rev-parse", "master") == landed_commit
@@ -253,12 +245,11 @@ def test_landed_frontend_change_builds_the_ui_and_restarts_nothing(deployment: D
 
 
 def test_a_failed_ui_build_keeps_the_former_ui(deployment: Deployment):
-    landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "works\n")
-    deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    deployment.land_change("src/frontend/app/page.tsx", "works\n")
     broken_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "broken\n")
     deployment.environment["FAILING_BUILD"] = "1"
 
-    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", broken_commit)
+    done = deployment.land(broken_commit)
 
     assert done.returncode == 1
     assert has_line(report_lines(done), "failed frontend")
@@ -267,23 +258,21 @@ def test_a_failed_ui_build_keeps_the_former_ui(deployment: Deployment):
 
 def test_a_deploy_follows_a_ui_build(deployment: Deployment):
     for page in ("first\n", "second\n"):
-        landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", page)
-        done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+        done = deployment.land_change("src/frontend/app/page.tsx", page)
         assert done.returncode == 0, done.stdout + done.stderr
 
     assert (deployment.state / "ui/current/index.html").read_text() == "second\n"
 
 
 def test_a_deploy_compresses_the_ui(deployment: Deployment):
-    landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "page\n" * 1000)
-    deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    deployment.land_change("src/frontend/app/page.tsx", "page\n" * 1000)
     copy = deployment.state / "ui/current/index.html.gz"
     assert gzip.decompress(copy.read_bytes()) == b"page\n" * 1000
 
 
 def test_a_rebuild_leaves_the_former_builds_and_only_the_last_five_stay(deployment: Deployment):
     landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "rebuilt\n")
-    deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    deployment.land(landed_commit)
     ui = deployment.state / "ui"
     first = (ui / "current").resolve()
 
@@ -415,8 +404,7 @@ def test_a_failing_catch_up_waits_longer_each_time_and_ends_until_a_new_commit(d
 def test_a_ui_build_replaces_packages_that_differ_from_the_main_checkouts(deployment: Deployment):
     (deployment.main / "src/frontend/node_modules/.package-lock.json").write_text("newer\n")
 
-    landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "new page\n")
-    deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    deployment.land_change("src/frontend/app/page.tsx", "new page\n")
 
     assert (deployment.prod / "src/frontend/node_modules/.package-lock.json").read_text() == "newer\n"
 
@@ -447,7 +435,7 @@ def test_a_ui_build_waits_for_a_running_install(deployment: Deployment, lock: st
     landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "new page\n")
     start_install(deployment, lock, 4)
 
-    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    done = deployment.land(landed_commit)
 
     assert done.returncode == 0, done.stderr
     assert (deployment.prod / "src/frontend/node_modules/package").read_text() == "installed\n"
@@ -460,7 +448,7 @@ def test_an_install_that_does_not_end_keeps_the_former_ui_and_packages(deploymen
     landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "new page\n")
     install = start_install(deployment, lock, 50)
     try:
-        done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+        done = deployment.land(landed_commit)
     finally:
         os.killpg(install.pid, signal.SIGKILL)
 
@@ -475,9 +463,7 @@ def test_packages_of_a_cut_off_install_are_not_taken(deployment: Deployment):
     (deployment.main / "src/frontend/node_modules/.package-lock.json").unlink()
     # Its process is gone, another one has its pid.
     (deployment.main / ".git/factory-after-merge.pid").write_text(f"{os.getpid()} 1\n")
-    landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "new page\n")
-
-    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    done = deployment.land_change("src/frontend/app/page.tsx", "new page\n")
 
     assert done.returncode == 1
     assert has_line(report_lines(done), "failed frontend: an install in")
@@ -507,9 +493,7 @@ def install_host_list(deployment: Deployment, address: str) -> None:
 
 def test_a_landing_tells_the_other_hosts(deployment: Deployment):
     install_host_list(deployment, "other.ts.net")
-    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 2\n")
-
-    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    done = deployment.land_change("src/backend/server.py", "app = 2\n")
 
     assert done.returncode == 0, done.stderr
     assert deployment.calls("told") == ["https://other.ts.net/api/deploy/catch-up"]
@@ -519,9 +503,7 @@ def test_a_landing_tells_the_other_hosts(deployment: Deployment):
 def test_a_landing_reports_a_host_list_it_cannot_read(deployment: Deployment):
     install_host_list(deployment, "other.ts.net")
     (deployment.prod / "src/lib/machine_sync/machines.py").write_text("raise SystemExit('machines.json is invalid')\n")
-    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 2\n")
-
-    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    done = deployment.land_change("src/backend/server.py", "app = 2\n")
 
     assert done.returncode == 0, done.stderr
     assert deployment.calls("told") == []
@@ -541,7 +523,7 @@ def test_a_landing_another_host_already_built_on_is_no_failed_push(deployment: D
     landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 2\n")
     push_from_another_host(deployment, "src/backend/server.py", "app = 3\n")
 
-    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    done = deployment.land(landed_commit)
 
     assert done.returncode == 0, done.stderr
 
@@ -549,7 +531,7 @@ def test_a_landing_another_host_already_built_on_is_no_failed_push(deployment: D
 def test_landed_backend_change_restarts_the_backend(deployment: Deployment):
     landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 2\n")
 
-    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    done = deployment.land(landed_commit)
 
     assert done.returncode == 0, done.stderr
     assert git(deployment.prod, "rev-parse", "HEAD") == landed_commit
@@ -564,13 +546,10 @@ def test_landed_backend_change_restarts_the_backend(deployment: Deployment):
 def test_a_failed_install_of_the_heavy_jobs_is_reported_and_repeated_and_the_deploy_finishes(deployment: Deployment):
     fake_command(deployment.root / "bin", "uv", "[[ $* != *src/heavy_jobs* ]]\n")
     commit(deployment.landed, "src/heavy_jobs/uv.lock", "locked\n")
-    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 2\n")
-
-    failed = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    failed = deployment.land_change("src/backend/server.py", "app = 2\n")
     lines = report_lines(failed)
     fake_command(deployment.root / "bin", "uv", "")
-    later_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "new page\n")
-    repeated = deployment.run("landed", "gigachad", str(deployment.landed), "master", later_commit)
+    repeated = deployment.land_change("src/frontend/app/page.tsx", "new page\n")
 
     assert failed.returncode == 1
     assert [line for line in lines if line.startswith("failed")] == [line for line in lines if line.startswith("failed heavy jobs")]
@@ -582,9 +561,7 @@ def test_a_failed_install_of_the_heavy_jobs_is_reported_and_repeated_and_the_dep
 
 
 def test_landed_genai_host_change_requests_the_deferred_restart(deployment: Deployment):
-    landed_commit = commit(deployment.landed, "genai-host/src/server.ts", "serve again\n")
-
-    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    done = deployment.land_change("genai-host/src/server.ts", "serve again\n")
 
     assert done.returncode == 0, done.stderr
     report_file = done.stdout.splitlines()[0].removeprefix("report: ")
@@ -607,9 +584,7 @@ def test_deploy_keeps_its_state_under_xdg_state_home(deployment: Deployment):
     state_home = deployment.root / "state"
     let_redeploy_clean_its_environment(deployment)
     deployment.environment["XDG_STATE_HOME"] = str(state_home)
-    landed_commit = commit(deployment.landed, "genai-host/src/server.ts", "serve elsewhere\n")
-
-    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    done = deployment.land_change("genai-host/src/server.ts", "serve elsewhere\n")
 
     assert done.returncode == 0, done.stdout + done.stderr
     assert (state_home / "gigachad-bot/deploy.lock").exists()
@@ -624,9 +599,7 @@ def test_deploy_keeps_its_state_under_xdg_state_home(deployment: Deployment):
 def test_landed_commit_not_on_the_branch_is_refused(deployment: Deployment):
     origin_master = git(deployment.gigachad_origin, "rev-parse", "master")
     git(deployment.landed, "checkout", "-qb", "side")
-    side_commit = commit(deployment.landed, "src/backend/server.py", "app = 3\n")
-
-    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", side_commit)
+    done = deployment.land_change("src/backend/server.py", "app = 3\n")
 
     assert done.returncode == 1
     assert git(deployment.gigachad_origin, "rev-parse", "master") == origin_master
@@ -675,9 +648,7 @@ def test_full_deploy_of_what_genai_host_runs_requests_its_deferred_restart(deplo
     ("path", "restarts_genai_host"), [("src/c4/server.ts", False), ("bun.lock", True), ("package.json", True)]
 )
 def test_a_landed_change_of_what_the_c4_service_runs_restarts_it(deployment: Deployment, path: str, *, restarts_genai_host: bool):
-    landed_commit = commit(deployment.landed, path, "changed\n")
-
-    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    done = deployment.land_change(path, "changed\n")
 
     assert done.returncode == 0, done.stderr
     # The backend's unit runs the C4 service
@@ -690,9 +661,7 @@ def test_lockfile_change_takes_the_main_checkouts_frontend_packages_and_leaves_t
     commit(deployment.landed, "src/frontend/package-lock.json", "lock 2\n")
     # The main checkout need not be at the workspace's lock file: production installs from its own.
     commit(deployment.landed, "bun.lock", "lock 2\n")
-    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 5\n")
-
-    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    done = deployment.land_change("src/backend/server.py", "app = 5\n")
 
     assert done.returncode == 0, done.stderr
     assert (deployment.prod / "src/frontend/node_modules/package").read_text() == "from main\n"
@@ -707,7 +676,7 @@ def test_lockfile_differing_from_the_main_checkout_stops_before_the_switch(deplo
     landed_commit = commit(deployment.landed, "uv.lock", "new\n")
     landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 6\n")
 
-    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    done = deployment.land(landed_commit)
 
     assert done.returncode == 1
     assert git(deployment.prod, "rev-parse", "HEAD") == prod_head
@@ -716,9 +685,7 @@ def test_lockfile_differing_from_the_main_checkout_stops_before_the_switch(deplo
 
 
 def test_python_overlay_runs_the_main_checkouts_entry_points(deployment: Deployment):
-    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 7\n")
-
-    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    done = deployment.land_change("src/backend/server.py", "app = 7\n")
 
     assert done.returncode == 0, done.stderr
     subprocess.run([deployment.prod / ".venv/bin/uvicorn", "--version"], check=True)
@@ -737,9 +704,7 @@ def test_missing_entry_point_falls_back_to_uv_sync(deployment: Deployment, does_
 mkdir -p .venv/bin && printf '#!/bin/sh\\n' >.venv/bin/uvicorn && chmod +x .venv/bin/uvicorn
 """,
         )
-    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 8\n")
-
-    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    done = deployment.land_change("src/backend/server.py", "app = 8\n")
 
     assert deployment.calls("uv") == ["sync --frozen"]
     restarts = [call for call in deployment.calls("systemctl") if "restart" in call]
@@ -772,8 +737,7 @@ esac
     [pending] = deployment.pending_failures.read_text().splitlines()
     assert pending.startswith("failed genai-host")
 
-    landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "page 2\n")
-    landed = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    landed = deployment.land_change("src/frontend/app/page.tsx", "page 2\n")
 
     assert landed.returncode == 1, landed.stderr
     assert f"failed earlier deploy: {pending}" in landed.stdout.splitlines()
@@ -809,8 +773,7 @@ def test_missing_pi_engine_unit_fails_the_run(
     is_failure_expected = expected_line.startswith("failed")
 
     if entry == "landed":
-        landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "page 3\n")
-        done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+        done = deployment.land_change("src/frontend/app/page.tsx", "page 3\n")
         lines = report_lines(done)
     else:
         report_file = deployment.root / "report.log"
@@ -825,9 +788,7 @@ def test_missing_pi_engine_unit_fails_the_run(
 def test_a_host_without_rg_fails_that_step_and_deploys_the_rest(deployment: Deployment):
     # The host's own rg lies in the folders of the tools the script needs, so the lookup itself is faked.
     deployment.environment["BASH_FUNC_command%%"] = '() { [[ $* != "-v rg" ]] && builtin command "$@"; }'
-    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 13\n")
-
-    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    done = deployment.land_change("src/backend/server.py", "app = 13\n")
 
     assert done.returncode == 1, done.stderr
     lines = report_lines(done)
@@ -841,7 +802,7 @@ def test_failure_ending_the_run_is_in_the_hook_logs_last_lines(deployment: Deplo
     commit(deployment.landed, "uv.lock", "new\n")
     landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 10\n")
 
-    log_tail = deployment.run_as_hook("landed", "gigachad", str(deployment.landed), "master", landed_commit)[-10:]
+    log_tail = deployment.land(landed_commit, stderr=subprocess.STDOUT).stdout.splitlines()[-10:]
 
     *_, failure_line, report_line = log_tail
     assert failure_line.startswith("failed main checkout")
@@ -849,10 +810,9 @@ def test_failure_ending_the_run_is_in_the_hook_logs_last_lines(deployment: Deplo
 
 
 def test_unexpected_error_is_recorded_with_its_command_and_exit_code(deployment: Deployment):
-    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 7\n")
     fake_command(Path(deployment.environment["PATH"].split(":")[0]), "systemctl", "exit 7\n")
 
-    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    done = deployment.land_change("src/backend/server.py", "app = 7\n")
 
     assert done.returncode == 1
     assert has_line(report_lines(done), "failed deploy")
@@ -882,9 +842,7 @@ def test_a_service_that_does_not_come_up_fails_the_run_after_the_other_areas(
 }}"""
     commit(deployment.landed, "src/backend/server.py", "app = 12\n")
     commit(deployment.landed, "genai-host/src/server.ts", "serve 12\n")
-    landed_commit = commit(deployment.landed, "packages/agent-factory/src/cli.ts", "factory 12\n")
-
-    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    done = deployment.land_change("packages/agent-factory/src/cli.ts", "factory 12\n")
 
     lines = report_lines(done)
     assert "--user restart gigachad-bot-preview-gate.service" in deployment.calls("systemctl")
@@ -906,15 +864,13 @@ def upstream(deployment: Deployment, name: str, branch: str = "master") -> tuple
     """An upstream's main checkout on *branch* and its landed commit."""
     repository = deployment.root / name
     git(deployment.root, "init", "-q", "-b", branch, str(repository))
-    git(repository, "config", "user.name", "t")
-    git(repository, "config", "user.email", "t@t")
     return repository, commit(repository, "README.md", "landed\n")
 
 
 def test_landed_agent_factory_change_promotes_the_factory_release(deployment: Deployment):
     landed_commit = commit(deployment.landed, "packages/agent-factory/src/cli.ts", "factory 2\n")
 
-    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    done = deployment.land(landed_commit)
 
     assert done.returncode == 0, done.stderr
     assert f"{deployment.landed} packages/agent-factory/src/release.ts promote . {landed_commit}" in deployment.calls("bun")
@@ -945,8 +901,7 @@ def test_a_failed_upstream_landing_is_reported_once(deployment: Deployment):
     assert has_line(report_lines(failed), "failed earlier deploy: failed genai-host: down")
 
     # The hook has shown both failures, so no later run repeats them
-    landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "page 4\n")
-    landed = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+    landed = deployment.land_change("src/frontend/app/page.tsx", "page 4\n")
 
     assert landed.returncode == 0, landed.stdout
 

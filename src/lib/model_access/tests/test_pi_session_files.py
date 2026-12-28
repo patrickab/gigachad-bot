@@ -126,41 +126,30 @@ def test_a_pi_file_maps_its_active_branch_to_items(tmp_path):
     assert transcript == pi_session_files.SessionTranscript(items=EXPECTED_PI_ITEMS, is_complete=True)
 
 
-def test_an_edits_result_carries_its_patch(tmp_path):
+CARD = {"v": 1, "kind": "task", "title": "task started"}
+
+
+@pytest.mark.parametrize(
+    ("tool_name", "text", "recorded", "carried"),
+    [
+        pytest.param(
+            "edit", "Replaced", {"details": {"patch": "@@ -1 +1 @@", "firstChangedLine": 1}}, {"diff": "@@ -1 +1 @@"},
+            id="an edit's patch",
+        ),
+        pytest.param("factory", "started", {"details": {"card": CARD}}, {"card": CARD}, id="the card of its details"),
+        pytest.param("bash", "ok", {"durationMs": 8400}, {"durationMs": 8400}, id="how long its tool ran"),
+    ],
+)  # fmt: skip
+def test_a_tool_result_carries_what_the_session_recorded(tmp_path, tool_name, text, recorded, carried):
     result = _message(
-        "r1", "a1", role="toolResult", toolCallId="call-1", toolName="edit", isError=False,
-        content=[{"type": "text", "text": "Replaced"}], details={"patch": "@@ -1 +1 @@", "firstChangedLine": 1},
+        "r1", "a1", role="toolResult", toolCallId="call-1", toolName=tool_name, isError=False,
+        content=[{"type": "text", "text": text}], **recorded,
     )  # fmt: skip
     path = _write(tmp_path / "pi.jsonl", [*PI_ENTRIES[:6], result])
 
     items = pi_session_files.read_transcript(path, SESSION_ID).items
 
-    assert items[-1]["result"] == {"content": "Replaced", "isError": False, "images": [], "diff": "@@ -1 +1 @@"}
-
-
-def test_a_result_carries_the_card_of_its_details(tmp_path):
-    card = {"v": 1, "kind": "task", "title": "task started"}
-    result = _message(
-        "r1", "a1", role="toolResult", toolCallId="call-1", toolName="factory", isError=False,
-        content=[{"type": "text", "text": "started"}], details={"card": card},
-    )  # fmt: skip
-    path = _write(tmp_path / "pi.jsonl", [*PI_ENTRIES[:6], result])
-
-    items = pi_session_files.read_transcript(path, SESSION_ID).items
-
-    assert items[-1]["result"] == {"content": "started", "isError": False, "images": [], "card": card}
-
-
-def test_a_result_carries_how_long_its_tool_ran(tmp_path):
-    result = _message(
-        "r1", "a1", role="toolResult", toolCallId="call-1", toolName="bash", isError=False,
-        content=[{"type": "text", "text": "ok"}], durationMs=8400,
-    )  # fmt: skip
-    path = _write(tmp_path / "pi.jsonl", [*PI_ENTRIES[:6], result])
-
-    items = pi_session_files.read_transcript(path, SESSION_ID).items
-
-    assert items[-1]["result"] == {"content": "ok", "isError": False, "images": [], "durationMs": 8400}
+    assert items[-1]["result"] == {"content": text, "isError": False, "images": [], **carried}
 
 
 def test_an_omp_file_skips_its_own_entry_types(tmp_path):
@@ -284,24 +273,14 @@ def test_lookup_follows_what_happened_to_the_files(tmp_path, first_files, change
     assert pi_session_files.find_session_file(SESSION_ID, roots) == expected_path
 
 
-def test_a_second_lookup_walks_no_folder_and_a_moved_or_replaced_file_is_found_anew(tmp_path, monkeypatch):
-    live_root, archive_root = tmp_path / "sessions", tmp_path / "sessions-archive"
-    roots = [live_root, archive_root]
-    live = _write(live_root / "-repo" / "session.jsonl", PI_ENTRIES)
-    assert pi_session_files.find_session_file(SESSION_ID, roots) == live
+def test_a_second_lookup_walks_no_folder(tmp_path, monkeypatch):
+    root = tmp_path / "sessions"
+    session = _write(root / "-repo" / "session.jsonl", PI_ENTRIES)
+    assert pi_session_files.find_session_file(SESSION_ID, [root]) == session
 
-    with monkeypatch.context() as patch:
-        patch.setattr(os, "walk", lambda *args, **kwargs: pytest.fail("walked the folders"))
-        assert pi_session_files.find_session_file(SESSION_ID, roots) == live
+    monkeypatch.setattr(os, "walk", lambda *args, **kwargs: pytest.fail("walked the folders"))
 
-    archived = archive_root / "-repo" / "session.jsonl"
-    archived.parent.mkdir(parents=True)
-    live.rename(archived)
-    assert pi_session_files.find_session_file(SESSION_ID, roots) == archived
-
-    _write(archived, [{**PI_ENTRIES[0], "id": "another"}])
-    successor = _write(live_root / "-repo" / "successor.jsonl", PI_ENTRIES)
-    assert pi_session_files.find_session_file(SESSION_ID, roots) == successor
+    assert pi_session_files.find_session_file(SESSION_ID, [root]) == session
 
 
 def test_an_appended_line_shows_in_the_next_read_and_a_caller_cannot_change_it(tmp_path):

@@ -1,6 +1,5 @@
 import asyncio
-from collections.abc import Callable, Iterator
-import json
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -8,6 +7,7 @@ import pytest
 from lib.foundation import perf
 from lib.threads import engine, spare_threads, thread_workspaces
 from tests.support.database import clean_database_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.perf_records import perf_dir_fixture, stop_and_read_records  # noqa: F401
 from tests.support.spare_threads import OPUS, fake_fixture, slots_fixture, start_fixture, user_fixture  # noqa: F401
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
@@ -15,20 +15,15 @@ pytestmark = pytest.mark.usefixtures("clean_database")
 
 
 @pytest.fixture
-def recorded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[str], list[dict]]]:
+def recorded(perf_dir: Path) -> Callable[[str], list[dict]]:
     """Records from now on; calling it stops that and answers the `detail` of the `session` rows of a name."""
-    directory = tmp_path / "perf"
-    monkeypatch.setenv("GIGACHAD_PERF_DIR", str(directory))
     perf.start_recording("backend", "dev")
 
     def details(name: str) -> list[dict]:
-        perf.stop_recording()
-        lines = [line for path in directory.glob("raw/*/*.jsonl") for line in path.read_text().splitlines()]
-        records = [json.loads(line) for line in lines]
+        records = stop_and_read_records(perf_dir)
         return [record.get("detail", {}) for record in records if (record["area"], record["name"]) == ("session", name)]
 
-    yield details
-    perf.stop_recording()
+    return details
 
 
 def _prepare_spare(pool) -> None:

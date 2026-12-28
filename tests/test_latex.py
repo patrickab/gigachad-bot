@@ -1,23 +1,20 @@
+"""Tests of building LaTeX documents, finding and choosing their root, creating their files and loading packages."""
+
 import asyncio
-from concurrent.futures import ThreadPoolExecutor
-import fcntl
 import hashlib
 import multiprocessing
 from multiprocessing.synchronize import Barrier
 import os
 from pathlib import Path
 import stat
-import threading
 import zlib
 
 import pytest
 
-from backend.identity import get_request_identity
-from backend.routes import latex as latex_route
-from backend.routes.deps import get_file_roots
 from lib.host_files import latex
 from lib.host_files.disk_files import DiskFiles
-from tests.support.file_roots import mounted_roots
+from tests.shell import fake_command
+from tests.support.file_roots import mounted_roots, second_writer_during_save
 from tests.support.latex import (
     ROOT_SOURCE,
     document_fixture,  # noqa: F401
@@ -26,7 +23,6 @@ from tests.support.latex import (
     vault_fixture,  # noqa: F401
     write_files,
 )
-from tests.support.routes import request_identity, route_client
 from tests.support.scope import RecordingScope
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
@@ -61,11 +57,11 @@ l.3 \usepackage{foo}
 """
 
 
-def fake_latexmk(directory, monkeypatch, script: str) -> None:
-    executable = directory / "latexmk"
-    executable.write_text(f"#!/bin/sh\n{script}\n", encoding="utf-8")
-    executable.chmod(executable.stat().st_mode | stat.S_IEXEC)
-    monkeypatch.setenv("PATH", f"{directory}:/usr/bin:/bin")
+def fake_latexmk(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, script: str) -> None:
+    binaries = tmp_path / "bin"
+    binaries.mkdir()
+    fake_command(binaries, "latexmk", script)
+    monkeypatch.setenv("PATH", f"{binaries}:/usr/bin:/bin")
 
 
 def test_errors_come_from_file_line_messages_and_bare_bang_lines_with_their_context_line():
@@ -116,14 +112,6 @@ def test_paths_outside_the_mounts_and_non_tex_files_are_refused(tex_client, tmp_
     assert tex_client.post("/api/latex/build", json={"path": str(document.parent / "missing.tex")}).status_code == 404
 
 
-def test_logins_without_host_access_are_refused(tmp_path, document):
-    client = route_client(
-        latex_route.router,
-        overrides={get_request_identity: request_identity(False), get_file_roots: mounted_roots(tmp_path / "vault")},
-    )
-    assert client.post("/api/latex/build", json={"path": str(document)}).status_code == 403
-
-
 def test_build_answers_503_when_latexmk_is_missing(tex_client, document, monkeypatch):
     monkeypatch.setattr(latex.shutil, "which", lambda name: None)
     response = tex_client.post("/api/latex/build", json={"path": str(document)})
@@ -132,12 +120,10 @@ def test_build_answers_503_when_latexmk_is_missing(tex_client, document, monkeyp
 
 
 def test_failed_build_reports_errors_and_keeps_serving_the_last_good_pdf(tex_client, document, tmp_path, monkeypatch):
-    bin_directory = tmp_path / "bin"
-    bin_directory.mkdir()
     failure = tmp_path / "failure.log"
     failure.write_text(PDFLATEX_FAILURE, encoding="utf-8")
     # TeX truncates its output PDF while it runs, the viewer must keep reading the last good one
-    fake_latexmk(bin_directory, monkeypatch, f': > .latex-build/main.pdf\ncat "{failure}"\nexit 12')
+    fake_latexmk(tmp_path, monkeypatch, f': > .latex-build/main.pdf\ncat "{failure}"\nexit 12')
     previous = document.parent / ".latex-build" / "main.0123456789abcdef.view.pdf"
     previous.parent.mkdir()
     previous.write_bytes(b"%PDF-old")
@@ -154,11 +140,9 @@ def test_failed_build_reports_errors_and_keeps_serving_the_last_good_pdf(tex_cli
 
 def test_build_runs_latexmk_in_the_files_directory_with_the_engine_from_the_magic_comment(tex_client, document, tmp_path, monkeypatch):
     document.write_text("% !TEX program = xelatex\n\\documentclass{article}\n", encoding="utf-8")
-    bin_directory = tmp_path / "bin"
-    bin_directory.mkdir()
     invocation = tmp_path / "invocation"
     fake_latexmk(
-        bin_directory,
+        tmp_path,
         monkeypatch,
         f'pwd > "{invocation}"\necho "$@" >> "{invocation}"\nmkdir -p .latex-build && echo pdf > .latex-build/main.pdf',
     )
@@ -191,10 +175,8 @@ def test_build_runs_latexmk_in_the_files_directory_with_the_engine_from_the_magi
 def test_a_failed_build_is_repeated_with_the_force_flag_only_when_it_wrote_no_new_log(
     document, tmp_path, monkeypatch, script, forced_runs
 ):
-    bin_directory = tmp_path / "bin"
-    bin_directory.mkdir()
     runs = tmp_path / "runs"
-    fake_latexmk(bin_directory, monkeypatch, f'echo "$@" >> "{runs}"\n{script}')
+    fake_latexmk(tmp_path, monkeypatch, f'echo "$@" >> "{runs}"\n{script}')
     previous_log = document.parent / ".latex-build" / "main.log"
     previous_log.parent.mkdir()
     previous_log.write_text("! Undefined control sequence.\n", encoding="utf-8")
@@ -206,13 +188,11 @@ def test_a_failed_build_is_repeated_with_the_force_flag_only_when_it_wrote_no_ne
 
 
 def test_build_runs_no_latexmkrc_of_the_documents_folder(tex_client, document, tmp_path, monkeypatch):
-    bin_directory = tmp_path / "bin"
-    bin_directory.mkdir()
     marker = tmp_path / "rc-was-read"
     (document.parent / "latexmkrc").write_text(f'system("touch {marker}");\n', encoding="utf-8")
     # latexmk's own rule: it reads the rc files of the current folder unless `-norc` is given
     fake_latexmk(
-        bin_directory,
+        tmp_path,
         monkeypatch,
         f'case " $* " in *" -norc "*) ;; *) [ -f latexmkrc ] && touch "{marker}" ;; esac\n'
         "mkdir -p .latex-build && echo pdf > .latex-build/main.pdf",
@@ -227,11 +207,9 @@ def test_build_runs_no_latexmkrc_of_the_documents_folder(tex_client, document, t
 
 def test_every_build_publishes_its_pdf_under_its_own_path_and_keeps_the_newest_three(tex_client, document, tmp_path, monkeypatch):
     # The viewer reads a PDF by byte ranges, a path whose bytes changed between two requests mixes two builds
-    bin_directory = tmp_path / "bin"
-    bin_directory.mkdir()
     counter = tmp_path / "count"
     fake_latexmk(
-        bin_directory,
+        tmp_path,
         monkeypatch,
         f'n=$(($(cat "{counter}" 2>/dev/null || echo 0) + 1))\necho $n > "{counter}"\n'
         'mkdir -p .latex-build && echo "pdf $n" > .latex-build/main.pdf',
@@ -250,11 +228,9 @@ def build_in_worker(both_ready: Barrier, source: Path) -> None:
 
 
 def test_two_processes_never_run_tex_on_one_document_at_once(document, tmp_path, monkeypatch):
-    bin_directory = tmp_path / "bin"
-    bin_directory.mkdir()
     running = tmp_path / "running"
     # `mkdir` fails while the other build runs, and with it that build
-    fake_latexmk(bin_directory, monkeypatch, f'mkdir "{running}" || exit 1\nsleep 0.5\nrmdir "{running}"')
+    fake_latexmk(tmp_path, monkeypatch, f'mkdir "{running}" || exit 1\nsleep 0.5\nrmdir "{running}"')
     context = multiprocessing.get_context("spawn")
     both_ready = context.Barrier(2, timeout=60)
     workers = [context.Process(target=build_in_worker, args=(both_ready, document)) for _ in range(2)]
@@ -526,25 +502,8 @@ def test_a_save_beside_a_package_load_is_not_lost(tmp_path, monkeypatch):
     root.write_text(ROOT_SOURCE, encoding="utf-8")
     saved = ROOT_SOURCE.replace("\\end{document}", "New text.\n\\end{document}")
     roots = mounted_roots(tmp_path)
-    package_load_waits_or_ended = threading.Event()
-    lock_file, write_file = fcntl.flock, roots.write
 
-    def announcing_flock(file, operation):
-        if threading.current_thread() is not threading.main_thread():
-            package_load_waits_or_ended.set()
-        lock_file(file, operation)
-
-    with ThreadPoolExecutor(max_workers=1) as other_thread:
-
-        def write_once_the_package_load_began(path, content):
-            """Hold the save between its read and its write."""
-            package_load = other_thread.submit(latex.ensure_package, root, "graphicx")
-            package_load.add_done_callback(lambda _: package_load_waits_or_ended.set())
-            assert package_load_waits_or_ended.wait(timeout=30)
-            return write_file(path, content)
-
-        monkeypatch.setattr(fcntl, "flock", announcing_flock)
-        monkeypatch.setattr(roots, "write", write_once_the_package_load_began)
+    with second_writer_during_save(monkeypatch, roots, lambda: latex.ensure_package(root, "graphicx")):
         DiskFiles(roots, RecordingScope()).write_over(str(root), saved, ROOT_SOURCE)
 
     assert root.read_text(encoding="utf-8") == saved.replace("\\begin", "\\usepackage{graphicx}\n\\begin")

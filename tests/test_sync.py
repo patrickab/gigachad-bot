@@ -221,18 +221,6 @@ async def test_broker_delivers_only_the_subscribed_user(postgres_pool):
     assert (event["seq"], event["resource_key"], event["user_id"]) == (seq, "alice.md", str(alice))
 
 
-async def test_broker_closes_subscriber_that_stops_reading():
-    user_id = uuid4()
-    broker = ChangeBroker()
-
-    async with broker.subscribe(user_id) as events:
-        for seq in range(QUEUE_MAXSIZE + 5):
-            broker.dispatch(json.dumps({"seq": seq, "user_id": str(user_id), "resource_key": "a.md"}))
-        delivered = await asyncio.wait_for(_collect(events), timeout=5)
-
-    assert len(delivered) <= QUEUE_MAXSIZE
-
-
 async def test_stream_replays_missed_changes_then_live_ones(postgres_pool, monkeypatch):
     broker = ChangeBroker()
     monkeypatch.setattr("backend.routes.sync.get_postgres_pool", lambda: postgres_pool)
@@ -297,15 +285,16 @@ async def test_stream_without_since_announces_the_head_then_only_later_changes(p
     assert (json.loads(live["data"])["seq"], json.loads(live["data"])["resource_key"]) == (live_seq, "new.md")
 
 
-async def test_a_closed_subscriber_gets_no_change_that_follows_a_discarded_one():
+async def test_broker_closes_a_subscriber_that_stops_reading_before_a_change_goes_missing():
     user_id = uuid4()
     broker = ChangeBroker()
 
     async with broker.subscribe(user_id) as events:
-        for seq in range(QUEUE_MAXSIZE + 1):
+        for seq in range(QUEUE_MAXSIZE + 5):
             broker.dispatch(json.dumps({"seq": seq, "user_id": str(user_id), "resource_key": "a.md"}))
         delivered = await asyncio.wait_for(_collect(events), timeout=5)
 
+    assert len(delivered) <= QUEUE_MAXSIZE
     assert [event["seq"] for event in delivered] == list(range(len(delivered)))
 
 

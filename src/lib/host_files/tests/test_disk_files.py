@@ -1,17 +1,16 @@
-from concurrent.futures import ThreadPoolExecutor
+"""Tests of writing files below the mounted folders: whole or not at all, merged or refused, and only inside the roots."""
+
 from contextlib import contextmanager
-import fcntl
 from pathlib import Path
 import resource
 import stat
-import threading
 
 import pytest
 
 from lib.foundation.naming import segment
 from lib.foundation.text_merge import TextMergeConflict
 from lib.host_files.disk_files import DiskFiles
-from tests.support.file_roots import mounted_roots
+from tests.support.file_roots import mounted_roots, second_writer_during_save
 from tests.support.scope import RecordingScope
 
 
@@ -107,25 +106,11 @@ def test_two_saves_of_a_file_and_its_symlink_at_once_are_merged(vault, monkeypat
     link.symlink_to(note)
     roots = mounted_roots(vault)
     files = DiskFiles(roots, RecordingScope())
-    second_save_waits_or_ended = threading.Event()
-    lock_file, write_file = fcntl.flock, roots.write
 
-    def announcing_flock(file, operation):
-        if threading.current_thread() is not threading.main_thread():
-            second_save_waits_or_ended.set()
-        lock_file(file, operation)
+    def save_through_the_link():
+        files.write_over(str(link), "a\nb\nc changed\n", "a\nb\nc\n")
 
-    with ThreadPoolExecutor(max_workers=1) as other_thread:
-
-        def write_once_the_second_save_began(path, content):
-            if threading.current_thread() is threading.main_thread():
-                second = other_thread.submit(files.write_over, str(link), "a\nb\nc changed\n", "a\nb\nc\n")
-                second.add_done_callback(lambda _: second_save_waits_or_ended.set())
-                second_save_waits_or_ended.wait()
-            return write_file(path, content)
-
-        monkeypatch.setattr(fcntl, "flock", announcing_flock)
-        monkeypatch.setattr(roots, "write", write_once_the_second_save_began)
+    with second_writer_during_save(monkeypatch, roots, save_through_the_link):
         files.write_over(str(note), "a changed\nb\nc\n", "a\nb\nc\n")
 
     assert note.read_text() == "a changed\nb\nc changed\n"

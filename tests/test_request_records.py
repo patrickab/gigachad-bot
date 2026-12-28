@@ -1,5 +1,5 @@
 import asyncio
-from collections.abc import AsyncIterator, Callable, Iterator
+from collections.abc import AsyncIterator, Callable
 import gzip
 import json
 from pathlib import Path
@@ -14,6 +14,7 @@ from backend import request_records, server
 from backend.http_plumbing import TransferMiddleware
 from backend.request_records import RequestRecordsMiddleware
 from lib.foundation import perf
+from tests.support.perf_records import perf_dir_fixture, stop_and_read_records  # noqa: F401
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 SENT_TRACE = "browser-trace_01"
@@ -95,17 +96,10 @@ async def type_last_socket(websocket: WebSocket, item_id: str) -> None:
 
 
 @pytest.fixture
-def read_records(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[ReadRecords]:
+def read_records(perf_dir: Path) -> ReadRecords:
     """Record into a folder of the test, and stop to read what was recorded."""
-    monkeypatch.setenv("GIGACHAD_PERF_DIR", str(tmp_path))
     perf.start_recording("backend", "preview")
-
-    def read() -> list[perf.PerfRecord]:
-        perf.stop_recording()
-        return [json.loads(line) for file in tmp_path.glob("raw/*/*.jsonl") for line in file.read_text().splitlines()]
-
-    yield read
-    perf.stop_recording()
+    return lambda: stop_and_read_records(perf_dir)
 
 
 @pytest.fixture
