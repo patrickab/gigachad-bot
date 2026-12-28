@@ -34,7 +34,7 @@ const workspaceActionNameSchema = oneOf(WORKSPACE_ACTIONS);
 const workspaceLandedSchema = obj({
   ok: lit(true),
   commit: str(),
-  detail: opt(str({ description: "Set only when `branch` stays with work that did not land." })),
+  detail: opt(str({ description: "Set only when `branch` stays with work that did not land, or what follows the landing (push, `hooks.after_land`) failed." })),
 });
 const workspaceLandFailureSchema = obj({
   ok: lit(false),

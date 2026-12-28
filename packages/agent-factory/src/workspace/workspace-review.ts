@@ -15,11 +15,11 @@ import type { FindingToSettle } from "agent-definitions/contracts";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { git, snapshotCommit, snapshotTree } from "../base/git.ts";
-import { readJob, startJob, type JobKind } from "../base/job.ts";
+import { startJob, type JobKind } from "../base/job.ts";
 import { runCommand } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
-import { isBusy, nonEmpty, short } from "../base/util.ts";
+import { nonEmpty, short } from "../base/util.ts";
 import { findWorkspace, listWorkspaces, requireTargetBranch, requireWorkspaceAction, restingState, updateWorkspace, type WorkspaceRecord } from "./workspaces.ts";
 
 /** The directory of a workspace's review job: its lock, log and the reviewer's session dir. */
@@ -104,12 +104,3 @@ export async function startReview(id: string, { brief, earlier }: ReviewRequest,
   return reviewing;
 }
 
-/** Starts an interrupted review of a `reviewing` workspace again; nothing while its job runs. */
-export async function resumeReview(record: WorkspaceRecord, env: RunnerEnv): Promise<void> {
-  if (record.state !== "reviewing") return;
-  if ((await readJob(reviewJob, record.id)).state !== "interrupted") return;
-  // Two readers may resume the same review at once: the one that finds the lock taken leaves it to the other.
-  await startJob(reviewJob, record.id, { env, cwd: record.repo }).catch((error: unknown) => {
-    if (!isBusy(error)) throw error;
-  });
-}

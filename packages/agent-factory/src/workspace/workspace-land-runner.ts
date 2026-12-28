@@ -1,6 +1,6 @@
 /**
  * `bun workspace-land-runner.ts <workspace id>`: the detached runner of one workspace's land job (`landJob`).
- * `startLand` and `resumeLand` spawn it holding the job's lock. It outlives the landing: once `landWorkspace` wrote
+ * `startLand` and a read that resumes the landing spawn it holding the job's lock. It outlives the landing: once `landWorkspace` wrote
  * `landed` it follows the full run to its end (`landWithFullRun`), then `runJob` gives the lock up.
  */
 import { runJob } from "../base/job.ts";

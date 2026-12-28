@@ -141,6 +141,24 @@ test(
 );
 
 test(
+  "a landing whose hook cannot start is landed and its detail names the error",
+  async () => {
+    const repo = await registeredRepo();
+    commitOnMain(repo, "factory.yaml", AFTER_LAND_HOOK);
+    const workspace = await openAgreed(repo);
+    writeFileSync(join(workspace.path!, "b.txt"), "b\n");
+    // A file where the hooks' folder belongs: no hook can be declared.
+    writeFileSync(join(factoryHome(), "land-hooks"), "");
+
+    const landed = await land(workspace);
+
+    expect(landed).toMatchObject({ state: "landed", lastLand: { ok: true, commit: git(repo, "rev-parse", "main") } });
+    expect(landed.lastLand?.detail).toContain("hooks.after_land did not start");
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test(
   "a failed hooks.after_land is among the ended hooks of the workspace's thread",
   async () => {
     const thread = "asking-thread";

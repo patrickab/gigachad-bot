@@ -56,7 +56,7 @@ export type WorkspaceConflict = {
 export type WorkspaceLanded = {
   ok: true;
   commit: string;
-  /** Set only when `branch` stays with work that did not land. */
+  /** Set only when `branch` stays with work that did not land, or what follows the landing (push, `hooks.after_land`) failed. */
   detail?: string;
 };
 
