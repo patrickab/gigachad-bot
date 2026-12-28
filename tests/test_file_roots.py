@@ -332,7 +332,7 @@ def test_workspace_files_join_a_project_by_reference_and_leave_it_without_touchi
     removed = client.delete("/api/documents", params={"slug": "test", "path": str(note.resolve())})
 
     assert removed.status_code == 200
-    assert removed.json() == {"status": "ok", "removed": []}
+    assert removed.json() == {"removed": []}
     assert project.files == []
     assert note.read_text() == "v1"
     assert scope.changes == []
@@ -369,7 +369,7 @@ def test_a_mounted_latex_folder_joins_a_project_as_one_folder_and_leaves_it_with
 
     removed = client.delete("/api/documents", params={"slug": "test", "path": str(report.resolve())})
 
-    assert removed.json() == {"status": "ok", "removed": []}
+    assert removed.json() == {"removed": []}
     assert project.files == [str((notes / "a.md").resolve())]
     assert (report / "imgs" / "plot.png").is_file()
 

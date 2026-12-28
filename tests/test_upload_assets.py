@@ -100,9 +100,10 @@ def test_delete_removes_only_the_named_upload(asset_store):
     asset_store.write("upload", "attachment/chat/chat-5/paper.pdf", b"%PDF-1.7")
     asset_store.write("upload", "attachment/chat/chat-5/keep.txt", b"keep")
 
-    deleted = files.delete_single_file("chat-5", "paper.pdf", slug=None, assets=asset_store, references=references_of(asset_store))
+    overrides = {files.get_asset_store: asset_store, files.get_references: references_of(asset_store)}
+    deleted = route_client(files.router, overrides=overrides).delete("/api/files/chat/chat-5/att/paper.pdf")
 
-    assert deleted == {"status": "ok"}
+    assert (deleted.status_code, deleted.content) == (204, b"")
     assert [asset.logical_path for asset in asset_store.list("attachment/chat/chat-5")] == [
         "attachment/chat/chat-5/keep.txt"
     ]

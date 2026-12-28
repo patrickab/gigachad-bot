@@ -178,7 +178,7 @@ def catalog(projects) -> list[tuple[str, str, bool]]:
         (lambda projects: projects.create_project("New"), [(SLUG, SLUG, False), ("New", "new", False), ("New", "new-2", False)]),
         (lambda projects: projects.update_project(SLUG, name="Proj"), [("Proj", SLUG, False), ("New", "new", False)]),
         (lambda projects: projects.update_project(SLUG, archived=True), [(SLUG, SLUG, True), ("New", "new", False)]),
-        (lambda projects: projects.delete_project(SLUG), [("New", "new", False)]),
+        (lambda projects: projects.delete_project(SLUG, released=Released()), [("New", "new", False)]),
     ],
     ids=["create under the same name", "rename", "archive", "delete"],
 )
@@ -221,7 +221,7 @@ def test_the_project_list_answers_the_folder_of_each_project(projects) -> None:
 
 
 def test_changing_a_project_deleted_meanwhile_does_not_bring_it_back(projects, data_store, monkeypatch) -> None:
-    compete_with_the_catalog_write(data_store, monkeypatch, lambda: projects.delete_project(SLUG))
+    compete_with_the_catalog_write(data_store, monkeypatch, lambda: projects.delete_project(SLUG, released=Released()))
 
     with pytest.raises(FileNotFoundError):
         projects.update_project(SLUG, archived=True)

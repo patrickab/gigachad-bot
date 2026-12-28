@@ -260,19 +260,16 @@ class ProjectStore:
         self._update_meta(change_entry)
         return {"name": entry["name"], "slug": slug, "archived": entry.get("archived", False)}
 
-    def delete_project(self, slug: str, *, released: Released | None = None) -> dict[str, str]:
+    def delete_project(self, slug: str, *, released: Released) -> None:
         """Delete the project with its chats, recording its chats, files and stored documents in *released*."""
         self._require(slug)
-        if released is not None:
-            released.refs.update(self.list_files(slug))
-            released.refs.update(e.key for e in self._docs.list(project_document_prefix(slug), recursive=True) if not e.is_dir)
+        released.refs.update(self.list_files(slug))
+        released.refs.update(e.key for e in self._docs.list(project_document_prefix(slug), recursive=True) if not e.is_dir)
         if self._docs.exists(project_dir(slug)):
-            if released is not None:
-                self._chats.release_chats_under(project_dir(slug), slug, released)
+            self._chats.release_chats_under(project_dir(slug), slug, released)
             self._docs.delete(project_dir(slug), recursive=True)
             self._chats.invalidate_index()
         self._update_meta(lambda meta: {**meta, "projects": [p for p in meta.get("projects", []) if p.get("slug") != slug]})
-        return {"status": "ok"}
 
     def _update_project(self, slug: str, change: Callable[[dict[str, Any]], dict[str, Any] | None]) -> None:
         self._update_json(project_json(slug), self._default_project(), change)
@@ -332,10 +329,9 @@ class ProjectStore:
         self._update_project(slug, change)
         return updated
 
-    def delete_card(self, slug: str, card_id: str) -> dict[str, str]:
+    def delete_card(self, slug: str, card_id: str) -> None:
         self._require(slug)
         self._update_project(slug, lambda data: {**data, "kanban": [c for c in data.get("kanban", []) if c["id"] != card_id]})
-        return {"status": "ok"}
 
     def save_tab(self, slug: str, filename: str, data: dict[str, Any]) -> dict[str, str]:
         """Save the chat and record its tab. A refused save leaves the tab as it was."""
@@ -357,7 +353,7 @@ class ProjectStore:
             return {**project_data, "tabs": [updated if tab is existing else tab for tab in tabs]}
 
         self._update_project(slug, change)
-        return {"status": "ok", "revision": saved["revision"]}
+        return {"revision": saved["revision"]}
 
     def list_files(self, slug: str) -> list[str]:
         """The paths of the project's files, sorted by shown name."""

@@ -5402,8 +5402,6 @@ export interface components {
         };
         /** CascadeDeleted */
         CascadeDeleted: {
-            /** Status */
-            status: string;
             /** Deleted */
             deleted: string[];
         };
@@ -5777,8 +5775,6 @@ export interface components {
         };
         /** CreatedBranch */
         CreatedBranch: {
-            /** Status */
-            status: string;
             /** Child File */
             child_file: string;
             /** Chat Id */
@@ -6986,8 +6982,6 @@ export interface components {
         };
         /** MovedChat */
         MovedChat: {
-            /** Status */
-            status: string;
             /** New Path */
             new_path: string;
             /** New Paths */
@@ -7138,14 +7132,6 @@ export interface components {
              * @default
              */
             model: string;
-        };
-        /**
-         * OkResponse
-         * @description An acknowledgement, always `{"ok": true}`.
-         */
-        OkResponse: {
-            /** Ok */
-            ok: boolean;
         };
         /** OmittedFile */
         OmittedFile: {
@@ -7745,8 +7731,6 @@ export interface components {
          * @description The keys and absolute paths a removal deleted.
          */
         RemovedDocuments: {
-            /** Status */
-            status: string;
             /** Removed */
             removed: string[];
         };
@@ -7965,8 +7949,6 @@ export interface components {
          * @description `content` is the text the file holds now, null when that is the text the save sent.
          */
         RootFileWritten: {
-            /** Ok */
-            ok: boolean;
             /** Content */
             content?: string | null;
         };
@@ -8059,8 +8041,6 @@ export interface components {
         };
         /** SavedChat */
         SavedChat: {
-            /** Status */
-            status: string;
             /** Filename */
             filename: string;
             /** Revision */
@@ -8075,8 +8055,6 @@ export interface components {
         };
         /** SavedTab */
         SavedTab: {
-            /** Status */
-            status: string;
             /** Revision */
             revision: string;
         };
@@ -8436,14 +8414,6 @@ export interface components {
              * Format: date-time
              */
             at: string;
-        };
-        /**
-         * StatusResponse
-         * @description An acknowledgement, always `{"status": "ok"}`.
-         */
-        StatusResponse: {
-            /** Status */
-            status: string;
         };
         /** StoreBundleContents */
         StoreBundleContents: {
@@ -10688,13 +10658,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["StatusResponse"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -11074,13 +11042,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["StatusResponse"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -11220,13 +11186,11 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["StatusResponse"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -13713,13 +13677,11 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["OkResponse"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -13748,13 +13710,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["OkResponse"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -13823,13 +13783,11 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["OkResponse"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -14220,13 +14178,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["OkResponse"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -14294,13 +14250,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["OkResponse"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -14543,13 +14497,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["StatusResponse"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -14657,13 +14609,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["StatusResponse"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
