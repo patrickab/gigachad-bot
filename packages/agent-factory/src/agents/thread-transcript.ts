@@ -35,6 +35,7 @@ import { EngineError, type Engine, type EngineEvent, type Json, type JsonSchema,
 import type { PiEvent } from "../base/pi-events.ts";
 import { viewEngine } from "../base/engine.ts";
 import { factoryHome } from "../base/home.ts";
+import { splitModelId } from "../base/models.ts";
 import { recordRunFact, type TokenPrices } from "../base/run-facts.ts";
 import { recordToolFailure } from "./tool-failures.ts";
 import { errorText, readJsonl } from "../base/util.ts";
@@ -72,8 +73,7 @@ function piMessageUsage(usage: TurnUsage, costsUsd: ModelRequest["costsUsd"] = n
 }
 
 function assistantMessage(model: string, content: Json[], stopReason: string, timestamp: number): PiMessage {
-  const slash = model.indexOf("/");
-  return { role: "assistant", content, provider: model.slice(0, slash), model: model.slice(slash + 1), stopReason, timestamp };
+  return { role: "assistant", content, ...splitModelId(model), stopReason, timestamp };
 }
 
 function requestMessage(request: ModelRequest, content: Json[]): TurnMessage {
@@ -392,9 +392,7 @@ export async function askThreadFor<T>(engine: Engine, session: AgentSession, con
 
 /** Counts what asking the session's thread outside its turns cost. */
 export async function recordAskedUsage(session: AgentSession, modelId: string, usage: TurnUsage): Promise<void> {
-  const slash = modelId.indexOf("/");
-  const model = { provider: modelId.slice(0, slash), model: modelId.slice(slash + 1) };
-  const entry: Entry = { type: "usage", id: crypto.randomUUID(), timestamp: new Date().toISOString(), ...model, usage: piMessageUsage(usage) };
+  const entry: Entry = { type: "usage", id: crypto.randomUUID(), timestamp: new Date().toISOString(), ...splitModelId(modelId), usage: piMessageUsage(usage) };
   await appendFile(askedUsagePath(session), `${JSON.stringify(entry)}\n`);
   await writeMarker(threadActivityPath(session.id));
 }
@@ -530,8 +528,6 @@ export interface FollowOptions {
   isNewThread: boolean;
   /** Each event once, in order. */
   onEvent: (event: PiEvent) => void | Promise<void>;
-  /** The least time between two activity markers while news goes on; tests shorten it. */
-  activityIntervalMs?: number;
 }
 
 /** Follows a thread's runs, delivering their Pi events while they go on. */
@@ -560,12 +556,12 @@ export class ThreadFollower {
   #usedTokens: number | null = null;
   #watching: Promise<void> = Promise.resolve();
 
-  private constructor(engine: Engine, thread: SessionId, { agent, onEvent, activityIntervalMs = ACTIVITY_INTERVAL_MS }: FollowOptions) {
+  private constructor(engine: Engine, thread: SessionId, { agent, onEvent }: FollowOptions) {
     this.#engine = engine;
     this.#thread = thread;
     this.#onEvent = onEvent;
     this.#facts = new ThreadRunFacts(agent);
-    this.#markers = [new NewsMarker(threadActivityPath(agent.session), activityIntervalMs), new NewsMarker(threadNewsPath(agent.session), NEWS_INTERVAL_MS)];
+    this.#markers = [new NewsMarker(threadActivityPath(agent.session), ACTIVITY_INTERVAL_MS), new NewsMarker(threadNewsPath(agent.session), NEWS_INTERVAL_MS)];
     this.#events = engine.events({ session: thread })[Symbol.asyncIterator]();
     this.#reader = new ThreadReader(engine, thread);
   }

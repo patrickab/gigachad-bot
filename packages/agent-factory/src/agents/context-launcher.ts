@@ -66,7 +66,7 @@ export type ContextInput =
 
 export type ContextPart =
   | string
-  | { file: readonly string[]; heading?: string; otherwise?: ContextPart }
+  | { file: readonly string[]; heading?: string }
   | { input: ContextInput; heading?: string };
 
 export type ContextInputs = { root: string; lane?: Settings["lane"] } & Partial<Record<ContextInput, string>>;
@@ -92,7 +92,7 @@ function renderPart(part: ContextPart, inputs: ContextInputs, stable: boolean): 
     return contextPart(part.input, "input", stable, text);
   }
   const path = part.file.map((name) => join(inputs.root, name)).find((candidate) => existsSync(candidate));
-  if (path === undefined) return part.otherwise === undefined ? null : renderPart(part.otherwise, inputs, stable);
+  if (path === undefined) return null;
   const heading = part.heading?.replace("{file}", basename(path));
   return contextPart(basename(path), path, stable, withHeading(heading, readFileSync(path, "utf8").trim()));
 }

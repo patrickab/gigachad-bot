@@ -599,7 +599,7 @@ describe("cancelTask", () => {
       const caller = { kind: "task", id: crypto.randomUUID() } as const;
       const id = crypto.randomUUID();
       const scout = scoutDir(caller, id);
-      await writeScoutDeclaration(scout, { id, caller, repo, cwd: repo, concern: "how a works", params: { questions: [], writes: ["src"], length: "normal" }, mapStore: "map", plan: null, commit: "c", agent: { tier: "small", model: "a/b", thinking: null }, createdAt: new Date().toISOString() });
+      await writeScoutDeclaration(scout, { id, role: "scout", answerContract: null, caller, repo, cwd: repo, concern: "how a works", params: { questions: [], writes: ["src"], length: "normal" }, mapStore: "map", plan: null, commit: "c", agent: { tier: "small", model: "a/b", thinking: null }, createdAt: new Date().toISOString() });
       const pi = fake(dir);
       pi.holdTask("blocked");
       pi.deps.taskRecord = async () => ({ id: caller.id }) as TaskRecord;

@@ -8,6 +8,7 @@
 import { join } from "node:path";
 import type { AgentLaunch, AgentType, ProviderEventKind } from "../answers.ts";
 import { isAssistantEnd, RATE_LIMIT_PATTERN, type PiEvent } from "../base/pi-events.ts";
+import { splitModelId } from "../base/models.ts";
 import { releaseOfPath } from "../base/release-roots.ts";
 import { recordRunFact, type PromptPartInput, type RuntimeSpan } from "../base/run-facts.ts";
 
@@ -97,10 +98,7 @@ function providerTrouble(event: PiEvent): ProviderTrouble[] {
 export async function recordLaunch(subject: LaunchSubject, assignment: Assignment, parts: PromptPartInput[], slotWait: SlotWait | null): Promise<LaunchRecord> {
   const launchedAt = new Date().toISOString();
   const { agent, wave } = subject;
-  const fullModel = assignment.agent.model;
-  const slash = fullModel.indexOf("/");
-  const provider = slash < 0 ? null : fullModel.slice(0, slash);
-  const model = fullModel.slice(slash + 1);
+  const { provider, model } = splitModelId(assignment.agent.model);
   const { tier, thinking } = assignment.agent;
   await recordRunFact({ fact: "launch", at: launchedAt, ...subject, session: assignment.session.id, model, provider, tier, thinking, release: factoryRelease(), parts });
   const writes: Promise<void>[] = [];

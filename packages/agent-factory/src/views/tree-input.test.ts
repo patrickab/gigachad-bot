@@ -44,7 +44,7 @@ describe("waves", () => {
     const scout = async (caller: AgentCaller, createdAt: string) => {
       const scoutId = crypto.randomUUID();
       const dir = scoutDir(caller, scoutId);
-      await writeScoutDeclaration(dir, { id: scoutId, caller, repo, cwd: repo, concern: "c", params: { writes: ["map/a/b"] }, mapStore: "map", plan: null, commit: "c", agent: { tier: "small", model: "test/scout", thinking: null }, createdAt });
+      await writeScoutDeclaration(dir, { id: scoutId, role: "scout", answerContract: null, caller, repo, cwd: repo, concern: "c", params: { writes: ["map/a/b"] }, mapStore: "map", plan: null, commit: "c", agent: { tier: "small", model: "test/scout", thinking: null }, createdAt });
       await writeScoutSession(dir, caller, scoutUsage);
     };
     await scout({ kind: "task", id: own.id }, at(4));

@@ -122,7 +122,7 @@ export interface ScoutDeclaration {
 }
 
 /** A scout to be stored: a parameter not given is left out. */
-export type NewScout = Omit<ScoutDeclaration, "params" | "answerContract"> & { params: SubagentTaskParams; answerContract?: string | null };
+export type NewScout = Omit<ScoutDeclaration, "params"> & { params: SubagentTaskParams };
 
 /** A scout as this package answers it: clients of `answers.ts` read all but `answer`. */
 export interface ScoutView extends PublishedScoutView {
@@ -208,12 +208,12 @@ async function readScoutItem(dir: string): Promise<Item<typeof scout.fields>> {
   return item;
 }
 
-/** A declaration without a role is a plain scout's. */
-export async function writeScoutDeclaration(dir: string, declaration: Omit<NewScout, "role"> & { role?: SubagentType }): Promise<void> {
+/** Stores the scout as queued in `dir`; refused where one is stored already. */
+export async function writeScoutDeclaration(dir: string, declaration: NewScout): Promise<void> {
   await mkdir(dir, { recursive: true });
   const log = scoutLog(dir);
   if ((await log.state()).length > 0) throw new FactoryError("invalid", `scout ${declaration.id} exists in ${dir}`);
-  const { caller, createdAt, params, agent, mapStore, answerContract = null, id: _id, ...rest } = declaration;
+  const { caller, createdAt, params, agent, mapStore, answerContract, id: _id, ...rest } = declaration;
   const oneLineQuestions = params.questions?.map((question) => question.replace(/\s*\n\s*/g, " "));
   const written = oneLineQuestions === undefined ? params : { ...params, questions: oneLineQuestions };
   await log.add({ ...rest, map_store: mapStore, caller_kind: caller.kind, caller_id: caller.id, tier: agent.tier, model: agent.model, thinking: agent.thinking, created_at: createdAt, answer_contract: answerContract, params: written, state: "queued" }, writer());
@@ -306,7 +306,7 @@ export function writtenLog(dir: string): Log<typeof written.fields> {
 }
 
 /** The directories and files the scout wrote, in add order, each once. */
-async function writtenPaths(dir: string): Promise<string[]> {
+export async function writtenPaths(dir: string): Promise<string[]> {
   const items = await writtenLog(dir).state();
   return [...new Set(items.map((item) => item.path))];
 }
@@ -416,7 +416,6 @@ export async function planScouts(plan: string): Promise<PlanScout[]> {
   }));
 }
 
-/** `scout <id> reported`, or how else it ended. */
 const SCOUT_WAIT_MS = 15 * 60_000;
 const WAIT_POLL_MS = 200;
 

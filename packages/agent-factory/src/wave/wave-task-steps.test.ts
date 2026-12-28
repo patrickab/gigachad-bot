@@ -205,7 +205,7 @@ async function taskWithScoutHeldByPi(): Promise<{ record: TaskRecord; scoutState
   const record = await writeRestingTask(repo);
   const caller = { kind: "task" as const, id: record.id };
   const dir = scoutDir(caller, taskId(9));
-  await writeScoutDeclaration(dir, { id: taskId(9), caller, repo, cwd: repo, concern: "how a works", params: {}, mapStore: "app", plan: null, commit: "abc", agent: { tier: "small", model: "test/scout", thinking: null }, createdAt: "2026-01-01T00:00:00.000Z" });
+  await writeScoutDeclaration(dir, { id: taskId(9), role: "scout", answerContract: null, caller, repo, cwd: repo, concern: "how a works", params: {}, mapStore: "app", plan: null, commit: "abc", agent: { tier: "small", model: "test/scout", thinking: null }, createdAt: "2026-01-01T00:00:00.000Z" });
   await lockTaskInPi(record.id);
   return { record, scoutState: async () => (await readScout(dir)).fold.state };
 }

@@ -9,7 +9,7 @@
  *   prompt (its definition and protocol, `compose`)
  * - Its run facts carry its caller's wave (a task caller's: the task record's, null once the task is gone) and the
  *   declaration's plan
- * - `report.md` is the report plus a MEMORY section built from the written log (`writtenLog`), not from the model; the
+ * - `report.md` is the report plus a MEMORY section built from the written log (`writtenPaths`), not from the model; the
  *   report is what the thread hands over with `submit_report`, and a run that changed its folder hands over none
  * - The `answer` of a named contract comes with that call and is kept as given in `answer.json`
  */
@@ -23,7 +23,7 @@ import { callerKey, type AgentCaller } from "./agent-runs.ts";
 import { readTask } from "../task/tasks.ts";
 import { composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt, type RoleRun } from "./role-child.ts";
 import { FINAL_SCOUT_STATES } from "../answers.ts";
-import { checkSubmitReport, isAtNamedCommit, readScout, recordScoutState, reportContract, runningScouts, SCOUT_LIMIT, scoutAnswerPath, scoutJob, scoutSnapshotRef, scoutsDir, writtenLog, type ScoutDeclaration, type ScoutReport } from "./scouts.ts";
+import { checkSubmitReport, isAtNamedCommit, readScout, recordScoutState, reportContract, runningScouts, SCOUT_LIMIT, scoutAnswerPath, scoutJob, scoutSnapshotRef, scoutsDir, writtenPaths, type ScoutDeclaration, type ScoutReport } from "./scouts.ts";
 import { git } from "../base/git.ts";
 import { runJob } from "../base/job.ts";
 import { withLock } from "../base/lock.ts";
@@ -56,9 +56,9 @@ export async function scoutBrief(declaration: ScoutDeclaration, root: string): P
 
 /** The report's MEMORY section: each map entry of the scout's written log once; empty when it wrote none. */
 async function memorySection(dir: string): Promise<string> {
-  const paths = new Set((await writtenLog(dir).state()).map((item) => item.path));
-  if (paths.size === 0) return "";
-  const entries = [...paths].map((path) => `- ${mapEntryName(path)}`);
+  const paths = await writtenPaths(dir);
+  if (paths.length === 0) return "";
+  const entries = paths.map((path) => `- ${mapEntryName(path)}`);
   return `\n\n${SCOUT_MEMORY_SECTION}\n${entries.join("\n")}`;
 }
 
