@@ -8,8 +8,7 @@ import { createProcessTools, runningTerminal } from "../../src/tools/process";
 import { startToolServer, TEST_ROLE, TEST_SESSION } from "../support/toolServer";
 import { callTerminal, cleanUpTerminals, logContaining, onCleanUp, POLL_INTERVAL_MS, startTerminal, waitFor, type TerminalHarness } from "./terminalHarness";
 
-/** Longer than a run without window and exit code counts as starting, before it is lost. */
-const BEYOND_STARTING_MS = 6_000;
+const BEYOND_LOST_GRACE_MS = 6_000;
 
 afterEach(async () => {
   setSystemTime();
@@ -17,10 +16,9 @@ afterEach(async () => {
 });
 
 function passStartingGrace(): void {
-  setSystemTime(new Date(Date.now() + BEYOND_STARTING_MS));
+  setSystemTime(new Date(Date.now() + BEYOND_LOST_GRACE_MS));
 }
 
-/** Another genai-host over the harness's state directory and tmux socket, reporting to the same `deps`. */
 function restartTerminal(harness: TerminalHarness) {
   harness.processTools.close();
   const { stateDirectory, tmuxSocketPath } = harness;
@@ -29,7 +27,6 @@ function restartTerminal(harness: TerminalHarness) {
   return restarted;
 }
 
-/** The harness's run files whose name ends with one of `suffixes`. */
 async function runFiles(harness: TerminalHarness, ...suffixes: string[]): Promise<string[]> {
   const paths = await readdir(harness.stateDirectory, { recursive: true });
   return paths.filter((path) => suffixes.some((suffix) => path.endsWith(suffix)));

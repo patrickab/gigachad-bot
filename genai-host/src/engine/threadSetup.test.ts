@@ -1,4 +1,4 @@
-/** The turn-start refresh through the engine bridge's `send`; versions, adoption and models: `test/threadConfig.test.ts`. */
+/** The refresh of a thread's setup before a turn, through the engine bridge's `send`. */
 import { afterEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

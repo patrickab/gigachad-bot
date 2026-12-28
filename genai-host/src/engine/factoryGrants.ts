@@ -1,13 +1,12 @@
 /**
- * A thread's grants on agent-factory's tool server, issued, bound and revoked through the `factory` CLI. Bound grants
- * are recorded in `statePath`, token included, so that a thread can be handed the same one again.
+ * A thread's grants on agent-factory's tool server, issued, bound and revoked through the `factory` CLI. A bound grant
+ * is kept with its token, so that the thread can be handed the same one again.
  */
 import { EngineError, type McpServer, type SessionId } from "harness-bridge";
 import type { ToolGrant } from "harness-bridge/tools";
 import { FactoryCliError, runFactoryCli } from "../factoryCli.ts";
 import { isRecord, jsonFileRecord, type JsonFileRecord } from "../json.ts";
 
-/** Agent-factory's tool server, as named in a role's `serverTools` and in its MCP entry. */
 export const FACTORY_SERVER = "factory";
 
 export const FACTORY_GRANTS_FILE = "factory-grants.json";
@@ -15,20 +14,17 @@ export const FACTORY_GRANTS_FILE = "factory-grants.json";
 /** Answers the action's `result`; a refusal or broken CLI rejects with an `EngineError`. */
 export type FactoryCli = (action: string, params: Record<string, unknown>) => Promise<unknown>;
 
-/**
- * A thread's tool grant, bound with `engineSession`, the engine's id of the thread (default `session`). A gigachad
- * `ToolGrant` is one too: its tool server needs no engine id and ignores it.
- */
+/** A thread's tool grant; `engineSession` is the engine's id of the thread where it differs from `session`. */
 export type ThreadGrant = Omit<ToolGrant, "bind"> & { bind(session: SessionId, engineSession?: SessionId): Promise<void> };
 
 export type FactoryGrants = {
-  /** Issue a grant for `role` on `tools`; bind it to the new session or revoke it. */
+  /** The caller binds the grant to the new session or revokes it. */
   issue(request: { role: string; tools: readonly string[] }): Promise<ThreadGrant>;
   /** The grant last bound to `session` as served by `engineSession`; undefined when none is recorded with its entry. */
   latestBound(session: SessionId, engineSession?: SessionId): Promise<{ mcpServer: McpServer; tools: readonly string[] } | undefined>;
   /**
-   * Revoke the grants of a deleted `session` if one is recorded, then those whose revocation failed at an earlier
-   * deletion; a failure is logged and leaves them recorded for the next one, the deletion stands.
+   * Revokes the grants of a deleted `session`; if it had any, also those whose revocation failed before. A failed
+   * revocation is logged and tried again at a later deletion.
    */
   revokeSession(session: SessionId): Promise<void>;
 };

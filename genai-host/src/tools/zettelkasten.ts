@@ -1,7 +1,7 @@
 /**
- * The `zettelkasten_search` and `zettelkasten_write` tools: agents find the user's notes, to work on with their own file
- * tools, and have the thread's model write new ones in the background. The thread links a finished note, and a note a stop
- * of genai-host interrupted is finished by the next start.
+ * The `zettelkasten_search` and `zettelkasten_write` tools: agents find the user's notes and have the thread's model
+ * write new ones in the background. The thread links a finished note; one a stop of genai-host interrupted is finished
+ * by the next start.
  */
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -19,7 +19,7 @@ import { toolsStateDir } from "./process.ts";
 const WRITE_TOOL = "zettelkasten_write";
 const MAX_FAILURE_LENGTH = 300;
 const REACHABLE_CHECK_INTERVAL_MS = 1_000;
-/** The engine also says `unavailable` for failures of its own, which must not be repeated without end. */
+// The engine also says `unavailable` for failures of its own, which must not be repeated without end
 const MAX_UNAVAILABLE_ANSWERS = 3;
 const LOST = "was interrupted by a restart of gigachad and is probably not written. Look for it before writing it again.";
 const ZETTELKASTEN = "the user's zettelkasten (\"zk\" for short), their collection of notes for reading up on topics later";
@@ -35,21 +35,19 @@ type Writing = {
   topic: string;
   focus: string;
   folder: string;
-  /** Set once the note's file lies in the zettelkasten: only its link is still to be shown. */
   stored?: StoredNote;
 };
 
-/** A write as the state file holds it. An older genai-host writes and reads `session` and `topic` only. */
+// An older genai-host writes and reads `session` and `topic` only
 type WriteEntry = Pick<Writing, "session" | "topic"> &
   Partial<Writing> & {
     /** Why the write failed, when the user could not be told yet. */
     problem?: string;
   };
 
-/** The notes being written, by the key of their status line. */
-type Writes = Map<string, WriteEntry>;
+type WritesByStatusKey = Map<string, WriteEntry>;
 
-const WRITES_FORMAT: JsonFileFormat<Writes> = {
+const WRITES_FORMAT: JsonFileFormat<WritesByStatusKey> = {
   empty: () => new Map(),
   fromJson: (json, path) => {
     if (!Array.isArray(json)) throw new Error(`${path} must hold a list of [status key, note]`);
@@ -66,15 +64,12 @@ const isRunnable = (entry: WriteEntry): entry is Writing => entry.role !== undef
 
 export const zettelkastenTools: ToolFactory = (deps) => createZettelkastenTools(deps, join(toolsStateDir, "zettelkasten-writes.json"));
 
-/** The tools, with the notes being written kept in the file `writesPath`. */
 export function createZettelkastenTools(deps: ToolDeps, writesPath: string): AppThreadTool[] {
   const writes = jsonFileRecord(writesPath, WRITES_FORMAT);
-  /** The keys of the writes this process works on: every other one in the file was interrupted. */
-  const ownKeys = new Set<string>();
+  const keysOfOwnWrites = new Set<string>();
   let isInterrupted = false;
 
-  /** End a write: its status line goes, and `problem`, if any, reaches the user and the agent. */
-  async function settle(statusKey: string, entry: WriteEntry, problem: string): Promise<void> {
+  async function endWrite(statusKey: string, entry: WriteEntry, problem: string): Promise<void> {
     const { session, topic } = entry;
     deps.status(session, statusKey, null);
     if (problem) {
@@ -90,8 +85,7 @@ export function createZettelkastenTools(deps: ToolDeps, writesPath: string): App
     await writes.change((current) => current.delete(statusKey));
   }
 
-  /** Whether engine and backend answer at all, whatever they say about the session. */
-  async function isReachable(session: SessionId): Promise<boolean> {
+  async function areEngineAndBackendReachable(session: SessionId): Promise<boolean> {
     try {
       await deps.sessionWorkspace(session);
       await deps.requestBackend("GET", threadPath(session, "config"));
@@ -101,8 +95,8 @@ export function createZettelkastenTools(deps: ToolDeps, writesPath: string): App
     }
   }
 
-  async function untilReachable(session: SessionId): Promise<void> {
-    while (!(await isReachable(session))) {
+  async function untilEngineAndBackendAnswer(session: SessionId): Promise<void> {
+    while (!(await areEngineAndBackendReachable(session))) {
       requireRunning();
       await delay(REACHABLE_CHECK_INTERVAL_MS);
     }
@@ -115,7 +109,7 @@ export function createZettelkastenTools(deps: ToolDeps, writesPath: string): App
   async function askForNote({ session, topic, focus }: Writing): Promise<string> {
     const others = (await listNotes()).map(({ name }) => name);
     for (let unavailableAnswers = 1; ; unavailableAnswers++) {
-      await untilReachable(session);
+      await untilEngineAndBackendAnswer(session);
       try {
         return await deps.askAside(session, writeRequest({ topic, focus, others }));
       } catch (error) {
@@ -134,11 +128,10 @@ export function createZettelkastenTools(deps: ToolDeps, writesPath: string): App
   }
 
   async function showLink({ session, role }: Writing, stored: StoredNote): Promise<void> {
-    await untilReachable(session);
+    await untilEngineAndBackendAnswer(session);
     await deps.publishUiPart({ session, role, tool: WRITE_TOOL, at: new Date().toISOString(), content: stored });
   }
 
-  /** Do what is left of a write and settle it; an interrupted one stays recorded as far as it got. */
   async function finish(statusKey: string, writing: Writing): Promise<void> {
     let { stored } = writing;
     let problem = "";
@@ -155,24 +148,23 @@ export function createZettelkastenTools(deps: ToolDeps, writesPath: string): App
       const reason = reasonOf(error);
       problem = stored ? `was written as ${stored.name}, but its link could not be shown (${reason})` : `was not written: ${reason}`;
     }
-    await settle(statusKey, writing, problem);
+    await endWrite(statusKey, writing, problem);
   }
 
   async function resume(statusKey: string, entry: WriteEntry): Promise<void> {
-    if (entry.problem !== undefined) return settle(statusKey, entry, entry.problem);
-    if (!isRunnable(entry)) return settle(statusKey, entry, LOST);
+    if (entry.problem !== undefined) return endWrite(statusKey, entry, entry.problem);
+    if (!isRunnable(entry)) return endWrite(statusKey, entry, LOST);
     return finish(statusKey, entry);
   }
 
-  /** Work on a write that nobody waits for: what ends it wrongly is logged. */
-  async function inBackground(statusKey: string, entry: WriteEntry): Promise<void> {
-    ownKeys.add(statusKey);
+  async function resumeInBackground(statusKey: string, entry: WriteEntry): Promise<void> {
+    keysOfOwnWrites.add(statusKey);
     await resume(statusKey, entry).catch((error) => console.error("ending a zettelkasten write failed:", error));
   }
 
   async function resumeInterrupted(): Promise<void> {
-    const interrupted = [...(await writes.value())].filter(([statusKey]) => !ownKeys.has(statusKey));
-    await Promise.all(interrupted.map(([statusKey, entry]) => inBackground(statusKey, entry)));
+    const interrupted = [...(await writes.value())].filter(([statusKey]) => !keysOfOwnWrites.has(statusKey));
+    await Promise.all(interrupted.map(([statusKey, entry]) => resumeInBackground(statusKey, entry)));
   }
 
   deps.lifecycle.onStarted(resumeInterrupted);
@@ -230,7 +222,7 @@ export function createZettelkastenTools(deps: ToolDeps, writesPath: string): App
       if ((await deps.sessionWorkspace(session)) === undefined) return refusal("Only a gigachad thread can write notes.");
       const folder = textOf(input.folder);
       if (folder && !(await canBeFolder(folder))) return refusal("`folder` is one folder name, without a path, and no file may have it.");
-      void inBackground(`zettelkasten-${crypto.randomUUID()}`, { session, role, topic, focus: textOf(input.focus), folder });
+      void resumeInBackground(`zettelkasten-${crypto.randomUUID()}`, { session, role, topic, focus: textOf(input.focus), folder });
       return { text: "The note is being written. The user gets a link to it in this thread." };
     },
   };

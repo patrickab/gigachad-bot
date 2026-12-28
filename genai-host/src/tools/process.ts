@@ -1,6 +1,6 @@
 // The `terminal` tool: long-running and interactive processes in tmux windows the user can attach to. The session that
-// started one is told when it exits or prints a line matching `notify`; processes keep running across restarts of
-// genai-host. Run with RUNNER_FLAG, this file is the program inside such a window.
+// started one is told when it exits or prints a line matching `notify`; where systemd user scopes exist, processes
+// outlive genai-host. Run with RUNNER_FLAG, this file is the program inside such a window.
 import { execFile, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { closeSync, createReadStream, createWriteStream, openSync } from "node:fs";
@@ -18,9 +18,7 @@ import { canUseUserScope, childEnv, inUserScope } from "./childEnv";
 import type { ToolDeps, ToolFactory } from "./deps";
 
 export type ProcessToolsOptions = {
-  /** Runs are kept under it, one folder per session. */
   stateDirectory: string;
-  /** tmux server socket (`tmux -S`); the user attaches with `tmux -S <socket> attach -t <session>`. */
   tmuxSocketPath: string;
   pollIntervalMs: number;
   /** Start a new tmux server in its own systemd scope, so restarting genai-host's service does not kill it. */
@@ -39,7 +37,6 @@ export type ProcessTools = {
   close(): void;
 };
 
-/** Where the tool server keeps its state: a folder per genai-host. */
 export const toolsStateDir = process.env.GIGACHAD_TOOLS_STATE_DIR || stateDir;
 
 const DEFAULT_OPTIONS: ProcessToolsOptions = {
@@ -59,19 +56,17 @@ const VARIABLE_PATTERN = /^[A-Z_][A-Z0-9_]*$/;
 const OPERATIONS_REFUSED_WHILE_READING: ReadonlySet<string> = new Set(["start", "send", "keys"]);
 const DEFAULT_LOG_LINES = 40;
 const MAX_RESULT_CHARS = 6_000;
-/** Last output lines a `stop` result and an exit's UI-only part show. */
 const TAIL_LINES = 20;
 const MAX_WAKE_CHARS = 500;
 const STOP_GRACE_MS = 3_000;
 const STOP_CHECK_MS = 100;
-/** Longest wait before the agent is tried again; each failure in a row doubles it. */
 const MAX_RETRY_DELAY_MS = 60_000;
 const KILL_TIMEOUT_MS = 2_000;
 const LOST_GRACE_MS = 5_000;
 const SECRET_HANDOFF_TIMEOUT_MS = 10_000;
 const PIPE_FLUSH_MS = 300;
 const OUTPUT_DRAIN_TIMEOUT_MS = 2_000;
-/** The first output in the FIFO: the shell behind `pipe-pane` has its write end. */
+// The first output in the FIFO: it shows that the shell behind `pipe-pane` holds the write end
 const SHELL_CONNECTED_MARK = "\n";
 
 /** What tmux prints when no server runs on the socket, or it exits while asked: every window in it is gone. */
@@ -132,7 +127,7 @@ type RunPaths = {
   log: string;
   /** The exit code, `stopped` or `lost`; there once the run ended. */
   exit: string;
-  /** Empty; there once the agent knows of the exit. */
+  /** Empty; there once no exit report is owed to the agent. */
   reported: string;
   /** How many bytes of the log were looked through for `notify`. */
   notifyOffset: string;
@@ -183,16 +178,14 @@ const DESCRIPTION = [
 export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions, canReport: Promise<void> = Promise.resolve()): ProcessTools {
   const secretsByRun = new Map<string, Record<string, string>>();
   const reportedRunningCounts = new Map<SessionId, number>();
-  /** Runs by run key that still run or whose exit the agent does not know yet: the only ones a pass reads. */
+  /** Runs by run key that still run or whose exit the agent does not know yet. */
   const openRuns = new Map<string, RunRecord>();
-  /** Run keys of the starts under way, from the run's first file until its window is open. */
-  const startingRuns = new Set<string>();
+  const startingRunKeys = new Set<string>();
   /** Every session with a run, so one with only finished runs gets its null status line too. */
   const sessionsWithRuns = new Set<SessionId>();
   const endedSessions = new Set<SessionId>();
   const runsWithExitShown = new WeakSet<RunRecord>();
   const retries = new WeakMap<RunRecord, Retry>();
-  /** The exit reports to each session's agent under way. */
   const agentReports = new Map<SessionId, Promise<void>>();
   let runningPoll: Promise<void> | undefined;
 
@@ -319,10 +312,10 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions,
     const record: RunRecord = { session: context.session, role: context.role, name, command, cwd, notify: notify ?? null, startedAt: Date.now() };
     const key = runKey(context.session, name);
     requireNotStarting(context.session, name);
-    startingRuns.add(key);
+    startingRunKeys.add(key);
     try {
       await mkdir(directory, { recursive: true, mode: 0o700 });
-      // A pass meanwhile must not take the name's earlier run, its files removed, for lost
+      // Ends the earlier run of the name first: no pass may report it, or take it for lost once its files are gone
       openRuns.delete(key);
       await Promise.all([paths.exit, paths.reported, paths.notifyOffset, paths.log].map((path) => rm(path, { force: true })));
       await writeFile(paths.log, "", { mode: 0o600 });
@@ -336,17 +329,16 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions,
       await discardFailedStart(context.session, name, paths);
       throw error;
     } finally {
-      startingRuns.delete(key);
+      startingRunKeys.delete(key);
     }
     const attach = `tmux -S ${options.tmuxSocketPath} attach -t ${tmuxSessionOf(context.session)}`;
     return `started agent-${name} in ${cwd}. The user can watch with \`${attach}\`. You are woken when it exits.`;
   }
 
   function requireNotStarting(session: SessionId, name: string): void {
-    if (startingRuns.has(runKey(session, name))) throw new Error(`agent-${name} is still being started; try again once it runs`);
+    if (startingRunKeys.has(runKey(session, name))) throw new Error(`agent-${name} is still being started; try again once it runs`);
   }
 
-  /** Remove what a failed start left, so no pass and no later genai-host finds a run in it. */
   async function discardFailedStart(session: SessionId, name: string, paths: RunPaths): Promise<void> {
     secretsByRun.delete(runKey(session, name));
     try {
@@ -449,7 +441,6 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions,
     return rows.join("\n") || "no processes";
   }
 
-  /** Shows the user a failed exit's notice and the masked last output lines of every exit. */
   async function showExitToUser({ record, exit }: EndedRun, paths: RunPaths): Promise<void> {
     const mask = maskFor(record.session, record.name);
     if (exit !== "0") {
@@ -490,7 +481,7 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions,
       await send();
     } catch (error) {
       logFailure(what)(error);
-      if (isWorthRepeating(error)) {
+      if (isTransientEngineError(error)) {
         const previousDelayMs = retries.get(record)?.delayMs;
         const delayMs = previousDelayMs === undefined ? options.pollIntervalMs : Math.min(2 * previousDelayMs, MAX_RETRY_DELAY_MS);
         retries.set(record, { delayMs, dueAt: Date.now() + delayMs });
@@ -639,7 +630,6 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions,
     }
   }
 
-  /** Ends every process in the windows of `tmuxSession`: by hangup, then by SIGKILL. */
   async function endWindows(tmuxSession: string): Promise<void> {
     const paneProcessIds = await tmux(["list-panes", "-s", "-t", `=${tmuxSession}:`, "-F", "#{pane_pid}"]).catch(() => "");
     // Taken before the hangup: a child whose parent it ends can no longer be found
@@ -745,14 +735,12 @@ function processName(record: RunRecord): string {
   return `${WINDOW_PREFIX}${record.name}`;
 }
 
-/** Whether the session takes no injected context, while a wake line may still reach it. */
 function isSessionClosedToInjection(error: unknown): boolean {
   // `conflict`: a terminal Pi holds the session, whose extension hears the wake line
   return error instanceof EngineError && (error.code === "unsupported" || error.code === "not_found" || error.code === "conflict");
 }
 
-/** Whether the engine is away or too old for the call, both of which pass. */
-function isWorthRepeating(error: unknown): boolean {
+function isTransientEngineError(error: unknown): boolean {
   return error instanceof EngineError && (error.code === "unavailable" || error.code === "outdated");
 }
 
