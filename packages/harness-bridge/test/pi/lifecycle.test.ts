@@ -1,9 +1,6 @@
-// The lifecycle of a Pi session's process end to end, on the fake Pi's native mode with throwaway agent and state
-// dirs: idle close and restart, a crashed Pi process, a crashed service, the open_elsewhere refusal against an
-// orphaned stand-in for a terminal Pi, and another writer's entries appended while idle and during a turn.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { appendFile, mkdir, mkdtemp, readdir, readFile, rm, symlink } from "node:fs/promises";
+import { appendFile, mkdir, mkdtemp, readFile, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -11,16 +8,11 @@ import { promisify } from "node:util";
 import {
   EngineError,
   type AgentDefinition,
-  type Cursor,
   type Engine,
-  type EngineEvent,
-  type HarnessId,
-  type ModelId,
   type SessionId,
   type TranscriptItem,
   type TurnId,
 } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
 
 import { connectService, stopService } from "../../src/pi/client";
 import { LIFECYCLE_METHODS } from "../../src/pi/wire/operations";
@@ -34,14 +26,12 @@ import {
   revealConversation,
   streamedText,
 } from "../support/fakePi";
+import { readEvents } from "../../src/conformance/subject";
+import { connectFakePi, createFakeSession, findSessionFile, sendText, waitFor } from "../support/piSessions";
 
 const execFileAsync = promisify(execFile);
-const PI_BARE = "pi-bare" as HarnessId;
-const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TURN_TIMEOUT_MS = 30_000;
-const PROCESS_POLL_INTERVAL_MS = 20;
-const PROCESS_POLL_LIMIT = 500;
 const STAND_IN_CODE = "setInterval(() => {}, 1000)";
 
 let root: string;
@@ -66,15 +56,15 @@ afterAll(async () => {
 });
 
 function connectEngine(): Promise<Engine> {
-  return connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  return connectFakePi({ agentDir, stateDir });
 }
 
 async function newSession(): Promise<SessionId> {
-  return (await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace })).id;
+  return createFakeSession(engine, { agent: AGENT, workspace });
 }
 
 function send(session: SessionId, text: string, delivery?: "queue"): Promise<TurnId> {
-  return engine.send(session, { message: [{ type: "text", text }], ...(delivery === undefined ? {} : { delivery }) });
+  return sendText(engine, session, text, delivery);
 }
 
 async function sendAndAwait(session: SessionId, text: string): Promise<string> {
@@ -88,29 +78,8 @@ function assistantTexts(items: readonly TranscriptItem[], turn: TurnId): string[
   return items.flatMap((item) => (item.type === "assistant" && item.turn === turn ? [item.text] : []));
 }
 
-/** A reply streamed slowly enough for another writer to append while it runs. */
 function slowReply(): string {
   return fakePiPrompt(streamedText(["a slow", " reply", " that", " takes", " a while"], { pauseMs: 200 }));
-}
-
-/** A session's events read on demand: `until` pulls only as far as it needs, `seen` holds everything pulled. */
-function readEvents(source: Engine, session: SessionId, from?: Cursor) {
-  const iterator = source.events({ session }, from)[Symbol.asyncIterator]();
-  const seen: EngineEvent[] = [];
-  return {
-    seen,
-    async until(isWanted: (event: EngineEvent) => boolean): Promise<EngineEvent> {
-      const earlier = seen.find(isWanted);
-      if (earlier !== undefined) return earlier;
-      while (true) {
-        const step = await iterator.next();
-        if (step.done) throw new Error(`The events ended early: ${JSON.stringify(seen)}`);
-        seen.push(step.value);
-        if (isWanted(step.value)) return step.value;
-      }
-    },
-    close: async () => void (await iterator.return?.().catch(() => undefined)),
-  };
 }
 
 async function pidsMatching(pattern: string): Promise<number[]> {
@@ -121,20 +90,11 @@ async function pidsMatching(pattern: string): Promise<number[]> {
   return stdout.split("\n").filter((line) => line !== "").map(Number);
 }
 
-async function waitFor(condition: () => Promise<boolean>, what: string): Promise<void> {
-  for (let attempt = 0; attempt < PROCESS_POLL_LIMIT; attempt++) {
-    if (await condition()) return;
-    await Bun.sleep(PROCESS_POLL_INTERVAL_MS);
-  }
-  throw new Error(`Timed out waiting until ${what}`);
-}
-
 async function isGone(pid: number): Promise<boolean> {
   const commandLine = await readFile(`/proc/${pid}/cmdline`, "utf8").catch(() => "");
   return commandLine === "";
 }
 
-/** Kills the service as a crash would and connects `engine` anew, which starts the next service. */
 async function replaceKilledService(): Promise<void> {
   const connection = await connectService({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
   const servicePid = connection.service.pid;
@@ -145,20 +105,13 @@ async function replaceKilledService(): Promise<void> {
   engine = await connectEngine();
 }
 
-async function sessionFileOf(session: SessionId): Promise<string> {
-  const sessionsDirectory = join(agentDir, "sessions");
-  const paths = await readdir(sessionsDirectory, { recursive: true });
-  const path = paths.find((candidate) => candidate.endsWith(`_${session}.jsonl`));
-  if (path === undefined) throw new Error(`No session file for ${session}`);
-  return join(sessionsDirectory, path);
-}
+const sessionFileOf = (session: SessionId) => findSessionFile(agentDir, session);
 
 async function entryIdsOf(file: string): Promise<string[]> {
   const lines = (await readFile(file, "utf8")).split("\n").filter((line) => line !== "");
   return lines.slice(1).map((line) => (JSON.parse(line) as { id: string }).id);
 }
 
-/** Appends a user message and its answer as a terminal Pi would, chained to the file's last entry; answers their ids. */
 async function appendTerminalExchange(file: string, userText: string): Promise<string[]> {
   const parentId = (await entryIdsOf(file)).at(-1)!;
   const now = Date.now();
@@ -220,7 +173,7 @@ test(
   "a killed Pi process ends its turn failed, drops what is pending, and a later send continues the session",
   async () => {
     const session = await newSession();
-    const events = readEvents(engine, session);
+    const events = readEvents(engine.events({ session }));
     try {
       const busyTurn = await send(session, busyUntilAborted());
       const queuedTurn = await send(session, "queued behind the busy turn", "queue");
@@ -251,13 +204,13 @@ test(
   "after a killed service a new client resuming from its cursor sees the running turn ended and continues",
   async () => {
     const session = await newSession();
-    const events = readEvents(engine, session);
+    const events = readEvents(engine.events({ session }));
     const busyTurn = await send(session, busyUntilAborted());
     const started = await events.until((event) => event.type === "turn.started" && event.turn === busyTurn);
     await events.close();
 
     await replaceKilledService();
-    const resumed = readEvents(engine, session, started.cursor);
+    const resumed = readEvents(engine.events({ session }, started.cursor));
     try {
       const ended = await resumed.until((event) => event.type === "turn.ended");
       expect(ended).toMatchObject({ turn: busyTurn, result: { status: "failed", reason: "error" } });
@@ -276,7 +229,7 @@ test(
   "After a crash the notice names lost messages and no pending one is announced",
   async () => {
     const session = await newSession();
-    const events = readEvents(engine, session);
+    const events = readEvents(engine.events({ session }));
     const busyTurn = await send(session, busyUntilAborted());
     await events.until((event) => event.type === "turn.started" && event.turn === busyTurn);
     await send(session, "queued behind the busy turn", "queue");
@@ -284,7 +237,7 @@ test(
     await events.close();
 
     await replaceKilledService();
-    const resumed = readEvents(engine, session, queued.cursor);
+    const resumed = readEvents(engine.events({ session }, queued.cursor));
     try {
       await resumed.until((event) => event.type === "session.updated" && event.summary.status === "failed");
       const pendingLists = resumed.seen.flatMap((event) => (event.type === "pending.updated" ? [event.pending] : []));
@@ -358,7 +311,7 @@ test(
   "an append during a running turn gives a notice and keeps both writers' entries in the file",
   async () => {
     const session = await newSession();
-    const events = readEvents(engine, session);
+    const events = readEvents(engine.events({ session }));
     try {
       const turn = await send(session, slowReply());
       await events.until((event) => event.type === "turn.started" && event.turn === turn);

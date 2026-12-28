@@ -1,22 +1,5 @@
-// Operation group of a running turn's live usage, which the client's `onUsage` hook (`../runHooks.ts`) long-polls.
-// No `Engine` operation answers it and no event carries it, so it declares no capability.
-// - `runUsage.next` `{ id, after? }` answers `RunUsagePoll`: at once when the session's usage version differs from
-//   `after` (or no turn runs), else once it changes, the turn ends, the service stops or `LONG_POLL_MS` (`longPoll.ts`) passed. So a
-//   call never stays open on an idle session, and one whose client closed its connection ends within that bound
-// - A version is `<service epoch>:<count>`: a version of an earlier service always differs from the current one
-// - A usage update: Pi's live `message_update.usage` of the open assistant message, an assistant `message_end`, or
-//   the `message_end` of a tool result message carrying `usage` (what a codemode script used); the run's usage is the
-//   turn's ended assistant and tool result messages plus the open one's live usage. Never read: `message_start` and
-//   `tool_execution_end.result.usage`, which hold parts of the tool result's usage, so it counts once. Pi 1.11 sends
-//   the partial message's usage (coding-agent src/modes/json-event.ts:58): zero until the provider reports, then the
-//   reported values until the message ends, never reset (ai src/api/anthropic-messages.ts:1005), so a context once
-//   named stays above zero while the message streams. An update that leaves the run's usage as it was is no update
-// - The latest report outlives its turn, so a client that polls after the turn ended still gets the turn's last
-//   update; the next turn's first update replaces it
-// - `context` is the context size the latest assistant message's usage stands for, counted as `contextUsage`
-//   counts it (so already while the session's first message streams), the window unknown: the client adds it
-// Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; builds on `sessions.ts` (running turns, turn ends, new live
-// sessions) and `liveSession.ts` (Pi's events in order, the active turn).
+// The usage of a session's running turn, answered to a long poll as soon as it changes. The latest turn's usage stays
+// readable after its end.
 import { randomUUID } from "node:crypto";
 
 import type { ContextUsage, SessionId, TurnUsage } from "harness-bridge";
@@ -38,7 +21,6 @@ import type { ServiceApi } from "./server";
 import type { OperationGroup } from "./sessionMethods";
 import type { Sessions } from "./sessions";
 
-/** One session's usage: the turn it sums, its sums and the callers waiting for the next change. */
 type SessionUsage = {
   version: string;
   report: RunUsageReport | null;
@@ -101,6 +83,7 @@ class RunUsage {
       addUsage(usage.endedMessagesUsage, event.message.usage);
       usage.openMessageUsage = null;
       usage.latestMessageUsage = event.message.usage;
+      // `tool_execution_end` carries part of this usage again and must not be counted.
     } else if (event.type === "message_end" && isToolResultWithUsage(event.message)) {
       addUsage(usage.endedMessagesUsage, event.message.usage);
     } else {
@@ -130,6 +113,7 @@ class RunUsage {
     return created;
   }
 
+  /** Differs from every version an earlier service answered. */
   private versionOf(count: number): string {
     return `${this.epoch}:${count}`;
   }
@@ -150,6 +134,7 @@ function runUsageOf(usage: SessionUsage): TurnUsage {
 
 function contextOf(messageUsage: PiUsage | null): ContextUsage {
   const usedTokens = messageUsage === null ? 0 : contextTokensOf(messageUsage);
+  // The client knows the window and adds it.
   return { usedTokens, windowTokens: null };
 }
 

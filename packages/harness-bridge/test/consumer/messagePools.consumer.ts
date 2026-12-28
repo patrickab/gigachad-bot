@@ -1,7 +1,4 @@
-// Consumer type-check fixture, checked by `bun run types` only (never run).
-// Imports from the package entries alone, the way genai-host does, and proves that they are enough to run message
-// pools: an owner, the pools joined to a tool server, a post served, and an exhaustive switch over the message kinds.
-// Also pools without a tool server, into which the program writes itself and whose tool it calls directly.
+// Type-check fixture, never run: the package entries alone are enough for a program to run message pools.
 import type { Engine, SessionId } from "harness-bridge";
 import {
   openMessagePools,
@@ -78,30 +75,26 @@ export async function servePools(
   engine: Engine,
   owner: CrewOwner,
 ): Promise<{ pools: MessagePools; server: RunningToolServer }> {
-  const pools = await openMessagePools({ owner, engine, statePath: "/var/lib/consumer/messages.sqlite" });
-  const tools = [pools.tool({ name: "crew_messages" })];
-  const server = await createToolServer({ name: "crew-tools", engine, tools, messagePools: pools });
+  const pools = await openMessagePools({ owner, engine, statePath: "/var/lib/consumer/messages.sqlite", toolName: "crew_messages" });
+  const server = await createToolServer({ name: "crew-tools", engine, tools: [pools.tool], messagePools: pools });
   return { pools, server };
 }
 
-/** `store` keeps the ids together with what the messages change, in one step. */
 export async function serveLead(pools: MessagePools, store: (messages: PoolMessage[]) => Promise<void>): Promise<void> {
   const messages = await pools.pending(LEAD);
   await store(messages);
   await pools.confirm(LEAD, messages.map((message) => message.id));
 }
 
-/** Pools handed to no tool server: the program offers `tool` itself, under the listing. */
-export async function openPostsOnly(engine: Engine, owner: CrewOwner): Promise<{ pools: MessagePools; tool: Tool }> {
-  const pools = await openMessagePools({ owner, engine, statePath: "/var/lib/consumer/posts.sqlite" });
-  return { pools, tool: pools.tool({ name: poolToolListing("crew_messages").name }) };
+/** The pool tool's listing, for a program that offers it without a tool server. */
+export function listedTool(): Pick<Tool, "name" | "description" | "inputSchema"> {
+  return poolToolListing("crew_messages");
 }
 
 export async function callDirectly(tool: Tool, context: ToolContext): Promise<string> {
   return (await tool.call({ action: "list" }, context)).text;
 }
 
-/** Answers all that waits for the lead; `answerIds` are the program's own, so a repeat stores nothing twice. */
 export async function answerForLead(pools: MessagePools, answerIds: ReadonlyMap<MessageId, MessageId>): Promise<void> {
   for (const question of await pools.openQuestions(LEAD)) {
     const answer: NewPoolMessage = {

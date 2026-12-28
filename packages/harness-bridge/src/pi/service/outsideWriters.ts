@@ -1,20 +1,8 @@
-// Which Pi process outside the service holds a session (contract `pi-open-elsewhere`): the decision behind the
-// `conflict` / `open_elsewhere` refusal of every session write. Pi leaves no lock, so this is a heuristic over the
-// running processes, read from Linux `/proc` anew for every check and never cached.
-// - The decision (`outsideWriterOf`) is pure: a list of processes and a session's facts in, the holding process out
-// - Rules, in order: no Pi process -> no; a descendant of the service (its own Pi processes) -> no; `--no-session`
-//   -> no; argv naming a session (`--session <path|id>`, `--session-id <id>`) -> that session only; `--mode rpc` ->
-//   only the session it created (same cwd, header timestamp at or just after its start); any other Pi (a terminal)
-//   -> a session in its cwd whose file another writer wrote after that Pi started
-// - A Pi process is one whose argv starts with the service's `piCommand` or whose program is named `pi`; a read-only
-//   session's bwrap is none, its child is, and descends from the service through it
-// - A session whose file does not exist yet is held by nobody: nothing outside can have written it
-// - Trap: start times come from `/proc/<pid>/stat` and `/proc/uptime`; a wall clock moved since boot shifts them,
-//   hence `START_TIME_TOLERANCE_MS`
-// - Cost: the check runs before every session write, so of most processes only `cmdline` is read; `stat` and `cwd`
-//   only of Pi processes, `stat` also of their ancestors. The reads are synchronous, which costs less CPU than
-//   asynchronous ones on `/proc`, and yield to the event loop between batches, as every session's events stream on it
-// Used by `writerLock.ts`: at the start of every `withWriter` that names a session on disk, and without the lock.
+// Decides which Pi process outside the service holds a session, from the processes in Linux's `/proc`. Pi leaves no lock,
+// so this is a heuristic:
+// - A Pi that names a session holds that one only
+// - An rpc Pi holds the session it created
+// - Any other Pi holds a session of its working directory that another writer wrote since that Pi started
 import { closeSync, openSync, readlinkSync, readSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
@@ -22,55 +10,46 @@ import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 
 import type { SessionId } from "harness-bridge";
 
-/** A running process as the decision needs it; `cwd` is read only for Pi processes, `null` otherwise. */
 export type ProcessEntry = {
   pid: number;
   parentPid: number;
   argv: string[];
+  /** Read only for Pi processes, else `null`. */
   cwd: string | null;
-  /** Wall-clock time the process started, ms since the epoch. */
   startedAtMs: number;
 };
 
-/** What the decision needs to know of a session and its file. */
 export type SessionFacts = {
   id: SessionId;
-  /** Absolute path of the session file. */
   file: string;
-  /** The header's `cwd`. */
   workspace: string;
-  /** The header's timestamp, ms since the epoch. */
   createdAtMs: number;
   fileExists: boolean;
-  /** When a writer other than the service last wrote the file, ms since the epoch; `null` when the service did. */
+  /** `null` when the service wrote the file last. */
   lastOutsideWriteMs: number | null;
 };
 
-/** Who is asking: the service's own process and the command it runs Pi with. */
 export type ServiceIdentity = { pid: number; piCommand: readonly string[] };
 
-/** Where Linux shows the running processes. */
 export const PROCESS_DIRECTORY = "/proc";
-/** How far a process start time read from `/proc` may lie off the wall clock. */
+// Start times are counted from boot: a wall clock moved since then shifts them
 const START_TIME_TOLERANCE_MS = 1000;
-/** How long after its start an rpc Pi may write the header of the session it created. */
 const SESSION_CREATION_WINDOW_MS = 30_000;
-/** Linux's `USER_HZ`: the unit of a process start time in `/proc/<pid>/stat`. */
+// Linux's `USER_HZ`, the unit of a start time in `/proc/<pid>/stat`
 const CLOCK_TICKS_PER_SECOND = 100;
 const PI_PROGRAM_NAME = "pi";
-/** 1-based field of `/proc/<pid>/stat`, counted as `proc(5)` does. */
+// 1-based, as `proc(5)` counts them
 const STAT_FIELD = { parentPid: 4, startTime: 22 } as const;
-/** The parent pid of a process that has none. */
 const NO_PARENT_PID = 0;
-/** Errors of a process that ended or is not ours while it is read: it is skipped. */
+// A process that ended, or one of another user, is skipped
 const VANISHED_PROCESS_CODES = new Set(["ENOENT", "ESRCH", "EACCES", "EPERM"]);
-/** How many processes are read before the event loop gets a turn: about a millisecond. */
+// About a millisecond of blocking reads before the event loop gets a turn
 const PROCESSES_PER_BATCH = 100;
 const INITIAL_READ_BUFFER_BYTES = 4096;
-/** Reused by every read of a `/proc` file, which is decoded before the next one starts; grows to the longest file. */
+// Reused: each file is decoded before the next one is read
 let readBuffer = Buffer.allocUnsafe(INITIAL_READ_BUFFER_BYTES);
 
-/** Pi's own arguments when `argv` runs Pi, `null` when it is no Pi process. */
+/** Pi's own arguments, `null` when `argv` runs no Pi. */
 export function piArgumentsOf(argv: readonly string[], piCommand: readonly string[]): string[] | null {
   const isRunByPiCommand = piCommand.length > 0 && piCommand.every((part, index) => argv[index] === part);
   if (isRunByPiCommand) return argv.slice(piCommand.length);
@@ -78,7 +57,6 @@ export function piArgumentsOf(argv: readonly string[], piCommand: readonly strin
   return isProgramPi ? argv.slice(1) : null;
 }
 
-/** The Pi process outside the service that holds `session`, `null` when none does. */
 export function outsideWriterOf(
   session: SessionFacts,
   processes: readonly ProcessEntry[],
@@ -108,7 +86,6 @@ function holdsSession(process: ProcessEntry, piArguments: string[], session: Ses
   return session.lastOutsideWriteMs !== null && session.lastOutsideWriteMs >= earliestStartMs;
 }
 
-/** How argv names a session: a file path, a full or partial id (`--session`), or a full id (`--session-id`). */
 type SessionName = { path: string } | { idPrefix: string } | { id: string };
 
 function namedSessions(piArguments: string[]): SessionName[] {
@@ -143,7 +120,7 @@ function isDescendantOf(pid: number, ancestorPid: number, parentOf: Map<number, 
   return false;
 }
 
-/** The running Pi processes from `/proc` (`processDirectory`), then those of their ancestors that run no Pi. */
+/** The running Pi processes and their ancestors. */
 export async function listProcesses(
   piCommand: readonly string[],
   processDirectory = PROCESS_DIRECTORY,
@@ -168,7 +145,6 @@ export async function listProcesses(
   return withAncestors(piProcesses, (pid) => read(pid, "any"));
 }
 
-/** `processes` and every ancestor `read` still finds; a chain ends at an ancestor that vanished. */
 function withAncestors(processes: ProcessEntry[], read: (pid: number) => ProcessEntry | null): ProcessEntry[] {
   const known = new Map(processes.map((process) => [process.pid, process]));
   for (const { parentPid } of processes) {
@@ -183,10 +159,9 @@ function withAncestors(processes: ProcessEntry[], read: (pid: number) => Process
   return [...known.values()];
 }
 
-/** Whether a process that runs no Pi is of interest: only as an ancestor. */
 type ReadScope = "pi only" | "any";
 
-/** The process in `directory`; `null` when it vanished, is not readable or is outside `scope`. */
+/** `null` when the process vanished, is not readable or is outside `scope`. */
 function readProcess(
   directory: string,
   pid: number,
@@ -211,7 +186,8 @@ function readProcess(
   }
 }
 
-/** The whole text of a `/proc` file. Its size is not known ahead: a read that leaves room in the buffer reached the end. */
+// Read synchronously, which costs less CPU on `/proc`. A file's size is not known ahead: a read that leaves room in
+// the buffer reached the end
 function readProcessFile(path: string): string {
   const descriptor = openSync(path, "r");
   try {

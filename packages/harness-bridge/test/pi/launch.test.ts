@@ -1,9 +1,3 @@
-// Checks how the Pi engine validates an agent definition and describes a session's Pi process, on throwaway dirs.
-// - Validation: the rejections `createSession` and `setAgent` share for `pi-bare`
-// - Launch with `extras.codemode`: the extra argv with the switch on, none with it absent or false
-// - Launch with a setup: argv as the fake Pi's `loadedDefinition` reads it, the session's agent dir (with and without
-//   a user `bin`), a rebuild after the definition changed; launch without a setup: the user's agent dir and no definition flags
-// - Launch with connectors: their entries in `mcp.json`, and Pi's tool search exactly with an on-demand server
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { lstat, mkdir, mkdtemp, readFile, readlink, rm, writeFile } from "node:fs/promises";
@@ -98,12 +92,10 @@ describe("validation", () => {
   });
 });
 
-/** Every value that follows `flag` in `args`, in order, as the fake Pi reads them. */
 function valuesOf(args: string[], flag: string): string[] {
   return args.flatMap((argument, index) => (argument === flag && index + 1 < args.length ? [args[index + 1]!] : []));
 }
 
-/** The tools as the fake Pi's `loadedDefinition` reads them: the last `--tools`, each without its `+`. */
 function loadedTools(args: string[]): string[] {
   const toolSelection = valuesOf(args, "--tools").at(-1);
   return toolSelection === undefined ? [] : toolSelection.split(",").map((tool) => tool.replace(/^\+/, ""));

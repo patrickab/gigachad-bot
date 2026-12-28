@@ -1,17 +1,5 @@
-// Operation group of `moveSession`: giving an idle session another workspace, writable or read-only. No capability
-// gates it.
-// - Pi reads a session's working folder from the header of its file (`cwd`) and nowhere else, so the move rewrites that
-//   one line, by rename: a crash leaves the old file or the new one, never half of one. Every entry stays byte for byte
-// - The read-only mark is the header's `readOnly`, beside `cwd`, so folder and mark change in that one write;
-//   `launch.ts` enforces it at every Pi process start
-// - A read-only move is a method of its own: a running service from before it lacks the method and so answers
-//   `outdated`, where an unknown field of `sessions.moveSession` would be ignored and leave the session writable
-// - The file keeps its path, although Pi's default folder is named after the workspace: a fork's `parentSession` names
-//   the path, and the catalogue finds a session by its header
-// - Runs under the writer lock with the session's Pi process closed: a process holds the old folder for its life and
-//   would append to the replaced file. A running turn refuses `conflict` / `running`, a Pi outside the service
-//   `conflict` / `open_elsewhere`
-// Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `MOVE_SESSION_METHODS`.
+// Gives an idle session another workspace, writable or read-only, by rewriting the header line of its session file.
+// Rejects `conflict` while a turn runs or a Pi outside the service holds the session.
 import { readFile } from "node:fs/promises";
 
 import { EngineError, type SessionId, type SessionSummary } from "harness-bridge";
@@ -37,7 +25,6 @@ const moveSession: OperationGroup = {
 
 export default moveSession;
 
-/** The header fields a move sets; without `readOnly` the session is writable. */
 type SessionPlace = Pick<PiSessionHeader, "cwd" | "readOnly">;
 
 async function move(service: ServiceApi, sessions: Sessions, id: SessionId, place: SessionPlace): Promise<SessionSummary> {

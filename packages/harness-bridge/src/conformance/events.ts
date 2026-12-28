@@ -1,13 +1,7 @@
-// Conformance suite: live, resumable `events` for both scopes. Turn events and status changes of a turn arrive live,
-// a cursor resumes exactly the later events on another connection, scope `{ all: true }` carries `session.updated`,
-// `session.deleted`, `dialog.requested` and `dialog.ended`, never items or turns, a cursor resumes only its own scope
-// kind, and leaving the loop or closing the engine ends an iteration.
-// Item events carry whole items: replacing by id over them ends with exactly the transcript's items of the turns.
-// Never counts item updates: an engine may merge streamed updates of one item. Live events (`liveProgress`) are left
-// out: they are in no replay and carry the cursor of the stored event before them.
+// Conformance suite: `events` streams live and resumes from a cursor in both scopes. Item updates are never counted,
+// since an engine may merge streamed updates of one item.
 import { describe, expect, test } from "bun:test";
 import type {
-  AgentDefinition,
   Cursor,
   Engine,
   EngineEvent,
@@ -17,10 +11,9 @@ import type {
   TurnId,
 } from "harness-bridge";
 
-import { isLiveEvent, rejectionOf, useEngine, type ConformanceSubject } from "./subject";
+import { createSubjectSession, isLiveEvent, rejectionOf, useEngine, type ConformanceSubject } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const UNKNOWN_SESSION = "unknown-session" as SessionId;
 
 type SessionUpdated = Extract<EngineEvent, { type: "session.updated" }>;
@@ -74,9 +67,8 @@ export function registerEventSuite(subject: ConformanceSubject): void {
   describe(`${subject.name}: events`, () => {
     const engine = useEngine(subject);
 
-    async function newSession(target: Engine = engine()): Promise<SessionSummary> {
-      const workspace = await subject.workspace();
-      return target.createSession({ agent: EMPTY_AGENT, harness: subject.harness, model: subject.model, workspace });
+    function newSession(target: Engine = engine()): Promise<SessionSummary> {
+      return createSubjectSession(target, subject);
     }
 
     function message(text: string) {

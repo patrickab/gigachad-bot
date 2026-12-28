@@ -1,28 +1,5 @@
-// Operation group of `beforeTool` run hooks (capability `toolHooks`): which sessions are gated, and the tool calls
-// their Pi processes wait on until a client decides them.
-// - A session is gated when `createSession` gets a `toolGate` (from the client's `runHooks.ts`): `sessions.ts` stores
-//   it with the setup under the writer lock, before the session is announced, and it stays for the session's life:
-//   stored in `<stateDir>/tool-gates/<id>.json` (written by rename), so every Pi process the session starts later
-//   (after an idle close, a crash, `setAgent` or a service restart) loads the tool hook extension (`liveSession.ts`,
-//   `launch.ts`). A session without a gate file is never gated
-// - A gated call reaches the service as the extension's `input` dialog titled `TOOL_APPROVAL_TITLE`
-//   (`../toolHookExtension.ts`) from a gated `LiveSession`; it is a waiting call here, never a dialog (`dialogs.ts`
-//   skips it through `isToolApprovalRequest`), and lives in the service's memory only
-// - `next` long-polls a session's oldest waiting call that the caller is not deciding already; it answers `null` after
-//   `LONG_POLL_MS` (`longPoll.ts`) or at the service's stop, so a poll of a closed connection ends within that bound. Nobody tracks
-//   who holds a hook: a call waits, undecided and not run, until some connection decides it, also one that attaches
-//   after the one holding the hook was closed or lost
-// - `decide` hands the decision to the waiting extension as the dialog's value; a call decided already, cancelled or
-//   gone rejects `not_found`. A call ends undecided, its tool not run, when its turn ends (Pi is told it is
-//   cancelled) or its Pi process exits. A session's deletion removes its gate file and drops its waiting calls
-// - `writes` of a call: `write` and `edit` their `path` as Pi resolves them (`~`, `~/` and
-//   `file://` URLs expanded, a relative path against the session's workspace; `@` is kept), Pi's read-only
-//   built-ins nothing, the codemode call itself nothing (a script writes only through its nested calls, each put to
-//   the hook on its own), every other tool (bash, MCP, extension tools) "unknown"
-// - A codemode script's nested call carries `parentCallId`, the script call's id, from the extension's request; a
-//   call the agent made itself has none
-// Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; builds on `sessions.ts` (sessions, turn ends, new live
-// sessions) and `liveSession.ts` (Pi's events, the active turn, `send`).
+// Operation group of `beforeTool` hooks: which sessions have one, and the tool calls that wait until a client decides
+// them. A call no client decides does not run; it waits until its turn or its Pi process ends.
 import { rmSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -49,10 +26,9 @@ import type { Sessions } from "./sessions";
 
 /** Pi's tools that write the file their `path` names. */
 const PATH_WRITING_TOOLS: ReadonlySet<string> = new Set(["write", "edit"]);
-/** Pi's codemode tool: its script's calls are gated one by one, so the script's own call writes nothing. */
+/** Pi's codemode tool: each call of its script is gated on its own, so the script itself writes nothing. */
 const CODEMODE_TOOL = "codemode";
 
-/** A call the extension waits on, by the request id the service gave it. */
 type WaitingCall = { requestId: string; call: ToolCallRequest; live: LiveSession; piRequestId: string; turnKey: string };
 
 const toolHooks: OperationGroup = {
@@ -67,13 +43,13 @@ const toolHooks: OperationGroup = {
 
 export default toolHooks;
 
-/** Whether `event` of `live` is the tool hook extension asking for a decision, not a dialog for the user. */
+/** Whether `event` asks for a tool decision, so it is no dialog for the user. */
 export function isToolApprovalRequest(live: LiveSession, event: PiRecord): boolean {
   const isApprovalDialog = event.type === "extension_ui_request" && event.method === "input" && event.title === TOOL_APPROVAL_TITLE;
   return isApprovalDialog && live.toolGate !== undefined;
 }
 
-/** The session's stored tool gate; `undefined` for a session created without `beforeTool`. */
+/** `undefined` for a session created without `beforeTool`. */
 export async function readToolGate(stateDir: string, id: SessionId): Promise<ToolGate | undefined> {
   const content = await readFileUnlessMissing(toolGateFile(stateDir, id));
   return content === undefined ? undefined : (JSON.parse(content) as ToolGate);
@@ -83,7 +59,6 @@ function toolGateFile(stateDir: string, id: SessionId): string {
   return join(stateDir, "tool-gates", `${encodeURIComponent(id)}.json`);
 }
 
-/** Writes the gate by rename, so a Pi process start reads all of it or none. */
 export async function writeToolGate(stateDir: string, id: SessionId, gate: ToolGate): Promise<void> {
   await writeFileByRename(toolGateFile(stateDir, id), JSON.stringify(gate));
 }
@@ -156,7 +131,6 @@ class ToolGates {
     live.send({ type: "extension_ui_response", id: piRequestId, value: JSON.stringify(answer) });
   }
 
-  /** Called as a turn of `id` stops running: the calls its turn asked no longer run. */
   private cancelCallsOfEndedTurns(id: SessionId): void {
     const runningKey = this.sessions.runningTurnOf(id)?.key;
     for (const waiting of [...this.waitingCalls.values()]) {
@@ -167,7 +141,7 @@ class ToolGates {
     }
   }
 
-  /** Called under the deleted session's lock, its Pi process gone: no event may be appended for it here. */
+  // Runs under the deleted session's lock: append no event for the session here
   private forgetSession(id: SessionId): void {
     rmSync(toolGateFile(this.api.stateDir, id), { force: true });
     for (const waiting of [...this.waitingCalls.values()]) {
@@ -194,7 +168,7 @@ function approvalRequestOf(event: PiRecord): ToolApprovalRequest | undefined {
   }
 }
 
-/** The contract's `writes` of Pi's tool `name` called with `input`, a relative path resolved against `workspace`. */
+/** The files a call of Pi's tool `name` writes. */
 function writesOf(name: string, input: Json, workspace: string): string[] | "unknown" {
   if (READ_ONLY_BUILTIN_TOOLS.has(name) || name === CODEMODE_TOOL) return [];
   if (!PATH_WRITING_TOOLS.has(name)) return "unknown";
@@ -208,7 +182,7 @@ function writesOf(name: string, input: Json, workspace: string): string[] | "unk
   }
 }
 
-/** Pi's tool-path expansion: `~`, `~/` and `file://` URLs (Pi's `normalizePath`); nothing else, `@` included. */
+/** Expands `~`, `~/` and `file://` URLs as Pi does, and nothing else: `@` stays. */
 function expandPiPath(path: string): string {
   return path.startsWith("file://") ? fileURLToPath(path) : expandHome(path);
 }

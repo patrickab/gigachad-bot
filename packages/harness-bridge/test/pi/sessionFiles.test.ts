@@ -1,5 +1,3 @@
-// The cache of parsed session files (`src/pi/service/sessionFiles.ts`) on throwaway files: what it answers after every
-// way a session file changes, always compared with a fresh parse of the file, and what it reads for it (`reads`).
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { appendFile, mkdtemp, readFile, rename, rm, stat, truncate, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -36,7 +34,6 @@ function entryLine(id: string, parentId: string | null, text = `täxt of ${id}`)
   return line({ type: "message", id, parentId, timestamp: "2026-01-01T10:00:00.000Z", message });
 }
 
-/** Reads `file` through the cache, checks it against a fresh parse and answers its entry ids. */
 async function readIds(): Promise<string[]> {
   const { header, entries } = await cache.read(file);
   const fresh = parseSessionFile(await readFile(file));

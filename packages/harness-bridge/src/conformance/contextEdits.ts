@@ -1,23 +1,18 @@
-// Conformance suite: `context_pruned` and `context_folded` items of a harness declaring `contextPrune` /
-// `contextFold`, live and in the transcript. A resolved fold or prune record never shows as a tool call: the turn
-// holds no tool items but those it ran itself. A fold's title, ledger and freed tokens (estimated) read back as the
-// scenario set them, a later fold over its range lists it under `children`, and a prune of long tool outputs frees
-// tokens. Each test returns early when the subject's harness lacks its capability; the records are made by the
-// subject's `foldContext` / `pruneContext` scenarios, and only the fields a scenario sets are asserted.
-// Uses the `Engine` contract only.
+// Conformance suite of context folds and prunes: each is a transcript item of its own, never a tool call.
 import { describe, expect, test } from "bun:test";
-import type { AgentDefinition, SessionId, TranscriptItem, TurnId } from "harness-bridge";
+import type { TranscriptItem, TurnId } from "harness-bridge";
 
 import {
+  createSubjectSession,
   itemEventsUntilEnded,
+  requiredScenario,
+  transcriptOf,
   useEngine,
   useHarnessCapabilities,
-  type ConformanceScenarios,
   type ConformanceSubject,
 } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 
 type FoldedItem = Extract<TranscriptItem, { type: "context_folded" }>;
 type PrunedItem = Extract<TranscriptItem, { type: "context_pruned" }>;
@@ -30,12 +25,7 @@ export function registerContextEditSuite(subject: ConformanceSubject): void {
 
     /** A new session and a player of its turns, each turn's message given as text parts. */
     async function openSession() {
-      const { id: session } = await engine().createSession({
-        agent: EMPTY_AGENT,
-        harness: subject.harness,
-        model: subject.model,
-        workspace: await subject.workspace(),
-      });
+      const { id: session } = await createSubjectSession(engine(), subject);
       const events = engine().events({ session })[Symbol.asyncIterator]();
       const play = async (...texts: string[]): Promise<PlayedTurn> => {
         const message = texts.map((text) => ({ type: "text" as const, text }));
@@ -50,8 +40,6 @@ export function registerContextEditSuite(subject: ConformanceSubject): void {
       return { session, play, close };
     }
 
-    const transcriptOf = async (session: SessionId) => (await engine().transcript(session)).items;
-
     test(
       "a prune summary is one context_pruned item naming the turn's tool calls, live and stored, and no tool call",
       async () => {
@@ -61,7 +49,7 @@ export function registerContextEditSuite(subject: ConformanceSubject): void {
         try {
           const summary = "two lookups pruned";
           const { turn, liveItems } = await play(pruneContext(summary));
-          const turnItems = (await transcriptOf(session)).filter((item) => item.turn === turn);
+          const turnItems = (await transcriptOf(engine(), session)).filter((item) => item.turn === turn);
 
           const toolCalls = turnItems.filter((item) => item.type === "tool_call");
           expect(toolCalls).toHaveLength(2);
@@ -95,7 +83,7 @@ export function registerContextEditSuite(subject: ConformanceSubject): void {
           ];
           const { turn, liveItems } = await play(...folds.map((fold) => foldContext(fold)));
           turns.push(turn);
-          const stored = await transcriptOf(session);
+          const stored = await transcriptOf(engine(), session);
 
           const folded = stored.filter((item): item is FoldedItem => item.type === "context_folded");
           expect(folded.map((item) => item.summary)).toEqual(folds.map((fold) => fold.summary));
@@ -129,7 +117,7 @@ export function registerContextEditSuite(subject: ConformanceSubject): void {
           const firstFold = { summary: "the first turn", fromTurn: 1, toTurn: 1, title: "Setup", ledger: ["keep the API"], freedTokens: 5 };
           const { liveItems: firstLiveItems } = await play(foldContext(firstFold));
           const { liveItems: epochLiveItems } = await play(foldContext({ summary: "all turns", fromTurn: 1, toTurn: 3 }));
-          const stored = await transcriptOf(session);
+          const stored = await transcriptOf(engine(), session);
 
           const folded = stored.filter((item): item is FoldedItem => item.type === "context_folded");
           expect(folded.map((item) => item.summary)).toEqual([firstFold.summary, "all turns"]);
@@ -151,20 +139,10 @@ export function registerContextEditSuite(subject: ConformanceSubject): void {
   });
 }
 
-function requiredScenario<Name extends "foldContext" | "pruneContext">(
-  subject: ConformanceSubject,
-  name: Name,
-): NonNullable<ConformanceScenarios[Name]> {
-  const scenario = subject.scenarios[name];
-  if (scenario === undefined) throw new Error(`${subject.name}: the harness declares the capability, so scenarios.${name} is required`);
-  return scenario;
-}
-
 function isToolItem(item: TranscriptItem): boolean {
   return item.type === "tool_call" || item.type === "tool_result";
 }
 
-/** Every tool item that arrived live is one of the stored turn's own tool items. */
 function expectOnlyStoredToolItems(liveItems: TranscriptItem[], storedTurnItems: TranscriptItem[]): void {
   const storedToolItemIds = new Set(storedTurnItems.filter(isToolItem).map((item) => item.id));
   const liveToolItemIds = liveItems.filter(isToolItem).map((item) => item.id);

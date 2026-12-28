@@ -1,9 +1,5 @@
-// `deleteSession` on the Pi engine, on the fake Pi's native mode with throwaway agent and state dirs: deleting a
-// session with a running turn ends its Pi process and leaves nothing of it in its session file or the state dir, the
-// workspace keeps what the turn wrote, a later session works and a restarted service does not list it; a session an
-// orphaned stand-in for a terminal Pi holds is refused open_elsewhere and keeps its file, its running turn and its
-// queued messages; a terminal Pi that only runs in the same folder stops no deletion. `requireDeletable` answers that
-// refusal without touching a running turn.
+// Session deletion on the Pi engine, with the fake Pi: what a deletion removes and keeps, and when it is refused
+// because a Pi outside the service holds the session.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { appendFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
@@ -15,6 +11,7 @@ import { EngineError, type AgentDefinition, type Engine, type HarnessId, type Mo
 
 import { stopService } from "../../src/pi/client";
 import { busyUntilAborted, FAKE_PI_MODEL, fakePiPrompt, reply, streamedText, writeFileToolCall } from "../support/fakePi";
+import { createFakeSession, findSessionFile, waitFor } from "../support/piSessions";
 import { connectQuietPi, whileTerminalPiHolds, whileTerminalPiRuns } from "../support/quietService";
 
 const execFileAsync = promisify(execFile);
@@ -22,13 +19,9 @@ const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TEST_TIMEOUT_MS = 30_000;
-const PROCESS_POLL_INTERVAL_MS = 50;
 const WRITTEN_FILE = "kept.txt";
 const WRITTEN_CONTENT = "kept\n";
-/**
- * State files that may keep naming a deleted session: the all scope's log keeps its `session.deleted` (and earlier
- * `session.updated`) for replay, and the service's own log is a log.
- */
+// The logs keep events for replay, so they may still name a deleted session.
 const STATE_FILES_KEEPING_IDS = [join("events", "all.jsonl"), "service.log"];
 
 let root: string;
@@ -41,7 +34,7 @@ beforeAll(async () => {
   agentDir = join(root, "agent");
   stateDir = join(root, "state");
   await mkdir(agentDir);
-  engine = await connectEngine();
+  engine = await connectQuietEngine();
 });
 
 afterAll(async () => {
@@ -50,7 +43,7 @@ afterAll(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-function connectEngine(): Promise<Engine> {
+function connectQuietEngine(): Promise<Engine> {
   return connectQuietPi({ agentDir, stateDir });
 }
 
@@ -61,14 +54,10 @@ async function newWorkspace(): Promise<string> {
 }
 
 async function newSession(workspace: string): Promise<SessionId> {
-  return (await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace })).id;
+  return createFakeSession(engine, { agent: AGENT, workspace });
 }
 
-async function sessionFileOf(session: SessionId): Promise<string> {
-  const files = await Array.fromAsync(new Bun.Glob(`sessions/**/*_${session}.jsonl`).scan({ cwd: agentDir, absolute: true }));
-  if (files.length !== 1) throw new Error(`Expected one session file of ${session}, found ${files.length}`);
-  return files[0]!;
-}
+const sessionFileOf = (session: SessionId) => findSessionFile(agentDir, session);
 
 async function exists(path: string): Promise<boolean> {
   return stat(path).then(
@@ -77,7 +66,6 @@ async function exists(path: string): Promise<boolean> {
   );
 }
 
-/** The pids of the processes whose command line names `file`. */
 async function processesNaming(file: string): Promise<string[]> {
   const { stdout } = await execFileAsync("pgrep", ["-f", file]).catch((error: { code?: number }) => {
     if (error.code === 1) return { stdout: "" };
@@ -86,7 +74,6 @@ async function processesNaming(file: string): Promise<string[]> {
   return stdout.split("\n").filter((line) => line !== "");
 }
 
-/** The paths below the state dir whose name or content names `session`, but those allowed to keep ids. */
 async function stateEntriesNaming(session: SessionId): Promise<string[]> {
   const paths = await readdir(stateDir, { recursive: true });
   const naming: string[] = [];
@@ -101,10 +88,6 @@ async function isFileNaming(path: string, session: SessionId): Promise<boolean> 
   const stats = await stat(path).catch(() => null);
   if (stats === null || !stats.isFile()) return false;
   return (await readFile(path, "utf8")).includes(session);
-}
-
-async function waitFor(condition: () => Promise<boolean>): Promise<void> {
-  while (!(await condition())) await Bun.sleep(PROCESS_POLL_INTERVAL_MS);
 }
 
 test(
@@ -134,7 +117,7 @@ test(
 
     await engine.close();
     await stopService(stateDir);
-    engine = await connectEngine();
+    engine = await connectQuietEngine();
     const listedIds = (await engine.list({ workspace })).items.map((summary) => summary.id);
     expect(listedIds).toEqual([later]);
   },

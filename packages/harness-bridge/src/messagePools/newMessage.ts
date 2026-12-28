@@ -1,7 +1,4 @@
-// Checks a message the owner's program writes itself (`MessagePools.post`) before it reaches the store.
-// - The program may pass on what it got from elsewhere as JSON, so the types alone prove nothing about the values
-// - Only known fields go on; who is a member and which question is open is not judged here
-// Consumes: `NewPoolMessage` of `types.ts`. `index.ts` puts it before the delivery's `post`.
+// Checks the form of a message the owner's program writes itself, which it may have got as JSON from elsewhere.
 import { EngineError, type Json } from "../contract";
 import type { NewPoolMessage } from "./types";
 

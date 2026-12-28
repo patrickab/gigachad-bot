@@ -1,15 +1,5 @@
-// Operation group of the model switch: `setModel`, a session's model and thinking level (capability `modelSwitch`).
-// - Recorded as Pi records it (contract `pi-facts`): a `model_change` entry for a model (written every time, as Pi's
-//   `set_model` does), then a `thinking_level_change` for a level that differs from the current one
-// - A model alone through a running Pi takes the level Pi's `set_model` gives it (the agent dir's settings for that
-//   model, else their `defaultThinkingLevel`, else the current level), which Pi records; a passed level is set after
-//   the switch, so it holds. Without a process a model alone keeps the recorded level
-// - Made through whoever may write the session file (`recordedChange.ts`): `set_model` and `set_thinking_level` on a
-//   running Pi, else the entries themselves
-// - Checked before anything changes: an empty input, a model Pi does not offer and a level the target model does not
-//   list reject `invalid_input`; an unknown session `not_found`
-// Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `MODEL_SWITCH_METHODS`. Builds on
-// `sessions.ts` (the session on disk) and `models.ts` (Pi's models).
+// Sets a session's model and thinking level, through its running Pi process or else in its file. Rejects `invalid_input`
+// for a model Pi does not offer or a level the model lacks. A running Pi gives a model set without a level its own.
 import { EngineError, type Model, type ModelId, type ThinkingLevel } from "harness-bridge";
 
 import type { CatalogueEntry } from "../catalogue";
@@ -19,7 +9,6 @@ import type { ModelList } from "./models";
 import { applyRecordedChange, type RecordedChange } from "./recordedChange";
 import type { OperationGroup } from "./sessionMethods";
 
-/** What changes: the model to record, if any, and the level to record when it differs from the current one. */
 type ModelChange = { model?: Model; thinking?: ThinkingLevel };
 
 const modelSwitch: OperationGroup = {
@@ -58,9 +47,9 @@ async function currentModel(session: CatalogueEntry, models: ModelList): Promise
   return models.find(session.model);
 }
 
-/** A passed level is set after `set_model`, which may have moved it; Pi records the level only when it changes. */
 async function applyThroughPi(live: LiveSession, change: ModelChange): Promise<void> {
   if (change.model !== undefined) await live.request({ type: "set_model", ...providerAndModelId(change.model.id) });
+  // Set after the model, since `set_model` may move the level
   if (change.thinking !== undefined) await live.request({ type: "set_thinking_level", level: change.thinking });
 }
 

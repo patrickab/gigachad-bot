@@ -1,35 +1,25 @@
-// The owner's file format of an agent (contract `agent-definition`): `ownAgentSource` reads the owner's agents, one
-// `<name>.md` per agent, and the skills of the owner's skill library; `loadAgentFile` reads one file of that format
-// from any path, synchronously. Both parse and check alike. Reads only, anew at every call, so an edit counts at once.
-// - A file's short forms (`model` as a string, `skills` and `connectors` as names) become the definition's shapes; any
-//   other key is kept as read. A key written without a value counts as left out, as in role and place files
-// - Listing logs and leaves out a broken file; reading that one agent rejects with every problem of the file
-// - Nothing here has a version: a ref that names one is unknown to this source
-// Works with `layerKinds.ts` (the check of an agent), `../places/layerFile.ts` (the frontmatter split) and
-// `../skills/skills.ts` (the library).
+// Reads agents in the owner's format: one Markdown file `<name>.md` per agent, its prompt below frontmatter that holds
+// name, description and layers.
 import { readFileSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
-import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { EngineError, type Json, type ModelId } from "../contract";
-import { splitFrontmatter } from "../places/layerFile";
+import { readFrontmatter } from "../places/frontmatter";
+import { OWNER_AGENTS_FOLDER } from "../places/ownerFolders";
 import { PlaceError } from "../places/types";
 import { readSkill } from "../skills/skills";
-import { builtinLayerKinds, checkAgent } from "./layerKinds";
-import type { AgentId, AgentLayers, AgentRef, AgentSource, GeneralAgent } from "./types";
+import { agentProblems, type UncheckedAgent } from "./layerKinds";
+import type { AgentId, AgentRef, AgentSource, GeneralAgent } from "./types";
 
 const SOURCE_ID = "own";
-const DEFAULT_DIRECTORY = join(homedir(), ".os/chezmoi/dot_agents/agents");
 const AGENT_FILE = /^([a-z0-9][a-z0-9-]*)\.md$/;
-/** For their check of a value alone, which depends on no option. */
-const CHECKED_KINDS = builtinLayerKinds({ harnesses: [] });
 
 type AgentFile = { ref: AgentRef; path: string };
 
 /** `directory`: the agents' folder, by default the owner's; `skillLibrary`: as `readSkill` takes it. */
 export type OwnAgentSourceOptions = { directory?: string; skillLibrary?: string };
 
-/** The agent of one file in the owner's file format. */
+/** Throws `PlaceError` naming every problem of the file. */
 export function loadAgentFile(path: string): GeneralAgent {
   const absolutePath = resolve(path);
   let text: string;
@@ -44,8 +34,12 @@ export function loadAgentFile(path: string): GeneralAgent {
   return checkedAgent(text, absolutePath);
 }
 
+/**
+ * The owner's agents and skills, read anew at every call. They have no versions. A listing logs and leaves out a broken
+ * file; reading that one agent rejects `PlaceError`.
+ */
 export function ownAgentSource(options: OwnAgentSourceOptions = {}): AgentSource {
-  const directory = options.directory ?? DEFAULT_DIRECTORY;
+  const directory = options.directory ?? OWNER_AGENTS_FOLDER;
   return {
     id: SOURCE_ID,
     async listAgents() {
@@ -92,7 +86,7 @@ async function readListedAgent(file: AgentFile): Promise<{ ref: AgentRef; agent:
   }
 }
 
-/** null when the file is gone; `PlaceError` when it cannot be read or is no valid agent. */
+/** null when the file is gone. */
 async function readAgentFile({ ref, path }: AgentFile): Promise<GeneralAgent | null> {
   let text: string | null;
   try {
@@ -110,26 +104,24 @@ function unreadableFile(errorSubject: string, path: string, error: unknown): Pla
 /** `errorSubject`: what a `PlaceError` names, the agent's id or the file's path. */
 function checkedAgent(text: string, errorSubject: string): GeneralAgent {
   const agent = parseAgent(text, errorSubject);
-  const { problems } = checkAgent(agent, CHECKED_KINDS);
+  const problems = agentProblems(agent);
   if (problems.length > 0) throw new PlaceError("invalid", errorSubject, problems);
-  return agent;
+  return agent as GeneralAgent;
 }
 
-/** The agent as the file writes it: `checkAgent` still has to prove its fields. */
-function parseAgent(text: string, errorSubject: string): GeneralAgent {
-  const invalid = (issues: string[]) => new PlaceError("invalid", errorSubject, issues);
-  const { frontmatter, body } = splitFrontmatter(text, "agent", invalid);
-  const { name, description, ...layers } = frontmatter as { [key: string]: Json };
+function parseAgent(text: string, errorSubject: string): UncheckedAgent {
+  const { fields, body } = readFrontmatter(text, (issues) => new PlaceError("invalid", errorSubject, issues));
+  const { name, description, ...layers } = fields as { [key: string]: Json };
   const writtenLayers = Object.entries(layers).filter(([, value]) => value !== null);
   return {
-    name: name as string,
-    description: description as string,
+    name,
+    description,
     prompt: body.trim(),
-    layers: Object.fromEntries(writtenLayers.map(([kind, value]) => [kind, layerValue(kind, value)])) as AgentLayers,
+    layers: Object.fromEntries(writtenLayers.map(([kind, value]) => [kind, layerValue(kind, value)])),
   };
 }
 
-/** The definition's shape of a value the file writes shorter; a value of another type stays for the check to refuse. */
+/** The full form of what a file may write shorter: a model as text, skills and connectors as names. */
 function layerValue(kind: string, value: Json): Json {
   if (kind === "model" && typeof value === "string") {
     return value.includes("/") ? { id: value as ModelId } : { alias: value };
@@ -139,7 +131,7 @@ function layerValue(kind: string, value: Json): Json {
   return value;
 }
 
-/** What `read` answers, null when its path does not exist. */
+/** null when the path does not exist. */
 async function unlessMissing<Result>(read: Promise<Result>): Promise<Result | null> {
   try {
     return await read;

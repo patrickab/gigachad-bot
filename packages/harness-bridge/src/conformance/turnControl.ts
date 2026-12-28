@@ -1,18 +1,21 @@
-// Conformance suite: `interrupt`, `send` while a turn runs, `steer` and `queue`, and `sendOnce` with `sentTurn`.
-// Busy turns come from `subject.scenarios.busy()` and are always interrupted before their test ends. Steer and queue
-// join a slow reply instead: it ends by itself, and nothing is sent after an interrupted turn whose harness may
-// not have seen it start.
-// Tests of `steer` and `queue` pass at once when the subject's harness does not declare the capability: the capability suite
-// covers that side.
+// Conformance suite of `interrupt`, `send` while a turn runs, `steer`, `queue`, and `sendOnce` with `sentTurn`.
 import { describe, expect, test } from "bun:test";
-import type { AgentDefinition, Capability, Engine, SessionId, TurnId, UserContent } from "harness-bridge";
+import type { Capability, Engine, SessionId, TurnId, UserContent } from "harness-bridge";
 
-import { rejectionOf, textMessage, transcriptOf, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import {
+  createSubjectSession,
+  expectAllNotFound,
+  rejectionOf,
+  textMessage,
+  transcriptOf,
+  useEngine,
+  useHarnessCapabilities,
+  type ConformanceSubject,
+} from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const KEY = "message-1";
 const IMAGE: UserContent = { type: "image", mimeType: "image/png", data: new Uint8Array([1, 2, 3]) };
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 
 export function registerTurnControlSuite(subject: ConformanceSubject): void {
   describe(`${subject.name}: turn control`, () => {
@@ -20,20 +23,14 @@ export function registerTurnControlSuite(subject: ConformanceSubject): void {
     const harnessCapabilities = useHarnessCapabilities(subject, engine);
 
     async function newSession(): Promise<SessionId> {
-      const workspace = await subject.workspace();
-      const created = await engine().createSession({
-        agent: EMPTY_AGENT,
-        harness: subject.harness,
-        model: subject.model,
-        workspace,
-      });
-      return created.id;
+      return (await createSubjectSession(engine(), subject)).id;
     }
 
     async function startBusyTurn(session: SessionId): Promise<TurnId> {
       return engine().send(session, { message: textMessage(subject.scenarios.busy()) });
     }
 
+    // Steer and queue join a slow reply: it ends by itself, and after an interrupt a harness may not have seen the turn.
     async function startSlowTurn(session: SessionId): Promise<TurnId> {
       return engine().send(session, { message: textMessage(subject.scenarios.slowReply()) });
     }
@@ -250,14 +247,10 @@ export function registerTurnControlSuite(subject: ConformanceSubject): void {
 
     test("send and interrupt on an unknown session reject not_found", async () => {
       const unknownSession = crypto.randomUUID() as SessionId;
-      // Each operation starts only when awaited: a rejection never waits unhandled behind the other one.
-      for (const operation of [
+      await expectAllNotFound([
         () => engine().send(unknownSession, { message: textMessage("hello") }),
         () => engine().interrupt(unknownSession),
-      ]) {
-        const error = await rejectionOf(operation());
-        expect(error).toMatchObject({ code: "not_found" });
-      }
+      ]);
     });
 
     for (const delivery of ["steer", "queue"] as const) {

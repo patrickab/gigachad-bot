@@ -2,6 +2,12 @@
 
 # 2026-12-28
 
+## docs(factory): let submit_verdict name the review severities
+
+*Interactive session*
+
+- Factory reviewers now take the severity names from their `submit_verdict` tool instead of a fixed list in their instructions, so the coming rename to critical, high and medium cannot contradict them
+
 ## test(factory): a leftover runner fails only the test that left it
 
 *Interactive session*

@@ -83,6 +83,19 @@ describe("the queue", () => {
     expect(readdirSync(join(dir, "pool", "waiting"))).toEqual([]);
   });
 
+  test("a marker draft is removed once its process died, a living one's stays", async () => {
+    const slots = onePool();
+    await slots.holdFree();
+    const living = `${process.pid}-${await procStart(process.pid)}-${process.ppid}-living.tmp`;
+    // No process started at time 0.
+    const dead = `${process.pid}-0-${process.ppid}-dead.tmp`;
+    for (const name of [living, dead]) writeFileSync(join(dir, "pool", name), "");
+
+    await slots.look();
+
+    expect(readdirSync(join(dir, "pool")).filter((name) => name.endsWith(".tmp"))).toEqual([living]);
+  });
+
   test("a pid is alive only with its start time: a reused pid is dead", async () => {
     const start = (await procStart(process.pid))!;
     const exited = Bun.spawn(["true"]);

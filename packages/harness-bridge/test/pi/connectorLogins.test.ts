@@ -1,7 +1,5 @@
-// The connector logins over a temporary agent dir and a local OAuth MCP server: what lands in `mcp-auth.json`, that a
-// login is renewed once, what a failed sign-in or renewal leaves, and where a key arrives.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -40,7 +38,6 @@ function serverOf(connector: Connector): McpServer {
 
 type Owner = SignInInteraction & { questions: SignInQuestion[] };
 
-/** An owner who opens the page in a browser on this machine and answers text questions with `answers`, in turn. */
 function owner({ answers = [], opensPage = true, signal = new AbortController().signal }: { answers?: string[]; opensPage?: boolean; signal?: AbortSignal } = {}): Owner {
   const questions: SignInQuestion[] = [];
   return {
@@ -276,6 +273,15 @@ test("a damaged login file is left as it is and not quoted", async () => {
   expect(Bun.inspect(await rejection(logins.state(connector)))).not.toContain(SECRET);
   expect(await rejection(logins.signIn(connector, owner({ answers: ["key"] })))).toBeInstanceOf(SignInRefused);
   expect(await readFile(authPath, "utf8")).toBe(damaged);
+});
+
+test("a login file that cannot be read is an EngineError", async () => {
+  await rm(authPath, { force: true });
+  await mkdir(authPath);
+  const connector = httpConnector({ type: "key", header: "x-api-key", prefix: "" });
+
+  const cause = await rejection(piConnectorLogins({ agentDir }).state(connector));
+  expect(cause).toMatchObject({ code: "unavailable" });
 });
 
 test("a login file made here is readable by its owner only", async () => {

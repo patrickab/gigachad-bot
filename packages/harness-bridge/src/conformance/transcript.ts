@@ -1,16 +1,13 @@
-// Conformance suite: `transcript` reads a session's items oldest first with their turns, tool calls paired with their
-// results, and pages that together yield every item once, also after skipped ones; an unknown session rejects
-// `not_found`.
-// Items the suite does not name (e.g. `native`) may sit between the ones it checks.
+// Conformance suite: `transcript` yields a session's items oldest first and in pages. Items of other types than the
+// checked ones, such as `native`, may sit between them.
 import { beforeAll, describe, expect, test } from "bun:test";
-import { EngineError, type AgentDefinition, type SessionId, type TranscriptItem, type TurnId } from "harness-bridge";
+import type { SessionId, TranscriptItem, TurnId } from "harness-bridge";
 
-import { rejectionOf, useEngine, type ConformanceSubject } from "./subject";
+import { createSubjectSession, rejectionOf, useEngine, type ConformanceSubject } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const SESSION_SETUP_TIMEOUT_MS = 4 * TURN_TIMEOUT_MS;
 const PAGE_LIMIT = 2;
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const CHECKED_TYPES: ReadonlySet<TranscriptItem["type"]> = new Set([
   "user",
   "assistant",
@@ -27,14 +24,7 @@ export function registerTranscriptSuite(subject: ConformanceSubject): void {
     const engine = useEngine(subject);
 
     async function createSession(): Promise<SessionId> {
-      const workspace = await subject.workspace();
-      const session = await engine().createSession({
-        agent: EMPTY_AGENT,
-        harness: subject.harness,
-        model: subject.model,
-        workspace,
-      });
-      return session.id;
+      return (await createSubjectSession(engine(), subject)).id;
     }
 
     async function playTurn(session: SessionId, text: string): Promise<TurnId> {
@@ -134,19 +124,12 @@ export function registerTranscriptSuite(subject: ConformanceSubject): void {
 
     test("an unknown session rejects not_found", async () => {
       const unknownSession = `unknown-${crypto.randomUUID()}` as SessionId;
-      const error = await engine()
-        .transcript(unknownSession)
-        .then(
-          () => undefined,
-          (rejection: unknown) => rejection,
-        );
-      expect(error).toBeInstanceOf(EngineError);
-      expect((error as EngineError).code).toBe("not_found");
+      expect((await rejectionOf(engine().transcript(unknownSession))).code).toBe("not_found");
     });
   });
 }
 
-/** The turn's one tool call and the result after it, checked to pair up. */
+/** Expects one tool call in the turn and its result after it. */
 function toolItemsOf(items: TranscriptItem[], turn: TurnId): { call: ToolCallItem; result: ToolResultItem } {
   const turnItems = items.filter((item) => item.turn === turn);
   const calls = turnItems.filter((item): item is ToolCallItem => item.type === "tool_call");

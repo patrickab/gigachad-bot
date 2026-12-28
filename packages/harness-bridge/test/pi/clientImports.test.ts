@@ -1,6 +1,3 @@
-// What a program loads by importing `harness-bridge/pi`: the client without the code of the background service, which
-// runs in a process of its own, and without Pi's SDK, which only a sign-in needs. Read from the module registry of a
-// fresh process, since this one shares its registry with other tests.
 import { beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { join } from "node:path";

@@ -1,17 +1,11 @@
 // What an agent reads of a message of its pools, and the one line people see of it.
-// - The text is whole and stands alone: kind, id, sender, pool, text, data, and for a question how to answer it
-// - The sender's name is asked of the owner; when that fails the address alone names it, so no message is held back
-// Consumes: `PoolOwner` and `PoolMessage` of `types.ts`. The tool's `read` and the delivery to sessions use it.
 import type { Address, PoolMessage, PoolOwner } from "./types";
 
 const MAX_SUMMARY_LENGTH = 500;
 
 export type AgentText = { text: string; summary: string };
 
-/**
- * What the recipient reads of `message`: `text` whole, with sender, pool, data and how to answer a question through
- * tool `toolName`; `summary` one line of 1 to 500 characters for people.
- */
+/** `text`: the whole message with sender, pool, data and how to answer. `summary`: one line of 1 to 500 characters for people. */
 export async function agentText(message: PoolMessage, options: { toolName: string; owner: PoolOwner }): Promise<AgentText> {
   // `from` of a returned message is the address that never received the original.
   const other = await memberLabel(options.owner, message, message.from);
@@ -20,6 +14,7 @@ export async function agentText(message: PoolMessage, options: { toolName: strin
   return { text: paragraphs.join("\n\n"), summary: summaryLine(message, other) };
 }
 
+/** Name and address; the address alone when the owner cannot tell the name, so that no message is held back. */
 async function memberLabel(owner: PoolOwner, message: PoolMessage, address: Address): Promise<string> {
   try {
     const members = await owner.members(message.pool, message.to);
@@ -44,7 +39,6 @@ function heading(message: PoolMessage, other: string): string {
   }
 }
 
-/** What the reader should know or do after the message. */
 function advice(message: PoolMessage, toolName: string): string[] {
   if (message.kind === "question") {
     const asker =

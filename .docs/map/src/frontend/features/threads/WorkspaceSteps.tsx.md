@@ -7,14 +7,15 @@ Consumes:
 - A retry callback for a failed merge and an optional opener for the full run's fix task
 
 Provides:
-- One line per step; opening it shows findings, fix outcomes or gate details
+- One line per step; opening it shows findings, fix outcomes, a failed review's reason or gate details
 
 State:
 - Which steps the user toggled and which finding is pointed at
 
 Facts:
 - A failed step starts open, all others closed
-- A finding shows the short problem and implication when written, else the start of its text
+- A finding shows the short problem and implication when written, else its claim; a click adds its place and, beside a short version, the whole claim
+- A round with a failure reason shows only that reason
 
 ## Directory
 

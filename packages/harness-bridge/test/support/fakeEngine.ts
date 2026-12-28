@@ -1,10 +1,5 @@
-// An in-memory fake of the `Engine` contract for tests of code built on top of an engine (e.g. `runRole`).
-// - A test scripts the harnesses it lists and, per `send`, how the turn ends: a `TurnResult`, the assistant texts the
-//   transcript holds for it, or an `EngineError` that `awaitTurn` rejects with
-// - It records every `createSession` and `send` input for the test to observe
-// - `handoff` answers `handoffResult`, or rejects `unsupported` while that is unset; `handoffCalls` records it
-// - Turns end at once; the transcript is paged `transcriptPageSize` items at a time to exercise cursors
-// - Operations a runner never needs reject `unsupported`
+// An in-memory fake of the `Engine` for tests of code built on an engine: a test scripts how each turn ends and reads
+// what was sent. Turns end at once, and what such code does not need rejects `unsupported`.
 import {
   EngineError,
   type Capability,
@@ -26,9 +21,7 @@ type SendInput = Parameters<Engine["send"]>[1];
 
 export type FakeTurn = {
   result: TurnResult;
-  /** Assistant items the turn adds to the transcript, in order. */
   assistantTexts?: string[];
-  /** When set, `awaitTurn` rejects with it instead of answering `result`. */
   awaitError?: EngineError;
 };
 

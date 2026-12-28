@@ -1,15 +1,10 @@
-// Conformance suite: listing and running a session's harness commands; runs only when the subject's harness declares
-// `commands`, with the two commands the subject names in `subject.commands`.
-// - A turnless command may answer `null` or a turn that completes: an engine cannot always tell beforehand
-// - Busy turns come from `subject.scenarios.busy()` and are interrupted before their test ends
-// Uses the `Engine` contract only.
+// Conformance suite: listing and running a session's harness commands.
 import { describe, expect, test } from "bun:test";
-import type { AgentDefinition, SessionId } from "harness-bridge";
+import type { SessionId } from "harness-bridge";
 
-import { rejectionOf, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import { createSubjectSession, rejectionOf, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const COMMAND_SOURCES = ["builtin", "extension", "skill", "prompt"];
 const UNKNOWN_COMMAND = "no-such-command";
 
@@ -19,15 +14,7 @@ export function registerCommandSuite(subject: ConformanceSubject): void {
     const harnessCapabilities = useHarnessCapabilities(subject, engine);
     const isCommandsDeclared = () => harnessCapabilities().has("commands");
 
-    const createSession = async (): Promise<SessionId> => {
-      const session = await engine().createSession({
-        agent: EMPTY_AGENT,
-        harness: subject.harness,
-        model: subject.model,
-        workspace: await subject.workspace(),
-      });
-      return session.id;
-    };
+    const createSession = async (): Promise<SessionId> => (await createSubjectSession(engine(), subject)).id;
 
     test(
       "commands lists the subject's commands, each with a known source",
@@ -59,6 +46,7 @@ export function registerCommandSuite(subject: ConformanceSubject): void {
       TURN_TIMEOUT_MS,
     );
 
+    // An engine cannot always tell beforehand that a command starts no turn, hence the two answers.
     test(
       "a turnless command answers null or a turn that completes, and leaves the session idle",
       async () => {
@@ -102,7 +90,6 @@ export function registerCommandSuite(subject: ConformanceSubject): void {
   });
 }
 
-/** The subject's commands; a harness that declares `commands` must name them. */
 function subjectCommands(subject: ConformanceSubject): NonNullable<ConformanceSubject["commands"]> {
   if (subject.commands === undefined) {
     throw new Error(`${subject.name}: the harness declares commands, so subject.commands is required`);

@@ -1,22 +1,4 @@
-// `runRole`: starts a session from a `Role` on any `Engine` and answers it with the role's handoff (contract `role-files`).
-// - Harness and capabilities are checked through `engine.harnesses()` before `createSession`, so a refused run leaves
-//   no session behind
-// - The `AgentDefinition` comes from `resolveLayers` (src/places/merge.ts) over the one role layer plus the run's
-//   harness/model/thinking as the thread's deviations, so it is built from the role alone (prefix stays cacheable);
-//   task and briefing travel only in the first turn's `send`
-// - `resolveLayers` dedups by identity, so an item a role lists twice (a context file, tool or extras list item) is
-//   sent once, where the pre-places definition sent it twice
-// - With `run.places` the role sits between the global and project layers (`resolveRoleInPlaces`), the run's
-//   harness/model/thinking winning over `places.deviations`, and the Pi extras are completed (`places/piExtras.ts`); without it no global or
-//   project file is read and the extras go to the engine as the role writes them
-// - Tool servers (contract `tool-server`): one grant per server of the resolved `serverTools`, issued before
-//   `createSession` (its MCP entry joins the definition after the role's own), bound to the session before the first
-//   `send`, revoked when `createSession`, a bind or that `send` rejects; a server is used only through its `ToolServer` type
-// - `run.adaptAgent` has the last word on the definition; its throwing revokes the grants like a rejected `createSession`
-// - The turn's final message is the handoff; only when that is missing or invalid is the agent asked for it again
-//   (`awaitHandoff`), so a slip in the format does not lose the run's work
-// - `handoff` is marked handled at creation: a rejection the caller awaits late raises no unhandled rejection
-// Works with `role.ts` (types, `RoleRunError`) and the engine contract; never validates the output again.
+// Runs a role as an agent session on any engine and answers with its handoff.
 import {
   EngineError,
   type AgentDefinition,
@@ -41,6 +23,12 @@ import type { ResolvedPlace } from "../places/types";
 import type { ToolGrant, ToolServer } from "../tools/types";
 import { RoleRunError, type Role, type RoleRun, type RoleRunInput } from "./role";
 
+/**
+ * Starts a session of `role` and sends it briefing and task as its first message.
+ * - A harness, capability or tool server that does not fit rejects before a session exists
+ * - `handoff` settles when the first turn ended: the role's typed handoff, or the turn's last text for a role without
+ *   one. It rejects `RoleRunError`
+ */
 export async function runRole<H>(engine: Engine, role: Role<H>, run: RoleRunInput): Promise<RoleRun<H>> {
   const place = await resolveRunPlace(role, run);
   const { harness, model, thinking } = place;
@@ -71,6 +59,7 @@ export async function runRole<H>(engine: Engine, role: Role<H>, run: RoleRunInpu
   });
 
   const handoff = settleHandoff<H>(engine, session.id, turn, role, run.onHandoffUsage);
+  // A caller may await it late: a rejection until then must not count as unhandled.
   handoff.catch(() => {});
   return { session, handoff };
 }
@@ -105,7 +94,6 @@ function requireCapability(harness: Harness, capability: Capability): void {
   }
 }
 
-/** One grant per server of `serverTools`, in its order; a server missing from `toolServers` rejects. */
 function issueGrants(
   roleName: string,
   serverTools: { [serverName: string]: string[] },
@@ -126,9 +114,16 @@ async function revokeOnFailure<Started>(grants: readonly ToolGrant[], startRun: 
   try {
     return await startRun();
   } catch (error) {
-    // Settled, not all: a revoke fails for the same reason as a bind (the state file), and would hide the cause.
-    await Promise.allSettled(grants.map((grant) => grant.revoke()));
+    await Promise.all(grants.map(revokeOrLog));
     throw error;
+  }
+}
+
+async function revokeOrLog(grant: ToolGrant): Promise<void> {
+  try {
+    await grant.revoke();
+  } catch (error) {
+    console.error(`The grant for tool server ${grant.mcpServer.name} stays valid, revoking it failed: ${(error as Error).message}`);
   }
 }
 
@@ -138,9 +133,9 @@ function firstTurnMessage(run: RoleRunInput): UserContent[] {
 }
 
 /**
- * The result of a turn sent with `schema` as its output schema. A turn whose output is missing or invalid completes with
- * the value `Engine.handoff` gives, `usage` null as a failed turn reports none; it stays failed when that gives none
- * either. `onUsage` gets what asking cost.
+ * The result of a turn sent with `schema` as its output schema. When the output is missing or invalid, the agent is
+ * asked for it once more; the turn stays failed when it gives none then either, or when asking fails.
+ * `onUsage` gets what asking cost.
  */
 export async function awaitHandoff(
   engine: Engine,
@@ -155,9 +150,9 @@ export async function awaitHandoff(
   try {
     asked = await engine.handoff(session, { schema });
   } catch (error) {
-    // A harness without the capability, a service that went away: the turn's own failure is the answer.
-    if (error instanceof EngineError) return result;
-    throw error;
+    if (!(error instanceof EngineError)) throw error;
+    if (error.capability === "handoff") return result;
+    return { ...result, message: `${result.message} (asking for it again failed: ${error.message})` };
   }
   if (asked.usage !== null) await onUsage?.(asked.usage);
   return asked.status === "completed" ? { status: "completed", output: asked.output, usage: null } : result;
@@ -178,7 +173,6 @@ async function settleHandoff<H>(
     const code = result.reason === "error" ? "failed" : "handoff_invalid";
     throw new RoleRunError(code, session, result.message);
   }
-  // The handoff schema types the output as `H`; without a schema `H` is the role's text answer.
   if (hasHandoff) return result.output as H;
   return (await lastAssistantText(engine, session, turn)) as H;
 }
