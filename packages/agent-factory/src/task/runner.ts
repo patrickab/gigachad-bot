@@ -34,13 +34,14 @@ import { rebuild, isResting, type StartPayload } from "./state.ts";
 import { unlockFile } from "../base/lock.ts";
 import { commitRestingWork, saveDeadTaskWork } from "./prepare-branch.ts";
 import { git } from "../base/git.ts";
+import { reportIgnoredKeysTo } from "../base/config.ts";
 import { runCommand } from "../base/run.ts";
 import { errorText, FactoryError } from "../base/util.ts";
 import { olderMessage } from "./tool-outbox.ts";
 import { lastFactoryState, readFactoryStates } from "./session-inbox.ts";
 import { waveFinal } from "../wave/wave-record.ts";
 import { pokeWave, readWave, waveSlotDependencies } from "../wave/wave-store.ts";
-import { noteUndelivered } from "../wave/wave-update.ts";
+import { noteIgnoredKeys, noteUndelivered } from "../wave/wave-update.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 
 /** Commits the task's work in `worktree` on its branch, whatever state its agent left it in; false when that failed, which is logged. */
@@ -85,6 +86,8 @@ async function contractNotes(taskId: string): Promise<string | null> {
  */
 export async function runTaskCommand(taskId: string, sessionDir: string, sessionId: string, inboxPath: string, role: TaskRole, command: string): Promise<number> {
   const record = await readTask(taskId);
+  const { wave } = record;
+  if (wave !== null) reportIgnoredKeysTo((text) => noteIgnoredKeys(wave, text));
   /** Ends the task's wait and interrupts its run. */
   const stopping = new AbortController();
   const stop = (signal: NodeJS.Signals) => {
