@@ -2,7 +2,7 @@
 // New nodes alone never move it once the first view has settled.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react"
 import type { Edge, Node, ReactFlowInstance, Viewport } from "@xyflow/react"
-import { FALLBACK_SIZE } from "@/components/diagram/nestedNodes"
+import { absolutePositions, FALLBACK_SIZE } from "@/components/diagram/nestedNodes"
 import { useElementSize } from "@/hooks/useElementSize"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useTwoFingerGesture } from "@/hooks/useTwoFingerGesture"
@@ -31,16 +31,10 @@ export type DiagramFraming = "fit" | "readable-start"
 
 /** The cards' boxes in absolute flow coordinates, by id. */
 function cardRects(nodes: readonly Node[]): Map<string, Rect> {
-  const byId = new Map(nodes.map((node) => [node.id, node]))
-  const absolute = (node: Node): Point => {
-    const parent = node.parentId ? byId.get(node.parentId) : undefined
-    if (!parent) return node.position
-    const origin = absolute(parent)
-    return { x: origin.x + node.position.x, y: origin.y + node.position.y }
-  }
+  const positionOf = absolutePositions(nodes)
   const pixels = (length: unknown) => typeof length === "number" ? length : undefined
   return new Map(nodes.map((node) => [node.id, {
-    ...absolute(node),
+    ...positionOf(node),
     width: pixels(node.style?.width) ?? node.measured?.width ?? FALLBACK_SIZE.width,
     height: pixels(node.style?.height) ?? node.measured?.height ?? FALLBACK_SIZE.height,
   }]))

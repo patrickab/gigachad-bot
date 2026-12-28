@@ -3,13 +3,13 @@ import remarkGfm from "remark-gfm"
 import remarkMath from "remark-math"
 import remarkParse from "remark-parse"
 import { unified } from "unified"
+import { VOID_TAGS, VOID_TAGS_SHOWN_AS_TEXT } from "@/components/content/markdown/literalTags"
 import { normalizeMathWithOffsets } from "@/components/content/markdown/math"
 
 export interface SourceBlock { readonly from: number; readonly to: number; readonly type: string }
 
 const parser = unified().use(remarkParse).use(remarkGfm).use(remarkMath)
 const TAG = /<(\/?)([a-z][\w-]*)\b[^>]*?(\/?)>/gi
-const VOID_TAGS = new Set(["br", "hr", "img", "input", "wbr", "col", "source"])
 const TAGS_BY_TYPE: Record<string, RegExp> = { heading: /^H[1-6]$/, list: /^[UO]L$/, thematicBreak: /^HR$/, blockquote: /^BLOCKQUOTE$/, paragraph: /^(P|IMG|SPAN|DIV)$/ }
 
 /** How many HTML elements `html` leaves open. */
@@ -21,9 +21,14 @@ function openedTags(html: string): number {
   return depth
 }
 
+/** Whether `html` renders an element: a comment renders nothing, a tag that shows as text only that text. */
+function rendersElement(html: string): boolean {
+  return [...html.matchAll(TAG)].some(([, , name]) => !VOID_TAGS_SHOWN_AS_TEXT.has(name.toLowerCase()))
+}
+
 let lastParsed: { source: string; blocks: readonly SourceBlock[] } | undefined
 
-/** The blocks of `source` in order. An HTML element spread over blank lines (`<details>`) is one block with all it holds. */
+/** The blocks of `source` that render an element, in order. An HTML element spread over blank lines (`<details>`) is one block with all it holds. */
 export function sourceBlocks(source: string): readonly SourceBlock[] {
   if (lastParsed?.source !== source) lastParsed = { source, blocks: parseBlocks(source) }
   return lastParsed.blocks
@@ -35,6 +40,7 @@ function parseBlocks(source: string): SourceBlock[] {
   let depth = 0
   for (const node of parser.parse(text).children) {
     if (node.type === "definition") continue
+    if (depth === 0 && node.type === "html" && !rendersElement(node.value)) continue
     const from = toWrittenOffset(node.position?.start.offset ?? 0)
     const to = toWrittenOffset(node.position?.end.offset ?? 0)
     if (depth > 0) blocks.push({ ...blocks.pop()!, to })

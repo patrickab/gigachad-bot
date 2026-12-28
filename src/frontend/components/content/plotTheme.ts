@@ -1,4 +1,5 @@
 // Fits a Plotly figure to the app: its colors, layout and height, and back to the written colors on white for reports.
+import { linearToSrgb, luminanceOfLinear, oklabToLinear } from "@/lib/theme/customTheme"
 
 type PlotLayout = Record<string, unknown>
 
@@ -85,13 +86,9 @@ function otherChannels(color: string) {
 }
 
 const toLinear = (channel: number) => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
-const fromLinear = (channel: number) => (channel <= 0.0031308 ? channel * 12.92 : 1.055 * channel ** (1 / 2.4) - 0.055)
 
 /** Luminance as WCAG counts contrast with it: the contrast of two colors is the ratio of these. */
-function luminanceOf([red, green, blue]: readonly number[]) {
-  const [r, g, b] = [red, green, blue].map((channel) => toLinear(channel / 255))
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05
-}
+const luminanceOf = (rgb: readonly number[]) => luminanceOfLinear(rgb.map((channel) => toLinear(channel / 255))) + 0.05
 
 function oklabOf([red, green, blue]: readonly number[]) {
   const [r, g, b] = [red, green, blue].map((channel) => toLinear(channel / 255))
@@ -106,16 +103,8 @@ function oklabOf([red, green, blue]: readonly number[]) {
 }
 
 /** Red, green and blue, 0 to 255; outside of that where no screen shows the color. */
-function rgbOfOklab(lightness: number, a: number, b: number) {
-  const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3
-  const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3
-  const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3
-  return [
-    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
-  ].map((channel) => 255 * fromLinear(Math.max(0, channel)))
-}
+const rgbOfOklab = (lightness: number, a: number, b: number) =>
+  oklabToLinear([lightness, a, b]).map((channel) => 255 * linearToSrgb(Math.max(0, channel)))
 
 const isShowable = (rgb: readonly number[]) => rgb.every((channel) => channel <= 255.5)
 const clipped = (rgb: readonly number[]) => rgb.map((channel) => Math.round(Math.min(255, Math.max(0, channel))))
