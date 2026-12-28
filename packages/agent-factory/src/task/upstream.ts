@@ -86,6 +86,12 @@ export function gatesOnMerge(repo: string, config: FactoryConfig, required: Gate
   };
 }
 
+/** Moves the tracking ref to what the remote holds; why the remote cannot be reached, else null. */
+export async function fetchUpstream(repo: string, { remote, ref, trackingRef }: Upstream): Promise<string | null> {
+  const fetched = await runCommand(["git", "fetch", "--quiet", remote, `+${ref}:${trackingRef}`], { cwd: repo, env: { GIT_TERMINAL_PROMPT: "0" }, timeoutMs: hookTimeoutMs() });
+  return fetched.exitCode === 0 ? null : `${remote} cannot be reached: ${fetched.output.trim().split("\n").at(-1) ?? ""}`;
+}
+
 /**
  * Fetches the upstream of `branch` and brings it into the local branch. Without an upstream or with `push: false` it does nothing.
  * `check` judges a merge of both sides before the branch moves to it: the problem it answers leaves the branch as it was.
@@ -95,8 +101,8 @@ export async function bringUpstreamIn(repo: string, branch: string, config: Fact
   const upstream = config.push ? await upstreamOf(repo, branch) : null;
   if (upstream === null || upstream.trackingRef === "") return { tip: before, isMoved: false, holdsUpstream: true, problem: null };
   const unmoved = (problem: string): BroughtIn => ({ tip: before, isMoved: false, holdsUpstream: false, problem });
-  const fetched = await runCommand(["git", "fetch", "--quiet", upstream.remote, `+${upstream.ref}:${upstream.trackingRef}`], { cwd: repo, env: { GIT_TERMINAL_PROMPT: "0" }, timeoutMs: hookTimeoutMs() });
-  if (fetched.exitCode !== 0) return unmoved(`${upstream.remote} cannot be reached: ${fetched.output.trim().split("\n").at(-1) ?? ""}`);
+  const unreachable = await fetchUpstream(repo, upstream);
+  if (unreachable !== null) return unmoved(unreachable);
 
   const theirs = await git(runCommand, repo, ["rev-parse", upstream.trackingRef]);
   if (await isAncestor(runCommand, repo, theirs, before)) return { tip: before, isMoved: false, holdsUpstream: true, problem: await finishInstall(repo, config, false) };

@@ -125,8 +125,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`git`](#interface-git) | function | ×50 | ×211 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:34-41` |
-| [`isAncestor`](#interface-isAncestor) | function | ×18 | ×33 | Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. | `packages/agent-factory/src/base/git.ts:296-300` |
-| [`primaryCheckout`](#interface-primaryCheckout) | function | ×13 | ×21 | Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). | `packages/agent-factory/src/base/git.ts:213-216` |
+| [`isAncestor`](#interface-isAncestor) | function | ×18 | ×35 | Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. | `packages/agent-factory/src/base/git.ts:296-300` |
+| [`primaryCheckout`](#interface-primaryCheckout) | function | ×14 | ×22 | Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). | `packages/agent-factory/src/base/git.ts:213-216` |
 | [`nulList`](#interface-nulList) | function | ×9 | ×12 |  | `packages/agent-factory/src/base/git.ts:60-62` |
 | [`checkedOutBranch`](#interface-checkedOutBranch) | function | ×7 | ×7 | The short name of the branch checked out in `cwd`: a linked worktree answers its own. | `packages/agent-factory/src/base/git.ts:53-58` |
 | [`snapshotCommit`](#interface-snapshotCommit) | function | ×7 | ×8 | The working tree of `root` (`snapshotTree`) as a commit on HEAD; no branch, index or file is touched. | `packages/agent-factory/src/base/git.ts:263-267` |
@@ -138,11 +138,11 @@ Facts:
 | [`removeWorktree`](#interface-removeWorktree) | function | ×5 | ×7 | Removes the worktree `path` of `repo` whatever it holds: its package snapshots, its folder (also one git left behind)… | `packages/agent-factory/src/base/git.ts:544-552` |
 | [`CONFIG_PATH`](#interface-CONFIG_PATH) | constant | ×4 | ×23 | The factory's configuration of a repository, read from its commits (`config.ts`). | `packages/agent-factory/src/base/git.ts:28` |
 | [`abortLeftoverRebase`](#interface-abortLeftoverRebase) | function | ×4 | ×5 | Aborts a rebase that a killed merge left behind in `root`. `exec` must be one a cancel does not stop. | `packages/agent-factory/src/base/git.ts:413-416` |
+| [`isCommitPresent`](#interface-isCommitPresent) | function | ×4 | ×6 | Whether the repository still has `commit`, a hash or a ref. | `packages/agent-factory/src/base/git.ts:303-305` |
 | [`mergeCommit`](#interface-mergeCommit) | function | ×4 | ×4 | The commit merging `theirs` into `ours` (first parent `ours`), built without a worktree; null with the conflicting… | `packages/agent-factory/src/base/git.ts:148-152` |
 | [`worktreeChanges`](#interface-worktreeChanges) | function | ×4 | ×8 | True when tracked files in `root` differ from HEAD, staged or not; with `untracked`, also untracked files that are not… | `packages/agent-factory/src/base/git.ts:403-405` |
 | [`assertCheckoutReady`](#interface-assertCheckoutReady) | function | ×3 | ×4 | Throws unless `root` is on `branch` with no merge, cherry-pick, revert or rebase in progress. | `packages/agent-factory/src/base/git.ts:384-390` |
 | [`conflictMarkerFiles`](#interface-conflictMarkerFiles) | function | ×3 | ×4 | The files of `base..head` whose added lines hold a merge's conflict markers, sorted: `git diff --check` reports a… | `packages/agent-factory/src/base/git.ts:459-470` |
-| [`isCommitPresent`](#interface-isCommitPresent) | function | ×3 | ×5 | Whether the repository still has `commit`, a hash or a ref. | `packages/agent-factory/src/base/git.ts:303-305` |
 | [`stackBase`](#interface-stackBase) | function | ×3 | ×3 | The stack commit the task's own change sits on (`stackInHistory`): it holds predecessors' changes that are not the… | `packages/agent-factory/src/base/git.ts:335-340` |
 | [`stackInHistory`](#interface-stackInHistory) | function | ×3 | ×4 | The stack commit the task started on (`baseSha`) while it is in HEAD's history and not on the target, also after the… | `packages/agent-factory/src/base/git.ts:319-329` |
 | [`worktreePath`](#interface-worktreePath) | function | ×3 | ×3 | Where a worktree named `name` of `repo` lies when `agent-worktree` does not choose. | `packages/agent-factory/src/base/git.ts:560-562` |
@@ -187,7 +187,7 @@ Stdout of `git <args>` in `cwd`, trimmed. Throws with the end of the output when
 
 <a id="interface-isAncestor"></a>
 
-**`isAncestor`** · `packages/agent-factory/src/base/git.ts:296-300` · function · ×18 files · ×33 uses
+**`isAncestor`** · `packages/agent-factory/src/base/git.ts:296-300` · function · ×18 files · ×35 uses
 
 ```ts
 export async function isAncestor(exec: Exec, root: string, ancestor: string, commit: string): Promise<boolean>
@@ -197,7 +197,7 @@ Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails oth
 
 <a id="interface-primaryCheckout"></a>
 
-**`primaryCheckout`** · `packages/agent-factory/src/base/git.ts:213-216` · function · ×13 files · ×21 uses
+**`primaryCheckout`** · `packages/agent-factory/src/base/git.ts:213-216` · function · ×14 files · ×22 uses
 
 ```ts
 export async function primaryCheckout(exec: Exec, cwd: string): Promise<{ primary: string; gitDir: string }>
@@ -318,6 +318,16 @@ export async function abortLeftoverRebase(exec: Exec, root: string): Promise<voi
 
 Aborts a rebase that a killed merge left behind in `root`. `exec` must be one a cancel does not stop.
 
+<a id="interface-isCommitPresent"></a>
+
+**`isCommitPresent`** · `packages/agent-factory/src/base/git.ts:303-305` · function · ×4 files · ×6 uses
+
+```ts
+export async function isCommitPresent(exec: Exec, root: string, commit: string): Promise<boolean>
+```
+
+Whether the repository still has `commit`, a hash or a ref.
+
 <a id="interface-mergeCommit"></a>
 
 **`mergeCommit`** · `packages/agent-factory/src/base/git.ts:148-152` · function · ×4 files · ×4 uses
@@ -361,16 +371,6 @@ export async function conflictMarkerFiles(exec: Exec, root: string, base: string
 
 The files of `base..head` whose added lines hold a merge's conflict markers, sorted: `git diff --check` reports a
 marker line and the file at `head` opens a conflict (`<<<<<<<`). A lone `=======` (a setext heading) is no conflict.
-
-<a id="interface-isCommitPresent"></a>
-
-**`isCommitPresent`** · `packages/agent-factory/src/base/git.ts:303-305` · function · ×3 files · ×5 uses
-
-```ts
-export async function isCommitPresent(exec: Exec, root: string, commit: string): Promise<boolean>
-```
-
-Whether the repository still has `commit`, a hash or a ref.
 
 <a id="interface-stackBase"></a>
 

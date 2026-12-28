@@ -1,7 +1,7 @@
 /** The land hook against throwaway repos: its environment, its once-per-landing start, and the push of a landed target. */
 import { describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseFactoryYaml, type FactoryConfig } from "../base/config.ts";
@@ -128,6 +128,107 @@ describe("pushLanded", () => {
     expect(push?.error).toContain("fails on both landings together");
     expect(run(remote, "rev-parse", "main")).toBe(theirs);
     expect(run(repo, "rev-parse", "main")).toBe(commit);
+  });
+
+  describe("after a landing whose checks refused its push", () => {
+    const NO_GATES: GateRequirement = { kind: "none" };
+
+    function landFile(repo: string, file: string): string {
+      writeFileSync(join(repo, file), "ours\n");
+      run(repo, "add", file);
+      commitEmpty(repo, `landed ${file}`);
+      return run(repo, "rev-parse", "main");
+    }
+
+    const mergeUpstreamByHand = (repo: string) => run(repo, "-c", "user.name=test", "-c", "user.email=test@example.com", "merge", "--quiet", "--no-edit", "origin/main");
+
+    /** A pushing config whose one gate is `script`. */
+    const gatedBy = (script: string) => parseFactoryYaml(`push: true\ngates:\n  - ${JSON.stringify(["sh", "-c", script])}\n`);
+
+    /** `main` holds a landing that fails beside `theirs.txt` of another host until `repair.txt` is there. */
+    async function refusedLanding() {
+      const { repo, remote, commit } = landedRepo("tracked");
+      const theirs = landElsewhere(remote, "theirs.txt");
+      const ranLog = join(repo, "..", "gates.log");
+      const gate = `echo ran >> ${ranLog}; test ! -e theirs.txt || test -e repair.txt`;
+      const config = gatedBy(gate);
+      const push = await pushLanded(repo, "main", commit, config, loneTaskGates(config));
+      expect(push?.error).toContain("fails on both landings together");
+      return { repo, remote, commit, theirs, config, gateRuns: () => readFileSync(ranLog, "utf8").trim().split("\n").length };
+    }
+
+    test.each([
+      ["that merges the other host's landing in", () => {}],
+      ["on a branch that holds the other host's landing", mergeUpstreamByHand],
+    ])("a landing without gates %s does not push the refused commit", async (_case, prepare) => {
+      const { repo, remote, commit, theirs, config } = await refusedLanding();
+      prepare(repo);
+      const later = landFile(repo, "later.txt");
+
+      const push = await pushLanded(repo, "main", later, config, NO_GATES);
+
+      expect(run(remote, "rev-parse", "main")).toBe(theirs);
+      expect(push?.error).toContain(commit.slice(0, 7));
+      expect(push?.error).toContain("test -e repair.txt");
+    });
+
+    test("a landing that repairs the fault frees the branch", async () => {
+      const { repo, remote, commit, config, gateRuns } = await refusedLanding();
+      const runsOfRefused = gateRuns();
+
+      const repair = await pushLanded(repo, "main", landFile(repo, "repair.txt"), config, NO_GATES);
+
+      expect(repair?.error).toBeNull();
+      expect(run(remote, "merge-base", commit, "main")).toBe(commit);
+      const runsOfRepair = gateRuns();
+      expect(runsOfRepair).toBe(runsOfRefused + 1);
+
+      const further = landFile(repo, "further.txt");
+      await pushLanded(repo, "main", further, config, NO_GATES);
+      expect(run(remote, "rev-parse", "main")).toBe(further);
+      expect(gateRuns()).toBe(runsOfRepair);
+    });
+
+    test.each([
+      ["is pushed when they pass", "true", true],
+      ["is refused when they fail", "false", false],
+    ])("once the refused landing's gate is replaced, a landing runs the current gates and %s", async (_case, result, isPushed) => {
+      const { repo, remote, theirs } = await refusedLanding();
+      const ranLog = join(repo, "..", "current-gates.log");
+      const later = landFile(repo, "later.txt");
+
+      await pushLanded(repo, "main", later, gatedBy(`echo ran >> ${ranLog}; ${result}`), NO_GATES);
+
+      expect(readFileSync(ranLog, "utf8")).toContain("ran");
+      expect(run(remote, "rev-parse", "main") === theirs).toBe(!isPushed);
+    });
+
+    test("a refused commit that was pushed by hand is not checked again", async () => {
+      const { repo, remote, config, gateRuns } = await refusedLanding();
+      const runsOfRefused = gateRuns();
+      mergeUpstreamByHand(repo);
+      // By path, so that the tracking ref does not follow: as pushed from another host.
+      run(repo, "push", "--quiet", remote, "main");
+      const later = landFile(repo, "later.txt");
+
+      await pushLanded(repo, "main", later, config, NO_GATES);
+
+      expect(run(remote, "rev-parse", "main")).toBe(later);
+      expect(gateRuns()).toBe(runsOfRefused);
+    });
+
+    test("a landing that git refused is not checked again", async () => {
+      const { repo, remote, commit } = landedRepo("refusing");
+      const config = gatedBy("false");
+      expect((await pushLanded(repo, "main", commit, config, loneTaskGates(config)))?.error).not.toBeNull();
+      rmSync(join(remote, "hooks", "pre-receive"));
+      const later = landFile(repo, "later.txt");
+
+      const push = await pushLanded(repo, "main", later, config, NO_GATES);
+
+      expect(push?.error).toBeNull();
+      expect(run(remote, "rev-parse", "main")).toBe(later);
+    });
   });
 
   test.each([
