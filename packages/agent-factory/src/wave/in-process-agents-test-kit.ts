@@ -53,7 +53,10 @@ const GATE_POLL_MS = 10;
 const USAGE = { inputTokens: 100, outputTokens: 10, cacheReadTokens: 5, cacheWriteTokens: 1, costUsd: 0.5 };
 const VERDICT_FINDINGS: Record<string, Json[]> = {
   approve: [],
-  reject: [{ file: "x.txt", line: 1, severity: "major", text: "x is wrong" }, { file: "x.txt", line: null, severity: "minor", text: "style" }],
+  reject: [
+    { file: "x.txt", line: 1, severity: "major", claim: "x is wrong", failing_scenario: "reading x fails", fix: "correct x" },
+    { file: "x.txt", line: null, severity: "minor", claim: "style", fix: "restyle x" },
+  ],
 };
 const FAKE_PI_MODEL_ID = "fake/echo";
 const CLOSING_LISTS = ["deviations", "owner_changes", "follow_ups", "limits"];

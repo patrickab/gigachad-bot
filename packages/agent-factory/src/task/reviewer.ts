@@ -8,7 +8,7 @@
  * - It has a shell but never edits: a worktree it changed is put back and its verdict is void (`failed`)
  * - It runs as a read-only role child (`agents/role-child.ts`): slot, rate-limit rerun and agent record are there
  */
-import { SUBMIT_VERDICT, type Finding, type SubmitVerdict } from "agent-definitions/contracts";
+import { isRejecting, SUBMIT_VERDICT, type Finding, type SubmitVerdict } from "agent-definitions/contracts";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { TaskDiff } from "../base/git.ts";
@@ -77,26 +77,35 @@ type SubmittedUiCheck = NonNullable<SubmitVerdict["ui_checks"]>[number];
 UI_CHECK_RESULTS satisfies readonly SubmittedUiCheck["result"][];
 
 const isBlank = (text: string | undefined): boolean => text === undefined || text.trim() === "";
+const textOrNull = (text: string | undefined): string | null => (isBlank(text) ? null : text!);
 
-/** Each failed UI check names its screenshot. */
-export const checkSubmitVerdict = checkOf(SUBMIT_VERDICT, ({ ui_checks = [] }) => {
-  const faults = ui_checks.flatMap(({ result, screenshot }, index) => {
+/** Each finding names its fix, a rejecting one also its failing scenario, and each failed UI check its screenshot. */
+export const checkSubmitVerdict = checkOf(SUBMIT_VERDICT, ({ findings, ui_checks = [] }) => {
+  const findingFaults = findings.flatMap(({ severity, failing_scenario, fix }, index) => {
+    const isScenarioMissing = isRejecting(severity) && isBlank(failing_scenario);
+    return [
+      ...(isScenarioMissing ? [`findings.${index}.failing_scenario: a ${severity} finding needs its failing scenario`] : []),
+      ...(isBlank(fix) ? [`findings.${index}.fix: a finding needs its smallest fix`] : []),
+    ];
+  });
+  const uiCheckFaults = ui_checks.flatMap(({ result, screenshot }, index) => {
     const isScreenshotMissing = result === "failed" && isBlank(screenshot);
     return isScreenshotMissing ? [`ui_checks.${index}.screenshot: a failed check needs the path of its screenshot`] : [];
   });
+  const faults = [...findingFaults, ...uiCheckFaults];
   if (faults.length > 0) throw new FactoryError("invalid", faults.join("; "));
 });
 
 /** The findings of the verdict accepted as `handOver`, each with its id. */
 function acceptedFindings(handOver: HandOverId, submitted: readonly SubmittedFinding[]): Finding[] {
-  return submitted.map(({ file, line, severity, text, unchanged }, position) => ({
+  return submitted.map(({ file, line, severity, claim, failing_scenario, fix, unchanged }, position) => ({
     id: acceptedFindingId(handOver, position),
     file,
     line,
     severity,
-    claim: text,
-    failing_scenario: null,
-    fix: null,
+    claim,
+    failing_scenario: textOrNull(failing_scenario),
+    fix: textOrNull(fix),
     ...(unchanged === true ? { unchanged } : {}),
   }));
 }
