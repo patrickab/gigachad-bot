@@ -4,7 +4,7 @@ import type { components } from "../generated/openapi"
 import { ApiError, apiClient, dataOf, fileForm, sseStream } from "../http/request"
 import type { BackendConfig, ProviderUsageReport } from "@/lib/domain/types"
 
-/** Subscription usage per Pi login; `refresh` asks the providers instead of answering a value up to 5 minutes old. */
+/** Subscription usage per Pi login; `refresh` asks the providers instead of answering a value up to a minute old. */
 export async function fetchProviderUsage(refresh = false): Promise<{ reports: ProviderUsageReport[] }> {
   return dataOf(apiClient.GET("/api/provider-usage", { params: { query: { refresh } } }))
 }

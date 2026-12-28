@@ -1,3 +1,5 @@
+"""The usage report from session files: each request once, its price, and the sums per time, model and project."""
+
 from __future__ import annotations
 
 import json
@@ -138,10 +140,11 @@ def test_report_groups_by_day_model_and_project(roots, pool) -> None:
 
     report = usage_report.usage_report(pool, "all", "monthly")
 
-    assert [point["date"] for point in report["timeSeries"]] == ["2026-12"]
+    assert [(point["label"], point["totalCost"]) for point in report["timeSeries"]] == [("Dec 2026", 3.0)]
     assert {(entry["model"], entry["cost"]) for entry in report["modelBreakdown"]} == {("claude-opus-4-7", 1.0), ("gpt-5", 2.0)}
-    assert [(entry["projectName"], entry["sessionsCount"]) for entry in report["projectBreakdown"]] == [("alpha", 1)]
-    assert report["summary"]["activeDays"] == 2
+    [project] = report["projectBreakdown"]
+    assert (project["projectName"], project["tokens"], project["share"]) == ("alpha", 10400, 100.0)
+    assert report["summary"]["tokensPerActiveDay"] == 5200
 
 
 def test_claude_code_counts_a_message_once_across_its_content_lines(roots, pool) -> None:
@@ -184,5 +187,5 @@ def test_codex_skips_a_repeated_token_count(roots, pool) -> None:
     report = usage_report.usage_report(pool, "all", "daily")
 
     assert report["scanInfo"]["usageRecordsCount"] == 1
-    assert report["modelBreakdown"][0]["inputTokens"] == 200
-    assert report["modelBreakdown"][0]["cacheReadTokens"] == 100
+    assert report["summary"]["inputTokens"] == 200
+    assert report["summary"]["cacheReadTokens"] == 100

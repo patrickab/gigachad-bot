@@ -1,7 +1,7 @@
 """Token and cost usage across the session files of Pi, OMP, Claude Code and Codex, for the usage dashboard.
 
-Reports cover every host of the network and count a request once, however many files repeat it. The report has the shape of
-ompweb's `UsageReport` (MIT, github.com/ompweb-dev/ompweb).
+Reports cover every host of the network and count a request once, however many files repeat it. The report's shape is taken
+from ompweb's `UsageReport` (MIT, github.com/ompweb-dev/ompweb), without what the dashboard does not show.
 """
 
 from __future__ import annotations
@@ -15,7 +15,6 @@ import logging
 import os
 from pathlib import Path
 import socket
-import time
 from typing import TYPE_CHECKING, Any, Literal
 
 from config import pi_agent_dir
@@ -448,7 +447,6 @@ class _Day:
     provider: str
     model: str
     project: str
-    session_id: str
     requests: int
     input: int
     output: int
@@ -486,20 +484,6 @@ def _sum(rows: list[_Day], field: str) -> float:
     return sum(getattr(row, field) for row in rows)
 
 
-def _totals(rows: list[_Day]) -> dict[str, float]:
-    """The token and cost sums every breakdown entry carries."""
-    return {
-        "cost": _sum(rows, "cost"),
-        "tokens": sum(row.tokens for row in rows),
-        "inputTokens": _sum(rows, "input"),
-        "outputTokens": _sum(rows, "output"),
-        "cacheReadTokens": _sum(rows, "cache_read"),
-        "cacheWriteTokens": _sum(rows, "cache_write"),
-        "reasoningTokens": _sum(rows, "reasoning"),
-        "recordsCount": _sum(rows, "requests"),
-    }
-
-
 def _group(rows: list[_Day], key: Callable[[_Day], Hashable]) -> dict[Hashable, list[_Day]]:
     groups: dict[Hashable, list[_Day]] = defaultdict(list)
     for row in rows:
@@ -515,27 +499,25 @@ def usage_report(
     *host_names* names the hosts by tailnet address, this one by ''; a host without a name shows its address.
     """
     names = {"": socket.gethostname(), **(host_names or {})}
-    started = time.monotonic()
     zone = _zone()
     with pool.connection() as connection:
         today = connection.execute("SELECT (now() AT TIME ZONE %s)::date", (zone,)).fetchone()[0]
         first = _first_day(range_, today)
         # Named, not `*`: this release then still reads the table once a later one added a column.
         columns = (
-            "day, provider, model, project, session_id, requests, input_tokens, output_tokens, cache_read_tokens,"
-            " cache_write_tokens, reasoning_tokens, cost, reported_cost, unpriced_tokens, cache_savings, host"
+            "day, provider, model, project, requests, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens,"
+            " reasoning_tokens, cost, reported_cost, unpriced_tokens, cache_savings, host"
         )
         query = f"SELECT {columns} FROM usage_daily WHERE %(first)s::date IS NULL OR day >= %(first)s"
         rows = [_Day(*row) for row in connection.execute(query, {"first": first}).fetchall()]
         [(files,)] = connection.execute("SELECT count(*) FROM usage_files WHERE NOT removed").fetchall()
 
-    summary = _totals(rows)
-    total_cost, total_tokens = summary["cost"], summary["tokens"]
+    total_cost, total_tokens = _sum(rows, "cost"), _sum(rows, "tokens")
 
     def entry(group: list[_Day], **identity: str | int) -> dict[str, Any]:
-        totals = _totals(group)
-        whole = (totals["cost"], total_cost) if total_cost else (totals["tokens"], total_tokens)
-        return {**identity, **totals, "share": _share(*whole)}
+        cost, tokens = _sum(group, "cost"), _sum(group, "tokens")
+        share = _share(cost, total_cost) if total_cost else _share(tokens, total_tokens)
+        return {**identity, "cost": cost, "tokens": tokens, "share": share}
 
     def by_size(entries: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
         return sorted(entries, key=lambda item: (item["cost"], item["tokens"]), reverse=True)
@@ -546,12 +528,10 @@ def usage_report(
         parsed = datetime.strptime(key, bucket_format)
         by_provider = _group(group, lambda row: row.provider)
         return {
-            "date": key,
             "label": parsed.strftime("%b %Y") if granularity == "monthly" else f"{parsed:%b} {parsed.day}",
-            "timestamp": int(parsed.astimezone().timestamp() * 1000),
             "totalCost": _sum(group, "cost"),
-            "totalTokens": sum(row.tokens for row in group),
-            "byProvider": {p: {"cost": _sum(part, "cost"), "tokens": sum(r.tokens for r in part)} for p, part in by_provider.items()},
+            "totalTokens": _sum(group, "tokens"),
+            "byProvider": {p: {"cost": _sum(part, "cost"), "tokens": _sum(part, "tokens")} for p, part in by_provider.items()},
         }
 
     providers = _group(rows, lambda row: row.provider)
@@ -559,18 +539,20 @@ def usage_report(
     reported = _sum(rows, "reported_cost")
     unpriced = _share(_sum(rows, "unpriced_tokens"), total_tokens)
     priced = (100 - unpriced) / 100
-    input_side = summary["inputTokens"] + summary["cacheReadTokens"] + summary["cacheWriteTokens"]
+    input_tokens, cache_read, cache_write = (_sum(rows, field) for field in ("input", "cache_read", "cache_write"))
     return {
-        "timeRange": range_,
         "granularity": granularity,
         "summary": {
             "totalCost": total_cost,
             "totalTokens": total_tokens,
-            **{key: summary[key] for key in ("inputTokens", "outputTokens", "reasoningTokens", "cacheReadTokens", "cacheWriteTokens")},
+            "inputTokens": input_tokens,
+            "outputTokens": _sum(rows, "output"),
+            "reasoningTokens": _sum(rows, "reasoning"),
+            "cacheReadTokens": cache_read,
+            "cacheWriteTokens": cache_write,
             "cacheSavings": _sum(rows, "cache_savings"),
-            "activeDays": len(days),
             "tokensPerActiveDay": total_tokens / len(days) if days else 0,
-            "cachePercentage": _share(summary["cacheReadTokens"], input_side),
+            "cachePercentage": _share(cache_read, input_tokens + cache_read + cache_write),
             # Unpriced tokens carry no cost, so their share is one of tokens, the rest is split by cost.
             "costQuality": {
                 "providerReported": _share(reported, total_cost) * priced,
@@ -595,7 +577,6 @@ def usage_report(
                 group,
                 project=project,
                 projectName=os.path.basename(project.rstrip("/")) or project or "unknown",
-                sessionsCount=len({row.session_id for row in group}),
             )
             for project, group in _group(rows, lambda row: row.project).items()
         ),
@@ -605,9 +586,7 @@ def usage_report(
         ),
         "scanInfo": {
             "transcriptsScanned": files,
-            "transcriptsOutsideWindow": 0,
-            "usageRecordsCount": int(summary["recordsCount"]),
-            "durationSeconds": round(time.monotonic() - started, 2),
+            "usageRecordsCount": int(_sum(rows, "requests")),
             "scannedAt": int((_last_refresh or datetime.now(UTC)).timestamp() * 1000),
         },
     }

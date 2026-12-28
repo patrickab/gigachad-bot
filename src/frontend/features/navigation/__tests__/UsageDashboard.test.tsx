@@ -7,24 +7,23 @@ import type { UsageReport } from "@/lib/domain/usageReport"
 const api = vi.hoisted(() => ({ fetchUsageReport: vi.fn() }))
 vi.mock("@/lib/client", () => api)
 
-const sums = { cost: 3, tokens: 1500, share: 75, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, reasoningTokens: 0, recordsCount: 1 }
+const sums = { cost: 3, tokens: 1500, share: 75 }
 const desk = { host: "", name: "desk", isCurrent: true, cost: 3, tokens: 1500, share: 75 }
 const laptop = { host: "laptop.example.ts.net", name: "laptop", isCurrent: false, cost: 1, tokens: 500, share: 25 }
 
 const report = (hostBreakdown: UsageReport["hostBreakdown"]): UsageReport => ({
-  timeRange: "30d",
   granularity: "daily",
   summary: {
     totalCost: 4, totalTokens: 2000, inputTokens: 0, outputTokens: 0, reasoningTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0,
-    cacheSavings: 0, activeDays: 1, tokensPerActiveDay: 2000, cachePercentage: 0, costQuality: { providerReported: 100, modelPriced: 0, unpriced: 0 },
+    cacheSavings: 0, tokensPerActiveDay: 2000, cachePercentage: 0, costQuality: { providerReported: 100, modelPriced: 0, unpriced: 0 },
   },
   providers: [{ provider: "anthropic", name: "anthropic", cost: 4, tokens: 2000, share: 100 }],
-  timeSeries: [{ date: "2026-12-01", label: "Dec 1", timestamp: 0, totalCost: 4, totalTokens: 2000, byProvider: { anthropic: { cost: 4, tokens: 2000 } } }],
+  timeSeries: [{ label: "Dec 1", totalCost: 4, totalTokens: 2000, byProvider: { anthropic: { cost: 4, tokens: 2000 } } }],
   modelBreakdown: [{ ...sums, model: "claude-opus", provider: "anthropic" }],
   dayBreakdown: [{ ...sums, date: "2026-12-01", label: "Dec 1, 2026" }],
-  projectBreakdown: [{ ...sums, project: "/work/alpha", projectName: "alpha", sessionsCount: 1 }],
+  projectBreakdown: [{ ...sums, project: "/work/alpha", projectName: "alpha" }],
   hostBreakdown,
-  scanInfo: { transcriptsScanned: 2, transcriptsOutsideWindow: 0, usageRecordsCount: 2, durationSeconds: 0, scannedAt: 0 },
+  scanInfo: { transcriptsScanned: 2, usageRecordsCount: 2, scannedAt: 0 },
 })
 
 beforeEach(() => { api.fetchUsageReport.mockReset().mockResolvedValue(report([desk, laptop])) })

@@ -7232,21 +7232,13 @@ export interface components {
             provider_id: string;
             /** Providers */
             providers: components["schemas"]["PiProvider"][];
-            /** Error */
-            error: string | null;
         };
         /** PiModel */
         PiModel: {
             /** Id */
             id: string;
-            /** Name */
-            name: string;
-            /** Vision */
-            vision: boolean;
             /** Context Window */
-            context_window: number | null;
-            /** Thinking Levels */
-            thinking_levels: string[];
+            context_window: number;
         };
         /** PiProvider */
         PiProvider: {
@@ -7499,11 +7491,6 @@ export interface components {
             /** Path */
             path: string;
         };
-        /** PromptDeleted */
-        PromptDeleted: {
-            /** Deleted */
-            deleted: boolean;
-        };
         /** PromptMeta */
         PromptMeta: {
             /** Slug */
@@ -7512,11 +7499,6 @@ export interface components {
             name: string;
             /** Includes */
             includes: string[];
-        };
-        /** PromptOrderSaved */
-        PromptOrderSaved: {
-            /** Ok */
-            ok: boolean;
         };
         /**
          * PromptSave
@@ -7575,8 +7557,6 @@ export interface components {
         };
         /** ProviderUsage */
         ProviderUsage: {
-            /** Generated At */
-            generated_at: string | null;
             /** Reports */
             reports: components["schemas"]["ProviderUsageReport"][];
         };
@@ -7584,8 +7564,6 @@ export interface components {
         ProviderUsageReport: {
             /** Provider */
             provider: string;
-            /** Account */
-            account: string | null;
             /** No Limits */
             no_limits: boolean;
             /** Unavailable */
@@ -7593,21 +7571,7 @@ export interface components {
             /** Windows */
             windows: components["schemas"]["ProviderUsageWindow"][];
             /** Resets */
-            resets?: components["schemas"]["ProviderUsageReset"][] | null;
-        };
-        /** ProviderUsageReset */
-        ProviderUsageReset: {
-            /** Id */
-            id: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "5h" | "weekly" | "model" | "full";
-            /** Count */
-            count: number;
-            /** Ends At */
-            ends_at: string | null;
+            resets?: components["schemas"]["UsageReset"][] | null;
         };
         /** ProviderUsageWindow */
         ProviderUsageWindow: {
@@ -9169,6 +9133,20 @@ export interface components {
                 string,
                 number
             ][];
+        };
+        /** UsageReset */
+        UsageReset: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "5h" | "weekly" | "model" | "full";
+            /** Count */
+            count: number;
+            /** Ends At */
+            ends_at: string | null;
         };
         /** UsageResetRequest */
         UsageResetRequest: {
@@ -11884,13 +11862,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["PromptDeleted"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -11921,13 +11897,11 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["PromptOrderSaved"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

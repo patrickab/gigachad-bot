@@ -1,3 +1,5 @@
+"""The quota report from genai-host's `/usage`: worst limit per window, refused providers, and which login an answer is about."""
+
 from datetime import UTC, datetime
 import json
 from pathlib import Path
@@ -9,7 +11,7 @@ import pytest
 from backend.identity import get_request_identity
 from backend.routes import models
 import lib.model_access.provider_usage as usage
-from lib.model_access.provider_usage import UsageUnavailable, parse_usage
+from lib.model_access.provider_usage import UsageBody, UsageUnavailable, provider_reports
 from tests.support.routes import request_identity, route_client
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
@@ -28,28 +30,27 @@ def _payload(*reports: dict) -> dict:
     return {"fetchedAt": _iso(0), "reports": list(reports)}
 
 
+def _parsed(*reports: dict) -> list[dict]:
+    return provider_reports(UsageBody.model_validate(_payload(*reports)), NOW)
+
+
 def test_each_login_keeps_its_worst_limit_per_window_and_the_reset_in_minutes():
-    parsed = parse_usage(
-        _payload(
-            _provider(
-                "anthropic",
-                {"window": "5h", "usedPercent": 22, "resetsAt": _iso(600)},
-                {"window": "7d", "usedPercent": 10, "resetsAt": _iso(600)},
-                {"window": "7d", "label": "Opus", "usedPercent": 24, "resetsAt": _iso(3600)},
-            ),
-            _provider(
-                "mistral",
-                {"window": "month", "usedPercent": 5.04, "resetsAt": _iso(600)},
-                {"window": "api", "usedPercent": 100, "resetsAt": _iso(600)},
-                {"window": "week", "usedPercent": 30, "resetsAt": _iso(600)},
-            ),
+    [anthropic, mistral] = _parsed(
+        _provider(
+            "anthropic",
+            {"window": "5h", "usedPercent": 22, "resetsAt": _iso(600)},
+            {"window": "7d", "usedPercent": 10, "resetsAt": _iso(600)},
+            {"window": "7d", "label": "Opus", "usedPercent": 24, "resetsAt": _iso(3600)},
         ),
-        NOW,
+        _provider(
+            "mistral",
+            {"window": "month", "usedPercent": 5.04, "resetsAt": _iso(600)},
+            {"window": "api", "usedPercent": 100, "resetsAt": _iso(600)},
+            {"window": "week", "usedPercent": 30, "resetsAt": _iso(600)},
+        ),
     )
 
-    assert parsed["generated_at"] == _iso(0)
-    [anthropic, mistral] = parsed["reports"]
-    assert (anthropic["provider"], anthropic["account"], anthropic["no_limits"]) == ("anthropic", None, False)
+    assert (anthropic["provider"], anthropic["no_limits"]) == ("anthropic", False)
     assert [(w["id"], round(w["percent"]), w["resets_in_minutes"]) for w in anthropic["windows"]] == [
         ("5h", 22, 10),
         ("7d", 24, 60),
@@ -62,27 +63,16 @@ def test_each_login_keeps_its_worst_limit_per_window_and_the_reset_in_minutes():
 
 
 def test_a_login_without_limits_is_listed_as_unlimited_and_an_unknown_reset_stays_unknown():
-    assert parse_usage(_payload(_provider("anthropic")), NOW)["reports"][0]["no_limits"] is True
-    [window] = parse_usage(
-        _payload(_provider("anthropic", {"window": "5h", "usedPercent": 5, "resetsAt": None})), NOW
-    )["reports"][0]["windows"]
-    assert window["resets_in_minutes"] is None
+    [unlimited, limited] = _parsed(
+        _provider("mistral"), _provider("anthropic", {"window": "5h", "usedPercent": 5, "resetsAt": None})
+    )
+    assert unlimited["no_limits"] is True
+    assert limited["windows"][0]["resets_in_minutes"] is None
 
 
 def test_a_login_whose_quota_endpoint_refused_is_unavailable():
-    [report] = parse_usage(_payload({"provider": "mistral", "error": {"message": "HTTP 429", "status": 429}}), NOW)[
-        "reports"
-    ]
+    [report] = _parsed({"provider": "mistral", "error": {"message": "HTTP 429", "status": 429}})
     assert (report["provider"], report["unavailable"], report["windows"]) == ("mistral", True, [])
-
-
-def test_entries_without_a_provider_are_skipped():
-    assert parse_usage({"fetchedAt": _iso(0), "reports": [{"limits": []}, "x"]}, NOW)["reports"] == []
-
-
-def test_an_unreadable_answer_is_unavailable_not_empty():
-    with pytest.raises(UsageUnavailable):
-        parse_usage(["not", "a", "report"], NOW)
 
 
 @pytest.fixture
@@ -106,6 +96,30 @@ def genai_host_usage(monkeypatch, tmp_path):
 
     monkeypatch.setattr(usage.httpx, "get", get)
     return answers, requests
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        pytest.param(httpx.Response(200, text="<html>"), id="no JSON"),
+        pytest.param(httpx.Response(200, json=["not", "a", "report"]), id="no report"),
+        pytest.param(
+            httpx.Response(200, json=_payload(_provider("anthropic"), {"limits": []})), id="one report without a provider"
+        ),
+        pytest.param(
+            httpx.Response(200, json=_payload(_provider("anthropic", {"window": "5h", "usedPercent": 5, "resetsAt": "soon"}))),
+            id="unreadable date",
+        ),
+    ],
+)
+def test_a_broken_answer_is_unavailable_not_thinned_out(genai_host_usage, answer: httpx.Response):
+    answers, _ = genai_host_usage
+    answers += [answer, answer]
+
+    with pytest.raises(UsageUnavailable, match="/usage"):
+        usage.provider_usage()
+    with pytest.raises(UsageUnavailable, match="/usage"):
+        usage.used_up_until("anthropic")
 
 
 def test_refresh_bypasses_genai_hosts_cache_with_the_bearer(genai_host_usage):
@@ -288,6 +302,5 @@ def test_genai_host_down_without_a_last_report_is_unavailable(genai_host_usage, 
 
 def test_banked_resets_are_passed_on():
     reset = {"id": "launch-1", "kind": "full", "count": 2, "endsAt": None}
-    payload = {"fetchedAt": None, "reports": [{"provider": "anthropic", "limits": [], "resets": [reset]}]}
-    report = usage.parse_usage(payload, 0.0)["reports"][0]
+    [report] = _parsed({"provider": "anthropic", "limits": [], "resets": [reset]})
     assert report["resets"] == [{"id": "launch-1", "kind": "full", "count": 2, "ends_at": None}]
