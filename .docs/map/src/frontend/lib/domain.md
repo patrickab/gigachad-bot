@@ -40,7 +40,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`edgeRoutingWorker.ts`](domain/edgeRoutingWorker.ts.md) | The web worker that routes connections with libavoid (WebAssembly): right-angled routes that keep clear of every card a… |
 | [`factory.ts`](domain/factory.ts.md)                     | Types of everything the agent factory answers, plus the shared figure formats and state words of its views |
 | [`factoryAnswers.ts`](domain/factoryAnswers.ts.md)       | Checks the agent factory's answers before views use them, turning an unknown shape into one problem line |
-| [`factoryNotices.ts`](domain/factoryNotices.ts.md)       | Reads the factory's notices out of the text its tool server wakes a thread with, which is written for the agent. |
+| [`factoryNotices.ts`](domain/factoryNotices.ts.md)       | Reads the factory's notices out of the text that woke a thread, so people can read them. |
 | [`fileContent.ts`](domain/fileContent.ts.md)             | What kind of content a file's text is, decided from its path and text alone, so every view shows a file as the same… |
 | [`files.ts`](domain/files.ts.md)                         | Types of browsed folders, worktrees, git and branch changes, and the check whether a file is new since a listing |
 | [`histories.ts`](domain/histories.ts.md)                 | Types of saved chats and their branches as the chat history API returns them |

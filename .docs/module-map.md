@@ -165,7 +165,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   └── suite_times.py                            Measures how long each test suite of a check run takes and prints a report of the slowest tests and files.
 ├── genai-host/                                   The local service that gives the Python backend language models, agent threads, agent tools and user memory.
 │   ├── bunfig.toml                               A temp folder of the run's own, removed with it.
-│   ├── extensions/                               Add-ons loaded into the app's agent threads that give them language models and what is remembered about the user.
+│   ├── extensions/                               Add-ons loaded into the app's agent threads for language models, what is remembered about the user, and notes.
 │   │   ├── gateway-provider.ts                   Pi extension that lets agent threads use models through genai-host's gateway without holding provider keys.
 │   │   ├── user-memory.ts                        Pi extension that puts the user's long-term memory rules and topics into an agent thread's system prompt.
 │   │   └── zettelkasten.ts                       Pi extension that lets an agent's file tools open note paths and marks notes the agent changed as unread.
@@ -185,16 +185,16 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   └── threadsStore.ts                   Disk store for threads of the retired agent engine: which were moved to Pi, and read-only copies of the rest.
 │   │   ├── explainers.ts                         Lets genai-host wake the agent factory's finding explainer or request a clean-up of a repository's findings.
 │   │   ├── explorations.ts                       HTTP routes of the app's Findings panel, answered from memory-store's exploration library.
-│   │   ├── factoryCli.ts                         Runs one agent-factory action through its command line, for the callers in genai-host.
+│   │   ├── factoryCli.ts                         Runs actions of the agent factory through its command line, for factory grants and finding explainers.
 │   │   ├── gateway/                              Serves language models to the app through an OpenAI-style HTTP API: chat completions, model list and provider quota.
 │   │   │   ├── cheapModel.ts                     Asks a cheap language model one question, for small chores such as choosing a folder for a note.
-│   │   │   ├── completionBridge.ts               Chooses which coding harness runs model completions here: Anthropic via OMP if set up and enabled, the rest via Pi.
+│   │   │   ├── completionBridge.ts               Builds the one completion backend of this genai-host, which runs model calls through Pi.
 │   │   │   ├── extension.ts                      Locates the Pi extension that offers a Pi child process this genai-host's models for providers it has no login for.
 │   │   │   ├── index.ts                          Serves genai-host's OpenAI-style HTTP routes for chat completions and the model list, plus provider quota.
 │   │   │   └── previewModel.ts                   Pins a genai-host's chat completions and agent threads to one model from the environment, so review previews stay cheap.
 │   │   ├── json.ts                               Shared helpers of genai-host for checking JSON values and keeping small state files safely on disk.
 │   │   ├── library.ts                            Serves the store over HTTP: searches, installs and removes agents, skills and connectors.
-│   │   ├── logins.ts                             The one sign-in flow for everything that needs a login (contracts sign-in, genai-host-routes). It knows no service:…
+│   │   ├── logins.ts                             HTTP routes that list, sign in to and sign out of everything that needs a login, through one flow of questions.
 │   │   ├── machineScarcity.ts                    Says whether this machine is short of CPU or memory, which closes unused thread browsers early.
 │   │   ├── memory/                               HTTP access for the app's Memory window, where the user browses and edits what the assistant remembers about them.
 │   │   │   └── routes.ts                         HTTP routes of the app's Memory window: browse, read and edit the user's long-term memory topics.
@@ -208,8 +208,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── childEnv.ts                       Decides what processes started by genai-host inherit: an environment without secrets, and a systemd scope of their own.
 │   │   │   ├── deps.ts                           Defines what every agent tool gets from genai-host: sessions, waking, publishing, secrets and calls to the backend.
 │   │   │   ├── edits.ts                          Exact text replacements by which an agent changes a text it wrote before (`plot.ts`, `widget.ts`) instead of sending it…
-│   │   │   ├── findings.ts                       The `report_finding` tool of gigachad's MCP tool server: a chat reports what it noticed while working.
-│   │   │   ├── host.ts                           Starts the MCP tool server that gives agent threads gigachad's own tools, and ends the sessions' browsers and terminals.
+│   │   │   ├── findings.ts                       The agent tool by which a thread's agent reports a problem it noticed, stored with the repository's findings.
+│   │   │   ├── host.ts                           Starts the MCP tool server that gives agent threads gigachad's own tools, and runs the tools' lifecycle hooks.
 │   │   │   ├── index.ts                          The list of the agent tool modules genai-host's tool server offers, all but the `intercom` tool.
 │   │   │   ├── intercom.ts                       Decides which agent sessions can message each other through the `intercom` tool, and opens the store of their messages.
 │   │   │   ├── memory.ts                         The agent tools for the user's long-term memory: browse, read, remember and edit topics.
@@ -218,14 +218,14 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── preview.ts                        The agent tool that opens a file of the thread's working directory in the user's file panel.
 │   │   │   ├── process.ts                        The agent tool for long-running and interactive terminal processes in tmux, telling the agent when one ends.
 │   │   │   ├── publicFetch.ts                    `fetchPublic`: a GET that reaches the public internet only, for callers who may not read what this host can (chats).
-│   │   │   ├── runners.ts                        The `request_gpu_runner`, `request_cpu_runner` and `request_ci_runner` tools of gigachad's MCP tool server: a place for…
-│   │   │   ├── schedule.ts                       The `schedule_task`, `list_scheduled_tasks` and `delete_scheduled_task` tools of gigachad's MCP tool server: an agent…
+│   │   │   ├── runners.ts                        The agent tools that reserve a place for a job on one of the user's machines and tell the agent how to run it there.
+│   │   │   ├── schedule.ts                       The agent tools that create, list and delete the user's scheduled tasks, which the backend keeps and runs.
 │   │   │   ├── secrets.ts                        The agent tools that ask the user for a secret and list the secret names a role may use, never showing values.
 │   │   │   ├── web.ts                            The agent tools for searching the web and reading a web page as Markdown.
 │   │   │   ├── widget.ts                         The agent tool that shows the user a small HTML page beside the chat, such as a chart or mock-up, and edits it.
 │   │   │   ├── workspace.ts                      The agent tools that have a thread's work reviewed and merged, hold that merge, or ask for a worktree to edit in.
 │   │   │   └── zettelkasten.ts                   The agent tools that search the user's notes (zettelkasten) and write new ones.
-│   │   └── zettelkasten/                         ?
+│   │   └── zettelkasten/                         Stores and searches the user's notes (zettelkasten), Markdown files on disk, and serves them to the app.
 │   │       ├── routes.ts                         The app's routes to the zettelkasten (`store.ts`), behind the full token by `server.ts`.
 │   │       ├── sortNote.ts                       Picks folder and tags for a new zettelkasten note by asking the cheap model and reading its text answer.
 │   │       ├── store.ts                          Reads, searches and changes the user's zettelkasten, Markdown notes in one level of folders.
@@ -1379,8 +1379,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── ConnectionStatus.tsx          Small status line telling the user the backend connection is connecting, reconnecting or offline.
 │   │   │       ├── ContainerCard.tsx             A collapsible card in a board column that groups other cards, with title, progress, description and meta line.
 │   │   │       ├── DataTable.tsx                 Sortable, filterable table over plain records, offered to plugin pages as their table.
-│   │   │       ├── Dialog.tsx                    The shell of small centered dialogs: dimmed backdrop, animated card and an icon-and-title header.
-│   │   │       ├── Disclosure.tsx                A row with a chevron that opens and closes the content below it.
+│   │   │       ├── Dialog.tsx                    A yes/no question in a small dialog window, asked before a destructive action.
+│   │   │       ├── Disclosure.tsx                The app's fold-out row with a chevron, and a static row that lines up with it.
 │   │   │       ├── DocumentLoadState.tsx         The loading placeholder and the load error with Retry that document views show.
 │   │   │       ├── EditorPage.tsx                The page of one entry that is edited in place, beside its list: a memory topic, a scheduled task.
 │   │   │       ├── ElevatedContainer.tsx         A surface that gets a brighter fill the deeper it is nested, giving cards and panels consistent depth.
@@ -1388,7 +1388,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── ErrorText.tsx                 Small red line for an error message, announced to screen readers; nothing when there is no error.
 │   │   │       ├── Field.tsx                     A form control with a small caption above it, in a regular and a compact spacing.
 │   │   │       ├── FindBar.tsx                   The app's find bar on Ctrl+F (Cmd+F), in place of the browser's: which the desktop app does not have.
-│   │   │       ├── FloatingWindow.tsx            A large modal window floating over the app, and the animated panel that gives floating windows their look.
+│   │   │       ├── FloatingWindow.tsx            The app's modal window with its shared header, and the animated panel that gives floating windows their look.
 │   │   │       ├── IconButton.tsx                The app's small square icon-only button with hover, focus and disabled looks.
 │   │   │       ├── InlineConfirm.tsx             One-line yes/no question shown in place of a dialog, e.g. before deleting a row.
 │   │   │       ├── InlineText.tsx                Text the user edits in place: click to edit, Enter or leaving saves, Escape cancels.
@@ -1416,7 +1416,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── ViewSwitch.tsx                Segmented switch between a few views or modes, one pressed button per option.
 │   │   │       ├── WorktreesIcon.tsx             The icon for git worktrees: one node branching into three, drawn in lucide's style.
 │   │   │       ├── columnResize.tsx              Lets the user drag the chat column's width by the side edges of its cards and remembers it.
-│   │   │       ├── composerEditor/               Editor extensions for the message box: markdown colours, rendered formulas and typing aids while a draft is written.
+│   │   │       ├── composerEditor/               Editor extensions for markdown text fields: colours, rendered formulas and typing aids while text is written.
 │   │   │       │   ├── composerHighlighting.ts   Colours the message draft as markdown while typing and marks skills, commands and file mentions in it.
 │   │   │       │   ├── liveMath.ts               Shows dollar-delimited formulas in the message draft rendered, and as source while the cursor touches them.
 │   │   │       │   ├── markdownDraft.ts          The markdown editing setup shared by the message box and the in-place editing of rendered text.
@@ -2064,7 +2064,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── useResetOnChange.ts               React hooks that reset a component's state during render when a value changes or a dialog opens
 │   │   │   ├── useResource.ts                    React hooks that subscribe components to shared backend data and trigger its first load
 │   │   │   ├── useRootFileDocument.ts            React hook that loads, edits, saves and follows one backend-served file for an editor
-│   │   │   ├── useSelectionAction.ts             React hook that tracks the text selected inside a container, for a floating action beside the selection
+│   │   │   ├── useSelectionAction.ts             React hooks that track the text selected inside a container, for a floating action beside the selection
 │   │   │   ├── useSmoothText.ts                  Makes streamed text grow steadily on screen instead of jumping each time a new piece arrives.
 │   │   │   ├── useSpeechInput.ts                 React hook for dictation: records the microphone and turns speech into text in an input field
 │   │   │   ├── useStore.ts                       React hook that subscribes a component to a small shared store, or to one part of its value
@@ -2073,7 +2073,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── useThemeName.ts                   React hook that tells components whether the light or dark theme is active
 │   │   │   ├── useTopLayer.ts                    Lifts an open menu into the browser's top layer so no floating view covers it.
 │   │   │   ├── useTwoFingerGesture.ts            React hook for two-finger pinch zoom and pan, shared by the drawing canvas, diagrams, plots and the phone's PDF view
-│   │   │   ├── useUndoRedoKeys.ts                React hook that binds the usual undo and redo keyboard shortcuts on the window
+│   │   │   ├── useUndoRedoKeys.ts                React hook that binds the usual undo and redo keyboard shortcuts for a view
 │   │   │   ├── useViewportReframe.ts             React hook that keeps a canvas view centred on the same point when its frame resizes or its host zooms
 │   │   │   └── useWheelGestures.ts               The wheel of every surface that pans and zooms: diagrams and the drawing canvas.
 │   │   ├── lib/                                  The web frontend's shared code below its screens: backend access, data types, settings, file and drawing helpers.
@@ -2096,7 +2096,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── index.ts                  Collects the backend call modules, one per route family, into one import.
 │   │   │   │   │   ├── jupyter.ts                Backend calls that list, start and shut down the Jupyter kernel of a notebook.
 │   │   │   │   │   ├── latex.ts                  Backend calls that build LaTeX documents, jump between source and PDF, and offer slide templates.
-│   │   │   │   │   ├── library.ts                What the store offers and the owner installed: agents, skills and connectors (contract library-http). Host access only.
+│   │   │   │   │   ├── library.ts                Calls to the store: find, read, install and remove agents, skills and connectors.
 │   │   │   │   │   ├── logins.ts                 The sign-in flow for everything that needs a login (contract sign-in). Host-access logins only.
 │   │   │   │   │   ├── memory.ts                 Backend calls that read and edit the memory agents keep about the user.
 │   │   │   │   │   ├── models.ts                 Backend calls for the model catalogue, model settings and the system prompts.
@@ -2163,7 +2163,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── edgeRoutingWorker.ts          The web worker that routes connections with libavoid (WebAssembly): right-angled routes that keep clear of every card a…
 │   │   │   │   ├── factory.ts                    Types of everything the agent factory answers, plus the shared figure formats and state words of its views
 │   │   │   │   ├── factoryAnswers.ts             Checks the agent factory's answers before views use them, turning an unknown shape into one problem line
-│   │   │   │   ├── factoryNotices.ts             Reads the factory's notices out of the text its tool server wakes a thread with, which is written for the agent.
+│   │   │   │   ├── factoryNotices.ts             Reads the factory's notices out of the text that woke a thread, so people can read them.
 │   │   │   │   ├── fileContent.ts                What kind of content a file's text is, decided from its path and text alone, so every view shows a file as the same…
 │   │   │   │   ├── files.ts                      Types of browsed folders, worktrees, git and branch changes, and the check whether a file is new since a listing
 │   │   │   │   ├── histories.ts                  Types of saved chats and their branches as the chat history API returns them
@@ -2206,12 +2206,12 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── requestHeaders.ts             The two headers that mark every request of the data layer for the performance records (contract browser-records).
 │   │   │   │   ├── requestTimings.ts             Which requests ran under an interaction's trace, and how long: from the browser's resource timing.
 │   │   │   │   ├── sending.ts                    Sends the buffered records to the backend (contract browser-records).
-│   │   │   │   ├── smoothness.ts                 Records how smoothly the page runs: long frames, dropped frames, slow inputs and memory (contract browser-records).
+│   │   │   │   ├── smoothness.ts                 Records how smoothly the page runs: long frames, dropped frames, slow inputs and memory.
 │   │   │   │   ├── streamMessages.ts             Counts the messages the data layer receives, as one `browser.socket` record per minute, type and cause (contract…
 │   │   │   │   └── view.ts                       What the user has in front: surface, size class, device and whether an answer streams (contract browser-records).
 │   │   │   ├── platform/                         Hides the differences between web browser and Linux desktop app from the rest of the frontend.
 │   │   │   │   ├── browser.ts                    The web-browser version of the platform layer, plus the notification and file-picker helpers the desktop app reuses.
-│   │   │   │   ├── desktop.ts                    The Linux desktop app's version of the platform layer: server choice, prod/dev mode, external links, zoom, self-update.
+│   │   │   │   ├── desktop.ts                    The native app's version of the platform layer: server choice, prod/dev mode, external links, zoom, self-update.
 │   │   │   │   └── index.ts                      The frontend's shared entry point for things that differ between the web browser and the Linux desktop app.
 │   │   │   ├── pointer.ts                        Helpers that follow a pointer drag until release, on a drag handle or on the whole window
 │   │   │   ├── retryImport.ts                    Retries loading a lazy code chunk, so a rebuild or deploy does not break a page that is open.
@@ -2235,7 +2235,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── package.json                  Package manifest of the frontend's shared chat rendering library, `@gigachad/chat-ui`.
 │   │   │       └── src/                          Shared display library for conversations: code blocks, diagrams, answer cards, colors and markdown list typing.
 │   │   │           ├── CodeBlock.tsx             Shows a block of code with syntax colors, line numbers, its language and a copy button.
-│   │   │           ├── MarkmapDiagram.tsx        Draws a markmap code fence as a mind map the user can pan and zoom.
+│   │   │           ├── MarkmapDiagram.tsx        Draws a markmap code fence as a mind map with foldable branches, in a frame that the host supplies.
 │   │   │           ├── MermaidDiagram.tsx        Draws a mermaid code fence as a diagram in the app's colors.
 │   │   │           ├── Turn.tsx                  Building blocks of the chat's question-and-answer cards: collapsed preview, expanded view and action buttons.
 │   │   │           ├── code.css                  Styles of code blocks, mermaid diagrams and mind maps in chat and documents.

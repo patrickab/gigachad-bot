@@ -16,7 +16,7 @@ Facts:
 - A link whose percent escapes do not decode is taken as written, as a whole: its valid escapes stay encoded too
 - Colons in generated links are percent-encoded, because the URL sanitizer reads a colon before any slash as a scheme
 - A trailing line and column number is dropped, so links open the file and not the line
-- Home paths keep their tilde for the file API to expand
+- `~/` is replaced by the home directory the base path lies in (`/home/<name>` or `/Users/<name>`); with any other base it stays for the file API to expand
 - Adapted from the MIT-licensed ompweb project; its copyright line must stay
 
 ## Directory

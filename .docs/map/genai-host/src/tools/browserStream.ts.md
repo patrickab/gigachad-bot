@@ -2,31 +2,30 @@
 
 WebSocket route that streams a thread's browser live to the user's Browser panel and passes the user's input back.
 
-It sits between the panel and agent-browser's own stream server. Pictures pass through unchanged; the user's mouse and keyboard input passes only after this panel took control from the agent. It pauses the stream when nothing happens.
+It sits between the panel and agent-browser's own stream server. The user's mouse and keyboard input passes only after this panel took control from the agent, and the stream pauses when nothing happens.
 
 Consumes:
 - The browser sessions adapter for stream port, control, viewport and viewer counting
-- agent-browser's local stream server with `pacing=ack`, which paces its frames on acknowledgements
+- agent-browser's local stream server with `pacing=ack`
 
 Provides:
-- WS /browser/stream?session=<id>; server.ts serves it behind the full token
+- WS /browser/stream?session=<id>, served by server.ts behind the full token
 - Status messages to the panel: who holds control, whether the agent acts, whether a browser runs
-- A client's `config` messages are passed to agent-browser unchanged
 
 Invariants:
-- User input is forwarded only while this very socket holds control, checked again when queued messages are sent
+- agent-browser paces frames on acks, so the quiet pause works by holding back the client's `ack`; `gigachad.resume` lets it go on
+- Input waiting for the upstream is checked against control again when it is sent
+- The client is closed with 1011 when the browser fails to start and 1012 when the upstream closes later
 - Closing the socket releases the control it held and ends its count as a viewer
-- While a person holds control the stream never pauses
 - Watching alone starts no browser
 
 State:
 - Per socket: queued messages until the upstream opens, the held acknowledgement, the time of last activity, whether a browser runs
 
 Facts:
-- The pause works by holding back the client's acknowledgement once the agent has been quiet for 10 s; an agent action, control change, resize or `gigachad.resume` sends it on
-- Close code 1011 means the browser did not start or its stream port could not be reached, 1012 that a running stream ended (idle shutdown or crash)
-- Viewport sizes outside the limits are ignored silently
-- Client messages of unknown type are dropped
+- The agent counts as quiet after 10 s; an agent action, control change, resize or `gigachad.resume` sends the held ack on
+- A client's `config` messages are passed to agent-browser unchanged
+- Viewport sizes outside the limits and client messages of unknown type are dropped
 
 ## Directory
 

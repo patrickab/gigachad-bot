@@ -15,12 +15,12 @@ Provides:
 
 Invariants:
 - A lead is owed when the thread has no user message or its file moved, never judged by a message count
-- A Pi command starting with a slash never carries the lead, because the command must stay first
+- A Pi command starting with a slash and a skill call never carry the lead, because the command must stay first
 - Every line label a lead can write must also be known to the function that strips leads
 
 Facts:
 - File, project and PDF text paths are relative to the thread's working directory when inside it, else absolute; a project's root file is relative to its folder, a canvas is only its file name, the template folder stays absolute
-- Stripping also removes such label lines a user typed at the start of a message
+- Stripping removes the lead lines at a message's start, also from stored chats, so it must keep matching what `workbenchLead` and `withLead` write; lines a user typed in that form go too
 
 ## Directory
 
