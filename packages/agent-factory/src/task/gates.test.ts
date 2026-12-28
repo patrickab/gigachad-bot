@@ -1,10 +1,9 @@
 /** The gate runner: verdicts, reruns and facts with a faked `exec`, the worktree's handling with real commands. */
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { execFileSync } from "node:child_process";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { restoreEnv, until } from "../base/base-test-kit.ts";
+import { copyRepoTemplate, git, GIT_ENV, restoreEnv, until } from "../base/base-test-kit.ts";
 import { factoryHome } from "../base/home.ts";
 import { setMachine } from "./core-test-kit.ts";
 import { failingTests, runGates, testSelection, type GateRecord, type GateTree } from "./gates.ts";
@@ -307,18 +306,19 @@ describe("runGates", () => {
 });
 
 describe("runGates on a real tree", () => {
-  const gitIn = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+  const savedEnv = { ...process.env };
+  beforeAll(() => void Object.assign(process.env, GIT_ENV));
+  afterAll(() => restoreEnv(savedEnv));
 
   /** A repo with `b.txt` committed. */
   function repo(): string {
     const root = mkdtempSync(join(tmpdir(), "factory-gates-"));
     dirs.push(root);
-    gitIn(root, "init", "--quiet", "--initial-branch=main");
-    gitIn(root, "config", "user.email", "t@t");
-    gitIn(root, "config", "user.name", "t");
-    writeFileSync(join(root, "b.txt"), "b\n");
-    gitIn(root, "add", ".");
-    gitIn(root, "commit", "--quiet", "-m", "base");
+    copyRepoTemplate(root, "gates.test.ts", (template) => {
+      writeFileSync(join(template, "b.txt"), "b\n");
+      git(template, "add", ".");
+      git(template, "commit", "--quiet", "-m", "base");
+    });
     return root;
   }
 
@@ -348,13 +348,13 @@ describe("runGates on a real tree", () => {
     const root = repo();
     for (const name of ["committed", "staged", "unstaged", "deleted", "renamed"]) writeFileSync(join(root, `${name}.txt`), `${name}\n`);
     writeFileSync(join(root, ".gitignore"), "ignored.txt\n");
-    gitIn(root, "add", ".");
-    gitIn(root, "commit", "--quiet", "-m", "files");
-    const base = gitIn(root, "rev-parse", "HEAD");
+    git(root, "add", ".");
+    git(root, "commit", "--quiet", "-m", "files");
+    const base = git(root, "rev-parse", "HEAD");
     writeFileSync(join(root, "committed.txt"), "changed\n");
-    gitIn(root, "commit", "--quiet", "-am", "change");
+    git(root, "commit", "--quiet", "-am", "change");
     writeFileSync(join(root, "staged.txt"), "changed\n");
-    gitIn(root, "add", "staged.txt");
+    git(root, "add", "staged.txt");
     writeFileSync(join(root, "unstaged.txt"), "changed\n");
     unlinkSync(join(root, "deleted.txt"));
     renameSync(join(root, "renamed.txt"), join(root, "moved.txt"));
