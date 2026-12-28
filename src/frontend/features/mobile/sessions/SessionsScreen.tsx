@@ -1,14 +1,5 @@
-// The phone's sessions list (`/m/sessions`): agent sessions and chats in one list, what waits and
-// what runs first, then newest first, filtered by a search of
-// both while a query is entered (`sessionEntries.ts`).
-// - Archived sessions show in search results only, where their menu restores them
-// - The header's picker narrows the list to one project. The pick outlives opening a session and coming back, not a reload:
-//   the list starts with every project
-// - Agent rows stay live through the data layer's pushed thread list (`useSessionRows`); chats have no push, so they are
-//   re-read whenever the app returns to the foreground
-// - In the app the header also changes the server address
-// - Decisions that agents ask for stand above the list (`OpenAsks`); a row's menu holds the session's actions
-// - For the performance records a row's tap starts the opening, and arriving here gives up what never ended
+// The phone's sessions list: agent sessions and chats, what waits and what runs first, then newest first, with a search and a
+// project filter. Archived sessions show in search results only. The decisions agents ask for stand above the list.
 "use client"
 
 import Link from "next/link"
@@ -21,7 +12,8 @@ import { ServerAddressForm } from "@/features/settings/ServerAddress"
 import { sessionStatusMark, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch"
 import { useNowMs } from "@/hooks/useNowMs"
-import { listAllChats, onForeground, type ChatListing, type SessionStatus } from "@/lib/client"
+import { useResourceOnMount } from "@/hooks/useResource"
+import { listAllChats, onForeground, projectsResource, type ChatListing, type SessionStatus } from "@/lib/client"
 import { cancelInteraction, interactionPainted, startInteraction, type InteractionName } from "@/lib/perf"
 import { platform } from "@/lib/platform"
 import { cn, compactElapsed, errorMessage } from "@/lib/utils"
@@ -33,10 +25,9 @@ import { ChatActions, SessionActions } from "./SessionActions"
 import { entryProject, matchedEntries, searchSessions, sessionEntries, type SessionEntry } from "./sessionEntries"
 
 const ROW_CLASS = "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left active:bg-hover"
-/** What waits for a session or chat view, which the list has left. */
 const ABANDONED_BY_LIST: InteractionName[] = ["open_session", "return_session", "open_chat", "new_session", "send"]
 
-/** Every chat of the login, re-read on each return to the foreground; null until the first read. */
+/** Every chat of the login, null until read. Chats have no push: they are read again on each return to the foreground. */
 function useAllChats(): { chats: ChatListing[] | null; error: string; dropChat: (historyFile: string) => void } {
   const [chats, setChats] = useState<ChatListing[] | null>(null)
   const [error, setError] = useState("")
@@ -95,7 +86,6 @@ function EntryRow({ entry, status, nowMs, onMenu }: { entry: SessionEntry; statu
 type EntryFilter = "all" | "agent" | "chat"
 const FILTERS: { value: EntryFilter; label: string }[] = [{ value: "all", label: "All" }, { value: "agent", label: "Agents" }, { value: "chat", label: "Chats" }]
 
-/** The heading an entry sorts under: what waits for the user and what works come before the rest. */
 function groupOf(entry: SessionEntry, status: SessionStatus | undefined, nowMs: number): string {
   if (status?.waiting) return "Needs you"
   if (status?.running) return "Working"
@@ -107,7 +97,6 @@ function groupOf(entry: SessionEntry, status: SessionStatus | undefined, nowMs: 
 }
 const DAY_MS = 86_400_000
 const GROUPS = ["Needs you", "Working", "Pinned", "Today", "This week", "Earlier"]
-/** Entries rendered at first and per "Show more". */
 const PAGE_SIZE = 60
 
 function SearchField({ query, onChange }: { query: string; onChange: (query: string) => void }) {
@@ -125,7 +114,6 @@ function SearchField({ query, onChange }: { query: string; onChange: (query: str
   </label>
 }
 
-/** The app's server address, to change it. */
 function ServerButton() {
   const [isOpen, setOpen] = useState(false)
   return <>
@@ -137,14 +125,15 @@ function ServerButton() {
 }
 
 const ALL_PROJECTS: Choice = { value: "", label: "All projects" }
+// Outlives opening a session and coming back, not a reload
 let lastProject = ALL_PROJECTS
 
-/** Agent sessions and chats under their groups, newest first in each, searchable across both and narrowed by kind and project. */
 export function SessionsScreen() {
   const { rows, loading, error: rowsError } = useSessionRows()
   const statuses = useSessionStatuses(rows)
   const { chats, error: chatsError, dropChat } = useAllChats()
   const { repositories, isSettled: areRepositoriesSettled } = usePiRepositoriesRead()
+  const { value: knownProjects, error: projectsError } = useResourceOnMount(projectsResource)
   const nowMs = useNowMs()
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<EntryFilter>("all")
@@ -155,10 +144,11 @@ export function SessionsScreen() {
 
   const isSearching = query.trim() !== ""
   const listed = sessionEntries(rows.filter((row) => !row.thread.archived), chats ?? [], repositories)
+  const projectOf = (entry: SessionEntry) => entryProject(entry, repositories, knownProjects ?? [])
   // Newest session first, as the list
-  const projects = new Map(listed.flatMap((entry) => entryProject(entry, repositories) ?? []).map((choice) => [choice.value, choice]))
+  const projects = new Map(listed.flatMap((entry) => projectOf(entry) ?? []).map((choice) => [choice.value, choice]))
   const choices = [ALL_PROJECTS, ...projects.values()]
-  const isListRead = !loading && chats !== null && areRepositoriesSettled
+  const isListRead = !loading && chats !== null && areRepositoriesSettled && knownProjects !== undefined
   // A project whose last session is gone leaves the choices, and the list shows every project again
   const project = choices.find((choice) => choice.value === picked.value) ?? (isListRead ? ALL_PROJECTS : picked)
   const pickProject = (value: string) => {
@@ -168,12 +158,12 @@ export function SessionsScreen() {
   const found = isSearching ? matchedEntries(rows, query.trim(), search.hits ?? [], repositories) : listed
   const isNarrowed = filter !== "all" || project !== ALL_PROJECTS
   const entries = found.filter((entry) => (filter === "all" || entry.kind === filter)
-    && (project === ALL_PROJECTS || entryProject(entry, repositories)?.value === project.value))
+    && (project === ALL_PROJECTS || projectOf(entry)?.value === project.value))
   const grouped = GROUPS.map((name) => ({ name, entries: entries.filter((entry) => groupOf(entry, statuses.get(entry.key), nowMs) === name) }))
   const ordered = isSearching ? [{ name: "", entries }] : grouped.filter((group) => group.entries.length > 0)
   const shownKeys = new Set(ordered.flatMap((group) => group.entries).slice(0, shownCount).map((entry) => entry.key))
   const isPending = isSearching ? search.hits === null : loading || chats === null
-  const error = search.error || rowsError || chatsError
+  const error = search.error || rowsError || chatsError || projectsError
 
   useEffect(() => { ABANDONED_BY_LIST.forEach(cancelInteraction) }, [])
   useShownSurface("sessions", { count: isPending ? undefined : entries.length, isReady: !isPending })

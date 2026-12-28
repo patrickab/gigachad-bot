@@ -291,6 +291,10 @@ def _at_work(thread_id: str, *, is_side_question: bool = False) -> dict[str, Any
     return {"thread_id": thread_id, "title": f"work of {thread_id}", "is_side_question": is_side_question}
 
 
+def _scheduled_merge(waits_for: list[dict[str, Any]]) -> dict[str, Any]:
+    return {"kind": "merge", "attempt": None, "max_attempts": 2, "waits_for": waits_for}
+
+
 def _share_workspace(pool: ConnectionPool, *, is_side_question: bool = False) -> str:
     """A fork or side question of `THREAD`, bound to its workspace."""
     owners = ThreadOwners(pool, owner_of(pool, THREAD))
@@ -439,7 +443,7 @@ def test_an_approved_review_merges_with_its_gates_once_the_agents_turn_completed
 
     assert fake_engine.told == [(THREAD, "Review 1 of 3: approved, 2 minor")]
     assert "merge starts by itself" in fake_engine.texts[0]
-    assert (landings_during_the_turn, shown) == ([], {"kind": "merge", "attempt": None, "waits_for": []})
+    assert (landings_during_the_turn, shown) == ([], _scheduled_merge([]))
     assert factory.landings == [{"id": f"ws-{THREAD}"}]
 
 
@@ -593,7 +597,7 @@ def test_a_merge_click_waits_for_the_running_turn(client, pool, factory, fake_en
     landings_during_the_turn = list(factory.landings)
     _advance(pool)
 
-    assert (follow_up, landings_during_the_turn) == ({"kind": "merge", "attempt": None, "waits_for": [_at_work(THREAD)]}, [])
+    assert (follow_up, landings_during_the_turn) == (_scheduled_merge([_at_work(THREAD)]), [])
     assert factory.landings == [{"id": f"ws-{THREAD}", "skipGates": True}]
 
 
@@ -945,7 +949,7 @@ def test_a_scheduled_merge_lands_once_its_turn_completed(client, pool, factory, 
     fake_engine.status = "idle"
     _advance(pool)
 
-    assert shown == {"kind": "merge", "attempt": None, "waits_for": [_at_work(THREAD)]}
+    assert shown == _scheduled_merge([_at_work(THREAD)])
     assert (landings_while_running, factory.landing_count) == (0, 1)
     assert _workspace(client)["state"] == "landing"
 
@@ -1098,7 +1102,7 @@ def test_a_merge_shows_as_pending_while_a_message_is_sent(client, pool, factory,
     asyncio.run(thread_workspaces.merge_now(pool, THREAD))
     asyncio.run(thread_workspaces.pause_merge(pool, THREAD))
 
-    assert _workspace(client)["follow_up"] == {"kind": "merge", "attempt": None, "waits_for": []}
+    assert _workspace(client)["follow_up"] == _scheduled_merge([])
 
 
 def test_a_merge_whose_worker_died_during_a_message_ends_with_a_notice_and_can_be_started_again(
@@ -1342,7 +1346,7 @@ def test_a_failed_landing_is_fixed_by_the_agent_and_lands_again(client, pool, fa
     _advance(pool)
 
     assert (clicked["state"], clicked["follow_up"]) == ("landing", None)
-    assert failed["follow_up"] == while_fixing["follow_up"] == {"kind": "fix", "attempt": 1, "waits_for": []}
+    assert failed["follow_up"] == while_fixing["follow_up"] == {"kind": "fix", "attempt": 1, "max_attempts": 2, "waits_for": []}
     assert fake_engine.told == [(THREAD, "Merge failed, a fix is requested")]
     assert GATE_FAILURE in fake_engine.texts[0]
     assert (landings_while_fixing, factory.landing_count) == (1, 2)
@@ -1475,7 +1479,7 @@ def test_a_merge_waits_until_every_session_of_the_worktree_is_idle(
 
     waits_for = [_at_work(sharing, is_side_question=is_side_question)]
     assert landings_while_at_work == []
-    assert shown == [{"kind": "merge", "attempt": None, "waits_for": waits_for}] * 2
+    assert shown == [_scheduled_merge(waits_for)] * 2
     assert (len(factory.landings), _notices(pool)) == (1, [])
 
 
@@ -1492,7 +1496,7 @@ def test_the_next_try_after_a_fix_waits_for_a_running_fork(client, pool, factory
     del fake_engine.status_by_thread[fork]
     _advance(pool)
 
-    assert shown == {"kind": "fix", "attempt": 1, "waits_for": [_at_work(fork)]}
+    assert shown == {"kind": "fix", "attempt": 1, "max_attempts": 2, "waits_for": [_at_work(fork)]}
     assert (landings_while_running, len(factory.landings)) == (1, 2)
 
 
@@ -1648,7 +1652,7 @@ def test_a_merge_the_busy_factory_refused_stays_pending_and_starts_in_the_next_r
     factory.land_refusal = None
     _advance(pool)
 
-    assert clicked["follow_up"] == {"kind": "merge", "attempt": None, "waits_for": []}
+    assert clicked["follow_up"] == _scheduled_merge([])
     assert (pending.step, pending.attempt, _notices(pool)) == ("waiting", None, [])
     assert factory.landings == [{"id": f"ws-{THREAD}", "skipGates": True}]
 

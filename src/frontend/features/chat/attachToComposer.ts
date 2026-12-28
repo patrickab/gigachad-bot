@@ -1,14 +1,13 @@
-// Stages a file on the chat composer as a live reference; a failed read is told as the composer's notice.
+// Stages a file on the chat composer as a live reference.
 import type { RefObject } from "react"
 import type { ChatInputHandle } from "@/features/conversation/composer/ChatInput"
 import { attachReference } from "@/lib/client"
 import { baseName } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"
 
-/** What the reader is told when the file at `path` could not be attached. */
 export const attachFailure = (path: string, cause: unknown) => `Could not attach ${baseName(path)}: ${errorMessage(cause, "unknown error")}`
 
-/** Read `path` as a live reference (busy through `track`) and stage it on the composer. `tell` gets an empty notice first, and the cause when the read fails. */
+/** `tell` gets an empty notice first, and the cause when the file cannot be read. */
 export async function attachToComposer(
   chatInputRef: RefObject<ChatInputHandle | null>,
   track: <T>(work: () => Promise<T>) => Promise<T>,

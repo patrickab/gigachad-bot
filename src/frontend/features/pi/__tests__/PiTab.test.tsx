@@ -1,6 +1,4 @@
-// Tests of the Pi tab on agent threads: the new-thread launcher over the harness catalog with a chat's draft, a thread's composer and
-// readouts, the thread parts it plugs into `ThreadView`, and a tab still naming a pre-thread Pi session. The backend's thread routes
-// and socket are faked (`fakeThreadBackend`), factory calls per test through `answerRoutes`; `ThreadView` is the real one, spied.
+// Tests of the Pi tab's three states, with the backend faked and the real `ThreadView`, spied.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"
 import { useState } from "react"
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
@@ -36,7 +34,7 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }),
 }))
 vi.mock("@/features/editor/FilePanel", () => ({
-  usePanelTabShown: () => false, usePanelView: () => ({ isShown: false, open: () => {}, close: () => {}, toggle: () => {} }), useFreePanelFront: () => () => {},
+  usePanelTabShown: () => false, usePanelView: () => ({ isShown: false, open: () => {}, close: () => {}, toggle: () => {} }),
   useOpenFile: () => () => {}, useRevealPanelTab: () => () => {},
   PanelLauncher: ({ label }: { label: string }) => <button type="button">{`Panel: ${label}`}</button>,
 }))
@@ -90,12 +88,10 @@ function OwnedPiTab({ draft }: { draft: CarriedDraft }) {
   return <PiTab view={view} onViewChange={setView} {...TAB_PROPS} carried={carried} onCarriedTaken={() => setCarried(null)} />
 }
 
-/** The props the tab last rendered `ThreadView` with. */
 function threadViewProps(): ThreadViewProps {
   return vi.mocked(ThreadView).mock.lastCall![0]
 }
 
-/** Pick `folder` in the launcher's folder picker. */
 const pickFolder = (folder: string) => act(() => vi.mocked(PiWorkspacePicker).mock.lastCall![0].onChange(folder))
 
 type Route = (path: string, body: unknown) => Response | Promise<Response> | null
@@ -215,7 +211,9 @@ describe("PiTab", () => {
       const first = render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} {...TAB_PROPS} slots={topBarSlots()} />)
       await screen.findByRole("button", { name: "Reasoning: low" })
       sendText("hello")
-      fireEvent.click(await screen.findByRole("button", { name: "Not now" }))
+      // The loading form has a button of the same name, which the loaded one replaces
+      await screen.findByText(/62 local commits were never pushed/)
+      fireEvent.click(screen.getByRole("button", { name: "Not now" }))
       await waitFor(() => expect(bodiesOf("POST", "/threads")).toHaveLength(1))
       expect(saved).not.toHaveBeenCalled()
 

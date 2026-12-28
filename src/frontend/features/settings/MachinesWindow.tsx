@@ -1,8 +1,5 @@
-// The gigachad network (`/api/machines`): the map of its machines, below it the settings of the selected one.
-// - Every change saves the whole list at once; the window shows the change right away and falls back when the save fails
-// - The machine gigachad runs on (no SSH address) keeps its role and cannot be removed, nor can one found on the tailnet
-// - Host names repeat: a machine is known by `machineId`, the `id` the backend answers with
-// - A machine without a task is never contacted
+// The gigachad network window: the map of its machines, below it the settings of the selected one.
+// A change shows at once, is saved with the whole list and is taken back when the save fails.
 "use client"
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react"
@@ -36,10 +33,9 @@ const PREFERENCES: { value: Machine["preference"]; label: string }[] = [
 const POLL_MS = 30_000
 const INPUT_CLASS = "min-w-0 flex-1 rounded-md border border-divider px-2 py-1.5 text-xs text-ink outline-none placeholder:text-ink-faint focus:border-divider-strong"
 
-/** The backend's `Machine.id`. */
+// The backend's `Machine.id`, by which its statuses name a machine: host names repeat
 const machineId = ({ address, ssh, name }: Machine) => address ?? ssh ?? name
 
-/** The machine as the map draws it: whether it takes work, else whether its gigachad answers. */
 function mapMachine(machine: Machine, status: MachineStatus | undefined, host: HostChoice | undefined): NetworkMachine {
   const address = machine.address ?? machine.ssh ?? null
   const base = { id: machineId(machine), name: machine.name, address: address === machine.name ? null : address, role: machine.role, isCurrent: !machine.ssh, status }

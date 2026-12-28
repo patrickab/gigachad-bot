@@ -351,6 +351,7 @@ end
 -- Set by a `:w` the caller stored, so `<C-CR>` runs a cell only after a save that went through
 local saved = false
 
+-- Must agree with `CELL_MARKER` of the frontend's notebookText.ts (tests/support/notebook_text_cases.json)
 local function is_marker(line) return line == "# %%" or line:match("^# %%%%%s") ~= nil end
 
 -- 0-based rows that are IPython, not Python: line magics, shell escapes (also assigned, `files = !ls`) and cell magic cells

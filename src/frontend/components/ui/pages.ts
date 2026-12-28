@@ -1,4 +1,4 @@
-/** The pages of the split view, the one source of their look. */
+/** The looks of the pages that editors and rendered documents lie on. */
 
 /** Neovim's page, like the PDF's (`.pdf-page`). */
 export const EDITOR_PAGE = "rounded-2xl bg-page px-3 pt-3 shadow-[var(--shadow-md)]"

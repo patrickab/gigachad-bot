@@ -1,5 +1,5 @@
-// The `path` of a factory entry's page: which record or node, of which repository, and the thread it is changed and discussed from.
-// - The thread is part of it, not the one in front: a page left open in a window must not change plans as another thread's session
+// The `path` of a factory entry's page: which record or node, of which repository, and the thread it is changed from.
+// The thread is in the path: a page left open must not change plans as the session of whatever thread is in front.
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { OVERVIEW_TAB, type DocumentTab, type DocumentTarget, type DocumentView } from "@/features/factory/panel/brainstormDocument"
 

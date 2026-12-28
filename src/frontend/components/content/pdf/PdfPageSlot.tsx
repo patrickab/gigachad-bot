@@ -1,3 +1,4 @@
+// One page of a scrolling PDF: its canvas, the picture that stands in for it and its theme layers.
 "use client"
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
@@ -38,7 +39,7 @@ export const PdfPageSlot = memo(function PdfPageSlot({
   onPlaceholderChange,
   registerSlot,
   renderPageOverlay,
-  onRendered,
+  onRenderSettled,
 }: {
   pageNumber: number
   width: number
@@ -53,7 +54,7 @@ export const PdfPageSlot = memo(function PdfPageSlot({
   registerSlot: (pageNumber: number, slot: HTMLDivElement | null) => void
   renderPageOverlay?: (page: number, pageWidth: number) => ReactNode
   /** Called with the page number each time this page's live canvas finished drawing, or failed to. */
-  onRendered?: (pageNumber: number) => void
+  onRenderSettled?: (pageNumber: number) => void
 }) {
   const [regions, setRegions] = useState<PageRegions | null>(null)
   // masks over a blank canvas would show as light boxes
@@ -133,10 +134,10 @@ export const PdfPageSlot = memo(function PdfPageSlot({
     releaseCanvas(backupRef.current)
     publishPlaceholder(false)
     setDrawn(true)
-    onRendered?.(pageNumber)
-  }, [devicePixelRatio, publishPlaceholder, onRendered, pageNumber])
+    onRenderSettled?.(pageNumber)
+  }, [devicePixelRatio, publishPlaceholder, onRenderSettled, pageNumber])
 
-  const onRenderFailed = useCallback(() => onRendered?.(pageNumber), [onRendered, pageNumber])
+  const onRenderFailed = useCallback(() => onRenderSettled?.(pageNumber), [onRenderSettled, pageNumber])
 
   // Images skip both color layers, link text skips the ink layer. Shares the operator list the canvas render fetches.
   const [pagePoints, setPagePoints] = useState<number>()

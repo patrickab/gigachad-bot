@@ -16,7 +16,7 @@ import { useEventListener } from "@/hooks/useEventListener"
 import { useOutsidePress } from "@/hooks/useOutsidePress"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { cancelInteraction, interactionPainted, startInteraction, type PickerKind, type SearchKind } from "@/lib/perf"
-import { cn, isAltOnly, isTerminalKeyEvent } from "@/lib/utils"
+import { cn, isAltOnly, isKeyOwnedByTarget } from "@/lib/utils"
 import { FLOATING_PANEL_CLASS, FloatingPanel } from "./FloatingWindow"
 import { ModalBackdrop } from "./ModalBackdrop"
 import { AmbientCopy } from "./AmbientCopy"
@@ -524,7 +524,7 @@ export function useAltKeyPicker(key: string, enabled = true): { open: boolean; s
   const show = useCallback(() => setOpen(true), [])
   const close = useCallback(() => setOpen(false), [])
   useEventListener("window", "keydown", (event) => {
-    if (!isAltOnly(event) || event.key.toLowerCase() !== key || isTerminalKeyEvent(event)) return
+    if (!isAltOnly(event) || event.key.toLowerCase() !== key || isKeyOwnedByTarget(event)) return
     event.preventDefault()
     setOpen((current) => !current)
   }, { active: tabActive && enabled, capture: true })

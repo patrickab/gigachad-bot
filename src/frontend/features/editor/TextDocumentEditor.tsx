@@ -1,8 +1,4 @@
-// Text document editor of a workspace file, and the `.c4` architecture source editor built on it.
-// - The backend resolves wiki links and images by searching every mounted folder, which can take over a minute:
-//   its rendered copy is asked for only while a Markdown preview shows it, and again after each change of the file
-// - A save names the text it was made from, so the backend merges in what others wrote since or refuses the save.
-//   Neovim's session names that text itself
+// Edits a text document, or a `.c4` architecture source, in Neovim or a plain code editor, beside a rendered preview.
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
@@ -50,7 +46,7 @@ export interface DocumentEditorProps {
   isFramed?: boolean
 }
 
-/** Whether the preview shows the text itself: wiki links and images are resolved by the backend, so its text is not the source an edit could go into. */
+/** Whether the preview shows the text itself. The backend resolves wiki links and images, so a text with them is not edited in the preview. */
 function isShownAsWritten(content: string): boolean {
   return !/\[\[|!\[/.test(content)
 }
@@ -61,8 +57,7 @@ function editorLanguage(path: string): string {
   return "markdown"
 }
 
-/** The backend's copy of `path` with wiki links and images resolved, read while `isShown` and again for each `fileVersion`.
- *  The previous copy stays until the next one arrives; null before the first and after a failed read. */
+/** The text of `path` with wiki links and images resolved, null before the first copy and after a failed read. Read only while `isShown`: resolving can take over a minute. */
 function useRenderedCopy(path: string, fileVersion: number, isShown: boolean): string | null {
   const [latest, setLatest] = useState<{ path: string; content: string } | null>(null)
   const load = useCallback(() => readFileRootRendered(path), [path])
@@ -73,13 +68,19 @@ function useRenderedCopy(path: string, fileVersion: number, isShown: boolean): s
   return error === null && latest?.path === path ? latest.content : null
 }
 
-/** Edit a workspace's `.c4` source as text; the architecture route refuses text that no longer parses into a model. The answer is what every window of the project shows. */
+/** Edit a project's `.c4` source as text. Text that no longer parses into a model is not saved, a save reaches every open window of the project. */
 export function ArchitectureSourceEditor(props: DocumentEditorProps) {
   const slug = architectureSlug(props.path)
   return <TextDocumentEditor {...props} persistOverride={async (content, base) => { architectureResource(slug).set(await writeArchitectureSource(slug, architectureSource(props.path), content, base)) }} />
 }
 
-/** Text document editor; `persistOverride` replaces the default document write. */
+/**
+ * Edit the text document at `path`.
+ *
+ * - A save is merged with what others wrote since the text was read. When both changed the same lines it is refused with a message, saving again replaces the stored text
+ * - A change on disk reaches a clean editor and is merged into Neovim's unsaved edits. Unsaved text in the plain editor stays as it is
+ * - `persistOverride` replaces the default write
+ */
 export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverride, onModeLabel, onNavigate, model, isFramed = false }: DocumentEditorProps) {
   const isActive = useTabActive()
   const neovim = useNeovimSetting()
@@ -91,7 +92,6 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
   const store = useCallback(async (next: string, base?: string) => {
     let stored: string | undefined
     if (persistOverride) await persistOverride(next, base)
-    // An absolute path is a file mount file, referenced by a project or opened directly: save it in place.
     else if (isDiskPath(path)) stored = await writeRootFile(path, next, base)
     else stored = (await writeDocument(slug, filename, next, base)).content
     setFileVersion((version) => version + 1)
@@ -101,7 +101,6 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
   // from a hand-edited `.c4`, so its saves read back what it stored.
   const { value: content, loadedPath, loadError, reload: loadFromServer, refresh, setValue: handleTextChange, persist, saveFromNeovim } = useRootFileDocument({
     path, codec: TEXT_CODEC, write: store, blankWhenMissing: true, readBackAfterSave: isArchitecturePath(path), onSaved,
-    // While Neovim runs it holds the text, so a change on disk is merged into its buffer
     onFollowed: (text, changed) => {
       setFileVersion((version) => version + 1)
       neovimSession.send({ type: "set_content", content: text, path: changed })
@@ -157,7 +156,7 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
     onSaved?.()
     return stored
   }, [store, onSaved])
-  // Neovim's buffer holds the text while it runs, so there an edit in the preview goes to disk and is merged like any change on disk
+  // Neovim's buffer holds the text while it runs, so an edit in the preview goes to disk and reaches it from there
   const { send: sendToNeovim } = neovimSession
   const unsaved = neovimSession.unsaved.get(path) ?? null
   const previewEdits = usePreviewEdits({
@@ -204,7 +203,6 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
 
   const pills = !isArtifact && <ViewPills view={view} onViewChange={setView} />
 
-  // A tool artifact is the whole document, so its figure takes the pane.
   const preview = (
     <div
       className={cn("flex-1 overflow-y-auto min-h-0 p-6", isArtifact && ARTIFACT_FILL)}

@@ -1,6 +1,4 @@
 // The workbench's "Insert" control: a saved plot or diagram goes below Neovim's cursor, or into the image placeholder of its line.
-// - Inserts nothing once another document is shown: Neovim would write it into that one
-// - A plot is stored in `imgs/` beside the document as a still image; a diagram goes into Markdown as its text, into LaTeX as such an image
 "use client"
 
 import { useEffect, useRef } from "react"
@@ -29,6 +27,7 @@ export function InsertIntoDocument({ path, projectSlug, editor, onNotice }: {
   }, [path])
 
   const insert = (command: NeovimCommand) => {
+    // Neovim would write it into the document shown by now
     if (shownPathRef.current !== path) {
       onNotice("insert", "Another document was opened, nothing was inserted")
       return

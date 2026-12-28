@@ -1,5 +1,5 @@
 // The setup form as a question before a session starts: `ask` waits until the user saved the form, put it off or closed it.
-// "Not now" is remembered per repository in this browser: later sessions start without asking, their note (`WorktreeNote`) opens the form.
+// "Not now" is remembered per repository in this browser, and `ask` then answers "later" at once.
 "use client"
 
 import { useEffect, useRef, useState } from "react"

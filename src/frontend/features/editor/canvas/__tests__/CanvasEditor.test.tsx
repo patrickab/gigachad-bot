@@ -1,15 +1,4 @@
-/**
- * Canvas editor regression tests: undo/redo history.
- *
- * History used to be a stroke-only stack: deleting a frame, moving anything or
- * erasing was unrecoverable, and Ctrl+Z after one of those silently ate an
- * unrelated stroke. It now records only entities touched by a local gesture, so
- * undo/redo leave remote additions and later remote changes alone.
- *
- * The pre-change document must be captured when the mutation is dispatched, NOT
- * inside the setState updater — those run during the next render, after liveRef
- * already points at the post-change document, which would make undo a no-op.
- */
+// The real CanvasEditor: undo and redo, the keyboard, nested canvases, attachment windows and the add menu.
 import { useState } from "react"
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { render, act, fireEvent, waitFor, within } from "@testing-library/react"
@@ -23,7 +12,6 @@ import { type ChangeEvent, watchDocumentLists, onFileChange, onFileMove, announc
 
 const noop = () => {}
 
-/** Provides a tab whose frontmost state is `value`. */
 function TabActiveProvider({ value, children }: { value: boolean; children: React.ReactNode }) {
   const tab: TabContextValue = {
     tab: { id: "t1", chatId: "c1", historyFile: null, title: null, config: DEFAULT_TAB_CONFIG, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false },
@@ -196,7 +184,7 @@ function ofKind<K extends CanvasAttachment["kind"]>(att: CanvasAttachment | unde
 }
 
 function addPage(container: HTMLElement) {
-  act(() => { toolbarButton(container, "Add to canvas").click() }) // open the + menu
+  act(() => { toolbarButton(container, "Add to canvas").click() })
   const item = Array.from(container.querySelectorAll("button")).find((b) => b.textContent === "Page")!
   act(() => { item.click() })
 }
@@ -225,13 +213,12 @@ describe("canvas history", () => {
     const { container } = render(<Harness seen={seen} />)
 
     expect(latest(seen).frames).toHaveLength(0)
-    expect(toolbarButton(container, "Undo")).toBeDisabled() // nothing to undo yet
+    expect(toolbarButton(container, "Undo")).toBeDisabled()
 
     addPage(container)
     expect(latest(seen).frames).toHaveLength(1)
     expect(toolbarButton(container, "Undo")).not.toBeDisabled()
 
-    // the ordering bug would leave the page in place here
     act(() => { toolbarButton(container, "Undo").click() })
     expect(latest(seen).frames).toHaveLength(0)
 
@@ -278,8 +265,7 @@ describe("canvas history", () => {
     expect(toolbarButton(container, "Undo")).toBeDisabled()
   })
 
-  // Ctrl+Shift+Z arrives with e.key === "Z" (shift uppercases it), so a case-sensitive
-  // match on "z" left it dead — and with it the only redo shortcut browsers agree on.
+  // Ctrl+Shift+Z arrives with e.key === "Z"
   it("redoes from the keyboard, Ctrl+Y or Ctrl+Shift+Z", () => {
     const press = (key: string, shiftKey = false) => act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key, ctrlKey: true, shiftKey, bubbles: true }))
@@ -326,7 +312,7 @@ describe("background tab isolation", () => {
     expect(latest(seen).frames).toHaveLength(1)
 
     press("z")
-    expect(latest(seen).frames).toHaveLength(1) // still there — the tab isn't active
+    expect(latest(seen).frames).toHaveLength(1)
   })
 
   it("ignores a paste meant for another tab", async () => {

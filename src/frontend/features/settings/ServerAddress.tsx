@@ -1,10 +1,5 @@
-// The app's server address and mode (contracts desktop-app, desktop-mode): the first-start prompt shown instead
-// of the app (`app/_components/AppEntry.tsx`) or of the phone UI (`app/m/layout.tsx`), and what changes them later: the settings
-// rows (`SettingsMenu.tsx`), on the phone a sheet of the sessions list.
-// - All store through `@/lib/platform`, which restarts the app on success, so every client reconnects; a refused
-//   address or mode switch stays in the form with the reason
-// - The dev mode loads the server origin's own frontend, so it is unavailable while no server origin is stored
-// - The prompt renders before any backend request: nothing here may call the backend
+// The app's server address and dev mode: the first-start prompt and the controls that change them later.
+// A change restarts the app; a refused one stays in the form with the reason.
 "use client"
 
 import { useState, type FormEvent, type ReactNode } from "react"
@@ -18,7 +13,6 @@ const ADDRESS_EXAMPLE = "https://host.tailnet.ts.net"
 const INPUT_CLASS = "w-full rounded-md border border-divider bg-surface px-2 py-1 text-xs text-ink placeholder:text-ink-faint outline-none focus:border-divider-strong"
 const BUTTON_CLASS = "button-primary rounded-full px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-offset-2 disabled:opacity-40"
 
-/** Address input that stores what the user submits; the app restarts on success. */
 export function ServerAddressForm({ initialAddress, autoFocus }: { initialAddress: string; autoFocus?: boolean }) {
   const [address, setAddress] = useState(initialAddress)
   const [error, setError] = useState<string | null>(null)
@@ -51,17 +45,17 @@ export function ServerAddressForm({ initialAddress, autoFocus }: { initialAddres
   )
 }
 
-/** Whether this is the app before its first server address: nothing may call the backend yet. */
+// While true, nothing may call the backend
 export function isServerAddressMissing(): boolean {
   return platform.kind === "desktop" && platform.serverOrigin() === null
 }
 
-/** The phone UI, or the prompt while the app has no server address; for the browser only, the prerender knows no platform. */
+// Client only: the prerender knows no platform
 export function ServerAddressGate({ children }: { children: ReactNode }) {
   return isServerAddressMissing() ? <ServerAddressPrompt /> : children
 }
 
-/** Full-window prompt for the server address, shown by the desktop app before it reaches any backend. */
+// Renders before any backend is known: must not call one
 export function ServerAddressPrompt() {
   return (
     <div id="main-content" className="flex h-dvh items-center justify-center p-6">
@@ -77,7 +71,6 @@ export function ServerAddressPrompt() {
   )
 }
 
-/** Settings row with the current server address and a form to change it; for the desktop app, where one is stored. */
 export function ServerAddressSetting({ rowClassName, labelClassName }: { rowClassName: string; labelClassName: string }) {
   const [isEditing, setIsEditing] = useState(false)
   const serverOrigin = platform.serverOrigin() ?? ""
@@ -98,7 +91,6 @@ export function ServerAddressSetting({ rowClassName, labelClassName }: { rowClas
   )
 }
 
-/** Settings row that shows whether the app runs the server's dev frontend and switches the mode; the app restarts. */
 export function DesktopModeSetting({ rowClassName, labelClassName }: { rowClassName: string; labelClassName: string }) {
   const [error, setError] = useState<string | null>(null)
   const isDevMode = platform.mode() === "dev"

@@ -1,8 +1,4 @@
-// The shared state dot in the plan graph's tones, for the card, the toolbar and the details, so that a state has one look.
-// - Each tone has a sign or shape of its own besides its colour: a pulsing disc builds, diamond is in review, triangle merges, a ring waits,
-//   a bare exclamation mark needs the owner
-// - Work on its way whose done share is known shows that as the shared dot's arc instead of its shape
-// - Colours are the shared dot's: blue works, yellow is reviewed, merged or waits on the owner, green is done. Shape and sign tell the yellow ones apart
+// The state dot in the plan graph's tones: each has a shape or sign besides its colour.
 import { Check, Minus, X } from "lucide-react"
 import type { ComponentProps } from "react"
 import { StatusDot } from "@/components/ui/StatusDot"

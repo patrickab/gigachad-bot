@@ -1,10 +1,5 @@
-// A note's whole file as text, its YAML header included, saved by the button or Ctrl/Cmd+S.
-// - Unsaved text outlives the view until the page reloads: closing the window or opening another note loses nothing
-// - Deleting the note drops its unsaved text (`dropDraft`), which else would open in a later note of the same name
-// - A save names the file it was made from, so it is refused when an agent or another editor changed the note meanwhile;
-//   the user can then save over that change
-// - A plot takes a while to become an image: saving waits for it, and a note left or cancelled meanwhile does not get it,
-//   which else would bring back its dropped text
+// Edits a note's whole file as text, its YAML header included. Unsaved text outlives the view until the page reloads.
+// A save is refused when the note changed elsewhere meanwhile; the user can then save over that change.
 "use client"
 
 import { useEffect, useRef, useState } from "react"
@@ -21,11 +16,11 @@ const drafts = new Map<string, Draft>()
 
 export const hasDraft = (name: string): boolean => drafts.has(name)
 
+// A deleted note's draft must go, else it opens in a later note of the same name
 export const dropDraft = (name: string): void => void drafts.delete(name)
 
 const BUTTON_CLASS = "rounded-md px-2.5 py-1 text-xs text-ink-muted hover:bg-hover hover:text-ink disabled:opacity-50"
 
-/** A note's YAML header with its closing line. */
 const NOTE_HEADER = /^---\r?\n[\s\S]*?\n---[ \t]*(?:\r?\n|$)/
 
 export function NoteEditor({ name, library, onDone }: { name: string; library: ZettelkastenLibrary; onDone: () => void }) {
@@ -65,7 +60,7 @@ export function NoteEditor({ name, library, onDone }: { name: string; library: Z
     drafts.set(name, next)
     setDraft(next)
   }
-  /** Puts `block` on lines of its own below the cursor's line, or at the note's end while the cursor is in the header: it starts there. */
+  /** Puts `block` below the cursor's line, or at the note's end while the cursor is in the header, where it starts. */
   const insertBelowCursor = (block: string) => {
     const { text } = drafts.get(name) ?? draft ?? { text: "" }
     const cursor = textRef.current?.querySelector("textarea")?.selectionStart ?? 0
@@ -74,7 +69,7 @@ export function NoteEditor({ name, library, onDone }: { name: string; library: Z
     if (lineEnd === -1) write(`${text.trimEnd()}\n\n${block}\n`)
     else write(`${text.slice(0, lineEnd)}\n\n${block}\n${text.slice(lineEnd)}`)
   }
-  /** Inserts what `load` gives, unless the editor was closed meanwhile. */
+  // Not into a closed editor: that would bring back its dropped draft
   const insertLoaded = async (load: () => Promise<string>) => {
     setIsInserting(true)
     try {

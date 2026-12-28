@@ -1,8 +1,4 @@
-// The factory settings dialog: a repository's settings to read, and the user's factory models list to edit.
-// - The settings are read-only here: `onEditConfig` opens the setup form, which commits them to the repository's `factory.yaml`
-// - Save stores the models list, which every repository shares, and only when it changed
-// - The new-task dialog borrows the model options and the loaders
-// - Consumes `settings.get`, `models.get|set` and the gateway's model list
+// The factory settings dialog: a repository's settings to read, and the factory models list, which every repository shares, to edit.
 "use client"
 
 import { useCallback, useState } from "react"
@@ -32,32 +28,27 @@ const ROLES = Object.keys(ROLE_LABELS) as (keyof FactoryRoles)[]
 
 const SHORT_COMMIT_LENGTH = 7
 
-/** Every model of the chat model selector the gateway serves, sorted, as the `<provider>/<id>` Pi's registry resolves: what the factory models list can add. */
+/** The models the factory models list can hold: those of the chat's model selector, sorted, as `<provider>/<id>`. */
 export function factoryModelIds(catalog: ModelsResponse | null): string[] {
   if (!catalog) return []
   const selectors = modelGroups(catalog).flatMap((group) => group.models)
   return [...new Set(selectors.map(gatewayModelId))].sort((a, b) => a.localeCompare(b))
 }
 
-/** The user's factory models through the core: the only models a task may use. */
+/** The only models a task may use. */
 export async function loadFactoryModels(): Promise<string[]> {
   return (await callFactory<FactoryModelList>("models.get", {})).models
 }
 
-/** Where a task would start while the factory models list is empty: the core refuses it. */
 export const NO_FACTORY_MODELS = "No factory models are set (add them in the factory settings)"
 
-/**
- * Options of an agent's model select: `fallback` for no model (the value ""), then the factory models list. A `selected`
- * model that is not on the list stays selectable, marked.
- */
+/** `fallback` for no model (the value ""), then `models`; a `selected` model that is not among them stays, marked. */
 export function agentModelOptions(fallback: string, models: readonly string[], selected: string): { value: string; label: string }[] {
   const options = [{ value: "", label: fallback }, ...models.map((model) => ({ value: model, label: model }))]
   if (selected === "" || models.includes(selected)) return options
   return [...options, { value: selected, label: `${selected} (not in the list)` }]
 }
 
-/** The repo's settings through the core. */
 export function loadRepoSettings(repo: string): Promise<FactoryRepoSettings> {
   return callFactory<FactoryRepoSettings>("settings.get", { repo })
 }
@@ -65,13 +56,13 @@ export function loadRepoSettings(repo: string): Promise<FactoryRepoSettings> {
 interface SettingRow {
   label: string
   value: string
-  /** The repository does not set it, so it follows the factory's defaults. */
+  /** Whether the repository leaves it to the factory's default. */
   isDefault: boolean
 }
 
 function settingRows({ stored, resolved }: FactoryRepoSettings): SettingRow[] {
   return [
-    // A factory release older than a tier does not name its model
+    // An older factory does not know every tier
     ...FACTORY_TIERS.filter((tier) => resolved.models[tier] !== undefined).map((tier) => ({ label: TIER_MODEL_LABELS[tier], value: resolved.models[tier], isDefault: stored.models?.[tier] === undefined })),
     ...ROLES.map((role) => ({ label: ROLE_LABELS[role], value: [resolved.roles[role]].flat().join(", "), isDefault: stored.roles?.[role] === undefined })),
     { label: "Preview", value: resolved.preview ? "on" : "off", isDefault: stored.preview === undefined },
@@ -79,7 +70,6 @@ function settingRows({ stored, resolved }: FactoryRepoSettings): SettingRow[] {
   ]
 }
 
-/** Where the settings come from and how they change. */
 function sourceHint(source: FactoryRepoSettings["source"]): string {
   if (source === null) return "The factory's defaults: the default branch has no factory.yaml."
   return `From ${source.path} on ${source.branch} (${source.commit.slice(0, SHORT_COMMIT_LENGTH)}).`
@@ -92,8 +82,7 @@ function RepoSettings({ settings, onEdit }: { settings: FactoryRepoSettings; onE
         <p className="text-xs text-ink-subtle">{sourceHint(settings.source)}</p>
         <button type="button" onClick={onEdit} className={`${QUIET_BUTTON_CLASS} shrink-0`}>Edit</button>
       </div>
-      {/* Scrolls by itself, so Save stays in reach in a short window. The faded edge shows that rows follow; the padding
-          lifts the last row out of it */}
+      {/* The padding lifts the last row out of the faded edge */}
       <dl className="-mb-6 grid max-h-[30vh] grid-cols-2 gap-x-3 gap-y-2 overflow-y-auto pb-10 [mask-image:linear-gradient(to_bottom,black_calc(100%-2.5rem),transparent)]">
         {settingRows(settings).map(({ label, value, isDefault }) => (
           <div key={label} className="flex min-w-0 flex-col gap-0.5">
@@ -108,7 +97,7 @@ function RepoSettings({ settings, onEdit }: { settings: FactoryRepoSettings; onE
   )
 }
 
-/** The factory models list: each model removable, more added from the models gigachad knows (`known`). */
+/** The factory models list, more to add from `known`. */
 function FactoryModelsField({ models, known, onChange }: { models: readonly string[]; known: readonly string[]; onChange: (models: string[]) => void }) {
   const addable = known.filter((model) => !models.includes(model))
   return (
@@ -139,13 +128,12 @@ function FactoryModelsField({ models, known, onChange }: { models: readonly stri
   )
 }
 
-/** Modal that shows the factory settings of the repo at path `repo` and edits the user's factory models list. */
+/** `onEditConfig` opens the form that changes the repository's settings. */
 export function FactorySettingsDialog({ repo, open, onClose, onEditConfig }: { repo: string; open: boolean; onClose: () => void; onEditConfig: () => void }) {
   const [settings, setSettings] = useState<FactoryRepoSettings | null>(null)
   const [settingsError, setSettingsError] = useState("")
   const [catalog, setCatalog] = useState<ModelsResponse | null>(null)
   const [modelError, setModelError] = useState("")
-  /** The factory models list as edited and as the core holds it, null until loaded. */
   const [factoryModels, setFactoryModels] = useState<string[] | null>(null)
   const [savedFactoryModels, setSavedFactoryModels] = useState<string[] | null>(null)
   const [factoryModelsError, setFactoryModelsError] = useState("")
@@ -155,7 +143,6 @@ export function FactorySettingsDialog({ repo, open, onClose, onEditConfig }: { r
     onClose()
   }, "Could not save the factory models")
 
-  // Every opening reloads, so a discarded edit never lingers.
   useResetOnOpen(open, () => {
     setSettings(null)
     setSettingsError("")

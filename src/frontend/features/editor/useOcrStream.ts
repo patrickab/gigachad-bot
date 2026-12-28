@@ -1,9 +1,7 @@
-// Streams the LaTeX OCR of an image with a model; a new image or model restarts it, unmount aborts it.
-// - The text shows at the pace of the assistants (`createFlush`, `lib/chatTurn.ts`); a stream that was replaced or unmounted changes nothing any more
-// - A failure is told apart from the text, which keeps what was recognised before it; an abort is silent
+// The live LaTeX text recognition of an image: the text as it arrives and why it failed.
 "use client"
 
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { createFlush } from "@/lib/chatTurn"
 import { createOCRStream } from "@/lib/client"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
@@ -14,13 +12,11 @@ const UNKNOWN_FAILURE = "The model call failed"
 const CUT_OFF = "The answer ended early"
 
 /**
- * Stream the LaTeX OCR of `image` with `model` into `output`.
+ * Stream the LaTeX OCR of `image` with `model` into `output`; a new image or model restarts it.
  *
- * - A new image or model restarts the stream, the effect cleanup aborts the running one (also on unmount)
- * - `streaming` holds while there is an image and its stream has not ended
- * - `error` says why the stream failed or was cut off, null otherwise; `output` then holds the text up to there
- * - `output` leaves out a reasoning model's `<thought>` blocks
- * - Callers may edit `output` with `setOutput`, text still arriving overwrites it, an ended stream no longer does
+ * - `error` says why the stream failed or was cut off, `output` then holds the text up to there
+ * - Text still arriving overwrites edits made with `setOutput`
+ * - `stop` ends the stream, after which `output` no longer changes by itself
  */
 export function useOcrStream(image: string | null, model: string) {
   const [output, setOutput] = useState("")
@@ -32,6 +28,7 @@ export function useOcrStream(image: string | null, model: string) {
   }
   useResetOnChange(image, restart)
   useResetOnChange(model, restart)
+  const stopStreamRef = useRef(() => {})
 
   useEffect(() => {
     if (!image) return
@@ -68,12 +65,19 @@ export function useOcrStream(image: string | null, model: string) {
     }
     read()
 
-    return () => {
+    const stopStream = () => {
       isCurrent = false
       stream.abort()
     }
+    stopStreamRef.current = stopStream
+    return stopStream
   }, [image, model])
 
+  const stop = useCallback(() => {
+    stopStreamRef.current()
+    setEnded(true)
+  }, [])
+
   const streaming = image !== null && !ended
-  return { output: answerText(output, streaming), setOutput, streaming, error }
+  return { output: answerText(output, streaming), setOutput, streaming, error, stop }
 }

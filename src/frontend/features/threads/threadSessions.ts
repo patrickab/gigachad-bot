@@ -1,12 +1,9 @@
-// React bindings of the Pi session lists (`@/lib/client`'s `state/sessionRows.ts`): the rows of a filter, kept live
-// while mounted, each row's dot with its unread mark and the match of a search by title and folder, shared by the
-// desktop's Pi lists and the phone's sessions list.
-// - A mark's `label` doubles as its rank in a group (`MARK_RANK`): renaming one changes which mark a group shows
+// The session lists of desktop and phone: their rows, kept live while mounted, each row's status dot, and the search by title and folder.
 import { useEffect, useState, useSyncExternalStore } from "react"
 import type { StatusTone } from "@/components/ui/StatusDot"
 import {
   currentReadMarks, IDLE_SESSION_STATUS, sessionRowList, sessionStatus, subagentThreadsResource, subscribeReadMarks, watchSessionRows,
-  type SessionRow, type SessionStatus, type ThreadListFilter,
+  type SessionRow, type SessionStatus, type ThreadListFilter, type WorkspaceJob,
 } from "@/lib/client"
 import { usePolling } from "@/hooks/usePolling"
 import { useResource, useResourceOnMount } from "@/hooks/useResource"
@@ -24,7 +21,7 @@ export function useSessionRows(filter: ThreadListFilter = {}): { rows: SessionRo
   return { rows: value ?? NO_ROWS, loading: value === undefined && error === null, error, retry }
 }
 
-/** The dot of thread `threadId` from the list of every session, idle and read for null or a thread not listed. */
+/** The status of thread `threadId`, idle and read for null or a thread not listed. */
 export function useThreadSessionStatus(threadId: string | null): SessionStatus {
   const { rows } = useSessionRows()
   const marks = useReadMarks()
@@ -38,60 +35,83 @@ export function isSessionNamed(row: SessionRow, query: string): boolean {
   return query.toLowerCase().split(/\s+/).every((word) => text.includes(word))
 }
 
-/** A session's dot: its tone, whether only its ring shows, and its accessible name. */
+/** A session's dot. */
 export interface SessionStatusMark {
+  /** A group of sessions shows its mark with the lowest rank. */
+  rank: number
   tone: StatusTone
   hollow: boolean
   label: string
 }
 
+const WORKSPACE_JOB_MARKS: Record<WorkspaceJob, SessionStatusMark> = {
+  Reviewing: { rank: 1, tone: "landing", hollow: false, label: "Reviewing" },
+  Merging: { rank: 2, tone: "landing", hollow: false, label: "Merging" },
+  "Merge scheduled": { rank: 3, tone: "landing", hollow: false, label: "Merge scheduled" },
+}
+
+const MARKS = {
+  waiting: { rank: 0, tone: "attention", hollow: false, label: "Waiting" },
+  runningAndMerging: { rank: 4, tone: "active-landing", hollow: false, label: "Running and merging" },
+  mergingWaves: { rank: 5, tone: "landing", hollow: false, label: "Merging waves" },
+  running: { rank: 6, tone: "active", hollow: false, label: "Running" },
+  runningWaves: { rank: 7, tone: "active", hollow: false, label: "Running waves" },
+  runningSubagents: { rank: 8, tone: "active", hollow: false, label: "Running subagents" },
+  failed: { rank: 9, tone: "error", hollow: false, label: "Failed" },
+  mergeFailed: { rank: 10, tone: "error", hollow: false, label: "Merge failed" },
+  unreadReady: { rank: 11, tone: "done", hollow: false, label: "Unread, ready" },
+  unread: { rank: 12, tone: "ready", hollow: false, label: "Unread" },
+  ready: { rank: 13, tone: "done", hollow: true, label: "Ready" },
+} satisfies Record<string, SessionStatusMark>
+
 type MarkedStatus = Pick<SessionStatus, "running" | "waiting" | "unread"> & Partial<Pick<SessionStatus, "failed" | "cachedUntil" | "workspaceJob" | "mergeFailure" | "factoryWork" | "hasSubagents">>
 
 /**
- * The dot of a session's state at `now`, null while idle, read and cold.
+ * The dot of a session at `now`, null while idle, read and cold.
  *
- * - Waiting wins, then a review or merge of the session's work (yellow), running (pulsing) and failed
- * - Subagents at work after its turn count as running; a failed turn or merge still shows first, as it needs the user
- * - The session's waves count like its own work, but hide no failure of the session: both at once pulse in turns
- * - Otherwise filled means unread, hollow read; green means ready: the prompt cache is warm, so going on is cheap
+ * - Waves the session started count like its own work, but hide no failure of the session
+ * - Subagents still at work hide no failure either
+ * - Ready: the prompt cache is warm, so going on is cheap
  */
 export function sessionStatusMark(status: MarkedStatus, now = Date.now()): SessionStatusMark | null {
-  if (status.waiting) return { tone: "attention", hollow: false, label: "Waiting" }
+  if (status.waiting) return MARKS.waiting
   const { factoryWork } = status
   const isOwnWork = status.running || status.workspaceJob !== undefined
   if (factoryWork && (isOwnWork || !(status.failed || status.mergeFailure))) {
     const isMerging = factoryWork.merging || status.workspaceJob !== undefined
     const isRunning = factoryWork.building || status.running
-    if (isMerging && isRunning) return { tone: "active-landing", hollow: false, label: "Running and merging" }
-    if (factoryWork.merging) return { tone: "landing", hollow: false, label: "Merging waves" }
-    if (!isOwnWork) return { tone: "active", hollow: false, label: "Running waves" }
+    if (isMerging && isRunning) return MARKS.runningAndMerging
+    if (factoryWork.merging) return MARKS.mergingWaves
+    if (!isOwnWork) return MARKS.runningWaves
   }
-  if (status.workspaceJob) return { tone: "landing", hollow: false, label: status.workspaceJob }
-  if (status.running) return { tone: "active", hollow: false, label: "Running" }
-  if (status.failed) return { tone: "error", hollow: false, label: "Failed" }
-  if (status.mergeFailure) return { tone: "error", hollow: false, label: "Merge failed" }
-  if (status.hasSubagents) return { tone: "active", hollow: false, label: "Running subagents" }
+  if (status.workspaceJob) return WORKSPACE_JOB_MARKS[status.workspaceJob]
+  if (status.running) return MARKS.running
+  if (status.failed) return MARKS.failed
+  if (status.mergeFailure) return MARKS.mergeFailed
+  if (status.hasSubagents) return MARKS.runningSubagents
   const ready = status.cachedUntil !== undefined && status.cachedUntil > now
-  if (status.unread) return ready ? { tone: "done", hollow: false, label: "Unread, ready" } : { tone: "ready", hollow: false, label: "Unread" }
-  return ready ? { tone: "done", hollow: true, label: "Ready" } : null
+  if (status.unread) return ready ? MARKS.unreadReady : MARKS.unread
+  return ready ? MARKS.ready : null
 }
-
-/** Rank of a mark for the one a group of sessions shows: what needs the user first. */
-const MARK_RANK = ["Waiting", "Reviewing", "Merging", "Merge scheduled", "Running and merging", "Merging waves", "Running", "Running waves", "Running subagents", "Failed", "Merge failed", "Unread, ready", "Unread", "Ready"]
 
 /** The most pressing mark of `statuses` at `now`, null when none has one. */
 export function sessionGroupMark(statuses: readonly MarkedStatus[], now = Date.now()): SessionStatusMark | null {
   const marks = statuses.map((status) => sessionStatusMark(status, now)).filter((mark) => mark !== null)
-  return marks.sort((left, right) => MARK_RANK.indexOf(left.label) - MARK_RANK.indexOf(right.label))[0] ?? null
+  return marks.sort((left, right) => left.rank - right.rank)[0] ?? null
 }
 
-/** The current time, moved on when the earliest of `untils` still ahead passes, so a warm cache turns cold on screen. */
+/** The longest delay a browser timer takes. */
+const MAX_TIMEOUT_MS = 2 ** 31 - 1
+/** Lets the timer fire after the moment it waits for, not just before. */
+const TIMER_MARGIN_MS = 50
+
+/** The current time in ms, updated when the earliest of `untils` still ahead passes. */
 export function useNowUntil(untils: readonly (number | undefined)[]): number {
   const [now, setNow] = useState(Date.now)
   const next = Math.min(...untils.filter((until): until is number => until !== undefined && until > now))
   useEffect(() => {
     if (!Number.isFinite(next)) return
-    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(next - Date.now() + 50, 2 ** 31 - 1))
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(next - Date.now() + TIMER_MARGIN_MS, MAX_TIMEOUT_MS))
     return () => window.clearTimeout(timer)
   }, [next])
   return now
@@ -99,7 +119,7 @@ export function useNowUntil(untils: readonly (number | undefined)[]): number {
 
 const SUBAGENTS_POLL_MS = 10_000
 
-/** The dot of every row in `rows`, keyed by row key, with the subagents at work read again while the page is visible. */
+/** The status of every row by its key, kept current while the page is visible. */
 export function useSessionStatuses(rows: readonly SessionRow[]): ReadonlyMap<string, SessionStatus> {
   const marks = useReadMarks()
   usePolling((signal) => subagentThreadsResource.load(signal).catch(() => {}), { intervalMs: SUBAGENTS_POLL_MS })

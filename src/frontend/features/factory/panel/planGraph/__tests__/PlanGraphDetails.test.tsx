@@ -1,5 +1,3 @@
-// Tests of a node's details: the links it shows, what is said of unknown figures, and the ways to other nodes and to agents.
-// - One test compares the details with the real cards of the drawing surface
 import { useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
@@ -25,7 +23,6 @@ const LINKED_PLAN = plan("plan-3", {
 })
 const NODES = [plan("plan-1", { state: "done" }), plan("plan-2"), LINKED_PLAN, plan("plan-4")]
 
-/** The details of one node at a time, with the ways between them. */
 function Details({ nodes, graphNodes, firstId }: { nodes: WorkNode[]; graphNodes: BrainstormGraphNode[]; firstId: string }) {
   const [id, setId] = useState(firstId)
   return <>
@@ -39,7 +36,6 @@ function Details({ nodes, graphNodes, firstId }: { nodes: WorkNode[]; graphNodes
 const details = () => screen.getByRole("region", { name: "Details" })
 const select = (id: string) => fireEvent.click(screen.getByRole("button", { name: `Card ${id}` }))
 
-/** Shows the details of `node` among the plans. */
 function renderDetails(node: WorkNode, { graphNodes = [], others = [] }: { graphNodes?: BrainstormGraphNode[]; others?: WorkNode[] } = {}) {
   const nodes = NODES.some(({ id }) => id === node.id) ? NODES.map((other) => (other.id === node.id ? node : other)) : [...NODES, ...others, node]
   const openAgentWindow = vi.fn()

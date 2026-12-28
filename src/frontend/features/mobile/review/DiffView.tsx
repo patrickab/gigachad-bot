@@ -1,8 +1,5 @@
-// A branch's changes at phone width: one card per file that opens to its unified diff, lines wrapped instead of scrolled
-// sideways. A tap on a line writes a comment on it; the comments go out together as one review.
-// - The review session is the desktop's (`useReviewSession`): comments are kept per branch and shared with it
-// - A long file shows its first `LINES_SHOWN` lines until the user asks for the rest
-// - In the performance records it is the surface `diff`, sized by its files, and ends `open_diff`
+// A branch's changes at phone width: one card per file that opens to its unified diff, lines wrapped. A tap on a line
+// writes a comment; the comments go out together as one review and are shared with the desktop.
 "use client"
 
 import { Fragment, memo, useEffect, useMemo, useState } from "react"
@@ -137,7 +134,7 @@ function CommentSheet({ draft, actions }: { draft: Draft; actions: ReviewActions
   )
 }
 
-/** `files` undefined while loading. `canSend` false: comments wait until their receiver takes messages. */
+/** `files` is undefined while loading; `canSend` is false while the receiver takes no messages. */
 export function DiffView({ files, review, canSend = true }: { files: BranchDiffFile[] | undefined; review: ReviewSession; canSend?: boolean }) {
   const fileCount = files?.length
   useShownSurface("diff", { count: fileCount, isReady: false })

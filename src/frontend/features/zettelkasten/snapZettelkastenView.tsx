@@ -1,4 +1,4 @@
-// The zettelkasten as an overview in the left sidebar, whose `path` is its search, and each note as content beside the tab.
+// The zettelkasten as an overview in the left sidebar, and each note as content beside the tab.
 "use client"
 
 import dynamic from "next/dynamic"
@@ -19,7 +19,7 @@ function OpenNote({ id, path }: { id: string; path: string }) {
   )
 }
 
-/** A note, whose `path` is its name. */
+/** `path` is the note's name. */
 export const noteView = defineSnapView({
   kind: "zettelkasten-note",
   noun: "note",
@@ -37,6 +37,7 @@ function NotesOverview({ id, query, onQuery }: { id: string; query: string; onQu
   return <LazyZettelkasten isShown={useIsToolShown(id)} query={query} onQuery={onQuery} shownNote={useShownContent(noteView)} onOpen={openZettelkastenNote} />
 }
 
+/** `path` is the search. */
 export const zettelkastenView = defineSnapView({
   kind: "zettelkasten",
   noun: "zettelkasten",

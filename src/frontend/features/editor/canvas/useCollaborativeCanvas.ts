@@ -1,12 +1,5 @@
-// One canvas's collaboration: loads the snapshot, sends debounced per-entity mutations and applies the mutation stream.
-// - A new endpoint gets a new session; failed sends retry with backoff, only the latest pending mutation per entity is kept
-// - The stream (`@/lib/client`) dedupes replayed batches and reconnects itself; its connection state drives the sync
-//   status: a drop reads `error` (`offline` without network), the reopen publishes, and a reopen after `offline` resends
-// - A stream that asks for a resync is replaced: the snapshot is loaded again, unsent edits stay on top of it
-// - A remote batch renders before the next event runs: an editor diffing an older document would delete or revert it
-// - A closed session keeps sending what is queued, batch after batch: without its stream the POST's answer confirms a batch,
-//   and an unreachable server is retried without limit, as no Retry button is left for it. The network's
-//   return wakes it at once, before a new session of the same canvas can send a newer edit it would revert. A page that goes away takes the rest with it
+// One canvas's live sync: loads it, sends local edits as per-entity mutations and applies the server's mutation stream.
+// A closed canvas's unsent edits are still sent, while the page stays.
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -19,12 +12,11 @@ import { CANVAS_COLLECTIONS, COLLECTION_KIND, applyCanvasMutations, diffEntities
 
 type CanvasCollaborationStatus = "loading" | "synced" | "saving" | "offline" | "error"
 
-/** The document and status the hook exposes, tagged with the canvas they belong to. */
 type Published = { endpoint: CanvasEndpoint; document: CanvasDocument | null; status: CanvasCollaborationStatus }
 
 export interface CollaborativeCanvas {
   document: CanvasDocument | null
-  /** Commit a locally edited document, sending the derived mutations after a short debounce. */
+  /** Takes a locally edited document, whose changes are sent after a short delay. */
   replace: (nextDocument: CanvasDocument) => void
   status: CanvasCollaborationStatus
   retry: () => void
@@ -36,28 +28,25 @@ const RETRY_MAX_MS = 5_000
 const RETRY_MAX_ATTEMPTS = 5
 
 type Entity = { id: string }
-/** All mutable state of one loaded canvas. A new canvas endpoint gets a new session, so
- * late callbacks from the previous one are recognised and change nothing on screen. */
+/** State of one loaded canvas. Late callbacks of a replaced session change nothing on screen. */
 type Session = {
   endpoint: CanvasEndpoint
   server: CanvasDocument | null
   revision: number
   viewport: CanvasDocument["viewport"]
   pending: CanvasMutation[]
-  /** Sent mutations; kept as an overlay until the stream delivers `ackRevision`. */
+  /** Sent mutations, shown on top of `server` until the stream delivers `ackRevision`. */
   inFlight: { mutations: CanvasMutation[]; ackRevision?: number } | null
   attempts: number
   sendTimer?: NodeJS.Timeout | number
   /** Apart from `sendTimer`, so an edit made while the snapshot is being reloaded keeps the reload's retry. */
   loadTimer?: NodeJS.Timeout | number
-  /** Set while a stream follows the canvas. */
   closeStream?: () => void
   connection: ConnectionState
   /** Set on a closed session with unsent edits: ends its wait for the network's return. */
   stopOnline?: () => void
 }
 
-/** Diff two documents into per-entity upserts and deletes, comparing changed collections by id and JSON equality. */
 function deriveMutations(previous: CanvasDocument, next: CanvasDocument): CanvasMutation[] {
   return CANVAS_COLLECTIONS.flatMap((collection) => {
     if (previous[collection] === next[collection]) return []
@@ -68,7 +57,6 @@ function deriveMutations(previous: CanvasDocument, next: CanvasDocument): Canvas
   })
 }
 
-/** Keep only the latest pending mutation per entity. */
 function compact(mutations: CanvasMutation[]): CanvasMutation[] {
   const latest = new Map(mutations.map((change) => [`${change.entity}:${change.id}`, change]))
   return mutations.filter((change) => latest.get(`${change.entity}:${change.id}`) === change)
@@ -78,18 +66,12 @@ function failureStatus(): CanvasCollaborationStatus {
   return typeof navigator !== "undefined" && navigator.onLine === false ? "offline" : "error"
 }
 
-/**
- * Server-sequenced collaboration for one `.canvas` document. POSTs only acknowledge
- * the revision holding a batch; the gapless stream is the single source of content.
- */
 export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeCanvas {
   const [published, setPublished] = useState<Published>({ endpoint, document: null, status: "loading" })
-  // A new canvas starts blank and loading until its session publishes
   if (published.endpoint !== endpoint) setPublished({ endpoint, document: null, status: "loading" })
   const documentRef = useRef<CanvasDocument | null>(null)
   const sessionRef = useRef<Session | null>(null)
 
-  // Late updates from a previous canvas's session carry its endpoint and are dropped
   const patch = useCallback((endpoint: CanvasEndpoint, update: Partial<Omit<Published, "endpoint">>) => {
     setPublished((previous) => previous.endpoint === endpoint ? { ...previous, ...update } : previous)
   }, [])
@@ -109,7 +91,7 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
   const fail = useCallback((session: Session, error: unknown, timer: "sendTimer" | "loadTimer", action: () => void) => {
     if (sessionRef.current === session) patch(session.endpoint, { status: failureStatus() })
     const transient = !(error instanceof ApiError) || error.status === 408 || error.status === 429 || error.status >= 500
-    // Retry network and 408/429/5xx errors with capped exponential backoff, give up on other API errors
+    // A closed session retries without limit: no Retry button is left for it
     const isOpen = sessionRef.current === session
     if (!transient || (isOpen && session.attempts >= RETRY_MAX_ATTEMPTS)) return
     run(session, timer, action, Math.min(RETRY_INITIAL_MS * 2 ** session.attempts, RETRY_MAX_MS))
@@ -122,6 +104,7 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
     const inFlight = { mutations: session.pending }
     session.inFlight = inFlight
     session.pending = []
+    // The answer only names the revision holding the batch, which the stream delivers. A closed session has no stream to wait for
     submitCanvasMutations(session.endpoint, inFlight.mutations).then(({ revision }) => {
       if (session.inFlight !== inFlight) return
       session.attempts = 0
@@ -168,6 +151,7 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
       session.inFlight = null
       send(session)
     }
+    // Rendered at once: an editor diffing an older document would delete or revert the batch
     flushSync(() => publish(session))
   }, [publish, send])
 
@@ -193,7 +177,6 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
           loadSession(session)
         },
       )
-      // Rendered at once like a remote batch: a reload brings other people's changes
       flushSync(() => publish(session))
       send(session)
     }).catch((error: unknown) => {
@@ -224,6 +207,7 @@ export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeC
       // The server holds an acknowledged batch, only the stream just closed would have cleared it
       if (session.inFlight?.ackRevision !== undefined) session.inFlight = null
       send(session) // flush what is queued, or leave it to the batch still in flight
+      // Wakes before a new session of this canvas can send a newer edit that this one would revert
       if (session.inFlight) session.stopOnline = onOnline(() => resend(session))
     }
   }, [endpoint, load, resend, send])

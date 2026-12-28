@@ -1,12 +1,4 @@
-// A thread's browser in the Pi tab (contract session-browser, "Frontend panel"): the `Agent` pinned tab of the file panel.
-// - Closed until the agent calls the `browser` tool or the user clicks its tab, which is there once the thread called it. Closed by
-//   the user during a turn it stays closed until a later turn's call or the click; closing leaves the browser to its idle shutdown
-// - The stream (`@/lib/client` `openThreadBrowser`) is open only while the tab is shown: the panel reports a size (no hidden app tab)
-//   and the file panel shows the tab, not collapsed (`usePanelTabShown`)
-// - Frames are drawn straight into the panel's canvas, outside React state, and acked once drawn; only a change of the
-//   device size re-renders
-// - The transcript is read in its own component (`ThreadBrowserTab`), so a streamed delta re-renders neither `ThreadTab` nor
-//   the panel; `PiTab.tsx` passes it into `ThreadView`'s `aside`
+// The agent's browser in a thread's file panel: when its tab opens and closes, and its live stream, connected only while the tab shows.
 "use client"
 
 import { Globe } from "lucide-react"
@@ -26,7 +18,6 @@ export interface DeviceSize {
   height: number
 }
 
-/** What the browser panel shows and does. */
 export interface BrowserView {
   connection: BrowserConnection
   /** Null while disconnected or before genai-host's first status. */
@@ -47,9 +38,6 @@ export interface BrowserView {
   readPage: () => Promise<BrowserPageCopy | null>
 }
 
-/** Among the file panel's lasting tabs after the findings (0). */
-const BROWSER_LAUNCHER_ORDER = 1
-
 const CONNECTING: BrowserConnection = { state: "connecting", closeReason: null }
 
 const selectHasBrowserCall = (state: LiveThreadState) =>
@@ -63,7 +51,6 @@ const selectIsBrowserCallRunning = (state: LiveThreadState) => {
   return lastCall !== undefined && isBrowserTool(lastCall.toolName) && !lastCall.result
 }
 
-/** Draw `frame` into `canvas`, sized to the frame's pixels; the canvas's CSS size fits it to the panel. */
 async function drawFrame(canvas: HTMLCanvasElement | null, frame: BrowserFrame): Promise<void> {
   if (!canvas) return
   const image = new Image()
@@ -74,7 +61,7 @@ async function drawFrame(canvas: HTMLCanvasElement | null, frame: BrowserFrame):
   canvas.getContext("2d")?.drawImage(image, 0, 0)
 }
 
-/** `threadId`'s browser stream while `isWanted`: connection, control status, frames drawn into `canvasRef`'s canvas. With `isStarted` the first connection starts the browser. */
+/** `threadId`'s browser, connected while `isWanted`. With `isStarted` the first connection starts the browser. */
 function useBrowserStream(threadId: string, isWanted: boolean, isStarted: boolean): BrowserView {
   const canvas = useRef<HTMLCanvasElement | null>(null)
   const session = useRef<ThreadBrowserSession | null>(null)
@@ -138,7 +125,6 @@ type Opener = "agent" | "user" | null
 /** What the user can do with the page the agent is on, given its address and how to read its state. */
 export type PageButton = (agentPage: string, readPage: BrowserView["readPage"]) => ReactNode
 
-/** The open browser tab; connected while shown. */
 function OpenBrowserTab({ threadId, isActing, opener, onClose, pageButton }: { threadId: string; isActing: boolean; opener: Opener; onClose: () => void; pageButton?: PageButton }) {
   const [hasSize, setHasSize] = useState(false)
   const isPanelTabShown = usePanelTabShown(BROWSER_TAB_ID)
@@ -165,15 +151,15 @@ function ThreadBrowserTab({ threadId, opener, setOpener, pageButton }: { threadI
   return <OpenBrowserTab threadId={threadId} isActing={isActing} opener={opener} onClose={close} pageButton={pageButton} />
 }
 
-/** The browser's tab in the file panel and its key `b`, there once the thread called the browser tool. The key only hides the browser. */
+/** The browser's lasting tab and its key `b`, there once the thread called the browser tool. */
 function BrowserLauncher({ threadId, onOpen }: { threadId: string; onOpen: () => void }) {
   const hasBrowserCall = useThreadSelector(threadId, selectHasBrowserCall)
   const { toggle } = usePanelView(BROWSER_TAB_ID, onOpen)
   usePlainKeys({ b: hasBrowserCall ? toggle : undefined })
-  return hasBrowserCall ? <PanelLauncher id={BROWSER_TAB_ID} label="Browser" icon={Globe} order={BROWSER_LAUNCHER_ORDER} onOpen={onOpen} /> : null
+  return hasBrowserCall ? <PanelLauncher id={BROWSER_TAB_ID} label="Browser" icon={Globe} place="browser" onOpen={onOpen} /> : null
 }
 
-/** The thread's browser for the file panel: its tab while open and its button. */
+/** The thread's browser for the file panel: its lasting tab and, while open, its content. */
 export function useThreadBrowser(threadId: string, pageButton?: PageButton): ReactNode {
   const [opener, setOpener] = useState<Opener>(null)
   const openForUser = useCallback(() => setOpener((current) => current ?? "user"), [])

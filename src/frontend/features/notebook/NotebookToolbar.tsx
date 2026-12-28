@@ -1,7 +1,4 @@
 // The notebook's controls: run, interrupt, restart, add cell and the kernel picker.
-// - They render into the nearest `center` slot (components/ui/top-bar/TopBarSlots): the tab's top bar, or the file panel's header for a notebook opened there;
-//   without a slot they show nowhere
-// - `notebookId` is the id ./NotebookEditor mounted the library's notebook with, the store is looked up by it
 "use client"
 
 import { notebookStore, useNotebookStore } from "@datalayer/jupyter-react"
@@ -13,7 +10,6 @@ import { TopBarPill } from "@/components/ui/top-bar/TopBar"
 import { InTopBar } from "@/components/ui/top-bar/TopBarSlots"
 import type { KernelSpecInfo, KernelSpecs } from "@/lib/domain/jupyter"
 
-/** What the kernel is doing, in words for the trigger and the dot's tone. */
 function statusOf(starting: boolean, failed: boolean, status: string | undefined): { label: string; tone: StatusTone } {
   if (failed) return { label: "failed", tone: "error" }
   if (starting || !status || status === "unknown" || status === "starting" || status === "restarting") return { label: "starting", tone: "idle" }
@@ -46,6 +42,7 @@ function KernelPicker({ specs, name, status, failed, onSelect }: { specs: Kernel
 }
 
 interface NotebookToolbarProps {
+  /** The id the library's `Notebook` was mounted with. */
   notebookId: string
   specs: KernelSpecs | null
   kernelName: string | null
@@ -54,7 +51,7 @@ interface NotebookToolbarProps {
   onRestartKernel: () => void
 }
 
-/** Run, interrupt, restart and add-cell buttons plus the kernel picker, in the nearest `center` slot. */
+/** Renders into the nearest `center` slot of the top bar, without one it shows nowhere. */
 export function NotebookToolbar({ notebookId, specs, kernelName, kernelFailed, onSelectKernel, onRestartKernel }: NotebookToolbarProps) {
   const status = useNotebookStore((state) => state.selectKernelStatus(notebookId))
   const idle = status === "idle"

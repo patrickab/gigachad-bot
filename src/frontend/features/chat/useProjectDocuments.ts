@@ -1,4 +1,4 @@
-// The document picker of a chat: project and global document lists, selection into attachments, the Alt+X shortcut.
+// A chat's document picker: project and global documents to attach, opened and closed with Alt+X.
 "use client"
 
 import { useCallback, useMemo, useState, type RefObject } from "react"
@@ -15,10 +15,8 @@ import { errorMessage } from "@/lib/utils"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useResource, useResourceFamily } from "@/hooks/useResource"
 
-/** A list while it loads. */
 const NO_DOCUMENTS: ProjectDocument[] = []
 
-/** Own the document picker: project and global lists, selection into chat attachments, and the Alt+X shortcut. */
 export function useProjectDocuments({
   isActive,
   chatShown,
@@ -44,7 +42,7 @@ export function useProjectDocuments({
 
   const handleDocumentSelect = useCallback(async (path: string) => {
     setDocumentOpen(false)
-    // Canvas docs are attached as a rendered JPEG of their saved content, which leaves their windows out
+    // A canvas is attached as a picture of its saved content, which leaves its windows out
     if (path.endsWith(".canvas")) {
       setAttachError("")
       try {
@@ -65,7 +63,6 @@ export function useProjectDocuments({
 
   const openDocuments = useCallback(() => setDocumentOpen(true), [])
 
-  // One text attachment holding every `.c4` source as a fenced LikeC4 block under its workspace path.
   const handleAttachArchitecture = useCallback(async () => {
     if (!projectSlug) return
     setAttachError("")
@@ -82,7 +79,6 @@ export function useProjectDocuments({
     }
   }, [projectSlug, architectureSources, chatId, chatInputRef, track])
 
-  // The project's catalog change updates its list, a failed add leaves it as it was.
   const handleAddDocToProject = useCallback(async (path: string) => {
     if (!projectSlug) return
     setAttachError("")
@@ -94,7 +90,6 @@ export function useProjectDocuments({
   }, [projectSlug])
 
   useEventListener("window", "keydown", (e) => {
-    // Alt+X toggles the document picker
     if (e.altKey && (e.key === "x" || e.key === "X")) {
       e.preventDefault()
       setDocumentOpen((open) => !open)
@@ -106,11 +101,9 @@ export function useProjectDocuments({
     setDocumentOpen,
     projectDocuments,
     allDocuments,
-    /** Why the last file was not attached or added to the project, or what a canvas picture leaves out, else empty. */
+    /** Why the last file was not attached or added to the project, or what a canvas picture leaves out. */
     attachError,
-    /** Tell a failure of the tab's other ways to attach there too. */
     setAttachError,
-    /** Absent while the project has no architecture sources to attach. */
     handleAttachArchitecture: architectureSources.length > 0 ? handleAttachArchitecture : undefined,
     openDocuments,
     handleDocumentSelect,

@@ -1,8 +1,4 @@
 // What a plugin's `page.tsx` gets from the app: the module `gigachad`, and how its compiled code is run.
-// - The exports of `gigachad` are a contract with every written plugin: add, never rename. The skill `skills/gigachad-plugin` documents them
-// - `useAction` keeps an action's latest result, shared by every component asking for the same input. `refresh` reads the shown ones again
-// - A burst of changes costs at most one more read: a change during a read is answered by one read after it
-// - The page runs in the app itself, by the user's choice: only `page.html` is sandboxed (`HtmlPage.tsx`)
 import * as React from "react"
 import * as jsxRuntime from "react/jsx-runtime"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
@@ -12,9 +8,8 @@ import { callPluginAction, fileViewerRawUrl } from "@/lib/client"
 type Input = Record<string, unknown>
 
 export interface ActionState {
-  /** The latest result, kept while it is read again and when that fails; undefined before the first. */
+  /** Kept while it is read again and when that fails; undefined before the first result. */
   data: unknown
-  /** Why the latest read failed, null when it did not. */
   error: string | null
   loading: boolean
 }
@@ -63,14 +58,11 @@ function createActionQuery(read: () => Promise<unknown>): ActionQuery {
 }
 
 export interface PluginHost {
-  /** The modules a page may import. */
-  modules: Record<string, unknown>
+  importableModules: Record<string, unknown>
   callAction: (action: string, input?: Input) => Promise<unknown>
-  /** Read every shown action again. */
-  refresh: () => void
+  reloadShownActions: () => void
 }
 
-/** The app's side of one open page of plugin `name` in project `slug`. */
 export function createPluginHost(slug: string, name: string): PluginHost {
   const queries = new Map<string, ActionQuery>()
   const callAction = (action: string, input?: Input) => callPluginAction(slug, name, action, input)
@@ -87,17 +79,19 @@ export function createPluginHost(slug: string, name: string): PluginHost {
     return { ...React.useSyncExternalStore(query.subscribe, query.get), reload: query.refresh }
   }
   return {
-    modules: {
+    importableModules: {
       react: React,
       "react/jsx-runtime": jsxRuntime,
+      // A contract with every written plugin: add, never rename (documented in `skills/gigachad-plugin`)
       gigachad: { useAction, callAction, Table: DataTable, Markdown: LaTeXMarkdown, fileUrl: (path: string) => fileViewerRawUrl(path) },
     },
     callAction,
-    refresh: () => queries.forEach((query) => query.refresh()),
+    reloadShownActions: () => queries.forEach((query) => query.refresh()),
   }
 }
 
-/** The component `source` (CommonJS, compiled by the backend) exports as default. Throws what the code throws while loading. */
+/** The default export of the CommonJS `source`. Throws what the code throws while loading. */
+// Runs inside the app with its full rights, by the user's choice: only `page.html` is sandboxed
 export function pageComponent(source: string, modules: Record<string, unknown>): React.ComponentType {
   const page: { exports: { default?: unknown } } = { exports: {} }
   const require = (id: string) => {

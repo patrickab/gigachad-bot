@@ -111,7 +111,7 @@ from lib.previews import workspace_preview
 from lib.threads import engine, thread_owners, workspace_follow_up_store, workspace_reviews
 from lib.threads.thread_configs import ThreadConfigs
 from lib.threads.thread_ui_parts import ThreadUiParts, UiPart
-from lib.threads.workspace_follow_up_store import FollowUpPending, PendingFollowUp, WorktreeRequest
+from lib.threads.workspace_follow_up_store import MAX_FIX_ATTEMPTS, FollowUpPending, PendingFollowUp, WorktreeRequest
 from lib.threads.workspace_reviews import ReviewRound
 
 if TYPE_CHECKING:
@@ -239,13 +239,14 @@ class WorkingSession(BaseModel):
 class FollowUp(BaseModel):
     """What the backend does next by itself: `merge` once no session works in the worktree, or `fix` a failed landing.
 
-    - `attempt`: 1 or 2 for a fix
+    - `attempt`: which fix this is, from 1 to `max_attempts`; None for a merge
     - `waits_for`: the bound sessions that work now, the asking and the reading one included. Filled by
       `as_shown` for the UI only
     """
 
     kind: Literal["merge", "fix"]
     attempt: int | None
+    max_attempts: int = MAX_FIX_ATTEMPTS
     waits_for: list[WorkingSession]
 
 

@@ -1,11 +1,12 @@
+// Factory tasks, waves and scouts as the factory answers them, for the tests.
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import type { ListedTask } from "agent-factory/answers"
-import type { FactoryBoardWave, FactoryWave, FactoryWaveTask } from "@/lib/domain/factory"
+import type { FactoryBoardWave, FactoryScout, FactoryWave, FactoryWaveTask } from "@/lib/domain/factory"
 
 const [SAMPLE_WAVE] = ANSWER_SAMPLES["waves.list"].waves
 const [SAMPLE_WAVE_TASK] = SAMPLE_WAVE.tasks
 
-/** A running task in `/git/repo` as an older factory lists it, whole, so its row too, `fields` over it. */
+/** A running task in `/git/repo` as an older factory lists it: whole, not only its row. */
 export function factoryTask(id: string, fields: Partial<ListedTask> = {}): ListedTask {
   return {
     id, contextHandles: { coder: `coder:${id}`, reviewer: `reviewer:${id}` }, repo: "/git/repo", branch: `factory/${id}`, title: id, tag: "me", plan: null, wave: null, question: null, createdAt: "2026-01-01T00:00:00Z",
@@ -15,14 +16,25 @@ export function factoryTask(id: string, fields: Partial<ListedTask> = {}): Liste
   }
 }
 
-/** The published sample's first wave task as a declared task, not started yet, `fields` over it. */
+/** A wave's declared task, not started yet. */
 export function waveTask(key: string, fields: Partial<FactoryWaveTask> = {}): FactoryWaveTask {
   return {
     ...SAMPLE_WAVE_TASK, id: key, key, title: key, taskId: null, sessionId: null, state: "pending", usage: null, time: 0, context: null, ...fields,
   }
 }
 
-/** The published sample's first wave as a building wave in `/git/repo` without tasks, whole and also as its row, `fields` over it. */
+/** A scout sent by session `p1` that has reported. */
+export function factoryScout(fields: Partial<FactoryScout> = {}): FactoryScout {
+  return {
+    id: "sc1", role: "scout", caller: { kind: "session", id: "p1" }, repo: "/git/repo", concern: "Where do sessions live?", questions: [], writes: [],
+    length: "normal", mapStore: "repo", plan: null, commit: "0123456789abcdef", agent: { tier: "small", model: "m", thinking: null },
+    createdAt: "2026-01-01T00:00:00Z", state: "done", error: null, running: false, interrupted: false, usage: null,
+    runningSince: "2026-01-01T00:00:00Z", endedAt: "2026-01-01T00:01:00Z", report: "In genai-host.", reportPath: "/scouts/sc1/report.md",
+    written: [], contextHandle: "scout:sc1", ...fields,
+  }
+}
+
+/** A building wave in `/git/repo` without tasks, whole and its row in one. */
 export function factoryWave(id: string, fields: Partial<FactoryWave> = {}): FactoryWave & FactoryBoardWave {
   return {
     ...SAMPLE_WAVE, id, repo: "/git/repo", tag: `p/${id}`, plan: null, title: id, request: "", origin: null, createdAt: "2026-01-01T00:00:00Z",

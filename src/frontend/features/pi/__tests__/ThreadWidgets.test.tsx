@@ -36,7 +36,7 @@ function version(callId: string, at: string, html: string, title = "Costs"): UiP
   return { callId, tool: "show_widget", at, content: { widget: "w1", title, html } }
 }
 
-const setParts = (uiParts: UiPart[]) => live.set({ isLoaded: true, thread: { uiParts } } as unknown as LiveThreadState)
+const setParts = (uiParts: UiPart[], hasLoadedUiParts = true) => live.set({ isLoaded: true, hasLoadedUiParts, thread: { uiParts } } as unknown as LiveThreadState)
 
 function renderThread(rows: UiPart[], isActive = true, cover: ReactNode = null) {
   return render(
@@ -84,7 +84,7 @@ it("opens a version that arrives live and updates the open tab", () => {
 it("leaves a canvas over the panel when a version arrives, until its row is clicked", () => {
   const part = version("v1", LATER, "<p>12</p>")
   setParts([])
-  renderThread([part], true, <PinnedPanel id="canvas" label="Canvas" icon={PenLine} order={6} isHeld revealKey="1">drawing</PinnedPanel>)
+  renderThread([part], true, <PinnedPanel id="canvas" label="Canvas" icon={PenLine} place="view" isHeld revealKey="1">drawing</PinnedPanel>)
   act(() => setParts([part]))
   expect(frame()).not.toBeNull()
   expect(screen.getByText("drawing").closest(".hidden")).toBeNull()
@@ -92,13 +92,21 @@ it("leaves a canvas over the panel when a version arrives, until its row is clic
   expect(screen.getByText("drawing").closest(".hidden")).not.toBeNull()
 })
 
-it("opens nothing by itself for parts read late or while the tab is in the background", () => {
-  setParts([])
+it.each([
+  { clock: "ahead of", loadedAt: LATER, arrivedAt: LATER },
+  { clock: "behind", loadedAt: EARLIER, arrivedAt: EARLIER },
+])("opens only what arrives after the thread's parts were loaded, with a server clock $clock the browser's", ({ loadedAt, arrivedAt }) => {
+  setParts([], false)
   renderThread([])
-  act(() => setParts([version("v1", EARLIER, "<p>12</p>")]))
+  const loaded = version("v1", loadedAt, "<p>12</p>")
+  act(() => setParts([loaded]))
   expect(frame()).toBeNull()
-  cleanup()
 
+  act(() => setParts([loaded, version("v2", arrivedAt, "<p>13</p>")]))
+  expect(frame()?.srcdoc).toContain("<p>13</p>")
+})
+
+it("opens nothing by itself while the tab is in the background", () => {
   setParts([])
   renderThread([], false)
   act(() => setParts([version("v1", LATER, "<p>12</p>")]))

@@ -1,6 +1,4 @@
-// The message box shared by chats and agent threads (chat tab, Pi tab, workbench chats): draft editor, attachments, staged chips, completions and pickers.
-// Its draft lives in `useComposerDraft`, chips in `composerChips`; the editor is `ComposerEditor`, whose `onKeyDown`
-// gives an open picker or completion menu every key first. Paste and file drop run in the capture phase, before the editor's own.
+// The message box shared by chats and agent threads: draft editor, attachments, staged chips and comments, completions and pickers.
 "use client"
 
 import { forwardRef, memo, useCallback, useImperativeHandle, useRef, useState, type ElementType, type ReactNode } from "react"
@@ -16,7 +14,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { InlineConfirm } from "@/components/ui/InlineConfirm"
 import { COMPOSER_CARD_CLASS, ComposerSendButton } from "@/components/ui/Composer"
 import { ComposerMicButton } from "@/components/ui/ComposerMicButton"
-import { ComposerEditor, type ComposerEditorHandle } from "@/components/ui/ComposerEditor"
+import { ComposerEditor, type ComposerEditorHandle, type SubmitKey } from "@/components/ui/ComposerEditor"
 import { AttachMenu } from "./ComposerControls"
 import { DrawingAttach, type DrawingMode } from "./DrawingAttach"
 import { useDraftAttachments, type StoreFile } from "./useDraftAttachments"
@@ -27,27 +25,47 @@ import { commentsMessage } from "@/components/content/passages/passage"
 import { largePasteChip, useComposerChips, withChips } from "./composerChips"
 import { TextChip } from "./TextChip"
 
+/** A submitted draft. */
+export interface ComposerMessage {
+  /** The typed text, the staged chips and the waiting comments, blank-line separated. */
+  text: string
+  textWithoutComments: string
+  /** The typed text alone. */
+  typed: string
+  attachments: Attachment[]
+  /** Submitted with Alt+Enter. */
+  isFollowUp: boolean
+}
+
+export type SendOutcome = "sent" | "sentWithoutComments" | "refused"
+
+export interface SendAnswer {
+  /** Staged parts that are not sent, whatever the outcome: they never leave the composer. */
+  leavesOut?: readonly ("chips" | "comments")[]
+  /** Refused, also by a rejection: the draft comes back ahead of what was typed meanwhile. */
+  outcome: SendOutcome | Promise<SendOutcome>
+}
+
 interface ChatInputProps {
   chatId: string
-  /** Conversation the unsent text and staged chips are kept for (`useComposerDraft`, `composerChips`), none keeps them in memory only. */
+  /** Conversation the unsent draft is kept for, none keeps it in memory only. */
   draftKey?: string | null
-  /** A send that settles `false` (or rejects) was refused: the draft, chips and attachments come back into the composer. */
-  onSend: (text: string, attachments: Attachment[]) => void | boolean | Promise<boolean | void>
+  /** No answer means the whole message was sent. */
+  onSend: (message: ComposerMessage) => SendAnswer | void
   disabled?: boolean
   extracting?: boolean
   isStreaming?: boolean
   onCancel?: () => void
-  /** Enter and the send button submit while streaming (the agent queues the message), the button stops only with an empty draft. The send tooltip then names Alt+Enter, the follow-up key. */
+  /** Enter and the send button submit while streaming too, the button stops only with an empty draft. */
   sendWhileStreaming?: boolean
   slug?: string | null
   placeholder?: string
-  /** Suggestions while typing (Pi commands and files), none without. */
+  /** Suggestions while typing. */
   complete?: CompleteDraft
   /** A line under the suggestions for a draft, e.g. that some still load. Pass a stable function. */
   completionNote?: (text: string) => string | undefined
-  /** Each edit the user types into the draft. */
   onType?: () => void
-  /** Names a typed `/<name>` is highlighted as a command for (Pi's `/` commands), none without. */
+  /** Names a typed `/<name>` is highlighted as a command for. */
   commandNames?: readonly string[]
   /** A choice the draft filters (a Pi extension's `select`), shown instead of suggestions. Enter picks, never sends, while set. */
   picker?: DraftPicker
@@ -59,11 +77,11 @@ interface ChatInputProps {
   attachMenuItems?: AttachMenuItem[]
   /** Extra controls of the action row after the "+" menu, e.g. the folder a Pi session starts in. */
   leading?: ReactNode
-  /** Extra controls or readouts right before the dictation button, e.g. the chat's tools menu or a Pi session's cost. */
+  /** Extra controls or readouts right before the dictation button, e.g. a session's cost. */
   trailing?: ReactNode
-  /** Stores pasted, dropped and attached videos (a Pi tab mentions them by path), without it they upload like other files. */
+  /** Stores pasted, dropped and attached videos, without it they upload like other files. */
   storeVideo?: StoreFile
-  /** Refuses attached, pasted and dropped files it returns `false` for (videos go to `storeVideo` first), they are reported to `onRefused` and not uploaded. */
+  /** Whether a file other than a video for `storeVideo` may be attached; one that may not is reported to `onRefused`. */
   accept?: (file: File) => boolean
   onRefused?: (files: File[]) => void
 }
@@ -84,16 +102,17 @@ export interface AttachMenuItem {
 
 export interface ChatInputHandle {
   addAttachment: (att: Attachment) => void
-  /** The draft's attachments, without uploads still running. */
+  /** Without uploads still running. */
   attachments: () => Attachment[]
-  /** Whether uploads still run: they are lost when the composer unmounts. */
+  /** Running uploads are lost when the composer unmounts. */
   isUploading: () => boolean
-  /** Replace the draft text with `update(current)` and focus the input. */
+  /** Also focuses the input. */
   updateText: (update: (current: string) => string) => void
-  /** Upload and attach files, e.g. a canvas screenshot put into a Pi chat. Videos go to `storeVideo` when given. */
   addFiles: (files: File[]) => void
   focus: () => void
 }
+
+const SENT: SendAnswer = { outcome: "sent" }
 
 export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(function ChatInput({
   chatId,
@@ -122,11 +141,10 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
 }, ref) {
   const drafts = useDraftAttachments(chatId, slug, draftKey)
   const { attachments, upload } = drafts
-  /** A send waits for running uploads, it would go out without them. */
   const isUploading = drafts.pendingUploads.length > 0
   const [text, setText] = useComposerDraft(draftKey)
   const chips = useComposerChips(draftKey)
-  /** Whose comments go along; a composer without a key has none. */
+  // No comment is ever kept for the empty recipient
   const commentsKey = draftKey ?? ""
   const hasComments = useComments(commentsKey).length > 0
   const [drawing, setDrawing] = useState<DrawingMode | null>(null)
@@ -138,7 +156,6 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   const clearDraft = useCallback(() => setText(""), [setText])
   const draftPicker = useDraftPicker(picker, text, focusDraft, clearDraft)
 
-  /** Videos go to `storeVideo` when given, other files upload as attachments. */
   const takeFiles = useCallback((files: File[]) => {
     const refused: File[] = []
     for (const file of files) {
@@ -161,39 +178,43 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
     focus: () => editorRef.current?.focus(),
   }), [drafts.add, attachments, isUploading, setText, takeFiles])
 
-  // Staged chips go after the typed text, verbatim, then the comments as one part
-  const handleSubmit = () => {
-    const trimmed = text.trim()
-    if (drafts.extractionChoice || isUploading || (!trimmed && attachments.length === 0 && chips.chips.length === 0 && !hasComments)) return
+  const submit = (isFollowUp: boolean) => {
+    const typed = text.trim()
+    if (drafts.extractionChoice || isUploading || (!typed && attachments.length === 0 && chips.chips.length === 0 && !hasComments)) return
     completions.close()
-    const sentChips = chips.chips
-    const sentAttachments = attachments
-    const message = [withChips(trimmed, sentChips), commentsMessage(commentsFor(commentsKey))].filter(Boolean).join("\n\n")
-    const result = onSend(message, sentAttachments)
-    const sentComments = takeComments(commentsKey)
+    const textWithoutComments = withChips(typed, chips.chips)
+    const comments = commentsMessage(commentsFor(commentsKey))
+    const message = [textWithoutComments, comments].filter(Boolean).join("\n\n")
+    const { leavesOut = [], outcome } = onSend({ text: message, textWithoutComments, typed, attachments, isFollowUp }) ?? SENT
+    if (outcome === "refused") return
+    const returnUnsent = takeDraft(typed, leavesOut)
+    if (outcome !== "sent") void Promise.resolve(outcome).then(returnUnsent, () => returnUnsent("refused"))
+  }
+
+  /** Empty the composer but for `leavesOut`; the returned function puts back what the outcome of the send did not take. */
+  const takeDraft = (typed: string, leavesOut: NonNullable<SendAnswer["leavesOut"]>) => {
+    const takenComments = leavesOut.includes("comments") ? null : takeComments(commentsKey)
+    const takenChips = leavesOut.includes("chips") ? [] : chips.chips
+    if (takenChips.length > 0) chips.clear()
     setText("")
     drafts.clear()
-    chips.clear()
-    if (result === undefined || result === true) return
-    // Refused: put the draft back, ahead of anything typed meanwhile
-    const restore = () => {
-      setText((current) => (current ? `${trimmed}\n\n${current}` : trimmed))
-      sentChips.forEach((chip) => chips.stage({ label: chip.label, text: chip.text }))
-      sentAttachments.forEach(drafts.add)
-      sentComments.restore()
+    return (outcome: SendOutcome) => {
+      if (outcome === "sent") return
+      takenComments?.restore()
+      if (outcome === "sentWithoutComments") return
+      setText((current) => [typed, current].filter(Boolean).join("\n\n"))
+      chips.restore(takenChips)
+      drafts.restore(attachments)
     }
-    if (result === false) restore()
-    else void Promise.resolve(result).then((ok) => { if (ok === false) restore() }, restore)
   }
 
   // Escape layers (completion menu, dialogs) take Escape first, the editor blurs on a free one
   const handleKeyDown = (event: KeyboardEvent) => draftPicker.handleKey(event) || completions.handleKey(event)
-  const submitByKey = () => {
-    if (!submitBlocked) handleSubmit()
+  const submitByKey = (key: SubmitKey) => {
+    if (!submitBlocked) submit(key === "altEnter")
   }
 
-  // Videos go to `storeVideo`, only the first pasted image is attached, a large text becomes a chip.
-  // While the backend is down files are ignored: the user still has them, and the status line names the outage.
+  // While the backend is down files are ignored: the user still has them, and the status line names the outage
   const handlePaste = (e: React.ClipboardEvent) => {
     const videos = storeVideo ? [...e.clipboardData.files].filter((file) => file.type.startsWith("video/")) : []
     if (videos.length > 0) {
@@ -223,13 +244,12 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
     }
   }
 
-  // Only where videos are taken: dropped files join the draft like attached ones
   const handleDragOver = (e: React.DragEvent) => {
     if (storeVideo && e.dataTransfer.types.includes("Files")) e.preventDefault()
   }
   const handleDrop = (e: React.DragEvent) => {
     if (!storeVideo || e.dataTransfer.files.length === 0) return
-    // Prevented, the editor does not read the files into the draft
+    // Else the editor reads the files into the draft
     e.preventDefault()
     if (!isBackendDown) takeFiles([...e.dataTransfer.files])
   }
@@ -247,13 +267,11 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
   const inactiveContext = context?.attachments.filter(({ attachment }) => !attachment.active) ?? []
   const canSend = !picker && (text.trim().length > 0 || attachments.length > 0 || chips.chips.length > 0 || hasComments)
   const submitBlocked = Boolean(extracting) || (Boolean(isStreaming) && !sendWhileStreaming) || drafts.extractionChoice !== null || isBackendDown
-  /** Settle the pending PDF's extraction choice and return to the draft. */
   const answerExtraction = (extract: boolean) => {
     if (drafts.extractionChoice) drafts.chooseExtraction(drafts.extractionChoice.name, extract)
     editorRef.current?.focus()
   }
   const showStop = Boolean(isStreaming) && !(sendWhileStreaming && canSend)
-  const hintText = hint ?? null
   const menuItems: (AttachMenuItem & { iconClassName?: string })[] = [
     ...attachMenuItems,
     { label: "Drawing", icon: Pencil, onClick: () => setDrawing("attach") },
@@ -331,7 +349,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
             placeholder={placeholder}
             commandNames={commandNames}
           />
-          {hintText && <p className="mt-1 text-xs text-ink-muted">{hintText}</p>}
+          {hint && <p className="mt-1 text-xs text-ink-muted">{hint}</p>}
           <div className="mt-2 flex items-center justify-between">
             <div className="-ml-1.5 flex min-w-0 items-center gap-0.5">
               <AttachMenu items={menuItems} disabled={disabled || isBackendDown} />
@@ -340,7 +358,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
             <div className="flex items-center gap-0.5">
               {trailing}
               <ComposerMicButton value={text} onValueChange={setText} disabled={disabled || isBackendDown} />
-              <ComposerSendButton isStreaming={showStop} busy={extracting || isUploading} ready={canSend && !disabled && !isBackendDown} hasFollowUp={sendWhileStreaming} onStop={onCancel} onSend={handleSubmit} />
+              <ComposerSendButton isStreaming={showStop} busy={extracting || isUploading} ready={canSend && !disabled && !isBackendDown} hasFollowUp={sendWhileStreaming} onStop={onCancel} onSend={() => submit(false)} />
             </div>
           </div>
         </div>

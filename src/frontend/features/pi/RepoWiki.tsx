@@ -1,8 +1,5 @@
-// The wiki view of a repository's `.docs` (./repoWiki): opened from the repo label in a Pi composer (./PiTopBar), shown in the
-// tab's file panel where documents open, as the page tree beside the selected page rendered as markdown.
-// - The first page is `module-map.md` (else the first page); a relative link to another page opens it here, any other local
-//   link opens as a file in the panel, which replaces the wiki there
-// - `useRepoDocsFolder` reads the shared mount tree quietly: until it loads, or for a repo that is not mounted, there is no wiki
+// The wiki of a repository's `.docs` in the tab's file panel: the page tree beside the selected page.
+// A link to another page opens it here, any other local link opens as a file in place of the wiki.
 "use client"
 
 import { useCallback, useMemo, useState } from "react"
@@ -21,7 +18,7 @@ import { baseName, dirName, isInside } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"
 import { docsFolderOf, repositoryFolder, wikiPages, wikiTree, type WikiNode } from "./repoWiki"
 
-/** The `.docs` folder of `repo` (a path or a repository name) without its entries, null while unknown or when it has none. */
+/** The `.docs` folder of `repo` (a path or a repository name) without its entries; null while unknown, unmounted or without one. */
 export function useRepoDocsFolder(repo: string): FileTreeNode | null {
   const repositories = usePiRepositories()
   const tree = useResource(null, rootTreeResource(rootTreeKey()))
@@ -29,7 +26,6 @@ export function useRepoDocsFolder(repo: string): FileTreeNode | null {
   return tree === undefined || folder === null ? null : docsFolderOf(tree, folder)
 }
 
-/** The folders between `docsFolder` and `page`, which must show open for the page's row to show. */
 function foldersAbove(page: string, docsFolder: string): string[] {
   const folders: string[] = []
   for (let folder = dirName(page); folder !== docsFolder && isInside(folder, docsFolder); folder = dirName(folder)) folders.push(folder)
@@ -47,7 +43,6 @@ function treeItems(nodes: readonly WikiNode[], selectedPage: string | null, sele
   }))
 }
 
-/** The wiki of `docsFolder` in the tab's file panel; its pages are listed once it opens. */
 export function RepoWikiPanel({ docsFolder, onClose }: { docsFolder: FileTreeNode; onClose: () => void }) {
   const { value: tree, error } = useResourceOnMount(rootTreeResource(rootTreeKey({ whole: [docsFolder.path] })))
   const repository = dirName(docsFolder.path)
@@ -61,7 +56,6 @@ export function RepoWikiPanel({ docsFolder, onClose }: { docsFolder: FileTreeNod
   )
 }
 
-/** `docsFolder`'s page tree beside the selected page. */
 function WikiPages({ docsFolder }: { docsFolder: FileTreeNode }) {
   const nodes = useMemo(() => wikiTree(docsFolder), [docsFolder])
   const pages = useMemo(() => new Set(wikiPages(nodes)), [nodes])

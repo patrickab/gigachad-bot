@@ -1,9 +1,5 @@
-// The thread view's extension points for harness items (contract thread-view-docked): native React UI for a harness-specific item
-// (e.g. Pi's `custom/<customType>` extension messages), replacing Pi's `registerMessageRenderer` once every view renders threads;
-// and for UI-only parts (gigachad's output for people, e.g. the `shell` part of a `!` run), by the part's tool name.
-// - A match without `harness` matches every harness; the last matching registration wins
-// - A renderer passes an item on by returning `next()`, the caller's default rendering
-// - Registrations are side effects of importing the registering module (e.g. `features/pi` registers Pi's cards)
+// Where features register their own display of a harness's special messages and of the app's output for people in a thread.
+// Importing the registering module registers it.
 import type { ReactNode } from "react"
 import type { ThreadItem } from "@/lib/client"
 
@@ -11,10 +7,12 @@ export type HarnessItem = Extract<ThreadItem, { kind: "harness" }>
 export type UiPartItem = Extract<ThreadItem, { kind: "uiPart" }>
 
 export interface ItemMatch {
+  /** Every harness when left out. */
   harness?: string
   type: string
 }
 
+/** Draws an item, or answers `next()` for the default display. */
 export type ItemRenderer = (item: HarnessItem, next: () => ReactNode) => ReactNode
 export type UiPartRenderer = (part: UiPartItem, next: () => ReactNode) => ReactNode
 
@@ -31,18 +29,18 @@ export function registerItemRenderer(match: ItemMatch, render: ItemRenderer): vo
   itemRenderers.push({ match, render })
 }
 
-/** `item` through the last renderer matching it, which gets `fallback` as `next`; `fallback()` without one. */
+/** `item` as its renderer draws it, `fallback()` without one. */
 export function renderHarnessItem(item: HarnessItem, fallback: () => ReactNode): ReactNode {
   const registered = itemRenderers.findLast((entry) => isMatching(entry.match, item))
   return registered ? registered.render(item, fallback) : fallback()
 }
 
-/** Render UI-only parts of `tool` with `render`, in place of an earlier registration of that tool. */
+/** Render the app's own output of `tool` with `render`, in place of an earlier registration. */
 export function registerUiPartRenderer(tool: string, render: UiPartRenderer): void {
   uiPartRenderers.set(tool, render)
 }
 
-/** `part` through its tool's renderer, which gets `fallback` as `next`; `fallback()` without one. */
+/** `part` as its renderer draws it, `fallback()` without one. */
 export function renderUiPart(part: UiPartItem, fallback: () => ReactNode): ReactNode {
   const render = uiPartRenderers.get(part.tool)
   return render ? render(part, fallback) : fallback()

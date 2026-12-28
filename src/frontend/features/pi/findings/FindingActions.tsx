@@ -1,8 +1,5 @@
-// What a user does with findings, in the overview and on a finding's page: select, fix, dismiss and reopen them, and start the explainer's clean-up.
-// - `useFindingActions` holds the state for one view; its cards and headings reach it through `FindingActionsContext`
-// - Works on refs, as a collapsed section has no more
-// - A dismissal waits in `UndoDeleteContext` under each `findingKey`: the panel hides findings while they are pending there
-// - The backend writes one exploration after another, so a refused write can be half done: every refusal reads the panel again
+// What a user does with findings, in the overview and on a finding's page: select, fix, dismiss, reopen and clean up.
+// A dismissal waits in the app's undo notice under each `findingKey`, so a view hides findings that are pending there.
 "use client"
 
 import { createContext, useContext, useState, type ComponentProps } from "react"
@@ -17,10 +14,10 @@ import { fixMessage } from "./fixMessage"
 /** A finding is only unique within its exploration. */
 export const findingKey = ({ exploration, id }: FindingRef) => `${exploration} ${id}`
 
-/** What a request names a finding by: a row passes its whole head. */
+// A row passes its whole head, a request takes the ref alone
 const refOf = ({ exploration, id }: FindingRef): FindingRef => ({ exploration, id })
 
-/** The panel's open findings, those of collapsed sections included. */
+/** Those of collapsed sections included, which have refs alone. */
 export const openFindings = ({ important, medium, explored }: FindingsPanel): FindingRef[] => [...important.refs, ...medium.refs, ...explored.refs]
 
 /** `panel` without the open findings of `keys`. */
@@ -31,7 +28,6 @@ export function withoutFindings(panel: FindingsPanel, keys: ReadonlySet<string>)
   return { ...panel, important: remaining(panel.important), medium: remaining(panel.medium), explored: remaining(panel.explored) }
 }
 
-/** "finding 3" for one, "5 findings" for more. */
 const describeFindings = (findings: readonly FindingRef[]) => findings.length === 1 ? findings[0].id.replace("-", " ") : `${findings.length} findings`
 
 interface FindingActions {
@@ -55,7 +51,6 @@ export function useFindingActionsContext(): FindingActions {
   return actions
 }
 
-/** `keys` with those of `findings` added or removed. */
 function withKeys(keys: ReadonlySet<string>, findings: readonly FindingRef[], isIncluded: boolean): ReadonlySet<string> {
   const changed = new Set(keys)
   for (const finding of findings) {
@@ -65,7 +60,6 @@ function withKeys(keys: ReadonlySet<string>, findings: readonly FindingRef[], is
   return changed
 }
 
-/** The actions on the findings of repository `repo`, the dialog they ask in and why the last one failed. */
 export function useFindingActions({ repo, onFix, onDismissed, onReopened, readAgain }: {
   repo: string
   /** Takes the message that asks for the fix; null while no thread can. */
@@ -81,6 +75,7 @@ export function useFindingActions({ repo, onFix, onDismissed, onReopened, readAg
   const [isBusy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // A refused write can be half done, as the backend writes one exploration after another: read the panel again
   const attempt = async (failure: string, action: () => Promise<void>) => {
     setBusy(true)
     setError(null)
@@ -164,7 +159,6 @@ function ActionButton({ className, ...props }: ComponentProps<"button">) {
   )
 }
 
-/** Fix and Dismiss of one open finding. */
 export function OpenFindingButtons({ finding }: { finding: FindingRef }) {
   const { isBusy, canFix, fix, dismiss } = useFindingActionsContext()
   const name = describeFindings([finding])
@@ -179,7 +173,6 @@ export function ReopenButton({ finding }: { finding: FindingRef }) {
   return <ActionButton aria-label={`Reopen ${describeFindings([finding])}`} disabled={isBusy} onClick={() => reopen(finding)}>Reopen</ActionButton>
 }
 
-/** Selects all of `findings` at once, half checked while only some are. */
 export function SelectFindings({ findings, label, className }: { findings: readonly FindingRef[]; label: string; className?: string }) {
   const { isSelected, select } = useFindingActionsContext()
   const selectedCount = findings.filter(isSelected).length
@@ -199,7 +192,6 @@ export function SelectFindings({ findings, label, className }: { findings: reado
   )
 }
 
-/** Selects every open finding of the panel, with the number selected and what can be done with those. */
 export function SelectionControls({ open }: { open: readonly FindingRef[] }) {
   const { isSelected, isBusy, fix, dismiss } = useFindingActionsContext()
   const selected = open.filter(isSelected)
@@ -215,7 +207,7 @@ export function SelectionControls({ open }: { open: readonly FindingRef[] }) {
   )
 }
 
-/** Starts the explainer's run over all open findings, once `isReady`: whether one runs is known. A refusal takes a line of its own in the wrapping row. */
+/** Starts the explainer's run over all open findings; `isReady` says it is known whether one runs. */
 export function CleanUpButton({ repo, isReady, isRunning, onAnswered }: {
   repo: string
   isReady: boolean

@@ -1,19 +1,15 @@
 // The notebook editor: JupyterLab's notebook panel wired to this app's file, kernel, theme and toolbar.
-// - Each mounted editor has a random id of its own, its key in the library's page-wide store: two editors of one tab, also of one file, never act on each other
-// - The library also names its session on the Jupyter Server after that id, one session per name: an id that repeats in another
-//   window or after a reload (`useId`) would take over a session there
-// - `webpackGlobals` comes before the library, else it throws while loading
-// Works with ./useNotebookFile (content), ./useNotebookKernel (kernel), ./NotebookToolbar and ./notebookTextStore (Neovim).
 "use client"
 
 import "./webpackGlobals"
 import { JupyterReactTheme, Notebook, NotebookCommandIds, notebookStore } from "@datalayer/jupyter-react"
 import type { INotebookContent } from "@jupyterlab/nbformat"
 import type { NotebookModel } from "@jupyterlab/notebook"
-import type { ServiceManager, Session } from "@jupyterlab/services"
+import { KernelAPI, type Kernel, type ServiceManager, type Session } from "@jupyterlab/services"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ErrorText } from "@/components/ui/ErrorText"
+import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useEventListener } from "@/hooks/useEventListener"
 import { usePaletteKey } from "@/hooks/usePaletteKey"
 import { useThemeName } from "@/hooks/useThemeName"
@@ -29,7 +25,7 @@ import type { SharedNotebookLike } from "./notebookSync"
 import { useNotebookKernel } from "./useNotebookKernel"
 import "./notebook-theme.css"
 
-/** Ctrl or Cmd+S inside `root` saves through the file API: the library's own save command talks to a Jupyter contents API this app does not expose. */
+/** Ctrl or Cmd+S inside `root` calls `save` instead of the library's own save command, which needs a Jupyter API this app does not offer. */
 function useSaveShortcut(root: React.RefObject<HTMLElement | null>, save: () => Promise<unknown>) {
   useEventListener("window", "keydown", (event) => {
     if (event.key.toLowerCase() !== "s" || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
@@ -49,7 +45,7 @@ function useJupyterPalette() {
   }, [paletteKey])
 }
 
-/** One service manager per editor. It polls the proxy, so it is disposed when the editor goes, unless React's development remount brings the editor straight back. */
+/** A service manager for this editor, disposed with it. */
 function useNotebookServiceManager(): ServiceManager {
   const [manager] = useState(() => createNotebookServiceManager())
   const mounted = useRef(false)
@@ -57,6 +53,7 @@ function useNotebookServiceManager(): ServiceManager {
     mounted.current = true
     return () => {
       mounted.current = false
+      // React's development remount brings the editor straight back
       setTimeout(() => { if (!mounted.current) manager.dispose() }, 0)
     }
   }, [manager])
@@ -73,8 +70,20 @@ function runCellOf(notebookId: string, index: number) {
   void adapter.commands.execute(NotebookCommandIds.run)
 }
 
-/** One notebook of the file at `path`: JupyterLab's notebook panel on this app's file, kernel and theme. Its model is bound into `textStore` for Neovim. */
+const isDead = (kernel: Kernel.IKernelConnection) => kernel.status === "dead"
+
+/** Whether the server answers that it knows no such kernel, false when it cannot be asked. */
+async function isUnknownToServer({ id, serverSettings }: Kernel.IKernelConnection): Promise<boolean> {
+  try {
+    return await KernelAPI.getKernelModel(id, serverSettings) === undefined
+  } catch {
+    return false
+  }
+}
+
+/** The editor of the notebook at `path`, bound into `textStore` while it is loaded. */
 export function NotebookEditor({ path, textStore }: { path: string; textStore: NotebookTextStore }) {
+  // Random: the library names a session on the Jupyter server after it, which an id repeated in another window would take over
   const [notebookId] = useState(() => crypto.randomUUID())
   const file = useNotebookFile(path)
   const kernel = useNotebookKernel(path, file.initial !== null)
@@ -86,7 +95,6 @@ export function NotebookEditor({ path, textStore }: { path: string; textStore: N
   const serviceManager = useNotebookServiceManager()
   useSaveShortcut(rootRef, file.save)
 
-  // The library reads `nbformat` once per model: `initial` never changes, later file changes reach the open model through `bindModel`.
   const initial = file.initial as unknown as INotebookContent | null
 
   const fileRef = useRef(file)
@@ -111,26 +119,33 @@ export function NotebookEditor({ path, textStore }: { path: string; textStore: N
 
   const { select, kernelName } = kernel
   const startKernelOf = useCallback(async (name: string) => {
-    // The backend replaces the kernel under the open session, which the server then drops: end the session first so the library starts a fresh one on the new kernel.
+    // The library opens a session on the new kernel only when the old one has ended
     await sessionRef.current?.shutdown().catch(() => {})
     const spec = await select(name)
-    // The choice lives in the notebook, the file hook saves it with the next change.
     if (spec) modelRef.current?.sharedModel.setMetadata("kernelspec", { name: spec.name, display_name: spec.display_name, language: spec.language })
   }, [select])
   const selectKernel = useCallback(async (name: string) => {
     if (name !== kernelName) await startKernelOf(name)
   }, [startKernelOf, kernelName])
-  // A kernel that died, or that the Jupyter server lost (it restarts with the backend), cannot restart: a new one of the same spec takes its place.
-  const restartKernel = useCallback(async () => {
+  const restartOrReplaceKernel = useCallback(async () => {
     const running = sessionRef.current?.kernel
-    if (running && running.status !== "dead") {
+    if (running && !isDead(running)) {
       try {
         await running.restart()
         return
-      } catch { /* gone from the server: start a new one */ }
+      } catch (failure) {
+        // The server answers 500 to the restart of a kernel it does not know, so the failure itself does not tell
+        const isGone = isDead(running) || await isUnknownToServer(running)
+        if (!isGone) {
+          // The library leaves a failed restart at "restarting", which locks the toolbar: a new connection asks for the real status
+          running.reconnect().catch(() => {})
+          throw failure
+        }
+      }
     }
     if (kernelName) await startKernelOf(kernelName)
   }, [startKernelOf, kernelName])
+  const restart = useAsyncAction(restartOrReplaceKernel, "The kernel could not be restarted.")
 
   if (file.error) return <LoadFailure message={file.error} onRetry={file.reload} />
 
@@ -141,11 +156,14 @@ export function NotebookEditor({ path, textStore }: { path: string; textStore: N
         specs={kernel.specs}
         kernelName={kernel.kernelName}
         kernelFailed={kernel.error !== null}
-        onSelectKernel={(name) => void selectKernel(name)}
-        onRestartKernel={() => void restartKernel()}
+        onSelectKernel={(name) => {
+          restart.setError("")
+          void selectKernel(name)
+        }}
+        onRestartKernel={() => void restart.run()}
       />
       <div className="relative min-h-0 flex-1">
-        <ErrorText className="absolute inset-x-0 top-0 z-10 bg-page px-6 py-1.5 text-center">{kernel.error ?? file.saveError}</ErrorText>
+        <ErrorText className="absolute inset-x-0 top-0 z-10 bg-page px-6 py-1.5 text-center">{kernel.error || restart.error || file.saveError}</ErrorText>
         {initial ? (
           <div className="gc-nb absolute inset-0">
             <JupyterReactTheme colormode={theme} useBaseStyles={false} backgroundColor="var(--page)">

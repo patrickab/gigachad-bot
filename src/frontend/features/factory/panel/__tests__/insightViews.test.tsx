@@ -1,5 +1,4 @@
-// Tests of the analytics page's views, one file for the `Insight*` components: the charts they share, then the context, runtime,
-// blocker, specification and standstill views and the swimlanes. Each says "not recorded" (a chart "unknown") for a null figure.
+// Tests of the analytics page's `Insight*` views and the charts they share.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import type {
@@ -344,7 +343,6 @@ describe("SpecificationsTable", () => {
   })
 })
 
-/** The `standstills` of an `insights` answer, read the way the factory's analytics page reads it. */
 function standstillsOf(answer: unknown) {
   const parsed = parseFactoryAnswer("insights", answer)
   if (!parsed.ok) throw new Error(parsed.problem)

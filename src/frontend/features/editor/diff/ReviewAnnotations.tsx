@@ -1,3 +1,4 @@
+// The review comments shown under a diff line, and the field to write one.
 import { useState } from "react"
 import { Pencil, X } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -7,7 +8,6 @@ import type { Draft, ReviewActions } from "./useReviewSession"
 
 const ICON_BUTTON = "shrink-0 rounded p-1 text-ink-faint hover:bg-hover hover:text-ink"
 
-/** Distinguish old/new line numbers in accessible labels. */
 function lineName(path: string, side: ReviewSide, line: number | null): string {
   return `${path} ${side === "old" ? "old line" : "line"} ${line}`
 }
@@ -15,7 +15,7 @@ function lineName(path: string, side: ReviewSide, line: number | null): string {
 function NoteEditor({ draft, actions }: { draft: Draft; actions: ReviewActions }) {
   const [comment, setComment] = useState(draft.comment)
   const [focused, setFocused] = useState(false)
-  // While the textarea has focus Escape discards the draft first, ahead of any enclosing overlay.
+  // While focused, Escape discards the draft before it closes an enclosing overlay
   useEscapeLayer(actions.cancelDraft, focused)
   const selectedText = draft.anchor.selectedText
   return <div className="rounded-lg border border-divider bg-surface px-3 py-2 font-sans focus-within:border-divider-strong">
@@ -60,7 +60,6 @@ function NoteCard({ note, outdated, actions }: { note: ReviewNote; outdated: boo
   </div>
 }
 
-/** Notes after one line, an open editor replaces the note it edits. */
 export function Annotations({ notes, draft, showNewDraft, outdated, actions, className }: {
   notes: ReviewNote[]; draft: Draft | null; showNewDraft: boolean; outdated: boolean; actions: ReviewActions; className: string
 }) {

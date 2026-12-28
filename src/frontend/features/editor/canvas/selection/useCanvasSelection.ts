@@ -1,6 +1,4 @@
 // The ink selection of one canvas: lasso picking, move, scale, copy, delete and strokes dropped from another canvas.
-// - A drag runs through the canvas drag session and only previews; the document is written on release or cancel
-// - A cancelled drag has no drop point, so it never hands ink to another canvas
 "use client"
 
 import { useCallback, useEffect, useState, type RefObject } from "react"
@@ -11,7 +9,7 @@ import { dropTargetAt, registerDropTarget, remapAcrossCanvases, type StrokeDrop 
 import { inkPoint, type StrokeData } from "@/lib/drawing"
 import type { DragPress, DragSession } from "./useCanvasDrag"
 
-const COPY_OFFSET_PX = 24 // screen px a duplicated selection is nudged by, so it reads as a new object
+const COPY_OFFSET_PX = 24 // screen px between a copy and its original
 
 interface CanvasSelectionOptions {
   liveRef: { readonly current: { doc: CanvasDocument } }
@@ -22,16 +20,10 @@ interface CanvasSelectionOptions {
   beginDrag: (session: DragSession, press: DragPress) => void
 }
 
-/**
- * Select, move, scale, duplicate and hand over strokes. A freehand lasso picks strokes by id; once
- * released it becomes the bounding box of what it caught, which is what you then drag, resize or copy.
- */
+/** A drag only previews the strokes: the document is written on release or cancel. */
 export function useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef, commit, beginDrag }: CanvasSelectionOptions) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
-  const [lasso, setLasso] = useState<Poly | null>(null) // frozen shape backing the current selection
-  // The strokes under an in-flight drag. While this is set the committed layer hides the
-  // selected strokes and only this small list re-renders per frame; the document itself is
-  // not touched until the gesture ends.
+  const [lasso, setLasso] = useState<Poly | null>(null)
   const [preview, setPreview] = useState<StrokeData[] | null>(null)
 
   const clear = useCallback(() => {
@@ -39,8 +31,6 @@ export function useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef,
     setLasso(null)
   }, [])
 
-  // Receive a selection dropped from another canvas: source canvas units → client px →
-  // our canvas units, so the ink keeps its screen position and screen size.
   const dropStrokes = useCallback<StrokeDrop>((incoming, from) => {
     const el = containerRef.current
     if (!el) return
@@ -54,7 +44,7 @@ export function useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef,
     return el ? registerDropTarget(el, dropStrokes) : undefined
   }, [containerRef, dropStrokes])
 
-  /** Select the strokes a finished lasso loop covers; a loop too short to enclose anything leaves the selection alone. */
+  /** A lasso too short to enclose anything leaves the selection alone. */
   const select = useCallback((points: Poly) => {
     if (points.length < 3) return
     const picked = strokesInLasso(liveRef.current.doc.strokes, points)
@@ -62,8 +52,7 @@ export function useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef,
     setLasso(picked.size > 0 ? points : null)
   }, [liveRef])
 
-  // Originals are snapshotted at gesture start so every frame maps from the same
-  // source — repeated relative deltas would drift.
+  // Every step maps from the originals: repeated relative deltas would drift
   const startDrag = useCallback((handle: "move" | "resize", press: DragPress) => {
     const originals = new Map<string, number[][]>()
     for (const s of liveRef.current.doc.strokes) {
@@ -75,22 +64,15 @@ export function useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef,
     let box: SelBox | null = null
     beginDrag({
       move: (dx, dy) => {
-        // A move translates the shape's box by the delta; the handle grows it. Either way
-        // the strokes AND the lasso outline are remapped from the original box into the new
-        // one, so the outline keeps hugging the ink. `width` is left alone — scaling ink
-        // must not change how thick the pen was.
         const next = handle === "move" ? { ...origBox, x: origBox.x + dx, y: origBox.y + dy } : resizeBox(origBox, dx, dy)
         box = next
-        // Preview only: writing the document here would rebuild every stroke array and
-        // re-serialize the whole canvas on every pointermove. The commit happens on release.
+        // Writing the document here would re-serialize the whole canvas on every pointermove
         setPreview(liveRef.current.doc.strokes.flatMap((stroke) => {
           const orig = originals.get(stroke.id)
           return orig ? [scaleStroke(stroke, orig, origBox, next)] : []
         }))
-        // the outline (and the buttons anchored to it) rides along with the strokes
         setLasso(scalePoly(origLasso, origBox, next))
       },
-      // Commit the drag, handing the ink to another canvas if it was released over one.
       end: (release) => {
         if (box) {
           const final = box
@@ -99,8 +81,6 @@ export function useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef,
             const orig = originals.get(stroke.id)
             return orig ? scaleStroke(stroke, orig, origBox, final) : stroke
           })
-          // Released over another canvas: hand the ink over and delete it here. Two
-          // documents change, so it costs one undo step on each side.
           const el = containerRef.current
           const drop = handle === "move" && release ? dropTargetAt(release.clientX, release.clientY, el) : null
           if (drop && el) {
@@ -123,8 +103,6 @@ export function useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef,
     clear()
   }, [liveRef, selectedIds, clear, commit])
 
-  // Duplicate the selection, offset so the copy is visibly its own object, and hand the
-  // selection over to it — the originals drop out, the copies are what you keep dragging.
   const copySelected = useCallback(() => {
     const cur = liveRef.current.doc
     if (selectedIds.size === 0 || !lasso) return

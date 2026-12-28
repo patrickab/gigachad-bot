@@ -1,4 +1,4 @@
-// One staged text chip of the message box, with its peek and editor.
+// One staged text of the message box as a chip: hovering its label peeks at the text, a click edits it.
 "use client"
 
 import { useEffect, useRef, useState } from "react"
@@ -7,12 +7,6 @@ import { useAttachmentHoverCard } from "@/features/conversation/preview/Attachme
 import { CHIP_CLASS, CHIP_REMOVE_CLASS } from "./AttachmentChip"
 import type { ComposerChip } from "./composerChips"
 
-/**
- * One staged text chip above the composer (`composerChips`), drawn like an attachment chip.
- *
- * - Hovering the label peeks at the text like an attachment
- * - Clicking it opens an editor above the chip, Esc or clicking outside closes it
- */
 export function TextChip({ chip, onChange, onRemove }: { chip: ComposerChip; onChange: (text: string) => void; onRemove: () => void }) {
   const [editing, setEditing] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)

@@ -1,4 +1,4 @@
-// Hover card previewing an attachment above its chip or history entry, sized against the composer and viewport.
+// Hover card previewing an attachment above its chip or history entry.
 "use client"
 
 import { useCallback, useEffect, useRef, useState, type FocusEvent, type MouseEvent } from "react"
@@ -11,12 +11,12 @@ import { FileImage, FileVideo } from "@/components/content/MissingFile"
 import { PDF_MIME, renderableMarkdown } from "./AttachmentView"
 
 const SHOW_DELAY_MS = 300
-/** Grace period to move the pointer from the anchor onto the card. */
+// Time to move the pointer from the anchor onto the card
 const HIDE_DELAY_MS = 150
 const CARD_WIDTH_PX = 340
-/** With a composer (`data-composer`) in the attachment's tab, for chips and history attachments alike, the card is this share of its width. */
+// Share of the composer's width, where the attachment's tab has one
 const COMPOSER_WIDTH_RATIO = 0.62
-/** Composer and card together take at most this share of the viewport height. */
+// Composer and card together take at most this share of the viewport height
 const VIEW_HEIGHT_RATIO = 0.62
 const MIN_CARD_HEIGHT_PX = 120
 const MIN_CARD_WIDTH_PX = 120
@@ -24,7 +24,7 @@ const CARD_PADDING_PX = 8
 const CARD_BORDER_PX = 1
 const CARD_GAP_PX = 8
 
-/** Box of the composer the anchor belongs to: its own tab's, as hidden tabs stay mounted with zero-width composers. */
+// The anchor's own tab's composer: hidden tabs stay mounted with zero-width composers
 function measureComposer(anchor: HTMLElement): DOMRect | null {
   const tab = anchor.closest(".workspace-tab") ?? document
   const composer = anchor.closest("[data-composer]") ?? tab.querySelector("[data-composer]")
@@ -32,20 +32,15 @@ function measureComposer(anchor: HTMLElement): DOMRect | null {
   return box && box.width > 0 ? box : null
 }
 
-/**
- * Scrollable card `bottom` px above the viewport bottom.
- *
- * - The scrollbar gutter is always reserved, so content laid out at `contentWidth` never overflows sideways
- * - A PDF card is exactly one page tall (within the space above the anchor) and scrolls to the next pages
- */
+/** Scrollable card `bottom` px above the viewport's bottom; a PDF card is one page tall. */
 function HoverCard({ attachment, text, bottom, left, width, reservedHeight, onMouseEnter, onMouseLeave }: {
   attachment: Attachment
   text?: string
   bottom: number
   left: number
-  /** Width at which the card fits the anchor, shrunk for an image or PDF page that would be taller than the height budget. */
+  /** Shrunk for an image or PDF page that would be too tall. */
   width: number
-  /** Height of the composer the card sits above, which counts against the `VIEW_HEIGHT_RATIO` budget. */
+  /** Height of the composer below, which counts against the card's height budget. */
   reservedHeight: number
   onMouseEnter: () => void
   onMouseLeave: () => void
@@ -78,6 +73,7 @@ function HoverCard({ attachment, text, bottom, left, width, reservedHeight, onMo
         height: pageHeight ? Math.min(pageHeight, availableHeight) : undefined,
         maxHeight: pageHeight ? undefined : availableHeight,
       }}
+      // The scrollbar gutter is always reserved, so content laid out at `contentWidth` never overflows sideways
       className="z-[80] overflow-y-auto overflow-x-hidden overscroll-contain rounded-xl border-divider/50 bg-surface shadow-[var(--shadow-xl)] [scrollbar-gutter:stable]"
     >
       {contentWidth > 0 && <CardBody attachment={attachment} text={text} width={contentWidth} onPageAspect={setAspect} />}
@@ -99,12 +95,7 @@ function CardBody({ attachment, text, width, onPageAspect }: { attachment: Attac
   return <div className="px-1 text-[11px]"><LaTeXMarkdown content={rewriteImages(markdown, attachment.name)} compact /></div>
 }
 
-/**
- * Peek at an attachment: hovering or focusing the anchor shows a scrollable preview card centered above it after a short delay.
- *
- * - The card stays open while the pointer is on it, so it can be scrolled
- * - Spread `anchorProps` on the element that opens the full preview, render `card` anywhere
- */
+/** A preview card above the hovered or focused anchor: spread `anchorProps` on the anchor, render `card` anywhere. */
 export function useAttachmentHoverCard(attachment: Attachment, text?: string) {
   const [position, setPosition] = useState<{ bottom: number; left: number; width: number; reservedHeight: number } | null>(null)
   const showTimer = useRef<number | undefined>(undefined)

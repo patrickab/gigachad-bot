@@ -15,7 +15,7 @@ function Task({ id, path }: { id: string; path: string }) {
   return <LazyScheduledTaskPage key={path} taskId={path} isShown={useIsContentShown(id)} onCreated={(task) => navigateView(id, { path: task.id, title: task.title })} />
 }
 
-/** A task, whose `path` is its id. */
+/** `path` is the task's id. */
 const taskView = defineSnapView({
   kind: "scheduled-task",
   noun: "scheduled task",

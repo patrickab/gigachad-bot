@@ -144,6 +144,23 @@ it("asks again for a failed patch only, until it loads, then stops rendering", a
   expect(listReads()).toBe(readsOnceLoaded)
 })
 
+it("asks for a patch that keeps failing once per poll at most, and not while hidden", async () => {
+  api.fetchRootFileDiff.mockImplementation(async (_root, path) => {
+    if (path === "a.txt") throw new Error("git timeout")
+    return LOADED
+  })
+  renderHook(() => useRootDiff("root", 0))
+  await passTime(10 * POLL_INTERVAL_MS)
+  expect(requestsFor("a.txt")).toBeGreaterThan(5)
+  expect(requestsFor("a.txt")).toBeLessThanOrEqual(11)
+  expect(requestsFor("b.txt")).toBe(1)
+
+  setPageVisibility("hidden")
+  const requestsOnceHidden = requestsFor("a.txt")
+  await passTime(MINUTE_MS)
+  expect(requestsFor("a.txt")).toBe(requestsOnceHidden)
+})
+
 it("neither cancels nor doubles a retry that takes longer than several polls", async () => {
   const slowRetry = () => new Promise<typeof LOADED>((resolve) => setTimeout(() => resolve(LOADED), 4 * POLL_INTERVAL_MS))
   let isFirstRequest = true

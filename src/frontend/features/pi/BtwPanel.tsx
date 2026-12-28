@@ -1,25 +1,30 @@
-// The `/btw` side-question panel, drawn as a pinned tab of the tab's file panel (`PinnedPanel`, a portal).
-// - Pure view: the threads come from `btw.ts` (a thread's side-question forks), `actions` act on them; the newest
-//   thread is the current one, older ones are collapsed
-// - The follow-up input is disabled while the current thread streams; Escape closes (dismisses) it
-// - Used by `useThreadSideQuestion.tsx`
+// The `btw` tab of the file panel: a thread's side questions, the newest with a follow-up input, older ones folded.
 "use client"
 
 import { useState } from "react"
 import { MessageCircleQuestion, Square, X } from "lucide-react"
 import { LaTeXMarkdown, type FileLinks } from "@/components/content/LaTeXMarkdown"
+import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
 import { PinnedPanel } from "@/features/editor/FilePanel"
 import type { BtwThread } from "./btw"
 
-/** The file panel's pinned tab after the brainstorm (0). */
-const BTW_TAB_ORDER = 1
+export const BTW_TAB_ID = "btw"
 
 export interface BtwActions {
   followUp: (id: string, question: string) => void
   cancel: (id: string) => void
   dismiss: (id: string) => void
+  dismissReadError: () => void
+}
+
+interface BtwProps {
+  threads: BtwThread[]
+  /** Why earlier side questions could not be read. */
+  readError: string | null
+  actions: BtwActions
+  fileLinks?: FileLinks
 }
 
 function Exchange({ question, answer, streaming, error, fileLinks }: { question: string; answer: string; streaming: boolean; error?: string; fileLinks?: FileLinks }) {
@@ -58,37 +63,30 @@ function FollowUpInput({ onSend, onClose, disabled }: { onSend: (question: strin
   )
 }
 
-/**
- * The `/btw` conversation as a tab of the tab's file panel, present while a thread exists.
- *
- * - Questions read back after a reload show it too, so whoever asks a new one uncovers the panel
- * - A new question shows the tab, its close dismisses the newest thread like the panel's own close
- */
-export function BtwTab({ threads, actions, fileLinks }: { threads: BtwThread[]; actions: BtwActions; fileLinks?: FileLinks }) {
+/** The panel as a tab, there while it has something to show. Closing the tab dismisses the newest side question. */
+export function BtwTab(props: BtwProps) {
+  const { threads, readError, actions } = props
   const current = threads.at(-1)
-  if (!current) return null
+  if (!current && readError === null) return null
   return (
-    <PinnedPanel id="btw" label="btw" icon={MessageCircleQuestion} order={BTW_TAB_ORDER} onClose={() => actions.dismiss(current.id)} revealKey={current.id}>
+    <PinnedPanel id={BTW_TAB_ID} label="btw" icon={MessageCircleQuestion} place="sideQuestion" onClose={current ? () => actions.dismiss(current.id) : actions.dismissReadError} revealKey={current?.id ?? null}>
       <SidePanelScroll className="px-4 pb-3">
-        <BtwPanel threads={threads} actions={actions} fileLinks={fileLinks} />
+        <BtwPanel {...props} />
       </SidePanelScroll>
     </PinnedPanel>
   )
 }
 
-/**
- * The `/btw` side questions: the newest thread (question, streaming answer, follow-ups, a follow-up input,
- * Stop while it streams, close to dismiss it), older ones collapsed. Draws what `btw.ts` reads from a thread's
- * side-question forks; `actions` act on them.
- */
-export function BtwPanel({ threads, actions, fileLinks }: { threads: BtwThread[]; actions: BtwActions; fileLinks?: FileLinks }) {
-  if (threads.length === 0) return null
-  const current = threads[threads.length - 1]
+export function BtwPanel({ threads, readError, actions, fileLinks }: BtwProps) {
+  const readErrorText = readError !== null && <ErrorText>{`Could not read earlier side questions: ${readError}`}</ErrorText>
+  const current = threads.at(-1)
+  if (!current) return readErrorText
   const older = threads.slice(0, -1).reverse()
   const streaming = current.status === "streaming"
   const last = current.followUps.at(-1)
   return (
     <section aria-label="Side question" className="flex flex-col gap-2 text-sm">
+      {readErrorText}
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <Exchange question={current.question} answer={current.answer} streaming={streaming && !last} error={!last && current.status === "error" ? current.error : undefined} fileLinks={fileLinks} />

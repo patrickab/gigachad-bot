@@ -1,7 +1,5 @@
-// What the file panel shows for an opened file, by its type, and `FilePreview`, a read-only look at any file.
-// - Loaded on demand by ./FilePanel and the thread view: a static import would pull Neovim and the notebook code into the start page
-// - A notebook's controls go into the panel's header through a top bar slot scope of its own, never into the tab's top bar
-// Works with ./FilePanel, ./NeovimEditor, ./RawFileView and features/notebook.
+// What the file panel shows for an opened file, by its type, and a read-only preview of any file.
+// Import it on demand: it brings Neovim and the notebook code with it.
 "use client"
 
 import { useEffect, useEffectEvent, useMemo, useState } from "react"
@@ -31,12 +29,10 @@ import { RawFileView } from "./RawFileView"
 import { fileView } from "./snapViews"
 import { useWorkbenchEditor } from "./useWorkbenchEditor"
 
-/** Markdown renders as itself, any other text as a code block highlighted by its extension. */
 function asMarkdown(path: string, content: string): string {
   return kindOf(path) === "markdown" ? content : fenceCode(extOf(path), content)
 }
 
-/** `path` as the panel names it: relative to the tab's working directory when inside it, else with `~` for the home directory. */
 function useFileLabel(path: string): string {
   const workingDirectory = useWorkingDirectory(useTabId())
   const isInWorkingDirectory = workingDirectory !== undefined && isInside(path, workingDirectory)
@@ -51,7 +47,7 @@ export interface RootFileViewProps {
   onClose: () => void
 }
 
-/** Show `path` (absolute, inside a file root): image and PDF as such, text in Neovim (setting on) or read-only. */
+/** Show the file at `path` (absolute, inside a file root). Text opens in Neovim, or read-only where Neovim is off. */
 export function RootFileView(props: RootFileViewProps) {
   const label = useFileLabel(props.path)
   const kind = kindOf(props.path)
@@ -64,14 +60,9 @@ function FloatFileButton({ path, onFloat }: { path: string; onFloat: () => void 
   return <IconButton icon={PictureInPicture2} label="Float file" className="h-6 w-6" onClick={() => { onFloat(); openSnapView(fileView, { path, projectSlug: null }) }} />
 }
 
-// The preview never saves
 const refuseWrite = () => Promise.reject(new Error("A file preview is read-only"))
 
-/**
- * `path` to look at, never to edit: image and PDF as such, plots as figures, HTML as an isolated page, other text rendered; follows the file.
- *
- * - `onShown` is called once the content shows, or the file could not be read
- */
+/** A read-only look at the file at `path`, following its changes. `onShown` is called once the content shows, or the file could not be read. */
 export function FilePreview({ path, title, onShown }: { path: string; title: string; onShown?: () => void }) {
   const kind = kindOf(path)
   return kind === "image" || kind === "pdf" ? <RawFileView path={path} kind={kind} onShown={onShown} onLoadFailed={onShown} /> : <TextPreview path={path} title={title} onShown={onShown} />
@@ -96,7 +87,7 @@ function TextPreview({ path, title, onShown }: { path: string; title: string; on
   )
 }
 
-/** Notebook: the app's notebook editor, without Neovim, its controls in the panel's header. */
+/** The notebook editor, its controls in the panel's header instead of the tab's top bar. */
 function NotebookFileView({ path, label, onClose }: { path: string; label: string; onClose: () => void }) {
   const editor = useEditorPath(path)
   const [textStore] = useState(createNotebookTextStore)
@@ -115,14 +106,11 @@ function NotebookFileView({ path, label, onClose }: { path: string; label: strin
   )
 }
 
-/** Text file: in Neovim `:w` saves the buffer in place and `:q` closes the panel, `at` puts the cursor on its line, `path` changes switch Neovim's buffer. */
 function TextFileView({ path, at, onPathChange, onClose, label }: RootFileViewProps & { label: string }) {
   const neovim = useNeovimSetting()
   const [notice, setNotice] = useState<string | null>(null)
   const editor = useWorkbenchEditor({ path, enabled: neovim.enabled, onPathChange, onClose, onNotice: setNotice })
   const revealLine = useEffectEvent((line: number) => editor.reveal(path, line))
-  // Once the session takes commands (its terminal is set)
-  const { terminal } = editor
   const openInWorkbench = useOpenInWorkbench()
   // The workbench reads the stored file, and closing the panel ends the session with every file opened in it
   const moveToWorkbench = async () => {
@@ -136,8 +124,8 @@ function TextFileView({ path, at, onPathChange, onClose, label }: RootFileViewPr
     openInWorkbench?.(path)
   }
   useEffect(() => {
-    if (terminal && at) revealLine(at.line)
-  }, [terminal, at])
+    if (neovim.enabled && at) revealLine(at.line)
+  }, [neovim.enabled, at])
   // Neovim marks itself once it has drawn
   const isTextShown = !neovim.enabled && editor.content !== null
   useEffect(() => {
@@ -149,7 +137,7 @@ function TextFileView({ path, at, onPathChange, onClose, label }: RootFileViewPr
     <FilePanel
       label={label}
       onClose={onClose}
-      actions={openInWorkbench && terminal && opensInWorkbench(path) && <IconButton icon={PanelsTopLeft} label="Open in workbench" className="h-6 w-6" onClick={() => void moveToWorkbench()} />}
+      actions={openInWorkbench && editor.terminal && opensInWorkbench(path) && <IconButton icon={PanelsTopLeft} label="Open in workbench" className="h-6 w-6" onClick={() => void moveToWorkbench()} />}
     >
       <ErrorText className="px-4 pb-1">{notice}</ErrorText>
       {editor.loadError ? (

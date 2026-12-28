@@ -1,5 +1,4 @@
-// The message box's drawing canvas, loaded when a drawing is first opened.
-// - Own module, like `LazyAnnotatedPdfViewer`: a static import of `DrawingCanvas` would put it in the start page's bundle
+// The message box's drawing canvas, loaded on demand to keep it out of the start page's bundle.
 "use client"
 
 import dynamic from "next/dynamic"

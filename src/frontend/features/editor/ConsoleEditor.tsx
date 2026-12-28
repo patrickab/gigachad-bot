@@ -1,10 +1,4 @@
-/**
- * Bare browser code editor: a transparent textarea over a highlighted backdrop that shows the text and its line numbers.
- *
- * - Each number is a CSS counter on its line's element (`.shiki-wrapper .line` in `globals.css`), so wrapping cannot shift it
- * - Textarea and backdrop must share font, padding, wrapping and width, else the caret drifts from the visible text
- * - `AssistedConsoleEditor` adds the inline AI edit
- */
+// A plain browser code editor with syntax highlighting and line numbers.
 "use client"
 
 import { useCallback, useLayoutEffect, useRef, type CSSProperties } from "react"
@@ -12,10 +6,12 @@ import { cn, isModKey } from "@/lib/utils"
 import { handleListKey, useHighlightedHtml } from "@gigachad/chat-ui"
 
 const PADDING_PX = 16
+const DIGIT_WIDTH_PX = 8
+const GUTTER_PADDING_PX = 16
 
 const MONO_FONT = "var(--font-mono), 'JetBrains Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace"
 
-/** A Ctrl/Cmd+I selection: its text and offsets, and how far the editor was scrolled. */
+/** A Ctrl/Cmd+I selection; `scrollTop` is how far the editor was scrolled. */
 export interface InlineEditRequest {
   text: string
   start: number
@@ -27,18 +23,15 @@ interface ConsoleEditorProps {
   value: string
   onChange: (value: string) => void
   language: string
-  /** The text field's name for assistive technology. */
   label?: string
   placeholder?: string
   readOnly?: boolean
   startLineNumber?: number
   /** Grow to the text's full height, without bottom padding, instead of scrolling inside the parent's height. */
   fitContent?: boolean
-  /** Fired on Ctrl/Cmd+I with a non-empty selection. */
   onInlineEdit?: (request: InlineEditRequest) => void
 }
 
-/** Code editor made of a transparent textarea over a Shiki-highlighted backdrop with line numbers. */
 export function ConsoleEditor({
   value,
   onChange,
@@ -55,7 +48,7 @@ export function ConsoleEditor({
 
   const lines = value.split("\n")
   const lastLineNumber = startLineNumber + lines.length - 1
-  const gutterWidth = Math.max(2, String(lastLineNumber).length) * 8 + 16  // px
+  const gutterWidth = Math.max(2, String(lastLineNumber).length) * DIGIT_WIDTH_PX + GUTTER_PADDING_PX
 
   const highlightedHtml = useHighlightedHtml(value, language)
 
@@ -68,6 +61,7 @@ export function ConsoleEditor({
   // Highlighting lags behind typing: until it arrives, the backdrop can be too short to follow the textarea to its end
   useLayoutEffect(syncScroll, [syncScroll, highlightedHtml])
 
+  // Textarea and backdrop must share font, padding, wrapping and width, else the caret drifts from the visible text
   const textLayout: CSSProperties = {
     fontSize: "0.75rem",
     lineHeight: "1.625",
@@ -86,7 +80,6 @@ export function ConsoleEditor({
         className="absolute left-0 top-0 bottom-0 pointer-events-none border-r border-divider/30 bg-paper"
         style={{ width: gutterWidth }}
       />
-      {/* Highlighted backdrop */}
       <div
         ref={backdropRef}
         className={cn("overflow-hidden pointer-events-none select-none", fitContent ? "relative" : "absolute inset-0")}
@@ -107,7 +100,6 @@ export function ConsoleEditor({
           </div>
         )}
       </div>
-      {/* Transparent textarea on top */}
       <textarea
         ref={textareaRef}
         aria-label={label}

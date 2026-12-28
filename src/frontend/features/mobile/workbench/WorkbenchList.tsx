@@ -1,11 +1,5 @@
-// The phone's workbench channel list (`/m/workbench`): each project's workbench documents (Markdown and LaTeX), grouped
-// by project, each opening `/m/document`.
-// - A document belongs here when the desktop opens it in the workbench (`opensInWorkbench`): loose notes stay out, since
-//   they open in the document editor and the backend refuses to prepare them
-// - A promoted LaTeX project is one folder entry: its workbench files inside (`children`) are listed by their disk paths
-// - A project with a folder also lists the LaTeX projects in it, which no document list holds
-// - Reads the shared document lists of `@/lib/client` and keeps them current through `watchDocumentLists` while shown;
-//   archived projects are left out, a project without workbench documents shows no group
+// The phone's workbench list (`/m/workbench`): the Markdown and LaTeX documents of each active project, those of its
+// folder included, each opening `/m/document`.
 "use client"
 
 import { useEffect } from "react"
@@ -24,13 +18,11 @@ import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { documentHref } from "../routes"
 import { EmptyNote, LinkRow, SectionHeading, useShownSurface } from "../ui"
 
-/** A listed workbench document: the path `/m/document` opens and the name shown. */
 export interface WorkbenchEntry {
   path: string
   name: string
 }
 
-/** The workbench files of a folder entry's tree, depth first. */
 function workbenchFilesIn(nodes: readonly FileTreeNode[]): WorkbenchEntry[] {
   return nodes.flatMap((node) => {
     if (node.children) return workbenchFilesIn(node.children)
@@ -38,7 +30,7 @@ function workbenchFilesIn(nodes: readonly FileTreeNode[]): WorkbenchEntry[] {
   })
 }
 
-/** The workbench documents of a project's document list: its own workbench files, then those inside its folder entries. */
+/** Loose notes are left out: the backend refuses to prepare them for the workbench. */
 export function workbenchEntriesOf(documents: readonly ProjectDocument[]): WorkbenchEntry[] {
   return documents.flatMap((document) => {
     if (document.children) return workbenchFilesIn(document.children)
@@ -57,7 +49,6 @@ export function texEntriesOf(paths: readonly string[], folder: string): Workbenc
 
 const listAllRootFiles = async () => (await listRootFiles()).files.map((file) => file.path)
 
-/** Every active project's workbench documents and the LaTeX in its folder, grouped by project. */
 export function WorkbenchList() {
   const projects = useResourceOnMount(projectsResource)
   const files = useLoaded("all", listAllRootFiles)

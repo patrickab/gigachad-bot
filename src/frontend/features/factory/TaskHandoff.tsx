@@ -1,7 +1,4 @@
 // The coder's handoff: its last message as markdown, the changed files below with their line totals.
-// - Consumes the core's `lastMessage` of the task as `text` and `useTaskReview`'s files; a file click opens the diff
-// - Trap: `text` is never the timeline's last coder entry, which may be the commit message the coder was asked for
-// - Cost through `formatCost` of `@/lib/domain/factory`, tokens through `./usage`
 "use client"
 
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
@@ -10,13 +7,10 @@ import { formatUsage } from "./usage"
 import type { BranchDiffFile } from "@/features/editor/diff/branchPatch"
 import type { DiffStart } from "@/lib/domain/files"
 
-/**
- * The coder's last message rendered as markdown, with the files it changed below: a file opens the diff.
- * `onShowChanges` switches the surface to the diff. `start` is what `files` are compared with: since the session start they
- * also hold what was merged in from the target.
- */
+/** `start` is what `files` are compared with: since the session start they also hold what was merged in from the target. */
 export function TaskHandoff({ task, text, files, start, onShowChanges }: {
   task: FactoryTask
+  /** The detail's `lastMessage`; the timeline's last coder entry may be a commit message the coder was asked for. */
   text: string
   files: readonly BranchDiffFile[]
   start: DiffStart

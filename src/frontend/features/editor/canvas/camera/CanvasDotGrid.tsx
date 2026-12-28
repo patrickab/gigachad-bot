@@ -1,17 +1,14 @@
+// The canvas's dotted background grid, following pan and zoom.
 "use client"
 
 import { useId } from "react"
 import { useLiveCamera, type LiveCamera } from "./liveCamera"
 
-const GRID_SPACING = 28 // canvas units between dots at the finest grid level
+const GRID_SPACING = 28 // canvas units, at the densest level
 const GRID_MIN_SCREEN_SPACING = 18
 const DOT_RADIUS = 0.8
 
-/**
- * Keep a quiet, world-anchored grid with eased fades between density levels.
- *
- * - Faint at rest, it comes forward while the canvas moves or is `active` (being drawn on), when a reference helps
- */
+/** Faint at rest, stronger while the canvas moves or is `active`, i.e. drawn on. */
 export function CanvasDotGrid({ camera, active }: { camera: LiveCamera; active: boolean }) {
   const { offset, scale, isMoving } = useLiveCamera(camera, (frame) => frame)
   const patternId = useId()

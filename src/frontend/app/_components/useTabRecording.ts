@@ -1,10 +1,5 @@
-// What a tab tells the performance records (`lib/perf`) while it is in front: its surface, and once the content of the
-// first tab is there, that the app is loaded.
-// - Sessions, chats with messages, diffs and boards name their surface themselves: they know what they show
-// - Trap: the app starts on a blank tab that the saved ones replace. It never counts as loaded: `main` arrives as state, in
-//   the same commit that takes the blank tab away
+// Tells the performance records what the tab in front shows, and once the first tab's content is there, that the app is loaded.
 // - Content counts as there once no `LoadingPlaceholder` is left in it; a thread once its live state is read
-// - Works with TabContent (which calls it), TabManager (the tab in front) and WorkspaceSurface (`data-workspace-surface`)
 "use client"
 
 import { useEffect } from "react"
@@ -13,10 +8,9 @@ import { parseFactoryPath } from "@/features/factory/items"
 import { liveThread } from "@/lib/client"
 import { interactionPainted, showSurface, type Surface } from "@/lib/perf"
 
-/** Only the first content ends `app_load`: no later tab is watched. */
 let isAppLoaded = false
 
-/** The surface to name for the shown `item`, null where its view names it. */
+/** Null where the item's view names its surface itself. */
 function surfaceToName(item: WorkspaceItem | null, isEmptyChat: boolean): Surface | null {
   switch (item?.kind) {
     case undefined: return isEmptyChat ? "start" : null
@@ -63,7 +57,10 @@ function whenContentDrawn(main: HTMLElement, report: () => void) {
   return whenTrue(isDrawn, onMutation, report)
 }
 
-/** Record the enclosing tab while it is in front, `main` being the element that holds its surface. */
+/**
+ * Record the enclosing tab while it is in front, `main` being the element that holds its surface.
+ * - `main` must be state: it arrives in the commit that replaces the blank tab of the start, which never counts as loaded
+ */
 export function useTabRecording(main: HTMLElement | null, { isEmptyChat, isChatLoading }: { isEmptyChat: boolean; isChatLoading: boolean }) {
   const { tab, isActive } = useTab()
   const item = shownItem(tab)

@@ -1,36 +1,37 @@
+/** Finds, paints and scrolls to a query's hits in the texts of a conversation. */
 "use client"
 
 import { useEffect, type RefObject } from "react"
 
 /** Where a query matches in one text: its spans in text order, never overlapping. */
 export type TextFinder = (text: string) => readonly { start: number; end: number }[]
-/** Compiles a query into its finder, null for a query without anything to find. A module-level function: an effect keys on it. */
+/** Null for a query with nothing to find. Must be a module-level function: an effect keys on it. */
 export type TextMatcher = (query: string) => TextFinder | null
 
 /** A query painted in a conversation: every hit in the tagged texts, the shown one apart. */
 export interface TextHighlight {
-  /** Highlight names: `name` for every hit, `${name}-current` for the shown one (styled in `globals.css`). */
+  /** Highlight names, styled in `globals.css`: `name` for every hit, `${name}-current` for the shown one. */
   name: string
   query: string
   matcher: TextMatcher
-  /** Attribute tagging the elements whose text is searched; its value names a text (e.g. a message). */
+  /** Attribute tagging the elements to search; its value names a text. */
   attribute: string
   /** The shown hit: the `ordinal`-th hit in the elements whose `attribute` is `value`, together in document order. */
   current: { value: string; ordinal: number } | null
 }
 
-/** Streaming and re-renders replace text nodes: repaint at most this often. */
+// Streaming and re-renders replace text nodes: repaint at most this often
 const PAINT_DELAY_MS = 150
-/** Rendered text the stored text does not hold: buttons (code headers), a computed table of contents and KaTeX's output (math is painted twice). */
+// Rendered text the stored text does not hold: code headers' buttons, a table of contents, and KaTeX, which paints math twice
 const NOT_MESSAGE_TEXT = "button, nav, .katex"
 
-/** The CSS Custom Highlight registry, null in a browser without it: hits are then not painted, jumping to one still works. */
+/** Null in a browser without CSS Custom Highlights: hits are then not painted, jumping to one still works. */
 function highlightRegistry(): HighlightRegistry | null {
   return typeof CSS !== "undefined" && "highlights" in CSS && typeof Highlight !== "undefined" ? CSS.highlights : null
 }
 
-/** Every hit inside `element`, in text order (a hit's index is its ordinal). Matched per text node, as markup splits phrases. */
-// shortcut: markdown the store counts as raw text (link targets, a phrase split by formatting) shifts the later ordinals of that text, the jump then lands near it.
+/** Every hit inside `element` in text order, matched per text node; a hit's index is its ordinal. */
+// The store counts raw markdown, so link targets or formatted phrases shift later ordinals and a jump lands near its hit
 export function elementHits(element: Element, find: TextFinder): Range[] {
   const ranges: Range[] = []
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
@@ -47,12 +48,12 @@ export function elementHits(element: Element, find: TextFinder): Range[] {
   return ranges
 }
 
-/** The elements whose `attribute` is `value`, in document order (e.g. an answer's text blocks). */
+/** In document order. */
 export function taggedElements(container: Element, attribute: string, value: string): Element[] {
   return [...container.querySelectorAll(`[${attribute}]`)].filter((element) => element.getAttribute(attribute) === value)
 }
 
-/** The shown hit's range, else null (its text is not rendered the way the store counted it). */
+/** The shown hit's range, null when its text is not rendered the way the store counted it. */
 export function currentRange(container: Element, highlight: TextHighlight): Range | null {
   const find = highlight.matcher(highlight.query)
   const { current } = highlight
@@ -60,10 +61,7 @@ export function currentRange(container: Element, highlight: TextHighlight): Rang
   return taggedElements(container, highlight.attribute, current.value).flatMap((element) => elementHits(element, find))[current.ordinal] ?? null
 }
 
-/**
- * Paints every hit of `highlight` in the texts mounted in `container` and the shown one apart, with the CSS Custom
- * Highlight API (the DOM stays untouched), repainted as the texts change. Cleared with the highlight.
- */
+/** Paints every hit in the texts mounted in `container`, the shown one apart, repainted as they change; the DOM stays untouched. */
 export function useTextHighlights(container: RefObject<HTMLElement | null>, highlight: TextHighlight | null): void {
   const name = highlight?.name
   const query = highlight?.query
@@ -100,7 +98,8 @@ export function useTextHighlights(container: RefObject<HTMLElement | null>, high
   }, [container, name, query, matcher, attribute, value, ordinal])
 }
 
-/** Scrolls `root` so `range` sits in its middle. Instant: a smooth scroll would race the sentinel that loads an earlier page. */
+/** Scrolls `root` so `range` sits in its middle. */
+// Instant: a smooth scroll would race the sentinel that loads an earlier page
 export function scrollToRange(root: HTMLElement, range: Range): void {
   range.startContainer.parentElement?.scrollIntoView({ block: "center", behavior: "instant" })
   const rect = range.getBoundingClientRect()

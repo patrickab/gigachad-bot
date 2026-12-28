@@ -1,6 +1,5 @@
-// One finding to read and act on, the content beside the findings overview: what is wrong, what to do about it, and the proof.
-// - Leads with the explainer's words where there are any; the report as the agent wrote it then folds away below
-// - Evidence opens in the front thread's file panel, relative to the repository's primary checkout; Fix goes into that thread's composer
+// One finding to read and act on: what is wrong, what to do about it, and the proof.
+// Evidence opens in the front thread's file panel and Fix goes into its composer.
 "use client"
 
 import { useState, type ReactNode } from "react"
@@ -20,11 +19,11 @@ import { frontThread } from "../frontThread"
 import { FindingActionsContext, OpenFindingButtons, ReopenButton, useFindingActions } from "./FindingActions"
 import { levelOf, sourceOf, type OpenedFinding } from "./findingLevels"
 
-/** An agent that settles it or its explanation arriving shows without a reload. */
+// So a settled finding or an arriving explanation shows without a reload
 const REFRESH_MS = 30_000
 const nothing = () => {}
 
-/** `onDismissed` and `onReopened` hear that the finding was closed or opened, unless the page shows another one by then. */
+/** `onDismissed` and `onReopened` are not called once the page is gone. */
 export function FindingPage({ repo, exploration, id, closedReason, isShown, onDismissed, onReopened }: { isShown: boolean; onDismissed: () => void; onReopened: () => void } & OpenedFinding) {
   const [finding, setFinding] = useState<FindingDetails>()
   const [error, setError] = useState<string | null>(null)
@@ -58,7 +57,7 @@ export function FindingPage({ repo, exploration, id, closedReason, isShown, onDi
   )
 }
 
-/** Writes into the composer of the thread in front, null without one that works in the repository of `repo`. */
+/** Null unless the thread in front works in `repo`'s repository. */
 function useInsertIntoThread(repo: string): ((text: string) => void) | null {
   const repositories = usePiRepositories()
   const thread = useStore(frontThread)
@@ -138,7 +137,6 @@ function Labelled({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-/** A text of the finding, nothing when it has none. */
 function LabelledText({ label, text }: { label: string; text: string }) {
   return text === "" ? null : <Labelled label={label}><LaTeXMarkdown compact content={text} /></Labelled>
 }

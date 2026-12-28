@@ -1,4 +1,3 @@
-// What the plan graph hands to its drawing surface.
 import { render } from "@testing-library/react"
 import { expect, it, vi } from "vitest"
 import type { WorkNode } from "agent-factory/answers"

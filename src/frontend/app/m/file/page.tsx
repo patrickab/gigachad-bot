@@ -1,7 +1,6 @@
-// The phone's full-screen view of a canvas attachment window, `/m/file?kind=document|pdf|architecture&path=<path>`
-// (contract mobile-ui): picks the file view for `kind`. Without `kind`, `path` is a file of a mounted folder (`DiskFileScreen`).
+// The phone's full-screen view of one file, `/m/file?kind=document|pdf|architecture&path=<path>`; without `kind`, `path` is a
+// file of a mounted folder.
 // - Back leads to the canvas list: the route carries no canvas key, the browser's own back returns to the canvas
-// - `useSearchParams` needs a Suspense boundary in the static export
 "use client"
 
 import { Suspense } from "react"

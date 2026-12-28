@@ -1,5 +1,5 @@
-// PDF viewer with ink and highlighter annotations shared by every copy of the PDF, and the annotated PDF download.
-// - Falls back to the plain viewer when annotations are unavailable
+// PDF viewer with ink and highlighter annotations, shared by every copy of the PDF, and the annotated PDF download.
+// Without annotations it shows the plain PDF.
 "use client"
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react"
@@ -27,33 +27,31 @@ import "./pdfInk.css"
 
 const EMPTY_DOC = emptyCanvasDoc()
 
-/** Ink a stylus writes with when no tool of the viewer's own is selected. */
 type HostPen = { color: string; width: number; highlight: boolean }
 
-type ViewerProps = Omit<ComponentProps<typeof PdfViewer>, "url" | "renderPageOverlay" | "onScrollerChange" | "onPageRendered">
+type ViewerProps = Omit<ComponentProps<typeof PdfViewer>, "url" | "renderPageOverlay" | "onScrollerChange" | "onPageRenderSettled">
 
 type PageOverlay = (page: number, pageWidth: number) => ReactNode
 
 interface AnnotatedPdfViewerProps extends ViewerProps {
   path: string
-  /** Stylus ink when the tab's top bar has no pdf slot for the annotation tools, e.g. the host canvas's pen or highlighter. Then nothing else annotates. */
+  /** What a stylus writes with while no tool of the viewer is selected, e.g. the host canvas's pen. */
   pen?: HostPen
   /** Show and accept ink on the pages only, margin notes stay hidden. */
   clipToPages?: boolean
 }
 
-/** PDF viewer with ink and highlighter annotations, shared by every copy of the same PDF. Falls back to the plain viewer when annotations are unavailable. */
 export function AnnotatedPdfViewer({ path, pen, clipToPages = false, ...viewerProps }: AnnotatedPdfViewerProps) {
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
   const [renderPageOverlay, setRenderPageOverlay] = useState<PageOverlay | undefined>(undefined)
   const publishPageOverlay = useCallback((render: PageOverlay | undefined) => setRenderPageOverlay(() => render), [])
 
-  // The PDF loads alongside the key instead of after it, ink joins the same viewer once the key arrives.
+  // The PDF does not wait for the annotation key
   const canvasKey = useLoaded(path, openPdfAnnotations).value ?? null
   return (
     <>
       <PdfViewer key={path} url={fileViewerRawUrl(path)} {...viewerProps} renderPageOverlay={renderPageOverlay} onScrollerChange={setScroller}
-        onPageRendered={() => interactionPainted("open_file", "shown", { key: path })} />
+        onPageRenderSettled={() => interactionPainted("open_file", "shown", { key: path })} />
       {canvasKey && <PdfInk path={path} canvasKey={canvasKey} scroller={scroller} pen={pen} clipToPages={clipToPages} onPageOverlay={publishPageOverlay} />}
     </>
   )
@@ -63,13 +61,9 @@ type Gesture =
   | { kind: "draw"; pointerId: number; page: HTMLElement; pageNumber: number; points: number[][]; highlight: boolean; color: string; width: number }
   | { kind: "erase"; pointerId: number }
 
-/** Stroke being drawn, rendered by its page's overlay. */
 type LiveStroke = { page: number; highlight: boolean; color: string }
 
-/** Ink and highlighter annotations over the pages in `scroller`: hands `onPageOverlay` the per-page ink and renders the annotation tools.
- *
- * - Memoized: publishing the overlay re-renders the host, which must not re-render this with it
- */
+// Memoized: publishing the overlay re-renders the host, which must not re-render this with it
 const PdfInk = memo(function PdfInk({ path, canvasKey, scroller, pen, clipToPages, onPageOverlay }: {
   path: string
   canvasKey: string
@@ -90,7 +84,7 @@ const PdfInk = memo(function PdfInk({ path, canvasKey, scroller, pen, clipToPage
 
   const pages = useMemo(() => strokesByPage(doc.strokes), [doc.strokes])
 
-  // Pointer handlers read the latest settings without re-binding mid-stroke.
+  // Pointer handlers read the latest settings without re-binding mid-stroke
   const settingsRef = useRef({ ink, pen, loaded })
   useLayoutEffect(() => { settingsRef.current = { ink, pen, loaded } })
 
@@ -126,7 +120,6 @@ const PdfInk = memo(function PdfInk({ path, canvasKey, scroller, pen, clipToPage
       applyChange({ ...current, strokes: kept })
     }
 
-    /** Which gesture a press starts, once the annotations have loaded. */
     const gestureKind = (event: PointerEvent): "draw" | "erase" | null => {
       const { ink: { tool: selected }, loaded: ready } = settingsRef.current
       return ready ? pointerInkRole(event, selected) : null
@@ -192,7 +185,6 @@ const PdfInk = memo(function PdfInk({ path, canvasKey, scroller, pen, clipToPage
     }
   }, [scroller, clipToPages, liveRef, applyChange, commit, snapshotOnce, endGesture])
 
-  // A selected tool turns the mouse into that tool over the pages.
   const tool = ink.tool
   useEffect(() => {
     if (!scroller || !tool) return
@@ -203,7 +195,7 @@ const PdfInk = memo(function PdfInk({ path, canvasKey, scroller, pen, clipToPage
   const hasToolbar = useHasTopBarSlot("pdf")
   useEscapeLayer(ink.clearTool, hasToolbar && tool !== null)
 
-  // Undo and redo belong to the top-bar owner, a canvas host keeps its own.
+  // Undo and redo belong to the top-bar owner, a canvas host keeps its own
   useUndoRedoKeys(undo, redo, hasToolbar && active)
 
   const renderPageOverlay = useCallback((page: number, pageWidth: number) => (
@@ -216,7 +208,7 @@ const PdfInk = memo(function PdfInk({ path, canvasKey, scroller, pen, clipToPage
     />
   ), [pages, clipToPages, live])
 
-  // Layout effect: the viewer re-renders with the new ink before the browser paints.
+  // Layout effect: the viewer shows the new ink before the browser paints
   useLayoutEffect(() => {
     onPageOverlay(renderPageOverlay)
     return () => onPageOverlay(undefined)

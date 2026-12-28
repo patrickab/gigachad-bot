@@ -1,5 +1,4 @@
 // The attachments of a sent chat message: image tiles and file chips, each with a hover preview.
-// - An image whose bytes are gone shows the shared missing state (`MissingFile`) in its tile, which stays clickable
 "use client"
 
 import { memo } from "react"
@@ -20,7 +19,6 @@ interface MessageAttachmentsProps {
 
 const TILE_FONT_PX = 10
 
-/** Image preview filling its tile, an icon while the attachment has no URL. */
 function ImageThumbnail({ attachment }: { attachment: Attachment }) {
   const source = attachment.thumbUrl ?? mediaSource(attachment.url)
   const { hasFailed, onError } = useLoadFailure(source)

@@ -457,9 +457,13 @@ set_reached_steps() {
         packages/machine-settings/*) reached_steps="packages types genai-host python" ;;
         # The source of the frontend's copies, which openapi compares.
         packages/agent-factory/*) reached_steps="packages types genai-host openapi" ;;
+        # The frontend's reasoning selector is tested against these cases too.
+        packages/completion-bridge/test/reasoningLevelCases.json) reached_steps="packages types genai-host frontend" ;;
         packages/*) reached_steps="packages types genai-host" ;;
         # The agent definitions, which the factory's package reads and whose descriptions its answers' copies hold.
         agents/*) reached_steps="packages openapi" ;;
+        # The frontend's diagramGraph.test.ts compares its frame sizes with the service's.
+        src/c4/layout.ts) reached_steps="types c4 python frontend" ;;
         # tests/test_postgres_mode_end_to_end.py starts the service.
         src/c4/*) reached_steps="types c4 python" ;;
         conftest.py|tests/*.py|src/lib/*/tests/*.py) reached_steps="lint python" ;;

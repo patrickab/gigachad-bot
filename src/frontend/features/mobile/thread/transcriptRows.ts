@@ -1,5 +1,5 @@
-// Turns a transcript's items into the phone's rows: runs of tool calls and thoughts become one row of steps.
-// - Items the phone shows nothing for neither make a row nor split a run
+// Turns a transcript's items into the phone's rows: a run of tool calls and thoughts becomes one row of steps. Items the
+// phone shows nothing for neither make a row nor split a run.
 import type { ThreadItem } from "@/lib/client"
 import { piCustomText } from "@/lib/domain/threads"
 import { isRecord } from "@/lib/utils"
@@ -16,7 +16,6 @@ export function harnessText({ type, payload }: HarnessItem): string {
   return type.startsWith("custom/") && isRecord(payload) && payload.display !== false ? piCustomText(payload.content) : ""
 }
 
-/** Whether the phone shows nothing for `item`: a hidden harness record, or a reply that only called tools. */
 function isBlank(item: ThreadItem): boolean {
   if (item.kind === "harness") return !harnessText(item)
   return item.kind === "assistant" && !item.text.trim()

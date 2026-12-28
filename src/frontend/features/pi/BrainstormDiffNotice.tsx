@@ -1,8 +1,5 @@
-// Renders the Pi custom message `brainstorm-diff` (the brainstorm logs the supervisor received at a turn) as a collapsed factory card.
-// - One row per record whose seq range advanced, in DIFF_RECORDS order (lib/domain/brainstorm.ts); unknown records are ignored
-// - The factory sends a range for every record: an unchanged one has to_seq equal to from_seq
-// - Malformed details or no advanced range fall back to the next renderer, never throw
-// Registers itself on import with ./renderers; draws through ./FactoryCard and ./factoryCard.
+// The card of a `brainstorm-diff` message: which brainstorm logs the agent received, one row per log with new entries.
+// Importing this module registers it; malformed details fall back to the next renderer.
 "use client"
 
 import { BRAINSTORM_DIFF_TYPE, DIFF_RECORDS } from "@/lib/domain/brainstorm"
@@ -13,7 +10,6 @@ import { registerMessageRenderer, textOf } from "./renderers"
 
 const isSeq = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value)
 
-/** The brainstorm logs the supervisor received at a turn (`brainstorm-diff`), as a collapsed card of seq ranges per record. */
 registerMessageRenderer(BRAINSTORM_DIFF_TYPE, (message, next) => {
   const details = message.details
   if (!isRecord(details) || typeof details.repo !== "string" || !isRecord(details.logs)) return next()

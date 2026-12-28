@@ -1,15 +1,10 @@
-// What the performance records learn from a conversation in front (`@/lib/perf`): its surface, whether an answer streams, and when a
-// sent message and the first output of its answer are painted. Used by the chat (`ChatContainer`) and agent threads (`ThreadView`).
-// - The sending view calls `SendWatch.start` as it sends: only messages newer than those shown then count as the sent one and its answer
-// - Only the frontmost tab reports. A wait ends unrecorded when its view leaves the front or the message's turn ends without output
-// - A turn that ends before the message was read is an earlier one: a queued follow-up goes on waiting
+// Reports the conversation in front to the performance records: its surface, streaming, and when a sent message and its answer paint.
 "use client"
 
 import { useEffect, useState } from "react"
 import { useTabActive } from "@/contexts/TabContext"
 import { cancelInteraction, interactionPainted, setStreaming, showSurface, type Surface } from "@/lib/perf"
 
-/** Tells one message of the user from the next. */
 type MessageKey = string | number | null
 
 interface ConversationState {
@@ -27,13 +22,12 @@ export interface ConversationRecording extends ConversationState {
   surface: Surface | null
   /** Left out while the conversation is not loaded. */
   messageCount?: number
-  /** An answer is being written right now. */
   isStreaming: boolean
 }
 
-/** A view's wait for the message it sent and for its answer, on behalf of the running `send`. */
+/** A view's wait for the message it sends and for its answer. */
 export interface SendWatch {
-  /** Wait for the message being sent now. */
+  /** Call as the message is sent: only messages newer than those shown now count. */
   start: () => void
   /** Give up the wait: the message was refused, taken back or none, or nobody looks any more. */
   end: () => void
@@ -57,6 +51,7 @@ function createSendWatch(): SendWatch {
       shown = state
       if (!isInFront || !shownAtSend) return
       if (state.ownMessage !== shownAtSend.ownMessage) interactionPainted("send", "own_message", { count: messageCount })
+      // A turn that ends before the message was read is an earlier one: a queued follow-up goes on waiting
       const isRead = state.question !== shownAtSend.question
       if (isRead && state.hasOutput) interactionPainted("send", "first_output", { count: messageCount })
       else if (isRead && hasTurnEnded) end()
