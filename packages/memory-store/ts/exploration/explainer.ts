@@ -11,7 +11,7 @@
  *   rule beyond its schema is left out alone
  * - Works with the records of `records.ts` and the states of `reported.ts`
  */
-import { CLOSING_OUTCOMES, FINDING_OUTCOMES, OUTCOMES, readStored, type FindingOutcomes } from "agent-definitions/contracts";
+import { CLOSING_OUTCOMES, FINDING_OUTCOMES, readStored, type FindingOutcomes } from "agent-definitions/contracts";
 import { MemoryStoreError, readAnswer, type AgentAnswer } from "../plugin-kit.ts";
 import {
   COMPLEXITY_SCALE, GAIN_SCALE, isJudgementDue, isTooCostly, LEVELS, MAX_SOLUTIONS, placesLine, type Explanation, type Finding,
@@ -113,11 +113,6 @@ function isExplainedImpact(impact: Finding["impact"]): boolean {
 /** The typed answer of an explainer, else the last JSON block of its report; throws an Error naming the fault. */
 export function readExplainerAnswer(given: AgentAnswer): ExplainerReport {
   return readAnswer(FINDING_OUTCOMES, given);
-}
-
-/** `readExplainerAnswer` for a caller that holds the report alone. */
-export function parseExplainerReport(answer: string): ExplainerReport {
-  return readExplainerAnswer({ report: answer, answer: null });
 }
 
 /** `report` without unknown fields; throws `invalid` saying what does not fit the contract. */
@@ -305,7 +300,7 @@ const oneLine = (content: string): string => content.replace(/\s+/g, " ").trim()
 
 // The request
 
-/** The whole request of `run` over the `findings` of its log; throws `not_found` for a finding the log does not hold. */
+/** The request of `run` over the `findings` of its log, without the form of the answer; throws `not_found` for an unknown finding. */
 export function briefText(run: ExplainerRun, findings: readonly Finding[]): string {
   const given = run.ids.map((id) => {
     const finding = findings.find((candidate) => candidate.id === id);
@@ -323,7 +318,6 @@ export function briefText(run: ExplainerRun, findings: readonly Finding[]): stri
     ...outcomeRules(isCleanUp),
     ...DUPLICATE_RULES,
     ...(isCleanUp ? [] : [...RATING_RULES, ...EXPLANATION_RULES]),
-    ...(isCleanUp ? CLEAN_UP_ANSWER : EXPLAIN_ANSWER),
     "## Your findings",
     "",
     ...given.flatMap(findingLines),
@@ -447,52 +441,15 @@ const EXPLANATION_RULES = [
   "- `recommended`: the index of the solution you would take, counted from 0: 0 is the first one",
   "- `recommendation`: why that one and not the others",
   "",
-];
-
-/** The end of a request: the form of the answer with an example of its block. */
-function answerRules(exampleFindings: readonly object[]): string[] {
-  const exampleLines = exampleFindings.map((finding) => `    ${JSON.stringify(finding)}`).join(",\n");
-  return [
-    "## Your answer",
-    "",
-    "End your answer with one fenced `json` block in this form and nothing after it. A program reads it: one fault makes all of it worthless. Keep to the form, with valid JSON, and quotes and line breaks inside a text escaped.",
-    "",
-    "```json",
-    "{",
-    '  "findings": [',
-    exampleLines,
-    "  ]",
-    "}",
-    "```",
-    "",
-    `- \`outcome\`: one of ${OUTCOMES.join(", ")}`,
-    "- `id`, `outcome` and `reason` always, `duplicate_of` only with `duplicate`",
-  ];
-}
-
-const EXAMPLE_CLOSED = { id: "finding-7", outcome: "fixed", reason: "src/threads/list.ts:42 now reads through the cache of src/threads/cache.ts:10." };
-const EXAMPLE_DUPLICATE = { id: "finding-9", outcome: "duplicate", duplicate_of: "finding-3", reason: "The same read as in finding-3, seen from the route." };
-const EXAMPLE_REAL = { id: "finding-3", outcome: "real", reason: "src/threads/list.ts:42 reads each transcript whole; its only caller, src/routes/threads.ts:18, runs on every focus." };
-const EXAMPLE_EXPLAINED = {
-  ...EXAMPLE_REAL,
-  gain: "high",
-  complexity: "small",
-  explanation: {
-    problem: "The list of conversations takes seconds to appear. To show a title, the app reads every conversation from start to end.",
-    impact: "Everyone with many conversations, each time they return to the window.",
-    solutions: [
-      { title: "Remember the titles", description: "The app keeps the titles and reads only conversations that changed. The list then appears at once.", effort: "small" },
-      { title: "Load the list in parts", description: "The app shows the newest conversations first and loads older ones on scrolling. Searching still takes as long.", effort: "medium" },
-    ],
-    recommended: 0,
-    recommendation: "It removes the wait completely and changes a single place.",
-  },
-};
-
-const CLEAN_UP_ANSWER = [...answerRules([EXAMPLE_REAL, EXAMPLE_CLOSED, EXAMPLE_DUPLICATE]), ""];
-const EXPLAIN_ANSWER = [
-  ...answerRules([EXAMPLE_EXPLAINED, EXAMPLE_CLOSED, EXAMPLE_DUPLICATE]),
-  "- With `real` always `gain` and `complexity`; `explanation` for critical and high; `impact` only to correct it",
+  "A good explanation, of a list that reads every conversation from start to end to show its title:",
+  "",
+  "- `problem`: The list of conversations takes seconds to appear. To show a title, the app reads every conversation from start to end.",
+  "- `impact`: Everyone with many conversations, each time they return to the window.",
+  "- `solutions`:",
+  "  - Remember the titles (effort small): The app keeps the titles and reads only conversations that changed. The list then appears at once.",
+  "  - Load the list in parts (effort medium): The app shows the newest conversations first and loads older ones on scrolling. Searching still takes as long.",
+  "- `recommended`: 0",
+  "- `recommendation`: It removes the wait completely and changes a single place.",
   "",
 ];
 

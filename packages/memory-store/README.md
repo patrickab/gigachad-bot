@@ -176,7 +176,7 @@ What agents find when they search a repository for problems, each finding checke
   - Those of category `map error` under `## Map errors`, so the impacts hold only findings about the code
 - Fields, their options and the rules a write must keep are in `ts/exploration/records.ts`
 - **Explainer**: an agent that checks findings in the code, closes or merges those that do not hold, and explains critical and high ones to a person. The library has its log side (`ts/exploration/explainer.ts`); who runs the agent keeps the queue
-  - `waitingForExplanation` answers which reported findings wait, `explainerBrief` the agent's request; `parseExplainerReport` and `applyExplainerReport` take its answer, `recordExplainFailure` notes a run without one. After two failures a finding no longer waits
+  - `waitingForExplanation` answers which reported findings wait, `explainerBrief` the agent's request, without the form of the answer; `readExplainerAnswer` and `applyExplainerReport` take its answer, `recordExplainFailure` notes a run without one. After two failures a finding no longer waits
   - A finding the user reopened is explained, but never closed or merged into another one again
   - `applyExplainerReport` takes the name of the run as `by`: applying one report twice changes nothing, so each run needs its own name
   - `requestCleanUp` notes on the exploration `reported` that all findings of the repository are to be checked again; it refuses a second request until `finishCleanUp`. `leftToCleanUp` answers what is not checked yet
@@ -214,7 +214,8 @@ memory-store [--root <dir>] exploration report <exploration> [--all]
 
 - `start`, `add` and `explain` take one JSON object from `--data`, else stdin; a quoted heredoc keeps backticks and quotes intact
 - `add` and `list` act as the finder
-- `brief` and `explain` run an explainer without the factory: `brief` prints the agent's request, `explain` stores the JSON block of its answer. Several can run at once on different findings
+- `brief` and `explain` run an explainer without the factory: `brief` prints the agent's request, which asks for a JSON block, `explain` stores that block. Several can run at once on different findings
+- The factory's explainers (its queue and `repo-map populate`) hand their outcomes over as a typed value of the contract `finding_outcomes`; `populate` asks an older factory for the JSON block instead
   - `--commit` is HEAD of the repository's checkout when the agent started; `--clean-up` only checks whether findings still hold
   - Without ids `brief` takes the findings not checked yet, with `--clean-up` all open ones the user has not reopened
   - `explain` exits 1 when a finding named got no usable outcome; the other outcomes are stored

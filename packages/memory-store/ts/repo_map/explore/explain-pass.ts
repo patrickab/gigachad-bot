@@ -3,7 +3,7 @@
  * current source, close or merge those that do not hold, rate the rest and explain the critical and high ones.
  *
  * - Consumes ./recorded-jobs.ts (recorded scouts, one retry) and memory-store/exploration, which words an explainer's
- *   request, reads its answer and applies it
+ *   request, reads its answer of the contract `finding_outcomes` and applies it
  * - Provides `explainPass` to ./index.ts; its texts for the dry run and the report use ../scouting/report-lines.ts
  * - Invariants:
  *   - What is left to explain follows from the stored findings, never from the scout log: a report that missed single
@@ -15,8 +15,9 @@
  *   - Each report is applied under its scout's id, so that applying it twice changes nothing
  */
 import { join } from "node:path";
+import { FINDING_OUTCOMES } from "agent-definitions/contracts";
 import {
-  applyExplainerReport, explainerBrief, isJudgementDue, parseExplainerReport, readFindings, type ExplainerReport, type ExplainerRun, type Finding,
+  applyExplainerReport, explainerBrief, isJudgementDue, readExplainerAnswer, readFindings, type AgentAnswer, type ExplainerRun, type Finding,
 } from "memory-store/exploration";
 import { headCommit } from "../git.ts";
 import { MemoryStoreError } from "../../plugin-kit.ts";
@@ -229,10 +230,10 @@ function recordedPass(
       const run: ExplainerRun = { exploration, kind: "explain", ids: [...findingIds], commit };
       const brief = await explainerBrief(run, { root: store.root });
       const reasons = new Map([...missedBefore, ...refusedBefore]);
-      return { concern: [brief, ...retryLines(findingIds, reasons)].join("\n"), role: "explainer" };
+      return { concern: [brief, ...retryLines(findingIds, reasons)].join("\n"), answer: FINDING_OUTCOMES, role: "explainer" };
     },
     jobOf: (findingIds) => ({ kind: "explain", findingIds: [...findingIds], commit }),
-    accept: (job, { report }, scoutId) => applyAnswer(exploration, store, job, report, scoutId),
+    accept: (job, given, scoutId) => applyAnswer(exploration, store, job, given, scoutId),
   };
 }
 
@@ -254,19 +255,10 @@ async function applyAnswer(
   exploration: string,
   store: ResolvedStore,
   job: ExplorationJob,
-  answer: string,
+  given: AgentAnswer,
   scoutId: string,
 ): Promise<AcceptedReport> {
   const run: ExplainerRun = { exploration, kind: "explain", ids: pathsOfJob(job), commit: job.kind === "explain" ? job.commit : "" };
-  const { missed } = await applyExplainerReport(run, readReport(answer), scoutId, { root: store.root });
+  const { missed } = await applyExplainerReport(run, readExplainerAnswer(given), scoutId, { root: store.root });
   return { missed: new Map(missed.map(({ id, reason }) => [id, reason])), workflows: [] };
-}
-
-function readReport(answer: string): ExplainerReport {
-  try {
-    return parseExplainerReport(answer);
-  } catch (error) {
-    // A MemoryStoreError would count as a fault of the storage and end the run, but only the report is unusable.
-    throw new Error((error as Error).message);
-  }
 }

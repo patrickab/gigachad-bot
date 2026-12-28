@@ -46,11 +46,11 @@ export {
   type ExplainFailure, type Explanation, type Exploration, type Finding, type FindingProposal, type Level, type Sighting, type Solution,
 } from "./records.ts";
 export {
-  explanationState, isClosedByExplainer, leftToCleanUp, MAX_CLEANED_TOGETHER, MAX_EXPLAINED_TOGETHER, parseExplainerReport, readExplainerAnswer,
-  waitingForExplanation,
+  explanationState, isClosedByExplainer, leftToCleanUp, MAX_CLEANED_TOGETHER, MAX_EXPLAINED_TOGETHER, readExplainerAnswer, waitingForExplanation,
   type ExplainerReport, type ExplainerRun, type ExplainerRunKind, type ExplanationState, type FindingOutcome,
 } from "./explainer.ts";
 export { IMPACTS, type Evidence, type FindingReport } from "./report-tool.ts";
+export type { AgentAnswer } from "../agent-answers.ts";
 export {
   categoryNumbers, outdatedFindings, REPORTED_EXPLORATION, reportAnswer, type CategoryNumbers, type ImportedFinding, type ReportOutcome, type ReportSource,
 } from "./reported.ts";
