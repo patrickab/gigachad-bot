@@ -100,7 +100,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`lastEndedWave`](#interface-lastEndedWave) | function | ×5 | ×9 | The wave whose final stage came last; undefined for no wave. | `packages/agent-factory/src/plan/plan-store.ts:269-273` |
+| [`lastEndedWave`](#interface-lastEndedWave) | function | ×5 | ×8 | The wave whose final stage came last; undefined for no wave. | `packages/agent-factory/src/plan/plan-store.ts:269-273` |
 | [`specificationMarkdown`](#interface-specificationMarkdown) | function | ×5 | ×6 | What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,… | `packages/agent-factory/src/plan/plan-store.ts:117-121` |
 | [`WAVE_PLAN_STEPS`](#interface-WAVE_PLAN_STEPS) | constant | ×4 | ×5 | `wavePlanSteps` for a caller that only needs the goals to belong to the plan. | `packages/agent-factory/src/plan/plan-store.ts:226` |
 | [`planCentral`](#interface-planCentral) | constant | ×4 | ×6 | The plan's central branch as the shared code of `central-worktree/` takes it. | `packages/agent-factory/src/plan/plan-store.ts:154` |
@@ -134,7 +134,7 @@ Facts:
 
 <a id="interface-lastEndedWave"></a>
 
-**`lastEndedWave`** · `packages/agent-factory/src/plan/plan-store.ts:269-273` · function · ×5 files · ×9 uses
+**`lastEndedWave`** · `packages/agent-factory/src/plan/plan-store.ts:269-273` · function · ×5 files · ×8 uses
 
 ```ts
 export function lastEndedWave<Wave extends FoldedWave>(waves: Wave[]): Wave | undefined

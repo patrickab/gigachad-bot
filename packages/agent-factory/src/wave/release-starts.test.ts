@@ -9,15 +9,17 @@ import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { caseTests, failure, git, makeCurrentRelease, until } from "../base/base-test-kit.ts";
-import { ID_1, messagesTaken, recordById, spec, taskOf, useCoreFixture, writeRestingTask } from "../task/core-test-kit.ts";
+import { ID_1, messagesTaken, recordById, spec, stateEntry, taskOf, useCoreFixture, writeRestingTask } from "../task/core-test-kit.ts";
 import { getWave, registeredRepo, startTask, startWave } from "../actions/actions-test-kit.ts";
 import { liveRunners, stopRunners } from "../task/launch.ts";
 import { listTasks, type TaskRecord } from "../task/tasks.ts";
 import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
-import { appendWaveEvent, createWave, listWaves, liveWaveRunners, pokeWave, pokeWaveRunner, stopWaveRunners } from "./wave-store.ts";
+import { appendWaveEvent, createWave, listWaves, liveWaveRunners, readWave, pokeWave, pokeWaveRunner, stopWaveRunners } from "./wave-store.ts";
 import { declaration } from "./wave-test-kit.ts";
 import { postAddress } from "../agents/messages.ts";
+import { sessionFile } from "../agents/agent-runs.ts";
+import { NO_USAGE } from "../base/util.ts";
 import { ASSIGNMENT_ENV } from "../base/thread-record.ts";
 
 const agents = useInProcessAgents();
@@ -182,6 +184,41 @@ describe("a start from an older release", () => {
     const [loneTask] = (await listTasks()).filter((record) => record.wave === null);
     expect(loneTask.origin).toBe(CHAT);
     expect(releasesOf(await liveRunners(loneTask))).toEqual([COMMIT_B]);
+  }, 60_000);
+
+  test("a wave of an older release goes on, runs the gates it knows and tells its supervisor once of a newer release's key", async () => {
+    installStandInRunners(["task"]);
+    const repo = await registeredRepo();
+    const gateRuns = join(repo, "..", "gate-runs");
+    writeFileSync(join(repo, "factory.yaml"), `gates:\n  - [sh, -c, 'echo ran >> ${gateRuns}']\nrender_map: false\n`);
+    git(repo, "commit", "--quiet", "--all", "-m", "chore: a gate that leaves a trace");
+    makeCurrentRelease(COMMIT_A);
+    const wave = await startWave(repo, [spec("a")]);
+    const task = await runningTask(wave.id, "a");
+    const [waveRunner] = await liveWaveRunners(wave.id);
+
+    makeCurrentRelease(COMMIT_B);
+    commitNewKey(repo);
+    git(repo, "worktree", "add", "--quiet", "../work", wave.branch);
+    const work = join(repo, "../work");
+    git(work, "merge", "--quiet", "main");
+    writeFileSync(join(work, "added.txt"), "added\n");
+    git(work, "add", "-A");
+    git(work, "commit", "--quiet", "-m", "feat: add a");
+    const tip = git(work, "rev-parse", "HEAD");
+    git(repo, "worktree", "remove", work);
+    await appendWaveEvent(wave.id, { kind: "review", round: 1, commit: tip, sessionId: null, agent: { tier: "big", model: "test/reviewer", thinking: null }, verdict: "approved", status: "ok", findings: [], usage: NO_USAGE, wallMs: 0 });
+    await stopRunners(task);
+    const session = await sessionFile({ dir: task.sessionDir, id: task.sessionId });
+    appendFileSync(session!, `${JSON.stringify(stateEntry("done"))}\n`);
+    await pokeWave(wave.id);
+    expect(releasesOf([waveRunner])).toEqual([COMMIT_A]);
+    await until(async () => (await getWave(wave.id)).stage !== "building" && !(await getWave(wave.id)).running, 40_000);
+
+    expect((await readWave(wave.id)).fold).toMatchObject({ stage: "merged", detail: null });
+    expect(readFileSync(gateRuns, "utf8")).toContain("ran\n");
+    const notes = (await readWave(wave.id)).events.filter((event) => event.kind === "note");
+    expect(notes).toEqual([expect.objectContaining({ by: "release", text: expect.stringContaining(NEW_KEY) })]);
   }, 60_000);
 
   test("a refusal reaches the chat as the action made it, a CLI that cannot run with its release and cause", async () => {

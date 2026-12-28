@@ -188,7 +188,7 @@ flowchart LR
     copied and refills an empty submodule from the main checkout; `src/c4` takes its packages from the root's `node_modules`.
 - **`factory.yaml` is read from the target's commit**, never from the tree the coder edits. It and `.factory/**` are
   protected: a coder that changes them gets a round to restore them. An invalid file, or an unknown key in it, blocks
-  as `infra`.
+  as `infra`; a wave running on an older release [sets unknown keys aside](../packages/agent-factory/README.md#factoryyaml).
 - **Hooks**: `after_create` (a new worktree; empty here, `agent-worktree` provides an overlay venv and copy-on-write
   `node_modules`), `after_code` (after every turn), `after_merge` (in the main checkout after a merge that changed a
   lockfile: installs in place, the dev servers may be running from it).
@@ -594,7 +594,7 @@ look build the work tree, not in print, JSON and RPC sessions nor for engine thr
 | `review_<status>` | the reviewer gave no usable verdict | retry |
 | `pipeline_error: …` | an unexpected error | read it, retry |
 | wave `infra` "task … lost the engine" (task `engine: …`) | the engine service, or a thread coder's Pi process, ended during its turn or took no message | see that the engine runs, `waves.retry`: each such coder goes on in its thread |
-| wave `conflict` | the factory's own tries did not settle it (two conflict tasks of its review and merge; those of syncs do not count), a conflicting file is protected, which no task may resolve, or its conflict task was cancelled (`waves.retry` then tries again with a new one) | merge what the block names (the target or an upstream wave's branch) in by hand in a worktree of your own, never rebase, run the gates, remove the worktree, `waves.retry` |
+| wave `conflict` | the factory's own tries did not settle it (two conflict tasks of its review and merge against the same target commit; those of syncs do not count), a conflicting file is protected, which no task may resolve, or its conflict task was cancelled (`waves.retry` then tries again with a new one) | merge what the block names (the target or an upstream wave's branch) in by hand in a worktree of your own, never rebase, run the gates, remove the worktree, `waves.retry` |
 | "The factory is not installed (… Export named … not found …)" | the backend cannot run the `factory` command (not on `PATH`/`AGENT_FACTORY_CLI`, or not executable) | install or link the factory release, then retry |
 | wave `dirty` | a gate or bringing the target in left changed or untracked files in the review worktree | `waves.add` a task that fixes the cause, `waves.retry` |
 

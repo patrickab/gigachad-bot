@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { git, until } from "../base/base-test-kit.ts";
 import { approvedPlanStore, caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
-import { makeCentral } from "./central-test-kit.ts";
+import { makeCentral, recordProof, type RecordedProofEnd } from "./central-test-kit.ts";
 import { proofsDir, proofsOfCommit, proofView, proveCentral, targetGate, type ProofView } from "./proof.ts";
 import { worktreePath } from "../base/git.ts";
 import { namespaceNotices } from "../actions/namespaces.ts";
@@ -195,6 +195,57 @@ test("a wave's merge commit is green without a proof", async () => {
   expect(await targetGate(repo, "main", commit, null, process.env, landedCommits)).toEqual({ state: "green" });
   expect(await proveCentral(repo, "main", commit, null, process.env, landedCommits)).toBeNull();
   expect(proofCount()).toBe(0);
+});
+
+describe("proveCentral of a commit with recorded proofs, oldest first", () => {
+  /** `answered`: the state of the recorded proof answered; null when a new one starts. */
+  type Case = { recorded: RecordedProofEnd[]; answered: "failing" | "passed" | null; answeredOnRequest: "passed" | null };
+  const cases: Case[] = [
+    { recorded: [], answered: null, answeredOnRequest: null },
+    { recorded: ["gate"], answered: "failing", answeredOnRequest: null },
+    { recorded: ["environment"], answered: null, answeredOnRequest: null },
+    { recorded: ["interrupted"], answered: null, answeredOnRequest: null },
+    { recorded: ["environment", "gate"], answered: "failing", answeredOnRequest: null },
+    { recorded: ["gate", "environment"], answered: null, answeredOnRequest: null },
+    { recorded: ["gate", "interrupted"], answered: "failing", answeredOnRequest: null },
+    { recorded: ["gate", "passed"], answered: "passed", answeredOnRequest: "passed" },
+    { recorded: ["passed", "gate"], answered: "passed", answeredOnRequest: "passed" },
+  ];
+  const runs = cases.flatMap(({ recorded, answered, answeredOnRequest }) => [
+    { recorded, provesRedAgain: false, expected: answered },
+    { recorded, provesRedAgain: true, expected: answeredOnRequest },
+  ]);
+  test.each(runs)("$recorded, requested $provesRedAgain: answers $expected", async ({ recorded, provesRedAgain, expected }) => {
+    const repo = repoWith('merge_gates:\n  - ["true"]\n');
+    const commit = git(repo, "rev-parse", "main");
+    const recordedIds: string[] = [];
+    for (const [index, end] of recorded.entries()) {
+      setSystemTime(new Date(Date.now() - (recorded.length - index) * 60_000));
+      recordedIds.push(await recordProof(repo, commit, end));
+      setSystemTime();
+    }
+
+    const id = (await proveCentral(repo, "main", commit, null, process.env, { provesRedAgain }))!;
+    expect(recordedIds.includes(id) ? (await proofView(id)).state : null).toBe(expected);
+    expect(proofCount()).toBe(recorded.length + (expected === null ? 1 : 0));
+  });
+
+  test("gates.prove proves a red commit anew", async () => {
+    const repo = repoWith('merge_gates:\n  - ["true"]\n');
+    const red = await recordProof(repo, git(repo, "rev-parse", "main"), "gate");
+    const { proof } = await prove(repo);
+    expect(proof.id).not.toBe(red);
+    expect(proof.state).toBe("passed");
+  });
+
+  test("a wave's merge commit that a gate failed since is red, a plan's landed one stays green", async () => {
+    const repo = repoWith('merge_gates:\n  - ["true"]\n');
+    const commit = git(repo, "rev-parse", "main");
+    const red = await recordProof(repo, commit, "gate");
+    const always = async () => true;
+    expect(await proveCentral(repo, "main", commit, null, process.env, { isWaveMerge: always })).toBe(red);
+    expect(await proveCentral(repo, "main", commit, null, process.env, { isPlanLanding: always })).toBeNull();
+  });
 });
 
 describe("proveCentral", () => {

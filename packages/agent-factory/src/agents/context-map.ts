@@ -5,7 +5,8 @@
  *   directories a goal names
  * - `goalNamesMapDirectory`: whether a goal names any, by the same rule; the orchestrator's model tier depends on it
  * - `taskMap` (coder, documenter, reviewer, scout): the index of directories only, the `description` views of the task's
- *   directories, and the repository owner's writer instructions for file notes (only the scout's context takes them)
+ *   directories, and the repository owner's writer instructions for file notes (only the scout's context takes them);
+ *   an overview a scout may write is shown whole, with the version a write names
  * - A map or instructions that cannot be read never fail a launch: the part names the error
  * - `agentMapView` (`map.agentView`): every part a role's launch may hold, rendered as above, with token estimates
  * - Each reads the map once and projects index and views from that read: `readDirectories`, which opens no note log, or
@@ -21,6 +22,7 @@ import {
   readRepository,
   readWriterInstructions,
   renderMapViews,
+  renderOverview,
   renderRepositoryIndex,
   repositoryIndexOf,
   repoStoreName,
@@ -71,11 +73,21 @@ function fullViewsOf(snapshot: RepositorySnapshot, directories: readonly Directo
 }
 
 /** The index and the views rendered, with the overviews the views deliver. */
-function mapContext(index: RepositoryIndex, views: DirectoryMapView[]): MapContext {
+function mapContext(index: RepositoryIndex, views: DirectoryMapView[], mapViews = renderMapViews(views)): MapContext {
   const mapIndex = renderRepositoryIndex(index);
   if (views.length === 0) return { inputs: { mapIndex }, delivered: [] };
   const delivered = views.map((view) => ({ directory: view.path, overview: directoryOverviewState(view.state) }));
-  return { inputs: { mapIndex, mapViews: renderMapViews(views) }, delivered };
+  return { inputs: { mapIndex, mapViews }, delivered };
+}
+
+/** The `views` rendered; a directory of `writableDirectories` that has an overview shows it as a refused write does. */
+function renderTaskViews(read: DirectoriesRead, views: DirectoryMapView[], writableDirectories: readonly DirectoryPath[]): string {
+  const rendered = views.map((view) => {
+    const overview = read.directories.find((directory) => directory.path === view.path)?.overview;
+    const isShownWhole = overview != null && writableDirectories.includes(view.path);
+    return (isShownWhole ? renderOverview(view.path, overview) : renderMapViews([view])).trimEnd();
+  });
+  return `${rendered.join("\n\n")}\n`;
 }
 
 /** The map parts of a launch whose map cannot be read: the error alone, as not every role has a tool to read the map. */
@@ -97,14 +109,20 @@ async function writerInstructionsInput(dir: string): Promise<string | undefined>
  * and the `description` views of the task's directories; and the writer instructions.
  * - A path's directory: itself when it ends in `/` or is a directory, else its dirname; then its nearest ancestor that
  *   is a directory of the map, so a folder the task creates counts as its existing parent
+ * - `writableDirectories` (a scout's): their overviews are shown whole, with version and stale reasons
  */
-export async function taskMap(dir: string, paths: readonly string[], commit?: string): Promise<MapContext> {
+export async function taskMap(dir: string, paths: readonly string[], commit?: string, writableDirectories: readonly DirectoryPath[] = []): Promise<MapContext> {
   const writerInstructions = await writerInstructionsInput(dir);
-  const map = await taskDirectoriesMap(dir, paths, commit);
+  const map = await taskDirectoriesMap(dir, paths, commit, writableDirectories);
   return { ...map, inputs: { ...map.inputs, writerInstructions } };
 }
 
-async function taskDirectoriesMap(dir: string, paths: readonly string[], commit: string | undefined): Promise<MapContext> {
+async function taskDirectoriesMap(
+  dir: string,
+  paths: readonly string[],
+  commit: string | undefined,
+  writableDirectories: readonly DirectoryPath[],
+): Promise<MapContext> {
   try {
     const read = await readDirectories(dir, await mapReadOptions(dir, commit));
     const mapDirectories = new Set(directoryPathsOf(read));
@@ -116,7 +134,8 @@ async function taskDirectoriesMap(dir: string, paths: readonly string[], commit:
       return directory;
     };
     const taskDirectories = paths.length === 0 ? [ROOT_DIRECTORY] : [...new Set(paths.map(nearestMapDirectory))];
-    return mapContext(repositoryIndexOf(read, { files: false }), descriptionViewsOf(read, taskDirectories));
+    const views = descriptionViewsOf(read, taskDirectories);
+    return mapContext(repositoryIndexOf(read, { files: false }), views, renderTaskViews(read, views, writableDirectories));
   } catch (error) {
     return unreadableMap(error);
   }

@@ -26,14 +26,14 @@ Changes the graph of the open plans in one batch, completely or not at all (cont
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`GraphApplied`](#interface-GraphApplied) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/graph-apply.ts:34-43` |
-| [`GraphAuthor`](#interface-GraphAuthor) | type | ×1 | ×2 |  | `packages/agent-factory/src/plan/graph-apply.ts:27-32` |
-| [`GraphChange`](../wave-graph/goal-batch.ts.md#interface-GraphChange) | re-export | ×1 | ×2 | from packages/agent-factory/src/wave-graph/goal-batch.ts | `packages/agent-factory/src/plan/graph-apply.ts:25` |
-| [`applyGraph`](#interface-applyGraph) | function | ×1 | ×1 | Writes the batch and lets the factory act on it; `context.env` is the environment of the runners that starts. | `packages/agent-factory/src/plan/graph-apply.ts:57-67` |
+| [`GraphApplied`](#interface-GraphApplied) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/graph-apply.ts:35-44` |
+| [`GraphAuthor`](#interface-GraphAuthor) | type | ×1 | ×2 |  | `packages/agent-factory/src/plan/graph-apply.ts:28-33` |
+| [`GraphChange`](../wave-graph/goal-batch.ts.md#interface-GraphChange) | re-export | ×1 | ×2 | from packages/agent-factory/src/wave-graph/goal-batch.ts | `packages/agent-factory/src/plan/graph-apply.ts:26` |
+| [`applyGraph`](#interface-applyGraph) | function | ×1 | ×1 | Writes the batch and lets the factory act on it; `context.env` is the environment of the runners that starts. | `packages/agent-factory/src/plan/graph-apply.ts:66-76` |
 
 <a id="interface-GraphApplied"></a>
 
-**`GraphApplied`** · `packages/agent-factory/src/plan/graph-apply.ts:34-43` · type · ×1 files · ×1 uses
+**`GraphApplied`** · `packages/agent-factory/src/plan/graph-apply.ts:35-44` · type · ×1 files · ×1 uses
 
 ```ts
 export type GraphApplied
@@ -41,7 +41,7 @@ export type GraphApplied
 
 <a id="interface-GraphAuthor"></a>
 
-**`GraphAuthor`** · `packages/agent-factory/src/plan/graph-apply.ts:27-32` · type · ×1 files · ×2 uses
+**`GraphAuthor`** · `packages/agent-factory/src/plan/graph-apply.ts:28-33` · type · ×1 files · ×2 uses
 
 ```ts
 export type GraphAuthor
@@ -49,13 +49,13 @@ export type GraphAuthor
 
 <a id="interface-GraphChange"></a>
 
-**`GraphChange`** · `packages/agent-factory/src/plan/graph-apply.ts:25` · re-export · ×1 files · ×2 uses
+**`GraphChange`** · `packages/agent-factory/src/plan/graph-apply.ts:26` · re-export · ×1 files · ×2 uses
 
 Defined in [`packages/agent-factory/src/wave-graph/goal-batch.ts`](../wave-graph/goal-batch.ts.md#interface-GraphChange)
 
 <a id="interface-applyGraph"></a>
 
-**`applyGraph`** · `packages/agent-factory/src/plan/graph-apply.ts:57-67` · function · ×1 files · ×1 uses
+**`applyGraph`** · `packages/agent-factory/src/plan/graph-apply.ts:66-76` · function · ×1 files · ×1 uses
 
 ```ts
 export async function applyGraph(repo: string, batch: GraphBatch, author: GraphAuthor, { env }: { env?: RunnerEnv }): Promise<GraphApplied>
