@@ -17,6 +17,7 @@
  * - Every append to a log rewrites the empty marker `architects/<store URI-encoded>.changed`: the notifier watches
  *   `architectsDir()` alone, so one watch hears every store
  * - A turn runs in a reading folder at the tip of the plan's central branch (detached), released after the turn
+ * - The planner (`planner.ts`) keeps its records with `planJobRecords` and reads its hand-over with `handedOver`, too
  */
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -25,16 +26,17 @@ import { git } from "../base/git.ts";
 import { planRecordOf } from "./plan-store.ts";
 import { readPlanState } from "./plan-state.ts";
 import { type Job, type JobKind, startJob } from "../base/job.ts";
-import { isBusy } from "../base/util.ts";
 import { compose } from "../agents/context-launcher.ts";
 import { deliveredUses, goalMap } from "../agents/context-map.ts";
 import { recordMapUse } from "../agents/map-use.ts";
 import { ARCHITECT_DONE, type ArchitectDone } from "agent-definitions/contracts";
 import { Log, record } from "memory-store";
+import type { AgentContract } from "agent-definitions/contracts";
 import type { AgentLaunch, SpecificationContracts } from "../answers.ts";
-import { composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt } from "../agents/role-child.ts";
+import { composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt, type RoleRun } from "../agents/role-child.ts";
 import { runCommand } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
+import { FactoryError, ifMissing, isBusy } from "../base/util.ts";
 import { loadSettings } from "../base/config.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
 import { checkArchitectDone } from "./architecture-result.ts";
@@ -47,17 +49,44 @@ export type ArchitectEvent =
   | { at: string; kind: "end"; id: string; state: "failed"; error: string };
 type Distribute<T> = T extends unknown ? Omit<T, "at"> : never;
 
-export const architectsDir = (): string => join(factoryHome(), "architects");
-export const architectDir = (store: string): string => join(architectsDir(), encodeURIComponent(store));
-const architectChangedPath = (store: string): string => `${architectDir(store)}.changed`;
-
-const architectTurn = record("architect_turn", { describe: "an architect turn's start and end", fields: {} });
-const architectLog = (store: string) => new Log(architectTurn, join(architectDir(store), "log.jsonl"), {});
-
-export async function readArchitectLog(store: string): Promise<ArchitectEvent[]> {
-  const actions = await architectLog(store).since(0);
-  return actions.map((action) => ({ at: action.at, ...action.data }) as ArchitectEvent);
+/**
+ * The records of a plan agent's jobs in `<factory home>/<folder>/`: per job id a directory, the id URI-encoded, with
+ * `log.jsonl`, `lock` and `runner.log`. Every append rewrites the empty marker beside it, `<directory>.changed`.
+ */
+export function planJobRecords<Event extends Record<string, unknown>>(folder: string, kind: ReturnType<typeof record>) {
+  const root = (): string => join(factoryHome(), folder);
+  const dir = (id: string): string => join(root(), encodeURIComponent(id));
+  const log = (id: string) => new Log(kind, join(dir(id), "log.jsonl"), {});
+  return {
+    root,
+    dir,
+    files: (id: string) => ({ lock: join(dir(id), "lock"), log: join(dir(id), "runner.log") }),
+    ids: async (): Promise<string[]> => {
+      const entries = await ifMissing(readdir(root(), { withFileTypes: true }), []);
+      return entries.filter((entry) => entry.isDirectory()).map((entry) => decodeURIComponent(entry.name));
+    },
+    read: async (id: string) => (await log(id).since(0)).map(({ at, data }) => ({ at, ...data }) as Event & { at: string }),
+    append: async (id: string, event: Event): Promise<void> => {
+      await log(id).event(event, "factory");
+      // The event is recorded: a marker that cannot be written only delays its notice to the notifier's slow look.
+      await writeFile(`${dir(id)}.changed`, "").catch(() => undefined);
+    },
+  };
 }
+
+/** What a plan agent's run handed over; throws why there is nothing. */
+export function handedOver<T>(role: "architect" | "planner", run: RoleRun | null, contract: AgentContract<T>): T {
+  if (run === null) throw new FactoryError("failed", `the ${role} got no reading folder`);
+  const { end, edited, handOver } = run;
+  if (end.kind !== "settled") throw new FactoryError("failed", `the ${role}'s run ended ${end.kind}: ${end.error}`);
+  if (edited.length > 0) throw new FactoryError("failed", `the ${role} changed its worktree (${edited.join(", ")})`);
+  if (handOver.kind === "missing") throw new FactoryError("failed", `the ${role} ended without ${contract.name}`);
+  if (handOver.kind === "refused") throw new FactoryError("failed", `the ${role}'s ${contract.name} was refused: ${handOver.reason}`);
+  return handOver.value as T;
+}
+
+const architectRecords = planJobRecords<Distribute<ArchitectEvent>>("architects", record("architect_turn", { describe: "an architect turn's start and end", fields: {} }));
+export const { root: architectsDir, dir: architectDir, read: readArchitectLog, append: appendArchitectEvent } = architectRecords;
 
 /** The store's latest turn, undefined before its first. */
 type ArchitectTurnEvent = Extract<ArchitectEvent, { kind: "turn" }>;
@@ -68,11 +97,8 @@ const latestTurn = (events: ArchitectEvent[]): ArchitectTurnEvent | undefined =>
 export const architectJob: JobKind<ArchitectEvent[]> = {
   name: "architect",
   runner: join(import.meta.dirname, "architect-runner.ts"),
-  files: (store) => ({ lock: join(architectDir(store), "lock"), log: join(architectDir(store), "runner.log") }),
-  ids: async () => {
-    const entries = await readdir(architectsDir(), { withFileTypes: true }).catch(() => []);
-    return entries.filter((entry) => entry.isDirectory()).map((entry) => decodeURIComponent(entry.name));
-  },
+  files: architectRecords.files,
+  ids: architectRecords.ids,
   read: readArchitectLog,
   ended: (events) => {
     const turn = latestTurn(events);
@@ -89,12 +115,6 @@ export function cutOffTurns({ state, record: events }: Job<ArchitectEvent[]>): n
   if (state !== "interrupted") return 0;
   const lastEnd = events.findLastIndex((event) => event.kind === "end");
   return events.slice(lastEnd + 1).filter((event) => event.kind === "turn").length;
-}
-
-export async function appendArchitectEvent(store: string, event: Distribute<ArchitectEvent>): Promise<void> {
-  await architectLog(store).event(event, "factory");
-  // The event is recorded: a marker that cannot be written only delays its notice to the notifier's slow look.
-  await writeFile(architectChangedPath(store), "", "utf8").catch(() => undefined);
 }
 
 // DECISION GATE: Whether a plan store needs the architect: factory, from its plan record's `architect: yes` until a done turn; never by default
@@ -150,8 +170,8 @@ async function architectBrief(input: ArchitectInput, worktree: string, sessionId
 
 type ArchitectInput = { plan: string; repo: string; branch: string; planDocument: string; openGraph: string; origin: string | null };
 
-/** One turn: its directory, reading folder and child; the done call's details, or why it failed. */
-async function architectTurnResult(input: ArchitectInput, turn: string, log: (text: string) => void): Promise<ArchitectDone | string> {
+/** One turn: its directory, reading folder and child; the done call's details, throws why there are none. */
+async function architectTurnResult(input: ArchitectInput, turn: string, log: (text: string) => void): Promise<ArchitectDone> {
   const dir = join(architectDir(input.plan), turn);
   await mkdir(dir, { recursive: true });
   const tip = await git(runCommand, input.repo, ["rev-parse", `${input.branch}^{commit}`]);
@@ -171,12 +191,7 @@ async function architectTurnResult(input: ArchitectInput, turn: string, log: (te
     await appendArchitectEvent(input.plan, { kind: "launch", id: turn, agent });
     return await runRoleChild("architect", launch);
   });
-  if (run === null) return "the architect got no reading folder";
-  if (run.end.kind !== "settled") return `the architect's run ended ${run.end.kind}: ${run.end.error}`;
-  if (run.edited.length > 0) return `the architect changed its worktree (${run.edited.join(", ")})`;
-  if (run.handOver.kind === "refused") return run.handOver.reason;
-  if (run.handOver.kind === "missing") return `the architect ended without ${ARCHITECT_DONE.name}`;
-  return run.handOver.value as ArchitectDone;
+  return handedOver("architect", run, ARCHITECT_DONE);
 }
 
 /** Runs one architect turn between its `turn` and `end` events; answers why it failed, null when done. */
