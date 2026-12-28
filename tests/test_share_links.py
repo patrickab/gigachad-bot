@@ -1,3 +1,5 @@
+"""Share links through their routes: what a guest reaches, and that revoking or replacing a link ends the access."""
+
 import asyncio
 import json
 from uuid import uuid4
@@ -145,13 +147,19 @@ async def test_a_guest_stream_ends_with_its_link_while_the_canvas_stays_unchange
     monkeypatch.setattr("backend.routes.canvases.get_change_broker", lambda: broker)
     await broker.start(pool)
     try:
-        events = (await stream_shared_canvas(secret, sinceRevision=0, grant=grant)).body_iterator
+        since_revision = 0 if is_open else 1
+        events = (await stream_shared_canvas(secret, sinceRevision=since_revision, grant=grant)).body_iterator
         if is_open:
             assert json.loads((await asyncio.wait_for(anext(events), timeout=5))["data"])["revision"] == 1
             next_event = asyncio.create_task(anext(events))
             await wait_until_listening(pool, CHANNEL)
-        end(pool, alice, key)
-        if not is_open:
+            end(pool, alice, key)
+        else:
+            await wait_until_listening(pool, CHANNEL)
+            # Announced before the stream subscribes, with nothing to replay: only its opening check can end it.
+            async with broker.subscribe(alice) as changes:
+                end(pool, alice, key)
+                await asyncio.wait_for(anext(changes), timeout=5)
             next_event = asyncio.create_task(anext(events))
         with pytest.raises(StopAsyncIteration):
             await asyncio.wait_for(next_event, timeout=5)

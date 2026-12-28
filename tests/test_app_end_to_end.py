@@ -327,13 +327,6 @@ def test_writes_append_a_replayable_change_log(client):
 
 
 def test_document_editors_read_the_stored_copy_not_the_filesystem(client, tmp_path, monkeypatch):
-    """A canvas must read back through /api/fileviewer the way its editor reads it.
-
-    The editors load with the file viewer and save with /api/documents/write, so the
-    two paths have to agree. While the viewer read the filesystem it handed every
-    editor the last on-disk write, and the autosave then persisted that stale copy
-    over the current one.
-    """
     import lib.content.document_library as lib_docs
 
     monkeypatch.setattr(lib_docs, "DOCUMENTS", tmp_path)
