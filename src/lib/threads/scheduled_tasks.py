@@ -1,13 +1,7 @@
 """Scheduled tasks: prompts that go to an agent thread on a cron schedule, at an interval or once.
 
-- Provides `ScheduledTasks`, one user's tasks, for their view (`backend.routes.scheduled_tasks`) and for the agents' tools
-  (`backend.routes.tool_server`), and the claims `lib.threads.task_scheduler` starts runs from. It never talks to the engine
-- Each run starts a new thread in the task's folder, or goes to the one thread the task names
-- A claim records the run and moves `next_run_at` on in one transaction, before anything is sent: whatever happens
-  afterwards, no worker starts the same slot again
-- A slot that passed while the machine was off, or while the task's last run was still going, is caught up by one late
-  run, however many were missed
-- Cron times are wall times of the task's timezone, across daylight saving
+Holds the tasks and the record of their runs, and starts none itself. However many slots were missed, one late run catches
+up on them. Cron times are wall times of the task's timezone, across daylight saving.
 """
 
 from collections.abc import Iterator
@@ -41,7 +35,7 @@ RUNS_KEPT = 50
 # Enough occurrences to meet every spacing a cron expression of minutes and hours has.
 _CRON_OCCURRENCES_CHECKED = 100
 _MINUTES_PER_DAY = 24 * 60
-# A clock time on every day, on weekdays or on one weekday, which has plain words.
+# A clock time every day, on weekdays or on one weekday.
 _CLOCK_CRON = re.compile(r"(\d{1,2}) (\d{1,2}) \* \* (\*|1-5|[0-6])")
 _MONTH_CRON = re.compile(r"(\d{1,2}) (\d{1,2}) (\d{1,2}) \* \*")
 _CLOCK_DAYS = {
@@ -132,8 +126,8 @@ def next_run(schedule: Schedule, after: datetime, anchor: datetime) -> datetime 
     if schedule.biweekly:
         zone = ZoneInfo(schedule.timezone)
         first_day = anchor.astimezone(zone).date()
-        # By date, not by hours: a week with a clock change is an hour shorter or longer. Rounded to whole weeks: that
-        # change can push a slot past midnight.
+        # By date and rounded to whole weeks: a clock change makes a week an hour longer or shorter and can push a slot
+        # past midnight.
         return next((slot for slot in slots if ((slot.astimezone(zone).date() - first_day).days + 3) // 7 % 2 == 0), None)
     return next(slots, None)
 
@@ -171,7 +165,7 @@ def _checked_schedule(schedule: Schedule) -> Schedule:
             raise TaskRefused(
                 "Every other week needs a cron expression of one weekday and time like 0 9 * * 1, the day a digit from 0 (Sunday) to 6"
             )
-        # As the form writes it, so that saving the form unchanged is no new schedule, which would start anew.
+        # As the form writes it, so that saving the form unchanged does not count as a new schedule.
         schedule = schedule.model_copy(update={"cron": f"{int(clock[1])} {int(clock[2])} * * {clock[3]}"})
     try:
         zone = ZoneInfo(schedule.timezone)
@@ -237,8 +231,6 @@ def _columns(definition: TaskDefinition) -> _Row:
 
 
 class ScheduledTasks:
-    """One user's scheduled tasks."""
-
     def __init__(self, pool: ConnectionPool, user_id: UUID) -> None:
         self._pool = pool
         self._user_id = user_id
@@ -305,7 +297,7 @@ class ScheduledTasks:
             return self._read_one(connection, task_id)
 
     def set_enabled(self, task_id: UUID, *, enabled: bool) -> ScheduledTask:
-        """Pause or resume the task; a resumed one goes on with its next slot from now."""
+        """Pause the task, or have it go on with its next slot from now."""
         with self._pool.connection() as connection, connection.transaction():
             current = self._locked(connection, task_id)
             if enabled != current.enabled:
@@ -387,7 +379,7 @@ def _task(row: _Row) -> ScheduledTask:
 
 
 def _first_run(schedule: Schedule, now: datetime) -> datetime:
-    # Every other week starts with the next slot, this week or next.
+    # A biweekly schedule starts with the next slot, this week or next.
     first = next_run(schedule.model_copy(update={"biweekly": False}), now, now)
     if first is None:
         raise TaskRefused("The time is in the past" if schedule.run_at else "The schedule never comes due")
@@ -409,13 +401,10 @@ def _record_run(
     return ClaimedRun(id=row[0], task_id=task_id, user_id=user_id, due_at=due_at, definition=definition)
 
 
-# What `lib.threads.task_scheduler` does, for the tasks of every user.
-
-
 def claim_due(pool: ConnectionPool) -> ClaimedRun | None:
-    """Record the run of one due task and move the task to its next slot; None when nothing is due.
+    """Record the run of one due task of any user and move the task to its next slot; None when nothing is due.
 
-    A single run's task ends with it: not enabled, without a next run.
+    A task with a single run is over with its claim: not enabled, without a next run.
     """
     now = datetime.now(UTC)
     with _rows(pool) as (connection, cursor):
@@ -438,7 +427,7 @@ def claim_due(pool: ConnectionPool) -> ClaimedRun | None:
 
 
 def return_claim(pool: ConnectionPool, run: ClaimedRun) -> None:
-    """Undo the claim of a slot whose run had no effect, so that it is due again; a slot the user changed since stays so."""
+    """Undo the claim of a run that had no effect, so that it is due again, unless the user changed the schedule since."""
     schedule = run.definition.schedule
     with pool.connection() as connection, connection.transaction():
         connection.execute("DELETE FROM scheduled_task_runs WHERE id = %s", (run.id,))
@@ -475,18 +464,27 @@ def pause(pool: ConnectionPool, task_id: UUID) -> None:
         connection.execute("UPDATE scheduled_tasks SET enabled = false, next_run_at = NULL WHERE id = %s", (task_id,))
 
 
-def fail_lost_starts(pool: ConnectionPool, older_than: timedelta) -> None:
-    """End the runs whose worker died before it had sent the prompt: whether it arrived is unknown, so none is repeated."""
+def starts_older_than(pool: ConnectionPool, age: timedelta) -> list[UUID]:
+    """The runs claimed longer than *age* ago that have not reached their thread."""
+    with pool.connection() as connection:
+        rows = connection.execute(
+            "SELECT id FROM scheduled_task_runs WHERE status = 'starting' AND started_at < now() - %s", (age,)
+        ).fetchall()
+    return [row[0] for row in rows]
+
+
+def fail_lost_start(pool: ConnectionPool, run_id: UUID) -> None:
+    """End the run because its worker died; one that has reached its thread meanwhile goes on."""
     with pool.connection() as connection:
         connection.execute(
             "UPDATE scheduled_task_runs SET status = 'failed', finished_at = now(), error = 'gigachad stopped while this run started'"
-            " WHERE status = 'starting' AND started_at < now() - %s",
-            (older_than,),
+            " WHERE status = 'starting' AND id = %s",
+            (run_id,),
         )
 
 
 def running(pool: ConnectionPool) -> list[tuple[UUID, str, str]]:
-    """`(run, thread, turn)` of every run whose turn has not ended as far as known."""
+    """`(run, thread, turn)` of every run whose turn is not known to have ended."""
     with pool.connection() as connection:
         return connection.execute(
             "SELECT id, thread_id, turn_id FROM scheduled_task_runs WHERE status = 'running'"
@@ -495,6 +493,5 @@ def running(pool: ConnectionPool) -> list[tuple[UUID, str, str]]:
 
 @contextmanager
 def _rows(pool: ConnectionPool) -> Iterator[tuple[Connection, Any]]:
-    """A transaction and a cursor in it that answers rows as dicts."""
     with pool.connection() as connection, connection.transaction(), connection.cursor(row_factory=dict_row) as cursor:
         yield connection, cursor

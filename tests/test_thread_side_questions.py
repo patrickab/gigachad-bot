@@ -1,8 +1,3 @@
-"""/btw side questions (contract thread-tab-parts): hidden forks owned by the user, left out of every thread list.
-
-Their items leave out what the fork inherited from its parent. Deleting the parent deletes them.
-"""
-
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -180,8 +175,8 @@ def test_deleting_a_thread_deletes_its_side_questions_also_one_the_engine_lost(f
 
 
 def test_a_question_without_a_parent_is_deleted_once(fake, client, postgres_pool, user):
-    """One about a factory task is registered as its own parent."""
     owners = ThreadOwners(postgres_pool, user)
+    # As one about a factory task is registered.
     owners.register_side_question(SIDE_QUESTION, SIDE_QUESTION)
 
     response = client.delete(f"/api/threads/{SIDE_QUESTION}")

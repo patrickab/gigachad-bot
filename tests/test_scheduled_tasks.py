@@ -1,6 +1,5 @@
-"""Scheduled tasks: their slots, the claims of concurrent workers, their runs over a faked engine, and both of their APIs."""
-
 import asyncio
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from itertools import islice
 import subprocess
@@ -9,6 +8,7 @@ from typing import Any
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
+from psycopg_pool import ConnectionPool
 import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
@@ -46,7 +46,7 @@ def definition(tmp_path) -> TaskDefinition:
 
 
 class FakeEngine:
-    """Records sends; `outcome`, `error` and `archived` are what the engine answers next."""
+    """Records sends; `status`, `archived`, `outcome` and `error` are what the engine answers next."""
 
     def __init__(self, pool, user: UUID) -> None:
         self.pool, self.user = pool, user
@@ -56,7 +56,7 @@ class FakeEngine:
         self.outcome: engine.TurnOutcome | None = None
         self.error: Exception | None = None
 
-    async def start_thread(self, pool, owners, configs, cwd, config, *, agent, title, workspace_owner, branch, register=None):
+    async def start_thread(self, pool, owners, configs, cwd, config, *, agent, title, workspace_owner, branch, spare_place=None):
         if self.error:
             raise self.error
         thread_id = str(uuid4())
@@ -91,7 +91,7 @@ def fake_engine(postgres_pool, user, monkeypatch) -> FakeEngine:
 
 
 def tick(pool, *, fires_due: bool = True) -> None:
-    """One pass of the scheduler with the runs it began."""
+    """One pass of the scheduler, until the runs it began have reached their thread."""
 
     async def run() -> None:
         await task_scheduler.tick(pool, fires_due=fires_due)
@@ -369,6 +369,55 @@ def test_start_lost_with_its_worker_is_failed_not_repeated(postgres_pool, tasks,
     tick(postgres_pool)
     assert tasks.get(task.id).last_run.status == "failed"
     assert fake_engine.sends == []
+
+
+@pytest.fixture
+def other_worker_pool(database_url) -> Iterator[ConnectionPool]:
+    """Database sessions of their own, as another backend worker has them."""
+    with ConnectionPool(database_url, min_size=1, max_size=2) as pool:
+        yield pool
+
+
+@pytest.mark.parametrize(
+    ("does_worker_die", "start_count", "status"), [(False, 1, "starting"), (True, 2, "running")], ids=["alive", "dead"]
+)
+def test_only_a_start_whose_worker_died_makes_way_for_the_next(
+    postgres_pool, other_worker_pool, tasks, definition, fake_engine, monkeypatch, does_worker_die, start_count, status
+):
+    task = tasks.create(definition)
+    make_due(postgres_pool, task)
+    start_thread = fake_engine.start_thread
+    starts = []
+
+    async def scenario() -> None:
+        is_starting, may_finish = asyncio.Event(), asyncio.Event()
+
+        async def slow_first_start(*args, **kwargs):
+            starts.append(args)
+            if len(starts) == 1:
+                is_starting.set()
+                await may_finish.wait()
+            return await start_thread(*args, **kwargs)
+
+        monkeypatch.setattr(user_threads, "start_in_resolved_place", slow_first_start)
+        await task_scheduler.tick(other_worker_pool)
+        await is_starting.wait()
+        (first_start,) = task_scheduler._starts
+        with postgres_pool.connection() as connection:
+            connection.execute("UPDATE scheduled_task_runs SET started_at = now() - interval '1 hour'")
+        make_due(postgres_pool, task)
+        if does_worker_die:
+            first_start.cancel()
+            await asyncio.wait([first_start])
+
+        await task_scheduler.tick(postgres_pool)
+        await asyncio.gather(*(task_scheduler._starts - {first_start}))
+
+        assert (len(starts), tasks.get(task.id).last_run.status) == (start_count, status)
+        may_finish.set()
+        await asyncio.wait([first_start])
+
+    asyncio.run(scenario())
 
 
 def test_folder_in_a_linked_worktree_becomes_the_main_checkouts(tmp_path):

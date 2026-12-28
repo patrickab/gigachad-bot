@@ -1,18 +1,15 @@
-"""Runs the scheduled tasks (`lib.threads.scheduled_tasks`): starts what is due and follows each run's turn to its end.
+"""Runs the scheduled tasks: starts what is due and follows each run's turn to its end.
 
-- `run_forever` is the background job of every worker (`backend.server`): PostgreSQL gives each due slot to one of them
-- A preview starts nothing by itself (`fires_due=False`), but follows the runs asked for by hand (`begin`)
-- A run without the engine in reach goes back to being due; any other failure ends the run with its reason
-- A task whose thread is gone or archived is paused, since no later run can succeed
-- A prompt into an existing thread counts as a message of the user (`thread_sends.send`): it goes where the thread's next turn
-  belongs, and takes the place of a turn planned for after a landing (`thread_workspaces`)
-- The agent is told that the message is a scheduled one: nobody may be there to answer
+A run that cannot reach the engine becomes due again, any other failure ends it with its reason. A task whose thread is
+gone or archived is paused.
 """
 
 import asyncio
+from contextlib import AbstractAsyncContextManager
 from datetime import timedelta
 import logging
 from pathlib import Path
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from psycopg_pool import ConnectionPool
@@ -20,12 +17,13 @@ from psycopg_pool import ConnectionPool
 from lib.foundation.background import repeat
 from lib.threads import engine, scheduled_tasks, spare_threads, thread_sends
 from lib.threads.scheduled_tasks import ClaimedRun
+from lib.threads.workspace_follow_up_store import follow_up_lock
 
 log = logging.getLogger(__name__)
 
 POLL_SECONDS = 10
-# Opening a worktree and starting a harness take a minute at most.
-START_LOST_AFTER = timedelta(minutes=15)
+# A run just claimed is not locked yet, so a free lock says nothing about a young one.
+LOCK_EXPECTED_AFTER = timedelta(minutes=15)
 STOP_GRACE_SECONDS = 10
 
 _starts: set[asyncio.Task[None]] = set()
@@ -42,7 +40,18 @@ def begin(pool: ConnectionPool, run: ClaimedRun, *, is_manual: bool = False) -> 
     start.add_done_callback(_starts.discard)
 
 
+def _start_lock(pool: ConnectionPool, run_id: UUID) -> AbstractAsyncContextManager[bool]:
+    """Held by the worker that starts the run, and free once that worker is gone."""
+    return follow_up_lock(pool, f"scheduled-run.{run_id}")
+
+
 async def _start(pool: ConnectionPool, run: ClaimedRun, *, is_manual: bool) -> None:
+    async with _start_lock(pool, run.id):
+        await _send_prompt(pool, run, is_manual=is_manual)
+
+
+async def _send_prompt(pool: ConnectionPool, run: ClaimedRun, *, is_manual: bool) -> None:
+    """Bring the run's prompt to its thread, a new one if the task names none, and record how that went."""
     thread_id = run.definition.thread_id
     try:
         if thread_id is None:
@@ -90,14 +99,22 @@ async def _require_usable(thread_id: str) -> None:
 
 
 def _message(run: ClaimedRun) -> str:
-    """The prompt first, since a skill call counts only at a message's start."""
+    # The prompt first, since a skill call counts only at a message's start.
     due = run.due_at.astimezone(ZoneInfo(run.definition.schedule.timezone))
     return f'{run.definition.prompt}\n\n(Scheduled task "{run.definition.title}", due {due:%Y-%m-%d %H:%M %Z})'
 
 
+async def _fail_lost_starts(pool: ConnectionPool) -> None:
+    """End the runs whose worker died while starting them. None is repeated: its prompt may have arrived."""
+    for run_id in await asyncio.to_thread(scheduled_tasks.starts_older_than, pool, LOCK_EXPECTED_AFTER):
+        async with _start_lock(pool, run_id) as is_worker_gone:
+            if is_worker_gone:
+                await asyncio.to_thread(scheduled_tasks.fail_lost_start, pool, run_id)
+
+
 async def tick(pool: ConnectionPool, *, fires_due: bool = True) -> None:
     """Start every due task, if it *fires_due*, and record the runs that ended."""
-    await asyncio.to_thread(scheduled_tasks.fail_lost_starts, pool, START_LOST_AFTER)
+    await _fail_lost_starts(pool)
     # Claimed before any starts: a start that returns its claim would make the task due again within this pass.
     claimed: list[ClaimedRun] = []
     try:
@@ -120,7 +137,7 @@ async def tick(pool: ConnectionPool, *, fires_due: bool = True) -> None:
 
 
 async def run_forever(pool: ConnectionPool, *, fires_due: bool) -> None:
-    """The background job; cancelled, it claims nothing more and lets the runs under way reach their thread."""
+    """Check the tasks until cancelled, then let the runs being started reach their thread."""
     try:
         await repeat(lambda: tick(pool, fires_due=fires_due), POLL_SECONDS, "The scheduled tasks could not be checked")
     finally:

@@ -1,4 +1,4 @@
-"""Rows of threads imported from terminal sessions (package threads)."""
+"""Records of threads imported from session files, which the app itself no longer writes."""
 
 from psycopg_pool import ConnectionPool
 
@@ -6,7 +6,7 @@ from lib.threads.thread_imports import ImportedThread
 
 
 def record_import(pool: ConnectionPool, imported: ImportedThread) -> None:
-    """Insert an `imported_threads` row, as earlier imports left them; the thread must be registered first."""
+    """Store the import; its thread must be registered."""
     with pool.connection() as connection:
         connection.execute(
             "INSERT INTO imported_threads"
