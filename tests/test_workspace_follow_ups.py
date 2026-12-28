@@ -779,7 +779,7 @@ def test_a_step_that_keeps_failing_pauses_longer_and_is_still_taken(client, pool
     factory.finish_review()
     now_seconds = 0
     tries_at: list[int] = []
-    read_workspace = thread_workspaces.workspace_of
+    read_workspace = thread_workspaces.reconciled_workspace_of
 
     async def broken(_pool: ConnectionPool, _thread_id: str) -> None:
         tries_at.append(now_seconds)
@@ -792,9 +792,9 @@ def test_a_step_that_keeps_failing_pauses_longer_and_is_still_taken(client, pool
             now_seconds += workspace_follow_ups.POLL_SECONDS
 
     monkeypatch.setattr(workspace_follow_ups.time, "monotonic", lambda: now_seconds)
-    monkeypatch.setattr(thread_workspaces, "workspace_of", broken)
+    monkeypatch.setattr(thread_workspaces, "reconciled_workspace_of", broken)
     advance_until(200)
-    monkeypatch.setattr(thread_workspaces, "workspace_of", read_workspace)
+    monkeypatch.setattr(thread_workspaces, "reconciled_workspace_of", read_workspace)
     advance_until(300)
 
     assert tries_at == [0, 4, 12, 28, 60, 120, 180]

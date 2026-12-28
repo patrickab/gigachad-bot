@@ -4038,7 +4038,7 @@ export interface paths {
         put?: never;
         /**
          * Post Retry
-         * @description Try a failed merge again, with its gates, once no session works in the worktree.
+         * @description Merge as `land` does, but with the gates: for a merge that failed.
          */
         post: operations["post_retry_api_threads__thread_id__workspace_retry_post"];
         delete?: never;
@@ -6279,7 +6279,7 @@ export interface components {
         };
         /**
          * FindingOutcome
-         * @description What the agent did about the finding of this number: fixed it, or rejected it, and how or why in a few words.
+         * @description How the agent fixed the finding of this number, or why it rejected it; findings count from 1.
          */
         FindingOutcome: {
             /** Finding */
@@ -6376,8 +6376,7 @@ export interface components {
          * @description What the backend does next by itself: `merge` once no session works in the worktree, or `fix` a failed landing.
          *
          *     - `attempt`: 1 or 2 for a fix
-         *     - `waits_for`: the bound sessions that work now, the asking and the reading one included. Filled by
-         *       `as_shown` for the UI only
+         *     - `waits_for`: the sessions that work in the worktree now, the asking one included; empty before `as_shown`
          */
         FollowUp: {
             /**
@@ -7770,10 +7769,7 @@ export interface components {
             /** Name */
             name: string;
         };
-        /**
-         * RenameWorkspace
-         * @description The new name of the workspace's branch.
-         */
+        /** RenameWorkspace */
         RenameWorkspace: {
             /** Branch */
             branch: string;
@@ -7841,10 +7837,7 @@ export interface components {
         };
         /**
          * ReviewFinding
-         * @description One finding.
-         *
-         *     - `place`: file with its line
-         *     - `problem`, `implications`: `text` in short, None and empty until the cheap model wrote them
+         * @description One finding; `problem` and `implications` are its `text` in short, None and empty until that is written.
          */
         ReviewFinding: {
             /** Severity */
@@ -7870,9 +7863,9 @@ export interface components {
          * @description One review with the fix that followed it.
          *
          *     - `state`: `failed` when the review broke off
-         *     - `summary`: the review in one sentence; `is_summarizing` while the cheap model writes it
-         *     - `fix`: None until the agent reported it, for good when it never does
-         *     - Times are None for a review of before rounds were recorded
+         *     - `summary`: the review in one sentence; `is_summarizing` while it is being written
+         *     - `fix`: None until the agent reported it
+         *     - `started_at`, `ended_at`: also None for a review from before rounds were recorded
          */
         ReviewRound: {
             /** Number */
@@ -8904,10 +8897,12 @@ export interface components {
          * ThreadWorkspace
          * @description A thread's factory workspace: its branch, its folder (None once released) and its state.
          *
-         *     - `has_uncommitted_changes`: its folder holds changed or new files no commit holds. Filled by `as_shown` for the UI only
-         *     - `has_unmerged_work`: its target lacks commits of its branch or uncommitted files. Filled by `as_shown` for the UI only
-         *     - `gate_progress`: how far the gates of its landing or full run are. Filled by `as_shown` for the UI only
-         *     - `review_rounds`: every review with its fix, the oldest first. Filled by `as_shown` for the UI only
+         *     These hold their defaults until `as_shown` fills them:
+         *
+         *     - `has_uncommitted_changes`: new files count too
+         *     - `has_unmerged_work`: its target lacks commits of its branch or uncommitted files
+         *     - `gate_progress`: how far the gates of its landing or full run are
+         *     - `review_rounds`: the oldest first
          */
         ThreadWorkspace: {
             /** Id */
@@ -8955,7 +8950,7 @@ export interface components {
         };
         /**
          * ThreadWorkspaceState
-         * @description A thread's workspace (None: it has none) and its preview (None: no workspace, no preview offered, or ended).
+         * @description A thread's workspace, None without one, and its preview, None when the workspace ended or offers none.
          */
         ThreadWorkspaceState: {
             workspace: components["schemas"]["ThreadWorkspace"] | null;

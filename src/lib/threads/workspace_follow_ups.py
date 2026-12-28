@@ -214,7 +214,7 @@ async def _advance_review(pool: ConnectionPool, thread_id: str, pending: Pending
 
 
 async def _act_on_review_end(pool: ConnectionPool, thread_id: str, pending: PendingReview) -> None:
-    workspace = await thread_workspaces.workspace_of(pool, thread_id)
+    workspace = await thread_workspaces.reconciled_workspace_of(pool, thread_id)
     # Reading an ended workspace already ended its follow-up.
     if workspace is None or workspace.is_ended or workspace.state == "reviewing":
         return
@@ -313,7 +313,7 @@ async def _settle_interrupted_start(
     pool: ConnectionPool, thread_id: str, job: Literal["reviewing", "landing"], text: str
 ) -> None:
     """Go on with a *job* whose worker died starting it if it runs; else end it and tell the user *text*."""
-    workspace = await thread_workspaces.workspace_of(pool, thread_id)
+    workspace = await thread_workspaces.reconciled_workspace_of(pool, thread_id)
     if workspace is None or workspace.is_ended:
         return
     if workspace.state == job:
@@ -374,7 +374,7 @@ async def _settle_interrupted_message(pool: ConnectionPool, thread_id: str) -> N
 
 
 async def _act_on_landing_end(pool: ConnectionPool, thread_id: str, merge: PendingMerge) -> None:
-    workspace = await thread_workspaces.workspace_of(pool, thread_id)
+    workspace = await thread_workspaces.reconciled_workspace_of(pool, thread_id)
     # Reading an ended workspace already ended its follow-up.
     if workspace is None or workspace.is_ended or workspace.state == "landing":
         return
@@ -466,7 +466,7 @@ async def _wake_in_worktree(pool: ConnectionPool, thread_id: str, wake: _Wake) -
 
 
 async def _wake_for_report(pool: ConnectionPool, thread_id: str, wake: _Wake) -> None:
-    workspace = await thread_workspaces.workspace_of(pool, thread_id)
+    workspace = await thread_workspaces.reconciled_workspace_of(pool, thread_id)
     if workspace is None or workspace.state != "landed":  # a message of the user moved the session on
         await workspace_follow_up_store.drop_wake(pool, thread_id, wake.column)
         return
@@ -556,7 +556,7 @@ async def _latest_outcome(
 
 async def _start_landing(pool: ConnectionPool, thread_id: str, merge: PendingMerge) -> None:
     try:
-        workspace = await thread_workspaces.workspace_of(pool, thread_id)
+        workspace = await thread_workspaces.reconciled_workspace_of(pool, thread_id)
         # Reading an ended workspace already ended its follow-up.
         if workspace is not None and not workspace.is_ended:
             await thread_workspaces.try_landing(pool, thread_id, merge)
@@ -567,7 +567,7 @@ async def _start_landing(pool: ConnectionPool, thread_id: str, merge: PendingMer
 
 async def _give_up_merge(pool: ConnectionPool, thread_id: str, why: str) -> None:
     """End the merge and tell the user *why* and what still fails."""
-    workspace = await thread_workspaces.workspace_of(pool, thread_id)
+    workspace = await thread_workspaces.reconciled_workspace_of(pool, thread_id)
     if workspace is not None and not workspace.is_ended and workspace.last_land is not None:
         text = f"{why} What fails:\n\n{workspace.last_land.detail}"
         await thread_workspaces.tell(pool, thread_id, text)
@@ -629,7 +629,7 @@ async def _tell_conflict(pool: ConnectionPool, workspace: RestingWorkspace, reco
     async with workspace_follow_up_store.folder_lock(pool, workspace.workspace_id) as is_locked:
         if not is_locked or await thread_workspaces.working_sessions(pool, workspace.workspace_id):
             return
-        opened = await thread_workspaces.workspace_of(pool, workspace.opener)
+        opened = await thread_workspaces.reconciled_workspace_of(pool, workspace.opener)
         if opened is None or opened.is_ended:
             return
         async with thread_workspaces.worktree_for_agent(pool, workspace.opener, opened) as place:
@@ -671,7 +671,7 @@ async def _park_if_unused(pool: ConnectionPool, resting: RestingWorkspace) -> No
     async with workspace_follow_up_store.folder_lock(pool, resting.workspace_id) as is_locked:
         if not is_locked or not all([await _is_unused(thread_id) for thread_id in resting.thread_ids]):
             return
-        workspace = await thread_workspaces.workspace_of(pool, resting.opener)
+        workspace = await thread_workspaces.reconciled_workspace_of(pool, resting.opener)
         if workspace is None or workspace.path is None or workspace.state != "open" or workspace.follow_up is not None:
             return
         if not await asyncio.to_thread(_has_process_in, Path(workspace.path)):

@@ -301,7 +301,7 @@ class PreviewOpened(ContractModel):
 @router.post("/threads/{thread_id}/workspace/preview/open")
 async def post_open_preview(thread_id: str, body: PreviewOpenBody) -> PreviewOpened:
     """Start the thread's app preview when the address is its own, and answer once it is reachable."""
-    workspace = await thread_workspaces.workspace_of(get_postgres_pool(), thread_id)
+    workspace = await thread_workspaces.reconciled_workspace_of(get_postgres_pool(), thread_id)
     if workspace is None or workspace.is_ended or workspace.path is None:
         return PreviewOpened(error=None)
     error = await asyncio.to_thread(

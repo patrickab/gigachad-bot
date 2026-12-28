@@ -299,13 +299,13 @@ def test_a_spare_behind_its_target_is_synced_unless_the_target_changed_its_instr
     _git(repo, "checkout", "work")
     synced: list[str] = []
 
-    async def workspace_of(_pool, thread_id):
+    async def reconciled_workspace_of(_pool, thread_id):
         return _behind(repo) if thread_id == "thread-2" else None
 
     async def sync_workspace(workspace_id):
         synced.append(workspace_id)
 
-    monkeypatch.setattr(thread_workspaces, "workspace_of", workspace_of)
+    monkeypatch.setattr(thread_workspaces, "reconciled_workspace_of", reconciled_workspace_of)
     monkeypatch.setattr(spare_threads.factory_workspaces, "sync_workspace", sync_workspace)
     _keep(postgres_pool)
 

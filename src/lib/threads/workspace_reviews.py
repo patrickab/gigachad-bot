@@ -1,16 +1,6 @@
-"""Every review of a workspace and what its agent made of the findings (contract workspace-reviews).
+"""Records every review of a workspace with what its agent made of the findings, and answers them for the UI.
 
-- Owns the table `workspace_reviews`: one round per started review, numbered per workspace. The factory keeps only the latest
-  review, so a round is recorded as it starts and ends (`lib.threads.thread_workspaces`, `lib.threads.workspace_follow_ups`)
-- The agent reports per finding whether it fixed or rejected it (its tool `report_fixes`, `record_fix`). Findings are numbered
-  from 1 in the order the reviewer gave them, which is how the agent is told them
-- `shown_rounds` answers them for the UI. It never waits for a summary: the first call for a round without one has the cheap
-  model write it (`lib.model_access.genai_host.ask_cheap_model`), a later one carries it
-  - It is stored with the round. Without an answer of the model a call after `RETRY_SECONDS` asks again
-- A workspace reviewed before rounds were recorded shows the factory's latest review as its only round. Its summary lives in
-  memory only, as there is no row to store it in
-
-What is not `async` here blocks on the database: the event loop calls it through `asyncio.to_thread`.
+A cheap model shortens the findings in the background. All that is not `async` here blocks on the database.
 """
 
 from __future__ import annotations
@@ -68,11 +58,7 @@ class NoReviewToAnswer(Exception):
 
 
 class ReviewFinding(BaseModel):
-    """One finding.
-
-    - `place`: file with its line
-    - `problem`, `implications`: `text` in short, None and empty until the cheap model wrote them
-    """
+    """One finding; `problem` and `implications` are its `text` in short, None and empty until that is written."""
 
     severity: Severity | None
     place: str | None
@@ -82,7 +68,7 @@ class ReviewFinding(BaseModel):
 
 
 class FindingOutcome(BaseModel):
-    """What the agent did about the finding of this number: fixed it, or rejected it, and how or why in a few words."""
+    """How the agent fixed the finding of this number, or why it rejected it; findings count from 1."""
 
     finding: int
     is_fixed: bool
@@ -98,9 +84,9 @@ class ReviewRound(BaseModel):
     """One review with the fix that followed it.
 
     - `state`: `failed` when the review broke off
-    - `summary`: the review in one sentence; `is_summarizing` while the cheap model writes it
-    - `fix`: None until the agent reported it, for good when it never does
-    - Times are None for a review of before rounds were recorded
+    - `summary`: the review in one sentence; `is_summarizing` while it is being written
+    - `fix`: None until the agent reported it
+    - `started_at`, `ended_at`: also None for a review from before rounds were recorded
     """
 
     number: int
@@ -121,7 +107,7 @@ class _ShortFinding(BaseModel):
 
 
 class _Digest(BaseModel):
-    """The cheap model's short version; `findings` by their number."""
+    """The short version of a review; `findings` by their number."""
 
     summary: str
     findings: dict[int, _ShortFinding]
@@ -143,7 +129,7 @@ def record_start(pool: ConnectionPool, workspace_id: str, thread_id: str) -> Non
 
 
 def ensure_started(pool: ConnectionPool, workspace_id: str, thread_id: str) -> None:
-    """Record the running review as a round unless its start is recorded: its worker may have died in between."""
+    """Record the running review as a round unless its start is recorded already."""
     with pool.connection() as connection:
         connection.execute(
             "INSERT INTO workspace_reviews (workspace_id, thread_id, number)"
@@ -155,7 +141,7 @@ def ensure_started(pool: ConnectionPool, workspace_id: str, thread_id: str) -> N
 
 
 def record_end(pool: ConnectionPool, workspace_id: str, review: WorkspaceReview | None) -> None:
-    """The latest round ended with *review*, None when it broke off; nothing when its end is recorded already."""
+    """Record how the latest round ended, None when it broke off; a recorded end stays."""
     verdict, findings = (None, []) if review is None else (review.verdict, review.findings)
     with pool.connection() as connection:
         connection.execute(
@@ -166,7 +152,10 @@ def record_end(pool: ConnectionPool, workspace_id: str, review: WorkspaceReview 
 
 
 def record_fix(pool: ConnectionPool, workspace_id: str, fix: ReviewFix) -> None:
-    """Store what the agent made of the latest round's findings; a second report replaces the first."""
+    """Store what the agent made of the latest review's findings, in place of an earlier report.
+
+    `NoReviewToAnswer` when there are none or *fix* does not name each of them once.
+    """
     with pool.connection() as connection:
         row = connection.execute(
             "SELECT number, jsonb_array_length(findings) FROM workspace_reviews"
@@ -185,7 +174,10 @@ def record_fix(pool: ConnectionPool, workspace_id: str, fix: ReviewFix) -> None:
 
 
 async def shown_rounds(pool: ConnectionPool, workspace_id: str, latest: WorkspaceReview | None) -> list[ReviewRound]:
-    """The workspace's rounds, the oldest first; *latest* is the factory's, for a workspace without recorded ones."""
+    """The workspace's rounds, the oldest first, or *latest* as the only one where none was recorded.
+
+    Never waits for a missing summary: it is written in the background, and a later call carries it.
+    """
     rows = await asyncio.to_thread(_rows, pool, workspace_id)
     if not rows:
         return [] if latest is None else [_unrecorded_round(pool, workspace_id, latest)]
@@ -219,7 +211,7 @@ def _shown_round(pool: ConnectionPool, row: dict, *, is_last: bool) -> ReviewRou
 
 
 def _stored_digest(row: dict) -> _Digest | None:
-    """None also for one of the former shape, with titles only: it is written anew."""
+    # An older one holds titles only, without `findings`: it is written anew.
     return _Digest.model_validate(row["digest"]) if row["digest"] and "findings" in row["digest"] else None
 
 
@@ -279,10 +271,9 @@ async def _write_digest(pool: ConnectionPool, key: tuple[str, int], findings: li
 
 
 def _read_digest(answer: str, finding_count: int) -> _Digest | None:
-    """The answer to `DIGEST_REQUEST`, read leniently: bold or bulleted labels and a label beside its number are fine.
+    """The answer to `DIGEST_REQUEST`, also with bold or bulleted labels; None without a summary or any finding.
 
-    A finding without a problem is left out, so its full text is shown. None without a summary or any of the
-    `finding_count` findings.
+    A finding without a problem is left out.
     """
     summary = ""
     problems: dict[int, str] = {}

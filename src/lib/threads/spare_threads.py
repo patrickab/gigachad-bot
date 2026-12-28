@@ -187,7 +187,7 @@ async def _claim(
         resolution, summary, workspace, targets = await asyncio.gather(
             engine.resolve(Path(place.cwd), place.role, Deviations.of_model(place.model), agent),
             engine.get_thread(spare.thread_id),
-            thread_workspaces.workspace_of(pool, spare.thread_id),
+            thread_workspaces.reconciled_workspace_of(pool, spare.thread_id),
             _targets_of(spare),
         )
         is_same_setup = (
@@ -315,7 +315,7 @@ async def _prepare(pool: ConnectionPool, place: StartPlace) -> None:
 async def _is_refreshed(pool: ConnectionPool, spare: _Spare) -> bool:
     """Bring the spare up to date, with its process running; False when it needs replacing."""
     try:
-        workspace = await thread_workspaces.workspace_of(pool, spare.thread_id)
+        workspace = await thread_workspaces.reconciled_workspace_of(pool, spare.thread_id)
         thread = await engine.get_thread(spare.thread_id)
         if not _is_untouched(thread, workspace):
             return False
