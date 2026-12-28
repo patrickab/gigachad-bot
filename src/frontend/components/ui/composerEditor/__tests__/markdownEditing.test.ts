@@ -1,5 +1,4 @@
-// Tests markdownEditing(): list continuation, pairing and step-over, the ``` fence, `$`, selection wrapping, undo.
-// - Types through the editor's input handlers and presses keys through its keymap, as a user would
+// Tests the typing aids of a markdown editor by typing and pressing keys as a user would.
 import { afterEach, describe, expect, it } from "vitest"
 import { EditorSelection, EditorState } from "@codemirror/state"
 import { EditorView, runScopeHandlers } from "@codemirror/view"
@@ -24,14 +23,13 @@ function editorWith(document: string): EditorView {
   const state = EditorState.create({
     doc,
     selection: EditorSelection.single(anchor, head),
-    // The composer turns the markdown keymap off: markdownEditing() owns Shift+Enter
     extensions: [markdown({ addKeymap: false }), history(), markdownEditing()],
   })
   view = new EditorView({ state, parent: globalThis.document.body })
   return view
 }
 
-/** Document with `|` at the cursor, or `|` around a selection. */
+/** The document marked as in `editorWith`. */
 function shown(editor: EditorView): string {
   const { from, to } = editor.state.selection.main
   const doc = editor.state.doc.toString()
