@@ -1,10 +1,9 @@
 """Measures how long a new session takes until its agent is ready, with and without a spare thread to take over.
 
-- A round starts one session with a title, which never gets a spare, and one without, which gets a spare if one fits.
-  A session created before it was asked for was a spare: that alone decides the variant
+- A spare is a session prepared in advance. Each round starts one session that cannot take one over and one that can
 - Each session is deleted, with its worktree, right after it was measured, also after a failure. Ctrl-C waits for that
-- Sends no prompt: the list of commands is the cheapest answer that needs the running agent
-- Counts as use of the folder: the backend then keeps a spare for it for up to 24 hours, as after any session started there
+- Sends no prompt
+- Afterwards the backend keeps preparing spares for the folder for up to 24 hours
 - A preview keeps no spares, so it only measures `without_spare`
 """
 
@@ -36,6 +35,7 @@ def main() -> None:
     for round_number in range(arguments.runs):
         if round_number > 0:
             sleep(arguments.spare_wait)
+        # Only a session without a title can take over a spare
         measure_start(backend, folder, results, title="Benchmark session_start")
         spare_count += measure_start(backend, folder, results, title=None)
     results.print_table(f"a new session in {folder} until its agent is ready")
@@ -43,7 +43,7 @@ def main() -> None:
 
 
 def measure_start(backend: Backend, folder: Path, results: Results, title: str | None) -> bool:
-    """Start one session, record its times and delete it; whether it was a spare."""
+    """Measure and delete one new session; true when it was a spare."""
     body = {"cwd": str(folder)} | ({"title": title} if title else {})
     with interrupts_deferred():
         asked_at = datetime.now(UTC)
@@ -51,6 +51,7 @@ def measure_start(backend: Backend, folder: Path, results: Results, title: str |
         thread = backend.request("POST", "/api/threads", body=body).json()
         create_ms = milliseconds_since(started)
         try:
+            # The cheapest answer that needs the running agent
             backend.request("GET", f"/api/threads/{thread['threadId']}/commands")
             ready_ms = milliseconds_since(started)
         finally:
@@ -63,7 +64,7 @@ def measure_start(backend: Backend, folder: Path, results: Results, title: str |
 
 @contextmanager
 def interrupts_deferred() -> Iterator[None]:
-    """Hold Ctrl-C and a termination back until the block ended: a request cut off leaves a session of unknown id."""
+    """Hold Ctrl-C and termination back until the block ends: a cut-off request leaves a session of unknown id."""
     received: list[int] = []
     previous_handlers = {
         number: signal.signal(number, lambda received_number, _frame: received.append(received_number))

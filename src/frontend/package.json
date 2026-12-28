@@ -92,6 +92,7 @@
     "@types/react-plotly.js": "^2.6.4",
     "@types/turndown": "^5.0.6",
     "@vitejs/plugin-react": "^6.3.1",
+    "css.escape": "^1.5.1",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.2",
     "eslint-import-resolver-typescript": "^4.4.6",

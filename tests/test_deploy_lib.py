@@ -183,9 +183,9 @@ def test_the_zettelkasten_folder_of_the_environment_file_wins_over_the_default(t
 unset ZK_ROOT
 export HOME=/home/someone GIGACHAD_ENV_FILE={env_file}
 source {REPOSITORY / "deploy/lib.sh"}
-(export_zk_root; echo "$ZK_ROOT")
+(export_zettelkasten_root; echo "$ZK_ROOT")
 source {REPOSITORY / "deploy/load-env.sh"}
-export_zk_root
+export_zettelkasten_root
 echo "$ZK_ROOT"
 """
     done = subprocess.run(["bash", "-c", script], text=True, capture_output=True, timeout=30, check=True)

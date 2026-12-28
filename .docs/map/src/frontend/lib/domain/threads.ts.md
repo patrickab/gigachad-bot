@@ -33,7 +33,6 @@ Facts:
 - A tool result's `card` is passed on unread; the tool's renderer checks its shape
 - A nested call without a result did not finish; one with an empty result succeeded
 - An imported thread with `continuable` false accepts no engine action
-- Some types are narrower than the schema (a search hit's item id, a command's description, a thread agent's version): the API module gets there by cast or by filling the gap
 
 ## Directory
 

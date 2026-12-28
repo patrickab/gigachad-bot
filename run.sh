@@ -1,16 +1,12 @@
 #!/usr/bin/env bash
 # Starts the development stack: the Pi engine, genai-host, the preview gate, backend and frontend.
+# Usage: run.sh [--tailscale]
 #
-# - The Pi engine runs every thread: it is always started, a unit that fails to start ends the run
-# - Optional services opt out with GIGACHAD_<SERVICE>=0 and reuse an instance already on their port
-# - genai-host is started again by this run whenever it ends, also after a landing changed its sources
-#   (GENAI_HOST_FOLLOW_COMMITS); production's has its own systemd unit
-# - The frontend too, also after its dependencies changed (FRONTEND_FOLLOW_DEPS): each start installs what changed
-# - Only the backend ending ends the run; cleanup then stops this run's own cgroup, so factory
-#   runners (own systemd scopes) and the engines' systemd units survive a restart of the stack
-# - Frees ports an earlier killed run left behind, syncs Python deps once before any service starts
-# - Activates the repository's git hooks (.githooks) in the shared git config
-# - Works with deploy/lib.sh (helpers) and the run-*.sh launchers
+# - GIGACHAD_GENAI_HOST=0 leaves out genai-host, GIGACHAD_FACTORY=0 the preview gate; an instance already on its port
+#   is reused
+# - genai-host and the frontend are started again when they fail, also to pick up new sources or dependencies
+# - Only the backend ending ends the run; factory runners and the Pi engine's systemd unit survive it
+# - Kills what an earlier killed run left on the ports and activates the git hooks (.githooks) for every worktree
 set -euo pipefail
 
 root_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -31,7 +27,6 @@ if [[ -z "${POSTGRES_PASSWORD_DEV:-}" ]]; then
 fi
 backend_pid=''
 frontend_pid=''
-# Optional services, kept separate from the two the app needs.
 service_pids=()
 cleaned_up=false
 
@@ -42,11 +37,9 @@ cleanup() {
     cleaned_up=true
 
     printf 'Shutting down...\n'
-    # TERM reaches only the launchers, bash does not pass it on: `npm -> next dev -> next-server` would keep its port.
-    # Snapshot the whole tree first, let the launchers stop gracefully, then stop whatever of it is left.
+    # bash passes no TERM on, `next-server` would keep its port: note the whole tree before the launchers stop.
     local tree launchers=()
-    # Only what lives in this run's own cgroup: a factory runner is a descendant of this run but runs in a systemd
-    # scope of its own, and must survive a restart of this stack.
+    # Only this run's cgroup: factory runners descend from it in systemd scopes of their own and must survive.
     local own cgroup
     own=$(cat /proc/$$/cgroup 2>/dev/null)
     mapfile -t tree < <(for pid in $(descendants $$); do cgroup=''; { read -r cgroup <"/proc/$pid/cgroup"; } 2>/dev/null || true; [[ "$cgroup" == "$own" ]] && printf '%s\n' "$pid"; done)
@@ -60,9 +53,8 @@ cleanup() {
     printf 'Done.\n'
 }
 
-# Runs `command` again 5 s after each failure, until it exits 0 (e.g. it reuses an instance already on its port);
-# at once after status 75, with which run-genai-host.sh and run-frontend.sh ask for a restart.
-# For a service in the background: TERM is passed on to the running command and ends the loop.
+# Runs a command until it exits 0, again 5 s after a failure and at once after status 75, a restart request.
+# Run it in the background: TERM stops the command and the loop.
 restart_on_failure() {
     local child='' status
     trap 'trap - TERM; [[ -n "$child" ]] && kill -TERM "$child" 2>/dev/null; wait; exit 0' TERM
@@ -84,24 +76,20 @@ restart_on_failure() {
 trap cleanup EXIT
 trap 'exit 0' INT TERM
 
-# A run killed before its cleanup leaves its servers behind, and the next start fails on their ports.
+# A run killed before its cleanup leaves servers on the ports
 for service in frontend backend c4; do
     port="$(address development "$service" port)"
     free_orphaned_port "$port" "$root_dir"
 done
 
-# The repository's git hooks (.githooks/pre-commit: API types in step with the backend), for every worktree.
 git -C "$root_dir" config core.hooksPath .githooks
 
-# Sync the shared venv once before the services start. The scripts started below skip their
-# own sync, which would race this one.
+# Once, before the services start: their own syncs would race on the shared venv
 sync_python_deps
 export GIGACHAD_DEPS_SYNCED=1
 
-# The Pi engine's service, the engine every thread runs on. It holds running threads, so the systemd unit owns it when
-# installed (started there, its start returns once the service is up, a running one is left alone, never stopped by
-# this run's cleanup). Without the unit, this run starts and owns it. Started before genai-host, whose connectPi would
-# otherwise start the service in genai-host's place.
+# The installed unit owns the engine, so running threads survive this run.
+# Started before genai-host, which would otherwise start the engine service itself.
 if systemctl --user cat gigachad-bot-pi-engine.service >/dev/null 2>&1; then
     if ! systemctl --user start gigachad-bot-pi-engine.service; then
         printf 'gigachad-bot-pi-engine.service did not start: journalctl --user -u gigachad-bot-pi-engine.service\n' >&2
@@ -112,15 +100,12 @@ else
     service_pids+=($!)
 fi
 
-# Opt out with GIGACHAD_GENAI_HOST=0. Serves the completion gateway the backend's chats and model list use, the engine
-# bridge and the tool server, reusing an instance already on its port. Started before the backend so its first requests find it.
+# Before the backend, so its first requests find it
 if [[ "${GIGACHAD_GENAI_HOST:-1}" != "0" ]]; then
     GENAI_HOST_FOLLOW_COMMITS=1 restart_on_failure "$root_dir/run-genai-host.sh" &
     service_pids+=($!)
 fi
 
-# Opt out with GIGACHAD_FACTORY=0. Serves the gate the Factory task view frames its previews through, reusing an
-# instance already on its port.
 if [[ "${GIGACHAD_FACTORY:-1}" != "0" ]]; then
     "$root_dir/run-preview-gate.sh" &
     service_pids+=($!)

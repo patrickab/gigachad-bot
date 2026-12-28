@@ -1,16 +1,9 @@
 #!/usr/bin/env bash
-# Writes the frontend's copies of what the agent factory of this checkout (packages/agent-factory) publishes, into
-# src/frontend/lib/factory-answers/: the answer types, sample answers and detail texts, which the frontend imports as
-# `agent-factory/answers`, `/answer-samples` and `/detail-text` (tsconfig paths, vitest aliases), the action schemas
-# (`factory actions --json`) in actions.json, which the frontend's params test checks calls against, and their names
-# as the type `FactoryActionName` in action-names.ts.
+# Writes the frontend's copies (src/frontend/lib/factory-answers/) of the answer types, samples, detail texts and actions
+# that this checkout's agent factory publishes. Needs only the root node_modules, no installed factory release.
 #
 #   scripts/sync-factory-answers.sh          writes the copies: commit them with the change of their source
 #   scripts/sync-factory-answers.sh --check  writes nothing in the checkout, exits 1 and names each stale copy
-#
-# - The `openapi` step of factory/gates.sh runs --check
-# - A copy depends on the checkout alone, never on an installed factory release: it needs only the root node_modules
-# - The frontend may be older or newer than the factory it talks to (lib/domain/factoryAnswers.ts)
 set -euo pipefail
 
 root_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"

@@ -1,8 +1,6 @@
-"""Prepares a built UI for transfer: `compress_ui.py <build> [<former build>]`, run by `redeploy.sh` before it switches.
+"""Write `.br` and `.gz` copies beside a built UI's compressible files: `compress_ui.py <build> [<former build>]`.
 
-- Writes `<file>.br` and `<file>.gz` beside each compressible file, `src/backend/ui.py` serves them
-- A file unchanged since the former build keeps its time and compressed copies: its ETag stays, so browsers get a 304
-  instead of the file again
+A file unchanged since the former build keeps its time and compressed copies.
 """
 
 from concurrent.futures import ThreadPoolExecutor
@@ -26,6 +24,7 @@ _ENCODERS = {
 def _prepare(file: Path, former: Path | None) -> None:
     is_unchanged = former is not None and former.is_file() and filecmp.cmp(file, former, shallow=False)
     if is_unchanged:
+        # The same time keeps the ETag: browsers get a 304 instead of the file
         shutil.copystat(former, file)
     if file.suffix not in _COMPRESSIBLE or file.stat().st_size < _MIN_BYTES:
         return

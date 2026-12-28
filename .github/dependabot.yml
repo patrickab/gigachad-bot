@@ -1,4 +1,4 @@
-# .github/dependabot.yml
+# Weekly dependency update PRs.
 # Every update PR is a supply-chain change: review the lockfile diff before merging.
 # The 7-day cooldown matches `exclude-newer` in pyproject.toml, `min-release-age` in src/frontend/.npmrc and
 # `minimumReleaseAge` in bunfig.toml.

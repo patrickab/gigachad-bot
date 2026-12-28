@@ -17,7 +17,7 @@ ACTIVE_UNITS = "gigachad-bot.service gigachad-bot-genai-host.service gigachad-bo
 GIGACHAD_FILES = {
     "src/backend/server.py": "app = 1\n",
     "src/frontend/app/page.tsx": "page\n",
-    "src/frontend/next-env.d.ts": "dev types\n",
+    ".gitignore": "src/frontend/next-env.d.ts\n",
     "genai-host/src/server.ts": "serve\n",
     "scripts/compress_ui.py": (REPOSITORY / "scripts/compress_ui.py").read_text(),
     "deploy/load-env.sh": (REPOSITORY / "deploy/load-env.sh").read_text(),
@@ -274,6 +274,27 @@ def test_a_deploy_follows_a_ui_build(deployment: Deployment):
         assert done.returncode == 0, done.stdout + done.stderr
 
     assert (deployment.state / "ui/current/index.html").read_text() == "second\n"
+
+
+def test_deploys_succeed_while_a_built_file_changes_from_tracked_to_ignored(deployment: Deployment):
+    next_types = "src/frontend/next-env.d.ts"
+    production_types = deployment.prod / next_types
+    production_types.write_text("dev types\n")
+    git(deployment.prod, "add", "--force", next_types)
+    git(deployment.prod, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "track the built file")
+    git(deployment.prod, "push", "-q", "origin", "HEAD:master")
+    git(deployment.landed, "pull", "-q", "--ff-only", "origin", "master")
+    production_types.write_text("types of the last build\n")
+    git(deployment.landed, "rm", "-q", next_types)
+    git(deployment.landed, "commit", "-qm", "ignore the built file")
+
+    for page in ("first\n", "second\n"):
+        landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", page)
+        done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
+
+        assert done.returncode == 0, done.stdout + done.stderr
+        assert git(deployment.prod, "rev-parse", "HEAD") == landed_commit
+        assert production_types.read_text() == "build types\n"
 
 
 def test_a_deploy_compresses_the_ui(deployment: Deployment):

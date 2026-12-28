@@ -5,11 +5,11 @@ Shows a whole canvas read-only on the phone, moved with one finger and zoomed wi
 A canvas is a free drawing surface with ink, images, notes and embedded file windows; editing stays on the desktop. Embedded files show as tiles that open the phone's own view of that file.
 
 Consumes:
-- A parsed canvas document, which can change while it is shown
+- A parsed canvas document, which can change while it is shown, and the key it is stored under
 - The shared drawing code for ink, so strokes look as on the desktop
 
 Provides:
-- Tiles that lead to the phone's document, PDF, architecture or canvas page
+- Tiles that lead to the phone's document, PDF, architecture or canvas page; a file view learns the canvas it was opened from, so Back returns there
 
 Invariants:
 - Pan and zoom change only a CSS transform around memoised content, so moving re-renders nothing on the canvas

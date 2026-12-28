@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
-# Runs a project's job in a `tmux` or `screen` session reserved by `src/lib/machine_sync/machines.py`, on another machine or on this one.
-# - Run it in the project. Agents run it in their `terminal` tool, which shows the log and wakes them with the exit status
-# - `run`: copies what git does not ignore into a fresh folder, starts the command, then follows it
-# - `follow`: prints the log and exits with the job's status. The job does not depend on it: a lost connection is retried,
-#   and ending it leaves the job running
-# - `push`: copies a path git ignores (data, weights) into the project's permanent folder
-# - On the machine: ~/gigachad-jobs/<project>/shared is kept between jobs (JOB_SHARED), what lies in it is linked into every
-#   job's own folder ~/gigachad-jobs/<project>/runs/<session>, where the copied code has nothing of that name
-# - Run folders are never deleted here: they may hold results nobody fetched
+# Runs a project's long job in a reserved `tmux` or `screen` session, on another machine or this one, and follows its log.
+# Run it inside the project; without arguments it prints its usage.
+# - `run` copies what git does not ignore into a fresh run folder, `push` a git-ignored path into the shared folder
+# - `follow` exits with the job's status; a lost connection is retried, and ending it leaves the job running
+# - On the machine, ~/gigachad-jobs/<project>/shared (JOB_SHARED in the job) is kept between jobs and linked into each
+#   job's folder runs/<session>, where the copied code has nothing of that name
+# - Run folders are never deleted: they may hold results nobody fetched
 set -euo pipefail
 
 usage() {
@@ -28,7 +26,6 @@ fail() {
 
 session_functions="$(<"$(dirname -- "${BASH_SOURCE[0]}")/machine-sessions.sh")"
 
-# Runs the script on stdin in bash on the machine, with the given words as its arguments.
 on_machine() {
     { printf '%s\n' "$session_functions"; cat; } | run_bash "$@"
 }
@@ -41,8 +38,7 @@ run_bash() {
     fi
 }
 
-# The rsync name of a path below the machine's home folder.
-remote() {
+rsync_path_in_home() {
     if [[ $machine == local ]]; then printf '%s/%s' "$HOME" "$1"; else printf '%s:%s' "$machine" "$1"; fi
 }
 
@@ -62,7 +58,7 @@ SCRIPT
     git ls-files -z --cached --others --exclude-standard | while IFS= read -r -d '' path; do
         # Tracked but deleted files are listed too.
         [[ ! -e $path && ! -L $path ]] || printf '%s\0' "$path"
-    done | copy -a --from0 --files-from=- ./ "$(remote "$run_folder/")"
+    done | copy -a --from0 --files-from=- ./ "$(rsync_path_in_home "$run_folder/")"
     on_machine "$project_folder" "$run_folder" "$session" "$command" <<'SCRIPT'
 set -eu
 cd
@@ -101,7 +97,6 @@ SCRIPT
     echo "machine-job: started on $machine in ~/$run_folder"
 }
 
-# Prints the log from byte `$2` on until the job ended (its status: 0) or its session is gone (1).
 follow_job() {
     local status
     printed_file="$(mktemp)"
@@ -136,12 +131,11 @@ SCRIPT
     done
 }
 
-# Copies back what the job wrote; fails after the last one when a path was not there.
 fetch_results() {
     local path status=0
     for path in "${fetched[@]}"; do
         # `/./` keeps the path below the run folder, so it lands at the same place in the project.
-        if copy -a --relative "$(remote "$run_folder/./$path")" ./; then
+        if copy -a --relative "$(rsync_path_in_home "$run_folder/./$path")" ./; then
             echo "machine-job: fetched $path"
         else
             echo "machine-job: $path was not fetched, the job's folder is ~/$run_folder on $machine" >&2
@@ -171,7 +165,7 @@ if [[ $action == push ]]; then
     links=()
     [[ $(realpath -- "$path") == "$(realpath -s -- "$path")" ]] || links=(--copy-links)
     on_machine "$project_folder" <<<'cd && mkdir -p "$1/shared"'
-    copy -a "${links[@]}" --partial --relative --info=stats1 "./$path" "$(remote "$project_folder/shared/")"
+    copy -a "${links[@]}" --partial --relative --info=stats1 "./$path" "$(rsync_path_in_home "$project_folder/shared/")"
     exit
 fi
 

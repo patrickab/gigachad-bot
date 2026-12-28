@@ -15,7 +15,7 @@ Provides:
 Facts:
 - A root node's `path` differs from its `mount` while a worktree is shown: use the mount to address the registered root
 - A file the tree hides on purpose (ignored, build output) counts as new every time, so refreshing on it does not settle
-- Line counts of a changed file are null when there is no text diff; the schema marks them optional but the backend always sends them
+- Line counts of a changed file are null when there is no text diff
 - Only a mount that holds a `.git` folder has worktrees
 
 ## Directory

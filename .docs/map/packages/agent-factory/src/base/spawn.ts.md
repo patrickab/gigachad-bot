@@ -7,7 +7,8 @@ A runner must keep going when the service or terminal that started it restarts. 
 Consumes:
 - `systemd-run` and `systemctl` on PATH and a reachable user manager, all optional except for a start from a read-only view of a repository
 - `/proc` for the command line of a started process
-- The slice names and the CPU weight reading of `control-group.ts`
+- The factory's slice names and the CPU weight reading of `control-group.ts`
+- The browser slice's name and the options that limit one browser, from `machine-settings/browser-scope`
 - The start of a runner outside a read-only view, from `read-only-view.ts`
 - The drop-in file that `systemctl set-property --runtime` leaves under the runtime directory, to see whether the browsers' quota holds
 
@@ -17,11 +18,11 @@ Provides:
 - Stopping by SIGTERM, then SIGKILL after 10 seconds, with an error after 10 more
 - The low CPU weight of `factory.slice`, for whoever places a unit in one of the factory's slices
 - Placement of standing runners (up without work of their own) in a slice inside the agents' slice, by which the machine sampler knows them
-- A command line that runs a browser command in a scope of 2 cores in the browser slice, or the command as it is without a user manager or `systemd-run`
+- A command line that runs a browser command in a scope of its own in the browser slice with the quota of one browser, or the command as it is without a user manager or `systemd-run`
 - A quota of 4 cores for the browser slice as a whole, held at each scoped runner start and before each browser command
 
 Invariants:
-- Only Node built-ins, `control-group.ts` and `read-only-view.ts`, which keep to them too, are imported, because a task's runner loads this file
+- Only Node built-ins, `control-group.ts`, `read-only-view.ts` and `machine-settings/browser-scope`, which load nothing further at run time, are imported, because a task's runner loads this file
 - A runner leads its own process group
 - Setting the CPU weight or the browsers' quota never fails or delays a start, and starts no process where it holds
 
@@ -32,7 +33,6 @@ Facts:
 - A scope still starting after 250 ms counts as working: falling back then would run the command twice
 - A spawn returns only once the child shows its own command line or has ended, because Bun reports the start while it can still show the parent's
 - The browsers' quota is not read from the slice's control group: that is gone whenever no browser lives, while the property stays
-- Without `--expand-environment=no` systemd-run rewrites `${NAME}` and `$$` in the arguments, such as text typed into a page
 - A browser stays in the scope of the command that started it and keeps that scope alive
 - Stopping lists the processes again on each pass, so one that appears meanwhile is stopped too
 - A `find` that keeps answering a pid read once, while a successor process took over the lock it tests, signals only the dead pid and ends in the 'does not end' error after 20 seconds
