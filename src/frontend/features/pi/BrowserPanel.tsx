@@ -1,10 +1,11 @@
 // The `Agent` tab of the file panel: the page the agent's browser shows, live, and the control over it a user can take.
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type RefObject, type WheelEvent } from "react"
+import { useCallback, useEffect, useRef, type MouseEvent, type WheelEvent } from "react"
 import { Globe } from "lucide-react"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
 import { PinnedPanel } from "@/features/editor/FilePanel"
+import { useElementSize } from "@/hooks/useElementSize"
 import { useEventListener } from "@/hooks/useEventListener"
 import type { BrowserPage, BrowserStatus, MouseButton } from "@/lib/client"
 import type { BrowserView, DeviceSize, PageButton } from "./useThreadBrowser"
@@ -18,22 +19,6 @@ const MOUSE_BUTTONS: Record<number, MouseButton> = { 0: "left", 1: "middle", 2: 
 export const PANEL_BUTTON_CLASS = "rounded-md px-2 py-0.5 text-xs text-ink-muted hover:bg-surface-elevated hover:text-ink disabled:opacity-40"
 
 type BrowserProps = { browser: BrowserView; onShownChange: (isShown: boolean) => void; pageButton?: PageButton }
-
-function useElementSize<T extends HTMLElement>(): [RefObject<T | null>, DeviceSize] {
-  const ref = useRef<T>(null)
-  const [size, setSize] = useState<DeviceSize>({ width: 0, height: 0 })
-  useEffect(() => {
-    const element = ref.current
-    if (!element) return
-    const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect
-      setSize((previous) => (previous.width === width && previous.height === height ? previous : { width, height }))
-    })
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-  return [ref, size]
-}
 
 /** The largest size of `content` inside `box`, aspect kept. */
 function fitted(content: DeviceSize, box: DeviceSize): DeviceSize {
@@ -171,7 +156,8 @@ function BrowserCanvas({ browser, stageSize }: { browser: BrowserView; stageSize
 
 /** `onShownChange` hears whether the panel has a size: it has none in a hidden tab. */
 export function BrowserPanel({ browser, onShownChange, pageButton }: BrowserProps) {
-  const [stageRef, stageSize] = useElementSize<HTMLDivElement>()
+  const stageRef = useRef<HTMLDivElement>(null)
+  const stageSize = useElementSize(stageRef)
   const isShown = stageSize.width > 0 && stageSize.height > 0
   useEffect(() => onShownChange(isShown), [isShown, onShownChange])
   const { setViewport } = browser

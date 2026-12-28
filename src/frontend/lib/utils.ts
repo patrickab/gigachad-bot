@@ -1,4 +1,4 @@
-// Small shared UI helpers: class names, key and target checks, reduced motion, error texts and compact readouts.
+// Small shared UI helpers: class names, key and target checks, reduced motion, error texts, compact readouts and base64 data.
 
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
@@ -91,5 +91,13 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
     reader.onload = () => resolve(reader.result as string)
     reader.onerror = () => reject(reader.error ?? new Error("Could not read blob"))
     reader.readAsDataURL(blob)
+  })
+}
+
+/** Files of base64 images that carry no name, named `image-<position>.<subtype>`. */
+export function filesOfBase64Images(images: readonly { data: string; mimeType: string }[]): File[] {
+  return images.map(({ data, mimeType }, index) => {
+    const bytes = Uint8Array.from(atob(data), (character) => character.charCodeAt(0))
+    return new File([bytes], `image-${index + 1}.${mimeType.split("/")[1] ?? "png"}`, { type: mimeType })
   })
 }
