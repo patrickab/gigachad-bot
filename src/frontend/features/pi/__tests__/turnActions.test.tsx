@@ -1,7 +1,7 @@
+// Tests of the fork and edit actions of a thread's turns, with the backend faked.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
 import { useThreadCapabilities, useThreadSelector } from "@/features/threads/useThread"
-import { resetResources } from "@/lib/client"
 import type { Capability, TranscriptItem } from "@/lib/domain/threads"
 import { ThreadTranscript, type ThreadTurnActions, type UserItem } from "../ThreadTranscript"
 import { useThreadTurnActions } from "../useThreadTurnActions"
@@ -71,7 +71,6 @@ beforeAll(() => {
 
 describe("thread turn actions", () => {
   beforeEach(() => {
-    resetResources()
     vi.mocked(fetch).mockImplementation(async (input, init) => {
       const isImage = new URL(String(input)).pathname.endsWith("/threads/t1/images/img-1")
       return isImage ? new Response(IMAGE_BYTES, { headers: { "Content-Type": "image/png" } }) : threadBackendFetch(input, init)
@@ -123,7 +122,6 @@ describe("useThreadTurnActions", () => {
     await act(async () => { await actions.onEdit!(FIRST_PROMPT, "first, edited") })
   }
 
-  beforeEach(() => resetResources())
   afterEach(() => {
     cleanup()
     resetFakeThreadBackend()

@@ -1,6 +1,6 @@
 // Tests of the `/btw` side questions: parsing them, reading them from their fork's transcript, their panel, and what a question sent to a fork carries and reports.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { BtwPanel } from "../BtwPanel"
 import { parseSideQuestion, sideQuestionText, sideQuestionThread, type BtwThread } from "../btw"
@@ -19,8 +19,6 @@ vi.mock("@/features/editor/FilePanel", () => ({
 }))
 
 const thread = (over: Partial<BtwThread> = {}): BtwThread => ({ id: "btw-1", question: "why?", answer: "because", status: "done", followUps: [], createdAt: "2026-01-01T00:00:00Z", ...over })
-
-afterEach(cleanup)
 
 describe("BtwPanel", () => {
   const actions = () => ({ followUp: vi.fn(), cancel: vi.fn(), dismiss: vi.fn(), dismissReadError: vi.fn() })
@@ -130,8 +128,7 @@ describe("reading earlier side questions", () => {
 
   it("keeps a question asked while they are still being read", async () => {
     backend.threads.set("t-old", { summary: threadSummary("t-old"), items: [userItem("u1", "turn", sideQuestionText("old question"))] })
-    let answerList = () => {}
-    const listHeld = new Promise<void>((resolve) => { answerList = resolve })
+    const { promise: listHeld, resolve: answerList } = Promise.withResolvers<void>()
     answerFork(null, () => listHeld.then(() => Response.json([threadSummary("t-old")])))
     render(<SideQuestionTab />)
     await act(() => ask("/btw new question"))

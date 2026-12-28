@@ -1,3 +1,4 @@
+// Tests of what a Pi tab and its transcript render again while an answer streams, with the backend faked.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { ComponentProps } from "react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
@@ -29,14 +30,8 @@ vi.mock("@/components/content/LaTeXMarkdown", () => ({
 }))
 
 // A Pi tab on a live thread: the network and socket faked (`installFakeThreadBackend`), the app-wide providers stubbed
-vi.mock("@/hooks/useResource", async (importOriginal) => ({
-  useResourceOnMount: (await importOriginal<typeof import("@/hooks/useResource")>()).useResourceOnMount,
-  useResource: () => undefined,
-  useResourceState: () => ({ value: undefined, error: null }),
-  useResourceFamily: () => ({}),
-  useQuietResource: () => undefined,
-  useQuietResourceFamily: () => ({}),
-}))
+vi.mock("@/hooks/useResource", async (importOriginal) =>
+  (await import("@/__tests__/unreadResources")).unreadResources(await importOriginal<typeof import("@/hooks/useResource")>()))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
   useSettings: () => stable.settings,
@@ -51,16 +46,6 @@ vi.mock("@/features/settings/ModelDropdown", async (importOriginal) => {
 vi.mock("../PiComposer", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../PiComposer")>()
   return { ...actual, PiComposer: (props: ComponentProps<typeof actual.PiComposer>) => { count("PiComposer"); return <actual.PiComposer {...props} /> } }
-})
-
-beforeAll(() => { Element.prototype.scrollIntoView = () => {} })
-vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
-// The composer keeps its draft there; jsdom under this Node has none
-const stored = new Map<string, string>()
-vi.stubGlobal("localStorage", {
-  getItem: (key: string) => stored.get(key) ?? null,
-  setItem: (key: string, value: string) => { stored.set(key, value) },
-  removeItem: (key: string) => { stored.delete(key) },
 })
 
 const noop = () => {}
@@ -219,8 +204,6 @@ describe("a transcript's settled turns", () => {
   const hasAction = (key: string, name: string) => within(turnElement(key)!).queryByRole("button", { name }) !== null
   const hasForkAndEdit = (key: string) => [hasAction(key, "Branch session from this point"), hasAction(key, "Edit message")]
   const openTurn = (label: string) => fireEvent.click(screen.getByRole("button", { name: label }))
-
-  afterEach(cleanup)
 
   const firstTurn = [prompt(0), readCall, uiPart("old part"), answer(0)]
   const secondTurn = [prompt(1), answer(1)]

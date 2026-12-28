@@ -13,12 +13,9 @@ import { AgentWindowContext } from "@/features/factory/panel/agentWindow"
 import "@/components/content/markdown/MarkdownRenderer"
 import { ThreadWorkspaceControls } from "../ThreadWorkspaceControls"
 import { backend, installFakeThreadBackend, resetFakeThreadBackend, socket } from "@/__tests__/threadBackend"
-import { threadSummary } from "@/__tests__/threadFixtures"
+import { openWorkspace, threadSummary } from "@/__tests__/threadFixtures"
 
-const OPEN: ThreadWorkspace = {
-  id: "w1", title: "Session", repo: "/w/repo", branch: "ws/session", target: "master", path: "/w/worktrees/repo/1",
-  state: "open", behind: 0, conflict: null, last_land: null, review: null, review_rounds: [], follow_up: null, has_uncommitted_changes: false, has_unmerged_work: false,
-}
+const OPEN = openWorkspace()
 
 const UNDISPUTED = { kept_open_because: null, is_disputed: false, ruling: null }
 

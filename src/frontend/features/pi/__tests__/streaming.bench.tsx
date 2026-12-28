@@ -49,14 +49,8 @@ vi.mock("@/components/content/LaTeXMarkdown", () => ({
     return <div>{content}</div>
   },
 }))
-vi.mock("@/hooks/useResource", async (importOriginal) => ({
-  useResourceOnMount: (await importOriginal<typeof import("@/hooks/useResource")>()).useResourceOnMount,
-  useResource: () => undefined,
-  useResourceState: () => ({ value: undefined, error: null }),
-  useResourceFamily: () => ({}),
-  useQuietResource: () => undefined,
-  useQuietResourceFamily: () => ({}),
-}))
+vi.mock("@/hooks/useResource", async (importOriginal) =>
+  (await import("@/__tests__/unreadResources")).unreadResources(await importOriginal<typeof import("@/hooks/useResource")>()))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
   useSettings: () => stable.settings,
@@ -263,13 +257,6 @@ let heldFrame: (() => void) | null = null
 
 function setUpPage() {
   installFakeThreadBackend()
-  const answerFetch = globalThis.fetch
-  // Checkpoints and UI-only parts of the mounted thread
-  vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
-    const path = new URL(String(input instanceof Request ? input.url : input)).pathname
-    const answer = extraAnswers.get(path.split("/").at(-1)!)
-    return answer ? Promise.resolve(Response.json(answer)) : answerFetch(input, init)
-  })
   configureClient({
     ...browserClientPlatform,
     scheduleFrame: (flush) => {
@@ -280,23 +267,13 @@ function setUpPage() {
   backend.harnesses = [PI_HARNESS]
   Element.prototype.scrollIntoView = noop
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
-  const stored = new Map<string, string>()
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => { stored.set(key, value) },
-    removeItem: (key: string) => { stored.delete(key) },
-  })
 }
-
-/** Answers of the mounted thread's routes, by the route's last segment. */
-const extraAnswers = new Map<string, unknown>()
 
 /** A Pi tab on running thread `threadId`, loaded; answers its unmount. */
 async function mountTab(threadId: string, { items, uiParts }: BenchmarkTranscript): Promise<() => void> {
-  backend.threads.set(threadId, { summary: threadSummary(threadId, { status: "running" }), items })
   const settledTurns = [...new Set(items.map(({ turn }) => turn))].slice(0, -1)
-  extraAnswers.set("checkpoints", settledTurns.map((turn) => ({ id: `checkpoint-${turn}`, turn, at: items[0].at })))
-  extraAnswers.set("ui-parts", { parts: uiParts })
+  const checkpoints = settledTurns.map((turn) => ({ id: `checkpoint-${turn}`, turn, at: items[0].at }))
+  backend.threads.set(threadId, { summary: threadSummary(threadId, { status: "running" }), items, checkpoints, uiParts })
   const page = document.body.appendChild(document.createElement("div"))
   const slotOf = () => document.body.appendChild(document.createElement("div"))
   const slots = { thinking: slotOf(), model: slotOf(), usage: slotOf(), brainstorm: null, panels: null }

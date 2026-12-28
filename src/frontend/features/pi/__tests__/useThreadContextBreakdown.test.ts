@@ -1,5 +1,6 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest"
-import { cleanup, renderHook, waitFor } from "@testing-library/react"
+// Tests of the context breakdown of a thread: which harnesses it is read for and when it is read again.
+import { beforeAll, beforeEach, describe, expect, it } from "vitest"
+import { renderHook, waitFor } from "@testing-library/react"
 import { useThreadCapabilities, useThreadSelector } from "@/features/threads/useThread"
 import type { ContextBreakdown, Harness } from "@/lib/domain/threads"
 import { useThreadContextBreakdown } from "../useThreadContextBreakdown"
@@ -38,7 +39,6 @@ describe("useThreadContextBreakdown", () => {
     backend.harnesses = [harness("pi-bare", ["contextUsage"]), harness("claude", ["contextUsage", "steer"]), harness("codex", ["steer"])]
   })
   beforeEach(() => resetFakeThreadBackend())
-  afterEach(() => cleanup())
 
   it.each(["pi-bare", "claude"])("gives a %s thread the fetched breakdown and reads it again after a turn ends", async (harnessId) => {
     const threadId = `${harnessId}-1`
