@@ -31,7 +31,7 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | ----------------------------------------------------------- | --- |
 | [`PendingMessages.tsx`](threads/PendingMessages.tsx.md)     | The list of messages an agent has not read yet, shown above the message box, each to edit, remove or send now. |
 | [`SecretRequestCard.tsx`](threads/SecretRequestCard.tsx.md) | The card in which a user answers or declines an agent's request for a secret such as a password or token. |
-| [`WorkspaceProgress.tsx`](threads/WorkspaceProgress.tsx.md) | How far the gates of a workspace's merge or full run are, for desktop and phone: the share and time left, and the list… |
+| [`WorkspaceProgress.tsx`](threads/WorkspaceProgress.tsx.md) | Shows how far a workspace's merge or full run is: the share done, the time left and the list of checks. |
 | [`WorkspaceSteps.tsx`](threads/WorkspaceSteps.tsx.md)       | Draws a workspace's review, fix, merge and full-run steps as an expandable chain, on desktop and phone |
 | [`mergeSteps.ts`](threads/mergeSteps.ts.md)                 | Turns a workspace's record into the steps to its target: review and fix rounds, merge and full run |
 | [`renderers.ts`](threads/renderers.ts.md)                   | The registry through which features add their own rendering for special items in an agent thread's transcript. |

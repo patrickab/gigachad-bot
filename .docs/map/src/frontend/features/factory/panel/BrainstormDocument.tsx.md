@@ -1,8 +1,8 @@
 # `src/frontend/features/factory/panel/BrainstormDocument.tsx`
 
-Full page for one brainstorm idea or plan, shown in the factory panel in place of the card list.
+Full page for one brainstorm idea or plan, with its texts, questions, specifications and work
 
-Cards in the list stay short; this page holds the depth: texts, questions with their answers, decisions, points, feedback and the work done. A plan has an overview tab and one tab per specification, and an outline jumps to the sections of the open tab.
+Cards in the overview stay short; this page holds the depth: texts, questions with their answers, decisions, points, feedback and the work done. A plan has an overview tab and one tab per specification, and an outline jumps to the sections of the open tab.
 
 Consumes:
 - The document model, which decides the sections of a tab, their order and headings, and which tab is valid
@@ -13,20 +13,17 @@ Consumes:
 Provides:
 - The document view with its header, outline, tabs and sections
 - Edits and refusals reported against the document's card through the caller's actions
-- Showing an ended plan that is not loaded loads it; a line above the tab panel says so, or why it failed with a Retry
+- Showing an ended plan that is not loaded loads it
 
 Invariants:
 - A section shows only when the model lists a heading for it; content prepared for an unlisted section is never drawn
-- Nothing is keyed by the loaded answer, so tab, drafts and scroll survive a re-read
 - The tab panel is keyed by the shown tab: without it an editor left open by a refused save would save its text into the next specification
 - Points and feedback are read only
 
 Facts:
-- Switching tabs discards an editor still open in the tab panel, with its unsaved text; the plan's header editors stay
+- Switching tabs discards an editor still open in the tab panel, with its unsaved text
 - The document prop shadows the browser's global document, so DOM access needs globalThis.document
-- A new section needs both a heading in the model and a content entry here; with only the heading it shows an empty section
-- The sections for work, points and feedback are missing until an ended plan is loaded, then they appear
-- A question on a plan is marked as waiting on the owner only when it is the plan's own open question and the plan's card needs the owner
+- A new section needs both a heading in the model and a content entry here
 
 ## Directory
 

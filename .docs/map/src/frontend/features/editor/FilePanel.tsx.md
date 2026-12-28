@@ -16,6 +16,8 @@ Provides:
 - Launchers: a pinned panel's tab that stays in the header whether or not the panel is open
 - The user-facing messages for files that cannot be loaded
 - The start of the `open_file` performance record for a newly opened file, cancelled when the file is closed or the panel holding it is collapsed
+- One fixed order of the tab row by each tab's place; a new pinned tab needs a place in it
+- What the user opens comes to the front; what the app opens does too, except over a held tab such as a docked canvas
 
 Invariants:
 - The panel's slot, toggle, panels and hooks need the provider above them

@@ -1,6 +1,16 @@
 # `packages/agent-catalogues/src/marketplaces/marketplace.ts`
 
-Reads `.claude-plugin/marketplace.json` of one repository copy: which plugins and skills it offers, and where each lies.
+Reads a marketplace repository's plugin list into the agents and skills it offers, refusing unusable ones.
+
+Consumes:
+- A repository copy and its `.claude-plugin/marketplace.json`
+
+Provides:
+- Offers with a version each, and a reason per refused plugin
+
+Invariants:
+- A version hashes exactly what a download delivers: the folder's git tree, or commit and folder for another repository, plus the added manifest fields
+- A plugin in another repository is described by its marketplace entry alone, because reading more would download it
 
 ## Directory
 

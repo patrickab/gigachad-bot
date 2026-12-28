@@ -10,11 +10,13 @@ Consumes:
 - The backend's `/theme.css`, the user's colour scheme; without one it answers 404, which is ignored
 - The local backend address and loopback host names from `lib/clientSetup.ts`, written into the script at render time
 - The globals the Tauri desktop app injects before any page script, for its server address
+- The highlighter opacity of `lib/drawing.ts`
 
 Provides:
 - The `light` and `glass` classes on `<html>` before hydration, from the browser's cached settings: a browser without them starts dark until the settings load
 - `crypto.randomUUID` on plain http, where browsers do not offer it
 - The font variables the global stylesheet reads
+- The `--highlight-opacity` variable on `<html>`, so highlighter ink on screen matches the exported ink
 
 Invariants:
 - Nothing here depends on the request or the platform at render time: the layout is prerendered into the static export

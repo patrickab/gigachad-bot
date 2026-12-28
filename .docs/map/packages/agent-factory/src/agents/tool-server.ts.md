@@ -14,6 +14,7 @@ Provides:
 - Carrying a message pool request to the process and its result back
 - Replacement of a server of another release by a client of the current one
 - The location and shape of thread records and supervisor bindings; a thread record is also read by the shell of a reading thread (`src/pi/thread-shell.ts`), with the path layout from `src/base/thread-record.ts`
+- The hand-over contract of a name as the thread was started with it
 
 Invariants:
 - A grant is obtained from the process before the launch, because the library's issue step is synchronous; the handle issues exactly that grant, once
@@ -24,13 +25,13 @@ Invariants:
 
 State:
 - `<factory home>/tool-server/`: socket, kept ports, bound tokens, message store, lock and log
-- `<factory home>/threads/<engine session id>.json`: role, system prompt, values, launching release and finding categories of a thread
+- `<factory home>/threads/<engine session id>.json`: role, system prompt, values, launching release, finding categories, factory session and hand-over contracts of a thread
 - `<factory home>/supervisors/<session id>.json`: supervisor bindings, keyed by gigachad's thread id
 
 Facts:
 - A connection that ends without an answer throws `ToolServerGoneError`, whose `isSent` tells whether the request may have been carried out; nothing here repeats it, the message client does
 - The abort signal of a request ends the wait for the answer, not the start of the process and not what the process does
-- A thread record of an older release has no finding categories
+- A thread record of an older release has no finding categories, factory session or contracts
 - The server's release is read from the lock holder's command line, so it works for servers that report nothing
 - A server that refuses `retire` predates it and is ended with SIGTERM, which aborts its running calls and loses unbound grants
 - The `--started-by` argument is needed: `spawnDetached` waits forever for a child whose command line equals its parent's, as when a retiring server starts one of its own release

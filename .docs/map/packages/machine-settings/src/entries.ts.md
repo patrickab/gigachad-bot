@@ -1,6 +1,18 @@
 # `packages/machine-settings/src/entries.ts`
 
-The one declaration of the machine file's entries: what each accepts and what it is when the file leaves it out.
+Declares every setting of the machine file: what it accepts and its value when the file leaves it out.
+
+Consumes:
+- The host's name, CPU count and memory
+
+Provides:
+- The one declaration of entries, defaults and rules
+
+Invariants:
+- A new entry needs a value without the file, and an attribute in `src/lib/foundation/machine_settings.py`
+
+Facts:
+- `cores` comes from `cpus()`, because other counts shrink with the reading process's CPU quota or affinity
 
 ## Directory
 

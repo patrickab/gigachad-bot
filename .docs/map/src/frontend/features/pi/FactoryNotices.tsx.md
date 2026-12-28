@@ -17,6 +17,7 @@ Invariants:
 Facts:
 - The text-only form serves old transcripts: first line as title without its `factory:` prefix, the rest on demand
 - The file exports nothing: dropping its import silently removes the rendering
+- The factory's `factory-sync` messages never reach it: `lib/client/state/transcript.ts` turns them into injected context
 
 ## Directory
 

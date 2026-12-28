@@ -38,7 +38,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 
 | Name                                       | Description |
 | ------------------------------------------ | --- |
-| [`assistant/`](lib/assistant.md)           | Gives the plain chat its tools, such as web search, research and plots, and the sandbox they run code in. |
+| [`assistant/`](lib/assistant.md)           | Gives the plain chat its tools and skills, and draws the plots that chats and agent threads show. |
 | [`content/`](lib/content.md)               | Manages what users create in the app: projects, chats, documents, canvases, diagrams, attachments and share links. |
 | [`factory_client/`](lib/factory_client.md) | The backend's client of the agent factory: calls its actions, watches its state and reads a task's code. |
 | [`foundation/`](lib/foundation.md)         | Small helpers without knowledge of the app: running git, locks, safe file writes, text merging, child processes. |

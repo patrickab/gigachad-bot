@@ -1,6 +1,16 @@
 # `packages/memory-store/ts/repo_map/scouting/measure.ts`
 
-Measure: how many Repomix tokens each of the given files is, and whether a path lies in a run's scope.
+Measures how many tokens each file takes, to group files for scouts, and applies a run's path scope.
+
+Consumes:
+- The `repomix` command on the PATH
+
+Provides:
+- Token counts per file, with the files Repomix left out and those over 100,000 tokens listed apart
+
+Facts:
+- Repomix gets `--output` into the work directory, else it writes into the repository
+- It is started with `env: process.env`, so that a PATH changed at run time finds it
 
 ## Directory
 

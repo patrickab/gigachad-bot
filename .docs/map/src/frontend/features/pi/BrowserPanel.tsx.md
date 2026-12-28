@@ -6,7 +6,7 @@ The user watches the page an agent has open, sees who holds control and can take
 
 Consumes:
 - The thread's browser view: canvas ref it draws frames into, connection and control status, open pages, and the input, control and viewport senders
-- The app-wide meaning of `data-terminal`: capture-phase shortcuts that check it leave the element's keys alone
+- The app-wide meaning of `data-owns-keys`: capture-phase shortcuts, which run before any listener on the canvas, leave the element's keys alone
 
 Provides:
 - Reports whether its stage has a size; the caller streams only while it has one and the file panel shows the tab
@@ -15,7 +15,7 @@ Provides:
 
 Invariants:
 - Input is sent only while this view holds control
-- The canvas carries `data-terminal` only while control is held; without control the app's shortcuts act on its keys
+- The canvas carries `data-owns-keys` only while control is held; without control the app's shortcuts act on its keys
 - Mouse positions are converted from the canvas's CSS size to page coordinates before sending
 - The same canvas element must stay mounted: before the first frame it is hidden, not left out, since it holds the drawn page and the key listeners
 

@@ -1,6 +1,6 @@
 # `packages/harness-bridge/src/pi/marks.ts`
 
-Stores which Pi sessions are archived or pinned, in one file of the service's state dir.
+Stores which Pi sessions are archived, pinned or hidden, in one file of the service's state dir.
 
 Marks are kept apart from the session files, so a session that is open in a terminal Pi can be marked too. The service lays them over the session listing and drops them when a session is deleted.
 
@@ -9,7 +9,7 @@ Consumes:
 
 Provides:
 - Each session's marks, unmarked when none are stored
-- Setting one mark without touching the other, and forgetting a session's marks
+- Setting the given marks while keeping the others, and forgetting a session's marks
 
 Invariants:
 - Only one process per state dir may write marks: updates are serialized inside this process only
@@ -21,6 +21,7 @@ State:
 Facts:
 - A failed write rejects to its own caller only; later writes still run
 - A `marks.json` that is no valid JSON makes every read and write throw; there is no fallback
+- The visibility of a session about to be created is stored before its file is written: a mark without a session is harmless, a half-written file must not show as listed
 
 ## Directory
 
