@@ -288,7 +288,8 @@ const GRAPH_NODE: Spec<BrainstormGraphNode> = {
 const WORK_LINKS = { array: { fields: { id: "string", reason: { nullable: "string" }, fulfilled: "boolean" } } } as const
 const WORK_NODE: Spec<WorkNode> = {
   fields: {
-    kind: "string", id: "string", title: "string", state: "string", why: { nullable: "string" }, waitingFor: { optional: "string" },
+    kind: "string", id: "string", title: "string", state: "string", why: { nullable: "string" },
+    cause: { optional: { nullable: "string" } }, waitsFor: { optional: STRINGS }, waitingFor: { optional: "string" },
     progress: { nullable: { fields: { done: "number", total: "number" } } }, parent: { nullable: "string" },
     after: WORK_LINKS, actions: STRINGS,
   },

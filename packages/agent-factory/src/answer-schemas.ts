@@ -196,6 +196,78 @@ const decisionOnBehalfSchema = obj({ what: str(), alternative: opt(str()) });
 const listedDecisionSchema = obj({ at: str(), card: opt(decisionCardSchema), onBehalf: opt(decisionOnBehalfSchema) });
 export const listedDecisionsSchema = obj({ decisions: arr(listedDecisionSchema) });
 
+// The work graph: `work` of `brainstorm.get` (contract work-graph-answer). No Python code reads it.
+
+const workKindSchema = oneOf(["plan", "wave", "task"]);
+const workStateSchema = oneOf(["draft", "parked", "waiting", "ready", "running", "done", "cancelled", "stuck"], {
+  description: `draft: a plan the owner has not approved. parked: such a plan set aside by the owner.
+waiting: starts by itself once every \`after\` link is fulfilled, or once what \`waitingFor\` names is there. Also a started
+wave whose tasks are done and which only its links keep from its review and merge.
+ready: nothing left to wait for, not started yet (short-lived). running: started, not final.
+done: a landed plan, a merged wave, a merged task. cancelled: final without result.
+stuck: does not go on by itself (a failed landing, a refused start, a blocked wave, a blocked task, or waiting
+behind a dependency that is cancelled, deleted or stuck).`,
+});
+const workCauseSchema = oneOf(
+  [
+    "dependency", "gate_proof", "cores", "work_folder", "start_pending", "dependency_stuck", "dependency_lost", "runner_ended", "child_stuck",
+    "child_cancelled", "landing_failed", "architect_failed", "start_refused", "repository_missing", "conflict", "gates_failed", "dirty_checkout",
+    "infrastructure", "review_failed", "rejected", "rounds_used_up", "output_limit", "stopped", "merge_failed", "main_checkout_changed", "other",
+  ],
+  {
+    description: `Why a node waits or is stuck. The set grows: for a cause a reader does not know, and for \`other\`, \`why\` says it.
+dependency: it waits for what goes on by itself. dependency_stuck: something it waits for is stuck or blocked.
+dependency_lost: something it waits for was cancelled, deleted or is gone; named before a stuck one, that before any other.
+gate_proof, cores, work_folder: what \`waitingFor\` names. start_pending: nothing holds it back, its start is still to come.
+runner_ended: its process died. child_stuck: waves or tasks under it stand still.
+child_cancelled: no wave of the plan is open, and a specification has only cancelled ones.
+architect_failed: the plan's architect failed or was cut off too often. repository_missing: the folder of a repository still to land is gone.
+rejected: the wave's fix tasks are used up without an approval. The others name why a wave or task is blocked.`,
+  },
+);
+const workLinkSchema = obj(
+  { id: str(), reason: nullable(str()), fulfilled: bool() },
+  {
+    description: `\`fulfilled\`: the dependency no longer holds the node back; for a wave, no longer its next step (its start, then its merge).
+\`reason\`: the text stored with the link between the goals; null without one and for tasks.`,
+  },
+);
+const workActionSchema = oneOf(["approve", "withdraw", "edit_links", "park", "unpark"], {
+  description: "What the owner may do to the node now through `brainstorm.call`. `edit_links`: only in answers of older releases, no node offers it.",
+});
+const workProgressSchema = obj({ done: num(), total: num() }, { description: "Parts finished of parts known." });
+const workNodeSchema = obj({
+  kind: workKindSchema,
+  id: str(),
+  title: str(),
+  state: workStateSchema,
+  why: nullable(str(), {
+    description: "One sentence for the owner on what a `stuck` node needs or a `waiting` node waits for; null when the state says it all.",
+  }),
+  cause: opt(
+    nullable(workCauseSchema, { description: "Set exactly when `state` is `waiting` or `stuck`, else null; absent in an answer of an older release." }),
+  ),
+  waitsFor: opt(
+    arr(str(), {
+      description:
+        "The ids of the nodes of this graph it directly waits for now, `[]` when none; what is no node is named in `why` alone. Absent in an answer of an older release.",
+    }),
+  ),
+  waitingFor: opt(
+    oneOf(["proof", "cores", "pi-slot"], {
+      description: "Only on a `waiting` wave or task that waits for no `after` link: a gate proof, cores or a work folder. Absent otherwise.",
+    }),
+  ),
+  progress: nullable(workProgressSchema, { description: "Null while no part is known." }),
+  parent: nullable(str(), { description: "The id of the node that holds it: null for a plan, a plan for a wave, a wave for a task." }),
+  after: arr(workLinkSchema, {
+    description: `What it waits for, in stored order. A plan names plans, a task tasks of its wave, a wave its upstream waves: also of
+other plans, and ones that are no node of this graph. An upstream without a wave stands in \`why\` alone.`,
+  }),
+  actions: arr(workActionSchema, { description: "Empty for waves and tasks." }),
+});
+const workGraphSchema = obj({ nodes: arr(workNodeSchema) });
+
 /** What Python code reads, by class name. */
 export const PYTHON_MODELS: { readonly [className: string]: Schema } = {
   WorkspaceTargets: workspaceTargetsSchema,
@@ -242,4 +314,12 @@ export const PUBLISHED_TYPES: { readonly [typeName: string]: Schema } = {
   WorkspaceView: workspaceViewSchema,
   WorkspacesListAnswer: workspacesListAnswerSchema,
   WorkspaceSync: workspaceSyncSchema,
+  WorkKind: workKindSchema,
+  WorkState: workStateSchema,
+  WorkCause: workCauseSchema,
+  WorkLink: workLinkSchema,
+  WorkAction: workActionSchema,
+  WorkProgress: workProgressSchema,
+  WorkNode: workNodeSchema,
+  WorkGraph: workGraphSchema,
 };
