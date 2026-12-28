@@ -6,7 +6,7 @@
 import { ArrowLeft, Check, ChevronDown, ChevronRight, Plus, Search, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { ModelSettingsError, type ModelSettings } from "./useModelSettings"
-import { displayName, PI_MODEL_SOURCE, PI_PROVIDER_LABEL, selectorIdOf } from "@/lib/models"
+import { displayName, PI_MODEL_SOURCE, selectorIdOf } from "@/lib/models"
 import type { ModelDefaults, ModelProvider, ModelsResponse, PiCatalog } from "@/lib/domain/types"
 import type { Login } from "@/lib/client"
 import { cn } from "@/lib/utils"
@@ -157,6 +157,9 @@ function SignInToFurther({ logins, onDone }: { logins: Login[]; onDone: () => vo
   </div>
 }
 
+// The backend answers no Pi row before the first pick, so the pick that creates it names it
+const NEW_PI_ROW_LABEL = "Pi"
+
 /** One row per provider: open, it shows its login, if `rows` brings one, and its models to pick. */
 function PiProviders({ catalog, rows, providers, onChange, onLoginsChanged }: {
   catalog: PiCatalog
@@ -166,10 +169,12 @@ function PiProviders({ catalog, rows, providers, onChange, onLoginsChanged }: {
   onLoginsChanged?: () => void
 }) {
   const [expanded, setExpanded] = useState<string | null>(null)
-  const piModels = providers.find((item) => item.label === PI_PROVIDER_LABEL)?.models ?? []
+  // A hand-entered provider under the new row's label takes the picks: two rows of one label would overwrite each other
+  const piRow = providers.find((item) => item.source === PI_MODEL_SOURCE) ?? providers.find((item) => item.label === NEW_PI_ROW_LABEL)
+  const piModels = piRow?.models ?? []
   const toggle = (modelId: string) => {
-    if (!providers.some((item) => item.label === PI_PROVIDER_LABEL)) return onChange([...providers, { label: PI_PROVIDER_LABEL, provider_id: catalog.provider_id, source: PI_MODEL_SOURCE, models: [modelId] }])
-    return onChange(patchProvider(providers, PI_PROVIDER_LABEL, (models) => models.includes(modelId) ? models.filter((value) => value !== modelId) : [...models, modelId]))
+    if (!piRow) return onChange([...providers, { label: NEW_PI_ROW_LABEL, provider_id: catalog.provider_id, source: PI_MODEL_SOURCE, models: [modelId] }])
+    return onChange(patchProvider(providers, piRow.label, (models) => models.includes(modelId) ? models.filter((value) => value !== modelId) : [...models, modelId]))
   }
 
   return <div className="max-h-64 space-y-0.5 overflow-y-auto p-1.5 pt-0">

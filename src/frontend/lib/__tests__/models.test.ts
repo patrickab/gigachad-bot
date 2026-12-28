@@ -2,22 +2,16 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import type { ModelsResponse } from "@/lib/domain/types"
-import { gatewayModelId, modelGroups, PI_LITELLM_ID, selectorIdOf, servedModel } from "@/lib/models"
+import { gatewayModelId, modelGroups, PI_LITELLM_ID, PI_MODEL_SOURCE, selectorIdOf, servedModel } from "@/lib/models"
+import piCases from "./piModelCases.json"
 
 describe("gatewayModelId", () => {
-  it("drops the proxy hop of a Pi selector", () => {
-    expect(gatewayModelId(`${PI_LITELLM_ID}/anthropic/claude-opus-5`)).toBe("anthropic/claude-opus-5")
+  it.each(piCases.gatewayIds)("names $selector $gatewayId", ({ selector, gatewayId }) => {
+    expect(gatewayModelId(selector)).toBe(gatewayId)
   })
 
-  it("renames gemini to the gateway's google", () => {
-    expect(gatewayModelId("gemini/gemini-3.5-flash")).toBe("google/gemini-3.5-flash")
-  })
-
-  it("passes every other provider through, and a name without a provider", () => {
-    expect(gatewayModelId("ollama/gemma4:31b-cloud")).toBe("ollama/gemma4:31b-cloud")
-    expect(gatewayModelId("openrouter/vendor/model")).toBe("openrouter/vendor/model")
-    expect(gatewayModelId("constructor/model")).toBe("constructor/model")
-    expect(gatewayModelId("claude-opus-5")).toBe("claude-opus-5")
+  it("marks Pi's catalog row as the backend does", () => {
+    expect(PI_MODEL_SOURCE).toBe(piCases.source)
   })
 })
 

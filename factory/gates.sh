@@ -439,6 +439,8 @@ set_reached_steps() {
         src/frontend/next.config.mjs|src/frontend/lib/platform/*) reached_steps="lint types frontend desktop" ;;
         src/frontend/lib/client/generated/*|src/frontend/lib/factory-answers/*|src/frontend/package.json|src/frontend/package-lock.json)
             reached_steps="lint types frontend openapi" ;;
+        # The cases the frontend's and the Python tests share.
+        src/frontend/lib/__tests__/*Cases.json) reached_steps="lint types frontend python" ;;
         src/frontend/*) reached_steps="lint types frontend" ;;
         genai-host/*|pi-extensions/*) reached_steps="types genai-host" ;;
         # tests/test_gates_selection.py runs the import graph's command, tests/test_deploy_units.py reads the units.

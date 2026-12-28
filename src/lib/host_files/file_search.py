@@ -1,7 +1,6 @@
 """Fuzzy search over the names and paths of every file-root file, for clients too slow to load and rank the whole list.
 
-Consumes `FileRoots.list_files`, provides `search_files` and `prepare_search`. The ranking is the one of the file pickers
-(`src/frontend/lib/fuzzy.ts`): change both together.
+Consumes `FileRoots.list_files`, provides `search_files` and `prepare_search`. The ranking is the one of the file pickers.
 
 Walking large mounts takes seconds, so a listing is kept per set of roots and renewed in the background while it is used.
 """
