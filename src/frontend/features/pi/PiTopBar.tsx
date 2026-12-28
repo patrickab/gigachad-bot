@@ -15,7 +15,7 @@ import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
 import { formatKnown, type FactoryAgentRow, type MaybeKnown } from "@/lib/domain/factory"
 import { baseName } from "@/lib/paths"
 import { setUserSetting, useUserSetting } from "@/lib/settings/userSettings"
-import { cn, compactTokens, contextTone } from "@/lib/utils"
+import { cn, formatCount, contextTone } from "@/lib/utils"
 import type { ModelsResponse } from "@/lib/domain/types"
 import { piGatewayId, piModelFor } from "./piModels"
 import type { PiModel } from "./types"
@@ -56,7 +56,7 @@ export interface PiPanelHeader {
 /** The model's thinking levels as a labelled pill; nothing for a model without reasoning (`["off"]`). */
 export function PiThinkingSelector({ controls }: { controls: PiModelControls }) {
   const levels = controls.thinkingLevel && controls.thinkingLevels.length > 1 ? controls.thinkingLevels : []
-  return <ReasoningSelector levels={levels} reasoningEffort={controls.thinkingLevel ?? ""} onReasoningChange={controls.onThinking} placement="below" />
+  return <ReasoningSelector levels={levels} reasoningEffort={controls.thinkingLevel ?? ""} onReasoningChange={controls.onThinking} />
 }
 
 /** Pi bundles many providers under its id; any other harness (Claude, Codex) names only its own models. */
@@ -199,9 +199,9 @@ export function PiUsage({ stats, context, harnessSessionId, activeAgents }: {
   const usage = stats?.contextUsage
   const active = activeAgents?.length ?? 0
   if (!stats && active === 0) return null
-  const tokens = usage ? (usage.tokens === null ? "?" : compactTokens(usage.tokens)) : null
+  const tokens = usage ? (usage.tokens === null ? "?" : formatCount(usage.tokens)) : null
   const percent = usage ? (usage.percent === null ? "?" : `${Math.round(usage.percent)}%`) : null
-  const contextLabel = usage && `context ${tokens} tokens, ${percent} of ${compactTokens(usage.contextWindow)}`
+  const contextLabel = usage && `context ${tokens} tokens, ${percent} of ${formatCount(usage.contextWindow)}`
   const label = [
     active > 0 && `${active} factory agents running`,
     contextLabel,

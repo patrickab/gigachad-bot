@@ -1,11 +1,11 @@
 // The desktop workbench for one file or LaTeX project: Neovim, the rendered pane the owner draws and the chat drawer.
 "use client"
 
-import { useEffect, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import { flushSync } from "react-dom"
 import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { dirName } from "@/lib/paths"
-import { cancelInteraction, interactionPainted } from "@/lib/perf"
+import { useFileOpening } from "@/hooks/useFileOpening"
 import { cn } from "@/lib/utils"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
 import type { AskProps } from "@/components/content/passages/Passages"
@@ -126,10 +126,7 @@ export function Workbench({ path, project, onPathChange, onClose, renderPane, st
   // A Neovim page in view marks itself once it has drawn
   const isNeovimInView = neovim.enabled && view !== "render"
   const isTextShown = content !== null && !isNeovimInView && !isPaneDrawnLater
-  useEffect(() => {
-    if (loadError) cancelInteraction("open_file")
-    else if (isTextShown) interactionPainted("open_file", "shown", { key: path })
-  }, [loadError, isTextShown, path])
+  useFileOpening(path, isTextShown, loadError !== null)
 
   const actions: WorkbenchEditorActions | null = neovim.enabled ? {
     reveal: (target, line, column, { focus = false } = {}) => {

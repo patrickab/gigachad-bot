@@ -1,7 +1,7 @@
 // Pointer input of the canvas's drawing layer: pen strokes, erasing and the drag of a rubber band.
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import type { CanvasDocument } from "@/lib/domain/canvasDocument"
 import { inkOutlinePath } from "@/lib/drawing"
 import type { InkSettings } from "@/features/editor/canvas/ink/InkTools"
@@ -48,23 +48,23 @@ export function useInkSurface({
 
   const [gesture, setGesture] = useState<Gesture>(null)
   const gestureRef = useRef<Gesture>(null)
-  const writeGesture = useCallback((next: Gesture) => {
+  const writeGesture = (next: Gesture) => {
     gestureRef.current = next
     setGesture(next)
-  }, [])
+  }
 
   const pointsRef = useRef<number[][]>([])
   const livePathRef = useRef<SVGPathElement>(null)
-  const redrawLive = useCallback(() => {
+  const redrawLive = () => {
     const pts = pointsRef.current
     livePathRef.current?.setAttribute("d", pts.length >= 2 ? inkOutlinePath(pts, inkWidth, highlighting) : "")
-  }, [inkWidth, highlighting])
+  }
 
   const straightenTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const straightenAnchor = useRef<ClientPoint | null>(null)
   const straightened = useRef(false)
 
-  const armStraighten = useCallback((clientX: number, clientY: number) => {
+  const armStraighten = (clientX: number, clientY: number) => {
     straightenAnchor.current = { clientX, clientY }
     clearTimeout(straightenTimer.current)
     straightenTimer.current = setTimeout(() => {
@@ -74,22 +74,22 @@ export function useInkSurface({
       pointsRef.current = [pts[0]!, pts[pts.length - 1]!]
       redrawLive()
     }, STRAIGHTEN_HOLD_MS)
-  }, [redrawLive])
+  }
 
-  const cancelStraighten = useCallback(() => {
+  const cancelStraighten = () => {
     clearTimeout(straightenTimer.current)
     straightenAnchor.current = null
     straightened.current = false
-  }, [])
+  }
 
   useEffect(() => () => clearTimeout(straightenTimer.current), [])
 
-  const finishErase = useCallback(() => {
+  const finishErase = () => {
     writeGesture(null)
     endGesture()
-  }, [writeGesture, endGesture])
+  }
 
-  const onPointerDown = useCallback((e: ReactPointerEvent<HTMLElement>) => {
+  const onPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
     if (e.pointerType === "touch") return
     if (spaceDown.current) return
     const current = gestureRef.current
@@ -114,9 +114,9 @@ export function useInkSurface({
     pointsRef.current = [pointerSample(e, screenToCanvas)]
     redrawLive()
     armStraighten(e.clientX, e.clientY)
-  }, [spaceDown, tool, inkTool, screenToCanvas, startBand, clearSelection, writeGesture, redrawLive, armStraighten])
+  }
 
-  const onPointerMove = useCallback((e: ReactPointerEvent<HTMLElement>) => {
+  const onPointerMove = (e: ReactPointerEvent<HTMLElement>) => {
     if (e.pointerType === "touch") return
     if (isBanding()) {
       extendBand(screenToCanvas(e.clientX, e.clientY))
@@ -149,10 +149,10 @@ export function useInkSurface({
         redrawLive()
       }
     }
-  }, [isBanding, extendBand, screenToCanvas, finishErase, liveRef, scaleRef, snapshotOnce, applyChange, redrawLive, armStraighten])
+  }
 
   // Also for pointercancel and lostpointercapture, so it runs twice for one release
-  const onPointerUp = useCallback((e: ReactPointerEvent<HTMLElement>) => {
+  const onPointerUp = (e: ReactPointerEvent<HTMLElement>) => {
     cancelStraighten()
     if (e.pointerType === "touch") return
     const band = finishBand()
@@ -176,7 +176,7 @@ export function useInkSurface({
         commit({ ...cur, strokes: [...cur.strokes, newStroke(pts, { color: inkStrokeColor, width: inkWidth, highlight: highlighting })] })
       }
     }
-  }, [cancelStraighten, finishBand, onBandFinished, screenToCanvas, writeGesture, finishErase, redrawLive, liveRef, commit, inkStrokeColor, inkWidth, highlighting])
+  }
 
   return {
     svgHandlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onLostPointerCapture: onPointerUp },

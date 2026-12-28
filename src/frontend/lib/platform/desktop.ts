@@ -19,8 +19,6 @@ export interface DesktopSettings {
 type InjectedGlobal = DesktopSettings & { os?: string }
 type TauriWindow = Window & { __TAURI_INTERNALS__?: TauriInternals; __GIGACHAD_DESKTOP__?: InjectedGlobal }
 
-/** The old place of the server origin. */
-export const SERVER_ORIGIN_STORAGE_KEY = "server-origin"
 export const ZOOM_STORAGE_KEY = "page-zoom"
 // WebKitGTK renders at the desktop's scale only, where text is too small to read
 export const DEFAULT_ZOOM = 1.25
@@ -84,20 +82,6 @@ async function setDesktopSettings(internals: TauriInternals, settings: Partial<D
   } catch (refusal) {
     throw refusal instanceof Error ? refusal : new Error(String(refusal))
   }
-}
-
-/** Move a server origin stored by an older app to the app's settings; an invalid one is dropped. */
-function migrateStoredServerOrigin(settings: DesktopSettings, internals: TauriInternals): void {
-  const stored = localStorage.getItem(SERVER_ORIGIN_STORAGE_KEY)
-  if (stored === null || settings.serverOrigin !== null) return
-  localStorage.removeItem(SERVER_ORIGIN_STORAGE_KEY)
-  let serverOrigin: string
-  try {
-    serverOrigin = normalizeServerOrigin(stored)
-  } catch {
-    return
-  }
-  setDesktopSettings(internals, { serverOrigin }).catch((error) => console.warn("server origin migration failed", error))
 }
 
 function parseUrl(url: string | URL, base?: string): URL | null {
@@ -252,7 +236,6 @@ export function createDesktopPlatform(page: Window, internals: TauriInternals): 
   installExternalLinkHandler(page, openExternal)
   // Android's webview has no zoom command
   if (settings.os !== "android") installZoom(page, internals)
-  migrateStoredServerOrigin(settings, internals)
   // Only as the page loads: the relaunch would end a running turn
   if (settings.serverOrigin) void updateApp(page, internals)
   return {

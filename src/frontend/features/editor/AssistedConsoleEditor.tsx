@@ -1,7 +1,7 @@
 // The browser code editor with inline AI edits: Ctrl+I on a selection opens an edit panel below its last line.
 "use client"
 
-import { useCallback, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { cn } from "@/lib/utils"
 import { ConsoleEditor, type InlineEditRequest } from "./ConsoleEditor"
 import { InlineEditPanel } from "./EditorSidebar"
@@ -37,11 +37,11 @@ export function AssistedConsoleEditor({ value, onChange, language, model, placeh
     if (inlineEdit) showSplit(inlineEdit)
   }, [inlineEdit])
 
-  const handleInlineApply = useCallback((replacement: string) => {
+  const handleInlineApply = (replacement: string) => {
     if (!inlineEdit) return
     onChange(value.substring(0, inlineEdit.start) + replacement + value.substring(inlineEdit.end))
     setInlineEdit(null)
-  }, [inlineEdit, value, onChange])
+  }
 
   const split = inlineEdit && model ? splitAfterSelection(value, inlineEdit) : null
 

@@ -31,7 +31,6 @@ interface ModelDropdownProps {
   onProvidersChange: (providers: ModelProvider[]) => Promise<void>
   onTabOrderChange?: (order: string[]) => Promise<void>
   onDefaultsChange: (defaults: ModelDefaults) => Promise<void>
-  placement?: "above" | "below"
   /** Replaces Manage models with a proprietary harness's own model list; `back` returns to the pick list. */
   settingsView?: (back: () => void) => ReactNode
   harnessChoice?: HarnessChoice
@@ -47,7 +46,7 @@ function rowName(model: string): string {
   return model.startsWith(`${PI_LITELLM_ID}/`) ? name.slice(name.indexOf("/") + 1) : name
 }
 
-export function ModelDropdown({ models, pickModels, loadError, selectedModel: storedModel, onSelect, onProvidersChange, onTabOrderChange, onDefaultsChange, placement = "above", settingsView, harnessChoice }: ModelDropdownProps) {
+export function ModelDropdown({ models, pickModels, loadError, selectedModel: storedModel, onSelect, onProvidersChange, onTabOrderChange, onDefaultsChange, settingsView, harnessChoice }: ModelDropdownProps) {
   const compact = useTopBarFit()?.left ?? false
   const settings = useModelSettings(onProvidersChange, onDefaultsChange)
   const preview = usePreviewModels()
@@ -94,7 +93,7 @@ export function ModelDropdown({ models, pickModels, loadError, selectedModel: st
     footer={settings.error && <ModelSettingsError error={settings.error} />}
     view={settings.configuring ? settingsView ? settingsView(() => settings.setConfiguring(false)) : <LazyModelSettingsPanel settings={settings} models={models} choices={choices} /> : undefined}
     emptyText="No models added yet"
-    placement={placement}
+    placement="below"
     panelClassName={settings.configuring ? "w-max min-w-72" : undefined}
     onClose={settings.close}
     />

@@ -6,16 +6,15 @@ import {
   CONTEXT_PART_KINDS, GATE_KINDS, MODEL_ROLES, PROVIDER_EVENT_KINDS, RUNTIME_PARTS, TASK_ROLES, type AgentLaunch, type ScoutAnswer, type AgentRow,
   type AgentType, type ArchitectView, type ComparedGroup, type MapAgentView, type BrainstormItem as FactoryBrainstormItem, type BrainstormSettledPlan, type FiveNumbers, type HandOverCounts, type Insights, type InsightSummary,
   type MachineInsight, type MachineUsage, type Spread, type TaskTime, type UsageSum,
-  type OrchestratorView, type PlanView, type WavesListPart, WAVES_LIST_FULL_PARTS, type WaveListRow, type RoleContext, type RoleInsight, type RuntimeBreakdown, type SpecificationOutcome,
+  type OrchestratorView, type PlanView, type WavesListPart, WAVES_LIST_FULL_PARTS, type RoleContext, type RoleInsight, type RuntimeBreakdown, type SpecificationOutcome,
   type TreeRow, type TypeTotal, type Unknown, type Usage, type WaveComparison, type WaveMeasures, type WaveView, type WorkGraph, type WorkNode,
 } from "agent-factory/answers"
 import type { Brainstorm, BrainstormDetails, BrainstormFeedback, BrainstormGraphNode, BrainstormPoint } from "./brainstorm"
-import type { FactoryPlan, FactoryPromotion, FactoryReleaseStatus, FactoryTaskList, FactoryWaveList, FactoryWaveListParts } from "./factory"
+import type { FactoryPlan, FactoryPromotion, FactoryReleaseStatus, FactoryTaskList, FactoryWaveListParts, FactoryWaveRow } from "./factory"
 
 export type FactoryAnswerAction =
   | "waves.list" | "brainstorm.get" | "brainstorm.details" | "plans.get" | "insights" | "release.status" | "tasks.list" | "scouts.get" | "map.agentView"
-/** The `insights` answer; `standstills` is absent from an older factory, which the published type does not say. */
-export type FactoryInsights = Omit<Insights, "standstills"> & Partial<Pick<Insights, "standstills">>
+export type FactoryInsights = Insights
 export interface FactoryAnswers {
   "waves.list": FactoryWaveListParts; "brainstorm.get": Brainstorm; "brainstorm.details": BrainstormDetails
   "plans.get": FactoryPlan; insights: FactoryInsights
@@ -75,8 +74,6 @@ const USAGE: Spec<Usage> = {
 const AGENT_LAUNCH: Spec<AgentLaunch> = { fields: { tier: "string", model: "string", thinking: { nullable: "string" } } }
 const UNKNOWN: Spec<Unknown> = { fields: { kind: "string", id: "string", why: "string" } }
 const STRINGS = { array: "string" } as const
-// Absent counts as version 1
-const VERSION = { optional: "number" } as const
 const FINDING_FIELDS = {
   file: "string", line: { nullable: "number" }, text: "string",
   id: { optional: "string" }, claim: { optional: "string" },
@@ -251,13 +248,12 @@ function itemFields<F extends Record<string, AnySpec>>(recordFields: F): typeof 
   const optionalEntries = Object.entries(recordFields).map(([key, spec]) => [key, { optional: spec }])
   return { ...ITEM_META, sessions: { optional: STRINGS }, ...(Object.fromEntries(optionalEntries) as OptionalFields<F>) }
 }
-// An older factory's node lacks `span` and `commit`, and its tokens the cache kinds
 const GRAPH_NODE: Spec<BrainstormGraphNode> = {
   fields: {
     kind: "string", id: "string", title: "string", state: { nullable: "string" }, status: "string",
     cost: { nullable: "number" },
     tokens: {
-      nullable: { fields: { input: "number", output: "number", cacheRead: { optional: "number" }, cacheWrite: { optional: "number" } } },
+      nullable: { fields: { input: "number", output: "number", cacheRead: "number", cacheWrite: "number" } },
     },
     ...FROM,
     missing: STRINGS, needsOwner: "boolean", needsOwnerCount: { optional: "number" },
@@ -307,7 +303,7 @@ const SETTLED_PLAN: Spec<BrainstormSettledPlan> = {
 
 const BRAINSTORM: Spec<Brainstorm> = {
   fields: {
-    version: VERSION, repo: "string", store: "string",
+    version: "number", repo: "string", store: "string",
     logs: {
       fields: {
         idea: {
@@ -332,7 +328,7 @@ const BRAINSTORM: Spec<Brainstorm> = {
               array: {
                 fields: itemFields({
                   plan_name: "string", approved: "string", architect: "string", factory_plans: STRINGS, priority: "number", ...FROM,
-                  after: STRINGS, parked: "string",
+                  parked: "string",
                 }),
               },
             },
@@ -356,7 +352,7 @@ const BRAINSTORM: Spec<Brainstorm> = {
       },
     },
     graph: { fields: { nodes: { array: GRAPH_NODE }, roots: STRINGS } },
-    work: { optional: WORK_GRAPH },
+    work: WORK_GRAPH,
     settledPlans: { optional: { values: SETTLED_PLAN } },
   },
 }
@@ -379,12 +375,11 @@ const BRAINSTORM_DETAILS: Spec<BrainstormDetails> = {
   },
 }
 
-const WAVE_LIST_ROW: Spec<WaveListRow> = {
+const WAVE_LIST_ROW: Spec<FactoryWaveRow> = {
   fields: {
     id: "string", tag: "string", repo: "string", title: "string", stage: "string", reason: { nullable: "string" }, running: "boolean",
     interrupted: "boolean", attention: "boolean", counts: { fields: { total: "number", done: "number" } },
-    origin: { optional: { nullable: "string" } }, createdAt: { optional: "string" }, usage: { optional: { nullable: USAGE } },
-    endedAt: { optional: { nullable: "string" } }, tasks: { array: { fields: { id: "string", state: "string" } } },
+    origin: { nullable: "string" }, createdAt: "string", usage: { nullable: USAGE }, endedAt: { nullable: "string" }, tasks: { array: { fields: { id: "string", state: "string" } } },
   },
 }
 type CheckedWaveListParts = Required<Omit<FactoryWaveListParts, "version" | "brainstorm">> & { brainstorm: Brainstorm | null }
@@ -419,12 +414,12 @@ const WAVE_LIST_PARTS: FieldSpecs<CheckedWaveListParts> = {
 /** The parts asked for are required, any other is only checked when there. */
 function waveListSpec(parts: readonly WavesListPart[]): AnySpec {
   const fields = Object.entries(WAVE_LIST_PARTS).map(([part, spec]) => [part, (parts as readonly string[]).includes(part) ? spec : { optional: spec }])
-  return { fields: { version: VERSION, ...Object.fromEntries(fields) } }
+  return { fields: { version: "number", ...Object.fromEntries(fields) } }
 }
 
 const PLAN: Spec<FactoryPlan> = {
   fields: {
-    version: VERSION,
+    version: "number",
     plan: "string",
     standing: { fields: { state: "string", why: { nullable: "string" }, after: WORK_LINKS } },
     specifications: {
@@ -750,11 +745,9 @@ const INSIGHTS: Spec<FactoryInsights> = {
     measures: { optional: { array: WAVE_MEASURES } },
     comparison: { optional: { nullable: WAVE_COMPARISON } },
     standstills: {
-      optional: {
-        fields: {
-          coveredWaves: "number", uncoveredWaves: "number",
-          figures: { array: { fields: { plan: "string", week: "string", cause: "string", count: "number", ms: "number" } } },
-        },
+      fields: {
+        coveredWaves: "number", uncoveredWaves: "number",
+        figures: { array: { fields: { plan: "string", week: "string", cause: "string", count: "number", ms: "number" } } },
       },
     },
     specifications: { nullable: { array: SPECIFICATION_OUTCOME } },

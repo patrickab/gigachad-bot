@@ -1,13 +1,12 @@
 // @vitest-environment node
-import type { BrainstormRecordName, GraphNodeKind, WorkAction } from "agent-factory/answers"
-import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
+import type { BrainstormRecordName, GraphNodeKind, GraphStatus, WorkAction } from "agent-factory/answers"
+import { SAMPLE_BRAINSTORM as SAMPLE } from "@/lib/domain/__tests__/brainstormSample"
 import { describe, expect, it } from "vitest"
 import {
-  narrowBrainstorm, type Brainstorm, type BrainstormFields, type BrainstormGraphNode, type BrainstormItem, type BrainstormStatus, type EditableRecordKind,
+  type Brainstorm, type BrainstormFields, type BrainstormGraphNode, type BrainstormItem, type EditableRecordKind,
 } from "@/lib/domain/brainstorm"
 import { brainstormOverview, type IdeaCard, type OverviewCard, type PlanCard } from "../brainstormOverview"
 
-const SAMPLE = narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"])
 const sampleItem = <R extends BrainstormRecordName>(record: R): BrainstormItem<R> => {
   const [item] = SAMPLE.logs[record].items
   if (item === undefined) throw new Error(`the sample has no ${record} item`)
@@ -41,7 +40,7 @@ const RECORDS = Object.keys(SAMPLE.logs) as BrainstormRecordName[]
 
 /** The sample with these logs and one record node per item but those of `idsWithoutNode`. */
 function brainstormOf(
-  items: Partial<Record<BrainstormRecordName, AnyItem[]>>, extraNodes: BrainstormGraphNode[] = [], statuses: Record<string, BrainstormStatus> = {},
+  items: Partial<Record<BrainstormRecordName, AnyItem[]>>, extraNodes: BrainstormGraphNode[] = [], statuses: Record<string, GraphStatus> = {},
   idsWithoutNode: string[] = [],
 ): Brainstorm {
   const logs = Object.fromEntries(RECORDS.map((record) => [record, { seq: 1, items: items[record] ?? [] }])) as Brainstorm["logs"]
@@ -58,7 +57,7 @@ const READ_FIELDS: { [R in EditableRecordKind]: Record<keyof BrainstormFields[R]
   question: { title: true, text: true, from: true },
   decision: { title: true, text: true, priority: true, from: true },
   plan: {
-    plan_name: true, approved: true, architect: true, factory_plans: true, priority: true, from: true, after: true, parked: true,
+    plan_name: true, approved: true, architect: true, factory_plans: true, priority: true, from: true, parked: true,
   },
   specification: {
     plan_name: true, title: true, repo: true, today: true, requirements: true, constraints: true, priority: true, from: true,
@@ -233,13 +232,13 @@ describe("relations", () => {
 describe("agent rows", () => {
   const agentNode = (handle: string, parentId: string, tier: string | null, cost: number | null) => {
     const [role] = handle.split(":")
-    const tokens = cost === null ? null : { input: cost * 100, output: cost * 10 }
+    const tokens = cost === null ? null : { input: cost * 100, output: cost * 10, cacheRead: 0, cacheWrite: 0 }
     const agent = { role, tier, model: null, thinking: null, cacheShare: null, handle } as BrainstormGraphNode["agent"]
     return graphNode("agent", handle, [parentId], { title: `${handle} name`, cost, tokens, agent })
   }
   const row = (handle: string, tier: string | null, cost: number | null) => ({
     handle, role: handle.split(":")[0], name: `${handle} name`, tier, cost,
-    tokens: cost === null ? null : { input: cost * 100, output: cost * 10 },
+    tokens: cost === null ? null : { input: cost * 100, output: cost * 10, cacheRead: 0, cacheWrite: 0 },
   })
   const withAgents = brainstormOf(
     {

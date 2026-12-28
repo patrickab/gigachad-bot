@@ -39,7 +39,7 @@ export function DocumentPicker({
     <><Layers className="h-3 w-3 shrink-0" /><span className="truncate">all documents</span></>
   )
 
-  const renderRowSuffix = useCallback((path: string) => {
+  const renderRowSuffix = (path: string) => {
     if (scope !== "global" || !onAddToProject || !projectSlug || projectPaths.has(path)) return null
     return (
       <span
@@ -51,7 +51,7 @@ export function DocumentPicker({
         <Plus className="h-3 w-3" />
       </span>
     )
-  }, [scope, onAddToProject, projectSlug, projectPaths])
+  }
 
   return (
     <FileViewer

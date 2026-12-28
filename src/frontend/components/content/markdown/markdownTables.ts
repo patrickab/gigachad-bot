@@ -1,5 +1,6 @@
 // Finds the pipe tables of a markdown source and writes edits of a cell, row or column back into it.
 // An edit rewrites only the table lines it touches, every other character of the source stays.
+import type { Nodes } from "mdast"
 import remarkGfm from "remark-gfm"
 import remarkParse from "remark-parse"
 import { unified } from "unified"
@@ -20,20 +21,12 @@ export interface SourceTable {
 
 export interface CellPosition { table: number; row: number; column: number }
 
-interface SyntaxNode {
-  type: string
-  value?: string
-  align?: (string | null)[]
-  children?: SyntaxNode[]
-  position?: { start: { offset?: number }; end: { offset?: number } }
-}
-
 const parser = unified().use(remarkParse).use(remarkGfm)
 const CELL_DISPLAY_MATH = /\$\$[^$]+\$\$/
 const LINE_BREAK_TAG = /<br\s*\/?>/gi
 const DELIMITERS: Record<string, string> = { left: ":---", center: ":---:", right: "---:" }
 
-function spanOf(first: SyntaxNode, last = first): Span {
+function spanOf(first: Nodes, last = first): Span {
   return { start: first.position?.start.offset ?? 0, end: last.position?.end.offset ?? 0 }
 }
 
@@ -42,24 +35,23 @@ export function sourceTables(source: string): SourceTable[] {
   if (!source.includes("|")) return []
   const tables: SourceTable[] = []
   let hasHtmlTable = false
-  const visit = (node: SyntaxNode): void => {
-    if (node.type === "html" && /<table\b/i.test(node.value ?? "")) hasHtmlTable = true
+  const visit = (node: Nodes): void => {
+    if (node.type === "html" && /<table\b/i.test(node.value)) hasHtmlTable = true
     if (node.type !== "table") {
-      node.children?.forEach(visit)
+      if ("children" in node) node.children.forEach(visit)
       return
     }
-    const rows = (node.children ?? []).map((row) => ({
+    const rows = node.children.map((row) => ({
       ...spanOf(row),
-      cells: (row.children ?? []).map((cell) => {
-        const content = cell.children ?? []
-        if (content.length === 0) return ""
-        const { start, end } = spanOf(content[0], content.at(-1))
+      cells: row.children.map((cell) => {
+        if (cell.children.length === 0) return ""
+        const { start, end } = spanOf(cell.children[0], cell.children.at(-1))
         return source.slice(start, end)
       }),
     }))
     tables.push({ rows, align: node.align ?? [] })
   }
-  visit(parser.parse(source) as SyntaxNode)
+  visit(parser.parse(source))
   return hasHtmlTable ? [] : tables
 }
 

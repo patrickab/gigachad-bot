@@ -29,8 +29,6 @@ import { useUserSetting } from "@/lib/settings/userSettings"
 import { useTabChat } from "./useTabChat"
 import { useTabRecording } from "./useTabRecording"
 import { WorkspaceSurface, type ModelProps } from "./WorkspaceSurface"
-// Registers Pi's memory row for the chat's memory calls: the chat must not import Pi
-import "@/features/pi/MemoryTool"
 
 /** What the composer of the new chat in tab `tabId` tells from the start, until a message is sent or a folder picked. */
 export interface NewChatNotice {
@@ -84,7 +82,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal, newChatNotice }: TabCont
   const { chat, chatInputRef, draftKey: chatDraftKey } = chatProps
   useTabRecording(mainArea, { isEmptyChat, isChatLoading: chatProps.historyLoading && chatProps.loadFailure === null })
   const { models } = chatConfig
-  const modelProps: ModelProps = { models, loadError: chatConfig.modelLoadError, onProvidersChange: chatConfig.saveModelProviders, onTabOrderChange: chatConfig.saveModelTabOrder, onDefaultsChange: chatConfig.saveModelDefaults, placement: "below" }
+  const modelProps: ModelProps = { models, loadError: chatConfig.modelLoadError, onProvidersChange: chatConfig.saveModelProviders, onTabOrderChange: chatConfig.saveModelTabOrder, onDefaultsChange: chatConfig.saveModelDefaults }
 
   const [lastModel] = useUserSetting("last_model")
   // A harness other than Pi needs a folder: the plain chat runs on the gateway only

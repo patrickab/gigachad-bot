@@ -41,7 +41,7 @@ function tabShowing(item: WorkspaceItem): TabContextValue {
   return {
     tab: { id: "a", chatId: "chat-a", historyFile: null, title: null, config: DEFAULT_TAB_CONFIG, chatProjectSlug: null, ...showingItem(item) },
     isActive: true,
-    setModeLabel: unused, updateConfig: unused, setWorkspaceItem: unused, hideItem: unused, dropItem: unused, setHistoryFile: unused, setTitle: unused,
+    updateConfig: unused, setWorkspaceItem: unused, hideItem: unused, dropItem: unused, setHistoryFile: unused, setTitle: unused,
   }
 }
 

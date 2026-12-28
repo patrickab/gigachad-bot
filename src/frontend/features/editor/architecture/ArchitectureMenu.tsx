@@ -1,4 +1,4 @@
-// The controls around the architecture diagram: its popover menu, which stays inside whatever clips it, the menu's items and a text button.
+// The controls around the architecture diagram: its popover menu, which stays inside the window, the menu's items and a text button.
 "use client"
 
 import { useLayoutEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react"
@@ -10,30 +10,16 @@ const EDGE_MARGIN_PX = 8
 
 type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type">
 
-/** The part of the viewport no ancestor of `element` clips, from left to right. */
-function visibleSpan(element: HTMLElement): { left: number; right: number } {
-  let left = 0
-  let right = window.innerWidth
-  for (let node = element.parentElement; node; node = node.parentElement) {
-    if (getComputedStyle(node).overflowX === "visible") continue
-    const rect = node.getBoundingClientRect()
-    left = Math.max(left, rect.left)
-    right = Math.min(right, rect.right)
-  }
-  return { left, right }
-}
-
 function MenuPanel({ label, align, children }: { label: string; align: "left" | "right"; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
-  // `offsetWidth`, as the entrance animation scales the menu's rect
+  // `offsetWidth`, as the entrance animation scales the menu's rect. `offsetParent`, as the menu's parent has no box
   useLayoutEffect(() => {
     const menu = ref.current
-    const anchor = menu?.parentElement?.getBoundingClientRect()
+    const anchor = menu?.offsetParent?.getBoundingClientRect()
     if (!menu || !anchor) return
-    const span = visibleSpan(menu)
     const alignedLeft = align === "left" ? anchor.left : anchor.right - menu.offsetWidth
-    const rightmostLeft = span.right - EDGE_MARGIN_PX - menu.offsetWidth
-    const left = Math.max(span.left + EDGE_MARGIN_PX, Math.min(alignedLeft, rightmostLeft))
+    const rightmostLeft = window.innerWidth - EDGE_MARGIN_PX - menu.offsetWidth
+    const left = Math.max(EDGE_MARGIN_PX, Math.min(alignedLeft, rightmostLeft))
     menu.style.left = `${left - anchor.left}px`
   }, [align])
   return (
@@ -45,16 +31,15 @@ function MenuPanel({ label, align, children }: { label: string; align: "left" | 
 }
 
 /** A trigger button and the popover menu under it, closed by an outside press or Escape. */
-export function ArchitectureMenu({ label, trigger, align, className, children }: {
+export function ArchitectureMenu({ label, trigger, align, children }: {
   label: string
   trigger: (open: boolean, toggle: () => void) => ReactNode
   /** Which edge of the trigger the menu lines up with, where there is room. */
   align: "left" | "right"
-  className?: string
   children: (close: () => void) => ReactNode
 }) {
   return (
-    <MenuPopover className={className} trigger={trigger}>
+    <MenuPopover trigger={trigger}>
       {(open, close) => open && <MenuPanel label={label} align={align}>{children(close)}</MenuPanel>}
     </MenuPopover>
   )

@@ -21,5 +21,5 @@ export async function renderCanvasTextToJpeg(text: string): Promise<CanvasPictur
   const images = imageFrameEmbeds(doc.frames)
   if (!doc.strokes.length && !doc.texts.length && images.length === 0) return null
   const jpeg = await renderCanvasToJpeg(doc.strokes, 20, images, doc.texts)
-  return jpeg && { jpeg, isMissingWindows: doc.attachments.length > 0 }
+  return { jpeg, isMissingWindows: doc.attachments.length > 0 }
 }

@@ -8,7 +8,7 @@ import { MobileScreen } from "@/features/mobile/MobileScreen"
 import { fileBackHref, type MobileFileKind } from "@/features/mobile/routes"
 import { ArchitectureFileView, MarkdownFileView, PdfFileView } from "@/features/mobile/files"
 import { DiskFileScreen } from "@/features/mobile/files/DiskFileScreen"
-import { useShownSurface } from "@/features/mobile/ui"
+import { AlertNote, useShownSurface } from "@/features/mobile/ui"
 import { baseName } from "@/lib/paths"
 
 const FILE_KINDS: readonly MobileFileKind[] = ["document", "pdf", "architecture"]
@@ -24,7 +24,7 @@ function FileScreen() {
   if (!path || !isMobileFileKind(kind)) {
     return (
       <MobileScreen title="File" back={back}>
-        <p role="alert" className="px-4 py-6 text-center text-sm text-ink-faint">No file to show: the link lacks a valid kind or path</p>
+        <AlertNote>No file to show: the link lacks a valid kind or path</AlertNote>
       </MobileScreen>
     )
   }

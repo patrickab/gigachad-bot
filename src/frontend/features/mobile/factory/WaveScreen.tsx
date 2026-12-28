@@ -3,8 +3,6 @@
 "use client"
 
 import Link from "next/link"
-import { useState } from "react"
-import { Ban, MoreHorizontal, RotateCw } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import "@/components/content/markdown/MarkdownRenderer"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
@@ -15,12 +13,12 @@ import { useFactoryTasks, useWaveDetail } from "@/features/factory/useFactoryTas
 import { waveName } from "@/features/factory/waveTree"
 import { callFactory } from "@/lib/client"
 import { formatCost, TASK_STATE_LABELS, waveStageLabel, type FactoryWaveDetail, type FactoryWaveTask } from "@/lib/domain/factory"
-import { describeError } from "@/lib/utils"
 import { MobileComposer } from "../MobileComposer"
 import { MobileScreen } from "../MobileScreen"
 import { FACTORY_HREF, taskHref } from "../routes"
-import { BottomSheet, EmptyNote, ICON_BUTTON, SectionHeading, SheetRow, useShownSurface } from "../ui"
+import { EmptyNote, SectionHeading, useShownSurface } from "../ui"
 import { waveTone } from "./FactoryRows"
+import { useRetryCancelMenu } from "./retryCancelMenu"
 
 function WaveTaskRow({ repo, task }: { repo: string; task: FactoryWaveTask }) {
   const state = task.state === "pending" ? null : task.interrupted ? "interrupted" : knownState(task.state)
@@ -64,31 +62,16 @@ export function WaveScreen({ repo, waveId }: { repo: string; waveId: string }) {
   const { waves, error: listError, refresh, isRead } = useFactoryTasks(repo)
   const wave = waves.find((candidate) => candidate.id === waveId)
   const { detail, error: detailError } = useWaveDetail(waveId, wave)
-  const [isMenuOpen, setMenuOpen] = useState(false)
-  const [confirmsCancel, setConfirmsCancel] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   useShownSurface("task", { count: wave?.tasks.length, isReady: !!wave })
-  const closeMenu = () => { setMenuOpen(false); setConfirmsCancel(false) }
-  const run = async (command: "retry" | "cancel") => {
-    closeMenu()
-    setError(null)
-    try {
-      await callFactory(`waves.${command}`, { id: waveId })
-      await refresh()
-    } catch (reason) {
-      setError(describeError(reason))
-    }
-  }
   const actions = wave && detail ? detail.actions : []
-  const canRetry = actions.includes("waves.retry")
-  const canCancel = actions.includes("waves.cancel")
+  const { menu, error } = useRetryCancelMenu({ subject: "wave", id: waveId, actions, refresh })
   const canMessage = actions.includes("waves.message")
   return (
     <MobileScreen
       title={wave?.title ?? "Wave"}
       subtitle={wave && <span className="flex items-center gap-1.5"><StatusDot tone={waveTone(wave)} /><span className="truncate">{waveName(wave)} · {waveStageLabel(wave)}</span></span>}
       back={FACTORY_HREF}
-      actions={(canRetry || canCancel) && <button type="button" aria-label="Wave actions" onClick={() => setMenuOpen(true)} className={ICON_BUTTON}><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></button>}
+      actions={menu}
     >
       <div className="flex h-full flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto pb-6">
@@ -99,11 +82,6 @@ export function WaveScreen({ repo, waveId }: { repo: string; waveId: string }) {
         {canMessage && <MobileComposer isRunning={false} draftKey={`wave:${waveId}`} placeholder="Message the orchestrator"
           onSend={async (text) => { await callFactory("waves.message", { id: waveId, text }); await refresh() }} />}
       </div>
-      <BottomSheet title={confirmsCancel ? "Cancel this wave?" : "Wave"} isOpen={isMenuOpen} onClose={closeMenu}>
-        {canRetry && !confirmsCancel && <SheetRow icon={RotateCw} label="Retry" onClick={() => void run("retry")} />}
-        {canCancel && <SheetRow icon={Ban} danger label={confirmsCancel ? "Yes, cancel it" : "Cancel the wave"} onClick={() => confirmsCancel ? void run("cancel") : setConfirmsCancel(true)} />}
-        {confirmsCancel && <SheetRow label="Keep it running" onClick={closeMenu} />}
-      </BottomSheet>
     </MobileScreen>
   )
 }

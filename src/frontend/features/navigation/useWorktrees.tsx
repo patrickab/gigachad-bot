@@ -48,6 +48,7 @@ const QUESTIONS: Record<RemovalStep, (branch: string) => string> = {
   unmerged: () => "Branch has unmerged commits. Delete anyway?",
 }
 
+// Never empty, as `describeError` can be: a removal without an error text reads as still running
 const errorText = (error: unknown) => errorMessage(error, String(error))
 const isConflict = (error: unknown) => error instanceof ApiError && error.status === 409
 

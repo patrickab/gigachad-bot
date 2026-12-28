@@ -11,8 +11,6 @@ const RELEASE_REST_MS = 30_000
 
 /** The part of `waves.list` the board and the inbox show. */
 const WAVE_ROW_PARTS = ["waveRows"] as const satisfies readonly WavesListPart[]
-/** What the board reads instead of a factory whose rows lack the fields it shows. */
-const WHOLE_WAVE_PARTS = ["waves"] as const satisfies readonly WavesListPart[]
 /** The parts of `waves.list` a session's readers show. */
 export const SESSION_WAVE_PARTS = ["waveRows", "activeAgents", "cost", "brainstormRef"] as const satisfies readonly WavesListPart[]
 
@@ -42,7 +40,6 @@ export const FACTORY_VIEWS = {
   board: {
     tasks: (repo: string) => declareRead("tasks.list", { repo, rows: true }),
     waves: (repo: string) => declareRead("waves.list", { repo, parts: WAVE_ROW_PARTS }),
-    wholeWaves: (repo: string) => declareRead("waves.list", { repo, parts: WHOLE_WAVE_PARTS }),
   },
   /** The older finished tasks, once the user asked for them. */
   olderTasks: {

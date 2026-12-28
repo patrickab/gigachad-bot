@@ -327,6 +327,21 @@ describe("diff policy", () => {
       expect(model.transactions.every((undoable) => undoable === false)).toBe(true)
     })
 
+    it("never lets a key holding undefined decide a merge", () => {
+      const absent = undefined as unknown as JsonObject
+      const plain = notebook([code("a", "1", { metadata: { tags: { x: 1 } }, outputs: [stream("o")] })], { kernel: { name: "k" } })
+      const padded = notebook(
+        [code("a", "1", { metadata: { tags: { x: 1, y: absent }, z: absent }, outputs: [{ ...stream("o"), extra: absent }], attachments: absent })],
+        { kernel: { name: "k", version: absent }, other: absent },
+      )
+      const edited = notebook([code("a", "1", { metadata: { tags: { x: 2 } }, outputs: [stream("mine")] })], { kernel: { name: "mine" } })
+      expect(diffNotebook(plain, plain, padded)).toEqual([])
+      expect(diffNotebook(plain, padded, plain)).toEqual([])
+      // The file did not change, so the editor's edit stays
+      expect(diffNotebook(plain, edited, padded)).toEqual([])
+      expect(diffNotebook(padded, edited, plain)).toEqual([])
+    })
+
     it("does not open a transaction when there is nothing to do", () => {
       const model = new FakeNotebook(base)
       applyIncomingNotebook(model, base, base)

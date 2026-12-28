@@ -13,7 +13,7 @@ import { StyledSelect } from "@/components/ui/StyledSelect"
 import { ViewSwitch } from "@/components/ui/ViewSwitch"
 import { fetchUsageReport } from "@/lib/client"
 import type { UsageBreakdownView, UsageGranularity, UsageMetricView, UsageReport, UsageTimeRange } from "@/lib/domain/usageReport"
-import { cn, describeError } from "@/lib/utils"
+import { cn, describeError, formatCount } from "@/lib/utils"
 
 const TIME_RANGES: { value: UsageTimeRange; label: string }[] = [
   { value: "today", label: "Today" },
@@ -28,13 +28,6 @@ const METRICS = [["cost", "Cost"], ["tokens", "Tokens"]] as const
 const BREAKDOWNS = [["model", "Model"], ["day", "Day"], ["project", "Project"]] as const
 const SECTION_CLASS = "rounded-lg bg-surface px-4 py-4"
 const HEADING_CLASS = "text-xs font-medium text-ink"
-
-function formatTokens(count: number): string {
-  if (count < 1000) return count.toLocaleString("en-US")
-  if (count < 1_000_000) return `${(count / 1000).toFixed(1)}K`
-  if (count < 1_000_000_000) return `${(count / 1_000_000).toFixed(2)}M`
-  return `${(count / 1_000_000_000).toFixed(2)}B`
-}
 
 function formatCost(amount: number): string {
   const digits = amount > 0 && amount < 0.01 ? 3 : 2
@@ -57,7 +50,7 @@ function ShareList({ title, rows }: {
               <span className="min-w-0 flex-1 truncate text-ink-muted">{name}{note && <span className="text-ink-subtle"> {note}</span>}</span>
               <span className="text-ink">{formatCost(cost)}</span>
               <span className="w-12 text-right text-ink-subtle">{formatShare(share)}</span>
-              <span className="w-16 text-right text-ink-subtle">{formatTokens(tokens)}</span>
+              <span className="w-16 text-right text-ink-subtle">{formatCount(tokens)}</span>
             </div>
             <Meter percent={share} />
           </li>
@@ -81,7 +74,7 @@ function Figure({ label, value, detail }: { label: string; value: string; detail
 function UsageChart({ points, granularity }: { points: UsageReport["timeSeries"]; granularity: UsageGranularity }) {
   const [metric, setMetric] = useState<UsageMetricView>("cost")
   const [hovered, setHovered] = useState<number | null>(null)
-  const format = metric === "cost" ? formatCost : formatTokens
+  const format = metric === "cost" ? formatCost : formatCount
   const valueOf = (point: UsageReport["timeSeries"][number]) => metric === "cost" ? point.totalCost : point.totalTokens
   const max = Math.max(...points.map(valueOf), metric === "cost" ? 0.01 : 1)
   // Percent of the plot; a single point is drawn as a level line
@@ -145,7 +138,7 @@ function UsageChart({ points, granularity }: { points: UsageReport["timeSeries"]
 const SUM_COLUMNS: DataTableColumn[] = [
   { key: "cost", label: "Cost", render: (value) => formatCost(value as number) },
   { key: "share", label: "Share", render: (value) => formatShare(value as number) },
-  { key: "tokens", label: "Tokens", render: (value) => formatTokens(value as number) },
+  { key: "tokens", label: "Tokens", render: (value) => formatCount(value as number) },
 ]
 
 function Breakdown({ report }: { report: UsageReport }) {
@@ -178,10 +171,10 @@ function Report({ report }: { report: UsageReport }) {
       <p className="text-2xl font-medium tabular-nums text-ink">{formatCost(summary.totalCost)}</p>
       <p className="mt-0.5 text-xs text-ink-subtle">at full API rates, {first === last ? first : `${first} to ${last}`}</p>
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-5">
-        <Figure label="Processed tokens" value={formatTokens(summary.totalTokens)} detail={`${formatTokens(summary.tokensPerActiveDay)} per active day`} />
-        <Figure label="Cached input" value={formatTokens(summary.cacheReadTokens)} detail={`${formatShare(summary.cachePercentage)} of input`} />
-        <Figure label="Uncached input" value={formatTokens(summary.inputTokens)} detail={`${formatTokens(summary.cacheWriteTokens)} cache writes`} />
-        <Figure label="Output" value={formatTokens(summary.outputTokens)} detail={`${formatTokens(summary.reasoningTokens)} reasoning`} />
+        <Figure label="Processed tokens" value={formatCount(summary.totalTokens)} detail={`${formatCount(Math.round(summary.tokensPerActiveDay))} per active day`} />
+        <Figure label="Cached input" value={formatCount(summary.cacheReadTokens)} detail={`${formatShare(summary.cachePercentage)} of input`} />
+        <Figure label="Uncached input" value={formatCount(summary.inputTokens)} detail={`${formatCount(summary.cacheWriteTokens)} cache writes`} />
+        <Figure label="Output" value={formatCount(summary.outputTokens)} detail={`${formatCount(summary.reasoningTokens)} reasoning`} />
         <Figure label="Cache savings" value={formatCost(summary.cacheSavings)} detail={`${summary.totalCost > 0 ? (summary.cacheSavings / summary.totalCost).toFixed(1) : "0.0"}x the cost`} />
       </dl>
     </section>

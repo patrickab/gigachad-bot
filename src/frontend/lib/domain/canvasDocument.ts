@@ -151,8 +151,8 @@ export function canvasEntityId(): string {
   return crypto.randomUUID()
 }
 
-// Older stored canvases hold pages, pdfEmbeds and imageEmbeds instead of frames and attachments
-type LegacyEmbed = { id: string; path: string; x: number; y: number; width: number }
+/** What the earliest canvases held instead of frames and attachments; a canvas with one of them is refused. */
+const UNSUPPORTED_COLLECTIONS = ["pages", "imageEmbeds", "pdfEmbeds"]
 // Older stored notes have no width and height
 type LegacyText = Omit<CanvasText, "width" | "height"> & { width?: number; height?: number }
 // Older stored strokes have no id
@@ -164,26 +164,21 @@ type LegacyDoc = {
   frames?: CanvasFrame[]
   attachments?: CanvasAttachment[]
   texts?: LegacyText[]
-  pages?: { id: string; x: number; y: number }[]
-  pdfEmbeds?: LegacyEmbed[]
-  imageEmbeds?: LegacyEmbed[]
 }
 
 function migrateStrokes(strokes: LegacyStroke[] | undefined): StrokeData[] {
   return (strokes ?? []).map((stroke) => stroke.id ? stroke as StrokeData : { ...stroke, id: canvasEntityId() })
 }
 
-/** Copy of `value` without `key`; the type stays that of `value` since the key may be a legacy field. */
+/** Copy of `value` without `key`; the type stays that of `value`. */
 export function omitKey<T extends object>(value: T, key: string): T {
   return Object.fromEntries(Object.entries(value).filter(([entryKey]) => entryKey !== key)) as T
 }
 
 function migrateAttachment(attachment: CanvasAttachment): CanvasAttachment {
-  // Older stored canvases carry an `embeddingScale`, which is dropped
-  const rest = omitKey(attachment, "embeddingScale")
-  return rest.kind === "canvas" && rest.canvas
-    ? { ...rest, canvas: migrate(rest.canvas) }
-    : rest
+  return attachment.kind === "canvas" && attachment.canvas
+    ? { ...attachment, canvas: migrate(attachment.canvas) }
+    : attachment
 }
 
 function migrateTexts(texts: LegacyText[] | undefined): CanvasText[] {
@@ -196,7 +191,9 @@ function isJsonObject(value: unknown): value is Record<string, unknown> {
 
 /** Refuses entity lists a save would drop or garble. */
 function checkCollections(document: LegacyDoc): void {
-  for (const name of [...CANVAS_COLLECTIONS, "pages", "imageEmbeds", "pdfEmbeds"] as const) {
+  const unsupported = UNSUPPORTED_COLLECTIONS.find((name) => name in document)
+  if (unsupported) throw new Error(`This canvas is stored in an old format that is no longer supported: it holds "${unsupported}"`)
+  for (const name of CANVAS_COLLECTIONS) {
     const entities: unknown = document[name] ?? []
     if (!Array.isArray(entities) || !entities.every(isJsonObject)) throw new Error(`The ${name} of this canvas are not a list of objects`)
   }
@@ -205,24 +202,19 @@ function checkCollections(document: LegacyDoc): void {
 // Unknown top-level fields stay, so a save never loses what a newer version stored
 function migrate(d: LegacyDoc): CanvasDocument {
   checkCollections(d)
-  const { pages, imageEmbeds, pdfEmbeds, ...kept } = d
-  if (Array.isArray(d.frames)) {
-    return {
-      ...kept,
-      frames: d.frames,
-      strokes: migrateStrokes(d.strokes),
-      attachments: (d.attachments ?? []).map(migrateAttachment),
-      texts: migrateTexts(d.texts),
-    }
+  return {
+    ...d,
+    frames: d.frames ?? [],
+    strokes: migrateStrokes(d.strokes),
+    attachments: (d.attachments ?? []).map(migrateAttachment),
+    texts: migrateTexts(d.texts),
   }
-  const frames: CanvasFrame[] = []
-  for (const p of pages ?? []) frames.push({ id: p.id, kind: "page", x: p.x, y: p.y, width: A4_WIDTH })
-  for (const im of imageEmbeds ?? []) frames.push({ id: im.id, kind: "image", x: im.x, y: im.y, width: im.width, path: im.path })
-  const attachments: CanvasAttachment[] = (pdfEmbeds ?? []).map((e) => ({ id: e.id, kind: "pdf", x: e.x, y: e.y, width: e.width, path: e.path }))
-  return { ...kept, frames, strokes: migrateStrokes(d.strokes), attachments, texts: migrateTexts(d.texts) }
 }
 
-/** Reads a saved canvas, upgrading a legacy one; blank text is a new, empty one. Throws for anything else that is no version 1 canvas. */
+/**
+ * Reads a saved canvas, adding missing stroke ids and note sizes; blank text is a new, empty one. Throws for anything else
+ * that is no version 1 canvas, and for one of the earliest shape.
+ */
 export function parseCanvasDoc(text: string): CanvasDocument {
   if (!text.trim()) return emptyCanvasDoc()
   let parsed: unknown
@@ -248,7 +240,7 @@ interface EntityChange<T extends { id: string }> {
 }
 
 /** Whether two values are the same JSON. Key order does not count: the server returns stored entities with reordered keys. */
-function jsonEqual(a: unknown, b: unknown): boolean {
+export function jsonEqual(a: unknown, b: unknown): boolean {
   if (a === b) return true // Not Object.is: -0 and 0 are the same JSON
   if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false
   if (Array.isArray(a) || Array.isArray(b)) {

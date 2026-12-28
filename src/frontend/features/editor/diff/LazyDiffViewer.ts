@@ -9,6 +9,6 @@ export const LazyDiffViewer = dynamic(
 )
 
 export const LazyBranchDiff = dynamic(
-  () => import("./BranchDiff").then((m) => ({ default: m.BranchDiff })),
+  () => import("./DiffSurface").then((m) => ({ default: m.DiffSurface })),
   { ssr: false },
 )

@@ -5,8 +5,8 @@ import { type EditorState, type Extension, RangeSetBuilder, StateField } from "@
 import { Decoration, type DecorationSet, EditorView, WidgetType } from "@codemirror/view"
 import { formulaSource, katexIfLoaded, loadKatex } from "@/components/content/markdown/katex"
 import { singleDollarEnd } from "@/components/content/markdown/math"
+import { codeRanges } from "./markdownLanguage"
 
-const CODE_NODE_NAMES = new Set(["InlineCode", "FencedCode", "CodeBlock"])
 const DISPLAY_DELIMITER = "$$"
 
 export interface MathRange {
@@ -47,18 +47,6 @@ function mathRangesOfText(text: string, start: number): MathRange[] {
       index = close + 1
     }
   }
-  return ranges
-}
-
-function codeRanges(state: EditorState): { from: number; to: number }[] {
-  const ranges: { from: number; to: number }[] = []
-  syntaxTree(state).iterate({
-    enter: (node) => {
-      if (!CODE_NODE_NAMES.has(node.name)) return
-      ranges.push({ from: node.from, to: node.to })
-      return false
-    },
-  })
   return ranges
 }
 

@@ -2,8 +2,8 @@
 // events, a changed checkout to those who watch it.
 import { announceFileChange } from "../state/fileEvents"
 import { fileWatchUrl } from "../urls"
-import { createReconnectingStream, type ConnectionStateSource, type StreamLink, type StreamTransport } from "./connection"
-import { openWebSocket } from "./transports"
+import { createReconnectingStream, type StreamLink, type StreamTransport } from "./connection"
+import { openJsonSocket } from "./transports"
 
 /** Absolute paths; a folder covers every file below it. */
 export interface WatchTargets {
@@ -80,51 +80,29 @@ interface ReportFrame {
   path: string
 }
 
-function parseReport(data: unknown): ReportFrame | null {
-  if (typeof data !== "string") return null
-  try {
-    const frame = JSON.parse(data) as { type?: unknown; path?: unknown }
-    const type = REPORT_TYPES.find((known) => known === frame.type)
-    return type && typeof frame.path === "string" ? { type, path: frame.path } : null
-  } catch {
-    return null
-  }
+function readReport(message: { type?: unknown; path?: unknown }): ReportFrame | null {
+  const type = REPORT_TYPES.find((known) => known === message.type)
+  return type && typeof message.path === "string" ? { type, path: message.path } : null
 }
 
-function forgetSocket(socket: WebSocket): void {
-  if (openSocket !== socket) return
+function forgetSocket(): void {
   openSocket = null
   sentFrame = null
   unwatchedCheckouts.clear()
 }
 
 function openWatchSocket(_cursor: null, link: StreamLink<ReportFrame, never>): StreamTransport {
-  const socket = openWebSocket(fileWatchUrl(), (data) => {
-    const frame = parseReport(data)
-    if (frame !== null) link.deliver(frame)
-  })
-  socket.onopen = () => {
-    openSocket = socket
-    // Before `opened`, whose resync starts readers: the server then watches again before they read
-    sendSet(socket)
-    link.opened()
-  }
-  socket.onclose = () => {
-    forgetSocket(socket)
-    link.dropped()
-  }
-  return {
-    close() {
-      socket.onclose = null
-      forgetSocket(socket)
-      socket.close()
+  return openJsonSocket(fileWatchUrl(), link, readReport, {
+    onOpen(socket) {
+      openSocket = socket
+      // Before `opened`, whose resync starts readers: the server then watches again before they read
+      sendSet(socket)
     },
-  }
+    onClosed: forgetSocket,
+  })
 }
 
 const fileWatchStream = createReconnectingStream<ReportFrame>({ connect: openWatchSocket })
-
-export const fileWatchConnection: ConnectionStateSource = fileWatchStream
 
 function announce({ type, path }: ReportFrame): void {
   switch (type) {

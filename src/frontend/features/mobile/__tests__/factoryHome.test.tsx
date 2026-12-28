@@ -27,7 +27,7 @@ const older = factoryTask("older", { title: "Older task", state: "done", running
 it("reads the whole history only once more finished tasks are asked for, and shows them", async () => {
   api.callFactory.mockImplementation(async (action: string, params: { all?: boolean }) => {
     if (action === "repos.list") return { repos: ["/git/repo"] }
-    if (action === "waves.list") return { waveRows: [] }
+    if (action === "waves.list") return { version: 1, waveRows: [] }
     if (action === "tasks.list") return { tasks: params.all ? [recent, older] : [recent] }
     throw new Error(`unexpected ${action}`)
   })

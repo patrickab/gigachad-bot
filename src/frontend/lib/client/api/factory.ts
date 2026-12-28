@@ -1,5 +1,4 @@
 // Calls to the agent factory: its actions, and the diffs, previews and questions of its tasks.
-import type { components } from "../generated/openapi"
 import { apiClient, dataOf, fileForm, post } from "../http/request"
 import type { FactoryActionName, FactoryPreview } from "@/lib/domain/factory"
 import type { BranchChanges, DiffStart } from "@/lib/domain/files"
@@ -53,8 +52,6 @@ export function stopFactoryPreview(id: string): Promise<FactoryPreview> {
 
 /** Store an image for a task's request or message on the host, resolves to its absolute path. */
 export async function uploadFactoryImage(image: File): Promise<string> {
-  // The schema types a file part as a string
-  const body = fileForm(image) as unknown as components["schemas"]["Body_post_image_api_factory_images_post"]
-  const { path } = await dataOf(apiClient.POST("/api/factory/images", { body }))
+  const { path } = await dataOf(apiClient.POST("/api/factory/images", { body: fileForm(image) }))
   return path
 }

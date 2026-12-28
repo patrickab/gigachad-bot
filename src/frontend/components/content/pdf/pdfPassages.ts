@@ -1,13 +1,12 @@
 // Finds and reads the text passages a user comments on in a PDF, each on one page.
 import type { PassageScopes, ReadPassage } from "@/components/content/passages/Passages"
 import type { PassageAnchor, PassageDocument } from "@/components/content/passages/passage"
-import { shownText } from "@/components/content/passages/shownText"
+import { elementOf, shownText } from "@/components/content/passages/shownText"
 
 const PAGE = ".pdf-page[data-page-number]"
 /** The text layer react-pdf draws over a page. */
 const TEXT_LAYER = ".react-pdf__Page__textContent"
 
-const elementOf = (node: Node) => node instanceof Element ? node : node.parentElement
 const pageOf = (node: Node) => elementOf(node)?.closest<HTMLElement>(PAGE) ?? null
 
 /** How many characters beside a quote must match to know it on another page. */

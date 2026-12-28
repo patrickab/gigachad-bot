@@ -2,8 +2,8 @@
 // where it stopped, and observers hear what changed in any thread.
 import { threadsSocketUrl } from "../urls"
 import type { Cursor, EngineEvent, ThreadClientFrame, ThreadId, ThreadServerFrame, ToolNotice } from "@/lib/domain/threads"
-import { createReconnectingStream, type ConnectionState, type StreamLink, type StreamTransport } from "./connection"
-import { openWebSocket } from "./transports"
+import { createReconnectingStream, retryDelayMs, type ConnectionState, type StreamLink, type StreamTransport } from "./connection"
+import { openJsonSocket } from "./transports"
 
 export interface ThreadSubscriber {
   onEvent: (event: EngineEvent) => void
@@ -43,7 +43,6 @@ interface WatchedThread {
   retryTimer?: ReturnType<typeof setTimeout>
 }
 
-const BACKOFF = { initialMs: 500, maxMs: 3_000 }
 const IDLE_CLOSE_MS = 2_000
 const NOT_FOUND_STATUS = 404
 
@@ -55,10 +54,6 @@ let releaseStream: (() => void) | null = null
 
 function send(frame: ThreadClientFrame) {
   openSocket?.send(JSON.stringify(frame))
-}
-
-function retryDelayMs(failedAttempts: number): number {
-  return Math.min(BACKOFF.initialMs * 2 ** (failedAttempts - 1), BACKOFF.maxMs)
 }
 
 /** The socket's state, or `reconnecting` while the thread's own subscription is retried on an open socket. */
@@ -155,34 +150,25 @@ function receive(frame: ThreadServerFrame) {
 }
 
 function openThreadSocket(_cursor: null, link: StreamLink<ThreadServerFrame, never>): StreamTransport {
-  const socket = openWebSocket(threadsSocketUrl(), (data) =>
-    link.deliver(JSON.parse(String(data)) as ThreadServerFrame))
-  socket.onopen = () => {
-    openSocket = socket
-    // The resubscribes go out before the reactions to the open (the core's state, observers' `onOpen`)
-    for (const [threadId, watched] of watchedThreads) {
-      cancelRetry(watched)
-      sendSubscribe(threadId, watched)
-    }
-    link.opened()
-    for (const observer of observers) observer.onOpen?.()
-  }
-  socket.onclose = () => {
-    if (openSocket === socket) openSocket = null
-    link.dropped()
-  }
-  return {
-    close() {
-      if (openSocket === socket) openSocket = null
-      socket.onopen = socket.onmessage = socket.onclose = null
-      socket.close()
+  return openJsonSocket(threadsSocketUrl(), link, (frame: ThreadServerFrame) => frame, {
+    onOpen(socket) {
+      openSocket = socket
+      // The resubscribes go out before the reactions to the open (the core's state, observers' `onOpen`)
+      for (const [threadId, watched] of watchedThreads) {
+        cancelRetry(watched)
+        sendSubscribe(threadId, watched)
+      }
+      link.opened()
+      for (const observer of observers) observer.onOpen?.()
     },
-  }
+    onClosed() {
+      openSocket = null
+    },
+  })
 }
 
 const threadStream = createReconnectingStream<ThreadServerFrame>({
   connect: openThreadSocket,
-  backoff: BACKOFF,
   idleCloseMs: IDLE_CLOSE_MS,
 })
 

@@ -174,6 +174,65 @@ afterEach(() => {
   historySaves.length = 0
 })
 
+// jsdom has no layout: the test sets the scroller's height and reports the resize itself
+describe("the chat's newest line", () => {
+  const CONTENT_HEIGHT_PX = 2000
+  const VIEW_HEIGHT_PX = 600
+  const SHRUNK_VIEW_HEIGHT_PX = 400
+  const originalResizeObserver = globalThis.ResizeObserver
+  let viewHeightPx = VIEW_HEIGHT_PX
+  const observers: { observed: Set<Element>; report: () => void }[] = []
+
+  beforeEach(() => {
+    viewHeightPx = VIEW_HEIGHT_PX
+    vi.stubGlobal("ResizeObserver", class {
+      observed = new Set<Element>()
+      constructor(readonly report: () => void) { observers.push(this) }
+      observe(element: Element) { this.observed.add(element) }
+      unobserve(element: Element) { this.observed.delete(element) }
+      disconnect() { this.observed.clear() }
+    })
+  })
+
+  afterEach(() => {
+    observers.length = 0
+    vi.stubGlobal("ResizeObserver", originalResizeObserver)
+  })
+
+  async function openLongChat(): Promise<HTMLElement> {
+    render(<PhoneChat />)
+    const scroller = screen.getByRole("list", { name: "Chat" }).parentElement!
+    let scrollTop = 0
+    Object.defineProperties(scroller, {
+      scrollHeight: { get: () => CONTENT_HEIGHT_PX },
+      clientHeight: { get: () => viewHeightPx },
+      scrollTop: { get: () => scrollTop, set: (top: number) => { scrollTop = Math.min(top, CONTENT_HEIGHT_PX - viewHeightPx) } },
+    })
+    await screen.findByText("Four.")
+    return scroller
+  }
+
+  function shrinkView(scroller: HTMLElement) {
+    viewHeightPx = SHRUNK_VIEW_HEIGHT_PX
+    act(() => observers.filter(({ observed }) => observed.has(scroller)).forEach(({ report }) => report()))
+  }
+
+  it("stays in view when the message field grows", async () => {
+    const scroller = await openLongChat()
+    expect(scroller.scrollTop).toBe(CONTENT_HEIGHT_PX - VIEW_HEIGHT_PX)
+    shrinkView(scroller)
+    expect(scroller.scrollTop).toBe(CONTENT_HEIGHT_PX - SHRUNK_VIEW_HEIGHT_PX)
+  })
+
+  it("does not pull back a reader who scrolled up", async () => {
+    const scroller = await openLongChat()
+    scroller.scrollTop = 300
+    fireEvent.scroll(scroller)
+    shrinkView(scroller)
+    expect(scroller.scrollTop).toBe(300)
+  })
+})
+
 describe("the phone's chat session", () => {
   it("has the user's default model selected when opened without cached settings", async () => {
     render(<PhoneChat />)

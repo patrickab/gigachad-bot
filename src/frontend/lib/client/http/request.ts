@@ -58,7 +58,10 @@ const OFFLINE_RETRY_MIN_MS = 250
 const OFFLINE_RETRY_MAX_MS = 2_000
 const GZIP_REQUEST_MIN_BYTES = 2 * 1024
 
-/** `retryOffline` sends also a POST again while the backend is unreachable: only for one that is safe to repeat. */
+/**
+ * - `retryOffline` sends also a POST again while the backend is unreachable: only for one that is safe to repeat
+ * - `keepalive` lets a change the user made, such as a deletion or revocation, reach the backend while the page unloads
+ */
 export type ApiInit = RequestInit & { retryOffline?: boolean }
 
 /** The request openapi-fetch builds, with its init kept aside: a body inside a Request could be read only once. */
@@ -198,9 +201,11 @@ export async function post<T>(path: string, body: unknown, options: Pick<ApiInit
   return request<T>(path, { ...await jsonInit("POST", body), ...options })
 }
 
-export function fileForm(file: File | Blob, filename?: string): FormData {
+/** The multipart body of an upload, the file under `file`. */
+export function fileForm(file: File | Blob, filename?: string): { file: string } {
   const form = new FormData()
   if (filename !== undefined) form.append("file", file, filename)
   else form.append("file", file)
-  return form
+  // The generated schema types a file part as a string; the client sends a FormData body as it is
+  return form as unknown as { file: string }
 }

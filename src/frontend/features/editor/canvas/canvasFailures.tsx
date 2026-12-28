@@ -1,9 +1,10 @@
 // Failed user actions on the canvas: the one failure shown, the place it belongs to, and the line that shows it.
 "use client"
 
-import { useCallback, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import { X } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
+import { IconButton } from "@/components/ui/IconButton"
 import { cn, errorMessage } from "@/lib/utils"
 
 export type CanvasActionPlace = "canvas" | "add-menu" | { attachmentId: string }
@@ -24,20 +25,20 @@ export type BeginCanvasAction = (place: CanvasActionPlace) => CanvasActionReport
 export function useCanvasFailures() {
   const [failure, setFailure] = useState<CanvasFailure | null>(null)
   const latestFailure = useRef<CanvasFailure | null>(null)
-  const show = useCallback((next: CanvasFailure | null) => {
+  const show = (next: CanvasFailure | null) => {
     latestFailure.current = next
     setFailure(next)
-  }, [])
+  }
 
-  const beginAction = useCallback<BeginCanvasAction>((place) => {
+  const beginAction: BeginCanvasAction = (place) => {
     const failureAtStart = latestFailure.current
     return {
       // A failure told while this action ran stays: the user may not have read it yet
       succeeded: () => { if (latestFailure.current === failureAtStart) show(null) },
       failed: (whatFailed, cause) => show({ place, message: `${whatFailed}: ${errorMessage(cause, "unknown reason")}` }),
     }
-  }, [show])
-  const dismiss = useCallback(() => show(null), [show])
+  }
+  const dismiss = () => show(null)
 
   return { failure, beginAction, dismiss }
 }
@@ -46,9 +47,7 @@ export function CanvasFailureLine({ failure, onDismiss, className }: { failure: 
   return (
     <div className={cn("flex items-start gap-2 bg-surface px-3 py-1.5 font-sans", className)} onPointerDown={(e) => e.stopPropagation()}>
       <ErrorText className="min-w-0 flex-1 text-[11px] wrap-anywhere">{failure.message}</ErrorText>
-      <button type="button" aria-label="Dismiss error" onClick={onDismiss} className="pointer-events-auto shrink-0 rounded p-0.5 text-ink-faint hover:text-ink transition-colors">
-        <X className="h-3 w-3" />
-      </button>
+      <IconButton icon={X} label="Dismiss error" onClick={onDismiss} className="pointer-events-auto h-auto w-auto rounded p-0.5 text-ink-faint hover:bg-transparent [&>svg]:size-3" />
     </div>
   )
 }

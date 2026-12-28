@@ -14,7 +14,7 @@ import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import "@/components/content/markdown/MarkdownRenderer"
 import { PlotElement } from "@/components/content/PlotElement"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
-import { useFilePainted } from "../ui"
+import { AlertNote, useFilePainted } from "../ui"
 
 type DocumentContent =
   | { kind: "markdown"; text: string }
@@ -46,7 +46,7 @@ export function MarkdownFileView({ path }: { path: string }) {
   useFilePainted(document !== null, document === null && error !== null)
   return (
     <>
-      {error !== null && <p role="alert" className="px-4 py-6 text-center text-sm text-ink-faint">{errorMessage(error, "Could not load the document")}</p>}
+      {error !== null && <AlertNote>{errorMessage(error, "Could not load the document")}</AlertNote>}
       {document ? <DocumentBody document={document} path={path} /> : error === null && <LoadingPlaceholder />}
     </>
   )

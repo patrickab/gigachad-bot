@@ -1,5 +1,6 @@
 // A project's kanban board: cards drag between columns, click to advance, right-click to go back.
 // A refused move puts the card back and shows the reason until a move started after it succeeds.
+// A project that cannot be loaded shows the reason with a retry in the board's window.
 "use client"
 
 import { useCallback, useState, useRef } from "react"
@@ -14,6 +15,7 @@ import { useLoadWhile } from "@/hooks/useLoadWhile"
 import type { KanbanColumnId, ProjectData } from "@/lib/domain/projects"
 import { ElevationProvider, ElevatedContainer } from "@/components/ui/ElevatedContainer"
 import { BoardColumn } from "@/components/ui/BoardColumn"
+import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 
@@ -107,15 +109,24 @@ function AddCardModal({ open, onClose, onAdd, defaultState }: AddCardModalProps)
 }
 
 /** Remount per `slug` (via `key`), so a late response never lands on another project. */
-function useProjectBoard(slug: string, onLoadFailed: () => void) {
+function useProjectBoard(slug: string) {
   const [projectData, setProjectData] = useState<ProjectData | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState("")
   const [moveError, setMoveError] = useState("")
   const refusedMoveCount = useRef(0)
 
   const load = useCallback(() => loadProject(slug), [slug])
-  useLoadWhile(true, load, setProjectData, onLoadFailed)
+  useLoadWhile(isLoading, load, (project) => {
+    setProjectData(project)
+    setIsLoading(false)
+  }, (cause) => {
+    setLoadError(errorMessage(cause, "Could not load the project"))
+    setIsLoading(false)
+  })
+  const retryLoad = () => setIsLoading(true)
 
-  const addCard = useCallback(async (title: string, description: string, state: string = "backlog") => {
+  const addCard = useCallback(async (title: string, description: string, state: KanbanColumnId) => {
     const card = await addProjectCard(slug, title, description, state)
     setProjectData((prev) => prev ? { ...prev, kanban: [...prev.kanban, card] } : prev)
   }, [slug])
@@ -141,11 +152,11 @@ function useProjectBoard(slug: string, onLoadFailed: () => void) {
     setProjectData((prev) => prev ? { ...prev, kanban: prev.kanban.filter((c) => c.id !== cardId) } : prev)
   }, [slug])
 
-  return { projectData, addCard, moveCard, moveError, deleteCard }
+  return { projectData, isLoading, loadError, retryLoad, addCard, moveCard, moveError, deleteCard }
 }
 
 export function ProjectDashboard({ slug, onClose }: { slug: string; onClose: () => void }) {
-  const { projectData, addCard, moveCard, moveError, deleteCard } = useProjectBoard(slug, onClose)
+  const { projectData, isLoading, loadError, retryLoad, addCard, moveCard, moveError, deleteCard } = useProjectBoard(slug)
   const { schedule, pending } = useUndoDelete()
   const [addModalState, setAddModalState] = useState<KanbanColumnId | null>(null)
   const [draggedCardId, setDraggedCardId] = useState<string | null>(null)
@@ -153,7 +164,18 @@ export function ProjectDashboard({ slug, onClose }: { slug: string; onClose: () 
   // Counted per column: entering a child element fires dragleave on the column
   const dragCounters = useRef<Record<string, number>>(emptyCounters())
 
-  if (!projectData) return null
+  if (!projectData) {
+    return (
+      <>
+        {/* The key of the loaded board's window: the project fills this window instead of opening another */}
+        <FloatingWindow key="board" onClose={onClose} title={`${slug} Dashboard`} icon={LayoutDashboard}>
+          <div className="flex flex-1 items-center justify-center">
+            {isLoading ? <LoadingPlaceholder /> : <LoadFailure message={loadError} onRetry={retryLoad} />}
+          </div>
+        </FloatingWindow>
+      </>
+    )
+  }
 
   const cardsByColumn = (col: KanbanColumnId) =>
     projectData.kanban.filter((card) => card.state === col && !pending(`card:${slug}:${card.id}`))
@@ -167,9 +189,8 @@ export function ProjectDashboard({ slug, onClose }: { slug: string; onClose: () 
         defaultState={addModalState ?? "backlog"}
       />
 
-      <FloatingWindow onClose={onClose} title={`${projectData.name || slug} Dashboard`} icon={LayoutDashboard}>
+      <FloatingWindow key="board" onClose={onClose} title={`${projectData.name || slug} Dashboard`} icon={LayoutDashboard}>
         <ElevationProvider base={1}>
-          <ErrorText className="px-10 pt-4">{moveError}</ErrorText>
           <div className="flex-1 p-10 pt-8 flex gap-6 overflow-hidden">
             {COLUMNS.map((col) => {
               const cards = cardsByColumn(col.id)
@@ -275,6 +296,8 @@ export function ProjectDashboard({ slug, onClose }: { slug: string; onClose: () 
               )
             })}
           </div>
+          {/* Below the columns, so its appearing moves no card */}
+          <ErrorText className="shrink-0 px-10 pb-4">{moveError}</ErrorText>
         </ElevationProvider>
       </FloatingWindow>
     </>

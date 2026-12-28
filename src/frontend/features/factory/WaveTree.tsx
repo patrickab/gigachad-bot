@@ -4,7 +4,7 @@
 import type { ReactNode } from "react"
 import { CardMeta, Container } from "@/components/ui/ContainerCard"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { waveStageLabel, type FactoryBoardWave, type FactoryTask, type FactoryUsage } from "@/lib/domain/factory"
+import { waveStageLabel, type FactoryTask, type FactoryUsage, type FactoryWaveRow } from "@/lib/domain/factory"
 import { formatFlow } from "./usage"
 import { useWaveDetail } from "./useFactoryTasks"
 import { SessionButton, WaveOutcome } from "./WaveOutcome"
@@ -23,7 +23,7 @@ interface ContainerProps {
 }
 
 /** Mounting reads the wave's detail: mount it only in an open container. */
-function OpenedWaveOutcome({ wave, onOpenSession }: { wave: FactoryBoardWave; onOpenSession: (sessionId: string) => void }) {
+function OpenedWaveOutcome({ wave, onOpenSession }: { wave: FactoryWaveRow; onOpenSession: (sessionId: string) => void }) {
   const { detail, error } = useWaveDetail(wave.id, wave)
   return (
     <>
@@ -35,7 +35,7 @@ function OpenedWaveOutcome({ wave, onOpenSession }: { wave: FactoryBoardWave; on
 }
 
 /** One wave with its done tasks and, while open, what happened to it. */
-function WaveContainer({ wave, doneTasks, renderTask, onOpenSession, defaultOpen }: ContainerProps & { wave: FactoryBoardWave }) {
+function WaveContainer({ wave, doneTasks, renderTask, onOpenSession, defaultOpen }: ContainerProps & { wave: FactoryWaveRow }) {
   const done = doneTasks.get(wave.id) ?? []
   const stage = { label: waveStageLabel(wave), failed: wave.interrupted || wave.stage === "blocked" }
   return (

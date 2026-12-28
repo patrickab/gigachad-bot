@@ -3,6 +3,7 @@
 import { fenceCode } from "@gigachad/chat-ui"
 import TurndownService from "turndown"
 import { gfm } from "turndown-plugin-gfm"
+import { elementOf } from "@/components/content/passages/shownText"
 
 /** Elements whose markdown syntax is lost when a selection covers only their text. */
 const FORMATTED_ELEMENTS = "h1,h2,h3,h4,h5,h6,li,blockquote,strong,em,del,a,code,[data-code-language],[data-markdown-source]"
@@ -107,12 +108,10 @@ function cloneWithListContext(item: HTMLElement): Node {
   return listClone
 }
 
-const elementAt = (node: Node) => isElement(node) ? node : node.parentElement
-
 /** The range with a formula at either end taken whole: part of one has no LaTeX source. */
 function withWholeFormulas(range: Range): Range {
   const whole = range.cloneRange()
-  const formulaAt = (node: Node) => elementAt(node)?.closest(".katex-display") ?? elementAt(node)?.closest(".katex")
+  const formulaAt = (node: Node) => elementOf(node)?.closest(".katex-display") ?? elementOf(node)?.closest(".katex")
   const first = formulaAt(range.startContainer)
   const last = formulaAt(range.endContainer)
   if (first) whole.setStartBefore(first)
@@ -123,7 +122,7 @@ function withWholeFormulas(range: Range): Range {
 function cloneSelected(range: Range): DocumentFragment {
   const fragment = withWholeFormulas(range).cloneContents()
   // Rows without their header are no markdown table
-  const header = elementAt(range.startContainer)?.closest("table")?.tHead
+  const header = elementOf(range.startContainer)?.closest("table")?.tHead
   const cutTable = header && fragment.querySelector("table")
   if (cutTable && !cutTable.tHead) cutTable.prepend(header.cloneNode(true))
   // A closed toggle of the interface (reasoning, tool output) is not on screen, one in a text is part of its source

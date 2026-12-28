@@ -4,7 +4,7 @@
 import type { ReactNode } from "react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { formatCost, formatDuration } from "@/lib/domain/factory"
-import { isRejecting, withReadSeverities, type Severity } from "@/lib/domain/severities"
+import { isRejecting, type Severity } from "@/lib/domain/severities"
 import { cn } from "@/lib/utils"
 import { formatUsage } from "./usage"
 
@@ -16,7 +16,6 @@ export const OUTPUT_CLASS = "mt-1 max-h-48 overflow-auto whitespace-pre-wrap bre
 
 const REVIEW_FAILURE_LABELS: Record<string, string> = {
   malformed: "malformed verdict",
-  timeout: "timed out",
   aborted: "aborted",
   failed: "failed",
   no_diff: "no diff",
@@ -43,9 +42,8 @@ export interface ShownReview {
 
 /** A review as a row with `action` at its end, its findings below, unfolded when `open`. */
 export function ReviewStep({ review, open, action }: { review: ShownReview; open: boolean; action?: ReactNode }) {
-  const findings = withReadSeverities(review.findings)
+  const { findings, usage } = review
   const count = findings.length
-  const usage = review.usage
   return (
     <li className="group">
       <div className={ROW_CLASS}>

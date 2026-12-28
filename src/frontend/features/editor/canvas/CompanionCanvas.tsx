@@ -25,7 +25,6 @@ function useCompanionScale() {
     if (!element) return
     const measure = () => { if (element.clientWidth > 0) setScale(companionScale(element.clientWidth)) }
     measure()
-    if (typeof ResizeObserver === "undefined") return
     const observer = new ResizeObserver(measure)
     observer.observe(element)
     return () => observer.disconnect()

@@ -41,15 +41,15 @@ const renameFile = async (scope: string, path: string, name: string) => {
 }
 
 export interface SidebarBodyProps {
-  onProjectSelect?: (slug: string) => void
-  onProjectRenamed?: (oldSlug: string, newSlug: string) => void
-  onNewChat?: (slug: string | null) => void
+  onProjectSelect: (slug: string) => void
+  onProjectRenamed: (oldSlug: string, newSlug: string) => void
+  onNewChat: (slug: string | null) => void
   /** Whether files of the workbench's kinds (`.tex .bib .sty .cls`, `.md`) open in it. */
-  workbench?: boolean
-  onItemOpen?: (item: WorkspaceItem, inNewTab?: boolean) => void
-  renderSettings?: () => React.ReactNode
+  workbench: boolean
+  onItemOpen: (item: WorkspaceItem, inNewTab?: boolean) => void
+  renderSettings: () => React.ReactNode
   /** The question of the tab's chat that was revealed last, marked in its branch rows. */
-  activeQaIndex?: number | null
+  activeQaIndex: number | null
 }
 
 export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { onAddFileMount: () => void }) {
@@ -88,7 +88,7 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
   const plugins = useQuietResource(pluginsResource, code.hostAccess) ?? NO_PLUGINS
   // No change event reports the plugin folders that agents write
   usePolling(() => pluginsResource.invalidate(), { intervalMs: PLUGIN_POLL_MS, active: code.hostAccess })
-  const selectFile = (path: string) => props.onItemOpen?.(fileItem(path, owningProject(path, documents.documents, projects), Boolean(props.workbench)))
+  const selectFile = (path: string) => props.onItemOpen(fileItem(path, owningProject(path, documents.documents, projects), props.workbench))
   const folderRows = {
     renameOf,
     renameFile,
@@ -107,10 +107,10 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
   }
 
   const activeFile = tab.historyFile
-  const activeQaIndex = props.activeQaIndex ?? null
+  const { activeQaIndex } = props
   const items = projectItems({
     plugins,
-    ...props, ...front, ...branches, activeFile, activeQaIndex, ...documents, ...projectActions, ...folderRows, projects, pending, deleteChat, activeProjectSlug: tab.projectSlug,
+    ...props, ...front, ...branches, activeFile, ...documents, ...projectActions, ...folderRows, projects, pending, deleteChat, activeProjectSlug: tab.projectSlug,
   })
   const codeContext = { ...props, ...front, ...code, ...folderRows, projects, pending }
   const archiveEntries = [
@@ -136,7 +136,7 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
           create={{ label: "New project", placeholder: "Project name", onSubmit: async (name) => {
             const slug = await createProject(name)
             controller.expand(slug)
-            onNewChat?.(slug)
+            onNewChat(slug)
           } }}
           renderBeforeItem={(item) => item.data ? <ChatBranchPreview file={item.data} activeFile={activeFile} activeQaIndex={activeQaIndex} /> : null}
           onMoveToRoot={(path) => documents.move(path, "")}
@@ -149,6 +149,6 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
     {code.sessions.dialog}
     <ConnectionStatus className="mx-2 shrink-0 truncate border-t border-divider/50 px-2 py-2" />
     <ProviderUsage />
-    {renderSettings && <div className="shrink-0 p-2">{renderSettings()}</div>}
+    <div className="shrink-0 p-2">{renderSettings()}</div>
   </>
 }

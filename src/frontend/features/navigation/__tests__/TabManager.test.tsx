@@ -1,3 +1,4 @@
+// Tests the tab manager: which tab shows what, and what opening, closing and reloading do to the open tabs.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { createRef, StrictMode, useContext } from "react"
 import { act, cleanup, render } from "@testing-library/react"
@@ -10,7 +11,6 @@ import { MAIN_OPENED_EVENT } from "@/lib/findInPage"
 import { cancelInteraction, interactionPainted, startInteraction } from "@/lib/perf"
 
 vi.mock("@/lib/client/streams/changes", () => ({ subscribeToChanges: () => () => {} }))
-vi.mock("@/contexts/ProjectContext", () => ({ useDisplayName: () => () => undefined }))
 vi.mock("@/lib/perf", () => ({ startInteraction: vi.fn(), interactionPainted: vi.fn(), cancelInteraction: vi.fn() }))
 
 const doc: WorkspaceItem = { kind: "document", path: "/work/a.md", projectSlug: null }

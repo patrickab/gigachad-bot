@@ -8,25 +8,25 @@ import { liveMath } from "./liveMath"
 import { markdownEditing } from "./markdownEditing"
 import { draftMarkdown } from "./markdownLanguage"
 
-function codeLanguage(name: string, alias: string[], extensions: string[], load: () => Promise<LanguageSupport>): LanguageDescription {
-  return LanguageDescription.of({ name, alias, extensions, load })
+function codeLanguage(name: string, alias: string[], load: () => Promise<LanguageSupport>): LanguageDescription {
+  return LanguageDescription.of({ name, alias, load })
 }
 
 const CODE_LANGUAGES: LanguageDescription[] = [
-  codeLanguage("JavaScript", ["js", "javascript", "node"], ["js", "mjs", "cjs"], () => import("@codemirror/lang-javascript").then((module) => module.javascript())),
-  codeLanguage("TypeScript", ["ts", "typescript"], ["ts", "mts", "cts"], () => import("@codemirror/lang-javascript").then((module) => module.javascript({ typescript: true }))),
-  codeLanguage("JSX", ["jsx"], ["jsx"], () => import("@codemirror/lang-javascript").then((module) => module.javascript({ jsx: true }))),
-  codeLanguage("TSX", ["tsx"], ["tsx"], () => import("@codemirror/lang-javascript").then((module) => module.javascript({ jsx: true, typescript: true }))),
-  codeLanguage("Python", ["py", "python"], ["py", "pyi"], () => import("@codemirror/lang-python").then((module) => module.python())),
-  codeLanguage("JSON", ["json"], ["json"], () => import("@codemirror/lang-json").then((module) => module.json())),
-  codeLanguage("HTML", ["html", "htm"], ["html", "htm"], () => import("@codemirror/lang-html").then((module) => module.html())),
-  codeLanguage("CSS", ["css"], ["css"], () => import("@codemirror/lang-css").then((module) => module.css())),
-  codeLanguage("SQL", ["sql"], ["sql"], () => import("@codemirror/lang-sql").then((module) => module.sql())),
-  codeLanguage("XML", ["xml", "svg"], ["xml", "svg"], () => import("@codemirror/lang-xml").then((module) => module.xml())),
-  codeLanguage("Rust", ["rust", "rs"], ["rs"], () => import("@codemirror/lang-rust").then((module) => module.rust())),
-  codeLanguage("Java", ["java"], ["java"], () => import("@codemirror/lang-java").then((module) => module.java())),
-  codeLanguage("C++", ["c", "cpp", "c++", "h", "hpp"], ["c", "h", "cpp", "cc", "hpp"], () => import("@codemirror/lang-cpp").then((module) => module.cpp())),
-  codeLanguage("PHP", ["php"], ["php"], () => import("@codemirror/lang-php").then((module) => module.php())),
+  codeLanguage("JavaScript", ["js", "javascript", "node"], () => import("@codemirror/lang-javascript").then((module) => module.javascript())),
+  codeLanguage("TypeScript", ["ts", "typescript"], () => import("@codemirror/lang-javascript").then((module) => module.javascript({ typescript: true }))),
+  codeLanguage("JSX", ["jsx"], () => import("@codemirror/lang-javascript").then((module) => module.javascript({ jsx: true }))),
+  codeLanguage("TSX", ["tsx"], () => import("@codemirror/lang-javascript").then((module) => module.javascript({ jsx: true, typescript: true }))),
+  codeLanguage("Python", ["py", "python"], () => import("@codemirror/lang-python").then((module) => module.python())),
+  codeLanguage("JSON", ["json"], () => import("@codemirror/lang-json").then((module) => module.json())),
+  codeLanguage("HTML", ["html", "htm"], () => import("@codemirror/lang-html").then((module) => module.html())),
+  codeLanguage("CSS", ["css"], () => import("@codemirror/lang-css").then((module) => module.css())),
+  codeLanguage("SQL", ["sql"], () => import("@codemirror/lang-sql").then((module) => module.sql())),
+  codeLanguage("XML", ["xml", "svg"], () => import("@codemirror/lang-xml").then((module) => module.xml())),
+  codeLanguage("Rust", ["rust", "rs"], () => import("@codemirror/lang-rust").then((module) => module.rust())),
+  codeLanguage("Java", ["java"], () => import("@codemirror/lang-java").then((module) => module.java())),
+  codeLanguage("C++", ["c", "cpp", "c++", "h", "hpp"], () => import("@codemirror/lang-cpp").then((module) => module.cpp())),
+  codeLanguage("PHP", ["php"], () => import("@codemirror/lang-php").then((module) => module.php())),
 ]
 
 /** Its keys run at `Prec.high`: a field's own keys need `Prec.highest` to come first. */

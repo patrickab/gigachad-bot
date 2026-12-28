@@ -252,12 +252,12 @@ function BlockEditor({ root, draft, savesWhileTyping, write, onEscapeChange, onC
     fit()
     view.dispatch({ selection: { anchor: caretAt(view, draft.clicked) } })
     view.contentDOM.focus({ preventScroll: true })
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit)
-    observer?.observe(host)
+    const observer = new ResizeObserver(fit)
+    observer.observe(host)
     return () => {
       // The tab or the whole text goes away in the middle of typing
       onRemoved()
-      observer?.disconnect()
+      observer.disconnect()
       viewRef.current = null
       view.destroy()
       reserve(element, null)
