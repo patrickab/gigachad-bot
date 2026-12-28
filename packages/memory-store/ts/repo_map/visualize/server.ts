@@ -7,6 +7,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { isIP, type AddressInfo } from "node:net";
 import { listRepositories } from "../index.ts";
+import { errorMessage } from "./client-lib.ts";
 import { createRepositoryReader, NodeNotFoundError, RepositoryNotFoundError, type RepositoryReader } from "./graph.ts";
 import type { ViewerAssets } from "./types.ts";
 
@@ -56,10 +57,6 @@ function textRoute(contentType: string, body: string): RouteHandler {
 
 function vendorContentType(name: string): string {
   return name.endsWith(".js") ? "text/javascript" : "text/plain";
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function isNotFound(error: unknown): boolean {

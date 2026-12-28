@@ -67,12 +67,12 @@ function panelNow(opened: readonly PanelSection[]): FindingsPanel {
 function detailsOf(ref: FindingRef): FindingDetails {
   const finding = [...ALL_OPEN, ...open, ...closed].find((candidate) => isSame(candidate, ref))
   if (!finding) throw new Error(`no finding ${ref.id}`)
-  const { exploration, id, number, category, impact, title, gain, complexity, isOutdated } = finding
+  const { exploration, id, number, category, impact, title, gain, complexity, isOutdated, sightings } = finding
   return {
-    exploration, id, number, category, impact, title, gain, complexity, isOutdated, problem: `${title}: what is wrong.`, statusReason: "",
+    exploration, id, number, category, impact, title, gain, complexity, isOutdated, sightings, problem: `${title}: what is wrong.`,
     evidence: [{ file: "src/lock.ts", line: 12 }, { command: "shop unlock", output: "still locked" }],
     explanationState: finding === LOST ? "explained" : "none", explanation: finding === LOST ? EXPLANATION : null,
-    proposedChange: "", expectedGain: "", addedComplexity: "", session: "", chat: "", task: "", wave: "", plan: "", sightings: [],
+    proposedChange: "", expectedGain: "", addedComplexity: "", task: "", plan: "",
   }
 }
 

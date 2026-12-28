@@ -8,6 +8,7 @@
  */
 import { parseArgs } from "node:util";
 import { EXPLORING_PASSES } from "../explore/index.ts";
+import { ROOT_DIRECTORY } from "../paths.ts";
 import {
   DEFAULT_OVERVIEW_TARGET_TOKENS,
   DEFAULT_TARGET_TOKENS,
@@ -26,7 +27,6 @@ const USAGE =
   ` [--rewrite] [--explore <name>] [--only ${PASS_NAMES.join("|")}]` +
   " [--page <file or directory>]... [--dry-run]";
 const ROOT_PAGE = ".";
-const ROOT_DIRECTORY = "";
 const EXIT_COMPLETE = 0;
 const EXIT_FAILED = 1;
 const EXIT_USAGE = 2;

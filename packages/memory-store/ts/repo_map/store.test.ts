@@ -1,19 +1,25 @@
+/** Tests of the store: which one a repository resolves to, the known repositories and the refusal of damaged logs. */
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { Log, line, record } from "../index.ts";
 import { isMemoryStore, LOCKS_DIR } from "../plugin-kit.ts";
-import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, git, writeRepositoryFile } from "./module-map/test-support.ts";
-import { appendOverview, latestOverviews, type Baseline } from "./pages/overviews.ts";
+import {
+  cleanUpTestWorld,
+  commitAll,
+  createRepository,
+  createTemporaryDirectory,
+  git,
+  setTestEnvironment,
+  writeRepositoryFile,
+} from "./module-map/test-support.ts";
+import { overviewVersions } from "./pages/overviews.ts";
 import { appendToStoreLog, listRepositories, prepareStoreForAppend, readStoreLog, resolveStore, type ResolvedStore } from "./store.ts";
-import { RepoMapError, type Author } from "./types.ts";
 
 afterEach(cleanUpTestWorld);
 
 const STORE = "repo";
 const noteVersion = record("note", { describe: "A test note version", fields: { summary: line() } });
-const author: Author = { role: "coder", id: "c-1" };
-const emptyBaseline: Baseline = { files: {}, children: {} };
 
 function outsideStore(): ResolvedStore {
   const root = createTemporaryDirectory();
@@ -25,11 +31,9 @@ function writeStoreFile(path: string, content: string): void {
   writeFileSync(path, content);
 }
 
-async function expectRefusal(promise: Promise<unknown>, code: RepoMapError["code"], file: string): Promise<void> {
-  const error = await promise.catch((caught: unknown) => caught);
-  expect(error).toBeInstanceOf(RepoMapError);
-  expect((error as RepoMapError).code).toBe(code);
-  expect((error as RepoMapError).message).toContain(file);
+/** A refusal of a damaged log, naming `place` in its message. */
+function malformedStoreError(place: string) {
+  return { code: "store_malformed", message: expect.stringContaining(place) };
 }
 
 /** Every file under `directory` with its content, to show that a call changed nothing. */
@@ -58,32 +62,27 @@ function filesUnder(root: string): string[] {
   return readdirSync(root, { recursive: true }).map(String).sort();
 }
 
-async function withMemoryStoreRoot<T>(root: string, run: () => Promise<T>): Promise<T> {
-  const memoryStoreRoot = process.env.MEMORY_STORE_ROOT;
-  process.env.MEMORY_STORE_ROOT = root;
-  try {
-    return await run();
-  } finally {
-    if (memoryStoreRoot === undefined) delete process.env.MEMORY_STORE_ROOT;
-    else process.env.MEMORY_STORE_ROOT = memoryStoreRoot;
-  }
-}
-
 describe("resolveStore", () => {
-  test("names the primary checkout's store from itself, a subdirectory and a linked worktree, and leaves only its checkout record", async () => {
+  test("names the primary checkout's store under the given or default root from itself, a subdirectory and a linked worktree, writing only its checkout record", async () => {
     const repositoryDir = createRepository();
     writeRepositoryFile(repositoryDir, "sub/a.txt", "a\n");
     commitAll(repositoryDir, "first");
     const worktree = join(createTemporaryDirectory(), "linked-tree");
     git(repositoryDir, "worktree", "add", "-q", worktree);
+    const checkoutsBefore = [contentsUnder(repositoryDir), contentsUnder(worktree)];
     const root = createTemporaryDirectory();
+    const defaultRoot = createTemporaryDirectory();
+    setTestEnvironment("MEMORY_STORE_ROOT", defaultRoot);
     const storeName = basename(repositoryDir);
 
     for (const directory of [repositoryDir, join(repositoryDir, "sub"), worktree]) {
       expect(await resolveStore(directory, { root })).toEqual({ store: storeName, root, directory: join(root, storeName) });
+      expect(await resolveStore(directory)).toEqual({ store: storeName, root: undefined, directory: join(defaultRoot, storeName) });
       expect(readCheckoutRecord(join(root, storeName))).toBe(`${JSON.stringify({ checkoutDir: realpathSync(repositoryDir) })}\n`);
     }
+    expect([contentsUnder(repositoryDir), contentsUnder(worktree)]).toEqual(checkoutsBefore);
     expect(filesUnder(root)).toEqual(onlyCheckoutRecord(storeName));
+    expect(filesUnder(defaultRoot)).toEqual(onlyCheckoutRecord(storeName));
     expect(statSync(join(root, storeName)).mode & 0o777).toBe(0o700);
     expect(statSync(join(root, storeName, CHECKOUT_RECORD_FILE)).mode & 0o777).toBe(0o600);
   });
@@ -128,27 +127,6 @@ describe("resolveStore", () => {
     expect(resolvedWithoutDirectory.recordFailure?.message).toContain(join(root, STORE));
     expect(readdirSync(root)).toEqual([STORE]);
     expect(statSync(join(root, STORE)).isFile()).toBe(true);
-  });
-
-  test("answers the store under the given or default root from anywhere in a checkout or its worktree, and changes no file of theirs", async () => {
-    const repositoryDir = createRepository();
-    writeRepositoryFile(repositoryDir, "sub/a.txt", "a\n");
-    commitAll(repositoryDir, "first");
-    const worktree = join(createTemporaryDirectory(), "linked-tree");
-    git(repositoryDir, "worktree", "add", "-q", worktree);
-    const checkoutsBefore = [contentsUnder(repositoryDir), contentsUnder(worktree)];
-    const root = createTemporaryDirectory();
-    const defaultRoot = createTemporaryDirectory();
-    const storeName = basename(repositoryDir);
-
-    for (const directory of [repositoryDir, join(repositoryDir, "sub"), worktree]) {
-      expect(await resolveStore(directory, { root })).toEqual({ store: storeName, root, directory: join(root, storeName) });
-      const resolvedWithDefaultRoot = await withMemoryStoreRoot(defaultRoot, () => resolveStore(directory));
-      expect(resolvedWithDefaultRoot).toEqual({ store: storeName, root: undefined, directory: join(defaultRoot, storeName) });
-    }
-    expect([contentsUnder(repositoryDir), contentsUnder(worktree)]).toEqual(checkoutsBefore);
-    expect(filesUnder(root)).toEqual(onlyCheckoutRecord(storeName));
-    expect(filesUnder(defaultRoot)).toEqual(onlyCheckoutRecord(storeName));
   });
 });
 
@@ -209,7 +187,7 @@ describe("appendToStoreLog", () => {
     const damaged = `${readFileSync(file, "utf8")}not json\n`;
     writeStoreFile(file, damaged);
 
-    await expectRefusal(append("second"), "store_malformed", `${file} line 2`);
+    await expect(append("second")).rejects.toMatchObject(malformedStoreError(`${file} line 2`));
     expect(readFileSync(file, "utf8")).toBe(damaged);
   });
 });
@@ -235,7 +213,7 @@ describe("readStoreLog", () => {
     expect((await readStoreLog(log)).map((item) => item.summary)).toEqual(["first"]);
 
     writeStoreFile(file, `${wellFormed}{"seq": 2, "op": "ad\n${wellFormed}`);
-    await expectRefusal(readStoreLog(log), "store_malformed", file);
+    await expect(readStoreLog(log)).rejects.toMatchObject(malformedStoreError(file));
   });
 
   test("reads a log holding remove, purge and event lines, but fails on an object lacking op or seq", async () => {
@@ -255,50 +233,37 @@ describe("readStoreLog", () => {
     for (const field of ["op", "seq"]) {
       const { [field]: _dropped, ...lacking } = eventLine;
       writeStoreFile(file, `${wellFormed}${JSON.stringify(lacking)}\n`);
-      await expectRefusal(readStoreLog(log), "store_malformed", file);
+      await expect(readStoreLog(log)).rejects.toMatchObject(malformedStoreError(file));
     }
   });
 
   const damagedLogs = [
-    { name: "git conflict marker lines", code: "store_malformed", damage: "<<<<<<< HEAD\n=======\n>>>>>>> other\n" },
-    { name: "a line that is no JSON", code: "store_malformed", damage: "not json\n" },
-    { name: "a JSON line that is no object", code: "store_malformed", damage: "[1, 2]\n" },
-    { name: "a JSON object lacking the action fields", code: "store_malformed", damage: "{}\n" },
-  ] as const;
+    { name: "git conflict marker lines", damage: "<<<<<<< HEAD\n=======\n>>>>>>> other\n" },
+    { name: "a line that is no JSON", damage: "not json\n" },
+    { name: "a JSON line that is no object", damage: "[1, 2]\n" },
+    { name: "a JSON object lacking the action fields", damage: "{}\n" },
+  ];
 
-  for (const { name, code, damage } of damagedLogs) {
-    test(`a note-style log holding ${name} fails with ${code} and stays byte for byte`, async () => {
+  for (const { name, damage } of damagedLogs) {
+    test(`a note-style log holding ${name} fails with store_malformed and stays byte for byte`, async () => {
       const file = join(createTemporaryDirectory(), "notes", "ts", "a.ts.jsonl");
       const log = new Log(noteVersion, file, {});
       await log.add({ summary: "first" }, "coder:c-1");
       const damaged = `${readFileSync(file, "utf8")}${damage}`;
       writeStoreFile(file, damaged);
 
-      await expectRefusal(readStoreLog(log), code, file);
+      await expect(readStoreLog(log)).rejects.toMatchObject(malformedStoreError(file));
       expect(readFileSync(file, "utf8")).toBe(damaged);
     });
 
-    test(`overviews.jsonl holding ${name} fails latestOverviews with ${code} and stays byte for byte`, async () => {
+    test(`overviews.jsonl holding ${name} fails overviewVersions with store_malformed and stays byte for byte`, async () => {
       const store = outsideStore();
       const file = join(store.directory, "overviews.jsonl");
       const wellFormedLine = JSON.stringify({ seq: 1, at: "2025-01-01T00:00:00.000Z", by: "coder:c-1", op: "add", id: "overview-1", data: { directory: "" } });
       const damaged = `${wellFormedLine}\n${damage}`;
       writeStoreFile(file, damaged);
 
-      await expectRefusal(latestOverviews(store, [""]), code, file);
-      expect(readFileSync(file, "utf8")).toBe(damaged);
-    });
-
-    test(`a directory's own overview log holding ${name} fails the read and the append with ${code} and stays byte for byte`, async () => {
-      const store = outsideStore();
-      const first = await appendOverview(store, { directory: "ts", base: null, author, text: "first", baseline: emptyBaseline });
-      const file = join(store.directory, "overviews", "ts.jsonl");
-      const damaged = `${readFileSync(file, "utf8")}${damage}`;
-      writeStoreFile(file, damaged);
-      const base = first.ok ? first.stored.version : null;
-
-      await expectRefusal(latestOverviews(store, ["ts"]), code, file);
-      await expectRefusal(appendOverview(store, { directory: "ts", base, author, text: "second", baseline: emptyBaseline }), code, file);
+      await expect(overviewVersions(store, [""])).rejects.toMatchObject(malformedStoreError(file));
       expect(readFileSync(file, "utf8")).toBe(damaged);
     });
   }

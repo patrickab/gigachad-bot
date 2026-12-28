@@ -7,12 +7,10 @@ import { json, line, record } from "../../plugin-kit.ts";
 import { readCurrentBaselines, readNotes } from "../notes/read.ts";
 import { readDirectories } from "../notes/snapshot.ts";
 import type { FileNote } from "../notes/types.ts";
+import { isBelow } from "../paths.ts";
 import { JobLog } from "../scouting/job-log.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
-import type { DirectoryPath } from "../types.ts";
 import type { PageKind, PageState, SettledCheck, StartedCheck } from "./types.ts";
-
-const ROOT_DIRECTORY = "";
 
 type Settlement = Omit<SettledCheck, "scoutId">;
 
@@ -74,9 +72,6 @@ async function readContentHashes(repositoryDir: string, filePaths: readonly stri
   const baselines = await readCurrentBaselines(repositoryDir, filePaths, parseCacheDirectory);
   return [...filePaths].sort().map((path) => [path, baselines.get(path)?.content ?? null]);
 }
-
-const isBelow = (directory: DirectoryPath, filePath: string): boolean =>
-  directory === ROOT_DIRECTORY || filePath.startsWith(`${directory}/`);
 
 /** The open and the settled checks, each in the order they were started. */
 export async function readCheckLog(store: ResolvedStore): Promise<{ open: StartedCheck[]; settled: SettledCheck[] }> {

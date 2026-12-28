@@ -18,7 +18,7 @@ export function commentDocumentation(lineMarkers: readonly string[]): (commentTe
       if (marker === undefined) break;
       lineTexts.unshift(text.slice(marker.length).replace(/^ /, ""));
     }
-    return dedentedText(lineTexts);
+    return textWithoutOuterBlankLines(dedentedLines(lineTexts));
   };
 }
 
@@ -26,15 +26,17 @@ function blockText(block: string): string {
   const lines = block
     .split("\n")
     .map((line) => line.trimStart().replace(/^\/\*\* ?/, "").replace(/\*\/\s*$/, "").replace(/^\s*\* ?/, ""));
-  return dedentedText(lines);
+  return textWithoutOuterBlankLines(dedentedLines(lines));
 }
 
-function dedentedText(lines: readonly string[]): string {
+/** `lines` without trailing whitespace and without the indentation its non-blank lines share. */
+export function dedentedLines(lines: readonly string[]): string[] {
   const trimmedLines = lines.map((line) => line.trimEnd());
   const indentations = trimmedLines.filter((line) => line !== "").map((line) => line.length - line.trimStart().length);
   const commonIndentation = Math.min(...indentations);
-  return trimmedLines
-    .map((line) => line.slice(commonIndentation))
-    .join("\n")
-    .replace(/^\n+|\n+$/g, "");
+  return trimmedLines.map((line) => line.slice(commonIndentation));
+}
+
+export function textWithoutOuterBlankLines(lines: readonly string[]): string {
+  return lines.join("\n").replace(/^\n+|\n+$/g, "");
 }

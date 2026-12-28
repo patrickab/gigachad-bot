@@ -4,8 +4,9 @@
  * The sibling packing is adapted from d3-hierarchy's packSiblings (ISC; licence text in vendor/LICENSE.d3-hierarchy.txt).
  */
 import type { FileState } from "../../index.ts";
-import { ancestorIds, parentId } from "../client-lib.ts";
-import type { MapGraph, MapNode } from "../types.ts";
+import { compareCodeUnits } from "../../paths.ts";
+import { parentId } from "../client-lib.ts";
+import type { FileNode, MapGraph, MapNode } from "../types.ts";
 
 /** `hexColor` is `#RRGGBB`. */
 export function withAlpha(hexColor: string, alpha: number): string {
@@ -27,28 +28,10 @@ export function nodeLabel(node: MapNode): string {
   return node.kind === "directory" ? `${name}/` : name;
 }
 
-export function parentIdOf(node: MapNode): string | null {
-  return parentId(node.id);
-}
-
-/** By directory id; a directory without files has no entry. */
-export function descendantFileCounts(nodes: readonly MapNode[]): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const node of nodes) {
-    if (node.kind !== "file") continue;
-    for (const directoryId of ancestorIds(node.id)) counts.set(directoryId, (counts.get(directoryId) ?? 0) + 1);
-  }
-  return counts;
-}
-
 const FILE_RADIUS = { unknown: 4, min: 2.5, max: 14, perDoubling: 1.4, unitBytes: 512 };
-const DIRECTORY_RADIUS = { min: 5, max: 16, perDoubling: 1.5 };
 
-/** Grows with a file's size or a directory's files, logarithmically: a lockfile must not dwarf the rest. */
-export function nodeRadius(node: MapNode, descendantFiles: number): number {
-  if (node.kind === "directory") {
-    return Math.min(DIRECTORY_RADIUS.max, DIRECTORY_RADIUS.min + DIRECTORY_RADIUS.perDoubling * Math.log2(1 + descendantFiles));
-  }
+/** Grows with a file's size, logarithmically: a lockfile must not dwarf the rest. */
+export function fileRadius(node: FileNode): number {
   if (node.bytes === undefined) return FILE_RADIUS.unknown;
   const radius = FILE_RADIUS.min + FILE_RADIUS.perDoubling * Math.log2(1 + node.bytes / FILE_RADIUS.unitBytes);
   return Math.min(FILE_RADIUS.max, radius);
@@ -88,7 +71,7 @@ export interface IndexEdge {
 
 /** Room between a directory's packed children and its circle: a fixed part plus a share of the packed radius. */
 const DIRECTORY_PADDING = { base: 3, perRadius: 0.07 };
-const EMPTY_DIRECTORY_RADIUS = DIRECTORY_RADIUS.min;
+const EMPTY_DIRECTORY_RADIUS = 5;
 
 /** Positions depend only on the set of nodes and their sizes, never on the input's order. */
 export function buildLayout(graph: Pick<MapGraph, "nodes" | "edges">): CanvasLayout {
@@ -104,7 +87,8 @@ export function buildLayout(graph: Pick<MapGraph, "nodes" | "edges">): CanvasLay
     depth: 0,
     x: 0,
     y: 0,
-    radius: nodeRadius(node, 0),
+    // packTree sets every directory's radius
+    radius: node.kind === "file" ? fileRadius(node) : 0,
   }));
   const root = linkParents(sortedNodes, nodes, indexById);
   const preorder = preorderOf(nodes, root);
@@ -113,21 +97,17 @@ export function buildLayout(graph: Pick<MapGraph, "nodes" | "edges">): CanvasLay
   return { nodes, indexById, root, preorder, imports: importEdges(graph, indexById) };
 }
 
-function compareCodeUnits(first: string, second: string): number {
-  return first < second ? -1 : first > second ? 1 : 0;
-}
-
 /** Answers the root's index; throws for a node whose directory is not in the graph. */
 function linkParents(sortedNodes: readonly MapNode[], nodes: LayoutNode[], indexById: Map<string, number>): number {
   let root = -1;
   sortedNodes.forEach((node, index) => {
-    const parentId = parentIdOf(node);
-    if (parentId === null) {
+    const directoryId = parentId(node.id);
+    if (directoryId === null) {
       root = index;
       return;
     }
-    const parent = indexById.get(parentId);
-    if (parent === undefined) throw new Error(`the graph holds "${node.id}" but not its directory "${parentId}"`);
+    const parent = indexById.get(directoryId);
+    if (parent === undefined) throw new Error(`the graph holds "${node.id}" but not its directory "${directoryId}"`);
     nodes[index]!.parent = parent;
     nodes[parent]!.children.push(index);
   });

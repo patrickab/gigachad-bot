@@ -4,7 +4,6 @@ import { appendFileSync, chmodSync, existsSync, mkdtempSync, readFileSync, rmSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { WORKFLOW_LIST } from "agent-definitions/contracts";
-import { jsonBlockRules } from "../../plugin-kit.ts";
 import { awaitScout, runScoutJobs, SCOUT_TIME_LIMIT_MS, type ScoutPass, type ScoutRequest } from "./scout-rounds.ts";
 import type { ScoutRun } from "./types.ts";
 
@@ -12,16 +11,13 @@ const SCOUT_ID = "scout-1";
 const RUNNING = { state: "running" };
 const DONE = { state: "done", report: "the whole report", usage: { cost: 0.25 } };
 const DONE_RUN: ScoutRun = { scoutId: SCOUT_ID, failure: null, costDollars: 0.25, report: "the whole report", answer: null, mayStillRun: false };
-const LISTING_WITH_ANSWER = { params: { properties: { type: {}, task: {}, answer: {} } } };
-const LISTING_WITHOUT_ANSWER = { params: { properties: { type: {}, task: {} } } };
 
 /** `errorCode`: the factory answers this error instead of a scout. */
 type ScriptedAnswer = { state: string; report?: string; answer?: unknown; usage?: { cost: number } } | { errorCode: string };
 
 interface FactoryCall {
   argv: string[];
-  /** Null for a listing. */
-  params: Record<string, unknown> | null;
+  params: Record<string, unknown>;
 }
 
 let world: string;
@@ -44,7 +40,7 @@ afterEach(() => {
 describe("runScoutJobs", () => {
   test("a scout still running after one wait is awaited again and its report reaches missedOf", async () => {
     writeFakeFactory([RUNNING, RUNNING, DONE]);
-    const pass = createPass({ request: { task: SCOUT_ID, length: "full" } });
+    const pass = createPass({});
 
     const [outcome] = await runScoutJobs(pass, [createJob()]);
 
@@ -52,7 +48,7 @@ describe("runScoutJobs", () => {
     expect(outcome).toEqual({ written: ["a.ts"], missed: [], scoutRuns: [DONE_RUN] });
     const waitCall = { argv: ["scouts.get", "-", "--call"], params: { id: SCOUT_ID, wait: true } };
     expect(factoryCalls()).toEqual([
-      { argv: ["scouts.start", "-", "--call"], params: { type: "scout", task: SCOUT_ID, params: { repo: world, length: "full" } } },
+      { argv: ["scouts.start", "-", "--call"], params: { type: "scout", task: SCOUT_ID, params: { repo: world, length: "brief" } } },
       waitCall,
       waitCall,
     ]);
@@ -60,9 +56,9 @@ describe("runScoutJobs", () => {
 
   test.each<[string, ScoutRequest, Record<string, unknown>]>([
     [
-      "a scout with writes and length",
-      { task: SCOUT_ID, writes: ["src"], length: "full" },
-      { type: "scout", params: { length: "full", writes: ["src"] } },
+      "a scout with writes",
+      { task: SCOUT_ID, writes: ["src"] },
+      { type: "scout", params: { length: "brief", writes: ["src"] } },
     ],
     ["an explainer, which takes neither", { task: SCOUT_ID, role: "explainer" }, { type: "explainer", params: {} }],
   ])("%s is started by its type and that type's params", async (_, request, expected) => {
@@ -74,32 +70,26 @@ describe("runScoutJobs", () => {
     expect(factoryCalls().map((call) => call.params)).toEqual([{ type: expected.type, task: SCOUT_ID, params }]);
   });
 
-  test("a request with a contract names it to a factory that takes one and brings the value back", async () => {
+  test("a request with a contract starts the scout with the contract's name and brings the value back", async () => {
     const answer = { workflows: [] };
-    writeFakeFactory([{ ...DONE, answer }], LISTING_WITH_ANSWER);
+    writeFakeFactory([{ ...DONE, answer }]);
     const pass = createPass({ request: { task: SCOUT_ID, answer: WORKFLOW_LIST }, missed: ["a.ts"] });
 
     await runScoutJobs(pass, [createJob()]);
 
     const start = { argv: ["scouts.start", "-", "--call"], params: { type: "scout", task: SCOUT_ID, answer: WORKFLOW_LIST.name, params: { repo: world, length: "brief" } } };
-    expect(factoryCalls()).toEqual([{ argv: ["actions", "scouts.start", "--json"], params: null }, start, start]);
+    expect(factoryCalls()).toEqual([start, start]);
     expect(pass.checkedRuns).toEqual([{ ...DONE_RUN, answer }, { ...DONE_RUN, answer }]);
   });
 
-  test.each<[string, object | null]>([
-    ["does not list the answer", LISTING_WITHOUT_ANSWER],
-    ["fails to list its actions", null],
-  ])("a factory that %s is asked for a JSON block instead", async (_, listing) => {
-    writeFakeFactory([DONE], listing);
+  test("a refused start is the scout's failure", async () => {
+    writeFakeFactory([{ errorCode: "invalid_params" }]);
+    const pass = createPass({ request: { task: SCOUT_ID, answer: WORKFLOW_LIST } });
 
-    await runScoutJobs(createPass({ request: { task: SCOUT_ID, answer: WORKFLOW_LIST } }), [createJob()]);
+    const [outcome] = await runScoutJobs(pass, [createJob()]);
 
-    const [, start] = factoryCalls();
-    expect(start!.params).toEqual({
-      type: "scout",
-      task: [SCOUT_ID, ...jsonBlockRules(WORKFLOW_LIST)].join("\n"),
-      params: { repo: world, length: "full" },
-    });
+    const refusedRun = { scoutId: null, failure: "factory answered invalid_params: fake failure", costDollars: null, report: null, answer: null, mayStillRun: false };
+    expect(outcome.scoutRuns).toEqual([refusedRun]);
   });
 
   test("the started hook has ended before the first wait", async () => {
@@ -212,23 +202,15 @@ function loggedLines(path: string): string[] {
 }
 
 /** Answers the n-th call with the n-th of `answers`, repeating the last; a scout's id is its task. */
-function writeFakeFactory(answers: ScriptedAnswer[], listing: object | null = null): void {
+function writeFakeFactory(answers: ScriptedAnswer[]): void {
   const script = `#!${process.execPath}
 import { appendFileSync, readFileSync } from "node:fs";
 
 const answers = ${JSON.stringify(answers)};
 const argv = process.argv.slice(2);
-const isListing = argv[0] === "actions";
-const params = isListing ? null : JSON.parse(await Bun.stdin.text());
+const params = JSON.parse(await Bun.stdin.text());
 appendFileSync(${JSON.stringify(eventLogPath)}, argv[0] + "\\n");
 appendFileSync(${JSON.stringify(callLogPath)}, JSON.stringify({ argv, params }) + "\\n");
-if (isListing) {
-  const listing = ${JSON.stringify(listing)};
-  if (listing === null) process.exit(1);
-  console.log(JSON.stringify(listing));
-  process.exit(0);
-}
-
 const events = readFileSync(${JSON.stringify(eventLogPath)}, "utf8").split("\\n");
 const callCount = events.filter((event) => event.startsWith("scouts.")).length;
 const answer = answers[Math.min(callCount, answers.length) - 1];

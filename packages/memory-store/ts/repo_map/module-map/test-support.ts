@@ -1,10 +1,19 @@
 /**
- * Shared test helpers of repo-map: temporary repositories and directories, and commands played within the test's process
- * instead of started. While they are in use `Bun.spawn` is replaced; `cleanUpTestWorld` removes everything.
+ * Shared test helpers of repo-map: temporary repositories and directories, stored notes and overviews, environment
+ * variables, and commands played within the test's process instead of started. While they are in use `Bun.spawn` is
+ * replaced; `cleanUpTestWorld` removes and restores everything.
  */
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
+import { headCommit } from "../git.ts";
+import { readNote } from "../notes/read.ts";
+import { readDirectories } from "../notes/snapshot.ts";
+import type { NoteText } from "../notes/types.ts";
+import { writeNote } from "../notes/write.ts";
+import { writeOverview } from "../pages/page.ts";
+import { resolveStore } from "../store.ts";
+import type { Author, DirectoryPath, OverviewPartsWrite, StoreOptions } from "../types.ts";
 
 /** A repository, its .git included; paths relative to its root, parents first. */
 interface RepositorySnapshot {
@@ -26,7 +35,12 @@ export interface CommandResult {
 /** Plays one call of a command; a thrown error is a failing exit with the error on stderr. */
 export type PlayedCommand = (call: { args: string[]; stdin: string; directory: string }) => CommandResult | Promise<CommandResult>;
 
+/** Without `store` the repository's own store, without `root` the default one, without `author` a fixed test author. */
+export type TestWriteOptions = Partial<StoreOptions> & { author?: Author };
+
 type SpawnOptions = NonNullable<Parameters<typeof Bun.spawn>[1]>;
+
+const TEST_AUTHOR: Author = { role: "coder", id: "test" };
 
 const PLACEHOLDER_SCRIPT = "#!/bin/sh\necho 'played within the test process, never run' >&2\nexit 1\n";
 /** Git reads whose answer depends on nothing but where the repository lies. */
@@ -38,6 +52,8 @@ const playedCommands = new Map<string, PlayedCommand>();
 /** The git read and the state it depends on -> its result. */
 const gitResults = new Map<string, Promise<CommandResult>>();
 const temporaryDirs: string[] = [];
+/** Variable set by a test -> its value before, undefined when it was unset. */
+const replacedEnvironment = new Map<string, string | undefined>();
 let emptyRepository: RepositorySnapshot | undefined;
 /** JSON of the committed files -> the repository holding them. */
 const committedRepositories = new Map<string, { snapshot: RepositorySnapshot; commit: string }>();
@@ -119,6 +135,45 @@ export function commitAll(root: string, message: string): string {
   return git(root, "rev-parse", "HEAD");
 }
 
+/** Set a variable of `process.env` until `cleanUpTestWorld`. */
+export function setTestEnvironment(name: string, value: string): void {
+  if (!replacedEnvironment.has(name)) replacedEnvironment.set(name, process.env[name]);
+  process.env[name] = value;
+}
+
+function restoreEnvironment(): void {
+  for (const [name, value] of replacedEnvironment) {
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+  }
+  replacedEnvironment.clear();
+}
+
+/** Store a note on the present content of the file at `path`. */
+export async function writeTestNote(repositoryDir: string, path: string, note: Partial<NoteText> = {}, options: TestWriteOptions = {}): Promise<void> {
+  const { author = TEST_AUTHOR, store, root } = options;
+  const { contentHash } = await readNote(repositoryDir, path, { store, root });
+  if (contentHash === null) throw new Error(`no content to note at "${path}"`);
+  const text = { summary: `Note of ${path}.`, description: "", consumes: [], provides: [], ...note };
+  await writeNote({ repositoryDir, store, root, path, contentHash, author, ...text });
+}
+
+/** Store an overview of `directory` that follows the version the tree of HEAD shows now. */
+export async function writeTestOverview(
+  repositoryDir: string,
+  directory: DirectoryPath,
+  parts: Partial<OverviewPartsWrite> = {},
+  options: TestWriteOptions = {},
+): Promise<void> {
+  const { author = TEST_AUTHOR } = options;
+  const { store, root } = await resolveStore(repositoryDir, options);
+  const { directories } = await readDirectories(repositoryDir, { store, root, commit: await headCommit(repositoryDir) });
+  const base = directories.find((view) => view.path === directory)?.overview?.version ?? null;
+  const write = { summary: `About ${directory}.`, ...parts };
+  const result = await writeOverview({ repositoryDir, store, root, directory, base, author, parts: write });
+  if (!result.ok) throw new Error(`overview of "${directory}" refused: ${result.reason}`);
+}
+
 /** Put a command at `path` that `play` answers within this process; a call from another process fails. */
 export function playCommand(path: string, play: PlayedCommand): void {
   writeFileSync(path, PLACEHOLDER_SCRIPT);
@@ -195,6 +250,7 @@ function playedProcess(result: Promise<CommandResult>) {
 
 export function cleanUpTestWorld(): void {
   Bun.spawn = spawnProcess;
+  restoreEnvironment();
   playedCommands.clear();
   gitResults.clear();
   for (const directory of temporaryDirs.splice(0)) rmSync(directory, { recursive: true, force: true });

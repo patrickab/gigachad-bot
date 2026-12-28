@@ -4,8 +4,10 @@
  */
 import { directoryMapViewOf, readRepository, renderMapViews } from "../index.ts";
 import type { DirectoryMapView, DirectoryView, FileView, RepositorySnapshot } from "../index.ts";
+import { NOTE_LISTS } from "../notes/render.ts";
+import { parentDirectoryOf, ROOT_DIRECTORY } from "../paths.ts";
+import { groupUpToTarget } from "./split.ts";
 
-const ROOT_DIRECTORY = "";
 const CHARACTERS_PER_TOKEN = 4;
 
 export interface SizedDirectory {
@@ -18,29 +20,15 @@ export function depthOf(directoryPath: string): number {
   return directoryPath === ROOT_DIRECTORY ? 0 : directoryPath.split("/").length;
 }
 
-export function parentOf(path: string): string {
-  const lastSlash = path.lastIndexOf("/");
-  return lastSlash === -1 ? ROOT_DIRECTORY : path.slice(0, lastSlash);
-}
-
 function noteSection(title: string, lines: readonly string[]): string[] {
   return lines.length === 0 ? [] : [`${title}:`, ...lines.map((line) => `- ${line}`)];
 }
 
 function fileNoteLines(files: readonly FileView[]): string[] {
-  return files.flatMap((file) => {
-    if (file.note === null) return [];
-    const { description, consumes, provides, invariants, state, facts } = file.note;
-    return [
-      "",
-      `## ${file.path}`,
-      description,
-      ...noteSection("Consumes", consumes),
-      ...noteSection("Provides", provides),
-      ...noteSection("Invariants", invariants),
-      ...noteSection("State", state),
-      ...noteSection("Facts", facts),
-    ];
+  return files.flatMap(({ path, note }) => {
+    if (note === null) return [];
+    const listSections = NOTE_LISTS.flatMap(([heading, key]) => noteSection(heading, note[key]));
+    return ["", `## ${path}`, note.description, ...listSections];
   });
 }
 
@@ -69,9 +57,9 @@ function importLines(view: DirectoryMapView, ownFiles: readonly FileView[]): str
 /** What repo-map's rendering of a directory leaves out: its imports, note parts and subdirectory descriptions. */
 function detailText(snapshot: RepositorySnapshot, view: DirectoryMapView): string {
   const directoryPath = view.path;
-  const ownFiles = snapshot.files.filter((file) => parentOf(file.path) === directoryPath);
+  const ownFiles = snapshot.files.filter((file) => parentDirectoryOf(file.path) === directoryPath);
   const subdirectories = snapshot.directories.filter(
-    (directory) => directory.path !== ROOT_DIRECTORY && parentOf(directory.path) === directoryPath,
+    (directory) => directory.path !== ROOT_DIRECTORY && parentDirectoryOf(directory.path) === directoryPath,
   );
   return [...importLines(view, ownFiles), ...fileNoteLines(ownFiles), ...subdirectoryLines(subdirectories)].join("\n");
 }
@@ -98,19 +86,5 @@ export function estimatedTokens(text: string): number {
 
 /** Groups consecutive directories up to `targetTokens`; a single larger one is a group of its own. */
 export function groupDirectories(directories: readonly SizedDirectory[], targetTokens: number): SizedDirectory[][] {
-  const runs: SizedDirectory[][] = [];
-  let openRun: SizedDirectory[] = [];
-  let openRunTokens = 0;
-  for (const directory of directories) {
-    const wouldExceedTarget = openRunTokens + directory.tokens > targetTokens;
-    if (openRun.length > 0 && wouldExceedTarget) {
-      runs.push(openRun);
-      openRun = [];
-      openRunTokens = 0;
-    }
-    openRun.push(directory);
-    openRunTokens += directory.tokens;
-  }
-  if (openRun.length > 0) runs.push(openRun);
-  return runs;
+  return groupUpToTarget(directories, targetTokens);
 }

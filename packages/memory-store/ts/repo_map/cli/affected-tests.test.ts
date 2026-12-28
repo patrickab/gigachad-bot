@@ -59,18 +59,21 @@ test("--base: the working tree's changes since the commit", async () => {
 });
 
 test.each([
-  ["no repository argument", []],
-  ["neither --base nor a changed path", ["<repository>"]],
-  ["an unknown flag", ["<repository>", "--unknown", "ts/a.ts"]],
-  ["an unknown format", ["<repository>", "--format", "xml", "ts/a.ts"]],
-  ["a flag without its value", ["<repository>", "ts/a.ts", "--base"]],
-])("usage error, %s: exit 2, nothing on stdout", async (_case, args) => {
+  ["no repository argument", [], "expected a repository"],
+  ["neither --base nor a changed path", ["<repository>"], "--base or a changed path"],
+  ["an unknown flag", ["<repository>", "--unknown", "ts/a.ts"], "--unknown"],
+  ["an unknown format", ["<repository>", "--format", "xml", "ts/a.ts"], "xml"],
+  ["a flag without its value", ["<repository>", "ts/a.ts", "--base"], "--base"],
+  ["a flag followed by a flag", ["<repository>", "--base", "--format", "json"], "--base"],
+  ["a lone dash", ["<repository>", "-"], '"-"'],
+])("usage error, %s: exit 2, nothing on stdout", async (_case, args, culprit) => {
   const repository = createTestRepository();
   const root = createTemporaryDirectory();
   const result = await runCommand(args.map((arg) => (arg === "<repository>" ? repository : arg)), root);
   expect(result.exitCode).toBe(EXIT_USAGE);
   expect(result.stdout).toBe("");
-  expect(result.stderr).toStartWith("usage: repo-map affected-tests");
+  expect(result.stderr).toContain(culprit);
+  expect(result.stderr).toContain("\nusage: repo-map affected-tests");
   expect(readdirSync(root)).toEqual([]);
 });
 
