@@ -1,6 +1,7 @@
 """A user's stored chats: load, save, list, search, move, branch, merge and delete them.
 
-No operation loses a turn another device stored meanwhile, except a save that names no expected revision.
+- No operation loses a turn another device stored meanwhile, except a save that names no expected revision
+- A stored chat that cannot be read is never replaced or removed, except by deleting it
 """
 
 from __future__ import annotations
@@ -73,7 +74,7 @@ class ChatTxn:
 
     writes: dict[str, dict[str, Any]] = field(default_factory=dict)
     deletes: list[str] = field(default_factory=list)
-    # The commit fails unless these keys still have these revisions.
+    # A write or delete of one of these keys fails the commit unless it still has this revision.
     expected: dict[str, Revision] = field(default_factory=dict)
     # The revision each moved chat had at its old key: counting on from it, no revision read before the move matches a later state.
     continued: dict[str, Revision] = field(default_factory=dict)
@@ -118,11 +119,17 @@ class ChatStore:
         return Chat.from_raw(raw), revision
 
     def _read_for(self, txn: ChatTxn, key: str) -> Chat | None:
-        """The chat at *key*, None when it is missing or unreadable. *txn* then fails to commit if the chat changed since."""
+        """The chat at *key*, None when it is missing or unreadable.
+
+        If *txn* writes or deletes a readable or missing chat, its commit fails when that chat changed since.
+        """
         chat, revision = self._read(key)
         if revision is not None:
             txn.expected[key] = revision
         return chat
+
+    def _unreadable(self, key: str) -> ValueError:
+        return ValueError(f"The stored chat {self._rel(key)} cannot be read and was left unchanged")
 
     def _find(self, chat_id: str) -> str | None:
         if self._chat_id_index is None:
@@ -146,7 +153,7 @@ class ChatStore:
                 self._chat_id_index[data["chat_id"]] = key
 
     def _commit(self, txn: ChatTxn) -> None:
-        """Apply *txn* as a whole. Raises StorageConflictError when a chat it read changed since."""
+        """Apply *txn* as a whole. Raises StorageConflictError when a chat it writes or deletes changed since it was read."""
         meta = {key: m for key, data in txn.writes.items() if _is_chat_key(key) and (m := _tree_meta(data)) is not None}
         self._docs.apply(txn.writes.items(), txn.deletes, meta=meta, expected=txn.expected, continued=txn.continued)
         self._reindex(txn.writes, txn.deletes)
@@ -169,7 +176,9 @@ class ChatStore:
         return {**chat.as_dict(), "revision": revision.token}
 
     def save(self, filename: str, data: dict[str, Any] | None = None) -> dict[str, str]:
-        """Store the fields *data* sets over those of the stored chat. A file that holds another chat raises ValueError.
+        """Store the fields *data* sets over those of the stored chat.
+
+        Raises ValueError for a file that holds another chat or cannot be read.
 
         With an `expected_revision` in *data*, raises StorageConflictError unless the stored chat still has that revision.
         """
@@ -183,6 +192,8 @@ class ChatStore:
 
     def _save_over(self, key: str, data: dict[str, Any] | None, expected: Revision | None = None) -> Revision:
         existing, stored_revision = self._read(key)
+        if stored_revision is None:
+            raise self._unreadable(key)
         saved_chat_id = data.get("chat_id") if data else None
         if existing and existing.chat_id and saved_chat_id is not None and saved_chat_id != existing.chat_id:
             raise ValueError("Chat ID mismatch")
@@ -281,7 +292,8 @@ class ChatStore:
     def move(self, filename: str, target_dir: str) -> dict[str, str]:
         """Move a chat into the project *target_dir*, empty for none. A root chat takes its descendants along.
 
-        A chat whose name is taken there gets a numeric suffix.
+        - A chat whose name is taken there gets a numeric suffix
+        - Raises ValueError and moves nothing when a chat it would move or rewrite cannot be read
         """
         return self._on_stored_chats(lambda: self._move(filename, target_dir))
 
@@ -291,15 +303,19 @@ class ChatStore:
             raise FileNotFoundError(filename)
         txn = ChatTxn()
         chat = self._read_for(txn, src)
+        if chat is None:
+            raise self._unreadable(src)
         if target_dir and not self._docs.exists(f"{self._key(target_dir)}/{PROJECT_JSON}"):
             raise ValueError(f"'{target_dir}' is not a project")
         dst_dir = self._key(target_dir) if target_dir else CHAT
 
-        if chat and chat.parent_id is None and chat.children:
+        if chat.parent_id is None and chat.children:
             for child_key, child in self._descendants(txn, chat).items():
+                if child is None:
+                    raise self._unreadable(child_key)
                 is_already_there = f"{dst_dir}/{PurePosixPath(child_key).name}" == child_key
                 if is_already_there:
-                    txn.writes[child_key] = _build_payload(child.as_dict() if child else None)
+                    txn.writes[child_key] = _build_payload(child.as_dict())
                 else:
                     self._stage_move(txn, child_key, child, dst_dir)
 
@@ -307,12 +323,11 @@ class ChatStore:
         self._commit(txn)
         return {"status": "ok", "new_path": self._rel(dst)}
 
-    def _stage_move(self, txn: ChatTxn, source: str, chat: Chat | None, directory: str) -> str:
+    def _stage_move(self, txn: ChatTxn, source: str, chat: Chat, directory: str) -> str:
         """Move *chat* from *source* to a free key in *directory* and return that key."""
         target = self._free_key(txn, directory, PurePosixPath(source).name)
-        self._stage_new(txn, target, _build_payload(chat.as_dict() if chat else None))
-        if source in txn.expected:
-            txn.continued[target] = txn.expected[source]
+        self._stage_new(txn, target, _build_payload(chat.as_dict()))
+        txn.continued[target] = txn.expected[source]
         txn.deletes.append(source)
         return target
 
@@ -456,7 +471,6 @@ class ChatStore:
     def _listed_chats(self) -> list[_ListedChat]:
         """Every chat but those with a leading `_` or in a hidden folder, newest first. A chat without a known date comes last."""
         chats = [chat for chat in self._chat_files() if not PurePosixPath(chat.key).name.startswith("_")]
-        # The path breaks ties.
         chats.sort(key=lambda chat: chat.history_file)
         chats.sort(key=lambda chat: chat.modified.timestamp() if chat.modified else float("-inf"), reverse=True)
         return chats

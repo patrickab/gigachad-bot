@@ -298,3 +298,70 @@ def test_a_save_without_messages_keeps_a_turn_saved_meanwhile(chats, data_store,
     chats.save(ROOT, {"title": "Renamed"})
 
     assert questions(chats, ROOT) == ["a", "b", "theirs"]
+
+
+unreadable_contents = pytest.mark.parametrize("content", [b"{cut off", b'"text"'], ids=["no JSON", "JSON string"])
+
+
+def make_unreadable(data_store: PostgresDataStore, filename: str, content: bytes = b"{cut off") -> None:
+    """Damage the stored chat, keeping the meta stored beside it, so it is still found by its chat ID."""
+    key = f"chat/{filename}"
+    data_store.write_bytes(key, content, meta=data_store.list_meta("chat")[key])
+
+
+def chat_documents(data_store: PostgresDataStore) -> dict[str, bytes]:
+    entries = data_store.list("chat", recursive=True)
+    return {entry.key: data_store.read_bytes(entry.key)[0] for entry in entries if not entry.is_dir}
+
+
+@unreadable_contents
+@both_saves
+@pytest.mark.parametrize("guard", [{}, {"expected_revision": "1"}], ids=["unguarded", "guarded"])
+def test_a_save_over_an_unreadable_chat_is_refused(client, data_store, url, content, guard) -> None:
+    make_unreadable(data_store, HISTORY_FILE, content)
+    before = chat_documents(data_store)
+
+    response = client.put(url, json=chat("mine", tab_name="Renamed", **guard))
+
+    assert response.status_code == 409
+    assert response.json()["detail"]
+    assert chat_documents(data_store) == before
+
+
+def assert_move_is_refused(client: TestClient, data_store: PostgresDataStore) -> None:
+    before = chat_documents(data_store)
+
+    response = client.post("/api/chat-histories/move", json={"filename": ROOT, "target_dir": SLUG})
+
+    assert response.status_code == 400
+    assert response.json()["detail"]
+    assert chat_documents(data_store) == before
+
+
+@unreadable_contents
+def test_a_move_of_an_unreadable_chat_is_refused(client, data_store, content) -> None:
+    ChatStore(data_store=data_store).save(ROOT, {"chat_id": "root", "messages": turns("a")})
+    make_unreadable(data_store, ROOT, content)
+
+    assert_move_is_refused(client, data_store)
+
+
+@pytest.mark.parametrize("is_already_at_target", [False, True], ids=["moving along", "written again"])
+def test_a_move_with_an_unreadable_branch_is_refused(client, data_store, is_already_at_target) -> None:
+    store = ChatStore(data_store=data_store)
+    store.save(ROOT, {"chat_id": "root", "messages": turns("a")})
+    branch = store.branch(ROOT, 0)["child_file"]
+    if is_already_at_target:
+        branch = store.move(branch, SLUG)["new_path"]
+    make_unreadable(data_store, branch)
+
+    assert_move_is_refused(client, data_store)
+
+
+@pytest.mark.parametrize("delete", [ChatStore.delete, ChatStore.cascade_delete])
+def test_an_unreadable_chat_can_be_deleted(chats, data_store, delete) -> None:
+    make_unreadable(data_store, ROOT)
+
+    delete(chats, ROOT)
+
+    assert not data_store.exists(f"chat/{ROOT}")
