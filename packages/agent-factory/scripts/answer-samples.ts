@@ -1,7 +1,8 @@
 /**
  * Writes `src/answer-samples.ts`, the published sample answers of `agent-factory/answer-samples`, from `answerSamples`
  * (`src/views/view-fixtures.ts`), and `src/answer-shapes.json`, their key paths by `regeneratedShapes` (contract
- * `answer-version`). Run it after a change of an answer or of its fixture: `src/answers.test.ts` fails until then.
+ * `answer-version`), and `src/figures-export-sample.json`, the `figures.export` sample for readers outside TypeScript.
+ * Run it after a change of an answer or of its fixture: `src/answers.test.ts` fails until then.
  * Run: `bun scripts/answer-samples.ts`
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -11,6 +12,7 @@ import { answerSamples, regeneratedShapes, sampleShapes, type AnswerShapes } fro
 const SOURCE_DIR = join(import.meta.dir, "..", "src");
 const SAMPLES_PATH = join(SOURCE_DIR, "answer-samples.ts");
 const SHAPES_PATH = join(SOURCE_DIR, "answer-shapes.json");
+const FIGURES_SAMPLE_PATH = join(SOURCE_DIR, "figures-export-sample.json");
 
 const samples = answerSamples();
 const source = `/**
@@ -18,7 +20,7 @@ const source = `/**
  * One sample answer of each published action, and one of \`brainstorm.get\` with \`foldEnded\`, typed so \`bun run types\` checks each.
  * Imports only \`answers.ts\`: the closed set \`answers.test.ts\` holds it to.
  */
-import type { BrainstormAnswer, BrainstormDetails, BrainstormSlimAnswer, Insights, PlanAnswer, WavesListAnswer, WorkspacesListAnswer, WorkspaceView } from "./answers.ts";
+import type { BrainstormAnswer, BrainstormDetails, BrainstormSlimAnswer, FiguresExport, Insights, PlanAnswer, WavesListAnswer, WorkspacesListAnswer, WorkspaceView } from "./answers.ts";
 
 export const ANSWER_SAMPLES: {
   "waves.list": WavesListAnswer;
@@ -29,6 +31,7 @@ export const ANSWER_SAMPLES: {
   insights: Insights;
   "workspaces.get": WorkspaceView;
   "workspaces.list": WorkspacesListAnswer;
+  "figures.export": FiguresExport;
 } = ${JSON.stringify(samples, null, 2)};
 `;
 // The first run has no shape file yet: every entry is new.
@@ -37,3 +40,4 @@ const shapes = regeneratedShapes(committed, sampleShapes(samples));
 
 writeFileSync(SAMPLES_PATH, source);
 writeFileSync(SHAPES_PATH, `${JSON.stringify(shapes, null, 2)}\n`);
+writeFileSync(FIGURES_SAMPLE_PATH, `${JSON.stringify(samples["figures.export"], null, 2)}\n`);

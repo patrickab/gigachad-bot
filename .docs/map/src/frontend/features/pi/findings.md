@@ -1,8 +1,10 @@
 # `src/frontend/features/pi/findings`
 
-Draws the findings of an agent session's Findings tab and what a user does with them: fix, dismiss, reopen, clean up.
+The overview and pages of a repository's findings, and what a user does with them: fix, dismiss, reopen, clean up.
 
-A finding is a problem recorded in the repository, with evidence and often an explanation. The tab itself, its reading and refreshing sit one directory above in `useThreadFindings.tsx`. It hands the backend's ordered answer to `FindingSections.tsx`, which draws headings where a value changes and never sorts, and that hands each finding to `Finding.tsx`, which reads the details once its row is opened. Selection and actions live in `FindingActions.tsx`, which rows and headings reach through a context: Fix reads fresh details and lets `fixMessage.ts` turn them into one message for the composer, a dismissal waits in the app's undo notice, and any refused action has the panel read again.
+A finding is a problem recorded in the repository, with evidence and often an explanation. These views belong to the repository of the agent thread in front: `snapFindingsView.tsx` puts an overview into the left sidebar and opens each finding as a page beside the tab.
+
+`FindingsOverview.tsx` shows how many findings of which weight there are and where they lie, and a card for each; `FindingPage.tsx` shows one finding with what to do about it and the proof. Both read the backend again on a repeating poll and share their actions through `FindingActions.tsx`: Fix lets `fixMessage.ts` write a message that names the findings only by number and puts it into the thread's composer, and a dismissal waits in the app's undo notice before it is written, with the finding hidden meanwhile. The evidence on a page opens in the thread's file panel.
 
 ## Parent
 

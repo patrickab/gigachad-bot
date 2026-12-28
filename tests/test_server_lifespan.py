@@ -50,6 +50,7 @@ EVERY_JOB = {
     "plan_starts.sweep_forever",
     "usage_report.refresh_forever",
     "request_records.compact_forever",
+    "request_records.export_factory_figures_forever",
     "usage_sync.pull_forever",
     "settings_sync.sync_forever",
     "login_sync.sync_forever",

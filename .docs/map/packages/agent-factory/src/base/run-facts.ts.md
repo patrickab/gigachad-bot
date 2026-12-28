@@ -66,6 +66,7 @@ Facts:
 - [`packages/agent-factory/src/pool/core-budget.ts`](../pool/core-budget.ts.md)
 - [`packages/agent-factory/src/pool/core-sizes.ts`](../pool/core-sizes.ts.md)
 - [`packages/agent-factory/src/pool/launch-record.ts`](../pool/launch-record.ts.md)
+- [`packages/agent-factory/src/stats/figures-export.ts`](../stats/figures-export.ts.md)
 - [`packages/agent-factory/src/stats/insights-comparison.ts`](../stats/insights-comparison.ts.md)
 - [`packages/agent-factory/src/stats/insights-errors.ts`](../stats/insights-errors.ts.md)
 - [`packages/agent-factory/src/stats/insights-machine.ts`](../stats/insights-machine.ts.md)
@@ -93,18 +94,18 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`recordRunFact`](#interface-recordRunFact) | function | ×15 | ×18 | Appends one fact; never throws: a failed write is a tool failure of the factory and the caller goes on. | `packages/agent-factory/src/base/run-facts.ts:277-283` |
-| [`RunFacts`](#interface-RunFacts) | type | ×11 | ×20 |  | `packages/agent-factory/src/base/run-facts.ts:101-118` |
-| [`LaunchFact`](#interface-LaunchFact) | type | ×5 | ×15 |  | `packages/agent-factory/src/base/run-facts.ts:37-46` |
+| [`RunFacts`](#interface-RunFacts) | type | ×12 | ×23 |  | `packages/agent-factory/src/base/run-facts.ts:101-118` |
+| [`LaunchFact`](#interface-LaunchFact) | type | ×6 | ×16 |  | `packages/agent-factory/src/base/run-facts.ts:37-46` |
+| [`GateFact`](#interface-GateFact) | type | ×5 | ×18 |  | `packages/agent-factory/src/base/run-facts.ts:60-72` |
 | [`RuntimeSpan`](#interface-RuntimeSpan) | type | ×5 | ×9 |  | `packages/agent-factory/src/base/run-facts.ts:54-58` |
-| [`GateFact`](#interface-GateFact) | type | ×4 | ×15 |  | `packages/agent-factory/src/base/run-facts.ts:60-72` |
 | [`appendToolFailure`](#interface-appendToolFailure) | function | ×4 | ×4 |  | `packages/agent-factory/src/base/run-facts.ts:182-186` |
 | [`readCommands`](#interface-readCommands) | function | ×3 | ×3 | The recorded commands of wave `wave`, null: of the work outside waves. Empty without a record. | `packages/agent-factory/src/base/run-facts.ts:367-369` |
+| [`readRunFacts`](#interface-readRunFacts) | function | ×3 | ×4 | The recorded facts of one wave (plus the spec inputs of the plan its `wave` fact names, and its sessions' context… | `packages/agent-factory/src/base/run-facts.ts:385-401` |
 | [`AgentReading`](#interface-AgentReading) | type | ×2 | ×2 | What an agent's processes used from the start of this launch of `session` until `at`; a later reading replaces it.… | `packages/agent-factory/src/base/run-facts.ts:52` |
 | [`OrchestratorTurnFact`](#interface-OrchestratorTurnFact) | type | ×2 | ×4 | One launched turn of a wave's orchestrator, its changelog entry included. | `packages/agent-factory/src/base/run-facts.ts:77-89` |
 | [`PromptPartInput`](#interface-PromptPartInput) | type | ×2 | ×2 | A part of an agent's first context as its writer has it; the store keeps its text once by hash. | `packages/agent-factory/src/base/run-facts.ts:124` |
 | [`TimeWindow`](#interface-TimeWindow) | type | ×2 | ×11 | ISO times; `from` belongs to it, `to` does not. | `packages/agent-factory/src/base/run-facts.ts:121` |
 | [`readRecentCommands`](#interface-readRecentCommands) | function | ×2 | ×2 | The commands of all scopes that ended since `sinceMs`, read only from the ends of the files written since then. | `packages/agent-factory/src/base/run-facts.ts:359-364` |
-| [`readRunFacts`](#interface-readRunFacts) | function | ×2 | ×3 | The recorded facts of one wave (plus the spec inputs of the plan its `wave` fact names, and its sessions' context… | `packages/agent-factory/src/base/run-facts.ts:385-401` |
 | [`MergeFact`](#interface-MergeFact) | type | ×1 | ×1 |  | `packages/agent-factory/src/base/run-facts.ts:97` |
 | [`PlanSpecInputs`](#interface-PlanSpecInputs) | type | ×1 | ×2 |  | `packages/agent-factory/src/base/run-facts.ts:91-95` |
 | [`SpanKind`](#interface-SpanKind) | type | ×1 | ×1 | agent: launch to exit; slot_wait: before a launch; review_wait: a round before its reviewer; answer_wait: on a… | `packages/agent-factory/src/base/run-facts.ts:29` |
@@ -132,7 +133,7 @@ Appends one fact; never throws: a failed write is a tool failure of the factory 
 
 <a id="interface-RunFacts"></a>
 
-**`RunFacts`** · `packages/agent-factory/src/base/run-facts.ts:101-118` · type · ×11 files · ×20 uses
+**`RunFacts`** · `packages/agent-factory/src/base/run-facts.ts:101-118` · type · ×12 files · ×23 uses
 
 ```ts
 export type RunFacts
@@ -140,10 +141,18 @@ export type RunFacts
 
 <a id="interface-LaunchFact"></a>
 
-**`LaunchFact`** · `packages/agent-factory/src/base/run-facts.ts:37-46` · type · ×5 files · ×15 uses
+**`LaunchFact`** · `packages/agent-factory/src/base/run-facts.ts:37-46` · type · ×6 files · ×16 uses
 
 ```ts
 export type LaunchFact
+```
+
+<a id="interface-GateFact"></a>
+
+**`GateFact`** · `packages/agent-factory/src/base/run-facts.ts:60-72` · type · ×5 files · ×18 uses
+
+```ts
+export type GateFact
 ```
 
 <a id="interface-RuntimeSpan"></a>
@@ -152,14 +161,6 @@ export type LaunchFact
 
 ```ts
 export type RuntimeSpan
-```
-
-<a id="interface-GateFact"></a>
-
-**`GateFact`** · `packages/agent-factory/src/base/run-facts.ts:60-72` · type · ×4 files · ×15 uses
-
-```ts
-export type GateFact
 ```
 
 <a id="interface-appendToolFailure"></a>
@@ -179,6 +180,18 @@ export async function readCommands(wave: string | null): Promise<CommandFact[]>
 ```
 
 The recorded commands of wave `wave`, null: of the work outside waves. Empty without a record.
+
+<a id="interface-readRunFacts"></a>
+
+**`readRunFacts`** · `packages/agent-factory/src/base/run-facts.ts:385-401` · function · ×3 files · ×4 uses
+
+```ts
+export async function readRunFacts(scope: { wave: string } | "all", options: { samples?: TimeWindow } = {}): Promise<RunFacts>
+```
+
+The recorded facts of one wave (plus the spec inputs of the plan its `wave` fact names, and its sessions' context
+changes) or of every wave, with the machine samples of `options.samples`.
+An empty store answers empty lists; a record file that exists but cannot be read throws.
 
 <a id="interface-AgentReading"></a>
 
@@ -230,18 +243,6 @@ export async function readRecentCommands(sinceMs: number): Promise<CommandFact[]
 ```
 
 The commands of all scopes that ended since `sinceMs`, read only from the ends of the files written since then.
-
-<a id="interface-readRunFacts"></a>
-
-**`readRunFacts`** · `packages/agent-factory/src/base/run-facts.ts:385-401` · function · ×2 files · ×3 uses
-
-```ts
-export async function readRunFacts(scope: { wave: string } | "all", options: { samples?: TimeWindow } = {}): Promise<RunFacts>
-```
-
-The recorded facts of one wave (plus the spec inputs of the plan its `wave` fact names, and its sessions' context
-changes) or of every wave, with the machine samples of `options.samples`.
-An empty store answers empty lists; a record file that exists but cannot be read throws.
 
 <a id="interface-MergeFact"></a>
 

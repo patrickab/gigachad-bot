@@ -1,21 +1,23 @@
 # Waiting and run time
 
 **Look at**
-```bash
-# Wall time of the waves by part and period, each instant counted once: percent
-jq -c '.summary as $s | (.measures | map({key: .wave, value: .startedAt}) | from_entries) as $began
-  | [.runtime.waves[] | $began[.wave] as $b | select($b != null and $b >= $s.baselineFrom and .breakdown) | {p: (if $b >= $s.from then "recent" else "before" end), parts: .breakdown.parts}]
-  | group_by(.p)[] | (map(.parts[].ms // 0) | add) as $all
-  | {period: .[0].p, waves: length} + (map(.parts | to_entries[]) | group_by(.key) | map({key: .[0].key, value: ((map(.value.ms // 0) | add) / $all * 100 | round)}) | from_entries)' insights.json
+```python
+HOUR = 3_600_000
+# Wall time of the waves by part and period, each instant counted once: percent. First how many waves know it
+covered = waves.drop_nulls("period").filter("isCovered")
+print(covered.group_by("period").len())
+parts = covered.select("period", "runtimeParts").explode("runtimeParts").unnest("runtimeParts").group_by("part", "period").agg(pl.col("ms").sum())
+print(parts.with_columns(pl.col("ms") / pl.col("ms").sum().over("period") * 100).sort("period", "part").pivot("period", index="part", values="ms"))
 # Gate runs, all time: runs, failed, hours queued, hours run. Then the slowest steps: runs, hours
-jq -r 'def hours: . / 360000 | round / 10; .runtime.total | (.gates | to_entries[] | [.key, .value.runs, .value.failed, (.value.queueMs | hours), (.value.runMs | hours)]),
-  (.steps[:5][] | [.name, .runs, (.ms | hours)]) | @tsv' insights.json
+print(gates.group_by("kind").agg(pl.len(), failed=(pl.col("outcome") == "failed").sum(), queued=pl.col("queueMs").sum() / HOUR, run=pl.col("runMs").sum() / HOUR).sort("kind"))
+print(gates.select("steps").explode("steps").drop_nulls().unnest("steps").group_by("name").agg(pl.len(), hours=pl.col("durationMs").sum() / HOUR).sort("hours", descending=True).head(5))
 # Where task time went, all time: tasks measured, hours
-jq -c '. as $d | [("queuedMs", "modelMs", "toolsMs", "testsMs", "reviewMs") as $k
-  | {($k): [($d.taskTimes | map(select(.[$k] != null)) | length), (($d.taskTimes | map(.[$k] // 0) | add) / 3600000 | round)]}] | add' insights.json
+time_parts = pl.col("queuedMs", "modelMs", "toolsMs", "testsMs", "reviewMs")
+print(tasks.select(time_parts.count()), tasks.select(time_parts.sum() / HOUR))
 # Median minutes from start to merge per period
-jq -c '.summary as $s | [.measures[] | select(.startToMergeMs and .startedAt >= $s.baselineFrom)] | group_by(.startedAt >= $s.from)[]
-  | {recent: (.[0].startedAt >= $s.from), waves: length, minutes: (map(.startToMergeMs) | sort | .[length / 2 | floor] / 60000 | round)}' insights.json
+print(waves.drop_nulls(["period", "startToMergeMs"]).group_by("period").agg(pl.len(), minutes=pl.col("startToMergeMs").median() / 60_000).sort("period"))
+```
+```bash
 # The same and the waits for earlier waves, before and after a time or release
 factory insights '{"split":"2026-12-24T00:00:00Z"}' | sed -n '/^Merged waves/,/^Coder models/p'
 ```
@@ -30,7 +32,7 @@ A single wave's lanes, its core waits and its slowest commands: `factory insight
 **Misleads**
 - `orchestrating` is only agent time before the wave's first coder or documenter starts, not the orchestrators' share: their later turns, reviews and scouts count as `agents`. Where parts overlap, one takes the instant by precedence
 - A coder's waiting share can read above 1,000 %: an answer it waited for is not part of its wall time. Read the minutes, not the share
-- Parts of `taskTimes` overlap, and older waves lack model, tool and review time. Never compare their sums without the counts beside them
+- Parts of a task's time overlap, and older waves lack model, tool and review time. Never compare their sums without the counts beside them
 - Start to merge grows with the tasks in a wave. Compare waves of similar size, or time per task
 - The machine is shared with the user's sessions and other plans: a slow hour is no regression. `from` and `to` narrow the `machine` section alone
 - Benchmarks and suites that ran beside many agents measure the load too
