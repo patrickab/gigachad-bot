@@ -264,10 +264,16 @@ def test_a_suite_without_a_long_one_beside_it_gets_all_workers(repository, home,
     assert sorted((home / "events").read_text().splitlines()) == workers
 
 
+def replace_in_script(repository: Path, old: str, new: str) -> None:
+    script = repository / "factory/gates.sh"
+    content = script.read_text()
+    assert old in content
+    script.write_text(content.replace(old, new))
+
+
 @pytest.mark.parametrize("is_booked", [True, False], ids=["on cores of its own", "on the caller's cores"])
 def test_a_run_whose_step_hangs_ends_and_leaves_nothing_running(repository, home, is_booked) -> None:
-    script = repository / "factory/gates.sh"
-    script.write_text(script.read_text().replace("STEPS_LIMIT_SECONDS=1800", "STEPS_LIMIT_SECONDS=5"))
+    replace_in_script(repository, "STEPS_LIMIT_SECONDS=1800", "STEPS_LIMIT_SECONDS=5")
     fake_command(repository / "src/frontend/node_modules/.bin", "vitest", 'echo $$ >"$HOME/hanging"; echo "last test"; exec sleep 300')
     fake_command(home, "factory", BOOKING)
 
@@ -278,6 +284,81 @@ def test_a_run_whose_step_hangs_ends_and_leaves_nothing_running(repository, home
     kept_logs = repository / output[-1].split("(logs: ")[1].removesuffix(")")
     assert any("last test" in log.read_text() for log in kept_logs.iterdir())
     assert still_running([int((home / "hanging").read_text())], CLEAN_UP_SECONDS) == []
+
+
+@pytest.fixture
+def desktop_build(repository, home) -> None:
+    """A full run of the frontend alone, and a passing desktop build of fake tools.
+
+    The repository has no commit, so no merge base: --with-changed-desktop selects the desktop step.
+    """
+    replace_in_script(repository, "all_steps=(lint types python frontend genai-host packages openapi c4)", "all_steps=(frontend)")
+    for tool in ("npm", "mise", "pkg-config"):
+        fake_command(home, tool, "exit 0")
+    answer_vitest(home, "")
+
+
+@pytest.mark.usefixtures("desktop_build")
+@pytest.mark.parametrize(
+    ("tool", "expected_exit_code", "verdict"),
+    [
+        ("npm", 1, "== desktop: failed"),
+        ("mise", 75, "== desktop: broken environment"),
+        ("pkg-config", 75, "== desktop: broken environment"),
+    ],
+    ids=["red build", "missing toolchain", "missing system library"],
+)
+def test_a_desktop_build_that_does_not_pass_fails_the_one_call(repository, home, tool, expected_exit_code, verdict) -> None:
+    fake_command(home, tool, "exit 1")
+
+    exit_code, output = gates_run(repository, home, "--with-changed-desktop")
+
+    assert exit_code == expected_exit_code, "\n".join(output)
+    assert verdict in output
+
+
+@pytest.mark.usefixtures("desktop_build")
+def test_the_one_call_reuses_the_passes_of_a_full_run(repository, home) -> None:
+    gates_run(repository, home, "--reuse")
+
+    exit_code, output = gates_run(repository, home, "--with-changed-desktop", "--reuse")
+
+    assert exit_code == 0, "\n".join(output)
+    assert "== frontend: passed before on these files" in output
+
+
+# Each of the two runs for less than the limit, together for longer.
+SHORT_LIMIT_SECONDS = 6
+MOST_OF_THE_LIMIT = "sleep 4"
+
+
+@pytest.mark.usefixtures("desktop_build")
+@pytest.mark.parametrize("is_booked", [True, False], ids=["on cores of its own", "on the caller's cores"])
+@pytest.mark.parametrize(
+    ("arguments", "frontend", "build", "hung_step"),
+    [
+        (["--with-changed-desktop"], MOST_OF_THE_LIMIT, MOST_OF_THE_LIMIT, None),
+        (["--with-changed-desktop"], MOST_OF_THE_LIMIT, "exec sleep 300", "desktop"),
+        (["--with-changed-desktop"], "exec sleep 300", "exit 0", "frontend"),
+        (["frontend", "desktop"], MOST_OF_THE_LIMIT, MOST_OF_THE_LIMIT, "desktop"),
+    ],
+    ids=["a limit for the build", "a hanging build", "a hanging step before it", "one limit without the option"],
+)
+def test_the_desktop_build_has_a_time_limit_of_its_own_in_the_one_call(
+    repository, home, arguments, frontend, build, hung_step, is_booked
+) -> None:
+    replace_in_script(repository, "STEPS_LIMIT_SECONDS=1800", f"STEPS_LIMIT_SECONDS={SHORT_LIMIT_SECONDS}")
+    fake_command(repository / "src/frontend/node_modules/.bin", "vitest", frontend)
+    fake_command(home, "npm", build)
+    fake_command(home, "factory", BOOKING)
+
+    exit_code, output = gates_run(repository, home, *arguments, FACTORY_SLOT_HELD="" if is_booked else "1")
+
+    if hung_step is None:
+        assert exit_code == 0, "\n".join(output)
+    else:
+        assert exit_code == 75, "\n".join(output)
+        assert output[-1].startswith(f"broken environment: {hung_step} did not end within {SHORT_LIMIT_SECONDS} s")
 
 
 def test_a_clean_run_prints_no_trailer(repository, home) -> None:

@@ -500,6 +500,70 @@ def test_a_change_of_the_explorers_zoom_checks_the_frontend_that_compiles_agains
     assert "frontend" in checked.split()
 
 
+FULL_RUN_STEPS = set(STEPS.split("|")) - {"desktop"}
+
+
+def without_temporary_names(steps: dict[str, str]) -> dict[str, str]:
+    return {step: re.sub(r"\b(gates|tmp)\.\w+", r"\1", commands) for step, commands in steps.items()}
+
+
+@pytest.mark.parametrize(
+    ("path", "desktop_steps"),
+    [("src/desktop/build.rs", {"desktop"}), ("db/schema/0001_postgres_storage.sql", set())],
+    ids=["reaching the app", "not reaching the app"],
+)
+def test_with_changed_desktop_adds_only_a_reached_desktop_build_to_the_full_run(selected_steps, path, desktop_steps) -> None:
+    steps = without_temporary_names(selected_steps(path, "--with-changed-desktop"))
+    # Appends to the same file again, so both runs see the same change.
+    full_run = without_temporary_names(selected_steps(path))
+    second_gate = selected_steps(path, "--changed", "--reuse", "desktop")
+
+    assert set(steps) == FULL_RUN_STEPS | desktop_steps
+    assert set(second_gate) == desktop_steps
+    assert {step: steps[step] for step in FULL_RUN_STEPS} == full_run
+
+
+DESKTOP_BUILD_TOOLS = ["npm", "mise", "pkg-config"]
+
+
+@pytest.fixture
+def faked_desktop_build(repository_copy: Path) -> Iterator[None]:
+    """A change that reaches the app, a desktop build of fake tools, and a full run of no other step."""
+    home = repository_copy.parent / "home"
+    home.mkdir(exist_ok=True)
+    for tool in DESKTOP_BUILD_TOOLS:
+        fake_command(home, tool, "exit 0")
+    frontend_packages = repository_copy / "src/frontend/node_modules"
+    link_installed_packages(frontend_packages, REPOSITORY / "src/frontend/node_modules")
+    script = repository_copy / "factory/gates.sh"
+    script.write_text(re.sub(r"^all_steps=\(.*\)$", "all_steps=()", script.read_text(), flags=re.M))
+    change_files(repository_copy, "src/desktop/build.rs")
+    yield
+    undo_changes(repository_copy)
+    shutil.rmtree(frontend_packages)
+    for tool in DESKTOP_BUILD_TOOLS:
+        (home / tool).unlink()
+    for recorded_pass in (repository_copy / ".git/check-passed").glob("*-desktop"):
+        recorded_pass.unlink()
+
+
+SECOND_GATE = ("--changed", "--reuse", "desktop")
+ONE_CALL = ("--with-changed-desktop", "--reuse")
+
+
+@pytest.mark.parametrize(
+    ("recording_call", "skipping_call"),
+    [(SECOND_GATE, ONE_CALL), (ONE_CALL, SECOND_GATE)],
+    ids=["second gate to one call", "one call to second gate"],
+)
+def test_a_desktop_pass_counts_for_the_other_call(repository_copy, faked_desktop_build, recording_call, skipping_call) -> None:
+    recording_run = run_gates(repository_copy, *recording_call)
+    skipping_run = run_gates(repository_copy, *skipping_call)
+
+    assert "== desktop: passed\n" in recording_run
+    assert "== desktop: passed before on these files" in skipping_run
+
+
 # More than a summary holds.
 MANY_ERRORS = 60
 

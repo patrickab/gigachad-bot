@@ -5,6 +5,8 @@
 #   factory/gates.sh STEP...              some of: lint types python frontend genai-host packages openapi c4 desktop
 #   factory/gates.sh --changed [STEP...]  only the steps (and frontend tests) the change since the target branch reaches,
 #                                         desktop included when no step is named
+#   factory/gates.sh --with-changed-desktop
+#                                         every step but desktop, in full, and desktop when `--changed desktop` would run it
 #   factory/gates.sh --affected           the type checks, openapi and only the tests the change affects: what blocks a merge
 #                                         (of a wave's task, FACTORY_OWN_TESTS=1: only the test files it changed,
 #                                         and what `add_checks_of_generated_files_and_manifests` adds)
@@ -82,6 +84,9 @@
 #   Python file of src/ or perf/ (see below), vitest the tests the changed files import (`vitest --changed`, all when a package or
 #   config file changed). A suite whose bun or vitest configuration loads a changed file before the tests runs in full,
 #   whatever package the file lies in (`select_suites_set_up_with`, also with --affected)
+# - --with-changed-desktop: one call, so one booking, for the full run and a desktop build the change needs. The change
+#   only decides about desktop: the other steps and their --reuse keys are those of a run without it. The desktop build has
+#   a time limit of its own, counted from its start. Refused with step names, tests, --changed and --affected
 # - --affected: the change as for --changed; the tests come from the import graph of packages/memory-store/ts/repo_map
 #   - Never runs `lint` nor a package's size check; checks every TypeScript project's and package's types, Python's types and
 #     import rules as --changed does: two branches can each keep the rules and break them together. A change
@@ -265,11 +270,12 @@ end_run() {
 test_report="${FACTORY_TEST_REPORT:-}" progress_file="${FACTORY_PROGRESS:-}" caller_session="${PI_SESSION_ID:-}"
 unset FACTORY_TEST_REPORT FACTORY_PROGRESS PI_SESSION_ID
 
-changed_mode=0 affected_mode=0 fix=0 reuse=0 dry_run=0 booked_steps=0 again=0 test_timeout_seconds=""
+changed_mode=0 affected_mode=0 with_changed_desktop=0 fix=0 reuse=0 dry_run=0 booked_steps=0 again=0 test_timeout_seconds=""
 while [[ ${1:-} == --* ]]; do
     case "$1" in
         --changed) changed_mode=1 ;;
         --affected) changed_mode=1 affected_mode=1 ;;
+        --with-changed-desktop) with_changed_desktop=1 ;;
         --fix) fix=1 ;;
         --reuse) reuse=1 ;;
         --dry-run) dry_run=1 ;;
@@ -283,6 +289,10 @@ while [[ ${1:-} == --* ]]; do
     esac
     shift
 done
+if [[ $with_changed_desktop -eq 1 && ($changed_mode -eq 1 || $# -gt 0) ]]; then
+    printf -- '--with-changed-desktop adds to a full run: name no step or test, without --changed or --affected\n' >&2
+    exit 2
+fi
 
 # What the openapi step compares: both, unless the merge of a wave's task narrows it below.
 compares_api_types=1 compares_factory_answers=1
@@ -610,6 +620,13 @@ if [[ $changed_mode -eq 1 ]]; then
         printf 'no step reaches the change\n'
         exit 0
     fi
+fi
+
+if [[ $with_changed_desktop -eq 1 ]]; then
+    desktop_base="$(change_base)"
+    reached_by_change=desktop  # without a merge base, as for --changed
+    [[ -z $desktop_base ]] || reached_by_change="$(changed_paths "$desktop_base" | select_steps)"
+    [[ " $reached_by_change " != *" desktop "* ]] || steps+=(desktop)
 fi
 
 infra() {
@@ -2229,6 +2246,13 @@ run_steps() {
         [[ $step == desktop ]] || wait_for_step "$step"
     done
     if [[ " ${steps[*]} " == *" desktop "* ]]; then
+        if [[ $with_changed_desktop -eq 1 ]]; then
+            # A limit of its own, as in the second call this option replaces.
+            kill "${watchers[0]}" 2>/dev/null || true
+            wait "${watchers[0]}" 2>/dev/null || true
+            watch_steps &
+            watchers[0]=$!
+        fi
         start_step desktop
         wait_for_step desktop
     fi
@@ -2375,7 +2399,7 @@ run_booked_steps() {
     local status=0 use
     use="$(booking_use)"
     is_named_run || run_use="$use"
-    declare -p progress_file run_use steps base affected_mode named_tests reuse step_keys logs type_projects type_package_dirs eslint_files \
+    declare -p progress_file run_use steps base affected_mode with_changed_desktop named_tests reuse step_keys logs type_projects type_package_dirs eslint_files \
         checks_python_types checks_python_imports compares_api_types compares_factory_answers narrowed_steps \
         named_test_arguments test_timeout_seconds python_tests frontend_files frontend_all genai_host_files c4_files package_dirs package_targets package_tests >"$selection_file"
     # In the background: a signal ends `wait` at once, a foreground command would hold it back.
