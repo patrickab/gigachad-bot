@@ -2,10 +2,10 @@
 import { randomUUID } from "node:crypto";
 import { parseArgs } from "node:util";
 import { FINDING_OUTCOMES } from "agent-definitions/contracts";
-import { jsonBlockRules, MemoryStoreError } from "../plugin-kit.ts";
+import { isRecord, jsonBlockRules, MemoryStoreError } from "../plugin-kit.ts";
 import {
-  applyExplainerReport, explainerBrief, explorationTool, isJudgementDue, leftToCleanUp, readFindings, renderOverview, renderReport, reopenFindings,
-  resolveFindings, startExploration, type ExplainerRun, type Resolution,
+  answerFinder, applyExplainerReport, explainerBrief, isJudgementDue, leftToCleanUp, readFindings, renderOverview, renderReport, reopenFindings,
+  resolveFindings, startExploration, type ExplainerRun, type FinderRequest, type Resolution,
 } from "./index.ts";
 
 const USAGE = `usage:
@@ -82,18 +82,15 @@ async function readData({ values, readStdin }: Invocation): Promise<Record<strin
   } catch (error) {
     throw new CommandError(`invalid_json: ${(error as Error).message}`);
   }
-  const isObject = typeof data === "object" && data !== null && !Array.isArray(data);
-  if (!isObject) throw new CommandError("invalid_json: data must be one JSON object");
-  return data as Record<string, unknown>;
+  if (!isRecord(data)) throw new CommandError("invalid_json: data must be one JSON object");
+  return data;
 }
 
-/** Runs the finder's tool; throws CommandError with its refusal. */
-async function callTool({ exploration, values }: Invocation, params: Record<string, unknown>): Promise<string> {
-  const tool = await explorationTool(exploration, "finder", { root: values.root });
-  const answer = await tool.execute("cli", { record: "finding", ...params });
-  const answerText = answer.content.map((part) => part.text).join("\n");
-  if (answer.isError) throw new CommandError(answerText);
-  return `${answerText}\n`;
+/** What the finder's request answers; throws CommandError with its refusal. */
+async function runFinderRequest({ exploration, values }: Invocation, request: FinderRequest): Promise<string> {
+  const { text, isError } = await answerFinder(exploration, request, { root: values.root });
+  if (isError) throw new CommandError(text);
+  return `${text}\n`;
 }
 
 async function resolveNamed({ exploration, findingIds, values }: Invocation, resolution: Resolution["resolution"], done: string): Promise<string> {
@@ -127,7 +124,7 @@ const COMMANDS: Record<string, Command> = {
   },
   add: {
     findingIds: [0, 0], options: ["data"],
-    run: async (invocation) => callTool(invocation, { op: "add", data: await readData(invocation) }),
+    run: async (invocation) => runFinderRequest(invocation, { op: "add", data: await readData(invocation) }),
   },
   list: {
     findingIds: [0, 1], options: ["impact", "category", "area", "status", "all"],
@@ -136,7 +133,7 @@ const COMMANDS: Record<string, Command> = {
       const [id] = invocation.findingIds;
       // A finding asked for by its id is shown whatever its state.
       const all = id === undefined ? invocation.values.all : undefined;
-      return callTool(invocation, { op: "list", id, data: { impact, category, area, status, all } });
+      return runFinderRequest(invocation, { op: "list", id, data: { impact, category, area, status, all } });
     },
   },
   brief: {
