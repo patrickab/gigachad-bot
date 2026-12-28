@@ -470,6 +470,14 @@ describe("role children in reading folders", () => {
     });
   });
 
+  test("a text answer the launch's check refuses is not accepted", async () => {
+    const check = () => {
+      throw new FactoryError("invalid", "an unknown goal");
+    };
+    const { run } = await runHandOver("text", [{ values: [done("unchecked")] }], { check });
+    expect(run.handOver).toMatchObject({ kind: "refused", reason: "an unknown goal" });
+  });
+
   const RATE_LIMIT = "429 rate_limit_error";
 
   test("a turn that breaks off after an accepted call is applied and not run again", async () => {

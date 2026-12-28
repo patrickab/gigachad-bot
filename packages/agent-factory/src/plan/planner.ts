@@ -24,6 +24,7 @@ import { EngineError, type Engine, type SessionId } from "harness-bridge";
 import type { MessageId } from "harness-bridge/message-pools";
 import { Log, record } from "memory-store";
 import { sessionThread } from "../agents/agent-runs.ts";
+import { checkOf } from "../agents/hand-over.ts";
 import { compose } from "../agents/context-launcher.ts";
 import { goalMap } from "../agents/context-map.ts";
 import { composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt, type RoleRun } from "../agents/role-child.ts";
@@ -263,6 +264,17 @@ function plannerResult(childRun: RoleRun | null): PlannerDone {
   return handOver.value as PlannerDone;
 }
 
+/** Each id in `goals` is a specification of the repository's brainstorm. */
+export const checkPlannerDone = checkOf(PLANNER_DONE, async ({ goal_conflicts }, { values }) => {
+  if (goal_conflicts.length === 0) return;
+  const specifications = await requireBrainstorm(values[AGENT_VALUE.plannerRepo]!).logs.specification.state();
+  const knownIds = new Set(specifications.map(({ id }) => id));
+  const unknownGoals = goal_conflicts.flatMap(({ goals }, conflictIndex) =>
+    goals.flatMap((goal, goalIndex) => (knownIds.has(goal) ? [] : [`goal_conflicts.${conflictIndex}.goals.${goalIndex}: ${goal} is no specification of the repository's brainstorm`])),
+  );
+  if (unknownGoals.length > 0) throw new FactoryError("invalid", unknownGoals.join("; "));
+});
+
 /** Runs the agent of `run` in a reading folder at the tip of the target branch; throws when it does not end done. */
 export async function runPlannerAgent(run: PlannerRun, briefing: PlannerBriefing, log: (text: string) => void): Promise<PlannerDone> {
   const { id, repo } = run;
@@ -296,7 +308,7 @@ export async function runPlannerAgent(run: PlannerRun, briefing: PlannerBriefing
       values,
       log,
       cancelled: isCancelled,
-      handOver: { contract: PLANNER_DONE, expect: "required" },
+      handOver: { contract: PLANNER_DONE, expect: "required", check: checkPlannerDone },
     });
   });
   return plannerResult(childRun);
