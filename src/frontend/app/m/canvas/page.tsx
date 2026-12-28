@@ -1,5 +1,4 @@
 // The phone's canvas view `/m/canvas?key=`: one canvas full screen, read-only, by stored key or disk path.
-// - `useSearchParams` needs a Suspense boundary in the static export
 "use client"
 
 import { Suspense } from "react"

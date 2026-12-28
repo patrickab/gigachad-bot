@@ -1,11 +1,8 @@
-// Floating touch controls of the phone's file views (zoom, fit): a bar in the view's bottom-right corner, above the safe area.
-// - The zoomable views pair them with pinch gestures, so nothing depends on hover, a wheel or a keyboard
-// - Each button is 44 px square, the phone UI's minimum touch target
+// Floating touch controls of the phone's file views, such as zoom, in the view's bottom-right corner.
 "use client"
 
 import type { ReactNode } from "react"
 
-/** The bar holding a view's control buttons. */
 export function ViewControls({ children }: { children: ReactNode }) {
   return (
     <div className="absolute right-3 bottom-3 z-10 flex items-center rounded-lg border border-divider/60 bg-surface-elevated/90 shadow-[var(--shadow-md)] backdrop-blur-sm">
@@ -14,7 +11,6 @@ export function ViewControls({ children }: { children: ReactNode }) {
   )
 }
 
-/** One icon button of the bar; `label` names it for assistive technology. */
 export function ViewControlButton({ label, onClick, disabled = false, children }: {
   label: string
   onClick: () => void

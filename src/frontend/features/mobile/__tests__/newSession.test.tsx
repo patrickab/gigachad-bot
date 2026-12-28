@@ -34,7 +34,7 @@ const catalog = vi.hoisted(() => ({ isRead: true, load: vi.fn() }))
 vi.mock("@/features/threads/threadLists", () => ({ useHarnessCatalog: () => ({ harnesses: catalog.isRead ? HARNESSES : [], isSettled: catalog.isRead }) }))
 vi.mock("@/features/factory/useFactoryTasks", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/features/factory/useFactoryTasks")>()), startTask: backend.startTask }))
 
-import { chatDraftKey, takeFirstModel } from "../chat/newChat"
+import { chatDraftKey } from "../chat/newChat"
 import { readDraft, updateDraft } from "../drafts"
 import { NewSession } from "../new/NewSession"
 
@@ -215,8 +215,7 @@ describe("NewSession", () => {
     press("Send")
     await waitFor(() => expect(router.replace).toHaveBeenCalled())
     const historyFile = new URL(router.replace.mock.calls[0][0] as string, "http://localhost").searchParams.get("file")!
-    expect(readDraft(chatDraftKey(historyFile))).toMatchObject({ text: "look at this", files: [file] })
-    expect(takeFirstModel(historyFile)).toBe(LAST_MODEL)
+    expect(readDraft(chatDraftKey(historyFile))).toMatchObject({ text: "look at this", files: [file], model: LAST_MODEL, isSentOnOpen: true })
   })
 
   it("does not pull the user to a started session once the screen was left, and holds the kind while it starts", async () => {
