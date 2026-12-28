@@ -1,5 +1,3 @@
-"""The Python performance recorder: when it records, what lands on disk, and that it never disturbs the measured code."""
-
 import asyncio
 from collections.abc import Iterator
 from datetime import UTC, datetime

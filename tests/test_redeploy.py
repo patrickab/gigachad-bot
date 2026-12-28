@@ -1,5 +1,3 @@
-"""redeploy.sh's modes and the unit installer against real git repositories and fake services."""
-
 from dataclasses import dataclass
 import gzip
 import os
@@ -31,8 +29,6 @@ GIGACHAD_FILES = {
 
 @dataclass
 class Deployment:
-    """Repositories and fake services of one test."""
-
     root: Path
     environment: dict[str, str]
     gigachad_origin: Path
@@ -51,7 +47,7 @@ class Deployment:
         )
 
     def run_as_hook(self, *arguments: str) -> list[str]:
-        """Lines of the run's stdout and stderr in one stream, as the after_land hook logs them."""
+        """Lines of the run's merged stdout and stderr, as the after_land hook logs them."""
         done = subprocess.run(
             ["bash", str(REPOSITORY / "redeploy.sh"), *arguments],
             env=self.environment,
@@ -104,10 +100,10 @@ def seeded_origin(root: Path, name: str, files: dict[str, str]) -> Path:
     return origin
 
 
-def clone(origin: Path, name: str) -> None:
-    """Clone *origin* beside itself, reaching it by a relative URL so that both can be copied together."""
+def clone_beside(origin: Path, name: str) -> None:
     target = origin.parent / name
     git(origin.parent, "clone", "-q", str(origin), str(target))
+    # A relative URL, so that origin and clone can be copied together
     git(target, "remote", "set-url", "origin", f"../{origin.name}")
 
 
@@ -185,11 +181,11 @@ def install_python_environment(checkout: Path) -> None:
 
 @pytest.fixture(scope="module")
 def cloned_repositories(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """The folder of the origin and its clones as every test finds them: each test changes a copy."""
+    """Origin and clones shared by the module: each test changes a copy."""
     folder = tmp_path_factory.mktemp("repositories")
     origin = seeded_origin(folder, "gigachad", GIGACHAD_FILES)
     for name in ("landed", "prod", "main"):
-        clone(origin, name)
+        clone_beside(origin, name)
     for name in ("landed", "main"):
         git(folder / name, "config", "user.name", "t")
         git(folder / name, "config", "user.email", "t@t")
@@ -323,8 +319,7 @@ def push_from_another_host(deployment: Deployment, path: str, content: str) -> s
     return landed_commit
 
 
-def bring_main_up_to_date(deployment: Deployment) -> None:
-    """The fake bun does what `upstream-runner.ts` does here: the main checkout takes in origin/master."""
+def fake_main_checkout_update(deployment: Deployment) -> None:
     fake_command(
         deployment.root / "bin",
         "bun",
@@ -335,7 +330,7 @@ def bring_main_up_to_date(deployment: Deployment) -> None:
 
 
 def test_catch_up_deploys_what_another_host_landed_once_and_tells_nobody(deployment: Deployment):
-    bring_main_up_to_date(deployment)
+    fake_main_checkout_update(deployment)
     install_host_list(deployment, "other.ts.net")
     landed_commit = push_from_another_host(deployment, "src/backend/server.py", "app = 2\n")
 
@@ -351,7 +346,7 @@ def test_catch_up_deploys_what_another_host_landed_once_and_tells_nobody(deploym
 
 
 def test_catch_up_repeats_only_what_failed(deployment: Deployment):
-    bring_main_up_to_date(deployment)
+    fake_main_checkout_update(deployment)
     push_from_another_host(deployment, "src/backend/server.py", "app = 2\n")
     push_from_another_host(deployment, "src/frontend/app/page.tsx", "new page\n")
     deployment.environment["FAILING_BUILD"] = "1"
@@ -373,18 +368,29 @@ def test_catch_up_repeats_a_failed_factory_release(deployment: Deployment):
     pull = "[[ $1 != *upstream-runner.ts ]] || git pull -q --ff-only origin master\n"
     fake_command(deployment.root / "bin", "bun", pull + "[[ $1 != *release.ts ]]\n")
     push_from_another_host(deployment, "packages/agent-factory/src/a.ts", "a\n")
-    # Read at once: a second run within the same second writes to the same report.
-    failed = report_lines(deployment.run("catch-up"))
-    bring_main_up_to_date(deployment)
+    failed = deployment.run("catch-up")
+    fake_main_checkout_update(deployment)
 
-    repeated = report_lines(deployment.run("catch-up"))
+    repeated = deployment.run("catch-up")
 
-    assert has_line(failed, "failed factory release")
-    assert has_line(repeated, "ran factory release")
+    assert has_line(report_lines(failed), "failed factory release")
+    assert has_line(report_lines(repeated), "ran factory release")
+
+
+def test_two_runs_within_one_second_keep_a_report_each(deployment: Deployment):
+    fake_command(deployment.root / "bin", "date", f'exec {shutil.which("date")} --date=@0 "$@"\n')
+    repository, first_commit = upstream(deployment, "pi-context-prune")
+    first = deployment.run("landed", "pi-context-prune", str(repository), "master", first_commit)
+    second_commit = commit(repository, "README.md", "landed again\n")
+
+    second = deployment.run("landed", "pi-context-prune", str(repository), "master", second_commit)
+
+    assert first_commit[:7] in report_lines(first)[0]
+    assert second_commit[:7] in report_lines(second)[0]
 
 
 def test_a_failing_catch_up_waits_longer_each_time_and_ends_until_a_new_commit(deployment: Deployment):
-    bring_main_up_to_date(deployment)
+    fake_main_checkout_update(deployment)
     push_from_another_host(deployment, "src/frontend/app/page.tsx", "new page\n")
     deployment.environment["FAILING_BUILD"] = "1"
     tries = deployment.state / "catch-up-tries"
@@ -402,7 +408,7 @@ def test_a_failing_catch_up_waits_longer_each_time_and_ends_until_a_new_commit(d
         True, True, False, True, False, True, False, True, False,
     ]
     push_from_another_host(deployment, "src/frontend/app/page.tsx", "newer page\n")
-    bring_main_up_to_date(deployment)
+    fake_main_checkout_update(deployment)
     del deployment.environment["FAILING_BUILD"]
     assert run_after(0)
     assert not tries.exists()
@@ -495,7 +501,7 @@ def test_catch_up_stops_before_production_when_the_main_checkout_cannot_follow(d
 
 
 def install_host_list(deployment: Deployment, address: str) -> None:
-    """`python -m lib.machine_sync.machines hosts` of production, which git ignores here."""
+    """Fake production's `lib.machine_sync.machines` to list *address* as the other host."""
     package = deployment.prod / "src/lib/machine_sync"
     package.mkdir(parents=True, exist_ok=True)
     (package / "machines.py").write_text(f"print({address!r})\n")
@@ -591,13 +597,18 @@ def test_landed_genai_host_change_requests_the_deferred_restart(deployment: Depl
     assert has_line(report_lines(done), "deferred genai-host")
 
 
-def test_deploy_keeps_its_state_under_xdg_state_home(deployment: Deployment):
-    """Through the clean environment redeploy.sh starts itself with, which reads commands from ~/.local/bin."""
-    home, state_home = Path(deployment.environment["HOME"]), deployment.root / "state"
-    (home / ".local").mkdir()
-    (home / ".local/bin").symlink_to(deployment.root / "bin")
-    deployment.environment["XDG_STATE_HOME"] = str(state_home)
+def let_redeploy_clean_its_environment(deployment: Deployment) -> None:
+    """Have redeploy.sh restart itself in its clean environment, which finds the fakes in ~/.local/bin."""
+    local = Path(deployment.environment["HOME"]) / ".local"
+    local.mkdir()
+    (local / "bin").symlink_to(deployment.root / "bin")
     del deployment.environment["GIGACHAD_REDEPLOY_FRESH"]
+
+
+def test_deploy_keeps_its_state_under_xdg_state_home(deployment: Deployment):
+    state_home = deployment.root / "state"
+    let_redeploy_clean_its_environment(deployment)
+    deployment.environment["XDG_STATE_HOME"] = str(state_home)
     landed_commit = commit(deployment.landed, "genai-host/src/server.ts", "serve elsewhere\n")
 
     done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
@@ -891,10 +902,7 @@ def test_unexpected_error_is_recorded_with_its_command_and_exit_code(deployment:
 def test_a_service_that_does_not_come_up_fails_the_run_after_the_other_areas(
     deployment: Deployment, unit: str, seconds_to_start: int | None, expected_failure: str | None
 ):
-    """The fake sleep returns at once and counts the seconds waited, *seconds_to_start* None never comes up.
-
-    Both fakes are shell functions: a wait asks them hundreds of times, each a process less.
-    """
+    # Shell functions, not fake commands: a wait calls them hundreds of times
     is_started = "false" if seconds_to_start is None else f"((${{waited_seconds:-0}} >= {seconds_to_start}))"
     deployment.environment["BASH_FUNC_sleep%%"] = "() { waited_seconds=$((${waited_seconds:-0} + $1)); }"
     deployment.environment["BASH_FUNC_systemctl%%"] = f"""() {{
@@ -926,7 +934,7 @@ def test_a_service_that_does_not_come_up_fails_the_run_after_the_other_areas(
 
 
 def upstream(deployment: Deployment, name: str, branch: str = "master") -> tuple[Path, str]:
-    """An upstream's main checkout on <branch>, as its after_land hook sees it, and its landed commit."""
+    """An upstream's main checkout on *branch* and its landed commit."""
     repository = deployment.root / name
     git(deployment.root, "init", "-q", "-b", branch, str(repository))
     git(repository, "config", "user.name", "t")
@@ -956,7 +964,6 @@ def test_upstream_landing_on_another_branch_deploys_nothing(deployment: Deployme
 
 
 def test_a_failed_upstream_landing_is_reported_once(deployment: Deployment):
-    """Its own failure and an earlier one it passes on: the hook has shown both, so no later run repeats them."""
     fake_command(deployment.root / "bin", "pi", "exit 1\n")
     deployment.pending_failures.parent.mkdir(parents=True)
     deployment.pending_failures.write_text("failed genai-host: down\n")
@@ -968,6 +975,7 @@ def test_a_failed_upstream_landing_is_reported_once(deployment: Deployment):
     assert has_line(report_lines(failed), "failed pi-context-prune")
     assert has_line(report_lines(failed), "failed earlier deploy: failed genai-host: down")
 
+    # The hook has shown both failures, so no later run repeats them
     landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", "page 4\n")
     landed = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
 
@@ -975,13 +983,11 @@ def test_a_failed_upstream_landing_is_reported_once(deployment: Deployment):
 
 
 def test_a_landing_from_an_agent_session_updates_the_users_package(deployment: Deployment):
-    """Such a session's own agent folder is private to it and has no packages installed."""
-    home, agent_folder = Path(deployment.environment["HOME"]), deployment.root / "agent"
-    (home / ".local").mkdir()
-    (home / ".local/bin").symlink_to(deployment.root / "bin")
+    agent_folder = deployment.root / "agent"
+    let_redeploy_clean_its_environment(deployment)
     fake_command(deployment.root / "bin", "pi", f'echo "$PI_CODING_AGENT_DIR $*" >>{deployment.root}/log/pi\n')
+    # A session's own agent folder is private to it and has no packages installed
     deployment.environment["PI_CODING_AGENT_DIR"] = str(agent_folder / "harness-bridge/launch/a25ef7ff/agent")
-    del deployment.environment["GIGACHAD_REDEPLOY_FRESH"]
     repository, landed = upstream(deployment, "pi-context-prune")
 
     done = deployment.run("landed", "pi-context-prune", str(repository), "master", landed)

@@ -1,5 +1,3 @@
-"""deploy/lib.sh's process helpers against real processes."""
-
 from pathlib import Path
 import shutil
 import subprocess

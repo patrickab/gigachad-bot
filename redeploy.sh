@@ -453,7 +453,7 @@ is_genai_host_stale() {
 start_report() {
     local name=$1 summary=$2
     mkdir -p "$state_dir/deploys"
-    report_file="$state_dir/deploys/$(date -u +%Y%m%dT%H%M%SZ)-$name.log"
+    report_file="$(mktemp --suffix=.log "$state_dir/deploys/$(date -u +%Y%m%dT%H%M%SZ)-$name-XXXXXX")"
     printf 'report: %s\n' "$report_file"
     printf 'deploy %s %s %s\n' "$name" "$summary" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" | tr -s ' ' >"$report_file"
 }
