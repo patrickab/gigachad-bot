@@ -56,6 +56,7 @@ const OPEN_CLASS = "flex min-w-0 flex-1 items-center gap-1 rounded text-left hov
 const LINK_CLASS = "min-w-0 rounded text-left break-words text-ink-muted underline-offset-2 hover:text-ink hover:underline"
 export const FAINT_CLASS = "shrink-0 text-ink-faint"
 const TEXT_BUTTON_CLASS = "shrink-0 rounded px-1 text-ink-muted hover:bg-hover hover:text-ink"
+export const OUTLINED_BUTTON_CLASS = `${TEXT_BUTTON_CLASS} text-xs ring-1 ring-ink-muted/40`
 
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`
 
@@ -234,8 +235,12 @@ export function answerQuestion(line: QuestionLine, actions: Pick<OverviewActions
  * Enter sends the draft, Esc clears it, leaving keeps it; it clears once `onSend` answers true.
  * Each letter of `choices` is a button that sends `(<letter>)`, followed by the draft when there is one.
  */
-export function AnswerField({ onSend, choices = [], size = "dense" }: {
-  onSend: (answer: string) => Promise<boolean>; choices?: readonly string[]; size?: ControlSize
+export function AnswerField({ onSend, label = "Answer", hasSendButton = false, choices = [], size = "dense" }: {
+  onSend: (answer: string) => Promise<boolean>
+  label?: string
+  hasSendButton?: boolean
+  choices?: readonly string[]
+  size?: ControlSize
 }) {
   const [draft, setDraft] = useState("")
   const [isSending, setIsSending] = useState(false)
@@ -261,17 +266,26 @@ export function AnswerField({ onSend, choices = [], size = "dense" }: {
     void send()
   }
   const field = (
-    <textarea aria-label="Answer" placeholder="Answer" value={draft} readOnly={isSending} aria-busy={isSending}
+    <textarea aria-label={label} placeholder={label} value={draft} readOnly={isSending} aria-busy={isSending}
       rows={Math.max(draft.split("\n").length, 1)} onChange={(event) => setDraft(event.target.value)} onKeyDown={handleKey}
       className={cn("w-full min-w-0 resize-none rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-divider placeholder:text-ink-faint focus:ring-divider-strong aria-busy:opacity-60", FIELD_SIZE_CLASS[size])} />
   )
+  if (hasSendButton) {
+    return (
+      <div className="flex min-w-0 items-start gap-1">
+        {field}
+        <button type="button" disabled={draft.trim() === "" || isSending} onClick={() => void send()}
+          className={cn(OUTLINED_BUTTON_CLASS, "disabled:opacity-60", BUTTON_SIZE_CLASS[size])}>Send</button>
+      </div>
+    )
+  }
   if (choices.length === 0) return field
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <div className="flex flex-wrap items-center gap-1">
         {choices.map((letter) => (
           <button key={letter} type="button" disabled={isSending} onClick={() => void choose(letter)}
-            className={cn(TEXT_BUTTON_CLASS, "ring-1 ring-ink-muted/40", BUTTON_SIZE_CLASS[size])}>({letter})</button>
+            className={cn(OUTLINED_BUTTON_CLASS, BUTTON_SIZE_CLASS[size])}>({letter})</button>
         ))}
       </div>
       {field}
