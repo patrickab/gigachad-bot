@@ -2,7 +2,7 @@
 // a card's own switch flips only that card.
 "use client"
 
-import { createContext, useContext, useState, useSyncExternalStore } from "react"
+import { createContext, useContext, useState } from "react"
 import { CornerUpLeft, Factory, FileText, LayoutList, Reply } from "lucide-react"
 import { StaticRow } from "@/components/ui/Disclosure"
 import { ErrorText } from "@/components/ui/ErrorText"
@@ -10,6 +10,8 @@ import { IconButton } from "@/components/ui/IconButton"
 import { callFactory, refreshShownFactoryReads } from "@/lib/client"
 import type { FactoryWaveMessage } from "@/lib/domain/factory"
 import { useEventListener } from "@/hooks/useEventListener"
+import { useStore } from "@/hooks/useStore"
+import { createStore, type Store } from "@/lib/store"
 import { isAltOnly, isKeyOwnedByTarget, describeError } from "@/lib/utils"
 import { FactoryCard } from "./FactoryCard"
 import { orchestratorQuestionWave, type FactoryCard as Card } from "./factoryCard"
@@ -26,29 +28,11 @@ export interface FactoryView {
 }
 
 /** The keys of a transcript's notices. One lasting object, so that a new notice re-renders only the events it concerns. */
-export interface NoticeKeys {
-  has: (key: string) => boolean
-  subscribe: (onChange: () => void) => () => void
-  set: (keys: ReadonlySet<string>) => void
-}
+type NoticeKeys = Store<ReadonlySet<string>>
 
-export function createNoticeKeys(): NoticeKeys {
-  let keys: ReadonlySet<string> = new Set()
-  const listeners = new Set<() => void>()
-  return {
-    has: (key) => keys.has(key),
-    subscribe: (onChange) => {
-      listeners.add(onChange)
-      return () => { listeners.delete(onChange) }
-    },
-    set: (next) => {
-      keys = next
-      for (const listener of listeners) listener()
-    },
-  }
-}
+export const createNoticeKeys = (): NoticeKeys => createStore<ReadonlySet<string>>(new Set())
 
-const NO_NOTICES: NoticeKeys["subscribe"] = () => () => {}
+const NO_NOTICES = createNoticeKeys()
 
 const FactoryViewContext = createContext<FactoryView>({ isAgentTextShown: false })
 
@@ -102,7 +86,7 @@ export function FactoryEvent({ card, text, noticeKey }: FactoryEventProps) {
   const [flipped, setFlipped] = useState(false)
   const isAgentTextShown = isTabAgentTextShown !== flipped
   const answers = card.answers
-  const answered = useSyncExternalStore(notices?.subscribe ?? NO_NOTICES, () => !!answers && !!notices?.has(answers), () => false)
+  const answered = useStore(notices ?? NO_NOTICES, (keys) => !!answers && keys.has(answers))
   const questionWave = orchestratorQuestionWave(card)
   const [answering, setAnswering] = useState(false)
   const actions = (

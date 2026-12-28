@@ -305,7 +305,7 @@ describe("cell texts", () => {
 
   it("show a row's values as the answer gives them", () => {
     expect(["role", "name", "id", "tier", "output.total", "input.uncached", "tool.bash.out", "tool.bash.in", "cost"].map((key) => waveCellText(beta, column(key))))
-      .toEqual(["coder", "beta", "coder:b", "small", "3.0k", "3.0k", "300", "600", "$2.00"])
+      .toEqual(["coder", "beta", "coder:b", "small", "3k", "3k", "300", "600", "$2.00"])
   })
 
   it("show unknown figures as the unknown mark and a tool never called as empty", () => {
@@ -318,6 +318,6 @@ describe("cell texts", () => {
   it("show a role's sum as the answer's byRole", () => {
     const coderSum = SAMPLE.byRole.coder as RoleSum
     expect(["role", "name", "output.total", "tool.bash.in", "cost"].map((key) => roleSumCellText("coder", coderSum, column(key))))
-      .toEqual(["coder · 2", "", "5.0k", "600", "$3.00"])
+      .toEqual(["coder · 2", "", "5k", "600", "$3.00"])
   })
 })

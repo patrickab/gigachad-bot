@@ -1,17 +1,16 @@
 // Builds a plan card's tree from the brainstorm graph: its branches, tasks and agents with their statuses, times and figures.
 // Figures count each agent once; a wave serving several specifications sits under the first.
 
-import { TIERS, type AgentType, type BrainstormSettledPlan, type GraphCommit, type GraphSpan, type Tier } from "agent-factory/answers"
+import { TIERS, type AgentType, type BrainstormSettledPlan, type GraphCommit, type GraphSpan, type GraphTokens, type Tier } from "agent-factory/answers"
 import type {
-  BrainstormGraphNode, BrainstormGraphTokens, BrainstormPoint, BrainstormSpecification,
+  BrainstormGraphNode, BrainstormPoint, BrainstormSpecification,
 } from "@/lib/domain/brainstorm"
 
 export type TreeStatus = "running" | "landing" | "waiting" | "done" | "cancelled" | "blocked"
 /** `endedMs` is null while running. */
 export interface TreeSpan { startedMs: number; endedMs: number | null }
 /** `input` is the uncached input. */
-// An older factory release reports no cache kinds: they are null
-export interface TreeTokens { input: number; output: number; cacheRead: number | null; cacheWrite: number | null }
+export type TreeTokens = GraphTokens
 
 export interface PlanTreeAgent {
   handle: string
@@ -93,11 +92,6 @@ function spanOf(span: GraphSpan | null | undefined): TreeSpan | null {
   return { startedMs: Date.parse(span.start), endedMs: span.end === null ? null : Date.parse(span.end) }
 }
 
-function treeTokens(tokens: BrainstormGraphTokens | null): TreeTokens | null {
-  if (tokens === null) return null
-  return { input: tokens.input, output: tokens.output, cacheRead: tokens.cacheRead ?? null, cacheWrite: tokens.cacheWrite ?? null }
-}
-
 /** null when there are no values or any is unknown. */
 function sumOfKnown(values: readonly (number | null)[]): number | null {
   if (values.length === 0 || values.includes(null)) return null
@@ -110,8 +104,8 @@ function sumTokens(all: readonly (TreeTokens | null)[]): TreeTokens | null {
   return {
     input: known.reduce((sum, tokens) => sum + tokens.input, 0),
     output: known.reduce((sum, tokens) => sum + tokens.output, 0),
-    cacheRead: sumOfKnown(known.map((tokens) => tokens.cacheRead)),
-    cacheWrite: sumOfKnown(known.map((tokens) => tokens.cacheWrite)),
+    cacheRead: known.reduce((sum, tokens) => sum + tokens.cacheRead, 0),
+    cacheWrite: known.reduce((sum, tokens) => sum + tokens.cacheWrite, 0),
   }
 }
 
@@ -129,7 +123,7 @@ function treeAgent(node: BrainstormGraphNode): PlanTreeAgent[] {
   const { handle, role, tier } = node.agent
   return [{
     handle, role, tier: tierOf(tier), name: UNNAMED_ROLES.has(role) ? "" : node.title,
-    status: agentStatus(node.span), span: spanOf(node.span), tokens: treeTokens(node.tokens), cost: node.cost,
+    status: agentStatus(node.span), span: spanOf(node.span), tokens: node.tokens, cost: node.cost,
   }]
 }
 
@@ -232,7 +226,7 @@ export function settledPlanTree(plan: BrainstormGraphNode, settled: BrainstormSe
   const { span, tasksDone, tasksTotal, openPoints, tokens, cost } = settled
   return {
     status: plan.status === "cancelled" ? "cancelled" : "done",
-    summary: { span: spanOf(span), tasksDone, tasksTotal, openPoints, tokens: treeTokens(tokens), cost },
+    summary: { span: spanOf(span), tasksDone, tasksTotal, openPoints, tokens, cost },
     agents: [],
     branches: [],
     landing: plan.commit ?? null,

@@ -761,7 +761,7 @@ describe("PiTab", () => {
       items: [userItem("u1", "turn-1", "look around")],
       usage: { inputTokens: 100, outputTokens: 50, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0.16 },
     })
-    const wavesList = { waveRows: [], activeAgents: [], cost: 1, brainstormRef: null }
+    const wavesList = { version: 1, waveRows: [], activeAgents: [], cost: 1, brainstormRef: null }
     answerRoutes((path, body) => {
       const isWavesListOfThread = path === "/factory/read" && JSON.stringify(body) === JSON.stringify({ action: "waves.list", params: { origin: "t5", parts: ["waveRows", "activeAgents", "cost", "brainstormRef"] } })
       return isWavesListOfThread ? Response.json(wavesList) : null
@@ -779,7 +779,7 @@ describe("PiTab", () => {
       const { action, params } = (body ?? {}) as { action?: string; params?: { origin?: string } }
       if (path !== "/factory/read" || action !== "waves.list") return null
       origins.push(params?.origin ?? "")
-      return Response.json({ waveRows: [], activeAgents: [], cost: null, brainstormRef: null })
+      return Response.json({ version: 1, waveRows: [], activeAgents: [], cost: null, brainstormRef: null })
     })
     render(<PiTab view={{ repo: "/w/repo", threadId: "t6" }} onViewChange={vi.fn()} {...TAB_PROPS} />)
     socket()

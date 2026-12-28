@@ -1,13 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { act, renderHook, waitFor } from "@testing-library/react"
-import type { FactoryTask, FactoryTaskDetail, FactoryTaskStart, FactoryWave, FactoryWaveRow } from "@/lib/domain/factory"
+import type { FactoryTask, FactoryTaskDetail, FactoryTaskStart, FactoryWave } from "@/lib/domain/factory"
 import { factoryTask as task, factoryWave } from "./factoryTask"
 
 const core = vi.hoisted(() => ({
   /** Of `waves.list`, beside the listed waves. */
   answer: {} as Record<string, unknown>,
-  /** An older factory: its `waveRows` lack what the board shows. */
-  isOlder: false,
   getTask: vi.fn<(id: string) => Promise<Partial<FactoryTaskDetail>>>(),
   listTasks: vi.fn<(repo: string) => Promise<FactoryTask[]>>(),
   listWaves: vi.fn<(repo: string) => Promise<FactoryWave[]>>(),
@@ -15,18 +13,13 @@ const core = vi.hoisted(() => ({
 const api = vi.hoisted(() => ({
   callFactory: vi.fn(async (action: string, params: Record<string, unknown> = {}) => {
     if (action === "waves.list") {
-      const waves = await core.listWaves(params.repo as string)
-      const isWhole = (params.parts as string[]).includes("waves")
-      return { ...core.answer, ...(isWhole ? { waves } : { waveRows: core.isOlder ? waves.map(olderRowOf) : waves }) }
+      return { ...core.answer, waveRows: await core.listWaves(params.repo as string) }
     }
     if (action === "tasks.get") return core.getTask(params.id as string)
     if (action !== "tasks.list") throw new Error(`unexpected ${action}`)
-    if (core.isOlder && params.rows) throw new Error("tasks.list: unknown field rows; valid fields: repo, tag, all")
     return { tasks: await core.listTasks(params.repo as string) }
   }),
 }))
-const olderRowOf = ({ id, tag, repo, title, stage, reason, running, interrupted, attention, counts, tasks }: FactoryWave): FactoryWaveRow =>
-  ({ id, tag, repo, title, stage, reason, running, interrupted, attention, counts, tasks })
 const changes = vi.hoisted(() => ({ listeners: new Set<() => void>() }))
 
 vi.mock("@/lib/client/api", () => api)
@@ -51,7 +44,6 @@ let count = 0
 
 beforeEach(() => {
   core.answer = { version: 1 }
-  core.isOlder = false
   core.getTask.mockReset().mockRejectedValue(new Error("factory: not found"))
   count += 1
   repo = `/git/repo-${count}`
@@ -200,24 +192,6 @@ describe("useFactoryTasks", () => {
 
     await act(() => result.current.refresh())
     expect(result.current.error).toBeNull()
-  })
-})
-
-describe("useFactoryTasks with an older factory", () => {
-  it("reads the tasks and waves whole when the factory refuses rows, and again whole after a notice", async () => {
-    core.isOlder = true
-    core.listTasks.mockResolvedValue([task("task0006")])
-    core.listWaves.mockResolvedValue([factoryWave("wave1", { merge: { at: "2026-01-02T00:00:00Z", from: "a", to: "b" } })])
-    const { result } = renderHook(() => useFactoryTasks(repo))
-
-    await waitFor(() => expect(result.current.tasks.map((one) => one.id)).toEqual(["task0006"]))
-    expect(result.current.waves).toMatchObject([{ id: "wave1", createdAt: "2026-01-01T00:00:00Z", endedAt: "2026-01-02T00:00:00Z" }])
-    expect(result.current.error).toBeNull()
-
-    api.callFactory.mockClear()
-    await act(() => result.current.refresh())
-    expect(api.callFactory.mock.calls.filter(([action]) => action === "tasks.list")).toEqual([["tasks.list", { repo }]])
-    expect(result.current.tasks).toHaveLength(1)
   })
 })
 

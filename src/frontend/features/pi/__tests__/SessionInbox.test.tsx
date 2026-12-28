@@ -233,6 +233,7 @@ it("shows a merge's share around its dot and its time left in place of the proje
 
 const wave = (origin: string | null, stage: string, running = true) => ({
   id: `${origin}-${stage}`, tag: "plan/wave", repo: "/git/proj", title: "wave", stage, reason: null, running, interrupted: false, attention: false,
+  createdAt: "2026-01-01T00:00:00Z", usage: null, endedAt: null,
   counts: { done: 0, total: 1 }, origin, tasks: [],
 })
 const supervisor = (threadId: string, ageMs = 300 * MINUTE): ThreadSummary => ({ ...thread(threadId, ageMs), isSupervisor: true, harnessSessionId: `pi-${threadId}` })

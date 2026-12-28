@@ -126,8 +126,7 @@ const figureText = (value: number | null | undefined, format: (known: number) =>
   value === null || value === undefined ? ABSENT_FIGURE : format(value)
 
 function cachedTokens(tokens: TreeTokens | null): number | null {
-  if (tokens === null || tokens.cacheRead === null || tokens.cacheWrite === null) return null
-  return tokens.cacheRead + tokens.cacheWrite
+  return tokens === null ? null : tokens.cacheRead + tokens.cacheWrite
 }
 
 // Uncached input stays small: a plain count, no unit

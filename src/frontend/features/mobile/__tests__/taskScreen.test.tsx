@@ -10,7 +10,7 @@ const api = vi.hoisted(() => ({
   fetchLegacySessionItems: vi.fn(async (_sessionId: string) => ({ items: [], complete: true })),
   callFactory: vi.fn(async (action: string, params: { id?: string }) => {
     if (action === "tasks.list") { await list.arrived.promise; return { tasks: list.tasks } }
-    if (action === "waves.list") return { waveRows: list.waves }
+    if (action === "waves.list") return { version: 1, waveRows: list.waves }
     if (action === "waves.get") return getWave()
     if (action === "tasks.timeline") return { entries: [], next: 0 }
     if (action === "tasks.get") { await list.arrived.promise; return { ...list.tasks.find((task) => task.id === params.id), lastMessage: "All fixed" } }

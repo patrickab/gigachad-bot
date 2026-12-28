@@ -90,7 +90,7 @@ From its start, or its wait for other waves, through syncs, conflicts, review an
   factory's answer types (`agent-factory/answers`, a committed copy in `src/frontend/lib/factory-answers/`, beside `actions.json`, the `factory actions --json` that `factoryParams.test.tsx` checks the UI's call params against, and `action-names.ts`, the `FactoryActionName` union of those actions; `scripts/sync-factory-answers.sh` writes them from `packages/agent-factory` of the same checkout, and the `openapi` check fails while one is stale).
 - **Generated models**: an answer with a schema in `packages/agent-factory/src/answer-schemas.ts` has its Python model (`src/lib/factory_client/generated_models.py`) and its published type (`generated-answers.ts`, part of `agent-factory/answers`) generated from it by the same script. The other published types are hand-written in `answers.ts`; an answer Python reads gets a schema, never a hand-written mirror.
 - **A task outside a wave** always runs in the fast lane: no reviewer, it merges straight into its target once its gates
-  pass. A task state the frontend does not know (one stored by an older factory) shows as a neutral "Unknown state".
+  pass. A task state the frontend does not know shows as a neutral "Unknown state".
 
 ### Plans and their order
 
@@ -661,7 +661,7 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   - A Local/Global switch lists the session's own work (default) or every session's in the repo, also records without an
     owner; the core refuses changes to another session's record, except parking and unparking
     an idea or plan, and deleting an idea, which stays with its session
-  - An icon at the top opens the graph of all plans in scope (`FactoryGraphPage.tsx`): a first press on a card lights its links, the next opens its page; an answer without `work` (older release) has no graph
+  - An icon at the top opens the graph of all plans in scope (`FactoryGraphPage.tsx`): a first press on a card lights its links, the next opens its page
     - A wave's link to a wave of another plan is drawn between the two, and ends at the plan's card where that plan is closed
   - A card's page (`FactoryItemPage.tsx`) also tells its state, links and agents and answers its open decisions; a figure the factory does not know reads "unknown"
   - Every open question has an `Answer` field: Enter records a decision by the user from the question and its ideas

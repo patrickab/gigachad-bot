@@ -13,7 +13,6 @@ const SESSION_PARTS = ["waveRows", "activeAgents", "cost", "brainstormRef"]
 const DECLARED_READS: [string, FactoryViewRead, string, Record<string, unknown>][] = [
   ["board.tasks", FACTORY_VIEWS.board.tasks(REPO), "tasks.list", { repo: REPO, rows: true }],
   ["board.waves", FACTORY_VIEWS.board.waves(REPO), "waves.list", { repo: REPO, parts: ["waveRows"] }],
-  ["board.wholeWaves", FACTORY_VIEWS.board.wholeWaves(REPO), "waves.list", { repo: REPO, parts: ["waves"] }],
   ["olderTasks.tasks", FACTORY_VIEWS.olderTasks.tasks(REPO), "tasks.list", { repo: REPO, all: true, rows: true }],
   ["plansPanel.brainstorm", FACTORY_VIEWS.plansPanel.brainstorm(REPO), "brainstorm.get", { repo: REPO, foldEnded: true }],
   ["plansPanel.fastLaneTasks", FACTORY_VIEWS.plansPanel.fastLaneTasks(REPO), "tasks.list", { repo: REPO, rows: true }],
