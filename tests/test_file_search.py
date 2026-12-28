@@ -1,5 +1,3 @@
-"""Tests of the file search: its ranking, its folder limit and when it walks the roots again."""
-
 import threading
 
 import pytest
@@ -29,7 +27,7 @@ def roots(tmp_path):
 
 
 def names(roots, query, folder=None, limit=60):
-    """Names of the hits, by default in the mounted folder: pytest names its path after the test, which a query could match."""
+    # Within the mounted folder by default: pytest names its path after the test, which a query could match
     return [file["name"] for file in file_search.search_files(roots, query, folder or roots.roots()[0], limit)]
 
 

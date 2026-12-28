@@ -1,5 +1,3 @@
-"""Which changes of a git checkout the checkout watch reports, on real repositories and a real watch."""
-
 import asyncio
 from collections.abc import AsyncIterator, Callable
 import contextlib
@@ -15,7 +13,7 @@ from lib.foundation.git import GitError
 from lib.host_files import checkout_watch
 from lib.host_files.checkout_watch import CheckoutReport, CheckoutWatcher
 
-# Longer than the debounce, git's answers and the shortened rest on a busy host: a silence this long means nothing more comes
+# Longer than the debounce, git's answers and the shortened rest on a busy host
 QUIET_SECONDS = 0.6
 
 
@@ -53,7 +51,7 @@ def reporting_watcher() -> tuple[CheckoutWatcher, Reports]:
 
 @contextlib.asynccontextmanager
 async def watched(*checkouts: Path) -> AsyncIterator[tuple[CheckoutWatcher, Reports]]:
-    """A watcher whose watches run: each has reported its checkout once."""
+    """A watcher whose watches run and have sent their first report, and the queue of its further reports."""
     watcher, reports = reporting_watcher()
     try:
         watcher.replace(checkouts)
@@ -65,7 +63,6 @@ async def watched(*checkouts: Path) -> AsyncIterator[tuple[CheckoutWatcher, Repo
 
 
 async def reports_after(reports: Reports, change: Callable[[], object]) -> list[CheckoutReport]:
-    """What is reported for *change*, until nothing more comes."""
     change()
     reported = []
     with contextlib.suppress(TimeoutError):
@@ -120,7 +117,7 @@ async def test_a_further_save_of_a_changed_file_is_reported_as_saved(checkout, n
 
 
 def test_ignored_folders_are_not_watched(checkout):
-    # An environment that ignores itself, as pixi and uv make them: git lists its folder as untracked
+    # Environments of pixi and uv ignore themselves, but git lists their folder as untracked
     (checkout / "environment" / "lib").mkdir(parents=True)
     (checkout / "environment" / ".gitignore").write_text("*")
     (checkout / "new" / "node_modules" / "dependency").mkdir(parents=True)
@@ -146,7 +143,7 @@ async def test_a_replaced_set_and_a_folder_without_git_report_nothing_and_no_thr
         assert await reports_after(reports, lambda: ((plain / "a.txt").write_text("a"), (checkout / "new.txt").write_text("a"))) == []
     watch_threads = [thread for thread in threading.enumerate() if thread.name == "checkout-watch"]
     for thread in watch_threads:
-        thread.join(10)  # it tells of its end just before it ends
+        thread.join(10)  # a watch reports its end just before its thread ends
     assert not [thread for thread in watch_threads if thread.is_alive()]
 
 
@@ -201,7 +198,7 @@ async def test_the_watch_rests_between_looks_while_folders_come_and_go(checkout,
         for number in range(3):
             (checkout / f"folder-{number}").mkdir()
             await asyncio.sleep(QUIET_SECONDS)
-        # The first look and one for the folders, after which the watch rests
+        # One look at the start and one for the folders
         assert len(looks) <= 2
 
 

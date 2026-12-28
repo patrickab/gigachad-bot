@@ -1,22 +1,6 @@
-"""Generic file-viewer routes backing the reusable ``FileViewer`` primitive.
+"""Routes that show one file by its path: its text, its bytes, or the canvas with a PDF's annotations.
 
-The frontend ``FileViewer`` is handed a flat list of paths and previews each
-by kind: images and PDFs stream their bytes from ``/raw``; markdown and
-unknown (treated as text) files read their content from ``/text``. PDF
-annotations live in a canvas keyed by the PDF's content hash, see ``/annotations``.
-
-App-owned files (documents, canvases, PDFs, MinerU output) are read from the
-request's storage. Postgres is authoritative, so serving from disk would
-hand every caller the last filesystem write instead of the current one. Only
-a live FileRoots reference, which was never stored in Postgres, is read off
-disk, and only after storage has been checked and found not to own the path.
-
-``/raw`` revalidates on every open: an unchanged file answers 304 from its
-metadata alone, and a byte range (pdf.js fetches the pages it renders first)
-reads only that slice. ``assets.py`` serves its assets through ``StoredAsset`` too.
-Every answer with a file, 304 included, carries ``content_policy``: stored HTML must not run script on the API origin.
-Handlers are plain ``def``, so their blocking storage
-reads run in the threadpool instead of stalling the event loop.
+A path the app stores is read from storage, any other path from the host's disk when the file roots allow it.
 """
 
 from dataclasses import dataclass
@@ -45,13 +29,11 @@ _SINGLE_RANGE = re.compile(r"bytes=(\d*)-(\d*)")
 
 
 class AnnotationCanvas(BaseModel):
-    """The canvas key holding a PDF's annotations."""
-
     key: str
 
 
 def _stored(path: str, docs: DataStore) -> str | None:
-    """The stored logical key for *path*, or None when storage does not hold it."""
+    """The storage key of *path*, None when storage does not hold it."""
     key = lib_docs.storage_key(path)
     return key if key is not None and docs.exists(key) else None
 
@@ -73,7 +55,7 @@ def read_text_content(
         return FileContent(path=path, content=content)
 
     resolved = resolve_allowed(path, roots)
-    # Strict decode: a lossy one would let the editor save replacement characters over a binary file.
+    # A lossy decode would let the editor save replacement characters over a binary file
     with http_errors(
         (UnicodeDecodeError, 415, "Not a UTF-8 text file"),
         (PermissionError, 403, "Unknown file path"),
@@ -84,8 +66,8 @@ def read_text_content(
 
 
 def _byte_range(request: Request, etag: str, size: int) -> tuple[int, int] | None:
-    """The request's ``Range`` as (start, end exclusive), None for the whole file, 416 when it starts past the end."""
-    # No, several, malformed or stale (`If-Range`) ranges get the whole file, a valid answer to any range request.
+    """The start and exclusive end the request asks for, None for the whole file. 416 when it starts past the end."""
+    # HTTP allows the whole file as the answer to several, malformed or stale (`If-Range`) ranges
     header = request.headers.get("range")
     if header is None or request.headers.get("if-range", etag) != etag:
         return None
@@ -104,14 +86,14 @@ def _byte_range(request: Request, etag: str, size: int) -> tuple[int, int] | Non
 
 @dataclass(frozen=True)
 class _StoredFile:
-    """A file in storage, known by its metadata: a revalidation or a range never reads all of its bytes."""
+    """A file in storage, answered without reading all of its bytes for a range or a revalidation."""
 
     etag: str
     size: int
     media_type: str
 
     def read(self) -> tuple[bytes, str | None]:
-        """The whole content and the ETag of what was read, None when it changed since the metadata was read."""
+        """The content and its ETag, which is None when the file changed since its metadata was read."""
         raise NotImplementedError
 
     def read_range(self, start: int, length: int) -> bytes:
@@ -121,7 +103,8 @@ class _StoredFile:
         raise NotImplementedError
 
     def response(self, request: Request) -> Response:
-        """The content, a range of it or a 304. Raises StorageNotFoundError when it was deleted since the metadata was read."""
+        """The content, a range of it or a 304. StorageNotFoundError when the file was deleted meanwhile."""
+        # Also on a 304: stored HTML must not run scripts on the API's origin
         policy = content_policy(self.media_type)
         if (unchanged := not_modified(request, self.etag)) is not None:
             unchanged.headers.update(policy)
@@ -141,16 +124,13 @@ class _StoredFile:
 
 @dataclass(frozen=True)
 class _StoredDocument(_StoredFile):
-    """A file in the document store."""
-
     docs: DataStore
     key: str
     entry: Entry
 
     @classmethod
     def of(cls, docs: DataStore, key: str, entry: Entry) -> "_StoredDocument":
-        """*entry* is a file's `stat`, which sets its size, revision and last write."""
-        # Version and last write together: a deleted and re-created key restarts at version 1.
+        # Version and last write together: a deleted and re-created key restarts at version 1
         etag = f'"{entry.revision.token}-{int(entry.modified.timestamp() * 1_000_000)}"'
         return cls(etag, entry.size, mime_for(key), docs, key, entry)
 
@@ -168,8 +148,6 @@ class _StoredDocument(_StoredFile):
 
 @dataclass(frozen=True)
 class StoredAsset(_StoredFile):
-    """A binary asset (uploads, PDFs, MinerU output), its ETag is the content hash the asset store keeps."""
-
     assets: AssetStore
     asset: Asset
 
@@ -190,15 +168,13 @@ class StoredAsset(_StoredFile):
 
 @dataclass(frozen=True)
 class _HostFile:
-    """An allowed host path that storage does not own."""
-
     path: Path
 
     def response(self, request: Request) -> Response:
         with http_errors((OSError, 404, "File not found")):
             stat = self.path.stat()
         media_type = mime_for(self.path)
-        # FileResponse serves ranges and sets ETag and Last-Modified, but never answers a matching ETag with 304.
+        # FileResponse serves ranges and sets an ETag, but never answers a matching one with 304
         file_response = FileResponse(
             self.path,
             media_type=media_type,
@@ -216,7 +192,7 @@ class _HostFile:
 
 
 def _raw_source(path: str, roots: FileRoots, docs: DataStore, assets: AssetStore) -> _StoredFile | _HostFile:
-    """The stored file at *path* (documents first, then assets), or the allowed host path when storage does not own it."""
+    """The stored document or asset at *path*, else the file on the host's disk when the file roots allow it."""
     key = lib_docs.storage_key(path)
     if key is not None:
         entry = docs.stat(key)
@@ -224,7 +200,6 @@ def _raw_source(path: str, roots: FileRoots, docs: DataStore, assets: AssetStore
             if entry.is_dir:
                 raise HTTPException(status_code=404, detail="File not found")
             return _StoredDocument.of(docs, key, entry)
-        # Binary assets live in the `assets` table under the same key `document_meta` returns.
         asset = assets.stat(key)
         if asset is not None:
             return StoredAsset.of(assets, asset, mime_for(path))
@@ -250,13 +225,10 @@ def open_pdf_annotations(
     docs: DataStore = Depends(get_document_store),
     assets: AssetStore = Depends(get_asset_store),
 ) -> dict[str, str]:
-    """Return the annotation canvas key of the PDF at *path*, creating the empty canvas on first use.
+    """The key of the canvas with the annotations of the PDF at *path*, created empty on first use.
 
-    - Keyed by the SHA-256 of the PDF bytes: every copy shares annotations, renames keep them
-    - Changed PDF content gets a new, empty canvas
-    - A host file is recorded in the canvas's meta, so delete cleanup keeps the canvas while that file still has the hash
+    PDFs with the same content share one canvas, and a PDF whose content changes gets a new one.
     """
-    # Stored PDFs are not read here: assets and documents both keep the hash of their content.
     source = _raw_source(path, roots, docs, assets)
     host = str(source.path) if isinstance(source, _HostFile) else None
     return {"key": annotation_canvas(docs, source.sha256(), host)}

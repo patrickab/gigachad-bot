@@ -1,5 +1,3 @@
-"""Which folder is a project's: the linked one, else the mount named like the project."""
-
 import pytest
 
 from lib.host_files.project_folder import belongs_to, project_folder

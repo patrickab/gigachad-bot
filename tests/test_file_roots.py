@@ -1,5 +1,3 @@
-"""Tests of file roots and the file routes: trees, project files, workspace files and extraction markdown."""
-
 from collections.abc import Callable
 from pathlib import Path
 import shutil
@@ -48,7 +46,7 @@ from tests.support.scope import RecordingScope
 from tests.support.stores import MemoryAssetStore, MemoryDataStore
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
-# A replaced PDF deletes its Nextcloud markdown copy: never the developer's own.
+# Replacing a PDF deletes its Nextcloud markdown copy, which must not be the developer's own
 pytestmark = pytest.mark.usefixtures("documents_root")
 
 
@@ -70,7 +68,7 @@ def test_a_shallow_tree_lists_only_shown_folders(tmp_path):
     roots = mounted_roots(tmp_path)
 
     def listed(expanded=(), whole=()):
-        """Each node's path below the mount, with None for a folder that was not listed."""
+        """Each node's path below the mount, with False for a folder that was not listed."""
         found = {}
 
         def visit(nodes):
@@ -86,7 +84,7 @@ def test_a_shallow_tree_lists_only_shown_folders(tmp_path):
     closed = {"a": False, "docs": False, "tex": False, ".gitignore": True, "top.md": True}
     assert listed() == closed
     assert listed([str(tmp_path / "a/b")]) == {**closed, "a": True, "a/b": True, "a/b/deep.md": True, "a/side": False}
-    # One level ahead of the opened folder, so opening one of its folders next shows entries at once
+    # One level ahead of the opened folder
     assert listed([str(tmp_path / "a")]) == {
         **closed, "a": True, "a/b": True, "a/b/deep.md": True, "a/side": True, "a/side/x.md": True,
     }
@@ -204,7 +202,7 @@ def test_a_save_keeps_crlf_of_a_crlf_file_and_else_the_texts_own_endings(tmp_pat
 
 
 class _Project:
-    """In-memory stand-in for one project's `files` list."""
+    """A project store with one project and its files in memory."""
 
     def __init__(self) -> None:
         self.files: list[str] = []
@@ -394,7 +392,7 @@ def test_workspace_files_serve_raw_bytes_and_refuse_binary_as_text(tmp_path):
     assert (pdf.status_code, pdf.content) == (200, b"%PDF-1.4")
     assert image_as_text.status_code == 415
 
-    # Unchanged host files revalidate to 304, FileResponse alone would resend the bytes.
+    # FileResponse alone would send the bytes again
     assert pdf.headers["cache-control"] == "private, no-cache"
     raw_url = "/api/fileviewer/raw"
     reopened = client.get(raw_url, params={"path": str(tmp_path / "paper.pdf")}, headers={"If-None-Match": pdf.headers["etag"]})
@@ -546,7 +544,7 @@ def test_renaming_moves_no_secret_file_into_reach_but_a_mounted_file_or_link(tmp
 
 @pytest.fixture
 def roots_of(postgres_pool, clean_database) -> Callable[[UUID], FileRoots]:
-    """Loads a user's file roots from the test database, as each request does."""
+    """Loads the file roots of a user from the test database."""
     return lambda user_id: FileRoots(repository=PostgresFileRootRepository(UserScope(postgres_pool, user_id)))
 
 
@@ -853,7 +851,8 @@ def test_worktree_listing_reads_the_status_only_of_the_worktrees_the_sidebar_sho
 
 @pytest.fixture
 def git_folders(tmp_path, monkeypatch) -> list[Path]:
-    """The folders git was started in through `lib.foundation.git`, with *tmp_path* as home so its repositories are mountable."""
+    """The folders git was started in, with *tmp_path* as the home directory."""
+    # Only repositories in the home directory are mounted
     monkeypatch.setenv("HOME", str(tmp_path))
     started: list[Path] = []
     run_git = git_library.run_git

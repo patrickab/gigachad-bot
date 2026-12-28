@@ -225,7 +225,7 @@ export interface paths {
         };
         /**
          * Get Theme Css
-         * @description The user's ~/.os color scheme; 404 without it, so the stylesheet link is a no-op and the bundled fallback stays.
+         * @description The color scheme of the user's desktop as CSS. 404 without one, and the app keeps its own colors.
          */
         get: operations["get_theme_css_api_theme_css_get"];
         put?: never;
@@ -491,7 +491,7 @@ export interface paths {
         post?: never;
         /**
          * Delete Single File
-         * @description Delete an upload, then its library PDF copy, extraction and annotations unless still used.
+         * @description Delete an upload, and its library PDF, extraction and annotations unless something else uses them.
          */
         delete: operations["delete_single_file_api_files_chat__chat_id__att__filename__delete"];
         options?: never;
@@ -561,11 +561,9 @@ export interface paths {
         put?: never;
         /**
          * Open Pdf Annotations
-         * @description Return the annotation canvas key of the PDF at *path*, creating the empty canvas on first use.
+         * @description The key of the canvas with the annotations of the PDF at *path*, created empty on first use.
          *
-         *     - Keyed by the SHA-256 of the PDF bytes: every copy shares annotations, renames keep them
-         *     - Changed PDF content gets a new, empty canvas
-         *     - A host file is recorded in the canvas's meta, so delete cleanup keeps the canvas while that file still has the hash
+         *     PDFs with the same content share one canvas, and a PDF whose content changes gets a new one.
          */
         post: operations["open_pdf_annotations_api_fileviewer_annotations_post"];
         delete?: never;
@@ -1914,7 +1912,7 @@ export interface paths {
         };
         /**
          * Search
-         * @description The files that match *query* best, only those in *folder* when given. A blank query only prepares the next search.
+         * @description The files that match *query* best, in *folder* when given. A blank query finds nothing but speeds up the next one.
          */
         get: operations["search_api_fileroots_search_get"];
         put?: never;
@@ -1934,7 +1932,7 @@ export interface paths {
         };
         /**
          * Roots Enabled
-         * @description Whether any root is mounted, without walking it: the file list loads when the picker opens.
+         * @description Whether any mounted folder exists.
          */
         get: operations["roots_enabled_api_fileroots_enabled_get"];
         put?: never;
@@ -1954,7 +1952,7 @@ export interface paths {
         };
         /**
          * List Roots
-         * @description The mounts that exist as folders, in their registered order, without walking them.
+         * @description The mounted folders that exist, oldest first.
          */
         get: operations["list_roots_api_fileroots_roots_get"];
         put?: never;
@@ -1976,11 +1974,10 @@ export interface paths {
         };
         /**
          * List Tree
-         * @description Every root's tree, a root shows one of its *worktree* paths instead of its own files when listed.
+         * @description The files and folders of every root. A root with a checkout in *worktree* shows that checkout instead.
          *
-         *     *shallow* lists the roots' own entries, those of the *expanded* folders and of the folders in them, and everything
-         *     in the *whole* ones. Without it every folder is listed, tens of megabytes for a large mount: older desktop apps
-         *     still ask that way.
+         *     With *shallow* only the roots, the *expanded* folders, the folders directly in them and everything in the *whole*
+         *     ones are listed.
          */
         get: operations["list_tree_api_fileroots_tree_get"];
         put?: never;
@@ -2002,7 +1999,7 @@ export interface paths {
         put?: never;
         /**
          * Clone Root
-         * @description Clone an https or ssh repository link into `~/git/<repository>`, mount it and offer it to Pi sessions.
+         * @description Clone an https or ssh link into `~/git/<repository>` and mount it.
          */
         post: operations["clone_root_api_fileroots_clone_post"];
         delete?: never;
@@ -2020,7 +2017,7 @@ export interface paths {
         };
         /**
          * Browse Directories
-         * @description List the subdirectories of *path* on the backend host, to pick a new root.
+         * @description The subdirectories of *path* anywhere on the backend's host.
          */
         get: operations["browse_directories_api_fileroots_browse_get"];
         put?: never;
@@ -2042,9 +2039,7 @@ export interface paths {
         put?: never;
         /**
          * Write File
-         * @description Write a file-root file and record the change for the user's other devices.
-         *
-         *     With a `base` the changes the file got since are merged in, 409 and nothing written when they cannot be.
+         * @description Write a file. With a `base` the changes the file got since are merged in, or 409 and nothing written.
          */
         post: operations["write_file_api_fileroots_file_post"];
         delete?: never;
@@ -2133,7 +2128,7 @@ export interface paths {
         };
         /**
          * List Changed Files
-         * @description Files of the git working tree at *root* that differ from HEAD; `counts=false` skips line counts and stamps.
+         * @description Files at or below *root* that differ from HEAD. `counts=false` leaves out line counts and stamps.
          */
         get: operations["list_changed_files_api_fileroots_diff_files_get"];
         put?: never;
@@ -2153,7 +2148,7 @@ export interface paths {
         };
         /**
          * Read File Diff
-         * @description Unified patch of *path* (relative to *root*) against HEAD, `supported=false` for binary or oversized files.
+         * @description Unified patch of *path*, relative to *root*, against HEAD. `supported=false` without a text diff.
          */
         get: operations["read_file_diff_api_fileroots_diff_get"];
         put?: never;
@@ -2173,7 +2168,7 @@ export interface paths {
         };
         /**
          * Read Diff Content
-         * @description HEAD and working-tree text of *path* (relative to *root*) for the native Neovim diff.
+         * @description HEAD and working-tree text of *path*, relative to *root*. 422 when it cannot be compared as text.
          */
         get: operations["read_diff_content_api_fileroots_diff_content_get"];
         put?: never;
@@ -2195,14 +2190,13 @@ export interface paths {
          * List Worktrees
          * @description Worktrees of the clone mounted at *root*.
          *
-         *     Uncommitted files and commits ahead/behind the base are read only for the worktrees the sidebar shows:
-         *     the clone, the default branch's checkout, file mounts and *checkout*, the one the page has selected.
+         *     Only the clone, the default branch's checkout, mounted folders and *checkout* have counts.
          */
         get: operations["list_worktrees_api_fileroots_worktrees_get"];
         put?: never;
         /**
          * Create Worktree
-         * @description Pull *base* and branch a new worktree off it, `name` is the branch.
+         * @description Pull `base` and create a worktree off it with the new branch `name`.
          */
         post: operations["create_worktree_api_fileroots_worktrees_post"];
         /**
@@ -2226,7 +2220,7 @@ export interface paths {
         put?: never;
         /**
          * Default Worktree
-         * @description Open the inferred default branch, creating its checkout only when needed.
+         * @description The checkout of the default branch, created when there is none.
          */
         post: operations["default_worktree_api_fileroots_worktrees_default_post"];
         delete?: never;
@@ -5133,10 +5127,7 @@ export interface components {
             /** Issues */
             issues: (components["schemas"]["MissingLayerIssue"] | components["schemas"]["SignInIssue"] | components["schemas"]["UnappliedFieldIssue"])[];
         };
-        /**
-         * AnnotationCanvas
-         * @description The canvas key holding a PDF's annotations.
-         */
+        /** AnnotationCanvas */
         AnnotationCanvas: {
             /** Key */
             key: string;
@@ -9553,7 +9544,7 @@ export interface components {
         };
         /**
          * WorktreeEntry
-         * @description The counts are null for a worktree the sidebar does not show, whose status is not read.
+         * @description The counts are null for a worktree whose status was not read.
          */
         WorktreeEntry: {
             /** Path */

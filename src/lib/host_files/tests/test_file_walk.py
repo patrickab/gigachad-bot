@@ -1,5 +1,3 @@
-"""Tests of the ignore-aware listing: a `.gitignore` line pathspec rejects does not cost the listing or its neighbours."""
-
 import logging
 
 import pytest
