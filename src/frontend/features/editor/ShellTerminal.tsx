@@ -71,7 +71,10 @@ function useShellSession(tabId: string, sessionKey: number, threadId: string | n
       xterm.parser.registerOscHandler(52, (data) => {
         const payload = data.slice(data.indexOf(";") + 1)
         if (payload === "?") return true
-        try { copyText(new TextDecoder().decode(Uint8Array.from(atob(payload), (char) => char.charCodeAt(0)))) } catch { /* malformed payload */ }
+        try {
+          const text = new TextDecoder().decode(Uint8Array.from(atob(payload), (char) => char.charCodeAt(0)))
+          copyText(text).catch(() => {}) // No button to show a failure on
+        } catch { /* malformed payload */ }
         return true
       })
       let exited = false

@@ -8,7 +8,7 @@
 // - A group may declare no method: its capabilities then cover what other operations serve
 // - A method of its own exists for what an older service would ignore as an unknown field, so that one rejects
 //   `outdated` instead: `STEP_HOOK_METHODS.createSession`, `TOOL_LIMIT_METHODS`, `moveSessionReadOnly`,
-//   `injectContextOnce`, the `WithConnectors` pair of `SET_AGENT_METHODS`, `VISIBILITY_METHODS`
+//   `injectContextOnce`, `SEND_ONCE_METHODS`, the `WithConnectors` pair of `SET_AGENT_METHODS`, `VISIBILITY_METHODS`
 // - The inputs and outputs are those of the `Engine` operation of the same name unless noted
 // Loaded into every program that connects: imports nothing of the service.
 import type {
@@ -36,6 +36,7 @@ import type {
   ResourceUsage,
   RunStep,
   SearchMatch,
+  SendOnceResult,
   SessionId,
   SessionSummary,
   SessionVisibility,
@@ -110,6 +111,12 @@ export const TURN_CONTROL_METHODS = {
   pendingMessages: serviceMethod<SessionInput, PendingMessage[]>("turns.pending"),
   takeBackPending: serviceMethod<PendingInput, UserContent[]>("turns.takeBackPending"),
   steerPending: serviceMethod<PendingInput, void>("turns.steerPending"),
+};
+
+/** `key`: the caller's own id of the message, unique in the session. */
+export const SEND_ONCE_METHODS = {
+  sendOnce: serviceMethod<WireMessage & { id: SessionId; key: string }, SendOnceResult>("turns.sendOnce"),
+  sentTurn: serviceMethod<{ id: SessionId; key: string }, TurnId | null>("turns.sentTurn"),
 };
 
 export const DIALOG_METHODS = {
@@ -294,6 +301,7 @@ export type OperationDeclaration = {
 /** The built-in operation groups. */
 export const OPERATIONS = {
   turnControl: { capabilities: ["steer", "queue"], methods: TURN_CONTROL_METHODS },
+  sendOnce: { capabilities: [], methods: SEND_ONCE_METHODS },
   liveProgress: { capabilities: ["liveProgress"], methods: {} },
   dialogs: { capabilities: ["dialogs", "statusItems"], methods: DIALOG_METHODS },
   commands: { capabilities: ["commands"], methods: COMMAND_METHODS },

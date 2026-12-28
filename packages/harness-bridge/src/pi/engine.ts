@@ -42,6 +42,7 @@ import {
   type ResourceUsage,
   type RunHooks,
   type SearchMatch,
+  type SendOnceResult,
   type SessionId,
   type SessionSummary,
   type SessionVisibility,
@@ -72,6 +73,7 @@ import {
   RENAME_METHODS,
   RESOURCE_USAGE_METHODS,
   SEARCH_METHODS,
+  SEND_ONCE_METHODS,
   SESSION_DELETION_METHODS,
   SESSION_METHODS,
   SET_AGENT_METHODS,
@@ -162,6 +164,14 @@ export class PiEngine implements Engine {
 
   async send(id: SessionId, { message, delivery, outputSchema }: SendInput): Promise<TurnId> {
     return this.connection.call(TURN_CONTROL_METHODS.send, { id, ...wireMessageOf(message), delivery, outputSchema });
+  }
+
+  async sendOnce(id: SessionId, { message, key }: { message: UserContent[]; key: string }): Promise<SendOnceResult> {
+    return this.connection.call(SEND_ONCE_METHODS.sendOnce, { id, ...wireMessageOf(message), key });
+  }
+
+  sentTurn(id: SessionId, key: string): Promise<TurnId | null> {
+    return this.connection.call(SEND_ONCE_METHODS.sentTurn, { id, key });
   }
 
   async btw(id: SessionId, input: { message: UserContent[]; outputSchema?: JsonSchema }): Promise<BtwResult> {

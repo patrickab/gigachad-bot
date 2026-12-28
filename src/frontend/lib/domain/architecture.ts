@@ -58,12 +58,21 @@ export interface ArchitectureView {
   edges: ArchitectureViewEdge[]
 }
 
+/** A saved layout file the C4 service could not read: its view is laid out automatically and takes no positions. */
+interface UnreadableLayout {
+  view: string
+  file: string
+  reason: string
+}
+
 /** Parse diagnostics in `errors`: `line` is zero-based, as LikeC4 reports it. */
 type ArchitectureModel = Schemas["C4Model"] & {
   kinds: string[]
   elements: ArchitectureElement[]
   views: ArchitectureView[]
   tree: ArchitectureTreeEntry[]
+  /** Missing in the answer of an older C4 service. */
+  unreadableLayouts?: UnreadableLayout[]
 }
 
 type Workspace = Schemas["WorkspaceResponse"]

@@ -1,3 +1,4 @@
+// A tab's chat sends, edits, branches and saves pairs as `useTabChat` wires them: the list, the saved history file and the composer.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
@@ -8,8 +9,6 @@ import { ApiError, type SSEEvent, type SSEStreamResult } from "@/lib/client"
 import type { ChatHistory } from "@/lib/domain/histories"
 import type { Attachment, ChatRequest, Message } from "@/lib/domain/types"
 import { useTabChat } from "../useTabChat"
-
-/** A tab's chat edits pairs as `useTabChat` wires them: the list, the saved history file and the composer. */
 
 const { saveChat, streams, history, branches, undoDelete, } = vi.hoisted(() => ({
   saveChat: vi.fn<(...args: unknown[]) => Promise<void>>(async () => {}),
@@ -103,7 +102,11 @@ async function renderChat(historyFile: string | null, selectedModel = "m") {
   if (historyFile) await waitFor(() => expect(rendered.result.current.chatProps.chat.get().messages).toHaveLength(messages.length))
   else act(() => { rendered.result.current.chatProps.chat.update(() => messages) })
   let draft = ""
-  const composer = { updateText: (update: (current: string) => string) => { draft = update(draft) } } as ChatInputHandle
+  const draftAttachments: Attachment[] = []
+  const composer = {
+    updateText: (update: (current: string) => string) => { draft = update(draft) },
+    addAttachment: (attachment: Attachment) => { draftAttachments.push(attachment) },
+  } as ChatInputHandle
   rendered.result.current.chatProps.chatInputRef.current = composer
   /** Open the saved chat `file` holding `other` in this tab, as the chat picker does, and wait until it shows. */
   const openChat = async (file: string, other: Message[]) => {
@@ -112,7 +115,7 @@ async function renderChat(historyFile: string | null, selectedModel = "m") {
     rendered.rerender()
     await waitFor(() => expect(contents(rendered.result.current.chatProps.chat.get().messages)).toEqual(contents(other)))
   }
-  return { ...rendered, draft: () => draft, openChat, onOpenChat, adopted }
+  return { ...rendered, draft: () => draft, draftAttachments, openChat, onOpenChat, adopted }
 }
 
 const contents = (list: Message[]) => list.map((m) => m.content)
@@ -225,6 +228,19 @@ describe("editing a pair", () => {
 
     await waitFor(() => expect(draft()).toBe("Question 2, edited"))
     expect(contents(saveChat.mock.calls[0][2] as Message[])).toEqual(["Question 0", "Answer 0", "Question 1", "Answer 1"])
+  })
+
+  it("puts the edited text and the pair's attachments into the composer when those cannot be read", async () => {
+    const { result, draft, draftAttachments } = await renderChat("c1.json")
+    const upload: Attachment = { name: "report.pdf", mime: "application/pdf", url: "/report.pdf", active: true }
+    act(() => { result.current.chatProps.chat.update((current) => [...current, { role: "user", content: "Question 3", attachments: [upload] }, { role: "assistant", content: "Answer 3" }]) })
+
+    act(() => result.current.chatProps.onEditPair(6, "Question 3, edited"))
+
+    await waitFor(() => expect(draft()).toBe("Question 3, edited"))
+    expect(draftAttachments).toEqual([upload])
+    expect(result.current.chatProps.composerNotice).toContain("parser down")
+    expect(contents(result.current.chatProps.chat.get().messages)).toEqual(contents(messages))
   })
 
   it("keeps every pair, sends nothing and says why when the cut cannot be saved", async () => {
@@ -359,14 +375,15 @@ describe("saving", () => {
     expect(contents(lastSaved()).at(-1)).toContain("model unavailable")
   })
 
-  it("stores a question whose attachments could not be read", async () => {
+  it("stores nothing of a question whose attachments could not be read", async () => {
     const { result } = await renderChat("c1.json")
     const upload: Attachment = { name: "report.pdf", mime: "application/pdf", url: "/report.pdf", active: true }
 
-    await act(async () => { await result.current.turns.handleSend("Unread question", [upload]) })
+    await act(async () => { await expect(result.current.turns.handleSend("Unread question", [upload])).rejects.toThrow("parser down") })
 
     expect(streams.requests).toHaveLength(0)
-    expect(contents(lastSaved()).at(-2)).toBe("Unread question")
+    expect(saveChat).not.toHaveBeenCalled()
+    expect(contents(result.current.chatProps.chat.get().messages)).toEqual(contents(messages))
   })
 
   it("a reply keeps streaming and is saved when the chat is saved as while it streams", async () => {

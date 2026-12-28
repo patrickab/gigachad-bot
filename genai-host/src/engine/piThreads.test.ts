@@ -217,6 +217,8 @@ test("a moved thread is served by its Pi session under its old id with the store
 
   const thread = await engine.getSession(id("old-planning"));
   await engine.send(id("old-planning"), { message: [{ type: "text", text: "go on" }] });
+  await engine.sendOnce(id("old-planning"), { message: [{ type: "text", text: "go on" }], key: "message-1" });
+  await engine.sentTurn(id("old-planning"), "message-1");
   const transcript = await engine.transcript(id("old-planning"));
   const threadEvents = await collected(engine.events({ session: id("old-planning") }));
   const allEvents = await collected(engine.events({ all: true }));
@@ -224,6 +226,8 @@ test("a moved thread is served by its Pi session under its old id with the store
 
   expect(thread).toMatchObject({ id: "old-planning", title: "Planning", harnessSessionId: "pi-planning" });
   expect(pi.calls.find((call) => call.method === "send")?.args[0]).toBe("pi-planning");
+  expect(pi.calls.find((call) => call.method === "sendOnce")?.args[0]).toBe("pi-planning");
+  expect(pi.calls.find((call) => call.method === "sentTurn")?.args).toEqual(["pi-planning", "message-1"]);
   expect(transcript.items[0]).toMatchObject({ text: "Pi history of pi-planning" });
   expect(threadEvents).toMatchObject([{ session: "old-planning", summary: { id: "old-planning", title: "Planning" } }]);
   expect(allEvents).toMatchObject([{ session: "old-planning" }]);
@@ -248,6 +252,7 @@ test("a frozen thread is listed, found by title and read from the store, and ref
     checkpoints: await engine.checkpoints(claudeWork),
     pendingMessages: await engine.pendingMessages(claudeWork),
     pendingDialogs: await engine.pendingDialogs(claudeWork),
+    sentTurn: await engine.sentTurn(claudeWork, "message-1"),
     whileOpen,
     afterReturn: await firstEvent,
   };
@@ -267,7 +272,7 @@ test("a frozen thread is listed, found by title and read from the store, and ref
   expect(secondPage.nextCursor).toBeNull();
   expect([...image]).toEqual([7, 8]);
   expect(unknownImageCode).toBe("not_found");
-  expect(liveState).toEqual({ checkpoints: [], pendingMessages: [], pendingDialogs: [], whileOpen: "silent", afterReturn: { value: undefined, done: true } });
+  expect(liveState).toEqual({ checkpoints: [], pendingMessages: [], pendingDialogs: [], sentTurn: null, whileOpen: "silent", afterReturn: { value: undefined, done: true } });
   expect(changeCodes).toEqual({ send: "unsupported", setModel: "unsupported", archive: "unsupported", sendToFrozenPiThread: "unsupported" });
   expect(piHarness?.capabilities).toEqual(new Set(["archive"]));
   expect(harness).toEqual({ id: "claude-bare" as HarnessId, label: "Claude", capabilities: new Set(), models: [] });

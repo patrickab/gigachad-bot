@@ -11,7 +11,7 @@ const FOREIGN_THREAD_MESSAGE =
 // A method in neither list is refused on a foreign thread, so one added later is refused by default
 const READ_METHODS: ReadonlySet<string> = new Set<keyof Engine>([
   "getSession", "transcript", "checkpoints", "contextUsage", "contextBreakdown", "pendingDialogs", "pendingMessages",
-  "sessionUsage", "modelRequests", "resourceUsage",
+  "sessionUsage", "modelRequests", "resourceUsage", "sentTurn",
 ]);
 
 const THREADLESS_METHODS: ReadonlySet<string> = new Set<keyof Engine>([

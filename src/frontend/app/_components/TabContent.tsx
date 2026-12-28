@@ -12,7 +12,7 @@ import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
 import { SaveAsModal } from "@/components/ui/SaveAsModal"
 import { ChatContainer, type ChatContainerProps, type ChatReveal } from "@/features/chat/ChatContainer"
 import type { ChatStore } from "@/features/chat/chatStore"
-import { NO_MODEL } from "@/features/chat/useChatTurns"
+import { joinNotices, NO_MODEL } from "@/features/chat/useChatTurns"
 import { moveComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { piDraftKey } from "@/features/pi/composerInput"
 import { FileViewer } from "@/features/editor/FileViewer"
@@ -37,6 +37,12 @@ import { WorkspaceSurface, type ModelProps } from "./WorkspaceSurface"
 // renders as Pi's memory row (`features/pi/MemoryTool.tsx`), without the chat importing Pi.
 import "@/features/pi/MemoryTool"
 
+/** What the composer of the new chat in tab `tabId` tells from the start, until a message is sent or a folder picked. */
+export interface NewChatNotice {
+  tabId: string
+  text: string
+}
+
 interface TabContentProps {
   /** Open a chat in the tab `tabId`: the asking one may no longer be in front by then. */
   onOpenChat: (historyFile: string, tabId: string) => void
@@ -44,6 +50,7 @@ interface TabContentProps {
   /** Open the file at an absolute path as a document of the chat in front. */
   onOpenInWorkbench?: (path: string) => void
   reveal: ChatReveal
+  newChatNotice?: NewChatNotice | null
 }
 
 /**
@@ -68,7 +75,7 @@ export function TabChat({ chat, ...props }: { chat: ChatStore } & Omit<ChatConta
 }
 
 /** The tab's chat surfaces and the top bar whose slots they render their controls into. */
-function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
+function TabWorkspace({ onOpenChat, onOpenItem, reveal, newChatNotice }: TabContentProps) {
   const { tab, isActive, setWorkspaceItem, dropItem } = useTab()
   const markActivity = useMarkTabActivity()
   const { projectSlug, config } = tab
@@ -93,7 +100,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
   // The harness a session starts on, Pi by default; a harness other than Pi needs a folder, the plain chat runs on the gateway
   const launchHarness = useLaunchHarness()
   const hostAccess = useHostAccess()
-  const [folderNotice, setFolderNotice] = useState<string | null>(null)
+  const [folderNotice, setFolderNotice] = useState(newChatNotice?.tabId === tab.id ? newChatNotice.text : null)
   const [carried, setCarried] = useState<CarriedDraft | null>(null)
   const dropCarried = useCallback(() => setCarried(null), [])
   /** Images on their way back from the launcher, attached once the chat's composer is mounted again. */
@@ -131,12 +138,13 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
     openFolder(picked, { attachments, model, thinking: reasoningEffort })
   }
   const onOpenThread = (thread: ThreadSummary) => onOpenItem(threadItem(thread, projectSlug))
-  const handleSend = (text: string, attachments: Attachment[]): boolean => {
+  const handleSend = (text: string, attachments: Attachment[]): false | Promise<void> => {
     if (isEmptyChat && launchHarness.modelRef) {
       setFolderNotice("Pick a folder to start the session in")
       return false
     }
     setFolderNotice(null)
+    docs.setAttachError("")
     // Refused before the composer lets go of the draft
     if (!config.selectedModel) {
       turns.setTurnError(NO_MODEL)
@@ -144,8 +152,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
     }
     markActivity()
     // A model turn that ended counts as activity too
-    void turns.handleSend(text, attachments).then(markActivity)
-    return true
+    return turns.handleSend(text, attachments).then(markActivity)
   }
 
   const chatBody = (
@@ -157,7 +164,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal }: TabContentProps) {
         <PiWorkspacePicker folder={null} onChange={pickFolder} onOpenThread={onOpenThread} />
         <HostPicker repo={null} draftKey={chatDraftKey} />
       </span> : undefined}
-      composerNotice={(isEmptyChat && folderNotice) || chatProps.composerNotice}
+      composerNotice={joinNotices(isEmptyChat ? folderNotice : null, chatProps.composerNotice ?? null)}
     />
   )
 
