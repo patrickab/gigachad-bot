@@ -12,10 +12,10 @@ import { noteLines } from "../notes/render.ts";
 import { readDirectories } from "../notes/snapshot.ts";
 import { ROOT_DIRECTORY } from "../paths.ts";
 import { isInScope, measureTokens } from "../scouting/measure.ts";
-import { depthOf, estimatedTokens, groupDirectories, readDirectoryViewTexts } from "../scouting/directory-views.ts";
+import { depthOf, estimatedTokens, readDirectoryViewTexts } from "../scouting/directory-views.ts";
 import { writeGroupPack, writeParts } from "../scouting/pack.ts";
 import { awaitScout, mapWithConcurrency, MAX_CONCURRENT_SCOUTS, runScoutJobs, type ScoutPass, type ScoutRequest } from "../scouting/scout-rounds.ts";
-import { splitIntoGroups } from "../scouting/split.ts";
+import { groupUpToTarget, splitIntoGroups } from "../scouting/split.ts";
 import type { ScoutRun } from "../scouting/types.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { isChecked, readCheckLog, readPageStates, recordStartedCheck, settleCheck } from "./records.ts";
@@ -174,7 +174,7 @@ async function planRound(kind: PageKind, options: PlanOptions, store: ResolvedSt
 async function overviewGroups({ repositoryDir, targetTokens }: PlanOptions, directories: readonly string[]): Promise<string[][]> {
   const viewTexts = await readDirectoryViewTexts(repositoryDir, directories);
   const sizedDirectories = directories.map((path) => ({ path, tokens: estimatedTokens(entryOf(viewTexts, path)) }));
-  return groupDirectories(sizedDirectories, targetTokens).map((group) => group.map((directory) => directory.path));
+  return groupUpToTarget(sizedDirectories, targetTokens).map((group) => group.map((directory) => directory.path));
 }
 
 /** Waits for the scouts an aborted run left open and settles them; one group each. */
